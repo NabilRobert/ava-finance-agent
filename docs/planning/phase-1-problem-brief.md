@@ -67,6 +67,28 @@ signals. They never see document text, amounts, merchant names or
 images, **not even redacted**. Accuracy on content is measured offline
 on synthetic data, where content is safe to read.
 
+## Constraints from Project 9
+
+Project 9's session sent these on 2026-12-03. Each one is checked in its
+repo (`docs/planning/threat-model.md`, `ops/compose.yaml`).
+
+1. **Photos are off on purpose.** WAHA's media download is disabled
+   (T44), because it would decrypt every photo anyone sends, strangers'
+   included, before any check runs. Turning it on for Ava is a security
+   change in Project 9, with its own threat-model rows and review.
+2. **No real data before the gate.** Ava's attachments and their text are
+   new data. The independent review must cover them, and the consent
+   notice needs a new version.
+3. **No card, account or ID numbers are stored** (T13). Receipts and
+   transfer screenshots carry exactly those.
+4. **Deletion within 14 days.** `hapus data saya` must also delete Ava's
+   photos, text and index entries, and a restore must not bring them back
+   (T27).
+5. **Entries are read through a role scoped to one person per call**,
+   matching the tracker's row-level security.
+6. **Money is whole units, never floats.** Multi-currency changes the
+   tracker's schema, so it goes through the contract review.
+
 ## Out of scope
 
 - A real accounting product, or turning photos into ledger rows.
