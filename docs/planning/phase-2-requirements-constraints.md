@@ -1,0 +1,78 @@
+# Phase 2: Requirements and constraints
+
+**Status (2026-12-03):** settled with Arthur. Tests and decisions point to
+these numbers ("this test proves P2").
+
+## Identity and tenancy (I)
+
+- **I1** Every record (entry link, attachment, index chunk, request) carries
+  a `user_id`.
+- **I2** A business request also carries a `business_id`. A record is owned
+  by a user or by a business, never both; a database check enforces it.
+- **I3** A membership table links users to businesses, with the roles owner
+  and member.
+- **I4** Every request gets a `request_id` minted by Ava (UUIDv7, time
+  ordered). Retries stay under it as numbered attempts, and the trace id
+  is stored next to it.
+- **I5** The caller sends an idempotency key with each request. A repeated
+  key returns the first request's result; the work is not done twice.
+
+## Ava (A)
+
+- **A1** Attach a photo to an entry. The photo stays a photo.
+- **A2** Read the attachment's text, for the three v1 document types:
+  receipt, bill, transfer screenshot.
+- **A3** Mask card, account and ID numbers on the image and in the text
+  before storing. Each distinct number gets a stable id per owner. Refuse
+  a photo that can't be masked confidently.
+- **A4** Flag an entry whose amount doesn't match its attachment.
+- **A5** Answer questions through a router: a read-only SQL tool over
+  entries, a hybrid (keyword plus vector) index over attachment text, and
+  a help index per context.
+- **A6** The request's context (personal or one business) picks the
+  system prompt.
+- **A7** Take a thumbs up or down on an answer.
+- **A8** Delete everything an owner has: rows, index chunks, and their
+  encryption key, so old backups can't be read.
+- **A9** One owner never retrieves another's data, through any index.
+
+## Pipeline (P)
+
+- **P1** Ingest new and changed records incrementally (watermark plus
+  upsert on `request_id`). Re-running a load changes nothing.
+- **P2** Backfill any date range with no duplicates.
+- **P3** Load into a warehouse.
+- **P4** Build marts that answer the six morning questions in phase 1.
+- **P5** Quality checks (tests, freshness, row counts) stop a bad load
+  before the marts change.
+- **P6** Run on a schedule, with retries and an alert when a run fails.
+- **P7** A dashboard over the marts.
+- **P8** A failure classifier that reads metadata only.
+- **P9** Traces for every Ava request and every pipeline run.
+
+## Non-functional (N)
+
+- **N1 Cost:** $0. No paid model call without Arthur's OK on a cap. Cost
+  figures in the marts are estimates from a written price list.
+- **N2 Runs locally:** `docker compose up` on a laptop.
+- **N3 Reproducible:** a fresh clone rebuilds the dashboard from sample
+  data.
+- **N4 Privacy:** the pipeline sees metadata only; never document text,
+  amounts, merchant names or images, not even redacted. Real data only
+  after Project 9's real-data gate.
+- **N5 Freshness:** the dashboard is at most about an hour behind (hourly
+  batch).
+- **N6 Scale:** the synthetic world has about 500 users and some
+  businesses, about 3,000 requests a day, and a burst of 10x within one
+  hour (payday, quarter-end).
+- **N7 Speed:** Ava's answers have a p95 under 15 seconds on a laptop
+  with a local model.
+- **N8 Deletion:** a deleted owner's rows leave the pipeline's copy and the
+  marts are rebuilt without them, within 14 days, matching Project 9.
+
+## Where the data comes from
+
+- **Volume:** a seeded generator writes records of what Ava would have
+  done. It calls no model and costs nothing.
+- **Genuine failures:** the real Ava runs about 200 requests on a local
+  model (Ollama), once, for the eval set.
