@@ -11,6 +11,7 @@ time.
 | [phase-1-problem-brief.md](phase-1-problem-brief.md) | The two users, what Ava does, the privacy rule, scope |
 | [phase-2-requirements-constraints.md](phase-2-requirements-constraints.md) | Numbered requirements: identity (I), admission checks (G), Ava (A), pipeline (P), non-functional (N) |
 | [phase-3-measurement-plan.md](phase-3-measurement-plan.md) | The numbers and pass bars, fixed before code; eval sets |
+| [phase-4-design.md](phase-4-design.md) | The system diagram and each piece's design |
 | [phase-5-decisions.md](phase-5-decisions.md) | Each decision with the options it beat |
 
 ## Status (2026-12-03)
