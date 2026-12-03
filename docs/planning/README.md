@@ -1,8 +1,9 @@
 # Ava pipeline planning
 
-Ava is a document and question agent that extends Project 9, the WhatsApp
-finance tracker. This repo holds Ava and the observability pipeline that
-watches it. The plan is written with Arthur one step at a time.
+Ava is a document and question agent that extends Project 9, the finance
+tracker (moving to Telegram). This repo holds Ava and the observability
+pipeline that watches it. The plan is written with Arthur one step at a
+time.
 
 | Doc | What it holds |
 |---|---|
@@ -13,7 +14,8 @@ watches it. The plan is written with Arthur one step at a time.
 ## Status (2026-12-03)
 
 - **Settled:** Ava is a separate service in this repo, called by Project 9
-  later; three document types; a user type that picks the system prompt;
-  multi-currency; metadata-only observability.
+  later; three document types; user, business and request ids, with the
+  request's context picking the system prompt; multi-currency;
+  metadata-only observability.
 - **Settled:** phase 2, the requirements.
 - **Next:** phase 3, the measurement plan.

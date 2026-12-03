@@ -33,8 +33,8 @@ Ava runs on synthetic users and documents only.
 3. **Answer.** The user asks a question ("what did I pay for internet
    last month, and show me the bill"). Ava retrieves from the user's
    entries and attachment text, then answers.
-4. **Fit the user.** Each user has a type, `personal` or `business`. The
-   type picks the system prompt.
+4. **Fit the context.** A request acts for the person or for one of
+   their businesses. The context picks the system prompt.
 
 Amounts carry a currency (IDR, USD, EUR, …) from the start.
 
@@ -127,7 +127,7 @@ still written in the slice plan as a fallback.
 
 - A real accounting product, or turning photos into ledger rows.
 - Any real person's data before Project 9's real-data gate.
-- A UI beyond WhatsApp (Project 9's job) and the engineer's dashboard.
+- A UI beyond the chat app (Project 9's job) and the engineer's dashboard.
 
 ## Open questions
 
