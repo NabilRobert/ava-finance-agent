@@ -4,7 +4,7 @@
 business finances, plus the observability pipeline that watches it.
 
 **Status (2026-12-03):** planning, written with Arthur step by step.
-Items marked *to confirm* are my reading of his answers.
+Items marked *to confirm* are my reading of his answers, not yet checked with him.
 
 ## Two systems, two users
 
@@ -14,7 +14,10 @@ Items marked *to confirm* are my reading of his answers.
 | Their pain | Receipts and bills pile up in the camera roll, and nobody can find "that internet bill from March" | They can't see which requests fail, why, or what each one costs |
 | Output | Answers grounded in the user's own entries and attachments | Marts, a dashboard, failure labels |
 
-Ava extends Project 9, the WhatsApp finance tracker. It is a separate
+Ava extends Project 9, the finance tracker. Arthur decided on 2026-12-03
+that the tracker moves from WhatsApp (WAHA) to Telegram, with the WAHA
+code kept rather than deleted. That is Project 9's change, made by its
+session. It is a separate
 service in this repo with one contract with the tracker. The tracker
 calls Ava later, after the tracker's real-data gate passes. Until then,
 Ava runs on synthetic users and documents only.
@@ -25,8 +28,8 @@ Ava runs on synthetic users and documents only.
    screenshot) to an entry they logged. The photo stays a photo. It is
    not turned into ledger rows.
 2. **Read.** Ava reads the attachment's text so it can be found and
-   checked later. *To confirm:* Ava also flags an entry whose amount
-   doesn't match its attachment.
+   checked later. Ava also flags an entry whose amount doesn't match its
+   attachment.
 3. **Answer.** The user asks a question ("what did I pay for internet
    last month, and show me the bill"). Ava retrieves from the user's
    entries and attachment text, then answers.
@@ -45,9 +48,9 @@ Invoices and credit notes come when the business side matters.
 - **Answering:** whether the data Ava pulls for an answer is the right
   data, and whether the answer sticks to it.
 
-*To confirm:* "eval feedback" means both an offline score on synthetic
-documents with known truth, and a content-free signal from users (a
-thumbs up or down on an answer).
+Both are measured two ways: an offline score on synthetic documents with
+known truth, and a content-free signal from users (a thumbs up or down).
+Retrieval is scored on its own, before the answer is judged.
 
 ## The engineer's morning questions (each becomes a mart)
 
@@ -66,6 +69,12 @@ status, latency, tokens, cost, error type, check results, feedback
 signals. They never see document text, amounts, merchant names or
 images, **not even redacted**. Accuracy on content is measured offline
 on synthetic data, where content is safe to read.
+
+**Card, account and ID numbers** are masked on the image and in the text
+before anything is stored. *To confirm:* each distinct number is replaced
+by a stable id for that person ("account A1"), so two accounts stay
+tell-apart without the real number being kept. Ava refuses a photo it
+can't mask confidently.
 
 ## Constraints from Project 9
 
@@ -88,6 +97,11 @@ repo (`docs/planning/threat-model.md`, `ops/compose.yaml`).
    matching the tracker's row-level security.
 6. **Money is whole units, never floats.** Multi-currency changes the
    tracker's schema, so it goes through the contract review.
+
+## Scope and schedule
+
+Arthur (2026-12-03): the full scope fits before Jan 10. A cut line is
+still written in the slice plan as a fallback.
 
 ## Out of scope
 
