@@ -15,7 +15,9 @@ point to phase 2.
 | Admission (G1–G5) | Requests that skipped a gate | 0 |
 | Masking (A3) | Recall on card, account and ID numbers in the eval set | 100%; otherwise Ava refuses the photo |
 | Burst (N5, N6) | Dashboard lag during the 10x hour | under 1 hour |
-| Speed (N7) | p95 answer time on a laptop | under 15 s |
+| Speed (N7) | p95 time until the whole answer is shown, on a laptop | under 15 s |
+| First words | p95 time until the first words of a streamed answer appear | under 3 s |
+| Cache | Stale answers served (ask, add an entry, ask again) | 0 |
 
 ## Reported, with a target
 
@@ -25,6 +27,8 @@ point to phase 2.
 | Mismatch flag (A4) | Precision and recall | report both |
 | Retrieval (A5) | Did the router fetch the right rows and chunks (recall at k) | report |
 | Answers (A5) | Correct, and based only on what was retrieved | report both |
+| Chunking (A5) | Recall at 5: structure-based chunks versus plain 500-token cuts | the winner ships |
+| Cache | Hit rate, and the estimated model cost it saved | report |
 | Feedback (A7) | Thumbs up share | a sanity signal, not a statistic |
 
 ## The failure classifier must earn its place (P8)

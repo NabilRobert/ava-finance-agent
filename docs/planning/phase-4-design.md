@@ -100,3 +100,49 @@ flowchart TD
 - **Citations:** every answer lists the entries and attachments it used,
   so the user can open the bill. An answer citing nothing, or something
   it didn't retrieve, is flagged as ungrounded.
+
+### Retrieval and chunking
+
+Text is cut by its structure, not into fixed-size pieces (Arthur,
+2026-12-03).
+
+| Index | How it's cut |
+|---|---|
+| Attachments | One summary card per document (type, merchant, date, total, currency, entry id), plus groups of line items for long documents. Each group carries the card's details, so it makes sense on its own |
+| Help | By heading, about 200–400 tokens, with the heading path in front |
+| Entries | Not cut: they are rows, answered by the SQL tool |
+
+- **Search small, return big:** match on the small chunk, then give the
+  model the whole summary card.
+- **Facts are filters, not search:** owner, date, document type and
+  currency are fields on each chunk and filter before the meaning
+  search. The owner filter is the isolation rule (A9).
+- **Masked numbers stay masked** in every chunk.
+- **Two chunkers are built and compared** on the answering eval set:
+  plain 500-token cuts versus the structure-based one, by recall at 5.
+  The winner ships, and the table goes in the README.
+
+### Answer cache
+
+Repeated questions are served from a cache (Arthur, 2026-12-03). An exact
+repeat of a request is already caught by the idempotency key (I5); this
+cache is for the same question asked again later.
+
+- **Key:** owner, context, the cleaned-up question, and the owner's data
+  version. The version goes up whenever that owner's entries or
+  attachments change, so a changed answer never matches an old key, and
+  no code has to remember to clear the cache.
+- **Dates are fixed first:** "today" and "last month" become fixed dates
+  before the key is built, worked out in the owner's time zone.
+- **Exact matches only.** A semantic cache would serve "food in October"
+  for "food in November".
+- **Timer:** questions about an open period (including today or this
+  month) expire after 1 hour, closed periods after 24 hours. The timer
+  covers what the version can't see (exchange rates, whose date is also
+  in the key), caps the damage of a missed version bump, and cleans up.
+- **Where:** a Postgres table on Ava's content side, owner-scoped, deleted
+  with everything else (A8). The pipeline sees only hit or miss.
+- **Prompt prefix caching:** each context's system prompt is identical
+  every time, so the model reuses its work on that shared beginning,
+  which helps the first-words bar.
+- **Not in v1:** precomputing answers ahead of time.
