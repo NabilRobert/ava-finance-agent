@@ -146,3 +146,37 @@ cache is for the same question asked again later.
   every time, so the model reuses its work on that shared beginning,
   which helps the first-words bar.
 - **Not in v1:** precomputing answers ahead of time.
+
+## 3. The ingest
+
+Every hour, for each metadata table:
+
+```text
+1. read bookmark W from ingest_state
+2. fetch rows WHERE updated_at > W - 15 min,
+   in pages of 5,000, ordered by (updated_at, request_id)
+3. write the page as a Parquet file into the lake
+4. upsert each row on its key, only if the incoming updated_at is newer
+5. apply new rows from `deletions`
+6. move the bookmark to the max updated_at actually read
+   (steps 4-6 commit together, as one transaction)
+7. log the run: rows read, inserted, updated, deleted, duration
+```
+
+- **The bookmark moves last, with the data.** A crash before the commit
+  leaves the bookmark where it was, so the next run redoes the window
+  and the upsert makes that harmless. Moving it first would skip data
+  for good.
+- **The bookmark comes from the data's own time,** the newest
+  `updated_at` read, not the ingest's clock, so clock differences between
+  machines can't open a gap.
+- **Only if newer:** the lookback re-reads old rows, and an old copy must
+  never overwrite a newer one.
+- **Backfill (P2)** is the same code with a fixed range instead of the
+  bookmark, and it leaves the bookmark alone. Re-filling a loaded range
+  changes nothing.
+- **Lake files first** (Arthur, 2026-12-03). Each run's rows land as
+  Parquet files, and the warehouse loads from them, so the warehouse can
+  be rebuilt from the files. Files are written once and never edited, so
+  the lake keeps them for 14 days: a deleted owner ages out of the lake
+  within the 14-day promise (N8), and leaves the warehouse at once.
