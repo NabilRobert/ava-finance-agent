@@ -1,0 +1,83 @@
+# Phase 1: Problem brief
+
+**Project:** Ava, a document and question agent for personal and small
+business finances, plus the observability pipeline that watches it.
+
+**Status (2026-12-03):** planning, written with Arthur step by step.
+Items marked *to confirm* are my reading of his answers.
+
+## Two systems, two users
+
+| | Ava (the thing being watched) | The pipeline (what this repo shows off) |
+|---|---|---|
+| User | Anyone tracking money: a person, or a small shop | The engineer who runs Ava |
+| Their pain | Receipts and bills pile up in the camera roll, and nobody can find "that internet bill from March" | They can't see which requests fail, why, or what each one costs |
+| Output | Answers grounded in the user's own entries and attachments | Marts, a dashboard, failure labels |
+
+Ava extends Project 9, the WhatsApp finance tracker. It is a separate
+service in this repo with one contract with the tracker. The tracker
+calls Ava later, after the tracker's real-data gate passes. Until then,
+Ava runs on synthetic users and documents only.
+
+## What Ava does
+
+1. **Attach.** A user attaches a photo (receipt, bill, transfer
+   screenshot) to an entry they logged. The photo stays a photo. It is
+   not turned into ledger rows.
+2. **Read.** Ava reads the attachment's text so it can be found and
+   checked later. *To confirm:* Ava also flags an entry whose amount
+   doesn't match its attachment.
+3. **Answer.** The user asks a question ("what did I pay for internet
+   last month, and show me the bill"). Ava retrieves from the user's
+   entries and attachment text, then answers.
+4. **Fit the user.** Each user has a type, `personal` or `business`. The
+   type picks the system prompt.
+
+Amounts carry a currency (IDR, USD, EUR, …) from the start.
+
+**Document types in v1:** receipt photo, bill, transfer screenshot.
+Invoices and credit notes come when the business side matters.
+
+## Two things are scored for accuracy
+
+- **Reading:** how accurate the information Ava gathers from a document
+  is, against known truth.
+- **Answering:** whether the data Ava pulls for an answer is the right
+  data, and whether the answer sticks to it.
+
+*To confirm:* "eval feedback" means both an offline score on synthetic
+documents with known truth, and a content-free signal from users (a
+thumbs up or down on an answer).
+
+## The engineer's morning questions (each becomes a mart)
+
+1. Which document type or question kind fails most, and is it getting
+   worse?
+2. What does one read or one answer cost, and which step eats the money?
+3. How often do we retry, and do retries rescue runs?
+4. How slow is p95, and did the payday or quarter-end burst break it?
+5. Why do runs fail? A classifier sorts failures into a few labels.
+6. Are reading and answering accuracy holding up?
+
+## Privacy rule
+
+The pipeline and the failure classifier see **metadata only**: step,
+status, latency, tokens, cost, error type, check results, feedback
+signals. They never see document text, amounts, merchant names or
+images, **not even redacted**. Accuracy on content is measured offline
+on synthetic data, where content is safe to read.
+
+## Out of scope
+
+- A real accounting product, or turning photos into ledger rows.
+- Any real person's data before Project 9's real-data gate.
+- A UI beyond WhatsApp (Project 9's job) and the engineer's dashboard.
+
+## Open questions
+
+- Retrieval: is multi-index RAG worth it, and over which indexes? Settled
+  in phase 5.
+- How Ava reads photos: local OCR feeding a text model, or a small vision
+  model. Settled in phase 5.
+- How real Ava is: a small real Ava on local Ollama for about 200 runs
+  plus a generator for volume (recommended), or simulated only.
