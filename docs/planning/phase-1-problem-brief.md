@@ -75,10 +75,13 @@ on synthetic data, where content is safe to read.
 from another's, and the key that "delete my data" deletes by.
 
 **Businesses get a business id on top** (Arthur, 2026-12-03), so the
-people of one business (owner, staff, bookkeeper) share its data. *To
-confirm:* a request acts either for the person or for one business; a
-record is owned by a user or by a business, never both; and the request's
-context, not a fixed user type, picks the system prompt. This changes
+people of one business (owner, staff, bookkeeper) share its data. A
+request acts either for the person or for one business. A record is owned
+by a user or by a business, never both. A membership table links users to
+businesses, with two roles in v1: owner and member. The request's context,
+not a fixed user type, picks the system prompt. Deleting a person removes
+their personal data and memberships; business entries they made stay with
+the business as "former member". Deleting a business is the owner's call. This changes
 Project 9's per-person schema, so it goes through the contract review.
 
 **Every request to Ava gets its own request id** (Arthur, 2026-12-03), so
@@ -86,10 +89,12 @@ each one can be told apart from the others. Retries of a request stay
 under the same id, and the id follows the request through logs, traces
 and the warehouse.
 
-**Card, account and ID numbers:** *to confirm* that they are masked on the
-image and in the text before anything is stored, with each person's
-attachments encrypted under their own key so deletion also reaches old
-backups. Ava refuses a photo it can't mask confidently.
+**Card, account and ID numbers** are masked on the image and in the text
+before anything is stored. Each distinct number gets a stable id for its
+owner ("account A1"), so two accounts stay tell-apart without the real
+number being kept. Each owner's attachments are encrypted under their own
+key, so deletion destroys the key and reaches old backups too. Ava
+refuses a photo it can't mask confidently.
 
 ## Constraints from Project 9
 
