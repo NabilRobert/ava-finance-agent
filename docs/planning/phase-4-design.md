@@ -87,6 +87,10 @@ flowchart TD
 
 - **Nobody waits on a photo.** Attach replies at once and works through
   a queue (Arthur, 2026-12-03).
+- **Photo size** (Arthur, 2026-12-03): anything over 10 MB is refused with
+  a reason code (Telegram's bot download limit is 20 MB). Accepted photos
+  are shrunk to 1600 px on the longest side as WebP, about 200–400 KB,
+  still sharp enough for OCR, then encrypted.
 - **Ask streams.** The reply appears word by word (the bot edits its
   message as the answer grows), so the first words show in a second or
   two even when the whole answer takes longer. The model is kept loaded
@@ -176,10 +180,18 @@ Every hour, for each metadata table:
   bookmark, and it leaves the bookmark alone. Re-filling a loaded range
   changes nothing.
 - **Lake files first** (Arthur, 2026-12-03). Each run's rows land as
-  Parquet files, and the warehouse loads from them, so the warehouse can
-  be rebuilt from the files. Files are written once and never edited, so
-  the lake keeps them for 14 days: a deleted owner ages out of the lake
-  within the 14-day promise (N8), and leaves the warehouse at once.
+  Parquet files (zstd-compressed), and the warehouse loads from them, so
+  the warehouse can be rebuilt from the files at any time.
+- **The lake keeps full history** (Arthur, 2026-12-03). The lake holds
+  request logs, not expenses; expenses stay in Project 9's ledger and
+  photos in Ava. A nightly job does two things:
+  - **compaction:** the day's 24 hourly files become one file per table
+    per day, so the lake never fills with thousands of tiny files;
+  - **deletion rewrite:** daily files holding a deleted owner's rows are
+    rewritten without them, so deletion reaches the lake within a day
+    (N8).
+- **Size:** about 33,000 rows a day (3,000 requests of about 10 steps), so
+  roughly 1–2 MB a day and under 1 GB a year.
 
 ## 4. The warehouse and marts
 
@@ -213,3 +225,30 @@ always computed from request-level rows.
 
 In BigQuery (ADR-001), `fct_requests` is partitioned by date and clustered
 by request kind and context.
+
+## 5. Orchestration, quality checks and alerts
+
+Dagster runs the pipeline (ADR-002).
+
+**Hourly:** extract each table → write lake files → load raw → dbt
+staging → checks → marts → classify new failures → refresh the
+dashboard.
+
+**Nightly:** compaction and deletion rewrite of the lake (section 3),
+then a deletion audit: rows left for every deleted owner, which must be 0
+(phase 3).
+
+| Check | Example | On failure |
+|---|---|---|
+| Block | Duplicate `request_id`, a missing key, an unknown status, a step with no request | Marts are not updated; alert |
+| Warn | Row count far from the usual for this hour | Alert and carry on (the burst is meant to look unusual) |
+| Freshness | Ava's newest row is over 2 hours old | Alert: Ava may have stopped writing |
+
+- **Retries are for things that heal themselves:** network and database
+  errors retry 3 times with growing waits. A failed data check never
+  retries; bad data is still bad five minutes later.
+- **Alerts** go through systems-monitoring's Alertmanager to Telegram,
+  tested offline with its Telegram stub. They fire on a run that failed
+  after its retries, a failed block check, a freshness breach, and Ava's
+  failure rate in the last hour reaching twice its 7-day normal.
+  Alertmanager groups repeats into one alert per incident.

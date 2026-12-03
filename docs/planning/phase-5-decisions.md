@@ -77,3 +77,26 @@ request kind and context there.
   scans over months of steps, and no new learning).
 - **Cost:** $0 within the sandbox's free storage and query allowances
   (check them before January).
+
+## D7 (ADR-002): Dagster orchestrates the pipeline (settled 2026-12-03)
+
+**Context:** the pipeline needs a schedule, ordered steps, retries, checks
+that stop bad loads, alerts, run history and backfills (P2, P5, P6), at
+$0 on a laptop.
+
+**Decision:** Dagster (Apache-2.0). It models tables as assets;
+`dagster-dbt` turns each dbt model into an asset with visible lineage;
+quality checks become asset checks; hourly partitions make a backfill a
+range of partitions; retry policies and failure sensors feed
+Alertmanager.
+
+- **Reused:** Dagster and dagster-dbt; systems-monitoring's Alertmanager
+  setup and Telegram stub for alerts.
+- **Beat:** Prefect (lighter, but thinner dbt support and no asset or
+  lineage view); Kestra (the Zoomcamp's tool, but YAML on the JVM and
+  heavier; Arthur learns it in the cohort anyway, so Dagster adds
+  breadth); cron plus GitHub Actions (no backfills, retries or lineage,
+  and Actions can't reach a local database); APScheduler (a scheduler,
+  not an orchestrator).
+- **Cost:** heavier than Prefect (a web server and a daemon). Fine on a
+  laptop; stop it when not in use.
