@@ -74,6 +74,11 @@ on synthetic data, where content is safe to read.
 (Arthur, 2026-12-03). That id is the filter that keeps one person's data
 from another's, and the key that "delete my data" deletes by.
 
+**Every request to Ava gets its own request id** (Arthur, 2026-12-03), so
+each one can be told apart from the others. Retries of a request stay
+under the same id, and the id follows the request through logs, traces
+and the warehouse.
+
 **Card, account and ID numbers:** *to confirm* that they are masked on the
 image and in the text before anything is stored, with each person's
 attachments encrypted under their own key so deletion also reaches old
