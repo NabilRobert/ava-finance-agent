@@ -53,3 +53,50 @@ even when Project 9 already checked: the client's check saves a wasted
 round trip, and only the server's check is a security boundary. Both
 sides use one schema, published by Ava from its Pydantic models, so the
 two checks can't drift apart.
+
+### One writer per table
+
+Each side writes only its own data (Arthur, 2026-12-03). Project 9 reads
+Ava's results through Ava's API; only Ava writes and updates Ava's
+tables. Ava reads Project 9's entries through a read-only role scoped to
+one owner per call, and never writes them.
+
+## 2. Ava's request path
+
+Each step below is a span and a row in `steps`.
+
+```mermaid
+flowchart TD
+    subgraph attach [Attach: runs in the background]
+        a1[Gate G1-G5] --> a2[Reply 'received' with the request id]
+        a2 --> a3[Queue] --> a4[Store photo, encrypted]
+        a4 --> a5[Read text, OCR] --> a6{Mask numbers: sure?}
+        a6 -- no --> a7[Refuse]
+        a6 -- yes --> a8[Pull fields] --> a9{Matches the entry?}
+        a9 -- no --> a10[Flag mismatch] --> a11
+        a9 -- yes --> a11[Chunk and add to attachment index]
+        a11 --> a12[Tell the tracker it's done]
+    end
+    subgraph ask [Ask: live, streamed]
+        q1[Gate G1-G5] --> q2[Prompt for the context]
+        q2 --> q3[Router picks sources] --> q4[Fetch, filtered by owner]
+        q4 --> q5[Model streams the answer] --> q6[Citations and grounding check]
+        q6 --> q7[Thumbs up or down later]
+    end
+```
+
+- **Nobody waits on a photo.** Attach replies at once and works through
+  a queue (Arthur, 2026-12-03).
+- **Ask streams.** The reply appears word by word (the bot edits its
+  message as the answer grows), so the first words show in a second or
+  two even when the whole answer takes longer. The model is kept loaded
+  between requests, because loading it cold costs several seconds.
+- **Streaming versus the grounding check:** the check can only run once
+  the answer is complete. An answer that fails it is edited to carry a
+  visible warning, and the failure is recorded.
+- **Retries:** model and OCR timeouts retry up to 2 times, waiting 1 s then
+  4 s. Masking never retries; if it isn't sure, it refuses. Each retry is
+  a numbered attempt under the same request id.
+- **Citations:** every answer lists the entries and attachments it used,
+  so the user can open the bill. An answer citing nothing, or something
+  it didn't retrieve, is flagged as ungrounded.
