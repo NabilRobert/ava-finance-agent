@@ -9,7 +9,8 @@ time.
 |---|---|
 | [learning-plan.md](learning-plan.md) | The six-week learning plan this project anchors |
 | [phase-1-problem-brief.md](phase-1-problem-brief.md) | The two users, what Ava does, the privacy rule, scope |
-| [phase-2-requirements-constraints.md](phase-2-requirements-constraints.md) | Numbered requirements: identity (I), Ava (A), pipeline (P), non-functional (N) |
+| [phase-2-requirements-constraints.md](phase-2-requirements-constraints.md) | Numbered requirements: identity (I), admission checks (G), Ava (A), pipeline (P), non-functional (N) |
+| [phase-3-measurement-plan.md](phase-3-measurement-plan.md) | The numbers and pass bars, fixed before code; eval sets |
 
 ## Status (2026-12-03)
 
@@ -17,5 +18,5 @@ time.
   later; three document types; user, business and request ids, with the
   request's context picking the system prompt; multi-currency;
   metadata-only observability.
-- **Settled:** phase 2, the requirements.
-- **Next:** phase 3, the measurement plan.
+- **Settled:** phase 2, the requirements; phase 3, the bars.
+- **Next:** phase 4, the design.

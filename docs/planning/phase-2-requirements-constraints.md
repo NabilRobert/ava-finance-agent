@@ -17,6 +17,23 @@ these numbers ("this test proves P2").
 - **I5** The caller sends an idempotency key with each request. A repeated
   key returns the first request's result; the work is not done twice.
 
+## Admission checks (G)
+
+Every request passes these gates in order before Ava does any work
+(Arthur, 2026-12-03). A request that fails one is refused with a reason
+code, and the refusal is recorded as metadata, so the pipeline can count
+refusals by reason.
+
+- **G1** The request carries a valid key. *To confirm:* the caller's key
+  (proof the caller is Project 9), the idempotency key, or both.
+- **G2** A request that records a transaction carries `transaction_name`
+  and `transaction_amount` (whole minor units, plus a currency code).
+- **G3** The `user_id` exists.
+- **G4** If the request carries a `business_id`, the `user_id` is a member
+  of that business.
+- **G5** Only then is the idempotency key looked up, so a refused request
+  never uses up a key.
+
 ## Ava (A)
 
 - **A1** Attach a photo to an entry. The photo stays a photo.
