@@ -70,11 +70,14 @@ signals. They never see document text, amounts, merchant names or
 images, **not even redacted**. Accuracy on content is measured offline
 on synthetic data, where content is safe to read.
 
-**Card, account and ID numbers** are masked on the image and in the text
-before anything is stored. *To confirm:* each distinct number is replaced
-by a stable id for that person ("account A1"), so two accounts stay
-tell-apart without the real number being kept. Ava refuses a photo it
-can't mask confidently.
+**Every entry, attachment, index chunk and run links to a user id**
+(Arthur, 2026-12-03). That id is the filter that keeps one person's data
+from another's, and the key that "delete my data" deletes by.
+
+**Card, account and ID numbers:** *to confirm* that they are masked on the
+image and in the text before anything is stored, with each person's
+attachments encrypted under their own key so deletion also reaches old
+backups. Ava refuses a photo it can't mask confidently.
 
 ## Constraints from Project 9
 
