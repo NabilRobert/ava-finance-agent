@@ -55,3 +55,25 @@ before the answer is judged (phase 3).
 - **Open (later in phase 5):** where the vectors live (pgvector in Ava's
   Postgres, or a separate vector store) and which embedding model runs
   locally.
+
+## D6 (ADR-001): DuckDB now, BigQuery added in January (settled 2026-12-03)
+
+**Context:** the warehouse must cost $0 (N1), run offline from a fresh
+clone (N2, N3), and serve the Zoomcamp capstone (cohort starts
+18 January 2027). The capstone rubric scores "Cloud" 0 of 4 for work that
+runs only locally, and gives its top warehouse score only to tables
+"partitioned and clustered" with an explanation.
+
+**Decision:** DuckDB is the warehouse from Week 3. In January, the same dbt
+project gets a second target, BigQuery (free sandbox tier, no card), set
+up with Terraform; `fct_requests` is partitioned by date and clustered by
+request kind and context there.
+
+- **Reused:** DuckDB (MIT), dbt-core and dbt-duckdb (Apache-2.0),
+  dbt-bigquery (Apache-2.0), Terraform for the BigQuery setup.
+- **Beat:** BigQuery only (a cloud account from day one, and a fresh clone
+  can't run offline); DuckDB only (loses the Cloud and partitioning points,
+  about 4–6 in all); Postgres as the warehouse (row storage, slow for
+  scans over months of steps, and no new learning).
+- **Cost:** $0 within the sandbox's free storage and query allowances
+  (check them before January).

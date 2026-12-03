@@ -180,3 +180,36 @@ Every hour, for each metadata table:
   be rebuilt from the files. Files are written once and never edited, so
   the lake keeps them for 14 days: a deleted owner ages out of the lake
   within the 14-day promise (N8), and leaves the warehouse at once.
+
+## 4. The warehouse and marts
+
+Data moves through dbt layers, each with one job:
+
+| Layer | Job |
+|---|---|
+| raw | Exact copies of the lake files, never edited by hand |
+| staging | Cleaned: renamed, typed, one model per source table |
+| intermediate | Worked out once: final status per request, attempts, rescued by a retry |
+| marts | One per morning question, ready for the dashboard |
+
+Facts are events (`fct_requests`, one row per request; `fct_steps`, one row
+per step). Dimensions describe them (`dim_owner`: a keyed pseudonym plus
+personal or business, never the real id; `dim_date`).
+
+| Mart | Grain (one row is…) | Answers |
+|---|---|---|
+| `mart_failure_rate` | day × request kind × document type × context | Which fails most, and is it getting worse? |
+| `mart_cost` | day × step kind × model | What a request costs, and which step eats it |
+| `mart_retries` | day × step kind | How often we retry, and how often it rescues |
+| `mart_latency` | hour × request kind | p50 and p95, first words, the burst |
+| `mart_failure_labels` | failed request | Why runs fail (classifier labels) |
+| `mart_accuracy` | eval run; day for thumbs | Are reading and answering holding up? |
+| `mart_refusals` | day × reason | Which gate refuses what |
+| `mart_cache` | day | Hit rate and estimated money saved |
+
+**Percentiles are never averaged.** A two-day p95 is not the mean of two
+daily p95s; it depends on how many requests each day had. Percentiles are
+always computed from request-level rows.
+
+In BigQuery (ADR-001), `fct_requests` is partitioned by date and clustered
+by request kind and context.
