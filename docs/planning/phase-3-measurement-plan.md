@@ -43,9 +43,11 @@ point to phase 2.
 | Answering | about 60 questions over synthetic users | written with their expected rows and answer |
 | Failures | 40–50 failed runs from the real Ava on a local model | Arthur's labels (see below) |
 
-**Labelling the failures:** Arthur gives the final label for every run. A
-labelling tool shows each run, and an agent may pre-fill a draft label.
-*To confirm:* the tool and how drafts are used (phase 5).
+**Labelling the failures:** Arthur gives the final label for every run,
+in Label Studio. An agent pre-fills a draft label, because an agent's
+labels alone would measure agreement between two models, not
+correctness. The first 10 runs are labelled without drafts; comparing
+them with the drafts shows whether the drafts nudge the labels.
 
 All eval content is synthetic, so it is safe to read. Real users' content
 is never used for evaluation (N4).

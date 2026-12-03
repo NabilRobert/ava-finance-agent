@@ -24,8 +24,9 @@ Every request passes these gates in order before Ava does any work
 code, and the refusal is recorded as metadata, so the pipeline can count
 refusals by reason.
 
-- **G1** The request carries a valid key. *To confirm:* the caller's key
-  (proof the caller is Project 9), the idempotency key, or both.
+- **G1** The request carries both keys: the caller's key (a secret only
+  Project 9 holds, proving where the request comes from) and an
+  idempotency key (catching repeats).
 - **G2** A request that records a transaction carries `transaction_name`
   and `transaction_amount` (whole minor units, plus a currency code).
 - **G3** The `user_id` exists.
