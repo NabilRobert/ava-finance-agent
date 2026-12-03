@@ -74,6 +74,13 @@ on synthetic data, where content is safe to read.
 (Arthur, 2026-12-03). That id is the filter that keeps one person's data
 from another's, and the key that "delete my data" deletes by.
 
+**Businesses get a business id on top** (Arthur, 2026-12-03), so the
+people of one business (owner, staff, bookkeeper) share its data. *To
+confirm:* a request acts either for the person or for one business; a
+record is owned by a user or by a business, never both; and the request's
+context, not a fixed user type, picks the system prompt. This changes
+Project 9's per-person schema, so it goes through the contract review.
+
 **Every request to Ava gets its own request id** (Arthur, 2026-12-03), so
 each one can be told apart from the others. Retries of a request stay
 under the same id, and the id follows the request through logs, traces
