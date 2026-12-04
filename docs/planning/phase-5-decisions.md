@@ -342,3 +342,22 @@ person confirms (a ✅ button), and they can correct it first (✏️).
   receipt photos (v2, D10).
 - **Metadata:** drafting is a recorded request like the others, so the
   pipeline sees how often drafts are confirmed, corrected or abandoned.
+
+## D21: A Telegram account is an Ava user, on the bot and the web (settled 2026-12-04)
+
+**Decision:** the bot knows people by their Telegram account, and the web
+app signs them in with Telegram's official login widget, so one Telegram
+account is one Ava user everywhere. Ava stores no passwords or emails.
+
+- **How it's checked:** the widget's data is signed with a key derived
+  from the bot's token; Ava's web back end verifies that signature and
+  its age before starting a session. The bot token stays on the server.
+- **Why:** one identity across both channels with nothing to link, no
+  password store to protect, and $0.
+- **Catch:** web users need a Telegram account. WhatsApp (v2) will need a
+  way to join a phone number to an existing user, such as a one-time code.
+- **Beat:** a one-time email link plus a /link code (works without
+  Telegram, but an email service and a linking step); Google sign-in (a
+  third party learns who uses Ava).
+- **Privacy:** Ava keeps the Telegram user id (to recognise the person),
+  not their name or phone number; the metadata keeps only Ava's own ids.
