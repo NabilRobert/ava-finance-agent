@@ -23,7 +23,8 @@ from ava.file_store import FileStore
 from ava.files import WEBP, FileRefusedError, check_file, shrink_image
 from ava.gates import Admission, RefusedError, admit
 from ava.metadata.records import Owner
-from ava.metadata.vocabulary import DocumentType, OwnerKind, RequestKind, RequestStatus, StepKind
+from ava.metadata.vocabulary import DocumentType, RequestKind, RequestStatus, StepKind
+from ava.owners import owner_of
 from ava.recording import Recorder
 
 
@@ -39,13 +40,6 @@ class AttachRequest:
 class AttachKeys:
     caller_key: str
     master_key: bytes
-
-
-def owner_of(admission: Admission) -> Owner:
-    """A business request's records belong to the business, others to the person (I2)."""
-    if admission.business_id is not None:
-        return Owner(kind=OwnerKind.BUSINESS, owner_id=admission.business_id)
-    return Owner(kind=OwnerKind.USER, owner_id=admission.user_id)
 
 
 async def _keep_entry(connection: AsyncConnection, request: AttachRequest) -> uuid.UUID:
