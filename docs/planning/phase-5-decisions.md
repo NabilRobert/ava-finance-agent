@@ -401,6 +401,27 @@ caller key. Both front ends are clients of the same Ava API (D19).
   sessions inside Ava's API (one service fewer, but two kinds of callers
   in one API).
 
+- **Addendum (2026-12-04, slice 5): how the web back end was built.**
+  - **Login check:** aiogram's `check_signature` (already a dependency)
+    over every field Telegram sent, plus an age limit of one hour. Beat:
+    writing the HMAC by hand.
+  - **Session:** Starlette's `SessionMiddleware`, a signed cookie (HTTP-only,
+    Secure, SameSite=Lax, one week); it needs `itsdangerous` (Pallets, BSD,
+    the one new Python dependency). Beat: server-side sessions in Postgres
+    (a table and a cleanup job for no gain at this size).
+  - **CSRF:** the session's token in `X-CSRF-Token` on every change, and
+    `X-Requested-With` on sign-in. Beat: a CSRF library (one header check
+    is less than its configuration).
+  - **Sign-in button:** `Telegram.Login.auth` with the bot's public id.
+    Beat: the widget's `data-onauth` (a code string that can need `eval`,
+    against the page's CSP) and its redirect mode (the login lands in URLs
+    and logs).
+  - **Approvals:** behind a second key, `AVA_ADMIN_KEY`, which only the web
+    back end holds. Beat: the caller key alone (the bot could then approve).
+  - **The page:** tabs instead of vue-router (five screens, no deep links),
+    and the chart as plain SVG (twelve bars; Chart.js would be heavier than
+    the problem).
+
 ## D23: Businesses by invite link, and Arthur approves every newcomer (settled 2026-12-04)
 
 **Decision:** a business is created on the web by its owner, who shares an
@@ -422,3 +443,9 @@ Telegram to check the console.
   knows get in, and nothing reaches the model or the pipeline before that.
 - **Metadata:** approvals and refusals are counted (how long people wait),
   with no names.
+- **Addendum (2026-12-04, slice 5): as built.** A business's maker is its
+  owner straight away, but nothing in the business works until Arthur
+  approves it; G4 checks both the business and the membership. Invite
+  tokens are 24 random bytes, kept only as a SHA-256 hash, and expire after
+  7 days. Arthur sees a business's name, and a joining member's Telegram
+  name until he decides. Not built yet: counting approvals in the metadata.

@@ -39,6 +39,15 @@ the slice plan for the bot and web").
   entries with a direction, and the aiogram bot; its scripted conversation
   passes against a fake Telegram. Left: a real run once the bot token and
   admin id are in `.env`.
+- **Slice 5:** built on `feat/web-app` (stacked on `feat/telegram-bot`):
+  businesses that wait for Arthur, invite links (hashed, 7 days) that the
+  bot turns into join requests, the approval routes behind a second key,
+  and the web's reads (entries, monthly sums, the form). The web back end
+  checks Telegram's login signature and age, keeps a signed HTTP-only
+  session with a CSRF token, and never sends a server key to the browser.
+  The Vue app has entries with the form, the chart, ask, attach,
+  businesses and the admin console. Left: a real sign-in, which needs the
+  bot's domain set with @BotFather and HTTPS (slice 7).
 
 ## Cut line
 

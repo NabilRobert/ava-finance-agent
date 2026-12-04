@@ -107,8 +107,9 @@ flowchart TD
 
 ## The flow on Telegram: from "kopi 35rb" to a saved entry
 
-The bot (`src/bot/`) is a client of Ava's API, like the web app will be; it
-holds the Telegram token and the caller key, never a model or database key.
+The bot (`src/bot/`) is a client of Ava's API, like the web app; it holds the
+Telegram token and the caller key, never a model or database key. Both use
+the same client, `src/ava_client`.
 
 ```mermaid
 flowchart TD
@@ -137,6 +138,50 @@ flowchart TD
    second as the words arrive, and takes the citation markers out.
 5. **Delete** (`/delete`, then a button) asks Ava to delete the person, which
    stops everything at once; `/undo` keeps their data during the 3 days.
+6. **An invite link** (`t.me/<bot>?start=join_<token>`, `handlers.py: _join`)
+   asks to join the business behind it (`POST /v1/businesses/join`); the
+   person waits, and the admin is told.
+
+## The flow on the web: signing in and listing entries
+
+Three pieces: the Vue app (`web/`) in the browser, the web back end
+(`src/web/`, `uv run ava-web run`) on the server, and Ava's API behind it.
+The browser only ever talks to the web back end; the bot token, the caller
+key and the admin key never leave the server.
+
+```mermaid
+flowchart TD
+    button["web/src/components/SignIn.vue<br/>Telegram.Login.auth popup"] --> login["POST /api/login<br/>web/routes_account.py: login"]
+    login --> check["web/login.py: verify_login<br/>signature (aiogram) + age"]
+    check --> person["POST /v1/people/telegram<br/>new → pending, admin told"]
+    person --> cookie["web/sessions.py: start_session<br/>signed HTTP-only cookie + CSRF token"]
+    cookie --> list["GET /api/entries<br/>web/routes_entries.py"]
+    list --> ava["GET /v1/entries<br/>ava/api_entries.py: list_entries"]
+    ava --> gates["ava/gates.py: check_people (G3, G4)"] --> rows[("ledger_entries")]
+```
+
+1. **Sign in** (`web/src/components/SignIn.vue`): Telegram's own script opens
+   its login popup and hands back the person's id, name and `auth_date`,
+   signed with a key made from the bot's token.
+2. **Check it** (`src/web/login.py: verify_login`): aiogram's
+   `check_signature` checks every field, and the data must be under an hour
+   old. Then Ava gives the user for that Telegram account, a pending one if
+   new (and the admin is told, as on the bot).
+3. **The session** (`src/web/sessions.py: start_session`): a signed,
+   HTTP-only cookie holds Ava's user id, the Telegram id and a CSRF token.
+   `GET /api/me` tells the page who is signed in and hands it the token;
+   every change sends it back in `X-CSRF-Token`.
+4. **A request** (`src/web/routes_entries.py`): each route is Ava's route
+   for the signed-in person. The user id comes from the cookie, never from
+   the browser; a business id may come from the browser, and Ava's gates
+   check the person is an approved member (G4).
+5. **Ava answers** (`src/ava/api_entries.py: list_entries`): reads run G3
+   and G4 (`api_shared.py: refusal_of`) and record nothing. The answer,
+   status code and all, goes back to the browser (`web/state.py: forwarded`).
+6. **The admin console** (`web/src/components/AdminView.vue`,
+   `src/web/routes_business.py`) opens only for the admin's Telegram id,
+   and only those requests carry the admin key to Ava's approval routes
+   (`src/ava/api_people.py`).
 
 ## Glossary
 
@@ -167,6 +212,12 @@ flowchart TD
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `api_entries.py` |
 | Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction and currency, so a salary never counts as spending | `ledger_entries.direction`, `entries.py` |
 | Fake Telegram | The tests' stand-in for Telegram's Bot API: it records what the bot sends and answers like Telegram, so whole conversations run with no network | `tests/fake_telegram.py` |
+| Business | Entries kept together for a shop or team. It waits for Arthur's approval, and so does each member who joins | `src/ava/businesses.py`, `api_people.py` |
+| Invite link | `t.me/<bot>?start=join_<token>`: opens the bot, which asks to join the business. Ava keeps only the token's hash, and links expire after 7 days | `businesses.py: create_invite, join_business` |
+| Admin key | A second secret for Ava's approval routes. Only the web back end holds it, and sends it only for the admin, so the bot's key can't let anyone in | `AVA_ADMIN_KEY`, `api_shared.py: require_admin` |
+| Telegram login check | Telegram signs the login widget's data with a key made from the bot's token; the web back end checks the signature and that it's under an hour old | `src/web/login.py` |
+| Session cookie | Who is signed in, kept in a signed cookie that scripts can't read (HTTP-only) and that only travels over HTTPS (Secure) | `src/web/sessions.py`, `web/app.py` |
+| CSRF token | A random value the page gets from `/api/me` and sends with every change; another site can make the browser send the cookie, but can't read the token | `sessions.py: checked_change`, `web/src/lib/api.ts` |
 | Gate | One admission check a request must pass before Ava does any work (G1-G5) | `src/ava/gates.py` |
 | Idempotency key | A key the caller sends with each request; a repeat returns the first result instead of doing the work twice | `gates.py: admit`, `idempotency_keys` |
 | File store | The folder on Ava's server holding sealed attachment files, one per attachment id, owner-only permissions | `src/ava/file_store.py`, `AVA_FILES_DIR` |
@@ -203,8 +254,15 @@ flowchart TD
   changes small and noted, since it is a copy of the finance tracker's parser.
 - **Change what the bot says:** `src/bot/replies.py`; what it does with a
   message in `handlers.py`, with a button in `buttons.py`.
-- **Approve newcomers:** `ava approvals list`, then `ava approvals approve <id>`
-  (or `decline`).
+- **Approve newcomers, businesses and members:** the Admin tab of the web app.
+  Newcomers can also be approved with `ava approvals list`, then
+  `ava approvals approve <id>` (or `decline`).
+- **Add a web page or route:** the route in `src/web/routes_*.py` (forward
+  to Ava with `state.ava.call`), the screen in `web/src/components/`, a tab
+  in `web/src/App.vue`. Changes need `Change` (the CSRF check), reads `Person`.
+- **Change how long a sign-in or a session lasts:** `MAX_LOGIN_AGE` in
+  `src/web/login.py`, `SESSION_MAX_AGE_SECONDS` in `src/web/app.py`; invite
+  links: `INVITE_LIFETIME` in `src/ava/businesses.py`.
 - **Change a gate or add a refusal reason:** `src/ava/gates.py`, the reason in
   `vocabulary.py` with a migration, and its HTTP status in `api.py`.
 - **Change what Ava's model may do:** its tools in `src/ava/ask_tools.py`
@@ -223,6 +281,19 @@ flowchart TD
   `AVA_EMBEDDING_MODEL` also means running `ava index-help` again.
 
 ## Traps
+
+- **A Typer app with one command makes that command the root,** so `ava-bot
+  run` failed until an empty `@app.callback()` was added (`bot/app.py`,
+  `web/app.py`).
+- **The session cookie is Secure,** so a browser sends it only over HTTPS.
+  For local development over plain http, set `WEB_COOKIE_SECURE=false`.
+  The tests use `https://web` for the same reason.
+- **The login widget's `data-onauth` takes code as a string,** which can
+  need `eval`, and its redirect mode puts the login in a URL that lands in
+  logs. The page calls `Telegram.Login.auth` with the bot's public id
+  instead; the part of the token after the colon never leaves the server.
+- **The admin's own account starts as pending too.** The console still
+  opens for the admin's Telegram id, so Arthur approves himself there first.
 
 - **In aiogram the first matching handler wins.** Commands are registered
   before the plain-text handler, or "/undo" would be read as a message
