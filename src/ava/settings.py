@@ -20,7 +20,7 @@ class AvaSettings(BaseSettings):
     caller_key: str | None = None
     # Wraps every owner's data key; base64 of 32 random bytes (A8).
     master_key: str | None = None
-    model_base_url: str | None = None
+    model_base_url: str = "https://ai.sumopod.com/v1"  # as in Juku's settings
     answer_model: str = "gpt-5-mini"
     embedding_model: str = "bge-m3"
     model_api_key: str | None = Field(default=None, validation_alias="SUMOPOD_API_KEY")

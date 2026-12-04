@@ -1,0 +1,34 @@
+"""Builds the answer model and the embedder from settings (D15).
+
+Both talk to an OpenAI-compatible endpoint: SumoPod for gpt-5-mini, or
+Ollama locally for the benchmark's comparison. A model missing from the price
+list is refused at start-up, so the spending cap can never undercount.
+"""
+
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.openai import OpenAIProvider
+
+from ava.ask import AskServices
+from ava.help_index import OpenAICompatibleEmbedder
+from ava.pricing import MICROUSD_PER_INPUT_TOKEN
+from ava.settings import AvaSettings
+
+NO_KEY = "not-needed"  # Ollama ignores the key; the client still wants one
+
+
+def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
+    for model in (settings.answer_model, settings.embedding_model):
+        if model not in MICROUSD_PER_INPUT_TOKEN:
+            raise ValueError(f"{model} has no price in src/ava/pricing.py: add it before using it")
+    api_key = settings.model_api_key or NO_KEY
+    provider = OpenAIProvider(base_url=settings.model_base_url, api_key=api_key)
+    return AskServices(
+        model=OpenAIChatModel(settings.answer_model, provider=provider),
+        model_name=settings.answer_model,
+        embedder=OpenAICompatibleEmbedder(
+            settings.model_base_url, api_key, settings.embedding_model
+        ),
+        embedding_model=settings.embedding_model,
+        caller_key=caller_key,
+        spend_cap_usd=settings.spend_cap_usd,
+    )

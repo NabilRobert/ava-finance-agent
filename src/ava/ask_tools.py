@@ -1,0 +1,95 @@
+"""The tools Ava's model may call while answering, each locked to the asking owner (A5, A9).
+
+The owner, the recorder and what was retrieved live in AskDeps, which the
+model never sees or sets: it only chooses filters. Every call is a recorded
+step. The same functions are served over MCP for other clients (D11).
+"""
+
+import uuid
+from dataclasses import dataclass, field
+from datetime import date
+
+from pydantic_ai import FunctionToolset, RunContext
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from ava.entries import EntryQuery, find_entries, photos_for
+from ava.help_index import Embedder, search_help
+from ava.metadata.records import Owner
+from ava.metadata.vocabulary import ErrorType, StepKind
+from ava.recording import ModelUsage, Recorder, StepFailedError
+
+ESTIMATED_TOKENS_PER_WORD = 1.3  # for the embedding call's input, which reports no usage
+
+
+@dataclass
+class AskDeps:
+    engine: AsyncEngine
+    owner: Owner
+    context: str  # personal or business
+    recorder: Recorder
+    embedder: Embedder
+    embedding_model: str
+    retrieved_entry_ids: set[uuid.UUID] = field(default_factory=set[uuid.UUID])
+    photo_ids: list[str] = field(default_factory=list[str])
+
+
+ask_toolset = FunctionToolset[AskDeps]()
+
+
+@ask_toolset.tool
+async def find_my_entries(
+    ctx: RunContext[AskDeps],
+    date_from: date | None = None,
+    date_to: date | None = None,
+    name_contains: str | None = None,
+) -> dict[str, object]:
+    """The owner's entries between two dates (inclusive), optionally whose name contains a word.
+
+    Returns the newest entries and the total per currency, in minor units. Cite each
+    entry you use as [entry:<entry_id>].
+    """
+    deps = ctx.deps
+    with deps.recorder.step(StepKind.FIND_ENTRIES):
+        async with deps.engine.connect() as connection:
+            found = await find_entries(
+                connection, deps.owner, EntryQuery(date_from, date_to, name_contains)
+            )
+        if not found.rows:
+            raise StepFailedError(ErrorType.EMPTY_RETRIEVAL)
+    deps.retrieved_entry_ids.update(uuid.UUID(str(row["entry_id"])) for row in found.rows)
+    return {
+        "entries": [{**row, "entry_id": str(row["entry_id"])} for row in found.rows],
+        "totals_by_currency_minor_units": found.totals_by_currency,
+        "is_truncated": found.is_truncated,
+    }
+
+
+@ask_toolset.tool
+async def search_my_help(ctx: RunContext[AskDeps], topic: str) -> list[str]:
+    """Ava's help and money tips for this context, most relevant first."""
+    deps = ctx.deps
+    with deps.recorder.step(StepKind.SEARCH_HELP) as usage:
+        [vector] = await deps.embedder.embed([topic])
+        estimated_tokens = round(len(topic.split()) * ESTIMATED_TOKENS_PER_WORD)
+        usage.append(ModelUsage(deps.embedding_model, estimated_tokens, 0))
+        async with deps.engine.connect() as connection:
+            chunks = await search_help(connection, vector, deps.context)
+    return [chunk.body for chunk in chunks]
+
+
+@ask_toolset.tool
+async def list_photos(ctx: RunContext[AskDeps], entry_ids: list[str]) -> list[dict[str, str]]:
+    """Ids of the files attached to these entries. Ava sends the files to the user itself."""
+    deps = ctx.deps
+    wanted = [
+        uuid.UUID(entry_id)
+        for entry_id in entry_ids
+        if uuid.UUID(entry_id) in deps.retrieved_entry_ids
+    ]
+    with deps.recorder.step(StepKind.LIST_PHOTOS):
+        async with deps.engine.connect() as connection:
+            photos = await photos_for(connection, deps.owner, wanted)
+    deps.photo_ids.extend(str(photo["attachment_id"]) for photo in photos)
+    return [
+        {"attachment_id": str(p["attachment_id"]), "entry_id": str(p["entry_id"])} for p in photos
+    ]

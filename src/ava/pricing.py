@@ -1,9 +1,9 @@
 """The written price list that costs come from (N1, D15).
 
 Ava answers with gpt-5-mini through SumoPod, under a hard spending cap, and
-the cap is enforced from these prices. Until SumoPod's own rates are added,
-the answer model uses OpenAI's list price (2026-12-04). The local models
-used by the benchmark cost nothing.
+the cap is enforced from these prices: SumoPod's pricing table for
+gpt-5-mini, from Arthur's screenshot of 2026-10-23 (recorded in Juku's slice
+plan, juku-agents d939c4f). The local models used by the benchmark cost nothing.
 """
 
 ANSWER_MODEL = "gpt-5-mini"
