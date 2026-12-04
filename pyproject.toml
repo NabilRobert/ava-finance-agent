@@ -68,6 +68,10 @@ max-complexity = 10
 "tests/**" = ["S311", "S608", "PLR0913"]
 "src/world/**" = ["S311"]
 "scripts/real_runs.py" = ["S311"]
+# Copied from the finance tracker (254365c), which used 120-character lines. Its word
+# lists and test messages hold look-alike characters on purpose: phones type them.
+"src/ava/parsing/**" = ["E501", "RUF001"]
+"tests/test_{amount,message,sensitive_numbers,spelled_numbers}.py" = ["E501", "RUF001"]
 "migrations/**" = ["S608"]
 # Table and column names come from Ava's fixed table definitions, never from input.
 "src/pipeline/ingest/warehouse.py" = ["S608"]
