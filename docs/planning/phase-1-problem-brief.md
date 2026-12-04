@@ -96,8 +96,8 @@ encrypted under their owner's own key, shown only to that owner, never
 sent to a model and never seen by the pipeline. Deletion destroys the key,
 so it reaches old backups too. Masking card, account and ID numbers, each
 with a stable id per owner ("account A1"), comes with photo reading in v2.
-This conflicts with Project 9's T13 (below); Ava's own real-data gate
-decides it.
+Unlike Project 9's T13 (below), Ava accepts this for real users, and
+the consent notice says so plainly (Arthur, 2026-12-04).
 
 ## Constraints from Project 9
 
@@ -134,8 +134,5 @@ still written in the slice plan as a fallback.
 
 ## Open questions
 
-- T13 and unmasked photos: real photos need either v2 masking or an
-  explicit decision to accept encrypted, unmasked storage. Settled in
-  Ava's real-data gate.
 - Retrieval, photo reading and how real Ava is: settled in phase 5 (D5,
   D10, data sources in phase 2).

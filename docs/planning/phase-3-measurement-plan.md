@@ -59,3 +59,18 @@ is never used for evaluation (N4).
 - Reading: 90% or more of fields read right, on about 150 synthetic
   documents.
 - Mismatch flag: precision and recall.
+
+## Ava's real-data gate (Arthur, 2026-12-04)
+
+Until Arthur signs every line on the deployed commit, only made-up data
+goes through Ava, his own included.
+
+| # | Line | Proven by |
+|---|---|---|
+| 1 | Isolation: no owner sees another's entries or photos, through any tool | The isolation test at 0, plus a red-team pass on the MCP tools |
+| 2 | Photos never reach a model, the pipeline or the operator | The photo-access test at 0 |
+| 3 | Deletion completes within 14 days, and a restore doesn't bring it back | The end-to-end deletion test, then a restore test |
+| 4 | Backups are encrypted and kept 7 days; a restore is tested and timed | A rehearsal |
+| 5 | Nothing but the bot is reachable from outside | A port probe |
+| 6 | The consent notice says what is stored (photos as sent, encrypted, visible only to their owner), who sees it, and how to delete it | Arthur signs the text; each person's consent is recorded |
+| 7 | The gate's checks are re-run on the deployed commit | The CI run, linked in the sign-off |

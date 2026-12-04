@@ -130,9 +130,19 @@ Two separate uses of MCP (Arthur, 2026-12-04):
 
 | Who | Tools | Locked to |
 |---|---|---|
-| Ava's model, answering a user | `find_entries` (read-only SQL over entries), `get_photos` (photos of given entries), `search_help` | The owner who asked: the owner id comes from the request, never from the model |
+| Ava's model, answering a user | `find_entries` (read-only SQL over entries), `list_photos` (photo ids of given entries), `search_help` | The owner who asked: the owner id travels in the call's `_meta` as a delegation token set by Ava, never chosen by the model |
 | The operator, reading the logs | MCP-backbone's `list_tables`, `describe_table`, `sample_rows`, `run_query` | Ava's metadata tables, through the read-only metadata role |
 
+- **mcp-gateway sits between Ava's model and its tools** (Arthur,
+  2026-12-04): per-tool allow-list, a hash-chained audit line before each
+  call, and every tool output scanned for prompt injection (an entry's
+  name is user-typed text). It forwards `_meta` unchanged, so the owner
+  lock still works. Its classifier adds latency to each tool call, which
+  is measured against the first-words bar.
+- **The model never sees a photo.** `list_photos` returns ids only; Ava
+  sends the photos to the user itself after the answer. This keeps A3,
+  and the gateway, which blocks content it can't scan, never has to
+  pass an image.
 - Photos are never reachable from the operator's side: the metadata role
   can't select `attachments`, so the privacy rule holds once real users
   arrive.

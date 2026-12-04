@@ -28,8 +28,8 @@ time.
 - **Decided 2026-12-04:** v1 stores photos without reading them (photo
   reading, masking and the mismatch flag are v2); vectors in pgvector;
   bge-m3 embeddings; MCP for Ava's tools and for reading the logs.
-- **Decided:** Evidence for the dashboard; Ava has its own real-data
-  gate.
-- **Open:** what Ava's real-data gate requires, including Project 9's
-  T13 (no card numbers stored) versus unmasked, encrypted photos.
-- **Next:** where the benchmark runs, then the slice plan.
+- **Decided:** Evidence for the dashboard; Ava's own real-data gate
+  (seven lines, in phase 3), which accepts encrypted, unmasked photos
+  with a plain consent line; mcp-gateway in front of Ava's tools; the
+  benchmark on local Ollama. Phase 5 is complete for v1.
+- **Next:** the slice plan.

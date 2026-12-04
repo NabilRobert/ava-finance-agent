@@ -148,8 +148,11 @@ attachment index move to v2.
   themselves in a burst.
 - **Privacy in v1:** photos are stored unmasked, but encrypted, shown
   only to their owner, never sent to a model, and never seen by the
-  pipeline. This conflicts with Project 9's T13, so Ava's own
-  real-data gate decides it.
+  pipeline. Unlike Project 9's T13, Ava accepts this for real users
+  (Arthur, 2026-12-04), with the consent notice saying so in one plain
+  line: photos are stored as sent, encrypted, visible only to their
+  owner; cover card numbers if you prefer. v2 masking adds a second
+  layer.
 - **The v2 direction:** PaddleOCR (Apache-2.0) for text and word boxes,
   so numbers can be blacked out on the image; patterns plus checksums to
   find card, account and ID numbers; refusal when a number is read with
@@ -160,13 +163,16 @@ attachment index move to v2.
 ## D11: MCP for Ava's tools and for reading the logs (settled 2026-12-04)
 
 **Decision:** Ava's model reaches its tools (`find_entries`,
-`get_photos`, `search_help`) through an MCP server built with the
-official MCP SDK, each call locked to the asking owner. The operator
+`list_photos`, `search_help`) through an MCP server built with the
+official MCP SDK, behind mcp-gateway, each call locked to the asking
+owner by a delegation token in `_meta`. The operator
 reads Ava's metadata tables through MCP-backbone, logged in with the
 read-only metadata role.
 
 - **Reused:** MCP-backbone as it is (read-only SQL, row caps, rate
-  limits, audit log) for the operator's side.
+  limits, audit log) for the operator's side; mcp-gateway as it is
+  (allow-list, audit chain, prompt-injection scan of tool outputs) in
+  front of Ava's tools, as Project 9's plan does for its agents.
 - **Built:** Ava's own three tools, because MCP-backbone has no photo
   tool and no per-owner lock inside one database; that per-owner lock is
   what Ava has to demonstrate.
@@ -189,4 +195,15 @@ the repo, built into a static site from the marts.
   Streamlit (every chart hand-built, and a server must keep running);
   Looker Studio (cloud and BigQuery only; the Zoomcamp teaches it
   anyway).
+- **Cost:** $0.
+
+## D13: The serving benchmark runs on local Ollama (settled 2026-12-04)
+
+**Decision:** the speed bars (p95 under 15 s, first words under 3 s) are
+measured on Arthur's Mac with Ollama, the setup they were written for.
+
+- **Beat:** a rented GPU (better numbers, but it costs money and needs a
+  dollar cap agreed first, N1).
+- **Rule:** heavy runs one at a time; check `docker ps` and running jobs
+  first.
 - **Cost:** $0.
