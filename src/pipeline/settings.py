@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     pipeline_database_url: str | None = None
     warehouse_path: Path = Path("data/warehouse.duckdb")
     lake_dir: Path = Path("data/lake")
+    # The marts, copied for the Evidence dashboard (dashboard/, D12).
+    dashboard_path: Path = Path("data/dashboard.duckdb")
 
     def require_app_url(self) -> str:
         return _require(self.app_database_url, "AVA_APP_DATABASE_URL")

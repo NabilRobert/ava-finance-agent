@@ -13,6 +13,7 @@ from typing import Annotated
 import typer
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from pipeline.dashboard_export import export_dashboard
 from pipeline.ingest.run import IngestTarget, backfill, ingest
 from pipeline.ingest.warehouse import RunLog, open_warehouse
 from pipeline.settings import Settings
@@ -92,6 +93,14 @@ def run() -> None:
         _print_logs(asyncio.run(_run(None)))
         succeeded = _build(Settings().warehouse_path)
     _exit_unless(succeeded)
+
+
+@app.command(name="export-dashboard")
+def export_dashboard_command() -> None:
+    """Copy the marts into the file the Evidence dashboard reads (dashboard/)."""
+    settings = Settings()
+    copied = export_dashboard(settings.warehouse_path, settings.dashboard_path)
+    typer.echo(f"copied {copied} marts to {settings.dashboard_path}")
 
 
 @app.command()
