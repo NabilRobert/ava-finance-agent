@@ -3,7 +3,7 @@
 Each decision lists the options it beat. **Settled** means Arthur chose
 it, on the date given. Requirement numbers point to phase 2.
 
-## D1: Ava is a separate service in this repo (settled 2026-12-03)
+## D1: Ava is a separate service in this repo (settled 2026-12-03; replaced by D19)
 
 Project 9 calls Ava through one contract. Ava has its own real-data
 gate (Arthur, 2026-12-04).
@@ -307,3 +307,20 @@ attachment id (`src/ava/file_store.py`).
   S3 or R2 (another provider holding the data, and a cost).
 - **Cost:** the server's disk; `AVA_FILES_DIR` must be backed up with the
   database.
+
+## D19: Ava is its own product, reached on Telegram and the web (settled 2026-12-04)
+
+**Decision:** Ava stands alone; Project 9 no longer calls it (Arthur,
+2026-12-04: "a new thing on its own"). This replaces D1's contract with
+Project 9 and D17's "Project 9 sends the entries". People reach Ava
+through **a Telegram bot and a web app in v1**, and **WhatsApp in v2**.
+
+- **What stays:** Ava's HTTP API is the one back end; the bot and the web
+  app are its clients, and the caller key (G1) becomes the key those
+  front ends hold. Everything built in slices 1-3 stands.
+- **Why both:** Telegram gives chat, photo upload and an identity with no
+  app to build; the web gives room to browse entries and see charts.
+- **WhatsApp later:** only Meta's Cloud API is safe for a real number
+  (paid, business verification); unofficial bridges risk a ban.
+- **Open, next:** how people record entries, and how one person's
+  Telegram account and web login become one Ava user.
