@@ -13,6 +13,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 
 from ava.parsing.amount import parse_amount
+from ava_client import Upload
 from bot import replies
 from bot.people import BotContext, approved_user
 
@@ -38,7 +39,7 @@ async def _save(
     if file_id is not None:
         downloaded = await bot.download(file_id)
         if downloaded is not None:
-            await context.client.attach(user_id, entry, downloaded.read())
+            await context.client.attach(user_id, entry, Upload(downloaded.read()))
     return replies.saved_text(entry, has_photo=file_id is not None)
 
 

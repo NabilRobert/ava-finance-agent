@@ -7,6 +7,7 @@ photo → deletion, with Arthur told about newcomers and nobody else.
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +17,8 @@ from aiogram import Bot
 from sqlalchemy import func, select
 
 from ava.api import create_app
-from ava.approvals import decide
+from ava.approvals import decide, decide_business
+from ava.businesses import create_business, create_invite
 from ava.content.tables import attachments, ledger_entries, users
 from ava.settings import AvaSettings
 from ava_client import AvaClient
@@ -24,7 +26,7 @@ from bot import replies
 from bot.app import build_dispatcher
 from bot.people import BotContext
 from bot.settings import BotSettings
-from tests.ava_client import CALLER_KEY, MASTER_KEY
+from tests.ava_client import CALLER_KEY, MASTER_KEY, add_person
 from tests.conftest import Databases
 from tests.fake_telegram import FAKE_TOKEN, FakeSession, Person, last_buttons, texts_to
 from tests.scripted_model import scripted_model, services_with
@@ -163,6 +165,30 @@ async def test_deleting_stops_ava_and_undo_brings_it_back(talk: Conversation) ->
     assert talk.seen()[-1].startswith("Ava stopped using your data.")
     await talk.person.say("/undo")
     assert talk.seen()[-1] == replies.UNDONE
+
+
+async def _invite_token(databases: Databases) -> str:
+    owner_id = await add_person(databases.app)
+    now = datetime.now(UTC)
+    async with databases.app.begin() as connection:
+        business_id = await create_business(connection, owner_id, "Warung", now)
+        await decide_business(connection, business_id, approve=True)
+        token = await create_invite(connection, owner_id, business_id, now)
+    assert token is not None
+    return token
+
+
+async def test_an_invite_link_asks_to_join_and_tells_only_the_admin(talk: Conversation) -> None:
+    token = await _invite_token(talk.databases)
+    await talk.person.say(f"/start join_{token}")
+    assert talk.seen() == [replies.JOIN_REQUESTED]
+    assert talk.admin_saw() == [replies.NEWCOMER_NOTICE, replies.MEMBER_NOTICE]
+
+
+async def test_a_broken_invite_link_is_explained(talk: Conversation) -> None:
+    await _approved(talk)
+    await talk.person.say("/start join_not-a-real-token")
+    assert talk.seen()[-1] == replies.INVITE_INVALID
 
 
 def test_the_bot_holds_no_model_or_database_keys() -> None:

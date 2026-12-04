@@ -1,7 +1,9 @@
 """The front ends' way into Ava: Ava's HTTP API with the caller key, and nothing else (D19).
 
-Each call names the person by Ava's user id; the bot learns that id from
-Ava the first time a Telegram account writes, and keeps it in memory.
+Each call names the person by Ava's user id; a front end learns that id from
+Ava (`person`) the first time a Telegram account shows up. The bot uses the
+named calls; the web back end mostly forwards its routes with `call`, so
+Ava's answer and status code reach the browser unchanged.
 """
 
 import json
@@ -20,6 +22,21 @@ class Person:
     is_new: bool
 
 
+@dataclass(frozen=True)
+class Upload:
+    content: bytes
+    filename: str = "photo.jpg"
+    content_type: str = "image/jpeg"
+
+
+def _owned(user_id: str, business_id: str | None, **fields: Any) -> dict[str, Any]:
+    """A request body naming the person, and the business when they act for one."""
+    body: dict[str, Any] = {"user_id": user_id, **fields}
+    if business_id is not None:
+        body["business_id"] = business_id
+    return body
+
+
 class AvaClient:
     def __init__(self, http: httpx.AsyncClient, caller_key: str) -> None:
         self._http = http
@@ -30,6 +47,19 @@ class AvaClient:
         if with_idempotency:
             headers["Idempotency-Key"] = str(uuid.uuid4())
         return headers
+
+    async def call(
+        self,
+        method: str,
+        path: str,
+        *,
+        body: dict[str, Any] | None = None,
+        params: dict[str, Any] | None = None,
+        extra_headers: dict[str, str] | None = None,
+    ) -> httpx.Response:
+        """Any Ava route, with the caller key and a fresh idempotency key."""
+        headers = {**self._headers(), **(extra_headers or {})}
+        return await self._http.request(method, path, json=body, params=params, headers=headers)
 
     async def person(
         self, telegram_user_id: int, display_name: str, username: str | None
@@ -69,9 +99,11 @@ class AvaClient:
         )
         return response.is_success
 
-    async def ask(self, user_id: str, question: str) -> AsyncGenerator[dict[str, Any]]:
+    async def ask(
+        self, user_id: str, question: str, business_id: str | None = None
+    ) -> AsyncGenerator[dict[str, Any]]:
         """The answer's events as they stream: text pieces, then done or error (or a refusal)."""
-        body = {"user_id": user_id, "question": question}
+        body = _owned(user_id, business_id, question=question)
         async with self._http.stream(
             "POST", "/v1/questions", json=body, headers=self._headers()
         ) as response:
@@ -82,19 +114,40 @@ class AvaClient:
                 if line:
                     yield json.loads(line)
 
-    async def attach(self, user_id: str, entry: dict[str, Any], photo: bytes) -> dict[str, Any]:
-        form = {
-            "user_id": user_id,
-            "document_type": "receipt",
-            "entry_id": entry["entry_id"],
-            "transaction_name": entry["transaction_name"],
-            "amount_minor": str(entry["amount_minor"]),
-            "currency": entry["currency"],
-            "occurred_on": entry["occurred_on"],
-        }
-        files = {"file": ("photo.jpg", photo, "image/jpeg")}
-        response = await self._http.post(
+    async def attach(
+        self,
+        user_id: str,
+        entry: dict[str, Any],
+        upload: Upload,
+        business_id: str | None = None,
+    ) -> httpx.Response:
+        form = _owned(
+            user_id,
+            business_id,
+            document_type="receipt",
+            entry_id=entry["entry_id"],
+            transaction_name=entry["transaction_name"],
+            amount_minor=str(entry["amount_minor"]),
+            currency=entry["currency"],
+            occurred_on=entry["occurred_on"],
+        )
+        files = {"file": (upload.filename, upload.content, upload.content_type)}
+        return await self._http.post(
             "/v1/attachments", data=form, files=files, headers=self._headers()
+        )
+
+    async def join(
+        self, user_id: str, token: str, display_name: str, username: str | None
+    ) -> dict[str, Any]:
+        """Asks to join the business behind an invite link; Arthur decides (D23)."""
+        body = {
+            "user_id": user_id,
+            "token": token,
+            "display_name": display_name,
+            "username": username,
+        }
+        response = await self._http.post(
+            "/v1/businesses/join", json=body, headers=self._headers(False)
         )
         return response.json()
 
