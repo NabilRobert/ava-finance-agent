@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from ava.api import create_app
 from ava.deletion import purge_due_deletions
+from ava.file_store import FileStore
 from ava.help_index import OpenAICompatibleEmbedder, rebuild_help_index
 from ava.mcp_server import build_mcp_server
 from ava.settings import AvaSettings
@@ -60,7 +61,7 @@ async def _purge(settings: AvaSettings) -> int:
         settings.require(settings.app_database_url, "AVA_APP_DATABASE_URL")
     )
     try:
-        return await purge_due_deletions(engine, datetime.now(UTC))
+        return await purge_due_deletions(engine, datetime.now(UTC), FileStore(settings.files_dir))
     finally:
         await engine.dispose()
 

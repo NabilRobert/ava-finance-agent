@@ -5,8 +5,13 @@ refuse them and nothing new is written. After the 3-day grace period the
 data is really deleted: files, entries, memberships, the owner's data key
 (so copies in backups can't be read) and the metadata, with a deletion row
 for the pipeline. Until then the user can undo it.
+
+The files on disk are removed after their rows' transaction commits. If that
+removal fails, what is left can't be read anyway: its key is already gone.
 """
 
+import asyncio
+import uuid
 from datetime import datetime, timedelta
 
 from sqlalchemy import ColumnElement, Table, and_, delete, select
@@ -22,6 +27,7 @@ from ava.content.tables import (
     pending_deletions,
     users,
 )
+from ava.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import OwnerKind
@@ -62,7 +68,8 @@ def _is_owner(table: Table, owner: Owner) -> ColumnElement[bool]:
     return and_(table.c.owner_kind == owner.kind, table.c.owner_id == owner.owner_id)
 
 
-async def _delete_content(connection: AsyncConnection, owner: Owner) -> None:
+async def _delete_content(connection: AsyncConnection, owner: Owner) -> list[uuid.UUID]:
+    """Deletes the owner's rows; returns the attachment ids whose files to remove."""
     owned_requests = select(requests.c.request_id)
     if owner.kind == OwnerKind.USER:
         entry_owner = ledger_entries.c.user_id == owner.owner_id
@@ -81,13 +88,19 @@ async def _delete_content(connection: AsyncConnection, owner: Owner) -> None:
     await connection.execute(
         delete(idempotency_keys).where(idempotency_keys.c.request_id.in_(owned_requests))
     )
-    await connection.execute(delete(attachments).where(_is_owner(attachments, owner)))
+    deleted_files = await connection.scalars(
+        delete(attachments)
+        .where(_is_owner(attachments, owner))
+        .returning(attachments.c.attachment_id)
+    )
+    attachment_ids = list(deleted_files.all())
     await connection.execute(delete(ledger_entries).where(entry_owner))
     # Destroying the key makes the files unreadable everywhere, backups included.
     await connection.execute(delete(owner_keys).where(_is_owner(owner_keys, owner)))
+    return attachment_ids
 
 
-async def purge_due_deletions(engine: AsyncEngine, now: datetime) -> int:
+async def purge_due_deletions(engine: AsyncEngine, now: datetime, files: FileStore) -> int:
     """Deletes every owner whose grace period is over; one transaction each. Returns how many."""
     async with engine.connect() as connection:
         due = (
@@ -100,9 +113,11 @@ async def purge_due_deletions(engine: AsyncEngine, now: datetime) -> int:
     for owner_kind, owner_id in due:
         owner = Owner(kind=owner_kind, owner_id=owner_id)
         async with engine.begin() as connection:
-            await _delete_content(connection, owner)
+            attachment_ids = await _delete_content(connection, owner)
             await delete_owner_metadata(connection, owner, now)
             await connection.execute(
                 delete(pending_deletions).where(_is_owner(pending_deletions, owner))
             )
+        for attachment_id in attachment_ids:
+            await asyncio.to_thread(files.delete, attachment_id)
     return len(due)

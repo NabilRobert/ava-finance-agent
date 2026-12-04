@@ -2,18 +2,20 @@
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from sqlalchemy import func, select
 
 from ava.content.tables import attachments, ledger_entries, owner_keys, users
 from ava.deletion import GRACE_PERIOD, purge_due_deletions
+from ava.file_store import FileStore
 from ava.metadata.tables import deletions, requests
 from tests.ava_client import CALLER_KEY, add_person, attach_form, ava_client, headers, jpeg
 from tests.conftest import Databases
 
 
-async def _attach(databases: Databases, user_id: uuid.UUID) -> int:
-    async with ava_client(databases.app) as client:
+async def _attach(databases: Databases, user_id: uuid.UUID, files_dir: Path | None = None) -> int:
+    async with ava_client(databases.app, files_dir=files_dir) as client:
         response = await client.post(
             "/v1/attachments",
             data=attach_form(user_id),
@@ -50,28 +52,26 @@ async def test_a_deletion_can_be_undone_during_the_grace_period(databases: Datab
     assert await _attach(databases, user_id) == 200
 
 
-async def test_nothing_is_deleted_before_the_grace_period_ends(databases: Databases) -> None:
+async def test_nothing_is_deleted_before_the_grace_period_ends(
+    databases: Databases, tmp_path: Path
+) -> None:
     user_id = await add_person(databases.app)
-    await _attach(databases, user_id)
+    await _attach(databases, user_id, tmp_path)
     await _ask_to_delete(databases, user_id)
-    assert (
-        await purge_due_deletions(
-            databases.app, datetime.now(UTC) + GRACE_PERIOD - timedelta(minutes=1)
-        )
-        == 0
-    )
+    just_before = datetime.now(UTC) + GRACE_PERIOD - timedelta(minutes=1)
+    assert await purge_due_deletions(databases.app, just_before, FileStore(tmp_path)) == 0
+    assert len(list(tmp_path.rglob("*.sealed"))) == 1
 
 
-async def test_after_the_grace_period_everything_of_the_user_is_gone(databases: Databases) -> None:
+async def test_after_the_grace_period_everything_of_the_user_is_gone(
+    databases: Databases, tmp_path: Path
+) -> None:
     user_id = await add_person(databases.app)
-    await _attach(databases, user_id)
+    await _attach(databases, user_id, tmp_path)
     await _ask_to_delete(databases, user_id)
-    assert (
-        await purge_due_deletions(
-            databases.app, datetime.now(UTC) + GRACE_PERIOD + timedelta(minutes=1)
-        )
-        == 1
-    )
+    just_after = datetime.now(UTC) + GRACE_PERIOD + timedelta(minutes=1)
+    assert await purge_due_deletions(databases.app, just_after, FileStore(tmp_path)) == 1
+    assert not list(tmp_path.rglob("*.sealed"))
     async with databases.owner.connect() as connection:
         remaining = {
             table.name: await connection.scalar(select(func.count()).select_from(table))

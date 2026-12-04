@@ -6,6 +6,7 @@ The model settings also answer to the shorter names Arthur's .env uses
 
 import base64
 import hashlib
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from pydantic import AliasChoices, Field, field_validator
@@ -23,6 +24,8 @@ class AvaSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="AVA_", env_file=".env", extra="ignore")
 
     app_database_url: str | None = None
+    # Sealed attachment files, on the disk of the server that runs Ava (D18).
+    files_dir: Path = Path("data/files")
     # The secret only Project 9 holds (G1).
     caller_key: str | None = None
     # Wraps every owner's data key; base64 of 32 random bytes (A8).

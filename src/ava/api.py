@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from ava.ask import AskServices, Question, answer_stream, prepare
 from ava.attach import AttachKeys, AttachRequest, attach
 from ava.deletion import cancel_deletion, request_deletion
+from ava.file_store import FileStore
 from ava.files import MAX_FILE_BYTES
 from ava.gates import Admission, Transaction
 from ava.metadata.records import Owner
@@ -55,6 +56,7 @@ router = APIRouter()
 class AvaState:
     engine: AsyncEngine
     keys: AttachKeys
+    files: FileStore
     services: AskServices
 
 
@@ -111,7 +113,7 @@ async def attach_file(
     )
     admission = Admission(caller_key, idempotency_key, form.user_id, form.business_id, transaction)
     attach_request = AttachRequest(admission, form.document_type, form.occurred_on, content)
-    return _result(await attach(state.engine, attach_request, state.keys))
+    return _result(await attach(state.engine, attach_request, state.keys, state.files))
 
 
 @router.post("/v1/questions", response_model=None)
@@ -181,6 +183,6 @@ def create_app(
             await database.dispose()
 
     app = FastAPI(title="Ava", lifespan=lifespan)
-    app.state.ava = AvaState(database, keys, services)
+    app.state.ava = AvaState(database, keys, FileStore(settings.files_dir), services)
     app.include_router(router)
     return app

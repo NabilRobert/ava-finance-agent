@@ -85,8 +85,10 @@ flowchart TD
    (`src/ava/api.py: REFUSAL_STATUS`).
 2. **Attach** (`src/ava/attach.py: attach`) checks the file by its content
    (`src/ava/files.py: check_file`), shrinks an image to 1600 px WebP, seals
-   it with the owner's data key (`src/ava/crypto.py`), stores it with its
-   entry, and remembers the result under the idempotency key.
+   it with the owner's data key (`src/ava/crypto.py`), writes the sealed file
+   to the server's disk (`src/ava/file_store.py`, `AVA_FILES_DIR`) and its row
+   to Postgres, and remembers the result under the idempotency key. If the
+   row doesn't commit, the file is removed again.
 3. **Ask** (`src/ava/ask.py`): `prepare` runs the gates and the spending cap
    (`src/ava/budget.py`) and writes the request as running; `answer_stream`
    runs the model with three tools that are locked to the asking owner,
@@ -130,6 +132,7 @@ flowchart TD
 | Span | One timed step in a trace, with its attributes (rows, table, error type) | `src/pipeline/tracing.py` |
 | Gate | One admission check a request must pass before Ava does any work (G1-G5) | `src/ava/gates.py` |
 | Idempotency key | A key the caller sends with each request; a repeat returns the first result instead of doing the work twice | `gates.py: admit`, `idempotency_keys` |
+| File store | The folder on Ava's server holding sealed attachment files, one per attachment id, owner-only permissions | `src/ava/file_store.py`, `AVA_FILES_DIR` |
 | Crypto-shredding | Deleting an owner's data key, which makes every copy of their files unreadable, backups included | `src/ava/crypto.py`, `deletion.py` |
 | Grace period | The 3 days after a deletion request when nothing is used and the user can undo it | `deletion.py: GRACE_PERIOD` |
 | Grounded | An answer whose citations are all entries Ava actually retrieved | `src/ava/grounding.py` |
@@ -174,6 +177,9 @@ flowchart TD
 
 ## Traps
 
+- **Back up `AVA_FILES_DIR` with the database.** The files live on the
+  server's disk, not in Postgres (D18), so a database backup alone has rows
+  without files. Restoring old files is safe: a deleted owner's are unreadable.
 - **A deletion must move `updated_at` forward.** If it set an older time,
   the warehouse's "only if newer" rule would ignore it.
   `delete_owner_metadata` uses `greatest(updated_at + 1 µs, now)`.

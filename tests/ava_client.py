@@ -2,10 +2,12 @@
 
 import base64
 import io
+import tempfile
 import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -23,14 +25,18 @@ MASTER_KEY = base64.b64encode(b"k" * 32).decode()
 
 @asynccontextmanager
 async def ava_client(
-    engine: AsyncEngine, services: AskServices | None = None
+    engine: AsyncEngine, services: AskServices | None = None, files_dir: Path | None = None
 ) -> AsyncGenerator[httpx.AsyncClient]:
-    settings = AvaSettings(caller_key=CALLER_KEY, master_key=MASTER_KEY)
-    app = create_app(settings, engine, services)
-    async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://ava"
-    ) as client:
-        yield client
+    """Files go to `files_dir`, or to a folder removed afterwards when the test doesn't look."""
+    with tempfile.TemporaryDirectory() as scratch:
+        settings = AvaSettings(
+            caller_key=CALLER_KEY, master_key=MASTER_KEY, files_dir=files_dir or Path(scratch)
+        )
+        app = create_app(settings, engine, services)
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://ava"
+        ) as client:
+            yield client
 
 
 async def add_person(engine: AsyncEngine, business_id: uuid.UUID | None = None) -> uuid.UUID:

@@ -139,8 +139,6 @@ async def _add_photo(databases: Databases, user_id: uuid.UUID, entry_id: uuid.UU
                 document_type="receipt",
                 media_type="image/webp",
                 size_bytes=1,
-                nonce=b"n",
-                ciphertext=b"c",
                 created_at=datetime.now(UTC),
             )
         )

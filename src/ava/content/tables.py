@@ -125,8 +125,7 @@ attachments = Table(
     ),
     Column("media_type", String(40), nullable=False),
     Column("size_bytes", Integer, nullable=False),
-    Column("nonce", LargeBinary, nullable=False),
-    Column("ciphertext", LargeBinary, nullable=False),
+    # The sealed bytes are on the server's disk, named by attachment_id (D18).
     Column("created_at", DateTime(timezone=True), nullable=False),
 )
 

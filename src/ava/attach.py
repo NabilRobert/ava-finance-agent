@@ -1,9 +1,13 @@
 """Attaching a file to an entry (A1-A3): gate, check, shrink, encrypt, store.
 
+The sealed file goes to the server's disk (src/ava/file_store.py, D18) and its
+row to Postgres; a file whose row doesn't commit is removed again.
+
 No model is involved (D10), so this takes milliseconds and runs in the request.
 Every attempt is recorded as metadata, refusals included.
 """
 
+import asyncio
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -14,7 +18,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.tables import attachments, idempotency_keys, ledger_entries
-from ava.crypto import owner_data_key, seal
+from ava.crypto import Sealed, owner_data_key, seal
+from ava.file_store import FileStore
 from ava.files import WEBP, FileRefusedError, check_file, shrink_image
 from ava.gates import Admission, RefusedError, admit
 from ava.metadata.records import Owner
@@ -63,9 +68,18 @@ async def _keep_entry(connection: AsyncConnection, request: AttachRequest) -> uu
     return transaction.entry_id
 
 
-async def _store(
+@dataclass(frozen=True)
+class _SealedFile:
+    attachment_id: uuid.UUID
+    owner: Owner
+    media_type: str
+    size_bytes: int
+    sealed: Sealed
+
+
+async def _seal_file(
     connection: AsyncConnection, recorder: Recorder, request: AttachRequest, keys: AttachKeys
-) -> dict[str, Any]:
+) -> _SealedFile:
     with recorder.step(StepKind.CHECK_FILE):
         checked = check_file(request.file)
     content, media_type = checked.content, checked.media_type
@@ -74,29 +88,38 @@ async def _store(
             content, media_type = shrink_image(content), WEBP
     attachment_id, owner = uuid.uuid4(), owner_of(request.admission)
     with recorder.step(StepKind.ENCRYPT):
-        sealed = seal(
-            await owner_data_key(connection, keys.master_key, owner), content, attachment_id.bytes
-        )
+        data_key = await owner_data_key(connection, keys.master_key, owner)
+        sealed = seal(data_key, content, attachment_id.bytes)
+    return _SealedFile(attachment_id, owner, media_type, len(content), sealed)
+
+
+async def _store(
+    connection: AsyncConnection,
+    recorder: Recorder,
+    request: AttachRequest,
+    sealed_file: _SealedFile,
+    files: FileStore,
+) -> dict[str, Any]:
+    """The file to the server's disk, then its row; the caller removes the file if the row fails."""
     with recorder.step(StepKind.STORE):
+        await asyncio.to_thread(files.write, sealed_file.attachment_id, sealed_file.sealed)
         entry_id = await _keep_entry(connection, request)
         await connection.execute(
             attachments.insert().values(
-                attachment_id=attachment_id,
+                attachment_id=sealed_file.attachment_id,
                 request_id=recorder.request_id,
                 entry_id=entry_id,
-                owner_kind=owner.kind,
-                owner_id=owner.owner_id,
+                owner_kind=sealed_file.owner.kind,
+                owner_id=sealed_file.owner.owner_id,
                 document_type=request.document_type,
-                media_type=media_type,
-                size_bytes=len(content),
-                nonce=sealed.nonce,
-                ciphertext=sealed.ciphertext,
+                media_type=sealed_file.media_type,
+                size_bytes=sealed_file.size_bytes,
                 created_at=datetime.now(UTC),
             )
         )
     return {
         "request_id": str(recorder.request_id),
-        "attachment_id": str(attachment_id),
+        "attachment_id": str(sealed_file.attachment_id),
         "status": "attached",
     }
 
@@ -114,28 +137,38 @@ async def _remember(
     )
 
 
-async def attach(engine: AsyncEngine, request: AttachRequest, keys: AttachKeys) -> dict[str, Any]:
+async def attach(
+    engine: AsyncEngine, request: AttachRequest, keys: AttachKeys, files: FileStore
+) -> dict[str, Any]:
     """Returns the result; a refusal comes back as {"status": "refused", "reason": ...}."""
     admission = request.admission
     recorder = Recorder(
         admission.user_id, admission.business_id, RequestKind.ATTACH, request.document_type
     )
+    uncommitted_file: uuid.UUID | None = None
     try:
         async with engine.begin() as connection:
             with recorder.step(StepKind.GATE):
                 repeat = await admit(connection, admission, keys.caller_key)
             if repeat is not None:
                 return repeat
-            response = await _store(connection, recorder, request, keys)
+            sealed_file = await _seal_file(connection, recorder, request, keys)
+            uncommitted_file = sealed_file.attachment_id
+            response = await _store(connection, recorder, request, sealed_file, files)
             assert admission.idempotency_key is not None  # checked by G1
             await _remember(connection, admission.idempotency_key, response)
             await recorder.save(connection, recorder.request_record(RequestStatus.SUCCEEDED))
-            return response
+        uncommitted_file = None  # the row is committed, so the file is now its
+        return response
     except (RefusedError, FileRefusedError) as refusal:
         return await _record_refusal(engine, recorder, refusal)
     except IntegrityError:
         # The same idempotency key arrived twice at once: the other one won; return its result.
         return await _first_result(engine, admission)
+    finally:
+        # A file whose row never committed belongs to no one: remove it.
+        if uncommitted_file is not None:
+            files.delete(uncommitted_file)
 
 
 async def _record_refusal(

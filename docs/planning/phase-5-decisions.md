@@ -285,3 +285,25 @@ through a read-only role".
   also accepts unencrypted logins, so Ava must require it); it sits behind
   a connection pooler; pgvector is not available; the login cannot create
   other logins. What follows from the last two is open (see slice 3).
+
+## D18: Attachment files live on Ava's server, encrypted (settled 2026-12-04)
+
+**Decision:** uploaded images and files are stored on the disk of the VPS
+that runs Ava (Arthur, 2026-12-04), not in Postgres. Postgres keeps each
+attachment's row; the sealed bytes go to `AVA_FILES_DIR`, one file per
+attachment id (`src/ava/file_store.py`).
+
+- **Why:** the database may be hosted by a third party (D17), and files
+  are the bulk of the data; on the server they stay in Arthur's hands.
+- **Still sealed:** each file is encrypted with its owner's data key and
+  bound to its attachment id (A8), so the disk, a backup or a stolen copy
+  holds nothing readable, and deleting the owner's key destroys every copy.
+- **Safe writes:** owner-only permissions (0600 in a 0700 folder), names
+  from the attachment id only, written to a temporary file and renamed,
+  and removed again if the row doesn't commit; a purge removes the files
+  after the rows' transaction.
+- **Beat:** bytes in Postgres (what slice 3 first built: one transaction,
+  but the hosted database would hold every file); object storage such as
+  S3 or R2 (another provider holding the data, and a cost).
+- **Cost:** the server's disk; `AVA_FILES_DIR` must be backed up with the
+  database.
