@@ -171,12 +171,22 @@ flowchart TD
 - **Change the cap or the models:** `AVA_SPEND_CAP_USD`, `AVA_ANSWER_MODEL`,
   `AVA_EMBEDDING_MODEL` and `AVA_MODEL_BASE_URL` in `.env` (`AI_MODEL` and
   `SUMOPOD_BASE_URL` work as shorter names); a new model needs a price in `pricing.py`.
+- **Change the real runs:** the people and entries in
+  `src/world/ledgers.py`, the questions in `src/world/questions.py`, the
+  run in `scripts/real_runs.py`.
 - **Change the help:** edit `src/ava/help/*.md`, then run `ava index-help`.
   Questions must be embedded by the same model as the index, so changing
   `AVA_EMBEDDING_MODEL` also means running `ava index-help` again.
 
 ## Traps
 
+- **A caller can leave mid-answer.** The server then cancels the stream;
+  `ask.py: answer_stream` still closes the request as failed (step error
+  `cancelled`), or it would stay `running` for ever with its steps lost.
+- **The OpenAI client retries on its own** unless told not to; it turned a
+  12 s limit into about 40 s, so `models.py` sets `MODEL_CLIENT_RETRIES = 0`.
+  PydanticAI wraps a timeout in `ModelAPIError`, so `ask.py` looks down the
+  cause chain to label it `timeout`.
 - **Back up `AVA_FILES_DIR` with the database.** The files live on the
   server's disk, not in Postgres (D18), so a database backup alone has rows
   without files. Restoring old files is safe: a deleted owner's are unreadable.

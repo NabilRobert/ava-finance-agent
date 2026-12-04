@@ -67,6 +67,7 @@ max-complexity = 10
 # S608: tests and the warehouse build SQL from fixed table names, never from input.
 "tests/**" = ["S311", "S608", "PLR0913"]
 "src/world/**" = ["S311"]
+"scripts/real_runs.py" = ["S311"]
 "migrations/**" = ["S608"]
 # Table and column names come from Ava's fixed table definitions, never from input.
 "src/pipeline/ingest/warehouse.py" = ["S608"]
