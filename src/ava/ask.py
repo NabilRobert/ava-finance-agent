@@ -7,6 +7,7 @@ complete, and edits in a warning if it isn't grounded (phase 4: streaming
 versus the grounding check).
 """
 
+import asyncio
 import uuid
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
@@ -14,7 +15,6 @@ from datetime import UTC, date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from openai import APITimeoutError
 from pydantic_ai import Agent
 from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings
@@ -109,6 +109,16 @@ async def prepare(
     return PreparedAsk(deps, today, admission.idempotency_key)
 
 
+def _model_error_type(error: BaseException) -> ErrorType:
+    """A timeout anywhere in the chain is a timeout: PydanticAI wraps it in ModelAPIError."""
+    cause: BaseException | None = error
+    while cause is not None:
+        if isinstance(cause, TimeoutError) or type(cause).__name__ == "APITimeoutError":
+            return ErrorType.TIMEOUT
+        cause = cause.__cause__ or cause.__context__
+    return ErrorType.MODEL_ERROR
+
+
 async def _generate(
     prepared: PreparedAsk, services: AskServices, text: str, answer: list[str]
 ) -> AsyncGenerator[str]:
@@ -129,12 +139,10 @@ async def _generate(
                     yield delta
             spent = run.usage
             usage.append(ModelUsage(services.model_name, spent.input_tokens, spent.output_tokens))
-        except (TimeoutError, APITimeoutError) as error:
-            raise StepFailedError(ErrorType.TIMEOUT) from error
         except StepFailedError:
             raise
         except Exception as error:
-            raise StepFailedError(ErrorType.MODEL_ERROR) from error
+            raise StepFailedError(_model_error_type(error)) from error
 
 
 async def answer_stream(
@@ -149,6 +157,12 @@ async def answer_stream(
         await _finish(engine, prepared, RequestStatus.FAILED, None)
         yield {"type": "error", "request_id": str(recorder.request_id)}
         return
+    except (asyncio.CancelledError, GeneratorExit):
+        # The caller went away mid-answer: close the request as failed, never leave it running.
+        # Cancelled while waiting on the model, the generate step is recorded as cancelled;
+        # closed between two words, the model stream is left to PydanticAI to close.
+        await asyncio.shield(_finish(engine, prepared, RequestStatus.FAILED, None))
+        raise
     grounding = check_grounding("".join(answer), prepared.deps.retrieved_entry_ids)
     try:
         with recorder.step(StepKind.GROUNDING_CHECK):

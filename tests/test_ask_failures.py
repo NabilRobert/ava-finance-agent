@@ -1,0 +1,99 @@
+"""How an answer fails: timeouts named as timeouts, no hidden retries, a caller leaving (N7)."""
+
+import asyncio
+import base64
+import contextlib
+import uuid
+from collections.abc import AsyncGenerator
+from typing import Any
+
+from pydantic_ai.exceptions import ModelAPIError
+from pydantic_ai.models.openai import OpenAIChatModel
+from sqlalchemy import select
+
+from ava.ask import Question, answer_stream, prepare
+from ava.gates import Admission
+from ava.metadata.tables import requests, steps
+from ava.models import MODEL_CLIENT_RETRIES, build_ask_services
+from ava.settings import AvaSettings
+from tests.ava_client import CALLER_KEY, add_person
+from tests.conftest import Databases
+from tests.scripted_model import failing_model, services_with, slow_model
+
+QUESTION = "What did I pay for internet in March?"
+
+
+async def _generate_outcome(databases: Databases) -> tuple[str | None, str | None]:
+    async with databases.owner.connect() as connection:
+        status = await connection.scalar(select(requests.c.status))
+        error = await connection.scalar(
+            select(steps.c.error_type).where(steps.c.step_kind == "generate")
+        )
+    return status, error
+
+
+def _wrapped_timeout() -> ModelAPIError:
+    """What PydanticAI raises when the provider times out: the timeout is only the cause."""
+    try:
+        raise ModelAPIError("gpt-5-mini", "Request timed out.") from TimeoutError()
+    except ModelAPIError as error:
+        return error
+
+
+async def test_a_wrapped_model_timeout_is_recorded_as_a_timeout(databases: Databases) -> None:
+    user_id = await add_person(databases.app)
+    services = services_with(failing_model(_wrapped_timeout()))
+    admission = Admission(CALLER_KEY, str(uuid.uuid4()), user_id, None)
+    prepared = await prepare(databases.app, Question(admission, QUESTION), services)
+    assert not isinstance(prepared, dict)
+    events = [event async for event in answer_stream(databases.app, prepared, services, QUESTION)]
+    assert events[-1]["type"] == "error"
+    assert await _generate_outcome(databases) == ("failed", "timeout")
+
+
+async def _prepared_slow_answer(databases: Databases) -> AsyncGenerator[dict[str, Any]]:
+    user_id = await add_person(databases.app)
+    services = services_with(slow_model(pause_seconds=30))
+    admission = Admission(CALLER_KEY, str(uuid.uuid4()), user_id, None)
+    prepared = await prepare(databases.app, Question(admission, QUESTION), services)
+    assert not isinstance(prepared, dict)
+    return answer_stream(databases.app, prepared, services, QUESTION)
+
+
+async def test_a_caller_leaving_while_the_model_works_closes_the_request_as_cancelled(
+    databases: Databases,
+) -> None:
+    stream = await _prepared_slow_answer(databases)
+    first_words = asyncio.Event()
+
+    async def listen() -> None:
+        async for _event in stream:
+            first_words.set()
+
+    listener = asyncio.create_task(listen())
+    await first_words.wait()
+    listener.cancel()  # what the server does when the caller disconnects
+    with contextlib.suppress(asyncio.CancelledError):
+        await listener
+    assert await _generate_outcome(databases) == ("failed", "cancelled")
+
+
+async def test_a_stream_closed_between_words_is_not_left_running(databases: Databases) -> None:
+    stream = await _prepared_slow_answer(databases)
+    await anext(stream)
+    await stream.aclose()
+    async with databases.owner.connect() as connection:
+        assert await connection.scalar(select(requests.c.status)) == "failed"
+
+
+def test_the_model_client_never_retries_on_its_own() -> None:
+    settings = AvaSettings(
+        _env_file=None,  # pyright: ignore[reportCallIssue]
+        caller_key=CALLER_KEY,
+        master_key=base64.b64encode(b"k" * 32).decode(),
+        model_api_key="test-key",
+    )
+    services = build_ask_services(settings, CALLER_KEY)
+    model = services.model
+    assert isinstance(model, OpenAIChatModel)
+    assert model.client.max_retries == MODEL_CLIENT_RETRIES == 0

@@ -5,6 +5,7 @@ Ollama locally for the benchmark's comparison. A model missing from the price
 list is refused at start-up, so the spending cap can never undercount.
 """
 
+from openai import AsyncOpenAI
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai import OpenAIProvider
 
@@ -16,6 +17,9 @@ from ava.pricing import MICROUSD_PER_INPUT_TOKEN
 from ava.settings import AvaSettings
 
 NO_KEY = "not-needed"  # Ollama ignores the key; the client still wants one
+# The OpenAI client retries twice by default, which turned the 12 s limit into
+# about 40 s in the real runs. Retries are Ava's own decision (slice 4).
+MODEL_CLIENT_RETRIES = 0
 
 
 def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
@@ -23,7 +27,10 @@ def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
         if model not in MICROUSD_PER_INPUT_TOKEN:
             raise ValueError(f"{model} has no price in src/ava/pricing.py: add it before using it")
     api_key = settings.model_api_key or NO_KEY
-    provider = OpenAIProvider(base_url=settings.model_base_url, api_key=api_key)
+    client = AsyncOpenAI(
+        base_url=settings.model_base_url, api_key=api_key, max_retries=MODEL_CLIENT_RETRIES
+    )
+    provider = OpenAIProvider(openai_client=client)
     return AskServices(
         model=OpenAIChatModel(settings.answer_model, provider=provider),
         model_name=settings.answer_model,

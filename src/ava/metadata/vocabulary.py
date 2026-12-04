@@ -69,6 +69,8 @@ class ErrorType(StrEnum):
     EMPTY_RETRIEVAL = "empty_retrieval"
     UNGROUNDED = "ungrounded"
     INJECTION_BLOCKED = "injection_blocked"
+    # The work stopped before it finished, e.g. the caller disconnected mid-answer.
+    CANCELLED = "cancelled"
 
 
 class Rating(StrEnum):

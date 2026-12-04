@@ -1,5 +1,6 @@
 """A scripted stand-in for the answer model: calls a tool, then answers. $0, no network."""
 
+import asyncio
 import hashlib
 import json
 from collections.abc import AsyncIterator, Callable
@@ -50,10 +51,23 @@ def scripted_model(
     return FunctionModel(stream_function=stream)
 
 
-def failing_model() -> FunctionModel:
+def failing_model(error: Exception | None = None) -> FunctionModel:
+    """A model whose provider fails with `error` (a plain provider error by default)."""
+
     async def stream(_messages: list[ModelMessage], _info: AgentInfo) -> AsyncIterator[str]:
-        raise RuntimeError("the provider returned an error")
+        raise error or RuntimeError("the provider returned an error")
         yield ""  # pragma: no cover -- makes this an async generator
+
+    return FunctionModel(stream_function=stream)
+
+
+def slow_model(pause_seconds: float) -> FunctionModel:
+    """Says a first word, then pauses before the rest, so a caller can leave in between."""
+
+    async def stream(_messages: list[ModelMessage], _info: AgentInfo) -> AsyncIterator[str]:
+        yield "Looking "
+        await asyncio.sleep(pause_seconds)
+        yield "it up."
 
     return FunctionModel(stream_function=stream)
 

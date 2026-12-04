@@ -4,6 +4,7 @@ Each step is timed, and a failure inside it becomes the step's error type.
 The rows go through Ava's metadata writer, the only code that writes them.
 """
 
+import asyncio
 import time
 import uuid
 from collections.abc import Generator
@@ -71,6 +72,10 @@ class Recorder:
             yield usage
         except StepFailedError as failure:
             error = failure.error_type
+            raise
+        except (asyncio.CancelledError, GeneratorExit):
+            # Abandoned, not succeeded: cancellation is a BaseException, so it needs its own arm.
+            error = ErrorType.CANCELLED
             raise
         finally:
             self._add_step(opened, usage, error)
