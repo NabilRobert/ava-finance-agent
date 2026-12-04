@@ -55,10 +55,11 @@ viewer when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (see `compose.yaml`).
 
 ## Run Ava
 
-With `.env` filled in (`AVA_CALLER_KEY`, `AVA_MASTER_KEY`, `SUMOPOD_API_KEY`):
+With `.env` filled in (`AVA_CALLER_KEY` and `AVA_MASTER_KEY` from
+`openssl rand -base64 32`, and `SUMOPOD_API_KEY`):
 
 ```bash
-uv run ava index-help   # embed the help pages once
+uv run ava index-help   # embed the help pages once (about $0.00002)
 uv run ava serve        # the API on 127.0.0.1:8000
 ```
 

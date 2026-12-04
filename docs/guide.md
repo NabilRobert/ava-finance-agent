@@ -128,7 +128,7 @@ flowchart TD
 | Grace period | The 3 days after a deletion request when nothing is used and the user can undo it | `deletion.py: GRACE_PERIOD` |
 | Grounded | An answer whose citations are all entries Ava actually retrieved | `src/ava/grounding.py` |
 | Owner token | A signed, 60-second token in an MCP call's `_meta` naming whose data the tool may touch | `src/ava/delegation.py` |
-| Spending cap | The hard $3 limit on paid model calls; questions are refused once it is reached | `src/ava/budget.py` |
+| Spending cap | The hard $3 limit on paid model calls (answers, question embeddings, `ava index-help`); each is refused once it is reached | `src/ava/budget.py` |
 
 ## Where to change things
 
@@ -156,9 +156,12 @@ flowchart TD
 - **Change what Ava's model may do:** its tools in `src/ava/ask_tools.py`
   (and the same ones over MCP in `src/ava/mcp_server.py`), its instructions
   in `ask.py: SYSTEM_PROMPTS, RULES`.
-- **Change the cap or the model:** `AVA_SPEND_CAP_USD`, `AVA_ANSWER_MODEL` and
-  `AVA_MODEL_BASE_URL` in `.env`; a new model needs a price in `pricing.py`.
+- **Change the cap or the models:** `AVA_SPEND_CAP_USD`, `AVA_ANSWER_MODEL`,
+  `AVA_EMBEDDING_MODEL` and `AVA_MODEL_BASE_URL` in `.env` (`AI_MODEL` and
+  `SUMOPOD_BASE_URL` work as shorter names); a new model needs a price in `pricing.py`.
 - **Change the help:** edit `src/ava/help/*.md`, then run `ava index-help`.
+  Questions must be embedded by the same model as the index, so changing
+  `AVA_EMBEDDING_MODEL` also means running `ava index-help` again.
 
 ## Traps
 

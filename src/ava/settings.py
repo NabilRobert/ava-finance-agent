@@ -1,12 +1,18 @@
-"""Ava's settings, from the environment or .env. Secrets never have defaults."""
+"""Ava's settings, from the environment or .env. Secrets never have defaults.
+
+The model settings also answer to the shorter names Arthur's .env uses
+(SUMOPOD_API_KEY, SUMOPOD_BASE_URL, AI_MODEL); the AVA_ name wins if both are set.
+"""
 
 import base64
 import hashlib
+from urllib.parse import urlsplit
 
-from pydantic import Field
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 MASTER_KEY_BYTES = 32
+OPENAI_API_PATH = "/v1"  # OpenAI-compatible clients call <base>/chat/completions
 
 
 class MissingSecretError(RuntimeError):
@@ -21,11 +27,24 @@ class AvaSettings(BaseSettings):
     caller_key: str | None = None
     # Wraps every owner's data key; base64 of 32 random bytes (A8).
     master_key: str | None = None
-    model_base_url: str = "https://ai.sumopod.com/v1"  # as in Juku's settings
-    answer_model: str = "gpt-5-mini"
-    embedding_model: str = "bge-m3"
+    model_base_url: str = Field(
+        default="https://ai.sumopod.com/v1",  # as in Juku's settings
+        validation_alias=AliasChoices("AVA_MODEL_BASE_URL", "SUMOPOD_BASE_URL"),
+    )
+    answer_model: str = Field(
+        default="gpt-5-mini", validation_alias=AliasChoices("AVA_ANSWER_MODEL", "AI_MODEL")
+    )
+    embedding_model: str = "text-embedding-3-small"
     model_api_key: str | None = Field(default=None, validation_alias="SUMOPOD_API_KEY")
     spend_cap_usd: float = 3.0
+
+    @field_validator("model_base_url")
+    @classmethod
+    def add_api_path(cls, url: str) -> str:
+        """`https://ai.sumopod.com` and `https://ai.sumopod.com/v1` both work."""
+        if urlsplit(url).path.strip("/"):
+            return url
+        return url.rstrip("/") + OPENAI_API_PATH
 
     def require(self, value: str | None, name: str) -> str:
         if not value:
@@ -37,7 +56,7 @@ class AvaSettings(BaseSettings):
         if len(key) != MASTER_KEY_BYTES:
             raise MissingSecretError(
                 "AVA_MASTER_KEY must be base64 of 32 bytes: generate one with "
-                '`python -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"`'
+                "`openssl rand -base64 32`"
             )
         return key
 

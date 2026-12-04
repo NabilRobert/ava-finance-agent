@@ -16,9 +16,8 @@ from ava.entries import EntryQuery, find_entries, photos_for
 from ava.help_index import Embedder, search_help
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ErrorType, StepKind
+from ava.pricing import estimate_tokens
 from ava.recording import ModelUsage, Recorder, StepFailedError
-
-ESTIMATED_TOKENS_PER_WORD = 1.3  # for the embedding call's input, which reports no usage
 
 
 @dataclass
@@ -70,8 +69,7 @@ async def search_my_help(ctx: RunContext[AskDeps], topic: str) -> list[str]:
     deps = ctx.deps
     with deps.recorder.step(StepKind.SEARCH_HELP) as usage:
         [vector] = await deps.embedder.embed([topic])
-        estimated_tokens = round(len(topic.split()) * ESTIMATED_TOKENS_PER_WORD)
-        usage.append(ModelUsage(deps.embedding_model, estimated_tokens, 0))
+        usage.append(ModelUsage(deps.embedding_model, estimate_tokens(topic), 0))
         async with deps.engine.connect() as connection:
             chunks = await search_help(connection, vector, deps.context)
     return [chunk.body for chunk in chunks]

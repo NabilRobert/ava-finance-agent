@@ -3,11 +3,13 @@
 Each context (personal, business) has its own page in src/ava/help/. A chunk
 is one section, with its heading path in front, so it makes sense on its
 own. Search is filtered by context first, then ranked by cosine distance.
+Rebuilding is a paid call, so it checks the cap first and records its spend.
 """
 
 import re
 import uuid
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
 
@@ -15,7 +17,9 @@ from openai import AsyncOpenAI
 from sqlalchemy import delete, insert, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
+from ava.budget import add_spend, ensure_budget
 from ava.content.tables import help_chunks
+from ava.pricing import estimate_cost_microusd, estimate_tokens
 
 HELP_DIR = Path(__file__).parent / "help"
 CONTEXTS = ("personal", "business")
@@ -57,15 +61,21 @@ def chunk_by_heading(markdown: str, context: str) -> list[HelpChunk]:
     return chunks
 
 
-async def rebuild_help_index(engine: AsyncEngine, embedder: Embedder) -> int:
-    """Re-embeds every help page; returns how many chunks were stored."""
-    chunks = [
-        chunk
-        for context in CONTEXTS
-        for chunk in chunk_by_heading(
-            (HELP_DIR / f"{context}.md").read_text(encoding="utf-8"), context
-        )
-    ]
+def load_help_chunks() -> list[HelpChunk]:
+    chunks: list[HelpChunk] = []
+    for context in CONTEXTS:
+        page = (HELP_DIR / f"{context}.md").read_text(encoding="utf-8")
+        chunks.extend(chunk_by_heading(page, context))
+    return chunks
+
+
+async def rebuild_help_index(
+    engine: AsyncEngine, embedder: Embedder, embedding_model: str, cap_usd: float
+) -> int:
+    """Re-embeds every help page under the spending cap; returns how many chunks were stored."""
+    chunks = load_help_chunks()
+    async with engine.connect() as connection:
+        await ensure_budget(connection, cap_usd)
     vectors = await embedder.embed([chunk.body for chunk in chunks])
     rows = [
         {
@@ -77,9 +87,12 @@ async def rebuild_help_index(engine: AsyncEngine, embedder: Embedder) -> int:
         }
         for c, v in zip(chunks, vectors, strict=True)
     ]
+    tokens = sum(estimate_tokens(chunk.body) for chunk in chunks)
     async with engine.begin() as connection:
         await connection.execute(delete(help_chunks))
         await connection.execute(insert(help_chunks), rows)
+        cost = estimate_cost_microusd(embedding_model, tokens, 0)
+        await add_spend(connection, datetime.now(UTC).date(), cost)
     return len(rows)
 
 

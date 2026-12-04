@@ -63,7 +63,7 @@ def services_with(model: FunctionModel, spend_cap_usd: float = 3.0) -> AskServic
         model=model,
         model_name="gpt-5-mini",
         embedder=FakeEmbedder(),
-        embedding_model="bge-m3",
+        embedding_model="text-embedding-3-small",
         caller_key=CALLER_KEY,
         spend_cap_usd=spend_cap_usd,
     )
