@@ -31,7 +31,7 @@ app.add_typer(approvals_app, name="approvals")
 
 @app.command()
 def serve(host: str = "127.0.0.1", port: int = 8000) -> None:
-    """Run Ava's API. Loopback by default: Project 9 reaches it on the same machine."""
+    """Run Ava's API. Loopback by default; in a container, compose passes --host 0.0.0.0."""
     uvicorn.run(create_app(AvaSettings()), host=host, port=port)
 
 
