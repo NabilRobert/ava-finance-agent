@@ -16,6 +16,15 @@ in the learning plan keeps its own weeks.
 | Jan 4–10 | **6. BigQuery.** The BigQuery target and Terraform (ADR-001); buffer if an earlier slice slipped | The same marts build in BigQuery's sandbox |
 | Later | Ava's real-data gate (phase 3); wiring up Project 9 and Telegram; v2 photo reading | — |
 
+## Progress
+
+- **Slices 1 and 2:** built, pushed, CI green (2026-12-04).
+- **Slice 3:** built so far: gates, attach, deletion with the grace period,
+  the ask path with streaming, citations, grounding and the $3 cap, the help
+  index, and Ava's MCP server with signed owner tokens. Left: Ava's own loop
+  reaching its tools through mcp-gateway, and the 200 real runs, which need
+  `SUMOPOD_API_KEY` in `.env`.
+
 ## Cut line
 
 If a slice slips, these go first, in this order (Arthur, 2026-12-04):

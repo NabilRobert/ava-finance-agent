@@ -62,6 +62,41 @@ flowchart LR
     run, each table, each page read and each page load in a span. With
     `OTEL_EXPORTER_OTLP_ENDPOINT` set, they go to agent-observability's viewer.
 
+## The flow inside Ava: attaching a file and asking a question
+
+```mermaid
+flowchart TD
+    p9[Project 9] -- "X-Caller-Key, Idempotency-Key" --> api["ava/api.py"]
+    api --> gates["ava/gates.py: admit (G1-G5)"]
+    gates -- attach --> attach["ava/attach.py: check, shrink, encrypt, store"]
+    gates -- ask --> prepare["ava/ask.py: prepare (cap, first row)"]
+    prepare --> loop["ava/ask.py: answer_stream (PydanticAI)"]
+    loop --> tools["ava/ask_tools.py: entries, help, photo ids"]
+    loop --> ground["ava/grounding.py: check_grounding"]
+    attach --> rec["ava/recording.py: Recorder -> metadata writer"]
+    ground --> rec
+```
+
+1. **Every request passes the gates** in `src/ava/gates.py: admit`: the
+   caller's key and an idempotency key (G1), the transaction's fields for an
+   attach (G2), a known user who isn't being deleted (G3), membership of the
+   business (G4), and last the idempotency lookup (G5). A refusal is recorded
+   with its reason and returned with a matching HTTP status
+   (`src/ava/api.py: REFUSAL_STATUS`).
+2. **Attach** (`src/ava/attach.py: attach`) checks the file by its content
+   (`src/ava/files.py: check_file`), shrinks an image to 1600 px WebP, seals
+   it with the owner's data key (`src/ava/crypto.py`), stores it with its
+   entry, and remembers the result under the idempotency key.
+3. **Ask** (`src/ava/ask.py`): `prepare` runs the gates and the spending cap
+   (`src/ava/budget.py`) and writes the request as running; `answer_stream`
+   runs the model with three tools that are locked to the asking owner
+   (`src/ava/ask_tools.py`), streams the words, then checks the citations
+   (`src/ava/grounding.py`) and writes the final row and the spend.
+4. **Every step is recorded** by `src/ava/recording.py: Recorder` into the
+   metadata tables, which is what the pipeline ingests.
+5. **Deleting an owner** (`src/ava/deletion.py`) refuses them at once, can be
+   undone for 3 days, then removes files, entries, their key and metadata.
+
 ## Glossary
 
 | Word | Meaning | In the code |
@@ -87,6 +122,13 @@ flowchart LR
 | Keyed pseudonym | An owner's id hashed with a secret key: the same owner always gets the same key, which can't be turned back into the id | `transform/macros/owner_key.sql` |
 | Rule baseline | The simplest failure label, from the error type; the LLM classifier must beat it | `transform/seeds/rule_labels.csv` |
 | Span | One timed step in a trace, with its attributes (rows, table, error type) | `src/pipeline/tracing.py` |
+| Gate | One admission check a request must pass before Ava does any work (G1-G5) | `src/ava/gates.py` |
+| Idempotency key | A key the caller sends with each request; a repeat returns the first result instead of doing the work twice | `gates.py: admit`, `idempotency_keys` |
+| Crypto-shredding | Deleting an owner's data key, which makes every copy of their files unreadable, backups included | `src/ava/crypto.py`, `deletion.py` |
+| Grace period | The 3 days after a deletion request when nothing is used and the user can undo it | `deletion.py: GRACE_PERIOD` |
+| Grounded | An answer whose citations are all entries Ava actually retrieved | `src/ava/grounding.py` |
+| Owner token | A signed, 60-second token in an MCP call's `_meta` naming whose data the tool may touch | `src/ava/delegation.py` |
+| Spending cap | The hard $3 limit on paid model calls; questions are refused once it is reached | `src/ava/budget.py` |
 
 ## Where to change things
 
@@ -109,6 +151,14 @@ flowchart LR
 - **Add a block check:** a test under the column in
   `transform/models/staging/schema.yml` (severity error is the default).
 - **Change a failure label:** `transform/seeds/rule_labels.csv`.
+- **Change a gate or add a refusal reason:** `src/ava/gates.py`, the reason in
+  `vocabulary.py` with a migration, and its HTTP status in `api.py`.
+- **Change what Ava's model may do:** its tools in `src/ava/ask_tools.py`
+  (and the same ones over MCP in `src/ava/mcp_server.py`), its instructions
+  in `ask.py: SYSTEM_PROMPTS, RULES`.
+- **Change the cap or the model:** `AVA_SPEND_CAP_USD`, `AVA_ANSWER_MODEL` and
+  `AVA_MODEL_BASE_URL` in `.env`; a new model needs a price in `pricing.py`.
+- **Change the help:** edit `src/ava/help/*.md`, then run `ava index-help`.
 
 ## Traps
 
@@ -128,5 +178,14 @@ flowchart LR
   set `TimeZone = UTC`.
 - **dbt runs as a subprocess.** dbt-duckdb keeps its connection open inside
   a process, and DuckDB refuses a second connection with other settings.
+- **The model never chooses whose data it sees.** The owner travels in
+  `AskDeps` (in-process) or a signed token in `_meta` (MCP), never in a tool
+  argument a prompt could fill in.
+- **Spend is kept apart from the metadata.** Deleting a person removes their
+  metadata, so the cap reads `model_spend`, which holds no owner.
+- **Idempotency is guarded twice.** The lookup in G5 saves work; the unique
+  key on `idempotency_keys` is the real guarantee when two copies arrive at once.
+- **Model retries are the OpenAI client's** (2 retries with backoff), so they
+  don't yet show as numbered attempts in `steps`.
 - **Percentiles are never averaged.** `mart_latency` computes p50 and p95
   from request rows; a two-hour p95 is not the mean of two hourly ones.

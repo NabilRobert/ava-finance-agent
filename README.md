@@ -14,7 +14,7 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 
 | Path | What it holds |
 |---|---|
-| `src/ava/` | Ava. So far: its metadata tables, the writer, ids and the price list |
+| `src/ava/` | Ava: the API, gates, attach, ask (PydanticAI with owner-locked tools), deletion, encryption, its MCP server and its metadata |
 | `src/world/` | The seeded synthetic world that writes what Ava would record |
 | `src/pipeline/` | The pipeline: the ingest (bookmark, lake, upsert, deletions), tracing, and the `ava-pipeline` command |
 | `transform/` | The dbt project: staging with the block checks, intermediate, facts, dimensions and the 8 marts |
@@ -52,6 +52,15 @@ uv run ava-pipeline run   # ingest, then dbt build
 
 Traces go to [agent-observability](https://github.com/NabilRobert/agent-observability)'s
 viewer when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (see `compose.yaml`).
+
+## Run Ava
+
+With `.env` filled in (`AVA_CALLER_KEY`, `AVA_MASTER_KEY`, `SUMOPOD_API_KEY`):
+
+```bash
+uv run ava index-help   # embed the help pages once
+uv run ava serve        # the API on 127.0.0.1:8000
+```
 
 ## How changes land
 
