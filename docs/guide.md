@@ -94,7 +94,8 @@ flowchart LR
   and `records.py`, raise `SCHEMA_VERSION`, then run `uv run alembic revision
   --autogenerate -m "..."`. The ingest picks up the column by itself.
 - **Add a request kind, status, step or error:** edit
-  `src/ava/metadata/vocabulary.py` (it's a schema change: new migration).
+  `src/ava/metadata/vocabulary.py`, then add a migration that replaces the
+  column's CHECK constraint (see `migrations/versions/0002_*.py`).
 - **Change how much traffic the world has:** `WorldPlan` in
   `src/world/generate.py`. The rates of refusals, retries and failures are
   the constants at the top of `src/world/runs.py`.
