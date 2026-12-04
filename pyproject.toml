@@ -8,7 +8,10 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic==1.20.1",
     "asyncpg==0.32.0",
+    "dbt-duckdb==1.11.1",
     "duckdb==2.0.1",
+    "opentelemetry-exporter-otlp-proto-http==1.45.3",
+    "opentelemetry-sdk==1.45.3",
     "pyarrow==26.0.1",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.4",
@@ -59,6 +62,8 @@ max-complexity = 10
 "src/pipeline/ingest/warehouse.py" = ["S608"]
 # It runs `git` from PATH with fixed arguments and a revision range from CI.
 "scripts/check_commits.py" = ["S603", "S607"]
+# It runs the venv's own dbt with fixed arguments.
+"src/pipeline/transform.py" = ["S603"]
 
 [tool.pyright]
 include = ["src", "tests", "migrations", "scripts"]
