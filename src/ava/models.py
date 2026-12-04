@@ -44,7 +44,7 @@ def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
         ),
         model_name=settings.answer_model,
         embedder=OpenAICompatibleEmbedder(
-            settings.model_base_url, api_key, settings.embedding_model
+            settings.embedding_url(), api_key, settings.embedding_model
         ),
         embedding_model=settings.embedding_model,
         caller_key=caller_key,

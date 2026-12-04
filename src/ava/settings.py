@@ -43,6 +43,9 @@ class AvaSettings(BaseSettings):
     # "none" is for local models on Ollama: qwen3.5:4b thinks for about a minute otherwise.
     answer_reasoning_effort: Literal["none", "minimal", "low", "medium", "high"] | None = "minimal"
     embedding_model: str = "text-embedding-3-small"
+    # Where embeddings come from when not from the answer model's endpoint: the benchmark
+    # answers on a local Ollama and embeds on SumoPod (Arthur, 2026-12-04). Unset, the same.
+    embedding_base_url: str | None = None
     model_api_key: str | None = Field(default=None, validation_alias="SUMOPOD_API_KEY")
     spend_cap_usd: float = 3.0
     # Where Ava's own loop reaches its tools: mcp-gateway's Ava route, with Ava's
@@ -50,13 +53,16 @@ class AvaSettings(BaseSettings):
     tools_url: str | None = None
     gateway_key: str | None = None
 
-    @field_validator("model_base_url")
+    @field_validator("model_base_url", "embedding_base_url")
     @classmethod
-    def add_api_path(cls, url: str) -> str:
+    def add_api_path(cls, url: str | None) -> str | None:
         """`https://ai.sumopod.com` and `https://ai.sumopod.com/v1` both work."""
-        if urlsplit(url).path.strip("/"):
+        if url is None or urlsplit(url).path.strip("/"):
             return url
         return url.rstrip("/") + OPENAI_API_PATH
+
+    def embedding_url(self) -> str:
+        return self.embedding_base_url or self.model_base_url
 
     def require(self, value: str | None, name: str) -> str:
         if not value:
