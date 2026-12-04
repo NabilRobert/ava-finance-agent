@@ -6,7 +6,9 @@ minute" (refusal `overloaded`) instead of slowing everyone down. The limit comes
 bar, not from a fixed queue length, so it adapts to how fast the model is right now.
 
 The estimate: with `slots` answers running at once and `in_system` questions already
-admitted, a new one finishes after about (in_system // slots + 1) answer times. The answer
+admitted, a new one finishes after about (in_system // slots + 1) answer times. A question
+that finds a slot free is always admitted: the bar is about waiting, and only answers
+that run keep the estimate current. The answer
 time is the 75th percentile of the last answers measured here, so a few slow answers make
 shedding start sooner. Each Ava process keeps its own count; v1 runs one.
 """
@@ -63,8 +65,13 @@ class LoadShedder:
         return (self.in_system // self.slots + 1) * self.answer_seconds()
 
     def admit(self) -> "Ticket":
-        """A place in line, or RefusedError(overloaded) if the answer would miss the bar."""
-        if self.expected_seconds() > self.speed_bar_seconds:
+        """A place in line, or RefusedError(overloaded) if the wait would miss the bar.
+
+        A free model slot always admits: shedding is for questions that would queue. Without
+        this, answers measured slower than the bar would refuse every question for ever, and
+        a refused question never measures a new answer to bring the estimate back down."""
+        has_free_slot = self.in_system < self.slots
+        if not has_free_slot and self.expected_seconds() > self.speed_bar_seconds:
             raise RefusedError(RefusalReason.OVERLOADED)
         self.in_system += 1
         return Ticket(self)

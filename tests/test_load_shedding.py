@@ -54,6 +54,16 @@ def test_a_released_place_makes_room_again() -> None:
     assert (shedder.in_system, second.is_released) == (1, False)
 
 
+def test_a_free_model_slot_admits_even_after_slow_answers() -> None:
+    shedder = _shedder()
+    for seconds in (40.0, 40.0, 40.0):  # a cold model on a laptop
+        shedder.record(seconds)
+    first = shedder.admit()  # nothing waits ahead of it: refusing would only lock Ava out
+    with pytest.raises(RefusedError):
+        shedder.admit()  # this one would queue behind a 40 s answer
+    assert not first.is_released
+
+
 def test_slow_answers_measured_lower_the_limit() -> None:
     shedder = _shedder(answer_seconds=1.0)
     for seconds in (9.0, 9.0, 10.0, 11.0):
@@ -91,12 +101,14 @@ def _with_shedder(services: AskServices, shedder: LoadShedder) -> AskServices:
 
 async def test_an_overloaded_question_is_refused_and_recorded(databases: Databases) -> None:
     user_id = await add_person(databases.app)
-    shedder = _shedder(answer_seconds=20.0)  # even one answer would miss the bar
+    shedder = _shedder(answer_seconds=10.0)
+    answering = shedder.admit()  # the one slot is busy; the next would finish after 20 s
     services = _with_shedder(services_with(failing_model()), shedder)
     async with ava_client(databases.app, services) as client:
         body = {"user_id": str(user_id), "question": QUESTION}
         response = await client.post("/v1/questions", json=body, headers=headers())
     assert (response.status_code, response.json()["reason"]) == (503, "overloaded")
+    assert not answering.is_released
     async with databases.owner.connect() as connection:
         recorded = (await connection.execute(select(requests.c.refusal_reason))).scalar_one()
     assert recorded == "overloaded"

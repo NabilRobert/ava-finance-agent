@@ -474,7 +474,10 @@ load shedder, since it needs no model.
 **Decision:** a question is refused as `overloaded` when (questions already
 admitted ÷ model slots + 1) × the 75th percentile of recent answer times
 passes 15 s (N7). Admitted questions wait for one of `AVA_MODEL_SLOTS`
-model slots (1 for a laptop's Ollama, a few for SumoPod).
+model slots (1 for a laptop's Ollama, a few for SumoPod). A question that
+finds a slot free is always admitted: the benchmark found that otherwise two
+slow answers from a cold model refused every later question, and a refused
+question never measures an answer to bring the estimate back down.
 
 - **Why build:** it is about 100 lines and the bar is the project's own;
   the libraries below limit rates or concurrency, not "would this answer
