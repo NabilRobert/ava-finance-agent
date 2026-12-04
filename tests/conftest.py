@@ -44,10 +44,13 @@ def database_url(role: str, database: str) -> str:
     return f"postgresql+asyncpg://{role}@{host}/{database}"
 
 
-async def _run_as_admin(*statements: str) -> None:
+async def _run_as_admin(*statements: str, database: str | None = None) -> None:
     """Runs outside a transaction, because CREATE DATABASE needs that."""
+    url = _admin_url().replace("postgresql://", "postgresql+asyncpg://", 1)
+    if database is not None:
+        url = url.rsplit("/", 1)[0] + f"/{database}"
     engine = create_async_engine(
-        _admin_url().replace("postgresql://", "postgresql+asyncpg://", 1),
+        url,
         isolation_level="AUTOCOMMIT",
         connect_args={"timeout": CONNECT_TIMEOUT_SECONDS},
     )
@@ -74,6 +77,8 @@ def template_database() -> Iterator[str]:
         asyncio.run(_run_as_admin(roles_sql, f'CREATE DATABASE "{name}" OWNER ava_owner'))
     except (OSError, TimeoutError, DBAPIError, OperationalError) as error:
         _skip_or_fail(f"no test Postgres at {_admin_url()} ({type(error).__name__})")
+    extensions_sql = (REPO_ROOT / "ops" / "db" / "extensions.sql").read_text(encoding="utf-8")
+    asyncio.run(_run_as_admin(extensions_sql, database=name))
     config = Config(str(REPO_ROOT / "alembic.ini"))
     config.attributes["database_url"] = database_url("ava_owner", name)
     command.upgrade(config, "head")

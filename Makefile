@@ -32,4 +32,4 @@ hooks:
 # A throwaway Postgres for the tests, on localhost only. Stop it with `docker rm -f ava-test-db`.
 test-db:
 	docker run -d --name ava-test-db -p 127.0.0.1:$(TEST_DB_PORT):5432 \
-		-e POSTGRES_HOST_AUTH_METHOD=trust postgres:16
+		-e POSTGRES_HOST_AUTH_METHOD=trust pgvector/pgvector:pg16

@@ -11,6 +11,7 @@
   grace period (phase 4, section 7).
 """
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
@@ -24,6 +25,7 @@ from sqlalchemy import (
     PrimaryKeyConstraint,
     String,
     Table,
+    Text,
     Uuid,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -145,4 +147,26 @@ pending_deletions = Table(
     Column("requested_at", DateTime(timezone=True), nullable=False),
     Column("delete_after", DateTime(timezone=True), nullable=False),
     PrimaryKeyConstraint("owner_kind", "owner_id"),
+)
+
+help_chunks = Table(
+    "help_chunks",
+    metadata,
+    Column("chunk_id", Uuid, primary_key=True),
+    # personal or business: each context has its own help (A5, A6).
+    Column("context", String(20), nullable=False),
+    Column("heading_path", String(300), nullable=False),
+    Column("body", Text, nullable=False),
+    # No fixed size: the embedding model is configuration (D15). A few hundred
+    # chunks need no index; an exact search is fast enough.
+    Column("embedding", Vector(), nullable=False),
+)
+
+# Money spent on model calls, per day. Holds no owner, so deleting a person
+# can't make spending disappear from the cap (N1).
+model_spend = Table(
+    "model_spend",
+    metadata,
+    Column("day", Date, primary_key=True),
+    Column("spent_microusd", BigInteger, nullable=False),
 )
