@@ -4,27 +4,29 @@
 and ends with a check. Arthur (2026-12-04): build faster than the
 learning plan's weekly pace, so v1 ships by Jan 3 and the last week of
 the plan takes BigQuery, which was meant for January. The course work
-in the learning plan keeps its own weeks.
+in the learning plan keeps its own weeks. Updated the same day for
+D19–D22: Ava is its own product, with a Telegram bot and a web app.
 
 | Dates | Slice | Done when |
 |---|---|---|
-| Dec 7–10 | **1. Data in.** Ava's metadata tables, written by Ava's own code (schema version, read-only role); the synthetic generator (about 500 users, 3,000 requests a day, the 10x hour); the ingest (bookmark, upsert, lake files, deletions, backfill) | pytest: a re-run changes 0 rows, a backfill makes 0 duplicates, deletions leave 0 rows |
-| Dec 11–15 | **2. Warehouse.** DuckDB; dbt raw, staging, intermediate and the 8 marts; block, warn and freshness checks; `docker compose up`; ingest traces into agent-observability | The marts build, the checks pass, one ingest run shows as a trace |
-| Dec 16–20 | **3. Ava v1.** Gates G1–G5; attach (images and PDFs, size limits, encryption); ask (SQL over entries, help index on pgvector with bge-m3, MCP tools behind mcp-gateway, streaming, citations, grounding check); deletion with the 3-day grace period; about 200 real runs on Ollama | Isolation and photo access tests at 0; the 200 runs are in the metadata tables |
-| Dec 21–27 | **4. Run it for real.** Arthur labels 40–50 failed runs in Label Studio (first 10 without drafts, about 2–3 h); Dagster hourly and nightly jobs; retries; alerts to Telegram; answer cache; load shedding; the benchmark (p95, first words, the 10x hour) | An alert fired on purpose arrives; the speed and burst bars are measured; the eval set is labelled |
-| Dec 28–Jan 3 | **5. Ship.** Classifier versus the rule baseline; the Evidence dashboard; README, `docs/guide.md`, the failure-modes write-up; the end-to-end deletion test; the fresh-clone test; publish (Arthur creates the repo) | Clone, one command, the dashboard appears |
-| Jan 4–10 | **6. BigQuery.** The BigQuery target and Terraform (ADR-001); buffer if an earlier slice slipped | The same marts build in BigQuery's sandbox |
-| Later | Ava's real-data gate (phase 3); wiring up Project 9 and Telegram; v2 photo reading | — |
+| Done Dec 4 | **1. Data in.** Ava's metadata tables, written by Ava's own code (schema version, read-only role); the synthetic generator (about 500 users, 3,000 requests a day, the 10x hour); the ingest (bookmark, upsert, lake files, deletions, backfill) | pytest: a re-run changes 0 rows, a backfill makes 0 duplicates, deletions leave 0 rows |
+| Done Dec 4 | **2. Warehouse.** DuckDB; dbt raw, staging, intermediate and the 8 marts; block, warn and freshness checks; `docker compose up`; ingest traces into agent-observability | The marts build, the checks pass, one ingest run shows as a trace |
+| Dec 4–6 | **3. Ava v1.** Gates G1–G5; attach (images and PDFs, size limits, encryption, files on the VPS, D18); ask (SQL over entries, help index on pgvector, MCP tools behind mcp-gateway, streaming, citations, grounding check, the $3 cap); deletion with the 3-day grace period; about 200 real runs on gpt-5-mini (D15) | Isolation and photo access tests at 0; the 200 runs are in the metadata tables |
+| Dec 7–12 | **4. The Telegram bot** (D19–D22). Ava's API learns its own people and entries: a user per Telegram account (D21); entry drafts from a message, saved only on ✅ and correctable with ✏️ (D20), each a recorded request; the bot on aiogram 3: `/start`, write an entry, ask (the answer streams into one message), send a photo to attach it, delete my data and undo it | A scripted conversation (fake Bot API) goes draft → ✅ → ask → cited answer → photo → deletion; isolation tests still at 0; the bot holds no model or database keys |
+| Dec 13–18 | **5. The web app** (D19, D21, D22). A thin FastAPI web back end: Telegram login checked by signature and age, an HTTP-only session cookie, CSRF protection, the caller key kept server-side; Vue 3 + TypeScript + Tailwind + Vite: sign in, entries (list, filter, add by form or by message), spending by month as a chart, ask with streaming, attach, delete my data | Forged, altered or stale login data is refused; the browser never receives the caller key; Vitest and the API tests pass; one person sees the same entries on the bot and the web |
+| Dec 19–26 | **6. Run it for real.** Arthur labels 40–50 failed runs in Label Studio (first 10 without drafts, about 2–3 h); Dagster hourly and nightly jobs; retries; alerts to Telegram; answer cache; load shedding; the benchmark (p95, first words, the 10x hour) | An alert fired on purpose arrives; the speed and burst bars are measured; the eval set is labelled |
+| Dec 27–Jan 3 | **7. Ship.** Classifier versus the rule baseline; the Evidence dashboard; Ava, the bot and the web app deployed on the VPS behind HTTPS (server steps with Arthur); README, `docs/guide.md`, the failure-modes write-up; the end-to-end deletion test; the fresh-clone test | Clone, one command, the dashboard appears; the bot and the web app answer on the server |
+| Jan 4–10 | **8. BigQuery.** The BigQuery target and Terraform (ADR-001); buffer if an earlier slice slipped | The same marts build in BigQuery's sandbox |
+| Later | Ava's real-data gate (phase 3), now for Ava's own users; WhatsApp through Meta's Cloud API (v2, D19); reading receipt photos (v2, D10); statement import (D20) | — |
 
-## Progress
+Slices 1–3 were built by Dec 4, about two weeks early; the bot and the web
+app take that time, so v1 still ships by Jan 3 (Arthur, 2026-12-04: "update
+the slice plan for the bot and web").
 
-- **Slices 1 and 2:** built, pushed, CI green (2026-12-04).
-- **Slice 3:** built so far: gates, attach, deletion with the grace period,
-  the ask path with streaming, citations, grounding and the $3 cap, the help
-  index (text-embedding-3-small via SumoPod), Ava's MCP server with signed
-  owner tokens, and Ava's own loop reaching it through mcp-gateway (checked
-  once end to end: a real gpt-5-mini answer, grounded, about $0.0013).
-  Left: the 200 real runs.
+**Open before slice 4 starts:** how a business is created and how its
+members join, now that Project 9 no longer sends memberships (for example:
+the owner creates it on the web and shares an invite link that members open
+in Telegram).
 
 ## Cut line
 
@@ -34,7 +36,9 @@ If a slice slips, these go first, in this order (Arthur, 2026-12-04):
 2. the answer cache;
 3. load shedding and the burst benchmark;
 4. the help index (entries only);
-5. Label Studio drafts (Arthur labels without them).
+5. Label Studio drafts (Arthur labels without them);
+6. proposed, not yet agreed: the web app's charts, and attaching from the
+   web (the bot already attaches).
 
 Everything the learning plan ranks above the serving benchmark stays:
 the design doc, the working pipeline, the eval-measured AI layer, and
@@ -46,4 +50,5 @@ containers with tracing.
   benchmark); check `docker ps` first and stop containers afterwards.
 - Lint with the complexity rules, types and tests before every commit;
   each slice is its own branch and PR.
-- No paid model calls; everything runs on Ollama at $0 (N1).
+- Paid model calls only under the $3 cap enforced in Ava's code (N1, D15);
+  the benchmark's local side runs on Ollama at $0.
