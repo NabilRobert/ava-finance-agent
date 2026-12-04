@@ -13,6 +13,8 @@ dependencies = [
     "dbt-duckdb==1.11.1",
     "duckdb==2.0.1",
     "fastapi==0.165.1",
+    # Imported directly by Ava, the bot and the web back end (the libraries use httpx2).
+    "httpx==0.29.0",
     "itsdangerous==2.2.0",
     "opentelemetry-exporter-otlp-proto-http==1.45.3",
     "opentelemetry-sdk==1.45.3",
@@ -44,7 +46,6 @@ packages = ["src/ava", "src/world", "src/pipeline", "src/bot", "src/ava_client",
 
 [dependency-groups]
 dev = [
-    "httpx==0.29.0",
     "pyarrow-stubs==20.0.0.20260819",
     "pyright==1.1.414",
     "pytest==9.2.0",
