@@ -100,6 +100,26 @@ Alertmanager.
 - **Cost:** heavier than Prefect (a web server and a daemon). Fine on a
   laptop; stop it when not in use.
 
+- **As built (slice 6, 2026-12-04):**
+  - **Alerts go straight to Telegram** (proposed; waiting for Arthur's OK).
+    The failed-run sensor and the health check send one plain-text message
+    to `AVA_ADMIN_TELEGRAM_ID` through aiogram (already a dependency, with
+    the tests' fake Telegram), and repeats are held back for 4 hours in the
+    warehouse, as Alertmanager's `repeat_interval` would. Beat: Alertmanager
+    from systems-monitoring as planned (grouping and one delivery path for
+    all of Arthur's alerts, but one more container on the laptop and the
+    token in its secret files instead of `.env`). The VPS can still point at
+    systems-monitoring's Alertmanager in slice 7.
+  - **No hourly partitions.** The ingest's bookmark already makes each run
+    incremental, and a backfill is `ava-pipeline backfill`; partitions would
+    duplicate that. Beat: an hourly-partitioned ingest asset (a backfill as a
+    range of partitions in the UI, but a second way to choose what to read).
+  - **One process, one run at a time** (`in_process_executor`, a run queue of
+    1): DuckDB takes one writer. dagster-dbt runs `dbt build` with each test
+    as an asset check; a warn check is alerted and the run carries on.
+  - **Retries** only for what heals itself: lost connections, timeouts and a
+    locked file, 3 times from 30 s, doubling. A failed check never retries.
+
 ## D8: Vectors live in pgvector, in Ava's Postgres (settled 2026-12-04)
 
 **Decision:** the attachment and help indexes store their vectors with
@@ -422,3 +442,38 @@ Telegram to check the console.
   knows get in, and nothing reaches the model or the pipeline before that.
 - **Metadata:** approvals and refusals are counted (how long people wait),
   with no names.
+
+## D24: The answer cache keys on a data version kept by the database (settled in design 2026-12-03; built slice 6, 2026-12-04)
+
+**Decision:** phase 4's exact-match cache, in Postgres on Ava's content side.
+The owner's data version is a counter that a trigger on `ledger_entries` and
+`attachments` raises on every insert, update or delete (migration 0010), so
+no code path, including slice 5's new ones, can forget to invalidate. Only
+grounded answers are kept, and a hit is served before the cap and the
+load shedder, since it needs no model.
+
+- **One lifetime, 1 hour,** instead of phase 4's 1 hour for open periods and
+  24 hours for closed ones: the owner's today is in the key, so no answer
+  outlives its day anyway, and telling open from closed periods would mean
+  parsing the question. Arthur may want the 24-hour timer back.
+- **Reused:** Postgres triggers; no new library.
+- **Beat:** bumping the version in Python wherever entries change (easy to
+  miss in a new endpoint); a version from `count(*)` and `max(id)` (misses an
+  edit in place); Redis (one more service, and a second copy for deletion
+  to chase).
+
+## D25: Load shedding from the speed bar, in Ava's process (built slice 6, 2026-12-04)
+
+**Decision:** a question is refused as `overloaded` when (questions already
+admitted ÷ model slots + 1) × the 75th percentile of recent answer times
+passes 15 s (N7). Admitted questions wait for one of `AVA_MODEL_SLOTS`
+model slots (1 for a laptop's Ollama, a few for SumoPod).
+
+- **Why build:** it is about 100 lines and the bar is the project's own;
+  the libraries below limit rates or concurrency, not "would this answer
+  miss 15 s".
+- **Beat:** a fixed queue length (doesn't follow the model's speed);
+  slowapi or a token bucket (rate limits per caller, not per model
+  capacity); an asyncio.Semaphore alone (queues without ever refusing).
+- **Limit:** each Ava process counts its own line; v1 runs one.
+

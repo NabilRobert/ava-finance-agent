@@ -39,6 +39,15 @@ the slice plan for the bot and web").
   entries with a direction, and the aiogram bot; its scripted conversation
   passes against a fake Telegram. Left: a real run once the bot token and
   admin id are in `.env`.
+- **Slice 6:** built early, in parallel with slice 5, on `feat/run-it-for-real`
+  (stacked on `feat/telegram-bot`): Dagster's hourly and nightly jobs with
+  retries and the nightly lake compaction and deletion audit; alerts to the
+  admin's Telegram only (an alert fired on purpose reaches a fake Telegram in
+  the tests); the answer cache (D24) and load shedding (D25); the benchmark
+  scripts and the Label Studio tasks ([labelling.md](../labelling.md)). The
+  10x hour's hourly run takes about 5 s, like any hour. Left: a real alert once
+  the token is in `.env`; the Ava side of the benchmark once Arthur picks its
+  embeddings; Arthur's labelling.
 
 ## Cut line
 
