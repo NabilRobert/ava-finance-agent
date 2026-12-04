@@ -1,0 +1,106 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as api from '@/lib/api'
+import AddEntry from '@/components/AddEntry.vue'
+import AdminView from '@/components/AdminView.vue'
+import DraftCard from '@/components/DraftCard.vue'
+import type { Draft } from '@/lib/types'
+
+vi.mock('@/lib/api', async (original) => ({
+  ...(await original<typeof import('@/lib/api')>()),
+  getJson: vi.fn(),
+  postJson: vi.fn(),
+  deleteJson: vi.fn(),
+}))
+
+const DRAFT: Draft = {
+  status: 'draft',
+  draft_id: 'd1',
+  transaction_name: 'kopi',
+  amount_minor: 35000,
+  currency: 'IDR',
+  direction: 'spending',
+  category: 'Makan',
+  occurred_on: '2026-12-04',
+}
+
+beforeEach(() => vi.clearAllMocks())
+
+describe('a draft', () => {
+  it('is saved only when ✅ is pressed', async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'saved', transaction_name: 'kopi' })
+    const card = mount(DraftCard, { props: { draft: DRAFT, businessId: null } })
+    expect(card.text()).toContain('Rp35.000')
+    expect(api.postJson).not.toHaveBeenCalled()
+    await card.get('[data-test=save]').trigger('click')
+    await flushPromises()
+    expect(api.postJson).toHaveBeenCalledWith('/api/entries/drafts/d1/confirm', {
+      amount_minor: undefined,
+      business_id: null,
+    })
+    expect(card.emitted('saved')).toHaveLength(1)
+  })
+
+  it('with an unclear amount offers each reading', async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'saved' })
+    const unclear = { ...DRAFT, status: 'choose_amount' as const, amount_minor: null, amount_choices: [25, 25000] }
+    const card = mount(DraftCard, { props: { draft: unclear, businessId: 'b1' } })
+    const choices = card.findAll('button').filter((button) => button.text().startsWith('Rp'))
+    expect(choices.map((button) => button.text())).toEqual(['Rp25', 'Rp25.000'])
+    await choices[1]?.trigger('click')
+    expect(api.postJson).toHaveBeenCalledWith('/api/entries/drafts/d1/confirm', {
+      amount_minor: 25000,
+      business_id: 'b1',
+    })
+  })
+
+  it('is dropped with ✖', async () => {
+    vi.mocked(api.deleteJson).mockResolvedValue({ status: 'discarded' })
+    const card = mount(DraftCard, { props: { draft: DRAFT, businessId: null } })
+    await card.get('[data-test=discard]').trigger('click')
+    await flushPromises()
+    expect(api.deleteJson).toHaveBeenCalledWith('/api/entries/drafts/d1', { business_id: null })
+    expect(card.emitted('closed')).toHaveLength(1)
+  })
+})
+
+describe('adding an entry', () => {
+  it('shows the draft Ava read from a message', async () => {
+    vi.mocked(api.postJson).mockResolvedValue(DRAFT)
+    const form = mount(AddEntry, { props: { businessId: null } })
+    await form.get('input[aria-label="Write an entry"]').setValue('kopi 35rb')
+    await form.get('form').trigger('submit')
+    await flushPromises()
+    expect(api.postJson).toHaveBeenCalledWith('/api/entries/drafts', { text: 'kopi 35rb', business_id: null })
+    expect(form.find('[data-test=draft]').exists()).toBe(true)
+  })
+
+  it('explains why a card number was not saved', async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'sensitive_number' })
+    const form = mount(AddEntry, { props: { businessId: null } })
+    await form.get('input[aria-label="Write an entry"]').setValue('bayar 4111 1111 1111 1111')
+    await form.get('form').trigger('submit')
+    await flushPromises()
+    expect(form.get('[data-test=note]').text()).toContain('card or account number')
+    expect(form.find('[data-test=draft]').exists()).toBe(false)
+  })
+})
+
+describe('the admin console', () => {
+  it('lists who is waiting and sends a decision', async () => {
+    const waiting = {
+      users: [{ user_id: 'u1', display_name: 'Budi', username: 'budi', requested_at: '' }],
+      businesses: [],
+      members: [],
+    }
+    vi.mocked(api.getJson).mockResolvedValue(waiting)
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'decided' })
+    const console = mount(AdminView)
+    await flushPromises()
+    expect(console.text()).toContain('Budi')
+    await console.get('button').trigger('click')
+    await flushPromises()
+    expect(api.postJson).toHaveBeenCalledWith('/api/admin/approvals/users/u1', { approve: true })
+    expect(console.emitted('decided')).toHaveLength(1)
+  })
+})

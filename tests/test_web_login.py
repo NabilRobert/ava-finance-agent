@@ -79,7 +79,7 @@ async def test_a_newcomer_waits_and_only_the_admin_is_told_once(web: Web) -> Non
 async def test_signed_out_requests_are_refused(web: Web) -> None:
     me = (await web.browser.get("/api/me")).json()
     entries = await web.browser.get("/api/entries")
-    assert me == {"signed_in": False, "bot_username": "ava_test_bot"}
+    assert me == {"signed_in": False, "bot_username": "ava_test_bot", "bot_id": "42"}
     assert entries.status_code == 401
 
 
@@ -110,6 +110,12 @@ async def test_the_browser_never_receives_a_server_secret(web: Web) -> None:
     ]
     seen = " ".join(response.text + str(response.headers) for response in responses)
     assert not [secret for secret in SECRETS if secret in seen]
+
+
+async def test_the_page_gets_the_bots_id_but_never_its_secret(web: Web) -> None:
+    me = await web.browser.get("/api/me")
+    assert me.json()["bot_id"] == "42"
+    assert "TEST-WEB-TOKEN" not in me.text
 
 
 async def test_every_response_carries_the_security_headers(web: Web) -> None:

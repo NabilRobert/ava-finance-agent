@@ -27,12 +27,12 @@ from web.state import NotifyAdmin, WebState
 SESSION_COOKIE = "ava_session"
 SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60  # a week, then sign in with Telegram again
 AVA_TIMEOUT_SECONDS = 60.0  # a streamed answer stays open while Ava writes
-# The login widget's script comes from telegram.org and its frame from oauth.telegram.org.
+# Telegram's login script comes from telegram.org; its popup talks to oauth.telegram.org.
 SECURITY_HEADERS = {
     "Content-Security-Policy": (
         "default-src 'self'; script-src 'self' https://telegram.org; "
         "frame-src https://oauth.telegram.org; img-src 'self' data:; "
-        "style-src 'self' 'unsafe-inline'; connect-src 'self'; "
+        "style-src 'self' 'unsafe-inline'; connect-src 'self' https://oauth.telegram.org; "
         "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     ),
     "X-Content-Type-Options": "nosniff",

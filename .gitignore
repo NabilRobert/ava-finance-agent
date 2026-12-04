@@ -44,3 +44,6 @@ logs/
 .idea/
 .vscode/
 *.log
+
+# The web app (web/)
+node_modules/

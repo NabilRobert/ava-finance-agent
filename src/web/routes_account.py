@@ -54,19 +54,32 @@ async def _signed_in_person(request: Request) -> dict[str, Any] | None:
     return response.json()
 
 
+def _bot_id(bot_token: str | None) -> str | None:
+    """The bot's public numeric id, the part of the token before the colon.
+
+    The page's Telegram.Login.auth call needs it; the part after the colon is the
+    secret and never leaves the server.
+    """
+    return bot_token.split(":", 1)[0] if bot_token and ":" in bot_token else None
+
+
 @router.get("/api/me")
 async def me(request: Request) -> dict[str, Any]:
     settings = web_state(request).settings
+    bot = {
+        "bot_username": settings.telegram_bot_username,
+        "bot_id": _bot_id(settings.telegram_bot_token),
+    }
     person = await _signed_in_person(request)
     if person is None:
-        return {"signed_in": False, "bot_username": settings.telegram_bot_username}
+        return {"signed_in": False, **bot}
     telegram_user_id = request.session["telegram_user_id"]
     return {
         "signed_in": True,
         "status": person["status"],
         "is_admin": settings.admin_telegram_id == telegram_user_id,
         "csrf_token": request.session["csrf_token"],
-        "bot_username": settings.telegram_bot_username,
+        **bot,
     }
 
 
