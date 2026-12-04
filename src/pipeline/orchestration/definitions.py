@@ -2,7 +2,9 @@
 
 - hourly, at 5 past each hour: ingest, dbt build with its checks, the health check;
 - nightly, at 03:00 Jakarta time: the lake rewrite, then the deletion audit;
-- a failed run of either, after its retries, sends one alert to the admin.
+- a failed run of either, after its retries, sends one alert to the admin;
+- every 5 minutes, the watcher reads Ava's and the bot's traces and alerts when one goes
+  quiet or starts failing (watch.py).
 
 Steps run one at a time in one process (the in-process executor): DuckDB takes one
 writer, and the laptop runs one heavy job at a time. ops/dagster/dagster.yaml queues
@@ -13,6 +15,7 @@ runs so the hourly and nightly jobs never overlap either.
 # pyright: reportUnknownMemberType=false, reportUnknownVariableType=false
 # pyright: reportUnknownArgumentType=false
 
+from datetime import UTC, datetime
 from typing import Any
 
 import dagster as dg
@@ -20,11 +23,13 @@ from dagster_dbt import DbtCliResource
 
 from pipeline.orchestration.assets import DBT_PROJECT, build_assets
 from pipeline.orchestration.resources import RETRY_POLICY, PipelineResource
+from pipeline.orchestration.watch import TraceQuery, alert_changes, find_problems
 
 HOURLY_CRON = "5 * * * *"
 NIGHTLY_CRON = "0 3 * * *"
 NIGHTLY_TIME_ZONE = "Asia/Jakarta"  # Arthur's night, when nothing else runs
 MAX_ERROR_TYPES = 3
+WATCH_SECONDS = 300  # each service beats every 5 minutes (ava/telemetry.py)
 
 hourly_job = dg.define_asset_job(
     "hourly", selection=dg.AssetSelection.all() - dg.AssetSelection.groups("nightly")
@@ -62,6 +67,20 @@ def alert_on_failed_run(context: dg.RunFailureSensorContext, pipeline: PipelineR
     )
 
 
+@dg.sensor(minimum_interval_seconds=WATCH_SECONDS, default_status=dg.DefaultSensorStatus.RUNNING)
+def watch_services(
+    context: dg.SensorEvaluationContext, pipeline: PipelineResource
+) -> dg.SkipReason:
+    """Alerts on a service that went quiet or started failing (watch.py); runs no job."""
+    settings = pipeline.settings()
+    if not settings.traces_query_url:
+        return dg.SkipReason("AVA_TRACES_QUERY_URL is not set: nothing to watch")
+    now = datetime.now(UTC)
+    problems = find_problems(TraceQuery(settings.traces_query_url), settings.watched_services, now)
+    context.update_cursor(alert_changes(pipeline.alerts(), problems, context.cursor, now))
+    return dg.SkipReason(f"{len(problems)} open problems")
+
+
 def resources_for(pipeline: PipelineResource) -> dict[str, Any]:
     return {"pipeline": pipeline, "dbt": DbtCliResource(project_dir=DBT_PROJECT)}
 
@@ -79,7 +98,7 @@ def build_definitions(
                 job=nightly_job, cron_schedule=NIGHTLY_CRON, execution_timezone=NIGHTLY_TIME_ZONE
             ),
         ],
-        sensors=[alert_on_failed_run],
+        sensors=[alert_on_failed_run, watch_services],
         resources=resources_for(pipeline or PipelineResource()),
         executor=dg.in_process_executor,
     )

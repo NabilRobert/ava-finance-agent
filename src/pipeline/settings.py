@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     # Alerts go to one Telegram account only, the admin's (D23); both live in .env, never here.
     telegram_bot_token: str | None = Field(default=None, validation_alias="TELEGRAM_BOT_TOKEN")
     admin_telegram_id: int | None = Field(default=None, validation_alias="AVA_ADMIN_TELEGRAM_ID")
+    # agent-observability's viewer, read by the watcher (orchestration/watch.py); unset, it
+    # doesn't run. The services must send traces (OTEL_EXPORTER_OTLP_ENDPOINT) for it to see.
+    traces_query_url: str | None = None
+    watched_services: list[str] = Field(default_factory=lambda: ["ava", "ava-bot"])
 
     def require_app_url(self) -> str:
         return _require(self.app_database_url, "AVA_APP_DATABASE_URL")
