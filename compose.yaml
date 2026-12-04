@@ -64,10 +64,13 @@ services:
     depends_on:
       pipeline:
         condition: service_completed_successfully
+    environment:
+      # Evidence's build (Vite) was killed at 2 GB; Node's heap stays under the cap.
+      NODE_OPTIONS: --max-old-space-size=2560
     volumes:
       - ./data:/app/data:ro
       - dashboard-site:/site
-    mem_limit: 2g
+    mem_limit: 3g
 
   dashboard-web:
     image: nginx:1.27-alpine
