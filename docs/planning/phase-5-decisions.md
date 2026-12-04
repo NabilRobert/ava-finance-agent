@@ -475,3 +475,24 @@ runbook in `docs/deploy.md`.
 - **Beat:** the hosted Postgres (help search cut, a third party holds the
   data, no read-only pipeline login).
 - **Cost:** about 256 MB of the shared server's memory, and backups to run.
+
+## D28: The failure classifier, built plainly beside the rule (settled 2026-12-04, slice 7)
+
+**Decision:** the classifier is one small PydanticAI call per failed run
+(`src/pipeline/classifier/`). It reads metadata only: the request's kind,
+context and steps, never the question or the answer. Its reply must be one
+label from the rule baseline's list plus "other" (ops/label-studio/config.xml);
+anything else is sent back once. `ava-pipeline classify-eval` scores it and
+the rule on Arthur's Label Studio export and writes `docs/classifier-eval.md`.
+
+- **Model:** gpt-5-mini through SumoPod by default (D15), under its own cap
+  of $0.05 per evaluation, counted toward the project's $3 (N1). The
+  pipeline may not write Ava's budget table (N4), so the cap lives in the
+  classifier. A local Ollama model works too: set `AVA_CLASSIFIER_BASE_URL`.
+- **Scoring in plain code:** macro-F1 over at most 50 runs is a few lines.
+  Beat: Inspect AI (Arthur's eval framework, used in agent-eval-harness),
+  which is heavier than the problem: no agent loop, no tools, one label per
+  run; scikit-learn (a large dependency for one metric).
+- **The bar** (phase 3): the classifier must beat the rule by 10 points of
+  macro-F1, or the rule ships. Its labels join `mart_failure_labels` only
+  if it does.

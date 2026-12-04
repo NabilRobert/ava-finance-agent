@@ -213,6 +213,8 @@ flowchart TD
 | Freshness | Fails when Ava's newest row is over 2 hours old | `transform/models/staging/sources.yml`, `ava-pipeline freshness` |
 | Keyed pseudonym | An owner's id hashed with a secret key: the same owner always gets the same key, which can't be turned back into the id | `transform/macros/owner_key.sql` |
 | Rule baseline | The simplest failure label, from the error type; the LLM classifier must beat it | `transform/seeds/rule_labels.csv` |
+| Failure classifier | A small model call that labels why a failed run failed, from its steps only (never its question); it ships only if it beats the rule baseline by 10 points of macro-F1 | `src/pipeline/classifier/`, `ava-pipeline classify-eval` |
+| Macro-F1 | The F1 score of each label, averaged, so a rare label counts as much as a common one | `classifier/evaluate.py` |
 | Span | One timed step in a trace, with its attributes (rows, table, error type) | `src/pipeline/tracing.py` |
 | Approval | A newcomer from Telegram is a pending user until Arthur approves them; the gates refuse them (`awaiting_approval`) until then, and their Telegram name is kept only until he decides | `src/ava/approvals.py`, `ava approvals` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `api_entries.py` |
@@ -282,6 +284,10 @@ flowchart TD
 - **Change the real runs:** the people and entries in
   `src/world/ledgers.py`, the questions in `src/world/questions.py`, the
   run in `scripts/real_runs.py`.
+- **Score the classifier:** export Arthur's labels from Label Studio as JSON,
+  then `uv run ava-pipeline classify-eval --labels <export.json>`; the report
+  goes to `docs/classifier-eval.md`. Its prompt is `INSTRUCTIONS` in
+  `src/pipeline/classifier/model.py`, its cap `AVA_CLASSIFIER_CAP_USD`.
 - **Change the dashboard:** a page in `dashboard/pages/` (Markdown with SQL
   and Evidence's chart components); a new mart also needs a line in
   `DASHBOARD_TABLES` (`src/pipeline/dashboard_export.py`) and a file in
