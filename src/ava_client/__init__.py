@@ -29,7 +29,7 @@ class Upload:
     content_type: str = "image/jpeg"
 
 
-def _owned(user_id: str, business_id: str | None, **fields: Any) -> dict[str, Any]:
+def owned_body(user_id: str, business_id: str | None, **fields: Any) -> dict[str, Any]:
     """A request body naming the person, and the business when they act for one."""
     body: dict[str, Any] = {"user_id": user_id, **fields}
     if business_id is not None:
@@ -103,7 +103,7 @@ class AvaClient:
         self, user_id: str, question: str, business_id: str | None = None
     ) -> AsyncGenerator[dict[str, Any]]:
         """The answer's events as they stream: text pieces, then done or error (or a refusal)."""
-        body = _owned(user_id, business_id, question=question)
+        body = owned_body(user_id, business_id, question=question)
         async with self._http.stream(
             "POST", "/v1/questions", json=body, headers=self._headers()
         ) as response:
@@ -121,7 +121,7 @@ class AvaClient:
         upload: Upload,
         business_id: str | None = None,
     ) -> httpx.Response:
-        form = _owned(
+        form = owned_body(
             user_id,
             business_id,
             document_type="receipt",

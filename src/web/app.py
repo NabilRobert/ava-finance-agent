@@ -1,0 +1,121 @@
+"""The web back end's app and its command: `ava-web run` (D22).
+
+It serves the built Vue app and the /api routes. It holds the bot token (to
+check logins), the caller key and the admin key; none of them reaches the
+browser. Sessions are signed, HTTP-only cookies; every change needs the
+session's CSRF token.
+"""
+
+import logging
+from collections.abc import AsyncGenerator, Awaitable, Callable
+from contextlib import asynccontextmanager
+
+import httpx
+import typer
+import uvicorn
+from aiogram import Bot
+from aiogram.exceptions import TelegramAPIError
+from fastapi import FastAPI, Request, Response
+from fastapi.staticfiles import StaticFiles
+from starlette.middleware.sessions import SessionMiddleware
+
+from ava_client import AvaClient
+from web import routes_account, routes_business, routes_entries
+from web.settings import WebSettings
+from web.state import NotifyAdmin, WebState
+
+SESSION_COOKIE = "ava_session"
+SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60  # a week, then sign in with Telegram again
+AVA_TIMEOUT_SECONDS = 60.0  # a streamed answer stays open while Ava writes
+# The login widget's script comes from telegram.org and its frame from oauth.telegram.org.
+SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self' https://telegram.org; "
+        "frame-src https://oauth.telegram.org; img-src 'self' data:; "
+        "style-src 'self' 'unsafe-inline'; connect-src 'self'; "
+        "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "same-origin",
+}
+
+app = typer.Typer(no_args_is_help=True, help="Ava's web back end.")
+
+
+@app.callback()
+def main() -> None:
+    """Keeps `run` a named command (`ava-web run`), as with the bot."""
+
+
+log = logging.getLogger(__name__)
+
+
+def telegram_notifier(bot: Bot | None, admin_telegram_id: int | None) -> NotifyAdmin:
+    """Messages the admin, and only the admin; a failed notice never fails the request."""
+
+    async def notify(text: str) -> None:
+        if bot is None or admin_telegram_id is None:
+            return
+        try:
+            await bot.send_message(admin_telegram_id, text)
+        except TelegramAPIError as error:
+            log.warning("The admin notice wasn't sent: %s", type(error).__name__)
+
+    return notify
+
+
+def create_web_app(
+    settings: WebSettings,
+    ava_http: httpx.AsyncClient | None = None,
+    notify_admin: NotifyAdmin | None = None,
+) -> FastAPI:
+    """Tests pass Ava's client and a notice recorder; otherwise both come from settings."""
+    http = ava_http or httpx.AsyncClient(base_url=settings.ava_url, timeout=AVA_TIMEOUT_SECONDS)
+    bot = (
+        Bot(settings.telegram_bot_token)
+        if notify_admin is None and settings.telegram_bot_token
+        else None
+    )
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
+        yield
+        if ava_http is None:
+            await http.aclose()
+        if bot is not None:
+            await bot.session.close()
+
+    web = FastAPI(
+        title="Ava web", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
+    )
+    caller_key = settings.require(settings.caller_key, "AVA_CALLER_KEY")
+    notify = notify_admin or telegram_notifier(bot, settings.admin_telegram_id)
+    web.state.web = WebState(settings, AvaClient(http, caller_key), notify)
+    web.add_middleware(
+        SessionMiddleware,
+        secret_key=settings.require(settings.session_secret, "WEB_SESSION_SECRET"),
+        session_cookie=SESSION_COOKIE,
+        max_age=SESSION_MAX_AGE_SECONDS,
+        same_site="lax",
+        https_only=settings.cookie_secure,
+    )
+    web.middleware("http")(_security_headers)
+    for module in (routes_account, routes_entries, routes_business):
+        web.include_router(module.router)
+    if settings.static_dir.is_dir():
+        web.mount("/", StaticFiles(directory=settings.static_dir, html=True), name="app")
+    return web
+
+
+async def _security_headers(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    response = await call_next(request)
+    response.headers.update(SECURITY_HEADERS)
+    return response
+
+
+@app.command()
+def run(host: str = "127.0.0.1", port: int = 8080) -> None:
+    """Serves the web app and its API; put HTTPS in front of it on the server."""
+    uvicorn.run(create_web_app(WebSettings()), host=host, port=port)
