@@ -10,6 +10,8 @@ dependencies = [
     "alembic==1.20.1",
     "asyncpg==0.32.0",
     "cryptography==51.0.1",
+    "dagster==1.13.31",
+    "dagster-dbt==0.29.31",
     "dbt-duckdb==1.11.1",
     "duckdb==2.0.1",
     "fastapi==0.165.1",
@@ -42,6 +44,7 @@ packages = ["src/ava", "src/world", "src/pipeline", "src/bot"]
 
 [dependency-groups]
 dev = [
+    "dagster-webserver==1.13.31",
     "httpx==0.29.0",
     "pyarrow-stubs==20.0.0.20260819",
     "pyright==1.1.414",
