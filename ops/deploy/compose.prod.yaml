@@ -65,7 +65,8 @@ services:
     environment:
       AVA_URL: http://ava:8000
     command: ["ava-bot", "run"]
-    mem_limit: 160m
+    # Measured: 170 MB once its modules are loaded (aiogram, the parser, the client).
+    mem_limit: 320m
 
   web:
     <<: *app
@@ -75,7 +76,8 @@ services:
     ports:
       # Loopback only: Caddy on this server is the one way in, over HTTPS.
       - "127.0.0.1:8080:8080"
-    mem_limit: 160m
+    # Measured: 185 MB once loaded, 160 MB serving at rest; 160 MB was its limit.
+    mem_limit: 320m
 
 volumes:
   ava-db:
