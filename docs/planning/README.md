@@ -14,11 +14,16 @@ time.
 | [phase-4-design.md](phase-4-design.md) | The system diagram and each piece's design |
 | [phase-5-decisions.md](phase-5-decisions.md) | Each decision with the options it beat |
 
-## Status (2026-12-03)
+## Status (2026-12-04)
 
 - **Settled:** Ava is a separate service in this repo, called by Project 9
   later; three document types; user, business and request ids, with the
   request's context picking the system prompt; multi-currency;
   metadata-only observability.
-- **Settled:** phase 2, the requirements; phase 3, the bars.
-- **Next:** phase 4, the design.
+- **Settled:** phase 2, the requirements; phase 3, the bars; phase 4, the
+  design (data model, request path, ingest, warehouse, orchestration,
+  failure modes, deletion).
+- **Decided so far:** ADR-001 (DuckDB now, BigQuery in January) and
+  ADR-002 (Dagster).
+- **Next:** the rest of phase 5 (vector store, embedding model, OCR,
+  queue, dashboard, where the benchmark runs), then the slice plan.
