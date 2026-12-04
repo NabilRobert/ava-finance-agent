@@ -1,0 +1,8 @@
+error_type,rule_label
+timeout,model_slow
+model_error,model_error
+tool_error,tool_broken
+database_error,infrastructure
+empty_retrieval,nothing_found
+ungrounded,unsupported_answer
+injection_blocked,blocked_input

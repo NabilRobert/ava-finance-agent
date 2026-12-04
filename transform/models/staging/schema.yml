@@ -1,0 +1,50 @@
+version: 2
+
+# Block checks (severity error): a failure stops every model downstream, so the
+# marts keep their last good state (phase 4, section 5). The row-count check is
+# a warning: the burst hour is meant to look unusual.
+models:
+  - name: stg_requests
+    data_tests:
+      - hourly_volume_is_usual:
+          arguments: {timestamp_column: started_at}
+          config: {severity: warn}
+    columns:
+      - name: request_id
+        data_tests: [unique, not_null]
+      - name: kind
+        data_tests:
+          - accepted_values: {arguments: {values: [ask, attach]}}
+      - name: status
+        data_tests:
+          - accepted_values: {arguments: {values: [running, succeeded, failed, refused]}}
+      - name: schema_version
+        data_tests:
+          - accepted_values: {arguments: {values: ["{{ var('expected_schema_version') }}"], quote: false}}
+
+  - name: stg_steps
+    columns:
+      - name: step_id
+        data_tests: [unique, not_null]
+      - name: request_id
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('stg_requests'), field: request_id}}
+      - name: schema_version
+        data_tests:
+          - accepted_values: {arguments: {values: ["{{ var('expected_schema_version') }}"], quote: false}}
+
+  - name: stg_feedback
+    columns:
+      - name: request_id
+        data_tests:
+          - unique
+          - relationships: {arguments: {to: ref('stg_requests'), field: request_id}}
+      - name: rating
+        data_tests:
+          - accepted_values: {arguments: {values: [up, down]}}
+
+  - name: stg_deletions
+    columns:
+      - name: deletion_id
+        data_tests: [unique, not_null]

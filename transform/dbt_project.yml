@@ -1,0 +1,25 @@
+# Ava's warehouse: raw -> staging -> intermediate -> marts (phase 4, section 4).
+name: ava_pipeline
+version: "1.0.0"
+profile: ava_pipeline
+config-version: 2
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+vars:
+  # The metadata shape this warehouse understands; any other is a block check failure.
+  expected_schema_version: 1
+
+models:
+  ava_pipeline:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table

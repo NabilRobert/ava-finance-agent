@@ -24,6 +24,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from pipeline.ingest.run import IngestTarget
+from pipeline.ingest.warehouse import open_warehouse
+
 ADMIN_URL_ENV = "AVA_TEST_ADMIN_URL"
 REQUIRE_DB_ENV = "AVA_REQUIRE_DB"
 DEFAULT_ADMIN_URL = "postgresql://postgres@127.0.0.1:55450/postgres"
@@ -104,3 +107,22 @@ async def databases(template_database: str) -> AsyncIterator[Databases]:
         for engine in (engines.app, engines.pipeline, engines.owner):
             await engine.dispose()
         await _run_as_admin(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
+
+
+@pytest.fixture
+def warehouse_path(tmp_path: Path) -> Path:
+    return tmp_path / "warehouse.duckdb"
+
+
+@pytest.fixture
+def ingest_target(
+    databases: Databases, warehouse_path: Path, tmp_path: Path
+) -> Iterator[IngestTarget]:
+    """An ingest from this test's database into a fresh warehouse and lake."""
+    warehouse = open_warehouse(warehouse_path)
+    try:
+        yield IngestTarget(
+            source=databases.pipeline, warehouse=warehouse, lake_dir=tmp_path / "lake"
+        )
+    finally:
+        warehouse.close()

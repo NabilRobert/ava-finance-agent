@@ -16,6 +16,10 @@ from sqlalchemy import Table
 from ava.metadata.tables import feedback, requests, steps
 from pipeline.ingest.sources import INGEST_ORDER, key_column, raw_table_ddl, raw_table_name
 
+# UTC, like dbt's profile (transform/profiles.yml): otherwise DuckDB uses the
+# machine's time zone, and days and hours shift between a laptop and CI.
+WAREHOUSE_CONFIG: dict[str, str | bool | int | float | list[str]] = {"TimeZone": "UTC"}
+
 # Before any data: the first run reads everything.
 EARLIEST_BOOKMARK = datetime(1970, 1, 1, tzinfo=UTC)
 
@@ -57,7 +61,7 @@ class RunLog:
 
 def open_warehouse(path: Path) -> duckdb.DuckDBPyConnection:
     path.parent.mkdir(parents=True, exist_ok=True)
-    connection = duckdb.connect(str(path))
+    connection = duckdb.connect(str(path), config=WAREHOUSE_CONFIG)
     for table in INGEST_ORDER:
         connection.execute(raw_table_ddl(table))
     for statement in STATE_DDL:

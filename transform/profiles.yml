@@ -1,0 +1,12 @@
+# The warehouse file is the one the ingest writes; set AVA_WAREHOUSE_PATH to move it.
+ava_pipeline:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('AVA_WAREHOUSE_PATH', 'data/warehouse.duckdb') }}"
+      threads: 1
+      settings:
+        # Days and hours are UTC everywhere. Without this, DuckDB uses the
+        # machine's zone, and a laptop and CI put the same request on different days.
+        TimeZone: UTC

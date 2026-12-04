@@ -1,7 +1,6 @@
 """The ingest's pass bars (phase 3): re-runs, backfills, late rows, deletions, crashes."""
 
 import uuid
-from collections.abc import Iterator
 from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
@@ -17,22 +16,11 @@ from ava.metadata.writer import delete_owner_metadata, record_requests
 from pipeline.ingest import run as ingest_run
 from pipeline.ingest.run import IngestTarget, backfill, ingest
 from pipeline.ingest.sources import INGEST_ORDER, raw_table_name
-from pipeline.ingest.warehouse import EARLIEST_BOOKMARK, open_warehouse, read_bookmark
+from pipeline.ingest.warehouse import EARLIEST_BOOKMARK, read_bookmark
 from tests.conftest import Databases
 from tests.factories import T0, request
 from tests.worlds import small_world
 from world.generate import generate_world
-
-
-@pytest.fixture
-def ingest_target(databases: Databases, tmp_path: Path) -> Iterator[IngestTarget]:
-    warehouse = open_warehouse(tmp_path / "warehouse.duckdb")
-    try:
-        yield IngestTarget(
-            source=databases.pipeline, warehouse=warehouse, lake_dir=tmp_path / "lake"
-        )
-    finally:
-        warehouse.close()
 
 
 def _raw_rows(warehouse: duckdb.DuckDBPyConnection, table: Table) -> list[tuple[object, ...]]:
