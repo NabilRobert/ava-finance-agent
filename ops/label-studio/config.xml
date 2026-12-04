@@ -1,0 +1,19 @@
+<!-- Label Studio's labelling setup for Ava's failed runs (D3). Paste it into the project's
+     Settings > Labeling Interface > Code. One label per run; the note is optional.
+     The labels are the rule baseline's (transform/seeds/rule_labels.csv), plus "other". -->
+<View>
+  <Header value="Why did this run fail?"/>
+  <Text name="run" value="$summary"/>
+  <Choices name="label" toName="run" choice="single" showInline="false" required="true">
+    <Choice value="model_slow" hint="The model took too long (a timeout)"/>
+    <Choice value="model_error" hint="The model's provider returned an error"/>
+    <Choice value="tool_broken" hint="A tool failed"/>
+    <Choice value="infrastructure" hint="The database or the network failed"/>
+    <Choice value="nothing_found" hint="Retrieval found nothing to answer from"/>
+    <Choice value="unsupported_answer" hint="The answer cited what it didn't retrieve"/>
+    <Choice value="blocked_input" hint="An injection was blocked"/>
+    <Choice value="caller_left" hint="The caller went away mid-answer"/>
+    <Choice value="other" hint="None of these: say why in the note"/>
+  </Choices>
+  <TextArea name="note" toName="run" placeholder="Optional: what you saw" maxSubmissions="1"/>
+</View>

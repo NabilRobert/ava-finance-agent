@@ -74,7 +74,7 @@ max-complexity = 10
 # It overrides aiogram's session interface, so it takes arguments it ignores; its token is a dummy.
 "tests/fake_telegram.py" = ["ARG002", "S105"]
 "src/world/**" = ["S311"]
-"scripts/real_runs.py" = ["S311"]
+"scripts/{real_runs,bench_ava}.py" = ["S311"]
 # Copied from the finance tracker (254365c), which used 120-character lines. Its word
 # lists and test messages hold look-alike characters on purpose: phones type them.
 "src/ava/parsing/**" = ["E501", "RUF001"]
