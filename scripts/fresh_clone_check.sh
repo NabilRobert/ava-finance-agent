@@ -16,6 +16,13 @@ dashboard_url="http://127.0.0.1:3000/"
 expected_title="Ava, every morning"
 wait_seconds=900
 
+show_failure() {
+    echo "FAILED: $1" >&2
+    docker compose -p "$project" ps -a >&2
+    docker compose -p "$project" logs --tail 40 >&2
+    exit 1
+}
+
 cleanup() {
     (cd "$clone" 2>/dev/null && docker compose -p "$project" down -v --remove-orphans >/dev/null 2>&1) || true
     rm -rf "$(dirname "$clone")"
@@ -25,15 +32,12 @@ trap cleanup EXIT
 git clone --quiet "$source_repo" "$clone"
 cd "$clone"
 echo "Cloned $(git rev-parse --short HEAD) into $clone; starting the stack..."
-docker compose -p "$project" up -d --build
+docker compose -p "$project" up -d --build || show_failure "the stack didn't start"
 
 deadline=$(( $(date +%s) + wait_seconds ))
 until curl -fsS "$dashboard_url" 2>/dev/null | grep -q "$expected_title"; do
     if [ "$(date +%s)" -gt "$deadline" ]; then
-        echo "FAILED: no dashboard at $dashboard_url after ${wait_seconds}s" >&2
-        docker compose -p "$project" ps -a >&2
-        docker compose -p "$project" logs --tail 40 >&2
-        exit 1
+        show_failure "no dashboard at $dashboard_url after ${wait_seconds}s"
     fi
     sleep 10
 done
