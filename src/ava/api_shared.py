@@ -6,11 +6,12 @@ from typing import Annotated, Any
 
 from fastapi import Header, HTTPException, Request
 from fastapi.responses import JSONResponse
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.ask import AskServices
 from ava.attach import AttachKeys
 from ava.file_store import FileStore
+from ava.gates import Admission, RefusedError, check_people
 from ava.metadata.vocabulary import RefusalReason
 
 # How each refusal reads over HTTP.
@@ -27,6 +28,7 @@ REFUSAL_STATUS = {
 }
 CallerKey = Annotated[str | None, Header(alias="X-Caller-Key")]
 IdempotencyKey = Annotated[str | None, Header(alias="Idempotency-Key")]
+AdminKey = Annotated[str | None, Header(alias="X-Admin-Key")]
 
 
 @dataclass(frozen=True)
@@ -35,6 +37,7 @@ class AvaState:
     keys: AttachKeys
     files: FileStore
     services: AskServices
+    admin_key: str | None = None  # None: the approval routes are off
 
 
 def state_of(request: Request) -> AvaState:
@@ -50,3 +53,27 @@ def result_response(body: dict[str, Any]) -> JSONResponse:
 def require_caller(state: AvaState, caller_key: str | None) -> None:
     if not hmac.compare_digest((caller_key or "").encode(), state.keys.caller_key.encode()):
         raise HTTPException(status_code=401, detail="missing or wrong X-Caller-Key")
+
+
+def require_admin(state: AvaState, admin_key: str | None) -> None:
+    if state.admin_key is None:
+        raise HTTPException(
+            status_code=503, detail="AVA_ADMIN_KEY is not set: add it to .env to approve people"
+        )
+    if not hmac.compare_digest((admin_key or "").encode(), state.admin_key.encode()):
+        raise HTTPException(status_code=401, detail="missing or wrong X-Admin-Key")
+
+
+async def refusal_of(connection: AsyncConnection, admission: Admission) -> JSONResponse | None:
+    """G3 and G4 for a read, as the refusal to return; None when the person may read.
+
+    Reads record nothing, so a refused read isn't counted as a refused request.
+    """
+    try:
+        await check_people(connection, admission)
+    except RefusedError as refusal:
+        return JSONResponse(
+            {"status": "refused", "reason": refusal.reason.value},
+            status_code=REFUSAL_STATUS[refusal.reason],
+        )
+    return None

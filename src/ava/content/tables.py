@@ -3,8 +3,10 @@
 - users, businesses, memberships: who may act for whom (I1-I3, G3, G4). A
   user arriving from Telegram is known by their Telegram id (D21) and waits
   for Arthur's approval (D23).
-- approval_requests: what Arthur needs to recognise a newcomer (their
-  Telegram name), kept only until he decides.
+- approval_requests, join_requests: what Arthur needs to recognise a
+  newcomer or a joining member (their Telegram name), kept only until he
+  decides. A new business and a joining member wait for him too (D23).
+- business_invites: the hash of each invite link's token, never the token.
 - ledger_entries: Ava's own entries (D17), money out or in.
 - entry_drafts: a message read into an entry, waiting for the person's ✅
   (D20); confirming moves it into ledger_entries.
@@ -41,6 +43,17 @@ from ava.schema import metadata, stored_values
 MEMBER_ROLES = ("owner", "member")
 
 
+def _approval_status() -> Enum:
+    return Enum(
+        ApprovalStatus,
+        name="approval_status",
+        native_enum=False,
+        create_constraint=True,
+        length=20,
+        values_callable=stored_values,
+    )
+
+
 def _direction() -> Enum:
     return Enum(
         EntryDirection,
@@ -74,14 +87,7 @@ users = Table(
     Column("telegram_user_id", BigInteger, nullable=True, unique=True),
     Column(
         "approval_status",
-        Enum(
-            ApprovalStatus,
-            name="approval_status",
-            native_enum=False,
-            create_constraint=True,
-            length=20,
-            values_callable=stored_values,
-        ),
+        _approval_status(),
         nullable=False,
         server_default=ApprovalStatus.APPROVED.value,
     ),
@@ -102,6 +108,13 @@ businesses = Table(
     metadata,
     Column("business_id", Uuid, primary_key=True),
     Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("name", String(100), nullable=True),  # None for businesses made before names (tests)
+    Column(
+        "approval_status",
+        _approval_status(),
+        nullable=False,
+        server_default=ApprovalStatus.APPROVED.value,
+    ),
 )
 
 memberships = Table(
@@ -117,6 +130,44 @@ memberships = Table(
     Column(
         "role", Enum(*MEMBER_ROLES, name="member_role", native_enum=False, create_constraint=True)
     ),
+    Column(
+        "approval_status",
+        _approval_status(),
+        nullable=False,
+        server_default=ApprovalStatus.APPROVED.value,
+    ),
+    PrimaryKeyConstraint("user_id", "business_id"),
+)
+
+business_invites = Table(
+    "business_invites",
+    metadata,
+    # SHA-256 of the link's token: a leaked table can't be turned back into links.
+    Column("token_hash", String(64), primary_key=True),
+    Column(
+        "business_id",
+        Uuid,
+        ForeignKey("businesses.business_id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column("created_by", Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+)
+
+join_requests = Table(
+    "join_requests",
+    metadata,
+    Column("user_id", Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False),
+    Column(
+        "business_id",
+        Uuid,
+        ForeignKey("businesses.business_id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column("display_name", String(200), nullable=False),
+    Column("username", String(64), nullable=True),
+    Column("requested_at", DateTime(timezone=True), nullable=False),
     PrimaryKeyConstraint("user_id", "business_id"),
 )
 

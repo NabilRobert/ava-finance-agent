@@ -5,14 +5,17 @@ tracker (src/ava/parsing). A sure amount becomes a draft; an ambiguous one
 becomes a draft with the amounts to choose from; no amount means it isn't an
 entry, and the front end asks it as a question instead. A card or account
 number is refused and nothing of the message is stored. No model is called.
+`draft_from_form` drafts the web form's entry as typed, with no parsing.
 
 Confirming or discarding a draft is in confirm.py. Drafting is a recorded
 request, so the pipeline sees how many drafts are confirmed or corrected.
 """
 
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
+from functools import partial
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
@@ -33,6 +36,21 @@ RUPIAH = "IDR"  # the parser reads rupiah only; other currencies come later (D20
 class DraftRequest:
     admission: Admission
     text: str
+
+
+@dataclass(frozen=True)
+class FormDraftRequest:
+    """An entry typed into the web form: nothing to read, so nothing to guess."""
+
+    admission: Admission
+    transaction_name: str
+    amount_minor: int
+    direction: EntryDirection
+    occurred_on: date
+
+
+# The part of drafting that differs between a message and the form.
+DraftWork = Callable[[AsyncConnection, Recorder], Awaitable[dict[str, Any]]]
 
 
 def _draft_row(
@@ -86,7 +104,12 @@ async def _read_message(
             return {"status": "not_an_entry"}
         return {"status": "unreadable", "why": parsed.ambiguity.reason.value}
     today = await owner_today(connection, request.admission.user_id)
-    row = _draft_row(parsed, request.admission, today)
+    return await _store(connection, recorder, _draft_row(parsed, request.admission, today))
+
+
+async def _store(
+    connection: AsyncConnection, recorder: Recorder, row: dict[str, Any]
+) -> dict[str, Any]:
     with recorder.step(StepKind.STORE):
         await connection.execute(
             entry_drafts.insert().values(
@@ -96,10 +119,42 @@ async def _read_message(
     return _shown(row)
 
 
+async def _store_form(
+    connection: AsyncConnection, recorder: Recorder, request: FormDraftRequest
+) -> dict[str, Any]:
+    row = {
+        "draft_id": uuid.uuid4(),
+        "user_id": request.admission.user_id,
+        "business_id": request.admission.business_id,
+        "transaction_name": request.transaction_name,
+        "amount_minor": request.amount_minor,
+        "amount_choices": None,
+        "currency": RUPIAH,
+        "direction": request.direction,
+        "category": None,
+        "occurred_on": request.occurred_on,
+    }
+    return await _store(connection, recorder, row)
+
+
 async def draft_entry(
     engine: AsyncEngine, request: DraftRequest, caller_key: str
 ) -> dict[str, Any]:
-    admission = request.admission
+    work = partial(_read_message, request=request)
+    return await _recorded_draft(engine, request.admission, caller_key, work)
+
+
+async def draft_from_form(
+    engine: AsyncEngine, request: FormDraftRequest, caller_key: str
+) -> dict[str, Any]:
+    work = partial(_store_form, request=request)
+    return await _recorded_draft(engine, request.admission, caller_key, work)
+
+
+async def _recorded_draft(
+    engine: AsyncEngine, admission: Admission, caller_key: str, work: DraftWork
+) -> dict[str, Any]:
+    """The gates, the work, and the request's record, in one transaction."""
     recorder = Recorder(admission.user_id, admission.business_id, RequestKind.DRAFT)
     try:
         async with engine.begin() as connection:
@@ -109,7 +164,7 @@ async def draft_entry(
                 return repeat
             response = {
                 "request_id": str(recorder.request_id),
-                **await _read_message(connection, recorder, request),
+                **await work(connection, recorder),
             }
             assert admission.idempotency_key is not None  # checked by G1
             await remember_result(

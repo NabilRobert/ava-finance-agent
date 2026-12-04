@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import attachments, ledger_entries
 from ava.metadata.records import Owner
-from ava.metadata.vocabulary import OwnerKind
+from ava.metadata.vocabulary import EntryDirection, OwnerKind
 
 MAX_ENTRY_ROWS = 50  # enough to answer; more would flood the prompt
 
@@ -24,6 +24,7 @@ class EntryQuery:
     date_from: date | None = None
     date_to: date | None = None
     name_contains: str | None = None
+    direction: EntryDirection | None = None
 
 
 @dataclass(frozen=True)
@@ -59,10 +60,15 @@ def _filters(owner: Owner, query: EntryQuery) -> list[ColumnElement[bool]]:
         conditions.append(
             ledger_entries.c.transaction_name.icontains(query.name_contains, autoescape=True)
         )
+    if query.direction is not None:
+        conditions.append(ledger_entries.c.direction == query.direction)
     return conditions
 
 
-async def find_entries(connection: AsyncConnection, owner: Owner, query: EntryQuery) -> EntrySearch:
+async def find_entries(
+    connection: AsyncConnection, owner: Owner, query: EntryQuery, limit: int = MAX_ENTRY_ROWS
+) -> EntrySearch:
+    """The newest `limit` matching entries, and totals over all of them."""
     conditions = _filters(owner, query)
     columns = (
         ledger_entries.c.entry_id,
@@ -74,7 +80,7 @@ async def find_entries(connection: AsyncConnection, owner: Owner, query: EntryQu
         ledger_entries.c.category,
     )
     listing = select(*columns).where(*conditions).order_by(ledger_entries.c.occurred_on.desc())
-    rows = (await connection.execute(listing.limit(MAX_ENTRY_ROWS + 1))).mappings().all()
+    rows = (await connection.execute(listing.limit(limit + 1))).mappings().all()
     sums = await connection.execute(
         select(
             ledger_entries.c.direction,
@@ -88,9 +94,9 @@ async def find_entries(connection: AsyncConnection, owner: Owner, query: EntryQu
     for direction, currency, total in sums.all():
         totals.setdefault(str(direction), {})[currency] = int(total)
     return EntrySearch(
-        rows=[dict(row) for row in rows[:MAX_ENTRY_ROWS]],
+        rows=[dict(row) for row in rows[:limit]],
         totals=totals,
-        is_truncated=len(rows) > MAX_ENTRY_ROWS,
+        is_truncated=len(rows) > limit,
     )
 
 
@@ -108,3 +114,30 @@ async def photos_for(
         )
     )
     return [dict(row) for row in result.mappings()]
+
+
+async def monthly_totals(
+    connection: AsyncConnection, owner: Owner, since: date
+) -> list[dict[str, object]]:
+    """Sums per month, direction and currency from `since` on, for the web's chart."""
+    month = func.date_trunc("month", ledger_entries.c.occurred_on).label("month")
+    result = await connection.execute(
+        select(
+            month,
+            ledger_entries.c.direction,
+            ledger_entries.c.currency,
+            func.sum(ledger_entries.c.amount_minor),
+        )
+        .where(_owned_by(owner), ledger_entries.c.occurred_on >= since)
+        .group_by(month, ledger_entries.c.direction, ledger_entries.c.currency)
+        .order_by(month, ledger_entries.c.direction, ledger_entries.c.currency)
+    )
+    return [
+        {
+            "month": first_day.strftime("%Y-%m"),
+            "direction": str(direction),
+            "currency": currency,
+            "total_minor": int(total),
+        }
+        for first_day, direction, currency, total in result.all()
+    ]

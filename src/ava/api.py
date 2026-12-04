@@ -1,12 +1,13 @@
-"""Ava's HTTP API: the one contract Project 9 calls (D1).
+"""Ava's HTTP API: the one back end its front ends call (D19).
 
     POST   /v1/attachments                         attach a file to an entry
     POST   /v1/questions                           ask; the answer streams as JSON lines
     POST   /v1/deletions                           an owner asks to be deleted
     DELETE /v1/deletions/{owner_kind}/{owner_id}   undo it during the grace period
     POST   /v1/people/telegram                     the user for a Telegram account (D21)
+    GET    /v1/people/telegram/{telegram_user_id}  the same, without registering anyone
 
-The entry drafts' routes are in api_entries.py.
+The entries' routes are in api_entries.py; businesses and approvals in api_people.py.
 
 The callers are Ava's own front ends, the Telegram bot and the web back end
 (D19, D22). The caller's key travels in `X-Caller-Key` and the idempotency key in
@@ -27,6 +28,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from ava.api_entries import router as entries_router
+from ava.api_people import admin_router
+from ava.api_people import router as people_router
 from ava.api_shared import (
     AvaState,
     CallerKey,
@@ -35,7 +38,7 @@ from ava.api_shared import (
     result_response,
     state_of,
 )
-from ava.approvals import TelegramPerson, register_telegram_user
+from ava.approvals import TelegramPerson, find_telegram_user, register_telegram_user
 from ava.ask import AskServices, Question, answer_stream, prepare
 from ava.attach import AttachKeys, AttachRequest, attach
 from ava.deletion import cancel_deletion, request_deletion
@@ -159,6 +162,20 @@ async def person_for_telegram(
     }
 
 
+@router.get("/v1/people/telegram/{telegram_user_id}")
+async def find_person(
+    request: Request, telegram_user_id: int, caller_key: CallerKey = None
+) -> dict[str, str]:
+    """For the web, which asks on every visit whether its signed-in person is let in yet."""
+    state = state_of(request)
+    require_caller(state, caller_key)
+    async with state.engine.connect() as connection:
+        found = await find_telegram_user(connection, telegram_user_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="no Ava user for this Telegram account")
+    return {"user_id": str(found[0]), "status": found[1].value}
+
+
 def create_app(
     settings: AvaSettings,
     engine: AsyncEngine | None = None,
@@ -181,7 +198,11 @@ def create_app(
             await database.dispose()
 
     app = FastAPI(title="Ava", lifespan=lifespan)
-    app.state.ava = AvaState(database, keys, FileStore(settings.files_dir), services)
+    app.state.ava = AvaState(
+        database, keys, FileStore(settings.files_dir), services, settings.admin_key
+    )
     app.include_router(router)
     app.include_router(entries_router)
+    app.include_router(people_router)
+    app.include_router(admin_router)
     return app

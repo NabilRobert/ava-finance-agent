@@ -1,34 +1,73 @@
 """Ava's entry routes (D20): a message becomes a draft, and the person's ✅ saves it.
 
+GET    /v1/entries                            an owner's entries, newest first, with totals
+GET    /v1/entries/monthly                    sums per month, for the web's chart
 POST   /v1/entries/drafts                     read a message into a draft
+POST   /v1/entries/drafts/form                the web form's entry, as a draft
 POST   /v1/entries/drafts/{draft_id}/confirm  save it, with any corrections
 DELETE /v1/entries/drafts/{draft_id}          the person turned it down
 """
 
 import uuid
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from ava.api_shared import CallerKey, IdempotencyKey, require_caller, result_response, state_of
+from ava.api_shared import (
+    CallerKey,
+    IdempotencyKey,
+    refusal_of,
+    require_caller,
+    result_response,
+    state_of,
+)
 from ava.confirm import ConfirmRequest, Corrections, confirm_draft, discard_draft
-from ava.drafts import DraftRequest, draft_entry
+from ava.drafts import DraftRequest, FormDraftRequest, draft_entry, draft_from_form
+from ava.entries import EntryQuery, find_entries, monthly_totals
 from ava.gates import Admission
+from ava.metadata.vocabulary import EntryDirection
+from ava.owners import owner_of, owner_today
+from ava.parsing.amount import MAX_ENTRY_RUPIAH
 
 MAX_MESSAGE_CHARS = 4096  # Telegram's limit on one text message
 # A confirm that can't go ahead, as HTTP.
 CONFIRM_PROBLEM_STATUS = {"draft_not_found": 404, "choose_amount": 409, "amount_out_of_range": 422}
+MAX_LISTED_ENTRIES = 200  # one page of the web's list
+MONTHS_PER_YEAR = 12
 
 router = APIRouter()
+
+
+def first_of_month_back(today: date, months: int) -> date:
+    """The first day of the month `months - 1` before today's: 12 months ends this month."""
+    month_index = today.year * MONTHS_PER_YEAR + today.month - 1 - (months - 1)
+    return date(month_index // MONTHS_PER_YEAR, month_index % MONTHS_PER_YEAR + 1, 1)
 
 
 class DraftBody(BaseModel):
     user_id: uuid.UUID
     business_id: uuid.UUID | None = None
     text: str = Field(min_length=1, max_length=MAX_MESSAGE_CHARS)
+
+
+class EntryFilter(BaseModel):
+    user_id: uuid.UUID
+    business_id: uuid.UUID | None = None
+    date_from: date | None = None
+    date_to: date | None = None
+    direction: EntryDirection | None = None
+
+
+class FormDraftBody(BaseModel):
+    user_id: uuid.UUID
+    business_id: uuid.UUID | None = None
+    transaction_name: str = Field(min_length=1, max_length=200)
+    amount_minor: int = Field(gt=0, le=MAX_ENTRY_RUPIAH)
+    direction: EntryDirection = EntryDirection.SPENDING
+    occurred_on: date
 
 
 class ConfirmBody(BaseModel):
@@ -50,6 +89,61 @@ async def draft_from_message(
     admission = Admission(caller_key, idempotency_key, body.user_id, body.business_id)
     draft_request = DraftRequest(admission, body.text)
     return result_response(await draft_entry(state.engine, draft_request, state.keys.caller_key))
+
+
+@router.get("/v1/entries", response_model=None)
+async def list_entries(
+    request: Request, entry_filter: Annotated[EntryFilter, Query()], caller_key: CallerKey = None
+) -> dict[str, Any] | JSONResponse:
+    state = state_of(request)
+    require_caller(state, caller_key)
+    admission = Admission(caller_key, None, entry_filter.user_id, entry_filter.business_id)
+    query = EntryQuery(
+        date_from=entry_filter.date_from,
+        date_to=entry_filter.date_to,
+        direction=entry_filter.direction,
+    )
+    async with state.engine.connect() as connection:
+        refusal = await refusal_of(connection, admission)
+        if refusal is not None:
+            return refusal
+        found = await find_entries(connection, owner_of(admission), query, MAX_LISTED_ENTRIES)
+    return found.as_tool_result()
+
+
+@router.get("/v1/entries/monthly", response_model=None)
+async def entries_by_month(
+    request: Request,
+    user_id: Annotated[uuid.UUID, Query()],
+    business_id: Annotated[uuid.UUID | None, Query()] = None,
+    months: Annotated[int, Query(ge=1, le=24)] = 12,
+    caller_key: CallerKey = None,
+) -> dict[str, Any] | JSONResponse:
+    state = state_of(request)
+    require_caller(state, caller_key)
+    admission = Admission(caller_key, None, user_id, business_id)
+    async with state.engine.connect() as connection:
+        refusal = await refusal_of(connection, admission)
+        if refusal is not None:
+            return refusal
+        since = first_of_month_back(await owner_today(connection, user_id), months)
+        totals = await monthly_totals(connection, owner_of(admission), since)
+    return {"since": since.isoformat(), "months": totals}
+
+
+@router.post("/v1/entries/drafts/form")
+async def draft_from_web_form(
+    request: Request,
+    body: FormDraftBody,
+    caller_key: CallerKey = None,
+    idempotency_key: IdempotencyKey = None,
+) -> JSONResponse:
+    state = state_of(request)
+    admission = Admission(caller_key, idempotency_key, body.user_id, body.business_id)
+    form = FormDraftRequest(
+        admission, body.transaction_name, body.amount_minor, body.direction, body.occurred_on
+    )
+    return result_response(await draft_from_form(state.engine, form, state.keys.caller_key))
 
 
 @router.post("/v1/entries/drafts/{draft_id}/confirm")

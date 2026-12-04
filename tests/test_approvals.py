@@ -89,3 +89,12 @@ async def test_a_telegram_user_starts_on_jakarta_time(databases: Databases) -> N
             select(users.c.time_zone).where(users.c.user_id == uuid.UUID(user_id))
         )
     assert zone == "Asia/Jakarta"
+
+
+async def test_looking_a_person_up_registers_nobody(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        missing = await client.get("/v1/people/telegram/424242", headers=headers())
+        user_id = (await _register(client)).json()["user_id"]
+        found = await client.get("/v1/people/telegram/424242", headers=headers())
+    assert missing.status_code == 404
+    assert found.json() == {"user_id": user_id, "status": "pending"}

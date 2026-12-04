@@ -14,7 +14,13 @@ from typing import Any
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.content.tables import idempotency_keys, memberships, pending_deletions, users
+from ava.content.tables import (
+    businesses,
+    idempotency_keys,
+    memberships,
+    pending_deletions,
+    users,
+)
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind, RefusalReason
 
 CURRENCY_CODE_LENGTH = 3
@@ -79,8 +85,12 @@ def _not_pending(kind: OwnerKind, owner_id: object) -> Any:
     )
 
 
-async def _check_people(connection: AsyncConnection, admission: Admission) -> None:
-    """G3: the user exists and Arthur approved them. G4: a business request comes from a member."""
+async def check_people(connection: AsyncConnection, admission: Admission) -> None:
+    """G3: the user exists and Arthur approved them. G4: a business request comes from a member.
+
+    Reads (listing entries) run only these two gates: they record nothing, so they
+    need no idempotency key.
+    """
     status = await connection.scalar(
         select(users.c.approval_status).where(
             users.c.user_id == admission.user_id, _not_pending(OwnerKind.USER, admission.user_id)
@@ -92,11 +102,15 @@ async def _check_people(connection: AsyncConnection, admission: Admission) -> No
         raise RefusedError(RefusalReason.UNKNOWN_USER)
     if admission.business_id is None:
         return
+    # D23: both the business and this person's membership must be approved by Arthur.
     is_member = await connection.scalar(
         select(
             exists().where(
                 memberships.c.user_id == admission.user_id,
                 memberships.c.business_id == admission.business_id,
+                memberships.c.approval_status == ApprovalStatus.APPROVED,
+                businesses.c.business_id == memberships.c.business_id,
+                businesses.c.approval_status == ApprovalStatus.APPROVED,
             )
         ).where(_not_pending(OwnerKind.BUSINESS, admission.business_id))
     )
@@ -110,7 +124,7 @@ async def admit(
     """Runs G1-G5. Returns the first result if this idempotency key was seen before (I5)."""
     _check_keys(admission, caller_key)
     _check_transaction(admission.transaction)
-    await _check_people(connection, admission)
+    await check_people(connection, admission)
     stored = await connection.scalar(
         select(idempotency_keys.c.response).where(
             idempotency_keys.c.idempotency_key == admission.idempotency_key
