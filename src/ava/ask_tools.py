@@ -48,13 +48,17 @@ async def find_my_entries(
     entry you use as [entry:<entry_id>].
     """
     deps = ctx.deps
-    with deps.recorder.step(StepKind.FIND_ENTRIES):
-        async with deps.engine.connect() as connection:
-            found = await find_entries(
-                connection, deps.owner, EntryQuery(date_from, date_to, name_contains)
-            )
-        if not found.rows:
-            raise StepFailedError(ErrorType.EMPTY_RETRIEVAL)
+    try:
+        with deps.recorder.step(StepKind.FIND_ENTRIES):
+            async with deps.engine.connect() as connection:
+                found = await find_entries(
+                    connection, deps.owner, EntryQuery(date_from, date_to, name_contains)
+                )
+            if not found.rows:
+                raise StepFailedError(ErrorType.EMPTY_RETRIEVAL)
+    except StepFailedError:
+        # Recorded as a failed step, but answered: "nothing found" is a fair answer.
+        return {"entries": [], "totals_by_currency_minor_units": {}, "is_truncated": False}
     deps.retrieved_entry_ids.update(uuid.UUID(str(row["entry_id"])) for row in found.rows)
     return {
         "entries": [{**row, "entry_id": str(row["entry_id"])} for row in found.rows],

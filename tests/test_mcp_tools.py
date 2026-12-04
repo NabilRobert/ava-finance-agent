@@ -83,6 +83,13 @@ async def _ask(databases: Databases, user_id: uuid.UUID, services: AskServices) 
     return json.loads(response.text.splitlines()[-1])
 
 
+async def _generate_error(databases: Databases) -> str | None:
+    async with databases.owner.connect() as connection:
+        return await connection.scalar(
+            select(steps.c.error_type).where(steps.c.step_kind == "generate")
+        )
+
+
 async def _failed_step(databases: Databases) -> tuple[str | None, str | None]:
     async with databases.owner.connect() as connection:
         row = (
@@ -115,7 +122,7 @@ async def test_the_token_reads_only_the_asking_owners_entries(databases: Databas
     services = services_with(scripted_model(MARCH, _cite_everything))
     async with _over_mcp(databases, services) as over_mcp:
         done = await _ask(databases, someone_else, over_mcp)
-    assert done["type"] == "error"
+    assert (done["type"], done["citations"]) == ("done", [])
     assert await _failed_step(databases) == ("find_entries", "empty_retrieval")
 
 
@@ -129,6 +136,7 @@ async def test_a_token_the_server_cannot_verify_fails_the_tool_step(
         done = await _ask(databases, user_id, over_mcp)
     assert done["type"] == "error"
     assert await _failed_step(databases) == ("find_entries", "tool_error")
+    assert await _generate_error(databases) == "tool_error"  # the answer stops, not guesses
 
 
 async def _add_photo(databases: Databases, user_id: uuid.UUID, entry_id: uuid.UUID) -> uuid.UUID:
@@ -208,3 +216,4 @@ async def test_an_output_the_gateway_blocks_is_recorded_as_injection_blocked(
         done = await _ask(databases, user_id, over_mcp)
     assert done["type"] == "error"
     assert await _failed_step(databases) == ("find_entries", "injection_blocked")
+    assert await _generate_error(databases) == "injection_blocked"  # the answer stops

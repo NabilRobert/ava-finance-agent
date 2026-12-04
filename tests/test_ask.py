@@ -110,3 +110,15 @@ async def test_a_model_error_is_recorded_as_a_failed_step(databases: Databases) 
             select(steps.c.error_type).where(steps.c.step_kind == "generate")
         )
     assert (recorded, error) == ("failed", "model_error")
+
+
+async def test_finding_no_entries_is_recorded_but_still_answered(databases: Databases) -> None:
+    user_id = await add_person(databases.app)
+    nothing = scripted_model(MARCH, lambda _results: "You have no internet payments in March.")
+    status, events = await _ask(databases, user_id, services_with(nothing))
+    assert (status, events[-1]["type"], events[-1]["is_grounded"]) == (200, "done", True)
+    async with databases.owner.connect() as connection:
+        failed = await connection.scalar(
+            select(steps.c.error_type).where(steps.c.step_kind == "find_entries")
+        )
+    assert failed == "empty_retrieval"

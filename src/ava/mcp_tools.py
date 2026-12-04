@@ -64,6 +64,13 @@ def _error_type(error: Exception) -> ErrorType:
     return ErrorType.TOOL_ERROR
 
 
+async def _call(call_tool: CallToolFunc, name: str, arguments: dict[str, Any], token: str) -> Any:
+    try:
+        return await call_tool(name, arguments, metadata={META_KEY: token})
+    except Exception as error:
+        raise StepFailedError(_error_type(error)) from error
+
+
 def _owner_token_hook(secret: bytes) -> ProcessToolCallback:
     async def call_with_owner_token(
         ctx: RunContext[AskDeps], call_tool: CallToolFunc, name: str, arguments: dict[str, Any]
@@ -71,16 +78,19 @@ def _owner_token_hook(secret: bytes) -> ProcessToolCallback:
         deps = ctx.deps
         if name == "list_photos":
             arguments = _only_retrieved(deps, arguments)
-        with deps.recorder.step(STEP_OF_TOOL[name]) as usage:
-            if name == "search_my_help":
-                topic = str(arguments.get("topic", ""))
-                usage.append(ModelUsage(deps.embedding_model, estimate_tokens(topic), 0))
-            token = mint(secret, deps.owner)
-            try:
-                result = await call_tool(name, arguments, metadata={META_KEY: token})
-            except Exception as error:
-                raise StepFailedError(_error_type(error)) from error
-            _keep_retrieved(deps, name, result)
+        result: Any = None
+        try:
+            with deps.recorder.step(STEP_OF_TOOL[name]) as usage:
+                if name == "search_my_help":
+                    topic = str(arguments.get("topic", ""))
+                    usage.append(ModelUsage(deps.embedding_model, estimate_tokens(topic), 0))
+                token = mint(secret, deps.owner)
+                result = await _call(call_tool, name, arguments, token)
+                _keep_retrieved(deps, name, result)
+        except StepFailedError as failure:
+            if failure.error_type != ErrorType.EMPTY_RETRIEVAL:
+                raise
+            # Recorded as a failed step, but answered: "nothing found" is a fair answer.
         return result
 
     return call_with_owner_token
