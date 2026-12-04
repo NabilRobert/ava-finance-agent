@@ -6,7 +6,7 @@ import httpx
 from sqlalchemy import func, select
 
 from ava.approvals import decide, list_pending
-from ava.content.tables import approval_requests
+from ava.content.tables import approval_requests, users
 from tests.ava_client import CALLER_KEY, ava_client, headers
 from tests.conftest import Databases
 from tests.scripted_model import scripted_model, services_with
@@ -79,3 +79,13 @@ async def test_registering_needs_the_caller_key(databases: Databases) -> None:
     async with ava_client(databases.app) as client:
         response = await _register(client, caller_key="wrong")
     assert response.status_code == 401
+
+
+async def test_a_telegram_user_starts_on_jakarta_time(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = (await _register(client)).json()["user_id"]
+    async with databases.owner.connect() as connection:
+        zone = await connection.scalar(
+            select(users.c.time_zone).where(users.c.user_id == uuid.UUID(user_id))
+        )
+    assert zone == "Asia/Jakarta"

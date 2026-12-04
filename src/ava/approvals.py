@@ -20,6 +20,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.tables import approval_requests, users
 from ava.metadata.vocabulary import ApprovalStatus
 
+# Telegram doesn't say where someone is. Ava reads rupiah, so its people start on
+# Jakarta time; otherwise "today" would be yesterday before 07:00 there.
+DEFAULT_TIME_ZONE = "Asia/Jakarta"
+
 
 @dataclass(frozen=True)
 class TelegramPerson:
@@ -53,6 +57,7 @@ async def register_telegram_user(
             user_id=uuid.uuid4(),
             telegram_user_id=person.telegram_user_id,
             approval_status=ApprovalStatus.PENDING,
+            time_zone=DEFAULT_TIME_ZONE,
             created_at=now,
         )
         .on_conflict_do_nothing(index_elements=[users.c.telegram_user_id])
