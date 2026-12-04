@@ -1,4 +1,4 @@
-# ava-pipeline
+# ava-finance-agent
 
 Ava is a document and question agent for personal and small-business
 finances. This repo holds Ava and the observability pipeline that watches

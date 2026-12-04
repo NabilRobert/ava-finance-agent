@@ -11,7 +11,7 @@ import argparse
 import sys
 from urllib.parse import quote
 
-REPOSITORY = "NabilRobert/ava-pipeline"
+REPOSITORY = "NabilRobert/ava-finance-agent"
 BASE_BRANCH = "main"
 MAX_URL_LENGTH = 8000  # GitHub drops the title and body from longer links
 REQUIRED_LAST_LINE = "🤖 Generated with [Claude Code](https://claude.com/claude-code)"
