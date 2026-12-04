@@ -69,6 +69,11 @@ delivery, send one on purpose:
 uv run ava-pipeline alert-test
 ```
 
+Ava, the bot and the web back end send traces and 5-minute heartbeats to
+agent-observability's viewer when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; with
+`AVA_TRACES_QUERY_URL` set too, Dagster's watcher alerts the admin when one goes quiet
+or starts failing ([D26](docs/planning/phase-5-decisions.md)).
+
 Traces go to [agent-observability](https://github.com/NabilRobert/agent-observability)'s
 viewer when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (see `compose.yaml`).
 

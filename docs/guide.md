@@ -154,6 +154,34 @@ flowchart LR
    sends the admin one message naming the job, the failed steps and the error
    types (never an error's text). `ava-pipeline alert-test` sends one on purpose.
 
+## The flow of a trace: watching Ava and the bot
+
+Ava's API, the web back end and the bot send spans to agent-observability's viewer
+when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (D26); the pipeline reads them back.
+
+```mermaid
+flowchart LR
+    update["bot/telemetry.py: UpdateTracing<br/>(bot update span)"] -- traceparent --> request["ava/telemetry.py: TracingMiddleware<br/>(POST /v1/questions span)"]
+    beats["ava/telemetry.py: heartbeat<br/>(every 5 minutes)"] --> viewer[("agent-observability's viewer")]
+    update --> viewer
+    request --> viewer
+    viewer -- "Jaeger v3 API" --> watch["orchestration/watch.py<br/>(sensor, every 5 minutes)"]
+    watch --> telegram["alerts.py: the admin only"]
+```
+
+1. **Each service sets up tracing once** with `ava/telemetry.py: configure_tracing`
+   and its own name (`ava`, `ava-bot`, `ava-web`, `ava-pipeline`).
+2. **A bot update** becomes a `bot update` span (`bot/telemetry.py: UpdateTracing`)
+   with its kind and whether a handler took it. The bot's httpx client sends the
+   trace to Ava (`inject_trace_context`), so Ava's request span joins it.
+3. **An HTTP request** to Ava or the web back end becomes one span named by its route
+   template (`TracingMiddleware`); a 5xx marks it as an error.
+4. **A heartbeat** span every 5 minutes says the service is up and its check passed
+   (`heartbeat`, with `database_check` for Ava and `TelegramHeartbeat` for the bot).
+5. **The watcher** (`orchestration/watch.py: find_problems`) reads each service's last
+   15 minutes; `alert_changes` sends the admin new problems, repeats open ones every
+   4 hours, and says when one is solved.
+
 ## The flow on Telegram: from "kopi 35rb" to a saved entry
 
 The bot (`src/bot/`) is a client of Ava's API, like the web app will be; it
@@ -235,6 +263,9 @@ flowchart TD
 | Alert | One plain-text Telegram message to the admin's account, and to no one else | `src/pipeline/alerts.py` |
 | Compaction | The nightly rewrite of a closed day's lake files into one file, keeping the newest copy of each row | `src/pipeline/ingest/compaction.py` |
 | Deletion audit | The nightly count of rows left anywhere for deleted owners; it must be 0 | `src/pipeline/ingest/audit.py` |
+| Heartbeat | A span each service sends every 5 minutes after checking what it needs; missing beats mean the service is down | `ava/telemetry.py: heartbeat` |
+| Watcher | The Dagster sensor that reads the services' spans back from the viewer and alerts the admin | `orchestration/watch.py`, `definitions.py: watch_services` |
+| Trace context | The `traceparent` header that makes a bot update and the Ava request it caused one trace | `bot/telemetry.py: inject_trace_context` |
 | Benchmark | The speed and burst bars measured on the local model and on the 10x hour | `scripts/bench_*.py`, `docs/benchmark.md` |
 
 ## Where to change things
@@ -291,6 +322,12 @@ flowchart TD
 - **Change what the health check alerts on:** `src/pipeline/orchestration/health.py`.
 - **Change who gets alerts:** `AVA_ADMIN_TELEGRAM_ID` and `TELEGRAM_BOT_TOKEN`
   in `.env`; how often a repeat is held back: `REPEAT_INTERVAL` in `alerts.py`.
+- **Watch another service, or change when the watcher alerts:** `AVA_WATCHED_SERVICES`
+  in `.env`; `HEARTBEAT_GRACE`, `MIN_ERRORS` and `MIN_ERROR_SHARE` in
+  `orchestration/watch.py`; how often services beat: `HEARTBEAT_SECONDS` in
+  `ava/telemetry.py`.
+- **Add an attribute to a span:** only names, counts, timings and outcomes, never text,
+  ids from a path or an exception's message (D26, agent-observability's rule 5).
 - **Run the benchmark:** `scripts/bench_pipeline.py` and `scripts/bench_ava.py`,
   then `scripts/bench_summary.py` (see `docs/benchmark.md`).
 
@@ -349,5 +386,10 @@ flowchart TD
 - **dagster-dbt reads dbt's manifest.** `assets.py` runs `dbt parse` once if
   `transform/target/manifest.json` is missing; after changing a model, run
   `uv run dbt parse` in `transform/` or delete the manifest.
+- **OpenTelemetry records an exception's message unless told not to.** Every span is
+  started with `record_exception=False, set_status_on_exception=False` and sets
+  `error.type` itself; a new span must do the same.
+- **FastAPI traces requests itself once a tracer provider exists**, with the path's
+  ids and the query string; each app passes `telemetry=FASTAPI_OWN_TELEMETRY_OFF`.
 - **Percentiles are never averaged.** `mart_latency` computes p50 and p95
   from request rows; a two-hour p95 is not the mean of two hourly ones.

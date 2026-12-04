@@ -477,3 +477,38 @@ model slots (1 for a laptop's Ollama, a few for SumoPod).
   capacity); an asyncio.Semaphore alone (queues without ever refusing).
 - **Limit:** each Ava process counts its own line; v1 runs one.
 
+## D26: Ava and the bot are watched through agent-observability's traces (built slice 6, 2026-12-04)
+
+Arthur (2026-12-04): "also since the bots will be running most of the time. we
+should make something to monitor it, also something to monitor ava, that should
+be agent observability".
+
+**Decision:** every service sends spans to agent-observability's viewer
+(Jaeger v2, D2), which takes traces only. Ava's API and the web back end send
+one span per request (route template, method, status); the bot one per update
+(its kind and outcome), with the trace carried into Ava. Each sends a
+`heartbeat` span every 5 minutes after checking what it needs (Ava: its
+database; the bot: Telegram). A Dagster sensor reads the viewer's query API
+every 5 minutes and alerts the admin when a service misses two beats, its
+check fails, or 5 or more of its spans fail (and 1 in 5).
+
+- **Our own request middleware, not FastAPI's tracing:** FastAPI 0.165 traces
+  requests itself, but records the path with its ids, the query string and the
+  server address, and logs exception messages. An allow-list (route template,
+  method, status) is safer than redacting a list that can grow in a new
+  release, so FastAPI's is turned off (`telemetry=`) and the middleware is about
+  60 lines.
+- **No exception text anywhere:** OpenTelemetry records an exception's message
+  by default; every span is started with that off and sets `error.type`. The
+  pipeline's spans had the same gap and were fixed with it.
+- **Reused:** the OpenTelemetry SDK and exporter already in use (D2);
+  agent-observability's Jaeger v3 query code, copied with credit (it needs
+  Python 3.14 and isn't a package); the pipeline's Telegram alerts.
+- **Beat:** OTLP metrics (the viewer has no metrics pipeline; adding Prometheus
+  is a new service, Arthur's call); systems-monitoring's blackbox probes (watch
+  from outside, but Arthur asked for agent-observability, and the bot polls,
+  with no HTTP port to probe); heartbeats into Ava's Postgres (the bot holds no
+  database key).
+- **Cost:** 3 services × 288 heartbeats is 864 of the viewer's 5,000 in-memory
+  traces a day; its owner is told.
+
