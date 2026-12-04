@@ -1,0 +1,74 @@
+"""Helpers for testing Ava's API: an app on a test database, people, and a valid attach."""
+
+import base64
+import io
+import uuid
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from typing import Any
+
+import httpx
+from PIL import Image
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from ava.api import create_app
+from ava.content.tables import businesses, memberships, users
+from ava.settings import AvaSettings
+
+CALLER_KEY = "test-caller-key"
+MASTER_KEY = base64.b64encode(b"k" * 32).decode()
+
+
+@asynccontextmanager
+async def ava_client(engine: AsyncEngine) -> AsyncGenerator[httpx.AsyncClient]:
+    settings = AvaSettings(caller_key=CALLER_KEY, master_key=MASTER_KEY)
+    app = create_app(settings, engine)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://ava"
+    ) as client:
+        yield client
+
+
+async def add_person(engine: AsyncEngine, business_id: uuid.UUID | None = None) -> uuid.UUID:
+    """A user, optionally a member of a new business with that id."""
+    user_id, now = uuid.uuid4(), datetime.now(UTC)
+    async with engine.begin() as connection:
+        await connection.execute(users.insert().values(user_id=user_id, created_at=now))
+        if business_id is not None:
+            await connection.execute(
+                businesses.insert().values(business_id=business_id, created_at=now)
+            )
+            await connection.execute(
+                memberships.insert().values(user_id=user_id, business_id=business_id, role="owner")
+            )
+    return user_id
+
+
+def jpeg(width: int = 3000, height: int = 2000) -> bytes:
+    output = io.BytesIO()
+    Image.new("RGB", (width, height), "white").save(output, format="JPEG")
+    return output.getvalue()
+
+
+def attach_form(user_id: uuid.UUID, **changes: Any) -> dict[str, str]:
+    form = {
+        "user_id": str(user_id),
+        "document_type": "receipt",
+        "entry_id": str(uuid.uuid4()),
+        "transaction_name": "Groceries",
+        "amount_minor": "125000",
+        "currency": "IDR",
+        "occurred_on": "2026-12-01",
+    }
+    form.update({key: str(value) for key, value in changes.items()})
+    return {key: value for key, value in form.items() if value != "None"}
+
+
+def headers(
+    idempotency_key: str | None = None, caller_key: str | None = CALLER_KEY
+) -> dict[str, str]:
+    values = {"Idempotency-Key": idempotency_key or str(uuid.uuid4())}
+    if caller_key is not None:
+        values["X-Caller-Key"] = caller_key
+    return values
