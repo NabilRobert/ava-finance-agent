@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.tables import entry_drafts, ledger_entries
@@ -190,11 +190,13 @@ async def _save_entry(
     connection: AsyncConnection, recorder: Recorder, request: ConfirmRequest
 ) -> dict[str, Any]:
     admission, corrections = request.admission, request.corrections
+    # Claiming the draft by deleting it makes a double tap save once: a second confirm
+    # waits for this transaction, then finds nothing. Any problem below rolls it back.
     draft = (
         await connection.execute(
-            select(entry_drafts).where(
-                entry_drafts.c.draft_id == request.draft_id, *_owns_draft(admission)
-            )
+            delete(entry_drafts)
+            .where(entry_drafts.c.draft_id == request.draft_id, *_owns_draft(admission))
+            .returning(*entry_drafts.c)
         )
     ).first()
     if draft is None:
@@ -219,9 +221,6 @@ async def _save_entry(
                 direction=draft.direction,
                 category=draft.category,
             )
-        )
-        await connection.execute(
-            delete(entry_drafts).where(entry_drafts.c.draft_id == request.draft_id)
         )
     return {
         "status": "saved",

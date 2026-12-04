@@ -1,5 +1,6 @@
 """Entries from a message (D20): drafted by the rules, saved only on the person's ✅."""
 
+import asyncio
 import uuid
 from typing import Any
 
@@ -136,3 +137,12 @@ async def test_the_owner_can_discard_a_draft(databases: Databases) -> None:
         )
     assert response.status_code == 200
     assert await _count(databases, entry_drafts) == 0
+
+
+async def test_two_confirms_at_once_save_one_entry(databases: Databases) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        draft_id = (await _draft(client, user_id, "kopi 35rb"))["draft_id"]
+        results = await asyncio.gather(*(_confirm(client, user_id, draft_id) for _ in range(5)))
+    assert sorted(response.status_code for response in results) == [200, 404, 404, 404, 404]
+    assert await _count(databases, ledger_entries) == 1
