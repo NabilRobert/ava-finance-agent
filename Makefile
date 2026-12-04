@@ -1,10 +1,10 @@
-# The one command CI and the hooks share: `make check`. Each slice adds its
-# own checks here (ruff, pyright, pytest, dbt) as the code arrives.
+# The one command CI and the hooks share: `make check`.
 BASE ?= origin/main
+TEST_DB_PORT = 55450
 
-.PHONY: check commits secrets hooks
+.PHONY: check commits secrets lint types tests hooks test-db
 
-check: commits secrets
+check: commits secrets lint types tests
 
 # Every commit this branch adds on top of main.
 commits:
@@ -14,6 +14,22 @@ commits:
 secrets:
 	gitleaks git --no-banner --redact .
 
+# Formatting, then lint with the complexity rules (C901, PLR09xx) on.
+lint:
+	uv run --frozen ruff format --check .
+	uv run --frozen ruff check .
+
+types:
+	uv run --frozen pyright
+
+tests:
+	uv run --frozen pytest
+
 # Run once per clone: points git at the repo's hooks in .githooks.
 hooks:
 	git config core.hooksPath .githooks
+
+# A throwaway Postgres for the tests, on localhost only. Stop it with `docker rm -f ava-test-db`.
+test-db:
+	docker run -d --name ava-test-db -p 127.0.0.1:$(TEST_DB_PORT):5432 \
+		-e POSTGRES_HOST_AUTH_METHOD=trust postgres:16

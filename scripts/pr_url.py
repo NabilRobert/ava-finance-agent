@@ -20,9 +20,7 @@ REQUIRED_LAST_LINE = "🤖 Generated with [Claude Code](https://claude.com/claud
 def build_url(branch: str, title: str, body: str) -> str:
     """Builds the compare link with the title and body URL-encoded."""
     compare = f"https://github.com/{REPOSITORY}/compare/{BASE_BRANCH}...{quote(branch)}"
-    return (
-        f"{compare}?expand=1&title={quote(title, safe='')}&body={quote(body, safe='')}"
-    )
+    return f"{compare}?expand=1&title={quote(title, safe='')}&body={quote(body, safe='')}"
 
 
 def main() -> int:

@@ -1,0 +1,106 @@
+"""Shared test setup: a fresh migrated Postgres per test, and a fresh warehouse.
+
+Adapted from the finance tracker's conftest (whatsapp-finance-tracker,
+tests/conftest.py at 254365c). Database tests use a local postgres:16 (see the
+README) or $AVA_TEST_ADMIN_URL. With no server they skip with a message; CI
+sets AVA_REQUIRE_DB=1, which turns the skip into a failure, so a missing
+database can't pass CI silently.
+
+One database is migrated once per run and used as a template, so each test
+gets its own copy in milliseconds and tests can't see each other's rows.
+"""
+
+import asyncio
+import os
+import uuid
+from collections.abc import AsyncIterator, Iterator
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError, OperationalError
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+
+ADMIN_URL_ENV = "AVA_TEST_ADMIN_URL"
+REQUIRE_DB_ENV = "AVA_REQUIRE_DB"
+DEFAULT_ADMIN_URL = "postgresql://postgres@127.0.0.1:55450/postgres"
+CONNECT_TIMEOUT_SECONDS = 3
+REPO_ROOT = Path(__file__).parent.parent
+
+
+def _admin_url() -> str:
+    return os.environ.get(ADMIN_URL_ENV, DEFAULT_ADMIN_URL)
+
+
+def database_url(role: str, database: str) -> str:
+    """The admin URL's host, for another role and database. The test server trusts local logins."""
+    host = _admin_url().split("@", 1)[1].rsplit("/", 1)[0]
+    return f"postgresql+asyncpg://{role}@{host}/{database}"
+
+
+async def _run_as_admin(*statements: str) -> None:
+    """Runs outside a transaction, because CREATE DATABASE needs that."""
+    engine = create_async_engine(
+        _admin_url().replace("postgresql://", "postgresql+asyncpg://", 1),
+        isolation_level="AUTOCOMMIT",
+        connect_args={"timeout": CONNECT_TIMEOUT_SECONDS},
+    )
+    try:
+        async with engine.connect() as connection:
+            for statement in statements:
+                await connection.execute(text(statement))
+    finally:
+        await engine.dispose()
+
+
+def _skip_or_fail(reason: str) -> None:
+    message = f"{reason}. Start the test database (see the README), or set {ADMIN_URL_ENV}."
+    if os.environ.get(REQUIRE_DB_ENV) == "1":
+        pytest.fail(message)
+    pytest.skip(message)
+
+
+@pytest.fixture(scope="session")
+def template_database() -> Iterator[str]:
+    name = f"ava_template_{uuid.uuid4().hex[:8]}"
+    roles_sql = (REPO_ROOT / "ops" / "db" / "roles.sql").read_text(encoding="utf-8")
+    try:
+        asyncio.run(_run_as_admin(roles_sql, f'CREATE DATABASE "{name}" OWNER ava_owner'))
+    except (OSError, TimeoutError, DBAPIError, OperationalError) as error:
+        _skip_or_fail(f"no test Postgres at {_admin_url()} ({type(error).__name__})")
+    config = Config(str(REPO_ROOT / "alembic.ini"))
+    config.attributes["database_url"] = database_url("ava_owner", name)
+    command.upgrade(config, "head")
+    try:
+        yield name
+    finally:
+        asyncio.run(_run_as_admin(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
+
+
+@dataclass(frozen=True)
+class Databases:
+    """One test's database, through each login."""
+
+    app: AsyncEngine  # Ava's login, which the generator and the writer use
+    pipeline: AsyncEngine  # the read-only login the ingest uses
+    owner: AsyncEngine  # sees everything; for checks only
+
+
+@pytest.fixture
+async def databases(template_database: str) -> AsyncIterator[Databases]:
+    name = f"ava_test_{uuid.uuid4().hex[:8]}"
+    await _run_as_admin(f'CREATE DATABASE "{name}" TEMPLATE "{template_database}" OWNER ava_owner')
+    engines = Databases(
+        app=create_async_engine(database_url("ava_app", name)),
+        pipeline=create_async_engine(database_url("ava_pipeline", name)),
+        owner=create_async_engine(database_url("ava_owner", name)),
+    )
+    try:
+        yield engines
+    finally:
+        for engine in (engines.app, engines.pipeline, engines.owner):
+            await engine.dispose()
+        await _run_as_admin(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')

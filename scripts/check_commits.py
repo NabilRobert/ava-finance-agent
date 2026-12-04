@@ -28,9 +28,7 @@ ALLOWED_TYPES = (
 # The Conventional Commits habit, and what GitHub shows untruncated.
 MAX_SUBJECT_LENGTH = 72
 REQUIRED_FOOTER = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
-SUBJECT_PATTERN = re.compile(
-    rf"^({'|'.join(ALLOWED_TYPES)})(\([a-z0-9-]+\))?!?: (?P<text>.+)$"
-)
+SUBJECT_PATTERN = re.compile(rf"^({'|'.join(ALLOWED_TYPES)})(\([a-z0-9-]+\))?!?: (?P<text>.+)$")
 
 
 def find_problems(message: str) -> list[str]:
@@ -42,9 +40,7 @@ def find_problems(message: str) -> list[str]:
     problems: list[str] = []
     match = SUBJECT_PATTERN.match(subject)
     if match is None:
-        problems.append(
-            f"the subject must be 'type(scope): text' with a type from {ALLOWED_TYPES}"
-        )
+        problems.append(f"the subject must be 'type(scope): text' with a type from {ALLOWED_TYPES}")
     else:
         text = match.group("text")
         if text[0] != text[0].lower():
