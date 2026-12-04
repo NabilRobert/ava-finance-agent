@@ -105,6 +105,39 @@ flowchart TD
 5. **Deleting an owner** (`src/ava/deletion.py`) refuses them at once, can be
    undone for 3 days, then removes files, entries, their key and metadata.
 
+## The flow on Telegram: from "kopi 35rb" to a saved entry
+
+The bot (`src/bot/`) is a client of Ava's API, like the web app will be; it
+holds the Telegram token and the caller key, never a model or database key.
+
+```mermaid
+flowchart TD
+    msg[Telegram message] --> who["bot/people.py: approved_user"]
+    who -- new account --> admin[notice to Arthur only]
+    who -- pending --> wait[“waiting for approval”]
+    who -- approved --> draft["POST /v1/entries/drafts (ava/drafts.py)"]
+    draft -- draft --> buttons[✅ / ✏️ / ✖ buttons]
+    buttons -- ✅ --> confirm["POST .../confirm: the entry is saved"]
+    confirm -- photo waiting --> attach["POST /v1/attachments"]
+    draft -- not an entry --> ask["POST /v1/questions, streamed (bot/answers.py)"]
+```
+
+1. **Who is writing** (`src/bot/people.py: approved_user`): every message asks
+   Ava for the user behind the Telegram account (`POST /v1/people/telegram`).
+   A new account is a pending user, and the bot tells the admin, only the
+   admin; a pending person gets a "waiting" reply and nothing else (D23).
+2. **A message** (`src/bot/handlers.py: on_text`) goes to Ava as a draft. The
+   rules (`src/ava/parsing`) read the amount; the bot shows the draft with
+   buttons, or offers the amounts to choose from when one is unclear.
+3. **A button** (`src/bot/buttons.py`): ✅ confirms and saves the entry; ✏️
+   asks for the right amount first; ✖ drops the draft. A photo sent with a
+   caption is fetched from Telegram only now and attached to the new entry.
+4. **A question** (anything that isn't an entry) is asked through
+   `src/bot/answers.py: stream_answer`, which edits one message at most once a
+   second as the words arrive, and takes the citation markers out.
+5. **Delete** (`/delete`, then a button) asks Ava to delete the person, which
+   stops everything at once; `/undo` keeps their data during the 3 days.
+
 ## Glossary
 
 | Word | Meaning | In the code |
@@ -133,6 +166,7 @@ flowchart TD
 | Approval | A newcomer from Telegram is a pending user until Arthur approves them; the gates refuse them (`awaiting_approval`) until then, and their Telegram name is kept only until he decides | `src/ava/approvals.py`, `ava approvals` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `api_entries.py` |
 | Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction and currency, so a salary never counts as spending | `ledger_entries.direction`, `entries.py` |
+| Fake Telegram | The tests' stand-in for Telegram's Bot API: it records what the bot sends and answers like Telegram, so whole conversations run with no network | `tests/fake_telegram.py` |
 | Gate | One admission check a request must pass before Ava does any work (G1-G5) | `src/ava/gates.py` |
 | Idempotency key | A key the caller sends with each request; a repeat returns the first result instead of doing the work twice | `gates.py: admit`, `idempotency_keys` |
 | File store | The folder on Ava's server holding sealed attachment files, one per attachment id, owner-only permissions | `src/ava/file_store.py`, `AVA_FILES_DIR` |
@@ -167,6 +201,8 @@ flowchart TD
 - **Change how messages become entries:** the word lists in
   `src/ava/parsing/keywords.py`, the reading in `parsing/message.py`; keep
   changes small and noted, since it is a copy of the finance tracker's parser.
+- **Change what the bot says:** `src/bot/replies.py`; what it does with a
+  message in `handlers.py`, with a button in `buttons.py`.
 - **Approve newcomers:** `ava approvals list`, then `ava approvals approve <id>`
   (or `decline`).
 - **Change a gate or add a refusal reason:** `src/ava/gates.py`, the reason in
@@ -188,6 +224,10 @@ flowchart TD
 
 ## Traps
 
+- **In aiogram the first matching handler wins.** Commands are registered
+  before the plain-text handler, or "/undo" would be read as a message
+  (`bot/handlers.py: messages_router`). Each dispatcher needs fresh routers,
+  so they are built by functions, not kept at module level.
 - **A caller can leave mid-answer.** The server then cancels the stream;
   `ask.py: answer_stream` still closes the request as failed (step error
   `cancelled`), or it would stay `running` for ever with its steps lost.

@@ -1,0 +1,181 @@
+"""The Telegram bot, end to end: a fake Telegram on one side, Ava on a test database on the other.
+
+Slice 4's check: start → waiting → approved → draft → ✅ → ask → answer →
+photo → deletion, with Arthur told about newcomers and nobody else.
+"""
+
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+from aiogram import Bot
+from sqlalchemy import func, select
+
+from ava.api import create_app
+from ava.approvals import decide
+from ava.content.tables import attachments, ledger_entries, users
+from ava.settings import AvaSettings
+from bot import replies
+from bot.app import build_dispatcher
+from bot.ava_client import AvaClient
+from bot.people import BotContext
+from bot.settings import BotSettings
+from tests.ava_client import CALLER_KEY, MASTER_KEY
+from tests.conftest import Databases
+from tests.fake_telegram import FAKE_TOKEN, FakeSession, Person, last_buttons, texts_to
+from tests.scripted_model import scripted_model, services_with
+
+ADMIN_ID = 9000
+PERSON_ID = 4242
+
+
+def _answer_from_entries(results: list[Any]) -> str:
+    entries = [entry for result in results for entry in result.content["entries"]]
+    cited = " ".join(f"[entry:{entry['entry_id']}]" for entry in entries)
+    return f"You have {len(entries)} entries. {cited}"
+
+
+@dataclass
+class Conversation:
+    person: Person
+    session: FakeSession
+    databases: Databases
+
+    def seen(self) -> list[str]:
+        return texts_to(self.session, PERSON_ID)
+
+    def admin_saw(self) -> list[str]:
+        return texts_to(self.session, ADMIN_ID)
+
+    async def approve(self) -> None:
+        async with self.databases.app.begin() as connection:
+            user_id = await connection.scalar(
+                select(users.c.user_id).where(users.c.telegram_user_id == PERSON_ID)
+            )
+            assert user_id is not None
+            await decide(connection, user_id, approve=True)
+
+    async def count(self, table: Any) -> int:
+        async with self.databases.owner.connect() as connection:
+            return await connection.scalar(select(func.count()).select_from(table)) or 0
+
+
+@asynccontextmanager
+async def _talk(databases: Databases, files_dir: Path) -> AsyncGenerator[Conversation]:
+    settings = AvaSettings(caller_key=CALLER_KEY, master_key=MASTER_KEY, files_dir=files_dir)
+    services = services_with(scripted_model({}, _answer_from_entries))
+    ava = create_app(settings, databases.app, services)
+    transport = httpx.ASGITransport(app=ava)
+    async with httpx.AsyncClient(transport=transport, base_url="http://ava") as http:
+        context = BotContext(AvaClient(http, CALLER_KEY), admin_telegram_id=ADMIN_ID)
+        session = FakeSession()
+        bot = Bot(FAKE_TOKEN, session=session)
+        person = Person(build_dispatcher(context), bot, PERSON_ID, "Tester")
+        yield Conversation(person, session, databases)
+
+
+@pytest.fixture
+async def talk(databases: Databases, tmp_path: Path) -> AsyncGenerator[Conversation]:
+    async with _talk(databases, tmp_path) as conversation:
+        yield conversation
+
+
+async def _approved(talk: Conversation) -> Conversation:
+    await talk.person.say("/start")
+    await talk.approve()
+    return talk
+
+
+async def test_a_newcomer_waits_and_only_the_admin_is_told(talk: Conversation) -> None:
+    await talk.person.say("/start")
+    await talk.person.say("kopi 35rb")
+    assert talk.seen() == [replies.WAITING, replies.STILL_WAITING]
+    assert talk.admin_saw() == [replies.NEWCOMER_NOTICE]  # once, and to Arthur only
+    assert await talk.count(ledger_entries) == 0
+
+
+async def test_an_approved_person_drafts_and_saves_an_entry(talk: Conversation) -> None:
+    await _approved(talk)
+    await talk.person.say("kopi 35rb")
+    buttons = last_buttons(talk.session)
+    assert await talk.count(ledger_entries) == 0  # nothing before the ✅
+    await talk.person.tap(buttons[0])
+    assert buttons[0].startswith("save:")
+    assert talk.seen()[-1] == "Saved: kopi, Rp35.000."
+    assert await talk.count(ledger_entries) == 1
+
+
+async def test_a_question_is_answered_without_citation_markers(talk: Conversation) -> None:
+    await _approved(talk)
+    await talk.person.say("kopi 35rb")
+    await talk.person.tap(last_buttons(talk.session)[0])
+    await talk.person.say("berapa pengeluaran kopi bulan ini?")
+    final = talk.seen()[-1]
+    assert final == "You have 1 entries."
+    assert "[entry:" not in "".join(talk.seen())
+
+
+async def test_a_photo_with_a_caption_is_attached_when_saved(talk: Conversation) -> None:
+    await _approved(talk)
+    await talk.person.send_photo(caption="struk indomaret 85rb")
+    await talk.person.tap(last_buttons(talk.session)[0])
+    assert talk.seen()[-1] == "Saved with the photo: struk indomaret, Rp85.000."
+    assert await talk.count(attachments) == 1
+
+
+async def test_a_photo_without_a_caption_is_asked_for_one(talk: Conversation) -> None:
+    await _approved(talk)
+    await talk.person.send_photo(caption=None)
+    assert talk.seen()[-1] == replies.PHOTO_NEEDS_CAPTION
+
+
+async def test_the_amount_can_be_corrected_before_saving(talk: Conversation) -> None:
+    await _approved(talk)
+    await talk.person.say("kopi 35rb")
+    await talk.person.tap(last_buttons(talk.session)[1])  # ✏️
+    await talk.person.say("40rb")
+    assert talk.seen()[-1] == "Saved: kopi, Rp40.000."
+
+
+async def test_an_unclear_amount_offers_choices(talk: Conversation) -> None:
+    await _approved(talk)
+    await talk.person.say("kopi 25")
+    choices = last_buttons(talk.session)
+    await talk.person.tap(choices[1])
+    assert [choice.rsplit(":", 1)[-1] for choice in choices[:2]] == ["25", "25000"]
+    assert talk.seen()[-1] == "Saved: kopi, Rp25.000."
+
+
+async def test_a_card_number_is_refused(talk: Conversation) -> None:
+    await _approved(talk)
+    await talk.person.say("bayar 50rb kartu 4111 1111 1111 1111")
+    assert talk.seen()[-1] == replies.SENSITIVE
+
+
+async def test_deleting_stops_ava_and_undo_brings_it_back(talk: Conversation) -> None:
+    await _approved(talk)
+    await talk.person.say("/delete")
+    await talk.person.tap("delete:yes")
+    assert talk.seen()[-1].startswith("Ava stopped using your data.")
+    await talk.person.say("/undo")
+    assert talk.seen()[-1] == replies.UNDONE
+
+
+def test_the_bot_holds_no_model_or_database_keys() -> None:
+    assert set(BotSettings.model_fields) == {
+        "telegram_bot_token",
+        "admin_telegram_id",
+        "ava_url",
+        "caller_key",
+    }
+
+
+async def test_the_bot_and_ava_agree_on_the_person(talk: Conversation) -> None:
+    await _approved(talk)
+    async with talk.databases.owner.connect() as connection:
+        telegram_ids = (await connection.scalars(select(users.c.telegram_user_id))).all()
+    assert telegram_ids == [PERSON_ID]  # one user, keyed by the Telegram id

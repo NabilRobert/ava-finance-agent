@@ -33,6 +33,12 @@ the slice plan for the bot and web").
   ([docs/real-runs.md](../real-runs.md)): 200 questions, 184 grounded, every
   planted injection blocked, p95 12.5 s, $0.13. The runs found six bugs, all
   fixed with tests. Real model spend for the project so far: about $0.52.
+- **Slice 4:** built on `feat/telegram-bot` (stacked on `feat/ava`): users by
+  Telegram account pending Arthur's approval (`ava approvals`), entry drafts
+  read by the finance tracker's rupiah parser (copied, no model call),
+  entries with a direction, and the aiogram bot; its scripted conversation
+  passes against a fake Telegram. Left: a real run once the bot token and
+  admin id are in `.env`.
 
 ## Cut line
 

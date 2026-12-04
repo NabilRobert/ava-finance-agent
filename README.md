@@ -15,6 +15,7 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 | Path | What it holds |
 |---|---|
 | `src/ava/` | Ava: the API, gates, attach, ask (PydanticAI with owner-locked tools), deletion, encryption, its MCP server and its metadata |
+| `src/bot/` | Ava's Telegram bot (aiogram): a client of Ava's API, with drafts, questions, photos and deletion |
 | `src/world/` | The seeded synthetic world: metadata as Ava would record it, and people with entries for Ava's real runs |
 | `src/pipeline/` | The pipeline: the ingest (bookmark, lake, upsert, deletions), tracing, and the `ava-pipeline` command |
 | `transform/` | The dbt project: staging with the block checks, intermediate, facts, dimensions and the 8 marts |
@@ -66,6 +67,14 @@ uv run ava serve        # the API on 127.0.0.1:8000
 Its tools run in-process unless `AVA_TOOLS_URL` points at mcp-gateway's Ava
 route (`ops/gateway/ava-routes.example.yaml`); then `uv run ava mcp` serves
 them on 127.0.0.1:8001 behind the gateway, with `AVA_GATEWAY_KEY` set.
+
+The Telegram bot needs `TELEGRAM_BOT_TOKEN` (from @BotFather) and
+`AVA_ADMIN_TELEGRAM_ID` (the one account told about newcomers) in `.env`, and a
+running Ava; newcomers wait until approved with `uv run ava approvals`:
+
+```bash
+uv run ava-bot run
+```
 
 The real runs (about 200 questions on synthetic people, about $0.30) ask a
 running Ava and write [docs/real-runs.md](docs/real-runs.md):

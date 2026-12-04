@@ -1,0 +1,103 @@
+"""What the bot says, kept apart so changing a word touches no logic.
+
+English for now; the parser reads Indonesian money messages ("kopi 35rb").
+"""
+
+import re
+from typing import Any
+
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+
+CITATION = re.compile(r"\s*\[entry:[0-9a-fA-F-]{36}\]")
+MINOR_UNITS_PER_MAJOR = {"IDR": 1, "USD": 100}
+
+WELCOME = (
+    "Hi, I'm Ava. Write what you spent the way you'd tell a friend (\"kopi 35rb\"), "
+    "send a receipt photo with a caption, or ask me about your money."
+)
+WAITING = "Thanks! Ava is invite-only for now. You can use it as soon as you're approved."
+STILL_WAITING = "You're still waiting for approval. I'll be ready once you're let in."
+NEWCOMER_NOTICE = "Someone new is waiting for approval. Check the console: `ava approvals list`."
+SENSITIVE = (
+    "That looks like a card or account number, so I didn't save anything. "
+    "Leave it out and try again."
+)
+FOREIGN_CURRENCY = "I can only read rupiah for now, so I didn't save that."
+UNREADABLE = "I couldn't read an amount I'm sure of, so I didn't save that. Try \"kopi 35rb\"."
+PHOTO_NEEDS_CAPTION = (
+    'Add a caption such as "struk indomaret 85rb" so I know which entry the photo belongs to.'
+)
+ASK_AMOUNT = 'What\'s the right amount? For example "35rb".'
+AMOUNT_NOT_READ = 'I couldn\'t read that as one amount. Try again, for example "35rb".'
+DISCARDED = "Okay, not saved."
+DRAFT_GONE = "That draft is gone. Write the entry again?"
+ANSWER_FAILED = "Sorry, I couldn't answer that just now. Please try again."
+THINKING = "…"
+DELETE_ASK = "Delete everything Ava keeps about you? You can undo it for 3 days."
+DELETE_NOT_DONE = "Nothing was deleted."
+UNDONE = "Undone: your data stays."
+NOTHING_TO_UNDO = "There's no deletion to undo."
+
+
+def money(amount_minor: int, currency: str) -> str:
+    if currency == "IDR":
+        return "Rp" + f"{amount_minor:,}".replace(",", ".")
+    return f"{amount_minor / MINOR_UNITS_PER_MAJOR.get(currency, 1):,.2f} {currency}"
+
+
+def draft_text(draft: dict[str, Any]) -> str:
+    kind = "Income" if draft["direction"] == "income" else "Spent"
+    if draft["amount_minor"] is None:
+        return f"{draft['transaction_name']}: which amount did you mean?"
+    amount = money(draft["amount_minor"], draft["currency"])
+    when = draft["occurred_on"]
+    return f"{kind}: {draft['transaction_name']}, {amount} ({draft['category']}), {when}. Save it?"
+
+
+def draft_buttons(draft: dict[str, Any]) -> InlineKeyboardMarkup:
+    draft_id = draft["draft_id"]
+    if draft["amount_minor"] is None:
+        choices = [
+            InlineKeyboardButton(
+                text=money(choice, draft["currency"]), callback_data=f"pick:{draft_id}:{choice}"
+            )
+            for choice in draft["amount_choices"]
+        ]
+        return InlineKeyboardMarkup(inline_keyboard=[choices, [_discard_button(draft_id)]])
+    row = [
+        InlineKeyboardButton(text="✅ Save", callback_data=f"save:{draft_id}"),
+        InlineKeyboardButton(text="✏️ Amount", callback_data=f"edit:{draft_id}"),
+        _discard_button(draft_id),
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=[row])
+
+
+def _discard_button(draft_id: str) -> InlineKeyboardButton:
+    return InlineKeyboardButton(text="✖ Don't save", callback_data=f"drop:{draft_id}")
+
+
+def saved_text(entry: dict[str, Any], has_photo: bool) -> str:
+    photo = " with the photo" if has_photo else ""
+    amount = money(entry["amount_minor"], entry["currency"])
+    return f"Saved{photo}: {entry['transaction_name']}, {amount}."
+
+
+def without_citations(answer: str) -> str:
+    """The [entry:<id>] markers are for Ava's grounding check, not for people."""
+    return CITATION.sub("", answer).strip()
+
+
+def delete_buttons() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text="Delete my data", callback_data="delete:yes"),
+                InlineKeyboardButton(text="Keep it", callback_data="delete:no"),
+            ]
+        ]
+    )
+
+
+def deletion_pending(delete_after: str) -> str:
+    day = delete_after[:10]
+    return f"Ava stopped using your data. It will be deleted after {day}; send /undo to keep it."

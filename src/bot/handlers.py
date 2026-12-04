@@ -1,0 +1,98 @@
+"""What the bot does with each message and button (D20, D21, D23).
+
+Every message first asks Ava who the person is: a newcomer is a pending user
+and Arthur, and only Arthur, is told; a pending person gets nothing but a
+"waiting" reply. An approved person's message is read into a draft entry;
+if it isn't an entry, it is asked as a question and the answer streams into
+one message. A photo with a caption drafts its entry and is attached when the
+person saves it. Nothing is saved without a ✅.
+"""
+
+from aiogram import Bot, F, Router
+from aiogram.filters import Command, CommandStart, StateFilter
+from aiogram.types import Message
+
+from bot import replies
+from bot.answers import stream_answer
+from bot.people import BotContext, approved_user
+
+
+async def on_start(message: Message, bot: Bot, context: BotContext) -> None:
+    if message.from_user is None:
+        return
+    if await approved_user(bot, message.from_user, message, context) is not None:
+        await message.answer(replies.WELCOME)
+
+
+async def _reply_to_draft(message: Message, draft: dict[str, object]) -> bool:
+    """Shows a draft with its buttons, or says why there is none. True if a draft was shown."""
+    status = draft.get("status")
+    if status in ("draft", "choose_amount"):
+        await message.answer(replies.draft_text(draft), reply_markup=replies.draft_buttons(draft))
+        return True
+    if status == "sensitive_number":
+        await message.answer(replies.SENSITIVE)
+    elif status == "unreadable":
+        await message.answer(
+            replies.FOREIGN_CURRENCY
+            if draft.get("why") == "foreign_currency"
+            else replies.UNREADABLE
+        )
+    elif draft.get("reason") == "awaiting_approval":
+        await message.answer(replies.STILL_WAITING)
+    return False
+
+
+async def on_text(message: Message, bot: Bot, context: BotContext) -> None:
+    if message.from_user is None or message.text is None or message.text.startswith("/"):
+        return
+    user_id = await approved_user(bot, message.from_user, message, context)
+    if user_id is None:
+        return
+    draft = await context.client.draft(user_id, message.text)
+    if draft.get("status") == "not_an_entry":
+        await stream_answer(message, context.client, user_id, message.text)
+        return
+    await _reply_to_draft(message, draft)
+
+
+async def on_photo(message: Message, bot: Bot, context: BotContext) -> None:
+    if message.from_user is None or not message.photo:
+        return
+    user_id = await approved_user(bot, message.from_user, message, context)
+    if user_id is None:
+        return
+    if not message.caption:
+        await message.answer(replies.PHOTO_NEEDS_CAPTION)
+        return
+    draft = await context.client.draft(user_id, message.caption)
+    if await _reply_to_draft(message, draft):
+        context.photos[str(draft["draft_id"])] = message.photo[-1].file_id  # the largest size
+
+
+async def on_delete(message: Message, bot: Bot, context: BotContext) -> None:
+    if message.from_user is None:
+        return
+    if await approved_user(bot, message.from_user, message, context) is not None:
+        await message.answer(replies.DELETE_ASK, reply_markup=replies.delete_buttons())
+
+
+async def on_undo(message: Message, context: BotContext) -> None:
+    if message.from_user is None:
+        return
+    who = message.from_user
+    person = await context.client.person(who.id, who.full_name, who.username)
+    is_undone = await context.client.undo_delete(person.user_id)
+    await message.answer(replies.UNDONE if is_undone else replies.NOTHING_TO_UNDO)
+
+
+def messages_router() -> Router:
+    """A fresh router each time: aiogram attaches a router to one dispatcher only."""
+    router = Router()
+    # Commands first: the first matching handler wins, and plain text would catch "/undo".
+    router.message(CommandStart())(on_start)
+    router.message(Command("delete"))(on_delete)
+    router.message(Command("undo"))(on_undo)
+    router.message(F.text, StateFilter(None))(on_text)
+    router.message(F.photo)(on_photo)
+    return router
