@@ -16,13 +16,24 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 |---|---|
 | `src/ava/` | Ava. So far: its metadata tables, the writer, ids and the price list |
 | `src/world/` | The seeded synthetic world that writes what Ava would record |
-| `src/pipeline/` | The pipeline: the ingest (bookmark, lake, upsert, deletions) and the `ava-pipeline` command |
-| `migrations/`, `ops/db/` | Database migrations and roles |
+| `src/pipeline/` | The pipeline: the ingest (bookmark, lake, upsert, deletions), tracing, and the `ava-pipeline` command |
+| `transform/` | The dbt project: staging with the block checks, intermediate, facts, dimensions and the 8 marts |
+| `migrations/`, `ops/db/` | Database migrations, roles and the compose stack's database |
+| `compose.yaml`, `Dockerfile` | The whole pipeline on a laptop |
 | `tests/` | One file per part; each test name says the behaviour it pins |
 | `docs/` | The guide and the plan |
 | `scripts/`, `.githooks/`, `.github/` | Commit checks, the pull request link helper, CI |
 
 ## Run it
+
+The whole pipeline, with a sample week of synthetic data, into
+`data/warehouse.duckdb`:
+
+```bash
+docker compose up
+```
+
+For development:
 
 ```bash
 make test-db   # a throwaway Postgres on localhost:55450
@@ -36,8 +47,11 @@ then:
 
 ```bash
 uv run ava-pipeline generate --start 2026-12-01 --days 7 --burst 2026-12-05T12:00
-uv run ava-pipeline ingest
+uv run ava-pipeline run   # ingest, then dbt build
 ```
+
+Traces go to [agent-observability](https://github.com/NabilRobert/agent-observability)'s
+viewer when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (see `compose.yaml`).
 
 ## How changes land
 

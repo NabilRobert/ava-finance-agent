@@ -3,7 +3,7 @@
 A plain-English tour of the code, kept in step with it. The plan behind
 every choice is in [docs/planning](planning/README.md).
 
-## The flow: one hour of data, from Ava to the warehouse
+## The flow: one hour of data, from Ava to the marts
 
 ```mermaid
 flowchart LR
@@ -13,6 +13,8 @@ flowchart LR
     extract --> lake["pipeline/ingest/lake.py<br/>write_page (Parquet)"]
     lake --> wh["pipeline/ingest/warehouse.py<br/>upsert_page, apply_deletions,<br/>save_bookmark"]
     wh --> duck[("DuckDB: raw_* tables,<br/>ingest_state, ingest_runs")]
+    duck --> dbt["transform/ (dbt build)<br/>staging, checks, intermediate"]
+    dbt --> marts[("fct_*, dim_*, 8 marts")]
 ```
 
 1. **Something happens in Ava.** Until Ava itself is built (slice 3), the
@@ -42,6 +44,23 @@ flowchart LR
    All three commit together, so a crash leaves the bookmark where it was.
 8. **Log the run.** `src/pipeline/ingest/warehouse.py: log_run` writes one row
    per table to `ingest_runs`: rows read, inserted, updated, deleted.
+9. **Build the marts.** `ava-pipeline run` then calls
+   `src/pipeline/transform.py: build_marts`, which runs `dbt build` on the
+   project in `transform/`:
+   - `models/staging/` types the raw tables (`stg_requests`, …) and holds the
+     **block checks** (`schema.yml`): unique ids, known statuses, a known
+     schema version, no step without its request;
+   - `models/intermediate/` works out each request's outcome once (attempts,
+     cost, whether a retry rescued it);
+   - `models/marts/` builds the facts (`fct_requests`, `fct_steps`), the
+     dimensions (`dim_owner`, `dim_date`) and the 8 marts, one per morning
+     question.
+
+   If a block check fails, dbt skips everything downstream, so the marts
+   keep their last good state.
+10. **Every step leaves a trace.** `src/pipeline/tracing.py: traced` wraps the
+    run, each table, each page read and each page load in a span. With
+    `OTEL_EXPORTER_OTLP_ENDPOINT` set, they go to agent-observability's viewer.
 
 ## Glossary
 
@@ -60,6 +79,14 @@ flowchart LR
 | Deletion row | Ava's note that an owner's data was deleted; the ingest deletes its own copy from it | `writer.py: delete_owner_metadata`, `warehouse.py: apply_deletions` |
 | Estimated cost | What the tokens would cost on a hosted model, in whole micro-dollars, from a written price list | `src/ava/pricing.py` |
 | Burst hour | One hour with 10 times an average hour's requests (payday, quarter-end) | `src/world/traffic.py` |
+| dbt layers | raw (exact copies) → staging (typed) → intermediate (worked out once) → marts (one per question) | `transform/models/` |
+| Grain | What one row of a table stands for, such as "one row per day and reason" | the comment at the top of each mart |
+| Block check | A dbt test that stops the marts from updating when it fails | `transform/models/staging/schema.yml` |
+| Warn check | A dbt test that only warns: the hourly volume far from usual | `transform/tests/generic/hourly_volume_is_usual.sql` |
+| Freshness | Fails when Ava's newest row is over 2 hours old | `transform/models/staging/sources.yml`, `ava-pipeline freshness` |
+| Keyed pseudonym | An owner's id hashed with a secret key: the same owner always gets the same key, which can't be turned back into the id | `transform/macros/owner_key.sql` |
+| Rule baseline | The simplest failure label, from the error type; the LLM classifier must beat it | `transform/seeds/rule_labels.csv` |
+| Span | One timed step in a trace, with its attributes (rows, table, error type) | `src/pipeline/tracing.py` |
 
 ## Where to change things
 
@@ -76,6 +103,11 @@ flowchart LR
   `LOOKBACK` in `run.py`.
 - **Add a table to the ingest:** add it to `INGEST_ORDER` in
   `src/pipeline/ingest/sources.py` (deletions must stay last).
+- **Add a mart:** a new `.sql` file in `transform/models/marts/`, with its
+  grain in the top comment and an entry in that folder's `schema.yml`.
+- **Add a block check:** a test under the column in
+  `transform/models/staging/schema.yml` (severity error is the default).
+- **Change a failure label:** `transform/seeds/rule_labels.csv`.
 
 ## Traps
 
@@ -89,3 +121,11 @@ flowchart LR
   the newest copy of each key.
 - **DuckDB reads `date=...` folders as a column** unless told not to:
   `upsert_page` passes `hive_partitioning = false`.
+- **Days and hours must be UTC.** DuckDB otherwise uses the machine's time
+  zone, so a laptop and CI would put the same request on different days.
+  Both the ingest (`WAREHOUSE_CONFIG`) and dbt (`transform/profiles.yml`)
+  set `TimeZone = UTC`.
+- **dbt runs as a subprocess.** dbt-duckdb keeps its connection open inside
+  a process, and DuckDB refuses a second connection with other settings.
+- **Percentiles are never averaged.** `mart_latency` computes p50 and p95
+  from request rows; a two-hour p95 is not the mean of two hourly ones.
