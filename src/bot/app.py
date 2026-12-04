@@ -23,6 +23,11 @@ ANSWER_TIMEOUT_SECONDS = 60.0  # a streamed answer stays open while Ava writes
 app = typer.Typer(no_args_is_help=True, help="Ava's Telegram bot.")
 
 
+@app.callback()
+def main() -> None:
+    """Without this, Typer makes a lone command the root, and `ava-bot run` fails."""
+
+
 def build_dispatcher(context: BotContext) -> Dispatcher:
     """Buttons first: a corrected amount must reach its handler before the plain-text one."""
     dispatcher = Dispatcher(storage=MemoryStorage())
