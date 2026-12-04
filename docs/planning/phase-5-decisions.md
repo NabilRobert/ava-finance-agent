@@ -52,9 +52,8 @@ before the answer is judged (phase 3).
 
 - **Beat:** dropping the help index for v1 (less to build, but Arthur
   wants the full set); SQL only (loses search over bill text).
-- **Open (later in phase 5):** where the vectors live (pgvector in Ava's
-  Postgres, or a separate vector store) and which embedding model runs
-  locally.
+- **Vectors live in pgvector** (D8). Still open: which embedding model
+  runs locally.
 
 ## D6 (ADR-001): DuckDB now, BigQuery added in January (settled 2026-12-03)
 
@@ -100,3 +99,20 @@ Alertmanager.
   not an orchestrator).
 - **Cost:** heavier than Prefect (a web server and a daemon). Fine on a
   laptop; stop it when not in use.
+
+## D8: Vectors live in pgvector, in Ava's Postgres (settled 2026-12-04)
+
+**Decision:** the attachment and help indexes store their vectors with
+pgvector (PostgreSQL licence) in the Postgres Ava already runs.
+
+- **Why:** no new service; the owner filter, the keyword search and the
+  vector search run as one query, so isolation (A9) is one `WHERE`
+  clause; deleting an owner removes their vectors in the same
+  transaction (A8), with no second copy to chase.
+- **Size (estimate):** about 500 synthetic users with a few hundred
+  chunks each is roughly 150,000 vectors, well within pgvector's range.
+- **Beat:** Qdrant and Chroma (faster at millions of vectors and richer
+  features, but a second copy of every owner's data for deletion to
+  chase, and one more container on the laptop).
+- **Cost:** $0. Revisit only if the index grows past a few million
+  vectors.

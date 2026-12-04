@@ -329,7 +329,8 @@ pipeline, next hourly run:  the owner removed from the warehouse; marts rebuilt
 pipeline, that night:       lake files rewritten without them; the audit must count 0
 ```
 
-- **Grace period:** the user can undo during it. Ava stops using the
+- **Grace period:** 3 days (Arthur, 2026-12-04); the user can undo during
+  it. Ava stops using the
   data the moment they ask, so the period only delays the point of no
   return.
 - **Backups** keep 7 days. Photos in them are unreadable once the key is
@@ -339,8 +340,8 @@ pipeline, that night:       lake files rewritten without them; the audit must co
   the raw user id or any content, and Jaeger keeps 7 days. Traces never
   hold anything that needs deleting.
 - **The time budget:** grace period + 1 day for the lake + 7 days of
-  backups must fit in 14 days (N8), so the grace period is at most
-  6 days.
+  backups must fit in 14 days (N8): 3 + 1 + 7 = 11 days, with 3 to
+  spare.
 - **Proof:** a test deletes a synthetic owner end to end and counts their
   rows in Ava's tables, the cache, the lake, the warehouse and the marts.
   All must be 0 (phase 3). The nightly audit repeats the count.
