@@ -40,7 +40,8 @@ class AvaSettings(BaseSettings):
     )
     # How long gpt-5-mini thinks before answering. Minimal measured fastest with no loss
     # on the real runs (D15 addendum): p95 whole answer 12.5 s against 20.2 s at the default.
-    answer_reasoning_effort: Literal["minimal", "low", "medium", "high"] | None = "minimal"
+    # "none" is for local models on Ollama: qwen3.5:4b thinks for about a minute otherwise.
+    answer_reasoning_effort: Literal["none", "minimal", "low", "medium", "high"] | None = "minimal"
     embedding_model: str = "text-embedding-3-small"
     model_api_key: str | None = Field(default=None, validation_alias="SUMOPOD_API_KEY")
     spend_cap_usd: float = 3.0
