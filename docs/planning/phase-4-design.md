@@ -240,7 +240,7 @@ then a deletion audit: rows left for every deleted owner, which must be 0
 
 | Check | Example | On failure |
 |---|---|---|
-| Block | Duplicate `request_id`, a missing key, an unknown status, a step with no request | Marts are not updated; alert |
+| Block | Duplicate `request_id`, a missing key, an unknown status, a step with no request, an unknown `schema_version` | Marts are not updated; alert |
 | Warn | Row count far from the usual for this hour | Alert and carry on (the burst is meant to look unusual) |
 | Freshness | Ava's newest row is over 2 hours old | Alert: Ava may have stopped writing |
 
@@ -252,3 +252,50 @@ then a deletion audit: rows left for every deleted owner, which must be 0
   after its retries, a failed block check, a freshness breach, and Ava's
   failure rate in the last hour reaching twice its 7-day normal.
   Alertmanager groups repeats into one alert per incident.
+
+## 6. Failure modes and the 10x burst
+
+Each failure below has a way to notice it and a planned outcome, so
+nothing fails silently.
+
+| Breaks | How we notice | What happens |
+|---|---|---|
+| Ollama down or slow | Model step timeouts | Retry ×2, then refuse with "try later"; failure-rate alert |
+| Photo unreadable | Masking isn't sure | Refused with a reason code, never stored half-masked |
+| Ava's Postgres down | Ava's health check; ingest can't connect | Ava refuses requests; ingest retries ×3, then alerts |
+| Ingest crashes mid-run | Run marked failed | The bookmark didn't move, so the next run redoes the window safely |
+| Warehouse file broken | Queries fail | Rebuild from the lake |
+| Same message sent twice | Idempotency key (I5) | The first result is returned |
+| Late rows | — | The 15-minute lookback picks them up (section 3) |
+| Ava's tables change shape | Schema version check | Block check: marts stay as they were; alert |
+
+**Schema changes** (Arthur, 2026-12-04): every metadata row carries a
+`schema_version`. Staging knows which versions it can read, and dbt
+contracts pin each column's name and type. An unknown version or a
+changed column fails a block check, so the marts keep their last good
+state instead of loading garbage or crashing at 3 a.m.
+
+### What breaks at 10x
+
+The burst is about 1,250 requests in one hour (N6).
+
+- **The pipeline doesn't notice.** That hour is about 12,500 step rows;
+  DuckDB handles millions.
+- **The model does.** One local model answers about one request at a
+  time. At 5–10 s each, that is roughly 360–720 requests an hour, so a
+  queue forms.
+
+Who waits when there isn't enough model (Arthur, 2026-12-04):
+
+- **Questions go first.** Someone asking is looking at Telegram; attach
+  is background work. Attach workers take a job only when no question is
+  waiting for the model.
+- **Load shedding:** a question that would wait more than about 20 s gets
+  "busy, try again in a minute" instead of slowing everyone down. It is
+  recorded as a refusal with reason `overloaded`, so `mart_refusals`
+  shows exactly when capacity ran out.
+- **Attaches just wait** in the queue and catch up after the burst.
+
+**At 100x, written down but not built:** add model capacity, either a
+second model server or a cloud model with a spending cap (N1). The
+pipeline needs no change until far beyond that.
