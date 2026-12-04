@@ -13,6 +13,7 @@ time.
 | [phase-3-measurement-plan.md](phase-3-measurement-plan.md) | The numbers and pass bars, fixed before code; eval sets |
 | [phase-4-design.md](phase-4-design.md) | The system diagram and each piece's design |
 | [phase-5-decisions.md](phase-5-decisions.md) | Each decision with the options it beat |
+| [slice-plan.md](slice-plan.md) | The build order, dates, checks and the cut line |
 
 ## Status (2026-12-04)
 
@@ -32,4 +33,5 @@ time.
   (seven lines, in phase 3), which accepts encrypted, unmasked photos
   with a plain consent line; mcp-gateway in front of Ava's tools; the
   benchmark on local Ollama. Phase 5 is complete for v1.
-- **Next:** the slice plan.
+- **Settled:** the slice plan: v1 ships by Jan 3, BigQuery Jan 4–10.
+- **Next:** slice 1, data in (Dec 7–10), once the GitHub repo exists.

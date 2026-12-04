@@ -69,9 +69,10 @@ Each step below is a span and a row in `steps`.
 ```mermaid
 flowchart TD
     subgraph attach [Attach: no model, milliseconds]
-        a1[Gate G1-G5] --> a2{Under 10 MB?}
+        a1[Gate G1-G5] --> a2{Allowed type, under 10 MB?}
         a2 -- no --> a3[Refuse]
-        a2 -- yes --> a4[Shrink to WebP] --> a5[Encrypt with the owner's key]
+        a2 -- image --> a4[Shrink to WebP] --> a5[Encrypt with the owner's key]
+        a2 -- PDF --> a5
         a5 --> a6[Store, link to the entry, with document type]
         a6 --> a7[Reply 'attached' with the request id]
     end
@@ -86,10 +87,15 @@ flowchart TD
 - **Attach is quick.** In v1 Ava only stores the photo (Arthur,
   2026-12-04): no model, no OCR, so no queue is needed. Reading the text,
   masking and the mismatch flag come in v2.
-- **Photo size** (Arthur, 2026-12-03): anything over 10 MB is refused with
-  a reason code (Telegram's bot download limit is 20 MB). Accepted photos
-  are shrunk to 1600 px on the longest side as WebP, about 200–400 KB,
-  still sharp enough to read in v2, then encrypted.
+- **File types and size** (Arthur, 2026-12-03 and 12-04): images (JPEG,
+  PNG, WebP, HEIC) and PDFs. The type is judged from the file's first
+  bytes, not its name. Anything over 10 MB, or of another type, is
+  refused with a reason code (Telegram's bot download limit is 20 MB).
+  - Images are shrunk to 1600 px on the longest side as WebP, about
+    200–400 KB, still sharp enough to read in v2, then encrypted.
+  - PDFs are stored as sent, encrypted. Ava never opens or renders one in
+    v1, so a malicious PDF has nothing on Ava's side to attack; it only
+    goes back to its owner.
 - **Ask streams.** The reply appears word by word (the bot edits its
   message as the answer grows), so the first words show in a second or
   two even when the whole answer takes longer. The model is kept loaded

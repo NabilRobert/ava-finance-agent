@@ -37,7 +37,8 @@ refusals by reason.
 
 ## Ava (A)
 
-- **A1** Attach a photo to an entry. The photo stays a photo.
+- **A1** Attach a photo or a PDF to an entry, within a size limit. The
+  file stays a file.
 - **A2** The user tags each attachment with its document type when
   attaching: receipt, bill or transfer screenshot. Ava doesn't read the
   photo in v1 (Arthur, 2026-12-04).

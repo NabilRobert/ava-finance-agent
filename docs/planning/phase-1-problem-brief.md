@@ -25,9 +25,10 @@ on synthetic users and documents only.
 
 ## What Ava does
 
-1. **Attach.** A user attaches a photo (receipt, bill, transfer
-   screenshot) to an entry they logged. The photo stays a photo. It is
-   not turned into ledger rows.
+1. **Attach.** A user attaches a photo or a document file, such as a
+   PDF bill (Arthur, 2026-12-04), to an entry they logged. The file stays
+   a file. It is not turned into ledger rows. "Photo" in these docs
+   means any attachment.
 2. **Store.** Ava stores the photo, shrunk and encrypted, with the
    document type the user taps. It is found through the entry it's
    attached to. Reading the photo's text, masking numbers on it and
