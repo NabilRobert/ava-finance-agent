@@ -131,6 +131,8 @@ flowchart TD
 | Rule baseline | The simplest failure label, from the error type; the LLM classifier must beat it | `transform/seeds/rule_labels.csv` |
 | Span | One timed step in a trace, with its attributes (rows, table, error type) | `src/pipeline/tracing.py` |
 | Approval | A newcomer from Telegram is a pending user until Arthur approves them; the gates refuse them (`awaiting_approval`) until then, and their Telegram name is kept only until he decides | `src/ava/approvals.py`, `ava approvals` |
+| Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `api_entries.py` |
+| Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction and currency, so a salary never counts as spending | `ledger_entries.direction`, `entries.py` |
 | Gate | One admission check a request must pass before Ava does any work (G1-G5) | `src/ava/gates.py` |
 | Idempotency key | A key the caller sends with each request; a repeat returns the first result instead of doing the work twice | `gates.py: admit`, `idempotency_keys` |
 | File store | The folder on Ava's server holding sealed attachment files, one per attachment id, owner-only permissions | `src/ava/file_store.py`, `AVA_FILES_DIR` |
@@ -162,6 +164,9 @@ flowchart TD
 - **Add a block check:** a test under the column in
   `transform/models/staging/schema.yml` (severity error is the default).
 - **Change a failure label:** `transform/seeds/rule_labels.csv`.
+- **Change how messages become entries:** the word lists in
+  `src/ava/parsing/keywords.py`, the reading in `parsing/message.py`; keep
+  changes small and noted, since it is a copy of the finance tracker's parser.
 - **Approve newcomers:** `ava approvals list`, then `ava approvals approve <id>`
   (or `decline`).
 - **Change a gate or add a refusal reason:** `src/ava/gates.py`, the reason in

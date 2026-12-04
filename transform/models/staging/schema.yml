@@ -14,7 +14,7 @@ models:
         data_tests: [unique, not_null]
       - name: kind
         data_tests:
-          - accepted_values: {arguments: {values: [ask, attach]}}
+          - accepted_values: {arguments: {values: [ask, attach, draft, confirm]}}
       - name: status
         data_tests:
           - accepted_values: {arguments: {values: [running, succeeded, failed, refused]}}

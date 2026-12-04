@@ -6,6 +6,8 @@
     DELETE /v1/deletions/{owner_kind}/{owner_id}   undo it during the grace period
     POST   /v1/people/telegram                     the user for a Telegram account (D21)
 
+The entry drafts' routes are in api_entries.py.
+
 The callers are Ava's own front ends, the Telegram bot and the web back end
 (D19, D22). The caller's key travels in `X-Caller-Key` and the idempotency key in
 `Idempotency-Key` (G1). A missing key is a recorded refusal, not a
@@ -24,6 +26,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from ava.api_entries import router as entries_router
 from ava.api_shared import (
     AvaState,
     CallerKey,
@@ -180,4 +183,5 @@ def create_app(
     app = FastAPI(title="Ava", lifespan=lifespan)
     app.state.ava = AvaState(database, keys, FileStore(settings.files_dir), services)
     app.include_router(router)
+    app.include_router(entries_router)
     return app

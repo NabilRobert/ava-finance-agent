@@ -11,6 +11,8 @@ from enum import StrEnum
 class RequestKind(StrEnum):
     ASK = "ask"
     ATTACH = "attach"
+    DRAFT = "draft"  # a message read into a draft entry (D20)
+    CONFIRM = "confirm"  # the person's ✅ that saves a draft, corrected or not
 
 
 class DocumentType(StrEnum):
@@ -55,6 +57,8 @@ class StepKind(StrEnum):
     SHRINK = "shrink"
     ENCRYPT = "encrypt"
     STORE = "store"
+    PARSE = "parse"  # the rules read a message (src/ava/parsing)
+    CORRECT = "correct"  # the person changed the draft before saving it
 
 
 class StepStatus(StrEnum):
@@ -90,3 +94,10 @@ class ApprovalStatus(StrEnum):
     PENDING = "pending"
     APPROVED = "approved"
     DECLINED = "declined"
+
+
+class EntryDirection(StrEnum):
+    """Money out or money in: "gaji 5jt" must never count as spending."""
+
+    SPENDING = "spending"
+    INCOME = "income"

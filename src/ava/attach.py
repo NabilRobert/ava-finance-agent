@@ -21,7 +21,7 @@ from ava.content.tables import attachments, idempotency_keys, ledger_entries
 from ava.crypto import Sealed, owner_data_key, seal
 from ava.file_store import FileStore
 from ava.files import WEBP, FileRefusedError, check_file, shrink_image
-from ava.gates import Admission, RefusedError, admit
+from ava.gates import Admission, RefusedError, admit, remember_result
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import DocumentType, RequestKind, RequestStatus, StepKind
 from ava.owners import owner_of
@@ -121,14 +121,7 @@ async def _store(
 async def _remember(
     connection: AsyncConnection, idempotency_key: str, response: dict[str, Any]
 ) -> None:
-    await connection.execute(
-        idempotency_keys.insert().values(
-            idempotency_key=idempotency_key,
-            request_id=uuid.UUID(response["request_id"]),
-            response=response,
-            created_at=datetime.now(UTC),
-        )
-    )
+    await remember_result(connection, idempotency_key, uuid.UUID(response["request_id"]), response)
 
 
 async def attach(

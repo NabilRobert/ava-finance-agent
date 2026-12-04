@@ -8,6 +8,7 @@ refused request never uses up a key.
 import hmac
 import uuid
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import exists, select
@@ -116,3 +117,20 @@ async def admit(
         )
     )
     return dict(stored) if stored is not None else None
+
+
+async def remember_result(
+    connection: AsyncConnection,
+    idempotency_key: str,
+    request_id: uuid.UUID,
+    response: dict[str, Any],
+) -> None:
+    """Keeps a request's first result under its idempotency key, for G5 to return on a repeat."""
+    await connection.execute(
+        idempotency_keys.insert().values(
+            idempotency_key=idempotency_key,
+            request_id=request_id,
+            response=response,
+            created_at=datetime.now(UTC),
+        )
+    )

@@ -37,8 +37,9 @@ SYSTEM_PROMPTS = {
 }
 RULES = (
     "Today is {today} for this user. Answer from the user's entries and Ava's help only, using "
-    "the tools. Amounts are in minor units of their currency (for IDR, 1 unit; for USD, cents); "
-    "never add different currencies together. Cite every entry you use as [entry:<entry_id>]. "
+    "the tools. Amounts are in minor units of their currency (for IDR, 1 unit; for USD, cents). "
+    "Each entry is spending or income: never add income to spending, or different currencies "
+    "together; use the totals the tool gives. Cite every entry you use as [entry:<entry_id>]. "
     "If the entries don't answer the question, say so. Keep answers short."
 )
 

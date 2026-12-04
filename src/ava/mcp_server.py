@@ -38,17 +38,13 @@ def build_mcp_server(engine: AsyncEngine, embedder: Embedder, secret: bytes) -> 
         date_to: date | None = None,
         name_contains: str | None = None,
     ) -> dict[str, Any]:
-        """The owner's entries between two dates, with the total per currency in minor units."""
+        """The owner's entries between two dates, with totals per direction and currency."""
         owner = _owner(ctx, secret)
         async with engine.connect() as connection:
             found = await find_entries(
                 connection, owner, EntryQuery(date_from, date_to, name_contains)
             )
-        return {
-            "entries": [{**row, "entry_id": str(row["entry_id"])} for row in found.rows],
-            "totals_by_currency_minor_units": found.totals_by_currency,
-            "is_truncated": found.is_truncated,
-        }
+        return found.as_tool_result()
 
     @server.tool()
     async def search_my_help(ctx: Context, topic: str) -> list[str]:

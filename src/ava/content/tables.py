@@ -5,7 +5,9 @@
   for Arthur's approval (D23).
 - approval_requests: what Arthur needs to recognise a newcomer (their
   Telegram name), kept only until he decides.
-- ledger_entries: Ava's own entries (D17).
+- ledger_entries: Ava's own entries (D17), money out or in.
+- entry_drafts: a message read into an entry, waiting for the person's ✅
+  (D20); confirming moves it into ledger_entries.
 - owner_keys: one data key per owner, wrapped by Ava's master key. Deleting
   the row destroys every file of that owner, backups included (A8).
 - attachments: encrypted files, linked to an entry.
@@ -33,10 +35,21 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
-from ava.metadata.vocabulary import ApprovalStatus, DocumentType, OwnerKind
+from ava.metadata.vocabulary import ApprovalStatus, DocumentType, EntryDirection, OwnerKind
 from ava.schema import metadata, stored_values
 
 MEMBER_ROLES = ("owner", "member")
+
+
+def _direction() -> Enum:
+    return Enum(
+        EntryDirection,
+        name="entry_direction",
+        native_enum=False,
+        create_constraint=True,
+        length=20,
+        values_callable=stored_values,
+    )
 
 
 def _owner_kind() -> Enum:
@@ -117,7 +130,32 @@ ledger_entries = Table(
     Column("amount_minor", BigInteger, nullable=False),  # whole minor units, never a float
     Column("currency", String(3), nullable=False),
     Column("occurred_on", Date, nullable=False),
+    Column("direction", _direction(), nullable=False, server_default=EntryDirection.SPENDING.value),
+    Column("category", String(40), nullable=True),  # the parser's category, e.g. "Makan"
     CheckConstraint("(user_id IS NULL) != (business_id IS NULL)", name="entry_has_one_owner"),
+)
+
+entry_drafts = Table(
+    "entry_drafts",
+    metadata,
+    Column("draft_id", Uuid, primary_key=True),
+    Column("request_id", Uuid, nullable=False),
+    Column("user_id", Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False),
+    Column(
+        "business_id",
+        Uuid,
+        ForeignKey("businesses.business_id", ondelete="CASCADE"),
+        nullable=True,
+    ),
+    Column("transaction_name", String(200), nullable=False),
+    # None while the amount is ambiguous: the person picks one of `amount_choices`.
+    Column("amount_minor", BigInteger, nullable=True),
+    Column("amount_choices", JSONB, nullable=True),
+    Column("currency", String(3), nullable=False),
+    Column("direction", _direction(), nullable=False),
+    Column("category", String(40), nullable=True),
+    Column("occurred_on", Date, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
 )
 
 owner_keys = Table(

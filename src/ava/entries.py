@@ -29,9 +29,18 @@ class EntryQuery:
 @dataclass(frozen=True)
 class EntrySearch:
     rows: list[dict[str, object]]
-    # Minor units per currency, over every matching entry, not only the rows shown.
-    totals_by_currency: dict[str, int] = field(default_factory=dict[str, int])
+    # Minor units per direction, then per currency, over every matching entry, not only
+    # the rows shown: {"spending": {"IDR": 350000}, "income": {...}}.
+    totals: dict[str, dict[str, int]] = field(default_factory=dict[str, dict[str, int]])
     is_truncated: bool = False
+
+    def as_tool_result(self) -> dict[str, object]:
+        """What the model sees, in-process or over MCP: ids as strings, dates as ISO."""
+        return {
+            "entries": [{**row, "entry_id": str(row["entry_id"])} for row in self.rows],
+            "totals_minor_units": self.totals,
+            "is_truncated": self.is_truncated,
+        }
 
 
 def _owned_by(owner: Owner) -> ColumnElement[bool]:
@@ -61,17 +70,26 @@ async def find_entries(connection: AsyncConnection, owner: Owner, query: EntryQu
         ledger_entries.c.amount_minor,
         ledger_entries.c.currency,
         ledger_entries.c.occurred_on,
+        ledger_entries.c.direction,
+        ledger_entries.c.category,
     )
     listing = select(*columns).where(*conditions).order_by(ledger_entries.c.occurred_on.desc())
     rows = (await connection.execute(listing.limit(MAX_ENTRY_ROWS + 1))).mappings().all()
-    totals = await connection.execute(
-        select(ledger_entries.c.currency, func.sum(ledger_entries.c.amount_minor))
+    sums = await connection.execute(
+        select(
+            ledger_entries.c.direction,
+            ledger_entries.c.currency,
+            func.sum(ledger_entries.c.amount_minor),
+        )
         .where(*conditions)
-        .group_by(ledger_entries.c.currency)
+        .group_by(ledger_entries.c.direction, ledger_entries.c.currency)
     )
+    totals: dict[str, dict[str, int]] = {}
+    for direction, currency, total in sums.all():
+        totals.setdefault(str(direction), {})[currency] = int(total)
     return EntrySearch(
         rows=[dict(row) for row in rows[:MAX_ENTRY_ROWS]],
-        totals_by_currency={currency: int(total) for currency, total in totals.all()},
+        totals=totals,
         is_truncated=len(rows) > MAX_ENTRY_ROWS,
     )
 
