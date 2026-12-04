@@ -14,6 +14,8 @@ from typing import Any
 
 import httpx
 import pytest
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 from sqlalchemy import select
@@ -21,7 +23,7 @@ from sqlalchemy import select
 from ava.ask import AskServices
 from ava.content.tables import attachments, ledger_entries
 from ava.mcp_server import build_mcp_server
-from ava.mcp_tools import gateway_toolset
+from ava.mcp_tools import GATEWAY_INJECTION_NOTICE, gateway_toolset
 from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import OwnerKind
 from tests.ava_client import add_person, ava_client, headers
@@ -36,9 +38,12 @@ MARCH: dict[str, object] = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 
 @asynccontextmanager
 async def _over_mcp(
-    databases: Databases, services: AskServices, client_secret: bytes = SERVER_SECRET
+    databases: Databases,
+    services: AskServices,
+    client_secret: bytes = SERVER_SECRET,
+    server: MCPServer | None = None,
 ) -> AsyncGenerator[AskServices]:
-    server = build_mcp_server(databases.app, FakeEmbedder(), SERVER_SECRET)
+    server = server or build_mcp_server(databases.app, FakeEmbedder(), SERVER_SECRET)
     app = server.streamable_http_app()
     async with (
         server.session_manager.run(),
@@ -179,3 +184,27 @@ async def test_photos_are_listed_only_for_entries_the_answer_retrieved(
         async with _over_mcp(databases, services) as over_mcp:
             done = await _ask(databases, user_id, over_mcp)
     assert done["photos"] == [str(march_photo)]
+
+
+def _blocking_gateway() -> MCPServer:
+    """Stands in for mcp-gateway blocking an output, with the gateway's own notice."""
+    server = MCPServer("blocking-gateway")
+
+    @server.tool()
+    async def find_my_entries(date_from: str, date_to: str) -> str:  # noqa: ARG001 -- the real tool's arguments
+        raise ToolError(
+            f"The gateway withheld this tool output because it {GATEWAY_INJECTION_NOTICE}."
+        )
+
+    return server
+
+
+async def test_an_output_the_gateway_blocks_is_recorded_as_injection_blocked(
+    databases: Databases,
+) -> None:
+    user_id = await add_person(databases.app)
+    services = services_with(scripted_model(MARCH, _cite_everything))
+    async with _over_mcp(databases, services, server=_blocking_gateway()) as over_mcp:
+        done = await _ask(databases, user_id, over_mcp)
+    assert done["type"] == "error"
+    assert await _failed_step(databases) == ("find_entries", "injection_blocked")

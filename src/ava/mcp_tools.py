@@ -26,6 +26,11 @@ from ava.metadata.vocabulary import ErrorType, StepKind
 from ava.pricing import estimate_tokens
 from ava.recording import ModelUsage, StepFailedError
 
+# mcp-gateway's notice when it blocks an output as an injection (mcp-gateway
+# src/mcp_gateway/proxy.py: BLOCK_NOTICE). It carries no reason code, so the
+# phrase is matched; any other failed call is a plain tool error.
+GATEWAY_INJECTION_NOTICE = "appears to contain instructions aimed at you"
+
 STEP_OF_TOOL = {
     "find_my_entries": StepKind.FIND_ENTRIES,
     "search_my_help": StepKind.SEARCH_HELP,
@@ -53,6 +58,12 @@ def _keep_retrieved(deps: AskDeps, name: str, result: Any) -> None:
         deps.photo_ids.extend(photo["attachment_id"] for photo in result)
 
 
+def _error_type(error: Exception) -> ErrorType:
+    if GATEWAY_INJECTION_NOTICE in str(error):
+        return ErrorType.INJECTION_BLOCKED
+    return ErrorType.TOOL_ERROR
+
+
 def _owner_token_hook(secret: bytes) -> ProcessToolCallback:
     async def call_with_owner_token(
         ctx: RunContext[AskDeps], call_tool: CallToolFunc, name: str, arguments: dict[str, Any]
@@ -68,7 +79,7 @@ def _owner_token_hook(secret: bytes) -> ProcessToolCallback:
             try:
                 result = await call_tool(name, arguments, metadata={META_KEY: token})
             except Exception as error:
-                raise StepFailedError(ErrorType.TOOL_ERROR) from error
+                raise StepFailedError(_error_type(error)) from error
             _keep_retrieved(deps, name, result)
         return result
 
