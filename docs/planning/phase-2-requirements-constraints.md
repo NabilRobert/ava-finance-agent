@@ -51,7 +51,9 @@ refusals by reason.
   system prompt.
 - **A7** Take a thumbs up or down on an answer.
 - **A8** Delete everything an owner has: rows, index chunks, and their
-  encryption key, so old backups can't be read.
+  encryption key, so old backups can't be read. Ava stops using the data
+  the moment the user asks; the hard delete follows a short grace period
+  in which the user can undo.
 - **A9** One owner never retrieves another's data, through any index.
 
 ## Pipeline (P)

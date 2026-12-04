@@ -290,12 +290,57 @@ Who waits when there isn't enough model (Arthur, 2026-12-04):
 - **Questions go first.** Someone asking is looking at Telegram; attach
   is background work. Attach workers take a job only when no question is
   waiting for the model.
-- **Load shedding:** a question that would wait more than about 20 s gets
-  "busy, try again in a minute" instead of slowing everyone down. It is
-  recorded as a refusal with reason `overloaded`, so `mart_refusals`
-  shows exactly when capacity ran out.
+- **Load shedding:** a question whose wait would push its answer past the
+  15 s bar (N7) gets "busy, try again in a minute" instead of slowing
+  everyone down. The limit comes from the bar, not a fixed wait, so the
+  bar holds even in the burst (Arthur, 2026-12-04). It is recorded as a
+  refusal with reason `overloaded`, so `mart_refusals` shows exactly when
+  capacity ran out.
 - **Attaches just wait** in the queue and catch up after the burst.
 
 **At 100x, written down but not built:** add model capacity, either a
 second model server or a cloud model with a spending cap (N1). The
 pipeline needs no change until far beyond that.
+
+## 7. Deletion, end to end
+
+Every copy goes: the obvious ones, the hidden ones (backups, cache,
+traces, lake files), and everything built from them (A8, N8).
+
+**What counts as a deletion** (Arthur, 2026-12-04):
+
+| Event | What is deleted |
+|---|---|
+| A user deletes their account | Everything they own personally |
+| A business owner deletes the business | The business's records, not its members' personal ones |
+| A member leaves a business | Nothing; they lose access and the records stay with the business |
+
+**The flow.** The user asks, and it starts at once (Arthur, 2026-12-04):
+
+```text
+user asks to delete (through Project 9)  →  Ava, at once:
+    owner marked deleted: no answers, no retrieval, cache cleared,
+    nothing new written; still recoverable
+grace period ends (or the user confirms)  →  Ava:
+    content rows, index chunks, metadata rows deleted
+    + the owner's encryption key destroyed (photos in old backups become unreadable)
+    + a row written to `deletions`
+pipeline, next hourly run:  the owner removed from the warehouse; marts rebuilt
+pipeline, that night:       lake files rewritten without them; the audit must count 0
+```
+
+- **Grace period:** the user can undo during it. Ava stops using the
+  data the moment they ask, so the period only delays the point of no
+  return.
+- **Backups** keep 7 days. Photos in them are unreadable once the key is
+  gone; the masked text and chunks must stay searchable, so they can't
+  be encrypted the same way, and the 7-day expiry removes them.
+- **Traces** carry only the request id and the pseudonymous owner, never
+  the raw user id or any content, and Jaeger keeps 7 days. Traces never
+  hold anything that needs deleting.
+- **The time budget:** grace period + 1 day for the lake + 7 days of
+  backups must fit in 14 days (N8), so the grace period is at most
+  6 days.
+- **Proof:** a test deletes a synthetic owner end to end and counts their
+  rows in Ava's tables, the cache, the lake, the warehouse and the marts.
+  All must be 0 (phase 3). The nightly audit repeats the count.
