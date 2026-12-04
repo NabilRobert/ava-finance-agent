@@ -7,6 +7,7 @@ ava-pipeline backfill --since 2026-12-01 --until 2026-12-08
 
 import asyncio
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -15,9 +16,20 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from pipeline.ingest.run import IngestTarget, backfill, ingest
 from pipeline.ingest.warehouse import RunLog, open_warehouse
 from pipeline.settings import Settings
+from pipeline.tracing import configure_tracing, traced
+from pipeline.transform import build_marts, check_freshness
 from world.generate import WorldPlan, WorldSummary, generate_world
 
 app = typer.Typer(no_args_is_help=True, help="Ava's synthetic world and the metadata pipeline.")
+
+
+@app.callback()
+def start_tracing(context: typer.Context) -> None:
+    """Exports spans when OTEL_EXPORTER_OTLP_ENDPOINT is set, and flushes them on exit."""
+    provider = configure_tracing()
+    if provider is not None:
+        context.call_on_close(provider.shutdown)
+
 
 DateOption = Annotated[datetime, typer.Option(formats=["%Y-%m-%d", "%Y-%m-%dT%H:%M"])]
 
@@ -65,6 +77,39 @@ async def _generate(plan: WorldPlan) -> WorldSummary:
 def ingest_command() -> None:
     """Run one incremental ingest: every table from its bookmark."""
     _print_logs(asyncio.run(_run(None)))
+
+
+@app.command()
+def transform() -> None:
+    """Build the marts with dbt; a failed block check leaves the marts as they were."""
+    _exit_unless(_build(Settings().warehouse_path))
+
+
+@app.command()
+def run() -> None:
+    """Ingest, then transform: one scheduled run, as one trace."""
+    with traced("pipeline run"):
+        _print_logs(asyncio.run(_run(None)))
+        succeeded = _build(Settings().warehouse_path)
+    _exit_unless(succeeded)
+
+
+@app.command()
+def freshness() -> None:
+    """Fail if Ava's newest row is more than 2 hours old."""
+    _exit_unless(check_freshness(Settings().warehouse_path))
+
+
+def _build(warehouse_path: Path) -> bool:
+    with traced("dbt build") as span:
+        succeeded = build_marts(warehouse_path)
+        span.set_attribute("ava_pipeline.succeeded", succeeded)
+    return succeeded
+
+
+def _exit_unless(succeeded: bool) -> None:
+    if not succeeded:
+        raise typer.Exit(code=1)
 
 
 @app.command(name="backfill")
