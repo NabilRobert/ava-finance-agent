@@ -32,7 +32,7 @@ CACHE_HIT_RATE = 0.15
 UNGROUNDED_RATE = 0.03
 FEEDBACK_RATE = 0.25
 THUMBS_UP_RATE = 0.85
-TIMEOUT_RATE = 0.05
+TIMEOUT_RATE = 0.02
 BURST_TIMEOUT_RATE = 0.15
 BURST_SLOWDOWN = 1.6
 MAX_GENERATE_ATTEMPTS = 3  # the first try plus 2 retries (phase 4, "Retries")
@@ -133,7 +133,7 @@ def _generate_with_retries(run: _Run, timeout_rate: float) -> bool:
                 run.clock += RETRY_WAITS[attempt - 1]
             continue
         output_tokens = run.rng.randint(80, 400)
-        latency = run.latency_ms(500 + 25 * output_tokens)
+        latency = run.latency_ms(400 + 18 * output_tokens)
         usage = ModelUse(ANSWER_MODEL, input_tokens, output_tokens)
         run.add(StepKind.GENERATE, latency, None, attempt, usage)
         return True
