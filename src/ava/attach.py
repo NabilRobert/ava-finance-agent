@@ -163,8 +163,12 @@ async def attach(
     except (RefusedError, FileRefusedError) as refusal:
         return await _record_refusal(engine, recorder, refusal)
     except IntegrityError:
-        # The same idempotency key arrived twice at once: the other one won; return its result.
-        return await _first_result(engine, admission)
+        # Usually the same idempotency key arriving twice at once: the other one won, so
+        # return its result. Any other integrity error has no first result: raise it as is.
+        first = await _first_result(engine, admission)
+        if first is None:
+            raise
+        return first
     finally:
         # A file whose row never committed belongs to no one: remove it.
         if uncommitted_file is not None:
@@ -185,13 +189,11 @@ async def _record_refusal(
     }
 
 
-async def _first_result(engine: AsyncEngine, admission: Admission) -> dict[str, Any]:
+async def _first_result(engine: AsyncEngine, admission: Admission) -> dict[str, Any] | None:
     async with engine.connect() as connection:
         stored = await connection.scalar(
             idempotency_keys.select()
             .with_only_columns(idempotency_keys.c.response)
             .where(idempotency_keys.c.idempotency_key == admission.idempotency_key)
         )
-    if stored is None:
-        raise RuntimeError("an integrity error without a stored first result")
-    return dict(stored)
+    return dict(stored) if stored is not None else None

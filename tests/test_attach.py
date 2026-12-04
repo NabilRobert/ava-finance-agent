@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import Table, func, select, text
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 
 import ava.attach
 from ava.content.tables import attachments, owner_keys
@@ -162,3 +162,16 @@ async def test_a_file_whose_row_fails_to_commit_is_removed(
         await _post(databases, attach_form(user_id), headers(), tmp_path)
     assert not list(tmp_path.rglob("*.sealed"))
     assert await _count(databases, attachments) == 0
+
+
+async def test_an_integrity_error_that_is_not_a_repeat_is_raised_as_itself(
+    databases: Databases, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def break_a_constraint(*_arguments: object) -> None:
+        raise IntegrityError("INSERT ...", {}, Exception("null value in a not-null column"))
+
+    monkeypatch.setattr(ava.attach, "_remember", break_a_constraint)
+    user_id = await add_person(databases.app)
+    with pytest.raises(IntegrityError):
+        await _post(databases, attach_form(user_id), headers(), tmp_path)
+    assert not list(tmp_path.rglob("*.sealed"))
