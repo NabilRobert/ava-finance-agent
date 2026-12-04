@@ -261,3 +261,27 @@ lets it use Ava's MCP tools, streams the answer, and returns token counts.
   both D11 (tools over MCP, behind mcp-gateway) and D15 are configuration.
 - **Beat:** a hand-written loop over the openai SDK (more code for the same
   tool calling and streaming); LangChain (heavier, and not Arthur's stack).
+
+## D17: Ava's own Postgres, and Ava keeps its own entries (settled 2026-12-04)
+
+**Decision:** Ava's data lives in its own PostgreSQL 16, separate from
+Project 9's. Ava keeps its own copy of the entries: Project 9 sends them
+to Ava, and Ava answers from its own `ledger_entries` (Arthur,
+2026-12-04). This replaces phase 4's "Ava reads Project 9's entries
+through a read-only role".
+
+- **Why:** one database holds entries, files, vectors and request logs, so
+  "only this owner" is one `WHERE` clause and deleting an owner is one
+  transaction (A8, A9); Postgres logins split the jobs (`ava_app`,
+  `ava_pipeline`), so the pipeline reading metadata only is enforced by
+  grants (N4); it is Arthur's stack (SQLAlchemy 2 and Alembic).
+- **Beat:** SQLite (no logins to split, one writer at a time); sharing
+  Project 9's Postgres (ties Ava to Project 9's security gate, against D1).
+- **Contract change:** Project 9 sends each entry to Ava when it is
+  recorded, changed or removed (a new endpoint), instead of Ava reading
+  Project 9's database.
+- **Host:** Arthur provided a hosted Postgres 16 (connection string in
+  `.env`). Checked read-only on 2026-12-04: verified TLS works (the server
+  also accepts unencrypted logins, so Ava must require it); it sits behind
+  a connection pooler; pgvector is not available; the login cannot create
+  other logins. What follows from the last two is open (see slice 3).
