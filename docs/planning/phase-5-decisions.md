@@ -324,3 +324,21 @@ through **a Telegram bot and a web app in v1**, and **WhatsApp in v2**.
   (paid, business verification); unofficial bridges risk a ban.
 - **Open, next:** how people record entries, and how one person's
   Telegram account and web login become one Ava user.
+
+## D20: Entries come in as a message Ava drafts and the person confirms (settled 2026-12-04)
+
+**Decision:** people record an entry by writing it the way they would to a
+friend ("kopi 35rb") on Telegram or in the web app's box, or by the web
+form. Ava drafts the entry (name, amount in minor units, currency, date)
+with one small model call and shows it back; it is saved only after the
+person confirms (a ✅ button), and they can correct it first (✏️).
+
+- **Why:** fast on a phone, and nothing is saved by guesswork: the person
+  sees and approves every entry, so a misread amount never lands silently.
+- **Cost:** about $0.0005 per entry on gpt-5-mini, under the same $3 cap;
+  the web form needs no model call.
+- **Beat:** forms only ($0 and predictable, but slow to use); statement
+  import in v1 (every bank's format differs; a later addition); reading
+  receipt photos (v2, D10).
+- **Metadata:** drafting is a recorded request like the others, so the
+  pipeline sees how often drafts are confirmed, corrected or abandoned.
