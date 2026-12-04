@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from ava.api import create_app
 from ava.deletion import purge_due_deletions
 from ava.help_index import OpenAICompatibleEmbedder, rebuild_help_index
+from ava.mcp_server import build_mcp_server
 from ava.settings import AvaSettings
 
 app = typer.Typer(no_args_is_help=True, help="Ava, the document and question agent.")
@@ -60,3 +61,17 @@ async def _purge(settings: AvaSettings) -> int:
         return await purge_due_deletions(engine, datetime.now(UTC))
     finally:
         await engine.dispose()
+
+
+@app.command()
+def mcp(host: str = "127.0.0.1", port: int = 8001) -> None:
+    """Serve Ava's tools over MCP. Put mcp-gateway in front; it forwards `_meta` unchanged."""
+    settings = AvaSettings()
+    engine = create_async_engine(
+        settings.require(settings.app_database_url, "AVA_APP_DATABASE_URL")
+    )
+    embedder = OpenAICompatibleEmbedder(
+        settings.model_base_url, settings.model_api_key, settings.embedding_model
+    )
+    server = build_mcp_server(engine, embedder, settings.token_secret())
+    uvicorn.run(server.streamable_http_app(), host=host, port=port)

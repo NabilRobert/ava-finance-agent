@@ -1,6 +1,7 @@
 """Ava's settings, from the environment or .env. Secrets never have defaults."""
 
 import base64
+import hashlib
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -39,3 +40,7 @@ class AvaSettings(BaseSettings):
                 '`python -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"`'
             )
         return key
+
+    def token_secret(self) -> bytes:
+        """The key that signs owner tokens for MCP calls, derived from the master key."""
+        return hashlib.sha256(self.master_key_bytes() + b"ava owner tokens").digest()
