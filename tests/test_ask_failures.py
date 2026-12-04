@@ -97,3 +97,15 @@ def test_the_model_client_never_retries_on_its_own() -> None:
     model = services.model
     assert isinstance(model, OpenAIChatModel)
     assert model.client.max_retries == MODEL_CLIENT_RETRIES == 0
+
+
+def test_the_reasoning_effort_setting_reaches_the_model() -> None:
+    settings = AvaSettings(
+        _env_file=None,  # pyright: ignore[reportCallIssue]
+        caller_key=CALLER_KEY,
+        master_key=base64.b64encode(b"k" * 32).decode(),
+        answer_reasoning_effort="low",
+    )
+    model = build_ask_services(settings, CALLER_KEY).model
+    assert isinstance(model, OpenAIChatModel)
+    assert (model.settings or {}).get("openai_reasoning_effort") == "low"

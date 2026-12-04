@@ -6,7 +6,7 @@ list is refused at start-up, so the spending cap can never undercount.
 """
 
 from openai import AsyncOpenAI
-from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
 from pydantic_ai.providers.openai import OpenAIProvider
 
 from ava.ask import AskServices
@@ -22,6 +22,12 @@ NO_KEY = "not-needed"  # Ollama ignores the key; the client still wants one
 MODEL_CLIENT_RETRIES = 0
 
 
+def _model_settings(settings: AvaSettings) -> OpenAIChatModelSettings:
+    if settings.answer_reasoning_effort is None:
+        return OpenAIChatModelSettings()
+    return OpenAIChatModelSettings(openai_reasoning_effort=settings.answer_reasoning_effort)
+
+
 def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
     for model in (settings.answer_model, settings.embedding_model):
         if model not in MICROUSD_PER_INPUT_TOKEN:
@@ -32,7 +38,9 @@ def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
     )
     provider = OpenAIProvider(openai_client=client)
     return AskServices(
-        model=OpenAIChatModel(settings.answer_model, provider=provider),
+        model=OpenAIChatModel(
+            settings.answer_model, provider=provider, settings=_model_settings(settings)
+        ),
         model_name=settings.answer_model,
         embedder=OpenAICompatibleEmbedder(
             settings.model_base_url, api_key, settings.embedding_model
