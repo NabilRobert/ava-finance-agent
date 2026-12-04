@@ -10,6 +10,7 @@ citations once the answer is complete, and edits in a warning if it isn't ground
 
 import asyncio
 from collections.abc import AsyncGenerator
+from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Any
@@ -24,6 +25,7 @@ from ava.answer_cache import CacheKey, cache_key, find_answer, keep_answer
 from ava.ask_tools import AskDeps, ask_toolset
 from ava.budget import add_spend, ensure_budget
 from ava.content.tables import idempotency_keys
+from ava.deadline import Deadline
 from ava.gates import Admission, RefusedError, admit
 from ava.grounding import UNGROUNDED_WARNING, check_grounding
 from ava.help_index import Embedder
@@ -32,7 +34,9 @@ from ava.metadata.vocabulary import ErrorType, RequestKind, RequestStatus, StepK
 from ava.owners import owner_of, owner_today
 from ava.recording import ModelUsage, Recorder, StepFailedError
 
-GENERATE_TIMEOUT_SECONDS = 12.0  # the speed bar is 15 s for the whole answer (N7)
+GENERATE_TIMEOUT_SECONDS = 12.0  # silence from the model; the speed bar is 15 s (N7)
+# The whole answer, tool calls included: twice the bar, past which it has failed anyway.
+ANSWER_DEADLINE_SECONDS = 30.0
 
 SYSTEM_PROMPTS = {
     "personal": "You are Ava, a helper for one person's own money.",
@@ -149,12 +153,16 @@ async def _generate(
     )
     with prepared.deps.recorder.step(StepKind.GENERATE) as usage:
         try:
-            async with agent.run_stream(
-                text,
-                deps=prepared.deps,
-                model_settings=ModelSettings(timeout=GENERATE_TIMEOUT_SECONDS),
-            ) as run:
-                async for delta in run.stream_text(delta=True):
+            deadline = Deadline(ANSWER_DEADLINE_SECONDS)
+            async with AsyncExitStack() as stack:
+                # Tool calls happen while the stream opens, so the opening is bounded too.
+                streaming = agent.run_stream(
+                    text,
+                    deps=prepared.deps,
+                    model_settings=ModelSettings(timeout=GENERATE_TIMEOUT_SECONDS),
+                )
+                run = await deadline.wait(stack.enter_async_context(streaming))
+                async for delta in deadline.each(run.stream_text(delta=True)):
                     answer.append(delta)
                     yield delta
             spent = run.usage

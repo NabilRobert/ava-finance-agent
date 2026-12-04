@@ -369,6 +369,10 @@ flowchart TD
   argument a prompt could fill in.
 - **Spend is kept apart from the metadata.** Deleting a person removes their
   metadata, so the cap reads `model_spend`, which holds no owner.
+- **The model's timeout is for silence, not for the whole answer.** A model that keeps
+  sending (words in a loop, tool call after tool call) never trips it, so `ask.py` also
+  bounds the whole answer at `ANSWER_DEADLINE_SECONDS` with `ava/deadline.py`, which
+  waits on each step rather than wrapping the generator in `asyncio.timeout`.
 - **Idempotency is guarded twice.** The lookup in G5 saves work; the unique
   key on `idempotency_keys` is the real guarantee when two copies arrive at once.
 - **Model retries are the OpenAI client's** (2 retries with backoff), so they
