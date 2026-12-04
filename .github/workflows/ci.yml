@@ -1,0 +1,36 @@
+# `make check` on every push and pull request: the same command the hooks
+# share. It checks every commit message the branch adds, and scans the whole
+# history for secrets. Each slice adds its lint, types and tests to
+# `make check`. No secrets, no model calls.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history: gitleaks scans every commit, and the commit check
+          # needs origin/main to know where the branch starts.
+          fetch-depth: 0
+      # Copied from the finance tracker's CI (whatsapp-finance-tracker, 0b5fd91).
+      - name: Install gitleaks, checked against its published checksum
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfLO "${base}/${archive}"
+          curl -sSfL "${base}/gitleaks_${GITLEAKS_VERSION}_checksums.txt" | grep " ${archive}$" | sha256sum -c -
+          tar -xzf "${archive}" gitleaks
+          sudo install gitleaks /usr/local/bin/gitleaks
+          rm "${archive}"
+      - run: make check
