@@ -78,21 +78,26 @@ refusals by reason.
 
 ## Non-functional (N)
 
-- **N1 Cost:** $0. No paid model call without Arthur's OK on a cap. Cost
-  figures in the marts are estimates from a written price list.
+- **N1 Cost:** Ava answers with a paid model (gpt-5-mini through SumoPod),
+  under a hard cap of $3 for the project until Jan 10 (Arthur, 2026-12-04).
+  Ava adds up its spend from token counts and the price list, and stops
+  calling the model at the cap (refusal reason `budget_exhausted`).
+  Everything else stays at $0.
 - **N2 Runs locally:** `docker compose up` on a laptop.
 - **N3 Reproducible:** a fresh clone rebuilds the dashboard from sample
   data.
 - **N4 Privacy:** the pipeline sees metadata only; never document text,
   amounts, merchant names or images, not even redacted. Real data only
-  after Ava's own real-data gate (Arthur, 2026-12-04).
+  after Ava's own real-data gate (Arthur, 2026-12-04). A question and the
+  entries retrieved to answer it go to the model provider (SumoPod);
+  photos never do.
 - **N5 Freshness:** the dashboard is at most about an hour behind (hourly
   batch).
 - **N6 Scale:** the synthetic world has about 500 users and some
   businesses, about 3,000 requests a day, and a burst of 10x within one
   hour (payday, quarter-end).
-- **N7 Speed:** Ava's answers have a p95 under 15 seconds on a laptop
-  with a local model.
+- **N7 Speed:** Ava's answers have a p95 under 15 seconds, measured end to
+  end with the hosted model (network included).
 - **N8 Deletion:** a deleted owner's rows leave the pipeline's copy and the
   marts are rebuilt without them, within 14 days, matching Project 9.
 

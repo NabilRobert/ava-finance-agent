@@ -117,7 +117,7 @@ pgvector (PostgreSQL licence) in the Postgres Ava already runs.
 - **Cost:** $0. Revisit only if the index grows past a few million
   vectors.
 
-## D9: bge-m3 is the embedding model (settled 2026-12-04)
+## D9: bge-m3 is the embedding model (settled 2026-12-04; see D15)
 
 **Decision:** bge-m3 (MIT), run locally in Ollama, embeds help chunks
 and questions (attachment chunks too, in v2).
@@ -197,7 +197,7 @@ the repo, built into a static site from the marts.
   anyway).
 - **Cost:** $0.
 
-## D13: The serving benchmark runs on local Ollama (settled 2026-12-04)
+## D13: The serving benchmark runs on local Ollama (settled 2026-12-04; changed by D15)
 
 **Decision:** the speed bars (p95 under 15 s, first words under 3 s) are
 measured on Arthur's Mac with Ollama, the setup they were written for.
@@ -226,3 +226,38 @@ into DuckDB.
   database fixtures follow the finance tracker (254365c).
 - **Cost:** $0. A week of synthetic data (22,000 requests, 121,000 steps)
   ingests in about 3 s using about 230 MB of memory on the laptop.
+
+## D15: Ava answers with gpt-5-mini through SumoPod (settled 2026-12-04)
+
+**Decision:** Arthur chose gpt-5-mini, reached through SumoPod's
+OpenAI-compatible API, as Ava's answer model, replacing the local model.
+
+- **Cap:** $3 for the project until Jan 10, enforced in Ava's code (N1).
+  The price list (`src/ava/pricing.py`) holds SumoPod's rates; until Arthur
+  adds them it uses OpenAI's list price ($0.25 in, $2.00 out per million
+  tokens).
+- **Privacy:** questions and the entries retrieved for them go to SumoPod;
+  synthetic only until Ava's real-data gate, whose consent notice says so.
+  Photos never go to a model (A3).
+- **Embeddings:** SumoPod's embeddings model if it offers one (no 1.2 GB
+  download on a nearly full disk); otherwise bge-m3 through Ollama. Both
+  are reached the same way, so the choice is configuration.
+- **One client for both:** Ava talks to an OpenAI-compatible endpoint (base
+  URL, model, key in `.env`). SumoPod and Ollama both serve that interface,
+  so the benchmark switches models by configuration alone.
+- **Benchmark (replaces D13):** the same 60 answering questions on
+  gpt-5-mini (SumoPod) and on qwen3.5:4b (local Ollama), compared by
+  accuracy, p95 and cost per answer. That keeps the learning plan's
+  serving item at $0 for the local side.
+- **Key:** `SUMOPOD_API_KEY` in `.env`, added by Arthur; never in the repo.
+
+## D16: PydanticAI runs Ava's ask loop (settled 2026-12-04, slice 3)
+
+**Decision:** PydanticAI (MIT) runs the question loop: it calls the model,
+lets it use Ava's MCP tools, streams the answer, and returns token counts.
+
+- **Why:** CLAUDE.md names it as the agent-loop choice, and Juku already
+  uses it; it speaks OpenAI-compatible APIs and MCP servers natively, so
+  both D11 (tools over MCP, behind mcp-gateway) and D15 are configuration.
+- **Beat:** a hand-written loop over the openai SDK (more code for the same
+  tool calling and streaming); LangChain (heavier, and not Arthur's stack).
