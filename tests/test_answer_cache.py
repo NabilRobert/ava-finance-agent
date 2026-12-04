@@ -11,7 +11,7 @@ from sqlalchemy import func, select, update
 from ava.answer_cache import clean_question, data_version
 from ava.ask import AskServices
 from ava.content.cache_tables import answer_cache
-from ava.content.tables import attachments, ledger_entries
+from ava.content.tables import attachments, ledger_entries, memberships
 from ava.deletion import purge_due_deletions, request_deletion
 from ava.file_store import FileStore
 from ava.metadata.records import Owner
@@ -151,6 +151,47 @@ async def test_another_owner_never_gets_my_cached_answer(databases: Databases) -
     theirs = await _ask(databases, someone_else, services)
     assert answers.calls == 2
     assert (theirs["is_cached"], theirs["citations"]) == (False, [])
+
+
+async def test_a_member_removed_from_the_business_gets_no_cached_answer(
+    databases: Databases,
+) -> None:
+    business_id = uuid.uuid4()
+    member = await add_person(databases.app, business_id=business_id)
+    services, _ = _counting_services()
+    body = {"user_id": str(member), "business_id": str(business_id), "question": QUESTION}
+    async with ava_client(databases.app, services) as client:
+        first = await client.post("/v1/questions", json=body, headers=headers())
+        async with databases.app.begin() as connection:
+            await connection.execute(memberships.delete())
+        again = await client.post("/v1/questions", json=body, headers=headers())
+    assert first.status_code == 200
+    assert (again.status_code, again.json()["reason"]) == (403, "not_a_member")
+
+
+async def test_a_business_entry_raises_the_business_version_not_the_members(
+    databases: Databases,
+) -> None:
+    business_id = uuid.uuid4()
+    member = await add_person(databases.app, business_id=business_id)
+    async with databases.app.begin() as connection:
+        await connection.execute(
+            ledger_entries.insert().values(
+                entry_id=uuid.uuid4(),
+                business_id=business_id,
+                transaction_name="Supplier invoice",
+                amount_minor=900000,
+                currency="IDR",
+                occurred_on=date(2026, 3, 2),
+            )
+        )
+        business = Owner(kind=OwnerKind.BUSINESS, owner_id=business_id)
+        person = Owner(kind=OwnerKind.USER, owner_id=member)
+        versions = (
+            await data_version(connection, business),
+            await data_version(connection, person),
+        )
+    assert versions == (1, 0)
 
 
 async def test_an_ungrounded_answer_is_not_kept(databases: Databases) -> None:
