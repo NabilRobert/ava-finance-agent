@@ -5,7 +5,8 @@ it, on the date given. Requirement numbers point to phase 2.
 
 ## D1: Ava is a separate service in this repo (settled 2026-12-03)
 
-Project 9 calls Ava through one contract, after its real-data gate.
+Project 9 calls Ava through one contract. Ava has its own real-data
+gate (Arthur, 2026-12-04).
 
 - **Beat:** building Ava inside Project 9's repo (ties this schedule to
   Project 9's security gate, and two sessions would share one repo);
@@ -147,8 +148,8 @@ attachment index move to v2.
   themselves in a burst.
 - **Privacy in v1:** photos are stored unmasked, but encrypted, shown
   only to their owner, never sent to a model, and never seen by the
-  pipeline. This conflicts with Project 9's T13, so real photos wait
-  for the contract review.
+  pipeline. This conflicts with Project 9's T13, so Ava's own
+  real-data gate decides it.
 - **The v2 direction:** PaddleOCR (Apache-2.0) for text and word boxes,
   so numbers can be blacked out on the image; patterns plus checksums to
   find card, account and ID numbers; refusal when a number is read with
@@ -172,3 +173,20 @@ read-only metadata role.
 - **Beat:** pointing MCP-backbone at Ava's content tables for the model
   (no owner lock); plain function calls without MCP (works, but the
   tools couldn't be reused by other clients or traced the same way).
+
+## D12: Evidence for the dashboard (settled 2026-12-04)
+
+**Decision:** Evidence (MIT). Each dashboard page is SQL plus Markdown in
+the repo, built into a static site from the marts.
+
+- **Why:** a fresh clone rebuilds the dashboard in one command from
+  sample data (N3, the learning plan's success check); it reads DuckDB
+  now and BigQuery in January (ADR-001); no server stays running; the
+  synthetic version can be published as a live demo.
+- **Beat:** Grafana (already in Juku, but built for metrics, with
+  DuckDB only through a community plugin); Metabase (dashboards live in
+  its own database, not the repo; AGPL; a JVM using 1–2 GB of RAM);
+  Streamlit (every chart hand-built, and a server must keep running);
+  Looker Studio (cloud and BigQuery only; the Zoomcamp teaches it
+  anyway).
+- **Cost:** $0.

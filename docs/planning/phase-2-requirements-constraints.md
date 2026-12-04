@@ -84,7 +84,7 @@ refusals by reason.
   data.
 - **N4 Privacy:** the pipeline sees metadata only; never document text,
   amounts, merchant names or images, not even redacted. Real data only
-  after Project 9's real-data gate.
+  after Ava's own real-data gate (Arthur, 2026-12-04).
 - **N5 Freshness:** the dashboard is at most about an hour behind (hourly
   batch).
 - **N6 Scale:** the synthetic world has about 500 users and some

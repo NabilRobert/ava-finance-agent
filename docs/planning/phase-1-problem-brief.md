@@ -18,9 +18,10 @@ Ava extends Project 9, the finance tracker. Arthur decided on 2026-12-03
 that the tracker moves from WhatsApp (WAHA) to Telegram, with the WAHA
 code kept rather than deleted. That is Project 9's change, made by its
 session. It is a separate
-service in this repo with one contract with the tracker. The tracker
-calls Ava later, after the tracker's real-data gate passes. Until then,
-Ava runs on synthetic users and documents only.
+service in this repo with one contract with the tracker. Ava is
+essentially a better version of the tracker, so it has **its own
+real-data gate** (Arthur, 2026-12-04). Until that gate passes, Ava runs
+on synthetic users and documents only.
 
 ## What Ava does
 
@@ -95,8 +96,8 @@ encrypted under their owner's own key, shown only to that owner, never
 sent to a model and never seen by the pipeline. Deletion destroys the key,
 so it reaches old backups too. Masking card, account and ID numbers, each
 with a stable id per owner ("account A1"), comes with photo reading in v2.
-This conflicts with Project 9's T13 (below), so real photos wait until
-the contract review settles it.
+This conflicts with Project 9's T13 (below); Ava's own real-data gate
+decides it.
 
 ## Constraints from Project 9
 
@@ -107,9 +108,9 @@ repo (`docs/planning/threat-model.md`, `ops/compose.yaml`).
    (T44), because it would decrypt every photo anyone sends, strangers'
    included, before any check runs. Turning it on for Ava is a security
    change in Project 9, with its own threat-model rows and review.
-2. **No real data before the gate.** Ava's attachments and their text are
-   new data. The independent review must cover them, and the consent
-   notice needs a new version.
+2. **No real data before a gate.** Ava's attachments are new data. Ava
+   now has its own real-data gate (Arthur, 2026-12-04), which must cover
+   them, with its own consent notice.
 3. **No card, account or ID numbers are stored** (T13). Receipts and
    transfer screenshots carry exactly those.
 4. **Deletion within 14 days.** `hapus data saya` must also delete Ava's
@@ -128,12 +129,13 @@ still written in the slice plan as a fallback.
 ## Out of scope
 
 - A real accounting product, or turning photos into ledger rows.
-- Any real person's data before Project 9's real-data gate.
+- Any real person's data before Ava's real-data gate.
 - A UI beyond the chat app (Project 9's job) and the engineer's dashboard.
 
 ## Open questions
 
-- T13 and unmasked photos: real photos need either v2 masking or Project
-  9 accepting encrypted, unmasked storage. Settled in the contract review.
+- T13 and unmasked photos: real photos need either v2 masking or an
+  explicit decision to accept encrypted, unmasked storage. Settled in
+  Ava's real-data gate.
 - Retrieval, photo reading and how real Ava is: settled in phase 5 (D5,
   D10, data sources in phase 2).
