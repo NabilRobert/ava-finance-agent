@@ -1,0 +1,56 @@
+"""Builds the answer model and the embedder from settings (D15).
+
+Both talk to an OpenAI-compatible endpoint: SumoPod for gpt-5-mini, or
+Ollama locally for the benchmark's comparison. A model missing from the price
+list is refused at start-up, so the spending cap can never undercount.
+"""
+
+from openai import AsyncOpenAI
+from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
+from pydantic_ai.providers.openai import OpenAIProvider
+
+from ava.ask import AskServices
+from ava.ask_tools import ask_toolset
+from ava.help_index import OpenAICompatibleEmbedder
+from ava.mcp_tools import gateway_toolset
+from ava.pricing import MICROUSD_PER_INPUT_TOKEN
+from ava.settings import AvaSettings
+
+NO_KEY = "not-needed"  # Ollama ignores the key; the client still wants one
+# The OpenAI client retries twice by default, which turned the 12 s limit into
+# about 40 s in the real runs. Retries are Ava's own decision (slice 4).
+MODEL_CLIENT_RETRIES = 0
+
+
+def _model_settings(settings: AvaSettings) -> OpenAIChatModelSettings:
+    if settings.answer_reasoning_effort is None:
+        return OpenAIChatModelSettings()
+    return OpenAIChatModelSettings(openai_reasoning_effort=settings.answer_reasoning_effort)
+
+
+def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
+    for model in (settings.answer_model, settings.embedding_model):
+        if model not in MICROUSD_PER_INPUT_TOKEN:
+            raise ValueError(f"{model} has no price in src/ava/pricing.py: add it before using it")
+    api_key = settings.model_api_key or NO_KEY
+    client = AsyncOpenAI(
+        base_url=settings.model_base_url, api_key=api_key, max_retries=MODEL_CLIENT_RETRIES
+    )
+    provider = OpenAIProvider(openai_client=client)
+    return AskServices(
+        model=OpenAIChatModel(
+            settings.answer_model, provider=provider, settings=_model_settings(settings)
+        ),
+        model_name=settings.answer_model,
+        embedder=OpenAICompatibleEmbedder(
+            settings.model_base_url, api_key, settings.embedding_model
+        ),
+        embedding_model=settings.embedding_model,
+        caller_key=caller_key,
+        spend_cap_usd=settings.spend_cap_usd,
+        toolset=(
+            gateway_toolset(settings.tools_url, settings.gateway_key, settings.token_secret())
+            if settings.tools_url
+            else ask_toolset
+        ),
+    )

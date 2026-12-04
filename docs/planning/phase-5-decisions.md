@@ -3,7 +3,7 @@
 Each decision lists the options it beat. **Settled** means Arthur chose
 it, on the date given. Requirement numbers point to phase 2.
 
-## D1: Ava is a separate service in this repo (settled 2026-12-03)
+## D1: Ava is a separate service in this repo (settled 2026-12-03; replaced by D19)
 
 Project 9 calls Ava through one contract. Ava has its own real-data
 gate (Arthur, 2026-12-04).
@@ -117,7 +117,7 @@ pgvector (PostgreSQL licence) in the Postgres Ava already runs.
 - **Cost:** $0. Revisit only if the index grows past a few million
   vectors.
 
-## D9: bge-m3 is the embedding model (settled 2026-12-04)
+## D9: bge-m3 is the embedding model (settled 2026-12-04; see D15)
 
 **Decision:** bge-m3 (MIT), run locally in Ollama, embeds help chunks
 and questions (attachment chunks too, in v2).
@@ -197,7 +197,7 @@ the repo, built into a static site from the marts.
   anyway).
 - **Cost:** $0.
 
-## D13: The serving benchmark runs on local Ollama (settled 2026-12-04)
+## D13: The serving benchmark runs on local Ollama (settled 2026-12-04; changed by D15)
 
 **Decision:** the speed bars (p95 under 15 s, first words under 3 s) are
 measured on Arthur's Mac with Ollama, the setup they were written for.
@@ -226,3 +226,190 @@ into DuckDB.
   database fixtures follow the finance tracker (254365c).
 - **Cost:** $0. A week of synthetic data (22,000 requests, 121,000 steps)
   ingests in about 3 s using about 230 MB of memory on the laptop.
+
+## D15: Ava answers with gpt-5-mini through SumoPod (settled 2026-12-04)
+
+**Decision:** Arthur chose gpt-5-mini, reached through SumoPod's
+OpenAI-compatible API, as Ava's answer model, replacing the local model.
+
+- **Cap:** $3 for the project until Jan 10, enforced in Ava's code (N1).
+  The price list (`src/ava/pricing.py`) holds SumoPod's rates; until Arthur
+  adds them it uses OpenAI's list price ($0.25 in, $2.00 out per million
+  tokens).
+- **Privacy:** questions and the entries retrieved for them go to SumoPod;
+  synthetic only until Ava's real-data gate, whose consent notice says so.
+  Photos never go to a model (A3).
+- **Embeddings:** SumoPod's embeddings model if it offers one (no 1.2 GB
+  download on a nearly full disk); otherwise bge-m3 through Ollama. Both
+  are reached the same way, so the choice is configuration.
+- **One client for both:** Ava talks to an OpenAI-compatible endpoint (base
+  URL, model, key in `.env`). SumoPod and Ollama both serve that interface,
+  so the benchmark switches models by configuration alone.
+- **Benchmark (replaces D13):** the same 60 answering questions on
+  gpt-5-mini (SumoPod) and on qwen3.5:4b (local Ollama), compared by
+  accuracy, p95 and cost per answer. That keeps the learning plan's
+  serving item at $0 for the local side.
+- **Key:** `SUMOPOD_API_KEY` in `.env`, added by Arthur; never in the repo.
+
+- **Reasoning effort (addendum, 2026-12-04):** `minimal`, measured on the
+  real runs (same 100 questions, same synthetic people, tools through
+  mcp-gateway):
+
+  | Effort | First words p50 / p95 | Whole answer p50 / p95 | Grounded | Cost per 100 |
+  |---|---|---|---|---|
+  | default (medium) | 13.2 s / 18.1 s | 14.9 s / 20.2 s | (earlier run, before two fixes) | about $0.07 |
+  | **minimal** | **3.5 s / 8.0 s** | **5.3 s / 12.5 s** | 92 | **$0.064** |
+  | low | 7.6 s / 13.8 s | 8.7 s / 15.3 s | 93 | $0.099 |
+
+  Only `minimal` meets the 15 s bar (N7) at p95. "Grounded" checks the
+  citations, not the numbers; correctness is measured by slice 5's eval,
+  which may revisit this. Set by `AVA_ANSWER_REASONING_EFFORT`.
+
+## D16: PydanticAI runs Ava's ask loop (settled 2026-12-04, slice 3)
+
+**Decision:** PydanticAI (MIT) runs the question loop: it calls the model,
+lets it use Ava's MCP tools, streams the answer, and returns token counts.
+
+- **Why:** CLAUDE.md names it as the agent-loop choice, and Juku already
+  uses it; it speaks OpenAI-compatible APIs and MCP servers natively, so
+  both D11 (tools over MCP, behind mcp-gateway) and D15 are configuration.
+- **Beat:** a hand-written loop over the openai SDK (more code for the same
+  tool calling and streaming); LangChain (heavier, and not Arthur's stack).
+
+## D17: Ava's own Postgres, and Ava keeps its own entries (settled 2026-12-04)
+
+**Decision:** Ava's data lives in its own PostgreSQL 16, separate from
+Project 9's. Ava keeps its own copy of the entries: Project 9 sends them
+to Ava, and Ava answers from its own `ledger_entries` (Arthur,
+2026-12-04). This replaces phase 4's "Ava reads Project 9's entries
+through a read-only role".
+
+- **Why:** one database holds entries, files, vectors and request logs, so
+  "only this owner" is one `WHERE` clause and deleting an owner is one
+  transaction (A8, A9); Postgres logins split the jobs (`ava_app`,
+  `ava_pipeline`), so the pipeline reading metadata only is enforced by
+  grants (N4); it is Arthur's stack (SQLAlchemy 2 and Alembic).
+- **Beat:** SQLite (no logins to split, one writer at a time); sharing
+  Project 9's Postgres (ties Ava to Project 9's security gate, against D1).
+- **Contract change:** Project 9 sends each entry to Ava when it is
+  recorded, changed or removed (a new endpoint), instead of Ava reading
+  Project 9's database.
+- **Host:** Arthur provided a hosted Postgres 16 (connection string in
+  `.env`). Checked read-only on 2026-12-04: verified TLS works (the server
+  also accepts unencrypted logins, so Ava must require it); it sits behind
+  a connection pooler; pgvector is not available; the login cannot create
+  other logins. What follows from the last two is open (see slice 3).
+
+## D18: Attachment files live on Ava's server, encrypted (settled 2026-12-04)
+
+**Decision:** uploaded images and files are stored on the disk of the VPS
+that runs Ava (Arthur, 2026-12-04), not in Postgres. Postgres keeps each
+attachment's row; the sealed bytes go to `AVA_FILES_DIR`, one file per
+attachment id (`src/ava/file_store.py`).
+
+- **Why:** the database may be hosted by a third party (D17), and files
+  are the bulk of the data; on the server they stay in Arthur's hands.
+- **Still sealed:** each file is encrypted with its owner's data key and
+  bound to its attachment id (A8), so the disk, a backup or a stolen copy
+  holds nothing readable, and deleting the owner's key destroys every copy.
+- **Safe writes:** owner-only permissions (0600 in a 0700 folder), names
+  from the attachment id only, written to a temporary file and renamed,
+  and removed again if the row doesn't commit; a purge removes the files
+  after the rows' transaction.
+- **Beat:** bytes in Postgres (what slice 3 first built: one transaction,
+  but the hosted database would hold every file); object storage such as
+  S3 or R2 (another provider holding the data, and a cost).
+- **Cost:** the server's disk; `AVA_FILES_DIR` must be backed up with the
+  database.
+
+## D19: Ava is its own product, reached on Telegram and the web (settled 2026-12-04)
+
+**Decision:** Ava stands alone; Project 9 no longer calls it (Arthur,
+2026-12-04: "a new thing on its own"). This replaces D1's contract with
+Project 9 and D17's "Project 9 sends the entries". People reach Ava
+through **a Telegram bot and a web app in v1**, and **WhatsApp in v2**.
+
+- **What stays:** Ava's HTTP API is the one back end; the bot and the web
+  app are its clients, and the caller key (G1) becomes the key those
+  front ends hold. Everything built in slices 1-3 stands.
+- **Why both:** Telegram gives chat, photo upload and an identity with no
+  app to build; the web gives room to browse entries and see charts.
+- **WhatsApp later:** only Meta's Cloud API is safe for a real number
+  (paid, business verification); unofficial bridges risk a ban.
+- **Open, next:** how people record entries, and how one person's
+  Telegram account and web login become one Ava user.
+
+## D20: Entries come in as a message Ava drafts and the person confirms (settled 2026-12-04)
+
+**Decision:** people record an entry by writing it the way they would to a
+friend ("kopi 35rb") on Telegram or in the web app's box, or by the web
+form. Ava drafts the entry (name, amount in minor units, currency, date)
+with one small model call and shows it back; it is saved only after the
+person confirms (a ✅ button), and they can correct it first (✏️).
+
+- **Why:** fast on a phone, and nothing is saved by guesswork: the person
+  sees and approves every entry, so a misread amount never lands silently.
+- **Cost:** about $0.0005 per entry on gpt-5-mini, under the same $3 cap;
+  the web form needs no model call.
+- **Beat:** forms only ($0 and predictable, but slow to use); statement
+  import in v1 (every bank's format differs; a later addition); reading
+  receipt photos (v2, D10).
+- **Metadata:** drafting is a recorded request like the others, so the
+  pipeline sees how often drafts are confirmed, corrected or abandoned.
+
+## D21: A Telegram account is an Ava user, on the bot and the web (settled 2026-12-04)
+
+**Decision:** the bot knows people by their Telegram account, and the web
+app signs them in with Telegram's official login widget, so one Telegram
+account is one Ava user everywhere. Ava stores no passwords or emails.
+
+- **How it's checked:** the widget's data is signed with a key derived
+  from the bot's token; Ava's web back end verifies that signature and
+  its age before starting a session. The bot token stays on the server.
+- **Why:** one identity across both channels with nothing to link, no
+  password store to protect, and $0.
+- **Catch:** web users need a Telegram account. WhatsApp (v2) will need a
+  way to join a phone number to an existing user, such as a one-time code.
+- **Beat:** a one-time email link plus a /link code (works without
+  Telegram, but an email service and a linking step); Google sign-in (a
+  third party learns who uses Ava).
+- **Privacy:** Ava keeps the Telegram user id (to recognise the person),
+  not their name or phone number; the metadata keeps only Ava's own ids.
+
+## D22: aiogram 3 for the bot; Vue 3 with a thin web back end (settled 2026-12-04)
+
+**Decision:** the Telegram bot runs on aiogram 3 (MIT). The web app is
+Vue 3, TypeScript, Tailwind and Vite (Arthur's frontend stack), served by
+a thin FastAPI "web" service that verifies the Telegram login (D21), keeps
+the session in a secure, HTTP-only cookie, and calls Ava's API with the
+caller key. Both front ends are clients of the same Ava API (D19).
+
+- **Why aiogram:** async like the rest of Ava, built on Pydantic, and
+  inline buttons (the ✅/✏️ drafts, D20) and photos are first-class.
+- **Why a web back end:** the caller key must never reach a browser, and
+  Ava's API keeps one kind of caller.
+- **Beat:** python-telegram-bot (well known, but LGPLv3 and heavier);
+  sessions inside Ava's API (one service fewer, but two kinds of callers
+  in one API).
+
+## D23: Businesses by invite link, and Arthur approves every newcomer (settled 2026-12-04)
+
+**Decision:** a business is created on the web by its owner, who shares an
+invite link that members open in Telegram (Arthur, 2026-12-04). Three
+things wait for Arthur's approval in an admin console before they work:
+**new users** (anyone who starts the bot or signs in on the web), **new
+businesses**, and **members joining** a business (on top of the owner's
+invite). When one is waiting, Ava messages Arthur, and only Arthur, on
+Telegram to check the console.
+
+- **Who is the admin:** one Telegram user id in the server's settings,
+  never in the repo; the console is a page of the web app that refuses
+  everyone else, and the bot sends approval notices to that id only.
+- **What a waiting person sees:** "waiting for approval"; Ava answers
+  nothing and stores nothing of theirs until approved.
+- **What Arthur sees:** enough to recognise the person (their Telegram
+  name and @username, kept only until he decides), never entries or files.
+- **Why:** a waitlist fits the real-data gate (phase 3): only people Arthur
+  knows get in, and nothing reaches the model or the pipeline before that.
+- **Metadata:** approvals and refusals are counted (how long people wait),
+  with no names.

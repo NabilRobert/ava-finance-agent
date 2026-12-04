@@ -1,7 +1,8 @@
 """The fixed words the metadata tables use: kinds, statuses, reasons.
 
 Each is a StrEnum so Python, the database checks and the warehouse all
-spell them the same way. Adding a value is a schema change (SCHEMA_VERSION).
+spell them the same way. Adding a value needs a migration, because the
+database's CHECK constraints list the values.
 """
 
 from enum import StrEnum
@@ -37,6 +38,7 @@ class RefusalReason(StrEnum):
     FILE_TOO_LARGE = "file_too_large"
     UNSUPPORTED_FILE_TYPE = "unsupported_file_type"
     OVERLOADED = "overloaded"
+    BUDGET_EXHAUSTED = "budget_exhausted"
 
 
 class StepKind(StrEnum):
@@ -67,6 +69,8 @@ class ErrorType(StrEnum):
     EMPTY_RETRIEVAL = "empty_retrieval"
     UNGROUNDED = "ungrounded"
     INJECTION_BLOCKED = "injection_blocked"
+    # The work stopped before it finished, e.g. the caller disconnected mid-answer.
+    CANCELLED = "cancelled"
 
 
 class Rating(StrEnum):

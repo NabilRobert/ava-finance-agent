@@ -1,0 +1,76 @@
+"""Ava's settings, from the environment or .env. Secrets never have defaults.
+
+The model settings also answer to the shorter names Arthur's .env uses
+(SUMOPOD_API_KEY, SUMOPOD_BASE_URL, AI_MODEL); the AVA_ name wins if both are set.
+"""
+
+import base64
+import hashlib
+from pathlib import Path
+from typing import Literal
+from urllib.parse import urlsplit
+
+from pydantic import AliasChoices, Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+MASTER_KEY_BYTES = 32
+OPENAI_API_PATH = "/v1"  # OpenAI-compatible clients call <base>/chat/completions
+
+
+class MissingSecretError(RuntimeError):
+    pass
+
+
+class AvaSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="AVA_", env_file=".env", extra="ignore")
+
+    app_database_url: str | None = None
+    # Sealed attachment files, on the disk of the server that runs Ava (D18).
+    files_dir: Path = Path("data/files")
+    # The secret only Project 9 holds (G1).
+    caller_key: str | None = None
+    # Wraps every owner's data key; base64 of 32 random bytes (A8).
+    master_key: str | None = None
+    model_base_url: str = Field(
+        default="https://ai.sumopod.com/v1",  # as in Juku's settings
+        validation_alias=AliasChoices("AVA_MODEL_BASE_URL", "SUMOPOD_BASE_URL"),
+    )
+    answer_model: str = Field(
+        default="gpt-5-mini", validation_alias=AliasChoices("AVA_ANSWER_MODEL", "AI_MODEL")
+    )
+    # How long gpt-5-mini thinks before answering. Minimal measured fastest with no loss
+    # on the real runs (D15 addendum): p95 whole answer 12.5 s against 20.2 s at the default.
+    answer_reasoning_effort: Literal["minimal", "low", "medium", "high"] | None = "minimal"
+    embedding_model: str = "text-embedding-3-small"
+    model_api_key: str | None = Field(default=None, validation_alias="SUMOPOD_API_KEY")
+    spend_cap_usd: float = 3.0
+    # Where Ava's own loop reaches its tools: mcp-gateway's Ava route, with Ava's
+    # gateway key. Unset means the in-process tools (D11).
+    tools_url: str | None = None
+    gateway_key: str | None = None
+
+    @field_validator("model_base_url")
+    @classmethod
+    def add_api_path(cls, url: str) -> str:
+        """`https://ai.sumopod.com` and `https://ai.sumopod.com/v1` both work."""
+        if urlsplit(url).path.strip("/"):
+            return url
+        return url.rstrip("/") + OPENAI_API_PATH
+
+    def require(self, value: str | None, name: str) -> str:
+        if not value:
+            raise MissingSecretError(f"{name} is not set: copy .env.example to .env and fill it in")
+        return value
+
+    def master_key_bytes(self) -> bytes:
+        key = base64.b64decode(self.require(self.master_key, "AVA_MASTER_KEY"))
+        if len(key) != MASTER_KEY_BYTES:
+            raise MissingSecretError(
+                "AVA_MASTER_KEY must be base64 of 32 bytes: generate one with "
+                "`openssl rand -base64 32`"
+            )
+        return key
+
+    def token_secret(self) -> bytes:
+        """The key that signs owner tokens for MCP calls, derived from the master key."""
+        return hashlib.sha256(self.master_key_bytes() + b"ava owner tokens").digest()

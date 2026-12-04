@@ -20,7 +20,6 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
-    MetaData,
     String,
     Table,
     Uuid,
@@ -37,16 +36,10 @@ from ava.metadata.vocabulary import (
     StepKind,
     StepStatus,
 )
+from ava.schema import metadata, stored_values
 
 SCHEMA_VERSION = 1
 METADATA_TABLE_NAMES = ("requests", "steps", "feedback", "deletions")
-
-metadata = MetaData()
-
-
-def _stored_values(enum_class: type[StrEnum]) -> list[str]:
-    """Store the lower-case values ("ask"), not the member names ("ASK")."""
-    return [member.value for member in enum_class]
 
 
 def _vocabulary(enum_class: type[StrEnum], name: str) -> Enum:
@@ -57,7 +50,7 @@ def _vocabulary(enum_class: type[StrEnum], name: str) -> Enum:
         native_enum=False,
         create_constraint=True,
         length=40,
-        values_callable=_stored_values,
+        values_callable=stored_values,
     )
 
 

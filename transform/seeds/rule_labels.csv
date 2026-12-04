@@ -6,3 +6,4 @@ database_error,infrastructure
 empty_retrieval,nothing_found
 ungrounded,unsupported_answer
 injection_blocked,blocked_input
+cancelled,caller_left

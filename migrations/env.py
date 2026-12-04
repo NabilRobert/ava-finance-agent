@@ -14,7 +14,9 @@ from alembic import context
 from sqlalchemy import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from ava.metadata.tables import metadata
+import ava.content.tables
+import ava.metadata.tables  # noqa: F401 -- importing registers the tables
+from ava.schema import metadata
 
 DATABASE_URL_ENV = "AVA_MIGRATOR_DATABASE_URL"
 TIMEOUTS = {"lock_timeout": "5s", "statement_timeout": "60s"}

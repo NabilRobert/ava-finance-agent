@@ -14,15 +14,15 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 
 | Path | What it holds |
 |---|---|
-| `src/ava/` | Ava. So far: its metadata tables, the writer, ids and the price list |
-| `src/world/` | The seeded synthetic world that writes what Ava would record |
+| `src/ava/` | Ava: the API, gates, attach, ask (PydanticAI with owner-locked tools), deletion, encryption, its MCP server and its metadata |
+| `src/world/` | The seeded synthetic world: metadata as Ava would record it, and people with entries for Ava's real runs |
 | `src/pipeline/` | The pipeline: the ingest (bookmark, lake, upsert, deletions), tracing, and the `ava-pipeline` command |
 | `transform/` | The dbt project: staging with the block checks, intermediate, facts, dimensions and the 8 marts |
-| `migrations/`, `ops/db/` | Database migrations, roles and the compose stack's database |
+| `migrations/`, `ops/db/`, `ops/gateway/` | Database migrations, roles, the compose stack's database, and mcp-gateway's entries for Ava |
 | `compose.yaml`, `Dockerfile` | The whole pipeline on a laptop |
 | `tests/` | One file per part; each test name says the behaviour it pins |
 | `docs/` | The guide and the plan |
-| `scripts/`, `.githooks/`, `.github/` | Commit checks, the pull request link helper, CI |
+| `scripts/`, `.githooks/`, `.github/` | Commit checks, the pull request link helper, the real runs and their summary, CI |
 
 ## Run it
 
@@ -52,6 +52,28 @@ uv run ava-pipeline run   # ingest, then dbt build
 
 Traces go to [agent-observability](https://github.com/NabilRobert/agent-observability)'s
 viewer when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (see `compose.yaml`).
+
+## Run Ava
+
+With `.env` filled in (`AVA_CALLER_KEY` and `AVA_MASTER_KEY` from
+`openssl rand -base64 32`, and `SUMOPOD_API_KEY`):
+
+```bash
+uv run ava index-help   # embed the help pages once (about $0.00002)
+uv run ava serve        # the API on 127.0.0.1:8000
+```
+
+Its tools run in-process unless `AVA_TOOLS_URL` points at mcp-gateway's Ava
+route (`ops/gateway/ava-routes.example.yaml`); then `uv run ava mcp` serves
+them on 127.0.0.1:8001 behind the gateway, with `AVA_GATEWAY_KEY` set.
+
+The real runs (about 200 questions on synthetic people, about $0.30) ask a
+running Ava and write [docs/real-runs.md](docs/real-runs.md):
+
+```bash
+uv run python scripts/real_runs.py
+uv run python scripts/summarize_real_runs.py
+```
 
 ## How changes land
 

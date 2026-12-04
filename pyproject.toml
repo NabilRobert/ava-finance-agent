@@ -8,19 +8,28 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic==1.20.1",
     "asyncpg==0.32.0",
+    "cryptography==51.0.1",
     "dbt-duckdb==1.11.1",
     "duckdb==2.0.1",
+    "fastapi==0.165.1",
     "opentelemetry-exporter-otlp-proto-http==1.45.3",
     "opentelemetry-sdk==1.45.3",
+    "pgvector==0.5.1",
+    "pillow==13.0.0",
+    "pillow-heif==1.9.0",
     "pyarrow==26.0.1",
     "pydantic==2.14.4",
+    "pydantic-ai-slim[mcp,openai]==2.56.0",
     "pydantic-settings==2.16.4",
+    "python-multipart==0.0.34",
     "sqlalchemy[asyncio]==2.1.9",
     "typer==0.29.3",
+    "uvicorn==0.55.0",
 ]
 
 [project.scripts]
 ava-pipeline = "pipeline.cli:app"
+ava = "ava.cli:app"
 
 [build-system]
 requires = ["hatchling==1.27.0"]
@@ -31,6 +40,7 @@ packages = ["src/ava", "src/world", "src/pipeline"]
 
 [dependency-groups]
 dev = [
+    "httpx==0.29.0",
     "pyarrow-stubs==20.0.0.20260819",
     "pyright==1.1.414",
     "pytest==9.2.0",
@@ -57,6 +67,7 @@ max-complexity = 10
 # S608: tests and the warehouse build SQL from fixed table names, never from input.
 "tests/**" = ["S311", "S608", "PLR0913"]
 "src/world/**" = ["S311"]
+"scripts/real_runs.py" = ["S311"]
 "migrations/**" = ["S608"]
 # Table and column names come from Ava's fixed table definitions, never from input.
 "src/pipeline/ingest/warehouse.py" = ["S608"]

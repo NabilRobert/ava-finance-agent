@@ -72,5 +72,5 @@ goes through Ava, his own included.
 | 3 | Deletion completes within 14 days, and a restore doesn't bring it back | The end-to-end deletion test, then a restore test |
 | 4 | Backups are encrypted and kept 7 days; a restore is tested and timed | A rehearsal |
 | 5 | Nothing but the bot is reachable from outside | A port probe |
-| 6 | The consent notice says what is stored (photos as sent, encrypted, visible only to their owner), who sees it, and how to delete it | Arthur signs the text; each person's consent is recorded |
+| 6 | The consent notice says what is stored (photos as sent, encrypted, visible only to their owner), that questions and the entries used to answer them go to an outside model provider, who sees what, and how to delete it | Arthur signs the text; each person's consent is recorded |
 | 7 | The gate's checks are re-run on the deployed commit | The CI run, linked in the sign-off |

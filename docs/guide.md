@@ -62,6 +62,49 @@ flowchart LR
     run, each table, each page read and each page load in a span. With
     `OTEL_EXPORTER_OTLP_ENDPOINT` set, they go to agent-observability's viewer.
 
+## The flow inside Ava: attaching a file and asking a question
+
+```mermaid
+flowchart TD
+    p9[Project 9] -- "X-Caller-Key, Idempotency-Key" --> api["ava/api.py"]
+    api --> gates["ava/gates.py: admit (G1-G5)"]
+    gates -- attach --> attach["ava/attach.py: check, shrink, encrypt, store"]
+    gates -- ask --> prepare["ava/ask.py: prepare (cap, first row)"]
+    prepare --> loop["ava/ask.py: answer_stream (PydanticAI)"]
+    loop --> tools["ava/ask_tools.py: entries, help, photo ids"]
+    loop --> ground["ava/grounding.py: check_grounding"]
+    attach --> rec["ava/recording.py: Recorder -> metadata writer"]
+    ground --> rec
+```
+
+1. **Every request passes the gates** in `src/ava/gates.py: admit`: the
+   caller's key and an idempotency key (G1), the transaction's fields for an
+   attach (G2), a known user who isn't being deleted (G3), membership of the
+   business (G4), and last the idempotency lookup (G5). A refusal is recorded
+   with its reason and returned with a matching HTTP status
+   (`src/ava/api.py: REFUSAL_STATUS`).
+2. **Attach** (`src/ava/attach.py: attach`) checks the file by its content
+   (`src/ava/files.py: check_file`), shrinks an image to 1600 px WebP, seals
+   it with the owner's data key (`src/ava/crypto.py`), writes the sealed file
+   to the server's disk (`src/ava/file_store.py`, `AVA_FILES_DIR`) and its row
+   to Postgres, and remembers the result under the idempotency key. If the
+   row doesn't commit, the file is removed again.
+3. **Ask** (`src/ava/ask.py`): `prepare` runs the gates and the spending cap
+   (`src/ava/budget.py`) and writes the request as running; `answer_stream`
+   runs the model with three tools that are locked to the asking owner,
+   streams the words, then checks the citations
+   (`src/ava/grounding.py`) and writes the final row and the spend.
+   The tools run in-process (`src/ava/ask_tools.py`) or, when
+   `AVA_TOOLS_URL` is set, in Ava's MCP server behind mcp-gateway
+   (`src/ava/mcp_tools.py: gateway_toolset`). There each call carries a
+   fresh owner token in `_meta`, and the gateway checks Ava's key, allows
+   only the three tools, audits the call and scans the result for
+   injection (config: `ops/gateway/ava-routes.example.yaml`).
+4. **Every step is recorded** by `src/ava/recording.py: Recorder` into the
+   metadata tables, which is what the pipeline ingests.
+5. **Deleting an owner** (`src/ava/deletion.py`) refuses them at once, can be
+   undone for 3 days, then removes files, entries, their key and metadata.
+
 ## Glossary
 
 | Word | Meaning | In the code |
@@ -87,6 +130,15 @@ flowchart LR
 | Keyed pseudonym | An owner's id hashed with a secret key: the same owner always gets the same key, which can't be turned back into the id | `transform/macros/owner_key.sql` |
 | Rule baseline | The simplest failure label, from the error type; the LLM classifier must beat it | `transform/seeds/rule_labels.csv` |
 | Span | One timed step in a trace, with its attributes (rows, table, error type) | `src/pipeline/tracing.py` |
+| Gate | One admission check a request must pass before Ava does any work (G1-G5) | `src/ava/gates.py` |
+| Idempotency key | A key the caller sends with each request; a repeat returns the first result instead of doing the work twice | `gates.py: admit`, `idempotency_keys` |
+| File store | The folder on Ava's server holding sealed attachment files, one per attachment id, owner-only permissions | `src/ava/file_store.py`, `AVA_FILES_DIR` |
+| Crypto-shredding | Deleting an owner's data key, which makes every copy of their files unreadable, backups included | `src/ava/crypto.py`, `deletion.py` |
+| Grace period | The 3 days after a deletion request when nothing is used and the user can undo it | `deletion.py: GRACE_PERIOD` |
+| Grounded | An answer whose citations are all entries Ava actually retrieved | `src/ava/grounding.py` |
+| Owner token | A signed, 60-second token in an MCP call's `_meta` naming whose data the tool may touch | `src/ava/delegation.py`, minted in `mcp_tools.py` |
+| mcp-gateway | Arthur's security gateway in front of MCP servers: caller keys, allowed tools, an audit log and an injection check on every result | `ops/gateway/ava-routes.example.yaml` |
+| Spending cap | The hard $3 limit on paid model calls (answers, question embeddings, `ava index-help`); each is refused once it is reached | `src/ava/budget.py` |
 
 ## Where to change things
 
@@ -94,7 +146,8 @@ flowchart LR
   and `records.py`, raise `SCHEMA_VERSION`, then run `uv run alembic revision
   --autogenerate -m "..."`. The ingest picks up the column by itself.
 - **Add a request kind, status, step or error:** edit
-  `src/ava/metadata/vocabulary.py` (it's a schema change: new migration).
+  `src/ava/metadata/vocabulary.py`, then add a migration that replaces the
+  column's CHECK constraint (see `migrations/versions/0002_*.py`).
 - **Change how much traffic the world has:** `WorldPlan` in
   `src/world/generate.py`. The rates of refusals, retries and failures are
   the constants at the top of `src/world/runs.py`.
@@ -108,9 +161,35 @@ flowchart LR
 - **Add a block check:** a test under the column in
   `transform/models/staging/schema.yml` (severity error is the default).
 - **Change a failure label:** `transform/seeds/rule_labels.csv`.
+- **Change a gate or add a refusal reason:** `src/ava/gates.py`, the reason in
+  `vocabulary.py` with a migration, and its HTTP status in `api.py`.
+- **Change what Ava's model may do:** its tools in `src/ava/ask_tools.py`
+  (and the same ones over MCP in `src/ava/mcp_server.py`, with the client
+  side in `mcp_tools.py` and the gateway's allow-list in
+  `ops/gateway/ava-routes.example.yaml`), its instructions
+  in `ask.py: SYSTEM_PROMPTS, RULES`.
+- **Change the cap or the models:** `AVA_SPEND_CAP_USD`, `AVA_ANSWER_MODEL`,
+  `AVA_EMBEDDING_MODEL` and `AVA_MODEL_BASE_URL` in `.env` (`AI_MODEL` and
+  `SUMOPOD_BASE_URL` work as shorter names); a new model needs a price in `pricing.py`.
+- **Change the real runs:** the people and entries in
+  `src/world/ledgers.py`, the questions in `src/world/questions.py`, the
+  run in `scripts/real_runs.py`.
+- **Change the help:** edit `src/ava/help/*.md`, then run `ava index-help`.
+  Questions must be embedded by the same model as the index, so changing
+  `AVA_EMBEDDING_MODEL` also means running `ava index-help` again.
 
 ## Traps
 
+- **A caller can leave mid-answer.** The server then cancels the stream;
+  `ask.py: answer_stream` still closes the request as failed (step error
+  `cancelled`), or it would stay `running` for ever with its steps lost.
+- **The OpenAI client retries on its own** unless told not to; it turned a
+  12 s limit into about 40 s, so `models.py` sets `MODEL_CLIENT_RETRIES = 0`.
+  PydanticAI wraps a timeout in `ModelAPIError`, so `ask.py` looks down the
+  cause chain to label it `timeout`.
+- **Back up `AVA_FILES_DIR` with the database.** The files live on the
+  server's disk, not in Postgres (D18), so a database backup alone has rows
+  without files. Restoring old files is safe: a deleted owner's are unreadable.
 - **A deletion must move `updated_at` forward.** If it set an older time,
   the warehouse's "only if newer" rule would ignore it.
   `delete_owner_metadata` uses `greatest(updated_at + 1 µs, now)`.
@@ -127,5 +206,14 @@ flowchart LR
   set `TimeZone = UTC`.
 - **dbt runs as a subprocess.** dbt-duckdb keeps its connection open inside
   a process, and DuckDB refuses a second connection with other settings.
+- **The model never chooses whose data it sees.** The owner travels in
+  `AskDeps` (in-process) or a signed token in `_meta` (MCP), never in a tool
+  argument a prompt could fill in.
+- **Spend is kept apart from the metadata.** Deleting a person removes their
+  metadata, so the cap reads `model_spend`, which holds no owner.
+- **Idempotency is guarded twice.** The lookup in G5 saves work; the unique
+  key on `idempotency_keys` is the real guarantee when two copies arrive at once.
+- **Model retries are the OpenAI client's** (2 retries with backoff), so they
+  don't yet show as numbered attempts in `steps`.
 - **Percentiles are never averaged.** `mart_latency` computes p50 and p95
   from request rows; a two-hour p95 is not the mean of two hourly ones.

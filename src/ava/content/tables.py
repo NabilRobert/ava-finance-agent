@@ -1,0 +1,171 @@
+"""Ava's content tables. Only Ava's own login may read them; the pipeline's can't.
+
+- users, businesses, memberships: who may act for whom (I1-I3, G3, G4).
+- ledger_entries: a stand-in for Project 9's ledger until the contract is
+  wired up; each attach request brings its entry (G2), and Ava keeps a copy.
+- owner_keys: one data key per owner, wrapped by Ava's master key. Deleting
+  the row destroys every file of that owner, backups included (A8).
+- attachments: encrypted files, linked to an entry.
+- idempotency_keys: the first result of each request, returned on a repeat (I5).
+- pending_deletions: owners who asked to be deleted, with the end of their
+  grace period (phase 4, section 7).
+"""
+
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    Column,
+    Date,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    LargeBinary,
+    PrimaryKeyConstraint,
+    String,
+    Table,
+    Text,
+    Uuid,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+
+from ava.metadata.vocabulary import DocumentType, OwnerKind
+from ava.schema import metadata, stored_values
+
+MEMBER_ROLES = ("owner", "member")
+
+
+def _owner_kind() -> Enum:
+    return Enum(
+        OwnerKind,
+        name="content_owner_kind",
+        native_enum=False,
+        create_constraint=True,
+        length=20,
+        values_callable=stored_values,
+    )
+
+
+users = Table(
+    "users",
+    metadata,
+    Column("user_id", Uuid, primary_key=True),
+    # Dates like "today" are worked out in the owner's zone (phase 4, answer cache).
+    Column("time_zone", String(64), nullable=False, server_default="UTC"),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+)
+
+businesses = Table(
+    "businesses",
+    metadata,
+    Column("business_id", Uuid, primary_key=True),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+)
+
+memberships = Table(
+    "memberships",
+    metadata,
+    Column("user_id", Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False),
+    Column(
+        "business_id",
+        Uuid,
+        ForeignKey("businesses.business_id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column(
+        "role", Enum(*MEMBER_ROLES, name="member_role", native_enum=False, create_constraint=True)
+    ),
+    PrimaryKeyConstraint("user_id", "business_id"),
+)
+
+ledger_entries = Table(
+    "ledger_entries",
+    metadata,
+    Column("entry_id", Uuid, primary_key=True),
+    Column("user_id", Uuid, nullable=True),
+    Column("business_id", Uuid, nullable=True),
+    Column("transaction_name", String(200), nullable=False),
+    Column("amount_minor", BigInteger, nullable=False),  # whole minor units, never a float
+    Column("currency", String(3), nullable=False),
+    Column("occurred_on", Date, nullable=False),
+    CheckConstraint("(user_id IS NULL) != (business_id IS NULL)", name="entry_has_one_owner"),
+)
+
+owner_keys = Table(
+    "owner_keys",
+    metadata,
+    Column("owner_kind", _owner_kind(), nullable=False),
+    Column("owner_id", Uuid, nullable=False),
+    Column("wrapped_key", LargeBinary, nullable=False),
+    PrimaryKeyConstraint("owner_kind", "owner_id"),
+)
+
+attachments = Table(
+    "attachments",
+    metadata,
+    Column("attachment_id", Uuid, primary_key=True),
+    Column("request_id", Uuid, nullable=False),
+    Column(
+        "entry_id", Uuid, ForeignKey("ledger_entries.entry_id", ondelete="CASCADE"), nullable=False
+    ),
+    Column("owner_kind", _owner_kind(), nullable=False),
+    Column("owner_id", Uuid, nullable=False),
+    Column(
+        "document_type",
+        Enum(
+            DocumentType,
+            name="attachment_document_type",
+            native_enum=False,
+            create_constraint=True,
+            length=40,
+            values_callable=stored_values,
+        ),
+        nullable=False,
+    ),
+    Column("media_type", String(40), nullable=False),
+    Column("size_bytes", Integer, nullable=False),
+    # The sealed bytes are on the server's disk, named by attachment_id (D18).
+    Column("created_at", DateTime(timezone=True), nullable=False),
+)
+
+idempotency_keys = Table(
+    "idempotency_keys",
+    metadata,
+    Column("idempotency_key", String(200), primary_key=True),
+    Column("request_id", Uuid, nullable=False),
+    Column("response", JSONB, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+)
+
+pending_deletions = Table(
+    "pending_deletions",
+    metadata,
+    Column("owner_kind", _owner_kind(), nullable=False),
+    Column("owner_id", Uuid, nullable=False),
+    Column("requested_at", DateTime(timezone=True), nullable=False),
+    Column("delete_after", DateTime(timezone=True), nullable=False),
+    PrimaryKeyConstraint("owner_kind", "owner_id"),
+)
+
+help_chunks = Table(
+    "help_chunks",
+    metadata,
+    Column("chunk_id", Uuid, primary_key=True),
+    # personal or business: each context has its own help (A5, A6).
+    Column("context", String(20), nullable=False),
+    Column("heading_path", String(300), nullable=False),
+    Column("body", Text, nullable=False),
+    # No fixed size: the embedding model is configuration (D15). A few hundred
+    # chunks need no index; an exact search is fast enough.
+    Column("embedding", Vector(), nullable=False),
+)
+
+# Money spent on model calls, per day. Holds no owner, so deleting a person
+# can't make spending disappear from the cap (N1).
+model_spend = Table(
+    "model_spend",
+    metadata,
+    Column("day", Date, primary_key=True),
+    Column("spent_microusd", BigInteger, nullable=False),
+)
