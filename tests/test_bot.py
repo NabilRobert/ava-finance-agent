@@ -19,9 +19,9 @@ from ava.api import create_app
 from ava.approvals import decide
 from ava.content.tables import attachments, ledger_entries, users
 from ava.settings import AvaSettings
+from ava_client import AvaClient
 from bot import replies
 from bot.app import build_dispatcher
-from bot.ava_client import AvaClient
 from bot.people import BotContext
 from bot.settings import BotSettings
 from tests.ava_client import CALLER_KEY, MASTER_KEY

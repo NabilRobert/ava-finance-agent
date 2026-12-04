@@ -13,8 +13,8 @@ import typer
 from aiogram import Bot, Dispatcher
 from aiogram.fsm.storage.memory import MemoryStorage
 
+from ava_client import AvaClient
 from bot import buttons, handlers
-from bot.ava_client import AvaClient
 from bot.people import BotContext
 from bot.settings import BotSettings
 

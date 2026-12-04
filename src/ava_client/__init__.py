@@ -1,4 +1,4 @@
-"""The bot's way into Ava: Ava's HTTP API with the caller key, and nothing else (D19).
+"""The front ends' way into Ava: Ava's HTTP API with the caller key, and nothing else (D19).
 
 Each call names the person by Ava's user id; the bot learns that id from
 Ava the first time a Telegram account writes, and keeps it in memory.

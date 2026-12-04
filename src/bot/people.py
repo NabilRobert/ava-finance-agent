@@ -5,8 +5,8 @@ from dataclasses import dataclass, field
 from aiogram import Bot
 from aiogram.types import Message, User
 
+from ava_client import AvaClient
 from bot import replies
-from bot.ava_client import AvaClient
 
 
 @dataclass
