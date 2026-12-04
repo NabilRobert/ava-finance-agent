@@ -25,5 +25,10 @@ time.
   failure modes, deletion).
 - **Decided so far:** ADR-001 (DuckDB now, BigQuery in January) and
   ADR-002 (Dagster).
-- **Next:** the rest of phase 5 (vector store, embedding model, OCR,
-  queue, dashboard, where the benchmark runs), then the slice plan.
+- **Decided 2026-12-04:** v1 stores photos without reading them (photo
+  reading, masking and the mismatch flag are v2); vectors in pgvector;
+  bge-m3 embeddings; MCP for Ava's tools and for reading the logs.
+- **Open:** Project 9's T13 (no card numbers stored) versus unmasked,
+  encrypted photos, for the contract review.
+- **Next:** the dashboard tool and where the benchmark runs, then the
+  slice plan.

@@ -44,7 +44,7 @@ A router picks one or more sources per question (A5):
 | Source | Tool | Why this tool |
 |---|---|---|
 | Entries (amounts, dates, categories) | A read-only SQL tool | Totals are sums; vector search gets sums wrong |
-| Attachment text (bills, receipts) | A hybrid index: keyword plus vector | Keyword finds exact names and invoice numbers; vector finds loose phrasing |
+| Photos | Found through their entries (D10) | Ava doesn't read photos in v1; the attachment index comes in v2 |
 | Help and money tips, per context | A small vector index | Different content for personal and business requests |
 
 Every query is filtered by owner (A9), and retrieval is scored on its own
@@ -118,8 +118,8 @@ pgvector (PostgreSQL licence) in the Postgres Ava already runs.
 
 ## D9: bge-m3 is the embedding model (settled 2026-12-04)
 
-**Decision:** bge-m3 (MIT), run locally in Ollama, embeds attachment
-chunks, help chunks and questions.
+**Decision:** bge-m3 (MIT), run locally in Ollama, embeds help chunks
+and questions (attachment chunks too, in v2).
 
 - **Why:** strong in 100+ languages, including a receipt in one language
   and a question in another (the universal angle); handles long text;
@@ -133,3 +133,42 @@ chunks, help chunks and questions.
 - **Checked by:** the retrieval eval (recall at 5, phase 3). If it is
   weak, switching models is a re-index, not a redesign.
 - **Cost:** $0, about 1.2 GB of disk.
+
+## D10: v1 stores photos; reading them is v2 (settled 2026-12-04)
+
+**Decision:** in v1 Ava stores each photo (shrunk, encrypted under its
+owner's key) with the document type the user taps, linked to its entry.
+It doesn't read the photo. OCR, masking, the mismatch flag and the
+attachment index move to v2.
+
+- **Why:** the pipeline is what the learning plan is about; photo
+  reading was the largest and riskiest part of Ava. Attach no longer
+  needs a model, so no queue is needed and questions have the model to
+  themselves in a burst.
+- **Privacy in v1:** photos are stored unmasked, but encrypted, shown
+  only to their owner, never sent to a model, and never seen by the
+  pipeline. This conflicts with Project 9's T13, so real photos wait
+  for the contract review.
+- **The v2 direction:** PaddleOCR (Apache-2.0) for text and word boxes,
+  so numbers can be blacked out on the image; patterns plus checksums to
+  find card, account and ID numbers; refusal when a number is read with
+  low confidence; the text model pulls the fields from masked text only.
+  It beat Tesseract (weak on phone photos) and a small vision model (no
+  reliable boxes for masking, and it can invent digits).
+
+## D11: MCP for Ava's tools and for reading the logs (settled 2026-12-04)
+
+**Decision:** Ava's model reaches its tools (`find_entries`,
+`get_photos`, `search_help`) through an MCP server built with the
+official MCP SDK, each call locked to the asking owner. The operator
+reads Ava's metadata tables through MCP-backbone, logged in with the
+read-only metadata role.
+
+- **Reused:** MCP-backbone as it is (read-only SQL, row caps, rate
+  limits, audit log) for the operator's side.
+- **Built:** Ava's own three tools, because MCP-backbone has no photo
+  tool and no per-owner lock inside one database; that per-owner lock is
+  what Ava has to demonstrate.
+- **Beat:** pointing MCP-backbone at Ava's content tables for the model
+  (no owner lock); plain function calls without MCP (works, but the
+  tools couldn't be reused by other clients or traced the same way).

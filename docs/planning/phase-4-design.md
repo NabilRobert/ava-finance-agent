@@ -1,6 +1,6 @@
 # Phase 4: Design
 
-**Status (2026-12-03):** written with Arthur piece by piece. Requirement
+**Status (2026-12-04):** written with Arthur piece by piece. Requirement
 numbers point to phase 2, decisions to phase 5.
 
 ## The whole system
@@ -10,7 +10,7 @@ flowchart LR
     tg[Telegram] --> p9[Project 9 tracker]
     p9 -- "request + caller key + idempotency key" --> ava[Ava service]
     ava --> model[Local model, Ollama]
-    ava --> content[(Content tables: photos, text, indexes)]
+    ava --> content[(Content tables: photos, help index, cache)]
     ava --> meta[(Metadata tables: requests, steps, feedback, deletions)]
     gen[Generator, synthetic volume] --> meta
     meta -- "read-only role, metadata only" --> ingest[Ingest, hourly]
@@ -21,6 +21,7 @@ flowchart LR
     ava -. traces .-> jaeger[Jaeger, agent-observability]
     ingest -. traces .-> jaeger
     dash -. "link by trace id" .-> jaeger
+    op[Operator, via MCP-backbone] -- "read-only metadata role" --> meta
 ```
 
 ## 1. The data model
@@ -29,8 +30,8 @@ Ava's Postgres is split in two, and the database enforces the split.
 
 | Content tables (never leave Ava) | Metadata tables (the pipeline may read) |
 |---|---|
-| `attachments` (encrypted photo, masked text) | `requests`: request id, user id, business id, kind, document type, status, refusal reason, times, trace id, `updated_at` |
-| `index_chunks` (the three indexes) | `steps`: request id, attempt, step kind, status, error type, latency, tokens, model, estimated cost |
+| `attachments` (encrypted photo, document type) | `requests`: request id, user id, business id, kind, document type, status, refusal reason, times, trace id, `updated_at` |
+| `index_chunks` (the help index) | `steps`: request id, attempt, step kind, status, error type, latency, tokens, model, estimated cost |
 | `entry_links` (attachment to entry) | `feedback`: request id, thumbs up or down |
 | | `deletions`: owner id, when |
 
@@ -67,30 +68,28 @@ Each step below is a span and a row in `steps`.
 
 ```mermaid
 flowchart TD
-    subgraph attach [Attach: runs in the background]
-        a1[Gate G1-G5] --> a2[Reply 'received' with the request id]
-        a2 --> a3[Queue] --> a4[Store photo, encrypted]
-        a4 --> a5[Read text, OCR] --> a6{Mask numbers: sure?}
-        a6 -- no --> a7[Refuse]
-        a6 -- yes --> a8[Pull fields] --> a9{Matches the entry?}
-        a9 -- no --> a10[Flag mismatch] --> a11
-        a9 -- yes --> a11[Chunk and add to attachment index]
-        a11 --> a12[Tell the tracker it's done]
+    subgraph attach [Attach: no model, milliseconds]
+        a1[Gate G1-G5] --> a2{Under 10 MB?}
+        a2 -- no --> a3[Refuse]
+        a2 -- yes --> a4[Shrink to WebP] --> a5[Encrypt with the owner's key]
+        a5 --> a6[Store, link to the entry, with document type]
+        a6 --> a7[Reply 'attached' with the request id]
     end
     subgraph ask [Ask: live, streamed]
         q1[Gate G1-G5] --> q2[Prompt for the context]
         q2 --> q3[Router picks sources] --> q4[Fetch, filtered by owner]
         q4 --> q5[Model streams the answer] --> q6[Citations and grounding check]
-        q6 --> q7[Thumbs up or down later]
+        q6 --> q8[Photos of the cited entries] --> q7[Thumbs up or down later]
     end
 ```
 
-- **Nobody waits on a photo.** Attach replies at once and works through
-  a queue (Arthur, 2026-12-03).
+- **Attach is quick.** In v1 Ava only stores the photo (Arthur,
+  2026-12-04): no model, no OCR, so no queue is needed. Reading the text,
+  masking and the mismatch flag come in v2.
 - **Photo size** (Arthur, 2026-12-03): anything over 10 MB is refused with
   a reason code (Telegram's bot download limit is 20 MB). Accepted photos
   are shrunk to 1600 px on the longest side as WebP, about 200–400 KB,
-  still sharp enough for OCR, then encrypted.
+  still sharp enough to read in v2, then encrypted.
 - **Ask streams.** The reply appears word by word (the bot edits its
   message as the answer grows), so the first words show in a second or
   two even when the whole answer takes longer. The model is kept loaded
@@ -98,11 +97,10 @@ flowchart TD
 - **Streaming versus the grounding check:** the check can only run once
   the answer is complete. An answer that fails it is edited to carry a
   visible warning, and the failure is recorded.
-- **Retries:** model and OCR timeouts retry up to 2 times, waiting 1 s then
-  4 s. Masking never retries; if it isn't sure, it refuses. Each retry is
-  a numbered attempt under the same request id.
-- **Citations:** every answer lists the entries and attachments it used,
-  so the user can open the bill. An answer citing nothing, or something
+- **Retries:** model timeouts retry up to 2 times, waiting 1 s then 4 s.
+  Each retry is a numbered attempt under the same request id.
+- **Citations:** every answer lists the entries it used, and the photos
+  attached to them come back with it, so the user can open the bill. An answer citing nothing, or something
   it didn't retrieve, is flagged as ungrounded.
 
 ### Retrieval and chunking
@@ -112,19 +110,35 @@ Text is cut by its structure, not into fixed-size pieces (Arthur,
 
 | Index | How it's cut |
 |---|---|
-| Attachments | One summary card per document (type, merchant, date, total, currency, entry id), plus groups of line items for long documents. Each group carries the card's details, so it makes sense on its own |
 | Help | By heading, about 200–400 tokens, with the heading path in front |
 | Entries | Not cut: they are rows, answered by the SQL tool |
 
-- **Search small, return big:** match on the small chunk, then give the
-  model the whole summary card.
-- **Facts are filters, not search:** owner, date, document type and
-  currency are fields on each chunk and filter before the meaning
-  search. The owner filter is the isolation rule (A9).
-- **Masked numbers stay masked** in every chunk.
-- **Two chunkers are built and compared** on the answering eval set:
-  plain 500-token cuts versus the structure-based one, by recall at 5.
-  The winner ships, and the table goes in the README.
+- **Photos are found through their entry,** not by their content: the
+  SQL tool finds the entries, and the photos linked to them come along.
+- **Facts are filters, not search:** the context (personal or business)
+  is a field on each help chunk and filters before the meaning search.
+- **Two chunkers are built and compared** on the help index: plain
+  500-token cuts versus cuts by heading, by recall at 5. The winner
+  ships, and the table goes in the README.
+- **v2, with photo reading:** an attachment index (one summary card per
+  document plus line-item groups, keyword plus vector search, small
+  chunks matched and the whole card returned).
+
+### Tools over MCP
+
+Two separate uses of MCP (Arthur, 2026-12-04):
+
+| Who | Tools | Locked to |
+|---|---|---|
+| Ava's model, answering a user | `find_entries` (read-only SQL over entries), `get_photos` (photos of given entries), `search_help` | The owner who asked: the owner id comes from the request, never from the model |
+| The operator, reading the logs | MCP-backbone's `list_tables`, `describe_table`, `sample_rows`, `run_query` | Ava's metadata tables, through the read-only metadata role |
+
+- Photos are never reachable from the operator's side: the metadata role
+  can't select `attachments`, so the privacy rule holds once real users
+  arrive.
+- MCP-backbone is reused as it is. Locally it needs
+  `allow_private_targets` switched on, and its default of 5 queries an
+  hour per workspace raised for a debugging session.
 
 ### Answer cache
 
@@ -215,7 +229,7 @@ personal or business, never the real id; `dim_date`).
 | `mart_retries` | day × step kind | How often we retry, and how often it rescues |
 | `mart_latency` | hour × request kind | p50 and p95, first words, the burst |
 | `mart_failure_labels` | failed request | Why runs fail (classifier labels) |
-| `mart_accuracy` | eval run; day for thumbs | Are reading and answering holding up? |
+| `mart_accuracy` | eval run; day for thumbs | Is answering holding up? |
 | `mart_refusals` | day × reason | Which gate refuses what |
 | `mart_cache` | day | Hit rate and estimated money saved |
 
@@ -261,7 +275,7 @@ nothing fails silently.
 | Breaks | How we notice | What happens |
 |---|---|---|
 | Ollama down or slow | Model step timeouts | Retry ×2, then refuse with "try later"; failure-rate alert |
-| Photo unreadable | Masking isn't sure | Refused with a reason code, never stored half-masked |
+| Photo too big | Size check at the gate | Refused with a reason code |
 | Ava's Postgres down | Ava's health check; ingest can't connect | Ava refuses requests; ingest retries ×3, then alerts |
 | Ingest crashes mid-run | Run marked failed | The bookmark didn't move, so the next run redoes the window safely |
 | Warehouse file broken | Queries fail | Rebuild from the lake |
@@ -287,16 +301,14 @@ The burst is about 1,250 requests in one hour (N6).
 
 Who waits when there isn't enough model (Arthur, 2026-12-04):
 
-- **Questions go first.** Someone asking is looking at Telegram; attach
-  is background work. Attach workers take a job only when no question is
-  waiting for the model.
+- **Questions have the model to themselves.** In v1 attaching a photo
+  uses no model, so nothing competes with a question.
 - **Load shedding:** a question whose wait would push its answer past the
   15 s bar (N7) gets "busy, try again in a minute" instead of slowing
   everyone down. The limit comes from the bar, not a fixed wait, so the
   bar holds even in the burst (Arthur, 2026-12-04). It is recorded as a
   refusal with reason `overloaded`, so `mart_refusals` shows exactly when
   capacity ran out.
-- **Attaches just wait** in the queue and catch up after the burst.
 
 **At 100x, written down but not built:** add model capacity, either a
 second model server or a cloud model with a spending cap (N1). The
@@ -334,8 +346,8 @@ pipeline, that night:       lake files rewritten without them; the audit must co
   data the moment they ask, so the period only delays the point of no
   return.
 - **Backups** keep 7 days. Photos in them are unreadable once the key is
-  gone; the masked text and chunks must stay searchable, so they can't
-  be encrypted the same way, and the 7-day expiry removes them.
+  gone; the plain rows (metadata, links) are removed by the 7-day
+  expiry.
 - **Traces** carry only the request id and the pseudonymous owner, never
   the raw user id or any content, and Jaeger keeps 7 days. Traces never
   hold anything that needs deleting.
@@ -343,5 +355,6 @@ pipeline, that night:       lake files rewritten without them; the audit must co
   backups must fit in 14 days (N8): 3 + 1 + 7 = 11 days, with 3 to
   spare.
 - **Proof:** a test deletes a synthetic owner end to end and counts their
-  rows in Ava's tables, the cache, the lake, the warehouse and the marts.
+  rows and photos in Ava's tables, the cache, the lake, the warehouse and
+  the marts.
   All must be 0 (phase 3). The nightly audit repeats the count.

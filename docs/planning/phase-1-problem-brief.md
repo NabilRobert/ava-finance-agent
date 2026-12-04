@@ -3,7 +3,7 @@
 **Project:** Ava, a document and question agent for personal and small
 business finances, plus the observability pipeline that watches it.
 
-**Status (2026-12-03):** planning, written with Arthur step by step.
+**Status (2026-12-04):** planning, written with Arthur step by step.
 Items marked *to confirm* are my reading of his answers, not yet checked with him.
 
 ## Two systems, two users
@@ -27,12 +27,13 @@ Ava runs on synthetic users and documents only.
 1. **Attach.** A user attaches a photo (receipt, bill, transfer
    screenshot) to an entry they logged. The photo stays a photo. It is
    not turned into ledger rows.
-2. **Read.** Ava reads the attachment's text so it can be found and
-   checked later. Ava also flags an entry whose amount doesn't match its
-   attachment.
+2. **Store.** Ava stores the photo, shrunk and encrypted, with the
+   document type the user taps. It is found through the entry it's
+   attached to. Reading the photo's text, masking numbers on it and
+   flagging mismatches come in v2 (Arthur, 2026-12-04).
 3. **Answer.** The user asks a question ("what did I pay for internet
-   last month, and show me the bill"). Ava retrieves from the user's
-   entries and attachment text, then answers.
+   last month, and show me the bill"). Ava finds the entries, answers,
+   and returns the photos attached to the entries it used.
 4. **Fit the context.** A request acts for the person or for one of
    their businesses. The context picks the system prompt.
 
@@ -41,14 +42,14 @@ Amounts carry a currency (IDR, USD, EUR, …) from the start.
 **Document types in v1:** receipt photo, bill, transfer screenshot.
 Invoices and credit notes come when the business side matters.
 
-## Two things are scored for accuracy
+## What is scored for accuracy
 
-- **Reading:** how accurate the information Ava gathers from a document
-  is, against known truth.
 - **Answering:** whether the data Ava pulls for an answer is the right
   data, and whether the answer sticks to it.
+- **Reading** (v2): how accurate the information Ava gathers from a
+  document is, once Ava reads photos.
 
-Both are measured two ways: an offline score on synthetic documents with
+Answering is measured two ways: an offline score on synthetic documents with
 known truth, and a content-free signal from users (a thumbs up or down).
 Retrieval is scored on its own, before the answer is judged.
 
@@ -56,11 +57,11 @@ Retrieval is scored on its own, before the answer is judged.
 
 1. Which document type or question kind fails most, and is it getting
    worse?
-2. What does one read or one answer cost, and which step eats the money?
+2. What does one answer cost, and which step eats the money?
 3. How often do we retry, and do retries rescue runs?
 4. How slow is p95, and did the payday or quarter-end burst break it?
 5. Why do runs fail? A classifier sorts failures into a few labels.
-6. Are reading and answering accuracy holding up?
+6. Is answering accuracy holding up?
 
 ## Privacy rule
 
@@ -89,12 +90,13 @@ each one can be told apart from the others. Retries of a request stay
 under the same id, and the id follows the request through logs, traces
 and the warehouse.
 
-**Card, account and ID numbers** are masked on the image and in the text
-before anything is stored. Each distinct number gets a stable id for its
-owner ("account A1"), so two accounts stay tell-apart without the real
-number being kept. Each owner's attachments are encrypted under their own
-key, so deletion destroys the key and reaches old backups too. Ava
-refuses a photo it can't mask confidently.
+**Photos are stored as sent in v1** (Arthur, 2026-12-04): shrunk,
+encrypted under their owner's own key, shown only to that owner, never
+sent to a model and never seen by the pipeline. Deletion destroys the key,
+so it reaches old backups too. Masking card, account and ID numbers, each
+with a stable id per owner ("account A1"), comes with photo reading in v2.
+This conflicts with Project 9's T13 (below), so real photos wait until
+the contract review settles it.
 
 ## Constraints from Project 9
 
@@ -131,9 +133,7 @@ still written in the slice plan as a fallback.
 
 ## Open questions
 
-- Retrieval: is multi-index RAG worth it, and over which indexes? Settled
-  in phase 5.
-- How Ava reads photos: local OCR feeding a text model, or a small vision
-  model. Settled in phase 5.
-- How real Ava is: a small real Ava on local Ollama for about 200 runs
-  plus a generator for volume (recommended), or simulated only.
+- T13 and unmasked photos: real photos need either v2 masking or Project
+  9 accepting encrypted, unmasked storage. Settled in the contract review.
+- Retrieval, photo reading and how real Ava is: settled in phase 5 (D5,
+  D10, data sources in phase 2).

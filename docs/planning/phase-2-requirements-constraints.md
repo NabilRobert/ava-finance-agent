@@ -1,6 +1,6 @@
 # Phase 2: Requirements and constraints
 
-**Status (2026-12-03):** settled with Arthur. Tests and decisions point to
+**Status (2026-12-04):** settled with Arthur. Tests and decisions point to
 these numbers ("this test proves P2").
 
 ## Identity and tenancy (I)
@@ -38,15 +38,17 @@ refusals by reason.
 ## Ava (A)
 
 - **A1** Attach a photo to an entry. The photo stays a photo.
-- **A2** Read the attachment's text, for the three v1 document types:
-  receipt, bill, transfer screenshot.
-- **A3** Mask card, account and ID numbers on the image and in the text
-  before storing. Each distinct number gets a stable id per owner. Refuse
-  a photo that can't be masked confidently.
-- **A4** Flag an entry whose amount doesn't match its attachment.
+- **A2** The user tags each attachment with its document type when
+  attaching: receipt, bill or transfer screenshot. Ava doesn't read the
+  photo in v1 (Arthur, 2026-12-04).
+- **A3** Photos are stored as sent, shrunk and encrypted under the
+  owner's key; shown only to their owner, never sent to a model, never
+  seen by the pipeline. Masking comes with photo reading in v2.
+- **A4** (v2) Flag an entry whose amount doesn't match its attachment.
 - **A5** Answer questions through a router: a read-only SQL tool over
-  entries, a hybrid (keyword plus vector) index over attachment text, and
-  a help index per context.
+  entries and a help index per context. The answer returns the photos
+  linked to the entries it used. Ava's tools are served over MCP, each
+  call locked to the owner who asked.
 - **A6** The request's context (personal or one business) picks the
   system prompt.
 - **A7** Take a thumbs up or down on an answer.
@@ -69,6 +71,9 @@ refusals by reason.
 - **P7** A dashboard over the marts.
 - **P8** A failure classifier that reads metadata only.
 - **P9** Traces for every Ava request and every pipeline run.
+- **P10** The operator reads Ava's metadata tables through MCP-backbone,
+  logged in with the read-only metadata role. Photos are never reachable
+  from the operator's side.
 
 ## Non-functional (N)
 
