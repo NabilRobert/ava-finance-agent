@@ -58,6 +58,12 @@ flowchart LR
 
    If a block check fails, dbt skips everything downstream, so the marts
    keep their last good state.
+10. **The dashboard.** `ava-pipeline export-dashboard`
+    (`src/pipeline/dashboard_export.py: export_dashboard`) copies the 8 marts
+    into `data/dashboard.duckdb`, in an older file format that Evidence's
+    DuckDB can read. `dashboard/` builds pages from it: each page is
+    Markdown with SQL (`dashboard/pages/*.md`) over one source per mart
+    (`dashboard/sources/marts/*.sql`).
 10. **Every step leaves a trace.** `src/pipeline/tracing.py: traced` wraps the
     run, each table, each page read and each page load in a span. With
     `OTEL_EXPORTER_OTLP_ENDPOINT` set, they go to agent-observability's viewer.
@@ -276,11 +282,22 @@ flowchart TD
 - **Change the real runs:** the people and entries in
   `src/world/ledgers.py`, the questions in `src/world/questions.py`, the
   run in `scripts/real_runs.py`.
+- **Change the dashboard:** a page in `dashboard/pages/` (Markdown with SQL
+  and Evidence's chart components); a new mart also needs a line in
+  `DASHBOARD_TABLES` (`src/pipeline/dashboard_export.py`) and a file in
+  `dashboard/sources/marts/`. Preview with `npm run dev` in `dashboard/`.
+- **Deploy or update the server:** `docs/deploy.md`.
 - **Change the help:** edit `src/ava/help/*.md`, then run `ava index-help`.
   Questions must be embedded by the same model as the index, so changing
   `AVA_EMBEDDING_MODEL` also means running `ava index-help` again.
 
 ## Traps
+
+- **Evidence can't open the warehouse.** Its DuckDB is 1.4 and the warehouse
+  is DuckDB 2.0's format, so the dashboard reads its own copy
+  (`data/dashboard.duckdb`); rerun `ava-pipeline export-dashboard` after a build.
+- **Evidence phones home unless told not to,** and it ignores the
+  environment variable for that; `dashboard/evidence.settings.json` is the switch.
 
 - **A Typer app with one command makes that command the root,** so `ava-bot
   run` failed until an empty `@app.callback()` was added (`bot/app.py`,

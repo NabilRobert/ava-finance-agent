@@ -197,6 +197,14 @@ the repo, built into a static site from the marts.
   anyway).
 - **Cost:** $0.
 
+- **Addendum (2026-12-04, slice 7): as built.** Evidence's DuckDB plugin
+  runs DuckDB 1.4, which can't open the warehouse (DuckDB 2.0's format), so
+  `ava-pipeline export-dashboard` copies the 8 marts into a v1.0.0-format
+  file for it. Evidence sends usage data to Segment by default and ignores
+  its environment switch; `dashboard/evidence.settings.json` turns it off.
+  Maintenance risk: Evidence's last release was February 2026. The pages are
+  SQL and Markdown, so moving them elsewhere stays cheap.
+
 ## D13: The serving benchmark runs on local Ollama (settled 2026-12-04; changed by D15)
 
 **Decision:** the speed bars (p95 under 15 s, first words under 3 s) are
@@ -449,3 +457,18 @@ Telegram to check the console.
   tokens are 24 random bytes, kept only as a SHA-256 hash, and expire after
   7 days. Arthur sees a business's name, and a joining member's Telegram
   name until he decides. Not built yet: counting approvals in the metadata.
+
+## D24: Ava's production Postgres runs on Arthur's server (settled 2026-12-04)
+
+**Decision:** in production, Ava's database is a pgvector/pg16 container on
+the same server as Ava, with a memory cap and nightly backups taken with
+the files volume (Arthur, 2026-12-04). `ops/deploy/compose.prod.yaml`,
+runbook in `docs/deploy.md`.
+
+- **Why:** the hosted Postgres has no pgvector (the help search needs it)
+  and its login can't create the separate roles that keep the pipeline
+  read-only (N4). On the server, both work as tested, and the data stays
+  in Arthur's hands next to the files (D18).
+- **Beat:** the hosted Postgres (help search cut, a third party holds the
+  data, no read-only pipeline login).
+- **Cost:** about 256 MB of the shared server's memory, and backups to run.

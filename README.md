@@ -22,7 +22,9 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 | `src/world/` | The seeded synthetic world: metadata as Ava would record it, and people with entries for Ava's real runs |
 | `src/pipeline/` | The pipeline: the ingest (bookmark, lake, upsert, deletions), tracing, and the `ava-pipeline` command |
 | `transform/` | The dbt project: staging with the block checks, intermediate, facts, dimensions and the 8 marts |
+| `dashboard/` | The Evidence dashboard: one page per morning question, built from the marts |
 | `migrations/`, `ops/db/`, `ops/gateway/` | Database migrations, roles, the compose stack's database, and mcp-gateway's entries for Ava |
+| `ops/deploy/` | Ava, the bot and the web app on the server: compose file, Caddy block, secrets template ([runbook](docs/deploy.md)) |
 | `compose.yaml`, `Dockerfile` | The whole pipeline on a laptop |
 | `tests/` | One file per part; each test name says the behaviour it pins |
 | `docs/` | The guide and the plan |
@@ -31,11 +33,15 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 ## Run it
 
 The whole pipeline, with a sample week of synthetic data, into
-`data/warehouse.duckdb`:
+`data/warehouse.duckdb`, then the dashboard on http://localhost:3000:
 
 ```bash
 docker compose up
 ```
+
+`scripts/fresh_clone_check.sh` proves it from a fresh clone (heavy: run it
+alone). How Ava fails, and how each failure shows up, is in
+[docs/failure-modes.md](docs/failure-modes.md).
 
 For development:
 
