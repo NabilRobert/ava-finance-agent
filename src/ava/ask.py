@@ -1,10 +1,11 @@
-"""Answering a question (A5-A7): gates, budget, the model with its tools, streaming, grounding.
+"""Answering a question (A5-A7): gates, cache, budget, the model, streaming, grounding.
 
-`prepare` runs before any answer is sent: the gates (G1-G5), the spending
-cap, and the first write of the request row. `answer_stream` then streams
-the model's words as they come, checks the citations once the answer is
-complete, and edits in a warning if it isn't grounded (phase 4: streaming
-versus the grounding check).
+`prepare` runs before any answer is sent: the gates (G1-G5), the answer cache, the
+spending cap, and the first write of the request row. A cached answer needs no model,
+so it skips the cap. `answer_stream` then sends the cached
+answer, or streams the model's words as they come, checks the
+citations once the answer is complete, and edits in a warning if it isn't grounded
+(phase 4: streaming versus the grounding check). A grounded answer is kept in the cache.
 """
 
 import asyncio
@@ -17,8 +18,9 @@ from pydantic_ai import Agent
 from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.toolsets import AbstractToolset
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
+from ava.answer_cache import CacheKey, cache_key, find_answer, keep_answer
 from ava.ask_tools import AskDeps, ask_toolset
 from ava.budget import add_spend, ensure_budget
 from ava.content.tables import idempotency_keys
@@ -67,39 +69,58 @@ class PreparedAsk:
     deps: AskDeps
     today: date
     idempotency_key: str
+    cache_key: CacheKey
+    cached: dict[str, Any] | None  # a hit: the kept answer, sent without the model
 
 
 async def prepare(
     engine: AsyncEngine, question: Question, services: AskServices
 ) -> PreparedAsk | dict[str, Any]:
-    """Gates, cap and the first request row; a dict means refused or repeated."""
+    """Gates, cache, cap and the first request row; a dict means refused or repeated."""
     admission = question.admission
     recorder = Recorder(admission.user_id, admission.business_id, RequestKind.ASK)
+    context = "business" if admission.business_id else "personal"
+    deps = AskDeps(
+        engine, owner_of(admission), context, recorder, services.embedder, services.embedding_model
+    )
     try:
         async with engine.begin() as connection:
             with recorder.step(StepKind.GATE):
                 repeat = await admit(connection, admission, services.caller_key)
             if repeat is not None:
                 return repeat
-            await ensure_budget(connection, services.spend_cap_usd)
-            today = await owner_today(connection, admission.user_id)
+            prepared = await _look_up_or_line_up(connection, deps, question, services)
             await recorder.save(connection, recorder.request_record(RequestStatus.RUNNING))
     except RefusedError as refusal:
-        async with engine.begin() as connection:
-            await recorder.save(
-                connection, recorder.request_record(RequestStatus.REFUSED, refusal.reason)
-            )
-        return {
-            "request_id": str(recorder.request_id),
-            "status": "refused",
-            "reason": refusal.reason.value,
-        }
-    context = "business" if admission.business_id else "personal"
-    deps = AskDeps(
-        engine, owner_of(admission), context, recorder, services.embedder, services.embedding_model
-    )
+        return await _refuse(engine, recorder, refusal)
+    return prepared
+
+
+async def _look_up_or_line_up(
+    connection: AsyncConnection, deps: AskDeps, question: Question, services: AskServices
+) -> PreparedAsk:
+    """A cached answer if there is one; otherwise the spending cap is checked."""
+    admission = question.admission
+    today = await owner_today(connection, admission.user_id)
+    with deps.recorder.step(StepKind.CACHE_LOOKUP):
+        key = await cache_key(connection, deps.owner, deps.context, today, question.text)
+        cached = await find_answer(connection, key, datetime.now(UTC))
+    if cached is None:
+        await ensure_budget(connection, services.spend_cap_usd)
     assert admission.idempotency_key is not None  # checked by G1
-    return PreparedAsk(deps, today, admission.idempotency_key)
+    return PreparedAsk(deps, today, admission.idempotency_key, key, cached)
+
+
+async def _refuse(engine: AsyncEngine, recorder: Recorder, refusal: RefusedError) -> dict[str, Any]:
+    async with engine.begin() as connection:
+        await recorder.save(
+            connection, recorder.request_record(RequestStatus.REFUSED, refusal.reason)
+        )
+    return {
+        "request_id": str(recorder.request_id),
+        "status": "refused",
+        "reason": refusal.reason.value,
+    }
 
 
 def _model_error_type(error: BaseException) -> ErrorType:
@@ -141,56 +162,87 @@ async def _generate(
 async def answer_stream(
     engine: AsyncEngine, prepared: PreparedAsk, services: AskServices, text: str
 ) -> AsyncGenerator[dict[str, Any]]:
+    """The kept answer, or the model's words as they come."""
+    if prepared.cached is not None:
+        for event in await _send_cached(engine, prepared, prepared.cached):
+            yield event
+        return
     answer: list[str] = []
-    recorder = prepared.deps.recorder
     try:
         async for delta in _generate(prepared, services, text, answer):
             yield {"type": "text", "text": delta}
     except StepFailedError:
         await _finish(engine, prepared, RequestStatus.FAILED, None)
-        yield {"type": "error", "request_id": str(recorder.request_id)}
+        yield {"type": "error", "request_id": str(prepared.deps.recorder.request_id)}
         return
     except (asyncio.CancelledError, GeneratorExit):
-        # The caller went away mid-answer: close the request as failed, never leave it running.
-        # Cancelled while waiting on the model, the generate step is recorded as cancelled;
-        # closed between two words, the model stream is left to PydanticAI to close.
+        # The caller went away mid-answer: close the request as failed, never leave it
+        # running. Cancelled while waiting on the model, the generate step is recorded as
+        # cancelled; closed between two words, the model stream is left to PydanticAI.
         await asyncio.shield(_finish(engine, prepared, RequestStatus.FAILED, None))
         raise
-    grounding = check_grounding("".join(answer), prepared.deps.retrieved_entry_ids)
+    for event in await _conclude(engine, prepared, "".join(answer)):
+        yield event
+
+
+async def _conclude(
+    engine: AsyncEngine, prepared: PreparedAsk, answer: str
+) -> list[dict[str, Any]]:
+    """Checks the citations, then writes and returns the final event (and any warning)."""
+    recorder = prepared.deps.recorder
+    events: list[dict[str, Any]] = []
+    grounding = check_grounding(answer, prepared.deps.retrieved_entry_ids)
     try:
         with recorder.step(StepKind.GROUNDING_CHECK):
             if not grounding.is_grounded:
                 raise StepFailedError(ErrorType.UNGROUNDED)
     except StepFailedError:
-        yield {"type": "text", "text": UNGROUNDED_WARNING}
+        events.append({"type": "text", "text": UNGROUNDED_WARNING})
     done = {
         "type": "done",
         "request_id": str(recorder.request_id),
-        "answer": "".join(answer),
+        "answer": answer,
         "citations": [str(entry_id) for entry_id in grounding.cited],
         "photos": prepared.deps.photo_ids,
         "is_grounded": grounding.is_grounded,
+        "is_cached": False,
     }
     status = RequestStatus.SUCCEEDED if grounding.is_grounded else RequestStatus.FAILED
     await _finish(engine, prepared, status, done)
-    yield done
+    return [*events, done]
+
+
+async def _send_cached(
+    engine: AsyncEngine, prepared: PreparedAsk, cached: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """A kept answer, sent whole: no model, no spend, recorded as a cache hit."""
+    request_id = str(prepared.deps.recorder.request_id)
+    done = {"type": "done", "request_id": request_id, **cached, "is_cached": True}
+    await _finish(engine, prepared, RequestStatus.SUCCEEDED, done)
+    return [{"type": "text", "text": cached["answer"]}, done]
 
 
 async def _finish(
     engine: AsyncEngine, prepared: PreparedAsk, status: RequestStatus, done: dict[str, Any] | None
 ) -> None:
-    """The final request row, the steps, the spend, and the result kept for repeats."""
+    """The final request row, the steps, the spend, the result kept for repeats, and a new
+    grounded answer kept in the cache."""
     recorder = prepared.deps.recorder
+    is_hit = prepared.cached is not None
     spent = sum(step.estimated_cost_microusd for step in recorder.steps)
+    now = datetime.now(UTC)
     async with engine.begin() as connection:
-        await recorder.save(connection, recorder.request_record(status, cache_hit=False))
-        await add_spend(connection, datetime.now(UTC).date(), spent)
-        if done is not None:
-            await connection.execute(
-                idempotency_keys.insert().values(
-                    idempotency_key=prepared.idempotency_key,
-                    request_id=recorder.request_id,
-                    response=done,
-                    created_at=datetime.now(UTC),
-                )
+        await recorder.save(connection, recorder.request_record(status, cache_hit=is_hit))
+        await add_spend(connection, now.date(), spent)
+        if done is None:
+            return
+        await connection.execute(
+            idempotency_keys.insert().values(
+                idempotency_key=prepared.idempotency_key,
+                request_id=recorder.request_id,
+                response=done,
+                created_at=now,
             )
+        )
+        if status == RequestStatus.SUCCEEDED and not is_hit:
+            await keep_answer(connection, prepared.cache_key, done, now)
