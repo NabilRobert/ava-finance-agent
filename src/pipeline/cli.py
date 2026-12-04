@@ -3,6 +3,7 @@
 ava-pipeline generate --start 2026-12-01 --days 7 --burst 2026-12-05T12:00
 ava-pipeline ingest
 ava-pipeline backfill --since 2026-12-01 --until 2026-12-08
+ava-pipeline alert-test   # one alert on purpose, to the admin's Telegram
 """
 
 import asyncio
@@ -13,12 +14,15 @@ from typing import Annotated
 import typer
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from pipeline.alerts import TelegramAlerts, alerts_from
 from pipeline.ingest.run import IngestTarget, backfill, ingest
 from pipeline.ingest.warehouse import RunLog, open_warehouse
 from pipeline.settings import Settings
 from pipeline.tracing import configure_tracing, traced
 from pipeline.transform import build_marts, check_freshness
 from world.generate import WorldPlan, WorldSummary, generate_world
+
+TEST_ALERT = "🟢 Ava pipeline: a test alert, fired on purpose with `ava-pipeline alert-test`."
 
 app = typer.Typer(no_args_is_help=True, help="Ava's synthetic world and the metadata pipeline.")
 
@@ -109,6 +113,20 @@ def _build(warehouse_path: Path) -> bool:
 
 def _exit_unless(succeeded: bool) -> None:
     if not succeeded:
+        raise typer.Exit(code=1)
+
+
+@app.command(name="alert-test")
+def alert_test() -> None:
+    """Send one alert on purpose, to check it reaches the admin's Telegram."""
+    alerts = alerts_from(Settings())
+    alerts.send(TEST_ALERT)
+    if isinstance(alerts, TelegramAlerts):
+        typer.echo("sent to the admin's Telegram account")
+    else:
+        typer.echo(
+            "only logged: set TELEGRAM_BOT_TOKEN and AVA_ADMIN_TELEGRAM_ID in .env", err=True
+        )
         raise typer.Exit(code=1)
 
 
