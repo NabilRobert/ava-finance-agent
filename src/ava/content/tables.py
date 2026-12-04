@@ -1,8 +1,11 @@
 """Ava's content tables. Only Ava's own login may read them; the pipeline's can't.
 
-- users, businesses, memberships: who may act for whom (I1-I3, G3, G4).
-- ledger_entries: a stand-in for Project 9's ledger until the contract is
-  wired up; each attach request brings its entry (G2), and Ava keeps a copy.
+- users, businesses, memberships: who may act for whom (I1-I3, G3, G4). A
+  user arriving from Telegram is known by their Telegram id (D21) and waits
+  for Arthur's approval (D23).
+- approval_requests: what Arthur needs to recognise a newcomer (their
+  Telegram name), kept only until he decides.
+- ledger_entries: Ava's own entries (D17).
 - owner_keys: one data key per owner, wrapped by Ava's master key. Deleting
   the row destroys every file of that owner, backups included (A8).
 - attachments: encrypted files, linked to an entry.
@@ -30,7 +33,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
-from ava.metadata.vocabulary import DocumentType, OwnerKind
+from ava.metadata.vocabulary import ApprovalStatus, DocumentType, OwnerKind
 from ava.schema import metadata, stored_values
 
 MEMBER_ROLES = ("owner", "member")
@@ -54,6 +57,31 @@ users = Table(
     # Dates like "today" are worked out in the owner's zone (phase 4, answer cache).
     Column("time_zone", String(64), nullable=False, server_default="UTC"),
     Column("created_at", DateTime(timezone=True), nullable=False),
+    # The Telegram account this user is (D21); None for people made another way (tests, runs).
+    Column("telegram_user_id", BigInteger, nullable=True, unique=True),
+    Column(
+        "approval_status",
+        Enum(
+            ApprovalStatus,
+            name="approval_status",
+            native_enum=False,
+            create_constraint=True,
+            length=20,
+            values_callable=stored_values,
+        ),
+        nullable=False,
+        server_default=ApprovalStatus.APPROVED.value,
+    ),
+)
+
+approval_requests = Table(
+    "approval_requests",
+    metadata,
+    Column("user_id", Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), primary_key=True),
+    # Only so Arthur can recognise who is asking; deleted with the row once he decides.
+    Column("display_name", String(200), nullable=False),
+    Column("username", String(64), nullable=True),
+    Column("requested_at", DateTime(timezone=True), nullable=False),
 )
 
 businesses = Table(

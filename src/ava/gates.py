@@ -14,7 +14,7 @@ from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import idempotency_keys, memberships, pending_deletions, users
-from ava.metadata.vocabulary import OwnerKind, RefusalReason
+from ava.metadata.vocabulary import ApprovalStatus, OwnerKind, RefusalReason
 
 CURRENCY_CODE_LENGTH = 3
 
@@ -79,13 +79,15 @@ def _not_pending(kind: OwnerKind, owner_id: object) -> Any:
 
 
 async def _check_people(connection: AsyncConnection, admission: Admission) -> None:
-    """G3: the user exists. G4: a business request comes from a member of that business."""
-    user_known = await connection.scalar(
-        select(exists().where(users.c.user_id == admission.user_id)).where(
-            _not_pending(OwnerKind.USER, admission.user_id)
+    """G3: the user exists and Arthur approved them. G4: a business request comes from a member."""
+    status = await connection.scalar(
+        select(users.c.approval_status).where(
+            users.c.user_id == admission.user_id, _not_pending(OwnerKind.USER, admission.user_id)
         )
     )
-    if not user_known:
+    if status == ApprovalStatus.PENDING:
+        raise RefusedError(RefusalReason.AWAITING_APPROVAL)  # D23: nothing until Arthur says yes
+    if status != ApprovalStatus.APPROVED:
         raise RefusedError(RefusalReason.UNKNOWN_USER)
     if admission.business_id is None:
         return

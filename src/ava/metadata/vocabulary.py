@@ -39,6 +39,7 @@ class RefusalReason(StrEnum):
     UNSUPPORTED_FILE_TYPE = "unsupported_file_type"
     OVERLOADED = "overloaded"
     BUDGET_EXHAUSTED = "budget_exhausted"
+    AWAITING_APPROVAL = "awaiting_approval"  # a newcomer Arthur hasn't approved yet (D23)
 
 
 class StepKind(StrEnum):
@@ -81,3 +82,11 @@ class Rating(StrEnum):
 class OwnerKind(StrEnum):
     USER = "user"
     BUSINESS = "business"
+
+
+class ApprovalStatus(StrEnum):
+    """Whether Arthur has let a newcomer in (D23). Content only; the pipeline never sees it."""
+
+    PENDING = "pending"
+    APPROVED = "approved"
+    DECLINED = "declined"

@@ -4,8 +4,10 @@
     POST   /v1/questions                           ask; the answer streams as JSON lines
     POST   /v1/deletions                           an owner asks to be deleted
     DELETE /v1/deletions/{owner_kind}/{owner_id}   undo it during the grace period
+    POST   /v1/people/telegram                     the user for a Telegram account (D21)
 
-The caller's key travels in `X-Caller-Key` and the idempotency key in
+The callers are Ava's own front ends, the Telegram bot and the web back end
+(D19, D22). The caller's key travels in `X-Caller-Key` and the idempotency key in
 `Idempotency-Key` (G1). A missing key is a recorded refusal, not a
 validation error, so refusals can be counted by reason.
 """
@@ -24,6 +26,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from ava.approvals import TelegramPerson, register_telegram_user
 from ava.ask import AskServices, Question, answer_stream, prepare
 from ava.attach import AttachKeys, AttachRequest, attach
 from ava.deletion import cancel_deletion, request_deletion
@@ -45,6 +48,7 @@ REFUSAL_STATUS = {
     RefusalReason.UNSUPPORTED_FILE_TYPE: 415,
     RefusalReason.OVERLOADED: 503,
     RefusalReason.BUDGET_EXHAUSTED: 503,
+    RefusalReason.AWAITING_APPROVAL: 403,
 }
 CallerKey = Annotated[str | None, Header(alias="X-Caller-Key")]
 IdempotencyKey = Annotated[str | None, Header(alias="Idempotency-Key")]
@@ -75,6 +79,12 @@ class QuestionBody(BaseModel):
     user_id: uuid.UUID
     business_id: uuid.UUID | None = None
     question: str = Field(min_length=1, max_length=2000)
+
+
+class TelegramPersonBody(BaseModel):
+    telegram_user_id: int = Field(gt=0)
+    display_name: str = Field(min_length=1, max_length=200)
+    username: str | None = Field(default=None, max_length=64)
 
 
 class DeletionRequest(BaseModel):
@@ -159,6 +169,23 @@ async def undo_deletion(
     if not cancelled:
         raise HTTPException(status_code=404, detail="no deletion is pending for this owner")
     return {"status": "cancelled"}
+
+
+@router.post("/v1/people/telegram")
+async def person_for_telegram(
+    request: Request, body: TelegramPersonBody, caller_key: CallerKey = None
+) -> dict[str, object]:
+    """Pending until Arthur approves; `is_new` tells the bot to notify him (D23)."""
+    state = _state(request)
+    _require_caller(state, caller_key)
+    person = TelegramPerson(body.telegram_user_id, body.display_name, body.username)
+    async with state.engine.begin() as connection:
+        registration = await register_telegram_user(connection, person, datetime.now(UTC))
+    return {
+        "user_id": str(registration.user_id),
+        "status": registration.status.value,
+        "is_new": registration.is_new,
+    }
 
 
 def create_app(

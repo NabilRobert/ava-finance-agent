@@ -3,16 +3,21 @@
 ava serve                 # the API on 127.0.0.1:8000
 ava index-help            # re-embed the help pages (calls the embedding model)
 ava purge-deletions       # delete owners whose 3-day grace period is over
+ava approvals list        # newcomers waiting for Arthur (D23)
+ava approvals approve ID  # let one in; `decline ID` turns one away
 """
 
 import asyncio
+import uuid
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 
 import typer
 import uvicorn
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 
 from ava.api import create_app
+from ava.approvals import decide, list_pending
 from ava.deletion import purge_due_deletions
 from ava.file_store import FileStore
 from ava.help_index import OpenAICompatibleEmbedder, rebuild_help_index
@@ -20,6 +25,8 @@ from ava.mcp_server import build_mcp_server
 from ava.settings import AvaSettings
 
 app = typer.Typer(no_args_is_help=True, help="Ava, the document and question agent.")
+approvals_app = typer.Typer(no_args_is_help=True, help="Newcomers waiting for approval (D23).")
+app.add_typer(approvals_app, name="approvals")
 
 
 @app.command()
@@ -78,3 +85,47 @@ def mcp(host: str = "127.0.0.1", port: int = 8001) -> None:
     )
     server = build_mcp_server(engine, embedder, settings.token_secret())
     uvicorn.run(server.streamable_http_app(), host=host, port=port)
+
+
+async def _with_connection[T](
+    settings: AvaSettings, work: Callable[[AsyncConnection], Awaitable[T]]
+) -> T:
+    engine = create_async_engine(
+        settings.require(settings.app_database_url, "AVA_APP_DATABASE_URL")
+    )
+    try:
+        async with engine.begin() as connection:
+            return await work(connection)
+    finally:
+        await engine.dispose()
+
+
+@approvals_app.command(name="list")
+def approvals_list() -> None:
+    pending = asyncio.run(_with_connection(AvaSettings(), list_pending))
+    if not pending:
+        typer.echo("nobody is waiting")
+    for person in pending:
+        handle = f" @{person.username}" if person.username else ""
+        since = f"{person.requested_at:%Y-%m-%d %H:%M}"
+        typer.echo(f"{person.user_id}  {person.display_name}{handle}  since {since}")
+
+
+@approvals_app.command(name="approve")
+def approvals_approve(user_id: uuid.UUID) -> None:
+    _decide(user_id, approve=True)
+
+
+@approvals_app.command(name="decline")
+def approvals_decline(user_id: uuid.UUID) -> None:
+    _decide(user_id, approve=False)
+
+
+def _decide(user_id: uuid.UUID, approve: bool) -> None:
+    changed = asyncio.run(
+        _with_connection(AvaSettings(), lambda connection: decide(connection, user_id, approve))
+    )
+    if not changed:
+        typer.echo(f"{user_id} is not waiting for approval", err=True)
+        raise typer.Exit(code=1)
+    typer.echo(f"{user_id} {'approved' if approve else 'declined'}")
