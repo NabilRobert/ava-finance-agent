@@ -357,6 +357,15 @@ person confirms (a ✅ button), and they can correct it first (✏️).
 - **Metadata:** drafting is a recorded request like the others, so the
   pipeline sees how often drafts are confirmed, corrected or abandoned.
 
+- **Addendum (2026-12-04, slice 4; for Arthur's OK):** built rules-first
+  with no model call. The finance tracker's rupiah parser (copied from
+  financed-the-tracker at 254365c) reads the amount, direction and category
+  exactly; an unclear amount offers the readings to choose from; a message
+  with no amount goes on as a question; a card or account number is refused
+  with nothing stored. That costs $0 per entry and never lets a model read a
+  money amount. Not built: a model fallback for messages the rules can't
+  read (other currencies, dates other than today).
+
 ## D21: A Telegram account is an Ava user, on the bot and the web (settled 2026-12-04)
 
 **Decision:** the bot knows people by their Telegram account, and the web
