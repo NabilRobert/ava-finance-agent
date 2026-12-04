@@ -117,7 +117,7 @@ flowchart TD
     who -- pending --> wait[“waiting for approval”]
     who -- approved --> draft["POST /v1/entries/drafts (ava/drafts.py)"]
     draft -- draft --> buttons[✅ / ✏️ / ✖ buttons]
-    buttons -- ✅ --> confirm["POST .../confirm: the entry is saved"]
+    buttons -- ✅ --> confirm["POST .../confirm (ava/confirm.py): the entry is saved"]
     confirm -- photo waiting --> attach["POST /v1/attachments"]
     draft -- not an entry --> ask["POST /v1/questions, streamed (bot/answers.py)"]
 ```
@@ -164,7 +164,7 @@ flowchart TD
 | Rule baseline | The simplest failure label, from the error type; the LLM classifier must beat it | `transform/seeds/rule_labels.csv` |
 | Span | One timed step in a trace, with its attributes (rows, table, error type) | `src/pipeline/tracing.py` |
 | Approval | A newcomer from Telegram is a pending user until Arthur approves them; the gates refuse them (`awaiting_approval`) until then, and their Telegram name is kept only until he decides | `src/ava/approvals.py`, `ava approvals` |
-| Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `api_entries.py` |
+| Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `api_entries.py` |
 | Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction and currency, so a salary never counts as spending | `ledger_entries.direction`, `entries.py` |
 | Fake Telegram | The tests' stand-in for Telegram's Bot API: it records what the bot sends and answers like Telegram, so whole conversations run with no network | `tests/fake_telegram.py` |
 | Gate | One admission check a request must pass before Ava does any work (G1-G5) | `src/ava/gates.py` |

@@ -14,14 +14,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from ava.api_shared import CallerKey, IdempotencyKey, require_caller, result_response, state_of
-from ava.drafts import (
-    ConfirmRequest,
-    Corrections,
-    DraftRequest,
-    confirm_draft,
-    discard_draft,
-    draft_entry,
-)
+from ava.confirm import ConfirmRequest, Corrections, confirm_draft, discard_draft
+from ava.drafts import DraftRequest, draft_entry
 from ava.gates import Admission
 
 MAX_MESSAGE_CHARS = 4096  # Telegram's limit on one text message
