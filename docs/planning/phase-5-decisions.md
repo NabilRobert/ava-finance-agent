@@ -52,8 +52,7 @@ before the answer is judged (phase 3).
 
 - **Beat:** dropping the help index for v1 (less to build, but Arthur
   wants the full set); SQL only (loses search over bill text).
-- **Vectors live in pgvector** (D8). Still open: which embedding model
-  runs locally.
+- **Vectors live in pgvector** (D8); **bge-m3 makes them** (D9).
 
 ## D6 (ADR-001): DuckDB now, BigQuery added in January (settled 2026-12-03)
 
@@ -116,3 +115,21 @@ pgvector (PostgreSQL licence) in the Postgres Ava already runs.
   chase, and one more container on the laptop).
 - **Cost:** $0. Revisit only if the index grows past a few million
   vectors.
+
+## D9: bge-m3 is the embedding model (settled 2026-12-04)
+
+**Decision:** bge-m3 (MIT), run locally in Ollama, embeds attachment
+chunks, help chunks and questions.
+
+- **Why:** strong in 100+ languages, including a receipt in one language
+  and a question in another (the universal angle); handles long text;
+  runs in the Ollama Ava already uses.
+- **Storage (estimate):** about 150,000 vectors of 1,024 numbers, stored
+  at half precision (pgvector `halfvec`), is roughly 300 MB.
+- **Speed:** documents are embedded once, in the background (attach);
+  a question is one short embedding, a fraction of a second.
+- **Beat:** multilingual-e5-small (lighter and faster, but weaker
+  search); nomic-embed-text (very fast, but mostly English).
+- **Checked by:** the retrieval eval (recall at 5, phase 3). If it is
+  weak, switching models is a re-index, not a redesign.
+- **Cost:** $0, about 1.2 GB of disk.
