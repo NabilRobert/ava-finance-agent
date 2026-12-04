@@ -14,8 +14,11 @@ hour (N5, N6). D15 put the benchmark's local side on Ollama, at $0; the hosted s
   runs (1 hour) plus the run itself: a request that arrives just after a run waits for
   the next one.
 - **Ava** (`scripts/bench_ava.py`): a real `ava serve` on a throwaway database with the
-  real runs' synthetic people, answering with qwen3.5:4b (reasoning off) and embedding
-  with bge-m3, both on the laptop's Ollama, with one model slot. Three passes:
+  real runs' synthetic people, answering with qwen3.5:4b on the laptop's Ollama with one
+  model slot, and embedding questions with SumoPod's text-embedding-3-small as production
+  does (Arthur, 2026-12-04; a fraction of a cent, reported below). qwen3.5:4b ran with
+  reasoning off (`none`); gpt-5-mini runs at `minimal` (D15), so the local and hosted
+  numbers are not like for like. Three passes:
   - 60 different questions, one at a time;
   - the same 60 again, which the answer cache answers;
   - the 10x hour's arrival rate (1,250 an hour, random arrivals) with the cache cleared

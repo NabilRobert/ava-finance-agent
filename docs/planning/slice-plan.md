@@ -45,9 +45,9 @@ the slice plan for the bot and web").
   admin's Telegram only (an alert fired on purpose reaches a fake Telegram in
   the tests); the answer cache (D24) and load shedding (D25); the benchmark
   scripts and the Label Studio tasks ([labelling.md](../labelling.md)). The
-  10x hour's hourly run takes about 5 s, like any hour. Left: a real alert once
-  the token is in `.env`; the Ava side of the benchmark once Arthur picks its
-  embeddings; Arthur's labelling.
+  10x hour's hourly run takes about 5 s, like any hour. Ava and the bot are
+  watched through agent-observability (D26). Left: a real alert once the token
+  is in `.env`; the monitoring hook-up in slice 5's files; Arthur's labelling.
 
 ## Cut line
 

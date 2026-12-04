@@ -1,7 +1,8 @@
 """Runs a real Ava for the benchmark: `ava index-help`, then `ava serve`, as subprocesses.
 
-They run in a scratch folder, so the repo's .env (with the paid key) is never read; all
-their settings come from the environment the benchmark hands them.
+They run in the folder holding .env, so Ava itself reads SUMOPOD_API_KEY for embeddings;
+every other setting comes from the environment the benchmark hands them, whose AVA_ names
+win over .env.
 """
 
 import asyncio
@@ -40,12 +41,12 @@ async def _wait_until_up(base_url: str) -> None:
 
 
 @asynccontextmanager
-async def ava_server(environment: dict[str, str], scratch: Path) -> AsyncIterator[str]:
+async def ava_server(environment: dict[str, str], env_dir: Path) -> AsyncIterator[str]:
     """Indexes the help, starts Ava, yields its base URL, and stops it afterwards."""
-    subprocess.run([AVA, "index-help"], env=environment, cwd=scratch, check=True)  # noqa: S603
+    subprocess.run([AVA, "index-help"], env=environment, cwd=env_dir, check=True)  # noqa: S603
     port = _free_port()
     server = subprocess.Popen(  # noqa: S603 -- the venv's own command, fixed arguments
-        [AVA, "serve", "--host", HOST, "--port", str(port)], env=environment, cwd=scratch
+        [AVA, "serve", "--host", HOST, "--port", str(port)], env=environment, cwd=env_dir
     )
     try:
         base_url = f"http://{HOST}:{port}"

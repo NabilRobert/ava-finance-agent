@@ -1,9 +1,11 @@
-"""Ava's speed and burst bars on the local model, at $0 (phase 3, D13, D15).
+"""Ava's speed and burst bars on the local model (phase 3, D13, D15).
 
 Runs a real Ava (`ava serve`) on a throwaway database with the real runs' synthetic people,
-answering with qwen3.5:4b and embedding with bge-m3, both on the local Ollama. No paid key
-reaches the server: it runs outside the repo, so .env isn't read, and its model URL is
-Ollama's. Three passes:
+answering with qwen3.5:4b on the local Ollama ($0, reasoning "none") and embedding questions
+with SumoPod's text-embedding-3-small, as production does (Arthur, 2026-12-04). The server
+reads SUMOPOD_API_KEY from the .env in --env-dir and nothing else from it; this script never
+reads the key. The embeddings cost about $0.0001, under a benchmark cap of $0.05, and the
+spend is reported so it can be added to the project's $3. Three passes:
 
 1. speed: 60 different questions, one at a time: p95 whole answer (N7, under 15 s) and
    p95 first words (under 3 s);
@@ -11,7 +13,7 @@ Ollama's. Three passes:
 3. burst: the 10x hour's arrival rate (1,250 an hour, N6) for --burst-minutes, with one
    model slot: how many are shed as overloaded, and the p95 of those answered.
 
-    uv run python scripts/bench_ava.py      # needs make test-db and Ollama with both models
+    uv run python scripts/bench_ava.py      # needs make test-db, Ollama with qwen3.5:4b, .env
 
 Outcomes go to data/benchmark/ava.json, which bench_summary.py turns into a table, and the
 failed runs to data/benchmark/failed_runs.json, for labelling (label_studio_tasks.py).
@@ -24,7 +26,7 @@ import os
 import random
 import secrets
 import tempfile
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import httpx
@@ -36,6 +38,7 @@ from real_runs import BUSINESSES, INJECTED_OWNERS, PEOPLE, SEED, Outcome, ask, s
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from ava.budget import MICROUSD_PER_USD, spent_microusd
 from ava.content.cache_tables import answer_cache
 from ava.metadata.tables import requests
 from world.ledgers import build_ledgers
@@ -45,10 +48,11 @@ SPEED_QUESTIONS = 60  # D15: the same 60 answering questions
 BURST_PER_HOUR = 1250  # N6: 10x an average hour of about 125
 SECONDS_PER_HOUR = 3600
 OUTPUT = Path("data/benchmark/ava.json")
+BENCHMARK_CAP_USD = "0.05"  # this database's own cap; the benchmark needs about $0.0001
 
 
 def server_environment(database: str, files_dir: Path) -> dict[str, str]:
-    """Ollama for answers and embeddings; fresh keys; the paid key blanked."""
+    """Answers on Ollama, embeddings on SumoPod, fresh keys. The AVA_ names win over .env."""
     return {
         **os.environ,
         "AVA_APP_DATABASE_URL": role_url("ava_app", database),
@@ -57,13 +61,13 @@ def server_environment(database: str, files_dir: Path) -> dict[str, str]:
         "AVA_FILES_DIR": str(files_dir),
         "AVA_MODEL_BASE_URL": "http://127.0.0.1:11434/v1",
         "AVA_ANSWER_MODEL": "qwen3.5:4b",
-        "AVA_EMBEDDING_MODEL": "bge-m3",
-        # qwen3.5 thinks for about a minute at any other effort on a laptop.
+        "AVA_EMBEDDING_MODEL": "text-embedding-3-small",
+        "AVA_EMBEDDING_BASE_URL": "https://ai.sumopod.com/v1",
+        # qwen3.5 thinks for about a minute at any other effort on a laptop; gpt-5-mini runs
+        # at "minimal" in production (D15), so the two aren't like for like.
         "AVA_ANSWER_REASONING_EFFORT": "none",
         "AVA_MODEL_SLOTS": "1",  # one local model answers one question at a time
-        "SUMOPOD_API_KEY": "",
-        "SUMOPOD_BASE_URL": "",
-        "AI_MODEL": "",
+        "AVA_SPEND_CAP_USD": BENCHMARK_CAP_USD,
     }
 
 
@@ -121,7 +125,17 @@ async def _cache_hits(database: str, asked: Asked) -> int:
     return hits or 0
 
 
-async def _passes(database: str, scratch: Path, burst_minutes: float) -> dict[str, Asked]:
+async def _spent_usd(database: str) -> float:
+    engine = create_async_engine(role_url("ava_app", database))
+    try:
+        async with engine.connect() as connection:
+            return await spent_microusd(connection) / MICROUSD_PER_USD
+    finally:
+        await engine.dispose()
+
+
+async def _passes(run: "_Run") -> dict[str, Asked]:
+    database, scratch, burst_minutes = run.database, run.scratch, run.burst_minutes
     ledgers = build_ledgers(random.Random(SEED), PEOPLE, BUSINESSES, INJECTED_OWNERS)
     asked = build_questions(random.Random(SEED), ledgers, SPEED_QUESTIONS * 5)
     engine = create_async_engine(role_url("ava_app", database))
@@ -129,7 +143,7 @@ async def _passes(database: str, scratch: Path, burst_minutes: float) -> dict[st
     await engine.dispose()
     environment = server_environment(database, scratch / "files")
     key = environment["AVA_CALLER_KEY"]
-    async with ava_server(environment, scratch) as base_url:
+    async with ava_server(environment, run.env_dir) as base_url:
         async with httpx.AsyncClient(base_url=base_url, timeout=120.0) as client:
             speed = await one_at_a_time(client, key, asked[:SPEED_QUESTIONS])
             repeat = await one_at_a_time(client, key, asked[:SPEED_QUESTIONS])
@@ -138,10 +152,19 @@ async def _passes(database: str, scratch: Path, burst_minutes: float) -> dict[st
     return {"speed": speed, "repeat": repeat, "burst": burst_outcomes}
 
 
-async def _main(burst_minutes: float) -> dict[str, object]:
+@dataclass(frozen=True)
+class _Run:
+    database: str
+    scratch: Path
+    burst_minutes: float
+    env_dir: Path  # where the server reads .env, for SUMOPOD_API_KEY
+
+
+async def _main(burst_minutes: float, env_dir: Path) -> dict[str, object]:
     async with benchmark_database("ava_bench_ava") as database:
         with tempfile.TemporaryDirectory() as scratch:
-            passes = await _passes(database, Path(scratch), burst_minutes)
+            passes = await _passes(_Run(database, Path(scratch), burst_minutes, env_dir))
+        spent = await _spent_usd(database)
         hits = {name: await _cache_hits(database, asked) for name, asked in passes.items()}
         by_request = {
             outcome.request_id: question
@@ -154,14 +177,17 @@ async def _main(burst_minutes: float) -> dict[str, object]:
         "burst_minutes": burst_minutes,
         "cache_hits": hits,
         "failed_runs_saved": failed,
+        "spent_usd": spent,
     }
     for name, asked in passes.items():
         report[name] = [asdict(outcome) for _, outcome in asked]
     return report
 
 
-def main(burst_minutes: float = 10.0) -> None:
-    report = asyncio.run(_main(burst_minutes))
+def main(burst_minutes: float = 10.0, env_dir: Path = Path(".")) -> None:
+    if not (env_dir / ".env").exists():
+        raise typer.BadParameter(f"no .env in {env_dir}: SUMOPOD_API_KEY is needed for embeddings")
+    report = asyncio.run(_main(burst_minutes, env_dir.resolve()))
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(json.dumps(report, indent=1))
     typer.echo(f"outcomes in {OUTPUT}; summarise with scripts/bench_summary.py")

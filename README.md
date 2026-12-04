@@ -110,8 +110,9 @@ uv run python scripts/summarize_real_runs.py
 ## Benchmark
 
 The speed and burst bars ([docs/benchmark.md](docs/benchmark.md)), at $0: the pipeline's
-10x hour, then Ava on qwen3.5:4b and bge-m3 in the local Ollama, then the summary. Run
-one at a time; the second takes about half an hour of the laptop:
+10x hour, then Ava answering on qwen3.5:4b in the local Ollama (embeddings from SumoPod,
+a fraction of a cent), then the summary. Run one at a time; the second takes about half
+an hour of the laptop:
 
 ```bash
 uv run python scripts/bench_pipeline.py
