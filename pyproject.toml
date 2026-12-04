@@ -77,8 +77,9 @@ max-complexity = 10
 "src/ava/parsing/**" = ["E501", "RUF001"]
 "tests/test_{amount,message,sensitive_numbers,spelled_numbers}.py" = ["E501", "RUF001"]
 "migrations/**" = ["S608"]
-# Table and column names come from Ava's fixed table definitions, never from input.
-"src/pipeline/ingest/warehouse.py" = ["S608"]
+# Table and column names come from Ava's fixed table definitions and lake paths from the
+# pipeline's own folder, never from input.
+"src/pipeline/ingest/{warehouse,compaction,audit}.py" = ["S608"]
 # It runs `git` from PATH with fixed arguments and a revision range from CI.
 "scripts/check_commits.py" = ["S603", "S607"]
 # It runs the venv's own dbt with fixed arguments.
