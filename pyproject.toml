@@ -16,12 +16,15 @@ dependencies = [
     "typer==0.29.3",
 ]
 
+[project.scripts]
+ava-pipeline = "pipeline.cli:app"
+
 [build-system]
 requires = ["hatchling==1.27.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/ava", "src/world"]
+packages = ["src/ava", "src/world", "src/pipeline"]
 
 [dependency-groups]
 dev = [
