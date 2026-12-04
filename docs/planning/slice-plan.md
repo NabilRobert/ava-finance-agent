@@ -23,6 +23,17 @@ Slices 1–3 were built by Dec 4, about two weeks early; the bot and the web
 app take that time, so v1 still ships by Jan 3 (Arthur, 2026-12-04: "update
 the slice plan for the bot and web").
 
+## Progress
+
+- **Slices 1 and 2:** built, pushed, CI green (2026-12-04).
+- **Slice 3:** done (2026-12-04). Gates, attach with files on the VPS (D18),
+  deletion with the grace period, the ask path (streaming, citations,
+  grounding, the $3 cap, minimal reasoning effort), the help index, Ava's MCP
+  server behind mcp-gateway with signed owner tokens, and the real runs
+  ([docs/real-runs.md](../real-runs.md)): 200 questions, 184 grounded, every
+  planted injection blocked, p95 12.5 s, $0.13. The runs found six bugs, all
+  fixed with tests. Real model spend for the project so far: about $0.52.
+
 ## Cut line
 
 If a slice slips, these go first, in this order, and each cut waits for
