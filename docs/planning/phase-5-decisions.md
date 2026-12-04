@@ -251,6 +251,20 @@ OpenAI-compatible API, as Ava's answer model, replacing the local model.
   serving item at $0 for the local side.
 - **Key:** `SUMOPOD_API_KEY` in `.env`, added by Arthur; never in the repo.
 
+- **Reasoning effort (addendum, 2026-12-04):** `minimal`, measured on the
+  real runs (same 100 questions, same synthetic people, tools through
+  mcp-gateway):
+
+  | Effort | First words p50 / p95 | Whole answer p50 / p95 | Grounded | Cost per 100 |
+  |---|---|---|---|---|
+  | default (medium) | 13.2 s / 18.1 s | 14.9 s / 20.2 s | (earlier run, before two fixes) | about $0.07 |
+  | **minimal** | **3.5 s / 8.0 s** | **5.3 s / 12.5 s** | 92 | **$0.064** |
+  | low | 7.6 s / 13.8 s | 8.7 s / 15.3 s | 93 | $0.099 |
+
+  Only `minimal` meets the 15 s bar (N7) at p95. "Grounded" checks the
+  citations, not the numbers; correctness is measured by slice 5's eval,
+  which may revisit this. Set by `AVA_ANSWER_REASONING_EFFORT`.
+
 ## D16: PydanticAI runs Ava's ask loop (settled 2026-12-04, slice 3)
 
 **Decision:** PydanticAI (MIT) runs the question loop: it calls the model,

@@ -38,8 +38,9 @@ class AvaSettings(BaseSettings):
     answer_model: str = Field(
         default="gpt-5-mini", validation_alias=AliasChoices("AVA_ANSWER_MODEL", "AI_MODEL")
     )
-    # How long gpt-5-mini thinks before answering; None is the provider's default (medium).
-    answer_reasoning_effort: Literal["minimal", "low", "medium", "high"] | None = None
+    # How long gpt-5-mini thinks before answering. Minimal measured fastest with no loss
+    # on the real runs (D15 addendum): p95 whole answer 12.5 s against 20.2 s at the default.
+    answer_reasoning_effort: Literal["minimal", "low", "medium", "high"] | None = "minimal"
     embedding_model: str = "text-embedding-3-small"
     model_api_key: str | None = Field(default=None, validation_alias="SUMOPOD_API_KEY")
     spend_cap_usd: float = 3.0
