@@ -1,7 +1,7 @@
 # Deploying Ava
 
 Ava, its Telegram bot and its web app run on one server with Docker
-(`ops/deploy/compose.prod.yaml`): Postgres with pgvector (D24), Ava's API, the
+(`ops/deploy/compose.prod.yaml`): Postgres with pgvector (D27), Ava's API, the
 bot and the web back end. Arthur runs the server steps; nothing here names the
 server. `ava.example.com` stands for the web app's real name.
 

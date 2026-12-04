@@ -50,7 +50,7 @@ the slice plan for the bot and web").
   bot's domain set with @BotFather and HTTPS (slice 7).
 - **Slice 7:** in progress on `feat/ship` (stacked on `feat/web-app`):
   - built: the Evidence dashboard in `docker compose up`; the end-to-end
-    deletion test; the production compose and runbook (D24); the
+    deletion test; the production compose and runbook (D27); the
     failure-modes write-up; the fresh-clone script;
   - left: the server steps with Arthur; the classifier, which needs slice
     6's labels; the lake's nightly deletion rewrite (with slice 6).

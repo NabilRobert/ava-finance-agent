@@ -458,7 +458,10 @@ Telegram to check the console.
   7 days. Arthur sees a business's name, and a joining member's Telegram
   name until he decides. Not built yet: counting approvals in the metadata.
 
-## D24: Ava's production Postgres runs on Arthur's server (settled 2026-12-04)
+## D27: Ava's production Postgres runs on Arthur's server (settled 2026-12-04)
+
+(Numbered D27 because slice 6 records D24-D26: the answer cache, load
+shedding and monitoring.)
 
 **Decision:** in production, Ava's database is a pgvector/pg16 container on
 the same server as Ava, with a memory cap and nightly backups taken with

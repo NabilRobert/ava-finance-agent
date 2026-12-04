@@ -59,11 +59,15 @@ and what evidence we have. The design behind it is phase 4, section 6.
 
 1. **The lake keeps deleted people's rows.** The warehouse and Ava forget a
    deleted person (`tests/test_end_to_end_deletion.py`), but the lake's
-   Parquet files don't yet: the nightly rewrite isn't built. Its test is a
-   strict `xfail` until it is.
+   Parquet files don't yet on this branch. Slice 6 built the nightly rewrite
+   and audit (`pipeline.ingest.compaction.rewrite_lake`, `audit.count_leftovers`);
+   once both branches are merged, the test calls them instead of being a
+   strict `xfail`.
 2. **A photo waiting for its ✅ is lost if the bot restarts:** it's held in
    the bot's memory. Unconfirmed drafts also never expire.
-3. **The bot has no reply for "Ava is down"**; the web app does.
+3. **The bot has no reply for "Ava is down"**; the web app does. Slice 6's
+   monitoring (agent-observability, heartbeats, Telegram alerts) is hooked
+   into Ava, the bot and the web app once both branches are merged.
 4. **Approvals aren't counted in the metadata yet** (D23 says they will be).
 5. **The classifier isn't built yet.** It must beat the rule baseline on the
    labelled set (P8) before its labels replace the rules on the dashboard.

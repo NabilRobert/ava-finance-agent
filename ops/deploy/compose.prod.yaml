@@ -1,4 +1,4 @@
-# Ava on the server (slice 7, D24): Postgres, Ava's API, the bot and the web
+# Ava on the server (slice 7, D27): Postgres, Ava's API, the bot and the web
 # back end. Run from this folder with the secrets in ./.env (see env.example):
 #   docker compose -f compose.prod.yaml up -d --build
 #
