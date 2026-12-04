@@ -61,6 +61,9 @@ services:
 
   dashboard:
     build: ./dashboard
+    # Root only to replace what's in the site volume, which Docker creates owned by
+    # root; this one-shot job publishes no port and reads the data read-only.
+    user: root
     depends_on:
       pipeline:
         condition: service_completed_successfully
@@ -78,7 +81,13 @@ services:
       dashboard:
         condition: service_completed_successfully
     volumes:
-      - dashboard-site:/usr/share/nginx/html:ro
+      # nocopy: don't seed the volume with nginx's own default pages.
+      - type: volume
+        source: dashboard-site
+        target: /usr/share/nginx/html
+        read_only: true
+        volume:
+          nocopy: true
     # Published on this machine only.
     ports:
       - "127.0.0.1:3000:80"
