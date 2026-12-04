@@ -1,0 +1,13 @@
+version: 2
+
+seeds:
+  - name: rule_labels
+    description: >
+      The rule baseline for failure labels (P8): the simplest mapping from an
+      error type to a label. The LLM classifier must beat it by 10 macro-F1
+      points, or this ships instead (phase 3).
+    columns:
+      - name: error_type
+        data_tests: [unique, not_null]
+      - name: rule_label
+        data_tests: [not_null]

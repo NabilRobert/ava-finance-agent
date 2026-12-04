@@ -1,0 +1,54 @@
+# The pipeline end to end on a laptop (N2): `docker compose up`.
+# Postgres starts empty each time (tmpfs); the pipeline container migrates it,
+# writes a seeded synthetic week, ingests it and builds the marts into
+# ./data/warehouse.duckdb, then exits. The same seed gives the same rows, so a
+# second `up` leaves the warehouse unchanged.
+#
+# Traces: start agent-observability's viewer (its viewer/compose.yaml), then
+#   OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318 docker compose up
+name: ava-pipeline
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      # Reachable only inside this compose network: no port is published.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - ./ops/db/roles.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
+      - ./ops/db/create-database.sql:/docker-entrypoint-initdb.d/02-database.sql:ro
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      # Over TCP: the server Postgres runs during init listens on a socket only,
+      # so this passes only once the init scripts have finished.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    mem_limit: 512m
+
+  pipeline:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      AVA_MIGRATOR_DATABASE_URL: postgresql+asyncpg://ava_owner@db:5432/ava
+      AVA_APP_DATABASE_URL: postgresql+asyncpg://ava_app@db:5432/ava
+      AVA_PIPELINE_DATABASE_URL: postgresql+asyncpg://ava_pipeline@db:5432/ava
+      AVA_WAREHOUSE_PATH: /app/data/warehouse.duckdb
+      AVA_LAKE_DIR: /app/data/lake
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data:/app/data
+    command:
+      - sh
+      - -c
+      - >-
+        alembic upgrade head
+        && ava-pipeline generate --start 2026-12-01 --days 7 --burst 2026-12-05T12:00
+        && ava-pipeline run
+    mem_limit: 1g

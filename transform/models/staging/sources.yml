@@ -1,0 +1,18 @@
+version: 2
+
+sources:
+  - name: ava
+    description: Exact copies of Ava's metadata tables, written by the ingest (src/pipeline/ingest).
+    schema: main
+    loaded_at_field: updated_at
+    freshness:
+      # Ava may have stopped writing (phase 4, section 5: freshness check).
+      error_after: {count: 2, period: hour}
+    tables:
+      - name: raw_requests
+      - name: raw_steps
+        freshness: null
+      - name: raw_feedback
+        freshness: null
+      - name: raw_deletions
+        freshness: null

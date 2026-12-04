@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: fct_requests
+    description: One row per request.
+    columns:
+      - name: request_id
+        data_tests: [unique, not_null]
+      - name: owner_key
+        data_tests: [not_null]
+  - name: fct_steps
+    description: One row per step.
+    columns:
+      - name: step_id
+        data_tests: [unique, not_null]
+  - name: dim_owner
+    columns:
+      - name: owner_key
+        data_tests: [unique]
+  - name: mart_failure_rate
+    description: Which request kind, document type or context fails most, by day.
+  - name: mart_cost
+    description: Estimated cost by day, step kind and model.
+  - name: mart_retries
+    description: Retry and rescue rates by day and step kind.
+  - name: mart_latency
+    description: p50 and p95 request duration by hour and kind.
+  - name: mart_failure_labels
+    description: Each failed request with its rule-baseline label.
+    columns:
+      - name: request_id
+        data_tests: [unique]
+  - name: mart_accuracy
+    description: Thumbs up share by day and context.
+  - name: mart_refusals
+    description: Refusals by day and reason.
+  - name: mart_cache
+    description: Cache hit rate and estimated savings by day.

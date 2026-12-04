@@ -1,0 +1,151 @@
+"""The four metadata tables, as SQLAlchemy Core tables.
+
+These are the only tables the pipeline's login can read (phase 4, section 1).
+Every row carries `schema_version`, so the warehouse can refuse a shape it
+doesn't know, and `updated_at`, which the ingest's bookmark follows.
+
+Money is never stored here. Estimated cost is whole micro-dollars (an
+integer), so no float ever holds a price.
+"""
+
+from enum import StrEnum
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Column,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    Uuid,
+)
+
+from ava.metadata.vocabulary import (
+    DocumentType,
+    ErrorType,
+    OwnerKind,
+    Rating,
+    RefusalReason,
+    RequestKind,
+    RequestStatus,
+    StepKind,
+    StepStatus,
+)
+
+SCHEMA_VERSION = 1
+METADATA_TABLE_NAMES = ("requests", "steps", "feedback", "deletions")
+
+metadata = MetaData()
+
+
+def _stored_values(enum_class: type[StrEnum]) -> list[str]:
+    """Store the lower-case values ("ask"), not the member names ("ASK")."""
+    return [member.value for member in enum_class]
+
+
+def _vocabulary(enum_class: type[StrEnum], name: str) -> Enum:
+    """Stored as text with a CHECK constraint, so adding a value needs no type migration."""
+    return Enum(
+        enum_class,
+        name=name,
+        native_enum=False,
+        create_constraint=True,
+        length=40,
+        values_callable=_stored_values,
+    )
+
+
+def _bookkeeping_columns() -> list[Column[object]]:
+    return [
+        Column("schema_version", Integer, nullable=False),
+        Column("updated_at", DateTime(timezone=True), nullable=False),
+    ]
+
+
+requests = Table(
+    "requests",
+    metadata,
+    Column("request_id", Uuid, primary_key=True),
+    # Null once a former member is deleted: the business keeps the row (phase 1).
+    Column("user_id", Uuid, nullable=True),
+    Column("business_id", Uuid, nullable=True),
+    Column("kind", _vocabulary(RequestKind, "request_kind"), nullable=False),
+    Column("document_type", _vocabulary(DocumentType, "document_type"), nullable=True),
+    Column("status", _vocabulary(RequestStatus, "request_status"), nullable=False),
+    Column("refusal_reason", _vocabulary(RefusalReason, "refusal_reason"), nullable=True),
+    Column("cache_hit", Boolean, nullable=True),
+    Column("trace_id", String(32), nullable=True),
+    Column("started_at", DateTime(timezone=True), nullable=False),
+    Column("finished_at", DateTime(timezone=True), nullable=True),
+    *_bookkeeping_columns(),
+    CheckConstraint(
+        "(status = 'refused') = (refusal_reason IS NOT NULL)",
+        name="refusal_has_reason",
+    ),
+    CheckConstraint(
+        "kind = 'attach' OR document_type IS NULL",
+        name="document_type_only_on_attach",
+    ),
+)
+
+steps = Table(
+    "steps",
+    metadata,
+    Column("step_id", Uuid, primary_key=True),
+    Column(
+        "request_id",
+        Uuid,
+        ForeignKey("requests.request_id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column("attempt", Integer, nullable=False),
+    Column("step_kind", _vocabulary(StepKind, "step_kind"), nullable=False),
+    Column("status", _vocabulary(StepStatus, "step_status"), nullable=False),
+    Column("error_type", _vocabulary(ErrorType, "error_type"), nullable=True),
+    Column("latency_ms", Integer, nullable=False),
+    Column("input_tokens", Integer, nullable=False),
+    Column("output_tokens", Integer, nullable=False),
+    Column("model", String(80), nullable=True),
+    Column("estimated_cost_microusd", BigInteger, nullable=False),
+    Column("started_at", DateTime(timezone=True), nullable=False),
+    *_bookkeeping_columns(),
+    CheckConstraint("attempt >= 1", name="attempt_from_one"),
+    CheckConstraint("(status = 'failed') = (error_type IS NOT NULL)", name="failure_has_error"),
+)
+
+feedback = Table(
+    "feedback",
+    metadata,
+    Column(
+        "request_id",
+        Uuid,
+        ForeignKey("requests.request_id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column("rating", _vocabulary(Rating, "rating"), nullable=False),
+    *_bookkeeping_columns(),
+)
+
+deletions = Table(
+    "deletions",
+    metadata,
+    Column("deletion_id", Uuid, primary_key=True),
+    Column("owner_kind", _vocabulary(OwnerKind, "owner_kind"), nullable=False),
+    Column("owner_id", Uuid, nullable=False),
+    Column("deleted_at", DateTime(timezone=True), nullable=False),
+    *_bookkeeping_columns(),
+)
+
+# The ingest reads each table in (updated_at, key) order, page by page.
+for table in (requests, steps, feedback, deletions):
+    key_column = next(iter(table.primary_key.columns))
+    Index(f"{table.name}_updated_at_key", table.c.updated_at, key_column)
+Index("steps_request_id", steps.c.request_id)
+Index("requests_user_id", requests.c.user_id)
+Index("requests_business_id", requests.c.business_id)

@@ -1,0 +1,79 @@
+"""The fixed words the metadata tables use: kinds, statuses, reasons.
+
+Each is a StrEnum so Python, the database checks and the warehouse all
+spell them the same way. Adding a value is a schema change (SCHEMA_VERSION).
+"""
+
+from enum import StrEnum
+
+
+class RequestKind(StrEnum):
+    ASK = "ask"
+    ATTACH = "attach"
+
+
+class DocumentType(StrEnum):
+    """Tapped by the user when attaching (A2); Ava doesn't read the file in v1."""
+
+    RECEIPT = "receipt"
+    BILL = "bill"
+    TRANSFER_SCREENSHOT = "transfer_screenshot"
+
+
+class RequestStatus(StrEnum):
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    REFUSED = "refused"
+
+
+class RefusalReason(StrEnum):
+    """Why a gate or a limit turned a request away (G1-G5, the file limits, load shedding)."""
+
+    MISSING_KEY = "missing_key"
+    MISSING_TRANSACTION_FIELDS = "missing_transaction_fields"
+    UNKNOWN_USER = "unknown_user"
+    NOT_A_MEMBER = "not_a_member"
+    FILE_TOO_LARGE = "file_too_large"
+    UNSUPPORTED_FILE_TYPE = "unsupported_file_type"
+    OVERLOADED = "overloaded"
+
+
+class StepKind(StrEnum):
+    GATE = "gate"
+    CACHE_LOOKUP = "cache_lookup"
+    ROUTE = "route"
+    FIND_ENTRIES = "find_entries"
+    SEARCH_HELP = "search_help"
+    LIST_PHOTOS = "list_photos"
+    GENERATE = "generate"
+    GROUNDING_CHECK = "grounding_check"
+    CHECK_FILE = "check_file"
+    SHRINK = "shrink"
+    ENCRYPT = "encrypt"
+    STORE = "store"
+
+
+class StepStatus(StrEnum):
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+
+
+class ErrorType(StrEnum):
+    TIMEOUT = "timeout"
+    MODEL_ERROR = "model_error"
+    TOOL_ERROR = "tool_error"
+    DATABASE_ERROR = "database_error"
+    EMPTY_RETRIEVAL = "empty_retrieval"
+    UNGROUNDED = "ungrounded"
+    INJECTION_BLOCKED = "injection_blocked"
+
+
+class Rating(StrEnum):
+    UP = "up"
+    DOWN = "down"
+
+
+class OwnerKind(StrEnum):
+    USER = "user"
+    BUSINESS = "business"

@@ -13,7 +13,7 @@ backups/
 private/
 
 # Data that never goes in a commit: real runs, dumps, local warehouses
-data/raw/
+data/
 *.dump
 *.sql.gz
 *.duckdb

@@ -1,7 +1,8 @@
 # `make check` on every push and pull request: the same command the hooks
-# share. It checks every commit message the branch adds, and scans the whole
-# history for secrets. Each slice adds its lint, types and tests to
-# `make check`. No secrets, no model calls.
+# share. It checks every commit message the branch adds, scans the whole
+# history for secrets, then runs lint, types and tests against a throwaway
+# Postgres. AVA_REQUIRE_DB turns a missing database into a failure instead of
+# a skip. No secrets, no model calls.
 name: CI
 
 on:
@@ -14,8 +15,23 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # A throwaway server for the tests only, never real data.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 55450:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
+      AVA_REQUIRE_DB: "1"
+      AVA_TEST_ADMIN_URL: postgresql://postgres@localhost:55450/postgres
       GITLEAKS_VERSION: "8.30.1"
     steps:
       - uses: actions/checkout@v4
@@ -23,6 +39,11 @@ jobs:
           # Full history: gitleaks scans every commit, and the commit check
           # needs origin/main to know where the branch starts.
           fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.1"
+      # --locked fails if uv.lock no longer matches pyproject.toml.
+      - run: uv sync --locked --python 3.12
       # Copied from the finance tracker's CI (whatsapp-finance-tracker, 0b5fd91).
       - name: Install gitleaks, checked against its published checksum
         run: |

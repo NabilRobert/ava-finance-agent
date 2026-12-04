@@ -1,0 +1,87 @@
+"""The dbt layers: marts build from an ingested world, and block checks stop bad loads."""
+
+from datetime import timedelta
+from pathlib import Path
+
+import duckdb
+
+from ava.metadata.writer import record_requests
+from pipeline.ingest.run import IngestTarget, ingest
+from pipeline.ingest.warehouse import WAREHOUSE_CONFIG
+from pipeline.transform import build_marts
+from tests.conftest import Databases
+from tests.factories import T0, request
+from tests.worlds import small_world
+from world.generate import generate_world
+
+MART_AND_FACT_TABLES = (
+    "fct_requests", "fct_steps", "dim_owner", "mart_failure_rate", "mart_cost", "mart_retries",
+    "mart_latency", "mart_failure_labels", "mart_accuracy", "mart_refusals", "mart_cache",
+)  # fmt: skip
+
+
+def _query(warehouse_path: Path, sql: str) -> list[tuple[object, ...]]:
+    # UTC, so day and hour casts in these queries match the marts.
+    with duckdb.connect(str(warehouse_path), config=WAREHOUSE_CONFIG) as connection:
+        return connection.execute(sql).fetchall()
+
+
+async def _ingest_and_close(target: IngestTarget) -> None:
+    """dbt opens the warehouse file itself, so the ingest's connection must let go first."""
+    await ingest(target)
+    target.warehouse.close()
+
+
+async def test_the_marts_build_from_an_ingested_world(
+    databases: Databases, ingest_target: IngestTarget, warehouse_path: Path
+) -> None:
+    await generate_world(databases.app, small_world())
+    await _ingest_and_close(ingest_target)
+    assert build_marts(warehouse_path)
+    refused = _query(warehouse_path, "SELECT count(*) FROM fct_requests WHERE status = 'refused'")
+    counted = _query(warehouse_path, "SELECT coalesce(sum(refusals), 0) FROM mart_refusals")
+    assert refused == counted
+    failed = _query(warehouse_path, "SELECT count(*) FROM fct_requests WHERE status = 'failed'")
+    assert failed == _query(warehouse_path, "SELECT count(*) FROM mart_failure_labels")
+
+
+async def test_an_unknown_schema_version_blocks_the_marts(
+    databases: Databases, ingest_target: IngestTarget, warehouse_path: Path
+) -> None:
+    await generate_world(databases.app, small_world())
+    await _ingest_and_close(ingest_target)
+    assert build_marts(warehouse_path)
+    before = _query(warehouse_path, "SELECT count(*) FROM fct_requests")
+    with duckdb.connect(str(warehouse_path), config=WAREHOUSE_CONFIG) as connection:
+        connection.execute(
+            "INSERT INTO raw_requests SELECT * REPLACE (gen_random_uuid()::varchar AS request_id, "
+            "2 AS schema_version) FROM raw_requests LIMIT 1"
+        )
+    assert not build_marts(warehouse_path)
+    assert _query(warehouse_path, "SELECT count(*) FROM fct_requests") == before
+
+
+async def test_days_are_utc_whatever_the_machine_zone(
+    databases: Databases, ingest_target: IngestTarget, warehouse_path: Path
+) -> None:
+    late_evening_utc = T0 + timedelta(hours=23, minutes=30)
+    async with databases.app.begin() as connection:
+        await record_requests(connection, [request(at=late_evening_utc)])
+    await _ingest_and_close(ingest_target)
+    assert build_marts(warehouse_path)
+    assert _query(warehouse_path, "SELECT day::varchar FROM fct_requests") == [("2026-12-01",)]
+
+
+async def test_no_owner_id_reaches_the_marts(
+    databases: Databases, ingest_target: IngestTarget, warehouse_path: Path
+) -> None:
+    await generate_world(databases.app, small_world())
+    await _ingest_and_close(ingest_target)
+    assert build_marts(warehouse_path)
+    names = ", ".join(f"'{table}'" for table in MART_AND_FACT_TABLES)
+    id_columns = _query(
+        warehouse_path,
+        "SELECT table_name, column_name FROM information_schema.columns "
+        f"WHERE table_name IN ({names}) AND column_name IN ('user_id', 'business_id', 'owner_id')",
+    )
+    assert id_columns == []
