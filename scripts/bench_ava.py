@@ -129,13 +129,14 @@ async def _spent_usd(database: str) -> float:
     engine = create_async_engine(role_url("ava_app", database))
     try:
         async with engine.connect() as connection:
-            return await spent_microusd(connection) / MICROUSD_PER_USD
+            return float(await spent_microusd(connection)) / MICROUSD_PER_USD  # sum() is a Decimal
     finally:
         await engine.dispose()
 
 
 async def _passes(run: "_Run") -> dict[str, Asked]:
     database, scratch, burst_minutes = run.database, run.scratch, run.burst_minutes
+    speed = run.speed_questions
     ledgers = build_ledgers(random.Random(SEED), PEOPLE, BUSINESSES, INJECTED_OWNERS)
     asked = build_questions(random.Random(SEED), ledgers, SPEED_QUESTIONS * 5)
     engine = create_async_engine(role_url("ava_app", database))
@@ -145,11 +146,11 @@ async def _passes(run: "_Run") -> dict[str, Asked]:
     key = environment["AVA_CALLER_KEY"]
     async with ava_server(environment, run.env_dir) as base_url:
         async with httpx.AsyncClient(base_url=base_url, timeout=120.0) as client:
-            speed = await one_at_a_time(client, key, asked[:SPEED_QUESTIONS])
-            repeat = await one_at_a_time(client, key, asked[:SPEED_QUESTIONS])
+            first = await one_at_a_time(client, key, asked[:speed])
+            repeat = await one_at_a_time(client, key, asked[:speed])
             await _clear_cache(database)
             burst_outcomes = await burst(client, key, asked[SPEED_QUESTIONS:], burst_minutes)
-    return {"speed": speed, "repeat": repeat, "burst": burst_outcomes}
+    return {"speed": first, "repeat": repeat, "burst": burst_outcomes}
 
 
 @dataclass(frozen=True)
@@ -158,12 +159,15 @@ class _Run:
     scratch: Path
     burst_minutes: float
     env_dir: Path  # where the server reads .env, for SUMOPOD_API_KEY
+    speed_questions: int  # SPEED_QUESTIONS, or a few for a quick check of the script
 
 
-async def _main(burst_minutes: float, env_dir: Path) -> dict[str, object]:
+async def _main(burst_minutes: float, env_dir: Path, speed_questions: int) -> dict[str, object]:
     async with benchmark_database("ava_bench_ava") as database:
         with tempfile.TemporaryDirectory() as scratch:
-            passes = await _passes(_Run(database, Path(scratch), burst_minutes, env_dir))
+            passes = await _passes(
+                _Run(database, Path(scratch), burst_minutes, env_dir, speed_questions)
+            )
         spent = await _spent_usd(database)
         hits = {name: await _cache_hits(database, asked) for name, asked in passes.items()}
         by_request = {
@@ -184,10 +188,12 @@ async def _main(burst_minutes: float, env_dir: Path) -> dict[str, object]:
     return report
 
 
-def main(burst_minutes: float = 10.0, env_dir: Path = Path(".")) -> None:
+def main(
+    burst_minutes: float = 10.0, env_dir: Path = Path("."), speed_questions: int = SPEED_QUESTIONS
+) -> None:
     if not (env_dir / ".env").exists():
         raise typer.BadParameter(f"no .env in {env_dir}: SUMOPOD_API_KEY is needed for embeddings")
-    report = asyncio.run(_main(burst_minutes, env_dir.resolve()))
+    report = asyncio.run(_main(burst_minutes, env_dir.resolve(), speed_questions))
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(json.dumps(report, indent=1))
     typer.echo(f"outcomes in {OUTPUT}; summarise with scripts/bench_summary.py")
