@@ -4,7 +4,7 @@
   `callback_query`) and whether a handler took it; an exception marks it as an error.
 - `inject_trace_context`: an httpx request hook that sends the current trace to Ava, so an
   update and the Ava request it caused are one trace in the viewer.
-- `TelegramHeartbeat`: while the bot polls, a `heartbeat` span every 5 minutes after asking
+- `TelegramHeartbeat`: while the bot polls, a `heartbeat` span every 15 minutes after asking
   Telegram who the bot is; the pipeline's watcher alerts when the beats stop.
 
 Metadata only (N4): never the message text, the person's Telegram id or name, or an

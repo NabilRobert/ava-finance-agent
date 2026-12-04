@@ -162,7 +162,7 @@ when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (D26); the pipeline reads them back.
 ```mermaid
 flowchart LR
     update["bot/telemetry.py: UpdateTracing<br/>(bot update span)"] -- traceparent --> request["ava/telemetry.py: TracingMiddleware<br/>(POST /v1/questions span)"]
-    beats["ava/telemetry.py: heartbeat<br/>(every 5 minutes)"] --> viewer[("agent-observability's viewer")]
+    beats["ava/telemetry.py: heartbeat<br/>(every 15 minutes)"] --> viewer[("agent-observability's viewer")]
     update --> viewer
     request --> viewer
     viewer -- "Jaeger v3 API" --> watch["orchestration/watch.py<br/>(sensor, every 5 minutes)"]
@@ -176,10 +176,11 @@ flowchart LR
    trace to Ava (`inject_trace_context`), so Ava's request span joins it.
 3. **An HTTP request** to Ava or the web back end becomes one span named by its route
    template (`TracingMiddleware`); a 5xx marks it as an error.
-4. **A heartbeat** span every 5 minutes says the service is up and its check passed
+4. **A heartbeat** span every 15 minutes says the service is up and its check passed
    (`heartbeat`, with `database_check` for Ava and `TelegramHeartbeat` for the bot).
 5. **The watcher** (`orchestration/watch.py: find_problems`) reads each service's last
-   15 minutes; `alert_changes` sends the admin new problems, repeats open ones every
+   45 minutes: no beat in that time is "down", 5 or more failed spans in the last 15
+   minutes an error spike, and every service silent at once a viewer problem; `alert_changes` sends the admin new problems, repeats open ones every
    4 hours, and says when one is solved.
 
 ## The flow on Telegram: from "kopi 35rb" to a saved entry
@@ -263,7 +264,7 @@ flowchart TD
 | Alert | One plain-text Telegram message to the admin's account, and to no one else | `src/pipeline/alerts.py` |
 | Compaction | The nightly rewrite of a closed day's lake files into one file, keeping the newest copy of each row | `src/pipeline/ingest/compaction.py` |
 | Deletion audit | The nightly count of rows left anywhere for deleted owners; it must be 0 | `src/pipeline/ingest/audit.py` |
-| Heartbeat | A span each service sends every 5 minutes after checking what it needs; missing beats mean the service is down | `ava/telemetry.py: heartbeat` |
+| Heartbeat | A span each service sends every 15 minutes after checking what it needs; missing beats mean the service is down | `ava/telemetry.py: heartbeat` |
 | Watcher | The Dagster sensor that reads the services' spans back from the viewer and alerts the admin | `orchestration/watch.py`, `definitions.py: watch_services` |
 | Trace context | The `traceparent` header that makes a bot update and the Ava request it caused one trace | `bot/telemetry.py: inject_trace_context` |
 | Benchmark | The speed and burst bars measured on the local model and on the 10x hour | `scripts/bench_*.py`, `docs/benchmark.md` |

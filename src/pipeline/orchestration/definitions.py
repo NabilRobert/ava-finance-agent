@@ -29,7 +29,7 @@ HOURLY_CRON = "5 * * * *"
 NIGHTLY_CRON = "0 3 * * *"
 NIGHTLY_TIME_ZONE = "Asia/Jakarta"  # Arthur's night, when nothing else runs
 MAX_ERROR_TYPES = 3
-WATCH_SECONDS = 300  # each service beats every 5 minutes (ava/telemetry.py)
+WATCH_SECONDS = 300  # cheap: a few queries; the beats themselves come every 15 minutes
 
 hourly_job = dg.define_asset_job(
     "hourly", selection=dg.AssetSelection.all() - dg.AssetSelection.groups("nightly")

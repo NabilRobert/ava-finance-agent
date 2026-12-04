@@ -7,7 +7,7 @@
   (`POST /v1/questions`), with the method, the route and the status. It continues a trace
   the caller started (the bot sends `traceparent`). A 5xx is an error; a 4xx is a refusal,
   which Ava counts in its metadata, not an error of the service.
-- `heartbeat(check)`: a background task that sends one root `heartbeat` span every 5
+- `heartbeat(check)`: a background task that sends one root `heartbeat` span every 15
   minutes, after checking what the service needs (Ava: its database; the bot: Telegram).
   The pipeline's watcher alerts when a service's heartbeats stop (orchestration/watch.py).
 
@@ -36,7 +36,9 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 ENDPOINT_ENV = "OTEL_EXPORTER_OTLP_ENDPOINT"
 HEARTBEAT_SPAN = "heartbeat"
 HEARTBEAT_HEALTHY = "ava.heartbeat.healthy"
-HEARTBEAT_SECONDS = 300.0  # 288 traces a day per service, in a viewer that keeps 5,000
+# 96 traces a day per service. The viewer keeps 5,000 traces in 256 MB and drops the oldest;
+# agent-observability's owner asked for no more often than this (2026-12-04).
+HEARTBEAT_SECONDS = 900.0
 CHECK_TIMEOUT_SECONDS = 10.0
 FIRST_SERVER_ERROR = 500
 UNMATCHED_ROUTE = "unmatched"

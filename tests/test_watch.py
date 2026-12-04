@@ -12,6 +12,7 @@ from pipeline.alerts import REPEAT_INTERVAL
 from pipeline.orchestration.definitions import watch_services
 from pipeline.orchestration.resources import PipelineResource
 from pipeline.orchestration.watch import (
+    VIEWER_SILENT,
     VIEWER_UNREACHABLE,
     SpanSeen,
     TraceQuery,
@@ -81,9 +82,9 @@ def test_a_service_with_a_recent_healthy_beat_and_few_errors_is_fine() -> None:
     assert service_problems("ava", spans, NOW) == {}
 
 
-def test_a_service_without_a_beat_for_12_minutes_is_down() -> None:
-    problems = service_problems("ava-bot", [_beat(13)], NOW)
-    assert list(problems) == ["ava-bot down"]
+def test_a_service_without_a_beat_for_45_minutes_is_down() -> None:
+    assert service_problems("ava-bot", [_beat(40)], NOW) == {}  # two beats missed: not yet
+    assert list(service_problems("ava-bot", [_beat(46)], NOW)) == ["ava-bot down"]
 
 
 def test_a_service_whose_last_check_failed_is_unhealthy() -> None:
@@ -118,9 +119,20 @@ def test_the_viewer_query_reads_only_the_services_own_spans() -> None:
     assert (span.name, span.attributes[HEARTBEAT_HEALTHY]) == (HEARTBEAT_SPAN, True)
 
 
-def test_no_traces_at_all_means_the_service_is_down() -> None:
+def test_errors_older_than_15_minutes_are_not_a_spike() -> None:
+    old_failures = [_span("POST /v1/questions", 20, **{"error.type": "500"}) for _ in range(9)]
+    assert service_problems("ava", [_beat(1), *old_failures], NOW) == {}
+
+
+def test_no_traces_for_one_service_means_it_is_down() -> None:
+    beating = _otlp("ava", [(HEARTBEAT_SPAN, NOW - timedelta(minutes=5))])
+    query = _viewer({"ava": httpx.Response(200, json=beating), "ava-bot": httpx.Response(404)})
+    assert list(find_problems(query, ["ava", "ava-bot"], NOW)) == ["ava-bot down"]
+
+
+def test_every_service_silent_at_once_is_one_viewer_problem() -> None:
     query = _viewer({"ava": httpx.Response(404), "ava-bot": httpx.Response(404)})
-    assert set(find_problems(query, ["ava", "ava-bot"], NOW)) == {"ava down", "ava-bot down"}
+    assert list(find_problems(query, ["ava", "ava-bot"], NOW)) == [VIEWER_SILENT]
 
 
 def test_an_unreadable_viewer_is_its_own_problem() -> None:
@@ -139,11 +151,12 @@ def test_alerts_go_out_once_repeat_after_four_hours_and_clear_when_solved() -> N
     assert json.loads(cursor) == {}
 
 
-def test_an_unreadable_viewer_clears_nothing() -> None:
-    alerts = RecordedAlerts()
-    cursor = alert_changes(alerts, {"ava down": "ava is down"}, None, NOW)
-    alert_changes(alerts, {VIEWER_UNREACHABLE: "can't read"}, cursor, NOW + timedelta(minutes=5))
-    assert alerts.texts == ["ava is down", "can't read"]
+def test_an_unreadable_or_empty_viewer_clears_nothing() -> None:
+    for blind in (VIEWER_UNREACHABLE, VIEWER_SILENT):
+        alerts = RecordedAlerts()
+        cursor = alert_changes(alerts, {"ava errors": "ava is failing"}, None, NOW)
+        alert_changes(alerts, {blind: "can't tell"}, cursor, NOW + timedelta(minutes=5))
+        assert alerts.texts == ["ava is failing", "can't tell"]
 
 
 class _Unwatched(PipelineResource):

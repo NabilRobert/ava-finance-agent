@@ -1,10 +1,12 @@
 """Watches Ava's long-running services through agent-observability's viewer (D2, slice 6).
 
-Every 5 minutes a Dagster sensor reads the last 15 minutes of each watched service's spans
+Every 5 minutes a Dagster sensor reads the last 45 minutes of each watched service's spans
 from the viewer's query API (Jaeger v3) and alerts the admin when:
-- a service sent no heartbeat for 12 minutes (two missed beats): it is down;
+- a service sent no heartbeat for 45 minutes (three missed 15-minute beats): it is down;
 - its newest heartbeat failed its check (Ava: the database; the bot: Telegram);
-- 5 or more of its spans failed, and at least 1 in 5: an error spike.
+- in the last 15 minutes, 5 or more of its spans failed, and at least 1 in 5: an error spike.
+When every watched service is silent at once, the viewer itself has most likely restarted
+(it keeps traces in memory), so that is one viewer alert, not an outage per service.
 A problem that clears gets a "back to normal" message. The sensor's cursor remembers what
 was sent, and repeats an open problem every 4 hours, as alerts.py does for the jobs.
 
@@ -22,14 +24,18 @@ import httpx
 from ava.telemetry import HEARTBEAT_HEALTHY, HEARTBEAT_SPAN
 from pipeline.alerts import REPEAT_INTERVAL, Alerts
 
-WINDOW = timedelta(minutes=15)
-HEARTBEAT_GRACE = timedelta(minutes=12)  # two 5-minute beats missed, with slack
+# agent-observability's owner (2026-12-04): beats every 15 minutes, "down" after three
+# missed, so one late export doesn't page anyone. Faster detection is Arthur's call.
+HEARTBEAT_GRACE = timedelta(minutes=45)
+ERROR_WINDOW = timedelta(minutes=15)
 MIN_ERRORS = 5
 MIN_ERROR_SHARE = 0.2
 SEARCH_DEPTH = 1000  # traces per query; a 15-minute window holds far fewer
 QUERY_TIMEOUT_SECONDS = 10.0
 NANOSECONDS_PER_SECOND = 1_000_000_000
 VIEWER_UNREACHABLE = "viewer unreachable"
+VIEWER_SILENT = "viewer silent"
+MIN_SERVICES_FOR_A_VIEWER_PROBLEM = 2  # one silent service is that service's problem
 NOT_FOUND = 404
 
 
@@ -92,7 +98,7 @@ class TraceQuery:
 
 
 def service_problems(service: str, spans: list[SpanSeen], now: datetime) -> dict[str, str]:
-    """Problem key -> alert text, for one service's last 15 minutes of spans."""
+    """Problem key -> alert text, for one service's last 45 minutes of spans."""
     beats = sorted(
         (s for s in spans if s.name == HEARTBEAT_SPAN and s.start >= now - HEARTBEAT_GRACE),
         key=lambda s: s.start,
@@ -100,14 +106,14 @@ def service_problems(service: str, spans: list[SpanSeen], now: datetime) -> dict
     problems: dict[str, str] = {}
     if not beats:
         problems[f"{service} down"] = (
-            f"🔴 Ava monitoring: {service} sent no heartbeat in 12 minutes."
+            f"🔴 Ava monitoring: {service} sent no heartbeat in 45 minutes."
         )
     elif beats[-1].attributes.get(HEARTBEAT_HEALTHY) is False:
         failed = beats[-1].attributes.get("error.type", "unknown")
         problems[f"{service} unhealthy"] = (
             f"🔴 Ava monitoring: {service} is running but its last check failed ({failed})."
         )
-    work = [s for s in spans if s.name != HEARTBEAT_SPAN]
+    work = [s for s in spans if s.name != HEARTBEAT_SPAN and s.start >= now - ERROR_WINDOW]
     errors = [s for s in work if "error.type" in s.attributes]
     if len(errors) >= MIN_ERRORS and len(errors) >= MIN_ERROR_SHARE * len(work):
         problems[f"{service} errors"] = (
@@ -121,12 +127,25 @@ def find_problems(query: TraceQuery, services: list[str], now: datetime) -> dict
     problems: dict[str, str] = {}
     for service in services:
         try:
-            spans = query.spans(service, now - WINDOW, now)
+            spans = query.spans(service, now - HEARTBEAT_GRACE, now)
         except httpx.HTTPError as error:
             text = f"🟡 Ava monitoring: the trace viewer can't be read ({type(error).__name__})."
             return {VIEWER_UNREACHABLE: text}
         problems.update(service_problems(service, spans, now))
-    return problems
+    return _all_silent_is_the_viewer(problems, services)
+
+
+def _all_silent_is_the_viewer(problems: dict[str, str], services: list[str]) -> dict[str, str]:
+    """Several services silent at once: the viewer restarted, or nothing reaches it."""
+    down = [f"{service} down" for service in services]
+    if len(services) < MIN_SERVICES_FOR_A_VIEWER_PROBLEM or not all(k in problems for k in down):
+        return problems
+    rest = {key: text for key, text in problems.items() if key not in down}
+    text = (
+        "🟡 Ava monitoring: no service sent a heartbeat in 45 minutes. The trace viewer has "
+        "probably restarted (it keeps traces in memory), or the traces aren't reaching it."
+    )
+    return {**rest, VIEWER_SILENT: text}
 
 
 def alert_changes(
@@ -139,8 +158,9 @@ def alert_changes(
         if last is None or now - datetime.fromisoformat(last) >= REPEAT_INTERVAL:
             alerts.send(text)
             sent[key] = now.isoformat()
-    # With the viewer unreadable, nothing is known to be solved: keep what was open.
-    solved: set[str] = set() if VIEWER_UNREACHABLE in problems else set(sent) - set(problems)
+    # With the viewer unreadable or empty, nothing is known to be solved: keep what was open.
+    is_blind = VIEWER_UNREACHABLE in problems or VIEWER_SILENT in problems
+    solved: set[str] = set() if is_blind else set(sent) - set(problems)
     for key in sorted(solved):
         alerts.send(f"✅ Ava monitoring: back to normal ({key}).")
         del sent[key]

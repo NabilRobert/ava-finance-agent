@@ -101,7 +101,9 @@ Alertmanager.
   laptop; stop it when not in use.
 
 - **As built (slice 6, 2026-12-04):**
-  - **Alerts go straight to Telegram** (proposed; waiting for Arthur's OK).
+  - **Alerts go straight to Telegram** (settled by Arthur, 2026-12-04: one alert
+    per incident, to the admin id from `.env`; the VPS can switch to
+    Alertmanager in slice 7).
     The failed-run sensor and the health check send one plain-text message
     to `AVA_ADMIN_TELEGRAM_ID` through aiogram (already a dependency, with
     the tests' fake Telegram), and repeats are held back for 4 hours in the
@@ -270,6 +272,11 @@ OpenAI-compatible API, as Ava's answer model, replacing the local model.
   accuracy, p95 and cost per answer. That keeps the learning plan's
   serving item at $0 for the local side.
 - **Key:** `SUMOPOD_API_KEY` in `.env`, added by Arthur; never in the repo.
+- **Benchmark embeddings (Arthur, 2026-12-04):** SumoPod's text-embedding-3-small,
+  as in production, while qwen3.5:4b answers on Ollama with reasoning off
+  (`none`; it thinks for about a minute otherwise). `AVA_EMBEDDING_BASE_URL`
+  points the embedder alone at SumoPod. Beat: pulling bge-m3 (1.2 GB) and
+  answering without the help search.
 
 - **Reasoning effort (addendum, 2026-12-04):** `minimal`, measured on the
   real runs (same 100 questions, same synthetic people, tools through
@@ -487,9 +494,10 @@ be agent observability".
 (Jaeger v2, D2), which takes traces only. Ava's API and the web back end send
 one span per request (route template, method, status); the bot one per update
 (its kind and outcome), with the trace carried into Ava. Each sends a
-`heartbeat` span every 5 minutes after checking what it needs (Ava: its
+`heartbeat` span every 15 minutes after checking what it needs (Ava: its
 database; the bot: Telegram). A Dagster sensor reads the viewer's query API
-every 5 minutes and alerts the admin when a service misses two beats, its
+every 5 minutes and alerts the admin when a service misses three beats (45
+minutes), its
 check fails, or 5 or more of its spans fail (and 1 in 5).
 
 - **Our own request middleware, not FastAPI's tracing:** FastAPI 0.165 traces
@@ -509,6 +517,11 @@ check fails, or 5 or more of its spans fail (and 1 in 5).
   from outside, but Arthur asked for agent-observability, and the bot polls,
   with no HTTP port to probe); heartbeats into Ava's Postgres (the bot holds no
   database key).
-- **Cost:** 3 services × 288 heartbeats is 864 of the viewer's 5,000 in-memory
-  traces a day; its owner is told.
+- **Cost and the viewer's limits** (agent-observability's owner, 2026-12-04): the
+  viewer keeps 5,000 traces in 256 MB and drops the oldest. Beats every 15
+  minutes (3 services × 96 a day) leave about 10 days before eviction; every 5
+  minutes left about 3.5. "Down" therefore takes about 45 minutes to show;
+  faster detection, or a bigger cap, is Arthur's call. All services silent at
+  once is reported as one viewer problem (it keeps traces in memory, so a
+  restart empties it), not as an outage per service.
 
