@@ -16,6 +16,7 @@ import uvicorn
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
 from fastapi import FastAPI, Request, Response
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -100,11 +101,19 @@ def create_web_app(
         https_only=settings.cookie_secure,
     )
     web.middleware("http")(_security_headers)
+    web.exception_handler(httpx.TransportError)(_ava_unreachable)
     for module in (routes_account, routes_entries, routes_business):
         web.include_router(module.router)
     if settings.static_dir.is_dir():
         web.mount("/", StaticFiles(directory=settings.static_dir, html=True), name="app")
     return web
+
+
+async def _ava_unreachable(_request: Request, error: Exception) -> Response:
+    log.warning("Ava couldn't be reached: %s", type(error).__name__)
+    return JSONResponse(
+        {"detail": "Ava can't be reached right now; try again in a minute"}, status_code=503
+    )
 
 
 async def _security_headers(

@@ -3,6 +3,7 @@
 from collections.abc import AsyncGenerator
 from pathlib import Path
 
+import httpx
 import pytest
 
 from bot.replies import NEWCOMER_NOTICE
@@ -123,3 +124,32 @@ async def test_every_response_carries_the_security_headers(web: Web) -> None:
     policy = response.headers["content-security-policy"]
     assert "frame-ancestors 'none'" in policy and "script-src 'self' https://telegram.org" in policy
     assert response.headers["x-content-type-options"] == "nosniff"
+
+
+async def test_ava_being_down_is_a_clear_503() -> None:
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection refused", request=request)
+
+    down = httpx.AsyncClient(transport=httpx.MockTransport(refuse), base_url="http://ava")
+    async with down, web_for(down) as web:
+        response = await web.browser.post(
+            "/api/login", json=signed_login(PERSON_ID), headers=FROM_AVA
+        )
+    assert response.status_code == 503
+    assert "can't be reached" in response.json()["detail"]
+
+
+async def test_an_error_page_from_ava_is_not_passed_on() -> None:
+    def answer(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/people/telegram":
+            return httpx.Response(
+                200, json={"user_id": "u1", "status": "approved", "is_new": False}
+            )
+        return httpx.Response(500, text="<html>Internal Server Error</html>")
+
+    broken = httpx.AsyncClient(transport=httpx.MockTransport(answer), base_url="http://ava")
+    async with broken, web_for(broken) as web:
+        await web.sign_in(PERSON_ID)
+        response = await web.browser.get("/api/businesses")
+    assert response.status_code == 502
+    assert "<html>" not in response.text

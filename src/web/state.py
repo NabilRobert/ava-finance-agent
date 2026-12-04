@@ -25,6 +25,14 @@ def web_state(request: Request) -> WebState:
     return request.app.state.web
 
 
+BAD_GATEWAY = 502
+
+
 def forwarded(response: httpx.Response) -> JSONResponse:
     """Ava's answer, status and all, for the browser. Ava never echoes the caller key."""
-    return JSONResponse(response.json(), status_code=response.status_code)
+    try:
+        body = response.json()
+    except ValueError:
+        # Not JSON: a crash page or a proxy's error. Say so, without passing it on.
+        return JSONResponse({"detail": "Ava answered with an error page"}, status_code=BAD_GATEWAY)
+    return JSONResponse(body, status_code=response.status_code)
