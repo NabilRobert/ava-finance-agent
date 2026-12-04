@@ -6,23 +6,37 @@ it: an hourly ingest of Ava's request metadata into a warehouse, dbt marts,
 quality checks, a dashboard and a failure classifier. The pipeline sees
 metadata only, never documents or amounts.
 
-The plan lives on the `docs/planning` branch until it merges; code arrives
-slice by slice ([slice plan](docs/planning/slice-plan.md)).
+The plan is in [docs/planning](docs/planning/README.md); the code arrives
+slice by slice ([slice plan](docs/planning/slice-plan.md)). A plain-English
+tour of the code is in [docs/guide.md](docs/guide.md).
 
 ## Layout
 
 | Path | What it holds |
 |---|---|
-| `docs/planning/` | The plan: problem, requirements, measurements, design, decisions, slices |
-| `scripts/` | Repo tooling: the commit-message check and the pull request link helper |
-| `.githooks/` | Hooks that run the checks before a commit exists |
-| `.github/` | CI and the pull request template |
+| `src/ava/` | Ava. So far: its metadata tables, the writer, ids and the price list |
+| `src/world/` | The seeded synthetic world that writes what Ava would record |
+| `src/pipeline/` | The pipeline: the ingest (bookmark, lake, upsert, deletions) and the `ava-pipeline` command |
+| `migrations/`, `ops/db/` | Database migrations and roles |
+| `tests/` | One file per part; each test name says the behaviour it pins |
+| `docs/` | The guide and the plan |
+| `scripts/`, `.githooks/`, `.github/` | Commit checks, the pull request link helper, CI |
 
-## Run the checks
+## Run it
 
 ```bash
-make hooks   # once per clone
-make check   # what CI runs
+make test-db   # a throwaway Postgres on localhost:55450
+uv sync
+make check     # what CI runs: commit messages, secrets, lint, types, tests
+```
+
+To fill a database and ingest it by hand, copy `.env.example` to `.env`,
+create the roles (`ops/db/roles.sql`) and run `uv run alembic upgrade head`,
+then:
+
+```bash
+uv run ava-pipeline generate --start 2026-12-01 --days 7 --burst 2026-12-05T12:00
+uv run ava-pipeline ingest
 ```
 
 ## How changes land
@@ -32,7 +46,8 @@ make check   # what CI runs
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org/):
   `type(scope): subject`, lower case, imperative, at most 72 characters,
   with the Co-Authored-By footer. The commit-msg hook and CI both check it.
-- `make check` passes before every commit and push.
+- `make check` passes before every commit and push (`make hooks` once per
+  clone).
 - A pull request opens from a prefilled link, so its title and description
   are already in place:
 

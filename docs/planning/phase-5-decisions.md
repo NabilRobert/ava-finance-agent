@@ -207,3 +207,22 @@ measured on Arthur's Mac with Ollama, the setup they were written for.
 - **Rule:** heavy runs one at a time; check `docker ps` and running jobs
   first.
 - **Cost:** $0.
+
+## D14: The ingest is built by hand, on pyarrow and DuckDB (settled 2026-12-04, slice 1)
+
+**Decision:** the incremental ingest (bookmark, keyset pages, lake files,
+only-if-newer upsert, deletions) is written in this repo. Pages are read
+with SQLAlchemy and asyncpg, written to Parquet with pyarrow, and loaded
+into DuckDB.
+
+- **Why build:** the ingest is what the learning plan's Week 2 asks to
+  build and what the project demonstrates (CLAUDE.md: build only what the
+  project shows). It is about 300 lines with tests for every pass bar.
+- **Beat:** dlt (Apache-2.0; incremental cursors, merge loads, DuckDB and
+  BigQuery destinations: the likely choice in production); Airbyte (a server and many containers for
+  four tables); DuckDB's postgres extension reading Ava directly (it
+  downloads an extension at run time, and would hide the paging logic).
+- **Copied, with credit:** the roles file, Alembic environment and test
+  database fixtures follow the finance tracker (254365c).
+- **Cost:** $0. A week of synthetic data (22,000 requests, 121,000 steps)
+  ingests in about 3 s using about 230 MB of memory on the laptop.
