@@ -391,3 +391,25 @@ caller key. Both front ends are clients of the same Ava API (D19).
 - **Beat:** python-telegram-bot (well known, but LGPLv3 and heavier);
   sessions inside Ava's API (one service fewer, but two kinds of callers
   in one API).
+
+## D23: Businesses by invite link, and Arthur approves every newcomer (settled 2026-12-04)
+
+**Decision:** a business is created on the web by its owner, who shares an
+invite link that members open in Telegram (Arthur, 2026-12-04). Three
+things wait for Arthur's approval in an admin console before they work:
+**new users** (anyone who starts the bot or signs in on the web), **new
+businesses**, and **members joining** a business (on top of the owner's
+invite). When one is waiting, Ava messages Arthur, and only Arthur, on
+Telegram to check the console.
+
+- **Who is the admin:** one Telegram user id in the server's settings,
+  never in the repo; the console is a page of the web app that refuses
+  everyone else, and the bot sends approval notices to that id only.
+- **What a waiting person sees:** "waiting for approval"; Ava answers
+  nothing and stores nothing of theirs until approved.
+- **What Arthur sees:** enough to recognise the person (their Telegram
+  name and @username, kept only until he decides), never entries or files.
+- **Why:** a waitlist fits the real-data gate (phase 3): only people Arthur
+  knows get in, and nothing reaches the model or the pipeline before that.
+- **Metadata:** approvals and refusals are counted (how long people wait),
+  with no names.
