@@ -361,3 +361,19 @@ account is one Ava user everywhere. Ava stores no passwords or emails.
   third party learns who uses Ava).
 - **Privacy:** Ava keeps the Telegram user id (to recognise the person),
   not their name or phone number; the metadata keeps only Ava's own ids.
+
+## D22: aiogram 3 for the bot; Vue 3 with a thin web back end (settled 2026-12-04)
+
+**Decision:** the Telegram bot runs on aiogram 3 (MIT). The web app is
+Vue 3, TypeScript, Tailwind and Vite (Arthur's frontend stack), served by
+a thin FastAPI "web" service that verifies the Telegram login (D21), keeps
+the session in a secure, HTTP-only cookie, and calls Ava's API with the
+caller key. Both front ends are clients of the same Ava API (D19).
+
+- **Why aiogram:** async like the rest of Ava, built on Pydantic, and
+  inline buttons (the ✅/✏️ drafts, D20) and photos are first-class.
+- **Why a web back end:** the caller key must never reach a browser, and
+  Ava's API keeps one kind of caller.
+- **Beat:** python-telegram-bot (well known, but LGPLv3 and heavier);
+  sessions inside Ava's API (one service fewer, but two kinds of callers
+  in one API).
