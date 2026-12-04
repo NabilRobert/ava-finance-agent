@@ -1,0 +1,36 @@
+# The gateway's side of Ava (D11): the entries mcp-gateway's own config needs
+# so Ava's loop reaches its tools through it. The gateway runs from its own
+# repository and deployment; this file is the reference for it, not a config
+# this repo loads. Pattern copied from Juku's ops/gateway/juku-routes.example.yaml
+# (juku-agents 4e6c409).
+#
+# Ava's MCP server (`ava mcp`) listens on loopback only, so it is reached only
+# through the gateway. It needs the gateway's _meta passthrough (mcp-gateway
+# PR #6), because each call's owner token travels in `_meta`.
+#
+# Ava then runs with
+#   AVA_TOOLS_URL=http://127.0.0.1:8080/mcp/ava/
+#   AVA_GATEWAY_KEY=<the key hash-key printed>
+upstreams:
+  ava: {transport: http, url: "http://127.0.0.1:8001/mcp"}
+callers:
+  # The key from `mcp-gateway hash-key`; only its hash goes here.
+  ava: {key_sha256: "<sha256 of Ava's key>", policy: ava-answering}
+policies:
+  ava-answering:
+    # A flagged tool output (an entry name carrying an instruction, say) is
+    # blocked: the answer fails rather than following it.
+    on_suspicious: block
+    routes:
+      ava:
+        tools:
+          find_my_entries: {}
+          search_my_help: {}
+          list_photos: {}
+detector:
+  rules: true
+  model:
+    dir: models/protectai-deberta-v3-base-prompt-injection-v2/90c9989b1a342275dd0d1a95aad283c04e075671
+    threshold: 0.999
+audit:
+  path: logs/ava-audit.jsonl

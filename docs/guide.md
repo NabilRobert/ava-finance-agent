@@ -89,9 +89,15 @@ flowchart TD
    entry, and remembers the result under the idempotency key.
 3. **Ask** (`src/ava/ask.py`): `prepare` runs the gates and the spending cap
    (`src/ava/budget.py`) and writes the request as running; `answer_stream`
-   runs the model with three tools that are locked to the asking owner
-   (`src/ava/ask_tools.py`), streams the words, then checks the citations
+   runs the model with three tools that are locked to the asking owner,
+   streams the words, then checks the citations
    (`src/ava/grounding.py`) and writes the final row and the spend.
+   The tools run in-process (`src/ava/ask_tools.py`) or, when
+   `AVA_TOOLS_URL` is set, in Ava's MCP server behind mcp-gateway
+   (`src/ava/mcp_tools.py: gateway_toolset`). There each call carries a
+   fresh owner token in `_meta`, and the gateway checks Ava's key, allows
+   only the three tools, audits the call and scans the result for
+   injection (config: `ops/gateway/ava-routes.example.yaml`).
 4. **Every step is recorded** by `src/ava/recording.py: Recorder` into the
    metadata tables, which is what the pipeline ingests.
 5. **Deleting an owner** (`src/ava/deletion.py`) refuses them at once, can be
@@ -127,7 +133,8 @@ flowchart TD
 | Crypto-shredding | Deleting an owner's data key, which makes every copy of their files unreadable, backups included | `src/ava/crypto.py`, `deletion.py` |
 | Grace period | The 3 days after a deletion request when nothing is used and the user can undo it | `deletion.py: GRACE_PERIOD` |
 | Grounded | An answer whose citations are all entries Ava actually retrieved | `src/ava/grounding.py` |
-| Owner token | A signed, 60-second token in an MCP call's `_meta` naming whose data the tool may touch | `src/ava/delegation.py` |
+| Owner token | A signed, 60-second token in an MCP call's `_meta` naming whose data the tool may touch | `src/ava/delegation.py`, minted in `mcp_tools.py` |
+| mcp-gateway | Arthur's security gateway in front of MCP servers: caller keys, allowed tools, an audit log and an injection check on every result | `ops/gateway/ava-routes.example.yaml` |
 | Spending cap | The hard $3 limit on paid model calls (answers, question embeddings, `ava index-help`); each is refused once it is reached | `src/ava/budget.py` |
 
 ## Where to change things
@@ -154,7 +161,9 @@ flowchart TD
 - **Change a gate or add a refusal reason:** `src/ava/gates.py`, the reason in
   `vocabulary.py` with a migration, and its HTTP status in `api.py`.
 - **Change what Ava's model may do:** its tools in `src/ava/ask_tools.py`
-  (and the same ones over MCP in `src/ava/mcp_server.py`), its instructions
+  (and the same ones over MCP in `src/ava/mcp_server.py`, with the client
+  side in `mcp_tools.py` and the gateway's allow-list in
+  `ops/gateway/ava-routes.example.yaml`), its instructions
   in `ask.py: SYSTEM_PROMPTS, RULES`.
 - **Change the cap or the models:** `AVA_SPEND_CAP_USD`, `AVA_ANSWER_MODEL`,
   `AVA_EMBEDDING_MODEL` and `AVA_MODEL_BASE_URL` in `.env` (`AI_MODEL` and

@@ -18,6 +18,7 @@ from openai import APITimeoutError
 from pydantic_ai import Agent
 from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings
+from pydantic_ai.toolsets import AbstractToolset
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
@@ -53,6 +54,8 @@ class AskServices:
     embedding_model: str
     caller_key: str
     spend_cap_usd: float
+    # In-process by default; through mcp-gateway when AVA_TOOLS_URL is set (src/ava/mcp_tools.py).
+    toolset: AbstractToolset[AskDeps] = ask_toolset
 
 
 @dataclass(frozen=True)
@@ -112,7 +115,7 @@ async def _generate(
     """Streams the answer's words; a timeout or model error becomes a failed step."""
     instructions = f"{SYSTEM_PROMPTS[prepared.deps.context]} {RULES.format(today=prepared.today)}"
     agent = Agent(
-        services.model, deps_type=AskDeps, toolsets=[ask_toolset], instructions=instructions
+        services.model, deps_type=AskDeps, toolsets=[services.toolset], instructions=instructions
     )
     with prepared.deps.recorder.step(StepKind.GENERATE) as usage:
         try:

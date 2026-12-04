@@ -9,7 +9,9 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai import OpenAIProvider
 
 from ava.ask import AskServices
+from ava.ask_tools import ask_toolset
 from ava.help_index import OpenAICompatibleEmbedder
+from ava.mcp_tools import gateway_toolset
 from ava.pricing import MICROUSD_PER_INPUT_TOKEN
 from ava.settings import AvaSettings
 
@@ -31,4 +33,9 @@ def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
         embedding_model=settings.embedding_model,
         caller_key=caller_key,
         spend_cap_usd=settings.spend_cap_usd,
+        toolset=(
+            gateway_toolset(settings.tools_url, settings.gateway_key, settings.token_secret())
+            if settings.tools_url
+            else ask_toolset
+        ),
     )

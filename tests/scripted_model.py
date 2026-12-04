@@ -23,7 +23,7 @@ class FakeEmbedder:
         ]
 
 
-def _tool_results(messages: list[ModelMessage]) -> list[ToolReturnPart]:
+def tool_results(messages: list[ModelMessage]) -> list[ToolReturnPart]:
     return [
         part
         for message in messages
@@ -41,7 +41,7 @@ def scripted_model(
     async def stream(
         messages: list[ModelMessage], _info: AgentInfo
     ) -> AsyncIterator[str | DeltaToolCalls]:
-        results = _tool_results(messages)
+        results = tool_results(messages)
         if tool_args is not None and not results:
             yield {0: DeltaToolCall(name="find_my_entries", json_args=json.dumps(tool_args))}
             return

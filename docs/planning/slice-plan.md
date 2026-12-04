@@ -21,9 +21,10 @@ in the learning plan keeps its own weeks.
 - **Slices 1 and 2:** built, pushed, CI green (2026-12-04).
 - **Slice 3:** built so far: gates, attach, deletion with the grace period,
   the ask path with streaming, citations, grounding and the $3 cap, the help
-  index, and Ava's MCP server with signed owner tokens. Left: Ava's own loop
-  reaching its tools through mcp-gateway, and the 200 real runs, which need
-  `SUMOPOD_API_KEY` in `.env`.
+  index (text-embedding-3-small via SumoPod), Ava's MCP server with signed
+  owner tokens, and Ava's own loop reaching it through mcp-gateway (checked
+  once end to end: a real gpt-5-mini answer, grounded, about $0.0013).
+  Left: the 200 real runs.
 
 ## Cut line
 
