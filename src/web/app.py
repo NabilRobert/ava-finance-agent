@@ -20,6 +20,14 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
+from ava.telemetry import (
+    FASTAPI_OWN_TELEMETRY_OFF,
+    Check,
+    configure_tracing,
+    heartbeat,
+    inject_trace_context,
+    instrument_app,
+)
 from ava_client import AvaClient
 from web import routes_account, routes_business, routes_entries
 from web.settings import WebSettings
@@ -27,6 +35,8 @@ from web.state import NotifyAdmin, WebState
 
 SESSION_COOKIE = "ava_session"
 SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60  # a week, then sign in with Telegram again
+SERVICE_NAME = "ava-web"  # the name the pipeline's watcher looks for (AVA_WATCHED_SERVICES)
+AVA_HEALTH_PATH = "/openapi.json"
 AVA_TIMEOUT_SECONDS = 60.0  # a streamed answer stays open while Ava writes
 # Telegram's login script comes from telegram.org; its popup talks to oauth.telegram.org.
 SECURITY_HEADERS = {
@@ -71,7 +81,11 @@ def create_web_app(
     notify_admin: NotifyAdmin | None = None,
 ) -> FastAPI:
     """Tests pass Ava's client and a notice recorder; otherwise both come from settings."""
-    http = ava_http or httpx.AsyncClient(base_url=settings.ava_url, timeout=AVA_TIMEOUT_SECONDS)
+    http = ava_http or httpx.AsyncClient(
+        base_url=settings.ava_url,
+        timeout=AVA_TIMEOUT_SECONDS,
+        event_hooks={"request": [inject_trace_context]},  # one trace from the browser into Ava
+    )
     bot = (
         Bot(settings.telegram_bot_token)
         if notify_admin is None and settings.telegram_bot_token
@@ -80,14 +94,21 @@ def create_web_app(
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
-        yield
+        # The web back end is healthy while Ava's API answers it (ava/telemetry.py).
+        async with heartbeat(ava_answers(http)):
+            yield
         if ava_http is None:
             await http.aclose()
         if bot is not None:
             await bot.session.close()
 
     web = FastAPI(
-        title="Ava web", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
+        title="Ava web",
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        telemetry=FASTAPI_OWN_TELEMETRY_OFF,
     )
     caller_key = settings.require(settings.caller_key, "AVA_CALLER_KEY")
     notify = notify_admin or telegram_notifier(bot, settings.admin_telegram_id)
@@ -102,11 +123,22 @@ def create_web_app(
     )
     web.middleware("http")(_security_headers)
     web.exception_handler(httpx.TransportError)(_ava_unreachable)
+    instrument_app(web)
     for module in (routes_account, routes_entries, routes_business):
         web.include_router(module.router)
     if settings.static_dir.is_dir():
         web.mount("/", StaticFiles(directory=settings.static_dir, html=True), name="app")
     return web
+
+
+def ava_answers(http: httpx.AsyncClient) -> Check:
+    """The heartbeat's check: Ava's API serves its schema, which needs no key."""
+
+    async def check() -> None:
+        response = await http.get(AVA_HEALTH_PATH)
+        response.raise_for_status()
+
+    return check
 
 
 async def _ava_unreachable(_request: Request, error: Exception) -> Response:
@@ -127,4 +159,9 @@ async def _security_headers(
 @app.command()
 def run(host: str = "127.0.0.1", port: int = 8080) -> None:
     """Serves the web app and its API; put HTTPS in front of it on the server."""
-    uvicorn.run(create_web_app(WebSettings()), host=host, port=port)
+    provider = configure_tracing(SERVICE_NAME)
+    try:
+        uvicorn.run(create_web_app(WebSettings()), host=host, port=port)
+    finally:
+        if provider is not None:
+            provider.shutdown()

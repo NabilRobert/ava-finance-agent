@@ -2,8 +2,8 @@
 
 - `UpdateTracing`: one root span per update the bot receives, with its kind (`message`,
   `callback_query`) and whether a handler took it; an exception marks it as an error.
-- `inject_trace_context`: an httpx request hook that sends the current trace to Ava, so an
-  update and the Ava request it caused are one trace in the viewer.
+- `inject_trace_context` (in ava/telemetry.py): an httpx request hook that sends the current
+  trace to Ava, so an update and the Ava request it caused are one trace in the viewer.
 - `TelegramHeartbeat`: while the bot polls, a `heartbeat` span every 15 minutes after asking
   Telegram who the bot is; the pipeline's watcher alerts when the beats stop.
 
@@ -17,11 +17,10 @@ from collections.abc import Awaitable, Callable
 from contextlib import AsyncExitStack
 from typing import Any
 
-import httpx
 from aiogram import BaseMiddleware, Bot, Dispatcher
 from aiogram.dispatcher.event.bases import UNHANDLED
 from aiogram.types import TelegramObject, Update
-from opentelemetry import propagate, trace
+from opentelemetry import trace
 from opentelemetry.context import Context
 from opentelemetry.trace import SpanKind, Status, StatusCode
 
@@ -55,10 +54,6 @@ class UpdateTracing(BaseMiddleware):
                 raise
             span.set_attribute("ava_bot.update.handled", result is not UNHANDLED)
             return result
-
-
-async def inject_trace_context(request: httpx.Request) -> None:
-    propagate.inject(request.headers)
 
 
 class TelegramHeartbeat:

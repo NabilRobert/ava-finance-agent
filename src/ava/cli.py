@@ -23,6 +23,9 @@ from ava.file_store import FileStore
 from ava.help_index import OpenAICompatibleEmbedder, rebuild_help_index
 from ava.mcp_server import build_mcp_server
 from ava.settings import AvaSettings
+from ava.telemetry import configure_tracing
+
+SERVICE_NAME = "ava"  # the name the pipeline's watcher looks for (AVA_WATCHED_SERVICES)
 
 app = typer.Typer(no_args_is_help=True, help="Ava, the document and question agent.")
 approvals_app = typer.Typer(no_args_is_help=True, help="Newcomers waiting for approval (D23).")
@@ -32,7 +35,12 @@ app.add_typer(approvals_app, name="approvals")
 @app.command()
 def serve(host: str = "127.0.0.1", port: int = 8000) -> None:
     """Run Ava's API. Loopback by default; in a container, compose passes --host 0.0.0.0."""
-    uvicorn.run(create_app(AvaSettings()), host=host, port=port)
+    provider = configure_tracing(SERVICE_NAME)
+    try:
+        uvicorn.run(create_app(AvaSettings()), host=host, port=port)
+    finally:
+        if provider is not None:
+            provider.shutdown()  # sends the spans still waiting in the batch
 
 
 @app.command(name="index-help")

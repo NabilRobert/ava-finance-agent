@@ -21,6 +21,7 @@ from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager, suppress
 from typing import Any
 
+import httpx
 from fastapi import FastAPI
 from fastapi.telemetry import TelemetryConfig
 from opentelemetry import propagate, trace
@@ -133,6 +134,11 @@ class TracingMiddleware:
             if statuses and statuses[0] >= FIRST_SERVER_ERROR:
                 span.set_attribute("error.type", str(statuses[0]))
                 span.set_status(Status(StatusCode.ERROR))
+
+
+async def inject_trace_context(request: httpx.Request) -> None:
+    """An httpx request hook for the bot's and the web's clients to Ava: one trace across both."""
+    propagate.inject(request.headers)
 
 
 def instrument_app(app: FastAPI) -> None:

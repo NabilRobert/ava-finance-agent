@@ -82,9 +82,8 @@ async def ava_http(databases: Databases, files_dir: Path) -> AsyncGenerator[http
         yield http
 
 
-@asynccontextmanager
-async def web_for(ava: httpx.AsyncClient) -> AsyncGenerator[Web]:
-    settings = WebSettings.model_validate(
+def web_settings() -> WebSettings:
+    return WebSettings.model_validate(
         {
             "TELEGRAM_BOT_TOKEN": BOT_TOKEN,
             "TELEGRAM_BOT_USERNAME": "ava_test_bot",
@@ -95,6 +94,11 @@ async def web_for(ava: httpx.AsyncClient) -> AsyncGenerator[Web]:
             "WEB_STATIC_DIR": "does-not-exist",
         }
     )
+
+
+@asynccontextmanager
+async def web_for(ava: httpx.AsyncClient) -> AsyncGenerator[Web]:
+    settings = web_settings()
     notices: list[str] = []
 
     async def record(text: str) -> None:

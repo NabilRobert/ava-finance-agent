@@ -26,9 +26,10 @@ from ava.telemetry import (
     beat_once,
     database_check,
     heartbeat,
+    inject_trace_context,
     instrument_app,
 )
-from bot.telemetry import UPDATE_SPAN, TelegramHeartbeat, UpdateTracing, inject_trace_context
+from bot.telemetry import UPDATE_SPAN, TelegramHeartbeat, UpdateTracing
 from tests.ava_client import CALLER_KEY, MASTER_KEY
 from tests.conftest import Databases
 from tests.fake_telegram import FAKE_TOKEN, FakeSession
@@ -57,9 +58,8 @@ def _values(span: ReadableSpan) -> list[str]:
 
 def _ava(databases: Databases) -> FastAPI:
     settings = AvaSettings(caller_key=CALLER_KEY, master_key=MASTER_KEY)
-    app = create_app(settings, databases.app, services_with(failing_model()))
-    instrument_app(app)
-    return app
+    # create_app hooks up its own tracing; adding it here would count every request twice.
+    return create_app(settings, databases.app, services_with(failing_model()))
 
 
 def _client(app: FastAPI) -> httpx.AsyncClient:
