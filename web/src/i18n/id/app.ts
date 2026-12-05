@@ -82,11 +82,13 @@ export default {
   signin: {
     headline: 'Buku catatan uangmu, cukup lewat chat.',
     demo: {
-      note: 'kopi 35rb',
-      noted: 'Draf: Kopi · Rp35.000 · Makan. Simpan?',
-      ask: 'kopi bulan ini berapa?',
-      answer: 'Rp57.000, dari 2 catatanmu.',
+      saved: 'Tercatat:',
+      askCoffee: 'Rp142.000, dari 5 catatan.',
+      askLeft: 'Masih Rp11.187.500. Aman.',
+      receiptKept: 'struk tersimpan',
     },
+    onlyYouLong: 'Hanya kamu yang membaca catatanmu',
+    notYou: 'Bukan kamu? Masuk dengan akun lain',
     onlyYou: 'Hanya kamu yang membaca',
     inviteOnly: 'Khusus undangan',
     kicker: 'Masuk',

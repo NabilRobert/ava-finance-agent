@@ -83,11 +83,13 @@ const app: typeof appId = {
   signin: {
     headline: 'Your money notebook, just by chat.',
     demo: {
-      note: 'kopi 35rb',
-      noted: 'Draft: Kopi · Rp35,000 · Makan. Save it?',
-      ask: 'how much on coffee this month?',
-      answer: 'Rp57,000, from 2 of your entries.',
+      saved: 'Noted:',
+      askCoffee: 'Rp142,000, from 5 entries.',
+      askLeft: 'Still Rp11,187,500. All good.',
+      receiptKept: 'receipt kept',
     },
+    onlyYouLong: 'Only you read your entries',
+    notYou: 'Not you? Sign in with another account',
     onlyYou: 'Only you read it',
     inviteOnly: 'Invite-only',
     kicker: 'Sign in',

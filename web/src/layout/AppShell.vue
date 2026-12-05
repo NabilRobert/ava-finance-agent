@@ -12,6 +12,7 @@ import { session, usableBusinesses } from '@/lib/session'
 import AvaWordmark from '@/components/AvaWordmark.vue'
 import BottomNav from './BottomNav.vue'
 import LangSwitch from './LangSwitch.vue'
+import NotebookCover from './NotebookCover.vue'
 import ScopeSwitch from './ScopeSwitch.vue'
 import SideNav from './SideNav.vue'
 
@@ -61,5 +62,6 @@ const title = computed(() => {
       </main>
     </div>
     <BottomNav :pages="barPages" />
+    <NotebookCover />
   </div>
 </template>

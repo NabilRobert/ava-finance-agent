@@ -5,15 +5,18 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { PAGES, landingFor, mayOpen, type Viewer } from '@/lib/pages'
+import { usePageTurn } from '@/lib/pageTurn'
 import { loadMe, session } from '@/lib/session'
 import { signinTokenFrom } from '@/lib/signin'
 import AppShell from '@/layout/AppShell.vue'
 import SignIn from '@/components/SignIn.vue'
+import GateNote from '@/components/signin/GateNote.vue'
 import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
 
 const route = useRoute()
 const router = useRouter()
 const loadFailed = ref(false)
+const turn = usePageTurn(router)
 
 const viewer = computed<Viewer>(() => ({
   isApproved: session.me?.status === 'approved',
@@ -49,11 +52,9 @@ watch([() => route.name, viewer], keepToAllowedPages)
 </script>
 
 <template>
-  <WelcomeLayout v-if="loadFailed"
-    ><p class="m-0 text-lg" role="alert">{{ $t('common.unreachable') }}</p></WelcomeLayout
-  >
+  <WelcomeLayout v-if="loadFailed"><GateNote kind="unreachable" :text="$t('common.unreachable')" /></WelcomeLayout>
   <WelcomeLayout v-else-if="!session.me"
-    ><p class="m-0 text-lg text-muted italic">{{ $t('signin.loading') }}</p></WelcomeLayout
+    ><p class="m-0 text-lg text-muted italic" role="status">{{ $t('signin.loading') }}</p></WelcomeLayout
   >
   <SignIn
     v-else-if="!session.me.signed_in"
@@ -62,14 +63,14 @@ watch([() => route.name, viewer], keepToAllowedPages)
     @signed-in="refresh"
   />
   <WelcomeLayout v-else-if="!hasPages && session.me.status === 'pending'" data-test="waiting">
-    <p class="m-0 text-lg">{{ $t('signin.waiting') }}</p>
+    <GateNote kind="waiting" :title="$t('signin.thanks')" :text="$t('signin.waiting')" />
   </WelcomeLayout>
-  <WelcomeLayout v-else-if="!hasPages"
-    ><p class="m-0 text-lg">{{ $t('signin.declined') }}</p></WelcomeLayout
-  >
+  <WelcomeLayout v-else-if="!hasPages"><GateNote kind="declined" :text="$t('signin.declined')" /></WelcomeLayout>
   <AppShell v-else :viewer="viewer">
-    <RouterView v-slot="{ Component }">
-      <component :is="Component" @signed-out="refresh" @decided="refresh" />
+    <RouterView v-slot="{ Component, route: shown }">
+      <Transition :name="turn" mode="out-in">
+        <component :is="Component" :key="shown.path" @signed-out="refresh" @decided="refresh" />
+      </Transition>
     </RouterView>
   </AppShell>
 </template>

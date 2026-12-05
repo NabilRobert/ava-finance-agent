@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './motion.css';
+@import './page-turn.css';
 
 /*
   Ava's look ("a quiet ledger, set in type"): one serif, 2px corners, and the

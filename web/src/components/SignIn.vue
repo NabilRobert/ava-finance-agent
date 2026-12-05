@@ -3,7 +3,7 @@
 // back data it signed; the server checks that signature and its age. A link from the
 // bot's /web (D30) signs in with one more tap instead.
 import { ArrowRight, Clock, Send } from 'lucide-vue-next'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { login, loginWithLink } from '@/lib/api'
@@ -11,6 +11,7 @@ import { signinTokenFrom } from '@/lib/signin'
 import type { TelegramLoginUser } from '@/lib/telegram'
 import BusyLabel from './BusyLabel.vue'
 import StepList from './StepList.vue'
+import GateNote from './signin/GateNote.vue'
 import WelcomeLayout from './signin/WelcomeLayout.vue'
 
 const TELEGRAM_SCRIPT = 'https://telegram.org/js/telegram-widget.js?22'
@@ -54,6 +55,13 @@ onMounted(() => {
   void takeLinkFromAddress()
   loadTelegramScript()
 })
+// A link opened while this page is already showing changes only the address's # part.
+watch(
+  () => route.hash,
+  (hash) => {
+    if (signinTokenFrom(hash)) void takeLinkFromAddress()
+  },
+)
 
 async function signedBy(user: TelegramLoginUser | false): Promise<void> {
   if (!user) return // the person closed the popup
@@ -95,6 +103,11 @@ function signIn(): void {
       <span class="flex items-center gap-2 text-[15px] text-muted"
         ><Clock class="size-4" aria-hidden="true" />{{ $t('signin.linkNote') }}</span
       >
+      <button class="w-fit text-left text-[15px] text-plum-ink" @click="linkToken = null">
+        {{ $t('signin.notYou') }}
+      </button>
+      <span class="text-sm leading-normal text-pretty text-muted">{{ $t('signin.notInvited') }}</span>
+      <GateNote v-if="problem" kind="link" :text="problem" />
     </div>
   </WelcomeLayout>
   <WelcomeLayout v-else :kicker="$t('signin.kicker')" :head="$t('signin.head')">
@@ -117,13 +130,7 @@ function signIn(): void {
         {{ $t('signin.openBot', { bot }) }}
       </a>
       <span class="text-sm leading-normal text-pretty text-muted">{{ $t('signin.notInvited') }}</span>
+      <GateNote v-if="problem" kind="link" :text="problem" />
     </div>
   </WelcomeLayout>
-  <p
-    v-if="problem"
-    class="fixed inset-x-4 bottom-4 m-0 rounded-xs bg-card p-3 text-neg shadow-lg md:left-auto md:w-[420px]"
-    role="alert"
-  >
-    {{ problem }}
-  </p>
 </template>

@@ -186,6 +186,10 @@
 @utility animate-lift-off {
   animation: lift-off 360ms var(--ease-page) 340ms forwards;
 }
+@utility animate-cover {
+  transform-origin: left center;
+  animation: cover-open var(--dur-cover) var(--ease-page) 120ms forwards;
+}
 @utility animate-breathe {
   animation: pulse-dot 1.4s ease-in-out infinite;
 }
@@ -228,7 +232,8 @@
     animation: fade-in 120ms ease both !important;
     clip-path: none;
   }
-  .animate-lift-off {
+  .animate-lift-off,
+  .animate-cover {
     animation: highlight-out 120ms ease forwards !important;
   }
   *,
