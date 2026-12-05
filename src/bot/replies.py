@@ -17,7 +17,28 @@ WELCOME = (
 )
 WAITING = "Thanks! Ava is invite-only for now. You can use it as soon as you're approved."
 STILL_WAITING = "You're still waiting for approval. I'll be ready once you're let in."
-NEWCOMER_NOTICE = "Someone new is waiting for approval. Check the admin console on Ava's web app."
+
+
+def newcomer_notice(
+    display_name: str, username: str | None, telegram_user_id: int, user_id: str
+) -> str:
+    """What the admin is told about a newcomer: enough to recognise them (D23), no more.
+
+    Arthur chose this on 2026-12-05. It stays in his Telegram chat after Ava forgets the
+    name, and it is never more: no IP or device, which Telegram doesn't give bots anyway.
+    Sent as plain text (no parse mode), since the name is whatever the newcomer typed.
+    """
+    handle = f"@{username}" if username else "none"
+    return (
+        "Someone new is waiting for approval.\n"
+        f"Name: {display_name}\n"
+        f"Username: {handle}\n"
+        f"Telegram id: {telegram_user_id}\n"
+        f"Ava user id: {user_id}\n"
+        "Approve or decline in the admin console on Ava's web app."
+    )
+
+
 MEMBER_NOTICE = "Someone asked to join a business. Check the admin console on Ava's web app."
 BUSINESS_NOTICE = "A new business is waiting for approval. Check the admin console on the web app."
 JOIN_REQUESTED = "Asked to join the business. You can use it as soon as you're approved."

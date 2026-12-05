@@ -4,6 +4,7 @@ Slice 4's check: start → waiting → approved → draft → ✅ → ask → an
 photo → deletion, with Arthur told about newcomers and nobody else.
 """
 
+import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -53,12 +54,21 @@ class Conversation:
     def admin_saw(self) -> list[str]:
         return texts_to(self.session, ADMIN_ID)
 
-    async def approve(self) -> None:
-        async with self.databases.app.begin() as connection:
+    async def user_id(self) -> uuid.UUID:
+        async with self.databases.app.connect() as connection:
             user_id = await connection.scalar(
                 select(users.c.user_id).where(users.c.telegram_user_id == PERSON_ID)
             )
-            assert user_id is not None
+        assert user_id is not None
+        return user_id
+
+    async def newcomer_notice(self) -> str:
+        """The notice the admin should get about this conversation's person."""
+        return replies.newcomer_notice("Tester", "tester", PERSON_ID, str(await self.user_id()))
+
+    async def approve(self) -> None:
+        user_id = await self.user_id()
+        async with self.databases.app.begin() as connection:
             await decide(connection, user_id, approve=True)
 
     async def count(self, table: Any) -> int:
@@ -96,7 +106,7 @@ async def test_a_newcomer_waits_and_only_the_admin_is_told(talk: Conversation) -
     await talk.person.say("/start")
     await talk.person.say("kopi 35rb")
     assert talk.seen() == [replies.WAITING, replies.STILL_WAITING]
-    assert talk.admin_saw() == [replies.NEWCOMER_NOTICE]  # once, and to Arthur only
+    assert talk.admin_saw() == [await talk.newcomer_notice()]  # once, and to Arthur only
     assert await talk.count(ledger_entries) == 0
 
 
@@ -182,7 +192,7 @@ async def test_an_invite_link_asks_to_join_and_tells_only_the_admin(talk: Conver
     token = await _invite_token(talk.databases)
     await talk.person.say(f"/start join_{token}")
     assert talk.seen() == [replies.JOIN_REQUESTED]
-    assert talk.admin_saw() == [replies.NEWCOMER_NOTICE, replies.MEMBER_NOTICE]
+    assert talk.admin_saw() == [await talk.newcomer_notice(), replies.MEMBER_NOTICE]
 
 
 async def test_a_broken_invite_link_is_explained(talk: Conversation) -> None:
@@ -205,3 +215,9 @@ async def test_the_bot_and_ava_agree_on_the_person(talk: Conversation) -> None:
     async with talk.databases.owner.connect() as connection:
         telegram_ids = (await connection.scalars(select(users.c.telegram_user_id))).all()
     assert telegram_ids == [PERSON_ID]  # one user, keyed by the Telegram id
+
+
+def test_a_newcomer_without_a_username_is_still_named_in_the_notice() -> None:
+    notice = replies.newcomer_notice("Sari", None, 42, "0000-ava-id")
+    assert "Name: Sari" in notice and "Username: none" in notice
+    assert "Telegram id: 42" in notice and "Ava user id: 0000-ava-id" in notice

@@ -68,7 +68,8 @@ def telegram_notifier(bot: Bot | None, admin_telegram_id: int | None) -> NotifyA
         if bot is None or admin_telegram_id is None:
             return
         try:
-            await bot.send_message(admin_telegram_id, text)
+            # Plain text: a notice carries a name the newcomer typed.
+            await bot.send_message(admin_telegram_id, text, parse_mode=None)
         except TelegramAPIError as error:
             log.warning("The admin notice wasn't sent: %s", type(error).__name__)
 

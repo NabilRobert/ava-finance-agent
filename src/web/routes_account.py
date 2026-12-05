@@ -13,7 +13,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from bot.replies import NEWCOMER_NOTICE
+from bot.replies import newcomer_notice
 from web.login import LoginRefusedError, verify_login
 from web.sessions import Change, from_ava_page, start_session
 from web.state import forwarded, web_state
@@ -36,7 +36,14 @@ async def login(request: Request, data: Annotated[dict[str, str | int], Body()])
         person.telegram_user_id, person.display_name, person.username
     )
     if registered.is_new:
-        await state.notify_admin(NEWCOMER_NOTICE)
+        await state.notify_admin(
+            newcomer_notice(
+                person.display_name,
+                person.username,
+                person.telegram_user_id,
+                registered.user_id,
+            )
+        )
     csrf_token = start_session(request, registered.user_id, person.telegram_user_id)
     return {"status": registered.status, "csrf_token": csrf_token}
 
