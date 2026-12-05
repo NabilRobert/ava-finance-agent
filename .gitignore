@@ -44,3 +44,10 @@ logs/
 .idea/
 .vscode/
 *.log
+
+# Terraform: the state and variable files name the Google Cloud project
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
