@@ -1,6 +1,7 @@
 """Signing in with Telegram, who is signed in, signing out, and deleting one's data.
 
 POST   /api/login     Telegram's widget data → a session (D21); newcomers wait (D23)
+POST   /api/login/link  a one-time link from the bot's /web → a session (D30)
 GET    /api/me        who is signed in, their approval status, and the CSRF token
 POST   /api/logout    end the session
 POST   /api/deletion  delete my data (after the 3-day grace period)
@@ -12,6 +13,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
 
 from bot.replies import newcomer_notice
 from web.login import LoginRefusedError, verify_login
@@ -19,6 +21,7 @@ from web.sessions import Change, from_ava_page, start_session
 from web.state import forwarded, web_state
 
 router = APIRouter()
+MAX_SIGNIN_TOKEN_LENGTH = 64  # Ava's tokens are 32 characters
 NOT_FOUND = 404
 
 
@@ -46,6 +49,24 @@ async def login(request: Request, data: Annotated[dict[str, str | int], Body()])
         )
     csrf_token = start_session(request, registered.user_id, person.telegram_user_id)
     return {"status": registered.status, "csrf_token": csrf_token}
+
+
+class SigninLinkBody(BaseModel):
+    token: str = Field(min_length=1, max_length=MAX_SIGNIN_TOKEN_LENGTH)
+
+
+@router.post("/api/login/link", dependencies=[Depends(from_ava_page)])
+async def login_with_link(request: Request, body: SigninLinkBody) -> dict[str, str]:
+    """Spends the link's token: the page posts it after a tap, never on opening."""
+    state = web_state(request)
+    person = await state.ava.redeem_signin(body.token)
+    if person is None:
+        raise HTTPException(
+            status_code=401,
+            detail="this sign-in link is used or expired: send /web to the bot for a new one",
+        )
+    csrf_token = start_session(request, str(person["user_id"]), int(person["telegram_user_id"]))
+    return {"status": str(person["status"]), "csrf_token": csrf_token}
 
 
 async def _signed_in_person(request: Request) -> dict[str, Any] | None:

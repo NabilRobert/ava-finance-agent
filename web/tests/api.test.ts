@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, getJson, login, postJson, readJsonLines, setCsrfToken } from '@/lib/api'
+import { ApiError, getJson, login, loginWithLink, postJson, readJsonLines, setCsrfToken } from '@/lib/api'
 
 function answering(status: number, body: unknown): ReturnType<typeof vi.fn> {
   const fetchMock = vi.fn(async () => new Response(JSON.stringify(body), { status }))
@@ -48,6 +48,13 @@ describe('the api client', () => {
   it('signs in with the header that proves the request came from this page', async () => {
     const fetchMock = answering(200, { status: 'pending', csrf_token: 'x' })
     await login({ id: 1, first_name: 'A', auth_date: 1, hash: 'h' })
+    expect(headersOf(fetchMock)['X-Requested-With']).toBe('ava')
+  })
+
+  it("spends a bot link's token at its own address, from this page", async () => {
+    const fetchMock = answering(200, { status: 'approved', csrf_token: 'x' })
+    await loginWithLink('token-from-the-link')
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/login/link')
     expect(headersOf(fetchMock)['X-Requested-With']).toBe('ava')
   })
 })

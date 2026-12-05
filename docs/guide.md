@@ -294,6 +294,13 @@ flowchart TD
    `check_signature` checks every field, and the data must be under an hour
    old. Then Ava gives the user for that Telegram account, a pending one if
    new (and the admin is told, as on the bot).
+   **Or a link from the bot (D30):** `/web` in Telegram (`bot/handlers.py:
+   on_web`) asks Ava for a one-time token (`ava/web_signin.py:
+   create_signin_token`, 10 minutes, one per person) and sends
+   `<AVA_WEB_URL>/#signin=<token>` with no link preview. The page reads the
+   token (`web/src/lib/signin.ts`) but spends it only when the person taps
+   "Sign in to Ava": `POST /api/login/link` → `redeem_signin_token`, which
+   deletes it. It works on localhost, where Telegram's button doesn't.
 3. **The session** (`src/web/sessions.py: start_session`): a signed,
    HTTP-only cookie holds Ava's user id, the Telegram id and a CSRF token.
    `GET /api/me` tells the page who is signed in and hands it the token;
@@ -369,6 +376,7 @@ flowchart TD
 | Heartbeat | A span each service sends every 15 minutes after checking what it needs; missing beats mean the service is down | `ava/telemetry.py: heartbeat` |
 | Watcher | The Dagster sensor that reads the services' spans back from the viewer and alerts the admin | `orchestration/watch.py`, `definitions.py: watch_services` |
 | Trace context | The `traceparent` header that makes a bot update or a web request, and the Ava request it caused, one trace | `ava/telemetry.py: inject_trace_context` |
+| Sign-in link | A one-time, 10-minute link the bot sends on `/web`; it signs its Telegram account in on the web app without Telegram's login button | `ava/web_signin.py`, `bot/handlers.py: on_web` |
 | Benchmark | The speed and burst bars measured on the local model and on the 10x hour | `scripts/bench_*.py`, `docs/benchmark.md` |
 | BigQuery sandbox | Google's free BigQuery tier, with no card: 10 GB stored, 1 TB read a month, no INSERT or UPDATE, tables gone after 60 days | `docs/bigquery.md` |
 | Load job | BigQuery reading a whole file into a table; free, and the only way in on the sandbox | `src/pipeline/bigquery/load.py: load_file` |

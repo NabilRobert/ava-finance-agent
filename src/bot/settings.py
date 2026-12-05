@@ -13,3 +13,5 @@ class BotSettings(BaseSettings):
     admin_telegram_id: int | None = Field(default=None, validation_alias="AVA_ADMIN_TELEGRAM_ID")
     ava_url: str = Field(default="http://127.0.0.1:8000", validation_alias="AVA_URL")
     caller_key: str | None = Field(default=None, validation_alias="AVA_CALLER_KEY")
+    # The web app's address, for /web's sign-in link (D30): https://<domain> on the server.
+    web_url: str = Field(default="http://127.0.0.1:8080", validation_alias="AVA_WEB_URL")

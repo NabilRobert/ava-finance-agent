@@ -92,6 +92,8 @@ def web_settings() -> WebSettings:
             "AVA_ADMIN_KEY": ADMIN_KEY,
             "WEB_SESSION_SECRET": SESSION_SECRET,
             "WEB_STATIC_DIR": "does-not-exist",
+            # Set here, or a developer's .env (false for local http) would leak into tests.
+            "WEB_COOKIE_SECURE": True,
         }
     )
 

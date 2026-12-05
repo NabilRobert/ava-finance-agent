@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { barsFor, monthsFrom } from '@/lib/chart'
 import { withoutCitations } from '@/lib/citations'
 import { formatMoney, rupiahFromInput } from '@/lib/money'
+import { signinTokenFrom } from '@/lib/signin'
 
 describe('money', () => {
   it('writes rupiah with dots between thousands', () => {
@@ -44,5 +45,17 @@ describe('the chart', () => {
       ['2026-02', 0, 0],
       ['2026-03', 100, 50],
     ])
+  })
+})
+
+describe('a sign-in link from the bot', () => {
+  it('gives its token', () => {
+    expect(signinTokenFrom('#signin=abcDEF123_-abcDEF123_-abcDEF12')).toBe('abcDEF123_-abcDEF123_-abcDEF12')
+  })
+
+  it('gives nothing for any other address', () => {
+    expect(signinTokenFrom('')).toBeNull()
+    expect(signinTokenFrom('#entries')).toBeNull()
+    expect(signinTokenFrom('#signin=<script>')).toBeNull()
   })
 })

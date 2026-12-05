@@ -14,6 +14,8 @@ from typing import Any
 
 import httpx
 
+GONE = 410  # Ava's answer for a sign-in link that is used or expired
+
 
 @dataclass(frozen=True)
 class Person:
@@ -149,6 +151,24 @@ class AvaClient:
         response = await self._http.post(
             "/v1/businesses/join", json=body, headers=self._headers(False)
         )
+        return response.json()
+
+    async def signin_link(self, user_id: str) -> str:
+        """A one-time web sign-in token for this person (D30); the bot puts it in a link."""
+        response = await self._http.post(
+            f"/v1/people/{user_id}/signin-links", headers=self._headers(False)
+        )
+        response.raise_for_status()
+        return str(response.json()["token"])
+
+    async def redeem_signin(self, token: str) -> dict[str, Any] | None:
+        """Who a sign-in token is for, or None if it is used, expired or unknown."""
+        response = await self._http.post(
+            "/v1/signin-links/redeem", json={"token": token}, headers=self._headers(False)
+        )
+        if response.status_code == GONE:
+            return None
+        response.raise_for_status()
         return response.json()
 
     async def delete_me(self, user_id: str) -> dict[str, Any]:

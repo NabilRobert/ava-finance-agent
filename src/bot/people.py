@@ -15,6 +15,8 @@ class BotContext:
     admin_telegram_id: int | None
     # Photos waiting for their draft's ✅, by draft id: Telegram's file id, not the photo.
     photos: dict[str, str] = field(default_factory=dict[str, str])
+    # Where /web's sign-in link points (D30).
+    web_url: str = "http://127.0.0.1:8080"
 
 
 async def tell_admin_of_newcomer(bot: Bot, who: User, person: Person, context: BotContext) -> None:
