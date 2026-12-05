@@ -245,3 +245,16 @@ async def test_web_gives_a_waiting_person_no_link(talk: Conversation) -> None:
     await talk.person.say("/start")
     await talk.person.say("/web")
     assert talk.seen() == [replies.WAITING, replies.STILL_WAITING]
+
+
+async def test_a_draft_s_category_can_be_changed_and_saves_it(talk: Conversation) -> None:
+    await _approved(talk)
+    await talk.person.say("nonton bareng 50rb")
+    cats = next(data for data in last_buttons(talk.session) if data.startswith("cats:"))
+    await talk.person.tap(cats)
+    choices = last_buttons(talk.session)
+    await talk.person.tap(next(data for data in choices if data.endswith(":Makan")))
+    async with talk.databases.owner.connect() as connection:
+        saved = await connection.scalar(select(ledger_entries.c.category))
+    assert saved == "Makan"  # the person's choice over the word lists' Hiburan
+    assert "cat:" in choices[0] and len(max(choices, key=len).encode()) <= 64  # Telegram's limit

@@ -8,6 +8,8 @@ from typing import Any
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
+from ava.parsing.keywords import INCOME_CATEGORIES, SPENDING_CATEGORIES
+
 CITATION = re.compile(r"\s*\[entry:[0-9a-fA-F-]{36}\]")
 MINOR_UNITS_PER_MAJOR = {"IDR": 1, "USD": 100}
 
@@ -63,6 +65,7 @@ UNREADABLE = "I couldn't read an amount I'm sure of, so I didn't save that. Try 
 PHOTO_NEEDS_CAPTION = (
     'Add a caption such as "struk indomaret 85rb" so I know which entry the photo belongs to.'
 )
+CHOOSE_CATEGORY = "Which category? Ava will remember it for next time."
 ASK_AMOUNT = 'What\'s the right amount? For example "35rb".'
 AMOUNT_NOT_READ = 'I couldn\'t read that as one amount. Try again, for example "35rb".'
 DISCARDED = "Okay, not saved."
@@ -103,9 +106,28 @@ def draft_buttons(draft: dict[str, Any]) -> InlineKeyboardMarkup:
     row = [
         InlineKeyboardButton(text="✅ Save", callback_data=f"save:{draft_id}"),
         InlineKeyboardButton(text="✏️ Amount", callback_data=f"edit:{draft_id}"),
-        _discard_button(draft_id),
+        InlineKeyboardButton(
+            text="🏷️ Category", callback_data=f"cats:{draft_id}:{draft['direction']}"
+        ),
     ]
-    return InlineKeyboardMarkup(inline_keyboard=[row])
+    return InlineKeyboardMarkup(inline_keyboard=[row, [_discard_button(draft_id)]])
+
+
+CATEGORIES_PER_ROW = 3
+
+
+def category_buttons(draft_id: str, direction: str) -> InlineKeyboardMarkup:
+    """One button per category; a tap saves the draft in it, and Ava remembers (D31)."""
+    choices = INCOME_CATEGORIES if direction == "income" else SPENDING_CATEGORIES
+    buttons = [
+        InlineKeyboardButton(text=choice, callback_data=f"cat:{draft_id}:{choice}")
+        for choice in choices
+    ]
+    rows = [
+        buttons[start : start + CATEGORIES_PER_ROW]
+        for start in range(0, len(buttons), CATEGORIES_PER_ROW)
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=[*rows, [_discard_button(draft_id)]])
 
 
 def _discard_button(draft_id: str) -> InlineKeyboardButton:
