@@ -8,6 +8,7 @@ import { postJson } from '@/lib/api'
 import { failureMessage } from '@/lib/failure'
 import { loadBusinesses, session } from '@/lib/session'
 import type { Business } from '@/lib/types'
+import BusyLabel from '@/components/BusyLabel.vue'
 import SectionHead from '@/components/SectionHead.vue'
 import StepList from '@/components/StepList.vue'
 
@@ -15,6 +16,7 @@ const { t } = useI18n()
 const name = ref('')
 const links = ref<Record<string, string>>({})
 const note = ref('')
+const inviting = ref('') // the business whose invite link is being made
 const steps = computed(() =>
   (['make', 'invite', 'switch'] as const).map((step) => ({
     title: t(`businesses.steps.${step}`),
@@ -40,8 +42,15 @@ async function create(): Promise<void> {
 }
 
 async function invite(businessId: string): Promise<void> {
-  const answer = await postJson<{ link: string }>(`/api/businesses/${businessId}/invites`)
-  links.value = { ...links.value, [businessId]: answer.link }
+  inviting.value = businessId
+  try {
+    const answer = await postJson<{ link: string }>(`/api/businesses/${businessId}/invites`)
+    links.value = { ...links.value, [businessId]: answer.link }
+  } catch (error) {
+    note.value = failureMessage(error)
+  } finally {
+    inviting.value = ''
+  }
 }
 
 onMounted(loadBusinesses)
@@ -67,9 +76,16 @@ onMounted(loadBusinesses)
               <button
                 v-else-if="business.role === 'owner'"
                 class="btn btn-quiet h-10"
+                :disabled="inviting === business.business_id"
                 @click="invite(business.business_id)"
               >
-                <Link class="size-4" aria-hidden="true" />{{ $t('businesses.invite') }}
+                <BusyLabel
+                  :busy="inviting === business.business_id"
+                  :label="$t('businesses.invite')"
+                  :busy-label="$t('loading.inviting')"
+                >
+                  <Link class="size-4" aria-hidden="true" />
+                </BusyLabel>
               </button>
             </div>
             <p v-if="links[business.business_id]" class="m-0 rounded-xs bg-sunk p-3 text-sm break-all">

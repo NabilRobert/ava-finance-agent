@@ -9,6 +9,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { login, loginWithLink } from '@/lib/api'
 import { signinTokenFrom } from '@/lib/signin'
 import type { TelegramLoginUser } from '@/lib/telegram'
+import BusyLabel from './BusyLabel.vue'
 import StepList from './StepList.vue'
 import WelcomeLayout from './signin/WelcomeLayout.vue'
 
@@ -23,6 +24,7 @@ const route = useRoute()
 const router = useRouter()
 // A link from the bot is spent only on a tap: a link preview opening the page spends nothing.
 const linkToken = ref<string | null>(null)
+const isSigningIn = ref(false)
 const bot = computed(() => (props.botUsername ? `@${props.botUsername}` : 'bot Ava'))
 const botSteps = computed(() => [
   { title: t('signin.steps.open', { bot: bot.value }) },
@@ -63,15 +65,17 @@ async function signedBy(user: TelegramLoginUser | false): Promise<void> {
   }
 }
 
+// On success the button keeps saying "Masuk…" until the app swaps this page out.
 async function signInWithLink(): Promise<void> {
   if (!linkToken.value) return
+  isSigningIn.value = true
   try {
     await loginWithLink(linkToken.value)
     emit('signed-in')
   } catch {
     problem.value = t('signin.linkUsed')
-  } finally {
     linkToken.value = null
+    isSigningIn.value = false
   }
 }
 
@@ -84,8 +88,9 @@ function signIn(): void {
 <template>
   <WelcomeLayout v-if="linkToken" :kicker="$t('signin.linkKicker')" :head="$t('signin.linkHead')">
     <div class="flex flex-col gap-[18px]">
-      <button class="btn btn-primary h-[54px] text-[17px]" @click="signInWithLink">
-        {{ $t('signin.linkButton') }}<ArrowRight class="size-5" aria-hidden="true" />
+      <button class="btn btn-primary h-[54px] text-[17px]" :disabled="isSigningIn" @click="signInWithLink">
+        <BusyLabel :busy="isSigningIn" :label="$t('signin.linkButton')" :busy-label="$t('loading.signingIn')" />
+        <ArrowRight v-if="!isSigningIn" class="size-5" aria-hidden="true" />
       </button>
       <span class="flex items-center gap-2 text-[15px] text-muted"
         ><Clock class="size-4" aria-hidden="true" />{{ $t('signin.linkNote') }}</span

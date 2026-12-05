@@ -13,7 +13,9 @@ export interface Turn {
   problem: string
 }
 
-const props = defineProps<{ turn: Turn }>()
+// waiting: the answer is on its way but no word has arrived yet.
+const props = defineProps<{ turn: Turn; waiting?: boolean }>()
+const DOT_DELAYS = ['0s', '0.2s', '0.4s']
 const sources = computed(() => citedEntryCount(props.turn.answer))
 </script>
 
@@ -22,6 +24,20 @@ const sources = computed(() => citedEntryCount(props.turn.answer))
     <div class="flex max-w-[88%] flex-col items-end gap-1 self-end">
       <p class="m-0 rounded-xs bg-brand px-4 py-[11px] text-lg leading-snug text-white">{{ turn.question }}</p>
       <span class="text-[13px] text-muted">{{ turn.askedAt }}</span>
+    </div>
+    <div v-if="waiting && !turn.answer && !turn.problem" class="flex items-center gap-3.5" role="status">
+      <AvaMark />
+      <span class="flex items-center gap-2.5 text-base text-muted">
+        <span class="flex gap-1" aria-hidden="true">
+          <span
+            v-for="delay in DOT_DELAYS"
+            :key="delay"
+            class="size-1.5 rounded-full bg-plum motion-safe:animate-[pulse-dot_1s_infinite]"
+            :style="{ animationDelay: delay }"
+          />
+        </span>
+        {{ $t('loading.readingEntries') }}
+      </span>
     </div>
     <div v-if="turn.answer || turn.problem" class="flex max-w-[90%] items-start gap-3.5">
       <AvaMark />

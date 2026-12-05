@@ -15,6 +15,7 @@ import type { Entry } from '@/lib/types'
 import CategoryDonut from '@/components/CategoryDonut.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import CategoryTable from '@/components/insights/CategoryTable.vue'
+import LoadingBlock from '@/components/LoadingBlock.vue'
 import MonthBars from '@/components/MonthBars.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 
@@ -31,6 +32,7 @@ const monthly = ref<MonthlyTotals | null>(null)
 const picked = ref<Entry[]>([])
 const before = ref<Entry[]>([])
 const isBroken = ref(false)
+const isMonthLoading = ref(true)
 
 const months = computed(() => monthsFrom(addMonths(thisMonth, 1 - span.value), span.value))
 const directionShown = computed<Entry['direction']>(() => (kind.value === 'income' ? 'income' : 'spending'))
@@ -64,12 +66,17 @@ const kinds = computed(() => [
 ])
 
 async function loadMonth(): Promise<void> {
-  const [now, then] = await Promise.all([
-    loadEntries(session.businessId, selected.value, directionShown.value),
-    loadEntries(session.businessId, addMonths(selected.value, -1), directionShown.value),
-  ])
-  picked.value = now.entries
-  before.value = then.entries
+  isMonthLoading.value = true
+  try {
+    const [now, then] = await Promise.all([
+      loadEntries(session.businessId, selected.value, directionShown.value),
+      loadEntries(session.businessId, addMonths(selected.value, -1), directionShown.value),
+    ])
+    picked.value = now.entries
+    before.value = then.entries
+  } finally {
+    isMonthLoading.value = false
+  }
 }
 
 async function load(): Promise<void> {
@@ -144,7 +151,8 @@ watch([selected, directionShown], () => loadMonth().catch(() => (isBroken.value 
           tall
         />
       </section>
-      <section class="grid items-start gap-6 pt-1.5 md:grid-cols-[200px_minmax(0,1fr)] md:gap-9">
+      <LoadingBlock v-if="isMonthLoading" kind="donut" class="pt-1.5" />
+      <section v-else class="grid items-start gap-6 pt-1.5 md:grid-cols-[200px_minmax(0,1fr)] md:gap-9">
         <CategoryDonut
           v-model:hidden="hidden"
           class="justify-self-center"
@@ -156,6 +164,10 @@ watch([selected, directionShown], () => loadMonth().catch(() => (isBroken.value 
         <CategoryTable v-model:hidden="hidden" :totals="totals" :previous="previous" :month-name="pickedName" />
       </section>
       <span class="text-[13px] text-muted">{{ $t('insights.hint') }}</span>
+    </template>
+    <template v-else>
+      <LoadingBlock kind="bars" />
+      <LoadingBlock kind="donut" />
     </template>
   </div>
 </template>

@@ -140,6 +140,11 @@
   @apply text-[13px] tracking-[0.08em] text-muted uppercase;
 }
 
+/* A bar where a line will appear, breathing while it loads (1.4s); add its colour. */
+@utility loading-bar {
+  @apply rounded-xs motion-safe:animate-[pulse-dot_1.4s_ease-in-out_infinite];
+}
+
 /* A new draft or row is written in, left to right (520ms, pen easing). */
 @keyframes ink-in {
   from {

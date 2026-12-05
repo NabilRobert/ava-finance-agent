@@ -11,6 +11,7 @@ import { formatMoney, rupiahFromInput } from '@/lib/money'
 import { shortDate } from '@/lib/month'
 import type { Lang } from '@/lib/preferences'
 import type { Draft, SavedEntry } from '@/lib/types'
+import BusyLabel from './BusyLabel.vue'
 
 const props = defineProps<{ draft: Draft; businessId: string | null }>()
 const emit = defineEmits<{ saved: [entry: SavedEntry]; closed: [] }>()
@@ -19,15 +20,19 @@ const isEditing = ref(false)
 const category = ref(props.draft.category ?? '')
 const correctedAmount = ref('')
 const problem = ref('')
+const isSaving = ref(false)
 
 async function save(amountMinor?: number): Promise<void> {
   problem.value = ''
+  isSaving.value = true
   try {
     const changedCategory = category.value && category.value !== props.draft.category ? category.value : undefined
     const body = { amount_minor: amountMinor, category: changedCategory, business_id: props.businessId }
     emit('saved', await postJson<SavedEntry>(`/api/entries/drafts/${props.draft.draft_id}/confirm`, body))
   } catch (error) {
     problem.value = error instanceof ApiError && error.status === 404 ? t('draft.gone') : t('draft.notSaved')
+  } finally {
+    isSaving.value = false
   }
 }
 
@@ -91,8 +96,10 @@ async function discard(): Promise<void> {
         </button>
       </template>
       <template v-else>
-        <button class="btn btn-primary" data-test="save" @click="save()">
-          <Check class="size-[18px]" aria-hidden="true" />{{ $t('common.save') }}
+        <button class="btn btn-primary" data-test="save" :disabled="isSaving" @click="save()">
+          <BusyLabel :busy="isSaving" :label="$t('common.save')" :busy-label="$t('loading.saving')">
+            <Check class="size-[18px]" aria-hidden="true" />
+          </BusyLabel>
         </button>
         <button class="btn btn-quiet" @click="isEditing = !isEditing">
           <Pencil class="size-4" aria-hidden="true" />{{ $t('common.changeAmount') }}

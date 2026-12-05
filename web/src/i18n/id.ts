@@ -45,6 +45,15 @@ export default {
     signOut: 'Keluar',
     privacy: 'Ava hanya membaca catatanmu. Foto & PDF disimpan sebagai struk, tidak dikirim ke model AI.',
   },
+  loading: {
+    saving: 'Menyimpan…',
+    signingIn: 'Masuk…',
+    approving: 'Menyetujui…',
+    inviting: 'Membuat tautan…',
+    reading: 'Ava sedang membaca…',
+    readingEntries: 'Membaca catatanmu…',
+    page: 'Memuat…',
+  },
   attach: { idle: 'Lampirkan struk', sending: 'Mengirim', attached: 'Terlampir', refused: 'Ditolak' },
   draft: {
     kicker: 'Draf · belum disimpan',
@@ -70,6 +79,7 @@ export default {
     average: 'rata-rata {amount}',
     thrifty: '{month} sejauh ini {pct}% lebih hemat dari {prev} di tanggal yang sama.',
     spendier: '{month} sejauh ini {pct}% lebih boros dari {prev} di tanggal yang sama.',
+    error: 'Beranda belum bisa dimuat.',
     welcome: 'Selamat datang',
     emptyNote: 'Belum ada catatan bulan ini. Angka ini terisi sendiri begitu kamu mulai mencatat.',
     startHere: 'Mulai dari sini',

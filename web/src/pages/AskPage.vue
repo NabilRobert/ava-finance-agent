@@ -70,7 +70,12 @@ async function send(text = question.value): Promise<void> {
           </button>
         </div>
       </div>
-      <ChatTurn v-for="(turn, index) in turns" :key="index" :turn="turn" />
+      <ChatTurn
+        v-for="(turn, index) in turns"
+        :key="index"
+        :turn="turn"
+        :waiting="isAnswering && index === turns.length - 1"
+      />
       <div v-if="turns.length && !isAnswering" class="flex flex-wrap gap-2">
         <button
           v-for="suggestion in suggestions"

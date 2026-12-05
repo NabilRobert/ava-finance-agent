@@ -2,6 +2,7 @@
 // Adding an entry: the writing box and the form on the left; the draft waiting for Save,
 // and what was just saved, on the right. A receipt picked before saving is attached to
 // the entry as soon as it is saved.
+import { LoaderCircle } from 'lucide-vue-next'
 import { nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { postForm } from '@/lib/api'
@@ -15,6 +16,7 @@ import DraftCard from '@/components/DraftCard.vue'
 
 const { locale } = useI18n()
 const draft = ref<Draft | null>(null)
+const isReading = ref(false)
 const draftColumn = ref<HTMLElement | null>(null)
 const receipt = ref<File | null>(null)
 const justSaved = ref<SavedEntry[]>([])
@@ -49,10 +51,22 @@ async function saved(entry: SavedEntry): Promise<void> {
 
 <template>
   <div class="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10">
-    <AddEntry v-model:file="receipt" :business-id="session.businessId" @draft="show" />
+    <AddEntry v-model:file="receipt" :business-id="session.businessId" @draft="show" @reading="isReading = $event" />
     <div ref="draftColumn" class="flex flex-col gap-4">
+      <section
+        v-if="isReading"
+        class="flex flex-col gap-3 rounded-xs border border-line bg-card p-[18px]"
+        role="status"
+      >
+        <span class="flex items-center gap-2 text-sm text-muted">
+          <LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{{ $t('loading.reading') }}
+        </span>
+        <span class="loading-bar h-2.5 w-[55%] bg-line" />
+        <span class="loading-bar h-[22px] w-[35%] bg-line" />
+        <span class="loading-bar h-2.5 w-[45%] bg-line" />
+      </section>
       <DraftCard
-        v-if="draft"
+        v-else-if="draft"
         :key="draft.draft_id"
         :draft="draft"
         :business-id="session.businessId"

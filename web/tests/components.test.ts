@@ -7,6 +7,7 @@ import SignIn from '@/components/SignIn.vue'
 import { createAvaRouter } from '@/router'
 import AddPage from '@/pages/AddPage.vue'
 import AdminView from '@/pages/AdminPage.vue'
+import ChatTurn from '@/components/ask/ChatTurn.vue'
 import DraftCard from '@/components/DraftCard.vue'
 import type { Draft } from '@/lib/types'
 
@@ -159,5 +160,21 @@ describe('the Add page', () => {
     expect(JSON.parse(String(form.get('entry')))).toMatchObject({ entry_id: 'e1' })
     expect((form.get('file') as File).name).toBe('struk.jpg')
     expect(page.get('[data-test=just-saved]').text()).toContain('kopi')
+  })
+})
+
+describe('while waiting', () => {
+  it('a draft says it is saving until Ava answers', async () => {
+    vi.mocked(api.postJson).mockReturnValue(new Promise(() => {}))
+    const card = mount(DraftCard, { props: { draft: DRAFT, businessId: null } })
+    await card.get('[data-test=save]').trigger('click')
+    expect(card.get('[data-test=save]').text()).toBe('Saving…')
+    expect(card.get('[data-test=save]').attributes('disabled')).toBeDefined()
+  })
+
+  it('Ask shows Ava reading before the first word arrives', () => {
+    const turn = { question: 'kopi bulan ini?', askedAt: '09.12', answer: '', problem: '' }
+    expect(mount(ChatTurn, { props: { turn, waiting: true } }).text()).toContain('Reading your entries…')
+    expect(mount(ChatTurn, { props: { turn, waiting: false } }).text()).not.toContain('Reading your entries…')
   })
 })

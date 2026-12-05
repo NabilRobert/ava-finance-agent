@@ -14,6 +14,7 @@ import type { Entry, EntryList } from '@/lib/types'
 import AttachButton from '@/components/AttachButton.vue'
 import EntryRows from '@/components/EntryRows.vue'
 import EntryTable from '@/components/entries/EntryTable.vue'
+import LoadingBlock from '@/components/LoadingBlock.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 
 type Direction = '' | Entry['direction']
@@ -107,6 +108,7 @@ watch([() => session.businessId, month, direction], load)
         <AttachButton :entry="entry" :business-id="session.businessId" />
       </template>
     </EntryRows>
+    <LoadingBlock v-else class="md:hidden" kind="rows" />
     <p v-if="list?.is_truncated" class="m-0 text-sm text-muted">{{ $t('entries.truncated') }}</p>
   </div>
 </template>

@@ -46,6 +46,15 @@ const en: typeof id = {
     signOut: 'Sign out',
     privacy: 'Ava only reads your entries. Photos and PDFs are kept as receipts and never sent to an AI model.',
   },
+  loading: {
+    saving: 'Saving…',
+    signingIn: 'Signing in…',
+    approving: 'Approving…',
+    inviting: 'Making the link…',
+    reading: 'Ava is reading…',
+    readingEntries: 'Reading your entries…',
+    page: 'Loading…',
+  },
   attach: { idle: 'Attach receipt', sending: 'Sending', attached: 'Attached', refused: 'Refused' },
   draft: {
     kicker: 'Draft · not saved yet',
@@ -76,6 +85,7 @@ const en: typeof id = {
     average: 'average {amount}',
     thrifty: '{month} so far is {pct}% thriftier than {prev} at the same date.',
     spendier: '{month} so far is {pct}% spendier than {prev} at the same date.',
+    error: "Home couldn't load.",
     welcome: 'Welcome',
     emptyNote: 'No entries this month yet. This fills in by itself once you start.',
     startHere: 'Start here',

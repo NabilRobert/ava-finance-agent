@@ -2,6 +2,7 @@
 // The things of one kind waiting for the admin (people, businesses or members), each
 // with Approve and Decline.
 import { Check } from 'lucide-vue-next'
+import BusyLabel from './BusyLabel.vue'
 
 export interface Waiting {
   key: string
@@ -10,7 +11,8 @@ export interface Waiting {
   path: string // under /api/admin/approvals/
 }
 
-defineProps<{ items: Waiting[] }>()
+// busyPath: the item whose decision is being sent; every button waits meanwhile.
+defineProps<{ items: Waiting[]; busyPath: string }>()
 const emit = defineEmits<{ decide: [path: string, approve: boolean] }>()
 
 const initials = (label: string): string =>
@@ -37,10 +39,20 @@ const initials = (label: string): string =>
         <span class="truncate text-sm text-muted">{{ item.detail }}</span>
       </span>
       <span class="flex gap-2 max-sm:col-span-2">
-        <button class="btn btn-primary h-10 max-sm:flex-1" @click="emit('decide', item.path, true)">
-          <Check class="size-4" aria-hidden="true" />{{ $t('admin.approve') }}
+        <button
+          class="btn btn-primary h-10 max-sm:flex-1"
+          :disabled="Boolean(busyPath)"
+          @click="emit('decide', item.path, true)"
+        >
+          <BusyLabel :busy="busyPath === item.path" :label="$t('admin.approve')" :busy-label="$t('loading.approving')">
+            <Check class="size-4" aria-hidden="true" />
+          </BusyLabel>
         </button>
-        <button class="btn btn-quiet h-10 max-sm:flex-1" @click="emit('decide', item.path, false)">
+        <button
+          class="btn btn-quiet h-10 max-sm:flex-1"
+          :disabled="Boolean(busyPath)"
+          @click="emit('decide', item.path, false)"
+        >
           {{ $t('admin.decline') }}
         </button>
       </span>

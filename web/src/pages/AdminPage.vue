@@ -9,6 +9,8 @@ import { shortDate } from '@/lib/month'
 import type { Lang } from '@/lib/preferences'
 import type { Approvals } from '@/lib/types'
 import ApprovalList, { type Waiting } from '@/components/ApprovalList.vue'
+import BusyLabel from '@/components/BusyLabel.vue'
+import LoadingBlock from '@/components/LoadingBlock.vue'
 import SectionHead from '@/components/SectionHead.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 
@@ -18,6 +20,7 @@ const emit = defineEmits<{ decided: [] }>()
 const { t, locale } = useI18n()
 const waiting = ref<Approvals | null>(null)
 const kind = ref<Kind>('people')
+const busyPath = ref('') // a decision on its way: an item's path, or 'all'
 
 const when = (requestedAt: string): string => shortDate(requestedAt.slice(0, 10), locale.value as Lang)
 const lists = computed<Record<Kind, Waiting[]>>(() => ({
@@ -53,34 +56,50 @@ async function load(): Promise<void> {
 }
 
 async function decide(path: string, approve: boolean): Promise<void> {
-  await postJson(`/api/admin/approvals/${path}`, { approve })
-  await load()
-  emit('decided')
+  busyPath.value = path
+  try {
+    await postJson(`/api/admin/approvals/${path}`, { approve })
+    await load()
+    emit('decided')
+  } finally {
+    busyPath.value = ''
+  }
 }
 
 // One at a time, so a refusal stops the rest and the list shows what's left.
 async function approveAll(): Promise<void> {
-  for (const item of shown.value) await postJson(`/api/admin/approvals/${item.path}`, { approve: true })
-  await load()
-  emit('decided')
+  busyPath.value = 'all'
+  try {
+    for (const item of shown.value) await postJson(`/api/admin/approvals/${item.path}`, { approve: true })
+    await load()
+    emit('decided')
+  } finally {
+    busyPath.value = ''
+  }
 }
 
 onMounted(load)
 </script>
 
 <template>
-  <section v-if="waiting" class="flex max-w-[760px] flex-col gap-3.5">
+  <section class="flex max-w-[760px] flex-col gap-3.5">
     <SectionHead :title="$t('admin.queue')" />
-    <div class="flex flex-wrap items-center gap-3">
+    <LoadingBlock v-if="!waiting" kind="rows" :rows="3" />
+    <div v-else class="flex flex-wrap items-center gap-3">
       <SegmentedControl v-model="kind" :options="kinds" :label="$t('admin.queue')" />
       <button
         v-if="shown.length > 1"
-        class="text-[15px] whitespace-nowrap text-plum-ink sm:ml-auto"
+        class="flex items-center gap-1.5 text-[15px] whitespace-nowrap text-plum-ink sm:ml-auto"
+        :disabled="Boolean(busyPath)"
         @click="approveAll"
       >
-        {{ $t('admin.approveAll', { n: shown.length }) }}
+        <BusyLabel
+          :busy="busyPath === 'all'"
+          :label="$t('admin.approveAll', { n: shown.length })"
+          :busy-label="$t('loading.approving')"
+        />
       </button>
     </div>
-    <ApprovalList :items="shown" @decide="decide" />
+    <ApprovalList v-if="waiting" :items="shown" :busy-path="busyPath" @decide="decide" />
   </section>
 </template>

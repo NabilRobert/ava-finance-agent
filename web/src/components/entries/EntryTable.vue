@@ -35,11 +35,11 @@ const { locale } = useI18n()
         class="h-[47px] gap-4 border-t border-line"
         aria-hidden="true"
       >
-        <span class="size-[26px] rounded-full bg-sunk" />
-        <span class="h-3 w-12 rounded-xs bg-sunk" />
-        <span class="h-3 w-3/5 rounded-xs bg-sunk" />
-        <span class="h-3 w-1/2 rounded-xs bg-sunk" />
-        <span class="ml-auto h-3 w-20 rounded-xs bg-sunk" />
+        <span class="size-[26px] rounded-full loading-bar bg-line" />
+        <span class="h-3 w-12 rounded-xs loading-bar bg-line" />
+        <span class="h-3 w-3/5 rounded-xs loading-bar bg-line" />
+        <span class="h-3 w-1/2 rounded-xs loading-bar bg-line" />
+        <span class="ml-auto h-3 w-20 rounded-xs loading-bar bg-line" />
         <span />
       </div>
     </template>
