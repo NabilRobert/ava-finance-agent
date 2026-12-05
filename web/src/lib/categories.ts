@@ -3,14 +3,8 @@
 
 import type { Entry } from './types'
 
-// The palette's five colours (style.css), one per slice.
-export const SLICE_COLORS = [
-  'var(--color-brand)',
-  'var(--color-teal)',
-  'var(--color-plum)',
-  'var(--color-mint)',
-  'var(--color-blush)',
-]
+// The palette's five chart colours (style.css), one per slice.
+export const SLICE_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)']
 const UNCATEGORISED = 'Other'
 
 export interface Slice {

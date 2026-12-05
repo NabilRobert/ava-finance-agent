@@ -14,3 +14,11 @@ export function monthRange(yearMonth: string): { date_from: string | null; date_
   if (!yearMonth) return { date_from: null, date_to: null }
   return { date_from: `${yearMonth}-01`, date_to: lastDayOf(yearMonth) }
 }
+
+// "2026-12-05" → "5 Dec", for lists where a full date takes too much room. The date is
+// read as UTC, so it never shifts a day in the reader's time zone.
+const SHORT_DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+export function shortDate(isoDate: string): string {
+  return SHORT_DATE.format(new Date(`${isoDate}T00:00:00Z`))
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { spendingSlices } from '@/lib/categories'
-import { lastDayOf, monthRange } from '@/lib/month'
+import { lastDayOf, monthRange, shortDate } from '@/lib/month'
 import { PAGES, landingFor, pagesFor } from '@/lib/pages'
 import type { Entry } from '@/lib/types'
 
@@ -66,5 +66,11 @@ describe('months', () => {
   it('turns a month into date filters, and no month into none', () => {
     expect(monthRange('2026-12')).toEqual({ date_from: '2026-12-01', date_to: '2026-12-31' })
     expect(monthRange('')).toEqual({ date_from: null, date_to: null })
+  })
+})
+
+describe('short dates', () => {
+  it('reads as day and month, without shifting a day', () => {
+    expect(shortDate('2026-12-05')).toBe('5 Dec')
   })
 })

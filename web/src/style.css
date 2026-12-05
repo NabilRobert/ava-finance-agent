@@ -32,6 +32,12 @@
   --ink: #0d2b38;
   --muted: #5d7681;
   --line: #d8e6e8;
+  /* Chart colours: the palette, with the deep teal lightened in dark mode to stay visible. */
+  --chart-1: #0c5776;
+  --chart-2: #59a19f;
+  --chart-3: #776e9a;
+  --chart-4: #a7f6d8;
+  --chart-5: #f9cbcb;
   color-scheme: light;
 }
 
@@ -42,6 +48,7 @@
     --ink: #e4f3f2;
     --muted: #8fadb5;
     --line: #1b3e4b;
+    --chart-1: #4a9cc0;
     color-scheme: dark;
   }
 }

@@ -2,6 +2,7 @@
 // One entry: an arrow for spending or income, its name, category and day, and the amount.
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-vue-next'
 import { formatMoney } from '@/lib/money'
+import { shortDate } from '@/lib/month'
 import type { Entry } from '@/lib/types'
 
 defineProps<{ entry: Entry }>()
@@ -18,9 +19,14 @@ defineProps<{ entry: Entry }>()
     </span>
     <span class="min-w-0 flex-1">
       <span class="block truncate font-medium">{{ entry.transaction_name }}</span>
-      <span class="block text-sm text-muted">{{ entry.category ?? 'Other' }} · {{ entry.occurred_on }}</span>
+      <span class="block truncate text-sm text-muted"
+        >{{ entry.category ?? 'Other' }} · {{ shortDate(entry.occurred_on) }}</span
+      >
     </span>
-    <span class="font-semibold tabular-nums" :class="entry.direction === 'income' ? 'text-teal' : ''">
+    <span
+      class="shrink-0 text-sm font-semibold tabular-nums sm:text-base"
+      :class="entry.direction === 'income' ? 'text-teal' : ''"
+    >
       {{ entry.direction === 'income' ? '+' : '' }}{{ formatMoney(entry.amount_minor, entry.currency) }}
     </span>
     <slot />
