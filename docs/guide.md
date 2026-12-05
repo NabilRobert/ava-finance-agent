@@ -343,10 +343,26 @@ flowchart TD
    element always wins. Components use these names, never a colour of their
    own; each category has one colour (`web/src/lib/categories.ts`).
 9. **The words** (`web/src/i18n/`): Indonesian first, English as the switch
-   (vue-i18n). `id.ts` holds every message; `en.ts` is typed against it, so a
-   missing key fails the type check. `switchLang` changes the language and
-   remembers it in this browser. A failed call is worded by
+   (vue-i18n). Each language has two files: `id/app.ts` (navigation, the
+   frame, buttons, drafts, sign-in) and `id/pages.ts` (each page's words);
+   `en/app.ts` and `en/pages.ts` are typed against them, so a missing key
+   fails the type check. `switchLang` changes the language and remembers it
+   in this browser. A failed call is worded by
    `web/src/lib/failure.ts: failureMessage`.
+10. **The motion** (`web/src/motion.css`, `page-turn.css`): the design's
+    board "Like opening a notebook". Reveals are utilities: `animate-ink`
+    with a `pen-nib` (drafts, the month total), `animate-drop` and
+    `highlighter` (a saved row), `animate-lift-off` (a draft not saved,
+    after its strike), `animate-word` and `animate-tab` (Ask's answer and
+    its sources), and pencil scribbles (`ScribbleLines.vue`) where rows
+    load. Pages turn between routes (`lib/pageTurn.ts`), and the cover
+    opens once per session (`layout/NotebookCover.vue`). With reduced
+    motion each reveal is a 120ms fade.
+11. **Ask, question or entry** (`web/src/lib/chat.ts: useChat`): a message
+    is first read as an entry by Ava's rules (`POST /api/entries/drafts`,
+    no model). A draft shows in the chat to save; anything else is asked
+    as a question and streams in. Receipts sent with it are attached once
+    the entry is saved.
 
 ## Glossary
 
@@ -457,10 +473,13 @@ flowchart TD
   to Ava with `state.ava.call`), the page in `web/src/pages/`, and one line in
   `web/src/lib/pages.ts` (its address, label, icon and audience; add its name
   to `SIDEBAR`, `BOTTOM_BAR` or `MORE`), with its label in both
-  `web/src/i18n/id.ts` and `en.ts`. Changes need `Change` (the CSRF check),
+  `web/src/i18n/id/app.ts` and `en/app.ts`. Changes need `Change` (the CSRF check),
   reads `Person`.
-- **Change the app's wording:** `web/src/i18n/id.ts` (Indonesian) and `en.ts`
-  (English); the type check catches a key that's in one but not the other.
+- **Change the app's wording:** `web/src/i18n/id/` (Indonesian) and `en/`
+  (English), `app.ts` or `pages.ts`; the type check catches a key that's in
+  one but not the other.
+- **Change a motion:** `web/src/motion.css` (durations are the `--dur-*`
+  tokens in `style.css`); the page turn is in `page-turn.css`.
 - **Change a colour:** only in `web/src/style.css` (light, then both dark
   blocks); a category's colour is in `web/src/lib/categories.ts`.
 - **Change how long a sign-in or a session lasts:** `MAX_LOGIN_AGE` in
