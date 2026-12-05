@@ -6,6 +6,6 @@ select
     sum(estimated_cost_microusd) as cost_microusd,
     sum(input_tokens) as input_tokens,
     sum(output_tokens) as output_tokens,
-    arg_max(error_type, started_at) filter (where status = 'failed') as last_error_type
+    {{ latest_value_where('error_type', 'started_at', "status = 'failed'") }} as last_error_type
 from {{ ref('stg_steps') }}
 group by request_id
