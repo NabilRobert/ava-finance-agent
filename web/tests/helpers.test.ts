@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/lib/api'
-import { citedEntryCount } from '@/lib/citations'
+import { citedEntryIds } from '@/lib/citations'
 import { greetingKey, monthName } from '@/lib/dates'
 import { failureMessage } from '@/lib/failure'
 import { formatCompact } from '@/lib/money'
@@ -57,11 +57,11 @@ describe('compact money', () => {
 })
 
 describe('an answer’s sources', () => {
-  it('counts each cited entry once', () => {
+  it('lists each cited entry once, in the order cited', () => {
     const id = '0f8b3c1e-1111-4a2b-9c3d-000000000001'
     const other = '0f8b3c1e-1111-4a2b-9c3d-000000000002'
-    expect(citedEntryCount(`Rp57.000 [entry:${id}] [entry:${other}] [entry:${id}]`)).toBe(2)
-    expect(citedEntryCount('No entries this month.')).toBe(0)
+    expect(citedEntryIds(`Rp57.000 [entry:${id}] [entry:${other}] [entry:${id}]`)).toEqual([id, other])
+    expect(citedEntryIds('No entries this month.')).toEqual([])
   })
 })
 

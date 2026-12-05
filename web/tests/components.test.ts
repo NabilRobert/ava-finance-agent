@@ -9,6 +9,7 @@ import AddPage from '@/pages/AddPage.vue'
 import AdminView from '@/pages/AdminPage.vue'
 import ChatTurn from '@/components/ask/ChatTurn.vue'
 import DraftCard from '@/components/DraftCard.vue'
+import type { ChatTurn as ChatTurnData } from '@/lib/chat'
 import type { Draft } from '@/lib/types'
 
 vi.mock('@/lib/api', async (original) => ({
@@ -180,8 +181,12 @@ describe('while waiting', () => {
   })
 
   it('Ask shows Ava reading before the first word arrives', () => {
-    const turn = { question: 'kopi bulan ini?', askedAt: '09.12', answer: '', problem: '' }
-    expect(mount(ChatTurn, { props: { turn, waiting: true } }).text()).toContain('Reading your entries…')
-    expect(mount(ChatTurn, { props: { turn, waiting: false } }).text()).not.toContain('Reading your entries…')
+    const turn: ChatTurnData = {
+      ...{ id: 1, text: 'kopi bulan ini?', askedAt: '09.12', files: [], answer: '', refusal: '', problem: '' },
+      ...{ note: null, draft: null, savedName: '', isDone: false },
+    }
+    const props = { turn, businessId: null }
+    expect(mount(ChatTurn, { props: { ...props, waiting: true } }).text()).toContain('Reading your entries…')
+    expect(mount(ChatTurn, { props: { ...props, waiting: false } }).text()).not.toContain('Reading your entries…')
   })
 })

@@ -16,6 +16,8 @@ import ScopeSwitch from './ScopeSwitch.vue'
 import SideNav from './SideNav.vue'
 
 const TITLE_KEYS: Record<string, string> = { admin: 'admin.title' }
+// Pages whose phone design has no page title (Ask has its own header).
+const PHONE_UNTITLED = ['home', 'ask']
 
 const props = defineProps<{ viewer: Viewer }>()
 const route = useRoute()
@@ -46,10 +48,10 @@ const title = computed(() => {
         <span class="ml-auto"><LangSwitch /></span>
         <ScopeSwitch v-if="viewer.isApproved" compact class="max-w-44 min-w-0" />
       </div>
-      <!-- On a phone the design drops the date line, and Home has no title at all. -->
+      <!-- On a phone the design drops the date line; Home and Ask have no page title. -->
       <header
         class="flex flex-col gap-1 px-5 pt-4 pb-2 md:px-11 md:pt-8"
-        :class="route.name === 'home' ? 'max-md:sr-only' : ''"
+        :class="PHONE_UNTITLED.includes(String(route.name)) ? 'max-md:sr-only' : ''"
       >
         <span class="text-[15px] text-muted max-md:hidden">{{ today }}</span>
         <h1 class="m-0 text-[32px] leading-tight font-semibold tracking-[-0.015em] md:text-[42px]">{{ title }}</h1>

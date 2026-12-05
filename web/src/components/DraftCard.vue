@@ -16,6 +16,9 @@ import type { Draft, SavedEntry } from '@/lib/types'
 import BusyLabel from './BusyLabel.vue'
 
 const STAMP_MS = 260 // long enough to see the check drawn before the row moves on
+// Strike (340ms) then lift-off (360ms); a background tab pauses animations, so the card
+// also goes after this long even if its animation never reports the end.
+const LEAVE_MS = 900
 
 // raw: what the person wrote, quoted when Ava has to ask which amount they meant.
 // presetCategory: picked on the form; sent on Save like a category moved here.
@@ -58,11 +61,19 @@ function saveCorrected(): void {
 // Struck through first, so it's clear what happened; the card goes once it has lifted off.
 async function discard(): Promise<void> {
   isStriking.value = true
+  setTimeout(close, LEAVE_MS)
   await deleteJson(`/api/entries/drafts/${props.draft.draft_id}`, { business_id: props.businessId })
 }
 
+let isClosed = false
+function close(): void {
+  if (isClosed) return
+  isClosed = true
+  emit('closed')
+}
+
 function leftThePage(event: AnimationEvent): void {
-  if (event.target === event.currentTarget && isStriking.value) emit('closed')
+  if (event.target === event.currentTarget && isStriking.value) close()
 }
 </script>
 
