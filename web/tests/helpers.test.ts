@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/lib/api'
+import { busiestWeekday, dailyTotals } from '@/lib/chart'
 import { citedEntryIds } from '@/lib/citations'
 import { greetingKey, monthName } from '@/lib/dates'
 import { failureMessage } from '@/lib/failure'
@@ -7,6 +8,7 @@ import { formatCompact } from '@/lib/money'
 import { addMonths, periodRange, sameDaysLastMonth } from '@/lib/month'
 import { usePageTurn } from '@/lib/pageTurn'
 import type { Router } from 'vue-router'
+import type { Entry } from '@/lib/types'
 
 const FIFTH_OF_DECEMBER = new Date('2026-12-05T09:00:00Z')
 
@@ -88,5 +90,27 @@ describe('the page turn', () => {
     expect(turn.value).toBe('page-turn')
     moveTo(3)
     expect(turn.value).toBe('page-turn-back')
+  })
+})
+
+describe('a business by day', () => {
+  const sale = (date: string, amount: number): Entry => ({
+    ...{ entry_id: `${date}-${amount}`, transaction_name: 'x', amount_minor: amount, currency: 'IDR' },
+    ...{ occurred_on: date, direction: 'income', category: null },
+  })
+
+  it('totals each of the last days, empty ones included', () => {
+    const days = dailyTotals([sale('2026-12-05', 300), sale('2026-12-05', 200)], '2026-12-05', 3)
+    expect(days.map((d) => [d.date, d.income])).toEqual([
+      ['2026-12-03', 0],
+      ['2026-12-04', 0],
+      ['2026-12-05', 500],
+    ])
+  })
+
+  it('finds the busiest weekday, and none without sales', () => {
+    const days = dailyTotals([sale('2026-12-05', 900), sale('2026-12-04', 100)], '2026-12-05', 7)
+    expect(busiestWeekday(days)).toBe(6) // 5 Dec 2026 is a Saturday
+    expect(busiestWeekday(dailyTotals([], '2026-12-05', 7))).toBeNull()
   })
 })

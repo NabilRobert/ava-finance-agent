@@ -71,3 +71,9 @@ export function timeAgo(lang: Lang, iso: string, now: Date = new Date()): Ago & 
   const date = new Intl.DateTimeFormat(LOCALES[lang], { day: 'numeric', month: 'short' }).format(new Date(iso))
   return { unit: 'date', date, n: 0 }
 }
+
+// A weekday's name in the interface language: 6 → "Sabtu" / "Saturday".
+export function weekdayName(lang: Lang, weekday: number): string {
+  const aSunday = new Date(Date.UTC(2026, 0, 4 + weekday)) // 4 Jan 2026 was a Sunday
+  return new Intl.DateTimeFormat(LOCALES[lang], { weekday: 'long', timeZone: 'UTC' }).format(aSunday)
+}

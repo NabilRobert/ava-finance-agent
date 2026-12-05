@@ -33,6 +33,8 @@ export default {
       inviteShort: 'Undang',
       check: 'Perlu dicek',
       uncategorised: '{n} catatan tanpa kategori',
+      days: '14 hari terakhir',
+      busiest: '{day} paling ramai · rata-rata {avg}',
       look: 'Lihat',
     },
     error: 'Beranda belum bisa dimuat.',

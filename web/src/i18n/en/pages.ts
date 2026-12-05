@@ -40,6 +40,8 @@ const pages: typeof pagesId = {
       inviteShort: 'Invite',
       check: 'Worth a look',
       uncategorised: '{n} entries without a category',
+      days: 'Last 14 days',
+      busiest: '{day} is busiest · average {avg}',
       look: 'View',
     },
     error: "Home couldn't load.",

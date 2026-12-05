@@ -17,6 +17,7 @@ import CategoryDonut from '@/components/CategoryDonut.vue'
 import EntryRows from '@/components/EntryRows.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import BusinessCard from '@/components/home/BusinessCard.vue'
+import BusinessDays from '@/components/home/BusinessDays.vue'
 import HomeEmpty from '@/components/home/HomeEmpty.vue'
 import HomeShortcuts from '@/components/home/HomeShortcuts.vue'
 import HomeYear from '@/components/home/HomeYear.vue'
@@ -184,6 +185,7 @@ watch(() => session.businessId, loadAll)
         </template>
         <LoadingBlock v-else kind="donut" />
       </section>
+      <BusinessDays v-if="isBusiness && session.businessId" class="max-md:hidden" :business-id="session.businessId" />
       <HomeYear v-if="monthly" class="max-md:hidden" :monthly="monthly" :last-month-so-far="lastMonthSoFar" />
       <section v-else class="flex flex-col gap-3 border-t border-line pt-5 max-md:hidden">
         <SectionHead :title="$t('home.last12')" />
