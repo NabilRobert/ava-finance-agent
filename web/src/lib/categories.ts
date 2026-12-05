@@ -5,7 +5,7 @@ import type { Entry } from './types'
 
 // The palette's five chart colours (style.css), one per slice.
 export const SLICE_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)']
-const UNCATEGORISED = 'Other'
+const UNCATEGORISED = 'Lainnya' // Ava's own name for it (D31)
 
 export interface Slice {
   label: string

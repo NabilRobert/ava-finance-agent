@@ -39,6 +39,8 @@ export interface Draft {
   currency?: string
   direction?: string
   category?: string | null
+  // What the category may be changed to; the bot offers the same list (D31).
+  category_choices?: string[]
   occurred_on?: string
   reason?: string
   why?: string

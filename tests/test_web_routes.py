@@ -183,3 +183,17 @@ async def test_deleting_from_the_web_can_be_undone(web: Web, admin: Web) -> None
     assert deleted.json()["status"] == "pending"
     assert refused.status_code == 404  # Ava uses nothing of theirs during the grace period
     assert undone.json()["status"] == "cancelled"
+
+
+async def test_a_category_chosen_on_the_web_is_saved(web: Web, admin: Web) -> None:
+    await _signed_in_and_approved(web, admin)
+    draft = await web.browser.post(
+        "/api/entries/drafts", json={"text": "nonton bareng 50rb"}, headers=web.change_headers()
+    )
+    saved = await web.browser.post(
+        f"/api/entries/drafts/{draft.json()['draft_id']}/confirm",
+        json={"category": "Makan"},
+        headers=web.change_headers(),
+    )
+    assert draft.json()["category"] == "Hiburan"
+    assert saved.json()["category"] == "Makan"

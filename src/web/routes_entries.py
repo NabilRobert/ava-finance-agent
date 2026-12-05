@@ -55,6 +55,7 @@ class FormBody(BaseModel):
 
 class ConfirmBody(BaseModel):
     amount_minor: int | None = None
+    category: str | None = Field(default=None, min_length=1, max_length=40)  # D31
     business_id: uuid.UUID | None = None
 
 

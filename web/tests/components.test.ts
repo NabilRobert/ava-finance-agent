@@ -44,6 +44,28 @@ describe('a draft', () => {
     expect(card.emitted('saved')).toHaveLength(1)
   })
 
+  it('sends a changed category, which Ava remembers', async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'saved', transaction_name: 'kopi' })
+    const draft = { ...DRAFT, category_choices: ['Makan', 'Hiburan', 'Lainnya'] }
+    const card = mount(DraftCard, { props: { draft, businessId: null } })
+    await card.get('[data-test=category]').setValue('Hiburan')
+    await card.get('[data-test=save]').trigger('click')
+    expect(api.postJson).toHaveBeenCalledWith('/api/entries/drafts/d1/confirm', {
+      amount_minor: undefined,
+      category: 'Hiburan',
+      business_id: null,
+    })
+  })
+
+  it('sends no category when it was left as drafted', async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'saved', transaction_name: 'kopi' })
+    const draft = { ...DRAFT, category_choices: ['Makan', 'Hiburan'] }
+    const card = mount(DraftCard, { props: { draft, businessId: null } })
+    await card.get('[data-test=save]').trigger('click')
+    const body = vi.mocked(api.postJson).mock.calls[0]?.[1] as Record<string, unknown>
+    expect(body.category).toBeUndefined()
+  })
+
   it('with an unclear amount offers each reading', async () => {
     vi.mocked(api.postJson).mockResolvedValue({ status: 'saved' })
     const unclear = { ...DRAFT, status: 'choose_amount' as const, amount_minor: null, amount_choices: [25, 25000] }

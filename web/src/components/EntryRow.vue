@@ -20,7 +20,7 @@ defineProps<{ entry: Entry }>()
     <span class="min-w-0 flex-1">
       <span class="block truncate font-medium">{{ entry.transaction_name }}</span>
       <span class="block truncate text-sm text-muted"
-        >{{ entry.category ?? 'Other' }} · {{ shortDate(entry.occurred_on) }}</span
+        >{{ entry.category ?? 'Lainnya' }} · {{ shortDate(entry.occurred_on) }}</span
       >
     </span>
     <span
