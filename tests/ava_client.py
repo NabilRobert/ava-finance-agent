@@ -36,11 +36,22 @@ async def ava_client(
             master_key=MASTER_KEY,
             files_dir=files_dir or Path(scratch),
         )
-        app = create_app(settings, engine, services)
+        app = create_app(settings, engine, services or _offline_services())
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://ava"
         ) as client:
             yield client
+
+
+def _offline_services() -> AskServices:
+    """Services that never reach a real model: no categoriser, and answers that fail.
+
+    Without them create_app builds the real ones, and a draft with an unknown word
+    would ask a paid model for its category (D31).
+    """
+    from tests.scripted_model import failing_model, services_with  # it imports this module
+
+    return services_with(failing_model())
 
 
 async def add_person(engine: AsyncEngine, business_id: uuid.UUID | None = None) -> uuid.UUID:
