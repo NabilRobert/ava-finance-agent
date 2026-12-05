@@ -6,10 +6,10 @@ with asks as (
 select
     day,
     count(*) as questions,
-    count(*) filter (where cache_hit) as cache_hits,
-    count(*) filter (where cache_hit) / count(*) as hit_rate,
-    count(*) filter (where cache_hit)
-        * coalesce(avg(cost_microusd) filter (where not cache_hit and status = 'succeeded'), 0)
+    count(case when cache_hit then 1 end) as cache_hits,
+    count(case when cache_hit then 1 end) / count(*) as hit_rate,
+    count(case when cache_hit then 1 end)
+        * coalesce(avg(case when not cache_hit and status = 'succeeded' then cost_microusd end), 0)
         / 1e6 as estimated_saved_usd
 from asks
 group by day

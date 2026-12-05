@@ -62,6 +62,37 @@ flowchart LR
     run, each table, each page read and each page load in a span. With
     `OTEL_EXPORTER_OTLP_ENDPOINT` set, they go to agent-observability's viewer.
 
+11. **Optionally, the same marts in BigQuery** (ADR-001, D29; steps in
+    [docs/bigquery.md](bigquery.md)). Only synthetic data goes there:
+
+    ```mermaid
+    flowchart LR
+        gen["world/generate.py<br/>WorldSummary.owner_ids"] --> list[("data/synthetic_owners.json")]
+        duck[("DuckDB: raw_* tables")] --> check["pipeline/synthetic_owners.py<br/>require_only_synthetic"]
+        list --> check
+        check --> load["pipeline/bigquery/load.py<br/>export_raw_tables, load_file"]
+        load --> raw[("BigQuery: ava_raw")]
+        raw --> dbt["dbt build --target bigquery"]
+        dbt --> marts[("BigQuery: ava_marts")]
+        marts --> compare["pipeline/bigquery/compare.py<br/>compare_warehouses"]
+    ```
+
+    - `ava-pipeline generate` (`src/pipeline/cli.py: generate`) saves every
+      user and business id the world made up, with
+      `src/pipeline/synthetic_owners.py: record_owner_ids`.
+    - `ava-pipeline bigquery load` (`src/pipeline/bigquery/cli.py:
+      load_command`) first runs `require_only_synthetic`: any owner not on
+      the list, or any step or rating without its request, refuses the whole
+      load. Then `load.py: export_raw_tables` writes each raw table to
+      Parquet, and `load_file` loads it into the `ava_raw` dataset,
+      replacing the table.
+    - `ava-pipeline bigquery build` runs `dbt build --target bigquery`
+      through `src/pipeline/transform.py: run_dbt`. The models are the same
+      files; where the two dialects differ they call the macros in
+      `transform/macros/portable.sql`.
+    - `ava-pipeline bigquery compare` (`compare.py: compare_warehouses`)
+      checks each table's row count and one total in both warehouses.
+
 ## The flow inside Ava: attaching a file and asking a question
 
 ```mermaid
@@ -227,6 +258,13 @@ flowchart TD
 | Owner token | A signed, 60-second token in an MCP call's `_meta` naming whose data the tool may touch | `src/ava/delegation.py`, minted in `mcp_tools.py` |
 | mcp-gateway | Arthur's security gateway in front of MCP servers: caller keys, allowed tools, an audit log and an injection check on every result | `ops/gateway/ava-routes.example.yaml` |
 | Spending cap | The hard $3 limit on paid model calls (answers, question embeddings, `ava index-help`); each is refused once it is reached | `src/ava/budget.py` |
+| BigQuery sandbox | Google's free BigQuery tier, with no card: 10 GB stored, 1 TB read a month, no INSERT or UPDATE, tables gone after 60 days | `docs/bigquery.md` |
+| Load job | BigQuery reading a whole file into a table; free, and the only way in on the sandbox | `src/pipeline/bigquery/load.py: load_file` |
+| Synthetic owner list | The ids the synthetic world made up; the BigQuery load accepts no other owner | `src/pipeline/synthetic_owners.py` |
+| Partition, cluster | A table split by day so a query reads only the days it asks for (partition), and sorted inside by columns it often filters on (cluster) | `config` in `transform/models/marts/fct_requests.sql` |
+| Adapter dispatch | dbt picking a macro's version for the database it runs on (`default__` for DuckDB, `bigquery__`) | `transform/macros/portable.sql` |
+| Target | One of the dbt profile's warehouses: `local` (DuckDB) or `bigquery` | `transform/profiles.yml` |
+| Terraform | Files that describe cloud resources; `terraform apply` makes the cloud match them | `ops/terraform/` |
 
 ## Where to change things
 
@@ -276,6 +314,15 @@ flowchart TD
 - **Change the real runs:** the people and entries in
   `src/world/ledgers.py`, the questions in `src/world/questions.py`, the
   run in `scripts/real_runs.py`.
+- **Write SQL that DuckDB and BigQuery spell differently:** add a
+  dispatched macro to `transform/macros/portable.sql` (a `default__` and a
+  `bigquery__` version) and call it from the model; then check both
+  targets, with `ava-pipeline transform` and `ava-pipeline bigquery build`.
+- **Change BigQuery's datasets or location:** `ops/terraform/`, and the
+  same names in `.env` (`AVA_BIGQUERY_*`, read by
+  `src/pipeline/bigquery/settings.py`).
+- **Compare another table in both warehouses:** add it to `FINGERPRINTS`
+  in `src/pipeline/bigquery/compare.py`.
 - **Change the help:** edit `src/ava/help/*.md`, then run `ava index-help`.
   Questions must be embedded by the same model as the index, so changing
   `AVA_EMBEDDING_MODEL` also means running `ava index-help` again.
@@ -336,3 +383,15 @@ flowchart TD
   don't yet show as numbered attempts in `steps`.
 - **Percentiles are never averaged.** `mart_latency` computes p50 and p95
   from request rows; a two-hour p95 is not the mean of two hourly ones.
+- **BigQuery's sandbox drops partitions older than 60 days**, at once, on
+  load. Old synthetic days vanish from `fct_requests` there;
+  `ava-pipeline bigquery compare` shows the gap.
+- **dbt's `dateadd` and `datediff` cast to DATETIME on BigQuery,** and
+  BigQuery won't compare a DATETIME with a TIMESTAMP. The portable macros
+  use BigQuery's timestamp functions instead.
+- **DuckDB's `countif` returns a DOUBLE.** Filtered counts are written
+  `count(case when … then 1 end)`, a BIGINT on DuckDB and an INT64 on
+  BigQuery.
+- **dbt reads its profile from the process environment, not from `.env`.**
+  `ava-pipeline bigquery build` passes the `AVA_BIGQUERY_*` settings to it
+  (`settings.py: dbt_environment`).

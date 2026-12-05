@@ -12,6 +12,7 @@ connection to the same file with different settings.
 import os
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 
 TRANSFORM_DIR = Path(__file__).resolve().parents[2] / "transform"
@@ -20,9 +21,12 @@ WAREHOUSE_PATH_ENV = "AVA_WAREHOUSE_PATH"
 DBT_EXECUTABLE = Path(sys.executable).parent / "dbt"
 
 
-def run_dbt(warehouse_path: Path, *arguments: str) -> bool:
-    """Runs one dbt command on the given warehouse; True if every node passed."""
-    environment = {**os.environ, WAREHOUSE_PATH_ENV: str(warehouse_path.resolve())}
+def run_dbt(warehouse_path: Path, *arguments: str, extra: Mapping[str, str] | None = None) -> bool:
+    """Runs one dbt command on the given warehouse; True if every node passed.
+
+    `extra` adds environment variables, such as the BigQuery target's project.
+    """
+    environment = {**os.environ, **(extra or {}), WAREHOUSE_PATH_ENV: str(warehouse_path.resolve())}
     project = ["--project-dir", str(TRANSFORM_DIR), "--profiles-dir", str(TRANSFORM_DIR)]
     completed = subprocess.run(
         [str(DBT_EXECUTABLE), *arguments, *project], env=environment, check=False
