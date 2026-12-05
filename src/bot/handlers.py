@@ -10,7 +10,7 @@ person saves it. Nothing is saved without a ✅.
 
 from aiogram import Bot, F, Router
 from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
-from aiogram.types import Message
+from aiogram.types import LinkPreviewOptions, Message
 
 from bot import replies
 from bot.answers import stream_answer
@@ -98,6 +98,22 @@ async def on_delete(message: Message, bot: Bot, context: BotContext) -> None:
         await message.answer(replies.DELETE_ASK, reply_markup=replies.delete_buttons())
 
 
+async def on_web(message: Message, bot: Bot, context: BotContext) -> None:
+    """A one-time link that signs this person in on the web app (D30)."""
+    if message.from_user is None:
+        return
+    user_id = await approved_user(bot, message.from_user, message, context)
+    if user_id is None:
+        return
+    token = await context.client.signin_link(user_id)
+    await message.answer(
+        replies.signin_link(context.web_url, token),
+        parse_mode=None,
+        # Telegram would open the link to draw a preview; the page needs a tap anyway.
+        link_preview_options=LinkPreviewOptions(is_disabled=True),
+    )
+
+
 async def on_undo(message: Message, context: BotContext) -> None:
     if message.from_user is None:
         return
@@ -114,6 +130,7 @@ def messages_router() -> Router:
     router.message(CommandStart())(on_start)
     router.message(Command("delete"))(on_delete)
     router.message(Command("undo"))(on_undo)
+    router.message(Command("web"))(on_web)
     router.message(F.text, StateFilter(None))(on_text)
     router.message(F.photo)(on_photo)
     return router

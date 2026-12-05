@@ -76,16 +76,27 @@ export async function deleteJson<T>(path: string, query?: Query): Promise<T> {
   return (await (await send('DELETE', path, undefined, query)).json()) as T
 }
 
+type SignedIn = { status: string; csrf_token: string }
+
 // Signing in has no session yet, so no CSRF token: X-Requested-With proves it came from this page.
-export async function login(user: TelegramLoginUser): Promise<{ status: string; csrf_token: string }> {
-  const response = await fetch('/api/login', {
+async function signIn(path: string, body: unknown): Promise<SignedIn> {
+  const response = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'ava' },
-    body: JSON.stringify(user),
+    body: JSON.stringify(body),
     credentials: 'same-origin',
   })
   if (!response.ok) throw await errorOf(response)
-  return (await response.json()) as { status: string; csrf_token: string }
+  return (await response.json()) as SignedIn
+}
+
+export function login(user: TelegramLoginUser): Promise<SignedIn> {
+  return signIn('/api/login', user)
+}
+
+// A one-time link from the bot's /web (D30): spent here, after the person's tap.
+export function loginWithLink(token: string): Promise<SignedIn> {
+  return signIn('/api/login/link', { token })
 }
 
 // The events of a JSON-lines stream, as each line arrives, even when a line spans chunks.

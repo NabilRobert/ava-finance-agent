@@ -38,6 +38,7 @@ from ava.api_shared import (
     result_response,
     state_of,
 )
+from ava.api_signin import router as signin_router
 from ava.approvals import TelegramPerson, find_telegram_user, register_telegram_user
 from ava.ask import AskServices, Question, answer_stream, prepare
 from ava.attach import AttachKeys, AttachRequest, attach
@@ -210,4 +211,5 @@ def create_app(
     app.include_router(entries_router)
     app.include_router(people_router)
     app.include_router(admin_router)
+    app.include_router(signin_router)
     return app

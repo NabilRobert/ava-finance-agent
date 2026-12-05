@@ -15,6 +15,8 @@ from typing import Any
 import httpx
 import pytest
 from aiogram import Bot
+from aiogram.methods import SendMessage
+from aiogram.types import LinkPreviewOptions
 from sqlalchemy import func, select
 
 from ava.api import create_app
@@ -207,6 +209,7 @@ def test_the_bot_holds_no_model_or_database_keys() -> None:
         "admin_telegram_id",
         "ava_url",
         "caller_key",
+        "web_url",  # an address for /web's link, not a secret
     }
 
 
@@ -221,3 +224,24 @@ def test_a_newcomer_without_a_username_is_still_named_in_the_notice() -> None:
     notice = replies.newcomer_notice("Sari", None, 42, "0000-ava-id")
     assert "Name: Sari" in notice and "Username: none" in notice
     assert "Telegram id: 42" in notice and "Ava user id: 0000-ava-id" in notice
+
+
+async def test_web_sends_an_approved_person_a_one_time_link_with_no_preview(
+    talk: Conversation,
+) -> None:
+    await _approved(talk)
+    await talk.person.say("/web")
+    [link_message] = [
+        method
+        for method in talk.session.sent
+        if isinstance(method, SendMessage) and "#signin=" in str(method.text)
+    ]
+    assert str(link_message.text).split("\n")[-1].startswith("http://127.0.0.1:8080/#signin=")
+    preview = link_message.link_preview_options
+    assert isinstance(preview, LinkPreviewOptions) and preview.is_disabled is True
+
+
+async def test_web_gives_a_waiting_person_no_link(talk: Conversation) -> None:
+    await talk.person.say("/start")
+    await talk.person.say("/web")
+    assert talk.seen() == [replies.WAITING, replies.STILL_WAITING]

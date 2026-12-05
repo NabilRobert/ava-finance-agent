@@ -13,10 +13,20 @@ MINOR_UNITS_PER_MAJOR = {"IDR": 1, "USD": 100}
 
 WELCOME = (
     "Hi, I'm Ava. Write what you spent the way you'd tell a friend (\"kopi 35rb\"), "
-    "send a receipt photo with a caption, or ask me about your money."
+    "send a receipt photo with a caption, or ask me about your money. "
+    "Send /web to use Ava in your browser."
 )
 WAITING = "Thanks! Ava is invite-only for now. You can use it as soon as you're approved."
 STILL_WAITING = "You're still waiting for approval. I'll be ready once you're let in."
+
+
+def signin_link(web_url: str, token: str) -> str:
+    """After `#`, so the token never reaches a server log or a link preview (D30)."""
+    return (
+        "Here's your sign-in link for Ava's web app. It works once, for 10 minutes, "
+        "and signs in whoever opens it, so don't share it:\n"
+        f"{web_url.rstrip('/')}/#signin={token}"
+    )
 
 
 def newcomer_notice(

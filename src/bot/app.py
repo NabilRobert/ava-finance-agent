@@ -53,7 +53,9 @@ async def _run(settings: BotSettings) -> None:
         timeout=ANSWER_TIMEOUT_SECONDS,
         event_hooks={"request": [inject_trace_context]},
     ) as http:
-        context = BotContext(AvaClient(http, caller_key), settings.admin_telegram_id)
+        context = BotContext(
+            AvaClient(http, caller_key), settings.admin_telegram_id, web_url=settings.web_url
+        )
         bot = Bot(token)
         try:
             dispatcher = build_dispatcher(context)

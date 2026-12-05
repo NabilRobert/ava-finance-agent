@@ -139,6 +139,17 @@ memberships = Table(
     PrimaryKeyConstraint("user_id", "business_id"),
 )
 
+# The web sign-in link the bot sends on /web (D30): at most one per person, replaced by
+# each new link and deleted when used, so a link works once.
+web_signin_tokens = Table(
+    "web_signin_tokens",
+    metadata,
+    Column("user_id", Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), primary_key=True),
+    # SHA-256 of the link's token: a leaked table can't be turned back into links.
+    Column("token_hash", String(64), nullable=False, unique=True),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+)
+
 business_invites = Table(
     "business_invites",
     metadata,
