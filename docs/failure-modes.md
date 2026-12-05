@@ -1,0 +1,75 @@
+# How Ava fails, and how we know
+
+Every way Ava can fail gets a name in the metadata, so it can be counted,
+charted and labelled, never just logged and lost. This page lists them: what
+the person sees, what the metadata records, where it shows on the dashboard,
+and what evidence we have. The design behind it is phase 4, section 6.
+
+## The chain from a failure to the dashboard
+
+1. A step fails and records an **error type** (`src/ava/metadata/vocabulary.py:
+   ErrorType`) on its row in `steps`; the request ends `failed`.
+2. A request stopped by a gate never runs: it ends `refused` with a **refusal
+   reason** instead (`RefusalReason`), so refusals don't count as failures.
+3. The pipeline copies both into the warehouse; `mart_failure_labels` gives
+   each failed request the **rule baseline's label** (`transform/seeds/rule_labels.csv`).
+4. The dashboard's Reliability page (`dashboard/pages/reliability.md`) shows
+   which kind of request fails most, why requests are refused, whether
+   retries help, and the labels.
+
+## Failures while answering
+
+| Failure | What the person sees | Error type → label | Evidence |
+|---|---|---|---|
+| Nothing matched the question | An answer saying nothing was found | `empty_retrieval` → `nothing_found` | 53 of 200 real runs had an empty search step; they were still answered |
+| The answer cites an entry Ava never retrieved | The answer is withheld | `ungrounded` → `unsupported_answer` | 10 of 200 real runs, mostly totals; the grounding check caught each one |
+| An entry or tool result tries to give the model orders | The answer stops; nothing is done | `injection_blocked` → `blocked_input` | All planted injections in the real runs were blocked, by mcp-gateway or the model step |
+| The model is too slow | "Couldn't answer just now" | `timeout` → `model_slow` | The real runs found the OpenAI client retrying on its own (12 s became 40 s); it no longer does, and a timeout is labelled as one |
+| The model's service errors | "Couldn't answer just now" | `model_error` → `model_error` | `tests/test_ask_failures.py`; Ava doesn't retry the model yet, so the Retries chart shows the synthetic world's |
+| A tool breaks | "Couldn't answer just now" | `tool_error` → `tool_broken` | `tests/test_mcp_tools.py` |
+| The database errors | "Couldn't answer just now" | `database_error` → `infrastructure` | — |
+| The person leaves mid-answer | Nothing (they left) | `cancelled` → `caller_left` | Found in testing: such requests stayed `running` for ever; now closed as failed |
+
+## Requests refused before any work
+
+| Reason | When | HTTP |
+|---|---|---|
+| `missing_key` | No caller key or no idempotency key | 401 |
+| `unknown_user` | No such user, a declined one, or one being deleted | 404 |
+| `awaiting_approval` | A newcomer Arthur hasn't approved (D23) | 403 |
+| `not_a_member` | A business the person isn't an approved member of, or one not yet approved | 403 |
+| `missing_transaction_fields` | An attach without the entry's name, amount and currency | 422 |
+| `file_too_large`, `unsupported_file_type` | An upload over the limit, or not an image or PDF | 413, 415 |
+| `budget_exhausted` | The $3 spending cap is reached | 503 |
+| `overloaded` | Too many requests at once (load shedding arrives with slice 6) | 503 |
+
+## Failures around Ava
+
+| Breaks | How we notice | What happens |
+|---|---|---|
+| Ava is down | The web back end can't connect | The web app says so (503); the bot can't reply yet (gap 3) |
+| An entry is confirmed twice (double tap) | — | Saved once: the draft is claimed atomically (found in testing: 5 taps made 3 entries) |
+| The same request is sent twice | Idempotency key (I5) | The first result comes back |
+| The ingest crashes mid-run | The run is marked failed | The bookmark didn't move; the next run redoes the window |
+| Ava's tables change shape | Schema version block check | The marts keep their last good state |
+| A forged or replayed web login | Signature and age check | Refused (401) before anyone is registered |
+| A cross-site request using the session cookie | No CSRF token | Refused (403) |
+
+## Known gaps
+
+1. **The lake keeps deleted people's rows.** The warehouse and Ava forget a
+   deleted person (`tests/test_end_to_end_deletion.py`), but the lake's
+   Parquet files don't yet on this branch. Slice 6 built the nightly rewrite
+   and audit (`pipeline.ingest.compaction.rewrite_lake`, `audit.count_leftovers`);
+   once both branches are merged, the test calls them instead of being a
+   strict `xfail`.
+2. **A photo waiting for its ✅ is lost if the bot restarts:** it's held in
+   the bot's memory. Unconfirmed drafts also never expire.
+3. **The bot has no reply for "Ava is down"**; the web app does. Slice 6's
+   monitoring (agent-observability, heartbeats, Telegram alerts) is hooked
+   into Ava, the bot and the web app once both branches are merged.
+4. **Approvals aren't counted in the metadata yet** (D23 says they will be).
+5. **The classifier isn't built yet.** It must beat the rule baseline on the
+   labelled set (P8) before its labels replace the rules on the dashboard.
+6. **Real sign-in and the real bot are untested.** Both need the bot token,
+   and sign-in needs the domain set with @BotFather and HTTPS (docs/deploy.md).

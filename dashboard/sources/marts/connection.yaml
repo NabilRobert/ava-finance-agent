@@ -1,0 +1,6 @@
+# The marts, copied for the dashboard by `ava-pipeline export-dashboard`
+# (src/pipeline/dashboard_export.py) in a format Evidence's DuckDB reads.
+name: marts
+type: duckdb
+options:
+  filename: ../../../data/dashboard.duckdb

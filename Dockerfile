@@ -1,5 +1,17 @@
-# The pipeline's image: the ava-pipeline command, Alembic and dbt, run as a non-root user.
-FROM python:3.12-slim
+# Two images from one file, both run as a non-root user:
+#   pipeline (compose.yaml): the ava-pipeline command, Alembic and dbt;
+#   app (ops/deploy/compose.prod.yaml): the same, plus the built web page, to run
+#   Ava (`ava serve`), the bot (`ava-bot run`) and the web back end (`ava-web run`).
+# BuildKit builds only the stages a target needs, so `pipeline` never runs npm.
+
+FROM node:24-slim AS web-build
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY web/ ./
+RUN npm run build
+
+FROM python:3.12-slim AS pipeline
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.1 /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 \
@@ -24,3 +36,8 @@ USER app
 # DuckDB needs its ICU extension to pin the warehouse to UTC. Installed now, so a
 # run never downloads code (the Linux build fetches it on first use otherwise).
 RUN python -c "import duckdb; duckdb.execute('INSTALL icu')"
+
+FROM pipeline AS app
+COPY --from=web-build --chown=app:app /web/dist /app/web/dist
+ENV WEB_STATIC_DIR=/app/web/dist \
+    AVA_FILES_DIR=/app/data/files

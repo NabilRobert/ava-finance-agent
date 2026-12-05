@@ -58,6 +58,24 @@ jobs:
           rm "${archive}"
       - run: make check
 
+  # The Vue app (web/): type check, lint, format check, tests and the build,
+  # the same as `npm run check` there (and `make web`).
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run check
+
   # The BigQuery setup (ADR-001): formatted and valid. No plan or apply here,
   # since CI has no Google sign-in; Arthur applies it from his machine.
   terraform:

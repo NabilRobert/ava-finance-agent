@@ -21,9 +21,10 @@ from ava.content.tables import attachments, idempotency_keys, ledger_entries
 from ava.crypto import Sealed, owner_data_key, seal
 from ava.file_store import FileStore
 from ava.files import WEBP, FileRefusedError, check_file, shrink_image
-from ava.gates import Admission, RefusedError, admit
+from ava.gates import Admission, RefusedError, admit, remember_result
 from ava.metadata.records import Owner
-from ava.metadata.vocabulary import DocumentType, OwnerKind, RequestKind, RequestStatus, StepKind
+from ava.metadata.vocabulary import DocumentType, RequestKind, RequestStatus, StepKind
+from ava.owners import owner_of
 from ava.recording import Recorder
 
 
@@ -39,13 +40,6 @@ class AttachRequest:
 class AttachKeys:
     caller_key: str
     master_key: bytes
-
-
-def owner_of(admission: Admission) -> Owner:
-    """A business request's records belong to the business, others to the person (I2)."""
-    if admission.business_id is not None:
-        return Owner(kind=OwnerKind.BUSINESS, owner_id=admission.business_id)
-    return Owner(kind=OwnerKind.USER, owner_id=admission.user_id)
 
 
 async def _keep_entry(connection: AsyncConnection, request: AttachRequest) -> uuid.UUID:
@@ -127,14 +121,7 @@ async def _store(
 async def _remember(
     connection: AsyncConnection, idempotency_key: str, response: dict[str, Any]
 ) -> None:
-    await connection.execute(
-        idempotency_keys.insert().values(
-            idempotency_key=idempotency_key,
-            request_id=uuid.UUID(response["request_id"]),
-            response=response,
-            created_at=datetime.now(UTC),
-        )
-    )
+    await remember_result(connection, idempotency_key, uuid.UUID(response["request_id"]), response)
 
 
 async def attach(

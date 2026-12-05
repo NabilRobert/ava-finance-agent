@@ -7,3 +7,7 @@ data
 .ruff_cache
 transform/target
 transform/logs
+**/node_modules
+web/dist
+dashboard/.evidence
+dashboard/build

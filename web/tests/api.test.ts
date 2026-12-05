@@ -1,0 +1,69 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ApiError, getJson, login, postJson, readJsonLines, setCsrfToken } from '@/lib/api'
+
+function answering(status: number, body: unknown): ReturnType<typeof vi.fn> {
+  const fetchMock = vi.fn(async () => new Response(JSON.stringify(body), { status }))
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+function headersOf(fetchMock: ReturnType<typeof vi.fn>): Record<string, string> {
+  const init = fetchMock.mock.calls[0]?.[1] as RequestInit
+  return init.headers as Record<string, string>
+}
+
+function streamOf(chunks: string[]): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder()
+  return new ReadableStream({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(encoder.encode(chunk))
+      controller.close()
+    },
+  })
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('the api client', () => {
+  it('sends the CSRF token with every change', async () => {
+    const fetchMock = answering(200, {})
+    setCsrfToken('token-1')
+    await postJson('/api/entries/drafts', { text: 'kopi 35rb' })
+    expect(headersOf(fetchMock)['X-CSRF-Token']).toBe('token-1')
+  })
+
+  it('sends no CSRF token when only reading', async () => {
+    const fetchMock = answering(200, { entries: [] })
+    setCsrfToken('token-1')
+    await getJson('/api/entries', { business_id: null, direction: '' })
+    expect(headersOf(fetchMock)['X-CSRF-Token']).toBeUndefined()
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/entries') // empty filters are left out
+  })
+
+  it("turns a refusal into an ApiError with Ava's reason", async () => {
+    answering(403, { status: 'refused', reason: 'awaiting_approval' })
+    await expect(getJson('/api/entries')).rejects.toEqual(new ApiError(403, 'awaiting_approval'))
+  })
+
+  it('signs in with the header that proves the request came from this page', async () => {
+    const fetchMock = answering(200, { status: 'pending', csrf_token: 'x' })
+    await login({ id: 1, first_name: 'A', auth_date: 1, hash: 'h' })
+    expect(headersOf(fetchMock)['X-Requested-With']).toBe('ava')
+  })
+})
+
+describe('reading a streamed answer', () => {
+  it('yields each line, even when a line is split across chunks', async () => {
+    const events = []
+    for await (const event of readJsonLines(streamOf(['{"text":"Hel', 'lo"}\n{"type":"do', 'ne"}\n']))) {
+      events.push(event)
+    }
+    expect(events).toEqual([{ text: 'Hello' }, { type: 'done' }])
+  })
+
+  it('keeps a last line that has no newline', async () => {
+    const events = []
+    for await (const event of readJsonLines(streamOf(['{"type":"done"}']))) events.push(event)
+    expect(events).toEqual([{ type: 'done' }])
+  })
+})

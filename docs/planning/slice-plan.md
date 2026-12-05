@@ -33,6 +33,28 @@ the slice plan for the bot and web").
   ([docs/real-runs.md](../real-runs.md)): 200 questions, 184 grounded, every
   planted injection blocked, p95 12.5 s, $0.13. The runs found six bugs, all
   fixed with tests. Real model spend for the project so far: about $0.52.
+- **Slice 4:** built on `feat/telegram-bot` (stacked on `feat/ava`): users by
+  Telegram account pending Arthur's approval (`ava approvals`), entry drafts
+  read by the finance tracker's rupiah parser (copied, no model call),
+  entries with a direction, and the aiogram bot; its scripted conversation
+  passes against a fake Telegram. Left: a real run once the bot token and
+  admin id are in `.env`.
+- **Slice 5:** built on `feat/web-app` (stacked on `feat/telegram-bot`):
+  businesses that wait for Arthur, invite links (hashed, 7 days) that the
+  bot turns into join requests, the approval routes behind a second key,
+  and the web's reads (entries, monthly sums, the form). The web back end
+  checks Telegram's login signature and age, keeps a signed HTTP-only
+  session with a CSRF token, and never sends a server key to the browser.
+  The Vue app has entries with the form, the chart, ask, attach,
+  businesses and the admin console. Left: a real sign-in, which needs the
+  bot's domain set with @BotFather and HTTPS (slice 7).
+- **Slice 7:** in progress on `feat/ship` (stacked on `feat/web-app`):
+  - built: the Evidence dashboard in `docker compose up`; the end-to-end
+    deletion test; the production compose and runbook (D27); the
+    failure-modes write-up; the fresh-clone script;
+  - left: the server steps with Arthur; the classifier, which needs slice
+    6's labels; the lake's nightly deletion rewrite (with slice 6).
+
 - **Slice 8:** built on `feat/bigquery` (from `main`, ahead of its dates):
   - built: one dbt project for both targets (portable macros, with DuckDB's
     marts unchanged row for row), `fct_requests` partitioned and clustered

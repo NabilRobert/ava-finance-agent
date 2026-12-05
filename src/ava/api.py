@@ -1,29 +1,44 @@
-"""Ava's HTTP API: the one contract Project 9 calls (D1).
+"""Ava's HTTP API: the one back end its front ends call (D19).
 
     POST   /v1/attachments                         attach a file to an entry
     POST   /v1/questions                           ask; the answer streams as JSON lines
     POST   /v1/deletions                           an owner asks to be deleted
     DELETE /v1/deletions/{owner_kind}/{owner_id}   undo it during the grace period
+    POST   /v1/people/telegram                     the user for a Telegram account (D21)
+    GET    /v1/people/telegram/{telegram_user_id}  the same, without registering anyone
 
-The caller's key travels in `X-Caller-Key` and the idempotency key in
+The entries' routes are in api_entries.py; businesses and approvals in api_people.py.
+
+The callers are Ava's own front ends, the Telegram bot and the web back end
+(D19, D22). The caller's key travels in `X-Caller-Key` and the idempotency key in
 `Idempotency-Key` (G1). A missing key is a recorded refusal, not a
 validation error, so refusals can be counted by reason.
 """
 
-import hmac
 import json
 import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
 from datetime import UTC, date, datetime
-from typing import Annotated, Any
+from typing import Annotated
 
-from fastapi import APIRouter, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi import APIRouter, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from ava.api_entries import router as entries_router
+from ava.api_people import admin_router
+from ava.api_people import router as people_router
+from ava.api_shared import (
+    AvaState,
+    CallerKey,
+    IdempotencyKey,
+    require_caller,
+    result_response,
+    state_of,
+)
+from ava.approvals import TelegramPerson, find_telegram_user, register_telegram_user
 from ava.ask import AskServices, Question, answer_stream, prepare
 from ava.attach import AttachKeys, AttachRequest, attach
 from ava.deletion import cancel_deletion, request_deletion
@@ -31,33 +46,11 @@ from ava.file_store import FileStore
 from ava.files import MAX_FILE_BYTES
 from ava.gates import Admission, Transaction
 from ava.metadata.records import Owner
-from ava.metadata.vocabulary import DocumentType, OwnerKind, RefusalReason
+from ava.metadata.vocabulary import DocumentType, OwnerKind
 from ava.models import build_ask_services
 from ava.settings import AvaSettings
 
-# How each refusal reads over HTTP.
-REFUSAL_STATUS = {
-    RefusalReason.MISSING_KEY: 401,
-    RefusalReason.MISSING_TRANSACTION_FIELDS: 422,
-    RefusalReason.UNKNOWN_USER: 404,
-    RefusalReason.NOT_A_MEMBER: 403,
-    RefusalReason.FILE_TOO_LARGE: 413,
-    RefusalReason.UNSUPPORTED_FILE_TYPE: 415,
-    RefusalReason.OVERLOADED: 503,
-    RefusalReason.BUDGET_EXHAUSTED: 503,
-}
-CallerKey = Annotated[str | None, Header(alias="X-Caller-Key")]
-IdempotencyKey = Annotated[str | None, Header(alias="Idempotency-Key")]
-
 router = APIRouter()
-
-
-@dataclass(frozen=True)
-class AvaState:
-    engine: AsyncEngine
-    keys: AttachKeys
-    files: FileStore
-    services: AskServices
 
 
 class AttachForm(BaseModel):
@@ -77,24 +70,15 @@ class QuestionBody(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
 
 
+class TelegramPersonBody(BaseModel):
+    telegram_user_id: int = Field(gt=0)
+    display_name: str = Field(min_length=1, max_length=200)
+    username: str | None = Field(default=None, max_length=64)
+
+
 class DeletionRequest(BaseModel):
     owner_kind: OwnerKind
     owner_id: uuid.UUID
-
-
-def _state(request: Request) -> AvaState:
-    return request.app.state.ava
-
-
-def _result(body: dict[str, Any]) -> JSONResponse:
-    reason = body.get("reason")
-    status = REFUSAL_STATUS[RefusalReason(reason)] if reason else 200
-    return JSONResponse(body, status_code=status)
-
-
-def _require_caller(state: AvaState, caller_key: str | None) -> None:
-    if not hmac.compare_digest((caller_key or "").encode(), state.keys.caller_key.encode()):
-        raise HTTPException(status_code=401, detail="missing or wrong X-Caller-Key")
 
 
 @router.post("/v1/attachments")
@@ -105,7 +89,7 @@ async def attach_file(
     caller_key: CallerKey = None,
     idempotency_key: IdempotencyKey = None,
 ) -> JSONResponse:
-    state = _state(request)
+    state = state_of(request)
     # Read one byte past the limit, so an oversized upload is refused without reading it all.
     content = await file.read(MAX_FILE_BYTES + 1)
     transaction = Transaction(
@@ -113,7 +97,7 @@ async def attach_file(
     )
     admission = Admission(caller_key, idempotency_key, form.user_id, form.business_id, transaction)
     attach_request = AttachRequest(admission, form.document_type, form.occurred_on, content)
-    return _result(await attach(state.engine, attach_request, state.keys, state.files))
+    return result_response(await attach(state.engine, attach_request, state.keys, state.files))
 
 
 @router.post("/v1/questions", response_model=None)
@@ -123,11 +107,11 @@ async def ask_question(
     caller_key: CallerKey = None,
     idempotency_key: IdempotencyKey = None,
 ) -> JSONResponse | StreamingResponse:
-    state = _state(request)
+    state = state_of(request)
     admission = Admission(caller_key, idempotency_key, body.user_id, body.business_id)
     prepared = await prepare(state.engine, Question(admission, body.question), state.services)
     if isinstance(prepared, dict):
-        return _result(prepared)
+        return result_response(prepared)
 
     async def json_lines() -> AsyncGenerator[str]:
         async for event in answer_stream(state.engine, prepared, state.services, body.question):
@@ -140,8 +124,8 @@ async def ask_question(
 async def ask_for_deletion(
     request: Request, body: DeletionRequest, caller_key: CallerKey = None
 ) -> dict[str, str]:
-    state = _state(request)
-    _require_caller(state, caller_key)
+    state = state_of(request)
+    require_caller(state, caller_key)
     async with state.engine.begin() as connection:
         owner = Owner(kind=body.owner_kind, owner_id=body.owner_id)
         deadline = await request_deletion(connection, owner, datetime.now(UTC))
@@ -152,13 +136,44 @@ async def ask_for_deletion(
 async def undo_deletion(
     request: Request, owner_kind: OwnerKind, owner_id: uuid.UUID, caller_key: CallerKey = None
 ) -> dict[str, str]:
-    state = _state(request)
-    _require_caller(state, caller_key)
+    state = state_of(request)
+    require_caller(state, caller_key)
     async with state.engine.begin() as connection:
         cancelled = await cancel_deletion(connection, Owner(kind=owner_kind, owner_id=owner_id))
     if not cancelled:
         raise HTTPException(status_code=404, detail="no deletion is pending for this owner")
     return {"status": "cancelled"}
+
+
+@router.post("/v1/people/telegram")
+async def person_for_telegram(
+    request: Request, body: TelegramPersonBody, caller_key: CallerKey = None
+) -> dict[str, object]:
+    """Pending until Arthur approves; `is_new` tells the bot to notify him (D23)."""
+    state = state_of(request)
+    require_caller(state, caller_key)
+    person = TelegramPerson(body.telegram_user_id, body.display_name, body.username)
+    async with state.engine.begin() as connection:
+        registration = await register_telegram_user(connection, person, datetime.now(UTC))
+    return {
+        "user_id": str(registration.user_id),
+        "status": registration.status.value,
+        "is_new": registration.is_new,
+    }
+
+
+@router.get("/v1/people/telegram/{telegram_user_id}")
+async def find_person(
+    request: Request, telegram_user_id: int, caller_key: CallerKey = None
+) -> dict[str, str]:
+    """For the web, which asks on every visit whether its signed-in person is let in yet."""
+    state = state_of(request)
+    require_caller(state, caller_key)
+    async with state.engine.connect() as connection:
+        found = await find_telegram_user(connection, telegram_user_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="no Ava user for this Telegram account")
+    return {"user_id": str(found[0]), "status": found[1].value}
 
 
 def create_app(
@@ -183,6 +198,11 @@ def create_app(
             await database.dispose()
 
     app = FastAPI(title="Ava", lifespan=lifespan)
-    app.state.ava = AvaState(database, keys, FileStore(settings.files_dir), services)
+    app.state.ava = AvaState(
+        database, keys, FileStore(settings.files_dir), services, settings.admin_key
+    )
     app.include_router(router)
+    app.include_router(entries_router)
+    app.include_router(people_router)
+    app.include_router(admin_router)
     return app

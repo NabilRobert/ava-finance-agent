@@ -11,6 +11,8 @@ from enum import StrEnum
 class RequestKind(StrEnum):
     ASK = "ask"
     ATTACH = "attach"
+    DRAFT = "draft"  # a message read into a draft entry (D20)
+    CONFIRM = "confirm"  # the person's ✅ that saves a draft, corrected or not
 
 
 class DocumentType(StrEnum):
@@ -39,6 +41,7 @@ class RefusalReason(StrEnum):
     UNSUPPORTED_FILE_TYPE = "unsupported_file_type"
     OVERLOADED = "overloaded"
     BUDGET_EXHAUSTED = "budget_exhausted"
+    AWAITING_APPROVAL = "awaiting_approval"  # a newcomer Arthur hasn't approved yet (D23)
 
 
 class StepKind(StrEnum):
@@ -54,6 +57,8 @@ class StepKind(StrEnum):
     SHRINK = "shrink"
     ENCRYPT = "encrypt"
     STORE = "store"
+    PARSE = "parse"  # the rules read a message (src/ava/parsing)
+    CORRECT = "correct"  # the person changed the draft before saving it
 
 
 class StepStatus(StrEnum):
@@ -81,3 +86,18 @@ class Rating(StrEnum):
 class OwnerKind(StrEnum):
     USER = "user"
     BUSINESS = "business"
+
+
+class ApprovalStatus(StrEnum):
+    """Whether Arthur has let a newcomer in (D23). Content only; the pipeline never sees it."""
+
+    PENDING = "pending"
+    APPROVED = "approved"
+    DECLINED = "declined"
+
+
+class EntryDirection(StrEnum):
+    """Money out or money in: "gaji 5jt" must never count as spending."""
+
+    SPENDING = "spending"
+    INCOME = "income"

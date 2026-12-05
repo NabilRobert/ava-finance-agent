@@ -1,0 +1,61 @@
+"""Puts the bot together, and the `ava-bot` command that runs it (long polling, D22).
+
+Polling needs no public HTTPS address, so the bot runs on a laptop or behind
+the VPS's firewall; a webhook can replace it at deployment (slice 7).
+
+    ava-bot run    # needs TELEGRAM_BOT_TOKEN, AVA_CALLER_KEY and a running Ava (AVA_URL)
+"""
+
+import asyncio
+
+import httpx
+import typer
+from aiogram import Bot, Dispatcher
+from aiogram.fsm.storage.memory import MemoryStorage
+
+from ava_client import AvaClient
+from bot import buttons, handlers
+from bot.people import BotContext
+from bot.settings import BotSettings
+
+ANSWER_TIMEOUT_SECONDS = 60.0  # a streamed answer stays open while Ava writes
+
+app = typer.Typer(no_args_is_help=True, help="Ava's Telegram bot.")
+
+
+@app.callback()
+def main() -> None:
+    """Without this, Typer makes a lone command the root, and `ava-bot run` fails."""
+
+
+def build_dispatcher(context: BotContext) -> Dispatcher:
+    """Buttons first: a corrected amount must reach its handler before the plain-text one."""
+    dispatcher = Dispatcher(storage=MemoryStorage())
+    dispatcher.include_routers(buttons.buttons_router(), handlers.messages_router())
+    dispatcher["context"] = context
+    return dispatcher
+
+
+def _required(value: str | None, name: str) -> str:
+    if not value:
+        raise typer.BadParameter(f"{name} is not set: add it to .env")
+    return value
+
+
+async def _run(settings: BotSettings) -> None:
+    token = _required(settings.telegram_bot_token, "TELEGRAM_BOT_TOKEN")
+    caller_key = _required(settings.caller_key, "AVA_CALLER_KEY")
+    async with httpx.AsyncClient(base_url=settings.ava_url, timeout=ANSWER_TIMEOUT_SECONDS) as http:
+        context = BotContext(AvaClient(http, caller_key), settings.admin_telegram_id)
+        bot = Bot(token)
+        try:
+            dispatcher = build_dispatcher(context)
+            await dispatcher.start_polling(bot)  # pyright: ignore[reportUnknownMemberType] -- aiogram types its **kwargs loosely
+        finally:
+            await bot.session.close()
+
+
+@app.command()
+def run() -> None:
+    """Answer people on Telegram until stopped."""
+    asyncio.run(_run(BotSettings()))

@@ -197,6 +197,14 @@ the repo, built into a static site from the marts.
   anyway).
 - **Cost:** $0.
 
+- **Addendum (2026-12-04, slice 7): as built.** Evidence's DuckDB plugin
+  runs DuckDB 1.4, which can't open the warehouse (DuckDB 2.0's format), so
+  `ava-pipeline export-dashboard` copies the 8 marts into a v1.0.0-format
+  file for it. Evidence sends usage data to Segment by default and ignores
+  its environment switch; `dashboard/evidence.settings.json` turns it off.
+  Maintenance risk: Evidence's last release was February 2026. The pages are
+  SQL and Markdown, so moving them elsewhere stays cheap.
+
 ## D13: The serving benchmark runs on local Ollama (settled 2026-12-04; changed by D15)
 
 **Decision:** the speed bars (p95 under 15 s, first words under 3 s) are
@@ -357,6 +365,15 @@ person confirms (a ✅ button), and they can correct it first (✏️).
 - **Metadata:** drafting is a recorded request like the others, so the
   pipeline sees how often drafts are confirmed, corrected or abandoned.
 
+- **Addendum (2026-12-04, slice 4; for Arthur's OK):** built rules-first
+  with no model call. The finance tracker's rupiah parser (copied from
+  financed-the-tracker at 254365c) reads the amount, direction and category
+  exactly; an unclear amount offers the readings to choose from; a message
+  with no amount goes on as a question; a card or account number is refused
+  with nothing stored. That costs $0 per entry and never lets a model read a
+  money amount. Not built: a model fallback for messages the rules can't
+  read (other currencies, dates other than today).
+
 ## D21: A Telegram account is an Ava user, on the bot and the web (settled 2026-12-04)
 
 **Decision:** the bot knows people by their Telegram account, and the web
@@ -392,6 +409,27 @@ caller key. Both front ends are clients of the same Ava API (D19).
   sessions inside Ava's API (one service fewer, but two kinds of callers
   in one API).
 
+- **Addendum (2026-12-04, slice 5): how the web back end was built.**
+  - **Login check:** aiogram's `check_signature` (already a dependency)
+    over every field Telegram sent, plus an age limit of one hour. Beat:
+    writing the HMAC by hand.
+  - **Session:** Starlette's `SessionMiddleware`, a signed cookie (HTTP-only,
+    Secure, SameSite=Lax, one week); it needs `itsdangerous` (Pallets, BSD,
+    the one new Python dependency). Beat: server-side sessions in Postgres
+    (a table and a cleanup job for no gain at this size).
+  - **CSRF:** the session's token in `X-CSRF-Token` on every change, and
+    `X-Requested-With` on sign-in. Beat: a CSRF library (one header check
+    is less than its configuration).
+  - **Sign-in button:** `Telegram.Login.auth` with the bot's public id.
+    Beat: the widget's `data-onauth` (a code string that can need `eval`,
+    against the page's CSP) and its redirect mode (the login lands in URLs
+    and logs).
+  - **Approvals:** behind a second key, `AVA_ADMIN_KEY`, which only the web
+    back end holds. Beat: the caller key alone (the bot could then approve).
+  - **The page:** tabs instead of vue-router (five screens, no deep links),
+    and the chart as plain SVG (twelve bars; Chart.js would be heavier than
+    the problem).
+
 ## D23: Businesses by invite link, and Arthur approves every newcomer (settled 2026-12-04)
 
 **Decision:** a business is created on the web by its owner, who shares an
@@ -413,6 +451,51 @@ Telegram to check the console.
   knows get in, and nothing reaches the model or the pipeline before that.
 - **Metadata:** approvals and refusals are counted (how long people wait),
   with no names.
+- **Addendum (2026-12-04, slice 5): as built.** A business's maker is its
+  owner straight away, but nothing in the business works until Arthur
+  approves it; G4 checks both the business and the membership. Invite
+  tokens are 24 random bytes, kept only as a SHA-256 hash, and expire after
+  7 days. Arthur sees a business's name, and a joining member's Telegram
+  name until he decides. Not built yet: counting approvals in the metadata.
+
+## D27: Ava's production Postgres runs on Arthur's server (settled 2026-12-04)
+
+(Numbered D27 because slice 6 records D24-D26: the answer cache, load
+shedding and monitoring.)
+
+**Decision:** in production, Ava's database is a pgvector/pg16 container on
+the same server as Ava, with a memory cap and nightly backups taken with
+the files volume (Arthur, 2026-12-04). `ops/deploy/compose.prod.yaml`,
+runbook in `docs/deploy.md`.
+
+- **Why:** the hosted Postgres has no pgvector (the help search needs it)
+  and its login can't create the separate roles that keep the pipeline
+  read-only (N4). On the server, both work as tested, and the data stays
+  in Arthur's hands next to the files (D18).
+- **Beat:** the hosted Postgres (help search cut, a third party holds the
+  data, no read-only pipeline login).
+- **Cost:** about 256 MB of the shared server's memory, and backups to run.
+
+## D28: The failure classifier, built plainly beside the rule (settled 2026-12-04, slice 7)
+
+**Decision:** the classifier is one small PydanticAI call per failed run
+(`src/pipeline/classifier/`). It reads metadata only: the request's kind,
+context and steps, never the question or the answer. Its reply must be one
+label from the rule baseline's list plus "other" (ops/label-studio/config.xml);
+anything else is sent back once. `ava-pipeline classify-eval` scores it and
+the rule on Arthur's Label Studio export and writes `docs/classifier-eval.md`.
+
+- **Model:** gpt-5-mini through SumoPod by default (D15), under its own cap
+  of $0.05 per evaluation, counted toward the project's $3 (N1). The
+  pipeline may not write Ava's budget table (N4), so the cap lives in the
+  classifier. A local Ollama model works too: set `AVA_CLASSIFIER_BASE_URL`.
+- **Scoring in plain code:** macro-F1 over at most 50 runs is a few lines.
+  Beat: Inspect AI (Arthur's eval framework, used in agent-eval-harness),
+  which is heavier than the problem: no agent loop, no tools, one label per
+  run; scikit-learn (a large dependency for one metric).
+- **The bar** (phase 3): the classifier must beat the rule by 10 points of
+  macro-F1, or the rule ships. Its labels join `mart_failure_labels` only
+  if it does.
 
 ## D29: BigQuery gets synthetic data only, by load jobs (settled 2026-12-05, slice 8)
 

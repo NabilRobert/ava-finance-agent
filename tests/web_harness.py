@@ -1,0 +1,106 @@
+"""Ava and its web back end in one process, for the web's tests.
+
+The browser is an httpx client on https://web (the session cookie is
+Secure, so plain http would never send it back). Admin notices are
+recorded instead of sent. Logins are signed the way Telegram signs them,
+written out here rather than with aiogram, so the check is tested against
+an independent signer.
+"""
+
+import hashlib
+import hmac
+import time
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+from ava.api import create_app
+from ava.settings import AvaSettings
+from tests.ava_client import ADMIN_KEY, CALLER_KEY, MASTER_KEY
+from tests.conftest import Databases
+from tests.scripted_model import scripted_model, services_with
+from web.app import create_web_app
+from web.settings import WebSettings
+
+BOT_TOKEN = "42:TEST-WEB-TOKEN"
+SESSION_SECRET = "test-session-secret-at-least-32-bytes-long"
+ADMIN_TELEGRAM_ID = 9000
+SECRETS = (BOT_TOKEN, CALLER_KEY, ADMIN_KEY, SESSION_SECRET)
+
+
+def signed_login(telegram_id: int, age_seconds: int = 0, **fields: Any) -> dict[str, Any]:
+    """Login widget data as Telegram would send it, signed with the bot's token."""
+    data: dict[str, Any] = {
+        "id": telegram_id,
+        "first_name": "Tester",
+        "username": f"tester{telegram_id}",
+        "auth_date": int(time.time()) - age_seconds,
+        **fields,
+    }
+    check_string = "\n".join(f"{key}={data[key]}" for key in sorted(data))
+    secret = hashlib.sha256(BOT_TOKEN.encode()).digest()
+    data["hash"] = hmac.new(secret, check_string.encode(), hashlib.sha256).hexdigest()
+    return data
+
+
+@dataclass
+class Web:
+    browser: httpx.AsyncClient
+    ava: httpx.AsyncClient
+    notices: list[str] = field(default_factory=list[str])
+    csrf_token: str = ""
+
+    async def sign_in(self, telegram_id: int) -> dict[str, Any]:
+        response = await self.browser.post(
+            "/api/login", json=signed_login(telegram_id), headers={"X-Requested-With": "ava"}
+        )
+        body = response.json()
+        self.csrf_token = str(body.get("csrf_token", ""))
+        return body
+
+    def change_headers(self) -> dict[str, str]:
+        return {"X-CSRF-Token": self.csrf_token}
+
+
+def _answer(results: list[Any]) -> str:
+    entries = [entry for result in results for entry in result.content["entries"]]
+    return f"You have {len(entries)} entries."
+
+
+@asynccontextmanager
+async def ava_http(databases: Databases, files_dir: Path) -> AsyncGenerator[httpx.AsyncClient]:
+    settings = AvaSettings(
+        caller_key=CALLER_KEY, admin_key=ADMIN_KEY, master_key=MASTER_KEY, files_dir=files_dir
+    )
+    ava = create_app(settings, databases.app, services_with(scripted_model({}, _answer)))
+    transport = httpx.ASGITransport(app=ava)
+    async with httpx.AsyncClient(transport=transport, base_url="http://ava") as http:
+        yield http
+
+
+@asynccontextmanager
+async def web_for(ava: httpx.AsyncClient) -> AsyncGenerator[Web]:
+    settings = WebSettings.model_validate(
+        {
+            "TELEGRAM_BOT_TOKEN": BOT_TOKEN,
+            "TELEGRAM_BOT_USERNAME": "ava_test_bot",
+            "AVA_ADMIN_TELEGRAM_ID": ADMIN_TELEGRAM_ID,
+            "AVA_CALLER_KEY": CALLER_KEY,
+            "AVA_ADMIN_KEY": ADMIN_KEY,
+            "WEB_SESSION_SECRET": SESSION_SECRET,
+            "WEB_STATIC_DIR": "does-not-exist",
+        }
+    )
+    notices: list[str] = []
+
+    async def record(text: str) -> None:
+        notices.append(text)
+
+    app = create_web_app(settings, ava, record)
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="https://web") as browser:
+        yield Web(browser, ava, notices)

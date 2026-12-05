@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     pipeline_database_url: str | None = None
     warehouse_path: Path = Path("data/warehouse.duckdb")
     lake_dir: Path = Path("data/lake")
+    # The marts, copied for the Evidence dashboard (dashboard/, D12).
+    dashboard_path: Path = Path("data/dashboard.duckdb")
     # Written by `generate`; the BigQuery load accepts only these owners (D29).
     synthetic_owners_path: Path = Path("data/synthetic_owners.json")
 

@@ -8,13 +8,20 @@ refused request never uses up a key.
 import hmac
 import uuid
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.content.tables import idempotency_keys, memberships, pending_deletions, users
-from ava.metadata.vocabulary import OwnerKind, RefusalReason
+from ava.content.tables import (
+    businesses,
+    idempotency_keys,
+    memberships,
+    pending_deletions,
+    users,
+)
+from ava.metadata.vocabulary import ApprovalStatus, OwnerKind, RefusalReason
 
 CURRENCY_CODE_LENGTH = 3
 
@@ -78,22 +85,32 @@ def _not_pending(kind: OwnerKind, owner_id: object) -> Any:
     )
 
 
-async def _check_people(connection: AsyncConnection, admission: Admission) -> None:
-    """G3: the user exists. G4: a business request comes from a member of that business."""
-    user_known = await connection.scalar(
-        select(exists().where(users.c.user_id == admission.user_id)).where(
-            _not_pending(OwnerKind.USER, admission.user_id)
+async def check_people(connection: AsyncConnection, admission: Admission) -> None:
+    """G3: the user exists and Arthur approved them. G4: a business request comes from a member.
+
+    Reads (listing entries) run only these two gates: they record nothing, so they
+    need no idempotency key.
+    """
+    status = await connection.scalar(
+        select(users.c.approval_status).where(
+            users.c.user_id == admission.user_id, _not_pending(OwnerKind.USER, admission.user_id)
         )
     )
-    if not user_known:
+    if status == ApprovalStatus.PENDING:
+        raise RefusedError(RefusalReason.AWAITING_APPROVAL)  # D23: nothing until Arthur says yes
+    if status != ApprovalStatus.APPROVED:
         raise RefusedError(RefusalReason.UNKNOWN_USER)
     if admission.business_id is None:
         return
+    # D23: both the business and this person's membership must be approved by Arthur.
     is_member = await connection.scalar(
         select(
             exists().where(
                 memberships.c.user_id == admission.user_id,
                 memberships.c.business_id == admission.business_id,
+                memberships.c.approval_status == ApprovalStatus.APPROVED,
+                businesses.c.business_id == memberships.c.business_id,
+                businesses.c.approval_status == ApprovalStatus.APPROVED,
             )
         ).where(_not_pending(OwnerKind.BUSINESS, admission.business_id))
     )
@@ -107,10 +124,27 @@ async def admit(
     """Runs G1-G5. Returns the first result if this idempotency key was seen before (I5)."""
     _check_keys(admission, caller_key)
     _check_transaction(admission.transaction)
-    await _check_people(connection, admission)
+    await check_people(connection, admission)
     stored = await connection.scalar(
         select(idempotency_keys.c.response).where(
             idempotency_keys.c.idempotency_key == admission.idempotency_key
         )
     )
     return dict(stored) if stored is not None else None
+
+
+async def remember_result(
+    connection: AsyncConnection,
+    idempotency_key: str,
+    request_id: uuid.UUID,
+    response: dict[str, Any],
+) -> None:
+    """Keeps a request's first result under its idempotency key, for G5 to return on a repeat."""
+    await connection.execute(
+        idempotency_keys.insert().values(
+            idempotency_key=idempotency_key,
+            request_id=request_id,
+            response=response,
+            created_at=datetime.now(UTC),
+        )
+    )

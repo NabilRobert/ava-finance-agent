@@ -8,28 +8,25 @@ versus the grounding check).
 """
 
 import asyncio
-import uuid
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from pydantic_ai import Agent
 from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.toolsets import AbstractToolset
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.ask_tools import AskDeps, ask_toolset
-from ava.attach import owner_of
 from ava.budget import add_spend, ensure_budget
-from ava.content.tables import idempotency_keys, users
+from ava.content.tables import idempotency_keys
 from ava.gates import Admission, RefusedError, admit
 from ava.grounding import UNGROUNDED_WARNING, check_grounding
 from ava.help_index import Embedder
 from ava.metadata.vocabulary import ErrorType, RequestKind, RequestStatus, StepKind
+from ava.owners import owner_of, owner_today
 from ava.recording import ModelUsage, Recorder, StepFailedError
 
 GENERATE_TIMEOUT_SECONDS = 12.0  # the speed bar is 15 s for the whole answer (N7)
@@ -40,8 +37,9 @@ SYSTEM_PROMPTS = {
 }
 RULES = (
     "Today is {today} for this user. Answer from the user's entries and Ava's help only, using "
-    "the tools. Amounts are in minor units of their currency (for IDR, 1 unit; for USD, cents); "
-    "never add different currencies together. Cite every entry you use as [entry:<entry_id>]. "
+    "the tools. Amounts are in minor units of their currency (for IDR, 1 unit; for USD, cents). "
+    "Each entry is spending or income: never add income to spending, or different currencies "
+    "together; use the totals the tool gives. Cite every entry you use as [entry:<entry_id>]. "
     "If the entries don't answer the question, say so. Keep answers short."
 )
 
@@ -71,11 +69,6 @@ class PreparedAsk:
     idempotency_key: str
 
 
-async def _owner_today(connection: AsyncConnection, user_id: uuid.UUID) -> date:
-    zone = await connection.scalar(select(users.c.time_zone).where(users.c.user_id == user_id))
-    return datetime.now(ZoneInfo(zone or "UTC")).date()
-
-
 async def prepare(
     engine: AsyncEngine, question: Question, services: AskServices
 ) -> PreparedAsk | dict[str, Any]:
@@ -89,7 +82,7 @@ async def prepare(
             if repeat is not None:
                 return repeat
             await ensure_budget(connection, services.spend_cap_usd)
-            today = await _owner_today(connection, admission.user_id)
+            today = await owner_today(connection, admission.user_id)
             await recorder.save(connection, recorder.request_record(RequestStatus.RUNNING))
     except RefusedError as refusal:
         async with engine.begin() as connection:

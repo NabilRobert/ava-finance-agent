@@ -1,8 +1,15 @@
 """Ava's content tables. Only Ava's own login may read them; the pipeline's can't.
 
-- users, businesses, memberships: who may act for whom (I1-I3, G3, G4).
-- ledger_entries: a stand-in for Project 9's ledger until the contract is
-  wired up; each attach request brings its entry (G2), and Ava keeps a copy.
+- users, businesses, memberships: who may act for whom (I1-I3, G3, G4). A
+  user arriving from Telegram is known by their Telegram id (D21) and waits
+  for Arthur's approval (D23).
+- approval_requests, join_requests: what Arthur needs to recognise a
+  newcomer or a joining member (their Telegram name), kept only until he
+  decides. A new business and a joining member wait for him too (D23).
+- business_invites: the hash of each invite link's token, never the token.
+- ledger_entries: Ava's own entries (D17), money out or in.
+- entry_drafts: a message read into an entry, waiting for the person's ✅
+  (D20); confirming moves it into ledger_entries.
 - owner_keys: one data key per owner, wrapped by Ava's master key. Deleting
   the row destroys every file of that owner, backups included (A8).
 - attachments: encrypted files, linked to an entry.
@@ -30,10 +37,32 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
-from ava.metadata.vocabulary import DocumentType, OwnerKind
+from ava.metadata.vocabulary import ApprovalStatus, DocumentType, EntryDirection, OwnerKind
 from ava.schema import metadata, stored_values
 
 MEMBER_ROLES = ("owner", "member")
+
+
+def _approval_status() -> Enum:
+    return Enum(
+        ApprovalStatus,
+        name="approval_status",
+        native_enum=False,
+        create_constraint=True,
+        length=20,
+        values_callable=stored_values,
+    )
+
+
+def _direction() -> Enum:
+    return Enum(
+        EntryDirection,
+        name="entry_direction",
+        native_enum=False,
+        create_constraint=True,
+        length=20,
+        values_callable=stored_values,
+    )
 
 
 def _owner_kind() -> Enum:
@@ -54,6 +83,24 @@ users = Table(
     # Dates like "today" are worked out in the owner's zone (phase 4, answer cache).
     Column("time_zone", String(64), nullable=False, server_default="UTC"),
     Column("created_at", DateTime(timezone=True), nullable=False),
+    # The Telegram account this user is (D21); None for people made another way (tests, runs).
+    Column("telegram_user_id", BigInteger, nullable=True, unique=True),
+    Column(
+        "approval_status",
+        _approval_status(),
+        nullable=False,
+        server_default=ApprovalStatus.APPROVED.value,
+    ),
+)
+
+approval_requests = Table(
+    "approval_requests",
+    metadata,
+    Column("user_id", Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), primary_key=True),
+    # Only so Arthur can recognise who is asking; deleted with the row once he decides.
+    Column("display_name", String(200), nullable=False),
+    Column("username", String(64), nullable=True),
+    Column("requested_at", DateTime(timezone=True), nullable=False),
 )
 
 businesses = Table(
@@ -61,6 +108,13 @@ businesses = Table(
     metadata,
     Column("business_id", Uuid, primary_key=True),
     Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("name", String(100), nullable=True),  # None for businesses made before names (tests)
+    Column(
+        "approval_status",
+        _approval_status(),
+        nullable=False,
+        server_default=ApprovalStatus.APPROVED.value,
+    ),
 )
 
 memberships = Table(
@@ -76,6 +130,44 @@ memberships = Table(
     Column(
         "role", Enum(*MEMBER_ROLES, name="member_role", native_enum=False, create_constraint=True)
     ),
+    Column(
+        "approval_status",
+        _approval_status(),
+        nullable=False,
+        server_default=ApprovalStatus.APPROVED.value,
+    ),
+    PrimaryKeyConstraint("user_id", "business_id"),
+)
+
+business_invites = Table(
+    "business_invites",
+    metadata,
+    # SHA-256 of the link's token: a leaked table can't be turned back into links.
+    Column("token_hash", String(64), primary_key=True),
+    Column(
+        "business_id",
+        Uuid,
+        ForeignKey("businesses.business_id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column("created_by", Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+)
+
+join_requests = Table(
+    "join_requests",
+    metadata,
+    Column("user_id", Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False),
+    Column(
+        "business_id",
+        Uuid,
+        ForeignKey("businesses.business_id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column("display_name", String(200), nullable=False),
+    Column("username", String(64), nullable=True),
+    Column("requested_at", DateTime(timezone=True), nullable=False),
     PrimaryKeyConstraint("user_id", "business_id"),
 )
 
@@ -89,7 +181,32 @@ ledger_entries = Table(
     Column("amount_minor", BigInteger, nullable=False),  # whole minor units, never a float
     Column("currency", String(3), nullable=False),
     Column("occurred_on", Date, nullable=False),
+    Column("direction", _direction(), nullable=False, server_default=EntryDirection.SPENDING.value),
+    Column("category", String(40), nullable=True),  # the parser's category, e.g. "Makan"
     CheckConstraint("(user_id IS NULL) != (business_id IS NULL)", name="entry_has_one_owner"),
+)
+
+entry_drafts = Table(
+    "entry_drafts",
+    metadata,
+    Column("draft_id", Uuid, primary_key=True),
+    Column("request_id", Uuid, nullable=False),
+    Column("user_id", Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False),
+    Column(
+        "business_id",
+        Uuid,
+        ForeignKey("businesses.business_id", ondelete="CASCADE"),
+        nullable=True,
+    ),
+    Column("transaction_name", String(200), nullable=False),
+    # None while the amount is ambiguous: the person picks one of `amount_choices`.
+    Column("amount_minor", BigInteger, nullable=True),
+    Column("amount_choices", JSONB, nullable=True),
+    Column("currency", String(3), nullable=False),
+    Column("direction", _direction(), nullable=False),
+    Column("category", String(40), nullable=True),
+    Column("occurred_on", Date, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
 )
 
 owner_keys = Table(

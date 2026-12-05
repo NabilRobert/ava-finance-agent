@@ -1,0 +1,111 @@
+// The browser's only way to the server: same-origin requests to /api.
+//
+// The session is an HTTP-only cookie the browser sends by itself; scripts never
+// see it. Every change (any method but GET) carries the session's CSRF token,
+// which /api/me hands out. A failed request throws ApiError with Ava's reason
+// ("awaiting_approval", "not_a_member", ...) or the server's message.
+
+import type { TelegramLoginUser } from './telegram'
+import type { AnswerEvent } from './types'
+
+let csrfToken = ''
+
+export function setCsrfToken(token: string): void {
+  csrfToken = token
+}
+
+export class ApiError extends Error {
+  readonly status: number
+  readonly reason: string
+
+  constructor(status: number, reason: string) {
+    super(reason)
+    this.status = status
+    this.reason = reason
+  }
+}
+
+type Query = Record<string, string | number | null | undefined>
+
+function urlFor(path: string, query?: Query): string {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(query ?? {})) {
+    if (value !== null && value !== undefined && value !== '') params.set(key, String(value))
+  }
+  const search = params.toString()
+  return search ? `${path}?${search}` : path
+}
+
+async function send(method: string, path: string, body?: unknown, query?: Query): Promise<Response> {
+  const headers: Record<string, string> = {}
+  if (method !== 'GET') headers['X-CSRF-Token'] = csrfToken
+  let payload: BodyInit | undefined
+  if (body instanceof FormData) {
+    payload = body
+  } else if (body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    payload = JSON.stringify(body)
+  }
+  const response = await fetch(urlFor(path, query), { method, headers, body: payload, credentials: 'same-origin' })
+  if (!response.ok) throw await errorOf(response)
+  return response
+}
+
+async function errorOf(response: Response): Promise<ApiError> {
+  try {
+    const body = (await response.json()) as { reason?: string; detail?: string }
+    return new ApiError(response.status, body.reason ?? body.detail ?? response.statusText)
+  } catch {
+    return new ApiError(response.status, response.statusText)
+  }
+}
+
+export async function getJson<T>(path: string, query?: Query): Promise<T> {
+  return (await (await send('GET', path, undefined, query)).json()) as T
+}
+
+export async function postJson<T>(path: string, body: unknown = {}): Promise<T> {
+  return (await (await send('POST', path, body)).json()) as T
+}
+
+export async function postForm<T>(path: string, form: FormData): Promise<T> {
+  return (await (await send('POST', path, form)).json()) as T
+}
+
+export async function deleteJson<T>(path: string, query?: Query): Promise<T> {
+  return (await (await send('DELETE', path, undefined, query)).json()) as T
+}
+
+// Signing in has no session yet, so no CSRF token: X-Requested-With proves it came from this page.
+export async function login(user: TelegramLoginUser): Promise<{ status: string; csrf_token: string }> {
+  const response = await fetch('/api/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'ava' },
+    body: JSON.stringify(user),
+    credentials: 'same-origin',
+  })
+  if (!response.ok) throw await errorOf(response)
+  return (await response.json()) as { status: string; csrf_token: string }
+}
+
+// The events of a JSON-lines stream, as each line arrives, even when a line spans chunks.
+export async function* readJsonLines(stream: ReadableStream<Uint8Array>): AsyncGenerator<AnswerEvent> {
+  const reader = stream.getReader()
+  const decoder = new TextDecoder()
+  let pending = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    pending += decoder.decode(value, { stream: true })
+    const lines = pending.split('\n')
+    pending = lines.pop() ?? ''
+    for (const line of lines) if (line.trim()) yield JSON.parse(line) as AnswerEvent
+  }
+  if (pending.trim()) yield JSON.parse(pending) as AnswerEvent
+}
+
+export async function ask(question: string, businessId: string | null): Promise<AsyncGenerator<AnswerEvent>> {
+  const response = await send('POST', '/api/questions', { question, business_id: businessId })
+  if (!response.body) throw new ApiError(response.status, 'no answer came back')
+  return readJsonLines(response.body)
+}

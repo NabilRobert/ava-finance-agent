@@ -12,7 +12,7 @@ from datetime import date
 from pydantic_ai import FunctionToolset, RunContext
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava.entries import EntryQuery, find_entries, photos_for
+from ava.entries import EntryQuery, EntrySearch, find_entries, photos_for
 from ava.help_index import Embedder, search_help
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ErrorType, StepKind
@@ -44,8 +44,8 @@ async def find_my_entries(
 ) -> dict[str, object]:
     """The owner's entries between two dates (inclusive), optionally whose name contains a word.
 
-    Returns the newest entries and the total per currency, in minor units. Cite each
-    entry you use as [entry:<entry_id>].
+    Returns the newest entries and the totals per direction (spending, income) and per
+    currency, in minor units. Cite each entry you use as [entry:<entry_id>].
     """
     deps = ctx.deps
     try:
@@ -58,13 +58,9 @@ async def find_my_entries(
                 raise StepFailedError(ErrorType.EMPTY_RETRIEVAL)
     except StepFailedError:
         # Recorded as a failed step, but answered: "nothing found" is a fair answer.
-        return {"entries": [], "totals_by_currency_minor_units": {}, "is_truncated": False}
+        return EntrySearch(rows=[]).as_tool_result()
     deps.retrieved_entry_ids.update(uuid.UUID(str(row["entry_id"])) for row in found.rows)
-    return {
-        "entries": [{**row, "entry_id": str(row["entry_id"])} for row in found.rows],
-        "totals_by_currency_minor_units": found.totals_by_currency,
-        "is_truncated": found.is_truncated,
-    }
+    return found.as_tool_result()
 
 
 @ask_toolset.tool

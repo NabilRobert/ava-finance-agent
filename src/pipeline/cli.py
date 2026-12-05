@@ -15,6 +15,10 @@ import typer
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from pipeline.bigquery.cli import bigquery_app
+from pipeline.classifier.labels import read_label_studio_export
+from pipeline.classifier.model import ClassifierSettings, Spend, build_agent, openai_model
+from pipeline.classifier.run_eval import evaluate, load_benchmark_runs, report
+from pipeline.dashboard_export import export_dashboard
 from pipeline.ingest.run import IngestTarget, backfill, ingest
 from pipeline.ingest.warehouse import RunLog, open_warehouse
 from pipeline.settings import Settings
@@ -97,6 +101,37 @@ def run() -> None:
         _print_logs(asyncio.run(_run(None)))
         succeeded = _build(Settings().warehouse_path)
     _exit_unless(succeeded)
+
+
+@app.command(name="export-dashboard")
+def export_dashboard_command() -> None:
+    """Copy the marts into the file the Evidence dashboard reads (dashboard/)."""
+    settings = Settings()
+    copied = export_dashboard(settings.warehouse_path, settings.dashboard_path)
+    typer.echo(f"copied {copied} marts to {settings.dashboard_path}")
+
+
+@app.command(name="classify-eval")
+def classify_eval(
+    labels: Annotated[Path, typer.Option(help="Label Studio's JSON export of Arthur's labels")],
+    runs: Annotated[Path, typer.Option()] = Path("data/benchmark/failed_runs.json"),
+    report_path: Annotated[Path, typer.Option("--report")] = Path("docs/classifier-eval.md"),
+) -> None:
+    """Score the classifier and the rule baseline on Arthur's labels (P8); writes the report."""
+    settings = ClassifierSettings()
+    spend = Spend(cap_microusd=int(settings.cap_usd * 1_000_000))
+    agent = build_agent(openai_model(settings))
+    truth = read_label_studio_export(labels)
+    evaluation = asyncio.run(
+        evaluate(load_benchmark_runs(runs), truth, agent, spend, settings.model)
+    )
+    report_path.write_text(report(evaluation, settings.model))
+    verdict = evaluation.verdict
+    typer.echo(
+        f"{verdict.runs} runs: rule {verdict.rule_macro_f1:.1f}, classifier "
+        f"{verdict.classifier_macro_f1:.1f} macro-F1; ${evaluation.spent_usd:.4f}"
+    )
+    typer.echo(f"report: {report_path}")
 
 
 @app.command()
