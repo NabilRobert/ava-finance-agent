@@ -272,7 +272,7 @@ then a deletion audit: rows left for every deleted owner, which must be 0
 |---|---|---|
 | Block | Duplicate `request_id`, a missing key, an unknown status, a step with no request, an unknown `schema_version` | Marts are not updated; alert |
 | Warn | Row count far from the usual for this hour | Alert and carry on (the burst is meant to look unusual) |
-| Freshness | Ava's newest row is over 2 hours old | Alert: Ava may have stopped writing |
+| Freshness | Ava's newest row is over 2 hours old | Alert: Ava may have stopped writing (dropped 2026-12-05, D26 addendum: the heartbeats tell) |
 
 - **Retries are for things that heal themselves:** network and database
   errors retry 3 times with growing waits. A failed data check never

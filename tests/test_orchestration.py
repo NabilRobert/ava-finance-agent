@@ -95,27 +95,17 @@ def _query(warehouse_path: Path, sql: str) -> list[tuple[Any, ...]]:
         return connection.execute(sql).fetchall()
 
 
-async def test_the_hourly_job_ingests_builds_and_alerts_on_a_stale_source(
+async def test_the_hourly_job_ingests_and_builds_without_alerting_on_a_quiet_source(
     databases: Databases, pipeline: PipelineForTests
 ) -> None:
-    await generate_world(databases.app, small_world())  # December 1st: days old by now
+    # December 1st's world is days old by now: a quiet night looks the same to this job.
+    await generate_world(databases.app, small_world())
     result = await _run(pipeline, "hourly")
     assert result.success
     assert _query(Path(pipeline.warehouse_path), "SELECT count(*) > 0 FROM fct_requests") == [
         (True,)
     ]
-    sent = _alerts_sent()
-    assert any("over 2 hours old" in text for _, text in sent)
-    assert {chat for chat, _ in sent} == {ADMIN_ID}
-
-
-async def test_a_stale_source_alerts_once_not_every_hour(
-    databases: Databases, pipeline: PipelineForTests
-) -> None:
-    await generate_world(databases.app, small_world())
-    await _run(pipeline, "hourly")
-    await _run(pipeline, "hourly")
-    assert sum("over 2 hours old" in text for _, text in _alerts_sent()) == 1
+    assert not any("hours old" in text for _, text in _alerts_sent())
 
 
 async def test_a_failed_block_check_fails_the_run_without_a_retry(

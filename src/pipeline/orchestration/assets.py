@@ -4,7 +4,7 @@ a retry policy without waits.
 Hourly: the ingest fills the raw tables (`ava/raw_*`, the dbt sources' asset keys, so
 lineage runs from Ava's tables to every mart); dagster-dbt runs `dbt build`, where each
 model is an asset and each dbt test an asset check, and a failed block check fails the
-step, never retried; then the health check alerts on a stale source or a spike.
+step, never retried; then the health check alerts on a failure-rate spike.
 Nightly: the lake rewrite (compaction and deletions), then the deletion audit, which
 fails the run if any row is left for a deleted owner.
 """
@@ -28,7 +28,6 @@ from pipeline.ingest.run import IngestTarget, ingest
 from pipeline.ingest.sources import INGEST_ORDER, raw_table_name
 from pipeline.ingest.warehouse import RunLog
 from pipeline.orchestration.health import (
-    STALE_SOURCE,
     Problem,
     failure_rate_spike,
     warn_check_problem,
@@ -39,7 +38,7 @@ from pipeline.orchestration.resources import (
     warehouse_path_for_dbt,
 )
 from pipeline.settings import Settings
-from pipeline.transform import TRANSFORM_DIR, check_freshness, run_dbt
+from pipeline.transform import TRANSFORM_DIR, run_dbt
 
 DBT_PROJECT = DbtProject(project_dir=TRANSFORM_DIR, profiles_dir=TRANSFORM_DIR)
 DBT_SOURCE = "ava"  # transform/models/staging/sources.yml
@@ -114,11 +113,13 @@ def _alert(pipeline: PipelineResource, problems: list[Problem]) -> int:
 
 @dg.asset(deps=[NEWEST_MART], group_name="checks")
 def pipeline_health(pipeline: PipelineResource) -> dg.MaterializeResult[Any]:
-    """Alerts on a stale source or a failure-rate spike, and carries on."""
-    settings = pipeline.settings()
+    """Alerts on a failure-rate spike, and carries on.
+
+    Not on a quiet source: with few users, hours without a request are normal at night,
+    and an hourly alert would wake the admin for nothing. Whether Ava is up is the
+    heartbeats' job (watch.py). Arthur, 2026-12-05; D26 addendum.
+    """
     problems: list[Problem] = []
-    if not check_freshness(settings.warehouse_path):  # dbt opens the file itself: run first
-        problems.append(STALE_SOURCE)
     with pipeline.warehouse() as warehouse:
         spike = failure_rate_spike(warehouse)
     if spike is not None:

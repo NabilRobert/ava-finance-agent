@@ -5,7 +5,7 @@ AVA_ADMIN_TELEGRAM_ID). Without them an alert is written to the log instead, so 
 laptop without the token still runs every job. Messages hold names, counts and error
 types only, never an exception's text: a connection error can carry a database URL.
 
-A condition that stays true (a stale source, a failure-rate spike) would alert every
+A condition that stays true (a failure-rate spike, a service gone quiet) would alert every
 hour; `AlertLog` lets the same alert through at most once per REPEAT_INTERVAL, as
 systems-monitoring's Alertmanager does with its 4-hour repeat.
 """

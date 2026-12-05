@@ -1,11 +1,14 @@
 """What the hourly health check alerts on, besides failed runs (phase 4, section 5).
 
-- Freshness: Ava's newest row is over 2 hours old, so Ava may have stopped writing.
 - A failure-rate spike: Ava's failure rate in the newest hour reaches twice its normal
   over the 7 days before. "Newest hour" is the data's, not the clock's, so a backfill of
   old data judges old hours; quiet hours are skipped, since 1 failure in 3 is noise.
 - Warn checks: a dbt test that only warns (the hourly volume far from usual); reported by
   the dbt step itself, which is where dagster-dbt hands over the test results.
+
+Not a quiet source: hours without a request are normal at night, so whether Ava is up
+is left to the heartbeats (watch.py; D26 addendum). `ava-pipeline freshness` still
+checks by hand.
 
 Each problem has a stable key, so the alert log can hold back repeats (alerts.py).
 """
@@ -38,12 +41,6 @@ WHERE r.hour >= n.hour - INTERVAL 7 DAY
 class Problem:
     key: str  # stable across runs, for holding back repeats
     text: str  # the alert; names and counts only
-
-
-STALE_SOURCE = Problem(
-    "freshness:raw_requests",
-    "🟡 Ava pipeline: Ava's newest request is over 2 hours old. Ava may have stopped writing.",
-)
 
 
 def failure_rate_spike(warehouse: duckdb.DuckDBPyConnection) -> Problem | None:

@@ -159,7 +159,7 @@ http://127.0.0.1:3000. The jobs are in `src/pipeline/orchestration/definitions.p
 flowchart LR
     subgraph hourly["hourly, at 5 past"]
         raw["assets.py: ava_raw_tables<br/>(the ingest)"] --> dbt["assets.py: ava_dbt_models<br/>(dbt build, tests as checks)"]
-        dbt --> health["assets.py: pipeline_health<br/>(freshness, failure spike)"]
+        dbt --> health["assets.py: pipeline_health<br/>(failure spike)"]
     end
     subgraph nightly["nightly, 03:00 Jakarta"]
         rewrite["assets.py: lake_rewrite<br/>(ingest/compaction.py)"] --> audit["assets.py: deletion_audit<br/>(ingest/audit.py)"]
@@ -177,9 +177,10 @@ flowchart LR
    asset and each dbt test an asset check. A failed block check fails the step
    and skips what depends on it; a warn check is sent as an alert and the run
    carries on.
-3. **The health check** (`pipeline_health`, with `health.py`) alerts when Ava's
-   newest row is over 2 hours old, or when the newest hour fails at twice the
-   7-day normal. `alerts.py: AlertLog` holds back a repeat of the same alert for
+3. **The health check** (`pipeline_health`, with `health.py`) alerts when the
+   newest hour fails at twice the 7-day normal. It doesn't alert on a quiet
+   source: quiet hours are normal at night, and the heartbeats say whether Ava
+   is up (D26 addendum). `alerts.py: AlertLog` holds back a repeat of the same alert for
    4 hours.
 4. **Retries** (`resources.py`): a lost connection, a timeout or a locked file
    retries 3 times, from 30 s and doubling; anything else (bad data, a failed
@@ -326,7 +327,7 @@ flowchart TD
 | Grain | What one row of a table stands for, such as "one row per day and reason" | the comment at the top of each mart |
 | Block check | A dbt test that stops the marts from updating when it fails | `transform/models/staging/schema.yml` |
 | Warn check | A dbt test that only warns: the hourly volume far from usual | `transform/tests/generic/hourly_volume_is_usual.sql` |
-| Freshness | Fails when Ava's newest row is over 2 hours old | `transform/models/staging/sources.yml`, `ava-pipeline freshness` |
+| Freshness | Fails when Ava's newest row is over 2 hours old; a check you run by hand, not an alert | `transform/models/staging/sources.yml`, `ava-pipeline freshness` |
 | Keyed pseudonym | An owner's id hashed with a secret key: the same owner always gets the same key, which can't be turned back into the id | `transform/macros/owner_key.sql` |
 | Rule baseline | The simplest failure label, from the error type; the LLM classifier must beat it | `transform/seeds/rule_labels.csv` |
 | Failure classifier | A small model call that labels why a failed run failed, from its steps only (never its question); it ships only if it beats the rule baseline by 10 points of macro-F1 | `src/pipeline/classifier/`, `ava-pipeline classify-eval` |

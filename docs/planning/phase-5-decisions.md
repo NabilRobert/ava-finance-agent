@@ -562,6 +562,13 @@ check fails, or 5 or more of its spans fail (and 1 in 5).
   faster detection, or a bigger cap, is Arthur's call. All services silent at
   once is reported as one viewer problem (it keeps traces in memory, so a
   restart empties it), not as an outage per service.
+- **Addendum (2026-12-05): no alert for a quiet source.** The hourly check no
+  longer alerts when Ava's newest row is over 2 hours old (phase 4's freshness
+  rule). With few real users, quiet hours are normal at night, and it would
+  have messaged Arthur every few hours through every night. Whether Ava is up
+  is the heartbeats' job: they stop when Ava is down, whatever the traffic
+  (Arthur: "rely on the heartbeats"). `ava-pipeline freshness` still checks by
+  hand.
 
 ## D27: Ava's production Postgres runs on Arthur's server (settled 2026-12-04)
 
