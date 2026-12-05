@@ -1,7 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
+import { createMemoryHistory } from 'vue-router'
 import AddEntry from '@/components/AddEntry.vue'
+import SignIn from '@/components/SignIn.vue'
+import { createAvaRouter } from '@/router'
 import AdminView from '@/pages/AdminPage.vue'
 import DraftCard from '@/components/DraftCard.vue'
 import type { Draft } from '@/lib/types'
@@ -102,5 +105,16 @@ describe('the admin console', () => {
     await flushPromises()
     expect(api.postJson).toHaveBeenCalledWith('/api/admin/approvals/users/u1', { approve: true })
     expect(console.emitted('decided')).toHaveLength(1)
+  })
+})
+
+describe('a sign-in link from the bot', () => {
+  it('offers its button and takes the token off the address bar', async () => {
+    const router = createAvaRouter(createMemoryHistory())
+    await router.push('/#signin=abcDEF123_-abcDEF123_-abcDEF12')
+    const page = mount(SignIn, { props: { botId: '42' }, global: { plugins: [router] } })
+    await flushPromises()
+    expect(page.text()).toContain('Sign in to Ava')
+    expect(router.currentRoute.value.hash).toBe('')
   })
 })

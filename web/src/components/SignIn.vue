@@ -2,6 +2,7 @@
 // Sign in with Telegram (D21). Telegram's own script opens its login popup and
 // hands back data it signed; the server checks that signature and its age.
 import { onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { login, loginWithLink } from '@/lib/api'
 import { signinTokenFrom } from '@/lib/signin'
 import type { TelegramLoginUser } from '@/lib/telegram'
@@ -12,11 +13,21 @@ const props = defineProps<{ botId: string | null }>()
 const emit = defineEmits<{ 'signed-in': [] }>()
 const problem = ref('')
 const isReady = ref(Boolean(window.Telegram))
+const route = useRoute()
+const router = useRouter()
 // A link from the bot (D30) is spent only on a tap: a link preview opening the page spends nothing.
-const linkToken = ref(signinTokenFrom(window.location.hash))
+const linkToken = ref<string | null>(null)
+
+// Read through the router once its first navigation is done; clearing the address
+// before that would be undone when it finishes.
+async function takeLinkFromAddress(): Promise<void> {
+  await router.isReady()
+  linkToken.value = signinTokenFrom(route.hash)
+  if (linkToken.value) await router.replace({ hash: '' }) // off the address bar and the history
+}
 
 onMounted(() => {
-  if (linkToken.value) history.replaceState(null, '', window.location.pathname) // off the address bar
+  void takeLinkFromAddress()
   if (window.Telegram) return
   const script = document.createElement('script')
   script.src = TELEGRAM_SCRIPT
