@@ -1,35 +1,38 @@
 <script setup lang="ts">
-// Adding an entry: by message ("kopi 35rb", read by Ava's rules) or by the form
-// (typed exactly). Either way it becomes a draft, saved only on ✅ (D20).
+// Adding an entry: written the way you'd say it ("kopi 35rb", read by Ava's rules) or
+// typed into the form. Either way the answer is a draft, which the page shows (D20).
+import { Paperclip } from 'lucide-vue-next'
 import { ref } from 'vue'
-import { failureMessage, postJson } from '@/lib/api'
-import { rupiahFromInput } from '@/lib/money'
-import type { Draft, SavedEntry } from '@/lib/types'
-import DraftCard from './DraftCard.vue'
+import { useI18n } from 'vue-i18n'
+import { postJson } from '@/lib/api'
+import { failureMessage } from '@/lib/failure'
+import type { Draft } from '@/lib/types'
+import EntryForm from './add/EntryForm.vue'
 
 const WHY_NOT_A_DRAFT: Record<string, string> = {
-  not_an_entry: "That doesn't look like an entry. To ask Ava something, use Ask.",
-  sensitive_number: 'That looks like a card or account number, so nothing was saved. Leave it out and try again.',
-  unreadable: 'Ava couldn\'t read an amount it was sure of. Try "kopi 35rb".',
+  not_an_entry: 'add.notEntry',
+  sensitive_number: 'add.sensitive',
+  unreadable: 'add.unreadable',
 }
 
 const props = defineProps<{ businessId: string | null }>()
-const emit = defineEmits<{ saved: [entry: SavedEntry] }>()
+const emit = defineEmits<{ draft: [draft: Draft] }>()
+const file = defineModel<File | null>('file', { default: null })
+const { t } = useI18n()
 const message = ref('')
-const draft = ref<Draft | null>(null)
 const note = ref('')
-const form = ref({ name: '', amount: '', date: new Date().toISOString().slice(0, 10), direction: 'spending' })
 
 function show(answer: Draft): void {
   if (answer.status === 'draft' || answer.status === 'choose_amount') {
-    draft.value = answer
     note.value = ''
+    emit('draft', answer)
     return
   }
-  note.value = WHY_NOT_A_DRAFT[answer.status] ?? "Ava didn't save that."
+  note.value = t(WHY_NOT_A_DRAFT[answer.status] ?? 'draft.notSaved')
 }
 
 async function fromMessage(): Promise<void> {
+  if (!message.value.trim()) return
   try {
     show(await postJson<Draft>('/api/entries/drafts', { text: message.value, business_id: props.businessId }))
     message.value = ''
@@ -38,57 +41,36 @@ async function fromMessage(): Promise<void> {
   }
 }
 
-async function fromForm(): Promise<void> {
-  const amount = rupiahFromInput(form.value.amount)
-  if (!form.value.name.trim() || amount === null) {
-    note.value = 'Give the entry a name and an amount in rupiah.'
-    return
-  }
-  const body = {
-    transaction_name: form.value.name.trim(),
-    amount_minor: amount,
-    direction: form.value.direction,
-    occurred_on: form.value.date,
-    business_id: props.businessId,
-  }
-  show(await postJson<Draft>('/api/entries/drafts/form', body))
-}
-
-function saved(entry: SavedEntry): void {
-  draft.value = null
-  form.value = { ...form.value, name: '', amount: '' }
-  note.value = `Saved: ${entry.transaction_name}.`
-  emit('saved', entry)
+function pick(event: Event): void {
+  file.value = (event.target as HTMLInputElement).files?.[0] ?? null
 }
 </script>
 
 <template>
-  <section class="space-y-4">
-    <form class="flex gap-2" @submit.prevent="fromMessage">
-      <input v-model="message" class="field flex-1" placeholder="kopi 35rb" aria-label="Write an entry" required />
-      <button class="btn btn-primary">Add</button>
+  <div class="flex flex-col gap-5">
+    <form class="flex flex-col gap-2.5" @submit.prevent="fromMessage">
+      <label for="entry-text" class="kicker">{{ $t('add.write') }}</label>
+      <textarea
+        id="entry-text"
+        v-model="message"
+        rows="2"
+        class="min-h-20 resize-none rounded-xs border-2 border-brand-ink bg-card px-4 py-3.5 text-[22px] text-ink placeholder:text-muted focus:outline-none"
+        placeholder="kopi 35rb"
+        @keydown.enter.exact.prevent="fromMessage"
+      />
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="btn btn-quiet cursor-pointer">
+          <Paperclip class="size-[18px]" aria-hidden="true" />{{ file ? file.name : $t('add.pickFile') }}
+          <input type="file" accept="image/*,application/pdf" class="sr-only" @change="pick" />
+        </label>
+        <span class="flex-1 text-sm text-muted italic max-sm:hidden">{{ $t('add.example') }}</span>
+        <button class="btn btn-primary max-sm:flex-1">{{ $t('add.add') }}</button>
+      </div>
     </form>
-    <details class="rounded-2xl border border-line p-4">
-      <summary class="cursor-pointer text-muted">Or fill in the form</summary>
-      <form class="mt-3 grid gap-2 sm:grid-cols-2" @submit.prevent="fromForm">
-        <input v-model="form.name" class="field sm:col-span-2" placeholder="Name" aria-label="Name" />
-        <input v-model="form.amount" class="field" placeholder="35000" aria-label="Amount" />
-        <input v-model="form.date" type="date" class="field" aria-label="Date" />
-        <select v-model="form.direction" class="field sm:col-span-2" aria-label="Spending or income">
-          <option value="spending">Spending</option>
-          <option value="income">Income</option>
-        </select>
-        <button class="btn btn-primary sm:col-span-2">Add from the form</button>
-      </form>
-    </details>
-    <DraftCard
-      v-if="draft"
-      :key="draft.draft_id"
-      :draft="draft"
-      :business-id="businessId"
-      @saved="saved"
-      @closed="draft = null"
-    />
-    <p v-if="note" class="text-muted" data-test="note">{{ note }}</p>
-  </section>
+    <p v-if="note" class="m-0 text-neg" role="alert" data-test="note">{{ note }}</p>
+    <section class="flex flex-col gap-3 border-t border-line pt-[18px]">
+      <span class="kicker">{{ $t('add.orForm') }}</span>
+      <EntryForm v-model:file="file" :business-id="businessId" @answer="show" @problem="note = $event" />
+    </section>
+  </div>
 </template>

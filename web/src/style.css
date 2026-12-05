@@ -1,73 +1,179 @@
 @import 'tailwindcss';
 
 /*
-  Ava's palette, in one place: components use these names (bg-brand, text-ink…),
-  never a colour of their own.
-  - brand (deep teal): primary buttons, the active page, the month card
-  - plum: the accent, for the + button and highlights
-  - teal and mint: income and other good news
-  - blush: spending
-  The surface colours (page, card, ink, muted, line) switch with the device's
-  light or dark setting, below.
+  Ava's look ("a quiet ledger, set in type"): one serif, 2px corners, and the
+  palette's five colours with the tokens the design adds. Components use these
+  names only (bg-brand, text-ink, border-line…), never a colour of their own.
+
+  Light and dark follow the device, unless the person picks one on the Account
+  page: that sets data-theme on <html>, which wins over the device setting.
 */
 @theme {
-  --color-brand: #0c5776;
-  --color-teal: #59a19f;
-  --color-mint: #a7f6d8;
-  --color-blush: #f9cbcb;
-  --color-plum: #776e9a;
+  --font-sans: 'Source Serif 4', ui-serif, Georgia, serif;
+  --color-brand: #0c5776; /* primary buttons, the active page, the month card */
+  --color-teal: #59a19f; /* bars, chart fills */
+  --color-mint: #a7f6d8; /* income markers, income on the month card */
+  --color-blush: #f9cbcb; /* spending markers */
+  --color-plum: #776e9a; /* the accent: the + button, "Tambah catatan" */
+  --color-ledge-brand: #07384d; /* the stamp ledge under brand buttons */
+  --color-ledge-plum: #4e4770;
+  --color-paper: #fbfaf7; /* receipt previews, always light */
+  --color-scrim: rgb(6 24 32 / 0.38); /* behind menus and sheets */
+  --color-on-brand-muted: #cfe3ea; /* quiet text on the brand colour */
+  --ease-pen: cubic-bezier(0.3, 0.6, 0.4, 1); /* writing reveals */
+  --ease-page: cubic-bezier(0.6, 0.05, 0.3, 1); /* page turns, drawers */
 }
 
 @theme inline {
+  --color-brand-ink: var(--brand-ink); /* brand as text on the page */
+  --color-plum-ink: var(--plum-ink); /* links */
+  --color-pos: var(--pos); /* income text */
+  --color-neg: var(--neg); /* errors, refusals, danger */
+  --color-chart: var(--chart); /* the first chart series */
   --color-page: var(--page);
   --color-card: var(--card);
+  --color-sunk: var(--sunk); /* table heads, notes */
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
 }
 
 :root {
+  --brand-ink: #0c5776;
+  --plum-ink: #655c88;
+  --pos: #2b7472;
+  --neg: #a8414a;
+  --chart: #0c5776;
   --page: #eef5f5;
   --card: #ffffff;
+  --sunk: #e4eeee;
   --ink: #0d2b38;
   --muted: #5d7681;
   --line: #d8e6e8;
-  /* Chart colours: the palette, with the deep teal lightened in dark mode to stay visible. */
-  --chart-1: #0c5776;
-  --chart-2: #59a19f;
-  --chart-3: #776e9a;
-  --chart-4: #a7f6d8;
-  --chart-5: #f9cbcb;
+  --other: #c4d6d9; /* Lainnya in charts: quiet, but visible on a card */
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
+    --brand-ink: #86c6e0;
+    --plum-ink: #bcb3e0;
+    --pos: #86d0cc;
+    --neg: #f3a6ad;
+    --chart: #4a9cc0;
     --page: #061820;
     --card: #0d2a36;
+    --sunk: #0a2230;
     --ink: #e4f3f2;
     --muted: #8fadb5;
     --line: #1b3e4b;
-    --chart-1: #4a9cc0;
+    --other: #3f6370;
     color-scheme: dark;
   }
 }
 
-body {
-  background-color: var(--page);
-  color: var(--ink);
+:root[data-theme='dark'] {
+  --brand-ink: #86c6e0;
+  --plum-ink: #bcb3e0;
+  --pos: #86d0cc;
+  --neg: #f3a6ad;
+  --chart: #4a9cc0;
+  --page: #061820;
+  --card: #0d2a36;
+  --sunk: #0a2230;
+  --ink: #e4f3f2;
+  --muted: #8fadb5;
+  --line: #1b3e4b;
+  --other: #3f6370;
+  color-scheme: dark;
 }
 
-/* Buttons and inputs, shared so every page looks the same. */
+/* In the base layer, so a utility on an element (a link styled as a button) wins. */
+@layer base {
+  body {
+    background-color: var(--page);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  a {
+    color: var(--plum-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand-ink);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* Buttons are stamps: a 2px ledge under them that the press pushes into (90ms). */
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 font-medium transition disabled:opacity-50;
+  @apply inline-flex h-11 items-center justify-center gap-2 rounded-xs px-4 text-base whitespace-nowrap transition duration-[90ms] disabled:opacity-45;
 }
 @utility btn-primary {
-  @apply bg-brand text-white hover:opacity-90;
+  @apply bg-brand font-semibold text-white shadow-[0_2px_0_var(--color-ledge-brand)] active:translate-y-0.5 active:shadow-none;
+}
+@utility btn-plum {
+  @apply bg-plum font-semibold text-white shadow-[0_2px_0_var(--color-ledge-plum)] active:translate-y-0.5 active:shadow-none;
 }
 @utility btn-quiet {
-  @apply border border-line bg-card text-ink hover:bg-page;
+  @apply border border-line bg-card text-ink hover:bg-sunk active:translate-y-px;
+}
+@utility btn-danger {
+  @apply border border-neg font-semibold text-neg hover:bg-sunk;
 }
 @utility field {
-  @apply rounded-xl border border-line bg-card px-3 py-2 text-ink placeholder:text-muted focus:border-plum focus:outline-none;
+  @apply h-11 rounded-xs border border-line bg-card px-3 text-base text-ink placeholder:text-muted focus:border-brand-ink focus:outline-none;
+}
+/* The small caps label over a section: "TULIS SEPERTI BIASA". */
+@utility kicker {
+  @apply text-[13px] tracking-[0.08em] text-muted uppercase;
+}
+
+/* A new draft or row is written in, left to right (520ms, pen easing). */
+@keyframes ink-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+/* A draft that isn't saved is struck through before it goes. */
+@keyframes strike {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

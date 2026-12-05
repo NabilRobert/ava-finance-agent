@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barsFor, monthsFrom } from '@/lib/chart'
+import { average, monthsFrom, seriesFor } from '@/lib/chart'
 import { withoutCitations } from '@/lib/citations'
 import { formatMoney, rupiahFromInput } from '@/lib/money'
 import { signinTokenFrom } from '@/lib/signin'
@@ -33,18 +33,20 @@ describe('the chart', () => {
     expect(monthsFrom('2025-11', 3)).toEqual(['2025-11', '2025-12', '2026-01'])
   })
 
-  it('shows a month with nothing as an empty bar, and the tallest at full height', () => {
+  it('gives each month its total in one direction', () => {
     const totals = [
       { month: '2026-01', direction: 'spending', currency: 'IDR', total_minor: 200 },
       { month: '2026-03', direction: 'spending', currency: 'IDR', total_minor: 100 },
       { month: '2026-03', direction: 'income', currency: 'IDR', total_minor: 999 },
     ]
-    const bars = barsFor(totals, '2026-01-01', 3)
-    expect(bars.map((bar) => [bar.month, bar.total, bar.heightPercent])).toEqual([
-      ['2026-01', 200, 100],
-      ['2026-02', 0, 0],
-      ['2026-03', 100, 50],
-    ])
+    const months = monthsFrom('2026-01', 3)
+    expect(seriesFor(totals, months, 'spending')).toEqual([200, 0, 100]) // income left out, gaps as 0
+    expect(seriesFor(totals, months, 'income')).toEqual([0, 0, 999])
+  })
+
+  it('averages months, and an empty list as 0', () => {
+    expect(average([200, 0, 100])).toBe(100)
+    expect(average([])).toBe(0)
   })
 })
 

@@ -1,13 +1,17 @@
 <script setup lang="ts">
-// Attaching a receipt (photo or PDF) to an entry; Ava encrypts and keeps it (D18).
-import { ref } from 'vue'
-import { Paperclip } from 'lucide-vue-next'
+// Attaching a receipt (photo or PDF) to an entry; Ava encrypts and keeps it, and no model
+// ever reads it (D18). With `labelled`, the state is written beside the paperclip.
+import { Check, LoaderCircle, Paperclip, X } from 'lucide-vue-next'
+import { computed, ref } from 'vue'
 import { postForm } from '@/lib/api'
 import type { Entry } from '@/lib/types'
 
-const props = defineProps<{ entry: Entry; businessId: string | null }>()
-const state = ref<'idle' | 'sending' | 'attached' | 'failed'>('idle')
-const LABELS = { sending: '…', attached: '✓', failed: '!' }
+type State = 'idle' | 'sending' | 'attached' | 'refused'
+
+const props = defineProps<{ entry: Entry; businessId: string | null; labelled?: boolean }>()
+const state = ref<State>('idle')
+const ICONS = { idle: Paperclip, sending: LoaderCircle, attached: Check, refused: X }
+const icon = computed(() => ICONS[state.value])
 
 async function upload(event: Event): Promise<void> {
   const file = (event.target as HTMLInputElement).files?.[0]
@@ -20,18 +24,19 @@ async function upload(event: Event): Promise<void> {
     await postForm('/api/attachments', form)
     state.value = 'attached'
   } catch {
-    state.value = 'failed' // too large, an unsupported type, or Ava refused
+    state.value = 'refused' // too large, an unsupported type, or Ava refused
   }
 }
 </script>
 
 <template>
   <label
-    class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-page"
-    :title="state === 'failed' ? 'Ava refused that file' : 'Attach a receipt'"
+    class="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xs px-2 text-[15px] text-muted hover:bg-sunk"
+    :class="state === 'refused' ? 'text-neg' : state === 'attached' ? 'text-pos' : ''"
+    :title="$t(`attach.${state}`)"
   >
-    <Paperclip v-if="state === 'idle'" class="size-4" aria-label="Attach a receipt" />
-    <span v-else>{{ LABELS[state] }}</span>
-    <input type="file" accept="image/*,application/pdf" class="hidden" @change="upload" />
+    <component :is="icon" class="size-4" :class="state === 'sending' ? 'animate-spin' : ''" aria-hidden="true" />
+    <span :class="labelled ? '' : 'sr-only'">{{ $t(`attach.${state}`) }}</span>
+    <input type="file" accept="image/*,application/pdf" class="sr-only" @change="upload" />
   </label>
 </template>

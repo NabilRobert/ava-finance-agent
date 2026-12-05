@@ -1,34 +1,34 @@
 <script setup lang="ts">
-// One entry: an arrow for spending or income, its name, category and day, and the amount.
+// One entry in a list: a mint (income) or blush (spending) marker, the name with its
+// category and day, and the amount; income in the positive colour with a +.
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-vue-next'
+import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
 import type { Entry } from '@/lib/types'
 
 defineProps<{ entry: Entry }>()
+const { locale } = useI18n()
 </script>
 
 <template>
-  <li class="flex items-center gap-3 py-3">
+  <li class="grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-3.5 border-b border-line py-[11px]">
     <span
-      class="grid size-10 shrink-0 place-items-center rounded-2xl"
-      :class="entry.direction === 'income' ? 'bg-mint text-brand' : 'bg-blush text-plum'"
+      class="grid size-7 place-items-center rounded-full text-[#0d2b38]"
+      :class="entry.direction === 'income' ? 'bg-mint' : 'bg-blush'"
     >
-      <ArrowDownLeft v-if="entry.direction === 'income'" class="size-5" aria-label="Income" />
-      <ArrowUpRight v-else class="size-5" aria-label="Spending" />
+      <ArrowDownLeft v-if="entry.direction === 'income'" class="size-4" :aria-label="$t('common.income')" />
+      <ArrowUpRight v-else class="size-4" :aria-label="$t('common.spending')" />
     </span>
-    <span class="min-w-0 flex-1">
-      <span class="block truncate font-medium">{{ entry.transaction_name }}</span>
-      <span class="block truncate text-sm text-muted"
-        >{{ entry.category ?? 'Lainnya' }} · {{ shortDate(entry.occurred_on) }}</span
+    <span class="flex min-w-0 flex-col">
+      <span class="truncate text-[17px]">{{ entry.transaction_name }}</span>
+      <span class="truncate text-sm text-muted"
+        >{{ entry.category ?? 'Lainnya' }} · {{ shortDate(entry.occurred_on, locale as 'id' | 'en') }}</span
       >
     </span>
-    <span
-      class="shrink-0 text-sm font-semibold tabular-nums sm:text-base"
-      :class="entry.direction === 'income' ? 'text-teal' : ''"
-    >
+    <span class="flex items-center gap-1 text-[17px]" :class="entry.direction === 'income' ? 'text-pos' : ''">
       {{ entry.direction === 'income' ? '+' : '' }}{{ formatMoney(entry.amount_minor, entry.currency) }}
+      <slot />
     </span>
-    <slot />
   </li>
 </template>

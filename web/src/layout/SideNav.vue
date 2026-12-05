@@ -1,23 +1,44 @@
 <script setup lang="ts">
-// The desktop sidebar: every page this person may open, the current one highlighted.
+// The desktop sidebar: the wordmark, whose entries are shown, the pages, and at its foot
+// the language and About.
+import { BookOpen, Languages } from 'lucide-vue-next'
 import type { Page } from '@/lib/pages'
+import AvaWordmark from '@/components/AvaWordmark.vue'
+import LangSwitch from './LangSwitch.vue'
+import ScopeSwitch from './ScopeSwitch.vue'
 
-defineProps<{ pages: Page[] }>()
+defineProps<{ pages: Page[]; showScope: boolean }>()
 </script>
 
 <template>
-  <nav class="hidden w-60 shrink-0 flex-col gap-1 border-r border-line bg-card p-4 md:flex" aria-label="Pages">
-    <p class="mb-6 px-3 text-2xl font-semibold tracking-tight text-brand dark:text-mint">Ava</p>
-    <RouterLink
-      v-for="page in pages"
-      :key="page.name"
-      :to="page.path"
-      class="flex items-center gap-3 rounded-xl px-3 py-2 text-muted hover:bg-page"
-      active-class="!bg-brand !text-white"
-      exact-active-class="!bg-brand !text-white"
-    >
-      <component :is="page.icon" class="size-5" aria-hidden="true" />
-      {{ page.label }}
-    </RouterLink>
-  </nav>
+  <aside class="hidden w-60 shrink-0 flex-col gap-7 border-r border-line px-5 pt-8 pb-6 md:flex" aria-label="Ava">
+    <RouterLink to="/" class="pl-3 text-brand-ink no-underline"><AvaWordmark size="lg" /></RouterLink>
+    <div v-if="showScope" class="flex flex-col gap-1.5 px-3">
+      <span class="text-[13px] tracking-[0.06em] text-muted uppercase">{{ $t('shell.showing') }}</span>
+      <ScopeSwitch />
+    </div>
+    <nav class="flex flex-col gap-0.5" aria-label="Pages">
+      <RouterLink
+        v-for="item in pages"
+        :key="item.name"
+        :to="item.path"
+        class="flex h-[42px] items-center gap-3 rounded-xs px-3 text-[17px] text-ink no-underline hover:bg-sunk"
+        :exact-active-class="'!bg-brand !text-white font-semibold'"
+      >
+        <component :is="item.icon" class="size-5" aria-hidden="true" />
+        {{ $t(item.label) }}
+      </RouterLink>
+    </nav>
+    <div class="mt-auto flex flex-col gap-3.5 px-3">
+      <div class="flex items-center justify-between">
+        <span class="flex items-center gap-2 text-[15px] text-muted">
+          <Languages class="size-4" aria-hidden="true" />{{ $t('shell.language') }}
+        </span>
+        <LangSwitch />
+      </div>
+      <RouterLink to="/about" class="flex items-center gap-2 text-[15px] text-muted no-underline hover:text-ink">
+        <BookOpen class="size-4" aria-hidden="true" />{{ $t('nav.about') }}
+      </RouterLink>
+    </div>
+  </aside>
 </template>

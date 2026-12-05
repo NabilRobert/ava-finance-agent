@@ -1,37 +1,52 @@
 <script setup lang="ts">
-// The admin console (D23): everyone and everything waiting for approval. Only
-// the admin's Telegram account can open it; the server checks that, not this page.
+// The admin console (D23): everyone and everything waiting for approval, by kind, with
+// Approve all. Only the admin's Telegram account can open it; the server checks that,
+// not this page.
 import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { getJson, postJson } from '@/lib/api'
+import { shortDate } from '@/lib/month'
+import type { Lang } from '@/lib/preferences'
 import type { Approvals } from '@/lib/types'
 import ApprovalList, { type Waiting } from '@/components/ApprovalList.vue'
+import SectionHead from '@/components/SectionHead.vue'
+import SegmentedControl from '@/components/SegmentedControl.vue'
+
+type Kind = 'people' | 'businesses' | 'members'
 
 const emit = defineEmits<{ decided: [] }>()
+const { t, locale } = useI18n()
 const waiting = ref<Approvals | null>(null)
+const kind = ref<Kind>('people')
 
-const people = computed<Waiting[]>(() =>
-  (waiting.value?.users ?? []).map((u) => ({
-    key: u.user_id,
-    label: u.display_name,
-    detail: u.username ? `@${u.username}` : undefined,
-    path: `users/${u.user_id}`,
+const when = (requestedAt: string): string => shortDate(requestedAt.slice(0, 10), locale.value as Lang)
+const lists = computed<Record<Kind, Waiting[]>>(() => ({
+  people: (waiting.value?.users ?? []).map((user) => ({
+    key: user.user_id,
+    label: user.display_name,
+    detail: [user.username ? `@${user.username}` : '', when(user.requested_at)].filter(Boolean).join(' · '),
+    path: `users/${user.user_id}`,
+  })),
+  businesses: (waiting.value?.businesses ?? []).map((business) => ({
+    key: business.business_id,
+    label: business.name,
+    detail: when(business.requested_at),
+    path: `businesses/${business.business_id}`,
+  })),
+  members: (waiting.value?.members ?? []).map((member) => ({
+    key: `${member.business_id}/${member.user_id}`,
+    label: member.display_name,
+    detail: `→ ${member.business_name} · ${when(member.requested_at)}`,
+    path: `members/${member.business_id}/${member.user_id}`,
+  })),
+}))
+const kinds = computed(() =>
+  (['people', 'businesses', 'members'] as Kind[]).map((value) => ({
+    value,
+    label: `${t(`admin.${value}`)} ${lists.value[value].length}`,
   })),
 )
-const businesses = computed<Waiting[]>(() =>
-  (waiting.value?.businesses ?? []).map((b) => ({
-    key: b.business_id,
-    label: b.name,
-    path: `businesses/${b.business_id}`,
-  })),
-)
-const members = computed<Waiting[]>(() =>
-  (waiting.value?.members ?? []).map((m) => ({
-    key: `${m.business_id}/${m.user_id}`,
-    label: m.display_name,
-    detail: `→ ${m.business_name}`,
-    path: `members/${m.business_id}/${m.user_id}`,
-  })),
-)
+const shown = computed(() => lists.value[kind.value])
 
 async function load(): Promise<void> {
   waiting.value = await getJson<Approvals>('/api/admin/approvals')
@@ -43,13 +58,29 @@ async function decide(path: string, approve: boolean): Promise<void> {
   emit('decided')
 }
 
+// One at a time, so a refusal stops the rest and the list shows what's left.
+async function approveAll(): Promise<void> {
+  for (const item of shown.value) await postJson(`/api/admin/approvals/${item.path}`, { approve: true })
+  await load()
+  emit('decided')
+}
+
 onMounted(load)
 </script>
 
 <template>
-  <div v-if="waiting" class="grid gap-5 lg:grid-cols-3">
-    <ApprovalList title="New people" :items="people" empty-text="Nobody is waiting." @decide="decide" />
-    <ApprovalList title="New businesses" :items="businesses" empty-text="No businesses are waiting." @decide="decide" />
-    <ApprovalList title="Members joining" :items="members" empty-text="Nobody is joining." @decide="decide" />
-  </div>
+  <section v-if="waiting" class="flex max-w-[760px] flex-col gap-3.5">
+    <SectionHead :title="$t('admin.queue')" />
+    <div class="flex flex-wrap items-center gap-3">
+      <SegmentedControl v-model="kind" :options="kinds" :label="$t('admin.queue')" />
+      <button
+        v-if="shown.length > 1"
+        class="text-[15px] whitespace-nowrap text-plum-ink sm:ml-auto"
+        @click="approveAll"
+      >
+        {{ $t('admin.approveAll', { n: shown.length }) }}
+      </button>
+    </div>
+    <ApprovalList :items="shown" @decide="decide" />
+  </section>
 </template>

@@ -1,22 +1,34 @@
 <script setup lang="ts">
-// Sign in with Telegram (D21). Telegram's own script opens its login popup and
-// hands back data it signed; the server checks that signature and its age.
-import { onMounted, ref } from 'vue'
+// Sign in with Telegram (D21): Telegram's own script opens its login popup and hands
+// back data it signed; the server checks that signature and its age. A link from the
+// bot's /web (D30) signs in with one more tap instead.
+import { ArrowRight, Clock, Send } from 'lucide-vue-next'
+import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { login, loginWithLink } from '@/lib/api'
 import { signinTokenFrom } from '@/lib/signin'
 import type { TelegramLoginUser } from '@/lib/telegram'
+import StepList from './StepList.vue'
+import WelcomeLayout from './signin/WelcomeLayout.vue'
 
 const TELEGRAM_SCRIPT = 'https://telegram.org/js/telegram-widget.js?22'
 
-const props = defineProps<{ botId: string | null }>()
+const props = defineProps<{ botId: string | null; botUsername: string | null }>()
 const emit = defineEmits<{ 'signed-in': [] }>()
+const { t } = useI18n()
 const problem = ref('')
 const isReady = ref(Boolean(window.Telegram))
 const route = useRoute()
 const router = useRouter()
-// A link from the bot (D30) is spent only on a tap: a link preview opening the page spends nothing.
+// A link from the bot is spent only on a tap: a link preview opening the page spends nothing.
 const linkToken = ref<string | null>(null)
+const bot = computed(() => (props.botUsername ? `@${props.botUsername}` : 'bot Ava'))
+const botSteps = computed(() => [
+  { title: t('signin.steps.open', { bot: bot.value }) },
+  { title: t('signin.steps.web') },
+  { title: t('signin.steps.tap') },
+])
 
 // Read through the router once its first navigation is done; clearing the address
 // before that would be undone when it finishes.
@@ -26,15 +38,19 @@ async function takeLinkFromAddress(): Promise<void> {
   if (linkToken.value) await router.replace({ hash: '' }) // off the address bar and the history
 }
 
-onMounted(() => {
-  void takeLinkFromAddress()
+function loadTelegramScript(): void {
   if (window.Telegram) return
   const script = document.createElement('script')
   script.src = TELEGRAM_SCRIPT
   script.async = true
   script.onload = () => (isReady.value = true)
-  script.onerror = () => (problem.value = "Telegram's sign-in didn't load. Check your connection and reload.")
+  script.onerror = () => (problem.value = t('signin.widgetFailed'))
   document.head.appendChild(script)
+}
+
+onMounted(() => {
+  void takeLinkFromAddress()
+  loadTelegramScript()
 })
 
 async function signedBy(user: TelegramLoginUser | false): Promise<void> {
@@ -43,7 +59,7 @@ async function signedBy(user: TelegramLoginUser | false): Promise<void> {
     await login(user)
     emit('signed-in')
   } catch {
-    problem.value = 'Telegram sign-in was refused. Please try again.'
+    problem.value = t('signin.refused')
   }
 }
 
@@ -53,7 +69,7 @@ async function signInWithLink(): Promise<void> {
     await loginWithLink(linkToken.value)
     emit('signed-in')
   } catch {
-    problem.value = 'This sign-in link is used or expired. Send /web to the bot for a new one.'
+    problem.value = t('signin.linkUsed')
   } finally {
     linkToken.value = null
   }
@@ -66,12 +82,43 @@ function signIn(): void {
 </script>
 
 <template>
-  <section class="space-y-3">
-    <p>Ava keeps track of your money from a chat. Sign in with your Telegram account.</p>
-    <button v-if="linkToken" class="btn w-full bg-plum text-white" @click="signInWithLink">Sign in to Ava</button>
-    <button class="btn btn-primary w-full" :disabled="!isReady || !botId" @click="signIn">Sign in with Telegram</button>
-    <p v-if="!botId" class="text-sm text-muted">Sign-in isn't set up on this server yet.</p>
-    <p class="text-sm text-muted">Or send <code>/web</code> to Ava's bot for a sign-in link.</p>
-    <p v-if="problem" class="text-plum">{{ problem }}</p>
-  </section>
+  <WelcomeLayout v-if="linkToken" :kicker="$t('signin.linkKicker')" :head="$t('signin.linkHead')">
+    <div class="flex flex-col gap-[18px]">
+      <button class="btn btn-primary h-[54px] text-[17px]" @click="signInWithLink">
+        {{ $t('signin.linkButton') }}<ArrowRight class="size-5" aria-hidden="true" />
+      </button>
+      <span class="flex items-center gap-2 text-[15px] text-muted"
+        ><Clock class="size-4" aria-hidden="true" />{{ $t('signin.linkNote') }}</span
+      >
+    </div>
+  </WelcomeLayout>
+  <WelcomeLayout v-else :kicker="$t('signin.kicker')" :head="$t('signin.head')">
+    <div class="flex flex-col gap-[22px]">
+      <button class="btn btn-primary h-[54px] text-[17px]" :disabled="!isReady || !botId" @click="signIn">
+        <Send class="size-5" aria-hidden="true" />{{ $t('signin.telegram') }}
+      </button>
+      <p v-if="!botId" class="m-0 text-sm text-muted">{{ $t('signin.notSetUp') }}</p>
+      <div class="flex items-center gap-3 text-sm text-muted">
+        <span class="h-px flex-1 bg-line" />{{ $t('signin.orBot') }}<span class="h-px flex-1 bg-line" />
+      </div>
+      <StepList :steps="botSteps" small />
+      <a
+        v-if="botUsername"
+        :href="`https://t.me/${botUsername}`"
+        class="btn btn-quiet h-12 no-underline"
+        target="_blank"
+        rel="noopener"
+      >
+        {{ $t('signin.openBot', { bot }) }}
+      </a>
+      <span class="text-sm leading-normal text-pretty text-muted">{{ $t('signin.notInvited') }}</span>
+    </div>
+  </WelcomeLayout>
+  <p
+    v-if="problem"
+    class="fixed inset-x-4 bottom-4 m-0 rounded-xs bg-card p-3 text-neg shadow-lg md:left-auto md:w-[420px]"
+    role="alert"
+  >
+    {{ problem }}
+  </p>
 </template>

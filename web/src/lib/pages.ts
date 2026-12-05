@@ -1,17 +1,18 @@
 // Every page of the app, in one list: the router builds its routes from it, and the
-// sidebar and the bottom bar show the pages a person may open. An approved person
-// sees their own pages; the admin also sees Admin, even while their own account
-// waits, so they can approve themselves (D23).
+// sidebar, the bottom bar and More show the pages a person may open. An approved person
+// sees their own pages; the admin also sees Admin, even while their own account waits,
+// so they can approve themselves (D23). Labels are message keys (src/i18n).
 
 import type { Component } from 'vue'
 import {
-  Building2,
+  BookOpen,
+  BriefcaseBusiness,
   ChartColumn,
   Ellipsis,
   House,
-  MessageCircle,
+  List,
+  MessageSquare,
   Plus,
-  ReceiptText,
   ShieldCheck,
   UserRound,
 } from 'lucide-vue-next'
@@ -21,105 +22,49 @@ export type Audience = 'approved' | 'admin'
 export interface Page {
   name: string
   path: string
-  label: string
+  label: string // a message key, e.g. "nav.home"
   icon: Component
   audience: Audience
   load: () => Promise<Component>
 }
 
+function page(name: string, path: string, icon: Component, load: Page['load'], audience: Audience = 'approved'): Page {
+  return { name, path, label: `nav.${name}`, icon, audience, load }
+}
+
 export const PAGES: Page[] = [
-  {
-    name: 'home',
-    path: '/',
-    label: 'Home',
-    icon: House,
-    audience: 'approved',
-    load: () => import('@/pages/HomePage.vue'),
-  },
-  {
-    name: 'entries',
-    path: '/entries',
-    label: 'Entries',
-    icon: ReceiptText,
-    audience: 'approved',
-    load: () => import('@/pages/EntriesPage.vue'),
-  },
-  {
-    name: 'add',
-    path: '/add',
-    label: 'Add entry',
-    icon: Plus,
-    audience: 'approved',
-    load: () => import('@/pages/AddPage.vue'),
-  },
-  {
-    name: 'ask',
-    path: '/ask',
-    label: 'Ask',
-    icon: MessageCircle,
-    audience: 'approved',
-    load: () => import('@/pages/AskPage.vue'),
-  },
-  {
-    name: 'insights',
-    path: '/insights',
-    label: 'Insights',
-    icon: ChartColumn,
-    audience: 'approved',
-    load: () => import('@/pages/InsightsPage.vue'),
-  },
-  {
-    name: 'businesses',
-    path: '/businesses',
-    label: 'Businesses',
-    icon: Building2,
-    audience: 'approved',
-    load: () => import('@/pages/BusinessesPage.vue'),
-  },
-  {
-    name: 'admin',
-    path: '/admin',
-    label: 'Admin',
-    icon: ShieldCheck,
-    audience: 'admin',
-    load: () => import('@/pages/AdminPage.vue'),
-  },
-  {
-    name: 'account',
-    path: '/account',
-    label: 'Account',
-    icon: UserRound,
-    audience: 'approved',
-    load: () => import('@/pages/AccountPage.vue'),
-  },
-  {
-    name: 'more',
-    path: '/more',
-    label: 'More',
-    icon: Ellipsis,
-    audience: 'approved',
-    load: () => import('@/pages/MorePage.vue'),
-  },
+  page('home', '/', House, () => import('@/pages/HomePage.vue')),
+  page('entries', '/entries', List, () => import('@/pages/EntriesPage.vue')),
+  page('add', '/add', Plus, () => import('@/pages/AddPage.vue')),
+  page('ask', '/ask', MessageSquare, () => import('@/pages/AskPage.vue')),
+  page('insights', '/insights', ChartColumn, () => import('@/pages/InsightsPage.vue')),
+  page('businesses', '/businesses', BriefcaseBusiness, () => import('@/pages/BusinessesPage.vue')),
+  page('admin', '/admin', ShieldCheck, () => import('@/pages/AdminPage.vue'), 'admin'),
+  page('account', '/account', UserRound, () => import('@/pages/AccountPage.vue')),
+  page('about', '/about', BookOpen, () => import('@/pages/AboutPage.vue')),
+  page('more', '/more', Ellipsis, () => import('@/pages/MorePage.vue')),
 ]
 
-// The phone's bottom bar: the everyday pages, with Add as the big middle button.
+// The desktop sidebar, in the design's order; About sits at its foot instead.
+export const SIDEBAR = ['home', 'entries', 'add', 'ask', 'insights', 'businesses', 'admin', 'account']
+// The phone's bottom bar: Add is the big round button in the middle.
 export const BOTTOM_BAR = ['home', 'entries', 'add', 'ask', 'more']
-// Pages the phone reaches through More, and the desktop sidebar lists directly.
-export const SIDEBAR_ONLY = ['insights', 'businesses', 'admin', 'account']
+// What More lists on a phone.
+export const MORE = ['insights', 'businesses', 'admin', 'account', 'about']
 
 export interface Viewer {
   isApproved: boolean
   isAdmin: boolean
 }
 
-export function mayOpen(page: Page, viewer: Viewer): boolean {
-  return page.audience === 'admin' ? viewer.isAdmin : viewer.isApproved
+export function mayOpen(target: Page, viewer: Viewer): boolean {
+  return target.audience === 'admin' ? viewer.isAdmin : viewer.isApproved
 }
 
 export function pagesFor(viewer: Viewer, names: string[]): Page[] {
   return names
-    .map((name) => PAGES.find((page) => page.name === name))
-    .filter((page): page is Page => page !== undefined && mayOpen(page, viewer))
+    .map((name) => PAGES.find((candidate) => candidate.name === name))
+    .filter((found): found is Page => found !== undefined && mayOpen(found, viewer))
 }
 
 // Where someone lands who opened a page they can't: Home, or Admin for a waiting admin.
