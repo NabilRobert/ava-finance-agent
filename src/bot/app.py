@@ -13,10 +13,12 @@ import typer
 from aiogram import Bot, Dispatcher
 from aiogram.fsm.storage.memory import MemoryStorage
 
+from ava.telemetry import configure_tracing, inject_trace_context
 from ava_client import AvaClient
 from bot import buttons, handlers
 from bot.people import BotContext
 from bot.settings import BotSettings
+from bot.telemetry import SERVICE_NAME, instrument_dispatcher
 
 ANSWER_TIMEOUT_SECONDS = 60.0  # a streamed answer stays open while Ava writes
 
@@ -33,6 +35,7 @@ def build_dispatcher(context: BotContext) -> Dispatcher:
     dispatcher = Dispatcher(storage=MemoryStorage())
     dispatcher.include_routers(buttons.buttons_router(), handlers.messages_router())
     dispatcher["context"] = context
+    instrument_dispatcher(dispatcher)
     return dispatcher
 
 
@@ -45,7 +48,11 @@ def _required(value: str | None, name: str) -> str:
 async def _run(settings: BotSettings) -> None:
     token = _required(settings.telegram_bot_token, "TELEGRAM_BOT_TOKEN")
     caller_key = _required(settings.caller_key, "AVA_CALLER_KEY")
-    async with httpx.AsyncClient(base_url=settings.ava_url, timeout=ANSWER_TIMEOUT_SECONDS) as http:
+    async with httpx.AsyncClient(
+        base_url=settings.ava_url,
+        timeout=ANSWER_TIMEOUT_SECONDS,
+        event_hooks={"request": [inject_trace_context]},
+    ) as http:
         context = BotContext(AvaClient(http, caller_key), settings.admin_telegram_id)
         bot = Bot(token)
         try:
@@ -58,4 +65,9 @@ async def _run(settings: BotSettings) -> None:
 @app.command()
 def run() -> None:
     """Answer people on Telegram until stopped."""
-    asyncio.run(_run(BotSettings()))
+    provider = configure_tracing(SERVICE_NAME)
+    try:
+        asyncio.run(_run(BotSettings()))
+    finally:
+        if provider is not None:
+            provider.shutdown()

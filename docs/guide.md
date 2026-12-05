@@ -207,14 +207,21 @@ flowchart LR
 ```
 
 1. **Each service sets up tracing once** with `ava/telemetry.py: configure_tracing`
-   and its own name (`ava`, `ava-bot`, `ava-web`, `ava-pipeline`).
+   and its own name (`ava`, `ava-bot`, `ava-web`, `ava-pipeline`): in `ava/cli.py:
+   serve`, `bot/app.py: run`, `web/app.py: run` and the pipeline's CLI. Each shuts the
+   provider down on the way out, so the last spans are sent.
 2. **A bot update** becomes a `bot update` span (`bot/telemetry.py: UpdateTracing`)
-   with its kind and whether a handler took it. The bot's httpx client sends the
-   trace to Ava (`inject_trace_context`), so Ava's request span joins it.
+   with its kind and whether a handler took it (`bot/app.py: build_dispatcher` adds
+   it). The bot's and the web's httpx clients send the trace to Ava
+   (`ava/telemetry.py: inject_trace_context`), so Ava's request span joins it.
 3. **An HTTP request** to Ava or the web back end becomes one span named by its route
-   template (`TracingMiddleware`); a 5xx marks it as an error.
+   template (`TracingMiddleware`, added by `instrument_app` in `ava/api.py: create_app`
+   and `web/app.py: create_web_app`); a 5xx marks it as an error. Both apps turn
+   FastAPI's own tracing off, since it records paths with ids in them.
 4. **A heartbeat** span every 15 minutes says the service is up and its check passed
-   (`heartbeat`, with `database_check` for Ava and `TelegramHeartbeat` for the bot).
+   (`heartbeat`, with `database_check` for Ava, `TelegramHeartbeat` for the bot, and
+   `web/app.py: ava_answers` for the web back end, which is healthy while Ava answers).
+   Each app's lifespan runs it.
 5. **The watcher** (`orchestration/watch.py: find_problems`) reads each service's last
    45 minutes: no beat in that time is "down", 5 or more failed spans in the last 15
    minutes an error spike, and every service silent at once a viewer problem; `alert_changes` sends the admin new problems, repeats open ones every
@@ -356,7 +363,7 @@ flowchart TD
 | Deletion audit | The nightly count of rows left anywhere for deleted owners; it must be 0 | `src/pipeline/ingest/audit.py` |
 | Heartbeat | A span each service sends every 15 minutes after checking what it needs; missing beats mean the service is down | `ava/telemetry.py: heartbeat` |
 | Watcher | The Dagster sensor that reads the services' spans back from the viewer and alerts the admin | `orchestration/watch.py`, `definitions.py: watch_services` |
-| Trace context | The `traceparent` header that makes a bot update and the Ava request it caused one trace | `bot/telemetry.py: inject_trace_context` |
+| Trace context | The `traceparent` header that makes a bot update or a web request, and the Ava request it caused, one trace | `ava/telemetry.py: inject_trace_context` |
 | Benchmark | The speed and burst bars measured on the local model and on the 10x hour | `scripts/bench_*.py`, `docs/benchmark.md` |
 | BigQuery sandbox | Google's free BigQuery tier, with no card: 10 GB stored, 1 TB read a month, no INSERT or UPDATE, tables gone after 60 days | `docs/bigquery.md` |
 | Load job | BigQuery reading a whole file into a table; free, and the only way in on the sandbox | `src/pipeline/bigquery/load.py: load_file` |

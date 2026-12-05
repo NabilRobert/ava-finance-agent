@@ -1,5 +1,5 @@
-# Ava on the server (slice 7, D27): Postgres, Ava's API, the bot and the web
-# back end. Run from this folder with the secrets in ./.env (see env.example):
+# Ava on the server (slice 7, D27): Postgres, Ava's API, the bot, the web
+# back end, and the pipeline's scheduler (Dagster's daemon, D7). Run from this folder with the secrets in ./.env (see env.example):
 #   docker compose -f compose.prod.yaml up -d --build
 #
 # Nothing is published to the internet: the web back end listens on the
@@ -79,6 +79,38 @@ services:
     # Measured: 185 MB once loaded, 160 MB serving at rest; 160 MB was its limit.
     mem_limit: 320m
 
+  # Dagster's daemon runs the hourly and nightly jobs and the watcher (D7). It is the
+  # only writer of the warehouse: DuckDB takes one writer at a time. No web UI here;
+  # run `make dagster` on a laptop to look at runs.
+  pipeline:
+    build:
+      context: ../..
+      target: pipeline
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DAGSTER_HOME: /app/data/dagster
+      AVA_WAREHOUSE_PATH: /app/data/warehouse.duckdb
+      AVA_LAKE_DIR: /app/data/lake
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    # Dagster reads its settings from DAGSTER_HOME, where it also keeps its run history,
+    # so the file is copied in on start, as `make dagster` does on a laptop.
+    command:
+      - sh
+      - -c
+      - >-
+        mkdir -p "$$DAGSTER_HOME"
+        && cp /app/ops/dagster.yaml "$$DAGSTER_HOME/dagster.yaml"
+        && exec dagster-daemon run -m pipeline.orchestration.definitions
+    volumes:
+      - ava-warehouse:/app/data
+      - ../dagster/dagster.yaml:/app/ops/dagster.yaml:ro
+    mem_limit: 768m
+
 volumes:
   ava-db:
   ava-files:
+  # The warehouse, the lake and Dagster's run history: rebuildable from Ava's database.
+  ava-warehouse:

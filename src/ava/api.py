@@ -49,6 +49,7 @@ from ava.metadata.records import Owner
 from ava.metadata.vocabulary import DocumentType, OwnerKind
 from ava.models import build_ask_services
 from ava.settings import AvaSettings
+from ava.telemetry import FASTAPI_OWN_TELEMETRY_OFF, database_check, heartbeat, instrument_app
 
 router = APIRouter()
 
@@ -193,11 +194,15 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
-        yield
+        # A heartbeat span every 15 minutes while Ava's database answers (ava/telemetry.py).
+        async with heartbeat(database_check(database)):
+            yield
         if own_engine:
             await database.dispose()
 
-    app = FastAPI(title="Ava", lifespan=lifespan)
+    # FastAPI's own tracing records paths with ids in them; TracingMiddleware records routes.
+    app = FastAPI(title="Ava", lifespan=lifespan, telemetry=FASTAPI_OWN_TELEMETRY_OFF)
+    instrument_app(app)
     app.state.ava = AvaState(
         database, keys, FileStore(settings.files_dir), services, settings.admin_key
     )

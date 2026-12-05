@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     # agent-observability's viewer, read by the watcher (orchestration/watch.py); unset, it
     # doesn't run. The services must send traces (OTEL_EXPORTER_OTLP_ENDPOINT) for it to see.
     traces_query_url: str | None = None
-    watched_services: list[str] = Field(default_factory=lambda: ["ava", "ava-bot"])
+    watched_services: list[str] = Field(default_factory=lambda: ["ava", "ava-bot", "ava-web"])
     # The marts, copied for the Evidence dashboard (dashboard/, D12).
     dashboard_path: Path = Path("data/dashboard.duckdb")
     # Written by `generate`; the BigQuery load accepts only these owners (D29).

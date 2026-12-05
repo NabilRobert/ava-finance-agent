@@ -30,7 +30,11 @@ COPY transform ./transform
 RUN uv sync --locked --no-dev \
     && useradd --uid 1000 --create-home app \
     # dbt writes its target/ and logs/ inside the project.
-    && chown -R app:app /app/transform
+    && chown -R app:app /app/transform \
+    # Volumes mounted here (attachment files, the warehouse) start as copies of these
+    # folders, owner included. Without them, a new volume is root's and the app can't write.
+    && mkdir -p /app/data/files \
+    && chown -R app:app /app/data
 
 USER app
 # DuckDB needs its ICU extension to pin the warehouse to UTC. Installed now, so a
