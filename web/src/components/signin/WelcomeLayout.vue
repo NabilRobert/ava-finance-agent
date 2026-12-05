@@ -12,7 +12,7 @@ defineProps<{ kicker?: string; head?: string }>()
 <template>
   <div class="grid min-h-dvh md:grid-cols-[minmax(360px,540px)_minmax(0,1fr)]">
     <section class="flex flex-col gap-5 bg-brand px-6 pt-10 pb-6 text-white md:gap-7 md:px-14 md:pt-12 md:pb-11">
-      <div class="flex items-center justify-between"><AvaWordmark size="lg" /><LangSwitch class="md:hidden" /></div>
+      <div class="flex items-center justify-between"><AvaWordmark size="hero" /><LangSwitch class="md:hidden" /></div>
       <h1 class="m-0 text-[32px] leading-[1.08] font-semibold tracking-[-0.02em] text-balance md:text-[50px]">
         {{ $t('signin.headline') }}
       </h1>
