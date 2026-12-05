@@ -484,6 +484,13 @@ Telegram to check the console.
   tokens are 24 random bytes, kept only as a SHA-256 hash, and expire after
   7 days. Arthur sees a business's name, and a joining member's Telegram
   name until he decides. Not built yet: counting approvals in the metadata.
+- **Addendum (2026-12-05): what the newcomer notice says.** Arthur's Telegram
+  notice names the newcomer: Telegram name, @username, Telegram id and Ava
+  user id, the same things the admin console shows (Arthur, 2026-12-05). It
+  stays in his chat history after Ava forgets the name. No IP address or
+  device, by Arthur's choice: Telegram never gives them to bots, and a web
+  sign-in's would be new personal data to protect and delete. The notice is
+  plain text, since the name is whatever the newcomer typed.
 
 ## D24: The answer cache keys on a data version kept by the database (settled in design 2026-12-03; built slice 6, 2026-12-04)
 

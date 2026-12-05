@@ -5,8 +5,10 @@ from pathlib import Path
 
 import httpx
 import pytest
+from sqlalchemy import select
 
-from bot.replies import NEWCOMER_NOTICE
+from ava.content.tables import users
+from bot.replies import newcomer_notice
 from tests.conftest import Databases
 from tests.web_harness import SECRETS, Web, ava_http, signed_login, web_for
 
@@ -66,7 +68,9 @@ async def test_signing_in_needs_avas_own_page(web: Web) -> None:
     assert response.status_code == 403
 
 
-async def test_a_newcomer_waits_and_only_the_admin_is_told_once(web: Web) -> None:
+async def test_a_newcomer_waits_and_only_the_admin_is_told_once(
+    web: Web, databases: Databases
+) -> None:
     first = await web.sign_in(PERSON_ID)
     await web.sign_in(PERSON_ID)
     me = (await web.browser.get("/api/me")).json()
@@ -74,7 +78,12 @@ async def test_a_newcomer_waits_and_only_the_admin_is_told_once(web: Web) -> Non
     assert first["status"] == "pending"
     assert (me["signed_in"], me["status"], me["is_admin"]) == (True, "pending", False)
     assert (entries.status_code, entries.json()["reason"]) == (403, "awaiting_approval")
-    assert web.notices == [NEWCOMER_NOTICE]
+    async with databases.app.connect() as connection:
+        user_id = await connection.scalar(
+            select(users.c.user_id).where(users.c.telegram_user_id == PERSON_ID)
+        )
+    expected = newcomer_notice("Tester", f"tester{PERSON_ID}", PERSON_ID, str(user_id))
+    assert web.notices == [expected]
 
 
 async def test_signed_out_requests_are_refused(web: Web) -> None:

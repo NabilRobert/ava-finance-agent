@@ -264,6 +264,10 @@ flowchart TD
 6. **An invite link** (`t.me/<bot>?start=join_<token>`, `handlers.py: _join`)
    asks to join the business behind it (`POST /v1/businesses/join`); the
    person waits, and the admin is told.
+7. **The admin's notice** (`bot/people.py: tell_admin_of_newcomer`, and
+   `web/routes_account.py: login` on the web) is sent once, the first time
+   someone appears, built by `bot/replies.py: newcomer_notice`: their name,
+   @username, Telegram id and Ava user id (D23 addendum). Never an IP or device.
 
 ## The flow on the web: signing in and listing entries
 

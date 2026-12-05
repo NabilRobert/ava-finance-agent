@@ -14,7 +14,7 @@ from aiogram.types import Message
 
 from bot import replies
 from bot.answers import stream_answer
-from bot.people import BotContext, approved_user
+from bot.people import BotContext, approved_user, tell_admin_of_newcomer
 
 INVITE_PREFIX = "join_"  # an invite link is t.me/<bot>?start=join_<token> (D23)
 JOIN_REPLIES = {
@@ -28,8 +28,7 @@ async def _join(message: Message, bot: Bot, context: BotContext, token: str) -> 
     who = message.from_user
     assert who is not None  # checked by on_start
     person = await context.client.person(who.id, who.full_name, who.username)
-    if person.is_new and context.admin_telegram_id is not None:
-        await bot.send_message(context.admin_telegram_id, replies.NEWCOMER_NOTICE)
+    await tell_admin_of_newcomer(bot, who, person, context)
     joined = await context.client.join(person.user_id, token, who.full_name, who.username)
     if joined.get("is_new") and context.admin_telegram_id is not None:
         await bot.send_message(context.admin_telegram_id, replies.MEMBER_NOTICE)
