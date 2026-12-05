@@ -3,9 +3,9 @@
 // picked month by category, compared with the month before it.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { colorOf, totalsByCategory } from '@/lib/categories'
+import { INCOME_CATEGORIES, SPENDING_CATEGORIES, totalsByCategory } from '@/lib/categories'
 import { average, monthsFrom, seriesFor } from '@/lib/chart'
-import { monthName } from '@/lib/dates'
+import { monthLabel, monthName, shortMonth } from '@/lib/dates'
 import { loadEntries, loadMonthly, type MonthlyTotals } from '@/lib/entries'
 import { formatCompact } from '@/lib/money'
 import { addMonths, currentMonth } from '@/lib/month'
@@ -16,7 +16,8 @@ import CategoryDonut from '@/components/CategoryDonut.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import CategoryTable from '@/components/insights/CategoryTable.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
-import MonthBars from '@/components/MonthBars.vue'
+import MonthBars, { type BarSeries } from '@/components/MonthBars.vue'
+import CategoryChips from '@/components/insights/CategoryChips.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 
 type Kind = Entry['direction'] | 'both'
@@ -36,21 +37,32 @@ const isMonthLoading = ref(true)
 
 const months = computed(() => monthsFrom(addMonths(thisMonth, 1 - span.value), span.value))
 const directionShown = computed<Entry['direction']>(() => (kind.value === 'income' ? 'income' : 'spending'))
-const series = computed(() => {
+// The design's colours: teal bars, the picked month in the chart colour (spending) or the
+// positive colour (income); shown together, income is mint.
+const series = computed<BarSeries[]>(() => {
   const totals = monthly.value?.months ?? []
-  const spending = { values: seriesFor(totals, months.value, 'spending'), color: 'var(--chart)' }
-  const income = { values: seriesFor(totals, months.value, 'income'), color: 'var(--color-teal)' }
-  if (kind.value === 'both') return [spending, income]
+  const spending = {
+    values: seriesFor(totals, months.value, 'spending'),
+    color: 'var(--color-teal)',
+    accent: 'var(--chart)',
+  }
+  const income = { values: seriesFor(totals, months.value, 'income'), color: 'var(--color-teal)', accent: 'var(--pos)' }
+  if (kind.value === 'both') return [spending, { ...income, color: 'var(--color-mint)' }]
   return [kind.value === 'income' ? income : spending]
 })
 const firstValues = computed(() => series.value[0]?.values ?? [])
-const summary = computed(() => {
-  const total = firstValues.value.reduce((sum, value) => sum + value, 0)
-  return t('insights.total', { amount: formatCompact(total), avg: formatCompact(average(firstValues.value)) })
-})
+const seriesTotal = computed(() => formatCompact(firstValues.value.reduce((sum, value) => sum + value, 0)))
+const seriesAverage = computed(() => formatCompact(average(firstValues.value)))
+const kindLabel = computed(() => kinds.value.find((k) => k.value === kind.value)?.label ?? '')
+const chartTitle = computed(() =>
+  kind.value === 'both' ? t('insights.bothTitle') : t('insights.perMonth', { kind: kindLabel.value }),
+)
+const chipCategories = computed(() => (directionShown.value === 'income' ? INCOME_CATEGORIES : SPENDING_CATEGORIES))
 const totals = computed(() => totalsByCategory(picked.value, directionShown.value))
 const previous = computed(() => totalsByCategory(before.value, directionShown.value))
 const pickedName = computed(() => monthName(locale.value as Lang, selected.value))
+const pickedLabel = computed(() => monthLabel(locale.value as Lang, selected.value))
+const pickedShort = computed(() => shortMonth(locale.value as Lang, selected.value))
 const isFiltered = computed(
   () =>
     span.value !== MOST_MONTHS || kind.value !== 'spending' || selected.value !== thisMonth || hidden.value.size > 0,
@@ -58,6 +70,15 @@ const isFiltered = computed(
 const spans = computed(() => [
   { value: 6 as const, label: t('insights.months6') },
   { value: 12 as const, label: t('insights.months12') },
+])
+const spansShort = computed(() => [
+  { value: 6 as const, label: t('insights.months6Short') },
+  { value: 12 as const, label: t('insights.months12Short') },
+])
+const kindsShort = computed(() => [
+  { value: 'spending' as Kind, label: t('common.out') },
+  { value: 'income' as Kind, label: t('common.in') },
+  { value: 'both' as Kind, label: t('common.all') },
 ])
 const kinds = computed(() => [
   { value: 'spending' as Kind, label: t('common.spending') },
@@ -89,13 +110,6 @@ async function load(): Promise<void> {
   }
 }
 
-function toggle(label: string): void {
-  const next = new Set(hidden.value)
-  if (next.has(label)) next.delete(label)
-  else next.add(label)
-  hidden.value = next
-}
-
 function reset(): void {
   span.value = MOST_MONTHS
   kind.value = 'spending'
@@ -110,60 +124,80 @@ watch([selected, directionShown], () => loadMonth().catch(() => (isBroken.value 
 
 <template>
   <div class="flex flex-col gap-[18px]">
-    <div class="flex flex-wrap items-center gap-3">
-      <SegmentedControl v-model="span" :options="spans" :label="$t('home.period')" />
-      <SegmentedControl v-model="kind" :options="kinds" :label="$t('entries.direction')" />
-      <button v-if="isFiltered" class="text-[15px] whitespace-nowrap text-plum-ink md:ml-auto" @click="reset">
+    <div class="flex flex-wrap items-center gap-3 max-md:flex-col max-md:items-stretch max-md:gap-2">
+      <SegmentedControl
+        v-model="span"
+        class="md:hidden"
+        :options="spansShort"
+        :label="$t('home.period')"
+        stretch
+        dense
+      />
+      <SegmentedControl
+        v-model="kind"
+        class="md:hidden"
+        :options="kindsShort"
+        :label="$t('entries.direction')"
+        stretch
+        dense
+      />
+      <SegmentedControl v-model="span" class="max-md:hidden" :options="spans" :label="$t('home.period')" />
+      <SegmentedControl v-model="kind" class="max-md:hidden" :options="kinds" :label="$t('entries.direction')" />
+      <button v-if="isFiltered" class="w-fit text-[15px] whitespace-nowrap text-plum-ink md:ml-auto" @click="reset">
         {{ $t('insights.reset') }}
       </button>
     </div>
-    <ErrorState v-if="isBroken" :title="$t('insights.error')" :note="$t('insights.errorNote')" @retry="load" />
+    <ErrorState v-if="isBroken" :title="$t('insights.error')" :note="$t('insights.errorNote')" ghost @retry="load" />
     <template v-else-if="monthly">
-      <div v-if="totals.size" class="flex flex-wrap items-center gap-2">
-        <span class="mr-1 text-sm text-muted">{{ $t('common.category') }}</span>
-        <button
-          v-for="[label] in totals"
-          :key="label"
-          class="flex h-[34px] items-center gap-[7px] rounded-xs border px-3 text-sm"
-          :class="hidden.has(label) ? 'border-line text-muted line-through' : 'border-ink bg-card'"
-          :aria-pressed="!hidden.has(label)"
-          @click="toggle(label)"
-        >
-          <span
-            class="size-[9px] rounded-xs"
-            :style="{ background: colorOf(label), opacity: hidden.has(label) ? 0.4 : 1 }"
-          />{{ label }}
-        </button>
-      </div>
+      <CategoryChips v-model:hidden="hidden" class="max-md:hidden" :categories="chipCategories" />
       <section class="flex flex-col gap-2.5">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 class="m-0 text-[22px] font-semibold md:text-2xl">
-            {{ $t('insights.perMonth', { kind: kinds.find((k) => k.value === kind)?.label }) }}
+          <h2 class="m-0 text-xl font-semibold md:text-2xl">
+            <span class="md:hidden">{{ kind === 'both' ? $t('common.both') : kindLabel }}</span
+            ><span class="max-md:hidden">{{ chartTitle }}</span>
           </h2>
-          <span class="text-[15px] text-muted">{{ summary }}</span>
+          <span class="text-[15px] text-muted md:hidden">{{ $t('home.average', { amount: seriesAverage }) }}</span>
+          <i18n-t keypath="insights.total" tag="span" class="text-[15px] text-muted max-md:hidden" scope="global">
+            <template #amount
+              ><b class="text-ink">{{ seriesTotal }}</b></template
+            >
+            <template #avg>{{ seriesAverage }}</template>
+          </i18n-t>
         </div>
         <MonthBars
           v-model:selected="selected"
+          class="max-md:hidden"
           :months="months"
           :series="series"
-          :average="average(firstValues)"
           show-values
           tall
         />
+        <MonthBars v-model:selected="selected" class="md:hidden" :months="months" :series="series" compact />
       </section>
       <LoadingBlock v-if="isMonthLoading" kind="donut" class="pt-1.5" />
-      <section v-else class="grid items-start gap-6 pt-1.5 md:grid-cols-[200px_minmax(0,1fr)] md:gap-9">
+      <section
+        v-else
+        class="grid items-start gap-6 pt-1.5 max-md:grid-cols-[110px_minmax(0,1fr)] max-md:items-center md:grid-cols-[200px_minmax(0,1fr)] md:gap-9"
+      >
         <CategoryDonut
           v-model:hidden="hidden"
-          class="justify-self-center"
+          class="justify-self-center max-md:hidden"
           :totals="totals"
-          :center-label="pickedName"
+          :center-label="pickedLabel"
           size="lg"
+          bare
+        />
+        <CategoryDonut
+          v-model:hidden="hidden"
+          class="md:hidden"
+          :totals="totals"
+          :center-label="pickedShort"
+          compact
           bare
         />
         <CategoryTable v-model:hidden="hidden" :totals="totals" :previous="previous" :month-name="pickedName" />
       </section>
-      <span class="text-[13px] text-muted">{{ $t('insights.hint') }}</span>
+      <span class="text-[13px] text-muted max-md:hidden">{{ $t('insights.hint') }}</span>
     </template>
     <template v-else>
       <LoadingBlock kind="bars" />

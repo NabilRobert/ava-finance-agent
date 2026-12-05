@@ -38,3 +38,18 @@ export function greetingKey(today: Date = new Date()): 'morning' | 'midday' | 'a
   if (hour < AFTERNOON_ENDS) return 'afternoon'
   return 'evening'
 }
+
+// A date range as the design writes it: "1–5 Desember 2026", or "1 Okt – 5 Des 2026"
+// across months. Dates are read as UTC, so a day never shifts.
+export function rangeLabel(lang: Lang, dateFrom: string, dateTo: string): string {
+  const [fromMonth, toMonth] = [dateFrom.slice(0, 7), dateTo.slice(0, 7)]
+  const [fromDay, toDay] = [Number(dateFrom.slice(8, 10)), Number(dateTo.slice(8, 10))]
+  const year = dateTo.slice(0, 4)
+  if (fromMonth === toMonth) return `${fromDay}–${toDay} ${monthName(lang, toMonth)} ${year}`
+  return `${fromDay} ${shortMonth(lang, fromMonth)} – ${toDay} ${shortMonth(lang, toMonth)} ${year}`
+}
+
+// "Okt–Des": the months a period spans, for the month card's label.
+export function monthSpan(lang: Lang, firstMonth: string, lastMonth: string): string {
+  return `${shortMonth(lang, firstMonth)}–${shortMonth(lang, lastMonth)}`
+}
