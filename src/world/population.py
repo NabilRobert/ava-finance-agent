@@ -22,6 +22,11 @@ class Population:
     def businesses_of(self, user_id: uuid.UUID) -> list[Business]:
         return [business for business in self.businesses if user_id in business.member_ids]
 
+    def owner_ids(self) -> frozenset[uuid.UUID]:
+        """Everyone who can own a request: each user and each business."""
+        business_ids = {business.business_id for business in self.businesses}
+        return frozenset(self.user_ids) | business_ids
+
 
 def seeded_uuid(rng: random.Random) -> uuid.UUID:
     return uuid.UUID(int=rng.getrandbits(128), version=4)

@@ -1,4 +1,6 @@
 # The warehouse file is the one the ingest writes; set AVA_WAREHOUSE_PATH to move it.
+# The bigquery target (ADR-001, D29) builds the same marts in BigQuery's sandbox
+# from synthetic data only: `ava-pipeline bigquery build` selects it.
 ava_pipeline:
   target: local
   outputs:
@@ -10,3 +12,15 @@ ava_pipeline:
         # Days and hours are UTC everywhere. Without this, DuckDB uses the
         # machine's zone, and a laptop and CI put the same request on different days.
         TimeZone: UTC
+    bigquery:
+      type: bigquery
+      # Arthur's own Google sign-in (gcloud auth application-default login):
+      # no key file exists anywhere.
+      method: oauth
+      project: "{{ env_var('AVA_BIGQUERY_PROJECT', 'not-set') }}"
+      dataset: "{{ env_var('AVA_BIGQUERY_DATASET', 'ava_marts') }}"
+      location: "{{ env_var('AVA_BIGQUERY_LOCATION', 'US') }}"
+      threads: 4
+      # BigQuery's days are UTC already, like the DuckDB target's.
+      job_execution_timeout_seconds: 300
+      job_retries: 1

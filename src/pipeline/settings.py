@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     pipeline_database_url: str | None = None
     warehouse_path: Path = Path("data/warehouse.duckdb")
     lake_dir: Path = Path("data/lake")
+    # Written by `generate`; the BigQuery load accepts only these owners (D29).
+    synthetic_owners_path: Path = Path("data/synthetic_owners.json")
 
     def require_app_url(self) -> str:
         return _require(self.app_database_url, "AVA_APP_DATABASE_URL")

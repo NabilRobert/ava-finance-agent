@@ -46,6 +46,8 @@ class WorldSummary:
     steps: int
     feedback: int
     deletions: int
+    # So the BigQuery load can prove its data is synthetic (D29).
+    owner_ids: frozenset[uuid.UUID]
 
 
 @dataclass
@@ -114,4 +116,4 @@ async def generate_world(engine: AsyncEngine, plan: WorldPlan) -> WorldSummary:
         leavers = world.choose_leavers()
         await _delete_users(engine, leavers, day_start + timedelta(days=1))
         totals["deletions"] += len(leavers)
-    return WorldSummary(**totals)
+    return WorldSummary(**totals, owner_ids=world.population.owner_ids())

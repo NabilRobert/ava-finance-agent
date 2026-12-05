@@ -5,7 +5,7 @@
 #}
 {% test hourly_volume_is_usual(model, timestamp_column, ratio=5) %}
 with hourly as (
-    select date_trunc('hour', {{ timestamp_column }}) as hour, count(*) as row_count
+    select {{ dbt.date_trunc('hour', timestamp_column) }} as hour, count(*) as row_count
     from {{ model }}
     group by 1
 ),
@@ -16,9 +16,9 @@ latest as (
     limit 1
 ),
 usual as (
-    select median(h.row_count) as median_count
+    select {{ median_of('h.row_count') }} as median_count
     from hourly h, latest l
-    where h.hour < l.hour and h.hour >= l.hour - interval 7 day
+    where h.hour < l.hour and h.hour >= {{ days_before('l.hour', 7) }}
 )
 select l.hour, l.row_count, u.median_count
 from latest l, usual u

@@ -6,9 +6,9 @@ select
     coalesce(document_type, 'none') as document_type,
     context,
     count(*) as requests,
-    count(*) filter (where status = 'refused') as refused,
-    count(*) filter (where status = 'failed') as failed,
-    count(*) filter (where status = 'failed') / nullif(count(*) filter (where status != 'refused'), 0)
-        as failure_rate
+    count(case when status = 'refused' then 1 end) as refused,
+    count(case when status = 'failed' then 1 end) as failed,
+    count(case when status = 'failed' then 1 end)
+        / nullif(count(case when status != 'refused' then 1 end), 0) as failure_rate
 from {{ ref('fct_requests') }}
 group by all
