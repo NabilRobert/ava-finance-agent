@@ -1,6 +1,7 @@
-// The web app's entry point: mounts App.vue, which decides what a visitor sees.
+// The web app's entry point: mounts App.vue with the router.
 import { createApp } from 'vue'
 import App from './App.vue'
+import { createAvaRouter } from './router'
 import './style.css'
 
-createApp(App).mount('#app')
+createApp(App).use(createAvaRouter()).mount('#app')

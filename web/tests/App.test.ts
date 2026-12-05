@@ -1,7 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory } from 'vue-router'
 import * as api from '@/lib/api'
 import App from '@/App.vue'
+import { createAvaRouter } from '@/router'
 import type { Me } from '@/lib/types'
 
 vi.mock('@/lib/api', async (original) => ({
@@ -18,33 +20,65 @@ function signedIn(me: Partial<Me>): void {
   })
 }
 
-async function tabsOf(me: Partial<Me>): Promise<string[]> {
+async function open(me: Partial<Me>, path = '/') {
   signedIn(me)
-  const app = mount(App)
+  const router = createAvaRouter(createMemoryHistory())
+  await router.push(path)
+  const app = mount(App, { global: { plugins: [router] } })
   await flushPromises()
-  return app.findAll('nav button').map((button) => button.text())
+  await vi.dynamicImportSettled() // pages load on demand; a redirect waits for its page
+  await flushPromises()
+  return { app, router }
+}
+
+function sidebarOf(app: Awaited<ReturnType<typeof open>>['app']): string[] {
+  return (
+    app
+      .findAll('nav[aria-label="Pages"]')[0]
+      ?.findAll('a')
+      .map((link) => link.text()) ?? []
+  )
 }
 
 beforeEach(() => vi.clearAllMocks())
 
 describe('what a visitor sees', () => {
   it('signed out: the Telegram sign-in', async () => {
-    signedIn({ signed_in: false })
-    const app = mount(App)
-    await flushPromises()
+    const { app } = await open({ signed_in: false })
     expect(app.text()).toContain('Sign in with Telegram')
   })
 
-  it('waiting for approval: a note and nothing else', async () => {
-    expect(await tabsOf({ signed_in: true, status: 'pending', is_admin: false })).toEqual([])
+  it('waiting for approval: a note and no pages', async () => {
+    const { app } = await open({ signed_in: true, status: 'pending', is_admin: false })
+    expect(app.find('[data-test="waiting"]').exists()).toBe(true)
+    expect(app.find('nav').exists()).toBe(false)
   })
 
-  it('approved: their tabs, without the admin console', async () => {
-    const tabs = await tabsOf({ signed_in: true, status: 'approved', is_admin: false })
-    expect(tabs).toEqual(['Entries', 'Ask', 'Businesses', 'Account'])
+  it('approved: their pages, without the admin console', async () => {
+    const { app } = await open({ signed_in: true, status: 'approved', is_admin: false })
+    expect(sidebarOf(app)).toEqual(['Home', 'Entries', 'Add entry', 'Ask', 'Insights', 'Businesses', 'Account'])
+  })
+
+  it('approved, on a phone: four pages and the + in the bottom bar', async () => {
+    const { app } = await open({ signed_in: true, status: 'approved', is_admin: false })
+    const bar = app.findAll('nav[aria-label="Pages"]')[1]
+    expect(bar?.findAll('a').map((link) => link.attributes('aria-label'))).toEqual([
+      'Home',
+      'Entries',
+      'Add entry',
+      'Ask',
+      'More',
+    ])
   })
 
   it('the admin, even while waiting: the console, to approve themselves', async () => {
-    expect(await tabsOf({ signed_in: true, status: 'pending', is_admin: true })).toEqual(['Admin'])
+    const { app, router } = await open({ signed_in: true, status: 'pending', is_admin: true })
+    expect(sidebarOf(app)).toEqual(['Admin'])
+    expect(router.currentRoute.value.path).toBe('/admin')
+  })
+
+  it('a non-admin who opens the console is sent home', async () => {
+    const { router } = await open({ signed_in: true, status: 'approved', is_admin: false }, '/admin')
+    expect(router.currentRoute.value.path).toBe('/')
   })
 })

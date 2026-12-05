@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import AddEntry from '@/components/AddEntry.vue'
-import AdminView from '@/components/AdminView.vue'
+import AdminView from '@/pages/AdminPage.vue'
 import DraftCard from '@/components/DraftCard.vue'
 import type { Draft } from '@/lib/types'
 

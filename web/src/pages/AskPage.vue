@@ -1,27 +1,38 @@
 <script setup lang="ts">
-// Asking Ava about the entries; the answer appears as it is written.
+// Asking Ava about the entries, like a chat: each answer appears as it is written.
 import { ref } from 'vue'
-import { ApiError, ask } from '@/lib/api'
+import { Send } from 'lucide-vue-next'
+import { ask, failureMessage } from '@/lib/api'
 import { withoutCitations } from '@/lib/citations'
+import { session } from '@/lib/session'
 
-const props = defineProps<{ businessId: string | null }>()
+interface Turn {
+  question: string
+  answer: string
+  problem: string
+}
+
 const question = ref('')
-const answer = ref('')
-const problem = ref('')
+const turns = ref<Turn[]>([])
 const isAnswering = ref(false)
 
+async function streamInto(turn: Turn): Promise<void> {
+  for await (const event of await ask(turn.question, session.businessId)) {
+    if (event.text) turn.answer += event.text
+    if (event.status === 'refused') turn.problem = `Ava refused: ${event.reason}`
+    if (event.type === 'error') turn.problem = "Sorry, Ava couldn't answer that just now."
+  }
+}
+
 async function send(): Promise<void> {
-  answer.value = ''
-  problem.value = ''
+  turns.value.push({ question: question.value, answer: '', problem: '' })
+  const turn = turns.value[turns.value.length - 1] as Turn // the reactive copy, so the answer streams in
+  question.value = ''
   isAnswering.value = true
   try {
-    for await (const event of await ask(question.value, props.businessId)) {
-      if (event.text) answer.value += event.text
-      if (event.status === 'refused') problem.value = `Ava refused: ${event.reason}`
-      if (event.type === 'error') problem.value = "Sorry, Ava couldn't answer that just now."
-    }
+    await streamInto(turn)
   } catch (error) {
-    problem.value = error instanceof ApiError ? `Ava refused: ${error.reason}` : "Couldn't reach Ava."
+    turn.problem = failureMessage(error)
   } finally {
     isAnswering.value = false
   }
@@ -29,20 +40,33 @@ async function send(): Promise<void> {
 </script>
 
 <template>
-  <section class="space-y-3">
+  <div class="mx-auto flex max-w-2xl flex-col gap-4">
+    <p v-if="!turns.length" class="rounded-3xl border border-line bg-card p-5 text-muted">
+      Ask about your money, for example "Berapa pengeluaran kopi bulan ini?" Ava answers from your entries and shows
+      which ones it used.
+    </p>
+    <div v-for="(turn, index) in turns" :key="index" class="space-y-2">
+      <p class="ml-auto w-fit max-w-[85%] rounded-3xl rounded-br-md bg-brand px-4 py-2 text-white">
+        {{ turn.question }}
+      </p>
+      <p
+        v-if="turn.answer"
+        class="w-fit max-w-[85%] rounded-3xl rounded-bl-md border border-line bg-card px-4 py-2 whitespace-pre-line"
+        data-test="answer"
+      >
+        {{ withoutCitations(turn.answer) }}
+      </p>
+      <p v-if="turn.problem" class="text-plum">{{ turn.problem }}</p>
+    </div>
     <form class="flex gap-2" @submit.prevent="send">
       <input
         v-model="question"
-        class="flex-1 rounded border border-stone-300 px-3 py-2"
+        class="field flex-1"
         placeholder="Berapa pengeluaran kopi bulan ini?"
         aria-label="Ask Ava"
         required
       />
-      <button class="rounded bg-stone-900 px-4 py-2 text-white disabled:opacity-50" :disabled="isAnswering">Ask</button>
+      <button class="btn btn-primary" :disabled="isAnswering" aria-label="Ask"><Send class="size-5" /></button>
     </form>
-    <p v-if="answer" class="whitespace-pre-line rounded bg-white p-3" data-test="answer">
-      {{ withoutCitations(answer) }}
-    </p>
-    <p v-if="problem" class="text-red-700">{{ problem }}</p>
-  </section>
+  </div>
 </template>

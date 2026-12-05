@@ -12,11 +12,11 @@ const BAR_GAP = 4
 </script>
 
 <template>
-  <figure class="rounded border border-stone-200 bg-white p-3">
-    <figcaption class="mb-2 text-sm text-stone-600">Spending by month (rupiah)</figcaption>
+  <figure>
+    <figcaption class="sr-only">Spending by month (rupiah)</figcaption>
     <svg
       :viewBox="`0 0 ${bars.length * 24} ${CHART_HEIGHT + 16}`"
-      class="h-40 w-full"
+      class="h-48 w-full"
       role="img"
       aria-label="Spending by month"
     >
@@ -26,11 +26,12 @@ const BAR_GAP = 4
           :y="CHART_HEIGHT - (bar.heightPercent / 100) * CHART_HEIGHT"
           :width="24 - BAR_GAP"
           :height="(bar.heightPercent / 100) * CHART_HEIGHT"
-          class="fill-sky-600"
+          rx="3"
+          class="fill-teal"
         >
           <title>{{ bar.month }}: {{ formatMoney(bar.total, 'IDR') }}</title>
         </rect>
-        <text :x="index * 24 + 12" :y="CHART_HEIGHT + 12" text-anchor="middle" class="fill-stone-500 text-[7px]">
+        <text :x="index * 24 + 12" :y="CHART_HEIGHT + 12" text-anchor="middle" class="fill-muted text-[7px]">
           {{ bar.month.slice(5) }}
         </text>
       </g>

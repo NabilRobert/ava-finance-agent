@@ -1,1 +1,66 @@
 @import 'tailwindcss';
+
+/*
+  Ava's palette, in one place: components use these names (bg-brand, text-ink…),
+  never a colour of their own.
+  - brand (deep teal): primary buttons, the active page, the month card
+  - plum: the accent, for the + button and highlights
+  - teal and mint: income and other good news
+  - blush: spending
+  The surface colours (page, card, ink, muted, line) switch with the device's
+  light or dark setting, below.
+*/
+@theme {
+  --color-brand: #0c5776;
+  --color-teal: #59a19f;
+  --color-mint: #a7f6d8;
+  --color-blush: #f9cbcb;
+  --color-plum: #776e9a;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+}
+
+:root {
+  --page: #eef5f5;
+  --card: #ffffff;
+  --ink: #0d2b38;
+  --muted: #5d7681;
+  --line: #d8e6e8;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #061820;
+    --card: #0d2a36;
+    --ink: #e4f3f2;
+    --muted: #8fadb5;
+    --line: #1b3e4b;
+    color-scheme: dark;
+  }
+}
+
+body {
+  background-color: var(--page);
+  color: var(--ink);
+}
+
+/* Buttons and inputs, shared so every page looks the same. */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 font-medium transition disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply bg-brand text-white hover:opacity-90;
+}
+@utility btn-quiet {
+  @apply border border-line bg-card text-ink hover:bg-page;
+}
+@utility field {
+  @apply rounded-xl border border-line bg-card px-3 py-2 text-ink placeholder:text-muted focus:border-plum focus:outline-none;
+}

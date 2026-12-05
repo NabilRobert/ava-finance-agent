@@ -57,18 +57,10 @@ function signIn(): void {
 <template>
   <section class="space-y-3">
     <p>Ava keeps track of your money from a chat. Sign in with your Telegram account.</p>
-    <button v-if="linkToken" class="rounded bg-emerald-600 px-4 py-2 text-white" @click="signInWithLink">
-      Sign in to Ava
-    </button>
-    <button
-      class="rounded bg-sky-600 px-4 py-2 text-white disabled:opacity-50"
-      :disabled="!isReady || !botId"
-      @click="signIn"
-    >
-      Sign in with Telegram
-    </button>
-    <p v-if="!botId" class="text-sm text-stone-500">Sign-in isn't set up on this server yet.</p>
-    <p class="text-sm text-stone-500">Or send <code>/web</code> to Ava's bot for a sign-in link.</p>
-    <p v-if="problem" class="text-red-700">{{ problem }}</p>
+    <button v-if="linkToken" class="btn w-full bg-plum text-white" @click="signInWithLink">Sign in to Ava</button>
+    <button class="btn btn-primary w-full" :disabled="!isReady || !botId" @click="signIn">Sign in with Telegram</button>
+    <p v-if="!botId" class="text-sm text-muted">Sign-in isn't set up on this server yet.</p>
+    <p class="text-sm text-muted">Or send <code>/web</code> to Ava's bot for a sign-in link.</p>
+    <p v-if="problem" class="text-plum">{{ problem }}</p>
   </section>
 </template>

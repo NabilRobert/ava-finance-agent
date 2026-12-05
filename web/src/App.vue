@@ -1,33 +1,24 @@
 <script setup lang="ts">
-// What a visitor sees: sign in, a "waiting for approval" note, or Ava's tabs.
-// The admin also gets the console, even while their own account waits, so they
-// can approve themselves (D23).
-import { computed, onMounted, ref } from 'vue'
-import { session, loadMe, usableBusinesses } from '@/lib/session'
+// What a visitor sees: sign in, a "waiting for approval" note, or Ava's pages.
+// The admin also gets the Admin page, even while their own account waits, so they
+// can approve themselves (D23). A page someone may not open sends them to their landing.
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { PAGES, landingFor, mayOpen, type Viewer } from '@/lib/pages'
+import { loadMe, session } from '@/lib/session'
+import AppShell from '@/layout/AppShell.vue'
 import SignIn from '@/components/SignIn.vue'
-import EntriesView from '@/components/EntriesView.vue'
-import AskView from '@/components/AskView.vue'
-import BusinessView from '@/components/BusinessView.vue'
-import AccountView from '@/components/AccountView.vue'
-import AdminView from '@/components/AdminView.vue'
+import StatusCard from '@/components/StatusCard.vue'
 
-type Tab = 'entries' | 'ask' | 'businesses' | 'account' | 'admin'
-const TAB_LABELS: Record<Tab, string> = {
-  entries: 'Entries',
-  ask: 'Ask',
-  businesses: 'Businesses',
-  account: 'Account',
-  admin: 'Admin',
-}
-
+const route = useRoute()
+const router = useRouter()
 const loadFailed = ref(false)
-const chosen = ref<Tab>('entries')
-const isApproved = computed(() => session.me?.status === 'approved')
-const tabs = computed<Tab[]>(() => {
-  const own: Tab[] = isApproved.value ? ['entries', 'ask', 'businesses', 'account'] : []
-  return session.me?.is_admin ? [...own, 'admin'] : own
-})
-const tab = computed<Tab | undefined>(() => (tabs.value.includes(chosen.value) ? chosen.value : tabs.value[0]))
+
+const viewer = computed<Viewer>(() => ({
+  isApproved: session.me?.status === 'approved',
+  isAdmin: Boolean(session.me?.is_admin),
+}))
+const hasPages = computed(() => viewer.value.isApproved || viewer.value.isAdmin)
 
 async function refresh(): Promise<void> {
   try {
@@ -38,48 +29,29 @@ async function refresh(): Promise<void> {
   }
 }
 
+function keepToAllowedPages(): void {
+  if (!session.me?.signed_in || !hasPages.value) return
+  const page = PAGES.find((candidate) => candidate.name === route.name)
+  if (page && !mayOpen(page, viewer.value)) void router.replace(landingFor(viewer.value))
+}
+
 onMounted(refresh)
+watch([() => route.name, viewer], keepToAllowedPages)
 </script>
 
 <template>
-  <main class="mx-auto max-w-3xl p-4">
-    <header class="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <h1 class="text-2xl font-semibold">Ava</h1>
-      <select
-        v-if="isApproved && usableBusinesses().length"
-        v-model="session.businessId"
-        class="rounded border border-stone-300 bg-white px-2 py-1"
-        aria-label="Whose entries"
-      >
-        <option :value="null">My own</option>
-        <option v-for="b in usableBusinesses()" :key="b.business_id" :value="b.business_id">{{ b.name }}</option>
-      </select>
-    </header>
-
-    <p v-if="loadFailed" class="text-red-700">Ava can't be reached right now. Try again in a minute.</p>
-    <p v-else-if="!session.me">Loading…</p>
-    <SignIn v-else-if="!session.me.signed_in" :bot-id="session.me.bot_id" @signed-in="refresh" />
-    <p v-else-if="session.me.status === 'pending' && !session.me.is_admin" data-test="waiting">
-      Thanks! Ava is invite-only for now. You can use it as soon as you're approved.
-    </p>
-    <p v-else-if="session.me.status === 'declined' && !session.me.is_admin">Ava isn't available for this account.</p>
-    <template v-else>
-      <nav class="mb-4 flex gap-1 border-b border-stone-300">
-        <button
-          v-for="name in tabs"
-          :key="name"
-          class="px-3 py-2"
-          :class="tab === name ? 'border-b-2 border-stone-900 font-medium' : 'text-stone-500'"
-          @click="chosen = name"
-        >
-          {{ TAB_LABELS[name] }}
-        </button>
-      </nav>
-      <EntriesView v-if="tab === 'entries'" :business-id="session.businessId" />
-      <AskView v-else-if="tab === 'ask'" :business-id="session.businessId" />
-      <BusinessView v-else-if="tab === 'businesses'" />
-      <AccountView v-else-if="tab === 'account'" @signed-out="refresh" />
-      <AdminView v-else-if="tab === 'admin'" @decided="refresh" />
-    </template>
-  </main>
+  <StatusCard v-if="loadFailed">Ava can't be reached right now. Try again in a minute.</StatusCard>
+  <StatusCard v-else-if="!session.me">Loading…</StatusCard>
+  <StatusCard v-else-if="!session.me.signed_in">
+    <SignIn :bot-id="session.me.bot_id" @signed-in="refresh" />
+  </StatusCard>
+  <StatusCard v-else-if="!hasPages && session.me.status === 'pending'" data-test="waiting">
+    Thanks! Ava is invite-only for now. You can use it as soon as you're approved.
+  </StatusCard>
+  <StatusCard v-else-if="!hasPages">Ava isn't available for this account.</StatusCard>
+  <AppShell v-else :viewer="viewer">
+    <RouterView v-slot="{ Component }">
+      <component :is="Component" @signed-out="refresh" @decided="refresh" />
+    </RouterView>
+  </AppShell>
 </template>

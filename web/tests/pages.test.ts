@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest'
+import { spendingSlices } from '@/lib/categories'
+import { lastDayOf, monthRange } from '@/lib/month'
+import { PAGES, landingFor, pagesFor } from '@/lib/pages'
+import type { Entry } from '@/lib/types'
+
+function spent(category: string | null, amount: number): Entry {
+  return {
+    entry_id: `${category}-${amount}`,
+    transaction_name: 'x',
+    amount_minor: amount,
+    currency: 'IDR',
+    occurred_on: '2026-12-01',
+    direction: 'spending',
+    category,
+  }
+}
+
+describe('who may open which page', () => {
+  it('only the admin sees Admin', () => {
+    const names = PAGES.map((page) => page.name)
+    expect(pagesFor({ isApproved: true, isAdmin: false }, names).map((p) => p.name)).not.toContain('admin')
+    expect(pagesFor({ isApproved: true, isAdmin: true }, names).map((p) => p.name)).toContain('admin')
+  })
+
+  it('a waiting admin lands on Admin, everyone else on Home', () => {
+    expect(landingFor({ isApproved: false, isAdmin: true })).toBe('/admin')
+    expect(landingFor({ isApproved: true, isAdmin: false })).toBe('/')
+  })
+})
+
+describe('spending by category', () => {
+  it('splits spending into shares, biggest first, arcs end to end', () => {
+    const slices = spendingSlices([spent('Makan', 300), spent('Transport', 100)])
+    expect(slices.map((s) => [s.label, s.share, s.startsAt])).toEqual([
+      ['Makan', 0.75, 0],
+      ['Transport', 0.25, 0.75],
+    ])
+  })
+
+  it('folds the smallest categories and uncategorised spending into one Other', () => {
+    const entries = [100, 90, 80, 70, 60, 50].map((amount, index) => spent(`C${index}`, amount))
+    const slices = spendingSlices([...entries, spent(null, 5)], 5)
+    expect(slices.map((s) => s.label)).toEqual(['C0', 'C1', 'C2', 'C3', 'Other'])
+    expect(slices.at(-1)?.total).toBe(60 + 50 + 5)
+  })
+
+  it('keeps every category when they all fit', () => {
+    const slices = spendingSlices(
+      [100, 90, 80, 70, 60].map((amount, index) => spent(`C${index}`, amount)),
+      5,
+    )
+    expect(slices.map((s) => s.label)).toEqual(['C0', 'C1', 'C2', 'C3', 'C4'])
+  })
+
+  it('ignores income', () => {
+    expect(spendingSlices([{ ...spent('Gaji', 500), direction: 'income' }])).toEqual([])
+  })
+})
+
+describe('months', () => {
+  it('knows the last day, leap years included', () => {
+    expect(lastDayOf('2028-02')).toBe('2028-02-29')
+  })
+
+  it('turns a month into date filters, and no month into none', () => {
+    expect(monthRange('2026-12')).toEqual({ date_from: '2026-12-01', date_to: '2026-12-31' })
+    expect(monthRange('')).toEqual({ date_from: null, date_to: null })
+  })
+})
