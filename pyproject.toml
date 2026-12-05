@@ -10,6 +10,8 @@ dependencies = [
     "alembic==1.20.1",
     "asyncpg==0.32.0",
     "cryptography==51.0.1",
+    "dagster==1.13.31",
+    "dagster-dbt==0.29.31",
     "dbt-duckdb==1.11.1",
     "duckdb==2.0.1",
     "fastapi==0.165.1",
@@ -51,6 +53,7 @@ packages = ["src/ava", "src/world", "src/pipeline", "src/bot", "src/ava_client",
 
 [dependency-groups]
 dev = [
+    "dagster-webserver==1.13.31",
     "pyarrow-stubs==20.0.0.20260819",
     "pyright==1.1.414",
     "pytest==9.2.0",
@@ -81,14 +84,15 @@ max-complexity = 10
 # Made-up token and session secret for the in-process web; never real values.
 "tests/web_harness.py" = ["S105"]
 "src/world/**" = ["S311"]
-"scripts/real_runs.py" = ["S311"]
+"scripts/{real_runs,bench_ava}.py" = ["S311"]
 # Copied from the finance tracker (254365c), which used 120-character lines. Its word
 # lists and test messages hold look-alike characters on purpose: phones type them.
 "src/ava/parsing/**" = ["E501", "RUF001"]
 "tests/test_{amount,message,sensitive_numbers,spelled_numbers}.py" = ["E501", "RUF001"]
 "migrations/**" = ["S608"]
-# Table and column names come from Ava's fixed table definitions, never from input.
-"src/pipeline/ingest/warehouse.py" = ["S608"]
+# Table and column names come from Ava's fixed table definitions and lake paths from the
+# pipeline's own folder, never from input.
+"src/pipeline/ingest/{warehouse,compaction,audit}.py" = ["S608"]
 # It runs `git` from PATH with fixed arguments and a revision range from CI.
 "scripts/check_commits.py" = ["S603", "S607"]
 # It runs the venv's own dbt with fixed arguments.

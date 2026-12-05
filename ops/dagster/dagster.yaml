@@ -1,0 +1,12 @@
+# Dagster's instance settings for the pipeline (D7). `make dagster` copies this file into
+# data/dagster/ (DAGSTER_HOME), where Dagster also keeps its run history; data/ is never
+# committed.
+
+# One run at a time: the hourly and nightly jobs both write the one DuckDB warehouse, and
+# the laptop runs one heavy job at a time.
+run_queue:
+  max_concurrent_runs: 1
+
+# Nothing about the runs leaves the machine.
+telemetry:
+  enabled: false

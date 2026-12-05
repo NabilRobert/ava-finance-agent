@@ -100,6 +100,28 @@ Alertmanager.
 - **Cost:** heavier than Prefect (a web server and a daemon). Fine on a
   laptop; stop it when not in use.
 
+- **As built (slice 6, 2026-12-04):**
+  - **Alerts go straight to Telegram** (settled by Arthur, 2026-12-04: one alert
+    per incident, to the admin id from `.env`; the VPS can switch to
+    Alertmanager in slice 7).
+    The failed-run sensor and the health check send one plain-text message
+    to `AVA_ADMIN_TELEGRAM_ID` through aiogram (already a dependency, with
+    the tests' fake Telegram), and repeats are held back for 4 hours in the
+    warehouse, as Alertmanager's `repeat_interval` would. Beat: Alertmanager
+    from systems-monitoring as planned (grouping and one delivery path for
+    all of Arthur's alerts, but one more container on the laptop and the
+    token in its secret files instead of `.env`). The VPS can still point at
+    systems-monitoring's Alertmanager in slice 7.
+  - **No hourly partitions.** The ingest's bookmark already makes each run
+    incremental, and a backfill is `ava-pipeline backfill`; partitions would
+    duplicate that. Beat: an hourly-partitioned ingest asset (a backfill as a
+    range of partitions in the UI, but a second way to choose what to read).
+  - **One process, one run at a time** (`in_process_executor`, a run queue of
+    1): DuckDB takes one writer. dagster-dbt runs `dbt build` with each test
+    as an asset check; a warn check is alerted and the run carries on.
+  - **Retries** only for what heals itself: lost connections, timeouts and a
+    locked file, 3 times from 30 s, doubling. A failed check never retries.
+
 ## D8: Vectors live in pgvector, in Ava's Postgres (settled 2026-12-04)
 
 **Decision:** the attachment and help indexes store their vectors with
@@ -258,6 +280,11 @@ OpenAI-compatible API, as Ava's answer model, replacing the local model.
   accuracy, p95 and cost per answer. That keeps the learning plan's
   serving item at $0 for the local side.
 - **Key:** `SUMOPOD_API_KEY` in `.env`, added by Arthur; never in the repo.
+- **Benchmark embeddings (Arthur, 2026-12-04):** SumoPod's text-embedding-3-small,
+  as in production, while qwen3.5:4b answers on Ollama with reasoning off
+  (`none`; it thinks for about a minute otherwise). `AVA_EMBEDDING_BASE_URL`
+  points the embedder alone at SumoPod. Beat: pulling bge-m3 (1.2 GB) and
+  answering without the help search.
 
 - **Reasoning effort (addendum, 2026-12-04):** `minimal`, measured on the
   real runs (same 100 questions, same synthetic people, tools through
@@ -457,6 +484,84 @@ Telegram to check the console.
   tokens are 24 random bytes, kept only as a SHA-256 hash, and expire after
   7 days. Arthur sees a business's name, and a joining member's Telegram
   name until he decides. Not built yet: counting approvals in the metadata.
+
+## D24: The answer cache keys on a data version kept by the database (settled in design 2026-12-03; built slice 6, 2026-12-04)
+
+**Decision:** phase 4's exact-match cache, in Postgres on Ava's content side.
+The owner's data version is a counter that a trigger on `ledger_entries` and
+`attachments` raises on every insert, update or delete (migration 0010), so
+no code path, including slice 5's new ones, can forget to invalidate. Only
+grounded answers are kept, and a hit is served before the cap and the
+load shedder, since it needs no model.
+
+- **One lifetime, 1 hour,** instead of phase 4's 1 hour for open periods and
+  24 hours for closed ones: the owner's today is in the key, so no answer
+  outlives its day anyway, and telling open from closed periods would mean
+  parsing the question. Arthur may want the 24-hour timer back.
+- **Reused:** Postgres triggers; no new library.
+- **Beat:** bumping the version in Python wherever entries change (easy to
+  miss in a new endpoint); a version from `count(*)` and `max(id)` (misses an
+  edit in place); Redis (one more service, and a second copy for deletion
+  to chase).
+
+## D25: Load shedding from the speed bar, in Ava's process (built slice 6, 2026-12-04)
+
+**Decision:** a question is refused as `overloaded` when (questions already
+admitted ÷ model slots + 1) × the 75th percentile of recent answer times
+passes 15 s (N7). Admitted questions wait for one of `AVA_MODEL_SLOTS`
+model slots (1 for a laptop's Ollama, a few for SumoPod). A question that
+finds a slot free is always admitted: the benchmark found that otherwise two
+slow answers from a cold model refused every later question, and a refused
+question never measures an answer to bring the estimate back down.
+
+- **Why build:** it is about 100 lines and the bar is the project's own;
+  the libraries below limit rates or concurrency, not "would this answer
+  miss 15 s".
+- **Beat:** a fixed queue length (doesn't follow the model's speed);
+  slowapi or a token bucket (rate limits per caller, not per model
+  capacity); an asyncio.Semaphore alone (queues without ever refusing).
+- **Limit:** each Ava process counts its own line; v1 runs one.
+
+## D26: Ava and the bot are watched through agent-observability's traces (built slice 6, 2026-12-04)
+
+Arthur (2026-12-04): "also since the bots will be running most of the time. we
+should make something to monitor it, also something to monitor ava, that should
+be agent observability".
+
+**Decision:** every service sends spans to agent-observability's viewer
+(Jaeger v2, D2), which takes traces only. Ava's API and the web back end send
+one span per request (route template, method, status); the bot one per update
+(its kind and outcome), with the trace carried into Ava. Each sends a
+`heartbeat` span every 15 minutes after checking what it needs (Ava: its
+database; the bot: Telegram). A Dagster sensor reads the viewer's query API
+every 5 minutes and alerts the admin when a service misses three beats (45
+minutes), its
+check fails, or 5 or more of its spans fail (and 1 in 5).
+
+- **Our own request middleware, not FastAPI's tracing:** FastAPI 0.165 traces
+  requests itself, but records the path with its ids, the query string and the
+  server address, and logs exception messages. An allow-list (route template,
+  method, status) is safer than redacting a list that can grow in a new
+  release, so FastAPI's is turned off (`telemetry=`) and the middleware is about
+  60 lines.
+- **No exception text anywhere:** OpenTelemetry records an exception's message
+  by default; every span is started with that off and sets `error.type`. The
+  pipeline's spans had the same gap and were fixed with it.
+- **Reused:** the OpenTelemetry SDK and exporter already in use (D2);
+  agent-observability's Jaeger v3 query code, copied with credit (it needs
+  Python 3.14 and isn't a package); the pipeline's Telegram alerts.
+- **Beat:** OTLP metrics (the viewer has no metrics pipeline; adding Prometheus
+  is a new service, Arthur's call); systems-monitoring's blackbox probes (watch
+  from outside, but Arthur asked for agent-observability, and the bot polls,
+  with no HTTP port to probe); heartbeats into Ava's Postgres (the bot holds no
+  database key).
+- **Cost and the viewer's limits** (agent-observability's owner, 2026-12-04): the
+  viewer keeps 5,000 traces in 256 MB and drops the oldest. Beats every 15
+  minutes (3 services × 96 a day) leave about 10 days before eviction; every 5
+  minutes left about 3.5. "Down" therefore takes about 45 minutes to show;
+  faster detection, or a bigger cap, is Arthur's call. All services silent at
+  once is reported as one viewer problem (it keeps traces in memory, so a
+  restart empties it), not as an outage per service.
 
 ## D27: Ava's production Postgres runs on Arthur's server (settled 2026-12-04)
 

@@ -1,38 +1,20 @@
 """Every run leaves a trace (P9): a span per run, per table and per page, and no content."""
 
-from collections.abc import Iterator
-
 import pytest
 from opentelemetry import trace
-from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
-from opentelemetry.sdk.trace.export import SimpleSpanProcessor
-from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from opentelemetry.sdk.trace import ReadableSpan
 
 from ava.metadata.writer import record_requests
 from pipeline.ingest.run import IngestTarget, ingest
 from tests.conftest import Databases
 from tests.factories import request
+from tests.spans import EXPORTER, named
 
-_exporter = InMemorySpanExporter()
-
-
-@pytest.fixture(scope="session", autouse=True)
-def tracer_provider() -> None:
-    """The global provider can be set once per process, so the whole run shares one."""
-    provider = TracerProvider()
-    provider.add_span_processor(SimpleSpanProcessor(_exporter))
-    trace.set_tracer_provider(provider)
-
-
-@pytest.fixture(autouse=True)
-def clear_spans() -> Iterator[None]:
-    _exporter.clear()
-    yield
-    _exporter.clear()
+pytestmark = pytest.mark.usefixtures("spans")
 
 
 def _by_name(name: str) -> ReadableSpan:
-    matches = [span for span in _exporter.get_finished_spans() if span.name == name]
+    matches = named(EXPORTER, name)
     assert len(matches) == 1, f"expected one {name!r} span, got {len(matches)}"
     return matches[0]
 
@@ -65,3 +47,5 @@ async def test_a_failed_page_marks_its_span_with_the_error_type(
     assert failed.attributes is not None
     assert failed.attributes["error.type"] == "CatalogException"
     assert failed.status.status_code == trace.StatusCode.ERROR
+    # The exception's text can carry a URL or a value: never in the span (rule 5).
+    assert failed.events == () and failed.status.description is None

@@ -23,7 +23,7 @@ from tests.scripted_model import failing_model, services_with, slow_model
 QUESTION = "What did I pay for internet in March?"
 
 
-async def _generate_outcome(databases: Databases) -> tuple[str | None, str | None]:
+async def generate_outcome(databases: Databases) -> tuple[str | None, str | None]:
     async with databases.owner.connect() as connection:
         status = await connection.scalar(select(requests.c.status))
         error = await connection.scalar(
@@ -48,7 +48,7 @@ async def test_a_wrapped_model_timeout_is_recorded_as_a_timeout(databases: Datab
     assert not isinstance(prepared, dict)
     events = [event async for event in answer_stream(databases.app, prepared, services, QUESTION)]
     assert events[-1]["type"] == "error"
-    assert await _generate_outcome(databases) == ("failed", "timeout")
+    assert await generate_outcome(databases) == ("failed", "timeout")
 
 
 async def _prepared_slow_answer(databases: Databases) -> AsyncGenerator[dict[str, Any]]:
@@ -75,7 +75,7 @@ async def test_a_caller_leaving_while_the_model_works_closes_the_request_as_canc
     listener.cancel()  # what the server does when the caller disconnects
     with contextlib.suppress(asyncio.CancelledError):
         await listener
-    assert await _generate_outcome(databases) == ("failed", "cancelled")
+    assert await generate_outcome(databases) == ("failed", "cancelled")
 
 
 async def test_a_stream_closed_between_words_is_not_left_running(databases: Databases) -> None:

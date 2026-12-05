@@ -12,6 +12,7 @@ from pydantic_ai.providers.openai import OpenAIProvider
 from ava.ask import AskServices
 from ava.ask_tools import ask_toolset
 from ava.help_index import OpenAICompatibleEmbedder
+from ava.load_shedding import LoadSettings, LoadShedder
 from ava.mcp_tools import gateway_toolset
 from ava.pricing import MICROUSD_PER_INPUT_TOKEN
 from ava.settings import AvaSettings
@@ -43,7 +44,7 @@ def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
         ),
         model_name=settings.answer_model,
         embedder=OpenAICompatibleEmbedder(
-            settings.model_base_url, api_key, settings.embedding_model
+            settings.embedding_url(), api_key, settings.embedding_model
         ),
         embedding_model=settings.embedding_model,
         caller_key=caller_key,
@@ -53,4 +54,5 @@ def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
             if settings.tools_url
             else ask_toolset
         ),
+        shedder=LoadShedder(slots=LoadSettings().model_slots),
     )

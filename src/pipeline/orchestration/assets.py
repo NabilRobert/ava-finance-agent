@@ -1,0 +1,167 @@
+"""The pipeline's steps as Dagster assets (D7), built by `build_assets` so tests can pick
+a retry policy without waits.
+
+Hourly: the ingest fills the raw tables (`ava/raw_*`, the dbt sources' asset keys, so
+lineage runs from Ava's tables to every mart); dagster-dbt runs `dbt build`, where each
+model is an asset and each dbt test an asset check, and a failed block check fails the
+step, never retried; then the health check alerts on a stale source or a spike.
+Nightly: the lake rewrite (compaction and deletions), then the deletion audit, which
+fails the run if any row is left for a deleted owner.
+"""
+
+# dagster-dbt's event stream is only partly typed; the rest of this file is checked.
+# pyright: reportUnknownMemberType=false
+
+import asyncio
+from collections.abc import Iterator
+from datetime import UTC, datetime
+from typing import Any
+
+import dagster as dg
+from dagster_dbt import DbtCliResource, DbtProject, dbt_assets
+from sqlalchemy.ext.asyncio import create_async_engine
+
+from pipeline.alerts import AlertLog
+from pipeline.ingest.audit import count_leftovers
+from pipeline.ingest.compaction import rewrite_lake
+from pipeline.ingest.run import IngestTarget, ingest
+from pipeline.ingest.sources import INGEST_ORDER, raw_table_name
+from pipeline.ingest.warehouse import RunLog
+from pipeline.orchestration.health import (
+    STALE_SOURCE,
+    Problem,
+    failure_rate_spike,
+    warn_check_problem,
+)
+from pipeline.orchestration.resources import (
+    PipelineResource,
+    retrying_only_self_healing,
+    warehouse_path_for_dbt,
+)
+from pipeline.settings import Settings
+from pipeline.transform import TRANSFORM_DIR, check_freshness, run_dbt
+
+DBT_PROJECT = DbtProject(project_dir=TRANSFORM_DIR, profiles_dir=TRANSFORM_DIR)
+DBT_SOURCE = "ava"  # transform/models/staging/sources.yml
+RAW_TABLE_KEYS = {
+    table.name: dg.AssetKey([DBT_SOURCE, raw_table_name(table)]) for table in INGEST_ORDER
+}
+NEWEST_MART = dg.AssetKey("fct_requests")  # the health check reads it
+
+
+def _ensure_dbt_manifest() -> None:
+    """dagster-dbt reads the models from dbt's manifest, which `dbt parse` writes (the
+    image runs it at build time; a fresh clone runs it here, once, in a few seconds)."""
+    if DBT_PROJECT.manifest_path.exists():
+        return
+    if not run_dbt(Settings().warehouse_path, "parse"):
+        raise RuntimeError("dbt parse failed: run `uv run dbt parse` in transform/ to see why")
+
+
+_ensure_dbt_manifest()
+
+
+async def _ingest(pipeline: PipelineResource) -> list[RunLog]:
+    settings = pipeline.settings()
+    source = create_async_engine(settings.require_pipeline_url())
+    try:
+        with pipeline.warehouse() as warehouse:
+            return await ingest(IngestTarget(source, warehouse, settings.lake_dir))
+    finally:
+        await source.dispose()
+
+
+def _raw_tables_asset(retry_policy: dg.RetryPolicy) -> dg.AssetsDefinition:
+    specs = [dg.AssetSpec(key, group_name="ingest") for key in RAW_TABLE_KEYS.values()]
+
+    @dg.multi_asset(specs=specs, retry_policy=retry_policy)
+    def ava_raw_tables(pipeline: PipelineResource) -> Iterator[dg.MaterializeResult[Any]]:
+        """One incremental ingest: every metadata table from its bookmark (phase 4, section 3)."""
+        logs = retrying_only_self_healing(lambda: asyncio.run(_ingest(pipeline)))
+        for log in logs:
+            yield dg.MaterializeResult(
+                asset_key=RAW_TABLE_KEYS[log.table_name],
+                metadata={"rows_read": log.rows_read, "rows_deleted": log.rows_deleted},
+            )
+
+    return ava_raw_tables
+
+
+def _warned_tests(results: dict[str, Any]) -> list[str]:
+    return [str(result["unique_id"]) for result in results["results"] if result["status"] == "warn"]
+
+
+@dbt_assets(manifest=DBT_PROJECT.manifest_path, project=DBT_PROJECT)
+def ava_dbt_models(
+    context: dg.AssetExecutionContext, dbt: DbtCliResource, pipeline: PipelineResource
+) -> Iterator[Any]:
+    """`dbt build`: models with their checks; a block check failing stops what depends on it."""
+    with warehouse_path_for_dbt(pipeline.settings().warehouse_path):
+        invocation = dbt.cli(["build"], context=context)
+        yield from invocation.stream()
+    warned = _warned_tests(invocation.get_artifact("run_results.json"))
+    if warned:
+        _alert(pipeline, [warn_check_problem(warned)])
+
+
+def _alert(pipeline: PipelineResource, problems: list[Problem]) -> int:
+    """Sends each problem's alert unless it was sent recently; returns how many went out."""
+    alerts, now = pipeline.alerts(), datetime.now(UTC)
+    with pipeline.warehouse() as warehouse:
+        log = AlertLog(warehouse)
+        return sum(log.send_unless_recent(alerts, p.key, p.text, now) for p in problems)
+
+
+@dg.asset(deps=[NEWEST_MART], group_name="checks")
+def pipeline_health(pipeline: PipelineResource) -> dg.MaterializeResult[Any]:
+    """Alerts on a stale source or a failure-rate spike, and carries on."""
+    settings = pipeline.settings()
+    problems: list[Problem] = []
+    if not check_freshness(settings.warehouse_path):  # dbt opens the file itself: run first
+        problems.append(STALE_SOURCE)
+    with pipeline.warehouse() as warehouse:
+        spike = failure_rate_spike(warehouse)
+    if spike is not None:
+        problems.append(spike)
+    sent = _alert(pipeline, problems)
+    return dg.MaterializeResult(metadata={"problems": len(problems), "alerts_sent": sent})
+
+
+def _lake_rewrite_asset(retry_policy: dg.RetryPolicy) -> dg.AssetsDefinition:
+    @dg.asset(group_name="nightly", retry_policy=retry_policy)
+    def lake_rewrite(pipeline: PipelineResource) -> dg.MaterializeResult[Any]:
+        """Each closed day of the lake as one file, without deleted owners' rows."""
+
+        def rewrite() -> dg.MaterializeResult[Any]:
+            with pipeline.warehouse() as warehouse:
+                lake_dir, today = pipeline.settings().lake_dir, datetime.now(UTC).date()
+                summary = rewrite_lake(warehouse, lake_dir, today)
+            return dg.MaterializeResult(
+                metadata={"folders": summary.folders_rewritten, "files": summary.files_removed}
+            )
+
+        return retrying_only_self_healing(rewrite)
+
+    return lake_rewrite
+
+
+@dg.asset(deps=["lake_rewrite"], group_name="nightly")
+def deletion_audit(pipeline: PipelineResource) -> dg.MaterializeResult[Any]:
+    """Rows left anywhere for a deleted owner: any count above 0 fails the run (N8)."""
+    with pipeline.warehouse() as warehouse:
+        counts = count_leftovers(warehouse, pipeline.settings().lake_dir, datetime.now(UTC).date())
+    left = {place: count for place, count in counts.items() if count > 0}
+    if left:
+        places = ", ".join(f"{place}: {count}" for place, count in sorted(left.items()))
+        raise dg.Failure(description=f"rows left for deleted owners: {places}", allow_retries=False)
+    return dg.MaterializeResult(metadata={"places_checked": len(counts)})
+
+
+def build_assets(retry_policy: dg.RetryPolicy) -> list[dg.AssetsDefinition]:
+    return [
+        _raw_tables_asset(retry_policy),
+        ava_dbt_models,
+        pipeline_health,
+        _lake_rewrite_asset(retry_policy),
+        deletion_audit,
+    ]

@@ -2,7 +2,7 @@
 BASE ?= origin/main
 TEST_DB_PORT = 55450
 
-.PHONY: check commits secrets lint types tests hooks test-db web
+.PHONY: check commits secrets lint types tests hooks test-db dagster web
 
 check: commits secrets lint types tests
 
@@ -37,3 +37,10 @@ hooks:
 test-db:
 	docker run -d --name ava-test-db -p 127.0.0.1:$(TEST_DB_PORT):5432 \
 		-e POSTGRES_HOST_AUTH_METHOD=trust pgvector/pgvector:pg16
+
+# The hourly and nightly jobs with Dagster's UI on http://127.0.0.1:3000 (D7). Stop with Ctrl-C.
+dagster:
+	mkdir -p data/dagster
+	cp ops/dagster/dagster.yaml data/dagster/dagster.yaml
+	DAGSTER_HOME=$(CURDIR)/data/dagster uv run --frozen dagster dev \
+		-m pipeline.orchestration.definitions -h 127.0.0.1 -p 3000

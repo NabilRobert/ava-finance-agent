@@ -20,16 +20,18 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 | `src/ava_client/` | The one client both front ends use to call Ava's API |
 | `web/` | The web app (Vue 3, TypeScript, Tailwind, Vite, Vitest): entries, the chart, ask, businesses, the admin console |
 | `src/world/` | The seeded synthetic world: metadata as Ava would record it, and people with entries for Ava's real runs |
-| `src/pipeline/` | The pipeline: the ingest (bookmark, lake, upsert, deletions), tracing, the BigQuery load and compare (`bigquery/`), and the `ava-pipeline` command |
+| `src/pipeline/` | The pipeline: the ingest (bookmark, lake, upsert, deletions), the nightly lake rewrite and deletion audit, alerts, tracing, the BigQuery load and compare (`bigquery/`), and the `ava-pipeline` command |
+| `src/pipeline/orchestration/` | Dagster's hourly and nightly jobs, retries, the health check and the failed-run alert |
 | `transform/` | The dbt project: staging with the block checks, intermediate, facts, dimensions and the 8 marts; one project for DuckDB and BigQuery |
 | `dashboard/` | The Evidence dashboard: one page per morning question, built from the marts |
 | `migrations/`, `ops/db/`, `ops/gateway/` | Database migrations, roles, the compose stack's database, and mcp-gateway's entries for Ava |
+| `ops/dagster/`, `ops/label-studio/` | Dagster's instance settings, and the labelling screen for the failed runs |
 | `ops/deploy/` | Ava, the bot and the web app on the server: compose file, Caddy block, secrets template ([runbook](docs/deploy.md)) |
 | `ops/terraform/` | BigQuery's two datasets, for the sandbox (ADR-001) |
 | `compose.yaml`, `Dockerfile` | The whole pipeline on a laptop |
 | `tests/` | One file per part; each test name says the behaviour it pins |
-| `docs/` | The guide and the plan |
-| `scripts/`, `.githooks/`, `.github/` | Commit checks, the pull request link helper, the real runs and their summary, CI |
+| `docs/` | The guide, the plan, the real runs, the benchmark and the labelling how-to |
+| `scripts/`, `.githooks/`, `.github/` | Commit checks, the pull request link helper, the real runs, the benchmark (`bench_*.py`), the Label Studio tasks, CI |
 
 ## Run it
 
@@ -60,6 +62,27 @@ then:
 uv run ava-pipeline generate --start 2026-12-01 --days 7 --burst 2026-12-05T12:00
 uv run ava-pipeline run   # ingest, then dbt build
 ```
+
+On a schedule, with retries and alerts, Dagster runs the same steps hourly (ingest,
+dbt build, health check) and nightly (lake compaction, deletion audit), with its UI on
+http://127.0.0.1:3000:
+
+```bash
+make dagster
+```
+
+Alerts go to one Telegram account, set by `TELEGRAM_BOT_TOKEN` and
+`AVA_ADMIN_TELEGRAM_ID` in `.env`; without them they are only logged. To check
+delivery, send one on purpose:
+
+```bash
+uv run ava-pipeline alert-test
+```
+
+Ava, the bot and the web back end send traces and 15-minute heartbeats to
+agent-observability's viewer when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; with
+`AVA_TRACES_QUERY_URL` set too, Dagster's watcher alerts the admin when one goes quiet
+or starts failing ([D26](docs/planning/phase-5-decisions.md)).
 
 The same marts build in BigQuery's free sandbox from synthetic data only
 (`ava-pipeline bigquery load`, `build`, `compare`): see
@@ -115,6 +138,22 @@ running Ava and write [docs/real-runs.md](docs/real-runs.md):
 uv run python scripts/real_runs.py
 uv run python scripts/summarize_real_runs.py
 ```
+
+## Benchmark
+
+The speed and burst bars ([docs/benchmark.md](docs/benchmark.md)), at $0: the pipeline's
+10x hour, then Ava answering on qwen3.5:4b in the local Ollama (embeddings from SumoPod,
+a fraction of a cent), then the summary. Run one at a time; the second takes about half
+an hour of the laptop:
+
+```bash
+uv run python scripts/bench_pipeline.py
+uv run python scripts/bench_ava.py
+uv run python scripts/bench_summary.py
+```
+
+The failed runs it keeps are Arthur's eval set; [docs/labelling.md](docs/labelling.md)
+says how to label them in Label Studio.
 
 ## How changes land
 

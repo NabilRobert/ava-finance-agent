@@ -48,6 +48,17 @@ the slice plan for the bot and web").
   The Vue app has entries with the form, the chart, ask, attach,
   businesses and the admin console. Left: a real sign-in, which needs the
   bot's domain set with @BotFather and HTTPS (slice 7).
+- **Slice 6:** built early, in parallel with slice 5, on `feat/run-it-for-real`
+  (stacked on `feat/telegram-bot`): Dagster's hourly and nightly jobs with
+  retries and the nightly lake compaction and deletion audit; alerts to the
+  admin's Telegram only (an alert fired on purpose reaches a fake Telegram in
+  the tests); the answer cache (D24) and load shedding (D25); the benchmark
+  scripts and the Label Studio tasks ([labelling.md](../labelling.md)). The
+  10x hour's hourly run takes about 5 s, like any hour; on qwen3.5:4b the speed
+  bars are missed locally (p95 24.9 s, first words 14.3 s) and met on gpt-5-mini
+  for the whole answer ([benchmark.md](../benchmark.md)). Ava and the bot are
+  watched through agent-observability (D26). Left: a real alert once the token
+  is in `.env`; the monitoring hook-up in slice 5's files; Arthur's labelling.
 - **Slice 7:** in progress on `feat/ship` (stacked on `feat/web-app`):
   - built: the Evidence dashboard in `docker compose up`; the end-to-end
     deletion test; the production compose and runbook (D27); the

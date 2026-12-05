@@ -39,7 +39,7 @@ def serve(host: str = "127.0.0.1", port: int = 8000) -> None:
 def index_help() -> None:
     settings = AvaSettings()
     embedder = OpenAICompatibleEmbedder(
-        settings.model_base_url, settings.model_api_key, settings.embedding_model
+        settings.embedding_url(), settings.model_api_key, settings.embedding_model
     )
     stored = asyncio.run(_index(settings, embedder))
     typer.echo(f"stored {stored} help chunks")
@@ -81,7 +81,7 @@ def mcp(host: str = "127.0.0.1", port: int = 8001) -> None:
         settings.require(settings.app_database_url, "AVA_APP_DATABASE_URL")
     )
     embedder = OpenAICompatibleEmbedder(
-        settings.model_base_url, settings.model_api_key, settings.embedding_model
+        settings.embedding_url(), settings.model_api_key, settings.embedding_model
     )
     server = build_mcp_server(engine, embedder, settings.token_secret())
     uvicorn.run(server.streamable_http_app(), host=host, port=port)

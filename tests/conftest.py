@@ -20,12 +20,14 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from pipeline.ingest.run import IngestTarget
 from pipeline.ingest.warehouse import open_warehouse
+from tests.spans import EXPORTER
 
 ADMIN_URL_ENV = "AVA_TEST_ADMIN_URL"
 REQUIRE_DB_ENV = "AVA_REQUIRE_DB"
@@ -131,3 +133,11 @@ def ingest_target(
         )
     finally:
         warehouse.close()
+
+
+@pytest.fixture
+def spans() -> Iterator[InMemorySpanExporter]:
+    """The spans this test finished, read from the run's one in-memory exporter."""
+    EXPORTER.clear()
+    yield EXPORTER
+    EXPORTER.clear()

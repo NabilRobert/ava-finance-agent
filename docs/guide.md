@@ -106,8 +106,9 @@ flowchart TD
     p9[Project 9] -- "X-Caller-Key, Idempotency-Key" --> api["ava/api.py"]
     api --> gates["ava/gates.py: admit (G1-G5)"]
     gates -- attach --> attach["ava/attach.py: check, shrink, encrypt, store"]
-    gates -- ask --> prepare["ava/ask.py: prepare (cap, first row)"]
-    prepare --> loop["ava/ask.py: answer_stream (PydanticAI)"]
+    gates -- ask --> prepare["ava/ask.py: prepare (cache, cap, load, first row)"]
+    prepare -- hit --> cached["ava/answer_cache.py: the kept answer"]
+    prepare -- miss --> loop["ava/ask.py: answer_stream (PydanticAI), in a model slot"]
     loop --> tools["ava/ask_tools.py: entries, help, photo ids"]
     loop --> ground["ava/grounding.py: check_grounding"]
     attach --> rec["ava/recording.py: Recorder -> metadata writer"]
@@ -126,11 +127,17 @@ flowchart TD
    to the server's disk (`src/ava/file_store.py`, `AVA_FILES_DIR`) and its row
    to Postgres, and remembers the result under the idempotency key. If the
    row doesn't commit, the file is removed again.
-3. **Ask** (`src/ava/ask.py`): `prepare` runs the gates and the spending cap
-   (`src/ava/budget.py`) and writes the request as running; `answer_stream`
-   runs the model with three tools that are locked to the asking owner,
-   streams the words, then checks the citations
-   (`src/ava/grounding.py`) and writes the final row and the spend.
+3. **Ask** (`src/ava/ask.py`): `prepare` runs the gates, then looks in the
+   answer cache (`src/ava/answer_cache.py: cache_key, find_answer`). A hit needs
+   no model: `answer_stream` sends the kept answer at once and records a cache
+   hit. On a miss, `prepare` checks the spending cap (`src/ava/budget.py`) and
+   asks the load shedder for a place in line (`src/ava/load_shedding.py:
+   LoadShedder.admit`); a question whose answer would land after the 15 s bar is
+   refused as `overloaded`. It then writes the request as running. `answer_stream`
+   waits for a free model slot (`Ticket.turn`), runs the model with three tools
+   that are locked to the asking owner, streams the words, then checks the
+   citations (`src/ava/grounding.py`), writes the final row and the spend, and
+   keeps a grounded answer in the cache (`keep_answer`).
    The tools run in-process (`src/ava/ask_tools.py`) or, when
    `AVA_TOOLS_URL` is set, in Ava's MCP server behind mcp-gateway
    (`src/ava/mcp_tools.py: gateway_toolset`). There each call carries a
@@ -139,8 +146,79 @@ flowchart TD
    injection (config: `ops/gateway/ava-routes.example.yaml`).
 4. **Every step is recorded** by `src/ava/recording.py: Recorder` into the
    metadata tables, which is what the pipeline ingests.
-5. **Deleting an owner** (`src/ava/deletion.py`) refuses them at once, can be
-   undone for 3 days, then removes files, entries, their key and metadata.
+5. **Deleting an owner** (`src/ava/deletion.py`) refuses them at once and clears
+   their cached answers, can be undone for 3 days, then removes files, entries,
+   the cache, their key and metadata.
+
+## The flow on a schedule: Dagster's hourly and nightly jobs
+
+Dagster runs the pipeline (D7); `make dagster` starts it with its UI on
+http://127.0.0.1:3000. The jobs are in `src/pipeline/orchestration/definitions.py`.
+
+```mermaid
+flowchart LR
+    subgraph hourly["hourly, at 5 past"]
+        raw["assets.py: ava_raw_tables<br/>(the ingest)"] --> dbt["assets.py: ava_dbt_models<br/>(dbt build, tests as checks)"]
+        dbt --> health["assets.py: pipeline_health<br/>(freshness, failure spike)"]
+    end
+    subgraph nightly["nightly, 03:00 Jakarta"]
+        rewrite["assets.py: lake_rewrite<br/>(ingest/compaction.py)"] --> audit["assets.py: deletion_audit<br/>(ingest/audit.py)"]
+    end
+    hourly -- failed --> sensor["definitions.py: alert_on_failed_run"]
+    nightly -- failed --> sensor
+    sensor --> telegram["alerts.py: TelegramAlerts<br/>(the admin only)"]
+    health --> telegram
+```
+
+1. **The ingest** (`assets.py: ava_raw_tables`) runs the same `ingest` as
+   `ava-pipeline ingest`. Its assets are named `ava/raw_*`, the dbt sources'
+   names, so Dagster draws the lineage from Ava's tables to every mart.
+2. **dbt** (`ava_dbt_models`) is dagster-dbt's `dbt build`: each model is an
+   asset and each dbt test an asset check. A failed block check fails the step
+   and skips what depends on it; a warn check is sent as an alert and the run
+   carries on.
+3. **The health check** (`pipeline_health`, with `health.py`) alerts when Ava's
+   newest row is over 2 hours old, or when the newest hour fails at twice the
+   7-day normal. `alerts.py: AlertLog` holds back a repeat of the same alert for
+   4 hours.
+4. **Retries** (`resources.py`): a lost connection, a timeout or a locked file
+   retries 3 times, from 30 s and doubling; anything else (bad data, a failed
+   check) fails at once (`retrying_only_self_healing`).
+5. **Nightly**, `compaction.py: rewrite_lake` turns each closed day of the lake
+   into one file without deleted owners' rows, and `audit.py: count_leftovers`
+   counts what deletion should have removed; any count above 0 fails the run.
+6. **A failed run**, after its retries, triggers `alert_on_failed_run`, which
+   sends the admin one message naming the job, the failed steps and the error
+   types (never an error's text). `ava-pipeline alert-test` sends one on purpose.
+
+## The flow of a trace: watching Ava and the bot
+
+Ava's API, the web back end and the bot send spans to agent-observability's viewer
+when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (D26); the pipeline reads them back.
+
+```mermaid
+flowchart LR
+    update["bot/telemetry.py: UpdateTracing<br/>(bot update span)"] -- traceparent --> request["ava/telemetry.py: TracingMiddleware<br/>(POST /v1/questions span)"]
+    beats["ava/telemetry.py: heartbeat<br/>(every 15 minutes)"] --> viewer[("agent-observability's viewer")]
+    update --> viewer
+    request --> viewer
+    viewer -- "Jaeger v3 API" --> watch["orchestration/watch.py<br/>(sensor, every 5 minutes)"]
+    watch --> telegram["alerts.py: the admin only"]
+```
+
+1. **Each service sets up tracing once** with `ava/telemetry.py: configure_tracing`
+   and its own name (`ava`, `ava-bot`, `ava-web`, `ava-pipeline`).
+2. **A bot update** becomes a `bot update` span (`bot/telemetry.py: UpdateTracing`)
+   with its kind and whether a handler took it. The bot's httpx client sends the
+   trace to Ava (`inject_trace_context`), so Ava's request span joins it.
+3. **An HTTP request** to Ava or the web back end becomes one span named by its route
+   template (`TracingMiddleware`); a 5xx marks it as an error.
+4. **A heartbeat** span every 15 minutes says the service is up and its check passed
+   (`heartbeat`, with `database_check` for Ava and `TelegramHeartbeat` for the bot).
+5. **The watcher** (`orchestration/watch.py: find_problems`) reads each service's last
+   45 minutes: no beat in that time is "down", 5 or more failed spans in the last 15
+   minutes an error spike, and every service silent at once a viewer problem; `alert_changes` sends the admin new problems, repeats open ones every
+   4 hours, and says when one is solved.
 
 ## The flow on Telegram: from "kopi 35rb" to a saved entry
 
@@ -266,6 +344,20 @@ flowchart TD
 | Owner token | A signed, 60-second token in an MCP call's `_meta` naming whose data the tool may touch | `src/ava/delegation.py`, minted in `mcp_tools.py` |
 | mcp-gateway | Arthur's security gateway in front of MCP servers: caller keys, allowed tools, an audit log and an injection check on every result | `ops/gateway/ava-routes.example.yaml` |
 | Spending cap | The hard $3 limit on paid model calls (answers, question embeddings, `ava index-help`); each is refused once it is reached | `src/ava/budget.py` |
+| Answer cache | A grounded answer kept for an hour and sent again, without the model, when the same owner asks the same question on unchanged data | `src/ava/answer_cache.py` |
+| Data version | A counter per owner that a database trigger raises on any change to their entries or attachments; part of the cache key, so a changed answer never matches | `owner_data_versions`, migration 0010 |
+| Load shedding | Refusing a question at once (`overloaded`) when its answer would land after the 15 s bar, instead of slowing everyone down | `src/ava/load_shedding.py` |
+| Model slot | One answer the model can work on at a time (`AVA_MODEL_SLOTS`); admitted questions wait for one | `LoadShedder.model_slots` |
+| Asset | Dagster's name for a table or file a step produces; its lineage shows what each is built from | `src/pipeline/orchestration/assets.py` |
+| Asset check | A dbt test, as Dagster shows it next to the model it tests | dagster-dbt, `ava_dbt_models` |
+| Retry policy | How often and how soon Dagster re-runs a failed step: 3 times, from 30 s, doubling | `resources.py: RETRY_POLICY` |
+| Alert | One plain-text Telegram message to the admin's account, and to no one else | `src/pipeline/alerts.py` |
+| Compaction | The nightly rewrite of a closed day's lake files into one file, keeping the newest copy of each row | `src/pipeline/ingest/compaction.py` |
+| Deletion audit | The nightly count of rows left anywhere for deleted owners; it must be 0 | `src/pipeline/ingest/audit.py` |
+| Heartbeat | A span each service sends every 15 minutes after checking what it needs; missing beats mean the service is down | `ava/telemetry.py: heartbeat` |
+| Watcher | The Dagster sensor that reads the services' spans back from the viewer and alerts the admin | `orchestration/watch.py`, `definitions.py: watch_services` |
+| Trace context | The `traceparent` header that makes a bot update and the Ava request it caused one trace | `bot/telemetry.py: inject_trace_context` |
+| Benchmark | The speed and burst bars measured on the local model and on the 10x hour | `scripts/bench_*.py`, `docs/benchmark.md` |
 | BigQuery sandbox | Google's free BigQuery tier, with no card: 10 GB stored, 1 TB read a month, no INSERT or UPDATE, tables gone after 60 days | `docs/bigquery.md` |
 | Load job | BigQuery reading a whole file into a table; free, and the only way in on the sandbox | `src/pipeline/bigquery/load.py: load_file` |
 | Synthetic owner list | The ids the synthetic world made up; the BigQuery load accepts no other owner | `src/pipeline/synthetic_owners.py` |
@@ -344,6 +436,24 @@ flowchart TD
   Questions must be embedded by the same model as the index, so changing
   `AVA_EMBEDDING_MODEL` also means running `ava index-help` again.
 
+- **Change the cache's lifetime or what makes a question the same:**
+  `CACHE_LIFETIME` and `clean_question` in `src/ava/answer_cache.py`.
+- **Change how many answers run at once, or the shedding limit:**
+  `AVA_MODEL_SLOTS` in `.env`; `SPEED_BAR_SECONDS` in `src/ava/load_shedding.py`.
+- **Change when the jobs run:** `HOURLY_CRON`, `NIGHTLY_CRON` in
+  `src/pipeline/orchestration/definitions.py`; the retries in `resources.py`.
+- **Change what the health check alerts on:** `src/pipeline/orchestration/health.py`.
+- **Change who gets alerts:** `AVA_ADMIN_TELEGRAM_ID` and `TELEGRAM_BOT_TOKEN`
+  in `.env`; how often a repeat is held back: `REPEAT_INTERVAL` in `alerts.py`.
+- **Watch another service, or change when the watcher alerts:** `AVA_WATCHED_SERVICES`
+  in `.env`; `HEARTBEAT_GRACE`, `MIN_ERRORS` and `MIN_ERROR_SHARE` in
+  `orchestration/watch.py`; how often services beat: `HEARTBEAT_SECONDS` in
+  `ava/telemetry.py`.
+- **Add an attribute to a span:** only names, counts, timings and outcomes, never text,
+  ids from a path or an exception's message (D26, agent-observability's rule 5).
+- **Run the benchmark:** `scripts/bench_pipeline.py` and `scripts/bench_ava.py`,
+  then `scripts/bench_summary.py` (see `docs/benchmark.md`).
+
 ## Traps
 
 - **Evidence can't open the warehouse.** Its DuckDB is 1.4 and the warehouse
@@ -400,10 +510,33 @@ flowchart TD
   argument a prompt could fill in.
 - **Spend is kept apart from the metadata.** Deleting a person removes their
   metadata, so the cap reads `model_spend`, which holds no owner.
+- **The model's timeout is for silence, not for the whole answer.** A model that keeps
+  sending (words in a loop, tool call after tool call) never trips it, so `ask.py` also
+  bounds the whole answer at `ANSWER_DEADLINE_SECONDS` with `ava/deadline.py`, which
+  waits on each step rather than wrapping the generator in `asyncio.timeout`.
 - **Idempotency is guarded twice.** The lookup in G5 saves work; the unique
   key on `idempotency_keys` is the real guarantee when two copies arrive at once.
 - **Model retries are the OpenAI client's** (2 retries with backoff), so they
   don't yet show as numbered attempts in `steps`.
+- **A dropped ticket gives its place back.** `load_shedding.py: Ticket` frees its
+  place when it is garbage-collected, in case a caller leaves before the answer
+  starts; a test that throws a ticket away sees `in_system` go straight back down.
+- **The cache is cleared by the database, not by code.** Any write to
+  `ledger_entries` or `attachments` raises the owner's version through a trigger
+  (migration 0010); a new table that changes answers needs its own trigger.
+- **One DuckDB writer.** The jobs run their steps in one process and Dagster
+  queues runs one at a time (`ops/dagster/dagster.yaml`); a second writer would
+  find the warehouse file locked.
+- **Dagster's steps start their own event loops** (`asyncio.run`), so the tests
+  run a job in a thread (`asyncio.to_thread`), outside pytest's loop.
+- **dagster-dbt reads dbt's manifest.** `assets.py` runs `dbt parse` once if
+  `transform/target/manifest.json` is missing; after changing a model, run
+  `uv run dbt parse` in `transform/` or delete the manifest.
+- **OpenTelemetry records an exception's message unless told not to.** Every span is
+  started with `record_exception=False, set_status_on_exception=False` and sets
+  `error.type` itself; a new span must do the same.
+- **FastAPI traces requests itself once a tracer provider exists**, with the path's
+  ids and the query string; each app passes `telemetry=FASTAPI_OWN_TELEMETRY_OFF`.
 - **Percentiles are never averaged.** `mart_latency` computes p50 and p95
   from request rows; a two-hour p95 is not the mean of two hourly ones.
 - **BigQuery's sandbox drops partitions older than 60 days**, at once, on
