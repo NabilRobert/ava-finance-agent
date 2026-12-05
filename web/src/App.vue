@@ -6,6 +6,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { PAGES, landingFor, mayOpen, type Viewer } from '@/lib/pages'
 import { loadMe, session } from '@/lib/session'
+import { signinTokenFrom } from '@/lib/signin'
 import AppShell from '@/layout/AppShell.vue'
 import SignIn from '@/components/SignIn.vue'
 import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
@@ -24,9 +25,17 @@ async function refresh(): Promise<void> {
   try {
     await loadMe()
     loadFailed.value = false
+    await dropSigninLinkIfSignedIn()
   } catch {
     loadFailed.value = true
   }
+}
+
+// A bot link opened while already signed in isn't needed: take its token off the address
+// bar and the history, as SignIn does when it uses one (D30).
+async function dropSigninLinkIfSignedIn(): Promise<void> {
+  await router.isReady()
+  if (session.me?.signed_in && signinTokenFrom(route.hash)) await router.replace({ hash: '' })
 }
 
 function keepToAllowedPages(): void {

@@ -82,6 +82,14 @@ describe('what a visitor sees', () => {
     expect(router.currentRoute.value.path).toBe('/admin')
   })
 
+  it('signed in already: a bot link’s token is taken off the address bar', async () => {
+    const { router } = await open(
+      { signed_in: true, status: 'approved', is_admin: false },
+      '/#signin=abcDEF123_-abcDEF123_-abcDEF12',
+    )
+    expect(router.currentRoute.value.hash).toBe('')
+  })
+
   it('a non-admin who opens the console is sent home', async () => {
     const { router } = await open({ signed_in: true, status: 'approved', is_admin: false }, '/admin')
     expect(router.currentRoute.value.path).toBe('/')
