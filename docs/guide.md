@@ -253,8 +253,16 @@ flowchart TD
 2. **A message** (`src/bot/handlers.py: on_text`) goes to Ava as a draft. The
    rules (`src/ava/parsing`) read the amount; the bot shows the draft with
    buttons, or offers the amounts to choose from when one is unclear.
+   **The category** comes from `src/ava/categories.py: choose_category`, in
+   this order: words the owner taught Ava (`category_words`), the starter
+   word lists (`parsing/keywords.py`), a model's guess from the entry's name
+   when the lists can't place a spending entry (`ava/categoriser.py`, its own
+   `categorise` step, under the $3 cap, 6-second limit), then Lainnya (D31).
 3. **A button** (`src/bot/buttons.py`): ✅ confirms and saves the entry; ✏️
-   asks for the right amount first; ✖ drops the draft. A photo sent with a
+   asks for the right amount first; 🏷️ shows the categories, and a tap saves
+   the entry in one, which Ava remembers for the owner's next entries
+   (`confirm.py: _final_category` → `categories.py: remember_category`); ✖
+   drops the draft. On the web the category is a picker on the draft. A photo sent with a
    caption is fetched from Telegram only now and attached to the new entry.
 4. **A question** (anything that isn't an entry) is asked through
    `src/bot/answers.py: stream_answer`, which edits one message at most once a
@@ -358,6 +366,7 @@ flowchart TD
 | Span | One timed step in a trace, with its attributes (rows, table, error type) | `src/pipeline/tracing.py` |
 | Approval | A newcomer from Telegram is a pending user until Arthur approves them; the gates refuse them (`awaiting_approval`) until then, and their Telegram name is kept only until he decides | `src/ava/approvals.py`, `ava approvals` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `api_entries.py` |
+| Taught word | A word of an entry's name that the owner filed in a category by changing a draft's category; it wins over the word lists and the model next time, for that owner only | `src/ava/categories.py`, `category_words` |
 | Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction and currency, so a salary never counts as spending | `ledger_entries.direction`, `entries.py` |
 | Fake Telegram | The tests' stand-in for Telegram's Bot API: it records what the bot sends and answers like Telegram, so whole conversations run with no network | `tests/fake_telegram.py` |
 | Business | Entries kept together for a shop or team. It waits for Arthur's approval, and so does each member who joins | `src/ava/businesses.py`, `api_people.py` |
@@ -410,6 +419,10 @@ flowchart TD
   `src/world/generate.py`. The rates of refusals, retries and failures are
   the constants at the top of `src/world/runs.py`.
 - **Change the price list:** `src/ava/pricing.py`.
+- **Add a category or a keyword:** the word lists in `src/ava/parsing/keywords.py`
+  (`SPENDING_KEYWORDS`; `SPENDING_CATEGORIES` follows from it, and the bot, the
+  web and the model all offer that list). The model's instructions and its
+  time limit are in `src/ava/categoriser.py`.
 - **Change the page size or the lookback:** `PAGE_SIZE` in `extract.py`,
   `LOOKBACK` in `run.py`.
 - **Add a table to the ingest:** add it to `INGEST_ORDER` in

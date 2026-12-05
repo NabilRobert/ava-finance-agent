@@ -401,6 +401,10 @@ person confirms (a ✅ button), and they can correct it first (✏️).
   money amount. Not built: a model fallback for messages the rules can't
   read (other currencies, dates other than today).
 
+- **Settled by D31 (2026-12-05):** amounts and dates stay rules-only; for
+  categories, a model guesses what the word lists can't place, and the person's
+  changes are remembered.
+
 ## D21: A Telegram account is an Ava user, on the bot and the web (settled 2026-12-04)
 
 **Decision:** the bot knows people by their Telegram account, and the web
@@ -685,4 +689,36 @@ the server's domain is set.
 - **Considered:** a tunnel with a public domain for local testing (a third
   party sees the traffic, and the domain changes); a login code typed on the
   web (one more step, same security); dropping the button (Arthur kept it).
+
+## D31: Categories: taught words, the word lists, then a model's guess (settled 2026-12-05)
+
+**Context:** the rules file an entry by the first word on a starter list, so
+a name without one ("avengers doomsday 48rb", "starbucks 60rb") lands in
+Lainnya, and the draft couldn't change the category. This settles D20's open
+question toward a model fallback, for categories only.
+
+**Decision:** one order for every draft, from a message or the web form:
+
+1. **Words the owner taught Ava.** Changing a draft's category files that
+   entry's words under it, for that person or business only
+   (`category_words`). They win over everything below next time.
+2. **The starter word lists** (`parsing/keywords.py`), as before.
+3. **A model's guess** for spending the lists can't place: the entry's name
+   only, never other entries or the person, answered from the category list
+   (anything else is retried once), within 6 seconds. It is its own
+   `categorise` step in the metadata, priced like any call, under the $3 cap.
+   A failure, a timeout or a reached cap leaves Lainnya; drafting never fails
+   for it.
+4. **Otherwise Lainnya**, which is also what the web now shows for an entry
+   without a category (it said "Other").
+
+The draft offers the categories to pick from: a picker on the web, 🏷️ in the
+bot. Deleting a person or business deletes the words they taught.
+
+**Considered:**
+- **bigger word lists only** (film titles and new places always slip through);
+- **picking and remembering without a model** (free and private, but every
+  new name starts in Lainnya until corrected);
+- **the model for every entry** (cost and a delay on every draft, when the lists
+  already place most).
 
