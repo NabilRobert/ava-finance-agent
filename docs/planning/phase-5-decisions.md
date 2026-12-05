@@ -413,3 +413,49 @@ Telegram to check the console.
   knows get in, and nothing reaches the model or the pipeline before that.
 - **Metadata:** approvals and refusals are counted (how long people wait),
   with no names.
+
+## D29: BigQuery gets synthetic data only, by load jobs (settled 2026-12-05, slice 8)
+
+**Context:** ADR-001 (D6) adds BigQuery as a second target for the capstone.
+BigQuery is Google's cloud, so whatever is loaded leaves Arthur's server.
+The sandbox (no card) refuses INSERT, UPDATE, DELETE and MERGE, and
+expires every table and partition after 60 days.
+
+**Decision** (Arthur, 2026-12-05):
+
+- **Synthetic data only.** Real users' metadata stays on the server, in Ava's
+  database and the DuckDB warehouse. `ava-pipeline generate` records every
+  owner id it makes up (`data/synthetic_owners.json`). The load refuses a
+  warehouse holding any owner, or any step or rating, that doesn't trace
+  back to one of them, and its message gives no count.
+- **Load jobs.** Each raw table goes from the warehouse to Parquet to a
+  BigQuery load job that replaces the table (Google's client,
+  google-cloud-bigquery, Apache-2.0). Load jobs are free in the sandbox. The
+  source is the warehouse, not the lake: it holds one copy of each row and
+  none of deleted owners. A deletion reaches BigQuery at the next load.
+- **One dbt project, two targets.** Where DuckDB and BigQuery spell SQL
+  differently, models call small dispatched macros
+  (`transform/macros/portable.sql`). On BigQuery, `fct_requests` is
+  partitioned by day and clustered by kind and context (D6).
+- **Arthur's own sign-in.** `gcloud auth application-default login` on his
+  Mac; no service account and no key file anywhere. CI never talks to Google.
+- **Terraform** creates the two datasets (`ops/terraform`); its state stays
+  local and git-ignored, since it names the project.
+- **Done when:** `ava-pipeline bigquery compare` finds every fact,
+  dimension and mart table the same in both warehouses: row counts, plus one
+  total per table, and the smallest owner pseudonym, which proves both
+  compute the same keys.
+
+**Considered:**
+- **Loading real metadata too** (rejected: a privacy change for no capstone
+  points);
+- **dlt** (heavier, and it merges by default, which the sandbox refuses);
+- **external tables on Cloud Storage** (needs billing);
+- **OpenTofu** (MPL-2.0, reads the same files; Terraform's BSL allows this
+  use, and ADR-001 and the course both name Terraform).
+
+**Traps:**
+- Partitions older than 60 days expire at once in the sandbox, so generate
+  data with a recent `--start`. `compare` catches a gap.
+- dbt's own `dateadd` and `datediff` cast to DATETIME on BigQuery, which
+  won't compare with a TIMESTAMP, so the portable macros don't use them.

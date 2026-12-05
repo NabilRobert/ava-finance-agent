@@ -33,6 +33,13 @@ the slice plan for the bot and web").
   ([docs/real-runs.md](../real-runs.md)): 200 questions, 184 grounded, every
   planted injection blocked, p95 12.5 s, $0.13. The runs found six bugs, all
   fixed with tests. Real model spend for the project so far: about $0.52.
+- **Slice 8:** built on `feat/bigquery` (from `main`, ahead of its dates):
+  - built: one dbt project for both targets (portable macros, with DuckDB's
+    marts unchanged row for row), `fct_requests` partitioned and clustered
+    on BigQuery, the synthetic-only load (D29), the compare, and Terraform
+    for the datasets;
+  - left: Arthur's sandbox project and sign-in, then the first real
+    load, build and compare.
 
 ## Cut line
 
