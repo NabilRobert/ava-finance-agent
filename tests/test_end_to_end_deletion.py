@@ -9,7 +9,7 @@ tables, the facts, or the lake files.
 """
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import duckdb
@@ -21,6 +21,8 @@ from ava.content.tables import attachments, entry_drafts, ledger_entries, owner_
 from ava.deletion import GRACE_PERIOD, purge_due_deletions
 from ava.file_store import FileStore
 from ava.metadata.tables import requests
+from pipeline.ingest.audit import count_leftovers
+from pipeline.ingest.compaction import rewrite_lake
 from pipeline.ingest.run import IngestTarget, ingest
 from pipeline.ingest.warehouse import WAREHOUSE_CONFIG, open_warehouse
 from pipeline.transform import build_marts
@@ -182,11 +184,7 @@ async def test_a_deleted_person_is_gone_from_ava_and_the_pipeline(
     assert (await _content_rows(databases, staying))["entries"] == 1
 
 
-@pytest.mark.xfail(
-    reason="the nightly lake rewrite (phase 4, section 7) isn't built yet; reported to slice 6",
-    strict=True,
-)
-async def test_a_deleted_person_is_gone_from_the_lake_files(
+async def test_a_deleted_person_is_gone_from_the_lake_after_the_nightly_rewrite(
     databases: Databases, places: tuple[Path, Path, Path]
 ) -> None:
     files_dir, warehouse_path, lake_dir = places
@@ -201,4 +199,15 @@ async def test_a_deleted_person_is_gone_from_the_lake_files(
         databases.app, datetime.now(UTC) + GRACE_PERIOD * 2, FileStore(files_dir)
     )
     await _run_pipeline(databases, warehouse_path, lake_dir)
+    assert _lake_rows(lake_dir, leaving) > 0  # the lake keeps them until the nightly run
+    # Lake folders are named by the ingest's day, and the rewrite leaves today's open
+    # folder alone, so the night after is when today's rows go.
+    tomorrow = datetime.now(UTC).date() + timedelta(days=1)
+    warehouse = open_warehouse(warehouse_path)
+    try:
+        rewrite_lake(warehouse, lake_dir, today=tomorrow)
+        leftovers = count_leftovers(warehouse, lake_dir, today=tomorrow)
+    finally:
+        warehouse.close()
     assert _lake_rows(lake_dir, leaving) == 0
+    assert set(leftovers.values()) == {0}
