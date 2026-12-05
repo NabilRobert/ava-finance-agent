@@ -1,7 +1,7 @@
 select
-    cast(deletion_id as uuid) as deletion_id,
+    cast(deletion_id as {{ id_type() }}) as deletion_id,
     owner_kind,
-    cast(owner_id as uuid) as owner_id,
+    cast(owner_id as {{ id_type() }}) as owner_id,
     deleted_at,
     schema_version,
     updated_at

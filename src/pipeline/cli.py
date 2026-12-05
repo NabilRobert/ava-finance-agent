@@ -3,6 +3,7 @@
 ava-pipeline generate --start 2026-12-01 --days 7 --burst 2026-12-05T12:00
 ava-pipeline ingest
 ava-pipeline backfill --since 2026-12-01 --until 2026-12-08
+ava-pipeline bigquery load | build | compare   (synthetic data only, D29)
 """
 
 import asyncio
@@ -13,6 +14,7 @@ from typing import Annotated
 import typer
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from pipeline.bigquery.cli import bigquery_app
 from pipeline.classifier.labels import read_label_studio_export
 from pipeline.classifier.model import ClassifierSettings, Spend, build_agent, openai_model
 from pipeline.classifier.run_eval import evaluate, load_benchmark_runs, report
@@ -20,11 +22,13 @@ from pipeline.dashboard_export import export_dashboard
 from pipeline.ingest.run import IngestTarget, backfill, ingest
 from pipeline.ingest.warehouse import RunLog, open_warehouse
 from pipeline.settings import Settings
+from pipeline.synthetic_owners import record_owner_ids
 from pipeline.tracing import configure_tracing, traced
 from pipeline.transform import build_marts, check_freshness
 from world.generate import WorldPlan, WorldSummary, generate_world
 
 app = typer.Typer(no_args_is_help=True, help="Ava's synthetic world and the metadata pipeline.")
+app.add_typer(bigquery_app, name="bigquery")
 
 
 @app.callback()
@@ -63,6 +67,7 @@ def generate(
         start=_utc(start), days=days, seed=seed, burst_hour=_utc(burst) if burst else None
     )
     summary = asyncio.run(_generate(plan))
+    record_owner_ids(Settings().synthetic_owners_path, summary.owner_ids)
     typer.echo(
         f"wrote {summary.requests} requests, {summary.steps} steps, "
         f"{summary.feedback} feedback, {summary.deletions} deletions"

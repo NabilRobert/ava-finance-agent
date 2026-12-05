@@ -20,11 +20,12 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 | `src/ava_client/` | The one client both front ends use to call Ava's API |
 | `web/` | The web app (Vue 3, TypeScript, Tailwind, Vite, Vitest): entries, the chart, ask, businesses, the admin console |
 | `src/world/` | The seeded synthetic world: metadata as Ava would record it, and people with entries for Ava's real runs |
-| `src/pipeline/` | The pipeline: the ingest (bookmark, lake, upsert, deletions), tracing, and the `ava-pipeline` command |
-| `transform/` | The dbt project: staging with the block checks, intermediate, facts, dimensions and the 8 marts |
+| `src/pipeline/` | The pipeline: the ingest (bookmark, lake, upsert, deletions), tracing, the BigQuery load and compare (`bigquery/`), and the `ava-pipeline` command |
+| `transform/` | The dbt project: staging with the block checks, intermediate, facts, dimensions and the 8 marts; one project for DuckDB and BigQuery |
 | `dashboard/` | The Evidence dashboard: one page per morning question, built from the marts |
 | `migrations/`, `ops/db/`, `ops/gateway/` | Database migrations, roles, the compose stack's database, and mcp-gateway's entries for Ava |
 | `ops/deploy/` | Ava, the bot and the web app on the server: compose file, Caddy block, secrets template ([runbook](docs/deploy.md)) |
+| `ops/terraform/` | BigQuery's two datasets, for the sandbox (ADR-001) |
 | `compose.yaml`, `Dockerfile` | The whole pipeline on a laptop |
 | `tests/` | One file per part; each test name says the behaviour it pins |
 | `docs/` | The guide and the plan |
@@ -59,6 +60,10 @@ then:
 uv run ava-pipeline generate --start 2026-12-01 --days 7 --burst 2026-12-05T12:00
 uv run ava-pipeline run   # ingest, then dbt build
 ```
+
+The same marts build in BigQuery's free sandbox from synthetic data only
+(`ava-pipeline bigquery load`, `build`, `compare`): see
+[docs/bigquery.md](docs/bigquery.md).
 
 Traces go to [agent-observability](https://github.com/NabilRobert/agent-observability)'s
 viewer when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (see `compose.yaml`).

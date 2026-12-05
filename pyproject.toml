@@ -37,6 +37,11 @@ ava = "ava.cli:app"
 ava-bot = "bot.app:app"
 ava-web = "web.app:app"
 
+[project.optional-dependencies]
+bigquery = [
+    "dbt-bigquery==1.12.5",
+]
+
 [build-system]
 requires = ["hatchling==1.27.0"]
 build-backend = "hatchling.build"

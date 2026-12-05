@@ -55,6 +55,17 @@ the slice plan for the bot and web").
   - left: the server steps with Arthur; the classifier, which needs slice
     6's labels; the lake's nightly deletion rewrite (with slice 6).
 
+- **Slice 8:** built on `feat/bigquery` (from `main`, ahead of its dates):
+  - built: one dbt project for both targets (portable macros, with DuckDB's
+    marts unchanged row for row), `fct_requests` partitioned and clustered
+    on BigQuery, the synthetic-only load (D29), the compare, and Terraform
+    for the datasets;
+  - done (2026-12-05) in Arthur's sandbox: a week of synthetic data
+    loaded (about 22,000 requests and 120,000 steps), all 45 dbt nodes
+    pass on BigQuery, and `compare` finds all 12 tables the same as
+    DuckDB's. A one-day query on `fct_requests` reads 64 KB of its 175 KB,
+    so the partitions work. Cost: $0.
+
 ## Cut line
 
 If a slice slips, these go first, in this order, and each cut waits for
