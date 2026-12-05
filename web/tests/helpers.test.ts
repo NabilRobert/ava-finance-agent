@@ -68,6 +68,6 @@ describe('an answer’s sources', () => {
 describe('a failed call', () => {
   it("gives Ava's reason, or says Ava can't be reached", () => {
     expect(failureMessage(new ApiError(403, 'not_a_member'))).toBe('Ava refused: not_a_member')
-    expect(failureMessage(new TypeError('fetch failed'))).toBe("Ava can't be reached right now. Try again in a minute.")
+    expect(failureMessage(new TypeError('fetch failed'))).toBe("Ava can't be reached right now.")
   })
 })

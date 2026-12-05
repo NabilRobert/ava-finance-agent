@@ -18,6 +18,8 @@ const { locale } = useI18n()
 const draft = ref<Draft | null>(null)
 const isReading = ref(false)
 const draftColumn = ref<HTMLElement | null>(null)
+const draftRaw = ref('') // what was written, quoted if Ava asks which amount
+const draftCategory = ref('') // picked on the form, sent on Save
 const receipt = ref<File | null>(null)
 const justSaved = ref<SavedEntry[]>([])
 const problem = ref('')
@@ -34,8 +36,10 @@ async function attach(entry: SavedEntry, file: File): Promise<void> {
 }
 
 // On a phone the draft lands below the form, out of sight: bring it into view.
-async function show(answer: Draft): Promise<void> {
+async function show(answer: Draft, raw: string, category: string): Promise<void> {
   draft.value = answer
+  draftRaw.value = raw
+  draftCategory.value = category
   await nextTick()
   draftColumn.value?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }) // ?. : jsdom has no scrollIntoView
 }
@@ -69,6 +73,8 @@ async function saved(entry: SavedEntry): Promise<void> {
         v-else-if="draft"
         :key="draft.draft_id"
         :draft="draft"
+        :raw="draftRaw"
+        :preset-category="draftCategory"
         :business-id="session.businessId"
         @saved="saved"
         @closed="draft = null"
@@ -77,12 +83,12 @@ async function saved(entry: SavedEntry): Promise<void> {
       <section v-if="justSaved.length" class="flex flex-col gap-1" data-test="just-saved">
         <span class="kicker">{{ $t('add.justSaved') }}</span>
         <div
-          v-for="entry in justSaved"
+          v-for="(entry, index) in justSaved"
           :key="entry.entry_id"
-          class="grid grid-cols-[minmax(0,1fr)_auto] gap-2.5 border-b border-line py-2 text-base motion-safe:animate-[ink-in_520ms_var(--ease-pen)]"
+          class="grid grid-cols-[minmax(0,1fr)_auto] gap-2.5 border-b border-line py-2 text-base animate-drop"
         >
           <span class="truncate"
-            >{{ entry.transaction_name }}
+            ><span :class="index === 0 ? 'highlighter' : ''">{{ entry.transaction_name }}</span>
             <span class="text-sm text-muted">· {{ shortDate(entry.occurred_on, locale as Lang) }}</span></span
           >
           <span :class="entry.direction === 'income' ? 'text-pos' : ''"

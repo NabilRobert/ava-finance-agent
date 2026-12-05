@@ -7,6 +7,10 @@ import type { Entry } from './types'
 const UNCATEGORISED = 'Lainnya' // Ava's own name for it (D31)
 const MAX_SLICES = 8 // Ava's spending categories all fit; more would fold into Lainnya
 
+// The categories an entry can be in, in Ava's order (src/ava/parsing/keywords.py).
+export const SPENDING_CATEGORIES = ['Makan', 'Transport', 'Belanja', 'Tagihan', 'Hiburan', 'Kesehatan', 'Lainnya']
+export const INCOME_CATEGORIES = ['Gaji', 'Pemasukan Lain']
+
 // One colour per category, the same on every page (style.css tokens).
 const CATEGORY_COLORS: Record<string, string> = {
   Makan: 'var(--chart)',

@@ -1,0 +1,62 @@
+<script setup lang="ts" generic="T extends string">
+// A button showing the current choice with a chevron, opening a short menu: the
+// design's month and category filters. The current row is checked on sunk paper.
+import { Check, ChevronDown } from 'lucide-vue-next'
+import { computed, ref } from 'vue'
+
+export interface PickerOption<V> {
+  value: V
+  label: string
+  color?: string // a category's colour square
+}
+
+const props = defineProps<{ options: PickerOption<T>[]; label: string; short?: string }>()
+const model = defineModel<T>({ required: true })
+const isOpen = ref(false)
+const current = computed(() => props.options.find((option) => option.value === model.value))
+
+function choose(value: T): void {
+  model.value = value
+  isOpen.value = false
+}
+</script>
+
+<template>
+  <div class="relative">
+    <button
+      type="button"
+      class="flex h-11 w-full items-center justify-between gap-4 rounded-xs border border-line bg-card px-3.5 text-base whitespace-nowrap hover:border-brand-ink"
+      :aria-label="label"
+      :aria-expanded="isOpen"
+      @click="isOpen = !isOpen"
+    >
+      <span class="flex min-w-0 items-center gap-2">
+        <span v-if="current?.color" class="size-[9px] shrink-0 rounded-xs" :style="{ background: current.color }" />
+        <span class="truncate">{{ short ?? current?.label }}</span>
+      </span>
+      <ChevronDown class="size-4 shrink-0 text-muted" aria-hidden="true" />
+    </button>
+    <div v-if="isOpen" class="fixed inset-0 z-20" @click="isOpen = false" />
+    <ul
+      v-if="isOpen"
+      class="absolute top-12 left-0 z-30 m-0 flex max-h-80 w-full min-w-56 list-none flex-col overflow-y-auto rounded-xs border border-line bg-card p-1.5 shadow-[0_18px_44px_rgb(6_24_32/0.2)] animate-drop"
+      role="listbox"
+      :aria-label="label"
+    >
+      <li v-for="option in options" :key="option.value">
+        <button
+          type="button"
+          class="flex h-10 w-full items-center gap-2.5 rounded-xs px-2.5 text-left text-base hover:bg-sunk"
+          :class="option.value === model ? 'bg-sunk' : ''"
+          role="option"
+          :aria-selected="option.value === model"
+          @click="choose(option.value)"
+        >
+          <span v-if="option.color" class="size-[9px] shrink-0 rounded-xs" :style="{ background: option.color }" />
+          {{ option.label }}
+          <Check v-if="option.value === model" class="ml-auto size-4 text-brand-ink" aria-hidden="true" />
+        </button>
+      </li>
+    </ul>
+  </div>
+</template>

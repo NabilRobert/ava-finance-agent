@@ -8,6 +8,7 @@ import { useRoute } from 'vue-router'
 import { greetingKey, longDate } from '@/lib/dates'
 import { BOTTOM_BAR, MORE, SIDEBAR, pagesFor, type Viewer } from '@/lib/pages'
 import type { Lang } from '@/lib/preferences'
+import { session, usableBusinesses } from '@/lib/session'
 import AvaWordmark from '@/components/AvaWordmark.vue'
 import BottomNav from './BottomNav.vue'
 import LangSwitch from './LangSwitch.vue'
@@ -26,9 +27,12 @@ const barPages = computed(() =>
   props.viewer.isApproved ? pagesFor(props.viewer, BOTTOM_BAR) : pagesFor(props.viewer, MORE),
 )
 const today = computed(() => longDate(locale.value as Lang))
+const businessName = computed(() => usableBusinesses().find((b) => b.business_id === session.businessId)?.name)
+// In a business's view, Home is titled with its name and Entries reads "Catatan usaha".
 const title = computed(() => {
   const name = String(route.name ?? '')
-  if (name === 'home') return t(`home.greeting.${greetingKey()}`)
+  if (name === 'home') return businessName.value ?? t(`home.greeting.${greetingKey()}`)
+  if (name === 'entries' && businessName.value) return t('nav.businessEntries')
   return t(TITLE_KEYS[name] ?? String(route.meta.label ?? 'nav.home'))
 })
 </script>
@@ -40,10 +44,14 @@ const title = computed(() => {
       <div class="flex items-center gap-2 px-5 pt-4 md:hidden">
         <RouterLink to="/" class="text-brand-ink no-underline"><AvaWordmark size="md" /></RouterLink>
         <span class="ml-auto"><LangSwitch /></span>
-        <ScopeSwitch v-if="viewer.isApproved" compact class="w-40" />
+        <ScopeSwitch v-if="viewer.isApproved" compact class="max-w-44 min-w-0" />
       </div>
-      <header class="flex flex-col gap-1 px-5 pt-4 pb-2 md:px-11 md:pt-8">
-        <span class="text-[15px] text-muted">{{ today }}</span>
+      <!-- On a phone the design drops the date line, and Home has no title at all. -->
+      <header
+        class="flex flex-col gap-1 px-5 pt-4 pb-2 md:px-11 md:pt-8"
+        :class="route.name === 'home' ? 'max-md:sr-only' : ''"
+      >
+        <span class="text-[15px] text-muted max-md:hidden">{{ today }}</span>
         <h1 class="m-0 text-[32px] leading-tight font-semibold tracking-[-0.015em] md:text-[42px]">{{ title }}</h1>
       </header>
       <main class="w-full max-w-[1100px] flex-1 px-5 pt-3 pb-32 md:px-11 md:pb-10">

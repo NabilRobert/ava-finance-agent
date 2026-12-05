@@ -26,7 +26,8 @@ function create(): void {
 <template>
   <div class="relative">
     <button
-      class="flex h-10 w-full items-center justify-between gap-2.5 rounded-xs border border-line bg-card px-3 text-base whitespace-nowrap"
+      class="flex w-full items-center justify-between gap-2.5 rounded-xs border border-line bg-card px-3 text-base whitespace-nowrap"
+      :class="compact ? 'h-11' : 'h-10'"
       :aria-expanded="isOpen"
       @click="isOpen = !isOpen"
     >
@@ -41,6 +42,7 @@ function create(): void {
     >
       <button
         class="flex h-[42px] items-center gap-2.5 rounded-xs px-2.5 text-left hover:bg-sunk"
+        :class="!session.businessId ? 'bg-sunk' : ''"
         @click="choose(null)"
       >
         <UserRound class="size-4" aria-hidden="true" />{{ $t('shell.personal') }}
@@ -50,6 +52,7 @@ function create(): void {
         v-for="b in usableBusinesses()"
         :key="b.business_id"
         class="flex h-[42px] items-center gap-2.5 rounded-xs px-2.5 text-left hover:bg-sunk"
+        :class="session.businessId === b.business_id ? 'bg-sunk' : ''"
         @click="choose(b.business_id)"
       >
         <BriefcaseBusiness class="size-4" aria-hidden="true" />{{ b.name }}

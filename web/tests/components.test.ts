@@ -30,6 +30,9 @@ const DRAFT: Draft = {
   occurred_on: '2026-12-04',
 }
 
+// Save shows its stamp before the card moves on, so a saved draft is reported a beat later.
+const afterTheStamp = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 300))
+
 beforeEach(() => vi.clearAllMocks())
 
 describe('a draft', () => {
@@ -44,6 +47,7 @@ describe('a draft', () => {
       amount_minor: undefined,
       business_id: null,
     })
+    await afterTheStamp()
     expect(card.emitted('saved')).toHaveLength(1)
   })
 
@@ -88,6 +92,8 @@ describe('a draft', () => {
     await card.get('[data-test=discard]').trigger('click')
     await flushPromises()
     expect(api.deleteJson).toHaveBeenCalledWith('/api/entries/drafts/d1', { business_id: null })
+    expect(card.emitted('closed')).toBeUndefined() // struck through first
+    await card.get('[data-test=draft]').trigger('animationend') // then it has lifted off
     expect(card.emitted('closed')).toHaveLength(1)
   })
 })
@@ -100,7 +106,7 @@ describe('adding an entry', () => {
     await form.get('form').trigger('submit')
     await flushPromises()
     expect(api.postJson).toHaveBeenCalledWith('/api/entries/drafts', { text: 'kopi 35rb', business_id: null })
-    expect(form.emitted('draft')).toEqual([[DRAFT]])
+    expect(form.emitted('draft')).toEqual([[DRAFT, 'kopi 35rb', '']])
   })
 
   it('explains why a card number was not saved', async () => {
@@ -155,6 +161,7 @@ describe('the Add page', () => {
     page.findComponent(AddEntry).vm.$emit('draft', DRAFT)
     await flushPromises()
     await page.get('[data-test=save]').trigger('click')
+    await afterTheStamp()
     await flushPromises()
     const form = vi.mocked(api.postForm).mock.calls[0]?.[1] as FormData
     expect(JSON.parse(String(form.get('entry')))).toMatchObject({ entry_id: 'e1' })

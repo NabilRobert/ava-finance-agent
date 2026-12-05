@@ -1,17 +1,24 @@
 <script setup lang="ts">
 // Attaching a receipt (photo or PDF) to an entry; Ava encrypts and keeps it, and no model
-// ever reads it (D18). With `labelled`, the state is written beside the paperclip.
-import { Check, LoaderCircle, Paperclip, X } from 'lucide-vue-next'
+// ever reads it (D18). The design's four states: a muted paperclip, a spinner while it
+// sends (the clip sways), a check once attached (the clip drops on), and a ban if refused.
+import { Ban, Check, LoaderCircle, Paperclip } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { postForm } from '@/lib/api'
 import type { Entry } from '@/lib/types'
 
 type State = 'idle' | 'sending' | 'attached' | 'refused'
+const LOOKS: Record<State, { icon: typeof Paperclip; tone: string }> = {
+  idle: { icon: Paperclip, tone: 'text-muted' },
+  sending: { icon: LoaderCircle, tone: 'text-brand-ink' },
+  attached: { icon: Check, tone: 'text-pos animate-clip' },
+  refused: { icon: Ban, tone: 'text-neg' },
+}
 
-const props = defineProps<{ entry: Entry; businessId: string | null; labelled?: boolean }>()
+// compact: 36px in the desktop ledger; otherwise the design's 44px square.
+const props = defineProps<{ entry: Entry; businessId: string | null; compact?: boolean }>()
 const state = ref<State>('idle')
-const ICONS = { idle: Paperclip, sending: LoaderCircle, attached: Check, refused: X }
-const icon = computed(() => ICONS[state.value])
+const look = computed(() => LOOKS[state.value])
 
 async function upload(event: Event): Promise<void> {
   const file = (event.target as HTMLInputElement).files?.[0]
@@ -31,12 +38,14 @@ async function upload(event: Event): Promise<void> {
 
 <template>
   <label
-    class="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xs px-2 text-[15px] text-muted hover:bg-sunk"
-    :class="state === 'refused' ? 'text-neg' : state === 'attached' ? 'text-pos' : ''"
-    :title="$t(`attach.${state}`)"
+    class="grid shrink-0 cursor-pointer place-items-center rounded-xs border border-line bg-card transition-colors duration-(--dur-ui) hover:bg-sunk"
+    :class="[compact ? 'size-9' : 'size-11', look.tone]"
+    :title="state === 'refused' ? $t('attach.refusedNote') : $t(`attach.${state}`)"
   >
-    <component :is="icon" class="size-4" :class="state === 'sending' ? 'animate-spin' : ''" aria-hidden="true" />
-    <span :class="labelled ? '' : 'sr-only'">{{ $t(`attach.${state}`) }}</span>
+    <component :is="look.icon" class="size-4" :class="state === 'sending' ? 'animate-spin' : ''" aria-hidden="true" />
+    <span class="sr-only" role="status">{{
+      state === 'refused' ? $t('attach.refusedNote') : $t(`attach.${state}`)
+    }}</span>
     <input type="file" accept="image/*,application/pdf" class="sr-only" @change="upload" />
   </label>
 </template>
