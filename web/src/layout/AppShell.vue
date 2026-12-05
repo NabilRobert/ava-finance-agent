@@ -16,8 +16,8 @@ import ScopeSwitch from './ScopeSwitch.vue'
 import SideNav from './SideNav.vue'
 
 const TITLE_KEYS: Record<string, string> = { admin: 'admin.title' }
-// Pages whose phone design has no page title (Ask has its own header).
-const PHONE_UNTITLED = ['home', 'ask']
+// Pages whose phone design has no page title (Ask and About draw their own).
+const PHONE_UNTITLED = ['home', 'ask', 'about']
 
 const props = defineProps<{ viewer: Viewer }>()
 const route = useRoute()

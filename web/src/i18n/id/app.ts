@@ -73,7 +73,12 @@ export default {
     notSaved: 'Gagal menyimpan.',
     amountHint: 'Tulis jumlahnya dalam rupiah, mis. 35000.',
   },
-  more: { insightsNote: '12 bulan, per kategori', aboutNote: 'Cara kerja & pembuat' },
+  more: {
+    adminNote: '{n} menunggu persetujuan',
+    businessesNote: '{name} · {n} menunggu',
+    insightsNote: '12 bulan, per kategori',
+    aboutNote: 'Cara kerja & pembuat',
+  },
   signin: {
     headline: 'Buku catatan uangmu, cukup lewat chat.',
     demo: {

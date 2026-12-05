@@ -5,6 +5,7 @@ import { createMemoryHistory } from 'vue-router'
 import AddEntry from '@/components/AddEntry.vue'
 import SignIn from '@/components/SignIn.vue'
 import { createAvaRouter } from '@/router'
+import DeleteMyData from '@/components/account/DeleteMyData.vue'
 import AddPage from '@/pages/AddPage.vue'
 import AdminView from '@/pages/AdminPage.vue'
 import ChatTurn from '@/components/ask/ChatTurn.vue'
@@ -188,5 +189,22 @@ describe('while waiting', () => {
     const props = { turn, businessId: null }
     expect(mount(ChatTurn, { props: { ...props, waiting: true } }).text()).toContain('Reading your entries…')
     expect(mount(ChatTurn, { props: { ...props, waiting: false } }).text()).not.toContain('Reading your entries…')
+  })
+})
+
+describe('deleting my data', () => {
+  it('asks on the page first and sends nothing until confirmed', async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ delete_after: '2026-12-08T00:00:00Z' })
+    const card = mount(DeleteMyData)
+    await card
+      .findAll('button')
+      .find((button) => button.text() === 'Delete my data…')
+      ?.trigger('click')
+    expect(api.postJson).not.toHaveBeenCalled()
+    expect(card.text()).toContain('Delete your data?')
+    await card.get('[data-test=confirm-delete]').trigger('click')
+    await flushPromises()
+    expect(api.postJson).toHaveBeenCalledWith('/api/deletion')
+    expect(card.text()).toContain('2026-12-08')
   })
 })

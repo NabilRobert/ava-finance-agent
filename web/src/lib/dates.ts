@@ -53,3 +53,21 @@ export function rangeLabel(lang: Lang, dateFrom: string, dateTo: string): string
 export function monthSpan(lang: Lang, firstMonth: string, lastMonth: string): string {
   return `${shortMonth(lang, firstMonth)}–${shortMonth(lang, lastMonth)}`
 }
+
+export type Ago = { unit: 'now' | 'minutes' | 'hours' | 'yesterday' } | { unit: 'date'; date: string }
+
+const MINUTE_MS = 60_000
+const HOUR_MS = 60 * MINUTE_MS
+const DAY_MS = 24 * HOUR_MS
+
+// How long ago something happened, as the admin queue says it: "10 mnt lalu", "2 jam
+// lalu", "kemarin", or the date. Returns the unit and its number; the page words it.
+export function timeAgo(lang: Lang, iso: string, now: Date = new Date()): Ago & { n: number } {
+  const elapsed = now.getTime() - new Date(iso).getTime()
+  if (elapsed < MINUTE_MS) return { unit: 'now', n: 0 }
+  if (elapsed < HOUR_MS) return { unit: 'minutes', n: Math.floor(elapsed / MINUTE_MS) }
+  if (elapsed < DAY_MS) return { unit: 'hours', n: Math.floor(elapsed / HOUR_MS) }
+  if (elapsed < 2 * DAY_MS) return { unit: 'yesterday', n: 1 }
+  const date = new Intl.DateTimeFormat(LOCALES[lang], { day: 'numeric', month: 'short' }).format(new Date(iso))
+  return { unit: 'date', date, n: 0 }
+}

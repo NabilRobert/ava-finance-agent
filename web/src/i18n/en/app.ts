@@ -74,7 +74,12 @@ const app: typeof appId = {
     notSaved: "Couldn't save that.",
     amountHint: 'Write the amount in rupiah, for example 35000.',
   },
-  more: { insightsNote: '12 months, by category', aboutNote: 'How it works & who made it' },
+  more: {
+    adminNote: '{n} waiting for approval',
+    businessesNote: '{name} · {n} waiting',
+    insightsNote: '12 months, by category',
+    aboutNote: 'How it works & who made it',
+  },
   signin: {
     headline: 'Your money notebook, just by chat.',
     demo: {
