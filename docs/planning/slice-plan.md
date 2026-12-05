@@ -38,8 +38,11 @@ the slice plan for the bot and web").
     marts unchanged row for row), `fct_requests` partitioned and clustered
     on BigQuery, the synthetic-only load (D29), the compare, and Terraform
     for the datasets;
-  - left: Arthur's sandbox project and sign-in, then the first real
-    load, build and compare.
+  - done (2026-12-05) in Arthur's sandbox: a week of synthetic data
+    loaded (about 22,000 requests and 120,000 steps), all 45 dbt nodes
+    pass on BigQuery, and `compare` finds all 12 tables the same as
+    DuckDB's. A one-day query on `fct_requests` reads 64 KB of its 175 KB,
+    so the partitions work. Cost: $0.
 
 ## Cut line
 

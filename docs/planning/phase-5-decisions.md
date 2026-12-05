@@ -444,7 +444,7 @@ expires every table and partition after 60 days.
 - **Done when:** `ava-pipeline bigquery compare` finds every fact,
   dimension and mart table the same in both warehouses: row counts, plus one
   total per table, and the smallest owner pseudonym, which proves both
-  compute the same keys.
+  compute the same keys. Met on 2026-12-05: all 12 tables the same.
 
 **Considered:**
 - **Loading real metadata too** (rejected: a privacy change for no capstone
