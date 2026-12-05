@@ -661,3 +661,28 @@ expires every table and partition after 60 days.
   data with a recent `--start`. `compare` catches a gap.
 - dbt's own `dateadd` and `datediff` cast to DATETIME on BigQuery, which
   won't compare with a TIMESTAMP, so the portable macros don't use them.
+
+## D30: The bot can send a one-time sign-in link for the web app (settled 2026-12-05)
+
+**Context:** Telegram's login button works only on the domain set with
+@BotFather, and never on localhost ("Bot domain invalid"). Arthur asked for
+Ava to send him a link instead.
+
+**Decision** (Arthur, 2026-12-05): `/web` in the bot sends a link that signs
+the person in on the web app. Both ways in stay; the button still works once
+the server's domain is set.
+
+- **Why it's as safe as the button:** the link only ever goes to the
+  person's own Telegram chat, so whoever opens it proved they own that
+  account, as Telegram's signature does for the button.
+- **One use, 10 minutes, one per person:** the token (24 random bytes) is
+  kept only as a SHA-256 hash; a new link replaces the old one; using it
+  deletes it. Only approved people get one.
+- **After `#`:** `…/#signin=<token>` never reaches a server, so it can't land
+  in an access log, a `Referer` or a link preview. The bot also turns
+  previews off, and the page spends the token only when the person taps
+  "Sign in to Ava", so an app that opens links by itself spends nothing.
+- **Considered:** a tunnel with a public domain for local testing (a third
+  party sees the traffic, and the domain changes); a login code typed on the
+  web (one more step, same security); dropping the button (Arthur kept it).
+

@@ -96,7 +96,8 @@ git pull && docker compose -f compose.prod.yaml up -d --build
   compose.prod.yaml logs ava`. The web back end answers 503 while Ava is down.
 - **Telegram login is refused:** the domain set with @BotFather must be the
   page's own name, and the server's clock must be right (logins older than an
-  hour are refused).
+  hour are refused). Meanwhile, `/web` in the bot sends a sign-in link that
+  needs no domain; set `AVA_WEB_URL` to the web app's address.
 - **Nobody hears about newcomers:** `AVA_ADMIN_TELEGRAM_ID` in `.env`, and the
   admin must have started the bot once (Telegram lets a bot message only
   people who did).
