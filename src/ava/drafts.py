@@ -4,8 +4,10 @@
 tracker (src/ava/parsing). A sure amount becomes a draft; an ambiguous one
 becomes a draft with the amounts to choose from; no amount means it isn't an
 entry, and the front end asks it as a question instead. A card or account
-number is refused and nothing of the message is stored. No model is called.
-`draft_from_form` drafts the web form's entry as typed, with no parsing.
+number is refused and nothing of the message is stored. `draft_from_form`
+drafts the web form's entry as typed, with no parsing. Either way the
+category comes from categories.py: the owner's remembered words, the word
+lists, and a model's guess only when those can't place it (D31).
 
 Confirming or discarding a draft is in confirm.py. Drafting is a recorded
 request, so the pipeline sees how many drafts are confirmed or corrected.
@@ -20,10 +22,12 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
+from ava.categories import Categorising, choices_for, choose_category
+from ava.categories import Entry as CategoryEntry
 from ava.content.tables import entry_drafts
 from ava.gates import Admission, RefusedError, admit, remember_result
 from ava.metadata.vocabulary import EntryDirection, RequestKind, RequestStatus, StepKind
-from ava.owners import owner_today
+from ava.owners import owner_of, owner_today
 from ava.parsing.amount import AmbiguityReason
 from ava.parsing.message import AmbiguousEntry, Direction, ParsedEntry, parse_message
 from ava.parsing.sensitive import looks_sensitive
@@ -53,8 +57,14 @@ class FormDraftRequest:
 DraftWork = Callable[[AsyncConnection, Recorder], Awaitable[dict[str, Any]]]
 
 
+def _direction_of(parsed: ParsedEntry | AmbiguousEntry) -> EntryDirection:
+    return (
+        EntryDirection.INCOME if parsed.direction == Direction.INCOME else EntryDirection.SPENDING
+    )
+
+
 def _draft_row(
-    parsed: ParsedEntry | AmbiguousEntry, admission: Admission, today: date
+    parsed: ParsedEntry | AmbiguousEntry, admission: Admission, today: date, category: str
 ) -> dict[str, Any]:
     return {
         "draft_id": uuid.uuid4(),
@@ -66,10 +76,8 @@ def _draft_row(
         if isinstance(parsed, ParsedEntry)
         else list(parsed.ambiguity.candidates),
         "currency": RUPIAH,
-        "direction": EntryDirection.INCOME
-        if parsed.direction == Direction.INCOME
-        else EntryDirection.SPENDING,
-        "category": parsed.category,
+        "direction": _direction_of(parsed),
+        "category": category,
         "occurred_on": today,
     }
 
@@ -85,12 +93,17 @@ def _shown(row: dict[str, Any]) -> dict[str, Any]:
         "currency": row["currency"],
         "direction": str(row["direction"]),
         "category": row["category"],
+        # What the person may change the category to, so the bot and the web offer the same list.
+        "category_choices": list(choices_for(row["direction"])),
         "occurred_on": row["occurred_on"].isoformat(),
     }
 
 
 async def _read_message(
-    connection: AsyncConnection, recorder: Recorder, request: DraftRequest
+    connection: AsyncConnection,
+    recorder: Recorder,
+    request: DraftRequest,
+    categorising: Categorising,
 ) -> dict[str, Any]:
     with recorder.step(StepKind.PARSE):
         if looks_sensitive(request.text):
@@ -104,7 +117,12 @@ async def _read_message(
             return {"status": "not_an_entry"}
         return {"status": "unreadable", "why": parsed.ambiguity.reason.value}
     today = await owner_today(connection, request.admission.user_id)
-    return await _store(connection, recorder, _draft_row(parsed, request.admission, today))
+    name = parsed.description or parsed.category
+    entry = CategoryEntry(owner_of(request.admission), name, _direction_of(parsed))
+    category = await choose_category(connection, recorder, entry, categorising)
+    return await _store(
+        connection, recorder, _draft_row(parsed, request.admission, today, category)
+    )
 
 
 async def _store(
@@ -120,8 +138,12 @@ async def _store(
 
 
 async def _store_form(
-    connection: AsyncConnection, recorder: Recorder, request: FormDraftRequest
+    connection: AsyncConnection,
+    recorder: Recorder,
+    request: FormDraftRequest,
+    categorising: Categorising,
 ) -> dict[str, Any]:
+    entry = CategoryEntry(owner_of(request.admission), request.transaction_name, request.direction)
     row = {
         "draft_id": uuid.uuid4(),
         "user_id": request.admission.user_id,
@@ -131,23 +153,23 @@ async def _store_form(
         "amount_choices": None,
         "currency": RUPIAH,
         "direction": request.direction,
-        "category": None,
+        "category": await choose_category(connection, recorder, entry, categorising),
         "occurred_on": request.occurred_on,
     }
     return await _store(connection, recorder, row)
 
 
 async def draft_entry(
-    engine: AsyncEngine, request: DraftRequest, caller_key: str
+    engine: AsyncEngine, request: DraftRequest, caller_key: str, categorising: Categorising
 ) -> dict[str, Any]:
-    work = partial(_read_message, request=request)
+    work = partial(_read_message, request=request, categorising=categorising)
     return await _recorded_draft(engine, request.admission, caller_key, work)
 
 
 async def draft_from_form(
-    engine: AsyncEngine, request: FormDraftRequest, caller_key: str
+    engine: AsyncEngine, request: FormDraftRequest, caller_key: str, categorising: Categorising
 ) -> dict[str, Any]:
-    work = partial(_store_form, request=request)
+    work = partial(_store_form, request=request, categorising=categorising)
     return await _recorded_draft(engine, request.admission, caller_key, work)
 
 

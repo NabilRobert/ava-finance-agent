@@ -11,6 +11,7 @@ from pydantic_ai.providers.openai import OpenAIProvider
 
 from ava.ask import AskServices
 from ava.ask_tools import ask_toolset
+from ava.categoriser import ModelCategoriser
 from ava.help_index import OpenAICompatibleEmbedder
 from ava.load_shedding import LoadSettings, LoadShedder
 from ava.mcp_tools import gateway_toolset
@@ -38,10 +39,12 @@ def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
         base_url=settings.model_base_url, api_key=api_key, max_retries=MODEL_CLIENT_RETRIES
     )
     provider = OpenAIProvider(openai_client=client)
+    model = OpenAIChatModel(
+        settings.answer_model, provider=provider, settings=_model_settings(settings)
+    )
     return AskServices(
-        model=OpenAIChatModel(
-            settings.answer_model, provider=provider, settings=_model_settings(settings)
-        ),
+        model=model,
+        categoriser=ModelCategoriser(model, settings.answer_model),
         model_name=settings.answer_model,
         embedder=OpenAICompatibleEmbedder(
             settings.embedding_url(), api_key, settings.embedding_model

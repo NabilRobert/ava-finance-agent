@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.answer_cache import CacheKey, cache_key, find_answer, keep_answer
 from ava.ask_tools import AskDeps, ask_toolset
 from ava.budget import add_spend, ensure_budget
+from ava.categoriser import Categoriser
 from ava.content.tables import idempotency_keys
 from ava.deadline import Deadline
 from ava.gates import Admission, RefusedError, admit
@@ -62,6 +63,8 @@ class AskServices:
     # In-process by default; through mcp-gateway when AVA_TOOLS_URL is set (src/ava/mcp_tools.py).
     toolset: AbstractToolset[AskDeps] = ask_toolset
     shedder: LoadShedder = field(default_factory=LoadShedder)
+    # Guesses categories the word lists can't place (D31); None in tests that don't need it.
+    categoriser: "Categoriser | None" = None
 
 
 @dataclass(frozen=True)
