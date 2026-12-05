@@ -47,7 +47,8 @@ and what evidence we have. The design behind it is phase 4, section 6.
 
 | Breaks | How we notice | What happens |
 |---|---|---|
-| Ava is down | The web back end can't connect | The web app says so (503); the bot can't reply yet (gap 3) |
+| Ava is down | Its heartbeats stop, and the web back end's turn unhealthy; the watcher alerts the admin on Telegram | The web app says so (503); the bot can't reply yet (gap 2) |
+| The bot or the web back end stops | Its heartbeats stop; the watcher alerts the admin on Telegram | — |
 | An entry is confirmed twice (double tap) | — | Saved once: the draft is claimed atomically (found in testing: 5 taps made 3 entries) |
 | The same request is sent twice | Idempotency key (I5) | The first result comes back |
 | The ingest crashes mid-run | The run is marked failed | The bookmark didn't move; the next run redoes the window |
@@ -57,19 +58,20 @@ and what evidence we have. The design behind it is phase 4, section 6.
 
 ## Known gaps
 
-1. **The lake keeps deleted people's rows.** The warehouse and Ava forget a
-   deleted person (`tests/test_end_to_end_deletion.py`), but the lake's
-   Parquet files don't yet on this branch. Slice 6 built the nightly rewrite
-   and audit (`pipeline.ingest.compaction.rewrite_lake`, `audit.count_leftovers`);
-   once both branches are merged, the test calls them instead of being a
-   strict `xfail`.
-2. **A photo waiting for its ✅ is lost if the bot restarts:** it's held in
+1. **A photo waiting for its ✅ is lost if the bot restarts:** it's held in
    the bot's memory. Unconfirmed drafts also never expire.
-3. **The bot has no reply for "Ava is down"**; the web app does. Slice 6's
-   monitoring (agent-observability, heartbeats, Telegram alerts) is hooked
-   into Ava, the bot and the web app once both branches are merged.
-4. **Approvals aren't counted in the metadata yet** (D23 says they will be).
-5. **The classifier isn't built yet.** It must beat the rule baseline on the
-   labelled set (P8) before its labels replace the rules on the dashboard.
-6. **Real sign-in and the real bot are untested.** Both need the bot token,
+2. **The bot has no reply for "Ava is down"**; the web app does. The admin
+   hears about it either way: Ava, the bot and the web back end send
+   heartbeats, and the watcher alerts on Telegram when one goes quiet. That
+   needs the traces viewer's address in the server's `.env`
+   (`OTEL_EXPORTER_OTLP_ENDPOINT`, `AVA_TRACES_QUERY_URL`).
+3. **Approvals aren't counted in the metadata yet** (D23 says they will be).
+4. **The classifier isn't scored yet.** It must beat the rule baseline on the
+   labelled set (P8) before its labels replace the rules on the dashboard;
+   the score needs Arthur's labels.
+5. **Real sign-in and the real bot are untested.** Both need the bot token,
    and sign-in needs the domain set with @BotFather and HTTPS (docs/deploy.md).
+
+Closed: the lake used to keep deleted people's rows until a rewrite existed.
+The nightly rewrite now drops them, and `tests/test_end_to_end_deletion.py`
+checks the lake along with every other copy.

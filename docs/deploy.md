@@ -2,7 +2,7 @@
 
 Ava, its Telegram bot and its web app run on one server with Docker
 (`ops/deploy/compose.prod.yaml`): Postgres with pgvector (D27), Ava's API, the
-bot and the web back end. Arthur runs the server steps; nothing here names the
+bot, the web back end, and the pipeline's scheduler (Dagster's daemon, D7). Arthur runs the server steps; nothing here names the
 server. `ava.example.com` stands for the web app's real name.
 
 ## What is reachable
@@ -13,6 +13,7 @@ server. `ava.example.com` stands for the web app's real name.
 | Bot | nowhere | it connects out to Telegram (polling) |
 | Ava's API | the compose network only | `http://ava:8000` |
 | Postgres | the compose network only | `db:5432`, one login per job |
+| Pipeline | nowhere | Dagster's daemon, no web UI; it reads Ava's metadata with the read-only login |
 
 ## First deploy
 
@@ -47,6 +48,16 @@ server. `ava.example.com` stands for the web app's real name.
 7. **Let yourself in.** Open `https://ava.example.com`, sign in with Telegram,
    and approve yourself on the Admin tab: the admin's own account starts as
    pending too. Then message the bot.
+
+## Monitoring
+
+Ava, the bot and the web back end send traces and heartbeats to
+agent-observability's viewer, and the pipeline's watcher alerts the admin on
+Telegram when one goes quiet or starts failing. Set both addresses in `.env`:
+`OTEL_EXPORTER_OTLP_ENDPOINT` (where spans go, the viewer's port 4318) and
+`AVA_TRACES_QUERY_URL` (where the watcher reads them back). Left empty, nothing
+is sent and the watcher skips. Also set `AVA_OWNER_PSEUDONYM_KEY`: it keys the
+owner pseudonyms in the marts, and the local default must never reach real data.
 
 ## Every day
 
