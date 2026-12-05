@@ -1,0 +1,6 @@
+# Evidence (D12): pages are Markdown with SQL, built into a static site.
+plugins:
+  components:
+    '@evidence-dev/core-components': {}
+  datasources:
+    '@evidence-dev/duckdb': {}

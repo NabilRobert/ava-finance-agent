@@ -219,6 +219,14 @@ the repo, built into a static site from the marts.
   anyway).
 - **Cost:** $0.
 
+- **Addendum (2026-12-04, slice 7): as built.** Evidence's DuckDB plugin
+  runs DuckDB 1.4, which can't open the warehouse (DuckDB 2.0's format), so
+  `ava-pipeline export-dashboard` copies the 8 marts into a v1.0.0-format
+  file for it. Evidence sends usage data to Segment by default and ignores
+  its environment switch; `dashboard/evidence.settings.json` turns it off.
+  Maintenance risk: Evidence's last release was February 2026. The pages are
+  SQL and Markdown, so moving them elsewhere stays cheap.
+
 ## D13: The serving benchmark runs on local Ollama (settled 2026-12-04; changed by D15)
 
 **Decision:** the speed bars (p95 under 15 s, first words under 3 s) are
@@ -428,6 +436,27 @@ caller key. Both front ends are clients of the same Ava API (D19).
   sessions inside Ava's API (one service fewer, but two kinds of callers
   in one API).
 
+- **Addendum (2026-12-04, slice 5): how the web back end was built.**
+  - **Login check:** aiogram's `check_signature` (already a dependency)
+    over every field Telegram sent, plus an age limit of one hour. Beat:
+    writing the HMAC by hand.
+  - **Session:** Starlette's `SessionMiddleware`, a signed cookie (HTTP-only,
+    Secure, SameSite=Lax, one week); it needs `itsdangerous` (Pallets, BSD,
+    the one new Python dependency). Beat: server-side sessions in Postgres
+    (a table and a cleanup job for no gain at this size).
+  - **CSRF:** the session's token in `X-CSRF-Token` on every change, and
+    `X-Requested-With` on sign-in. Beat: a CSRF library (one header check
+    is less than its configuration).
+  - **Sign-in button:** `Telegram.Login.auth` with the bot's public id.
+    Beat: the widget's `data-onauth` (a code string that can need `eval`,
+    against the page's CSP) and its redirect mode (the login lands in URLs
+    and logs).
+  - **Approvals:** behind a second key, `AVA_ADMIN_KEY`, which only the web
+    back end holds. Beat: the caller key alone (the bot could then approve).
+  - **The page:** tabs instead of vue-router (five screens, no deep links),
+    and the chart as plain SVG (twelve bars; Chart.js would be heavier than
+    the problem).
+
 ## D23: Businesses by invite link, and Arthur approves every newcomer (settled 2026-12-04)
 
 **Decision:** a business is created on the web by its owner, who shares an
@@ -449,6 +478,12 @@ Telegram to check the console.
   knows get in, and nothing reaches the model or the pipeline before that.
 - **Metadata:** approvals and refusals are counted (how long people wait),
   with no names.
+- **Addendum (2026-12-04, slice 5): as built.** A business's maker is its
+  owner straight away, but nothing in the business works until Arthur
+  approves it; G4 checks both the business and the membership. Invite
+  tokens are 24 random bytes, kept only as a SHA-256 hash, and expire after
+  7 days. Arthur sees a business's name, and a joining member's Telegram
+  name until he decides. Not built yet: counting approvals in the metadata.
 
 ## D24: The answer cache keys on a data version kept by the database (settled in design 2026-12-03; built slice 6, 2026-12-04)
 
@@ -528,3 +563,87 @@ check fails, or 5 or more of its spans fail (and 1 in 5).
   once is reported as one viewer problem (it keeps traces in memory, so a
   restart empties it), not as an outage per service.
 
+## D27: Ava's production Postgres runs on Arthur's server (settled 2026-12-04)
+
+(Numbered D27 because slice 6 records D24-D26: the answer cache, load
+shedding and monitoring.)
+
+**Decision:** in production, Ava's database is a pgvector/pg16 container on
+the same server as Ava, with a memory cap and nightly backups taken with
+the files volume (Arthur, 2026-12-04). `ops/deploy/compose.prod.yaml`,
+runbook in `docs/deploy.md`.
+
+- **Why:** the hosted Postgres has no pgvector (the help search needs it)
+  and its login can't create the separate roles that keep the pipeline
+  read-only (N4). On the server, both work as tested, and the data stays
+  in Arthur's hands next to the files (D18).
+- **Beat:** the hosted Postgres (help search cut, a third party holds the
+  data, no read-only pipeline login).
+- **Cost:** about 256 MB of the shared server's memory, and backups to run.
+
+## D28: The failure classifier, built plainly beside the rule (settled 2026-12-04, slice 7)
+
+**Decision:** the classifier is one small PydanticAI call per failed run
+(`src/pipeline/classifier/`). It reads metadata only: the request's kind,
+context and steps, never the question or the answer. Its reply must be one
+label from the rule baseline's list plus "other" (ops/label-studio/config.xml);
+anything else is sent back once. `ava-pipeline classify-eval` scores it and
+the rule on Arthur's Label Studio export and writes `docs/classifier-eval.md`.
+
+- **Model:** gpt-5-mini through SumoPod by default (D15), under its own cap
+  of $0.05 per evaluation, counted toward the project's $3 (N1). The
+  pipeline may not write Ava's budget table (N4), so the cap lives in the
+  classifier. A local Ollama model works too: set `AVA_CLASSIFIER_BASE_URL`.
+- **Scoring in plain code:** macro-F1 over at most 50 runs is a few lines.
+  Beat: Inspect AI (Arthur's eval framework, used in agent-eval-harness),
+  which is heavier than the problem: no agent loop, no tools, one label per
+  run; scikit-learn (a large dependency for one metric).
+- **The bar** (phase 3): the classifier must beat the rule by 10 points of
+  macro-F1, or the rule ships. Its labels join `mart_failure_labels` only
+  if it does.
+
+## D29: BigQuery gets synthetic data only, by load jobs (settled 2026-12-05, slice 8)
+
+**Context:** ADR-001 (D6) adds BigQuery as a second target for the capstone.
+BigQuery is Google's cloud, so whatever is loaded leaves Arthur's server.
+The sandbox (no card) refuses INSERT, UPDATE, DELETE and MERGE, and
+expires every table and partition after 60 days.
+
+**Decision** (Arthur, 2026-12-05):
+
+- **Synthetic data only.** Real users' metadata stays on the server, in Ava's
+  database and the DuckDB warehouse. `ava-pipeline generate` records every
+  owner id it makes up (`data/synthetic_owners.json`). The load refuses a
+  warehouse holding any owner, or any step or rating, that doesn't trace
+  back to one of them, and its message gives no count.
+- **Load jobs.** Each raw table goes from the warehouse to Parquet to a
+  BigQuery load job that replaces the table (Google's client,
+  google-cloud-bigquery, Apache-2.0). Load jobs are free in the sandbox. The
+  source is the warehouse, not the lake: it holds one copy of each row and
+  none of deleted owners. A deletion reaches BigQuery at the next load.
+- **One dbt project, two targets.** Where DuckDB and BigQuery spell SQL
+  differently, models call small dispatched macros
+  (`transform/macros/portable.sql`). On BigQuery, `fct_requests` is
+  partitioned by day and clustered by kind and context (D6).
+- **Arthur's own sign-in.** `gcloud auth application-default login` on his
+  Mac; no service account and no key file anywhere. CI never talks to Google.
+- **Terraform** creates the two datasets (`ops/terraform`); its state stays
+  local and git-ignored, since it names the project.
+- **Done when:** `ava-pipeline bigquery compare` finds every fact,
+  dimension and mart table the same in both warehouses: row counts, plus one
+  total per table, and the smallest owner pseudonym, which proves both
+  compute the same keys. Met on 2026-12-05: all 12 tables the same.
+
+**Considered:**
+- **Loading real metadata too** (rejected: a privacy change for no capstone
+  points);
+- **dlt** (heavier, and it merges by default, which the sandbox refuses);
+- **external tables on Cloud Storage** (needs billing);
+- **OpenTofu** (MPL-2.0, reads the same files; Terraform's BSL allows this
+  use, and ADR-001 and the course both name Terraform).
+
+**Traps:**
+- Partitions older than 60 days expire at once in the sandbox, so generate
+  data with a recent `--start`. `compare` catches a gap.
+- dbt's own `dateadd` and `datediff` cast to DATETIME on BigQuery, which
+  won't compare with a TIMESTAMP, so the portable macros don't use them.

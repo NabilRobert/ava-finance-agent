@@ -15,6 +15,9 @@ dependencies = [
     "dbt-duckdb==1.11.1",
     "duckdb==2.0.1",
     "fastapi==0.165.1",
+    # Imported directly by Ava, the bot and the web back end (the libraries use httpx2).
+    "httpx==0.29.0",
+    "itsdangerous==2.2.0",
     "opentelemetry-exporter-otlp-proto-http==1.45.3",
     "opentelemetry-sdk==1.45.3",
     "pgvector==0.5.1",
@@ -34,18 +37,23 @@ dependencies = [
 ava-pipeline = "pipeline.cli:app"
 ava = "ava.cli:app"
 ava-bot = "bot.app:app"
+ava-web = "web.app:app"
+
+[project.optional-dependencies]
+bigquery = [
+    "dbt-bigquery==1.12.5",
+]
 
 [build-system]
 requires = ["hatchling==1.27.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/ava", "src/world", "src/pipeline", "src/bot"]
+packages = ["src/ava", "src/world", "src/pipeline", "src/bot", "src/ava_client", "src/web"]
 
 [dependency-groups]
 dev = [
     "dagster-webserver==1.13.31",
-    "httpx==0.29.0",
     "pyarrow-stubs==20.0.0.20260819",
     "pyright==1.1.414",
     "pytest==9.2.0",
@@ -73,6 +81,8 @@ max-complexity = 10
 "tests/**" = ["S311", "S608", "PLR0913"]
 # It overrides aiogram's session interface, so it takes arguments it ignores; its token is a dummy.
 "tests/fake_telegram.py" = ["ARG002", "S105"]
+# Made-up token and session secret for the in-process web; never real values.
+"tests/web_harness.py" = ["S105"]
 "src/world/**" = ["S311"]
 "scripts/{real_runs,bench_ava}.py" = ["S311"]
 # Copied from the finance tracker (254365c), which used 120-character lines. Its word

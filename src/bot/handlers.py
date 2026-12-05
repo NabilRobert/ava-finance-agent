@@ -9,16 +9,38 @@ person saves it. Nothing is saved without a ✅.
 """
 
 from aiogram import Bot, F, Router
-from aiogram.filters import Command, CommandStart, StateFilter
+from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
 from aiogram.types import Message
 
 from bot import replies
 from bot.answers import stream_answer
 from bot.people import BotContext, approved_user
 
+INVITE_PREFIX = "join_"  # an invite link is t.me/<bot>?start=join_<token> (D23)
+JOIN_REPLIES = {
+    "requested": replies.JOIN_REQUESTED,
+    "already_member": replies.ALREADY_MEMBER,
+}
 
-async def on_start(message: Message, bot: Bot, context: BotContext) -> None:
+
+async def _join(message: Message, bot: Bot, context: BotContext, token: str) -> None:
+    """Someone opened an invite link: they ask to join, and Arthur is told (D23)."""
+    who = message.from_user
+    assert who is not None  # checked by on_start
+    person = await context.client.person(who.id, who.full_name, who.username)
+    if person.is_new and context.admin_telegram_id is not None:
+        await bot.send_message(context.admin_telegram_id, replies.NEWCOMER_NOTICE)
+    joined = await context.client.join(person.user_id, token, who.full_name, who.username)
+    if joined.get("is_new") and context.admin_telegram_id is not None:
+        await bot.send_message(context.admin_telegram_id, replies.MEMBER_NOTICE)
+    await message.answer(JOIN_REPLIES.get(str(joined.get("status")), replies.INVITE_INVALID))
+
+
+async def on_start(message: Message, bot: Bot, context: BotContext, command: CommandObject) -> None:
     if message.from_user is None:
+        return
+    if command.args and command.args.startswith(INVITE_PREFIX):
+        await _join(message, bot, context, command.args.removeprefix(INVITE_PREFIX))
         return
     if await approved_user(bot, message.from_user, message, context) is not None:
         await message.answer(replies.WELCOME)

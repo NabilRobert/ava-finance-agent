@@ -3,5 +3,7 @@
   otherwise the person. A request whose person was deleted keeps its business.
 #}
 {% macro owner_key(user_column, business_column) -%}
-sha256('{{ env_var("AVA_OWNER_PSEUDONYM_KEY", "local-development-key") }}' || cast(coalesce({{ business_column }}, {{ user_column }}) as varchar))
+    {%- set key = env_var("AVA_OWNER_PSEUDONYM_KEY", "local-development-key") -%}
+    {%- set owner_id = "coalesce(" ~ business_column ~ ", " ~ user_column ~ ")" -%}
+    {{ sha256_hex("'" ~ key ~ "' || cast(" ~ owner_id ~ " as " ~ dbt.type_string() ~ ")") }}
 {%- endmacro %}

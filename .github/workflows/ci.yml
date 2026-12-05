@@ -42,8 +42,10 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.13.1"
-      # --locked fails if uv.lock no longer matches pyproject.toml.
-      - run: uv sync --locked --python 3.12
+      # --locked fails if uv.lock no longer matches pyproject.toml. The bigquery
+      # extra is installed so its code is type-checked and tested (with fakes:
+      # CI never talks to Google).
+      - run: uv sync --locked --python 3.12 --extra bigquery
       # Copied from the finance tracker's CI (whatsapp-finance-tracker, 0b5fd91).
       - name: Install gitleaks, checked against its published checksum
         run: |
@@ -55,3 +57,38 @@ jobs:
           sudo install gitleaks /usr/local/bin/gitleaks
           rm "${archive}"
       - run: make check
+
+  # The Vue app (web/): type check, lint, format check, tests and the build,
+  # the same as `npm run check` there (and `make web`).
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run check
+
+  # The BigQuery setup (ADR-001): formatted and valid. No plan or apply here,
+  # since CI has no Google sign-in; Arthur applies it from his machine.
+  terraform:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: ops/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.3"
+      - run: terraform fmt -check
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate

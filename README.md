@@ -15,13 +15,19 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 | Path | What it holds |
 |---|---|
 | `src/ava/` | Ava: the API, gates, attach, ask (PydanticAI with owner-locked tools), deletion, encryption, its MCP server and its metadata |
-| `src/bot/` | Ava's Telegram bot (aiogram): a client of Ava's API, with drafts, questions, photos and deletion |
+| `src/bot/` | Ava's Telegram bot (aiogram): a client of Ava's API, with drafts, questions, photos, invite links and deletion |
+| `src/web/` | The web back end (FastAPI): Telegram login, the session cookie, CSRF, and Ava's API behind it |
+| `src/ava_client/` | The one client both front ends use to call Ava's API |
+| `web/` | The web app (Vue 3, TypeScript, Tailwind, Vite, Vitest): entries, the chart, ask, businesses, the admin console |
 | `src/world/` | The seeded synthetic world: metadata as Ava would record it, and people with entries for Ava's real runs |
-| `src/pipeline/` | The pipeline: the ingest (bookmark, lake, upsert, deletions), the nightly lake rewrite and deletion audit, alerts, tracing, and the `ava-pipeline` command |
+| `src/pipeline/` | The pipeline: the ingest (bookmark, lake, upsert, deletions), the nightly lake rewrite and deletion audit, alerts, tracing, the BigQuery load and compare (`bigquery/`), and the `ava-pipeline` command |
 | `src/pipeline/orchestration/` | Dagster's hourly and nightly jobs, retries, the health check and the failed-run alert |
-| `transform/` | The dbt project: staging with the block checks, intermediate, facts, dimensions and the 8 marts |
+| `transform/` | The dbt project: staging with the block checks, intermediate, facts, dimensions and the 8 marts; one project for DuckDB and BigQuery |
+| `dashboard/` | The Evidence dashboard: one page per morning question, built from the marts |
 | `migrations/`, `ops/db/`, `ops/gateway/` | Database migrations, roles, the compose stack's database, and mcp-gateway's entries for Ava |
 | `ops/dagster/`, `ops/label-studio/` | Dagster's instance settings, and the labelling screen for the failed runs |
+| `ops/deploy/` | Ava, the bot and the web app on the server: compose file, Caddy block, secrets template ([runbook](docs/deploy.md)) |
+| `ops/terraform/` | BigQuery's two datasets, for the sandbox (ADR-001) |
 | `compose.yaml`, `Dockerfile` | The whole pipeline on a laptop |
 | `tests/` | One file per part; each test name says the behaviour it pins |
 | `docs/` | The guide, the plan, the real runs, the benchmark and the labelling how-to |
@@ -30,11 +36,15 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 ## Run it
 
 The whole pipeline, with a sample week of synthetic data, into
-`data/warehouse.duckdb`:
+`data/warehouse.duckdb`, then the dashboard on http://localhost:3000:
 
 ```bash
 docker compose up
 ```
+
+`scripts/fresh_clone_check.sh` proves it from a fresh clone (heavy: run it
+alone). How Ava fails, and how each failure shows up, is in
+[docs/failure-modes.md](docs/failure-modes.md).
 
 For development:
 
@@ -74,6 +84,10 @@ agent-observability's viewer when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; with
 `AVA_TRACES_QUERY_URL` set too, Dagster's watcher alerts the admin when one goes quiet
 or starts failing ([D26](docs/planning/phase-5-decisions.md)).
 
+The same marts build in BigQuery's free sandbox from synthetic data only
+(`ava-pipeline bigquery load`, `build`, `compare`): see
+[docs/bigquery.md](docs/bigquery.md).
+
 Traces go to [agent-observability](https://github.com/NabilRobert/agent-observability)'s
 viewer when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (see `compose.yaml`).
 
@@ -93,11 +107,29 @@ them on 127.0.0.1:8001 behind the gateway, with `AVA_GATEWAY_KEY` set.
 
 The Telegram bot needs `TELEGRAM_BOT_TOKEN` (from @BotFather) and
 `AVA_ADMIN_TELEGRAM_ID` (the one account told about newcomers) in `.env`, and a
-running Ava; newcomers wait until approved with `uv run ava approvals`:
+running Ava; newcomers wait until approved in the web app's admin console
+(or with `uv run ava approvals`):
 
 ```bash
 uv run ava-bot run
 ```
+
+The web app needs, besides those, `TELEGRAM_BOT_USERNAME`, `AVA_ADMIN_KEY` and
+`WEB_SESSION_SECRET` (each secret from `openssl rand -base64 32`), and the bot's
+domain set with @BotFather's `/setdomain` for Telegram's login. Build the page,
+then serve it and its API on 127.0.0.1:8080 (put HTTPS in front on the server):
+
+```bash
+cd web && npm ci && npm run build && cd ..
+```
+
+```bash
+uv run ava-web run
+```
+
+For development, `npm run dev` in `web/` serves the page on :5173 and
+forwards `/api` to the web back end; set `WEB_COOKIE_SECURE=false` for plain
+http. `make web` runs the page's checks, as CI does.
 
 The real runs (about 200 questions on synthetic people, about $0.30) ask a
 running Ava and write [docs/real-runs.md](docs/real-runs.md):

@@ -1,0 +1,39 @@
+"""The web back end's settings, from the environment or .env. Secrets never have defaults."""
+
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class MissingWebSettingError(RuntimeError):
+    pass
+
+
+class WebSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    # The bot's token checks Telegram's login signature (D21); it never leaves the server.
+    telegram_bot_token: str | None = Field(default=None, validation_alias="TELEGRAM_BOT_TOKEN")
+    # For the login widget and invite links (t.me/<username>?start=join_...).
+    telegram_bot_username: str | None = Field(
+        default=None, validation_alias="TELEGRAM_BOT_USERNAME"
+    )
+    # The only account that may open the admin console (D23); never in the repo.
+    admin_telegram_id: int | None = Field(default=None, validation_alias="AVA_ADMIN_TELEGRAM_ID")
+    ava_url: str = Field(default="http://127.0.0.1:8000", validation_alias="AVA_URL")
+    caller_key: str | None = Field(default=None, validation_alias="AVA_CALLER_KEY")
+    admin_key: str | None = Field(default=None, validation_alias="AVA_ADMIN_KEY")
+    # Signs the session cookie; `openssl rand -base64 32`.
+    session_secret: str | None = Field(default=None, validation_alias="WEB_SESSION_SECRET")
+    # Off only for local development over plain http.
+    cookie_secure: bool = Field(default=True, validation_alias="WEB_COOKIE_SECURE")
+    # The built Vue app (`npm run build` in web/); not served when the folder is missing.
+    static_dir: Path = Field(default=Path("web/dist"), validation_alias="WEB_STATIC_DIR")
+
+    def require(self, value: str | None, name: str) -> str:
+        if not value:
+            raise MissingWebSettingError(
+                f"{name} is not set: add it to .env (see .env.example) and start the web again"
+            )
+        return value

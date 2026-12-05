@@ -39,6 +39,15 @@ the slice plan for the bot and web").
   entries with a direction, and the aiogram bot; its scripted conversation
   passes against a fake Telegram. Left: a real run once the bot token and
   admin id are in `.env`.
+- **Slice 5:** built on `feat/web-app` (stacked on `feat/telegram-bot`):
+  businesses that wait for Arthur, invite links (hashed, 7 days) that the
+  bot turns into join requests, the approval routes behind a second key,
+  and the web's reads (entries, monthly sums, the form). The web back end
+  checks Telegram's login signature and age, keeps a signed HTTP-only
+  session with a CSRF token, and never sends a server key to the browser.
+  The Vue app has entries with the form, the chart, ask, attach,
+  businesses and the admin console. Left: a real sign-in, which needs the
+  bot's domain set with @BotFather and HTTPS (slice 7).
 - **Slice 6:** built early, in parallel with slice 5, on `feat/run-it-for-real`
   (stacked on `feat/telegram-bot`): Dagster's hourly and nightly jobs with
   retries and the nightly lake compaction and deletion audit; alerts to the
@@ -50,6 +59,23 @@ the slice plan for the bot and web").
   for the whole answer ([benchmark.md](../benchmark.md)). Ava and the bot are
   watched through agent-observability (D26). Left: a real alert once the token
   is in `.env`; the monitoring hook-up in slice 5's files; Arthur's labelling.
+- **Slice 7:** in progress on `feat/ship` (stacked on `feat/web-app`):
+  - built: the Evidence dashboard in `docker compose up`; the end-to-end
+    deletion test; the production compose and runbook (D27); the
+    failure-modes write-up; the fresh-clone script;
+  - left: the server steps with Arthur; the classifier, which needs slice
+    6's labels; the lake's nightly deletion rewrite (with slice 6).
+
+- **Slice 8:** built on `feat/bigquery` (from `main`, ahead of its dates):
+  - built: one dbt project for both targets (portable macros, with DuckDB's
+    marts unchanged row for row), `fct_requests` partitioned and clustered
+    on BigQuery, the synthetic-only load (D29), the compare, and Terraform
+    for the datasets;
+  - done (2026-12-05) in Arthur's sandbox: a week of synthetic data
+    loaded (about 22,000 requests and 120,000 steps), all 45 dbt nodes
+    pass on BigQuery, and `compare` finds all 12 tables the same as
+    DuckDB's. A one-day query on `fct_requests` reads 64 KB of its 175 KB,
+    so the partitions work. Cost: $0.
 
 ## Cut line
 

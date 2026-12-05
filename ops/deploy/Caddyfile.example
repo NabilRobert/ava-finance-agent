@@ -1,0 +1,10 @@
+# The site block for Ava's web app, for the server's existing Caddy. Replace
+# ava.example.com with the real name (also set with @BotFather's /setdomain,
+# so Telegram's login works there). Caddy gets and renews the certificate.
+ava.example.com {
+	encode zstd gzip
+	# The web back end listens on the server's loopback (compose.prod.yaml).
+	# If Caddy runs in a container, point this at the host as that setup does.
+	reverse_proxy 127.0.0.1:8080
+	header Strict-Transport-Security "max-age=31536000"
+}

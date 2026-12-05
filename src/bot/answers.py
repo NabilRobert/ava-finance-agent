@@ -9,8 +9,8 @@ import time
 
 from aiogram.types import Message
 
+from ava_client import AvaClient
 from bot import replies
-from bot.ava_client import AvaClient
 
 EDIT_INTERVAL_SECONDS = 1.0
 

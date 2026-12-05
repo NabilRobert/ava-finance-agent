@@ -2,7 +2,7 @@
 BASE ?= origin/main
 TEST_DB_PORT = 55450
 
-.PHONY: check commits secrets lint types tests hooks test-db dagster
+.PHONY: check commits secrets lint types tests hooks test-db dagster web
 
 check: commits secrets lint types tests
 
@@ -24,6 +24,10 @@ types:
 
 tests:
 	uv run --frozen pytest
+
+# The Vue app's checks, as CI's web job runs them (needs Node 24).
+web:
+	cd web && npm ci && npm run check
 
 # Run once per clone: points git at the repo's hooks in .githooks.
 hooks:

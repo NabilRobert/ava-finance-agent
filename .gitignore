@@ -13,7 +13,8 @@ backups/
 private/
 
 # Data that never goes in a commit: real runs, dumps, local warehouses
-data/
+data/*
+!data/.gitkeep
 *.dump
 *.sql.gz
 *.duckdb
@@ -44,3 +45,13 @@ logs/
 .idea/
 .vscode/
 *.log
+
+# The web app (web/)
+node_modules/
+
+# Terraform: the state and variable files name the Google Cloud project
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log

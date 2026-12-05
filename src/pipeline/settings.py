@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     # doesn't run. The services must send traces (OTEL_EXPORTER_OTLP_ENDPOINT) for it to see.
     traces_query_url: str | None = None
     watched_services: list[str] = Field(default_factory=lambda: ["ava", "ava-bot"])
+    # The marts, copied for the Evidence dashboard (dashboard/, D12).
+    dashboard_path: Path = Path("data/dashboard.duckdb")
+    # Written by `generate`; the BigQuery load accepts only these owners (D29).
+    synthetic_owners_path: Path = Path("data/synthetic_owners.json")
 
     def require_app_url(self) -> str:
         return _require(self.app_database_url, "AVA_APP_DATABASE_URL")

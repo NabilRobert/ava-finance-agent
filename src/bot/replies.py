@@ -17,7 +17,12 @@ WELCOME = (
 )
 WAITING = "Thanks! Ava is invite-only for now. You can use it as soon as you're approved."
 STILL_WAITING = "You're still waiting for approval. I'll be ready once you're let in."
-NEWCOMER_NOTICE = "Someone new is waiting for approval. Check the console: `ava approvals list`."
+NEWCOMER_NOTICE = "Someone new is waiting for approval. Check the admin console on Ava's web app."
+MEMBER_NOTICE = "Someone asked to join a business. Check the admin console on Ava's web app."
+BUSINESS_NOTICE = "A new business is waiting for approval. Check the admin console on the web app."
+JOIN_REQUESTED = "Asked to join the business. You can use it as soon as you're approved."
+ALREADY_MEMBER = "You've already asked to join that business, or you're in it."
+INVITE_INVALID = "That invite link doesn't work any more. Ask the business's owner for a new one."
 SENSITIVE = (
     "That looks like a card or account number, so I didn't save anything. "
     "Leave it out and try again."

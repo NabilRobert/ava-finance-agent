@@ -20,6 +20,7 @@ from ava.content.tables import businesses, memberships, users
 from ava.settings import AvaSettings
 
 CALLER_KEY = "test-caller-key"
+ADMIN_KEY = "test-admin-key"
 MASTER_KEY = base64.b64encode(b"k" * 32).decode()
 
 
@@ -30,7 +31,10 @@ async def ava_client(
     """Files go to `files_dir`, or to a folder removed afterwards when the test doesn't look."""
     with tempfile.TemporaryDirectory() as scratch:
         settings = AvaSettings(
-            caller_key=CALLER_KEY, master_key=MASTER_KEY, files_dir=files_dir or Path(scratch)
+            caller_key=CALLER_KEY,
+            admin_key=ADMIN_KEY,
+            master_key=MASTER_KEY,
+            files_dir=files_dir or Path(scratch),
         )
         app = create_app(settings, engine, services)
         async with httpx.AsyncClient(
@@ -80,4 +84,11 @@ def headers(
     values = {"Idempotency-Key": idempotency_key or str(uuid.uuid4())}
     if caller_key is not None:
         values["X-Caller-Key"] = caller_key
+    return values
+
+
+def admin_headers(admin_key: str | None = ADMIN_KEY) -> dict[str, str]:
+    values = {"X-Caller-Key": CALLER_KEY}
+    if admin_key is not None:
+        values["X-Admin-Key"] = admin_key
     return values

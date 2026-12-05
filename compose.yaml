@@ -1,8 +1,10 @@
-# The pipeline end to end on a laptop (N2): `docker compose up`.
+# The pipeline end to end on a laptop (N2, N3): `docker compose up`, then open
+# http://localhost:3000 for the dashboard.
 # Postgres starts empty each time (tmpfs); the pipeline container migrates it,
-# writes a seeded synthetic week, ingests it and builds the marts into
-# ./data/warehouse.duckdb, then exits. The same seed gives the same rows, so a
-# second `up` leaves the warehouse unchanged.
+# writes a seeded synthetic week, ingests it, builds the marts into
+# ./data/warehouse.duckdb and copies them for the dashboard, then exits. The
+# dashboard container builds the Evidence site from that copy, and nginx serves
+# it. The same seed gives the same rows, so a second `up` changes nothing.
 #
 # Traces: start agent-observability's viewer (its viewer/compose.yaml), then
 #   OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318 docker compose up
@@ -30,7 +32,9 @@ services:
     mem_limit: 512m
 
   pipeline:
-    build: .
+    build:
+      context: .
+      target: pipeline
     depends_on:
       db:
         condition: service_healthy
@@ -52,4 +56,42 @@ services:
         alembic upgrade head
         && ava-pipeline generate --start 2026-12-01 --days 7 --burst 2026-12-05T12:00
         && ava-pipeline run
+        && ava-pipeline export-dashboard
     mem_limit: 1g
+
+  dashboard:
+    build: ./dashboard
+    # Root only to replace what's in the site volume, which Docker creates owned by
+    # root; this one-shot job publishes no port and reads the data read-only.
+    user: root
+    depends_on:
+      pipeline:
+        condition: service_completed_successfully
+    environment:
+      # Evidence's build (Vite) was killed at 2 GB; Node's heap stays under the cap.
+      NODE_OPTIONS: --max-old-space-size=2560
+    volumes:
+      - ./data:/app/data:ro
+      - dashboard-site:/site
+    mem_limit: 3g
+
+  dashboard-web:
+    image: nginx:1.27-alpine
+    depends_on:
+      dashboard:
+        condition: service_completed_successfully
+    volumes:
+      # nocopy: don't seed the volume with nginx's own default pages.
+      - type: volume
+        source: dashboard-site
+        target: /usr/share/nginx/html
+        read_only: true
+        volume:
+          nocopy: true
+    # Published on this machine only.
+    ports:
+      - "127.0.0.1:3000:80"
+    mem_limit: 64m
+
+volumes:
+  dashboard-site:

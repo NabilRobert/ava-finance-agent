@@ -58,9 +58,46 @@ flowchart LR
 
    If a block check fails, dbt skips everything downstream, so the marts
    keep their last good state.
+10. **The dashboard.** `ava-pipeline export-dashboard`
+    (`src/pipeline/dashboard_export.py: export_dashboard`) copies the 8 marts
+    into `data/dashboard.duckdb`, in an older file format that Evidence's
+    DuckDB can read. `dashboard/` builds pages from it: each page is
+    Markdown with SQL (`dashboard/pages/*.md`) over one source per mart
+    (`dashboard/sources/marts/*.sql`).
 10. **Every step leaves a trace.** `src/pipeline/tracing.py: traced` wraps the
     run, each table, each page read and each page load in a span. With
     `OTEL_EXPORTER_OTLP_ENDPOINT` set, they go to agent-observability's viewer.
+
+11. **Optionally, the same marts in BigQuery** (ADR-001, D29; steps in
+    [docs/bigquery.md](bigquery.md)). Only synthetic data goes there:
+
+    ```mermaid
+    flowchart LR
+        gen["world/generate.py<br/>WorldSummary.owner_ids"] --> list[("data/synthetic_owners.json")]
+        duck[("DuckDB: raw_* tables")] --> check["pipeline/synthetic_owners.py<br/>require_only_synthetic"]
+        list --> check
+        check --> load["pipeline/bigquery/load.py<br/>export_raw_tables, load_file"]
+        load --> raw[("BigQuery: ava_raw")]
+        raw --> dbt["dbt build --target bigquery"]
+        dbt --> marts[("BigQuery: ava_marts")]
+        marts --> compare["pipeline/bigquery/compare.py<br/>compare_warehouses"]
+    ```
+
+    - `ava-pipeline generate` (`src/pipeline/cli.py: generate`) saves every
+      user and business id the world made up, with
+      `src/pipeline/synthetic_owners.py: record_owner_ids`.
+    - `ava-pipeline bigquery load` (`src/pipeline/bigquery/cli.py:
+      load_command`) first runs `require_only_synthetic`: any owner not on
+      the list, or any step or rating without its request, refuses the whole
+      load. Then `load.py: export_raw_tables` writes each raw table to
+      Parquet, and `load_file` loads it into the `ava_raw` dataset,
+      replacing the table.
+    - `ava-pipeline bigquery build` runs `dbt build --target bigquery`
+      through `src/pipeline/transform.py: run_dbt`. The models are the same
+      files; where the two dialects differ they call the macros in
+      `transform/macros/portable.sql`.
+    - `ava-pipeline bigquery compare` (`compare.py: compare_warehouses`)
+      checks each table's row count and one total in both warehouses.
 
 ## The flow inside Ava: attaching a file and asking a question
 
@@ -185,8 +222,9 @@ flowchart LR
 
 ## The flow on Telegram: from "kopi 35rb" to a saved entry
 
-The bot (`src/bot/`) is a client of Ava's API, like the web app will be; it
-holds the Telegram token and the caller key, never a model or database key.
+The bot (`src/bot/`) is a client of Ava's API, like the web app; it holds the
+Telegram token and the caller key, never a model or database key. Both use
+the same client, `src/ava_client`.
 
 ```mermaid
 flowchart TD
@@ -195,7 +233,7 @@ flowchart TD
     who -- pending --> wait[“waiting for approval”]
     who -- approved --> draft["POST /v1/entries/drafts (ava/drafts.py)"]
     draft -- draft --> buttons[✅ / ✏️ / ✖ buttons]
-    buttons -- ✅ --> confirm["POST .../confirm: the entry is saved"]
+    buttons -- ✅ --> confirm["POST .../confirm (ava/confirm.py): the entry is saved"]
     confirm -- photo waiting --> attach["POST /v1/attachments"]
     draft -- not an entry --> ask["POST /v1/questions, streamed (bot/answers.py)"]
 ```
@@ -215,6 +253,50 @@ flowchart TD
    second as the words arrive, and takes the citation markers out.
 5. **Delete** (`/delete`, then a button) asks Ava to delete the person, which
    stops everything at once; `/undo` keeps their data during the 3 days.
+6. **An invite link** (`t.me/<bot>?start=join_<token>`, `handlers.py: _join`)
+   asks to join the business behind it (`POST /v1/businesses/join`); the
+   person waits, and the admin is told.
+
+## The flow on the web: signing in and listing entries
+
+Three pieces: the Vue app (`web/`) in the browser, the web back end
+(`src/web/`, `uv run ava-web run`) on the server, and Ava's API behind it.
+The browser only ever talks to the web back end; the bot token, the caller
+key and the admin key never leave the server.
+
+```mermaid
+flowchart TD
+    button["web/src/components/SignIn.vue<br/>Telegram.Login.auth popup"] --> login["POST /api/login<br/>web/routes_account.py: login"]
+    login --> check["web/login.py: verify_login<br/>signature (aiogram) + age"]
+    check --> person["POST /v1/people/telegram<br/>new → pending, admin told"]
+    person --> cookie["web/sessions.py: start_session<br/>signed HTTP-only cookie + CSRF token"]
+    cookie --> list["GET /api/entries<br/>web/routes_entries.py"]
+    list --> ava["GET /v1/entries<br/>ava/api_entries.py: list_entries"]
+    ava --> gates["ava/gates.py: check_people (G3, G4)"] --> rows[("ledger_entries")]
+```
+
+1. **Sign in** (`web/src/components/SignIn.vue`): Telegram's own script opens
+   its login popup and hands back the person's id, name and `auth_date`,
+   signed with a key made from the bot's token.
+2. **Check it** (`src/web/login.py: verify_login`): aiogram's
+   `check_signature` checks every field, and the data must be under an hour
+   old. Then Ava gives the user for that Telegram account, a pending one if
+   new (and the admin is told, as on the bot).
+3. **The session** (`src/web/sessions.py: start_session`): a signed,
+   HTTP-only cookie holds Ava's user id, the Telegram id and a CSRF token.
+   `GET /api/me` tells the page who is signed in and hands it the token;
+   every change sends it back in `X-CSRF-Token`.
+4. **A request** (`src/web/routes_entries.py`): each route is Ava's route
+   for the signed-in person. The user id comes from the cookie, never from
+   the browser; a business id may come from the browser, and Ava's gates
+   check the person is an approved member (G4).
+5. **Ava answers** (`src/ava/api_entries.py: list_entries`): reads run G3
+   and G4 (`api_shared.py: refusal_of`) and record nothing. The answer,
+   status code and all, goes back to the browser (`web/state.py: forwarded`).
+6. **The admin console** (`web/src/components/AdminView.vue`,
+   `src/web/routes_business.py`) opens only for the admin's Telegram id,
+   and only those requests carry the admin key to Ava's approval routes
+   (`src/ava/api_people.py`).
 
 ## Glossary
 
@@ -240,11 +322,19 @@ flowchart TD
 | Freshness | Fails when Ava's newest row is over 2 hours old | `transform/models/staging/sources.yml`, `ava-pipeline freshness` |
 | Keyed pseudonym | An owner's id hashed with a secret key: the same owner always gets the same key, which can't be turned back into the id | `transform/macros/owner_key.sql` |
 | Rule baseline | The simplest failure label, from the error type; the LLM classifier must beat it | `transform/seeds/rule_labels.csv` |
+| Failure classifier | A small model call that labels why a failed run failed, from its steps only (never its question); it ships only if it beats the rule baseline by 10 points of macro-F1 | `src/pipeline/classifier/`, `ava-pipeline classify-eval` |
+| Macro-F1 | The F1 score of each label, averaged, so a rare label counts as much as a common one | `classifier/evaluate.py` |
 | Span | One timed step in a trace, with its attributes (rows, table, error type) | `src/pipeline/tracing.py` |
 | Approval | A newcomer from Telegram is a pending user until Arthur approves them; the gates refuse them (`awaiting_approval`) until then, and their Telegram name is kept only until he decides | `src/ava/approvals.py`, `ava approvals` |
-| Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `api_entries.py` |
+| Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `api_entries.py` |
 | Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction and currency, so a salary never counts as spending | `ledger_entries.direction`, `entries.py` |
 | Fake Telegram | The tests' stand-in for Telegram's Bot API: it records what the bot sends and answers like Telegram, so whole conversations run with no network | `tests/fake_telegram.py` |
+| Business | Entries kept together for a shop or team. It waits for Arthur's approval, and so does each member who joins | `src/ava/businesses.py`, `api_people.py` |
+| Invite link | `t.me/<bot>?start=join_<token>`: opens the bot, which asks to join the business. Ava keeps only the token's hash, and links expire after 7 days | `businesses.py: create_invite, join_business` |
+| Admin key | A second secret for Ava's approval routes. Only the web back end holds it, and sends it only for the admin, so the bot's key can't let anyone in | `AVA_ADMIN_KEY`, `api_shared.py: require_admin` |
+| Telegram login check | Telegram signs the login widget's data with a key made from the bot's token; the web back end checks the signature and that it's under an hour old | `src/web/login.py` |
+| Session cookie | Who is signed in, kept in a signed cookie that scripts can't read (HTTP-only) and that only travels over HTTPS (Secure) | `src/web/sessions.py`, `web/app.py` |
+| CSRF token | A random value the page gets from `/api/me` and sends with every change; another site can make the browser send the cookie, but can't read the token | `sessions.py: checked_change`, `web/src/lib/api.ts` |
 | Gate | One admission check a request must pass before Ava does any work (G1-G5) | `src/ava/gates.py` |
 | Idempotency key | A key the caller sends with each request; a repeat returns the first result instead of doing the work twice | `gates.py: admit`, `idempotency_keys` |
 | File store | The folder on Ava's server holding sealed attachment files, one per attachment id, owner-only permissions | `src/ava/file_store.py`, `AVA_FILES_DIR` |
@@ -268,6 +358,13 @@ flowchart TD
 | Watcher | The Dagster sensor that reads the services' spans back from the viewer and alerts the admin | `orchestration/watch.py`, `definitions.py: watch_services` |
 | Trace context | The `traceparent` header that makes a bot update and the Ava request it caused one trace | `bot/telemetry.py: inject_trace_context` |
 | Benchmark | The speed and burst bars measured on the local model and on the 10x hour | `scripts/bench_*.py`, `docs/benchmark.md` |
+| BigQuery sandbox | Google's free BigQuery tier, with no card: 10 GB stored, 1 TB read a month, no INSERT or UPDATE, tables gone after 60 days | `docs/bigquery.md` |
+| Load job | BigQuery reading a whole file into a table; free, and the only way in on the sandbox | `src/pipeline/bigquery/load.py: load_file` |
+| Synthetic owner list | The ids the synthetic world made up; the BigQuery load accepts no other owner | `src/pipeline/synthetic_owners.py` |
+| Partition, cluster | A table split by day so a query reads only the days it asks for (partition), and sorted inside by columns it often filters on (cluster) | `config` in `transform/models/marts/fct_requests.sql` |
+| Adapter dispatch | dbt picking a macro's version for the database it runs on (`default__` for DuckDB, `bigquery__`) | `transform/macros/portable.sql` |
+| Target | One of the dbt profile's warehouses: `local` (DuckDB) or `bigquery` | `transform/profiles.yml` |
+| Terraform | Files that describe cloud resources; `terraform apply` makes the cloud match them | `ops/terraform/` |
 
 ## Where to change things
 
@@ -295,8 +392,15 @@ flowchart TD
   changes small and noted, since it is a copy of the finance tracker's parser.
 - **Change what the bot says:** `src/bot/replies.py`; what it does with a
   message in `handlers.py`, with a button in `buttons.py`.
-- **Approve newcomers:** `ava approvals list`, then `ava approvals approve <id>`
-  (or `decline`).
+- **Approve newcomers, businesses and members:** the Admin tab of the web app.
+  Newcomers can also be approved with `ava approvals list`, then
+  `ava approvals approve <id>` (or `decline`).
+- **Add a web page or route:** the route in `src/web/routes_*.py` (forward
+  to Ava with `state.ava.call`), the screen in `web/src/components/`, a tab
+  in `web/src/App.vue`. Changes need `Change` (the CSRF check), reads `Person`.
+- **Change how long a sign-in or a session lasts:** `MAX_LOGIN_AGE` in
+  `src/web/login.py`, `SESSION_MAX_AGE_SECONDS` in `src/web/app.py`; invite
+  links: `INVITE_LIFETIME` in `src/ava/businesses.py`.
 - **Change a gate or add a refusal reason:** `src/ava/gates.py`, the reason in
   `vocabulary.py` with a migration, and its HTTP status in `api.py`.
 - **Change what Ava's model may do:** its tools in `src/ava/ask_tools.py`
@@ -310,6 +414,24 @@ flowchart TD
 - **Change the real runs:** the people and entries in
   `src/world/ledgers.py`, the questions in `src/world/questions.py`, the
   run in `scripts/real_runs.py`.
+- **Score the classifier:** export Arthur's labels from Label Studio as JSON,
+  then `uv run ava-pipeline classify-eval --labels <export.json>`; the report
+  goes to `docs/classifier-eval.md`. Its prompt is `INSTRUCTIONS` in
+  `src/pipeline/classifier/model.py`, its cap `AVA_CLASSIFIER_CAP_USD`.
+- **Change the dashboard:** a page in `dashboard/pages/` (Markdown with SQL
+  and Evidence's chart components); a new mart also needs a line in
+  `DASHBOARD_TABLES` (`src/pipeline/dashboard_export.py`) and a file in
+  `dashboard/sources/marts/`. Preview with `npm run dev` in `dashboard/`.
+- **Deploy or update the server:** `docs/deploy.md`.
+- **Write SQL that DuckDB and BigQuery spell differently:** add a
+  dispatched macro to `transform/macros/portable.sql` (a `default__` and a
+  `bigquery__` version) and call it from the model; then check both
+  targets, with `ava-pipeline transform` and `ava-pipeline bigquery build`.
+- **Change BigQuery's datasets or location:** `ops/terraform/`, and the
+  same names in `.env` (`AVA_BIGQUERY_*`, read by
+  `src/pipeline/bigquery/settings.py`).
+- **Compare another table in both warehouses:** add it to `FINGERPRINTS`
+  in `src/pipeline/bigquery/compare.py`.
 - **Change the help:** edit `src/ava/help/*.md`, then run `ava index-help`.
   Questions must be embedded by the same model as the index, so changing
   `AVA_EMBEDDING_MODEL` also means running `ava index-help` again.
@@ -333,6 +455,25 @@ flowchart TD
   then `scripts/bench_summary.py` (see `docs/benchmark.md`).
 
 ## Traps
+
+- **Evidence can't open the warehouse.** Its DuckDB is 1.4 and the warehouse
+  is DuckDB 2.0's format, so the dashboard reads its own copy
+  (`data/dashboard.duckdb`); rerun `ava-pipeline export-dashboard` after a build.
+- **Evidence phones home unless told not to,** and it ignores the
+  environment variable for that; `dashboard/evidence.settings.json` is the switch.
+
+- **A Typer app with one command makes that command the root,** so `ava-bot
+  run` failed until an empty `@app.callback()` was added (`bot/app.py`,
+  `web/app.py`).
+- **The session cookie is Secure,** so a browser sends it only over HTTPS.
+  For local development over plain http, set `WEB_COOKIE_SECURE=false`.
+  The tests use `https://web` for the same reason.
+- **The login widget's `data-onauth` takes code as a string,** which can
+  need `eval`, and its redirect mode puts the login in a URL that lands in
+  logs. The page calls `Telegram.Login.auth` with the bot's public id
+  instead; the part of the token after the colon never leaves the server.
+- **The admin's own account starts as pending too.** The console still
+  opens for the admin's Telegram id, so Arthur approves himself there first.
 
 - **In aiogram the first matching handler wins.** Commands are registered
   before the plain-text handler, or "/undo" would be read as a message
@@ -398,3 +539,15 @@ flowchart TD
   ids and the query string; each app passes `telemetry=FASTAPI_OWN_TELEMETRY_OFF`.
 - **Percentiles are never averaged.** `mart_latency` computes p50 and p95
   from request rows; a two-hour p95 is not the mean of two hourly ones.
+- **BigQuery's sandbox drops partitions older than 60 days**, at once, on
+  load. Old synthetic days vanish from `fct_requests` there;
+  `ava-pipeline bigquery compare` shows the gap.
+- **dbt's `dateadd` and `datediff` cast to DATETIME on BigQuery,** and
+  BigQuery won't compare a DATETIME with a TIMESTAMP. The portable macros
+  use BigQuery's timestamp functions instead.
+- **DuckDB's `countif` returns a DOUBLE.** Filtered counts are written
+  `count(case when … then 1 end)`, a BIGINT on DuckDB and an INT64 on
+  BigQuery.
+- **dbt reads its profile from the process environment, not from `.env`.**
+  `ava-pipeline bigquery build` passes the `AVA_BIGQUERY_*` settings to it
+  (`settings.py: dbt_environment`).

@@ -4,9 +4,9 @@ A person arriving from Telegram becomes a user straight away, but a pending
 one: the gates refuse them (`awaiting_approval`) until Arthur approves, so
 Ava answers nothing and stores nothing of theirs. Their Telegram name is
 kept in approval_requests only so Arthur can recognise them, and deleted
-the moment he decides. Arthur decides in the admin console (`ava approvals`
-now, the web console in slice 5); the bot tells him, and only him, when
-someone is waiting.
+the moment he decides. New businesses and members joining one wait for him
+the same way (businesses.py). Arthur decides in the web app's admin console
+or with `ava approvals`; he, and only he, is told when someone is waiting.
 """
 
 import uuid
@@ -17,7 +17,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.content.tables import approval_requests, users
+from ava.content.tables import approval_requests, businesses, join_requests, memberships, users
 from ava.metadata.vocabulary import ApprovalStatus
 
 # Telegram doesn't say where someone is. Ava reads rupiah, so its people start on
@@ -45,6 +45,30 @@ class PendingApproval:
     display_name: str
     username: str | None
     requested_at: datetime
+
+
+@dataclass(frozen=True)
+class PendingBusiness:
+    business_id: uuid.UUID
+    name: str
+    requested_at: datetime
+
+
+@dataclass(frozen=True)
+class PendingMember:
+    user_id: uuid.UUID
+    business_id: uuid.UUID
+    business_name: str
+    display_name: str
+    username: str | None
+    requested_at: datetime
+
+
+@dataclass(frozen=True)
+class AllPending:
+    users: list[PendingApproval]
+    businesses: list[PendingBusiness]
+    members: list[PendingMember]
 
 
 async def register_telegram_user(
@@ -82,6 +106,20 @@ async def register_telegram_user(
     return Registration(row.user_id, ApprovalStatus(row.approval_status), inserted is not None)
 
 
+async def find_telegram_user(
+    connection: AsyncConnection, telegram_user_id: int
+) -> tuple[uuid.UUID, ApprovalStatus] | None:
+    """The user for a Telegram account and their status, without registering anyone."""
+    row = (
+        await connection.execute(
+            select(users.c.user_id, users.c.approval_status).where(
+                users.c.telegram_user_id == telegram_user_id
+            )
+        )
+    ).first()
+    return None if row is None else (row.user_id, ApprovalStatus(row.approval_status))
+
+
 async def list_pending(connection: AsyncConnection) -> list[PendingApproval]:
     result = await connection.execute(
         select(
@@ -104,5 +142,78 @@ async def decide(connection: AsyncConnection, user_id: uuid.UUID, approve: bool)
     )
     await connection.execute(
         delete(approval_requests).where(approval_requests.c.user_id == user_id)
+    )
+    return changed.rowcount > 0
+
+
+async def list_all_pending(connection: AsyncConnection) -> AllPending:
+    """Everything waiting for Arthur: newcomers, new businesses, members joining (D23)."""
+    pending_businesses = await connection.execute(
+        select(businesses.c.business_id, businesses.c.name, businesses.c.created_at)
+        .where(businesses.c.approval_status == ApprovalStatus.PENDING)
+        .order_by(businesses.c.created_at)
+    )
+    pending_members = await connection.execute(
+        select(
+            join_requests.c.user_id,
+            join_requests.c.business_id,
+            businesses.c.name,
+            join_requests.c.display_name,
+            join_requests.c.username,
+            join_requests.c.requested_at,
+        )
+        .join(businesses, businesses.c.business_id == join_requests.c.business_id)
+        .order_by(join_requests.c.requested_at)
+    )
+    return AllPending(
+        users=await list_pending(connection),
+        businesses=[
+            PendingBusiness(row.business_id, row.name or "", row.created_at)
+            for row in pending_businesses.all()
+        ],
+        members=[
+            PendingMember(row[0], row[1], row[2] or "", row[3], row[4], row[5])
+            for row in pending_members.all()
+        ],
+    )
+
+
+async def decide_business(
+    connection: AsyncConnection, business_id: uuid.UUID, approve: bool
+) -> bool:
+    """Approves or declines a pending business; False if it wasn't pending."""
+    status = ApprovalStatus.APPROVED if approve else ApprovalStatus.DECLINED
+    changed = await connection.execute(
+        update(businesses)
+        .where(
+            businesses.c.business_id == business_id,
+            businesses.c.approval_status == ApprovalStatus.PENDING,
+        )
+        .values(approval_status=status)
+    )
+    return changed.rowcount > 0
+
+
+async def decide_member(
+    connection: AsyncConnection, business_id: uuid.UUID, user_id: uuid.UUID, approve: bool
+) -> bool:
+    """Lets a joining member in, or removes the request; forgets their name either way."""
+    is_this_member = (
+        memberships.c.user_id == user_id,
+        memberships.c.business_id == business_id,
+        memberships.c.approval_status == ApprovalStatus.PENDING,
+    )
+    if approve:
+        changed = await connection.execute(
+            update(memberships)
+            .where(*is_this_member)
+            .values(approval_status=ApprovalStatus.APPROVED)
+        )
+    else:
+        changed = await connection.execute(delete(memberships).where(*is_this_member))
+    await connection.execute(
+        delete(join_requests).where(
+            join_requests.c.user_id == user_id, join_requests.c.business_id == business_id
+        )
     )
     return changed.rowcount > 0

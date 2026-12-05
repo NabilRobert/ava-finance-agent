@@ -27,8 +27,11 @@ class AvaSettings(BaseSettings):
     app_database_url: str | None = None
     # Sealed attachment files, on the disk of the server that runs Ava (D18).
     files_dir: Path = Path("data/files")
-    # The secret only Project 9 holds (G1).
+    # The secret Ava's front ends (the bot and the web back end) hold (G1).
     caller_key: str | None = None
+    # A second secret for the approval routes, held by the web back end only, so the
+    # bot's key can't let anyone in (D23). Unset turns the approval routes off.
+    admin_key: str | None = None
     # Wraps every owner's data key; base64 of 32 random bytes (A8).
     master_key: str | None = None
     model_base_url: str = Field(

@@ -4,11 +4,10 @@ A trigger on ledger_entries and on attachments raises the owner's version on
 every insert, update or delete, so a cached answer can never match once the
 owner's data has changed (phase 4, "Answer cache"). Written by hand.
 
-Numbered 0010 because slice 5 (the web app) takes 0009 on its own branch.
-Whichever of the two merges second points `down_revision` at the other.
+Follows 0009 (slice 5's businesses), which merged first.
 
 Revision ID: 0010
-Revises: 0008
+Revises: 0009
 """
 
 from collections.abc import Sequence
@@ -18,7 +17,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "0010"
-down_revision: str | None = "0008"
+down_revision: str | None = "0009"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

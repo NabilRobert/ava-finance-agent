@@ -3,7 +3,8 @@ version: 2
 sources:
   - name: ava
     description: Exact copies of Ava's metadata tables, written by the ingest (src/pipeline/ingest).
-    schema: main
+    # DuckDB keeps the raw tables in its main schema; on BigQuery they are their own dataset.
+    schema: "{{ 'main' if target.type == 'duckdb' else env_var('AVA_BIGQUERY_RAW_DATASET', 'ava_raw') }}"
     loaded_at_field: updated_at
     freshness:
       # Ava may have stopped writing (phase 4, section 5: freshness check).
