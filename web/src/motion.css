@@ -1,0 +1,243 @@
+/*
+  Ava's motion, from the design's board "Like opening a notebook": every movement is
+  something you could do with paper (write, stamp, strike through, clip, highlight,
+  turn a page). Ink takes its time (about 500ms); paper is quick (90–320ms).
+
+  Reveals are utilities (animate-ink, animate-drop…), so reduced motion can swap
+  each one for a 120ms fade at the bottom of this file.
+*/
+
+/* Written in, left to right: drafts, new rows, the month total. */
+@keyframes ink-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+/* The plum pen nib travelling in front of the writing. */
+@keyframes pen-run {
+  from {
+    left: 0;
+    opacity: 1;
+  }
+  85% {
+    left: 100%;
+    opacity: 1;
+  }
+  to {
+    left: 100%;
+    opacity: 0;
+  }
+}
+/* A row or bubble drops onto the page. */
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* The mint highlighter stroke behind a new row, which fades after 2s. */
+@keyframes highlight-in {
+  0%,
+  35% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+@keyframes highlight-out {
+  to {
+    opacity: 0;
+  }
+}
+/* A draft that isn't saved: struck through, then lifted off the page. */
+@keyframes strike {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes lift-off {
+  to {
+    opacity: 0;
+    transform: translateY(-14px) rotate(-1.5deg);
+  }
+}
+/* Save is a stamp: the check draws itself. */
+@keyframes check-draw {
+  from {
+    stroke-dashoffset: 30;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* A paperclip drops onto the row's corner with a little overshoot, and sways while sending. */
+@keyframes clip-drop {
+  from {
+    transform: translate(40px, -70px) rotate(-70deg);
+    opacity: 0;
+  }
+  70% {
+    transform: translate(0, 3px) rotate(-12deg);
+    opacity: 1;
+  }
+  to {
+    transform: rotate(-18deg);
+    opacity: 1;
+  }
+}
+@keyframes clip-sway {
+  0%,
+  100% {
+    transform: rotate(-18deg);
+  }
+  50% {
+    transform: rotate(-4deg);
+  }
+}
+/* Pencil scribbles sketching where the lines will go, while a page loads. */
+@keyframes scribble {
+  0% {
+    stroke-dashoffset: 260;
+    opacity: 1;
+  }
+  55%,
+  80% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+/* Ava's words settle in one at a time; its sources slide in like a bookmark tab. */
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tab-in {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Typing dots, placeholders breathing. */
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+/* The notebook's cover swinging open on its spine, once per session. */
+@keyframes cover-open {
+  from {
+    transform: rotateY(0);
+  }
+  to {
+    transform: rotateY(-168deg);
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@utility animate-ink {
+  animation: ink-in var(--dur-ink) var(--ease-pen) both;
+}
+@utility animate-drop {
+  animation: drop-in 420ms var(--ease-drop) both;
+}
+@utility animate-word {
+  animation: word-in 300ms var(--ease-pen) both;
+}
+@utility animate-tab {
+  animation: tab-in var(--dur-page) var(--ease-page) both;
+}
+@utility animate-clip {
+  animation: clip-drop 420ms var(--ease-drop) both;
+}
+@utility animate-lift-off {
+  animation: lift-off 360ms var(--ease-page) 340ms forwards;
+}
+@utility animate-breathe {
+  animation: pulse-dot 1.4s ease-in-out infinite;
+}
+
+/* A plum pen nib leads the writing: put it inside a relative box that animates ink. */
+@utility pen-nib {
+  position: absolute;
+  top: 2px;
+  width: 2px;
+  height: calc(100% - 4px);
+  background: var(--color-plum);
+  animation: pen-run var(--dur-ink) var(--ease-pen) both;
+  pointer-events: none;
+}
+
+/* A mint highlighter stroke under a new row's text, fading after 2s. */
+@utility highlighter {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 45% -4px 4px;
+    z-index: -1;
+    background: color-mix(in srgb, var(--color-mint) 70%, transparent);
+    transform-origin: left;
+    animation:
+      highlight-in 900ms ease-out both,
+      highlight-out 600ms ease 2s forwards;
+  }
+}
+
+/* With reduced motion on, every reveal becomes a 120ms fade and nothing loops. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-ink,
+  .animate-drop,
+  .animate-word,
+  .animate-tab,
+  .animate-clip {
+    animation: fade-in 120ms ease both !important;
+    clip-path: none;
+  }
+  .animate-lift-off {
+    animation: highlight-out 120ms ease forwards !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-iteration-count: 1 !important;
+    transition-duration: 120ms !important;
+  }
+  .pen-nib {
+    display: none;
+  }
+}

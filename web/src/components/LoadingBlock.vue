@@ -1,7 +1,9 @@
 <script setup lang="ts">
-// Grey placeholders, breathing, where content will appear: the month card, a donut with
-// its legend, chart bars, or list rows. Hidden from screen readers, which hear the
-// page's own "loading" text instead.
+// Placeholders where content will appear: the month card, a donut with its legend and
+// chart bars breathe; list rows are sketched in pencil scribbles, as the design does.
+// Hidden from screen readers, which hear the page's own "loading" text instead.
+import ScribbleLines from './ScribbleLines.vue'
+
 const BAR_HEIGHTS = ['40%', '65%', '50%', '80%', '55%', '70%', '45%', '60%', '75%', '50%', '65%', '85%']
 const STAGGER_S = 0.1
 
@@ -19,9 +21,7 @@ withDefaults(defineProps<{ kind: 'card' | 'donut' | 'bars' | 'rows'; rows?: numb
       </span>
     </div>
     <div v-else-if="kind === 'donut'" class="flex items-center gap-4">
-      <span
-        class="size-[150px] shrink-0 rounded-full border-[22px] border-line motion-safe:animate-[pulse-dot_1.4s_ease-in-out_infinite]"
-      />
+      <span class="size-[150px] shrink-0 rounded-full border-[22px] border-line animate-breathe" />
       <span class="flex flex-1 flex-col gap-2.5">
         <span class="loading-bar bg-line h-2.5 w-4/5" />
         <span class="loading-bar bg-line h-2.5 w-3/5" />
@@ -40,14 +40,11 @@ withDefaults(defineProps<{ kind: 'card' | 'donut' | 'bars' | 'rows'; rows?: numb
       <li
         v-for="row in rows"
         :key="row"
-        class="grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-3.5 border-b border-line py-[15px]"
+        class="grid h-[50px] grid-cols-[28px_minmax(0,1fr)_64px] items-center gap-3.5 border-b border-line"
       >
-        <span class="loading-bar bg-line size-7 rounded-full" />
-        <span class="flex flex-col gap-2">
-          <span class="loading-bar bg-line h-2.5 w-3/5" />
-          <span class="loading-bar bg-line h-2 w-1/3" />
-        </span>
-        <span class="loading-bar bg-line h-2.5 w-16" />
+        <span class="size-7 rounded-full border border-dashed border-muted/60" />
+        <ScribbleLines :widths="[0.45 + (row % 3) * 0.15]" />
+        <ScribbleLines :widths="[0.9]" />
       </li>
     </ul>
   </div>
