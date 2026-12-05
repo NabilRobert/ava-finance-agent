@@ -2,6 +2,7 @@
 // Sign in with Telegram (D21). Telegram's own script opens its login popup and
 // hands back data it signed; the server checks that signature and its age.
 import { onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { login, loginWithLink } from '@/lib/api'
 import { signinTokenFrom } from '@/lib/signin'
 import type { TelegramLoginUser } from '@/lib/telegram'
@@ -12,11 +13,21 @@ const props = defineProps<{ botId: string | null }>()
 const emit = defineEmits<{ 'signed-in': [] }>()
 const problem = ref('')
 const isReady = ref(Boolean(window.Telegram))
+const route = useRoute()
+const router = useRouter()
 // A link from the bot (D30) is spent only on a tap: a link preview opening the page spends nothing.
-const linkToken = ref(signinTokenFrom(window.location.hash))
+const linkToken = ref<string | null>(null)
+
+// Read through the router once its first navigation is done; clearing the address
+// before that would be undone when it finishes.
+async function takeLinkFromAddress(): Promise<void> {
+  await router.isReady()
+  linkToken.value = signinTokenFrom(route.hash)
+  if (linkToken.value) await router.replace({ hash: '' }) // off the address bar and the history
+}
 
 onMounted(() => {
-  if (linkToken.value) history.replaceState(null, '', window.location.pathname) // off the address bar
+  void takeLinkFromAddress()
   if (window.Telegram) return
   const script = document.createElement('script')
   script.src = TELEGRAM_SCRIPT
@@ -57,18 +68,10 @@ function signIn(): void {
 <template>
   <section class="space-y-3">
     <p>Ava keeps track of your money from a chat. Sign in with your Telegram account.</p>
-    <button v-if="linkToken" class="rounded bg-emerald-600 px-4 py-2 text-white" @click="signInWithLink">
-      Sign in to Ava
-    </button>
-    <button
-      class="rounded bg-sky-600 px-4 py-2 text-white disabled:opacity-50"
-      :disabled="!isReady || !botId"
-      @click="signIn"
-    >
-      Sign in with Telegram
-    </button>
-    <p v-if="!botId" class="text-sm text-stone-500">Sign-in isn't set up on this server yet.</p>
-    <p class="text-sm text-stone-500">Or send <code>/web</code> to Ava's bot for a sign-in link.</p>
-    <p v-if="problem" class="text-red-700">{{ problem }}</p>
+    <button v-if="linkToken" class="btn w-full bg-plum text-white" @click="signInWithLink">Sign in to Ava</button>
+    <button class="btn btn-primary w-full" :disabled="!isReady || !botId" @click="signIn">Sign in with Telegram</button>
+    <p v-if="!botId" class="text-sm text-muted">Sign-in isn't set up on this server yet.</p>
+    <p class="text-sm text-muted">Or send <code>/web</code> to Ava's bot for a sign-in link.</p>
+    <p v-if="problem" class="text-plum">{{ problem }}</p>
   </section>
 </template>

@@ -25,6 +25,11 @@ export class ApiError extends Error {
   }
 }
 
+// What to tell the person when a call fails: Ava's reason, or that Ava is unreachable.
+export function failureMessage(error: unknown, prefix = 'Ava refused'): string {
+  return error instanceof ApiError ? `${prefix}: ${error.reason}` : "Couldn't reach Ava."
+}
+
 type Query = Record<string, string | number | null | undefined>
 
 function urlFor(path: string, query?: Query): string {

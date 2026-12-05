@@ -40,7 +40,7 @@ async function discard(): Promise<void> {
 </script>
 
 <template>
-  <div class="space-y-2 rounded border border-stone-300 bg-white p-3" data-test="draft">
+  <div class="space-y-3 rounded-2xl border border-plum/40 bg-page p-4" data-test="draft">
     <p v-if="draft.amount_minor != null">
       {{ draft.direction === 'income' ? 'Income' : 'Spent' }}: {{ draft.transaction_name }},
       <strong>{{ formatMoney(draft.amount_minor, draft.currency ?? 'IDR') }}</strong>
@@ -49,25 +49,20 @@ async function discard(): Promise<void> {
     <p v-else>{{ draft.transaction_name }}: which amount did you mean?</p>
     <div class="flex flex-wrap gap-2">
       <template v-if="draft.amount_minor == null">
-        <button
-          v-for="choice in draft.amount_choices ?? []"
-          :key="choice"
-          class="rounded border px-3 py-1"
-          @click="save(choice)"
-        >
+        <button v-for="choice in draft.amount_choices ?? []" :key="choice" class="btn btn-quiet" @click="save(choice)">
           {{ formatMoney(choice, draft.currency ?? 'IDR') }}
         </button>
       </template>
       <template v-else>
-        <button class="rounded bg-emerald-600 px-3 py-1 text-white" data-test="save" @click="save()">✅ Save</button>
-        <button class="rounded border px-3 py-1" @click="isEditing = !isEditing">✏️ Amount</button>
+        <button class="btn btn-primary" data-test="save" @click="save()">✅ Save</button>
+        <button class="btn btn-quiet" @click="isEditing = !isEditing">✏️ Amount</button>
       </template>
-      <button class="rounded border px-3 py-1" data-test="discard" @click="discard">✖ Don't save</button>
+      <button class="btn btn-quiet" data-test="discard" @click="discard">✖ Don't save</button>
     </div>
     <form v-if="isEditing" class="flex gap-2" @submit.prevent="saveCorrected">
-      <input v-model="correctedAmount" class="rounded border px-2 py-1" placeholder="35000" aria-label="Right amount" />
-      <button class="rounded bg-emerald-600 px-3 py-1 text-white">Save</button>
+      <input v-model="correctedAmount" class="field" placeholder="35000" aria-label="Right amount" />
+      <button class="btn btn-primary">Save</button>
     </form>
-    <p v-if="problem" class="text-red-700">{{ problem }}</p>
+    <p v-if="problem" class="text-plum">{{ problem }}</p>
   </div>
 </template>

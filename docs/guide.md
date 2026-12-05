@@ -312,10 +312,22 @@ flowchart TD
 5. **Ava answers** (`src/ava/api_entries.py: list_entries`): reads run G3
    and G4 (`api_shared.py: refusal_of`) and record nothing. The answer,
    status code and all, goes back to the browser (`web/state.py: forwarded`).
-6. **The admin console** (`web/src/components/AdminView.vue`,
+6. **The admin console** (`web/src/pages/AdminPage.vue`,
    `src/web/routes_business.py`) opens only for the admin's Telegram id,
    and only those requests carry the admin key to Ava's approval routes
    (`src/ava/api_people.py`).
+7. **The pages** (`web/src/lib/pages.ts`): one list of every page, its
+   address, icon and who may open it. `web/src/router.ts` builds the routes
+   from it; `web/src/layout/AppShell.vue` draws the desktop sidebar
+   (`SideNav.vue`) and the phone's bottom bar (`BottomNav.vue`, with the round
+   + in the middle) from it; `App.vue` sends anyone who opens a page they
+   may not to Home, or a waiting admin to Admin. The web back end answers
+   any page address with the app's `index.html` (`web/app.py: PageFiles`),
+   so reloading `/entries` works.
+8. **The look** (`web/src/style.css`): the palette's five colours, the light
+   and dark surfaces (they follow the device), the chart colours, and the
+   shared `btn`, `btn-primary`, `btn-quiet` and `field` styles. Components use
+   these names, never a colour of their own.
 
 ## Glossary
 
@@ -412,12 +424,16 @@ flowchart TD
   changes small and noted, since it is a copy of the finance tracker's parser.
 - **Change what the bot says:** `src/bot/replies.py`; what it does with a
   message in `handlers.py`, with a button in `buttons.py`.
-- **Approve newcomers, businesses and members:** the Admin tab of the web app.
+- **Approve newcomers, businesses and members:** the Admin page of the web app.
   Newcomers can also be approved with `ava approvals list`, then
   `ava approvals approve <id>` (or `decline`).
 - **Add a web page or route:** the route in `src/web/routes_*.py` (forward
-  to Ava with `state.ava.call`), the screen in `web/src/components/`, a tab
-  in `web/src/App.vue`. Changes need `Change` (the CSRF check), reads `Person`.
+  to Ava with `state.ava.call`), the page in `web/src/pages/`, and one line in
+  `web/src/lib/pages.ts` (its address, label, icon and audience; add its name
+  to `BOTTOM_BAR` or `SIDEBAR_ONLY`). Changes need `Change` (the CSRF check),
+  reads `Person`.
+- **Change a colour:** only in `web/src/style.css`; the chart colours are the
+  `--chart-*` variables there.
 - **Change how long a sign-in or a session lasts:** `MAX_LOGIN_AGE` in
   `src/web/login.py`, `SESSION_MAX_AGE_SECONDS` in `src/web/app.py`; invite
   links: `INVITE_LIFETIME` in `src/ava/businesses.py`.

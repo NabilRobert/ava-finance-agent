@@ -18,7 +18,7 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 | `src/bot/` | Ava's Telegram bot (aiogram): a client of Ava's API, with drafts, questions, photos, invite links and deletion |
 | `src/web/` | The web back end (FastAPI): Telegram login, the session cookie, CSRF, and Ava's API behind it |
 | `src/ava_client/` | The one client both front ends use to call Ava's API |
-| `web/` | The web app (Vue 3, TypeScript, Tailwind, Vite, Vitest): entries, the chart, ask, businesses, the admin console |
+| `web/` | The web app (Vue 3, TypeScript, Tailwind, Vite, Vitest, vue-router): one page each for Home, Entries, Add, Ask, Insights, Businesses, Admin and Account; a sidebar on desktop and a bottom bar on phones |
 | `src/world/` | The seeded synthetic world: metadata as Ava would record it, and people with entries for Ava's real runs |
 | `src/pipeline/` | The pipeline: the ingest (bookmark, lake, upsert, deletions), the nightly lake rewrite and deletion audit, alerts, tracing, the BigQuery load and compare (`bigquery/`), and the `ava-pipeline` command |
 | `src/pipeline/orchestration/` | Dagster's hourly and nightly jobs, retries, the health check and the failed-run alert |

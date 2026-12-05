@@ -18,7 +18,9 @@ from aiogram.exceptions import TelegramAPIError
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException
 from starlette.middleware.sessions import SessionMiddleware
+from starlette.types import Scope
 
 from ava.telemetry import (
     FASTAPI_OWN_TELEMETRY_OFF,
@@ -37,6 +39,7 @@ SESSION_COOKIE = "ava_session"
 SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60  # a week, then sign in with Telegram again
 SERVICE_NAME = "ava-web"  # the name the pipeline's watcher looks for (AVA_WATCHED_SERVICES)
 AVA_HEALTH_PATH = "/openapi.json"
+NOT_FOUND = 404
 AVA_TIMEOUT_SECONDS = 60.0  # a streamed answer stays open while Ava writes
 # Telegram's login script comes from telegram.org; its popup talks to oauth.telegram.org.
 SECURITY_HEADERS = {
@@ -128,8 +131,21 @@ def create_web_app(
     for module in (routes_account, routes_entries, routes_business):
         web.include_router(module.router)
     if settings.static_dir.is_dir():
-        web.mount("/", StaticFiles(directory=settings.static_dir, html=True), name="app")
+        web.mount("/", PageFiles(directory=settings.static_dir, html=True), name="app")
     return web
+
+
+class PageFiles(StaticFiles):
+    """The Vue app's files. Any other address (/entries, /ask) is one of its pages, which
+    the app's router draws, so it gets index.html; an unknown /api/ address stays a 404."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        try:
+            return await super().get_response(path, scope)
+        except HTTPException as missing:
+            if missing.status_code != NOT_FOUND or path.startswith("api/"):
+                raise
+            return await super().get_response("index.html", scope)
 
 
 def ava_answers(http: httpx.AsyncClient) -> Check:
