@@ -8,7 +8,7 @@ import { PAGES, landingFor, mayOpen, type Viewer } from '@/lib/pages'
 import { loadMe, session } from '@/lib/session'
 import AppShell from '@/layout/AppShell.vue'
 import SignIn from '@/components/SignIn.vue'
-import StatusCard from '@/components/StatusCard.vue'
+import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -40,15 +40,24 @@ watch([() => route.name, viewer], keepToAllowedPages)
 </script>
 
 <template>
-  <StatusCard v-if="loadFailed">Ava can't be reached right now. Try again in a minute.</StatusCard>
-  <StatusCard v-else-if="!session.me">Loading…</StatusCard>
-  <StatusCard v-else-if="!session.me.signed_in">
-    <SignIn :bot-id="session.me.bot_id" @signed-in="refresh" />
-  </StatusCard>
-  <StatusCard v-else-if="!hasPages && session.me.status === 'pending'" data-test="waiting">
-    Thanks! Ava is invite-only for now. You can use it as soon as you're approved.
-  </StatusCard>
-  <StatusCard v-else-if="!hasPages">Ava isn't available for this account.</StatusCard>
+  <WelcomeLayout v-if="loadFailed"
+    ><p class="m-0 text-lg" role="alert">{{ $t('common.unreachable') }}</p></WelcomeLayout
+  >
+  <WelcomeLayout v-else-if="!session.me"
+    ><p class="m-0 text-lg text-muted italic">{{ $t('signin.loading') }}</p></WelcomeLayout
+  >
+  <SignIn
+    v-else-if="!session.me.signed_in"
+    :bot-id="session.me.bot_id"
+    :bot-username="session.me.bot_username"
+    @signed-in="refresh"
+  />
+  <WelcomeLayout v-else-if="!hasPages && session.me.status === 'pending'" data-test="waiting">
+    <p class="m-0 text-lg">{{ $t('signin.waiting') }}</p>
+  </WelcomeLayout>
+  <WelcomeLayout v-else-if="!hasPages"
+    ><p class="m-0 text-lg">{{ $t('signin.declined') }}</p></WelcomeLayout
+  >
   <AppShell v-else :viewer="viewer">
     <RouterView v-slot="{ Component }">
       <component :is="Component" @signed-out="refresh" @decided="refresh" />

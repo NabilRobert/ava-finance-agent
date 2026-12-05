@@ -23,6 +23,7 @@ from ava.answer_cache import forget_answers, forget_owner
 from ava.content.tables import (
     attachments,
     businesses,
+    category_words,
     idempotency_keys,
     ledger_entries,
     owner_keys,
@@ -98,6 +99,8 @@ async def _delete_content(connection: AsyncConnection, owner: Owner) -> list[uui
     )
     attachment_ids = list(deleted_files.all())
     await connection.execute(delete(ledger_entries).where(entry_owner))
+    # The words they taught Ava come from their entries' names (D31).
+    await connection.execute(delete(category_words).where(_is_owner(category_words, owner)))
     # After the entries: deleting them raised the owner's data version again.
     await forget_owner(connection, owner)
     # Destroying the key makes the files unreadable everywhere, backups included.

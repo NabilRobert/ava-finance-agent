@@ -150,6 +150,18 @@ web_signin_tokens = Table(
     Column("expires_at", DateTime(timezone=True), nullable=False),
 )
 
+# Words a person (or business) taught Ava by changing a draft's category (D31):
+# "avengers" -> Hiburan. They win over the starter word lists and the model next time.
+category_words = Table(
+    "category_words",
+    metadata,
+    Column("owner_kind", _owner_kind(), primary_key=True),
+    Column("owner_id", Uuid, primary_key=True),
+    Column("word", String(40), primary_key=True),
+    Column("category", String(40), nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+)
+
 business_invites = Table(
     "business_invites",
     metadata,

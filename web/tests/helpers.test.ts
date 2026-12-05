@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest'
+import { ApiError } from '@/lib/api'
+import { citedEntryCount } from '@/lib/citations'
+import { greetingKey, monthName } from '@/lib/dates'
+import { failureMessage } from '@/lib/failure'
+import { formatCompact } from '@/lib/money'
+import { addMonths, periodRange, sameDaysLastMonth } from '@/lib/month'
+
+const FIFTH_OF_DECEMBER = new Date('2026-12-05T09:00:00Z')
+
+describe('periods on Home', () => {
+  it('steps back across a year end', () => {
+    expect(addMonths('2026-01', -2)).toBe('2025-11')
+  })
+
+  it('this month runs from the first to today', () => {
+    expect(periodRange('month', FIFTH_OF_DECEMBER)).toEqual({ date_from: '2026-12-01', date_to: '2026-12-05' })
+  })
+
+  it('last month is the whole of it', () => {
+    expect(periodRange('last', FIFTH_OF_DECEMBER)).toEqual({ date_from: '2026-11-01', date_to: '2026-11-30' })
+  })
+
+  it('three months start two months back', () => {
+    expect(periodRange('quarter', FIFTH_OF_DECEMBER)).toEqual({ date_from: '2026-10-01', date_to: '2026-12-05' })
+  })
+
+  it('compares with the same days of last month, cut to a shorter month', () => {
+    expect(sameDaysLastMonth(FIFTH_OF_DECEMBER)).toEqual({ date_from: '2026-11-01', date_to: '2026-11-05' })
+    expect(sameDaysLastMonth(new Date('2026-03-31T09:00:00Z'))).toEqual({
+      date_from: '2026-02-01',
+      date_to: '2026-02-28',
+    })
+  })
+})
+
+describe('words for dates', () => {
+  it('names a month in the interface language', () => {
+    expect(monthName('id', '2026-12')).toBe('Desember')
+    expect(monthName('en', '2026-12')).toBe('December')
+  })
+
+  it('greets by the hour', () => {
+    expect(greetingKey(new Date(2026, 11, 5, 8))).toBe('morning')
+    expect(greetingKey(new Date(2026, 11, 5, 13))).toBe('midday')
+    expect(greetingKey(new Date(2026, 11, 5, 16))).toBe('afternoon')
+    expect(greetingKey(new Date(2026, 11, 5, 20))).toBe('evening')
+  })
+})
+
+describe('compact money', () => {
+  it('says big figures in jt and rb, small ones in full', () => {
+    expect(formatCompact(4_250_000)).toBe('Rp4,25 jt')
+    expect(formatCompact(850_000)).toBe('Rp850 rb')
+    expect(formatCompact(35_000)).toBe('Rp35.000')
+  })
+})
+
+describe('an answer’s sources', () => {
+  it('counts each cited entry once', () => {
+    const id = '0f8b3c1e-1111-4a2b-9c3d-000000000001'
+    const other = '0f8b3c1e-1111-4a2b-9c3d-000000000002'
+    expect(citedEntryCount(`Rp57.000 [entry:${id}] [entry:${other}] [entry:${id}]`)).toBe(2)
+    expect(citedEntryCount('No entries this month.')).toBe(0)
+  })
+})
+
+describe('a failed call', () => {
+  it("gives Ava's reason, or says Ava can't be reached", () => {
+    expect(failureMessage(new ApiError(403, 'not_a_member'))).toBe('Ava refused: not_a_member')
+    expect(failureMessage(new TypeError('fetch failed'))).toBe("Ava can't be reached right now. Try again in a minute.")
+  })
+})

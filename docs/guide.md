@@ -253,8 +253,16 @@ flowchart TD
 2. **A message** (`src/bot/handlers.py: on_text`) goes to Ava as a draft. The
    rules (`src/ava/parsing`) read the amount; the bot shows the draft with
    buttons, or offers the amounts to choose from when one is unclear.
+   **The category** comes from `src/ava/categories.py: choose_category`, in
+   this order: words the owner taught Ava (`category_words`), the starter
+   word lists (`parsing/keywords.py`), a model's guess from the entry's name
+   when the lists can't place a spending entry (`ava/categoriser.py`, its own
+   `categorise` step, under the $3 cap, 6-second limit), then Lainnya (D31).
 3. **A button** (`src/bot/buttons.py`): ✅ confirms and saves the entry; ✏️
-   asks for the right amount first; ✖ drops the draft. A photo sent with a
+   asks for the right amount first; 🏷️ shows the categories, and a tap saves
+   the entry in one, which Ava remembers for the owner's next entries
+   (`confirm.py: _final_category` → `categories.py: remember_category`); ✖
+   drops the draft. On the web the category is a picker on the draft. A photo sent with a
    caption is fetched from Telegram only now and attached to the new entry.
 4. **A question** (anything that isn't an entry) is asked through
    `src/bot/answers.py: stream_answer`, which edits one message at most once a
@@ -324,10 +332,21 @@ flowchart TD
    may not to Home, or a waiting admin to Admin. The web back end answers
    any page address with the app's `index.html` (`web/app.py: PageFiles`),
    so reloading `/entries` works.
-8. **The look** (`web/src/style.css`): the palette's five colours, the light
-   and dark surfaces (they follow the device), the chart colours, and the
-   shared `btn`, `btn-primary`, `btn-quiet` and `field` styles. Components use
-   these names, never a colour of their own.
+8. **The look** (`web/src/style.css`, from the Claude Design proposal):
+   "a quiet ledger, set in type". One serif (Source Serif 4, bundled with
+   `@fontsource`), 2px corners, the palette's five colours and the tokens the
+   design adds (`page`, `card`, `sunk`, `ink`, `muted`, `line`, `other`).
+   Light and dark follow the device unless Account sets `data-theme` on
+   `<html>` (`web/src/lib/preferences.ts`). Buttons are stamps: `btn` with
+   `btn-primary`, `btn-plum`, `btn-quiet` or `btn-danger`; `field` and
+   `kicker` too. The base rules sit in `@layer base`, so a utility on an
+   element always wins. Components use these names, never a colour of their
+   own; each category has one colour (`web/src/lib/categories.ts`).
+9. **The words** (`web/src/i18n/`): Indonesian first, English as the switch
+   (vue-i18n). `id.ts` holds every message; `en.ts` is typed against it, so a
+   missing key fails the type check. `switchLang` changes the language and
+   remembers it in this browser. A failed call is worded by
+   `web/src/lib/failure.ts: failureMessage`.
 
 ## Glossary
 
@@ -358,6 +377,7 @@ flowchart TD
 | Span | One timed step in a trace, with its attributes (rows, table, error type) | `src/pipeline/tracing.py` |
 | Approval | A newcomer from Telegram is a pending user until Arthur approves them; the gates refuse them (`awaiting_approval`) until then, and their Telegram name is kept only until he decides | `src/ava/approvals.py`, `ava approvals` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `api_entries.py` |
+| Taught word | A word of an entry's name that the owner filed in a category by changing a draft's category; it wins over the word lists and the model next time, for that owner only | `src/ava/categories.py`, `category_words` |
 | Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction and currency, so a salary never counts as spending | `ledger_entries.direction`, `entries.py` |
 | Fake Telegram | The tests' stand-in for Telegram's Bot API: it records what the bot sends and answers like Telegram, so whole conversations run with no network | `tests/fake_telegram.py` |
 | Business | Entries kept together for a shop or team. It waits for Arthur's approval, and so does each member who joins | `src/ava/businesses.py`, `api_people.py` |
@@ -397,6 +417,8 @@ flowchart TD
 | Adapter dispatch | dbt picking a macro's version for the database it runs on (`default__` for DuckDB, `bigquery__`) | `transform/macros/portable.sql` |
 | Target | One of the dbt profile's warehouses: `local` (DuckDB) or `bigquery` | `transform/profiles.yml` |
 | Terraform | Files that describe cloud resources; `terraform apply` makes the cloud match them | `ops/terraform/` |
+| Design token | A named colour or size (`brand`, `card`, `muted`…) that every component uses instead of a raw value, so the look changes in one file | `web/src/style.css` |
+| i18n | Internationalisation: every word on screen comes from a message file, one per language, so switching language swaps the file | `web/src/i18n/` |
 
 ## Where to change things
 
@@ -410,6 +432,10 @@ flowchart TD
   `src/world/generate.py`. The rates of refusals, retries and failures are
   the constants at the top of `src/world/runs.py`.
 - **Change the price list:** `src/ava/pricing.py`.
+- **Add a category or a keyword:** the word lists in `src/ava/parsing/keywords.py`
+  (`SPENDING_KEYWORDS`; `SPENDING_CATEGORIES` follows from it, and the bot, the
+  web and the model all offer that list). The model's instructions and its
+  time limit are in `src/ava/categoriser.py`.
 - **Change the page size or the lookback:** `PAGE_SIZE` in `extract.py`,
   `LOOKBACK` in `run.py`.
 - **Add a table to the ingest:** add it to `INGEST_ORDER` in
@@ -430,10 +456,13 @@ flowchart TD
 - **Add a web page or route:** the route in `src/web/routes_*.py` (forward
   to Ava with `state.ava.call`), the page in `web/src/pages/`, and one line in
   `web/src/lib/pages.ts` (its address, label, icon and audience; add its name
-  to `BOTTOM_BAR` or `SIDEBAR_ONLY`). Changes need `Change` (the CSRF check),
+  to `SIDEBAR`, `BOTTOM_BAR` or `MORE`), with its label in both
+  `web/src/i18n/id.ts` and `en.ts`. Changes need `Change` (the CSRF check),
   reads `Person`.
-- **Change a colour:** only in `web/src/style.css`; the chart colours are the
-  `--chart-*` variables there.
+- **Change the app's wording:** `web/src/i18n/id.ts` (Indonesian) and `en.ts`
+  (English); the type check catches a key that's in one but not the other.
+- **Change a colour:** only in `web/src/style.css` (light, then both dark
+  blocks); a category's colour is in `web/src/lib/categories.ts`.
 - **Change how long a sign-in or a session lasts:** `MAX_LOGIN_AGE` in
   `src/web/login.py`, `SESSION_MAX_AGE_SECONDS` in `src/web/app.py`; invite
   links: `INVITE_LIFETIME` in `src/ava/businesses.py`.

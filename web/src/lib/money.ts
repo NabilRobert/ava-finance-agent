@@ -17,3 +17,14 @@ export function rupiahFromInput(text: string): number | null {
   const amount = Number(digits)
   return amount > 0 ? amount : null
 }
+
+const MILLION = 1_000_000
+const THOUSAND = 1_000
+const compact = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 })
+
+// Big round figures as people say them: "Rp4,25 jt", "Rp850 rb"; small ones in full.
+export function formatCompact(amountMinor: number): string {
+  if (Math.abs(amountMinor) >= MILLION) return `Rp${compact.format(amountMinor / MILLION)} jt`
+  if (Math.abs(amountMinor) >= 100 * THOUSAND) return `Rp${compact.format(Math.round(amountMinor / THOUSAND))} rb`
+  return formatMoney(amountMinor, 'IDR')
+}

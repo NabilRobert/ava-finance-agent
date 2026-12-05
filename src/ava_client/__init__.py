@@ -84,11 +84,17 @@ class AvaClient:
         return response.json()
 
     async def confirm(
-        self, user_id: str, draft_id: str, amount_minor: int | None = None
+        self,
+        user_id: str,
+        draft_id: str,
+        amount_minor: int | None = None,
+        category: str | None = None,
     ) -> dict[str, Any]:
         body: dict[str, Any] = {"user_id": user_id}
         if amount_minor is not None:
             body["amount_minor"] = amount_minor
+        if category is not None:
+            body["category"] = category  # Ava remembers it for next time (D31)
         path = f"/v1/entries/drafts/{draft_id}/confirm"
         response = await self._http.post(path, json=body, headers=self._headers())
         return response.json()

@@ -5,6 +5,7 @@ import { createMemoryHistory } from 'vue-router'
 import AddEntry from '@/components/AddEntry.vue'
 import SignIn from '@/components/SignIn.vue'
 import { createAvaRouter } from '@/router'
+import AddPage from '@/pages/AddPage.vue'
 import AdminView from '@/pages/AdminPage.vue'
 import DraftCard from '@/components/DraftCard.vue'
 import type { Draft } from '@/lib/types'
@@ -14,6 +15,7 @@ vi.mock('@/lib/api', async (original) => ({
   getJson: vi.fn(),
   postJson: vi.fn(),
   deleteJson: vi.fn(),
+  postForm: vi.fn(),
 }))
 
 const DRAFT: Draft = {
@@ -30,7 +32,7 @@ const DRAFT: Draft = {
 beforeEach(() => vi.clearAllMocks())
 
 describe('a draft', () => {
-  it('is saved only when ✅ is pressed', async () => {
+  it('is saved only when Save is pressed', async () => {
     vi.mocked(api.postJson).mockResolvedValue({ status: 'saved', transaction_name: 'kopi' })
     const card = mount(DraftCard, { props: { draft: DRAFT, businessId: null } })
     expect(card.text()).toContain('Rp35.000')
@@ -42,6 +44,28 @@ describe('a draft', () => {
       business_id: null,
     })
     expect(card.emitted('saved')).toHaveLength(1)
+  })
+
+  it('sends a changed category, which Ava remembers', async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'saved', transaction_name: 'kopi' })
+    const draft = { ...DRAFT, category_choices: ['Makan', 'Hiburan', 'Lainnya'] }
+    const card = mount(DraftCard, { props: { draft, businessId: null } })
+    await card.get('[data-test=category]').setValue('Hiburan')
+    await card.get('[data-test=save]').trigger('click')
+    expect(api.postJson).toHaveBeenCalledWith('/api/entries/drafts/d1/confirm', {
+      amount_minor: undefined,
+      category: 'Hiburan',
+      business_id: null,
+    })
+  })
+
+  it('sends no category when it was left as drafted', async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'saved', transaction_name: 'kopi' })
+    const draft = { ...DRAFT, category_choices: ['Makan', 'Hiburan'] }
+    const card = mount(DraftCard, { props: { draft, businessId: null } })
+    await card.get('[data-test=save]').trigger('click')
+    const body = vi.mocked(api.postJson).mock.calls[0]?.[1] as Record<string, unknown>
+    expect(body.category).toBeUndefined()
   })
 
   it('with an unclear amount offers each reading', async () => {
@@ -57,7 +81,7 @@ describe('a draft', () => {
     })
   })
 
-  it('is dropped with ✖', async () => {
+  it("is dropped with Don't save", async () => {
     vi.mocked(api.deleteJson).mockResolvedValue({ status: 'discarded' })
     const card = mount(DraftCard, { props: { draft: DRAFT, businessId: null } })
     await card.get('[data-test=discard]').trigger('click')
@@ -68,31 +92,31 @@ describe('a draft', () => {
 })
 
 describe('adding an entry', () => {
-  it('shows the draft Ava read from a message', async () => {
+  it('passes on the draft Ava read from a message', async () => {
     vi.mocked(api.postJson).mockResolvedValue(DRAFT)
     const form = mount(AddEntry, { props: { businessId: null } })
-    await form.get('input[aria-label="Write an entry"]').setValue('kopi 35rb')
+    await form.get('#entry-text').setValue('kopi 35rb')
     await form.get('form').trigger('submit')
     await flushPromises()
     expect(api.postJson).toHaveBeenCalledWith('/api/entries/drafts', { text: 'kopi 35rb', business_id: null })
-    expect(form.find('[data-test=draft]').exists()).toBe(true)
+    expect(form.emitted('draft')).toEqual([[DRAFT]])
   })
 
   it('explains why a card number was not saved', async () => {
     vi.mocked(api.postJson).mockResolvedValue({ status: 'sensitive_number' })
     const form = mount(AddEntry, { props: { businessId: null } })
-    await form.get('input[aria-label="Write an entry"]').setValue('bayar 4111 1111 1111 1111')
+    await form.get('#entry-text').setValue('bayar 4111 1111 1111 1111')
     await form.get('form').trigger('submit')
     await flushPromises()
     expect(form.get('[data-test=note]').text()).toContain('card or account number')
-    expect(form.find('[data-test=draft]').exists()).toBe(false)
+    expect(form.emitted('draft')).toBeUndefined()
   })
 })
 
 describe('the admin console', () => {
   it('lists who is waiting and sends a decision', async () => {
     const waiting = {
-      users: [{ user_id: 'u1', display_name: 'Budi', username: 'budi', requested_at: '' }],
+      users: [{ user_id: 'u1', display_name: 'Budi', username: 'budi', requested_at: '2026-12-04T10:00:00Z' }],
       businesses: [],
       members: [],
     }
@@ -101,7 +125,8 @@ describe('the admin console', () => {
     const console = mount(AdminView)
     await flushPromises()
     expect(console.text()).toContain('Budi')
-    await console.get('button').trigger('click')
+    const approve = console.findAll('button').find((button) => button.text() === 'Approve')
+    await approve?.trigger('click')
     await flushPromises()
     expect(api.postJson).toHaveBeenCalledWith('/api/admin/approvals/users/u1', { approve: true })
     expect(console.emitted('decided')).toHaveLength(1)
@@ -112,9 +137,27 @@ describe('a sign-in link from the bot', () => {
   it('offers its button and takes the token off the address bar', async () => {
     const router = createAvaRouter(createMemoryHistory())
     await router.push('/#signin=abcDEF123_-abcDEF123_-abcDEF12')
-    const page = mount(SignIn, { props: { botId: '42' }, global: { plugins: [router] } })
+    const page = mount(SignIn, { props: { botId: '42', botUsername: 'ava_bot' }, global: { plugins: [router] } })
     await flushPromises()
     expect(page.text()).toContain('Sign in to Ava')
     expect(router.currentRoute.value.hash).toBe('')
+  })
+})
+
+describe('the Add page', () => {
+  it('attaches a receipt picked before saving to the saved entry', async () => {
+    const saved = { ...DRAFT, entry_id: 'e1', status: 'saved' }
+    vi.mocked(api.postJson).mockResolvedValue(saved)
+    vi.mocked(api.postForm).mockResolvedValue({ status: 'attached' })
+    const page = mount(AddPage, { global: { stubs: { RouterLink: true } } })
+    page.findComponent(AddEntry).vm.$emit('update:file', new File(['receipt'], 'struk.jpg', { type: 'image/jpeg' }))
+    page.findComponent(AddEntry).vm.$emit('draft', DRAFT)
+    await flushPromises()
+    await page.get('[data-test=save]').trigger('click')
+    await flushPromises()
+    const form = vi.mocked(api.postForm).mock.calls[0]?.[1] as FormData
+    expect(JSON.parse(String(form.get('entry')))).toMatchObject({ entry_id: 'e1' })
+    expect((form.get('file') as File).name).toBe('struk.jpg')
+    expect(page.get('[data-test=just-saved]').text()).toContain('kopi')
   })
 })

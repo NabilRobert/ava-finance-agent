@@ -59,6 +59,7 @@ class StepKind(StrEnum):
     STORE = "store"
     PARSE = "parse"  # the rules read a message (src/ava/parsing)
     CORRECT = "correct"  # the person changed the draft before saving it
+    CATEGORISE = "categorise"  # a model guessed a category the rules couldn't (D31)
 
 
 class StepStatus(StrEnum):

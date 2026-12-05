@@ -162,7 +162,7 @@ def _read_direction(words: list[str], cleaned: str) -> Direction:
     return Direction.SPENDING
 
 
-def _read_category(words: list[str], direction: Direction) -> str:
+def read_category(words: list[str], direction: Direction) -> str:
     """C2: the first word with a keyword decides; no match means Lainnya."""
     if direction is Direction.INCOME:
         return OTHER_INCOME_CATEGORY if SALARY_WORDS.isdisjoint(words) else SALARY_CATEGORY
@@ -201,7 +201,7 @@ def parse_message(text: str) -> ParsedEntry | AmbiguousEntry | None:
     description = _describe(cleaned, money)
     words = WORD_PATTERN.findall(description)
     direction = _read_direction(words, cleaned)
-    category = _read_category(words, direction)
+    category = read_category(words, direction)
     if isinstance(verdict, Ambiguous):
         return AmbiguousEntry(verdict, direction, category, description)
     return ParsedEntry(verdict, direction, category, description)

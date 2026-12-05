@@ -38,10 +38,10 @@ describe('spending by category', () => {
     ])
   })
 
-  it('folds the smallest categories and uncategorised spending into one Other', () => {
+  it('folds the smallest categories and uncategorised spending into one Lainnya', () => {
     const entries = [100, 90, 80, 70, 60, 50].map((amount, index) => spent(`C${index}`, amount))
     const slices = spendingSlices([...entries, spent(null, 5)], 5)
-    expect(slices.map((s) => s.label)).toEqual(['C0', 'C1', 'C2', 'C3', 'Other'])
+    expect(slices.map((s) => s.label)).toEqual(['C0', 'C1', 'C2', 'C3', 'Lainnya'])
     expect(slices.at(-1)?.total).toBe(60 + 50 + 5)
   })
 

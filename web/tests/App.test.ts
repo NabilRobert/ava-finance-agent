@@ -56,7 +56,12 @@ describe('what a visitor sees', () => {
 
   it('approved: their pages, without the admin console', async () => {
     const { app } = await open({ signed_in: true, status: 'approved', is_admin: false })
-    expect(sidebarOf(app)).toEqual(['Home', 'Entries', 'Add entry', 'Ask', 'Insights', 'Businesses', 'Account'])
+    expect(sidebarOf(app)).toEqual(['Home', 'Entries', 'Add', 'Ask', 'Insights', 'Businesses', 'Account'])
+  })
+
+  it('approved, nothing noted yet: a welcome with first steps', async () => {
+    const { app } = await open({ signed_in: true, status: 'approved', is_admin: false })
+    expect(app.text()).toContain('Start here')
   })
 
   it('approved, on a phone: four pages and the + in the bottom bar', async () => {
@@ -65,7 +70,7 @@ describe('what a visitor sees', () => {
     expect(bar?.findAll('a').map((link) => link.attributes('aria-label'))).toEqual([
       'Home',
       'Entries',
-      'Add entry',
+      'Add',
       'Ask',
       'More',
     ])

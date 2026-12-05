@@ -33,6 +33,10 @@ SPENDING_KEYWORDS: Final[dict[str, frozenset[str]]] = {
     "Kesehatan": frozenset("obat dokter apotek klinik rs sakit gigi vitamin periksa".split()),
 }
 
+# Every category an entry can be in, by direction: what the person may pick on a draft (D31).
+SPENDING_CATEGORIES: Final[tuple[str, ...]] = (*SPENDING_KEYWORDS, DEFAULT_SPENDING_CATEGORY)
+INCOME_CATEGORIES: Final[tuple[str, ...]] = (SALARY_CATEGORY, OTHER_INCOME_CATEGORY)
+
 SALARY_WORDS: Final = frozenset("gaji gajian thr bonus upah honor lembur".split())
 OTHER_INCOME_WORDS: Final = frozenset(
     "terima nerima diterima dapat dapet mendapat pemasukan pendapatan angpao cashback refund".split()

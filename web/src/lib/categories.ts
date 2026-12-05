@@ -1,31 +1,48 @@
-// Spending by category, for the donut: the biggest few categories, the rest as "Other".
-// Each slice also knows where its arc starts, as a share of the whole circle.
+// Money by category, for the donuts and legends: the biggest categories first, anything
+// past the slices as "Lainnya". Each slice also knows where its arc starts, as a share of
+// the whole circle, and its category's own colour from the design.
 
 import type { Entry } from './types'
 
-// The palette's five chart colours (style.css), one per slice.
-export const SLICE_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)']
-const UNCATEGORISED = 'Other'
+const UNCATEGORISED = 'Lainnya' // Ava's own name for it (D31)
+const MAX_SLICES = 8 // Ava's spending categories all fit; more would fold into Lainnya
+
+// One colour per category, the same on every page (style.css tokens).
+const CATEGORY_COLORS: Record<string, string> = {
+  Makan: 'var(--chart)',
+  Transport: 'var(--color-teal)',
+  Belanja: 'var(--color-plum)',
+  Tagihan: 'var(--color-blush)',
+  Hiburan: 'var(--color-mint)',
+  Kesehatan: 'var(--muted)',
+  Gaji: 'var(--color-teal)',
+  'Pemasukan Lain': 'var(--color-mint)',
+  Lainnya: 'var(--other)',
+}
+
+export function colorOf(category: string | null): string {
+  return CATEGORY_COLORS[category ?? UNCATEGORISED] ?? CATEGORY_COLORS.Lainnya ?? ''
+}
 
 export interface Slice {
   label: string
   total: number
-  share: number // 0..1 of all spending
+  share: number // 0..1 of the whole
   startsAt: number // 0..1: where this slice's arc begins
   color: string
 }
 
-function totalsByCategory(entries: Entry[]): Map<string, number> {
+export function totalsByCategory(entries: Entry[], direction: Entry['direction'] = 'spending'): Map<string, number> {
   const totals = new Map<string, number>()
   for (const entry of entries) {
-    if (entry.direction !== 'spending' || entry.currency !== 'IDR') continue
+    if (entry.direction !== direction || entry.currency !== 'IDR') continue
     const label = entry.category ?? UNCATEGORISED
     totals.set(label, (totals.get(label) ?? 0) + entry.amount_minor)
   }
   return totals
 }
 
-// Named categories, biggest first, and what goes in "Other": uncategorised spending, plus
+// Named categories, biggest first, and what goes in Lainnya: uncategorised money, plus
 // the smallest categories when there are more than the slices can show.
 function keptAndRest(totals: Map<string, number>, maxSlices: number): [[string, number][], number] {
   const uncategorised = totals.get(UNCATEGORISED) ?? 0
@@ -36,15 +53,25 @@ function keptAndRest(totals: Map<string, number>, maxSlices: number): [[string, 
   return [kept, uncategorised + dropped.reduce((sum, [, total]) => sum + total, 0)]
 }
 
-export function spendingSlices(entries: Entry[], maxSlices = SLICE_COLORS.length): Slice[] {
-  const [kept, rest] = keptAndRest(totalsByCategory(entries), maxSlices)
+// Slices from category totals; hidden categories are left out, so the rest fill the circle.
+export function slicesOf(
+  totals: Map<string, number>,
+  hidden: Set<string> = new Set(),
+  maxSlices = MAX_SLICES,
+): Slice[] {
+  const shown = new Map([...totals].filter(([label]) => !hidden.has(label)))
+  const [kept, rest] = keptAndRest(shown, maxSlices)
   const slices: [string, number][] = rest > 0 ? [...kept, [UNCATEGORISED, rest]] : kept
   const whole = slices.reduce((sum, [, total]) => sum + total, 0)
   let startsAt = 0
-  return slices.map(([label, total], index) => {
+  return slices.map(([label, total]) => {
     const share = whole ? total / whole : 0
-    const slice = { label, total, share, startsAt, color: SLICE_COLORS[index % SLICE_COLORS.length] ?? '' }
+    const slice = { label, total, share, startsAt, color: colorOf(label) }
     startsAt += share
     return slice
   })
+}
+
+export function spendingSlices(entries: Entry[], maxSlices = MAX_SLICES): Slice[] {
+  return slicesOf(totalsByCategory(entries), new Set(), maxSlices)
 }

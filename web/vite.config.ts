@@ -14,5 +14,5 @@ export default defineConfig({
     // The web back end (`uv run ava-web run`) listens on 8080.
     proxy: { '/api': 'http://127.0.0.1:8080' },
   },
-  test: { environment: 'jsdom' },
+  test: { environment: 'jsdom', setupFiles: ['tests/setup.ts'] },
 })

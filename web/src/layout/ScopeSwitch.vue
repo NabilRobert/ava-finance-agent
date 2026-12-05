@@ -1,0 +1,73 @@
+<script setup lang="ts">
+// Whose entries every page shows: Pribadi (the person's own) or a business. Businesses
+// still waiting for approval are listed, greyed; "Buat usaha" leads to Businesses.
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { BriefcaseBusiness, Check, ChevronDown, Plus, UserRound } from 'lucide-vue-next'
+import { session, usableBusinesses } from '@/lib/session'
+
+defineProps<{ compact?: boolean }>()
+const router = useRouter()
+const isOpen = ref(false)
+const waiting = computed(() => session.businesses.filter((b) => !usableBusinesses().includes(b)))
+const current = computed(() => usableBusinesses().find((b) => b.business_id === session.businessId)?.name)
+
+function choose(businessId: string | null): void {
+  session.businessId = businessId
+  isOpen.value = false
+}
+
+function create(): void {
+  isOpen.value = false
+  void router.push('/businesses')
+}
+</script>
+
+<template>
+  <div class="relative">
+    <button
+      class="flex h-10 w-full items-center justify-between gap-2.5 rounded-xs border border-line bg-card px-3 text-base whitespace-nowrap"
+      :aria-expanded="isOpen"
+      @click="isOpen = !isOpen"
+    >
+      <span class="truncate">{{ current ?? $t('shell.personal') }}</span>
+      <ChevronDown class="size-4 shrink-0 text-muted" aria-hidden="true" />
+    </button>
+    <div v-if="isOpen" class="fixed inset-0 z-20" @click="isOpen = false" />
+    <div
+      v-if="isOpen"
+      class="absolute top-12 z-30 flex w-64 flex-col rounded-xs border border-line bg-card p-1.5 shadow-[0_18px_44px_rgb(6_24_32/0.2)]"
+      :class="compact ? 'right-0' : 'left-0'"
+    >
+      <button
+        class="flex h-[42px] items-center gap-2.5 rounded-xs px-2.5 text-left hover:bg-sunk"
+        @click="choose(null)"
+      >
+        <UserRound class="size-4" aria-hidden="true" />{{ $t('shell.personal') }}
+        <Check v-if="!session.businessId" class="ml-auto size-4 text-brand-ink" aria-hidden="true" />
+      </button>
+      <button
+        v-for="b in usableBusinesses()"
+        :key="b.business_id"
+        class="flex h-[42px] items-center gap-2.5 rounded-xs px-2.5 text-left hover:bg-sunk"
+        @click="choose(b.business_id)"
+      >
+        <BriefcaseBusiness class="size-4" aria-hidden="true" />{{ b.name }}
+        <Check v-if="session.businessId === b.business_id" class="ml-auto size-4 text-brand-ink" aria-hidden="true" />
+      </button>
+      <span v-for="b in waiting" :key="b.business_id" class="flex min-h-[46px] items-center gap-2.5 px-2.5 text-muted">
+        <BriefcaseBusiness class="size-4" aria-hidden="true" />
+        <span class="flex flex-col leading-tight"
+          >{{ b.name }}<small>{{ $t('shell.waitingApproval') }}</small></span
+        >
+      </span>
+      <span class="m-1 h-px bg-line" />
+      <button
+        class="flex h-[42px] items-center gap-2.5 rounded-xs px-2.5 text-[15px] text-plum-ink hover:bg-sunk"
+        @click="create"
+      >
+        <Plus class="size-4" aria-hidden="true" />{{ $t('shell.createBusiness') }}
+      </button>
+    </div>
+  </div>
+</template>

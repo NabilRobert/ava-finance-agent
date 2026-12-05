@@ -13,10 +13,12 @@ from typing import Any
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
+from ava.categories import choices_for, remember_category
 from ava.content.tables import entry_drafts, ledger_entries
 from ava.drafts import refused
 from ava.gates import Admission, RefusedError, admit, remember_result
 from ava.metadata.vocabulary import RequestKind, RequestStatus, StepKind
+from ava.owners import owner_of
 from ava.parsing.amount import MAX_ENTRY_RUPIAH
 from ava.recording import Recorder
 
@@ -28,12 +30,11 @@ class Corrections:
     amount_minor: int | None = None
     transaction_name: str | None = None
     occurred_on: date | None = None
+    category: str | None = None  # remembered for the owner's next entries (D31)
 
     def any(self) -> bool:
-        return any(
-            value is not None
-            for value in (self.amount_minor, self.transaction_name, self.occurred_on)
-        )
+        values = (self.amount_minor, self.transaction_name, self.occurred_on, self.category)
+        return any(value is not None for value in values)
 
 
 @dataclass(frozen=True)
@@ -57,6 +58,22 @@ def _owns_draft(admission: Admission) -> Any:
         entry_drafts.c.user_id == admission.user_id,
         business.is_(None) if admission.business_id is None else business == admission.business_id,
     )
+
+
+async def _final_category(
+    connection: AsyncConnection,
+    admission: Admission,
+    draft: Any,
+    request_name: str,
+    chosen: str | None,
+) -> str | None:
+    """The draft's category, or the person's choice, which Ava remembers for next time."""
+    if chosen is None or chosen == draft.category:
+        return draft.category
+    if chosen not in choices_for(draft.direction):
+        raise DraftProblemError("unknown_category")
+    await remember_category(connection, owner_of(admission), request_name, chosen)
+    return chosen
 
 
 def _final_amount(draft: Any, corrections: Corrections) -> int:
@@ -92,6 +109,7 @@ async def _save_entry(
     name: str = corrections.transaction_name or draft.transaction_name
     amount = _final_amount(draft, corrections)
     occurred_on: date = corrections.occurred_on or draft.occurred_on
+    category = await _final_category(connection, admission, draft, name, corrections.category)
     with recorder.step(StepKind.STORE):
         await connection.execute(
             ledger_entries.insert().values(
@@ -103,7 +121,7 @@ async def _save_entry(
                 currency=draft.currency,
                 occurred_on=occurred_on,
                 direction=draft.direction,
-                category=draft.category,
+                category=category,
             )
         )
     return {
@@ -114,7 +132,7 @@ async def _save_entry(
         "currency": draft.currency,
         "occurred_on": occurred_on.isoformat(),
         "direction": str(draft.direction),
-        "category": draft.category,
+        "category": category,
     }
 
 

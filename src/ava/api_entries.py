@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from ava.api_shared import (
+    AvaState,
     CallerKey,
     IdempotencyKey,
     refusal_of,
@@ -24,6 +25,7 @@ from ava.api_shared import (
     result_response,
     state_of,
 )
+from ava.categories import Categorising
 from ava.confirm import ConfirmRequest, Corrections, confirm_draft, discard_draft
 from ava.drafts import DraftRequest, FormDraftRequest, draft_entry, draft_from_form
 from ava.entries import EntryQuery, find_entries, monthly_totals
@@ -74,8 +76,13 @@ class ConfirmBody(BaseModel):
     user_id: uuid.UUID
     business_id: uuid.UUID | None = None
     amount_minor: int | None = None
+    category: str | None = Field(default=None, min_length=1, max_length=40)
     transaction_name: str | None = Field(default=None, min_length=1, max_length=200)
     occurred_on: date | None = None
+
+
+def categorising_of(state: AvaState) -> Categorising:
+    return Categorising(state.services.categoriser, state.services.spend_cap_usd)
 
 
 @router.post("/v1/entries/drafts")
@@ -88,7 +95,10 @@ async def draft_from_message(
     state = state_of(request)
     admission = Admission(caller_key, idempotency_key, body.user_id, body.business_id)
     draft_request = DraftRequest(admission, body.text)
-    return result_response(await draft_entry(state.engine, draft_request, state.keys.caller_key))
+    result = await draft_entry(
+        state.engine, draft_request, state.keys.caller_key, categorising_of(state)
+    )
+    return result_response(result)
 
 
 @router.get("/v1/entries", response_model=None)
@@ -143,7 +153,10 @@ async def draft_from_web_form(
     form = FormDraftRequest(
         admission, body.transaction_name, body.amount_minor, body.direction, body.occurred_on
     )
-    return result_response(await draft_from_form(state.engine, form, state.keys.caller_key))
+    result = await draft_from_form(
+        state.engine, form, state.keys.caller_key, categorising_of(state)
+    )
+    return result_response(result)
 
 
 @router.post("/v1/entries/drafts/{draft_id}/confirm")
@@ -156,7 +169,9 @@ async def confirm(
 ) -> JSONResponse:
     state = state_of(request)
     admission = Admission(caller_key, idempotency_key, body.user_id, body.business_id)
-    corrections = Corrections(body.amount_minor, body.transaction_name, body.occurred_on)
+    corrections = Corrections(
+        body.amount_minor, body.transaction_name, body.occurred_on, body.category
+    )
     confirm_request = ConfirmRequest(admission, draft_id, corrections)
     result = await confirm_draft(state.engine, confirm_request, state.keys.caller_key)
     problem = CONFIRM_PROBLEM_STATUS.get(str(result.get("status")))

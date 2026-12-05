@@ -1,12 +1,6 @@
-// The spending chart's numbers: one bar per month, months with nothing shown as 0.
+// Numbers for the monthly charts: one value per month, months with nothing as 0.
 
 import type { MonthTotal } from './types'
-
-export interface Bar {
-  month: string // YYYY-MM
-  total: number
-  heightPercent: number // of the tallest bar
-}
 
 // "2026-01" and 3 → ["2026-01", "2026-02", "2026-03"].
 export function monthsFrom(first: string, count: number): string[] {
@@ -19,15 +13,15 @@ export function monthsFrom(first: string, count: number): string[] {
   return months
 }
 
-export function barsFor(totals: MonthTotal[], since: string, count: number, direction = 'spending'): Bar[] {
+// Each month's rupiah total in one direction, in the months' order.
+export function seriesFor(totals: MonthTotal[], months: string[], direction: string): number[] {
   const byMonth = new Map<string, number>()
   for (const total of totals) {
     if (total.direction === direction && total.currency === 'IDR') byMonth.set(total.month, total.total_minor)
   }
-  const months = monthsFrom(since.slice(0, 7), count)
-  const tallest = Math.max(1, ...months.map((month) => byMonth.get(month) ?? 0))
-  return months.map((month) => {
-    const total = byMonth.get(month) ?? 0
-    return { month, total, heightPercent: Math.round((total / tallest) * 100) }
-  })
+  return months.map((month) => byMonth.get(month) ?? 0)
+}
+
+export function average(values: number[]): number {
+  return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0
 }
