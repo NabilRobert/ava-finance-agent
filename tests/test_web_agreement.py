@@ -12,7 +12,7 @@ from ava.agreement import CURRENT_VERSION
 from ava.approvals import TelegramPerson, decide, register_telegram_user
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import users
-from ava_client import AvaClient
+from ava_client import Accepting, AvaClient
 from tests.ava_client import CALLER_KEY
 from tests.conftest import Databases
 from tests.web_harness import Web, ava_http, web_for
@@ -110,7 +110,7 @@ async def test_someone_from_before_accepts_and_keeps_their_name(
 async def test_accepting_on_the_bot_counts_on_the_web(web: Web) -> None:
     await web.sign_in(PERSON_ID, accept=False)
     bot_client = AvaClient(web.ava, CALLER_KEY)
-    await bot_client.person(PERSON_ID, "Tester", "tester888", accepted_version=CURRENT_VERSION)
+    await bot_client.person(PERSON_ID, "Tester", "tester888", accepting=Accepting(CURRENT_VERSION))
     me = await _me(web)
     assert (me["status"], me["needs_agreement"]) == ("pending", False)
 
@@ -119,7 +119,7 @@ async def test_accepting_in_two_places_tells_the_admin_once(web: Web) -> None:
     """The bot already told the admin; a second tap on a web page left open says nothing."""
     await web.sign_in(PERSON_ID, accept=False)
     bot_client = AvaClient(web.ava, CALLER_KEY)
-    await bot_client.person(PERSON_ID, "Tester", "tester888", accepted_version=CURRENT_VERSION)
+    await bot_client.person(PERSON_ID, "Tester", "tester888", accepting=Accepting(CURRENT_VERSION))
     accepted = await web.accept_agreement()
     assert accepted.json() == {"status": "pending"}
     assert web.notices == []  # the bot's own notice goes through the bot, not this web app

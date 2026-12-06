@@ -13,6 +13,7 @@ from aiogram.types import Message, User
 from ava_client import AvaClient, Person
 from bot import replies
 from bot.agreement import show_agreement
+from bot.language import language_of
 from bot.newcomer_limit import NewcomerLimit
 
 
@@ -40,7 +41,9 @@ async def approved_user(who: User, reply_to: Message, context: BotContext) -> st
 
     Asked on every message, so an approval or a new agreement takes effect at once.
     """
-    person = await context.client.person(who.id, who.full_name, who.username)
+    person = await context.client.person(
+        who.id, who.full_name, who.username, language=language_of(who)
+    )
     if person.status == "declined":
         return None  # declined by the admin: the bot stays silent
     is_newcomer = person.needs_agreement or person.status == "pending"
@@ -61,7 +64,9 @@ async def known_user(who: User, context: BotContext) -> str | None:
     Deleting one's data is the way to withdraw consent (D35), so it must work
     for someone who declined the agreement.
     """
-    person = await context.client.person(who.id, who.full_name, who.username)
+    person = await context.client.person(
+        who.id, who.full_name, who.username, language=language_of(who)
+    )
     return person.user_id if person.status == "approved" else None
 
 

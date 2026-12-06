@@ -13,7 +13,7 @@ import pytest
 from ava.agreement import CURRENT_VERSION
 from ava.approvals import TelegramPerson, register_telegram_user
 from ava.web_signin import SIGNIN_LIFETIME, create_signin_token, redeem_signin_token
-from ava_client import AvaClient
+from ava_client import Accepting, AvaClient
 from tests.ava_client import CALLER_KEY
 from tests.conftest import Databases
 from tests.web_harness import Web, ava_http, web_for
@@ -30,14 +30,18 @@ async def web(databases: Databases, tmp_path: Path) -> AsyncGenerator[Web]:
 
 async def _link_token(web: Web) -> str:
     client = AvaClient(web.ava, CALLER_KEY)
-    person = await client.person(PERSON_ID, "Tester", "tester", accepted_version=CURRENT_VERSION)
+    person = await client.person(
+        PERSON_ID, "Tester", "tester", accepting=Accepting(CURRENT_VERSION)
+    )
     assert person.user_id is not None
     return await client.signin_link(person.user_id)
 
 
 async def _user_id(web: Web) -> str:
     client = AvaClient(web.ava, CALLER_KEY)
-    person = await client.person(PERSON_ID, "Tester", "tester", accepted_version=CURRENT_VERSION)
+    person = await client.person(
+        PERSON_ID, "Tester", "tester", accepting=Accepting(CURRENT_VERSION)
+    )
     assert person.user_id is not None
     return person.user_id
 

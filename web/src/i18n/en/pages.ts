@@ -245,6 +245,11 @@ const pages: typeof pagesId = {
     homeCurrency: 'Home currency',
     homeCurrencyNote:
       'Plain amounts are read in it. Changing it changes new entries only: past entries keep their currency, nothing is converted, and your totals show rupiah and yen separately.',
+    summary: 'Daily summary',
+    summaryNote:
+      'On Telegram: what you spent and earned, and your top categories. Before noon it covers the day before; from noon, the day so far.',
+    summaryTime: 'Time',
+    summaryStates: { on: 'On', off: 'Off' },
     currencies: { IDR: 'Rupiah', JPY: 'Yen' },
     themes: { device: 'Follow device', light: 'Light', dark: 'Dark' },
     privacy: 'Data & privacy',

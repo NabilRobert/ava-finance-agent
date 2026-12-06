@@ -246,6 +246,11 @@ const pages: typeof pagesId = {
     homeCurrency: '普段の通貨',
     homeCurrencyNote:
       '記号なしの金額はこの通貨で読みます。変更しても新しい記録だけが変わります。これまでの記録は元の通貨のまま、換算はせず、合計はルピアと円で別々に表示します。',
+    summary: '日次まとめ',
+    summaryNote:
+      'Telegram で、支出・収入と支出の多い項目をお届けします。正午より前の時刻なら前日分、正午以降なら今日これまでの分です。',
+    summaryTime: '時刻',
+    summaryStates: { on: 'オン', off: 'オフ' },
     currencies: { IDR: 'ルピア', JPY: '円' },
     themes: { device: '端末に合わせる', light: 'ライト', dark: 'ダーク' },
     privacy: 'データとプライバシー',

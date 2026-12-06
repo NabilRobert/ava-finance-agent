@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import case, delete, select, update
+from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -31,6 +31,7 @@ class TelegramPerson:
     telegram_user_id: int
     display_name: str
     username: str | None
+    language: str | None = None  # None leaves the kept one (D42)
 
 
 @dataclass(frozen=True)
@@ -96,6 +97,7 @@ async def register_telegram_user(
             .values(
                 display_name=_unless_declined(person.display_name),
                 username=_unless_declined(person.username),
+                language=func.coalesce(person.language, users.c.language),
             )
             .returning(users.c.user_id, users.c.approval_status)
         )

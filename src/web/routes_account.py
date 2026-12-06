@@ -6,6 +6,8 @@ POST   /api/login/link/preview  whose name a link shows, without spending it (D3
 GET    /api/me        who is signed in (their name too), their status, the agreement, the CSRF token
 POST   /api/logout    end the session
 POST   /api/home-currency  change the currency plain amounts are read in (D39)
+GET    /api/daily-summary  whether the daily summary comes, and when (D42)
+POST   /api/daily-summary  turn it on or off, or change its time
 POST   /api/deletion  delete my data (after the 3-day grace period)
 DELETE /api/deletion  undo that
 """
@@ -19,7 +21,14 @@ from pydantic import BaseModel, Field
 
 from web.login import LoginRefusedError, verify_login
 from web.routes_agreement import unaccepted_newcomer
-from web.sessions import Change, LoginChange, from_ava_page, start_newcomer_session, start_session
+from web.sessions import (
+    Change,
+    LoginChange,
+    Person,
+    from_ava_page,
+    start_newcomer_session,
+    start_session,
+)
 from web.state import forwarded, web_state
 
 router = APIRouter()
@@ -148,6 +157,26 @@ async def change_home_currency(
 ) -> JSONResponse:
     path = f"/v1/people/{person.user_id}/home-currency"
     return forwarded(await web_state(request).ava.call("PUT", path, body=body.model_dump()))
+
+
+@router.get("/api/daily-summary")
+async def daily_summary(request: Request, person: Person) -> JSONResponse:
+    path = f"/v1/people/{person.user_id}/daily-summary"
+    return forwarded(await web_state(request).ava.call("GET", path))
+
+
+class DailySummaryBody(BaseModel):
+    is_enabled: bool | None = None
+    at: str | None = Field(default=None, max_length=5)  # "21:30"; Ava checks it
+
+
+@router.post("/api/daily-summary")
+async def change_daily_summary(
+    request: Request, person: Change, body: DailySummaryBody
+) -> JSONResponse:
+    path = f"/v1/people/{person.user_id}/daily-summary"
+    changes = body.model_dump(exclude_none=True)
+    return forwarded(await web_state(request).ava.call("PUT", path, body=changes))
 
 
 @router.post("/api/logout")

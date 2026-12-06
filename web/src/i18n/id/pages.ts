@@ -243,6 +243,11 @@ export default {
     homeCurrency: 'Mata uang utama',
     homeCurrencyNote:
       'Jumlah tanpa tanda dibaca dalam mata uang ini. Mengubahnya hanya mengubah catatan baru: catatan lama tetap dalam mata uangnya, tidak ada yang dikonversi, dan totalmu menampilkan rupiah dan yen terpisah.',
+    summary: 'Ringkasan harian',
+    summaryNote:
+      'Di Telegram: pengeluaran, pemasukan, dan kategori terbesarmu. Sebelum jam 12 siang berisi hari sebelumnya; mulai jam 12, hari ini sejauh ini.',
+    summaryTime: 'Jam',
+    summaryStates: { on: 'Nyala', off: 'Mati' },
     currencies: { IDR: 'Rupiah', JPY: 'Yen' },
     themes: { device: 'Ikuti perangkat', light: 'Terang', dark: 'Gelap' },
     privacy: 'Data & privasi',
