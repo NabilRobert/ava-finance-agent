@@ -9,7 +9,7 @@ citations once the answer is complete, and edits in a warning if it isn't ground
 """
 
 import asyncio
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Sequence
 from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -28,10 +28,12 @@ from ava.categoriser import Categoriser
 from ava.content.tables import idempotency_keys
 from ava.deadline import Deadline
 from ava.gates import Admission, RefusedError, admit
-from ava.grounding import UNGROUNDED_WARNING, check_grounding
+from ava.graders import Grade, grade_answer
+from ava.grounding import UNGROUNDED_WARNING, Grounding, check_grounding
 from ava.help_index import Embedder
 from ava.load_shedding import LoadShedder, Ticket
 from ava.metadata.vocabulary import ErrorType, RequestKind, RequestStatus, StepKind
+from ava.metadata.writer import record_grades
 from ava.owners import owner_of, owner_today
 from ava.recording import ModelUsage, Recorder, StepFailedError
 from ava.telemetry import MODEL_SPANS_WITHOUT_CONTENT
@@ -244,8 +246,16 @@ async def _conclude(
         "is_cached": False,
     }
     status = RequestStatus.SUCCEEDED if grounding.is_grounded else RequestStatus.FAILED
-    await _finish(engine, prepared, status, done)
+    await _finish(engine, prepared, status, done, _grades(prepared, answer, grounding))
     return [*events, done]
+
+
+def _grades(prepared: PreparedAsk, answer: str, grounding: Grounding) -> list[Grade]:
+    """The fixed graders' verdicts (D33). A figure may also be the sum of the cited entries."""
+    deps = prepared.deps
+    cited_sum = sum(deps.entry_amounts.get(entry_id, 0) for entry_id in grounding.cited)
+    amounts_seen = {*deps.entry_amounts.values(), *deps.totals_seen, cited_sum}
+    return grade_answer(answer, grounding, amounts_seen)
 
 
 async def _send_cached(
@@ -259,16 +269,21 @@ async def _send_cached(
 
 
 async def _finish(
-    engine: AsyncEngine, prepared: PreparedAsk, status: RequestStatus, done: dict[str, Any] | None
+    engine: AsyncEngine,
+    prepared: PreparedAsk,
+    status: RequestStatus,
+    done: dict[str, Any] | None,
+    grades: Sequence[Grade] = (),
 ) -> None:
-    """The final request row, the steps, the spend, the result kept for repeats, and a new
-    grounded answer kept in the cache."""
+    """The final request row, the steps, the grades, the spend, the result kept for repeats,
+    and a new grounded answer kept in the cache."""
     recorder = prepared.deps.recorder
     is_hit = prepared.cached is not None
     spent = sum(step.estimated_cost_microusd for step in recorder.steps)
     now = datetime.now(UTC)
     async with engine.begin() as connection:
         await recorder.save(connection, recorder.request_record(status, cache_hit=is_hit))
+        await record_grades(connection, [grade.record(recorder.request_id) for grade in grades])
         await add_spend(connection, now.date(), spent)
         if done is None:
             return

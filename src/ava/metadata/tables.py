@@ -1,6 +1,9 @@
-"""The four metadata tables, as SQLAlchemy Core tables.
+"""The metadata tables, as SQLAlchemy Core tables: requests, steps, feedback, deletions,
+and the grades each request got (D33).
 
-These are the only tables the pipeline's login can read (phase 4, section 1).
+These are the only tables the pipeline's login can read (phase 4, section 1). The ingest
+reads the first four; grades stay in Ava until the warehouse can delete them with their
+owner.
 Every row carries `schema_version`, so the warehouse can refuse a shape it
 doesn't know, and `updated_at`, which the ingest's bookmark follows.
 
@@ -28,6 +31,8 @@ from sqlalchemy import (
 from ava.metadata.vocabulary import (
     DocumentType,
     ErrorType,
+    GradedBy,
+    Grader,
     OwnerKind,
     Rating,
     RefusalReason,
@@ -39,7 +44,6 @@ from ava.metadata.vocabulary import (
 from ava.schema import metadata, stored_values
 
 SCHEMA_VERSION = 1
-METADATA_TABLE_NAMES = ("requests", "steps", "feedback", "deletions")
 
 
 def _vocabulary(enum_class: type[StrEnum], name: str) -> Enum:
@@ -125,6 +129,24 @@ feedback = Table(
     *_bookkeeping_columns(),
 )
 
+grades = Table(
+    "grades",
+    metadata,
+    Column("grade_id", Uuid, primary_key=True),
+    Column(
+        "request_id",
+        Uuid,
+        ForeignKey("requests.request_id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column("grader", _vocabulary(Grader, "grader"), nullable=False),
+    Column("graded_by", _vocabulary(GradedBy, "graded_by"), nullable=False),
+    Column("passed", Boolean, nullable=False),
+    Column("score", Integer, nullable=True),  # the judge's 1-5; None for a fixed check
+    *_bookkeeping_columns(),
+    CheckConstraint("score IS NULL OR score BETWEEN 1 AND 5", name="score_one_to_five"),
+)
+
 deletions = Table(
     "deletions",
     metadata,
@@ -140,5 +162,6 @@ for table in (requests, steps, feedback, deletions):
     key_column = next(iter(table.primary_key.columns))
     Index(f"{table.name}_updated_at_key", table.c.updated_at, key_column)
 Index("steps_request_id", steps.c.request_id)
+Index("grades_request_id", grades.c.request_id)
 Index("requests_user_id", requests.c.user_id)
 Index("requests_business_id", requests.c.business_id)

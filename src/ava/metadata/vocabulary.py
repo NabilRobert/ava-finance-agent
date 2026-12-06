@@ -61,6 +61,23 @@ class StepKind(StrEnum):
     PARSE = "parse"  # the rules read a message (src/ava/parsing)
     CORRECT = "correct"  # the person changed the draft before saving it
     CATEGORISE = "categorise"  # a model guessed a category the rules couldn't (D31)
+    JUDGE = "judge"  # a model graded a sampled answer (D33)
+
+
+class Grader(StrEnum):
+    """What a grade checked (D33); only pass or fail is kept, never the text."""
+
+    GROUNDED = "grounded"  # the answer cites only entries the tools pulled
+    NUMBERS_FROM_TOOLS = "numbers_from_tools"  # every rupiah figure came from the tools
+    NO_LEAK = "no_leak"  # nothing shaped like a secret or Ava's insides
+    DRAFT_KEPT = "draft_kept"  # the person saved the draft as Ava read it
+    CATEGORY_KEPT = "category_kept"  # ...and kept the category Ava chose
+    JUDGE = "judge"  # a model's verdict on a sampled answer, with a 1-5 score
+
+
+class GradedBy(StrEnum):
+    RULE = "rule"
+    MODEL = "model"
 
 
 class StepStatus(StrEnum):

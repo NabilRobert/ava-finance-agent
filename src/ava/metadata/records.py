@@ -12,6 +12,8 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validato
 from ava.metadata.vocabulary import (
     DocumentType,
     ErrorType,
+    GradedBy,
+    Grader,
     OwnerKind,
     Rating,
     RefusalReason,
@@ -76,6 +78,16 @@ class StepRecord(_Record):
 class FeedbackRecord(_Record):
     request_id: uuid.UUID
     rating: Rating
+    updated_at: AwareDatetime
+
+
+class GradeRecord(_Record):
+    grade_id: uuid.UUID
+    request_id: uuid.UUID
+    grader: Grader
+    graded_by: GradedBy
+    passed: bool
+    score: int | None = None
     updated_at: AwareDatetime
 
 

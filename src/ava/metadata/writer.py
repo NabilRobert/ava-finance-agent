@@ -13,8 +13,15 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.ids import uuid7
-from ava.metadata.records import FeedbackRecord, Owner, RequestRecord, StepRecord, as_row
-from ava.metadata.tables import SCHEMA_VERSION, deletions, feedback, requests, steps
+from ava.metadata.records import (
+    FeedbackRecord,
+    GradeRecord,
+    Owner,
+    RequestRecord,
+    StepRecord,
+    as_row,
+)
+from ava.metadata.tables import SCHEMA_VERSION, deletions, feedback, grades, requests, steps
 from ava.metadata.vocabulary import OwnerKind
 
 ONE_MICROSECOND = timedelta(microseconds=1)
@@ -24,7 +31,7 @@ REQUEST_COLUMNS_THAT_CHANGE = ("status", "refusal_reason", "cache_hit", "finishe
 
 
 def _rows(
-    records: Sequence[RequestRecord | StepRecord | FeedbackRecord],
+    records: Sequence[RequestRecord | StepRecord | FeedbackRecord | GradeRecord],
 ) -> list[dict[str, object]]:
     """Rows for an executemany: SQLAlchemy batches them under asyncpg's parameter limit."""
     return [as_row(record, SCHEMA_VERSION) for record in records]
@@ -45,6 +52,12 @@ async def record_steps(connection: AsyncConnection, records: Sequence[StepRecord
     if not records:
         return
     await connection.execute(insert(steps), _rows(records))
+
+
+async def record_grades(connection: AsyncConnection, records: Sequence[GradeRecord]) -> None:
+    if not records:
+        return
+    await connection.execute(insert(grades), _rows(records))
 
 
 async def record_feedback(connection: AsyncConnection, records: Sequence[FeedbackRecord]) -> None:
