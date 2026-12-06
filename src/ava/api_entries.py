@@ -15,12 +15,12 @@ import uuid
 from datetime import date
 from typing import Annotated, Any
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.api_chat import keep_draft_exchange, record_saved_draft
+from ava.api_chat import gone_draft, keep_draft_exchange, record_saved_draft
 from ava.api_shared import (
     AvaState,
     CallerKey,
@@ -212,25 +212,30 @@ async def confirm(
     confirm_request = ConfirmRequest(admission, draft_id, corrections)
     result = await confirm_draft(state.engine, confirm_request, state.keys.caller_key)
     await record_saved_draft(state, body.user_id, draft_id, result)
+    if result.get("status") == "draft_not_found":
+        result = {**result, **await gone_draft(state, body.user_id, draft_id)}
     problem = CONFIRM_PROBLEM_STATUS.get(str(result.get("status")))
     return JSONResponse(result, status_code=problem) if problem else result_response(result)
 
 
-@router.delete("/v1/entries/drafts/{draft_id}")
+@router.delete("/v1/entries/drafts/{draft_id}", response_model=None)
 async def discard(
     request: Request,
     draft_id: uuid.UUID,
     user_id: Annotated[uuid.UUID, Query()],
     business_id: Annotated[uuid.UUID | None, Query()] = None,
     caller_key: CallerKey = None,
-) -> dict[str, str]:
+) -> dict[str, str] | JSONResponse:
     state = state_of(request)
     require_caller(state, caller_key)
     admission = Admission(caller_key, None, user_id, business_id)
     async with state.engine.begin() as connection:
-        if not await discard_draft(connection, admission, draft_id):
-            raise HTTPException(status_code=404, detail="no such draft of this person's")
-        await mark_draft(connection, user_id, draft_id, DraftOutcome.DISCARDED)
+        is_discarded = await discard_draft(connection, admission, draft_id)
+        if is_discarded:
+            await mark_draft(connection, user_id, draft_id, DraftOutcome.DISCARDED)
+    if not is_discarded:
+        gone = await gone_draft(state, user_id, draft_id)
+        return JSONResponse({**gone, "detail": "no such draft of this person's"}, status_code=404)
     return {"status": "discarded"}
 
 

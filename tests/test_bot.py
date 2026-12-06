@@ -291,3 +291,27 @@ async def test_new_starts_a_topic_in_the_persons_ask_thread(talk: Conversation) 
             await connection.execute(select(chat_messages.c.kind, chat_messages.c.channel))
         ).all()
     assert sorted(kept) == [("entry", "telegram"), ("topic", "telegram")]
+
+
+def _button(talk: Conversation, prefix: str) -> str:
+    return next(data for data in last_buttons(talk.session) if data.startswith(prefix))
+
+
+async def test_a_draft_saved_already_says_so_on_save_or_drop(talk: Conversation) -> None:
+    await _approved(talk)
+    await talk.person.say("kopi 35rb")
+    save, drop = _button(talk, "save:"), _button(talk, "drop:")
+    await talk.person.tap(save)  # as if saved on the web first (D37)
+    await talk.person.tap(save)
+    assert talk.seen()[-1] == "Already saved: kopi, Rp35.000."
+    await talk.person.tap(drop)
+    assert talk.seen()[-1] == "Already saved: kopi, Rp35.000."
+
+
+async def test_saving_a_draft_turned_down_already_says_so(talk: Conversation) -> None:
+    await _approved(talk)
+    await talk.person.say("kopi 35rb")
+    save, drop = _button(talk, "save:"), _button(talk, "drop:")
+    await talk.person.tap(drop)
+    await talk.person.tap(save)
+    assert talk.seen()[-1] == replies.ALREADY_DISCARDED
