@@ -80,9 +80,9 @@ async def find_entries(
 ) -> EntrySearch:
     """The newest `limit` matching entries, and totals over all of them."""
     conditions = _filters(owner, query)
-    listing = (
-        select(*ENTRY_COLUMNS).where(*conditions).order_by(ledger_entries.c.occurred_on.desc())
-    )
+    # The id breaks ties within a day, so a changed row keeps its place in the list.
+    newest_first = (ledger_entries.c.occurred_on.desc(), ledger_entries.c.entry_id)
+    listing = select(*ENTRY_COLUMNS).where(*conditions).order_by(*newest_first)
     rows = (await connection.execute(listing.limit(limit + 1))).mappings().all()
     sums = await connection.execute(
         select(

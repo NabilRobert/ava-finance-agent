@@ -193,3 +193,15 @@ async def test_a_business_entry_changes_only_for_its_members(databases: Database
         )
     assert (refused.status_code, refused.json()["reason"]) == (403, "not_a_member")
     assert changed.json()["entry"]["amount_minor"] == 2
+
+
+async def test_a_changed_entry_keeps_its_place_among_the_same_days(databases: Databases) -> None:
+    me = await add_person(databases.app)
+    entry_ids = [uuid.uuid4() for _ in range(3)]
+    async with ava_client(databases.app) as client:
+        for entry_id in entry_ids:
+            await _attach(client, me, entry_id)
+        before = [entry["entry_id"] for entry in await _entries(client, me)]
+        await _change(client, me, uuid.UUID(before[0]), amount_minor=1)
+        after = [entry["entry_id"] for entry in await _entries(client, me)]
+    assert after == before
