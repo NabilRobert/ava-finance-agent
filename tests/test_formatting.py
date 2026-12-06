@@ -53,6 +53,15 @@ def boxed(*lines: str) -> str:
     return "<pre>" + "\n".join(padded(line) for line in lines) + "</pre>"
 
 
+def test_japanese_bold_works_without_spaces_around_the_marks() -> None:
+    assert answer_text("食費は**¥3,050**です。", JA).as_html() == "食費は<b>¥3,050</b>です。"
+    assert answer_text("これは**大事**です", JA).as_html() == "これは<b>大事</b>です"
+
+
+def test_bold_beside_latin_words_follows_markdown_as_before() -> None:
+    assert html("a**b**c and snake_case_name") == "a<b>b</b>c and snake_case_name"
+
+
 def test_a_heading_stays_bold_and_the_rest_goes_in_the_box() -> None:
     assert html("## This week\n\nYou spent Rp35.000.") == (
         "<b>This week</b>\n" + boxed("You spent Rp35.000.")

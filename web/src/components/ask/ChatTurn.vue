@@ -1,17 +1,18 @@
 <script setup lang="ts">
 // One message and Ava's reply. The message is the person's bubble (a stamp, with any
-// receipts sent). The reply is one of: Ava reading (typing dots), an answer whose words
-// settle in one by one with its sources tab at the end, a refusal, a draft to save
+// receipts sent). The reply is one of: Ava reading (typing dots), an answer (AnswerBody:
+// its words settle in one by one, figures as a table) with its sources tab at the end, a refusal, a draft to save
 // ("Aku catat ini?") and what became of it, or a quiet note. A "Topik baru" marker is a
 // line across the thread instead (D37).
 import { FileText } from 'lucide-vue-next'
 import { computed } from 'vue'
-import { citedEntryIds, withoutCitations } from '@/lib/citations'
+import { citedEntryIds } from '@/lib/citations'
 import type { ChatTurn } from '@/lib/chat'
 import { receiptUrl } from '@/lib/receipts'
 import type { SavedEntry } from '@/lib/types'
 import DraftCard from '@/components/DraftCard.vue'
 import NoteBox from '@/components/NoteBox.vue'
+import AnswerBody from './AnswerBody.vue'
 import AnswerSources from './AnswerSources.vue'
 import AvaMark from './AvaMark.vue'
 
@@ -20,8 +21,6 @@ const DOT_DELAYS = ['0s', '0.2s', '0.4s']
 // waiting: Ava is on it but nothing has come back yet.
 const props = defineProps<{ turn: ChatTurn; waiting?: boolean; businessId: string | null }>()
 defineEmits<{ saved: [entry: SavedEntry]; discarded: [] }>()
-// Words and the spaces between them, so each word can settle in as it streams.
-const words = computed(() => withoutCitations(props.turn.answer).split(/(\s+)/))
 const sources = computed(() => citedEntryIds(props.turn.answer))
 const hasReply = computed(() =>
   Boolean(
@@ -94,11 +93,7 @@ const hasReply = computed(() =>
           ><b class="font-semibold text-ink" lang="en">Yosan</b> · {{ turn.askedAt }}</span
         >
         <div v-if="turn.answer" class="overflow-hidden rounded-xs border border-line bg-card" data-test="answer">
-          <p class="m-0 px-[18px] py-2.5 text-[17px] leading-normal text-pretty whitespace-pre-line md:text-lg">
-            <span v-for="(word, index) in words" :key="index" class="inline-block whitespace-pre animate-word">{{
-              word
-            }}</span>
-          </p>
+          <AnswerBody :answer="turn.answer" :is-done="turn.isDone" />
           <AnswerSources v-if="turn.isDone && sources.length" :ids="sources" :business-id="businessId" />
         </div>
         <p v-if="turn.refusal" class="m-0 text-[17px] leading-normal">

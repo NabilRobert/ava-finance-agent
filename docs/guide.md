@@ -495,9 +495,16 @@ flowchart TD
 11. **Ask, question or entry** (`web/src/lib/chat.ts: useChat`): a message
     is first read as an entry by Yosan's rules (`POST /api/entries/drafts`,
     no model). A draft shows in the chat to save; anything else is asked
-    as a question and streams in. Receipts sent with it are attached once
-    the entry is saved. The chat is the person's Ask thread, the same one
-    Telegram shows: see the next section.
+    as a question and streams in. The answer is drawn by
+    `web/src/components/ask/AnswerBody.vue` from `web/src/lib/answer.ts:
+    answerBlocks`, which reads the model's markdown with markdown-it (the
+    parser the bot uses) into paragraphs, lists and tables; the page draws
+    them itself, so no HTML from an answer reaches it. A list of entries or
+    totals becomes a table (Entry · Date · Amount, amounts on the right, days
+    in the page's language: `answerFigures.ts`), and Japanese bold works
+    without spaces (markdown-it-cjk-friendly). Receipts sent with it are
+    attached once the entry is saved. The chat is the person's Ask thread, the
+    same one Telegram shows: see the next section.
 12. **Changing a saved entry** (D32): on Entries, the name opens the edit
     drawer (`components/entries/EntryDrawer.vue`), the category its menu or,
     on a phone, its sheet (`CategoryCell.vue`), and the receipt column the
@@ -827,7 +834,11 @@ flowchart LR
 - **Add a bot language:** a `lines_<code>.py`, its code in `Language` and
   `language_of` (`src/bot/language.py`), in `LINES` (`replies.py`) and in
   `publish_commands` (`app.py`).
-- **Change how answers look on Telegram:** `src/bot/formatting.py` (markdown),
+- **Change how answers look on the web:** `web/src/lib/answer.ts` (markdown to
+  blocks), `web/src/lib/answerFigures.ts` (which lines are figures, and days),
+  `web/src/components/ask/AnswerBody.vue` (how blocks are drawn).
+- **Change how answers look on Telegram:** `src/bot/formatting.py` (markdown;
+  Japanese bold in `src/bot/cjk_emphasis.py`),
   `src/bot/cell.py` (the box: its width is `BLOCK_WIDTH`, and the check every
   message passes), `src/bot/figures.py` (the figures columns); the rows
   Yosan fills in for `[[entries]]`, and how many (`MAX_TABLE_ROWS`), in
