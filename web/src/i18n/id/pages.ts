@@ -142,6 +142,7 @@ export default {
     filesNeedEntry: 'Struk disimpan bersama catatan. Tulis catatannya juga, mis. “belanja 87rb”.',
     newChat: 'Topik baru',
     topicStarted: 'Topik baru · Yosan mulai dari awal',
+    table: { entry: 'Catatan', date: 'Tanggal', amount: 'Jumlah' }, // a list of entries in an answer
     history: 'Riwayat',
     historyEmpty: 'Pertanyaan dan catatanmu muncul di sini, juga yang dari Telegram.',
     today: 'Hari ini',

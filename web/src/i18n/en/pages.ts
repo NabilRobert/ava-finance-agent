@@ -146,6 +146,7 @@ const pages: typeof pagesId = {
     filesNeedEntry: 'Receipts are kept with an entry. Write the entry too, e.g. “belanja 87rb”.',
     newChat: 'New topic',
     topicStarted: 'New topic · Yosan starts afresh',
+    table: { entry: 'Entry', date: 'Date', amount: 'Amount' }, // a list of entries in an answer
     history: 'History',
     historyEmpty: 'Your questions and entries show up here, Telegram ones too.',
     today: 'Today',
