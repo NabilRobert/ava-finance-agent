@@ -365,7 +365,8 @@ flowchart TD
     is first read as an entry by Ava's rules (`POST /api/entries/drafts`,
     no model). A draft shows in the chat to save; anything else is asked
     as a question and streams in. Receipts sent with it are attached once
-    the entry is saved.
+    the entry is saved. The chat is the person's Ask thread, the same one
+    Telegram shows: see the next section.
 12. **Changing a saved entry** (D32): on Entries, the name opens the edit
     drawer (`components/entries/EntryDrawer.vue`), the category its menu or,
     on a phone, its sheet (`CategoryCell.vue`), and the receipt column the
@@ -402,10 +403,69 @@ flowchart TD
     screen reads whose link it is first (`POST /api/login/link/preview`, Ava's
     `src/ava/web_signin.py: preview_signin_token`).
 
+## The flow of a conversation: one Ask thread on Telegram and the web
+
+Ask is one conversation per person and scope (D37): their personal thread,
+shared by the bot and the web, and their own thread inside each business (on
+the web; the bot asks in personal scope only). Ava keeps it; the web reads it.
+
+```mermaid
+flowchart TD
+    tg["bot/handlers.py: on_text<br/>channel telegram"] --> draft
+    web["web/src/lib/chat.ts: send<br/>web/routes_entries.py, channel web"] --> draft
+    draft["POST /v1/entries/drafts<br/>ava/api_entries.py"] -- entry --> keepE["ava/api_chat.py: keep_draft_exchange"]
+    draft -- not an entry --> ask["POST /v1/questions<br/>ava/api.py: ask_question"]
+    ask --> recall["ava/chat_memory.py: remembered_turns<br/>since the last topic, ~4,000 tokens"]
+    recall --> answer["ava/ask.py: prepare, answer_stream<br/>cache skipped when anything is remembered"]
+    answer --> keepQ["ava/api_chat.py: kept_answer"]
+    keepE --> rows[("chat_messages<br/>sealed with the person's key")]
+    keepQ --> rows
+    rows --> read["GET /v1/chat (after=…)<br/>ava/chat.py: read_thread"]
+    read --> poll["web/src/lib/chat.ts: load, catchUp<br/>every 5 s while Ask is in view"]
+```
+
+1. **A message names its channel.** The bot sends every message to Ava with
+   `channel` `telegram` (`src/bot/answers.py: CHANNEL`); the web back end adds
+   `web` to Ask's messages (`src/web/routes_entries.py: WEB_CHANNEL`). Without a
+   channel (the entry form, the offline suite) a request stays one-shot and
+   leaves nothing in the thread.
+2. **An entry is kept with its draft** (`src/ava/api_chat.py:
+   keep_draft_exchange`): the message and Ava's draft card, or the note saying
+   why there's none, as one row. Saving or turning the draft down records its
+   outcome (`record_saved_draft`, `src/ava/chat.py: mark_draft`).
+3. **A question brings the thread's memory** (`src/ava/chat_memory.py:
+   remembered_turns`), loaded after the gates let the person in: the questions
+   and answers since the last "Topik baru", newest first, up to about 4,000
+   tokens, each dated, earlier answers without their citations. They go to the
+   model as earlier messages (`as_message_history`) and to the judge in front of
+   the question (`for_the_judge`). With anything remembered, `ask.py: prepare`
+   neither looks in the answer cache nor keeps the answer there.
+4. **The answer is kept** just before its final event (`src/ava/api_chat.py:
+   kept_answer`). A failed or abandoned answer leaves nothing.
+5. **Each row is sealed** (`src/ava/chat.py: keep_exchange, seal_body`) with
+   the person's own data key, the one their receipts use, bound to the row's
+   id. Deleting the person deletes their rows (the foreign keys cascade) and
+   their key; `ava purge-deletions` also deletes rows older than 90 days
+   (`forget_old_messages`).
+6. **The web reads the thread** (`GET /api/chat` → `GET /v1/chat`,
+   `src/ava/chat.py: read_thread`): the newest 200 exchanges, then only those
+   after the newest one it has seen. `web/src/lib/chat.ts: follow` asks every
+   5 seconds while the page is in view; `catchUp` matches its own turns by
+   request or draft id, so nothing shows twice. `web/src/lib/chatThread.ts`
+   turns rows into turns and groups them by day for Riwayat.
+7. **"Topik baru"** (`POST /api/chat/topics`, `/new` on the bot,
+   `src/ava/api_chat.py: start_topic`) writes a marker row; memory starts after
+   the newest one.
+
 ## Glossary
 
 | Word | Meaning | In the code |
 |---|---|---|
+| Ask thread | One person's conversation with Ava in one scope (personal, or their own inside a business), the same on Telegram and the web; one row per exchange | `src/ava/chat.py`, `src/ava/content/chat_tables.py` |
+| Exchange | The person's message and Ava's reply (an answer, a draft card or a note) kept as one row, or a topic marker | `src/ava/chat.py: Exchange` |
+| Topic marker ("Topik baru", `/new`) | A row that starts Ava's memory of the thread afresh | `src/ava/api_chat.py: start_topic` |
+| Memory | The thread's questions and answers since the last topic marker, up to about 4,000 tokens, that Ava is sent with a new question | `src/ava/chat_memory.py` |
+| Channel | Where a message was written (`telegram` or `web`); a request without one stays one-shot | `src/ava/content/chat_tables.py: ChatChannel` |
 | Offline suite | Questions with known answers asked of a real Ava before a release, graded like live requests, with a gate that fails when she gets worse | `src/evals/` |
 | Regression gate | The rule that says a new run is worse than a baseline by more than chance (a pooled z-test, or a case that broke completely) | `src/evals/gate.py: compare` |
 | Grade | One check's verdict on one request (passed or not, and the AI judge's 1-5 score), kept in the `grades` table, never with the text | `src/ava/graders.py`, `src/ava/judge.py` |
@@ -493,6 +553,10 @@ flowchart TD
   `src/world/generate.py`. The rates of refusals, retries and failures are
   the constants at the top of `src/world/runs.py`.
 - **Change the price list:** `src/ava/pricing.py`.
+- **Change what Ava remembers of a thread:** `MEMORY_TOKEN_BUDGET` in
+  `src/ava/chat_memory.py`; how long exchanges are kept: `MESSAGE_LIFETIME` in
+  `src/ava/chat.py`; how often the web asks for new ones: `POLL_INTERVAL_MS`
+  in `web/src/lib/chat.ts`.
 - **Add a category or a keyword:** the word lists in `src/ava/parsing/keywords.py`
   (`SPENDING_KEYWORDS`; `SPENDING_CATEGORIES` follows from it, and the bot, the
   web and the model all offer that list). The model's instructions and its
@@ -555,7 +619,7 @@ flowchart TD
   (and the same ones over MCP in `src/ava/mcp_server.py`, with the client
   side in `mcp_tools.py` and the gateway's allow-list in
   `ops/gateway/ava-routes.example.yaml`), its instructions
-  in `ask.py: SYSTEM_PROMPTS, RULES`.
+  in `ask_prompts.py: SYSTEM_PROMPTS, RULES`.
 - **Change the cap or the models:** `AVA_SPEND_CAP_USD`, `AVA_ANSWER_MODEL`,
   `AVA_EMBEDDING_MODEL` and `AVA_MODEL_BASE_URL` in `.env` (`AI_MODEL` and
   `SUMOPOD_BASE_URL` work as shorter names); a new model needs a price in `pricing.py`.

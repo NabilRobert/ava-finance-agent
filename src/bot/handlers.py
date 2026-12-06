@@ -6,6 +6,10 @@ and Arthur, and only Arthur, is told; a pending person gets nothing but a
 if it isn't an entry, it is asked as a question and the answer streams into
 one message. A photo with a caption drafts its entry and is attached when the
 person saves it. Nothing is saved without a ✅.
+
+The chat is the person's Ask thread, the same one the web shows (D37): every message
+reaches Ava with the `telegram` channel, so Ava remembers the thread and keeps each
+exchange, and `/new` starts her memory afresh.
 """
 
 from aiogram import Bot, F, Router
@@ -13,7 +17,7 @@ from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
 from aiogram.types import LinkPreviewOptions, Message
 
 from bot import replies
-from bot.answers import stream_answer
+from bot.answers import CHANNEL, stream_answer
 from bot.people import BotContext, approved_user, tell_admin_of_newcomer
 
 INVITE_PREFIX = "join_"  # an invite link is t.me/<bot>?start=join_<token> (D23)
@@ -70,7 +74,7 @@ async def on_text(message: Message, bot: Bot, context: BotContext) -> None:
     user_id = await approved_user(bot, message.from_user, message, context)
     if user_id is None:
         return
-    draft = await context.client.draft(user_id, message.text)
+    draft = await context.client.draft(user_id, message.text, CHANNEL)
     if draft.get("status") == "not_an_entry":
         await stream_answer(message, context.client, user_id, message.text)
         return
@@ -86,7 +90,7 @@ async def on_photo(message: Message, bot: Bot, context: BotContext) -> None:
     if not message.caption:
         await message.answer(replies.PHOTO_NEEDS_CAPTION)
         return
-    draft = await context.client.draft(user_id, message.caption)
+    draft = await context.client.draft(user_id, message.caption, CHANNEL)
     if await _reply_to_draft(message, draft):
         context.photos[str(draft["draft_id"])] = message.photo[-1].file_id  # the largest size
 
@@ -96,6 +100,15 @@ async def on_delete(message: Message, bot: Bot, context: BotContext) -> None:
         return
     if await approved_user(bot, message.from_user, message, context) is not None:
         await message.answer(replies.DELETE_ASK, reply_markup=replies.delete_buttons())
+
+
+async def on_new_topic(message: Message, bot: Bot, context: BotContext) -> None:
+    """`/new`: Ava answers from here without the earlier questions (D37)."""
+    if message.from_user is None:
+        return
+    user_id = await approved_user(bot, message.from_user, message, context)
+    if user_id is not None and await context.client.new_topic(user_id, CHANNEL):
+        await message.answer(replies.NEW_TOPIC)
 
 
 async def on_web(message: Message, bot: Bot, context: BotContext) -> None:
@@ -131,6 +144,7 @@ def messages_router() -> Router:
     router.message(Command("delete"))(on_delete)
     router.message(Command("undo"))(on_undo)
     router.message(Command("web"))(on_web)
+    router.message(Command("new"))(on_new_topic)
     router.message(F.text, StateFilter(None))(on_text)
     router.message(F.photo)(on_photo)
     return router

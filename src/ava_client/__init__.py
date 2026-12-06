@@ -78,8 +78,11 @@ class AvaClient:
         data = response.json()
         return Person(data["user_id"], data["status"], data["is_new"])
 
-    async def draft(self, user_id: str, text: str) -> dict[str, Any]:
-        body = {"user_id": user_id, "text": text}
+    async def draft(self, user_id: str, text: str, channel: str | None = None) -> dict[str, Any]:
+        """With a `channel`, the message joins the person's Ask thread if it's an entry (D37)."""
+        body: dict[str, Any] = {"user_id": user_id, "text": text}
+        if channel is not None:
+            body["channel"] = channel
         response = await self._http.post("/v1/entries/drafts", json=body, headers=self._headers())
         return response.json()
 
@@ -108,10 +111,19 @@ class AvaClient:
         return response.is_success
 
     async def ask(
-        self, user_id: str, question: str, business_id: str | None = None
+        self,
+        user_id: str,
+        question: str,
+        business_id: str | None = None,
+        channel: str | None = None,
     ) -> AsyncGenerator[dict[str, Any]]:
-        """The answer's events as they stream: text pieces, then done or error (or a refusal)."""
+        """The answer's events as they stream: text pieces, then done or error (or a refusal).
+
+        With a `channel`, Ava remembers the person's Ask thread and keeps the exchange (D37).
+        """
         body = owned_body(user_id, business_id, question=question)
+        if channel is not None:
+            body["channel"] = channel
         async with self._http.stream(
             "POST", "/v1/questions", json=body, headers=self._headers()
         ) as response:
@@ -176,6 +188,12 @@ class AvaClient:
             return None
         response.raise_for_status()
         return response.json()
+
+    async def new_topic(self, user_id: str, channel: str) -> bool:
+        """Starts Ava's memory of the person's thread afresh (D37, `/new`)."""
+        body = {"user_id": user_id, "channel": channel}
+        response = await self._http.post("/v1/chat/topics", json=body, headers=self._headers(False))
+        return response.is_success
 
     async def delete_me(self, user_id: str) -> dict[str, Any]:
         body = {"owner_kind": "user", "owner_id": user_id}
