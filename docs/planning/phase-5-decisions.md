@@ -838,3 +838,26 @@ the offline suite").
   with the live judge); running in CI (needs a model key and a database).
   Inspect 0.3.283 needs `agent-client-protocol` below 1, set as a uv constraint.
 
+## D36: Ava keeps each person's Telegram name to show back to them (settled 2026-12-06)
+
+**Context:** the design greets people by name ("Selamat sore, Rina") and shows
+their name and @username at the sidebar's foot, on Account, in More, and on
+the bot-link screen ("Masuk sebagai Rina"). Ava kept a name only while a
+newcomer waited for approval (D23).
+
+**Decision** (chosen over keeping it only in the browser's session, which
+would have left the bot-link screen and any later business-member list
+without it): `users.display_name` and `users.username` (migration 0015).
+
+- **Kept current:** set at registration and refreshed on every bot message and
+  web sign-in, so it's always Telegram's latest name. Not editable in Ava.
+- **Forgotten:** cleared when the admin declines the person, and deleted with
+  the `users` row when they're deleted (A8).
+- **Shown only to them:** the greeting, the sidebar foot, Account, More and the
+  link screen. The admin's activity dashboard still shows a six-character tag.
+- **The link screen:** `POST /v1/signin-links/preview` returns whose name an
+  unused, unexpired link carries without spending it, so the page can say
+  "Masuk sebagai …" before the tap (D30's one-use rule holds). A used or expired
+  link says so at once.
+- **Numbering:** D35 is the user agreement, planned in its own session.
+

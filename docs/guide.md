@@ -395,6 +395,12 @@ flowchart TD
     then scored `right` (`src/evals/truth.py: is_right`) and by Ava's own grades,
     read back from the `grades` table. `compare` gates two summaries
     (`src/evals/gate.py`).
+15. **Names** (D36): `src/ava/approvals.py: register_telegram_user` stores and
+    refreshes `users.display_name` and `username` on every bot message and web
+    sign-in; `/api/me` returns them (`src/web/routes_account.py: me`), and
+    `web/src/lib/person.ts` gives the first name and initials. The bot-link
+    screen reads whose link it is first (`POST /api/login/link/preview`, Ava's
+    `src/ava/web_signin.py: preview_signin_token`).
 
 ## Glossary
 
@@ -526,6 +532,9 @@ flowchart TD
 - **Add a grader:** a value in `Grader` (`src/ava/metadata/vocabulary.py`), a
   migration that replaces the `grader` CHECK constraint, its check in
   `src/ava/graders.py`, and its name in `web/src/i18n/*/activity.ts`.
+- **Show the person's name somewhere new:** read `session.me.display_name` and
+  `username` in the page, with `firstName`, `initials` and `handle` from
+  `web/src/lib/person.ts` and `PersonAvatar.vue`.
 - **Add a case to the offline suite:** a maker in `src/evals/cases.py` and, if
   it needs a new kind of right answer, a rule in `src/evals/truth.py`.
 - **Change how often the AI judge grades, or its rubric:** `AVA_JUDGE_SAMPLE_RATE`;
