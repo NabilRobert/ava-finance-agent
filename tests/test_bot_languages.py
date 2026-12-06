@@ -74,8 +74,8 @@ def test_a_question_in_another_language_gets_the_fixed_line_in_the_person_s() ->
     streamed = _Streamed.__new__(_Streamed)
     streamed.pieces = []
     refusal: dict[str, object] = {"status": "refused", "reason": "unsupported_language"}
-    assert _final_text(streamed, refusal, JA) == JA.other_language
-    assert _final_text(streamed, refusal, EN) == EN.other_language
+    assert _final_text(streamed, refusal, JA).as_kwargs()["text"] == JA.other_language
+    assert _final_text(streamed, refusal, EN).as_kwargs()["text"] == EN.other_language
 
 
 async def test_a_german_question_on_telegram_gets_the_fixed_line(talk: Conversation) -> None:

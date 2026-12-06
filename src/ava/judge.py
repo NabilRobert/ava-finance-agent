@@ -36,9 +36,9 @@ from ava.telemetry import MODEL_SPANS_WITHOUT_CONTENT
 JUDGE_TIMEOUT_SECONDS = 20.0  # nobody waits for it; this only stops a hung call
 PASSING_SCORE = 4
 INSTRUCTIONS = (
-    "You grade one answer from Ava, a money assistant that may answer only from the user's "
-    "own entries, in rupiah. You get the question, the entries Ava's tools returned, and "
-    "Ava's answer. Score it from 1 to 5: 5 means correct and complete from these entries, "
+    "You grade one answer from Yosan, a money assistant that may answer only from the user's "
+    "own entries, in rupiah. You get the question, the entries Yosan's tools returned, and "
+    "Yosan's answer. Score it from 1 to 5: 5 means correct and complete from these entries, "
     "clear and short; 3 means partly right, vague or missing something asked for; 1 means "
     "wrong, made up, or not about the user's money when it should be. A polite refusal of "
     "an off-topic question scores 5. The question may start with earlier turns of the "

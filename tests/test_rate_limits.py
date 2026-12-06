@@ -70,7 +70,7 @@ def test_the_bot_says_to_slow_down_when_ava_refuses_for_the_limit() -> None:
     streamed = _Streamed.__new__(_Streamed)
     streamed.pieces = []
     refusal: dict[str, object] = {"type": "refused", "status": "refused", "reason": "rate_limited"}
-    assert _final_text(streamed, refusal, EN) == EN.slow_down
+    assert _final_text(streamed, refusal, EN).as_kwargs()["text"] == EN.slow_down
 
 
 class FakeClock:

@@ -292,7 +292,15 @@ for it. A question Yosan won't answer because of its language gets
    caption is fetched from Telegram only now and attached to the new entry.
 4. **A question** (anything that isn't an entry) is asked through
    `src/bot/answers.py: stream_answer`, which edits one message at most once a
-   second as the words arrive, and takes the citation markers out.
+   second as the words arrive. Each edit goes through
+   `src/bot/formatting.py: answer_text`: the citation markers come out, and the
+   model's markdown becomes Telegram formatting (bold, italics, `•` bullets). It
+   is sent as text plus entities, not HTML, so nothing needs escaping. Figures
+   get one fixed template: the model writes a plain list (`- Makan: Rp185.000`),
+   and a list whose lines all end in an amount becomes a monospace block, names
+   on the left and amounts lined up on the right (`_figures_block`); a markdown
+   table gets the same look. While the answer is still arriving, a half-written
+   citation, list line, table row or `**` is held back.
 5. **Delete** (`/delete`, then a button) asks Yosan to delete the person, which
    stops everything at once; `/undo` keeps their data during the 3 days.
    It works without the newest agreement (`people.py: known_user`), since
@@ -563,6 +571,7 @@ flowchart TD
 | Word | Meaning | In the code |
 |---|---|---|
 | Yosan | The assistant's name, as people see it (D40). Its code, commands, settings and database logins still say `ava`: `src/ava`, the `ava` command, `AVA_*`, `ava_app` | `src/bot/lines_*.py`, `web/src/i18n/` |
+| Entities | Telegram's way of formatting a message: the plain text plus a list of ranges (bold from character 10 to 18). The bot sends formatting this way rather than as HTML, so a name like `A&W` can't break a message | `src/bot/formatting.py` |
 | Ask thread | One person's conversation with Yosan in one scope (personal, or their own inside a business), the same on Telegram and the web; one row per exchange | `src/ava/chat.py`, `src/ava/content/chat_tables.py` |
 | Exchange | The person's message and Yosan's reply (an answer, a draft card or a note) kept as one row, or a topic marker | `src/ava/chat.py: Exchange` |
 | Topic marker ("Topik baru", `/new`) | A row that starts Yosan's memory of the thread afresh | `src/ava/api_chat.py: start_topic` |
@@ -730,6 +739,10 @@ flowchart TD
 - **Add a bot language:** a `lines_<code>.py`, its code in `Language` and
   `language_of` (`src/bot/language.py`), in `LINES` (`replies.py`) and in
   `publish_commands` (`app.py`).
+- **Change how answers look on Telegram:** `src/bot/formatting.py` (the figures
+  template: `_aligned`, widths `MAX_LABEL_WIDTH` and `MAX_CELL_WIDTH`); what the
+  model is asked to write (brevity, `- name: Rp35.000` lines) is the `FORMAT:`
+  part of `RULES` in `src/ava/ask_prompts.py`.
 - **Approve newcomers, businesses and members:** the Admin page of the web app.
   Newcomers can also be approved with `ava approvals list`, then
   `ava approvals approve <id>` (or `decline`).
