@@ -57,7 +57,7 @@ const title = computed(() => {
         <span class="text-[15px] text-muted max-md:hidden">{{ today }}</span>
         <h1 class="m-0 text-[32px] leading-tight font-semibold tracking-[-0.015em] md:text-[42px]">{{ title }}</h1>
       </header>
-      <main class="w-full max-w-[1100px] flex-1 px-5 pt-3 pb-32 md:px-11 md:pb-10">
+      <main class="w-full flex-1 px-5 pt-3 pb-32 md:px-11 md:pb-10">
         <slot />
       </main>
     </div>

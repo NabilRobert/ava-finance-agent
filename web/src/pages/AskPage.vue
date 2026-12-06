@@ -31,7 +31,7 @@ watch(
 
 <template>
   <div class="grid gap-9 lg:grid-cols-[minmax(0,1fr)_250px]">
-    <div class="flex max-w-[820px] flex-col gap-3 md:h-[calc(100dvh-170px)]">
+    <div class="flex min-w-0 flex-col gap-3 md:h-[calc(100dvh-170px)]">
       <header v-if="turns.length" class="flex items-center gap-3 md:hidden">
         <AvaMark size="header" />
         <span class="flex flex-col">
@@ -89,11 +89,18 @@ watch(
       <button class="btn btn-quiet" @click="reset">
         <Plus class="size-4" aria-hidden="true" />{{ $t('ask.newChat') }}
       </button>
-      <div v-if="turns.length" class="flex flex-col gap-0.5">
+      <div class="flex min-h-0 flex-col gap-0.5 overflow-y-auto">
         <span class="kicker pb-1.5">{{ $t('ask.history') }}</span>
-        <span v-for="turn in turns" :key="turn.id" class="-mx-2.5 rounded-xs px-2.5 py-2 text-[15px] leading-snug">{{
-          turn.text
-        }}</span>
+        <span v-if="!turns.length" class="text-[15px] leading-snug text-muted">{{ $t('ask.historyEmpty') }}</span>
+        <span
+          v-for="turn in turns"
+          :key="turn.id"
+          class="-mx-2.5 flex flex-col gap-px rounded-xs px-2.5 py-2"
+          :class="turn === turns[turns.length - 1] ? 'bg-sunk' : ''"
+        >
+          <span class="text-[15px] leading-snug">{{ turn.text }}</span>
+          <span class="text-[13px] text-muted">{{ turn.askedAt }}</span>
+        </span>
       </div>
       <div class="mt-auto flex flex-col gap-2 border-t border-line pt-4">
         <span class="kicker">{{ $t('ask.canAnswer') }}</span>

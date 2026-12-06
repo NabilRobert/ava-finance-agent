@@ -1,18 +1,20 @@
 <script setup lang="ts">
 // Adding an entry: the writing box and the form on the left; the draft waiting for Save,
-// and what was just saved, on the right. A receipt picked before saving is attached to
+// and the latest entries, on the right. A receipt picked before saving is attached to
 // the entry as soon as it is saved.
 import { LoaderCircle } from 'lucide-vue-next'
-import { nextTick, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { postForm } from '@/lib/api'
+import { getJson, postForm } from '@/lib/api'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
 import type { Lang } from '@/lib/preferences'
 import { session } from '@/lib/session'
-import type { Draft, SavedEntry } from '@/lib/types'
+import type { Draft, Entry, EntryList, SavedEntry } from '@/lib/types'
 import AddEntry from '@/components/AddEntry.vue'
 import DraftCard from '@/components/DraftCard.vue'
+
+const RECENT_SHOWN = 5 // the design's "Baru dicatat" list
 
 const { locale } = useI18n()
 const draft = ref<Draft | null>(null)
@@ -22,7 +24,25 @@ const draftRaw = ref('') // what was written, quoted if Ava asks which amount
 const draftCategory = ref('') // picked on the form, sent on Save
 const receipt = ref<File | null>(null)
 const justSaved = ref<SavedEntry[]>([])
+const earlier = ref<Entry[]>([]) // the latest entries already saved, so the column is never blank
 const problem = ref('')
+const recent = computed(() => {
+  const savedIds = new Set(justSaved.value.map((entry) => entry.entry_id))
+  const older = earlier.value.filter((entry) => !savedIds.has(entry.entry_id))
+  return [...justSaved.value, ...older].slice(0, RECENT_SHOWN)
+})
+
+async function loadEarlier(): Promise<void> {
+  try {
+    const list = await getJson<EntryList>('/api/entries', { business_id: session.businessId })
+    earlier.value = list.entries.slice(0, RECENT_SHOWN)
+  } catch {
+    earlier.value = [] // only the list beside the form; adding still works
+  }
+}
+
+onMounted(loadEarlier)
+watch(() => session.businessId, loadEarlier)
 
 async function attach(entry: SavedEntry, file: File): Promise<void> {
   const form = new FormData()
@@ -79,23 +99,33 @@ async function saved(entry: SavedEntry): Promise<void> {
         @saved="saved"
         @closed="draft = null"
       />
+      <section v-else class="flex flex-col gap-3 max-lg:hidden" data-test="draft-empty">
+        <span class="kicker">{{ $t('add.draftKicker') }}</span>
+        <p class="m-0 rounded-xs border border-dashed border-line px-[18px] py-5 text-[15px] leading-normal text-muted">
+          {{ $t('add.draftEmpty') }}
+        </p>
+      </section>
       <p v-if="problem" class="m-0 text-neg" role="alert">{{ $t(problem) }}</p>
-      <section v-if="justSaved.length" class="flex flex-col gap-1" data-test="just-saved">
+      <section class="flex flex-col gap-1 pt-2" data-test="just-saved">
         <span class="kicker">{{ $t('add.justSaved') }}</span>
+        <span v-if="!recent.length" class="py-2 text-[15px] text-muted">{{ $t('add.nothingYet') }}</span>
         <div
-          v-for="(entry, index) in justSaved"
+          v-for="entry in recent"
           :key="entry.entry_id"
-          class="grid grid-cols-[minmax(0,1fr)_auto] gap-2.5 border-b border-line py-2 text-base animate-drop"
+          class="grid grid-cols-[minmax(0,1fr)_auto] gap-2.5 border-b border-line py-2 text-base"
+          :class="justSaved[0]?.entry_id === entry.entry_id ? 'animate-drop' : ''"
         >
           <span class="truncate"
-            ><span :class="index === 0 ? 'highlighter' : ''">{{ entry.transaction_name }}</span>
+            ><span :class="justSaved[0]?.entry_id === entry.entry_id ? 'highlighter' : ''">{{
+              entry.transaction_name
+            }}</span>
             <span class="text-sm text-muted">· {{ shortDate(entry.occurred_on, locale as Lang) }}</span></span
           >
           <span :class="entry.direction === 'income' ? 'text-pos' : ''"
             >{{ entry.direction === 'income' ? '+' : '' }}{{ formatMoney(entry.amount_minor, entry.currency) }}</span
           >
         </div>
-        <RouterLink to="/entries" class="pt-2 text-[15px]">{{ $t('common.viewAll') }}</RouterLink>
+        <RouterLink v-if="recent.length" to="/entries" class="pt-2 text-[15px]">{{ $t('common.viewAll') }}</RouterLink>
       </section>
     </div>
   </div>

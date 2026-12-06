@@ -84,6 +84,9 @@ const pages: typeof pagesId = {
     makeDraft: 'Make a draft',
     nameAndAmount: 'Give it a name and an amount in rupiah.',
     justSaved: 'Just saved',
+    draftKicker: 'Draft · not saved yet',
+    draftEmpty: 'Your draft shows up here after you press Add or Make draft. Nothing is saved until you press Save.',
+    nothingYet: 'No entries yet.',
     saved: 'Saved: {name}.',
     dropHint: 'Drop a photo or PDF of the receipt here, or',
     chooseFile: 'choose a file',
@@ -140,6 +143,7 @@ const pages: typeof pagesId = {
     filesNeedEntry: 'Receipts are kept with an entry. Write the entry too, e.g. “belanja 87rb”.',
     newChat: 'New conversation',
     history: 'History',
+    historyEmpty: 'Questions in this conversation show up here.',
     canAnswer: 'Ava can answer',
     canAnswerNote:
       'Totals, averages and comparisons from your entries. Ava refuses anything else, such as investment advice.',

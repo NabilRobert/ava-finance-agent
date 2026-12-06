@@ -170,6 +170,15 @@ describe('the Add page', () => {
     expect((form.get('file') as File).name).toBe('struk.jpg')
     expect(page.get('[data-test=just-saved]').text()).toContain('kopi')
   })
+
+  it('shows where the draft will go and the latest entries before anything is written', async () => {
+    const earlier = { ...DRAFT, entry_id: 'e0', transaction_name: 'Listrik', direction: 'spending' as const }
+    vi.mocked(api.getJson).mockResolvedValue({ entries: [earlier], totals_minor_units: {}, is_truncated: false })
+    const page = mount(AddPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    expect(page.find('[data-test=draft-empty]').exists()).toBe(true)
+    expect(page.get('[data-test=just-saved]').text()).toContain('Listrik')
+  })
 })
 
 describe('while waiting', () => {

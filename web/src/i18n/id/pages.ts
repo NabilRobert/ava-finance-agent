@@ -78,6 +78,10 @@ export default {
     makeDraft: 'Buat draf',
     nameAndAmount: 'Isi nama dan jumlah dalam rupiah.',
     justSaved: 'Baru dicatat',
+    draftKicker: 'Draf · belum disimpan',
+    draftEmpty:
+      'Draf muncul di sini setelah kamu tekan Tambah atau Buat draf. Tidak ada yang tersimpan sebelum kamu tekan Simpan.',
+    nothingYet: 'Belum ada catatan.',
     saved: 'Tersimpan: {name}.',
     dropHint: 'Tarik foto atau PDF struk ke sini, atau',
     chooseFile: 'pilih file',
@@ -135,6 +139,7 @@ export default {
     filesNeedEntry: 'Struk disimpan bersama catatan. Tulis catatannya juga, mis. “belanja 87rb”.',
     newChat: 'Percakapan baru',
     history: 'Riwayat',
+    historyEmpty: 'Pertanyaan di percakapan ini muncul di sini.',
     canAnswer: 'Ava bisa menjawab',
     canAnswerNote:
       'Total, rata-rata dan perbandingan dari catatanmu. Ava menolak hal di luar itu, seperti saran investasi.',
