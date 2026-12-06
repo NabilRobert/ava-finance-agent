@@ -58,6 +58,10 @@ class Lines:
     not_saved_heading: str
     # A day on a card: date_pattern with {weekday} {day} {month}, from these names.
     date_pattern: str
+    # The figures block's column headers, over a list of entries (bot/figures.py).
+    entry_header: str
+    date_header: str
+    amount_header: str
     weekdays: tuple[str, str, str, str, str, str, str]  # Monday first
     months: tuple[str, str, str, str, str, str, str, str, str, str, str, str]
     # "25rb" from someone whose home is yen: read as rupiah, said under the draft (D39).

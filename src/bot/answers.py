@@ -40,7 +40,7 @@ class _Streamed:
 
 def _final_text(streamed: _Streamed, event: dict[str, object], lines: Lines) -> Text:
     if event.get("type") == "done":
-        answer = answer_text("".join(streamed.pieces))
+        answer = answer_text("".join(streamed.pieces), lines)
         return answer if answer.as_kwargs()["text"] else Text(lines.answer_failed)
     refusals = {
         "awaiting_approval": lines.still_waiting,
@@ -58,7 +58,8 @@ async def stream_answer(message: Message, client: AvaClient, user_id: str, quest
     async for event in client.ask(user_id, question, channel=CHANNEL):
         if event.get("type") == "text":
             streamed.pieces.append(str(event["text"]))
-            await streamed.show(answer_text("".join(streamed.pieces), is_finished=False))
+            partial = answer_text("".join(streamed.pieces), lines, is_finished=False)
+            await streamed.show(partial)
             continue
         final = _final_text(streamed, event, lines)
     await streamed.show(final, force=True)

@@ -5,16 +5,15 @@ symbols as they are. So the answer is parsed with markdown-it and rebuilt from a
 formatting nodes, which are sent as text plus entities rather than HTML: nothing needs
 escaping, and a half-written answer can never leave a tag open (Telegram rejects those).
 
-Telegram has no tables, so figures are laid out by one fixed template, a monospace block
-with names on the left and amounts lined up on the right. The model doesn't draw it: it
-writes a plain list ("- Makan: Rp185.000"), and any list whose lines all end in an amount
+Telegram has no tables, so figures get one fixed template (bot/figures.py), a monospace
+block with name, day and amount in lined-up columns. The model doesn't draw it: it writes
+a plain list ("- Fore | 3 Dec | Rp38.000"), and any list whose lines all end in an amount
 is laid out this way. A markdown table, if the model writes one anyway, gets the same look.
 While an answer streams in, what is still being written is held back: a citation marker,
 a list line or table row, an unclosed `**`.
 """
 
 import re
-import unicodedata
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -23,6 +22,8 @@ from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
 from bot import replies
+from bot.figures import figure_row, has_days, laid_out
+from bot.lines import Lines
 
 # A citation marker still being written at the end of the text: "[", "[ent", "[entry:2f3a".
 UNFINISHED_CITATION = re.compile(r"\s*\[(?:e(?:n(?:t(?:r(?:y(?::[0-9a-fA-F-]{0,35})?)?)?)?)?)?$")
@@ -30,17 +31,6 @@ UNFINISHED_CITATION = re.compile(r"\s*\[(?:e(?:n(?:t(?:r(?:y(?::[0-9a-fA-F-]{0,3
 PAIRED_MARKS = ("**", "~~", "`")
 BULLET = "• "
 INDENT = "  "
-COLUMN_GAP = "  "
-# A phone shows about 35 monospace characters before it wraps a line itself and breaks the
-# columns. So a longer name wraps onto the next line inside the block, never cut: a list's
-# name at 22 (beside an amount as long as "Rp1.250.000"), a table cell at 16.
-LABEL_WRAP_WIDTH = 22
-CELL_WRAP_WIDTH = 16
-AMOUNT_CELL = re.compile(r"^[-+]?(?:Rp|¥)?\s?[\d.,]+$")
-# A list line laid out as figures: "Makan: Rp185.000", "Fore, 3 Dec - Rp38.000", "Ramen ¥900".
-AMOUNT_LINE = re.compile(
-    r"^(?P<label>.+?)\s*[:\u2013\u2014-]?\s+(?P<amount>[-+]?(?:Rp|¥)\s?\d[\d.,]*)$"
-)
 LIST_LINE = re.compile(r"^\s*(?:[-*+]|\d+[.)])(?:\s|$)")
 WRAPPERS = {"strong": Bold, "em": Italic, "s": Strikethrough}
 
@@ -65,12 +55,16 @@ class _Walk:
     is_heading: bool = False
 
 
-def answer_text(markdown: str, is_finished: bool = True) -> Text:
-    """The answer as Telegram should show it; unfinished text holds back half-written parts."""
+def answer_text(markdown: str, lines: Lines, is_finished: bool = True) -> Text:
+    """The answer as Telegram should show it; unfinished text holds back half-written parts.
+
+    `lines` gives the figures block its column headers in the person's language.
+    """
     text = replies.without_citations(markdown)
     if not is_finished:
         text = _without_unfinished(text)
-    return _joined(_blocks(_markdown.parse(text)))
+    header = [lines.entry_header, lines.date_header, lines.amount_header]
+    return _joined(_blocks(_markdown.parse(text), header))
 
 
 def _without_unfinished(text: str) -> str:
@@ -107,11 +101,11 @@ def _without_open_marks(text: str) -> str:
     return head + newline + last_line
 
 
-def _blocks(tokens: list[Token]) -> list[_Block]:
+def _blocks(tokens: list[Token], header: list[str]) -> list[_Block]:
     walk = _Walk()
     index = 0
     while index < len(tokens):
-        block, end = _figures_block(tokens, index)
+        block, end = _figures_block(tokens, index, header)
         if block is not None:
             walk.blocks.append(block)
             index = end
@@ -121,19 +115,24 @@ def _blocks(tokens: list[Token]) -> list[_Block]:
     return walk.blocks
 
 
-def _figures_block(tokens: list[Token], index: int) -> tuple[_Block | None, int]:
-    """A table, or a top-level list of amounts, laid out by the template; None otherwise."""
+def _figures_block(tokens: list[Token], index: int, header: list[str]) -> tuple[_Block | None, int]:
+    """A table, or a top-level list of amounts, laid out by the template; None otherwise.
+
+    A list of entries with days gets the Entry / Date / Amount header; a list of totals
+    has none, and a markdown table keeps its own.
+    """
     token = tokens[index]
     if token.type == "table_open":
         end = _closing(tokens, index)
         rows = _table_rows(tokens[index:end])
-        return _Block(Pre(_aligned(rows, CELL_WRAP_WIDTH, has_header=True)), "paragraph"), end
+        laid = laid_out(rows[1:], rows[0]) if len(rows) > 1 else laid_out(rows, None)
+        return _Block(Pre(laid), "paragraph"), end
     if token.type == "bullet_list_open" and token.level == 0:
         end = _closing(tokens, index)
         rows = _amount_rows(tokens[index:end])
         if rows:
-            laid_out = _aligned(rows, LABEL_WRAP_WIDTH, has_header=False)
-            return _Block(Pre(laid_out), "paragraph"), end
+            laid = laid_out(rows, header if has_days(rows) else None)
+            return _Block(Pre(laid), "paragraph"), end
     return None, index
 
 
@@ -154,10 +153,10 @@ def _amount_rows(tokens: list[Token]) -> list[list[str]]:
             return []
         if token.type != "inline":
             continue
-        match = AMOUNT_LINE.match(_plain(token))
-        if match is None:
+        row = figure_row(_plain(token))
+        if row is None:
             return []
-        rows.append([match["label"], match["amount"].replace(" ", "")])
+        rows.append(row)
     return rows
 
 
@@ -223,70 +222,6 @@ def _joined(blocks: list[_Block]) -> Text:
     return Text(*parts)
 
 
-def _aligned(rows: list[list[str]], wrap_width: int, has_header: bool) -> str:
-    """The template: columns padded to line up, amounts on the right, long names wrapped
-    onto more lines, and a dashed rule under a header."""
-    if not rows:
-        return ""
-    columns = max(len(row) for row in rows)
-    rows = [row + [""] * (columns - len(row)) for row in rows]
-    body = rows[1:] if has_header else rows
-    is_amount = [
-        bool(body) and all(AMOUNT_CELL.match(row[col]) for row in body) for col in range(columns)
-    ]
-    screen_rows = [_screen_lines(row, is_amount, wrap_width) for row in rows]
-    flat = [line for lines in screen_rows for line in lines]
-    widths = [max(_width(line[column]) for line in flat) for column in range(columns)]
-    lines = [_table_line(line, widths, is_amount) for line in flat]
-    if has_header:
-        lines.insert(len(screen_rows[0]), COLUMN_GAP.join("-" * width for width in widths))
-    return "\n".join(lines)
-
-
-def _screen_lines(row: list[str], is_amount: list[bool], wrap_width: int) -> list[list[str]]:
-    """One row as the lines it takes on screen: a long name wraps, the amount stays on the
-    first line."""
-    cells: list[list[str]] = []
-    for cell, is_right in zip(row, is_amount, strict=True):
-        cells.append([cell] if is_right else _wrapped(cell, wrap_width))
-    height = max(len(cell_lines) for cell_lines in cells)
-    lines: list[list[str]] = []
-    for line_number in range(height):
-        line: list[str] = []
-        for cell_lines in cells:
-            line.append(cell_lines[line_number] if line_number < len(cell_lines) else "")
-        lines.append(line)
-    return lines
-
-
-def _wrapped(text: str, max_width: int) -> list[str]:
-    """Word-wrapped to the width; a word longer than a line (or unspaced Japanese) is split."""
-    lines: list[str] = []
-    current = ""
-    for word in text.split():
-        candidate = f"{current} {word}" if current else word
-        if _width(candidate) <= max_width:
-            current = candidate
-            continue
-        if current:
-            lines.append(current)
-        current = word
-        while _width(current) > max_width:
-            head = _fitting(current, max_width)
-            lines.append(head)
-            current = current[len(head) :]
-    lines.append(current)
-    return lines
-
-
-def _fitting(text: str, max_width: int) -> str:
-    """The longest start of the text that fits the width."""
-    end = len(text)
-    while end > 1 and _width(text[:end]) > max_width:
-        end -= 1
-    return text[:end]
-
-
 def _table_rows(tokens: list[Token]) -> list[list[str]]:
     rows: list[list[str]] = []
     for token in tokens:
@@ -295,16 +230,3 @@ def _table_rows(tokens: list[Token]) -> list[list[str]]:
         elif token.type == "inline" and rows:
             rows[-1].append(_plain(token))
     return rows
-
-
-def _table_line(row: list[str], widths: list[int], is_amount: list[bool]) -> str:
-    cells: list[str] = []
-    for cell, width, is_right in zip(row, widths, is_amount, strict=True):
-        padding = " " * (width - _width(cell))
-        cells.append(padding + cell if is_right else cell + padding)
-    return COLUMN_GAP.join(cells).rstrip()
-
-
-def _width(text: str) -> int:
-    """Columns on screen: Japanese and other wide characters take two."""
-    return sum(2 if unicodedata.east_asian_width(char) in "WF" else 1 for char in text)

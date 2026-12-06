@@ -13,6 +13,7 @@ from aiogram.types import Chat, Message, User
 
 from ava_client import AvaClient
 from bot import answers
+from bot.figures import BLOCK_WIDTH
 from bot.formatting import answer_text
 from bot.lines_en import EN
 from tests.fake_telegram import FAKE_TOKEN, FakeSession
@@ -21,7 +22,7 @@ CITATION = "[entry:2f3a4b5c-0000-4000-8000-000000000001]"
 
 
 def html(markdown: str, is_finished: bool = True) -> str:
-    return answer_text(markdown, is_finished).as_html()
+    return answer_text(markdown, EN, is_finished).as_html()
 
 
 def test_bold_italics_and_code_become_telegram_formatting() -> None:
@@ -55,7 +56,7 @@ def test_citations_are_taken_out() -> None:
 
 
 def test_text_that_looks_like_html_is_shown_as_written() -> None:
-    assert answer_text("A&W <b>").as_kwargs()["text"] == "A&W <b>"
+    assert answer_text("A&W <b>", EN).as_kwargs()["text"] == "A&W <b>"
 
 
 def test_a_link_shows_its_words_but_never_its_address() -> None:
@@ -98,26 +99,38 @@ def test_a_list_line_still_being_written_is_held_back_while_streaming() -> None:
 def test_a_table_becomes_a_monospace_block_with_amounts_lined_up_on_the_right() -> None:
     table = "| Category | Total |\n|---|---|\n| Makan | Rp185.000 |\n| Transport | Rp7.500 |"
     assert html(table) == (
-        "<pre>Category       Total\n"
-        "---------  ---------\n"
-        "Makan      Rp185.000\n"
-        "Transport    Rp7.500</pre>"
+        "<pre>Category       Total\nMakan      Rp185.000\nTransport    Rp7.500</pre>"
     )
 
 
-def test_a_long_table_cell_wraps_under_the_header_rule() -> None:
-    table = "| Entry | Total |\n|---|---|\n| makan siang di restoran padang | Rp50.000 |"
-    assert html(table) == (
-        "<pre>Entry               Total\n"
-        "---------------  --------\n"
-        "makan siang di   Rp50.000\n"
-        "restoran padang</pre>"
+def test_entries_with_days_get_the_entry_date_amount_columns() -> None:
+    shown = html("- Fore | 3 Dec | Rp38.000\n- Kopi Kenangan | 5 Dec | Rp32.000")
+    assert shown == (
+        "<pre>Entry          Date     Amount\n"
+        "Fore           3 Dec  Rp38.000\n"
+        "Kopi Kenangan  5 Dec  Rp32.000</pre>"
     )
+
+
+def test_a_row_without_a_day_keeps_its_amount_in_the_amount_column() -> None:
+    shown = html("- Fore | 3 Dec | Rp38.000\n- Total | Rp70.000")
+    assert shown.endswith("\nTotal         Rp70.000</pre>")
+
+
+def test_the_block_is_never_wider_than_a_phone_shows() -> None:
+    entries = (
+        "- Makan siang di restoran padang sederhana | 6 Dec | Rp1.250.000\n- kopi | 5 Dec | Rp35"
+    )
+    block = answer_text(entries, EN).as_kwargs()["text"]
+    assert max(len(line) for line in block.split("\n")) <= BLOCK_WIDTH
+    assert "padang" in block  # wrapped, not cut
 
 
 def test_a_long_japanese_name_wraps_by_screen_width() -> None:
-    shown = html("- 新宿駅前のラーメン屋さんで夜ご飯を食べた: ¥1,200\n- kopi: ¥450")
-    assert "新宿駅前のラーメン屋さ  ¥1,200\nんで夜ご飯を食べた\n" in shown
+    shown = html(
+        "- 新宿駅前のラーメン屋さんで夜ご飯を食べた | 3 Dec | ¥1,200\n- kopi | 5 Dec | ¥450"
+    )
+    assert "新宿駅前のラーメ  3 Dec  ¥1,200\nン屋さんで夜ご飯\nを食べた\n" in shown
 
 
 def test_wide_characters_count_twice_when_columns_are_lined_up() -> None:
