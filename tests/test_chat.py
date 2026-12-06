@@ -240,3 +240,49 @@ async def test_after_returns_the_next_exchanges_in_order_however_many_came_in(
     times = [message["created_at"] for message in newer]
     assert len(newer) == MAX_LISTED_MESSAGES
     assert times[0] == (start + timedelta(minutes=1)).isoformat()
+
+
+async def _confirm(client: httpx.AsyncClient, user_id: uuid.UUID, draft_id: str) -> httpx.Response:
+    path = f"/v1/entries/drafts/{draft_id}/confirm"
+    return await client.post(path, json={"user_id": str(user_id)}, headers=headers())
+
+
+async def test_a_draft_saved_already_says_so_when_saved_or_dropped_again(
+    databases: Databases,
+) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        draft_id = (await _draft(client, user_id, "kopi 25rb"))["draft_id"]
+        await _confirm(client, user_id, draft_id)
+        again = await _confirm(client, user_id, draft_id)
+        params = {"user_id": str(user_id)}
+        dropped = await client.delete(
+            f"/v1/entries/drafts/{draft_id}", params=params, headers=headers()
+        )
+    saved = {"transaction_name": "kopi", "amount_minor": 25000, "currency": "IDR"}
+    assert (again.status_code, again.json()["outcome"], again.json()["entry"]) == (
+        404,
+        "saved",
+        saved,
+    )
+    assert (dropped.status_code, dropped.json()["outcome"]) == (404, "saved")
+
+
+async def test_a_turned_down_draft_says_so_when_saved_later(databases: Databases) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        draft_id = (await _draft(client, user_id, "kopi 25rb"))["draft_id"]
+        params = {"user_id": str(user_id)}
+        await client.delete(f"/v1/entries/drafts/{draft_id}", params=params, headers=headers())
+        late = await _confirm(client, user_id, draft_id)
+    assert (late.status_code, late.json()["outcome"]) == (404, "discarded")
+
+
+async def test_a_draft_the_thread_never_saw_is_simply_gone(databases: Databases) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        unknown = await _confirm(client, user_id, str(uuid.uuid4()))
+    assert unknown.json() == {
+        "request_id": unknown.json()["request_id"],
+        "status": "draft_not_found",
+    }

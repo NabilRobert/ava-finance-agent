@@ -50,7 +50,7 @@ async def _save(
         user_id, draft_id, change.amount, change.category
     )
     if entry.get("status") != "saved":
-        return replies.DRAFT_GONE
+        return replies.gone_text(entry)
     file_id = context.photos.pop(draft_id, None)
     if file_id is not None:
         downloaded = await bot.download(file_id)
@@ -107,8 +107,11 @@ async def on_drop(callback: CallbackQuery, bot: Bot, context: BotContext) -> Non
         return
     draft_id = callback.data.removeprefix("drop:")
     context.photos.pop(draft_id, None)
-    await context.client.discard(user_id, draft_id)
-    await callback.message.edit_text(replies.DISCARDED)
+    dropped = await context.client.discard(user_id, draft_id)
+    is_dropped = dropped.get("status") == "discarded"
+    await callback.message.edit_text(
+        replies.DISCARDED if is_dropped else replies.gone_text(dropped)
+    )
     await callback.answer()
 
 

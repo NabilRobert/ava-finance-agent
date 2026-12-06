@@ -69,6 +69,8 @@ ASK_AMOUNT = 'What\'s the right amount? For example "35rb".'
 AMOUNT_NOT_READ = 'I couldn\'t read that as one amount. Try again, for example "35rb".'
 DISCARDED = "Okay, not saved."
 DRAFT_GONE = "That draft is gone. Write the entry again?"
+ALREADY_SAVED = "That entry is already saved."
+ALREADY_DISCARDED = "That draft was already turned down, so nothing was saved."
 ANSWER_FAILED = "Sorry, I couldn't answer that just now. Please try again."
 THINKING = "…"
 DELETE_ASK = "Delete everything Ava keeps about you? You can undo it for 3 days."
@@ -135,6 +137,20 @@ def saved_text(entry: dict[str, Any], has_photo: bool) -> str:
     photo = " with the photo" if has_photo else ""
     amount = money(entry["amount_minor"])
     return f"Saved{photo}: {entry['transaction_name']}, {amount}."
+
+
+def gone_text(result: dict[str, Any]) -> str:
+    """Why a draft's button did nothing: it was saved or turned down already, perhaps on the
+    web (D37), or it's simply gone."""
+    outcome, entry = result.get("outcome"), result.get("entry")
+    if outcome == "saved" and entry is not None:
+        saved: dict[str, Any] = entry
+        return f"Already saved: {saved['transaction_name']}, {money(saved['amount_minor'])}."
+    if outcome == "saved":
+        return ALREADY_SAVED  # saved, and the entry deleted since
+    if outcome == "discarded":
+        return ALREADY_DISCARDED
+    return DRAFT_GONE
 
 
 def without_citations(answer: str) -> str:

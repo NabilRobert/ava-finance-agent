@@ -21,6 +21,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.chat_tables import ChatChannel, ChatKind, DraftOutcome, chat_messages
+from ava.content.tables import ledger_entries
 from ava.crypto import NONCE_BYTES, Sealed, open_sealed, owner_data_key, seal
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
@@ -127,6 +128,39 @@ async def mark_draft(
         .where(chat_messages.c.user_id == user_id, chat_messages.c.draft_id == draft_id)
         .values(outcome=outcome, entry_id=entry_id)
     )
+
+
+async def draft_outcome(
+    connection: AsyncConnection, user_id: uuid.UUID, draft_id: uuid.UUID
+) -> dict[str, Any] | None:
+    """What became of a draft that is no longer waiting, if the thread knows: saved (with the
+    entry as it was saved, while it exists) or turned down. None for a draft it never saw."""
+    found = (
+        await connection.execute(
+            select(
+                chat_messages.c.outcome,
+                ledger_entries.c.transaction_name,
+                ledger_entries.c.amount_minor,
+                ledger_entries.c.currency,
+            )
+            .select_from(
+                chat_messages.outerjoin(
+                    ledger_entries, ledger_entries.c.entry_id == chat_messages.c.entry_id
+                )
+            )
+            .where(chat_messages.c.user_id == user_id, chat_messages.c.draft_id == draft_id)
+        )
+    ).first()
+    if found is None or found.outcome in (None, DraftOutcome.PENDING):
+        return None
+    outcome: dict[str, Any] = {"outcome": str(found.outcome)}
+    if found.transaction_name is not None:
+        outcome["entry"] = {
+            "transaction_name": found.transaction_name,
+            "amount_minor": found.amount_minor,
+            "currency": found.currency,
+        }
+    return outcome
 
 
 async def _after_clause(

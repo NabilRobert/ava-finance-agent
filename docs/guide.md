@@ -432,7 +432,10 @@ flowchart TD
 2. **An entry is kept with its draft** (`src/ava/api_chat.py:
    keep_draft_exchange`): the message and Ava's draft card, or the note saying
    why there's none, as one row. Saving or turning the draft down records its
-   outcome (`record_saved_draft`, `src/ava/chat.py: mark_draft`).
+   outcome (`record_saved_draft`, `src/ava/chat.py: mark_draft`). A ✅ or ❌ on a draft
+   that was already saved or turned down, perhaps on the other channel, gets
+   `draft_not_found` with that outcome (`src/ava/api_chat.py: gone_draft`), and the
+   bot says so (`src/bot/replies.py: gone_text`) instead of "that draft is gone".
 3. **A question brings the thread's memory** (`src/ava/chat_memory.py:
    remembered_turns`), loaded after the gates let the person in: the questions
    and answers since the last "Topik baru", newest first, up to about 4,000

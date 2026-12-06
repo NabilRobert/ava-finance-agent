@@ -102,13 +102,15 @@ class AvaClient:
         response = await self._http.post(path, json=body, headers=self._headers())
         return response.json()
 
-    async def discard(self, user_id: str, draft_id: str) -> bool:
+    async def discard(self, user_id: str, draft_id: str) -> dict[str, Any]:
+        """Drops a draft. A draft that's gone answers `draft_not_found`, with what became of
+        it when Ava knows (`outcome`: saved or discarded, D37)."""
         response = await self._http.delete(
             f"/v1/entries/drafts/{draft_id}",
             params={"user_id": user_id},
             headers=self._headers(False),
         )
-        return response.is_success
+        return response.json()
 
     async def ask(
         self,
