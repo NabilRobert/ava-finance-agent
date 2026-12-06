@@ -146,6 +146,7 @@ const pages: typeof pagesId = {
     filesNeedEntry: 'レシートは記録と一緒に保管されます。記録も書いてください。例：「belanja 87rb」',
     newChat: '新しい話題',
     topicStarted: '新しい話題・Yosan は最初から考えます',
+    table: { entry: '項目', date: '日付', amount: '金額' }, // a list of entries in an answer
     history: '履歴',
     historyEmpty: 'あなたの質問と記録がここに表示されます。Telegram からのものも含みます。',
     today: '今日',

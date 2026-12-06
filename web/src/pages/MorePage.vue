@@ -4,10 +4,10 @@
 import { ChevronRight, Languages, LogOut } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getJson, postJson } from '@/lib/api'
+import { getJson } from '@/lib/api'
 import { MORE, pagesFor } from '@/lib/pages'
 import { handle } from '@/lib/person'
-import { session } from '@/lib/session'
+import { session, signOut } from '@/lib/session'
 import type { Approvals } from '@/lib/types'
 import LangSwitch from '@/layout/LangSwitch.vue'
 
@@ -44,8 +44,8 @@ function noteFor(name: string): string {
   return name === 'businesses' ? businessesNote() : ''
 }
 
-async function signOut(): Promise<void> {
-  await postJson('/api/logout')
+async function leave(): Promise<void> {
+  await signOut()
   emit('signed-out')
 }
 
@@ -81,7 +81,7 @@ onMounted(async () => {
       <span class="flex-1 text-[17px]">{{ $t('shell.language') }}</span>
       <LangSwitch />
     </div>
-    <button class="flex min-h-[58px] items-center gap-3.5 text-left text-[17px] text-neg" @click="signOut">
+    <button class="flex min-h-[58px] items-center gap-3.5 text-left text-[17px] text-neg" @click="leave">
       <LogOut class="size-5" aria-hidden="true" />{{ $t('common.signOut') }}
     </button>
   </div>

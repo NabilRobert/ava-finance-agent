@@ -21,6 +21,7 @@ from ava.parsing.amount import Currency
 from ava.parsing.home_currency import parse_amount_in
 from ava_client import Upload
 from bot import agreement, home_currency, layout, replies
+from bot.cell import sendable
 from bot.lines import Lines
 from bot.people import BotContext, approved_user, ask_to_join, known_user, tell_admin_of_newcomer
 
@@ -79,7 +80,7 @@ async def on_save(callback: CallbackQuery, bot: Bot, context: BotContext) -> Non
         user_id, callback.data.removeprefix("save:"), replies.lines_for(callback.from_user)
     )
     text = await _save(bot, context, saving)
-    await callback.message.edit_text(**text.as_kwargs())
+    await callback.message.edit_text(**sendable(text))
     await callback.answer()
 
 
@@ -90,7 +91,7 @@ async def on_pick(callback: CallbackQuery, bot: Bot, context: BotContext) -> Non
     _, draft_id, amount = callback.data.split(":")
     saving = Saving(user_id, draft_id, replies.lines_for(callback.from_user))
     text = await _save(bot, context, saving, Change(amount=int(amount)))
-    await callback.message.edit_text(**text.as_kwargs())
+    await callback.message.edit_text(**sendable(text))
     await callback.answer()
 
 
@@ -115,7 +116,7 @@ async def on_category(callback: CallbackQuery, bot: Bot, context: BotContext) ->
     _, draft_id, category = callback.data.split(":", 2)
     saving = Saving(user_id, draft_id, replies.lines_for(callback.from_user))
     text = await _save(bot, context, saving, Change(category=category))
-    await callback.message.edit_text(**text.as_kwargs())
+    await callback.message.edit_text(**sendable(text))
     await callback.answer()
 
 
@@ -130,7 +131,7 @@ async def on_drop(callback: CallbackQuery, context: BotContext) -> None:
     lines = replies.lines_for(callback.from_user)
     shown = layout.not_saved_card(callback.message.text, lines)
     await callback.message.edit_text(
-        **(shown if is_dropped else layout.gone_card(dropped, lines)).as_kwargs()
+        **sendable(shown if is_dropped else layout.gone_card(dropped, lines))
     )
     await callback.answer()
 
@@ -166,7 +167,7 @@ async def on_corrected_amount(
     await state.clear()
     saving = Saving(user_id, draft_id, replies.lines_for(message.from_user))
     saved = await _save(bot, context, saving, Change(amount=amount))
-    await message.answer(**saved.as_kwargs())
+    await message.answer(**sendable(saved))
 
 
 async def on_delete_answer(callback: CallbackQuery, context: BotContext) -> None:
@@ -180,7 +181,7 @@ async def on_delete_answer(callback: CallbackQuery, context: BotContext) -> None
     else:
         pending = await context.client.delete_me(user_id)
         delete_after = str(pending["delete_after"])
-        await callback.message.edit_text(**layout.deletion_pending(delete_after, lines).as_kwargs())
+        await callback.message.edit_text(**sendable(layout.deletion_pending(delete_after, lines)))
     await callback.answer()
 
 
@@ -209,7 +210,7 @@ async def on_accept(callback: CallbackQuery, bot: Bot, context: BotContext) -> N
     language = agreement.language_of(who)
     accepted = agreement.ACCEPTED[language].format(version=version)
     shown = agreement.with_bold_heading(f"{message.text}\n\n{accepted}")
-    await message.edit_text(**shown.as_kwargs())
+    await message.edit_text(**sendable(shown))
     await callback.answer()
     await tell_admin_of_newcomer(bot, who, person, context)
     if invite_token:
@@ -217,7 +218,7 @@ async def on_accept(callback: CallbackQuery, bot: Bot, context: BotContext) -> N
     elif person.status == "pending":
         await message.answer(replies.lines_for(who).waiting)
     elif person.status == "approved":
-        await message.answer(**layout.welcome(replies.lines_for(who)).as_kwargs())
+        await message.answer(**sendable(layout.welcome(replies.lines_for(who))))
     if person.is_new:
         # Asked once, of newcomers only (D39).
         await home_currency.ask_home_currency(message, replies.lines_for(who))

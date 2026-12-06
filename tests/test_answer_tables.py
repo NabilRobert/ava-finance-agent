@@ -23,6 +23,7 @@ def _row(entry_id: str, name: str, amount: int, day: str, currency: str = "IDR")
     }
 
 
+TODAY = date(2026, 12, 7)
 ROWS = [
     _row(FORE, "Fore", 38000, "2026-12-03"),
     _row(KENANGAN, "Kopi Kenangan", 32000, "2026-12-05"),
@@ -34,7 +35,7 @@ def _streamed(filler: TableFiller, pieces: list[str]) -> str:
 
 
 def test_the_marker_becomes_one_cited_line_per_entry() -> None:
-    shown = _streamed(TableFiller(ROWS), ["Two kopi:\n\n[[entries]]"])
+    shown = _streamed(TableFiller(ROWS, TODAY), ["Two kopi:\n\n[[entries]]"])
     assert shown == (
         "Two kopi:\n\n"
         f"- Fore | 3 Dec | Rp38.000 [entry:{FORE}]\n"
@@ -43,20 +44,26 @@ def test_the_marker_becomes_one_cited_line_per_entry() -> None:
 
 
 def test_a_marker_split_across_pieces_is_still_filled_and_never_shown_half_written() -> None:
-    filler = TableFiller(ROWS)
+    filler = TableFiller(ROWS, TODAY)
     first = filler.feed("Two kopi:\n\n[[ent")
     assert "[[" not in first
     assert "- Fore | 3 Dec" in first + filler.feed("ries]]") + filler.finish()
 
 
 def test_text_without_the_marker_passes_through_unchanged() -> None:
-    assert _streamed(TableFiller(ROWS), ["You spent ", "[a little] ", "this week."]) == (
+    assert _streamed(TableFiller(ROWS, TODAY), ["You spent ", "[a little] ", "this week."]) == (
         "You spent [a little] this week."
     )
 
 
+def test_an_entry_from_another_year_shows_its_year() -> None:
+    last_year = [_row(FORE, "Fore", 38000, "2025-12-03")]
+    shown = _streamed(TableFiller(last_year, TODAY), ["[[entries]]"])
+    assert shown.startswith("- Fore | 3 Dec 2025 | Rp38.000")
+
+
 def test_an_entry_two_searches_found_is_listed_once() -> None:
-    shown = _streamed(TableFiller([*ROWS, ROWS[0]]), ["[[entries]]"])
+    shown = _streamed(TableFiller([*ROWS, ROWS[0]], TODAY), ["[[entries]]"])
     assert shown.count("Fore") == 1
 
 

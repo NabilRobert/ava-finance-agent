@@ -19,6 +19,7 @@ from aiogram.types import (
 from aiogram.utils.formatting import Bold, Text
 
 from ava_client import AvaClient
+from bot.cell import sendable
 from bot.language import Language, language_of
 
 # Button data: "terms:yes:<version>" or "terms:yes:<version>:<invite token>", and "terms:no".
@@ -145,5 +146,5 @@ async def show_agreement(
     await reply_to.answer(
         reply_markup=agreement_buttons(language, version, invite_token),
         link_preview_options=LinkPreviewOptions(is_disabled=True),
-        **with_bold_heading(summary).as_kwargs(),
+        **sendable(with_bold_heading(summary)),
     )

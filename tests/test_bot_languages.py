@@ -14,7 +14,7 @@ from bot.lines_en import EN
 from bot.lines_id import ID
 from bot.lines_ja import JA
 from bot.replies import LINES
-from tests.bot_conversation import Conversation, is_saved_card, talk_to_bot
+from tests.bot_conversation import Conversation, has_in_order, is_saved_card, talk_to_bot
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
 
@@ -60,9 +60,9 @@ async def test_a_japanese_telegram_is_welcomed_and_helped_in_japanese(talk: Conv
 async def test_an_indonesian_telegram_drafts_and_saves_in_indonesian(talk: Conversation) -> None:
     await _approved_in(talk, "id")
     await talk.person.say("kopi 35rb")
-    assert talk.seen()[-1].startswith("kopi · Rp35.000\nPengeluaran · Makan")
+    assert has_in_order(talk.seen()[-1], "Simpan?\n", "kopi", "Rp35.000", "Pengeluaran · Makan")
     await talk.person.tap(last_buttons(talk.session)[0])
-    assert is_saved_card(talk.seen()[-1], "Tersimpan", "kopi · Rp35.000\nPengeluaran · Makan")
+    assert is_saved_card(talk.seen()[-1], "Tersimpan", "kopi", "Rp35.000", "Pengeluaran · Makan")
 
 
 async def test_any_other_telegram_language_gets_english(talk: Conversation) -> None:
