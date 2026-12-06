@@ -216,7 +216,7 @@ async def test_a_deleted_persons_threads_are_gone_with_them(
             headers=headers(),
         )
     after_grace = datetime.now(UTC) + GRACE_PERIOD + timedelta(minutes=1)
-    await purge_due_deletions(databases.app, after_grace, FileStore(tmp_path))
+    await purge_due_deletions(databases.owner, after_grace, FileStore(tmp_path))
     async with databases.owner.connect() as connection:
         left = await connection.scalar(select(func.count()).select_from(chat_messages))
     assert left == 0

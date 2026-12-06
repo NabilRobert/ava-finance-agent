@@ -23,7 +23,15 @@ from pydantic import BaseModel
 
 from ava.api_shared import AvaState, CallerKey, refusal_of, require_caller, state_of
 from ava.ask import Recall
-from ava.chat import Exchange, Thread, draft_outcome, keep_exchange, mark_draft, read_thread
+from ava.chat import (
+    Exchange,
+    Thread,
+    draft_outcome,
+    keep_exchange,
+    mark_draft,
+    read_thread,
+    scope_to_thread,
+)
 from ava.chat_memory import remembered_turns
 from ava.content.chat_tables import ChatChannel, ChatKind, DraftOutcome
 from ava.gates import Admission
@@ -138,20 +146,21 @@ async def keep_draft_exchange(
     await _keep(state, thread, exchange)
 
 
-async def gone_draft(state: AvaState, user_id: uuid.UUID, draft_id: uuid.UUID) -> dict[str, Any]:
+async def gone_draft(state: AvaState, thread: Thread, draft_id: uuid.UUID) -> dict[str, Any]:
     """The answer for a draft that's no longer waiting, saying what became of it if the thread
     knows: saved or turned down already, perhaps on the other channel."""
     async with state.engine.connect() as connection:
-        outcome = await draft_outcome(connection, user_id, draft_id)
+        outcome = await draft_outcome(connection, thread, draft_id)
     return {"status": "draft_not_found", **(outcome or {})}
 
 
 async def record_saved_draft(
-    state: AvaState, user_id: uuid.UUID, draft_id: uuid.UUID, result: dict[str, Any]
+    state: AvaState, thread: Thread, draft_id: uuid.UUID, result: dict[str, Any]
 ) -> None:
     """A draft in the thread was saved: its exchange now points at the entry."""
     if result.get("status") != "saved":
         return
     entry_id = uuid.UUID(str(result["entry_id"]))
     async with state.engine.begin() as connection:
-        await mark_draft(connection, user_id, draft_id, DraftOutcome.SAVED, entry_id)
+        await scope_to_thread(connection, thread)
+        await mark_draft(connection, thread.user_id, draft_id, DraftOutcome.SAVED, entry_id)

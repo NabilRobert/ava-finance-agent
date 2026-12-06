@@ -120,7 +120,10 @@ flowchart TD
    attach, in rupiah only (G2), a known user who isn't being deleted (G3), membership of the
    business (G4), and last the idempotency lookup (G5). A refusal is recorded
    with its reason and returned with a matching HTTP status
-   (`src/ava/api.py: REFUSAL_STATUS`).
+   (`src/ava/api.py: REFUSAL_STATUS`). Once G3 and G4 pass, `check_people`
+   scopes the transaction to the request's owner
+   (`src/ava/owner_scope.py: scope_to`): from then on Postgres shows Ava only
+   that owner's rows (row-level security, migration 0021).
 2. **Attach** (`src/ava/attach.py: attach`) checks the file by its content
    (`src/ava/files.py: check_file`), shrinks an image to 1600 px WebP, seals
    it with the owner's data key (`src/ava/crypto.py`), writes the sealed file
@@ -148,7 +151,10 @@ flowchart TD
    metadata tables, which is what the pipeline ingests.
 5. **Deleting an owner** (`src/ava/deletion.py`) refuses them at once and clears
    their cached answers, can be undone for 3 days, then removes files, entries,
-   the cache, their key and metadata.
+   the cache, their key and metadata. The deleted owner's kind and id go on the
+   deletion list (`src/ava/deletion_list.py: export_deleted`), which is kept out
+   of the backups and copied to the backup bucket; after a restore,
+   `ava deletions-reapply` deletes them again (`reapply_deleted`).
 
 ## The flow on a schedule: Dagster's hourly and nightly jobs
 
@@ -578,7 +584,7 @@ flowchart TD
 | User agreement | The terms and privacy notice a person accepts before Ava keeps anything about them; a new version that changes how data is used asks again (D35) | `src/ava/agreement/`, `src/bot/agreement.py`, `web/src/components/agreement/` |
 | Acceptance | The record that a person accepted a version, where (bot or web) and when; the gates refuse a Telegram person without one for the newest version that needs it (`agreement_needed`) | `agreement_acceptances`, `src/ava/agreement/acceptance.py` |
 | Operator | Who the agreement names as responsible for the data (UU PDP), set in the server's `.env`, never the repo | `AVA_OPERATOR_NAME`, `AVA_OPERATOR_CONTACT` |
-| Approval | A newcomer from Telegram is a pending user until Arthur approves them; the gates refuse them (`awaiting_approval`) until then, and their Telegram name is kept only until he decides | `src/ava/approvals.py`, `ava approvals` |
+| Approval | A newcomer from Telegram is a pending user until Arthur approves them; the gates refuse them (`awaiting_approval`) until then, and a decline clears the Telegram name and username kept on their user row (D36) | `src/ava/approvals.py`, `ava approvals` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `api_entries.py` |
 | Taught word | A word of an entry's name that the owner filed in a category by changing a draft's category; it wins over the word lists and the model next time, for that owner only | `src/ava/categories.py`, `category_words` |
 | Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction, so a salary never counts as spending. Ava stores rupiah only for now; the rules already read yen (see Currency mark) | `ledger_entries.direction`, `entries.py` |
@@ -594,10 +600,14 @@ flowchart TD
 | Telegram login check | Telegram signs the login widget's data with a key made from the bot's token; the web back end checks the signature and that it's under an hour old | `src/web/login.py` |
 | Session cookie | Who is signed in, kept in a signed cookie that scripts can't read (HTTP-only) and that only travels over HTTPS (Secure) | `src/web/sessions.py`, `web/app.py` |
 | CSRF token | A random value the page gets from `/api/me` and sends with every change; another site can make the browser send the cookie, but can't read the token | `sessions.py: checked_change`, `web/src/lib/api.ts` |
+| Row-level security | Postgres policies on the content tables: Ava's login sees and writes only rows of the owner its transaction is scoped to, and none without a scope. The second wall behind each query's owner filter (D38, rule 3) | `migrations/versions/0021_owner_row_security.py`, `src/ava/owner_scope.py` |
+| Scope | The owner (and the person acting) a transaction is limited to, set with `set_config(..., true)` so it ends with the transaction | `owner_scope.py: scope_to`, `chat.py: scope_to_thread` |
 | Gate | One admission check a request must pass before Ava does any work (G1-G5) | `src/ava/gates.py` |
 | Idempotency key | A key the caller sends with each request; a repeat returns the first result instead of doing the work twice | `gates.py: admit`, `idempotency_keys` |
 | File store | The folder on Ava's server holding sealed attachment files, one per attachment id, owner-only permissions | `src/ava/file_store.py`, `AVA_FILES_DIR` |
 | Crypto-shredding | Deleting an owner's data key, which makes every copy of their files unreadable, backups included | `src/ava/crypto.py`, `deletion.py` |
+| Deletion list | Every owner Ava deleted, as `user:<id>` or `business:<id>` lines, kept out of the backups and copied to the bucket, so a restore can't undo a deletion | `src/ava/deletion_list.py`, `ops/backup/export_deletions.sh` |
+| Restore drill | Restoring the newest backup into a throwaway database and re-applying the deletion list, to prove both work | `ops/backup/restore_drill.sh`, `docs/backups.md` |
 | Grace period | The 3 days after a deletion request when nothing is used and the user can undo it | `deletion.py: GRACE_PERIOD` |
 | Grounded | An answer whose citations are all entries Ava actually retrieved | `src/ava/grounding.py` |
 | Owner token | A signed, 60-second token in an MCP call's `_meta` naming whose data the tool may touch | `src/ava/delegation.py`, minted in `mcp_tools.py` |
@@ -629,6 +639,18 @@ flowchart TD
 | i18n | Internationalisation: every word on screen comes from a message file, one per language, so switching language swaps the file | `web/src/i18n/` |
 
 ## Where to change things
+
+- **Add or rename a bot command:** add its handler in `src/bot/handlers.py:
+  messages_router` and a line to `COMMANDS` in `src/bot/replies.py`. That one
+  list feeds both `/help` and the menu Telegram shows on "/", which the bot
+  sets each time it starts (`src/bot/app.py: publish_commands`).
+- **Change what people not yet let in are told:** `WAITING` and `STILL_WAITING`
+  in `src/bot/replies.py`. They're fixed lines: nothing reaches the model.
+
+- **Add a table that holds an owner's data:** give it owner columns, then add
+  it to `POLICIES` in a new migration like `0021_owner_row_security.py`, and
+  to `CONTENT_TABLES` in `tests/test_row_security.py`. Any code that reads it
+  outside the gates must call `scope_to` first.
 
 - **Add a column to a metadata table:** edit `src/ava/metadata/tables.py`
   and `records.py`, raise `SCHEMA_VERSION`, then run `uv run alembic revision
@@ -693,6 +715,26 @@ flowchart TD
 - **Add a grader:** a value in `Grader` (`src/ava/metadata/vocabulary.py`), a
   migration that replaces the `grader` CHECK constraint, its check in
   `src/ava/graders.py`, and its name in `web/src/i18n/*/activity.ts`.
+- **Change the per-person limits or the bot's reply cap:** `QUESTIONS_PER_WINDOW`,
+  `ENTRIES_PER_WINDOW`, `EXPORTS_PER_WINDOW` and `WINDOW_MINUTES` in
+  `src/ava/rate_limits.py` (checked at the gate of a question, a draft and an
+  export; past it, `rate_limited`, 429); `REPLIES_PER_MINUTE` in
+  `src/bot/reply_limit.py`; how often the bot answers people not yet let in
+  (`PER_PERSON`, and `ALL_NEWCOMERS`, half the cap) in `src/bot/newcomer_limit.py`.
+- **Change how long old rows are kept, or the daily deletion cap:**
+  `DRAFT_RETENTION` and `IDEMPOTENCY_RETENTION` in `src/ava/retention.py`;
+  `MAX_DELETIONS_PER_DAY` in `src/ava/deletion.py`. Both jobs run with the
+  owner's login (`src/ava/owner_jobs.py`): Ava's own login can't delete people
+  (migration 0019).
+- **Change the backups:** the scripts are in `ops/backup/` (cron runs
+  `backup_ava.sh` nightly and `export_deletions.sh` daily); how long backups
+  are kept is the bucket's lifecycle rule, `ops/backup/s3-lifecycle.json`. The
+  steps for setting up the bucket and the drill are in `docs/backups.md`.
+- **Update a base image:** look up the tag's new digest with
+  `docker buildx imagetools inspect <image:tag>` and replace the `@sha256:…`
+  after it everywhere it appears (`Dockerfile`, `dashboard/Dockerfile`,
+  `compose.yaml`, `ops/deploy/compose.prod.yaml`, CI). Images are pinned by
+  digest so a re-pushed tag can't change what runs (D38, rule 15).
 - **Show the person's name somewhere new:** read `session.me.display_name` and
   `username` in the page, with `firstName`, `initials` and `handle` from
   `web/src/lib/person.ts` and `PersonAvatar.vue`.
@@ -765,6 +807,19 @@ flowchart TD
 
 ## Traps
 
+- **The owner's login never goes in `.env`.** The database passwords and
+  `AVA_MIGRATOR_DATABASE_URL` live in `ops/deploy/owner.env`, read only by the
+  database, `migrate` and the `jobs` service, so a taken-over app container
+  can't delete people or skip row-level security. Run the owner's commands as
+  `run --rm jobs ava …`, not `run --rm ava ava …`.
+- **A query that returns nothing may be missing its scope, not its data.**
+  Under row-level security Ava's login sees no content rows until the
+  transaction is scoped (`scope_to`). The gates scope for you; work outside
+  them (Ava's tools, the MCP server, writing to the Ask thread, the discard
+  route, `request_deletion`) scopes itself. Tests seed content as the owner's
+  login (`databases.owner`), which owns the tables and isn't subject to the
+  policies.
+
 - **Evidence can't open the warehouse.** Its DuckDB is 1.4 and the warehouse
   is DuckDB 2.0's format, so the dashboard reads its own copy
   (`data/dashboard.duckdb`); rerun `ava-pipeline export-dashboard` after a build.
@@ -797,7 +852,12 @@ flowchart TD
   cause chain to label it `timeout`.
 - **Back up `AVA_FILES_DIR` with the database.** The files live on the
   server's disk, not in Postgres (D18), so a database backup alone has rows
-  without files. Restoring old files is safe: a deleted owner's are unreadable.
+  without files. `ops/backup/backup_ava.sh` takes both. Restoring old files is
+  safe: a deleted owner's are unreadable.
+- **A restore brings back everyone deleted since the backup,** rows and all,
+  and a `deletions` table that never heard of it. That is why the deletion list
+  lives outside the database and the backups (`AVA_DELETION_LIST`, its own
+  volume): run `ava deletions-reapply` after every restore (`docs/backups.md`).
 - **A deletion must move `updated_at` forward.** If it set an older time,
   the warehouse's "only if newer" rule would ignore it.
   `delete_owner_metadata` uses `greatest(updated_at + 1 µs, now)`.

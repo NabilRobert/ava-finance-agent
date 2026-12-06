@@ -5,5 +5,7 @@ import { ApiError } from './api'
 
 export function failureMessage(error: unknown, refusedKey = 'common.refused'): string {
   const { t } = i18n.global
-  return error instanceof ApiError ? t(refusedKey, { reason: error.reason }) : t('common.unreachable')
+  if (!(error instanceof ApiError)) return t('common.unreachable')
+  if (error.reason === 'rate_limited') return t('common.slowDown') // the person's limit (D38)
+  return t(refusedKey, { reason: error.reason })
 }

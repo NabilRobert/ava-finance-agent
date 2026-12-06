@@ -10,14 +10,11 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.tables import users
 from ava.gates import Admission
 from ava.metadata.records import Owner
-from ava.metadata.vocabulary import OwnerKind
+from ava.owner_scope import owner_for
 
 
 def owner_of(admission: Admission) -> Owner:
-    """A business request's records belong to the business, others to the person (I2)."""
-    if admission.business_id is not None:
-        return Owner(kind=OwnerKind.BUSINESS, owner_id=admission.business_id)
-    return Owner(kind=OwnerKind.USER, owner_id=admission.user_id)
+    return owner_for(admission.user_id, admission.business_id)
 
 
 async def owner_today(connection: AsyncConnection, user_id: uuid.UUID) -> date:

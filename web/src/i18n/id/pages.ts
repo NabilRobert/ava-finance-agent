@@ -237,6 +237,8 @@ export default {
     languageNote: 'Untuk tampilan aplikasi. Catatan tetap ditulis bebas.',
     theme: 'Tampilan',
     themeNote: 'Terang atau gelap',
+    export: 'Ekspor data',
+    exportNote: 'Semua catatan sebagai CSV, struk sebagai file, dalam satu ZIP',
     themes: { device: 'Ikuti perangkat', light: 'Terang', dark: 'Gelap' },
     privacy: 'Data & privasi',
     deleteTitle: 'Hapus dataku',

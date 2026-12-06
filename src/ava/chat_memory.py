@@ -21,7 +21,7 @@ from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, Text
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.chat import Thread, in_thread, open_body, person_key
+from ava.chat import Thread, in_thread, open_body, person_key, scope_to_thread
 from ava.content.chat_tables import ChatKind, chat_messages
 from ava.content.tables import users
 from ava.grounding import CITATION
@@ -55,6 +55,7 @@ async def remembered_turns(
     connection: AsyncConnection, master_key: bytes, thread: Thread
 ) -> list[RememberedTurn]:
     """The thread's questions and answers since the last topic marker, oldest first."""
+    await scope_to_thread(connection, thread)
     last_topic = (
         select(func.max(chat_messages.c.created_at))
         .where(*in_thread(thread), chat_messages.c.kind == ChatKind.TOPIC)

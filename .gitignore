@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+# owner.env and the backup settings (ops/deploy/, ops/backup/): same secrets, other names
+*.env
 *.pem
 *.key
 credentials*.json

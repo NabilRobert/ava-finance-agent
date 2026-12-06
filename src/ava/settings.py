@@ -25,8 +25,17 @@ class AvaSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="AVA_", env_file=".env", extra="ignore")
 
     app_database_url: str | None = None
+    # The owner's login, for the daily jobs that delete people and purge old rows (D38): Ava's
+    # own login can't delete a person. The same login the migrations use.
+    owner_database_url: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("AVA_MIGRATOR_DATABASE_URL", "owner_database_url"),
+    )
     # Sealed attachment files, on the disk of the server that runs Ava (D18).
     files_dir: Path = Path("data/files")
+    # Every owner Ava deleted, kept apart from the backups so a restore can't undo a
+    # deletion (D38, rule 9). Outside files_dir: restoring the files must not overwrite it.
+    deletion_list: Path = Path("data/deletion-list/deleted-owners.txt")
     # The secret Ava's front ends (the bot and the web back end) hold (G1).
     caller_key: str | None = None
     # A second secret for the approval routes, held by the web back end only, so the

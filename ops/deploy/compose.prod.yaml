@@ -1,5 +1,9 @@
 # Ava on the server (slice 7, D27): Postgres, Ava's API, the bot, the web
-# back end, and the pipeline's scheduler (Dagster's daemon, D7). Run from this folder with the secrets in ./.env (see env.example):
+# back end, and the pipeline's scheduler (Dagster's daemon, D7). Run from this folder with
+# the secrets in ./.env (env.example) and ./owner.env (owner.env.example). The database
+# passwords and the owner's login live only in owner.env, read by the database, `migrate`
+# and `jobs`: the app containers never hold a login that can delete people or skip
+# row-level security (D38).
 #   docker compose -f compose.prod.yaml up -d --build
 #
 # Nothing is published to the internet: the web back end listens on the
@@ -21,13 +25,9 @@ x-app: &app
 
 services:
   db:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
     restart: unless-stopped
-    environment:
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-      AVA_OWNER_PASSWORD: ${AVA_OWNER_PASSWORD:?set AVA_OWNER_PASSWORD in .env}
-      AVA_APP_PASSWORD: ${AVA_APP_PASSWORD:?set AVA_APP_PASSWORD in .env}
-      AVA_PIPELINE_PASSWORD: ${AVA_PIPELINE_PASSWORD:?set AVA_PIPELINE_PASSWORD in .env}
+    env_file: owner.env  # POSTGRES_PASSWORD and the three logins' passwords
     volumes:
       - ava-db:/var/lib/postgresql/data
       - ../db/roles.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
@@ -45,7 +45,7 @@ services:
     build:
       context: ../..
       target: app
-    env_file: .env
+    env_file: owner.env  # AVA_MIGRATOR_DATABASE_URL
     depends_on:
       db:
         condition: service_healthy
@@ -56,8 +56,21 @@ services:
     <<: *app
     command: ["ava", "serve", "--host", "0.0.0.0", "--port", "8000"]
     volumes:
-      # Sealed attachment files (D18): back this volume up with the database.
+      # Sealed attachment files (D18): backed up with the database (ops/backup/).
       - ava-files:/app/data/files
+    mem_limit: 384m
+
+  # The owner's jobs, run on demand by cron (ops/backup/): purges, deletions, backups of
+  # the files. Never started by `up`; the only app container with the owner's login.
+  jobs:
+    <<: *app
+    profiles: [jobs]
+    restart: "no"
+    env_file: [.env, owner.env]
+    volumes:
+      - ava-files:/app/data/files
+      # The deletion list (D38, rule 9): never in a backup, so a restore can't shorten it.
+      - ava-deletion-list:/app/data/deletion-list
     mem_limit: 384m
 
   bot:
@@ -112,5 +125,6 @@ services:
 volumes:
   ava-db:
   ava-files:
+  ava-deletion-list:
   # The warehouse, the lake and Dagster's run history: rebuildable from Ava's database.
   ava-warehouse:

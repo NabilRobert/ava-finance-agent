@@ -241,6 +241,8 @@ const pages: typeof pagesId = {
     languageNote: 'For the app itself. Entries are still written freely.',
     theme: 'Appearance',
     themeNote: 'Light or dark',
+    export: 'Export data',
+    exportNote: 'Every entry as CSV and every receipt as a file, in one ZIP',
     themes: { device: 'Follow device', light: 'Light', dark: 'Dark' },
     privacy: 'Data & privacy',
     deleteTitle: 'Delete my data',

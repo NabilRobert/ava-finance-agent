@@ -18,6 +18,7 @@ from ava.entries import EntryQuery, find_entries, photos_for
 from ava.help_index import Embedder, search_help
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
+from ava.owner_scope import scope_to
 
 
 def _owner(ctx: Context, secret: bytes) -> Owner:
@@ -41,6 +42,7 @@ def build_mcp_server(engine: AsyncEngine, embedder: Embedder, secret: bytes) -> 
         """The owner's entries between two dates, with totals per direction and currency."""
         owner = _owner(ctx, secret)
         async with engine.connect() as connection:
+            await scope_to(connection, owner)
             found = await find_entries(
                 connection, owner, EntryQuery(date_from, date_to, name_contains)
             )
@@ -60,6 +62,7 @@ def build_mcp_server(engine: AsyncEngine, embedder: Embedder, secret: bytes) -> 
         """Ids of the owner's files attached to these entries; never the files (A3)."""
         owner = _owner(ctx, secret)
         async with engine.connect() as connection:
+            await scope_to(connection, owner)
             photos = await photos_for(
                 connection, owner, [uuid.UUID(entry_id) for entry_id in entry_ids]
             )

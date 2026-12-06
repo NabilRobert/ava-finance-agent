@@ -20,7 +20,7 @@ async def _add_entry(
     databases: Databases, user_id: uuid.UUID, name: str = "Internet bill"
 ) -> uuid.UUID:
     entry_id = uuid.uuid4()
-    async with databases.app.begin() as connection:
+    async with databases.owner.begin() as connection:
         await connection.execute(
             ledger_entries.insert().values(
                 entry_id=entry_id,

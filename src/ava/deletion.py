@@ -9,13 +9,23 @@ then the user can undo it.
 
 The files on disk are removed after their rows' transaction commits. If that
 removal fails, what is left can't be read anyway: its key is already gone.
+
+Only the owner's login deletes people (D38, rule 8, as in the tracker): `ava
+purge-deletions` runs daily with it, deletes at most two owners a day, and alerts
+the admin on each. Anyone else due waits for the next day. One day's wait fits the
+14-day promise (3 days' grace + up to 9 for backups to expire, docs/backups.md); a
+longer queue doesn't, so the alert then says so. Ava's own login can't delete a user
+or a business at all.
 """
 
 import asyncio
+import logging
 import uuid
-from datetime import datetime, timedelta
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime, time, timedelta
 
-from sqlalchemy import ColumnElement, Table, and_, delete, select
+from sqlalchemy import ColumnElement, Table, and_, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
@@ -32,15 +42,19 @@ from ava.content.tables import (
 )
 from ava.file_store import FileStore
 from ava.metadata.records import Owner
-from ava.metadata.tables import requests
+from ava.metadata.tables import deletions, requests
 from ava.metadata.vocabulary import OwnerKind
 from ava.metadata.writer import delete_owner_metadata
+from ava.owner_scope import scope_to
 
+logger = logging.getLogger(__name__)
+MAX_DELETIONS_PER_DAY = 2  # the tracker's cap (D38, rule 8): a runaway job can't empty Ava
 GRACE_PERIOD = timedelta(days=3)  # Arthur, 2026-12-04; 3 + 1 + 7 days fits the 14-day bar (N8)
 
 
 async def request_deletion(connection: AsyncConnection, owner: Owner, now: datetime) -> datetime:
     """Starts the grace period; asking twice keeps the first deadline. Returns the deadline."""
+    await scope_to(connection, owner)  # or row-level security hides the answers to forget
     await forget_answers(connection, owner)
     await connection.execute(
         insert(pending_deletions)
@@ -108,24 +122,66 @@ async def _delete_content(connection: AsyncConnection, owner: Owner) -> list[uui
     return attachment_ids
 
 
-async def purge_due_deletions(engine: AsyncEngine, now: datetime, files: FileStore) -> int:
-    """Deletes every owner whose grace period is over; one transaction each. Returns how many."""
-    async with engine.connect() as connection:
-        due = (
-            await connection.execute(
-                select(pending_deletions.c.owner_kind, pending_deletions.c.owner_id).where(
-                    pending_deletions.c.delete_after <= now
-                )
-            )
-        ).all()
-    for owner_kind, owner_id in due:
-        owner = Owner(kind=owner_kind, owner_id=owner_id)
-        async with engine.begin() as connection:
-            attachment_ids = await _delete_content(connection, owner)
-            await delete_owner_metadata(connection, owner, now)
-            await connection.execute(
-                delete(pending_deletions).where(_is_owner(pending_deletions, owner))
-            )
-        for attachment_id in attachment_ids:
+@dataclass(frozen=True)
+class DeletionRun:
+    deleted: list[Owner]
+    still_due: int  # owners past their grace period, left for the next day by the cap
+
+
+async def _deleted_today(connection: AsyncConnection, now: datetime) -> int:
+    start_of_day = datetime.combine(now.date(), time.min, tzinfo=now.tzinfo)
+    deleted = await connection.scalar(
+        select(func.count()).select_from(deletions).where(deletions.c.deleted_at >= start_of_day)
+    )
+    return deleted or 0
+
+
+async def _due(connection: AsyncConnection, now: datetime) -> list[Owner]:
+    rows = await connection.execute(
+        select(pending_deletions.c.owner_kind, pending_deletions.c.owner_id)
+        .where(pending_deletions.c.delete_after <= now)
+        .order_by(pending_deletions.c.delete_after)
+    )
+    return [Owner(kind=kind, owner_id=owner_id) for kind, owner_id in rows.all()]
+
+
+OnDeleted = Callable[[Owner, int], None]  # the owner just deleted, and how many still wait
+
+
+async def purge_due_deletions(
+    owner_engine: AsyncEngine, now: datetime, files: FileStore, on_deleted: OnDeleted | None = None
+) -> DeletionRun:
+    """Deletes the owners whose grace period is over, oldest first, up to the day's cap;
+    one transaction each. Needs the owner's login: Ava's own can't delete people.
+
+    `on_deleted` runs right after each deletion commits, so a failure later in the run
+    can't leave a committed deletion unannounced."""
+    async with owner_engine.connect() as connection:
+        room = max(0, MAX_DELETIONS_PER_DAY - await _deleted_today(connection, now))
+        due = await _due(connection, now)
+    still_due = len(due) - len(due[:room])
+    for owner in due[:room]:
+        await delete_owner_now(owner_engine, owner, now, files)
+        if on_deleted is not None:
+            on_deleted(owner, still_due)
+    return DeletionRun(due[:room], still_due)
+
+
+async def delete_owner_now(
+    owner_engine: AsyncEngine, owner: Owner, now: datetime, files: FileStore
+) -> None:
+    """Deletes one owner in one transaction, then their files. No cap, no grace: the
+    callers decide (the daily job above, and re-applying the list after a restore)."""
+    async with owner_engine.begin() as connection:
+        attachment_ids = await _delete_content(connection, owner)
+        await delete_owner_metadata(connection, owner, now)
+        await connection.execute(
+            delete(pending_deletions).where(_is_owner(pending_deletions, owner))
+        )
+    for attachment_id in attachment_ids:
+        try:
             await asyncio.to_thread(files.delete, attachment_id)
-    return len(due)
+        except OSError as error:
+            # The rows are gone and the key with them, so what's left can't be read; a
+            # failed removal mustn't stop the run before it lists and alerts this owner.
+            logger.warning("a deleted owner's file stayed on disk: %s", type(error).__name__)

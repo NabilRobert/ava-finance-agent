@@ -21,7 +21,7 @@ MARCH: dict[str, object] = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 
 async def _ask_about_a_secret(databases: Databases) -> None:
     user_id = await add_person(databases.app)
-    async with databases.app.begin() as connection:
+    async with databases.owner.begin() as connection:
         await connection.execute(
             ledger_entries.insert().values(
                 entry_id=uuid.uuid4(),

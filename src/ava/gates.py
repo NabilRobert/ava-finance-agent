@@ -23,6 +23,7 @@ from ava.content.tables import (
     users,
 )
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind, RefusalReason
+from ava.owner_scope import owner_for, scope_to
 
 RUPIAH = "IDR"  # the only currency Ava records; other currencies come later (D20)
 
@@ -113,6 +114,9 @@ async def check_people(connection: AsyncConnection, admission: Admission) -> Non
         raise RefusedError(RefusalReason.AGREEMENT_NEEDED)
     if admission.business_id is not None:
         await _check_membership(connection, admission.user_id, admission.business_id)
+    # Past G3 and G4 the owner is known: row-level security shows only their rows (D38).
+    owner = owner_for(admission.user_id, admission.business_id)
+    await scope_to(connection, owner, admission.user_id)
 
 
 async def _check_membership(

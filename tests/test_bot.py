@@ -15,7 +15,7 @@ from typing import Any
 import httpx
 import pytest
 from aiogram import Bot
-from aiogram.methods import SendMessage
+from aiogram.methods import SendMessage, SetMyCommands
 from aiogram.types import LinkPreviewOptions
 from sqlalchemy import func, select
 
@@ -27,7 +27,7 @@ from ava.content.tables import attachments, ledger_entries, users
 from ava.settings import AvaSettings
 from ava_client import AvaClient
 from bot import replies
-from bot.app import build_dispatcher
+from bot.app import build_dispatcher, publish_commands
 from bot.people import BotContext
 from bot.settings import BotSettings
 from tests.ava_client import CALLER_KEY, MASTER_KEY, OPERATOR_CONTACT, OPERATOR_NAME, add_person
@@ -128,6 +128,40 @@ async def test_a_newcomer_waits_and_only_the_admin_is_told(talk: Conversation) -
     assert talk.seen()[-2:] == [replies.WAITING, replies.STILL_WAITING]
     assert talk.admin_saw() == [await talk.newcomer_notice()]  # once, and to Arthur only
     assert await talk.count(ledger_entries) == 0
+
+
+async def test_a_newcomer_who_keeps_writing_gets_silence_after_three_replies(
+    talk: Conversation,
+) -> None:
+    await _accepted(talk)  # /start's agreement is the first of the three
+    for text in ("halo", "halo?", "halo??"):
+        await talk.person.say(text)
+    assert talk.seen().count(replies.STILL_WAITING) == 2  # the third "halo" gets nothing
+
+
+async def test_help_lists_every_command_the_bot_answers(talk: Conversation) -> None:
+    await _approved(talk)
+    await talk.person.say("/help")
+    for command, _ in replies.COMMANDS:
+        assert f"/{command} " in talk.seen()[-1]
+
+
+async def test_the_command_menu_is_the_same_list(talk: Conversation) -> None:
+    bot = Bot(FAKE_TOKEN, session=talk.session)
+    await publish_commands(bot)
+    [published] = [method for method in talk.session.sent if isinstance(method, SetMyCommands)]
+    assert [command.command for command in published.commands] == [
+        name for name, _ in replies.COMMANDS
+    ]
+
+
+async def test_every_menu_command_has_a_handler(talk: Conversation) -> None:
+    await _approved(talk)
+    for command, _ in replies.COMMANDS:
+        before = len(talk.session.sent)
+        await talk.person.say(f"/{command}")
+        assert len(talk.session.sent) > before, command  # answered
+        assert talk.seen()[-1] != replies.UNREADABLE, command  # not read as an entry
 
 
 async def test_an_approved_person_drafts_and_saves_an_entry(talk: Conversation) -> None:

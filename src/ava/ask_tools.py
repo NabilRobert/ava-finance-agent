@@ -16,6 +16,7 @@ from ava.entries import EntryQuery, EntrySearch, find_entries, photos_for
 from ava.help_index import Embedder, search_help
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ErrorType, StepKind
+from ava.owner_scope import scope_to
 from ava.pricing import estimate_tokens
 from ava.recording import ModelUsage, Recorder, StepFailedError
 
@@ -57,6 +58,7 @@ async def find_my_entries(
     try:
         with deps.recorder.step(StepKind.FIND_ENTRIES):
             async with deps.engine.connect() as connection:
+                await scope_to(connection, deps.owner)
                 found = await find_entries(
                     connection, deps.owner, EntryQuery(date_from, date_to, name_contains)
                 )
@@ -101,6 +103,7 @@ async def list_photos(ctx: RunContext[AskDeps], entry_ids: list[str]) -> list[di
     ]
     with deps.recorder.step(StepKind.LIST_PHOTOS):
         async with deps.engine.connect() as connection:
+            await scope_to(connection, deps.owner)
             photos = await photos_for(connection, deps.owner, wanted)
     deps.photo_ids.extend(str(photo["attachment_id"]) for photo in photos)
     return [

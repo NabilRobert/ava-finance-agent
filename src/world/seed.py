@@ -10,6 +10,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.content.tables import businesses, ledger_entries, memberships, users
+from ava.owner_scope import owner_for, scope_to
 from world.ledgers import Ledger
 
 TIME_ZONE = "Asia/Jakarta"
@@ -30,6 +31,8 @@ async def seed(engine: AsyncEngine, ledgers: list[Ledger]) -> None:
                 await connection.execute(
                     insert(memberships).values(**member, role="owner").on_conflict_do_nothing()
                 )
+            # Row-level security (D38): Ava's login writes only the owner it's scoped to.
+            await scope_to(connection, owner_for(ledger.user_id, ledger.business_id))
             rows = [
                 {
                     **asdict(entry),

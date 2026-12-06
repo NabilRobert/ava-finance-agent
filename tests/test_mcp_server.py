@@ -39,7 +39,7 @@ async def _session(databases: Databases) -> AsyncGenerator[ClientSession]:
 
 
 async def _entry_for(databases: Databases, user_id: uuid.UUID) -> None:
-    async with databases.app.begin() as connection:
+    async with databases.owner.begin() as connection:
         await connection.execute(
             ledger_entries.insert().values(
                 entry_id=uuid.uuid4(),

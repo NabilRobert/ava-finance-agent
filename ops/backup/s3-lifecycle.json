@@ -1,0 +1,12 @@
+{
+  "Rules": [
+    {
+      "ID": "ava-backups-gone-within-7-days",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "ava/" },
+      "Expiration": { "Days": 4 },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 3 },
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 1 }
+    }
+  ]
+}

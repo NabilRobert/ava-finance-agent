@@ -39,8 +39,10 @@ from ava.judge import AnswerToJudge, Judging, maybe_judge
 from ava.load_shedding import LoadShedder, Ticket
 from ava.metadata.vocabulary import ErrorType, RequestKind, RequestStatus, StepKind
 from ava.metadata.writer import record_grades
+from ava.owner_scope import scope_to
 from ava.owners import owner_of, owner_today
-from ava.recording import ModelUsage, Recorder, StepFailedError
+from ava.rate_limits import PersonLimits
+from ava.recording import ModelUsage, Recorder, StepFailedError, model_error_type
 from ava.telemetry import MODEL_SPANS_WITHOUT_CONTENT
 
 GENERATE_TIMEOUT_SECONDS = 12.0  # silence from the model; the speed bar is 15 s (N7)
@@ -62,6 +64,7 @@ class AskServices:
     # Guesses categories the word lists can't place (D31); None in tests that don't need it.
     categoriser: "Categoriser | None" = None
     judging: Judging | None = None  # grades a sample of answers (D33); None: no judge
+    limits: PersonLimits = field(default_factory=PersonLimits)  # per person (D38, rule 12)
 
 
 # Loads the thread's earlier turns (D37), called once the gates have let the person in.
@@ -102,6 +105,8 @@ async def prepare(
         async with engine.begin() as connection:
             with recorder.step(StepKind.GATE):
                 repeat = await admit(connection, admission, services.caller_key)
+                if repeat is None:
+                    await services.limits.admit_question(admission.user_id)
             if repeat is not None:
                 return repeat
             prepared = await _look_up_or_line_up(connection, deps, question, services)
@@ -143,16 +148,6 @@ async def _refuse(engine: AsyncEngine, recorder: Recorder, refusal: RefusedError
     }
 
 
-def _model_error_type(error: BaseException) -> ErrorType:
-    """A timeout anywhere in the chain is a timeout: PydanticAI wraps it in ModelAPIError."""
-    cause: BaseException | None = error
-    while cause is not None:
-        if isinstance(cause, TimeoutError) or type(cause).__name__ == "APITimeoutError":
-            return ErrorType.TIMEOUT
-        cause = cause.__cause__ or cause.__context__
-    return ErrorType.MODEL_ERROR
-
-
 async def _generate(
     prepared: PreparedAsk, services: AskServices, text: str, answer: list[str]
 ) -> AsyncGenerator[str]:
@@ -185,7 +180,7 @@ async def _generate(
         except StepFailedError:
             raise
         except Exception as error:
-            raise StepFailedError(_model_error_type(error)) from error
+            raise StepFailedError(model_error_type(error)) from error
 
 
 async def answer_stream(
@@ -274,6 +269,7 @@ async def _finish(
     spent = sum(step.estimated_cost_microusd for step in recorder.steps)
     now = datetime.now(UTC)
     async with engine.begin() as connection:
+        await scope_to(connection, prepared.deps.owner)  # the cached answer is the owner's
         await recorder.save(connection, recorder.request_record(status, cache_hit=is_hit))
         await record_grades(connection, [grade.record(recorder.request_id) for grade in grades])
         await add_spend(connection, now.date(), spent)

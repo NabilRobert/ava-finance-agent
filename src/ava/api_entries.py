@@ -104,7 +104,8 @@ class EntryChangeBody(BaseModel):
 
 
 def categorising_of(state: AvaState) -> Categorising:
-    return Categorising(state.services.categoriser, state.services.spend_cap_usd)
+    services = state.services
+    return Categorising(services.categoriser, services.spend_cap_usd, services.limits)
 
 
 @router.post("/v1/entries/drafts")
@@ -211,9 +212,10 @@ async def confirm(
     )
     confirm_request = ConfirmRequest(admission, draft_id, corrections)
     result = await confirm_draft(state.engine, confirm_request, state.keys.caller_key)
-    await record_saved_draft(state, body.user_id, draft_id, result)
+    thread = Thread(body.user_id, body.business_id)
+    await record_saved_draft(state, thread, draft_id, result)
     if result.get("status") == "draft_not_found":
-        result = {**result, **await gone_draft(state, body.user_id, draft_id)}
+        result = {**result, **await gone_draft(state, thread, draft_id)}
     problem = CONFIRM_PROBLEM_STATUS.get(str(result.get("status")))
     return JSONResponse(result, status_code=problem) if problem else result_response(result)
 
@@ -234,7 +236,7 @@ async def discard(
         if is_discarded:
             await mark_draft(connection, user_id, draft_id, DraftOutcome.DISCARDED)
     if not is_discarded:
-        gone = await gone_draft(state, user_id, draft_id)
+        gone = await gone_draft(state, Thread(user_id, business_id), draft_id)
         return JSONResponse({**gone, "detail": "no such draft of this person's"}, status_code=404)
     return {"status": "discarded"}
 

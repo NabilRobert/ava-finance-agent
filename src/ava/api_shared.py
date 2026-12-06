@@ -26,6 +26,7 @@ REFUSAL_STATUS = {
     RefusalReason.BUDGET_EXHAUSTED: 503,
     RefusalReason.AWAITING_APPROVAL: 403,
     RefusalReason.TOO_MANY_FILES: 409,
+    RefusalReason.RATE_LIMITED: 429,
     RefusalReason.AGREEMENT_NEEDED: 403,
 }
 CallerKey = Annotated[str | None, Header(alias="X-Caller-Key")]
@@ -83,8 +84,12 @@ async def refusal_of(connection: AsyncConnection, admission: Admission) -> JSONR
     try:
         await check_people(connection, admission)
     except RefusedError as refusal:
-        return JSONResponse(
-            {"status": "refused", "reason": refusal.reason.value},
-            status_code=REFUSAL_STATUS[refusal.reason],
-        )
+        return refused_read(refusal)
     return None
+
+
+def refused_read(refusal: RefusedError) -> JSONResponse:
+    return JSONResponse(
+        {"status": "refused", "reason": refusal.reason.value},
+        status_code=REFUSAL_STATUS[refusal.reason],
+    )

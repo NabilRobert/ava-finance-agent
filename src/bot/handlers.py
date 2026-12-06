@@ -62,6 +62,8 @@ async def _reply_to_draft(message: Message, draft: dict[str, object]) -> bool:
         )
     elif draft.get("reason") == "awaiting_approval":
         await message.answer(replies.STILL_WAITING)
+    elif draft.get("reason") == "rate_limited":
+        await message.answer(replies.SLOW_DOWN)
     return False
 
 
@@ -100,6 +102,14 @@ async def on_delete(message: Message, context: BotContext) -> None:
         await message.answer(replies.DELETE_ASK, reply_markup=replies.delete_buttons())
         return
     await approved_user(message.from_user, message, context)  # says why not
+
+
+async def on_help(message: Message, context: BotContext) -> None:
+    """`/help`: what the bot does and its commands, for people already let in."""
+    if message.from_user is None:
+        return
+    if await approved_user(message.from_user, message, context) is not None:
+        await message.answer(replies.HELP)
 
 
 async def on_new_topic(message: Message, context: BotContext) -> None:
@@ -141,6 +151,7 @@ def messages_router() -> Router:
     router = Router()
     # Commands first: the first matching handler wins, and plain text would catch "/undo".
     router.message(CommandStart())(on_start)
+    router.message(Command("help"))(on_help)
     router.message(Command("delete"))(on_delete)
     router.message(Command("undo"))(on_undo)
     router.message(Command("web"))(on_web)

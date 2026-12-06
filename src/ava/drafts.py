@@ -31,6 +31,7 @@ from ava.owners import owner_of, owner_today
 from ava.parsing.amount import AmbiguityReason
 from ava.parsing.message import AmbiguousEntry, Direction, ParsedEntry, parse_message
 from ava.parsing.sensitive import looks_sensitive
+from ava.rate_limits import PersonLimits
 from ava.recording import Recorder
 
 
@@ -161,25 +162,32 @@ async def draft_entry(
     engine: AsyncEngine, request: DraftRequest, caller_key: str, categorising: Categorising
 ) -> dict[str, Any]:
     work = partial(_read_message, request=request, categorising=categorising)
-    return await _recorded_draft(engine, request.admission, caller_key, work)
+    return await _recorded_draft(engine, request.admission, caller_key, work, categorising.limits)
 
 
 async def draft_from_form(
     engine: AsyncEngine, request: FormDraftRequest, caller_key: str, categorising: Categorising
 ) -> dict[str, Any]:
     work = partial(_store_form, request=request, categorising=categorising)
-    return await _recorded_draft(engine, request.admission, caller_key, work)
+    return await _recorded_draft(engine, request.admission, caller_key, work, categorising.limits)
 
 
 async def _recorded_draft(
-    engine: AsyncEngine, admission: Admission, caller_key: str, work: DraftWork
+    engine: AsyncEngine,
+    admission: Admission,
+    caller_key: str,
+    work: DraftWork,
+    limits: PersonLimits | None,
 ) -> dict[str, Any]:
-    """The gates, the work, and the request's record, in one transaction."""
+    """The gates (with the person's entry limit), the work, and the request's record, in one
+    transaction."""
     recorder = Recorder(admission.user_id, admission.business_id, RequestKind.DRAFT)
     try:
         async with engine.begin() as connection:
             with recorder.step(StepKind.GATE):
                 repeat = await admit(connection, admission, caller_key)
+                if repeat is None and limits is not None:
+                    await limits.admit_entry(admission.user_id)
             if repeat is not None:
                 return repeat
             response = {

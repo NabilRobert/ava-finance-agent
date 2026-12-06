@@ -38,6 +38,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from ava.content.cache_tables import answer_cache
 from ava.judge import finish_judging
 from ava.metadata.tables import grades
+from ava.owner_scope import owner_for, scope_to
 from evals.cases import Case
 from evals.truth import is_right
 
@@ -75,9 +76,12 @@ async def _ask(ava: SuiteAva, case: Case) -> dict[str, Any]:
 async def _forget_cached(engine: AsyncEngine, case: Case) -> None:
     """Ava keeps an answer for the same question on the same day; a repeat would replay it
     ungraded. Only the suite's own synthetic owner's answers are dropped."""
-    owner_id = case.business_id or case.user_id
+    owner = owner_for(case.user_id, case.business_id)
     async with engine.begin() as connection:
-        await connection.execute(delete(answer_cache).where(answer_cache.c.owner_id == owner_id))
+        await scope_to(connection, owner)  # row-level security (D38)
+        await connection.execute(
+            delete(answer_cache).where(answer_cache.c.owner_id == owner.owner_id)
+        )
 
 
 async def _grades_of(engine: AsyncEngine, request_id: str | None) -> dict[str, bool]:

@@ -17,6 +17,7 @@ from ava.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import OwnerKind
+from ava.owner_scope import scope_to
 from tests.ava_client import add_person, attach_form, ava_client, headers, jpeg
 from tests.conftest import Databases
 from tests.scripted_model import scripted_model, services_with
@@ -39,7 +40,7 @@ class CountingAnswers:
 
 async def _add_entry(databases: Databases, user_id: uuid.UUID) -> uuid.UUID:
     entry_id = uuid.uuid4()
-    async with databases.app.begin() as connection:
+    async with databases.owner.begin() as connection:
         await connection.execute(
             ledger_entries.insert().values(
                 entry_id=entry_id,
@@ -118,6 +119,7 @@ async def test_changing_or_deleting_an_entry_raises_the_owners_version(
     entry_id = await _add_entry(databases, user_id)
     seen: list[int] = []
     async with databases.app.begin() as connection:
+        await scope_to(connection, owner)
         seen.append(await data_version(connection, owner))
         renamed = update(ledger_entries).values(transaction_name="Wifi")
         await connection.execute(renamed.where(ledger_entries.c.entry_id == entry_id))
@@ -138,6 +140,7 @@ async def test_removing_a_photo_raises_the_owners_version(databases: Databases) 
             "/v1/attachments", data=attach_form(user_id), files=photo, headers=headers()
         )
     async with databases.app.begin() as connection:
+        await scope_to(connection, owner)
         before = await data_version(connection, owner)
         await connection.execute(attachments.delete())
         assert await data_version(connection, owner) == before + 1
@@ -174,7 +177,7 @@ async def test_a_business_entry_raises_the_business_version_not_the_members(
 ) -> None:
     business_id = uuid.uuid4()
     member = await add_person(databases.app, business_id=business_id)
-    async with databases.app.begin() as connection:
+    async with databases.owner.begin() as connection:
         await connection.execute(
             ledger_entries.insert().values(
                 entry_id=uuid.uuid4(),
@@ -226,7 +229,7 @@ async def test_deletion_removes_the_owners_cached_answers(
         await request_deletion(connection, owner, now)
     async with databases.owner.connect() as connection:
         assert await connection.scalar(select(func.count()).select_from(answer_cache)) == 0
-    await purge_due_deletions(databases.app, now + timedelta(days=4), FileStore(tmp_path))
+    await purge_due_deletions(databases.owner, now + timedelta(days=4), FileStore(tmp_path))
     async with databases.owner.connect() as connection:
         assert await data_version(connection, owner) == 0
 
