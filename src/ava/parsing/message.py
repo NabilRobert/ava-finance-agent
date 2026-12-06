@@ -17,7 +17,6 @@ from typing import Final
 
 from ava.parsing.amount import (
     MAX_TEXT_CHARS,
-    SPELLED_WORDS,
     AmbiguityReason,
     Ambiguous,
     FoundAmount,
@@ -43,6 +42,7 @@ from ava.parsing.keywords import (
     SPENDING_VERBS,
 )
 from ava.parsing.sensitive import hide_long_numbers
+from ava.parsing.spelled import SPELLED_WORDS
 
 MAX_DESCRIPTION_CHARS: Final = 80  # PR1: the entry keeps a short note, not the message.
 

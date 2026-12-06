@@ -18,7 +18,13 @@ from enum import StrEnum
 from typing import Final
 
 from ava.parsing.numbers import number_readings
-from ava.parsing.spelled import NUMBER_VOCABULARY, SPELLED_NUMBER_PATTERN, spelled_number_readings
+from ava.parsing.spelled import (
+    AMBIGUOUS_SPELLED_AMOUNTS,
+    SLANG_WORDS,
+    SPELLED_AMOUNTS,
+    SPELLED_NUMBER_PATTERN,
+    spelled_number_readings,
+)
 
 MIN_UNITLESS_RUPIAH: Final = 1_000  # P3: "kopi 25" could be Rp25 or Rp25.000.
 MAX_ENTRY_RUPIAH: Final = 1_000_000_000  # L2.
@@ -43,23 +49,6 @@ UNIT_MULTIPLIERS: Final[dict[str, int]] = {
 }
 MILLION_OR_BILLION_UNIT: Final = "m"  # Miliar to an Indonesian reader, million in English.
 SIGN_CHARACTERS: Final = "-\u2212\u2013+"  # Hyphen, minus and en dash, which phones swap, and plus.
-
-# Number words ("lima puluh ribu", "sejuta") are read in spelled.py.
-SPELLED_AMOUNTS: Final[dict[str, int]] = {
-    # Jakarta slang from Hokkien numbers. P1 lists goceng, ceban and gopek, and cepek below.
-    "gopek": 500,
-    "seceng": 1_000,
-    "ceceng": 1_000,
-    "noceng": 2_000,
-    "goceng": 5_000,
-    "ceban": 10_000,
-    "goban": 50_000,
-}
-
-# Words whose meaning depends on who's speaking: some mean Rp100,000 by cepek.
-AMBIGUOUS_SPELLED_AMOUNTS: Final[dict[str, tuple[int, ...]]] = {"cepek": (100, 100_000)}
-SLANG_WORDS: Final = frozenset(SPELLED_AMOUNTS) | frozenset(AMBIGUOUS_SPELLED_AMOUNTS)
-SPELLED_WORDS: Final = SLANG_WORDS | NUMBER_VOCABULARY
 
 
 class AmbiguityReason(StrEnum):
