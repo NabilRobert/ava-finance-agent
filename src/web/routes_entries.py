@@ -56,6 +56,7 @@ class FormBody(BaseModel):
     direction: str = "spending"
     occurred_on: date
     business_id: uuid.UUID | None = None
+    currency: str | None = None  # IDR or JPY; Ava checks it (D39)
 
 
 class ConfirmBody(BaseModel):

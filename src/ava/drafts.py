@@ -59,6 +59,7 @@ class FormDraftRequest:
     amount_minor: int
     direction: EntryDirection
     occurred_on: date
+    currency: Currency | None = None  # None: the owner's home currency (D39)
 
 
 # The part of drafting that differs between a message and the form.
@@ -174,7 +175,7 @@ async def _store_form(
         "transaction_name": request.transaction_name,
         "amount_minor": request.amount_minor,
         "amount_choices": None,
-        "currency": await owner_home_currency(connection, request.admission),
+        "currency": request.currency or await owner_home_currency(connection, request.admission),
         "direction": request.direction,
         "category": await choose_category(connection, recorder, entry, categorising),
         "occurred_on": request.occurred_on,

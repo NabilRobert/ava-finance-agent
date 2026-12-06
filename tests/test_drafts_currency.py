@@ -203,3 +203,48 @@ async def test_a_form_entry_in_a_business_ledger_is_rupiah_whatever_the_home(
     member = await add_person(databases.app, business_id=business_id)
     await _set_home(databases, member, Currency.JPY)
     assert (await _form_draft(databases, member, business_id))["currency"] == "IDR"
+
+
+async def _form_in(
+    databases: Databases, currency: str, amount: int, business_id: uuid.UUID | None = None
+) -> httpx.Response:
+    user_id = await add_person(databases.app, business_id=business_id)
+    form: dict[str, Any] = {
+        "user_id": str(user_id),
+        "transaction_name": "Ramen",
+        "amount_minor": amount,
+        "occurred_on": "2026-11-20",
+        "currency": currency,
+    }
+    if business_id is not None:
+        form["business_id"] = str(business_id)
+    async with ava_client(databases.app) as client:
+        return await client.post("/v1/entries/drafts/form", json=form, headers=headers())
+
+
+async def test_a_form_entry_names_its_currency_over_the_home(databases: Databases) -> None:
+    response = await _form_in(databases, "JPY", 1_200)
+    assert response.json()["currency"] == "JPY"
+
+
+async def test_a_form_entry_over_the_yen_limit_is_refused(databases: Databases) -> None:
+    response = await _form_in(databases, "JPY", MAX_ENTRY_YEN + 1)
+    assert response.status_code == httpx.codes.UNPROCESSABLE_ENTITY
+
+
+async def test_a_yen_form_entry_in_a_business_is_refused(databases: Databases) -> None:
+    response = await _form_in(databases, "JPY", 1_200, business_id=uuid.uuid4())
+    assert response.status_code == httpx.codes.UNPROCESSABLE_ENTITY
+
+
+async def test_a_saved_yen_entry_cannot_be_changed_past_the_yen_limit(databases: Databases) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        draft = await _draft(client, user_id, "ramen ¥1200")
+        saved = await _confirm(client, user_id, draft["draft_id"])
+        changed = await client.patch(
+            f"/v1/entries/{saved['entry_id']}",
+            json={"user_id": str(user_id), "amount_minor": MAX_ENTRY_YEN + 1},
+            headers=headers(),
+        )
+    assert changed.status_code == httpx.codes.UNPROCESSABLE_ENTITY
