@@ -25,8 +25,8 @@ code, and the refusal is recorded as metadata, so the pipeline can count
 refusals by reason.
 
 - **G1** The request carries both keys: the caller's key (a secret only
-  Project 9 holds, proving where the request comes from) and an
-  idempotency key (catching repeats).
+  Ava's own front ends hold, the bot and the web back end, proving where the
+  request comes from) and an idempotency key (catching repeats).
 - **G2** A request that records a transaction carries `transaction_name`
   and `transaction_amount` (whole minor units, plus a currency code).
 - **G3** The `user_id` exists.
@@ -99,7 +99,37 @@ refusals by reason.
 - **N7 Speed:** Ava's answers have a p95 under 15 seconds, measured end to
   end with the hosted model (network included).
 - **N8 Deletion:** a deleted owner's rows leave the pipeline's copy and the
-  marts are rebuilt without them, within 14 days, matching Project 9.
+  marts are rebuilt without them, within 14 days, matching the tracker's
+  bar (rule 7 below).
+
+## The tracker's rules (D38)
+
+Ava replaced the finance tracker, which is frozen and public:
+[financed-the-tracker](https://github.com/NabilRobert/financed-the-tracker). Its
+17 rules, as listed in its `docs/status.md` and `docs/planning/threat-model.md`
+on `main`, are Ava's own requirements now. Each is **met**, **planned** (with
+where) or **changed** on purpose (with the decision). Checked against the code
+on 2026-12-06.
+
+| # | Rule | In Ava | Status |
+|---|---|---|---|
+| 1 | Money as integers, never floats | `ledger_entries.amount_minor` is whole rupiah (BigInteger); costs are whole micro-dollars; a test fails on any float in the parser | Met |
+| 2 | Ambiguous input gets a question, never a guess | An unclear amount becomes a `choose_amount` draft that asks which one (D20) | Met |
+| 3 | Per-person row-level security | Ava isolates by owner in code: gates G3 and G4, then every query filtered by the owner from the request; the isolation tests sit at 0. There are no Postgres row-level security policies as a second wall | Planned: "Tracker rules" slice |
+| 4 | Least-privilege database logins | `ava_owner` migrates, `ava_app` runs Ava, `ava_pipeline` reads metadata only (`ops/db/roles.sql`, the migrations' grants); no login bypasses RLS | Met |
+| 5 | Card, account and ID numbers in text are refused (T13) | `src/ava/parsing/sensitive.py`, from the tracker's `main`: card lengths, Luhn, grouped and worded forms, NIK, KTP and account words. Receipt photos, which carry such numbers, are kept as sent, sealed and never read (D10, gate line 6) | Met for text; changed for photos (D10) |
+| 6 | Consent is recorded with the notice's version | The user agreement (D35), in progress | Planned: D35 |
+| 7 | Export and "delete my data", plus a retention purge | Deletion: met (3-day grace, then `ava purge-deletions`, A8). Export: not built. Purge: cached answers expire after an hour, but drafts, idempotency keys and expired sign-in links are never purged | Planned: "Tracker rules" slice |
+| 8 | Only an owner job deletes, at most two people a day, with an alert each time | `ava purge-deletions` runs daily as Ava's app login and deletes every owner whose grace is over, with no cap and no alert | Planned: "Tracker rules" slice |
+| 9 | A deletion survives a restore | Files: yes, the owner's data key is deleted, so restored copies can't be read. Rows: a restored database would bring them back; no deletion list is kept off the server | Planned: "Tracker rules" slice (gate line 3) |
+| 10 | Backups are encrypted and versioned, their key can't delete them, and a restore drill runs | `docs/deploy.md` has a manual `pg_dump` and a tar of the files, neither encrypted nor versioned, and no drill | Planned: "Tracker rules" slice (gate line 4) |
+| 11 | No content in logs, spans or alerts | Spans are allow-listed with no exception text (D26); step spans are tested to hold no question, answer or entry (D33); alerts carry service names, counts and error types only | Met |
+| 12 | Per-person and reply rate limits | Only a global model-slot limit (load shedding, D25) and the $3 daily cap; nothing per person, and the bot has no reply limit | Planned: "Tracker rules" slice |
+| 13 | Replay protection | Idempotency keys on every write (I5); a draft confirms once; sign-in links work once (D30); Telegram updates come by offset | Met |
+| 14 | Media is downloaded only on request | The bot downloads a photo only when an approved person taps ✅ on its draft (`src/bot/buttons.py`); the web uploads only what the person picks | Met |
+| 15 | Nothing is public, and images are pinned by digest | Nothing public: only Caddy faces the internet; Ava and the web listen on loopback (`ops/deploy/compose.prod.yaml`). Images are pinned by tag (`pgvector/pgvector:pg16`, `python:3.12-slim`, `node:24-slim`, `nginx:1.27-alpine`), not digest | Met for exposure; digests planned: "Tracker rules" slice |
+| 16 | A real-data gate, plus an independent review | Ava's own gate (phase 3, seven lines), signed by Arthur on the deployed commit. No independent security review of Ava has been held yet | Planned: the gate (phase 3); the review in the "Tracker rules" slice |
+| 17 | A held-out parser corpus | Ava copied the parser and its tests (254365c), not `tracker/corpus/holdout.jsonl` or its accuracy check (`docs/parser-accuracy.md`); Ava's parser has grown since (spelled numbers, categories, D31) | Planned: "Tracker rules" slice |
 
 ## Where the data comes from
 

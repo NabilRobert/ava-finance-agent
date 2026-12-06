@@ -3,7 +3,7 @@
 Each decision lists the options it beat. **Settled** means Arthur chose
 it, on the date given. Requirement numbers point to phase 2.
 
-## D1: Ava is a separate service in this repo (settled 2026-12-03; replaced by D19)
+## D1: Ava is a separate service in this repo (settled 2026-12-03; replaced by D19, then D38)
 
 Project 9 calls Ava through one contract. Ava has its own real-data
 gate (Arthur, 2026-12-04).
@@ -31,7 +31,7 @@ opens its timeline.
   alone (circular: the classifier would be graded against another
   model).
 
-## D4: The tracker moves from WAHA to Telegram (settled 2026-12-03; Project 9's change)
+## D4: The tracker moves from WAHA to Telegram (settled 2026-12-03; cancelled at the tracker's freeze, D38)
 
 Arthur's decision, made in this project's chat and forwarded to Project
 9's session, which owns the change and its ADR. It matters here because
@@ -860,4 +860,32 @@ without it): `users.display_name` and `users.username` (migration 0015).
   "Masuk sebagai …" before the tap (D30's one-use rule holds). A used or expired
   link says so at once.
 - **Numbering:** D35 is the user agreement, planned in its own session.
+
+## D38: Ava replaces the frozen tracker and takes over its 17 rules (settled 2026-12-06)
+
+**Context:** Ava covers Project 9's scope on a larger scale, so Project 9, the
+WhatsApp finance tracker, is frozen ("freeze 9"). Its repo stays public as a
+portfolio piece, [financed-the-tracker](https://github.com/NabilRobert/financed-the-tracker),
+with `docs/status.md` on `main` recording what it built. Since D19 Ava already
+stood alone; this ends the idea of a contract between them for good.
+
+**Decision:**
+- **No contract, no review role:** nothing calls Ava from the tracker, and no
+  change of Ava's goes through the tracker's review. D1's contract and D4's move
+  to Telegram end here (Ava has its own bot).
+- **The tracker's 17 rules are Ava's requirements:** phase 2 lists each as met,
+  planned or changed, checked against the code. Eight are met as they stand
+  (1, 2, 4, 11, 13, 14, 5 for text, 15 for exposure); one is changed on purpose
+  (5 for photos, D10); the rest are planned.
+- **The gaps get a slice of their own,** "Tracker rules", before Ava's real-data
+  gate: row-level security as a second wall behind the code's owner filter;
+  export and a retention purge; an owner-only deletion job capped at two people
+  a day with an alert each time; a deletion list kept off the server so a
+  restore can't bring rows back; encrypted, versioned backups whose key can't
+  delete them, with a restore drill; per-person and reply rate limits; images
+  pinned by digest; the tracker's held-out parser corpus and accuracy check; an
+  independent security review. The consent record is D35's.
+- **Citing the origin:** where Ava took code or rules from the tracker, it cites
+  file paths on the tracker's `main` (for example `tracker/parsing/`,
+  `docs/planning/threat-model.md`, `tracker/corpus/holdout.jsonl`), never a branch.
 

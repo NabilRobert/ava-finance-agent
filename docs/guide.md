@@ -103,7 +103,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    p9[Project 9] -- "X-Caller-Key, Idempotency-Key" --> api["ava/api.py"]
+    p9["the bot, the web back end"] -- "X-Caller-Key, Idempotency-Key" --> api["ava/api.py"]
     api --> gates["ava/gates.py: admit (G1-G5)"]
     gates -- attach --> attach["ava/attach.py: check, shrink, encrypt, store"]
     gates -- ask --> prepare["ava/ask.py: prepare (cache, cap, load, first row)"]
