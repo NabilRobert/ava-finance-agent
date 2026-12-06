@@ -103,6 +103,7 @@ watch(
         <!-- D35: on phones too, where people paste a code from another app straight in. -->
         <span class="flex items-center gap-2 text-[13px] text-muted md:text-sm" data-test="no-secrets">
           <KeyRound class="size-4 shrink-0" aria-hidden="true" />{{ $t('ask.noSecrets') }}
+          <RouterLink to="/terms" class="text-plum-ink hover:underline">{{ $t('agreement.termsLink') }}</RouterLink>
         </span>
       </div>
     </div>
