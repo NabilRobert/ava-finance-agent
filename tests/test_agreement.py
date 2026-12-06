@@ -147,7 +147,7 @@ async def test_looking_a_person_up_says_whether_they_owe_an_acceptance(
     assert (before["needs_agreement"], after["needs_agreement"]) == (True, False)
 
 
-@pytest.mark.parametrize("language", ["id", "en"])
+@pytest.mark.parametrize("language", ["id", "en", "ja"])
 async def test_the_agreement_names_the_operator_from_the_settings(
     databases: Databases, language: str
 ) -> None:
@@ -170,16 +170,16 @@ async def test_the_agreement_is_refused_while_the_operator_is_unset(
     assert "AVA_OPERATOR_NAME" in response.json()["detail"]
 
 
-async def test_both_texts_say_the_same_things(databases: Databases) -> None:
-    """Every section of the binding Indonesian text has its English translation."""
+async def test_every_translation_has_the_same_sections(databases: Databases) -> None:
+    """Every section of the binding Indonesian text has its English and Japanese translation."""
     headings: list[list[str]] = []
     async with ava_client(databases.app) as client:
-        for language in ("id", "en"):
+        for language in ("id", "en", "ja"):
             params = {"language": language}
             response = await client.get("/v1/agreement", params=params, headers=headers())
             lines = response.json()["text"].splitlines()
             headings.append([line for line in lines if line.startswith("#")])
-    assert len(headings[0]) == len(headings[1])
+    assert len(headings[0]) == len(headings[1]) == len(headings[2])
 
 
 async def test_someone_already_in_ava_accepts_by_user_id(databases: Databases) -> None:
@@ -208,7 +208,8 @@ async def test_accepting_for_an_unknown_user_id_is_refused(databases: Databases)
 
 
 @pytest.mark.parametrize(
-    ("language", "words"), [("id", ("PIN", "NIK", "OTP")), ("en", ("PIN", "NIK", "OTP"))]
+    ("language", "words"),
+    [("id", ("PIN", "NIK", "OTP")), ("en", ("PIN", "NIK", "OTP")), ("ja", ("PIN", "NIK", "OTP"))],
 )
 async def test_the_agreement_says_what_not_to_send(
     databases: Databases, language: str, words: tuple[str, ...]
@@ -219,3 +220,17 @@ async def test_the_agreement_says_what_not_to_send(
         )
     text = response.json()["text"]
     assert all(word in text for word in words)
+
+
+@pytest.mark.parametrize(
+    ("language", "binding"),
+    [("en", "Indonesian text is the binding"), ("ja", "正本はインドネシア語版")],
+)
+async def test_a_translation_says_the_indonesian_text_is_binding(
+    databases: Databases, language: str, binding: str
+) -> None:
+    async with ava_client(databases.app) as client:
+        response = await client.get(
+            "/v1/agreement", params={"language": language}, headers=headers()
+        )
+    assert binding in response.json()["text"]

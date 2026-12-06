@@ -47,6 +47,12 @@ async def test_an_indonesian_telegram_gets_the_indonesian_summary(talk: Conversa
     assert talk.seen()[0].startswith("Sebelum mulai")
 
 
+async def test_a_japanese_telegram_gets_the_japanese_summary(talk: Conversation) -> None:
+    talk.person.user = talk.person.user.model_copy(update={"language_code": "ja"})
+    await talk.person.say("/start")
+    assert talk.seen()[0].startswith("はじめる前に")
+
+
 async def test_a_newcomer_who_declines_leaves_no_trace(talk: Conversation) -> None:
     await talk.person.say("/start")
     await talk.person.tap(agreement.DECLINE)
