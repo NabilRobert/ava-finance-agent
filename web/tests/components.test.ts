@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
+import { ApiError } from '@/lib/api'
 import { createMemoryHistory } from 'vue-router'
 import AddEntry from '@/components/AddEntry.vue'
 import SignIn from '@/components/SignIn.vue'
@@ -100,6 +101,41 @@ describe('a draft', () => {
     expect(card.emitted('closed')).toBeUndefined() // struck through first
     await card.get('[data-test=draft]').trigger('animationend') // then it has lifted off
     expect(card.emitted('closed')).toHaveLength(1)
+  })
+})
+
+describe('a draft handled already, on Telegram or in another tab', () => {
+  const savedElsewhere = new ApiError(404, 'no such draft', {
+    status: 'draft_not_found',
+    outcome: 'saved',
+    entry: { transaction_name: 'kopi', amount_minor: 35000, currency: 'IDR' },
+  })
+
+  it('says it is already saved when saved again', async () => {
+    vi.mocked(api.postJson).mockRejectedValue(savedElsewhere)
+    const card = mount(DraftCard, { props: { draft: DRAFT, businessId: null } })
+    await card.get('[data-test=save]').trigger('click')
+    await flushPromises()
+    expect(card.get('[data-test=settled]').text()).toBe('Already saved: kopi, Rp35.000.')
+    expect(card.find('[data-test=save]').exists()).toBe(false)
+  })
+
+  it('says it is already saved, not that it was dropped', async () => {
+    vi.mocked(api.deleteJson).mockRejectedValue(savedElsewhere)
+    const card = mount(DraftCard, { props: { draft: DRAFT, businessId: null } })
+    await card.get('[data-test=discard]').trigger('click')
+    await flushPromises()
+    expect(card.get('[data-test=settled]').text()).toBe('Already saved: kopi, Rp35.000.')
+    expect(card.emitted('closed')).toBeUndefined()
+  })
+
+  it('says it was turned down when saved later', async () => {
+    const turnedDown = new ApiError(404, 'gone', { status: 'draft_not_found', outcome: 'discarded' })
+    vi.mocked(api.postJson).mockRejectedValue(turnedDown)
+    const card = mount(DraftCard, { props: { draft: DRAFT, businessId: null } })
+    await card.get('[data-test=save]').trigger('click')
+    await flushPromises()
+    expect(card.get('[data-test=settled]').text()).toBe('That draft was already turned down, so nothing was saved.')
   })
 })
 

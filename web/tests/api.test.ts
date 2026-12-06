@@ -41,8 +41,9 @@ describe('the api client', () => {
   })
 
   it("turns a refusal into an ApiError with Ava's reason", async () => {
-    answering(403, { status: 'refused', reason: 'awaiting_approval' })
-    await expect(getJson('/api/entries')).rejects.toEqual(new ApiError(403, 'awaiting_approval'))
+    const refusal = { status: 'refused', reason: 'awaiting_approval' }
+    answering(403, refusal)
+    await expect(getJson('/api/entries')).rejects.toEqual(new ApiError(403, 'awaiting_approval', refusal))
   })
 
   it('signs in with the header that proves the request came from this page', async () => {
