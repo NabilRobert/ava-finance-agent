@@ -25,6 +25,7 @@ from pydantic_ai.toolsets import AbstractToolset
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.answer_cache import CacheKey, cache_key, find_answer, keep_answer
+from ava.answer_tables import TableFiller
 from ava.ask_prompts import RULES, SYSTEM_PROMPTS
 from ava.ask_tools import AskDeps, ask_toolset
 from ava.budget import add_spend, ensure_budget
@@ -181,9 +182,15 @@ async def _generate(
                     model_settings=ModelSettings(timeout=GENERATE_TIMEOUT_SECONDS),
                 )
                 run = await deadline.wait(stack.enter_async_context(streaming))
+                # The model writes [[entries]]; Yosan fills in the rows (answer_tables.py).
+                filler = TableFiller(prepared.deps.pulled_rows)
                 async for delta in deadline.each(run.stream_text(delta=True)):
-                    answer.append(delta)
-                    yield delta
+                    if shown := filler.feed(delta):
+                        answer.append(shown)
+                        yield shown
+                if rest := filler.finish():
+                    answer.append(rest)
+                    yield rest
             spent = run.usage
             usage.append(ModelUsage(services.model_name, spent.input_tokens, spent.output_tokens))
         except StepFailedError:

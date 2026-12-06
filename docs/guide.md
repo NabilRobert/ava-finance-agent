@@ -300,10 +300,14 @@ for it. A question Yosan won't answer because of its language gets
    `src/bot/formatting.py: answer_text`: the citation markers come out, and the
    model's markdown becomes Telegram formatting (bold, italics, `•` bullets). It
    is sent as text plus entities, not HTML, so nothing needs escaping. Figures
-   get one fixed template: the model writes a plain list (`- Makan: Rp185.000`),
-   and a list whose lines all end in an amount becomes a monospace block, names
-   on the left and amounts lined up on the right (`_figures_block`). A long name
-   wraps onto the next line inside the block, never cut; a markdown
+   get one fixed template (`src/bot/figures.py: laid_out`): a monospace block
+   at most `BLOCK_WIDTH` wide, with Entry / Date / Amount columns lined up and
+   amounts on the right. The model never writes entry rows: it writes
+   `[[entries]]`, and Yosan's server fills in the entries its searches found as
+   it streams (`src/ava/answer_tables.py: TableFiller`, in `ask.py: _generate`),
+   each with its citation, so it saves the model's tokens and stays grounded.
+   Totals by category come as `- Makan: Rp185.000` lines and get the same block
+   without a header. A long name wraps inside its column, never cut; a markdown
    table gets the same look. While the answer is still arriving, a half-written
    citation, list line, table row or `**` is held back.
 5. **Delete** (`/delete`, then a button) asks Yosan to delete the person, which
@@ -594,6 +598,7 @@ flowchart TD
 | Word | Meaning | In the code |
 |---|---|---|
 | Yosan | The assistant's name, as people see it (D40). Its code, commands, settings and database logins still say `ava`: `src/ava`, the `ava` command, `AVA_*`, `ava_app` | `src/bot/lines_*.py`, `web/src/i18n/` |
+| Entries table (`[[entries]]`) | The line the model writes where a list of entries belongs; Yosan replaces it with the entries the searches found, one cited line each, so the model doesn't spend tokens on them | `src/ava/answer_tables.py` |
 | Entities | Telegram's way of formatting a message: the plain text plus a list of ranges (bold from character 10 to 18). The bot sends formatting this way rather than as HTML, so a name like `A&W` can't break a message | `src/bot/formatting.py` |
 | Ask thread | One person's conversation with Yosan in one scope (personal, or their own inside a business), the same on Telegram and the web; one row per exchange | `src/ava/chat.py`, `src/ava/content/chat_tables.py` |
 | Exchange | The person's message and Yosan's reply (an answer, a draft card or a note) kept as one row, or a topic marker | `src/ava/chat.py: Exchange` |
@@ -769,10 +774,12 @@ flowchart TD
 - **Add a bot language:** a `lines_<code>.py`, its code in `Language` and
   `language_of` (`src/bot/language.py`), in `LINES` (`replies.py`) and in
   `publish_commands` (`app.py`).
-- **Change how answers look on Telegram:** `src/bot/formatting.py` (the figures
-  template: `_aligned`; where long names wrap: `LABEL_WRAP_WIDTH`, `CELL_WRAP_WIDTH`); what the
-  model is asked to write (brevity, `- name: Rp35.000` lines) is the `FORMAT:`
-  part of `RULES` in `src/ava/ask_prompts.py`.
+- **Change how answers look on Telegram:** `src/bot/formatting.py` (markdown),
+  `src/bot/figures.py` (the figures block; its width is `BLOCK_WIDTH`); the rows
+  Yosan fills in for `[[entries]]`, and how many (`MAX_TABLE_ROWS`), in
+  `src/ava/answer_tables.py`; what the model is asked to write (brevity,
+  `[[entries]]`, totals lines) is the `FORMAT:` part of `RULES` in
+  `src/ava/ask_prompts.py`.
 - **Approve newcomers, businesses and members:** the Admin page of the web app.
   Newcomers can also be approved with `ava approvals list`, then
   `ava approvals approve <id>` (or `decline`).
