@@ -3,6 +3,7 @@
 A big change to it asks them again; a correction doesn't.
 """
 
+import re
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -13,7 +14,7 @@ from sqlalchemy import func, select
 
 import ava.agreement.acceptance
 import ava.agreement.registration
-from ava.agreement import CURRENT_VERSION, AgreementVersion, required_version
+from ava.agreement import CURRENT_VERSION, TEXTS_DIR, AgreementVersion, required_version
 from ava.approvals import TelegramPerson, decide, register_telegram_user
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import approval_requests, users
@@ -219,3 +220,14 @@ async def test_the_agreement_says_what_not_to_send(
         )
     text = response.json()["text"]
     assert all(word in text for word in words)
+
+
+STATED_VERSION = re.compile(r"(?:Version|Versi|バージョン)\s*(\d+)")
+
+
+def test_each_text_states_its_own_version() -> None:
+    for text_file in sorted(TEXTS_DIR.glob("v*.md")):
+        file_version = int(text_file.name[1:].split(".", 1)[0])
+        stated = STATED_VERSION.search(text_file.read_text(encoding="utf-8"))
+        assert stated is not None, text_file.name
+        assert int(stated[1]) == file_version, text_file.name
