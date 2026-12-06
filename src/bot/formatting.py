@@ -28,6 +28,7 @@ from markdown_it.token import Token
 from ava.answer_tables import MONTHS
 from bot import replies
 from bot.cell import box, hanging, refitted, width
+from bot.cjk_emphasis import use_cjk_friendly_emphasis
 from bot.figures import NAME_DAY_AMOUNT, figure_row, has_days, laid_out
 from bot.layout import short_day
 from bot.lines import Lines
@@ -43,6 +44,7 @@ TABLE_DAY = re.compile(r"^(?P<day>\d{1,2}) (?P<month>[A-Z][a-z]{2})(?: (?P<year>
 LIST_LINE = re.compile(r"^\s*(?:[-*+]|\d+[.)])(?:\s|$)")
 WRAPPERS = {"strong": Bold, "em": Italic, "s": Strikethrough}
 
+use_cjk_friendly_emphasis()  # so "食費は**¥3,050**です" is bold (bot/cjk_emphasis.py)
 _markdown = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
 
 BlockKind = Literal["heading", "item", "paragraph", "boxed"]  # boxed: only ever in the box
