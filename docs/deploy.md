@@ -61,38 +61,28 @@ owner pseudonyms in the marts, and the local default must never reach real data.
 
 ## Every day
 
-- **Deletions** whose 3-day grace period is over are purged, at most two people
-  a day, with one Telegram alert to the admin for each (D38, rule 8). It runs
-  with the owner's login (`AVA_MIGRATOR_DATABASE_URL`), since Ava's own login
-  can't delete a person, and needs `TELEGRAM_BOT_TOKEN` and
-  `AVA_ADMIN_TELEGRAM_ID` for the alerts:
+Two cron jobs on the server, both in `ops/backup/` and set up as in
+[docs/backups.md](backups.md):
 
-  ```bash
-  docker compose -f compose.prod.yaml run --rm ava ava purge-deletions
-  ```
+- **`backup_ava.sh`, nightly:** the database and the files volume, encrypted
+  with `age` and sent to the backup bucket (D38, rule 10), then `ava purge`,
+  which drops drafts older than a week, idempotency keys older than a month,
+  and expired sign-in links, invites and cached answers (rule 7).
+- **`export_deletions.sh`, daily:** `ava purge-deletions` deletes the owners
+  whose 3-day grace period is over, at most two a day, with one Telegram alert
+  to the admin for each (rule 8); then the deletion list goes to the bucket, so
+  a restore can't bring anyone back (rule 9).
 
-- **The purge** drops drafts older than a week, idempotency keys older than a
-  month, and expired sign-in links, invites and cached answers (D38, rule 7),
-  also with the owner's login:
+Both `ava` commands run with the owner's login (`AVA_MIGRATOR_DATABASE_URL`),
+since Ava's own login can't delete a person; the alerts need
+`TELEGRAM_BOT_TOKEN` and `AVA_ADMIN_TELEGRAM_ID`. To run one by hand:
 
-  ```bash
-  docker compose -f compose.prod.yaml run --rm ava ava purge
-  ```
+```bash
+docker compose -f compose.prod.yaml run --rm ava ava purge-deletions
+```
 
-  Run both daily, from cron or a systemd timer.
-- **Backups**: the database and the files volume belong together (D18).
-  Restoring files without the database leaves rows without files; files of a
-  deleted owner stay unreadable, since their key is gone.
-
-  ```bash
-  docker compose -f compose.prod.yaml exec -T db pg_dump -U postgres -Fc ava > ava-$(date +%F).dump
-  ```
-
-  ```bash
-  docker run --rm -v ava_ava-files:/files:ro -v "$PWD":/out alpine tar czf /out/ava-files-$(date +%F).tgz -C /files .
-  ```
-
-  Keep the dumps off the server and out of the repo (`*.dump` is ignored).
+After restoring a backup, always run `ava deletions-reapply` the same way
+(docs/backups.md, "Restoring for real").
 
 ## Updating
 

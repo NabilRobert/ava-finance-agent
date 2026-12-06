@@ -55,12 +55,16 @@ async def test_each_deletion_alerts_the_admin_without_naming_anyone(
 ) -> None:
     await _people_asking_to_leave(databases, 3, datetime.now(UTC) - GRACE_PERIOD * 2)
     owner_url = databases.owner.url.render_as_string(hide_password=False)
-    settings = AvaSettings(owner_database_url=owner_url, files_dir=tmp_path)
+    list_file = tmp_path / "deletion-list" / "deleted-owners.txt"
+    settings = AvaSettings(
+        owner_database_url=owner_url, files_dir=tmp_path, deletion_list=list_file
+    )
     alerts = CollectedAlerts()
     run = await run_deletions(settings, alerts)
     assert len(alerts.sent) == len(run.deleted) == 2
     assert all("1 more wait for tomorrow" in text for text in alerts.sent)
     assert all(owner.owner_id.hex[:6] in " ".join(alerts.sent) for owner in run.deleted)
+    assert len(list_file.read_text().splitlines()) == 2  # copied right after the run
 
 
 async def test_avas_own_login_cannot_delete_a_person(databases: Databases) -> None:

@@ -34,7 +34,7 @@ RUN uv sync --locked --no-dev \
     && chown -R app:app /app/transform \
     # Volumes mounted here (attachment files, the warehouse) start as copies of these
     # folders, owner included. Without them, a new volume is root's and the app can't write.
-    && mkdir -p /app/data/files \
+    && mkdir -p /app/data/files /app/data/deletion-list \
     && chown -R app:app /app/data
 
 USER app

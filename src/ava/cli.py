@@ -4,6 +4,7 @@ ava serve                 # the API on 127.0.0.1:8000
 ava index-help            # re-embed the help pages (calls the embedding model)
 ava purge-deletions       # delete owners past their 3-day grace, 2 a day (owner login)
 ava purge                 # drop old drafts, idempotency keys and expired links (owner login)
+ava deletions-reapply     # after a restore: delete again everyone on the deletion list
 ava approvals list        # newcomers waiting for Arthur (D23)
 ava approvals approve ID  # let one in; `decline ID` turns one away
 """
@@ -20,7 +21,7 @@ from ava.api import create_app
 from ava.approvals import decide, list_pending
 from ava.help_index import OpenAICompatibleEmbedder, rebuild_help_index
 from ava.mcp_server import build_mcp_server
-from ava.owner_jobs import run_deletions, run_purge
+from ava.owner_jobs import run_deletions, run_purge, run_reapply
 from ava.settings import AvaSettings
 from ava.telemetry import configure_tracing
 
@@ -80,6 +81,13 @@ def purge() -> None:
         f"{result.signin_links} sign-in links, {result.invites} invites, "
         f"{result.cached_answers} cached answers"
     )
+
+
+@app.command(name="deletions-reapply")
+def deletions_reapply() -> None:
+    """After restoring a backup: deletes again every owner on the deletion list (owner login)."""
+    result = asyncio.run(run_reapply(AvaSettings()))
+    typer.echo(f"{result.listed} owners on the list; {result.deleted_again} deleted again")
 
 
 @app.command()

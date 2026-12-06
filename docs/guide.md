@@ -148,7 +148,10 @@ flowchart TD
    metadata tables, which is what the pipeline ingests.
 5. **Deleting an owner** (`src/ava/deletion.py`) refuses them at once and clears
    their cached answers, can be undone for 3 days, then removes files, entries,
-   the cache, their key and metadata.
+   the cache, their key and metadata. The deleted owner's kind and id go on the
+   deletion list (`src/ava/deletion_list.py: export_deleted`), which is kept out
+   of the backups and copied to the backup bucket; after a restore,
+   `ava deletions-reapply` deletes them again (`reapply_deleted`).
 
 ## The flow on a schedule: Dagster's hourly and nightly jobs
 
@@ -451,6 +454,8 @@ flowchart TD
 | Idempotency key | A key the caller sends with each request; a repeat returns the first result instead of doing the work twice | `gates.py: admit`, `idempotency_keys` |
 | File store | The folder on Ava's server holding sealed attachment files, one per attachment id, owner-only permissions | `src/ava/file_store.py`, `AVA_FILES_DIR` |
 | Crypto-shredding | Deleting an owner's data key, which makes every copy of their files unreadable, backups included | `src/ava/crypto.py`, `deletion.py` |
+| Deletion list | Every owner Ava deleted, as `user:<id>` or `business:<id>` lines, kept out of the backups and copied to the bucket, so a restore can't undo a deletion | `src/ava/deletion_list.py`, `ops/backup/export_deletions.sh` |
+| Restore drill | Restoring the newest backup into a throwaway database and re-applying the deletion list, to prove both work | `ops/backup/restore_drill.sh`, `docs/backups.md` |
 | Grace period | The 3 days after a deletion request when nothing is used and the user can undo it | `deletion.py: GRACE_PERIOD` |
 | Grounded | An answer whose citations are all entries Ava actually retrieved | `src/ava/grounding.py` |
 | Owner token | A signed, 60-second token in an MCP call's `_meta` naming whose data the tool may touch | `src/ava/delegation.py`, minted in `mcp_tools.py` |
@@ -541,6 +546,10 @@ flowchart TD
   `MAX_DELETIONS_PER_DAY` in `src/ava/deletion.py`. Both jobs run with the
   owner's login (`src/ava/owner_jobs.py`): Ava's own login can't delete people
   (migration 0018).
+- **Change the backups:** the scripts are in `ops/backup/` (cron runs
+  `backup_ava.sh` nightly and `export_deletions.sh` daily); how long backups
+  are kept is the bucket's lifecycle rule, `ops/backup/s3-lifecycle.json`. The
+  steps for setting up the bucket and the drill are in `docs/backups.md`.
 - **Update a base image:** look up the tag's new digest with
   `docker buildx imagetools inspect <image:tag>` and replace the `@sha256:…`
   after it everywhere it appears (`Dockerfile`, `dashboard/Dockerfile`,
@@ -650,7 +659,12 @@ flowchart TD
   cause chain to label it `timeout`.
 - **Back up `AVA_FILES_DIR` with the database.** The files live on the
   server's disk, not in Postgres (D18), so a database backup alone has rows
-  without files. Restoring old files is safe: a deleted owner's are unreadable.
+  without files. `ops/backup/backup_ava.sh` takes both. Restoring old files is
+  safe: a deleted owner's are unreadable.
+- **A restore brings back everyone deleted since the backup,** rows and all,
+  and a `deletions` table that never heard of it. That is why the deletion list
+  lives outside the database and the backups (`AVA_DELETION_LIST`, its own
+  volume): run `ava deletions-reapply` after every restore (`docs/backups.md`).
 - **A deletion must move `updated_at` forward.** If it set an older time,
   the warehouse's "only if newer" rule would ignore it.
   `delete_owner_metadata` uses `greatest(updated_at + 1 µs, now)`.

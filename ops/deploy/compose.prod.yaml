@@ -56,8 +56,10 @@ services:
     <<: *app
     command: ["ava", "serve", "--host", "0.0.0.0", "--port", "8000"]
     volumes:
-      # Sealed attachment files (D18): back this volume up with the database.
+      # Sealed attachment files (D18): backed up with the database (ops/backup/).
       - ava-files:/app/data/files
+      # The deletion list (D38, rule 9): never in a backup, so a restore can't shorten it.
+      - ava-deletion-list:/app/data/deletion-list
     mem_limit: 384m
 
   bot:
@@ -112,5 +114,6 @@ services:
 volumes:
   ava-db:
   ava-files:
+  ava-deletion-list:
   # The warehouse, the lake and Dagster's run history: rebuildable from Ava's database.
   ava-warehouse:

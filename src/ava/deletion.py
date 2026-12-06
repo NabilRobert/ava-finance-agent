@@ -147,12 +147,20 @@ async def purge_due_deletions(
         room = max(0, MAX_DELETIONS_PER_DAY - await _deleted_today(connection, now))
         due = await _due(connection, now)
     for owner in due[:room]:
-        async with owner_engine.begin() as connection:
-            attachment_ids = await _delete_content(connection, owner)
-            await delete_owner_metadata(connection, owner, now)
-            await connection.execute(
-                delete(pending_deletions).where(_is_owner(pending_deletions, owner))
-            )
-        for attachment_id in attachment_ids:
-            await asyncio.to_thread(files.delete, attachment_id)
+        await delete_owner_now(owner_engine, owner, now, files)
     return DeletionRun(due[:room], len(due) - len(due[:room]))
+
+
+async def delete_owner_now(
+    owner_engine: AsyncEngine, owner: Owner, now: datetime, files: FileStore
+) -> None:
+    """Deletes one owner in one transaction, then their files. No cap, no grace: the
+    callers decide (the daily job above, and re-applying the list after a restore)."""
+    async with owner_engine.begin() as connection:
+        attachment_ids = await _delete_content(connection, owner)
+        await delete_owner_metadata(connection, owner, now)
+        await connection.execute(
+            delete(pending_deletions).where(_is_owner(pending_deletions, owner))
+        )
+    for attachment_id in attachment_ids:
+        await asyncio.to_thread(files.delete, attachment_id)
