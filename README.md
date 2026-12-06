@@ -14,9 +14,9 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 
 | Path | What it holds |
 |---|---|
-| `src/ava/` | Ava: the API, gates, attach, ask (PydanticAI with owner-locked tools), deletion, encryption, its MCP server and its metadata |
-| `src/bot/` | Ava's Telegram bot (aiogram): a client of Ava's API, with drafts, questions, photos, invite links and deletion |
-| `src/web/` | The web back end (FastAPI): Telegram login, the session cookie, CSRF, and Ava's API behind it |
+| `src/ava/` | Ava: the API, gates, the user agreement, attach, ask (PydanticAI with owner-locked tools), deletion, encryption, its MCP server and its metadata |
+| `src/bot/` | Ava's Telegram bot (aiogram): a client of Ava's API, with the agreement, drafts, questions, photos, invite links and deletion |
+| `src/web/` | The web back end (FastAPI): Telegram login, the agreement, the session cookie, CSRF, and Ava's API behind it |
 | `src/ava_client/` | The one client both front ends use to call Ava's API |
 | `web/` | The web app (Vue 3, TypeScript, Tailwind, Vite, Vitest, vue-router, vue-i18n): one page each for Home, Entries, Add, Ask, Insights, Businesses, Admin, Account and About, in Indonesian or English; a sidebar on desktop and a bottom bar on phones |
 | `src/world/` | The seeded synthetic world: metadata as Ava would record it, and people with entries for Ava's real runs |
