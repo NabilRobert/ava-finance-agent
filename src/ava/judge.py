@@ -7,8 +7,8 @@ same daily cap (N1). A sampled answer is judged in the background, so nobody wai
 it; a failure, a timeout or a spent cap just leaves that answer unjudged.
 
 The judge is the answer model itself by default, which may go easy on its own answers;
-the fixed graders (src/ava/graders.py) don't share that blind spot, and the offline suite
-(evals/) checks the judge against answers whose right score is known.
+the fixed graders (src/ava/graders.py) don't share that blind spot. Checking the judge
+against answers whose right score is known is the offline suite's job (D33, next step).
 """
 
 import asyncio

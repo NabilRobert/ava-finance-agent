@@ -760,3 +760,50 @@ The entry list says which entries have receipts (never what they say).
   does); a soft delete with undo (more state for a rarely used action);
   replacing in one server call (a second route for what two existing calls do).
 
+## D33: Every request is graded, Ava's steps are traced, and the admin sees both (settled 2026-12-06)
+
+**Context:** asked for a grader on every request and every pull of data
+("either an AI model that grades it or a set one"), for agent-observability to
+watch Ava's processes, and for an admin-only dashboard of what Ava does. Ava had
+one fixed check (grounding), and D26 traced requests only, not their steps.
+
+**Decision:**
+- **Fixed graders on every request, a model on a sample** (chosen over fixed
+  checks only, which can't judge helpfulness, and a model on everything, which
+  roughly doubles the cost per question). The fixed ones (`src/ava/graders.py`):
+  `grounded`; `numbers_from_tools` (every rupiah figure in an answer is an
+  amount or total the tools returned, or the sum of the cited entries; a
+  rounded "Rp4,25 jt" may differ by less than its last digit); `no_leak` (no
+  environment variable, key, connection string, server path, uncited id or
+  Ava's own instructions); for drafts, `draft_kept` and `category_kept` when the
+  person saves or turns one down. The judge (`src/ava/judge.py`) scores
+  `AVA_JUDGE_SAMPLE_RATE` (10%) of answers 1 to 5 after they're sent, from what
+  the answer model saw; 4 or 5 passes. It's a priced `judge` step under the same
+  $3 cap; a failure or a spent cap leaves the answer unjudged.
+- **Only verdicts are kept,** in a new metadata table, `grades` (migration
+  0014): grader, rule or model, passed, the judge's score. Never the text. The
+  warehouse doesn't ingest it yet: its deletions only know the four older
+  tables, and a grade must go when its owner does.
+- **Steps as spans** (chosen over keeping one span per request): every recorded
+  step is a span (`ava gate`, `ava generate`...), with kind, tokens, cost and
+  error type; PydanticAI's own spans add each model and tool call in the GenAI
+  conventions, with content off (`include_content=False`). A test asks about a
+  named entry and checks no span holds the question, the answer or the entry.
+  Each request row now keeps its `trace_id`. The watcher counts only request
+  spans, or step spans would dilute its 1-in-5 rule and turn quality failures
+  into outage alerts.
+- **The admin dashboard** ("Proses Ava", `/admin/activity`): a window's
+  numbers, each grader's pass rate, and the latest requests with their steps,
+  grades and a link to their trace. It reads metadata through Ava's admin route
+  (both keys); a person shows as a six-character tag from their id.
+- **Next: the offline suite.** The full grader, judge included, on the synthetic
+  questions (`src/world/questions.py`), whose right figures are known, as an
+  Inspect AI suite like agent-eval-harness, so a prompt change that makes Ava
+  worse fails before release. It adds Inspect AI as a dev dependency and costs
+  model money per run, so it waits for the go-ahead.
+- **Considered:** a separate judge model (fairer to the answers, but a second
+  price and endpoint; the fixed graders cover its blind spot meanwhile); scoring
+  inside the warehouse (only metadata reaches it, so it can't read answers);
+  Jaeger's own UI as the dashboard (it shows spans, not grades or cost against
+  the cap, and isn't public on the server).
+

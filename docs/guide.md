@@ -377,11 +377,25 @@ flowchart TD
     `src/ava/entry_changes.py: change_entry, delete_entry` and
     `src/ava/receipts.py: open_receipt, delete_receipt`. Drawers and sheets
     share `components/OverlayPanel.vue`; their motion is `web/src/drawer.css`.
+13. **Grades, traces and the admin's dashboard** (D33): when an answer ends,
+    `src/ava/ask.py: _conclude` grades it (`src/ava/graders.py: grade_answer`)
+    and `_finish` writes the grades (`metadata/writer.py: record_grades`) beside
+    the request. `src/ava/judge.py: maybe_judge` then lets a model score a
+    sample in the background. Saving or dropping a draft grades the draft's own
+    request (`src/ava/confirm.py`). Every step is a span
+    (`src/ava/recording.py: Recorder.step`), so agent-observability shows each
+    request step by step. The admin's "Proses Ava" page
+    (`web/src/pages/ActivityPage.vue`) reads `/api/admin/activity`
+    (`src/web/routes_business.py`), which forwards to
+    `src/ava/api_activity.py` and `src/ava/activity.py`.
 
 ## Glossary
 
 | Word | Meaning | In the code |
 |---|---|---|
+| Grade | One check's verdict on one request (passed or not, and the AI judge's 1-5 score), kept in the `grades` table, never with the text | `src/ava/graders.py`, `src/ava/judge.py` |
+| AI judge | A model that scores a sample of answers after they're sent, from what the answer model saw | `src/ava/judge.py` |
+| Step span | One step of a request (gate, generate, judge...) as a span in agent-observability's viewer, under the request's span | `src/ava/recording.py: Recorder.step` |
 | Receipt (struk) | A photo or PDF attached to an entry, kept encrypted on the server's disk; Ava never reads it, and only its owner can open it | `src/ava/attach.py`, `src/ava/receipts.py` |
 | Edit drawer | The panel that slides in from the right (the whole screen on a phone) to change or delete a saved entry | `web/src/components/entries/EntryDrawer.vue` |
 | Metadata | What happened to a request (kind, status, timings, tokens), never its content | `src/ava/metadata/tables.py` |
@@ -500,6 +514,11 @@ flowchart TD
   `src/ava/entry_changes.py`, `EntryChangeBody` in `src/ava/api_entries.py` and
   `src/web/routes_entries.py`, and the fields in
   `web/src/components/entries/EntryFields.vue`.
+- **Add a grader:** a value in `Grader` (`src/ava/metadata/vocabulary.py`), a
+  migration that replaces the `grader` CHECK constraint, its check in
+  `src/ava/graders.py`, and its name in `web/src/i18n/*/activity.ts`.
+- **Change how often the AI judge grades, or its rubric:** `AVA_JUDGE_SAMPLE_RATE`;
+  `INSTRUCTIONS` and `PASSING_SCORE` in `src/ava/judge.py`.
 - **Change how many receipts an entry takes, or their size:** `MAX_FILES_PER_ENTRY`
   and `MAX_FILE_BYTES` in `src/ava/files.py`, and the same two numbers in
   `web/src/lib/receipts.ts` (`MAX_RECEIPTS`, `MAX_RECEIPT_BYTES`).
