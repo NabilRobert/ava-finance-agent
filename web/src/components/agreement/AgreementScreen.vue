@@ -4,10 +4,10 @@
 // Declining as a newcomer signs out, so the cookie, all there was, goes too; someone
 // already in Ava keeps their data and can read the text again or delete it.
 import { Check } from 'lucide-vue-next'
-import { onMounted, ref, watch } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError, postJson } from '@/lib/api'
-import { acceptAgreement, fetchAgreement, type Agreement } from '@/lib/agreement'
+import { acceptAgreement, useAgreement } from '@/lib/agreement'
 import BusyLabel from '@/components/BusyLabel.vue'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
 import GateNote from '@/components/signin/GateNote.vue'
@@ -18,21 +18,11 @@ const CHANGED = 409 // Ava's answer when the agreement changed after it was show
 
 const props = defineProps<{ isNewcomer: boolean }>()
 const emit = defineEmits<{ done: [] }>()
-const { t, locale } = useI18n()
-const agreement = ref<Agreement | null>(null)
+const { t } = useI18n()
+const { agreement, problem, load } = useAgreement()
 const note = ref('')
-const problem = ref('')
 const isAccepting = ref(false)
 const hasDeclined = ref(false)
-
-async function load(): Promise<void> {
-  try {
-    agreement.value = await fetchAgreement(locale.value)
-    problem.value = ''
-  } catch {
-    problem.value = t('agreement.unavailable')
-  }
-}
 
 async function accept(): Promise<void> {
   if (!agreement.value) return
@@ -58,9 +48,6 @@ async function signOut(): Promise<void> {
   await postJson('/api/logout')
   emit('done')
 }
-
-onMounted(load)
-watch(locale, load)
 </script>
 
 <template>

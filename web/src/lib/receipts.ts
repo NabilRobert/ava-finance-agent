@@ -11,6 +11,11 @@ export function isPhoto(receipt: Receipt): boolean {
   return receipt.media_type.startsWith('image/')
 }
 
+// The translation key naming what the receipt is: a photo or a PDF.
+export function kindKey(receipt: Receipt): string {
+  return isPhoto(receipt) ? 'receipt.photo' : 'receipt.pdf'
+}
+
 // The receipt's address on the web back end; the session cookie authorises it.
 export function receiptUrl(receipt: Receipt, businessId: string | null, download = false): string {
   const query = new URLSearchParams()

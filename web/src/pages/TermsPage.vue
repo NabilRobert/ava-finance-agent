@@ -2,29 +2,13 @@
 // /terms (D35): the agreement for anyone, signed in or not. The bot's summary links here,
 // and so does Account. Shown in the interface language; Indonesian is the binding text.
 import { ArrowLeft } from 'lucide-vue-next'
-import { onMounted, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { fetchAgreement, type Agreement } from '@/lib/agreement'
+import { useAgreement } from '@/lib/agreement'
 import AvaWordmark from '@/components/AvaWordmark.vue'
 import GateNote from '@/components/signin/GateNote.vue'
 import AgreementText from '@/components/agreement/AgreementText.vue'
 import LangSwitch from '@/layout/LangSwitch.vue'
 
-const { t, locale } = useI18n()
-const agreement = ref<Agreement | null>(null)
-const problem = ref('')
-
-async function load(): Promise<void> {
-  try {
-    agreement.value = await fetchAgreement(locale.value)
-    problem.value = ''
-  } catch {
-    problem.value = t('agreement.unavailable')
-  }
-}
-
-onMounted(load)
-watch(locale, load)
+const { agreement, problem } = useAgreement()
 </script>
 
 <template>

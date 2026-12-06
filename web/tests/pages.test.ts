@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { spendingSlices } from '@/lib/categories'
+import { slicesOf, toggled, totalsByCategory } from '@/lib/categories'
 import { lastDayOf, monthRange, shortDate } from '@/lib/month'
 import { PAGES, landingFor, pagesFor } from '@/lib/pages'
 import type { Entry } from '@/lib/types'
@@ -30,6 +30,9 @@ describe('who may open which page', () => {
 })
 
 describe('spending by category', () => {
+  const spendingSlices = (entries: Entry[], maxSlices?: number) =>
+    slicesOf(totalsByCategory(entries), new Set(), maxSlices)
+
   it('splits spending into shares, biggest first, arcs end to end', () => {
     const slices = spendingSlices([spent('Makan', 300), spent('Transport', 100)])
     expect(slices.map((s) => [s.label, s.share, s.startsAt])).toEqual([
@@ -51,6 +54,12 @@ describe('spending by category', () => {
       5,
     )
     expect(slices.map((s) => s.label)).toEqual(['C0', 'C1', 'C2', 'C3', 'C4'])
+  })
+
+  it('a click hides a shown category and shows a hidden one', () => {
+    const hidden = toggled(new Set(['Makan']), 'Transport')
+    expect([...hidden]).toEqual(['Makan', 'Transport'])
+    expect([...toggled(hidden, 'Makan')]).toEqual(['Transport'])
   })
 
   it('ignores income', () => {

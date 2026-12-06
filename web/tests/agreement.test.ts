@@ -8,6 +8,7 @@ import { readAgreement, spansOf } from '@/lib/agreement'
 import App from '@/App.vue'
 import AgreementScreen from '@/components/agreement/AgreementScreen.vue'
 import { createAvaRouter } from '@/router'
+import { i18n } from '@/i18n'
 import type { Me } from '@/lib/types'
 
 vi.mock('@/lib/api', async (original) => ({
@@ -105,6 +106,17 @@ describe('the agreement before Yosan', () => {
   it('the sign-in page links to the agreement', async () => {
     const app = await openApp({ signed_in: false })
     expect(app.findAll('a[href="/terms"]').length).toBeGreaterThan(0)
+  })
+
+  it('changing the language loads the agreement again in that language', async () => {
+    await screen(true)
+    i18n.global.locale.value = 'ja'
+    try {
+      await flushPromises()
+      expect(vi.mocked(api.getJson)).toHaveBeenLastCalledWith('/api/agreement', { language: 'ja' })
+    } finally {
+      i18n.global.locale.value = 'en'
+    }
   })
 
   it('/terms shows the agreement to anyone, signed in or not', async () => {

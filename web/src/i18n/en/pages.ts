@@ -61,7 +61,6 @@ const pages: typeof pagesId = {
   },
   entries: {
     loading: 'Opening {month}…',
-    truncated: 'Showing the newest 200 entries. Pick a month to see the rest.',
     empty: 'No entries yet.',
     direction: 'Direction',
     month: 'Month',
@@ -200,7 +199,6 @@ const pages: typeof pagesId = {
     owner: 'Owner',
     member: 'Member',
     waiting: 'waiting for approval',
-    joinPending: 'join pending',
     invite: 'Invite link',
     share: 'Share this; it opens Yosan on Telegram and lasts 7 days:',
     how: 'How businesses work',
@@ -230,7 +228,6 @@ const pages: typeof pagesId = {
     approve: 'Approve',
     decline: 'Decline',
     approveAll: 'Approve all ({n})',
-    nobody: 'Nobody is waiting.',
   },
   account: {
     confirmTitle: 'Delete your data?',
