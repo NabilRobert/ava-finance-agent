@@ -10,6 +10,7 @@ const app: typeof appId = {
     insights: 'Insights',
     businesses: 'Businesses',
     admin: 'Admin',
+    activity: 'Ava at work',
     account: 'Account',
     businessEntries: 'Business entries',
     more: 'More',

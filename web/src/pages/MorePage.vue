@@ -22,6 +22,7 @@ const pages = computed(() => pagesFor(viewer.value, MORE))
 function noteFor(name: string): string {
   if (name === 'insights') return t('more.insightsNote')
   if (name === 'about') return t('more.aboutNote')
+  if (name === 'activity') return t('activity.moreNote')
   if (name === 'account') return t('shell.telegram')
   if (name === 'admin') return t('more.adminNote', { n: waitingCount.value })
   if (name !== 'businesses') return ''

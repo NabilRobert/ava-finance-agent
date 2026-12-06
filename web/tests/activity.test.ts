@@ -1,0 +1,100 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as api from '@/lib/api'
+import { dollars, duration, type Activity } from '@/lib/activity'
+import ActivityPage from '@/pages/ActivityPage.vue'
+
+vi.mock('@/lib/api', async (original) => ({
+  ...(await original<typeof import('@/lib/api')>()),
+  getJson: vi.fn(),
+}))
+
+const ACTIVITY: Activity = {
+  since: '2026-12-05T12:00:00Z',
+  spend_cap_usd: 3,
+  traces_url: 'http://viewer:16686',
+  summary: {
+    requests: [
+      { kind: 'ask', status: 'succeeded', count: 3 },
+      { kind: 'ask', status: 'failed', count: 1 },
+    ],
+    refusals: {},
+    cost_microusd: 4200,
+    spent_today_microusd: 4200,
+    answer_median_ms: 2400,
+    cache_hits: 1,
+    asks: 4,
+    grades: [{ grader: 'numbers_from_tools', graded: 4, passed: 3, average_score: null }],
+    feedback: { up: 2 },
+  },
+  requests: [
+    {
+      request_id: 'r1',
+      kind: 'ask',
+      status: 'failed',
+      refusal_reason: null,
+      cache_hit: false,
+      started_at: '2026-12-06T09:12:00Z',
+      latency_ms: 2600,
+      trace_id: 'a'.repeat(32),
+      who: '3f2a6c',
+      for_business: false,
+      steps: [
+        {
+          step_id: 's1',
+          step_kind: 'generate',
+          attempt: 1,
+          status: 'succeeded',
+          error_type: null,
+          latency_ms: 2300,
+          input_tokens: 812,
+          output_tokens: 40,
+          model: 'gpt-5-mini',
+          estimated_cost_microusd: 1200,
+        },
+      ],
+      grades: [{ grader: 'numbers_from_tools', graded_by: 'rule', passed: false, score: null }],
+    },
+  ],
+}
+
+beforeEach(() => vi.clearAllMocks())
+
+describe('the activity dashboard', () => {
+  it('shows the window in numbers and each request with its grades', async () => {
+    vi.mocked(api.getJson).mockResolvedValue(ACTIVITY)
+    const page = mount(ActivityPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    expect(api.getJson).toHaveBeenCalledWith('/api/admin/activity', { hours: 24, kind: '', only_problems: '' })
+    expect(page.get('[data-test=activity-stats]').text()).toContain('1 failed')
+    expect(page.get('[data-test=request-row]').text()).toContain('Figures from entries')
+  })
+
+  it('opens a request into its steps and a link to its trace', async () => {
+    vi.mocked(api.getJson).mockResolvedValue(ACTIVITY)
+    const page = mount(ActivityPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    await page.get('[data-test=request-row]').trigger('click')
+    const steps = page.get('[data-test=request-steps]')
+    expect(steps.text()).toContain('gpt-5-mini')
+    expect(steps.get('a').attributes('href')).toBe(`http://viewer:16686/trace/${'a'.repeat(32)}`)
+  })
+
+  it('asks for problems only when the switch is on', async () => {
+    vi.mocked(api.getJson).mockResolvedValue(ACTIVITY)
+    const page = mount(ActivityPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    await page.get('[role=switch]').trigger('click')
+    await flushPromises()
+    expect(api.getJson).toHaveBeenLastCalledWith('/api/admin/activity', { hours: 24, kind: '', only_problems: 'true' })
+  })
+})
+
+describe('how the dashboard writes numbers', () => {
+  it('keeps the digits of a small spend and writes seconds the way people read them', () => {
+    expect(dollars(4200)).toBe('$0.0042')
+    expect(dollars(1_250_000)).toBe('$1.25')
+    expect(duration(2400, 'id')).toBe('2,4 dtk')
+    expect(duration(380, 'en')).toBe('380 ms')
+  })
+})

@@ -76,9 +76,9 @@ describe('what a visitor sees', () => {
     ])
   })
 
-  it('the admin, even while waiting: the console, to approve themselves', async () => {
+  it('the admin, even while waiting: the console and Ava at work, to approve themselves', async () => {
     const { app, router } = await open({ signed_in: true, status: 'pending', is_admin: true })
-    expect(sidebarOf(app)).toEqual(['Admin'])
+    expect(sidebarOf(app)).toEqual(['Admin', 'Ava at work'])
     expect(router.currentRoute.value.path).toBe('/admin')
   })
 

@@ -9,6 +9,7 @@ export default {
     insights: 'Wawasan',
     businesses: 'Usaha',
     admin: 'Admin',
+    activity: 'Proses Ava',
     account: 'Akun',
     businessEntries: 'Catatan usaha',
     more: 'Lainnya',
