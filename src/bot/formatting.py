@@ -18,6 +18,7 @@ a list line or table row, an unclosed `**`.
 
 import re
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Literal
 
 from aiogram.utils.formatting import Bold, Code, Italic, Pre, Strikethrough, Text
@@ -28,6 +29,7 @@ from ava.answer_tables import MONTHS
 from bot import replies
 from bot.cell import box, hanging, refitted, width
 from bot.figures import NAME_DAY_AMOUNT, figure_row, has_days, laid_out
+from bot.layout import short_day
 from bot.lines import Lines
 
 # A citation marker still being written at the end of the text: "[", "[ent", "[entry:2f3a".
@@ -150,10 +152,10 @@ def _with_own_day(row: list[str], lines: Lines) -> list[str]:
     match = TABLE_DAY.match(row[1]) if len(row) == NAME_DAY_AMOUNT else None
     if match is None or match["month"] not in MONTHS:
         return row
-    month = lines.months[MONTHS.index(match["month"])]
-    pattern = lines.short_date_with_year_pattern if match["year"] else lines.short_date_pattern
-    day = pattern.format(day=int(match["day"]), month=month, year=match["year"])
-    return [row[0], day, row[2]]
+    # No year means this year (Yosan adds it otherwise), so short_day leaves it off.
+    year = int(match["year"]) if match["year"] else date.today().year
+    day = date(year, MONTHS.index(match["month"]) + 1, int(match["day"]))
+    return [row[0], short_day(day.isoformat(), lines), row[2]]
 
 
 def _closing(tokens: list[Token], start: int) -> int:

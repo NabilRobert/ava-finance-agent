@@ -3,9 +3,11 @@
 from datetime import date
 from typing import Any
 
+from aiogram.utils.formatting import Text
+
 from bot import layout
 from bot.agreement import with_bold_heading
-from bot.cell import padded, two_sides
+from bot.cell import BLOCK_WIDTH
 from bot.lines_en import EN
 from bot.lines_id import ID
 from bot.lines_ja import JA
@@ -13,8 +15,7 @@ from bot.lines_ja import JA
 TODAY = date(2026, 12, 6)
 # Cards show the day relative to the real today, so their tests build the label the same way.
 DAY = date.today().isoformat()
-SHOWN_DAY = layout.day_label(DAY, EN)
-DETAILS = two_sides("Spent · Makan", SHOWN_DAY)[0]  # the day on the box's right edge
+SHORT_DAY = layout.short_day(DAY, EN)
 
 
 def _draft(**changes: Any) -> dict[str, Any]:
@@ -29,20 +30,34 @@ def _draft(**changes: Any) -> dict[str, Any]:
     return {**draft, **changes}
 
 
-def test_a_draft_card_is_a_bold_first_line_then_its_details_in_the_box() -> None:
-    assert layout.draft_card(_draft(), EN).as_html() == (
-        f"<b>kopi</b> · Rp35.000\n<pre>{DETAILS}</pre>Save it?"
-    )
+def _lines_of(card: Text) -> list[str]:
+    return card.as_kwargs()["text"].split("\n")
 
 
-def test_the_day_sits_on_the_right_edge_of_the_box() -> None:
-    assert DETAILS.endswith(SHOWN_DAY)
-    assert DETAILS == padded(DETAILS)
+def test_a_draft_card_asks_in_bold_then_shows_the_entry_in_the_box() -> None:
+    card = layout.draft_card(_draft(), EN)
+    assert card.as_html().startswith("<b>Save it?</b>\n<pre>Entry ")
+    heading, header, row, kind = _lines_of(card)
+    assert heading == "Save it?"
+    assert header.startswith("Entry") and header.endswith("Amount")
+    assert row.startswith("kopi") and row.endswith("Rp35.000")
+    assert kind.startswith("Spent · Makan")
+
+
+def test_a_card_keeps_title_date_and_amount_in_the_columns_of_an_answer() -> None:
+    _, header, row, _ = _lines_of(layout.draft_card(_draft(), EN))
+    assert header.index("Date") == row.index(SHORT_DAY)  # the day under Date
+    assert len(header) == len(row) == BLOCK_WIDTH  # the amount on the right edge
+
+
+def test_a_day_in_another_year_shows_its_year_on_the_card() -> None:
+    row = _lines_of(layout.draft_card(_draft(occurred_on="2025-11-28"), EN))[2]
+    assert " 28 Nov 2025 " in row
 
 
 def test_an_income_draft_says_income() -> None:
-    card = layout.draft_card(_draft(direction="income", category="Gaji"), EN).as_html()
-    assert "<pre>Income · Gaji " in card
+    kind = _lines_of(layout.draft_card(_draft(direction="income", category="Gaji"), EN))[-1]
+    assert kind.startswith("Income · Gaji ")
 
 
 def test_an_unclear_amount_asks_which_with_the_name_in_bold() -> None:
@@ -50,20 +65,21 @@ def test_an_unclear_amount_asks_which_with_the_name_in_bold() -> None:
     assert card.as_html() == "<b>kopi</b>: which amount did you mean?"
 
 
-def test_a_saved_card_keeps_the_whole_entry_in_the_box_under_its_heading() -> None:
-    name_line = two_sides("kopi", "Rp35.000")[0]
-    assert layout.saved_card(_draft(), has_photo=False, lines=EN).as_html() == (
-        f"✅ <b>Saved</b>\n<pre>{name_line}\n{DETAILS}</pre>"
-    )
+def test_a_saved_card_keeps_the_same_box_under_its_heading() -> None:
+    draft_box = _lines_of(layout.draft_card(_draft(), EN))[1:]
+    saved = layout.saved_card(_draft(), has_photo=False, lines=EN)
+    assert saved.as_html().startswith("✅ <b>Saved</b>\n<pre>")
+    assert _lines_of(saved)[1:] == draft_box
 
 
-def test_a_long_name_wraps_in_its_column_with_the_amount_on_the_first_line() -> None:
+def test_a_long_name_wraps_in_its_column_with_the_date_and_amount_on_the_first_line() -> None:
     long_name = " ".join(["Makan siang di restoran padang sederhana"] * 2)
-    card = layout.saved_card(_draft(transaction_name=long_name), False, EN).as_kwargs()["text"]
-    name_lines = card.split("\n")[1:-1]
+    card = layout.saved_card(_draft(transaction_name=long_name), False, EN)
+    name_lines = _lines_of(card)[2:-1]
     assert name_lines[0].startswith("Makan siang") and name_lines[0].endswith(" Rp35.000")
     assert not name_lines[1].startswith(" ")  # the rest of the name, under its column
-    assert " ".join(" ".join(name_lines).replace("Rp35.000", "").split()) == long_name
+    words = " ".join(name_lines).replace("Rp35.000", "").replace(SHORT_DAY, "").split()
+    assert " ".join(words) == long_name
 
 
 def test_a_saved_card_says_when_the_photo_came_with_it() -> None:
@@ -73,12 +89,14 @@ def test_a_saved_card_says_when_the_photo_came_with_it() -> None:
 
 def test_an_entry_already_saved_elsewhere_shows_what_was_saved() -> None:
     gone = {"status": "draft_not_found", "outcome": "saved", "entry": _draft()}
-    assert layout.gone_card(gone, EN).as_html().startswith("<b>Already saved</b>\n<pre>kopi ")
+    assert layout.gone_card(gone, EN).as_html().startswith("<b>Already saved</b>\n<pre>Entry ")
 
 
-def test_a_dropped_draft_card_is_struck_through_under_not_saved() -> None:
-    card = layout.draft_card(_draft(), EN).as_kwargs()["text"]
-    assert layout.not_saved_card(card, EN).as_html() == "<b>Not saved</b>\n<s>kopi · Rp35.000</s>"
+def test_a_dropped_draft_card_keeps_its_box_under_not_saved() -> None:
+    card = layout.draft_card(_draft(confirm_currency=True), EN)
+    dropped = layout.not_saved_card(card.as_kwargs()["text"], EN)
+    assert dropped.as_html().startswith("<b>Not saved</b>\n<pre>Entry ")
+    assert _lines_of(dropped)[1:] == _lines_of(card)[2:]  # the rupiah note is left out
 
 
 def test_a_dropped_card_that_was_not_a_full_draft_says_only_not_saved() -> None:
@@ -88,7 +106,7 @@ def test_a_dropped_card_that_was_not_a_full_draft_says_only_not_saved() -> None:
 
 def test_a_name_that_looks_like_html_is_shown_as_written() -> None:
     card = layout.draft_card(_draft(transaction_name="A&W <b>"), EN)
-    assert card.as_kwargs()["text"].startswith("A&W <b> · Rp35.000")
+    assert _lines_of(card)[2].startswith("A&W <b> ")
 
 
 def test_a_day_this_year_has_no_year_and_an_earlier_one_does() -> None:
@@ -126,15 +144,12 @@ def test_the_terms_summary_has_its_first_line_in_bold() -> None:
 
 
 def test_a_yen_card_shows_yen_and_a_rupiah_reading_is_noted_in_italics() -> None:
-    assert (
-        layout.draft_card(_draft(amount_minor=1200, currency="JPY"), EN)
-        .as_html()
-        .startswith("<b>kopi</b> · ¥1,200\n")
-    )
+    row = _lines_of(layout.draft_card(_draft(amount_minor=1200, currency="JPY"), EN))[2]
+    assert row.endswith("¥1,200")
     noted = layout.draft_card(_draft(confirm_currency=True), EN).as_html()
-    assert noted.endswith(f"</pre><i>{EN.implied_rupiah}</i>\nSave it?")
+    assert noted.startswith(f"<b>Save it?</b>\n<i>{EN.implied_rupiah}</i>\n<pre>")
 
 
 def test_a_saved_card_shows_the_time_it_was_saved_in_the_persons_own_time() -> None:
     card = layout.saved_card(_draft(saved_at="2026-12-06T14:32:05+07:00"), False, EN)
-    assert card.as_html().startswith("✅ <b>Saved</b> · 14:32\n<pre>kopi ")
+    assert card.as_html().startswith("✅ <b>Saved</b> · 14:32\n<pre>Entry ")

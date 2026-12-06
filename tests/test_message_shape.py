@@ -141,3 +141,10 @@ def test_japanese_not_padded_to_threes_is_caught_and_fixed() -> None:
 def test_the_gate_checks_what_telegram_would_receive_not_the_html() -> None:
     message = Text(Pre("<b>" + " " * (BLOCK_WIDTH - 3)))
     assert box_problems(message) == []  # three characters of text, not a tag
+
+
+def test_a_short_box_line_is_padded_with_its_columns_kept() -> None:
+    trimmed = "Entry      Date    Amount\nkopi       7 Dec   Rp35.000"  # Telegram trims the ends
+    fixed = _boxes(sendable(Text(Pre(trimmed))))[0].split("\n")
+    assert [line.rstrip() for line in fixed] == trimmed.split("\n")
+    assert {width(line) for line in fixed} == {BLOCK_WIDTH}

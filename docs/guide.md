@@ -279,9 +279,9 @@ for it. A question Yosan won't answer because of its language gets
    rules (`src/ava/parsing`) read the amount (see "Inside the rules" below);
    the bot shows the draft as a card with buttons, or offers the amounts to
    choose from when one is unclear. `src/bot/layout.py: draft_card` lays it out:
-   the name in bold and the amount, then the box (see step 4) with Spent or
-   Income and the category on the left and the day ("Sun 6 Dec", in the
-   person's language) on its right edge, then "Save it?".
+   "Save it?" in bold, then the box (see step 4) with the entry in the same
+   Entry / Date / Amount columns as an answer's list of entries, and Spent or
+   Income and the category under the name.
    **The category** comes from `src/ava/categories.py: choose_category`, in
    this order: words the owner taught Yosan (`category_words`), the starter
    word lists (`parsing/keywords.py`), a model's guess from the entry's name
@@ -292,9 +292,8 @@ for it. A question Yosan won't answer because of its language gets
    categories, and a tap saves the entry in one, which Yosan remembers for the
    owner's next entries (`confirm.py: _final_category` →
    `categories.py: remember_category`); Don't save drops the draft. The card then
-   keeps the entry in the box under a heading, "✅ Saved · 14:32", or "Not
-   saved" with the entry struck through (`layout.py: saved_card`,
-   `not_saved_card`). On the web the category is a picker on the draft. A photo sent with a
+   keeps the same box under a new heading, "✅ Saved · 14:32" or "Not saved"
+   (`layout.py: saved_card`, `not_saved_card`). On the web the category is a picker on the draft. A photo sent with a
    caption is fetched from Telegram only now and attached to the new entry.
 4. **A question** (anything that isn't an entry) is asked through
    `src/bot/answers.py: stream_answer`, which edits one message at most once a

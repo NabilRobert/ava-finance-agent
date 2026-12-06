@@ -50,11 +50,15 @@ def _answer_from_entries(results: list[Any]) -> str:
 
 def is_saved_card(text: str, heading: str, *entry: str) -> bool:
     """A saved card: "✅ <heading> · HH:MM" (the time Yosan saved it), then the entry's
-    pieces in order in the box, however its padding spaces them out."""
+    pieces in order in the box, whatever stands between them (the day, the padding)."""
     heading_line, _, box = text.partition("\n")
     if re.fullmatch(rf"✅ {re.escape(heading)} · \d\d:\d\d", heading_line) is None:
         return False
-    return re.match(r"\s+".join(map(re.escape, entry)), " ".join(box.split())) is not None
+    return has_in_order(box, *entry)
+
+
+def has_in_order(text: str, *pieces: str) -> bool:
+    return re.search(".*".join(map(re.escape, pieces)), text, re.DOTALL) is not None
 
 
 @dataclass
@@ -351,9 +355,9 @@ async def test_a_draft_saved_already_says_so_on_save_or_drop(talk: Conversation)
     save, drop = _button(talk, "save:"), _button(talk, "drop:")
     await talk.person.tap(save)  # as if saved on the web first (D37)
     await talk.person.tap(save)
-    assert " ".join(talk.seen()[-1].split()).startswith("Already saved kopi Rp35.000")
+    assert has_in_order(talk.seen()[-1], "Already saved\n", "kopi", "Rp35.000")
     await talk.person.tap(drop)
-    assert " ".join(talk.seen()[-1].split()).startswith("Already saved kopi Rp35.000")
+    assert has_in_order(talk.seen()[-1], "Already saved\n", "kopi", "Rp35.000")
 
 
 async def test_saving_a_draft_turned_down_already_says_so(talk: Conversation) -> None:

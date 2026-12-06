@@ -101,14 +101,6 @@ def hanging(text: str, first: str = "", rest: str = "") -> list[str]:
     return lines
 
 
-def two_sides(left: str, right: str) -> list[str]:
-    """`left` wrapped in its own column, `right` at the box's right edge on the first line."""
-    room = BLOCK_WIDTH - width(right) - 1
-    lines = wrapped(left, room)
-    first = padded(lines[0], to_width=room) + " " + right
-    return [first, *(padded(line) for line in lines[1:])]
-
-
 def box(blocks: list[list[str]]) -> str:
     """The blocks' lines one under another, a blank line between blocks."""
     lines: list[str] = []
@@ -149,14 +141,17 @@ def sendable(content: Text) -> dict[str, Any]:
 
 
 def refitted(box_text: str) -> str:
-    """A box's lines wrapped and padded to the width; a wrapped line starts under its text,
-    past any indent and bullet or number."""
+    """A box's lines padded to the width, its columns kept. Only a line too wide is
+    wrapped, and its wrapped lines start under its text, past any indent and bullet."""
     lines: list[str] = []
     for line in box_text.split("\n"):
-        body = line.rstrip()
+        body = line.rstrip(" ")
+        if width(body) <= BLOCK_WIDTH:
+            lines.append(padded(body))
+            continue
         marker = LINE_MARKER.match(body)
         first = marker.group() if marker else ""
-        lines += hanging(body[len(first) :], first, " " * len(first)) if body else [padded("")]
+        lines += hanging(body[len(first) :], first, " " * len(first))
     return "\n".join(lines)
 
 
