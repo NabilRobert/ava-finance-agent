@@ -117,7 +117,7 @@ flowchart TD
 
 1. **Every request passes the gates** in `src/ava/gates.py: admit`: the
    caller's key and an idempotency key (G1), the transaction's fields for an
-   attach (G2), a known user who isn't being deleted (G3), membership of the
+   attach, in rupiah only (G2), a known user who isn't being deleted (G3), membership of the
    business (G4), and last the idempotency lookup (G5). A refusal is recorded
    with its reason and returned with a matching HTTP status
    (`src/ava/api.py: REFUSAL_STATUS`).
@@ -345,9 +345,10 @@ flowchart TD
    element always wins. Components use these names, never a colour of their
    own; each category has one colour (`web/src/lib/categories.ts`).
 9. **The words** (`web/src/i18n/`): Indonesian first, English as the switch
-   (vue-i18n). Each language has two files: `id/app.ts` (navigation, the
-   frame, buttons, drafts, sign-in) and `id/pages.ts` (each page's words);
-   `en/app.ts` and `en/pages.ts` are typed against them, so a missing key
+   (vue-i18n). Each language has three files: `id/app.ts` (navigation, the
+   frame, buttons, drafts, sign-in), `id/pages.ts` (each page's words) and
+   `id/records.ts` (the edit drawer, category menu and receipt viewer); the
+   `en/` files are typed against them, so a missing key
    fails the type check. `switchLang` changes the language and remembers it
    in this browser. A failed call is worded by
    `web/src/lib/failure.ts: failureMessage`.
@@ -365,11 +366,24 @@ flowchart TD
     no model). A draft shows in the chat to save; anything else is asked
     as a question and streams in. Receipts sent with it are attached once
     the entry is saved.
+12. **Changing a saved entry** (D32): on Entries, the name opens the edit
+    drawer (`components/entries/EntryDrawer.vue`), the category its menu or,
+    on a phone, its sheet (`CategoryCell.vue`), and the receipt column the
+    viewer (`components/receipts/ReceiptViewer.vue`); Ask's sources open
+    the viewer too. They call `PATCH`/`DELETE /api/entries/{id}`
+    (`src/web/routes_entries.py`) and `GET`/`DELETE /api/attachments/{id}`
+    (`src/web/routes_receipts.py`), which forward to Ava's
+    `src/ava/api_entries.py` and `api_receipts.py`. The work is in
+    `src/ava/entry_changes.py: change_entry, delete_entry` and
+    `src/ava/receipts.py: open_receipt, delete_receipt`. Drawers and sheets
+    share `components/OverlayPanel.vue`; their motion is `web/src/drawer.css`.
 
 ## Glossary
 
 | Word | Meaning | In the code |
 |---|---|---|
+| Receipt (struk) | A photo or PDF attached to an entry, kept encrypted on the server's disk; Ava never reads it, and only its owner can open it | `src/ava/attach.py`, `src/ava/receipts.py` |
+| Edit drawer | The panel that slides in from the right (the whole screen on a phone) to change or delete a saved entry | `web/src/components/entries/EntryDrawer.vue` |
 | Metadata | What happened to a request (kind, status, timings, tokens), never its content | `src/ava/metadata/tables.py` |
 | Request id | A UUIDv7: an id that starts with the time, so ids sort by when they were made | `src/ava/ids.py: uuid7` |
 | Schema version | A number on every row saying which shape it has; the warehouse refuses shapes it doesn't know | `SCHEMA_VERSION` in `tables.py` |
@@ -478,10 +492,16 @@ flowchart TD
   `web/src/i18n/id/app.ts` and `en/app.ts`. Changes need `Change` (the CSRF check),
   reads `Person`.
 - **Change the app's wording:** `web/src/i18n/id/` (Indonesian) and `en/`
-  (English), `app.ts` or `pages.ts`; the type check catches a key that's in
+  (English), `app.ts`, `pages.ts` or `records.ts`; the type check catches a key that's in
   one but not the other.
 - **Change a motion:** `web/src/motion.css` (durations are the `--dur-*`
   tokens in `style.css`); the page turn is in `page-turn.css`.
+- **Change what can be edited on a saved entry:** `EntryChanges` in
+  `src/ava/entry_changes.py`, `EntryChangeBody` in `src/ava/api_entries.py` and
+  `src/web/routes_entries.py`, and the fields in
+  `web/src/components/entries/EntryFields.vue`.
+- **Change how an opened receipt is sent** (headers, inline or download):
+  `SAFE_FILE_HEADERS` and `open_file` in `src/ava/api_receipts.py`.
 - **Change a colour:** only in `web/src/style.css` (light, then both dark
   blocks); a category's colour is in `web/src/lib/categories.ts`.
 - **Change how long a sign-in or a session lasts:** `MAX_LOGIN_AGE` in

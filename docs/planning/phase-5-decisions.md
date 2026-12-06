@@ -722,3 +722,36 @@ bot. Deleting a person or business deletes the words they taught.
 - **the model for every entry** (cost and a delay on every draft, when the lists
   already place most).
 
+## D32: Saved entries can be changed and deleted, and receipts opened (settled 2026-12-06)
+
+**Context:** the design lets a person move an entry to another category from
+the list ("Pindahkan ke", with "Ingat untuk …"), change or delete it in an
+edit drawer, and view, download, replace or delete its receipts. Ava could
+only save drafts and attach files.
+
+**Decision:** four routes on Ava, forwarded by the web back end:
+`PATCH` and `DELETE /v1/entries/{id}`, `GET` and `DELETE /v1/attachments/{id}`.
+The entry list says which entries have receipts (never what they say).
+
+- **Only the owner's own:** every statement is filtered by the owner, so
+  another person's id finds nothing (404). A business's entries can be
+  changed by any approved member, as they can be added; roles come later.
+- **Categories:** "Ingat untuk …" is on by default and files the entry's
+  words under the new category, as a draft's change does (D31). The edit
+  drawer doesn't teach words. A category that no longer fits a changed kind
+  is dropped, and the list asks for a new one.
+- **Deleting** an entry deletes its receipts too: rows in the transaction,
+  files from the disk after the commit. The page asks once more first; there
+  is no undo. Edits and deletes aren't recorded as requests (like turning a
+  draft down); the answer cache still notices them through its triggers (D24).
+- **Opening a receipt:** decrypted for its owner only. Images open in the
+  page, PDFs only download (a PDF can carry scripts). Every file is sent with
+  `no-store`, `nosniff` and a sandbox policy. No original file name is kept
+  (D18), so a download is named after the entry's date (`struk-2026-12-03.webp`),
+  where the design showed the sent name.
+- **Replacing** is the new file first, then deleting the old one, so a
+  refused file leaves the old receipt in place.
+- **Considered:** keeping file names (they can say more than the receipt
+  does); a soft delete with undo (more state for a rarely used action);
+  replacing in one server call (a second route for what two existing calls do).
+
