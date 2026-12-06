@@ -32,6 +32,22 @@ def test_bold_italics_and_code_become_telegram_formatting() -> None:
     )
 
 
+def total_line(name: str, amount: str) -> str:
+    """A box line of a list of totals: the name on the left, the amount on the right edge."""
+    return name + " " * (BLOCK_WIDTH - len(name) - len(amount)) + amount
+
+
+def entry_line(name: str, day: str, amount: str, day_width: int, amount_width: int) -> str:
+    """A box line of entries: the name, then the day and amount columns, two spaces apart,
+    the amount on the right edge."""
+    name_width = BLOCK_WIDTH - day_width - amount_width - 2 * len("  ")
+    return name.ljust(name_width) + "  " + day.ljust(day_width) + "  " + amount.rjust(amount_width)
+
+
+def box_lines(shown_html: str) -> list[str]:
+    return shown_html.split("<pre>")[1].removesuffix("</pre>").split("\n")
+
+
 def boxed(*lines: str) -> str:
     """The box as Telegram draws it: each line padded to the box's full width."""
     return "<pre>" + "\n".join(padded(line) for line in lines) + "</pre>"
@@ -48,12 +64,12 @@ def test_the_first_paragraph_keeps_its_bold_and_a_list_after_it_goes_in_the_box(
 
 
 def test_a_wrapped_list_line_starts_under_its_text_not_its_bullet() -> None:
-    long_line = "Makan is your biggest category this month, well ahead of transport."
-    assert html(f"Spending:\n\n- {long_line}\n- Kopi is down.") == "Spending:\n" + boxed(
-        "• Makan is your biggest category this month,",
-        "  well ahead of transport.",
-        "• Kopi is down.",
-    )
+    long_line = "Makan is your biggest category this month, well ahead of transport and bills."
+    lines = box_lines(html(f"Spending:\n\n- {long_line}\n- Kopi is down."))
+    assert lines[0].startswith("• Makan")
+    assert lines[1].startswith("  ") and not lines[1].startswith("   ")
+    assert " ".join(" ".join(lines[:-1]).replace("•", "").split()) == long_line
+    assert lines[-1].startswith("• Kopi is down.")
 
 
 def test_an_answer_that_starts_with_a_list_is_all_in_the_box() -> None:
@@ -86,11 +102,7 @@ def test_a_link_shows_its_words_but_never_its_address() -> None:
 
 def test_a_list_of_amounts_is_laid_out_by_the_template() -> None:
     assert html("This week:\n\n- Makan: Rp185.000\n- **Transport**: Rp 7.500") == (
-        "This week:\n"
-        + boxed(
-            "Makan                              Rp185.000",
-            "Transport                            Rp7.500",
-        )
+        "This week:\n" + boxed(total_line("Makan", "Rp185.000"), total_line("Transport", "Rp7.500"))
     )
 
 
@@ -101,47 +113,47 @@ def test_a_list_line_with_words_after_its_amount_keeps_the_list() -> None:
 
 
 def test_a_name_too_long_for_a_phone_wraps_under_its_own_column() -> None:
-    long_name = "makan siang di restoran padang sederhana dekat kantor"
-    assert html(f"- {long_name}: Rp50.000\n- kopi: Rp35.000") == boxed(
-        "makan siang di restoran padang      Rp50.000",
-        "sederhana dekat kantor",
-        "kopi                                Rp35.000",
-    )
+    long_name = " ".join(["makan siang di restoran padang sederhana"] * 2)
+    lines = box_lines(html(f"- {long_name}: Rp50.000\n- kopi: Rp35.000"))
+    assert lines[0].startswith("makan siang") and lines[0].endswith(" Rp50.000")
+    assert not lines[1].startswith(" ")  # the rest of the name, under its column
+    assert " ".join(" ".join(lines[:-1]).replace("Rp50.000", "").split()) == long_name
+    assert lines[-1] == total_line("kopi", "Rp35.000")
 
 
 def test_a_list_line_still_being_written_is_held_back_while_streaming() -> None:
     assert html("Spent:\n\n- Makan: Rp185.000\n- Transp", is_finished=False) == (
-        "Spent:\n" + boxed("Makan                              Rp185.000")
+        "Spent:\n" + boxed(total_line("Makan", "Rp185.000"))
     )
 
 
 def test_a_table_becomes_the_box_with_amounts_lined_up_on_the_right() -> None:
     table = "| Category | Total |\n|---|---|\n| Makan | Rp185.000 |\n| Transport | Rp7.500 |"
     assert html(table) == boxed(
-        "Category                               Total",
-        "Makan                              Rp185.000",
-        "Transport                            Rp7.500",
+        total_line("Category", "Total"),
+        total_line("Makan", "Rp185.000"),
+        total_line("Transport", "Rp7.500"),
     )
 
 
 def test_entries_with_days_get_the_entry_date_amount_columns() -> None:
     shown = html("- Fore | 3 Dec | Rp38.000\n- Kopi Kenangan | 5 Dec | Rp32.000")
     assert shown == boxed(
-        "Entry                        Date     Amount",
-        "Fore                         3 Dec  Rp38.000",
-        "Kopi Kenangan                5 Dec  Rp32.000",
+        entry_line("Entry", "Date", "Amount", 5, 8),
+        entry_line("Fore", "3 Dec", "Rp38.000", 5, 8),
+        entry_line("Kopi Kenangan", "5 Dec", "Rp32.000", 5, 8),
     )
 
 
 def test_an_entry_from_another_year_shows_its_year_in_the_date_column() -> None:
     shown = html("- Fore | 3 Dec 2025 | Rp38.000\n- Kopi Kenangan | 5 Dec | Rp32.000")
-    assert "Fore                    3 Dec 2025  Rp38.000" in shown
-    assert "Kopi Kenangan           5 Dec       Rp32.000" in shown
+    assert entry_line("Fore", "3 Dec 2025", "Rp38.000", 10, 8) in shown
+    assert entry_line("Kopi Kenangan", "5 Dec", "Rp32.000", 10, 8) in shown
 
 
 def test_a_row_without_a_day_keeps_its_amount_in_the_amount_column() -> None:
     shown = html("- Fore | 3 Dec | Rp38.000\n- Total | Rp70.000")
-    assert shown.endswith("\n" + padded("Total                               Rp70.000") + "</pre>")
+    assert box_lines(shown)[-1] == entry_line("Total", "", "Rp70.000", 5, 8)
 
 
 def test_every_box_line_is_exactly_as_wide_as_a_phone_shows() -> None:
@@ -160,15 +172,20 @@ def test_japanese_dates_are_short_and_in_japanese_order() -> None:
 
 
 def test_a_long_japanese_name_wraps_inside_its_column() -> None:
-    name = "新宿駅前のラーメン屋さんで夜ご飯を食べた後のデザート"
+    name = "新宿駅前のラーメン屋さんで夜ご飯を食べた後のデザートとコーヒーとケーキ"
     shown = answer_text(f"- {name} | 28 Nov | ¥1,200\n- kopi | 28 Nov | ¥450", JA).as_html()
-    assert "新宿駅前のラーメン屋さんで夜ご      11/28  ¥1,200\n飯を食べた後のデザート" in shown
+    lines = box_lines(shown)
+    assert lines[1].startswith("新宿駅前") and lines[1].endswith("11/28  ¥1,200")
+    name_parts = [lines[1].removesuffix("11/28  ¥1,200"), *lines[2:-1]]
+    assert "".join(part.strip(" " + WIDE_SPACE) for part in name_parts) == name  # never cut
 
 
 def test_japanese_is_padded_to_threes_so_the_next_column_lands_exactly() -> None:
     table = "| Entry | Total |\n|---|---|\n| ラーメン | ¥900 |\n| kopi | ¥450 |"
-    # Four characters plus two Japanese spaces make six, which take ten columns.
-    assert f"ラーメン{WIDE_SPACE * 2}{' ' * 30}¥900" in html(table)
+    # Four characters plus two Japanese spaces make six, which take ten columns; the
+    # amount still ends on the box's right edge.
+    ramen_line = box_lines(html(table))[1]
+    assert ramen_line == f"ラーメン{WIDE_SPACE * 2}" + " " * (BLOCK_WIDTH - 10 - 4) + "¥900"
 
 
 def test_a_half_written_citation_is_held_back_while_streaming() -> None:

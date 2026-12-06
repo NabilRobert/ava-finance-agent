@@ -303,7 +303,7 @@ for it. A question Yosan won't answer because of its language gets
    model's markdown becomes Telegram formatting. It is sent as text plus
    entities, not HTML, so nothing needs escaping. The first paragraph keeps its
    bold; everything after it goes in **the box** (`src/bot/cell.py`): a
-   monospace block whose every line is exactly `BLOCK_WIDTH` (44) wide, so every
+   monospace block whose every line is exactly `BLOCK_WIDTH` (55) wide, so every
    message is the same width, and wrapped text starts under its own column like
    a wrapped spreadsheet cell (a list line wraps under its text, not its `•`).
    Japanese characters take five thirds of a letter on a phone, so they are

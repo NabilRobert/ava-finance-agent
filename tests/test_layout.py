@@ -58,10 +58,12 @@ def test_a_saved_card_keeps_the_whole_entry_in_the_box_under_its_heading() -> No
 
 
 def test_a_long_name_wraps_in_its_column_with_the_amount_on_the_first_line() -> None:
-    long_name = "Makan siang di restoran padang sederhana"
+    long_name = " ".join(["Makan siang di restoran padang sederhana"] * 2)
     card = layout.saved_card(_draft(transaction_name=long_name), False, EN).as_kwargs()["text"]
-    assert padded("Makan siang di restoran padang", to_width=35) + " Rp35.000" in card
-    assert "\n" + padded("sederhana") + "\n" in card
+    name_lines = card.split("\n")[1:-1]
+    assert name_lines[0].startswith("Makan siang") and name_lines[0].endswith(" Rp35.000")
+    assert not name_lines[1].startswith(" ")  # the rest of the name, under its column
+    assert " ".join(" ".join(name_lines).replace("Rp35.000", "").split()) == long_name
 
 
 def test_a_saved_card_says_when_the_photo_came_with_it() -> None:

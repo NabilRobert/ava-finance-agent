@@ -27,8 +27,8 @@ from typing import Any
 from aiogram.types import MessageEntity
 from aiogram.utils.formatting import Text
 
-# The widest box a phone shows without breaking a line (width 8 of the calibration preview).
-BLOCK_WIDTH = 44
+# The box's width in letters, as chosen on a phone after the calibration previews.
+BLOCK_WIDTH = 55
 WIDE_SPACE = "\u3000"  # the ideographic space: as wide as a Japanese character
 WIDE_GROUP = 3  # three wide characters take exactly ...
 WIDE_GROUP_COLUMNS = 5  # ... five columns
