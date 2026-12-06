@@ -43,8 +43,10 @@ hour (N5, N6). D15 put the benchmark's local side on Ollama, at $0; the hosted s
   waited behind another. Those admitted still had a p95 of 19.7 s, because one local answer
   is itself slow; shedding prevents a queue, not a slow model.
 - **What breaks the bar locally:** 19 of the 52 failed runs hit the 30 s answer deadline and
-  32 were ungrounded (citations the model didn't retrieve). They are the eval set Arthur
-  labels ([labelling.md](labelling.md)).
+  32 were ungrounded (citations the model didn't retrieve). Those runs were lost with the
+  worktree they were saved in, so Yosan's pass (`bench_ava.py`) was run again on
+  2026-12-07 to make the labelling set: 50 failed runs, 10 at the deadline and 40
+  ungrounded ([labelling.md](labelling.md)). The tables here are still the 2026-12-05 run.
 - **Bugs the benchmark found, fixed with tests:** two slow answers locked the load shedder
   until a restart (a free slot now always admits); a model that kept streaming held an
   answer for minutes (one 30 s deadline per answer); the report itself was lost to a
