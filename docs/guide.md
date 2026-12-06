@@ -302,7 +302,8 @@ for it. A question Yosan won't answer because of its language gets
    is sent as text plus entities, not HTML, so nothing needs escaping. Figures
    get one fixed template: the model writes a plain list (`- Makan: Rp185.000`),
    and a list whose lines all end in an amount becomes a monospace block, names
-   on the left and amounts lined up on the right (`_figures_block`); a markdown
+   on the left and amounts lined up on the right (`_figures_block`). A long name
+   wraps onto the next line inside the block, never cut; a markdown
    table gets the same look. While the answer is still arriving, a half-written
    citation, list line, table row or `**` is held back.
 5. **Delete** (`/delete`, then a button) asks Yosan to delete the person, which
@@ -745,7 +746,7 @@ flowchart TD
   `language_of` (`src/bot/language.py`), in `LINES` (`replies.py`) and in
   `publish_commands` (`app.py`).
 - **Change how answers look on Telegram:** `src/bot/formatting.py` (the figures
-  template: `_aligned`, widths `MAX_LABEL_WIDTH` and `MAX_CELL_WIDTH`); what the
+  template: `_aligned`; where long names wrap: `LABEL_WRAP_WIDTH`, `CELL_WRAP_WIDTH`); what the
   model is asked to write (brevity, `- name: Rp35.000` lines) is the `FORMAT:`
   part of `RULES` in `src/ava/ask_prompts.py`.
 - **Approve newcomers, businesses and members:** the Admin page of the web app.
