@@ -97,4 +97,9 @@ async def test_looking_a_person_up_registers_nobody(databases: Databases) -> Non
         user_id = (await _register(client)).json()["user_id"]
         found = await client.get("/v1/people/telegram/424242", headers=headers())
     assert missing.status_code == 404
-    assert found.json() == {"user_id": user_id, "status": "pending"}
+    assert found.json() == {
+        "user_id": user_id,
+        "status": "pending",
+        "display_name": "Test Person",
+        "username": "test_person",
+    }

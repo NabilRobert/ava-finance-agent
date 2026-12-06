@@ -64,3 +64,28 @@ async def redeem_signin_token(
     if row is None or row.telegram_user_id is None:
         return None
     return SignedInPerson(used, int(row.telegram_user_id), str(row.approval_status))
+
+
+@dataclass(frozen=True)
+class LinkPreview:
+    display_name: str | None
+    username: str | None
+
+
+async def preview_signin_token(
+    connection: AsyncConnection, token: str, now: datetime
+) -> LinkPreview | None:
+    """Whom an unused, unexpired link would sign in, without using it (D36): the page shows
+    "Masuk sebagai …" before the person taps. Only the link's holder can ask, and the link
+    only ever goes to that person's own Telegram chat (D30)."""
+    row = (
+        await connection.execute(
+            select(users.c.display_name, users.c.username)
+            .join(web_signin_tokens, web_signin_tokens.c.user_id == users.c.user_id)
+            .where(
+                web_signin_tokens.c.token_hash == token_hash(token),
+                web_signin_tokens.c.expires_at > now,
+            )
+        )
+    ).one_or_none()
+    return None if row is None else LinkPreview(row.display_name, row.username)

@@ -2,7 +2,8 @@
 
 POST   /api/login     Telegram's widget data → a session (D21); newcomers wait (D23)
 POST   /api/login/link  a one-time link from the bot's /web → a session (D30)
-GET    /api/me        who is signed in, their approval status, and the CSRF token
+POST   /api/login/link/preview  whose name a link shows, without spending it (D36)
+GET    /api/me        who is signed in (their Telegram name too), their status, the CSRF token
 POST   /api/logout    end the session
 POST   /api/deletion  delete my data (after the 3-day grace period)
 DELETE /api/deletion  undo that
@@ -69,6 +70,14 @@ async def login_with_link(request: Request, body: SigninLinkBody) -> dict[str, s
     return {"status": str(person["status"]), "csrf_token": csrf_token}
 
 
+@router.post("/api/login/link/preview", dependencies=[Depends(from_ava_page)])
+async def preview_link(request: Request, body: SigninLinkBody) -> JSONResponse:
+    """ "Masuk sebagai …" before the tap; the token stays unspent (D36)."""
+    path = "/v1/signin-links/preview"
+    response = await web_state(request).ava.call("POST", path, body={"token": body.token})
+    return forwarded(response)
+
+
 async def _signed_in_person(request: Request) -> dict[str, Any] | None:
     """Ava's current answer for the session's Telegram id, or None after a deletion."""
     telegram_user_id = request.session.get("telegram_user_id")
@@ -105,6 +114,8 @@ async def me(request: Request) -> dict[str, Any]:
     return {
         "signed_in": True,
         "status": person["status"],
+        "display_name": person.get("display_name"),
+        "username": person.get("username"),
         "is_admin": settings.admin_telegram_id == telegram_user_id,
         "csrf_token": request.session["csrf_token"],
         **bot,

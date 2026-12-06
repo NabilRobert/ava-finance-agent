@@ -2,6 +2,7 @@
 
 POST /v1/people/{user_id}/signin-links   a link token for a person (the bot, on /web)
 POST /v1/signin-links/redeem             who a token signs in; it works once (the web)
+POST /v1/signin-links/preview            whose name a token shows, without using it (D36)
 """
 
 import uuid
@@ -14,9 +15,10 @@ from sqlalchemy import exists, select
 
 from ava.api_shared import CallerKey, require_caller, state_of
 from ava.content.tables import users
-from ava.web_signin import create_signin_token, redeem_signin_token
+from ava.web_signin import create_signin_token, preview_signin_token, redeem_signin_token
 
 router = APIRouter()
+LINK_GONE = "this sign-in link is used or expired: send /web to the bot for a new one"
 # A token is 32 characters of URL-safe base64 (24 bytes); anything far longer is not one.
 MAX_TOKEN_LENGTH = 64
 
@@ -52,12 +54,22 @@ async def redeem_signin_link(
     async with state.engine.begin() as connection:
         person = await redeem_signin_token(connection, body.token, datetime.now(UTC))
     if person is None:
-        raise HTTPException(
-            status_code=410,
-            detail="this sign-in link is used or expired: send /web to the bot for a new one",
-        )
+        raise HTTPException(status_code=410, detail=LINK_GONE)
     return {
         "user_id": str(person.user_id),
         "telegram_user_id": person.telegram_user_id,
         "status": person.status,
     }
+
+
+@router.post("/v1/signin-links/preview")
+async def preview_signin_link(
+    request: Request, body: RedeemBody, caller_key: CallerKey = None
+) -> dict[str, str | None]:
+    state = state_of(request)
+    require_caller(state, caller_key)
+    async with state.engine.connect() as connection:
+        preview = await preview_signin_token(connection, body.token, datetime.now(UTC))
+    if preview is None:
+        raise HTTPException(status_code=410, detail=LINK_GONE)
+    return {"display_name": preview.display_name, "username": preview.username}
