@@ -29,6 +29,7 @@ from ava.settings import AvaSettings
 from ava_client import AvaClient
 from bot import replies
 from bot.app import build_dispatcher, publish_commands
+from bot.lines_en import EN
 from bot.people import BotContext
 from bot.settings import BotSettings
 from tests.ava_client import CALLER_KEY, MASTER_KEY, OPERATOR_CONTACT, OPERATOR_NAME, add_person
@@ -126,7 +127,7 @@ async def _approved(talk: Conversation) -> Conversation:
 async def test_a_newcomer_waits_and_only_the_admin_is_told(talk: Conversation) -> None:
     await _accepted(talk)
     await talk.person.say("kopi 35rb")
-    assert talk.seen()[-2:] == [replies.WAITING, replies.STILL_WAITING]
+    assert talk.seen()[-2:] == [EN.waiting, EN.still_waiting]
     assert talk.admin_saw() == [await talk.newcomer_notice()]  # once, and to Arthur only
     assert await talk.count(ledger_entries) == 0
 
@@ -137,32 +138,32 @@ async def test_a_newcomer_who_keeps_writing_gets_silence_after_three_replies(
     await _accepted(talk)  # /start's agreement is the first of the three
     for text in ("halo", "halo?", "halo??"):
         await talk.person.say(text)
-    assert talk.seen().count(replies.STILL_WAITING) == 2  # the third "halo" gets nothing
+    assert talk.seen().count(EN.still_waiting) == 2  # the third "halo" gets nothing
 
 
 async def test_help_lists_every_command_the_bot_answers(talk: Conversation) -> None:
     await _approved(talk)
     await talk.person.say("/help")
-    for command, _ in replies.COMMANDS:
+    for command, _ in EN.commands:
         assert f"/{command} " in talk.seen()[-1]
 
 
-async def test_the_command_menu_is_the_same_list(talk: Conversation) -> None:
+async def test_the_command_menu_is_the_same_list_in_every_language(talk: Conversation) -> None:
     bot = Bot(FAKE_TOKEN, session=talk.session)
     await publish_commands(bot)
-    [published] = [method for method in talk.session.sent if isinstance(method, SetMyCommands)]
-    assert [command.command for command in published.commands] == [
-        name for name, _ in replies.COMMANDS
-    ]
+    published = [method for method in talk.session.sent if isinstance(method, SetMyCommands)]
+    names = [name for name, _ in EN.commands]
+    assert [menu.language_code for menu in published] == [None, "id", "ja"]
+    assert all([command.command for command in menu.commands] == names for menu in published)
 
 
 async def test_every_menu_command_has_a_handler(talk: Conversation) -> None:
     await _approved(talk)
-    for command, _ in replies.COMMANDS:
+    for command, _ in EN.commands:
         before = len(talk.session.sent)
         await talk.person.say(f"/{command}")
         assert len(talk.session.sent) > before, command  # answered
-        assert talk.seen()[-1] != replies.UNREADABLE, command  # not read as an entry
+        assert talk.seen()[-1] != EN.unreadable, command  # not read as an entry
 
 
 async def test_an_approved_person_drafts_and_saves_an_entry(talk: Conversation) -> None:
@@ -197,7 +198,7 @@ async def test_a_photo_with_a_caption_is_attached_when_saved(talk: Conversation)
 async def test_a_photo_without_a_caption_is_asked_for_one(talk: Conversation) -> None:
     await _approved(talk)
     await talk.person.send_photo(caption=None)
-    assert talk.seen()[-1] == replies.PHOTO_NEEDS_CAPTION
+    assert talk.seen()[-1] == EN.photo_needs_caption
 
 
 async def test_the_amount_can_be_corrected_before_saving(talk: Conversation) -> None:
@@ -220,7 +221,7 @@ async def test_an_unclear_amount_offers_choices(talk: Conversation) -> None:
 async def test_a_card_number_is_refused(talk: Conversation) -> None:
     await _approved(talk)
     await talk.person.say("bayar 50rb kartu 4111 1111 1111 1111")
-    assert talk.seen()[-1] == replies.SENSITIVE
+    assert talk.seen()[-1] == EN.sensitive
 
 
 async def test_deleting_stops_ava_and_undo_brings_it_back(talk: Conversation) -> None:
@@ -229,7 +230,7 @@ async def test_deleting_stops_ava_and_undo_brings_it_back(talk: Conversation) ->
     await talk.person.tap("delete:yes")
     assert talk.seen()[-1].startswith("Yosan stopped using your data.")
     await talk.person.say("/undo")
-    assert talk.seen()[-1] == replies.UNDONE
+    assert talk.seen()[-1] == EN.undone
 
 
 async def _invite_token(databases: Databases) -> str:
@@ -251,14 +252,14 @@ async def test_an_invite_link_asks_to_join_and_tells_only_the_admin(talk: Conver
         accept == f"terms:yes:{CURRENT_VERSION}:{token}"
     )  # the invite rides along with the agreement
     await talk.person.tap(accept)
-    assert talk.seen()[-1] == replies.JOIN_REQUESTED
+    assert talk.seen()[-1] == EN.join_requested
     assert talk.admin_saw() == [await talk.newcomer_notice(), replies.MEMBER_NOTICE]
 
 
 async def test_a_broken_invite_link_is_explained(talk: Conversation) -> None:
     await _approved(talk)
     await talk.person.say("/start join_not-a-real-token")
-    assert talk.seen()[-1] == replies.INVITE_INVALID
+    assert talk.seen()[-1] == EN.invite_invalid
 
 
 def test_the_bot_holds_no_model_or_database_keys() -> None:
@@ -302,7 +303,7 @@ async def test_web_sends_an_approved_person_a_one_time_link_with_no_preview(
 async def test_web_gives_a_waiting_person_no_link(talk: Conversation) -> None:
     await _accepted(talk)
     await talk.person.say("/web")
-    assert talk.seen()[-2:] == [replies.WAITING, replies.STILL_WAITING]
+    assert talk.seen()[-2:] == [EN.waiting, EN.still_waiting]
 
 
 async def test_a_draft_s_category_can_be_changed_and_saves_it(talk: Conversation) -> None:
@@ -322,7 +323,7 @@ async def test_new_starts_a_topic_in_the_persons_ask_thread(talk: Conversation) 
     await _approved(talk)
     await talk.person.say("kopi 35rb")
     await talk.person.say("/new")
-    assert talk.seen()[-1] == replies.NEW_TOPIC
+    assert talk.seen()[-1] == EN.new_topic
     async with talk.databases.owner.connect() as connection:
         kept = (
             await connection.execute(select(chat_messages.c.kind, chat_messages.c.channel))
@@ -351,4 +352,4 @@ async def test_saving_a_draft_turned_down_already_says_so(talk: Conversation) ->
     save, drop = _button(talk, "save:"), _button(talk, "drop:")
     await talk.person.tap(drop)
     await talk.person.tap(save)
-    assert talk.seen()[-1] == replies.ALREADY_DISCARDED
+    assert talk.seen()[-1] == EN.already_discarded

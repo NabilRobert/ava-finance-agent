@@ -11,6 +11,7 @@ from aiogram.types import Message
 
 from ava_client import AvaClient
 from bot import replies
+from bot.lines import Lines
 
 EDIT_INTERVAL_SECONDS = 1.0
 CHANNEL = "telegram"  # where Ava's Ask thread says these messages came from (D37)
@@ -32,24 +33,26 @@ class _Streamed:
             self.shown, self.last_edit = text, time.monotonic()
 
 
-def _final_text(streamed: _Streamed, event: dict[str, object]) -> str:
+def _final_text(streamed: _Streamed, event: dict[str, object], lines: Lines) -> str:
     if event.get("type") == "done":
         return replies.without_citations("".join(streamed.pieces))
-    if event.get("reason") == "awaiting_approval":
-        return replies.STILL_WAITING
-    if event.get("reason") == "rate_limited":
-        return replies.SLOW_DOWN
-    return replies.ANSWER_FAILED
+    refusals = {
+        "awaiting_approval": lines.still_waiting,
+        "rate_limited": lines.slow_down,
+        "unsupported_language": lines.other_language,  # D41: the model never saw it
+    }
+    return refusals.get(str(event.get("reason")), lines.answer_failed)
 
 
 async def stream_answer(message: Message, client: AvaClient, user_id: str, question: str) -> None:
+    lines = replies.lines_for(message.from_user)
     placeholder = await message.answer(replies.THINKING)
     streamed = _Streamed(placeholder)
-    final = replies.ANSWER_FAILED
+    final = lines.answer_failed
     async for event in client.ask(user_id, question, channel=CHANNEL):
         if event.get("type") == "text":
             streamed.pieces.append(str(event["text"]))
             await streamed.show(replies.without_citations("".join(streamed.pieces)))
             continue
-        final = _final_text(streamed, event)
+        final = _final_text(streamed, event, lines)
     await streamed.show(final, force=True)

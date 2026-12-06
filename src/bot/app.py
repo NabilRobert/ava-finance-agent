@@ -12,7 +12,6 @@ import httpx
 import typer
 from aiogram import Bot, Dispatcher
 from aiogram.fsm.storage.memory import MemoryStorage
-from aiogram.types import BotCommand
 
 from ava.telemetry import configure_tracing, inject_trace_context
 from ava_client import AvaClient
@@ -33,9 +32,14 @@ def main() -> None:
 
 
 async def publish_commands(bot: Bot) -> None:
-    """The list Telegram shows when someone types "/" in the chat."""
-    commands = [BotCommand(command=name, description=text) for name, text in replies.COMMANDS]
-    await bot.set_my_commands(commands)
+    """The list Telegram shows when someone types "/" in the chat, in each language (D41).
+
+    The list without a language code is English, for every other Telegram language.
+    """
+    await bot.set_my_commands(replies.bot_commands(replies.LINES["en"]))
+    for language in ("id", "ja"):
+        commands = replies.bot_commands(replies.LINES[language])
+        await bot.set_my_commands(commands, language_code=language)
 
 
 def build_dispatcher(context: BotContext) -> Dispatcher:
