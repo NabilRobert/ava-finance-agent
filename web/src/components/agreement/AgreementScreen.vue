@@ -6,8 +6,9 @@
 import { Check } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ApiError, postJson } from '@/lib/api'
+import { ApiError } from '@/lib/api'
 import { acceptAgreement, useAgreement } from '@/lib/agreement'
+import { signOut } from '@/lib/session'
 import BusyLabel from '@/components/BusyLabel.vue'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
 import GateNote from '@/components/signin/GateNote.vue'
@@ -40,12 +41,12 @@ async function accept(): Promise<void> {
 }
 
 async function decline(): Promise<void> {
-  if (props.isNewcomer) await postJson('/api/logout')
+  if (props.isNewcomer) await signOut()
   hasDeclined.value = true
 }
 
-async function signOut(): Promise<void> {
-  await postJson('/api/logout')
+async function leave(): Promise<void> {
+  await signOut()
   emit('done')
 }
 </script>
@@ -60,7 +61,7 @@ async function signOut(): Promise<void> {
       <template v-else>
         <div class="flex flex-wrap gap-2">
           <button class="btn btn-primary" @click="hasDeclined = false">{{ $t('agreement.readAgain') }}</button>
-          <button class="btn btn-quiet" @click="signOut">{{ $t('agreement.signOut') }}</button>
+          <button class="btn btn-quiet" @click="leave">{{ $t('agreement.signOut') }}</button>
         </div>
         <DeleteMyData />
       </template>

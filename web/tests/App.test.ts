@@ -9,6 +9,7 @@ import type { Me } from '@/lib/types'
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
   getJson: vi.fn(),
+  postJson: vi.fn(),
 }))
 
 function signedIn(me: Partial<Me>): void {
@@ -63,6 +64,15 @@ describe('what a visitor sees', () => {
     })
     expect(app.get('h1').text()).toMatch(/, Rina$/)
     expect(app.get('[data-test=sidebar-person]').text()).toBe('RWRina Wulandari@rinawu')
+  })
+
+  it('the sidebar signs out and goes back to sign-in', async () => {
+    const { app } = await open({ signed_in: true, status: 'approved' })
+    signedIn({ signed_in: false })
+    await app.get('[data-test=sidebar-sign-out]').trigger('click')
+    await flushPromises()
+    expect(api.postJson).toHaveBeenCalledWith('/api/logout')
+    expect(app.find('[data-test=sidebar-sign-out]').exists()).toBe(false)
   })
 
   it('approved without a known name: the greeting alone', async () => {

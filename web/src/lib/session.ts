@@ -1,7 +1,7 @@
 // Who is signed in, and which business (if any) they are acting for, shared by every view.
 
 import { reactive } from 'vue'
-import { getJson, setCsrfToken } from './api'
+import { getJson, postJson, setCsrfToken } from './api'
 import type { Currency } from './money'
 import type { Business, Me } from './types'
 
@@ -29,4 +29,9 @@ export async function loadBusinesses(): Promise<void> {
 
 export function usableBusinesses(): Business[] {
   return session.businesses.filter((b) => b.business_status === 'approved' && b.membership_status === 'approved')
+}
+
+// Ends the web session; the caller then reloads the session, which shows sign-in.
+export async function signOut(): Promise<void> {
+  await postJson('/api/logout')
 }

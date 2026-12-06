@@ -76,7 +76,7 @@ watch([() => route.name, viewer], keepToAllowedPages)
     <GateNote kind="waiting" :title="$t('signin.thanks')" :text="$t('signin.waiting')" />
   </WelcomeLayout>
   <WelcomeLayout v-else-if="!hasPages"><GateNote kind="declined" :text="$t('signin.declined')" /></WelcomeLayout>
-  <AppShell v-else :viewer="viewer">
+  <AppShell v-else :viewer="viewer" @signed-out="refresh">
     <RouterView v-slot="{ Component, route: shown }">
       <Transition :name="turn" mode="out-in">
         <component :is="Component" :key="shown.path" @signed-out="refresh" @decided="refresh" />

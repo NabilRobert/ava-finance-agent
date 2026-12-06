@@ -1,16 +1,22 @@
 <script setup lang="ts">
 // The desktop sidebar: the wordmark, whose entries are shown, the pages, and at its foot
-// the language and About.
-import { BookOpen, Languages } from 'lucide-vue-next'
+// the language, About, the person and signing out.
+import { BookOpen, Languages, LogOut } from 'lucide-vue-next'
 import type { Page } from '@/lib/pages'
 import { handle } from '@/lib/person'
-import { session } from '@/lib/session'
+import { session, signOut } from '@/lib/session'
 import PersonAvatar from '@/components/PersonAvatar.vue'
 import AvaWordmark from '@/components/AvaWordmark.vue'
 import LangSwitch from './LangSwitch.vue'
 import ScopeSwitch from './ScopeSwitch.vue'
 
 defineProps<{ pages: Page[]; showScope: boolean }>()
+const emit = defineEmits<{ 'signed-out': [] }>()
+
+async function leave(): Promise<void> {
+  await signOut()
+  emit('signed-out')
+}
 </script>
 
 <template>
@@ -61,6 +67,13 @@ defineProps<{ pages: Page[]; showScope: boolean }>()
           <span v-if="session.me.username" class="truncate text-sm text-muted">{{ handle(session.me.username) }}</span>
         </span>
       </RouterLink>
+      <button
+        class="flex items-center gap-2 text-left text-[15px] text-muted hover:text-neg"
+        data-test="sidebar-sign-out"
+        @click="leave"
+      >
+        <LogOut class="size-4" aria-hidden="true" />{{ $t('common.signOut') }}
+      </button>
     </div>
   </aside>
 </template>

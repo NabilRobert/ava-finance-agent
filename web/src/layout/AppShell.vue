@@ -22,6 +22,7 @@ const TITLE_KEYS: Record<string, string> = { admin: 'admin.title' }
 const PHONE_UNTITLED = ['home', 'ask', 'about']
 
 const props = defineProps<{ viewer: Viewer }>()
+const emit = defineEmits<{ 'signed-out': [] }>()
 const route = useRoute()
 const { t, locale } = useI18n()
 
@@ -50,7 +51,7 @@ const title = computed(() => {
 
 <template>
   <div class="flex min-h-dvh">
-    <SideNav :pages="sidebarPages" :show-scope="viewer.isApproved" />
+    <SideNav :pages="sidebarPages" :show-scope="viewer.isApproved" @signed-out="emit('signed-out')" />
     <div class="flex min-w-0 flex-1 flex-col">
       <div class="flex items-center gap-2 px-5 pt-4 md:hidden">
         <RouterLink to="/" class="text-brand-ink no-underline"><AvaWordmark size="md" /></RouterLink>
