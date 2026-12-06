@@ -111,3 +111,11 @@ def test_money_writes_yen_with_a_yen_sign_and_commas() -> None:
 
 def test_money_writes_rupiah_with_dots_as_before() -> None:
     assert replies.money(35_000) == "Rp35.000"
+
+
+def test_a_gone_draft_says_its_saved_yen_amount_in_yen() -> None:
+    gone = {
+        "outcome": "saved",
+        "entry": {"transaction_name": "ramen", "amount_minor": 1200, "currency": "JPY"},
+    }
+    assert replies.gone_text(gone) == "Already saved: ramen, ¥1,200."
