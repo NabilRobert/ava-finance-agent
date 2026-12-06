@@ -19,6 +19,7 @@ WELCOME = (
 )
 WAITING = "Thanks! Ava is invite-only for now. You can use it as soon as you're approved."
 STILL_WAITING = "You're still waiting for approval. I'll be ready once you're let in."
+SLOW_DOWN = "That's a lot at once. Give it a few minutes and try again."  # rate_limited (D38)
 
 
 def signin_link(web_url: str, token: str) -> str:

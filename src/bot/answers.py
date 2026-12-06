@@ -36,6 +36,8 @@ def _final_text(streamed: _Streamed, event: dict[str, object]) -> str:
         return replies.without_citations("".join(streamed.pieces))
     if event.get("reason") == "awaiting_approval":
         return replies.STILL_WAITING
+    if event.get("reason") == "rate_limited":
+        return replies.SLOW_DOWN
     return replies.ANSWER_FAILED
 
 

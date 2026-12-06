@@ -532,6 +532,10 @@ flowchart TD
 - **Add a grader:** a value in `Grader` (`src/ava/metadata/vocabulary.py`), a
   migration that replaces the `grader` CHECK constraint, its check in
   `src/ava/graders.py`, and its name in `web/src/i18n/*/activity.ts`.
+- **Change the per-person limits or the bot's reply cap:** `QUESTIONS_PER_WINDOW`,
+  `ENTRIES_PER_WINDOW` and `WINDOW_MINUTES` in `src/ava/rate_limits.py` (checked
+  at the gate of a question and of a draft; past it, `rate_limited`, 429);
+  `REPLIES_PER_MINUTE` in `src/bot/reply_limit.py`.
 - **Change how long old rows are kept, or the daily deletion cap:**
   `DRAFT_RETENTION` and `IDEMPOTENCY_RETENTION` in `src/ava/retention.py`;
   `MAX_DELETIONS_PER_DAY` in `src/ava/deletion.py`. Both jobs run with the

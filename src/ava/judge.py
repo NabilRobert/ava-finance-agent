@@ -28,9 +28,9 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from ava.budget import add_spend, ensure_budget
 from ava.gates import RefusedError
 from ava.graders import Grade
-from ava.metadata.vocabulary import ErrorType, GradedBy, Grader, StepKind
+from ava.metadata.vocabulary import GradedBy, Grader, StepKind
 from ava.metadata.writer import record_grades, record_steps
-from ava.recording import ModelUsage, Recorder, StepFailedError
+from ava.recording import ModelUsage, Recorder, StepFailedError, model_error_type
 from ava.telemetry import MODEL_SPANS_WITHOUT_CONTENT
 
 JUDGE_TIMEOUT_SECONDS = 20.0  # nobody waits for it; this only stops a hung call
@@ -133,7 +133,7 @@ async def judge_answer(engine: AsyncEngine, judging: Judging, item: AnswerToJudg
             try:
                 judged = await judging.judge.judge(item.question, item.entries, item.answer)
             except Exception as error:
-                raise StepFailedError(ErrorType.MODEL_ERROR) from error
+                raise StepFailedError(model_error_type(error)) from error
             usage.append(judged.usage)
         passed = judged.score >= PASSING_SCORE
         grades.append(Grade(Grader.JUDGE, passed, GradedBy.MODEL, judged.score))

@@ -46,6 +46,7 @@ const app: typeof appId = {
     entriesCount: '{n} entries',
     unreachable: "Ava can't be reached right now.",
     refused: 'Ava refused: {reason}',
+    slowDown: 'That’s a lot at once. Give it a few minutes and try again.',
     refusedLabel: 'Ava refused:',
     signOut: 'Sign out',
     privacy: 'Ava only reads your entries. Photos and PDFs are kept as receipts and never sent to an AI model.',

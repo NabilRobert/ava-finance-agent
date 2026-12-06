@@ -46,6 +46,16 @@ class StepFailedError(Exception):
         self.error_type = error_type
 
 
+def model_error_type(error: BaseException) -> ErrorType:
+    """A timeout anywhere in the chain is a timeout: PydanticAI wraps it in ModelAPIError."""
+    cause: BaseException | None = error
+    while cause is not None:
+        if isinstance(cause, TimeoutError) or type(cause).__name__ == "APITimeoutError":
+            return ErrorType.TIMEOUT
+        cause = cause.__cause__ or cause.__context__
+    return ErrorType.MODEL_ERROR
+
+
 @dataclass(frozen=True)
 class ModelUsage:
     model: str

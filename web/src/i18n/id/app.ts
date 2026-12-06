@@ -45,6 +45,7 @@ export default {
     entriesCount: '{n} catatan',
     unreachable: 'Ava sedang tidak bisa dihubungi.',
     refused: 'Ava menolak: {reason}',
+    slowDown: 'Terlalu banyak sekaligus. Tunggu beberapa menit, lalu coba lagi.',
     refusedLabel: 'Ava menolak:',
     signOut: 'Keluar',
     privacy: 'Ava hanya membaca catatanmu. Foto & PDF disimpan sebagai struk, tidak dikirim ke model AI.',

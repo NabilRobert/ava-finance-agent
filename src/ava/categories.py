@@ -11,6 +11,7 @@ The person can always change it on the draft; a change is remembered for next ti
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -31,6 +32,9 @@ from ava.parsing.keywords import (
 )
 from ava.parsing.message import Direction, read_category
 from ava.recording import Recorder, StepFailedError
+
+if TYPE_CHECKING:
+    from ava.rate_limits import PersonLimits
 
 MIN_WORD_LENGTH = 3  # "di", "ke" and the like say nothing about a category
 MAX_WORDS = 5  # an entry's name is short; a long one is remembered by its first words
@@ -99,6 +103,8 @@ class Categorising:
 
     categoriser: Categoriser | None
     spend_cap_usd: float
+    # The person's entry limit (D38, rule 12), checked at the draft's gate; None in tests.
+    limits: "PersonLimits | None" = None
 
 
 @dataclass(frozen=True)

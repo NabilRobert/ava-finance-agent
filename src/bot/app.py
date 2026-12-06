@@ -17,6 +17,7 @@ from ava.telemetry import configure_tracing, inject_trace_context
 from ava_client import AvaClient
 from bot import buttons, handlers
 from bot.people import BotContext
+from bot.reply_limit import ReplyLimit
 from bot.settings import BotSettings
 from bot.telemetry import SERVICE_NAME, instrument_dispatcher
 
@@ -57,6 +58,7 @@ async def _run(settings: BotSettings) -> None:
             AvaClient(http, caller_key), settings.admin_telegram_id, web_url=settings.web_url
         )
         bot = Bot(token)
+        bot.session.middleware(ReplyLimit())  # at most 20 new messages a minute (D38)
         try:
             dispatcher = build_dispatcher(context)
             await dispatcher.start_polling(bot)  # pyright: ignore[reportUnknownMemberType] -- aiogram types its **kwargs loosely

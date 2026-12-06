@@ -100,7 +100,8 @@ class EntryChangeBody(BaseModel):
 
 
 def categorising_of(state: AvaState) -> Categorising:
-    return Categorising(state.services.categoriser, state.services.spend_cap_usd)
+    services = state.services
+    return Categorising(services.categoriser, services.spend_cap_usd, services.limits)
 
 
 @router.post("/v1/entries/drafts")

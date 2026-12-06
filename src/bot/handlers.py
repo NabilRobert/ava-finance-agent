@@ -61,6 +61,8 @@ async def _reply_to_draft(message: Message, draft: dict[str, object]) -> bool:
         )
     elif draft.get("reason") == "awaiting_approval":
         await message.answer(replies.STILL_WAITING)
+    elif draft.get("reason") == "rate_limited":
+        await message.answer(replies.SLOW_DOWN)
     return False
 
 
