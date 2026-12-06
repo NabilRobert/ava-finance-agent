@@ -3,7 +3,7 @@
 Each decision lists the options it beat. **Settled** means Arthur chose
 it, on the date given. Requirement numbers point to phase 2.
 
-## D1: Ava is a separate service in this repo (settled 2026-12-03; replaced by D19)
+## D1: Ava is a separate service in this repo (settled 2026-12-03; replaced by D19, then D38)
 
 Project 9 calls Ava through one contract. Ava has its own real-data
 gate (Arthur, 2026-12-04).
@@ -31,7 +31,7 @@ opens its timeline.
   alone (circular: the classifier would be graded against another
   model).
 
-## D4: The tracker moves from WAHA to Telegram (settled 2026-12-03; Project 9's change)
+## D4: The tracker moves from WAHA to Telegram (settled 2026-12-03; cancelled at the tracker's freeze, D38)
 
 Arthur's decision, made in this project's chat and forwarded to Project
 9's session, which owns the change and its ADR. It matters here because
@@ -838,6 +838,92 @@ the offline suite").
   with the live judge); running in CI (needs a model key and a database).
   Inspect 0.3.283 needs `agent-client-protocol` below 1, set as a uv constraint.
 
+## D35: A person accepts Ava's terms and privacy notice before anything is kept (settled 2026-12-06)
+
+**Context:** the real-data gate (phase 3, line 6) needs a consent notice
+that says what is stored, that questions and the entries used to answer them
+go to an outside model provider, and how to delete, with each person's
+consent recorded. Indonesia's data protection law (UU PDP, Law 27/2022) asks
+for consent with a stated purpose, the person's rights, and notice when data
+leaves the country. Settled phase by phase on 2026-12-06.
+
+**Decision:**
+- **What it says:** one agreement in two parts, terms of use and a privacy
+  notice (`src/ava/agreement/texts/`). Terms: what Ava is, not financial
+  advice, a free invite-only test, 18 or older (or a parent's or guardian's
+  consent), no guarantees, Indonesian law. Privacy: what Ava keeps and why,
+  SumoPod (possibly abroad) for questions, photos never to a model, how long,
+  how to delete, the UU PDP rights, and four promises: the operator looks at
+  data only to fix a reported problem or when the law requires it; a leak is
+  told within 3 x 24 hours; backups are kept 7 days (real-data gate line 4,
+  which must be true before real data); a warning before Ava stops for good.
+- **What not to send** (asked for after the first draft, settled the same
+  day): a terms section says Ava is for income and spending, and not to send
+  passwords, PINs, OTP codes, full card or account numbers, NIK or KTP
+  numbers, or health matters; what a person chooses to send is their
+  responsibility, and the operator's liability for it is limited as far as
+  the law allows. Not a full disclaimer: UU PDP doesn't let an operator waive
+  its duties for data it keeps. Reminded in the bot's summary and welcome,
+  linked from the sign-in pages' feet, and (the Ask-chat session's change) a
+  line under Ask's box. Ava already refuses card and account numbers in
+  entries (`src/ava/parsing/sensitive.py`).
+- **Languages:** Indonesian is binding, in the formal "Anda"; English is a
+  translation that says so. The rest of the app keeps "kamu".
+- **Who is named:** the operator's name and contact come from
+  `AVA_OPERATOR_NAME` and `AVA_OPERATOR_CONTACT` in the server's `.env`, never
+  the repo. Ava refuses to serve the text while either is unset.
+- **Before anything is kept:** accepting comes before registering. A newcomer
+  on the bot or the web sees the agreement first; Ava stores nothing about
+  them, not even the Telegram id or the name the admin sees, until they tap
+  Accept. Registration and the acceptance record are one transaction, and only
+  then is the admin told (D23).
+- **Where:** both. The bot's `/start` (and any first message) shows a short
+  summary with Accept and Decline buttons and a link to the full text, in the
+  language of the person's Telegram (Indonesian if it is set to Indonesian,
+  English otherwise). The web shows the full text after sign-in. The full text
+  is a public page, `/terms`, readable without signing in. Accepting on one
+  counts for both (D21).
+- **Versions:** each version has a number and says whether it needs fresh
+  acceptance. A change to how data is used does; a typo fix doesn't. Ava
+  records who accepted which version, when, and on which channel
+  (`agreement_acceptances`, migration 0018). An acceptance of an older version
+  than the one shown is refused, so nobody accepts a text they didn't see.
+- **The gate:** an approved person who hasn't accepted the newest version that
+  needs it is refused with `agreement_needed` (G3), so neither front end can
+  forget the check.
+- **Existing users:** accept on their next message or visit, like a new
+  version. Their data stays untouched while they decide.
+- **Decline:** a newcomer who declines leaves no trace and can see the
+  agreement again with `/start`. An existing user who declines is locked out,
+  data kept as it is, and offered "delete my data" (`/delete`, 3-day grace).
+- **Withdrawing consent** is deleting one's data (phase 4, section 7: the 3-day grace and
+  `/undo`), said plainly in the text. No separate withdraw state.
+- **Considered:** a privacy notice only (nothing says Ava isn't advice); one
+  consent line (weakest under UU PDP); registering first and asking after
+  approval (the name is kept before any consent); counting existing users as
+  accepted (no record that they agreed); asking again on every version (people
+  get asked about typos); the whole text in Telegram (several screens in a
+  chat); naming the operator in the repo (a public repo).
+- **Not a lawyer's text:** a lawyer should read it before a public launch.
+- **Addendum (2026-12-06): as built.**
+  - **The web newcomer:** until they accept, a verified Telegram login lives
+    only in the signed session cookie (id and name, in their own browser), and
+    only `POST /api/agreement` and signing out accept that session.
+  - **Two ways to accept:** a newcomer through `POST /v1/people/telegram` with
+    `accepted_version` (registered and recorded in one transaction); someone
+    already in Ava through `POST /v1/people/{user_id}/agreement`, so their
+    stored name (D36) isn't overwritten.
+  - **Who is asked:** only users with a Telegram id. The synthetic owners
+    (seed, evals, tests) are made-up data, not people who could consent.
+  - **The text on the web:** the Markdown uses headings, paragraphs, lists and
+    bold only, so `web/src/lib/agreement.ts` reads it into blocks that Vue
+    renders as elements. Beat: markdown-it (MIT, maintained), which renders to
+    an HTML string and so needs `v-html`, plus a dependency for a file this
+    repo writes itself.
+  - **Built on `feat/identity`** (both changed `find_person` and `/api/me`).
+    The Ask thread (D37) merged first with migration 0017, so the agreement's
+    is 0018.
+
 ## D36: Ava keeps each person's Telegram name to show back to them (settled 2026-12-06)
 
 **Context:** the design greets people by name ("Selamat sore, Rina") and shows
@@ -908,3 +994,32 @@ sessions. Settled one step at a time, 2026-12-06.
 - **Privacy: each member's business thread is theirs alone** (chosen over a
   shared group thread, which mixes members in Ava's memory, and over the owner
   seeing every member's). The entries stay shared, as before.
+
+## D38: Ava replaces the frozen tracker and takes over its 17 rules (settled 2026-12-06)
+
+**Context:** Ava covers Project 9's scope on a larger scale, so Project 9, the
+WhatsApp finance tracker, is frozen ("freeze 9"). Its repo stays public as a
+portfolio piece, [financed-the-tracker](https://github.com/NabilRobert/financed-the-tracker),
+with `docs/status.md` on `main` recording what it built. Since D19 Ava already
+stood alone; this ends the idea of a contract between them for good.
+
+**Decision:**
+- **No contract, no review role:** nothing calls Ava from the tracker, and no
+  change of Ava's goes through the tracker's review. D1's contract and D4's move
+  to Telegram end here (Ava has its own bot).
+- **The tracker's 17 rules are Ava's requirements:** phase 2 lists each as met,
+  planned or changed, checked against the code. Eight are met as they stand
+  (1, 2, 4, 11, 13, 14, 5 for text, 15 for exposure); one is changed on purpose
+  (5 for photos, D10); the rest are planned.
+- **The gaps get a slice of their own,** "Tracker rules", before Ava's real-data
+  gate: row-level security as a second wall behind the code's owner filter;
+  export and a retention purge; an owner-only deletion job capped at two people
+  a day with an alert each time; a deletion list kept off the server so a
+  restore can't bring rows back; encrypted, versioned backups whose key can't
+  delete them, with a restore drill; per-person and reply rate limits; images
+  pinned by digest; the tracker's held-out parser corpus and accuracy check; an
+  independent security review. The consent record is D35's.
+- **Citing the origin:** where Ava took code or rules from the tracker, it cites
+  file paths on the tracker's `main` (for example `tracker/parsing/`,
+  `docs/planning/threat-model.md`, `tracker/corpus/holdout.jsonl`), never a branch.
+

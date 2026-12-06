@@ -11,7 +11,13 @@ from tests.ava_client import CALLER_KEY, ava_client, headers
 from tests.conftest import Databases
 from tests.scripted_model import scripted_model, services_with
 
-PERSON = {"telegram_user_id": 424242, "display_name": "Test Person", "username": "test_person"}
+# Each newcomer here has accepted the agreement (D35); test_agreement.py covers those who haven't.
+PERSON = {
+    "telegram_user_id": 424242,
+    "display_name": "Test Person",
+    "username": "test_person",
+    "accepted_version": 1,
+}
 
 
 async def _register(client: httpx.AsyncClient, caller_key: str = CALLER_KEY) -> httpx.Response:
@@ -102,4 +108,5 @@ async def test_looking_a_person_up_registers_nobody(databases: Databases) -> Non
         "status": "pending",
         "display_name": "Test Person",
         "username": "test_person",
+        "needs_agreement": False,
     }

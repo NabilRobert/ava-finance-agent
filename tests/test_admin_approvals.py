@@ -7,7 +7,12 @@ import httpx
 from tests.ava_client import CALLER_KEY, add_person, admin_headers, ava_client
 from tests.conftest import Databases
 
-PERSON = {"telegram_user_id": 515151, "display_name": "Waiting Person", "username": "waiting"}
+PERSON = {
+    "telegram_user_id": 515151,
+    "display_name": "Waiting Person",
+    "username": "waiting",
+    "accepted_version": 1,  # D35: accepted before registering
+}
 
 
 async def _waiting_person(client: httpx.AsyncClient) -> str:

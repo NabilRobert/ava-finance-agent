@@ -100,6 +100,7 @@ async def test_one_person_sees_the_same_entries_on_the_bot_and_the_web(
         build_dispatcher(context), Bot(FAKE_TOKEN, session=session), PERSON_ID, "T"
     )
     await on_telegram.say("/start")
+    await on_telegram.tap(last_buttons(session)[0])  # accepts the agreement (D35)
     await _approve_everyone(admin)
     await on_telegram.say("bakso 20rb")
     await on_telegram.tap(last_buttons(session)[0])
@@ -254,9 +255,12 @@ async def _thread(web: Web, **params: str) -> list[dict[str, Any]]:
 
 async def test_a_message_sent_on_telegram_shows_in_the_web_thread(web: Web, admin: Web) -> None:
     context = BotContext(AvaClient(web.ava, CALLER_KEY), admin_telegram_id=ADMIN_TELEGRAM_ID)
-    bot = Bot(FAKE_TOKEN, session=FakeSession())
-    on_telegram = Person(build_dispatcher(context), bot, PERSON_ID, "T")
+    session = FakeSession()
+    on_telegram = Person(
+        build_dispatcher(context), Bot(FAKE_TOKEN, session=session), PERSON_ID, "T"
+    )
     await on_telegram.say("/start")
+    await on_telegram.tap(last_buttons(session)[0])  # accepts the agreement (D35)
     await _approve_everyone(admin)
     await on_telegram.say("bakso 20rb")
     await web.sign_in(PERSON_ID)

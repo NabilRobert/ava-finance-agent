@@ -20,7 +20,7 @@ import httpx
 
 from ava.api import create_app
 from ava.settings import AvaSettings
-from tests.ava_client import ADMIN_KEY, CALLER_KEY, MASTER_KEY
+from tests.ava_client import ADMIN_KEY, CALLER_KEY, MASTER_KEY, OPERATOR_CONTACT, OPERATOR_NAME
 from tests.conftest import Databases
 from tests.scripted_model import scripted_model, services_with
 from web.app import create_web_app
@@ -54,13 +54,22 @@ class Web:
     notices: list[str] = field(default_factory=list[str])
     csrf_token: str = ""
 
-    async def sign_in(self, telegram_id: int) -> dict[str, Any]:
+    async def sign_in(self, telegram_id: int, accept: bool = True) -> dict[str, Any]:
+        """Signs in, and accepts the agreement as a newcomer would (D35) unless told not to."""
         response = await self.browser.post(
             "/api/login", json=signed_login(telegram_id), headers={"X-Requested-With": "ava"}
         )
         body = response.json()
         self.csrf_token = str(body.get("csrf_token", ""))
+        if accept and body.get("status") == "unregistered":
+            accepted = await self.accept_agreement()
+            body = {**body, "status": accepted.json()["status"]}
         return body
+
+    async def accept_agreement(self, version: int = 1) -> httpx.Response:
+        return await self.browser.post(
+            "/api/agreement", json={"version": version}, headers=self.change_headers()
+        )
 
     def change_headers(self) -> dict[str, str]:
         return {"X-CSRF-Token": self.csrf_token}
@@ -74,7 +83,12 @@ def _answer(results: list[Any]) -> str:
 @asynccontextmanager
 async def ava_http(databases: Databases, files_dir: Path) -> AsyncGenerator[httpx.AsyncClient]:
     settings = AvaSettings(
-        caller_key=CALLER_KEY, admin_key=ADMIN_KEY, master_key=MASTER_KEY, files_dir=files_dir
+        caller_key=CALLER_KEY,
+        admin_key=ADMIN_KEY,
+        master_key=MASTER_KEY,
+        files_dir=files_dir,
+        operator_name=OPERATOR_NAME,
+        operator_contact=OPERATOR_CONTACT,
     )
     ava = create_app(settings, databases.app, services_with(scripted_model({}, _answer)))
     transport = httpx.ASGITransport(app=ava)

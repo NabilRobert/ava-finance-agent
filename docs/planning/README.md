@@ -1,9 +1,10 @@
 # Ava pipeline planning
 
-Ava is a document and question agent that extends Project 9, the finance
-tracker (moving to Telegram). This repo holds Ava and the observability
-pipeline that watches it. The plan is written with Arthur one step at a
-time.
+Ava is a personal and small-business finance agent. It replaces Project 9,
+the WhatsApp finance tracker, which is frozen (2026-12-06) and stays public as
+a portfolio piece ([financed-the-tracker](https://github.com/NabilRobert/financed-the-tracker), `docs/status.md` on `main`); Ava takes over its
+rules as its own (D38, phase 2). This repo holds Ava and the observability
+pipeline that watches it. The plan is written with Arthur one step at a time.
 
 | Doc | What it holds |
 |---|---|
@@ -17,8 +18,8 @@ time.
 
 ## Status (2026-12-04)
 
-- **Settled:** Ava is a separate service in this repo, called by Project 9
-  later; three document types; user, business and request ids, with the
+- **Settled:** Ava is its own product in this repo, with its own Telegram
+  bot and web app (D19), replacing the frozen tracker (D38); three document types; user, business and request ids, with the
   request's context picking the system prompt; multi-currency;
   metadata-only observability.
 - **Settled:** phase 2, the requirements; phase 3, the bars; phase 4, the

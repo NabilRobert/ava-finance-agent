@@ -1,0 +1,111 @@
+"""The agreement on Telegram (D35): shown first, nothing kept until Accept, deletion still works."""
+
+from collections.abc import AsyncGenerator
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+
+from ava.approvals import TelegramPerson, decide, register_telegram_user
+from ava.content.tables import users
+from bot import agreement, replies
+from tests.conftest import Databases
+from tests.fake_telegram import last_buttons
+from tests.test_bot import PERSON_ID, Conversation, talk_to_bot
+
+SUMMARY_EN = agreement.SUMMARY["en"].format(version=1, url="http://127.0.0.1:8080/terms")
+
+
+@pytest.fixture
+async def talk(databases: Databases, tmp_path: Path) -> AsyncGenerator[Conversation]:
+    async with talk_to_bot(databases, tmp_path) as conversation:
+        yield conversation
+
+
+async def _from_before_the_agreement(talk: Conversation) -> None:
+    """Someone registered and approved before the agreement existed: no acceptance yet."""
+    async with talk.databases.app.begin() as connection:
+        person = TelegramPerson(PERSON_ID, "Tester", "tester")
+        registration = await register_telegram_user(connection, person, datetime.now(UTC))
+        await decide(connection, registration.user_id, approve=True)
+
+
+async def test_start_shows_the_agreement_and_keeps_nothing(talk: Conversation) -> None:
+    await talk.person.say("/start")
+    assert talk.seen() == [SUMMARY_EN]
+    assert last_buttons(talk.session) == ["terms:yes:1", "terms:no"]
+    assert await talk.count(users) == 0
+    assert talk.admin_saw() == []  # nobody to tell about until they accept
+
+
+async def test_an_indonesian_telegram_gets_the_indonesian_summary(talk: Conversation) -> None:
+    talk.person.user = talk.person.user.model_copy(update={"language_code": "id"})
+    await talk.person.say("/start")
+    assert talk.seen()[0].startswith("Sebelum mulai")
+
+
+async def test_a_newcomer_who_declines_leaves_no_trace(talk: Conversation) -> None:
+    await talk.person.say("/start")
+    await talk.person.tap(agreement.DECLINE)
+    assert talk.seen()[-1] == agreement.DECLINED_NEWCOMER["en"]
+    await talk.person.say("kopi 35rb")
+    assert talk.seen()[-1] == SUMMARY_EN  # asked again, still nothing kept
+    assert await talk.count(users) == 0
+
+
+async def test_accepting_registers_and_tells_the_admin_once(talk: Conversation) -> None:
+    await talk.person.say("/start")
+    await talk.person.tap("terms:yes:1")
+    assert talk.seen()[-2:] == [
+        f"…\n\n{agreement.ACCEPTED['en'].format(version=1)}",
+        replies.WAITING,
+    ]
+    assert talk.admin_saw() == [await talk.newcomer_notice()]
+
+
+async def test_accepting_an_agreement_that_changed_shows_the_new_one(talk: Conversation) -> None:
+    await talk.person.say("/start")
+    await talk.person.tap("terms:yes:7")  # a version this Ava never showed
+    assert talk.seen()[-1] == SUMMARY_EN
+    assert await talk.count(users) == 0
+
+
+async def test_someone_from_before_must_accept_but_may_still_delete(talk: Conversation) -> None:
+    await _from_before_the_agreement(talk)
+    await talk.person.say("kopi 35rb")
+    assert talk.seen()[-1] == SUMMARY_EN
+    await talk.person.tap(agreement.DECLINE)
+    assert talk.seen()[-1] == agreement.DECLINED_USER["en"]
+    await talk.person.say("/delete")
+    assert talk.seen()[-1] == replies.DELETE_ASK
+    await talk.person.tap("delete:yes")
+    assert talk.seen()[-1].startswith("Ava stopped using your data.")
+
+
+async def test_someone_from_before_who_accepts_is_welcomed_back(talk: Conversation) -> None:
+    await _from_before_the_agreement(talk)
+    await talk.person.say("/start")
+    await talk.person.tap("terms:yes:1")
+    assert talk.seen()[-1] == replies.WELCOME
+    assert talk.admin_saw() == []  # not a newcomer
+
+
+async def test_without_an_operator_the_bot_says_it_isn_t_ready(
+    databases: Databases, tmp_path: Path
+) -> None:
+    async with talk_to_bot(databases, tmp_path, operator=(None, None)) as talk:
+        await talk.person.say("/start")
+        assert talk.seen() == [agreement.UNAVAILABLE["en"]]
+        assert await talk.count(users) == 0
+
+
+async def test_a_forged_accept_button_is_ignored(talk: Conversation) -> None:
+    await talk.person.say("/start")
+    await talk.person.tap("terms:yes:not-a-number")
+    assert talk.seen() == [SUMMARY_EN]
+    assert await talk.count(users) == 0
+
+
+def test_the_bot_s_summary_and_welcome_say_not_to_send_secrets() -> None:
+    assert "PIN" in agreement.SUMMARY["id"] and "PIN" in agreement.SUMMARY["en"]
+    assert "PINs" in replies.WELCOME

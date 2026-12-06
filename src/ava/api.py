@@ -10,7 +10,8 @@
 
 The entries' routes are in api_entries.py, opening and deleting receipts in
 api_receipts.py, businesses and approvals in api_people.py, and the admin's activity
-dashboard in api_activity.py, and the Ask conversation's thread in api_chat.py.
+dashboard in api_activity.py, the Ask conversation's thread in api_chat.py, and the
+user agreement in api_agreement.py.
 
 The callers are Ava's own front ends, the Telegram bot and the web back end
 (D19, D22). The caller's key travels in `X-Caller-Key` and the idempotency key in
@@ -30,7 +31,11 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from ava.agreement.acceptance import has_accepted
+from ava.agreement.registration import Acceptance, StaleAgreementError, person_with_agreement
 from ava.api_activity import router as activity_router
+from ava.api_agreement import router as agreement_router
+from ava.api_agreement import stale_agreement
 from ava.api_chat import kept_answer, recall_for
 from ava.api_chat import router as chat_router
 from ava.api_entries import router as entries_router
@@ -41,12 +46,13 @@ from ava.api_shared import (
     AvaState,
     CallerKey,
     IdempotencyKey,
+    Operator,
     require_caller,
     result_response,
     state_of,
 )
 from ava.api_signin import router as signin_router
-from ava.approvals import TelegramPerson, find_telegram_user, register_telegram_user
+from ava.approvals import TelegramPerson, find_telegram_user
 from ava.ask import AskServices, Question, answer_stream, prepare
 from ava.attach import AttachKeys, AttachRequest, attach
 from ava.chat import Thread
@@ -57,7 +63,7 @@ from ava.files import MAX_FILE_BYTES
 from ava.gates import Admission, Transaction
 from ava.judge import finish_judging
 from ava.metadata.records import Owner
-from ava.metadata.vocabulary import DocumentType, OwnerKind
+from ava.metadata.vocabulary import AgreementChannel, DocumentType, OwnerKind
 from ava.models import build_ask_services
 from ava.settings import AvaSettings
 from ava.telemetry import FASTAPI_OWN_TELEMETRY_OFF, database_check, heartbeat, instrument_app
@@ -87,6 +93,9 @@ class TelegramPersonBody(BaseModel):
     telegram_user_id: int = Field(gt=0)
     display_name: str = Field(min_length=1, max_length=200)
     username: str | None = Field(default=None, max_length=64)
+    # Set when the person has just tapped Accept on this version of the agreement (D35).
+    accepted_version: int | None = Field(default=None, gt=0)
+    channel: AgreementChannel = AgreementChannel.BOT
 
 
 class DeletionRequest(BaseModel):
@@ -168,35 +177,41 @@ async def undo_deletion(
 async def person_for_telegram(
     request: Request, body: TelegramPersonBody, caller_key: CallerKey = None
 ) -> dict[str, object]:
-    """Pending until Arthur approves; `is_new` tells the bot to notify him (D23)."""
+    """Registered only with an acceptance (D35); pending until Arthur approves (D23).
+
+    `is_new` tells the front end to notify him.
+    """
     state = state_of(request)
     require_caller(state, caller_key)
     person = TelegramPerson(body.telegram_user_id, body.display_name, body.username)
-    async with state.engine.begin() as connection:
-        registration = await register_telegram_user(connection, person, datetime.now(UTC))
-    return {
-        "user_id": str(registration.user_id),
-        "status": registration.status.value,
-        "is_new": registration.is_new,
-    }
+    acceptance = (
+        None if body.accepted_version is None else Acceptance(body.accepted_version, body.channel)
+    )
+    try:
+        async with state.engine.begin() as connection:
+            return await person_with_agreement(connection, person, acceptance, datetime.now(UTC))
+    except StaleAgreementError:
+        raise stale_agreement() from None
 
 
 @router.get("/v1/people/telegram/{telegram_user_id}")
 async def find_person(
     request: Request, telegram_user_id: int, caller_key: CallerKey = None
-) -> dict[str, str | None]:
+) -> dict[str, object]:
     """For the web, which asks on every visit whether its signed-in person is let in yet."""
     state = state_of(request)
     require_caller(state, caller_key)
     async with state.engine.connect() as connection:
         found = await find_telegram_user(connection, telegram_user_id)
-    if found is None:
-        raise HTTPException(status_code=404, detail="no Ava user for this Telegram account")
+        if found is None:
+            raise HTTPException(status_code=404, detail="no Ava user for this Telegram account")
+        needs_agreement = not await has_accepted(connection, found.user_id)
     return {
         "user_id": str(found.user_id),
         "status": found.status.value,
         "display_name": found.display_name,
         "username": found.username,
+        "needs_agreement": needs_agreement,
     }
 
 
@@ -228,7 +243,12 @@ def create_app(
     app = FastAPI(title="Ava", lifespan=lifespan, telemetry=FASTAPI_OWN_TELEMETRY_OFF)
     instrument_app(app)
     app.state.ava = AvaState(
-        database, keys, FileStore(settings.files_dir), services, settings.admin_key
+        database,
+        keys,
+        FileStore(settings.files_dir),
+        services,
+        settings.admin_key,
+        Operator(settings.operator_name, settings.operator_contact),
     )
     app.include_router(router)
     app.include_router(entries_router)
@@ -238,4 +258,5 @@ def create_app(
     app.include_router(activity_router)
     app.include_router(signin_router)
     app.include_router(chat_router)
+    app.include_router(agreement_router)
     return app

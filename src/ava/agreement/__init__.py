@@ -1,0 +1,61 @@
+"""Ava's user agreement (D35): its versions, and its text with the operator filled in.
+
+A person accepts the agreement before Ava keeps anything about them. Each version
+has a number and says whether it needs fresh acceptance: a change to how data is
+used does, a typo fix doesn't. A person is let in when they accepted the newest
+version that needs acceptance, or a later one.
+
+The texts live beside this file, one Markdown file per version and language
+(`texts/v1.id.md`). Indonesian is binding; English is a translation. The
+operator's name and contact come from the server's settings, never the repo.
+"""
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+
+TEXTS_DIR = Path(__file__).parent / "texts"
+Language = Literal["id", "en"]
+OPERATOR_NAME_SLOT = "{operator_name}"
+OPERATOR_CONTACT_SLOT = "{operator_contact}"
+
+
+@dataclass(frozen=True)
+class AgreementVersion:
+    number: int
+    needs_acceptance: bool  # False for a correction that changes no data use
+
+
+def required_version(versions: tuple[AgreementVersion, ...]) -> int:
+    """The newest version a person must have accepted (or something later) to be let in."""
+    needing_acceptance = [version.number for version in versions if version.needs_acceptance]
+    return max(needing_acceptance)
+
+
+# Oldest first. A new version is a new pair of text files and one line here.
+VERSIONS = (AgreementVersion(1, needs_acceptance=True),)
+CURRENT_VERSION = VERSIONS[-1].number
+REQUIRED_VERSION = required_version(VERSIONS)
+
+
+class OperatorNotSetError(RuntimeError):
+    pass
+
+
+def agreement_text(
+    language: Language, operator_name: str | None, operator_contact: str | None
+) -> str:
+    """The current version's text in this language, naming the operator.
+
+    Refuses while the operator is unset: an agreement that names nobody can't be
+    consented to under UU PDP.
+    """
+    if not operator_name or not operator_contact:
+        raise OperatorNotSetError(
+            "AVA_OPERATOR_NAME and AVA_OPERATOR_CONTACT are not set: add them to .env "
+            "so the agreement can say who is responsible for the data"
+        )
+    template = (TEXTS_DIR / f"v{CURRENT_VERSION}.{language}.md").read_text(encoding="utf-8")
+    return template.replace(OPERATOR_NAME_SLOT, operator_name).replace(
+        OPERATOR_CONTACT_SLOT, operator_contact
+    )
