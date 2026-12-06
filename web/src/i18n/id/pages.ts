@@ -152,6 +152,8 @@ export default {
     canAnswerNote:
       'Total, rata-rata dan perbandingan dari catatanmu. Yosan menolak hal di luar itu, seperti saran investasi.',
     failed: 'Maaf, Yosan belum bisa menjawab itu sekarang.',
+    otherLanguage:
+      'Yosan hanya menjawab pertanyaan dalam bahasa Indonesia, Inggris, atau Jepang. Coba tanyakan lagi dalam salah satunya.',
   },
   insights: {
     months6: '6 bulan',

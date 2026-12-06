@@ -1,15 +1,14 @@
 <script setup lang="ts">
-// ID / EN: the interface language, remembered in this browser.
+// ID / EN / JA: the interface language, remembered in this browser.
 import { useI18n } from 'vue-i18n'
 import { switchLang } from '@/i18n'
-import type { Lang } from '@/lib/preferences'
+import { LANGS } from '@/lib/preferences'
 
 const { locale } = useI18n()
-const LANGS: Lang[] = ['id', 'en']
 </script>
 
 <template>
-  <span class="flex shrink-0 gap-0.5 rounded-xs border border-line bg-card p-0.5" title="Bahasa / Language">
+  <span class="flex shrink-0 gap-0.5 rounded-xs border border-line bg-card p-0.5" title="Bahasa / Language / 言語">
     <button
       v-for="lang in LANGS"
       :key="lang"

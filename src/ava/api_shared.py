@@ -28,6 +28,7 @@ REFUSAL_STATUS = {
     RefusalReason.TOO_MANY_FILES: 409,
     RefusalReason.RATE_LIMITED: 429,
     RefusalReason.AGREEMENT_NEEDED: 403,
+    RefusalReason.UNSUPPORTED_LANGUAGE: 422,
 }
 CallerKey = Annotated[str | None, Header(alias="X-Caller-Key")]
 IdempotencyKey = Annotated[str | None, Header(alias="Idempotency-Key")]

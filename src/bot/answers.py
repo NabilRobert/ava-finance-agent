@@ -14,6 +14,7 @@ from aiogram.utils.formatting import Text
 from ava_client import AvaClient
 from bot import replies
 from bot.formatting import answer_text
+from bot.lines import Lines
 
 EDIT_INTERVAL_SECONDS = 1.0
 CHANNEL = "telegram"  # where Yosan's Ask thread says these messages came from (D37)
@@ -37,25 +38,27 @@ class _Streamed:
             self.shown, self.last_edit = shown, time.monotonic()
 
 
-def _final_text(streamed: _Streamed, event: dict[str, object]) -> Text:
+def _final_text(streamed: _Streamed, event: dict[str, object], lines: Lines) -> Text:
     if event.get("type") == "done":
         answer = answer_text("".join(streamed.pieces))
-        return answer if answer.as_kwargs()["text"] else Text(replies.ANSWER_FAILED)
-    if event.get("reason") == "awaiting_approval":
-        return Text(replies.STILL_WAITING)
-    if event.get("reason") == "rate_limited":
-        return Text(replies.SLOW_DOWN)
-    return Text(replies.ANSWER_FAILED)
+        return answer if answer.as_kwargs()["text"] else Text(lines.answer_failed)
+    refusals = {
+        "awaiting_approval": lines.still_waiting,
+        "rate_limited": lines.slow_down,
+        "unsupported_language": lines.other_language,  # D41: the model never saw it
+    }
+    return Text(refusals.get(str(event.get("reason")), lines.answer_failed))
 
 
 async def stream_answer(message: Message, client: AvaClient, user_id: str, question: str) -> None:
+    lines = replies.lines_for(message.from_user)
     placeholder = await message.answer(replies.THINKING)
     streamed = _Streamed(placeholder)
-    final = Text(replies.ANSWER_FAILED)
+    final = Text(lines.answer_failed)
     async for event in client.ask(user_id, question, channel=CHANNEL):
         if event.get("type") == "text":
             streamed.pieces.append(str(event["text"]))
             await streamed.show(answer_text("".join(streamed.pieces), is_finished=False))
             continue
-        final = _final_text(streamed, event)
+        final = _final_text(streamed, event, lines)
     await streamed.show(final, force=True)

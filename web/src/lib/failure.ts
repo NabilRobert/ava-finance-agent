@@ -1,5 +1,6 @@
 // What to tell the person when a call fails, in the interface language: Ava's reason
-// for refusing, or that Ava can't be reached right now.
+// for refusing, or that Ava can't be reached right now. A question in a language Yosan
+// doesn't answer in gets a fixed line in the interface language (D41).
 import { i18n } from '@/i18n'
 import { ApiError } from './api'
 
@@ -7,5 +8,6 @@ export function failureMessage(error: unknown, refusedKey = 'common.refused'): s
   const { t } = i18n.global
   if (!(error instanceof ApiError)) return t('common.unreachable')
   if (error.reason === 'rate_limited') return t('common.slowDown') // the person's limit (D38)
+  if (error.reason === 'unsupported_language') return t('ask.otherLanguage') // D41
   return t(refusedKey, { reason: error.reason })
 }

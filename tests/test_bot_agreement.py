@@ -9,7 +9,8 @@ import pytest
 from ava.agreement import CURRENT_VERSION
 from ava.approvals import TelegramPerson, decide, register_telegram_user
 from ava.content.tables import users
-from bot import agreement, replies
+from bot import agreement
+from bot.lines_en import EN
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
 from tests.test_bot import PERSON_ID, Conversation, talk_to_bot
@@ -47,6 +48,12 @@ async def test_an_indonesian_telegram_gets_the_indonesian_summary(talk: Conversa
     assert talk.seen()[0].startswith("Sebelum mulai")
 
 
+async def test_a_japanese_telegram_gets_the_japanese_summary(talk: Conversation) -> None:
+    talk.person.user = talk.person.user.model_copy(update={"language_code": "ja"})
+    await talk.person.say("/start")
+    assert talk.seen()[0].startswith("はじめる前に")
+
+
 async def test_a_newcomer_who_declines_leaves_no_trace(talk: Conversation) -> None:
     await talk.person.say("/start")
     await talk.person.tap(agreement.DECLINE)
@@ -61,7 +68,7 @@ async def test_accepting_registers_and_tells_the_admin_once(talk: Conversation) 
     await talk.person.tap(f"terms:yes:{CURRENT_VERSION}")
     assert talk.seen()[-2:] == [
         f"…\n\n{agreement.ACCEPTED['en'].format(version=CURRENT_VERSION)}",
-        replies.WAITING,
+        EN.waiting,
     ]
     assert talk.admin_saw() == [await talk.newcomer_notice()]
 
@@ -80,7 +87,7 @@ async def test_someone_from_before_must_accept_but_may_still_delete(talk: Conver
     await talk.person.tap(agreement.DECLINE)
     assert talk.seen()[-1] == agreement.DECLINED_USER["en"]
     await talk.person.say("/delete")
-    assert talk.seen()[-1] == replies.DELETE_ASK
+    assert talk.seen()[-1] == EN.delete_ask
     await talk.person.tap("delete:yes")
     assert talk.seen()[-1].startswith("Yosan stopped using your data.")
 
@@ -89,7 +96,7 @@ async def test_someone_from_before_who_accepts_is_welcomed_back(talk: Conversati
     await _from_before_the_agreement(talk)
     await talk.person.say("/start")
     await talk.person.tap(f"terms:yes:{CURRENT_VERSION}")
-    assert talk.seen()[-1] == replies.WELCOME
+    assert talk.seen()[-1] == EN.welcome
     assert talk.admin_saw() == []  # not a newcomer
 
 
@@ -111,4 +118,4 @@ async def test_a_forged_accept_button_is_ignored(talk: Conversation) -> None:
 
 def test_the_bot_s_summary_and_welcome_say_not_to_send_secrets() -> None:
     assert "PIN" in agreement.SUMMARY["id"] and "PIN" in agreement.SUMMARY["en"]
-    assert "PINs" in replies.WELCOME
+    assert "PINs" in EN.welcome

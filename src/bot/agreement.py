@@ -2,12 +2,11 @@
 
 Shown to anyone who hasn't accepted the newest version that needs it, before the
 bot does anything else. Nothing about a newcomer is kept until they tap Accept.
-The summary follows the language of the person's Telegram: Indonesian if it is
-set to Indonesian, English otherwise. The full text is the web app's public
-`/terms` page. The Indonesian uses the formal "Anda", like the agreement itself.
+The summary follows the language of the person's Telegram (bot/language.py):
+Indonesian, Japanese, or English otherwise. The full text is the web app's public
+`/terms` page. The Indonesian uses the formal "Anda", like the agreement itself, and
+the Japanese the polite form.
 """
-
-from typing import Literal
 
 import httpx
 from aiogram.types import (
@@ -19,8 +18,8 @@ from aiogram.types import (
 )
 
 from ava_client import AvaClient
+from bot.language import Language, language_of
 
-Language = Literal["id", "en"]
 # Button data: "terms:yes:<version>" or "terms:yes:<version>:<invite token>", and "terms:no".
 # An invite opened before accepting rides along, so accepting can still join the business.
 ACCEPT_PREFIX = "terms:yes:"
@@ -54,30 +53,52 @@ SUMMARY = {
         "• You're 18 or older, or have a parent's or guardian's consent.\n\n"
         "Read it in full: {url}"
     ),
+    "ja": (
+        "はじめる前に、Yosan の利用規約とプライバシーに関するお知らせ（バージョン{version}）に"
+        "同意してください。\n"
+        "• Yosan は、あなたが保存した記録、レシートの写真（暗号化され、あなたにだけ表示）、"
+        "Telegram の ID と名前を保管します。\n"
+        "• 質問と、その回答に使う記録は SumoPod（AI モデル）に送られ、インドネシア国外で"
+        "処理されることがあります。写真が送られることはありません。\n"
+        "• Yosan は金融に関する助言ではなく、誤ることもあります。\n"
+        "• PIN、パスワード、OTP、カード番号は送らないでください。送ったものはあなたの責任です。\n"
+        "• /delete でいつでもすべてを削除できます。\n"
+        "• 18歳以上であるか、親または保護者の同意を得ている必要があります。\n"
+        "• 正本はインドネシア語版です。\n\n"
+        "全文はこちら：{url}"
+    ),
 }
-BUTTONS = {"id": ("✅ Setuju", "Tidak setuju"), "en": ("✅ I agree", "I don't agree")}
-ACCEPTED = {"id": "✅ Anda menyetujui versi {version}.", "en": "✅ You accepted version {version}."}
+BUTTONS = {
+    "id": ("✅ Setuju", "Tidak setuju"),
+    "en": ("✅ I agree", "I don't agree"),
+    "ja": ("✅ 同意する", "同意しない"),
+}
+ACCEPTED = {
+    "id": "✅ Anda menyetujui versi {version}.",
+    "en": "✅ You accepted version {version}.",
+    "ja": "✅ バージョン{version}に同意しました。",
+}
 DECLINED_NEWCOMER = {
     "id": "Baik, tidak ada yang disimpan. Yosan tidak bisa dipakai tanpa persetujuan ini. "
     "Kirim /start jika Anda berubah pikiran.",
     "en": "Okay, nothing was kept. Yosan can't be used without this agreement. "
     "Send /start if you change your mind.",
+    "ja": "わかりました。何も保管していません。この規約に同意しないと Yosan は使えません。"
+    "気が変わったら /start を送ってください。",
 }
 DECLINED_USER = {
     "id": "Baik. Yosan tidak bisa dipakai tanpa persetujuan ini, tetapi data Anda tetap "
     "tersimpan. Kirim /start untuk membacanya lagi, atau /delete untuk menghapus data Anda.",
     "en": "Okay. Yosan can't be used without this agreement, but your data stays as it is. "
     "Send /start to read it again, or /delete to delete your data.",
+    "ja": "わかりました。この規約に同意しないと Yosan は使えませんが、あなたのデータはそのまま"
+    "残ります。もう一度読むには /start を、データを削除するには /delete を送ってください。",
 }
 UNAVAILABLE = {
     "id": "Yosan belum siap menerima pengguna. Silakan coba lagi nanti.",
     "en": "Yosan isn't ready for new people yet. Please try again later.",
+    "ja": "Yosan はまだ新しい方を受け付けていません。しばらくしてからもう一度お試しください。",
 }
-
-
-def language_of(who: User) -> Language:
-    """Telegram sends the app's language with every update, so nothing is stored for it."""
-    return "id" if (who.language_code or "").lower().startswith("id") else "en"
 
 
 def terms_url(web_url: str) -> str:

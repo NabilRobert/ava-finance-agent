@@ -1,4 +1,5 @@
 // Months as the pages use them: "2026-12", and the first and last day of one.
+import { LOCALES, type Lang } from './preferences'
 
 export function currentMonth(today: Date = new Date()): string {
   return today.toISOString().slice(0, 7)
@@ -15,12 +16,10 @@ export function monthRange(yearMonth: string): { date_from: string | null; date_
   return { date_from: `${yearMonth}-01`, date_to: lastDayOf(yearMonth) }
 }
 
-// "2026-12-05" → "5 Des" or "5 Dec", for lists where a full date takes too much room.
-// The date is read as UTC, so it never shifts a day in the reader's time zone.
-const SHORT_LOCALES = { id: 'id-ID', en: 'en-GB' } as const
-
-export function shortDate(isoDate: string, lang: 'id' | 'en' = 'en'): string {
-  const format = new Intl.DateTimeFormat(SHORT_LOCALES[lang], { day: 'numeric', month: 'short', timeZone: 'UTC' })
+// "2026-12-05" → "5 Des", "5 Dec" or "12月5日", for lists where a full date takes too much
+// room. The date is read as UTC, so it never shifts a day in the reader's time zone.
+export function shortDate(isoDate: string, lang: Lang = 'en'): string {
+  const format = new Intl.DateTimeFormat(LOCALES[lang], { day: 'numeric', month: 'short', timeZone: 'UTC' })
   return format.format(new Date(`${isoDate}T00:00:00Z`))
 }
 

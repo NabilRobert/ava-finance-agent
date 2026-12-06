@@ -12,8 +12,9 @@ from aiogram.methods import EditMessageText
 from aiogram.types import Chat, Message, User
 
 from ava_client import AvaClient
-from bot import answers, replies
+from bot import answers
 from bot.formatting import answer_text
+from bot.lines_en import EN
 from tests.fake_telegram import FAKE_TOKEN, FakeSession
 
 CITATION = "[entry:2f3a4b5c-0000-4000-8000-000000000001]"
@@ -166,4 +167,4 @@ async def test_every_streamed_edit_is_formatted_and_free_of_markdown_symbols(
 
 async def test_an_answer_that_was_only_citations_says_it_failed() -> None:
     edits = await _edits_while_streaming(CITATION)
-    assert edits[-1].text == replies.ANSWER_FAILED
+    assert edits[-1].text == EN.answer_failed

@@ -1,7 +1,7 @@
 // What Ava did, for the admin's dashboard (D33): requests, their steps and their grades,
 // as /api/admin/activity returns them. Metadata only: no question, answer or entry.
 import { getJson } from './api'
-import type { Lang } from './preferences'
+import { LOCALES, type Lang } from './preferences'
 
 export interface ActivityStep {
   step_id: string
@@ -73,6 +73,7 @@ export interface ActivityFilter {
 
 const MICROUSD_PER_USD = 1_000_000
 const MS_PER_SECOND = 1000
+const SECONDS_UNIT: Record<Lang, string> = { id: 'dtk', en: 's', ja: '秒' }
 
 export function loadActivity(filter: ActivityFilter): Promise<Activity> {
   return getJson<Activity>('/api/admin/activity', {
@@ -97,8 +98,8 @@ export function dollars(microusd: number): string {
 export function duration(ms: number | null, lang: Lang): string {
   if (ms === null) return '—'
   if (ms < MS_PER_SECOND) return `${Math.round(ms)} ms`
-  const seconds = new Intl.NumberFormat(lang === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 1 })
-  return `${seconds.format(ms / MS_PER_SECOND)} ${lang === 'id' ? 'dtk' : 's'}`
+  const seconds = new Intl.NumberFormat(LOCALES[lang], { maximumFractionDigits: 1 })
+  return `${seconds.format(ms / MS_PER_SECOND)} ${SECONDS_UNIT[lang]}`
 }
 
 export function requestCost(request: ActivityRequest): number {

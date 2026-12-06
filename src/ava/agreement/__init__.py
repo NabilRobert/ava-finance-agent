@@ -6,7 +6,8 @@ used does, a typo fix doesn't. A person is let in when they accepted the newest
 version that needs acceptance, or a later one.
 
 The texts live beside this file, one Markdown file per version and language
-(`texts/v1.id.md`). Indonesian is binding; English is a translation. The
+(`texts/v1.id.md`). Indonesian is binding; English and Japanese (from version 2, D41)
+are translations, and a new translation is not a new version. The
 operator's name and contact come from the server's settings, never the repo.
 """
 
@@ -15,7 +16,7 @@ from pathlib import Path
 from typing import Literal
 
 TEXTS_DIR = Path(__file__).parent / "texts"
-Language = Literal["id", "en"]
+Language = Literal["id", "en", "ja"]
 OPERATOR_NAME_SLOT = "{operator_name}"
 OPERATOR_CONTACT_SLOT = "{operator_contact}"
 
