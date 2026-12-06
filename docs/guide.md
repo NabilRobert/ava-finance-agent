@@ -591,6 +591,13 @@ flowchart TD
 
 ## Where to change things
 
+- **Add or rename a bot command:** add its handler in `src/bot/handlers.py:
+  messages_router` and a line to `COMMANDS` in `src/bot/replies.py`. That one
+  list feeds both `/help` and the menu Telegram shows on "/", which the bot
+  sets each time it starts (`src/bot/app.py: publish_commands`).
+- **Change what people not yet let in are told:** `WAITING` and `STILL_WAITING`
+  in `src/bot/replies.py`. They're fixed lines: nothing reaches the model.
+
 - **Add a table that holds an owner's data:** give it owner columns, then add
   it to `POLICIES` in a new migration like `0021_owner_row_security.py`, and
   to `CONTENT_TABLES` in `tests/test_row_security.py`. Any code that reads it

@@ -18,8 +18,24 @@ WELCOME = (
     "Send /web to use Ava in your browser. "
     "Please don't send PINs, passwords or card numbers."
 )
-WAITING = "Thanks! Ava is invite-only for now. You can use it as soon as you're approved."
-STILL_WAITING = "You're still waiting for approval. I'll be ready once you're let in."
+# People not yet let in get these fixed lines and nothing else: no call to the model, and
+# after a few messages not even these (newcomer_limit.py).
+WAITING = "Thanks! You're not verified yet. Please contact the owner to get verified."
+STILL_WAITING = "You're not verified yet. Please contact the owner to get verified."
+# The commands Telegram suggests when someone types "/", set when the bot starts (app.py).
+COMMANDS = (
+    ("start", "Start, or see the welcome again"),
+    ("help", "What I can do, and these commands"),
+    ("new", "Start a new topic when asking"),
+    ("web", "A sign-in link for the web app"),
+    ("delete", "Delete everything kept about you"),
+    ("undo", "Undo a deletion within 3 days"),
+)
+HELP = (
+    'Write what you spent the way you\'d tell a friend ("kopi 35rb"), send a receipt '
+    "photo with a caption, or ask about your money.\n\n"
+    + "\n".join(f"/{command} - {description}" for command, description in COMMANDS)
+)
 SLOW_DOWN = "That's a lot at once. Give it a few minutes and try again."  # rate_limited (D38)
 
 
