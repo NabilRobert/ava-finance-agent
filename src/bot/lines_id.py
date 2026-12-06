@@ -44,7 +44,7 @@ ID = Lines(
         "Hapus nomornya, lalu coba lagi."
     ),
     foreign_currency=(
-        "Aku membaca rupiah, dan yen di catatan pribadimu (bukan catatan bisnis), "
+        "Aku membaca rupiah, dan yen di catatan pribadimu (bukan catatan usaha), "
         "jadi itu tidak kusimpan."
     ),
     unclear_currency=(
