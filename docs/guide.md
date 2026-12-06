@@ -610,11 +610,41 @@ flowchart TD
    `src/ava/api_chat.py: start_topic`) writes a marker row; memory starts after
    the newest one.
 
+## The flow of the daily summary: one message a day, no model (D42)
+
+```mermaid
+flowchart LR
+    loop["bot/daily_summary.py: run_daily_summaries<br/>every minute"] --> due["GET /v1/daily-summaries/due<br/>ava/daily_summary.py: due_summaries"]
+    due --> send["summary_message → Telegram<br/>in the person's language"]
+    send --> sent["POST /v1/daily-summaries/{id}/sent<br/>mark_sent"]
+```
+
+1. **The loop** (`src/bot/daily_summary.py: run_daily_summaries`) starts with the bot
+   (`src/bot/app.py: _run`) and asks Yosan every minute which summaries are due. A
+   failed round is logged and the next minute tries again.
+2. **Who is due** (`src/ava/daily_summary.py: due_summaries`): approved people on
+   Telegram who accepted the terms, have the summary on, and whose chosen time
+   (`users.summary_time`, default 00:01) has come in their own time zone.
+   `covered_day` decides the day: a time before noon covers the day before, a time
+   from noon on covers the day so far. `users.summary_sent_for` makes it go once.
+3. **The numbers** (`_summary_of`): the person's own entries of that day, scoped with
+   `scope_to`: totals per currency, the entry count and the top 3 spending categories.
+   A day with no entries still goes, as a short nudge.
+4. **The message** (`summary_message`) is a fixed template from `src/bot/lines_*.py`
+   (`summary_*`), in the language Telegram last gave for the person (`users.language`,
+   kept by `approvals.py: register_telegram_user`). No model is called.
+5. **The bot marks it sent** (`POST /v1/daily-summaries/{id}/sent`), also when the
+   person has blocked the bot, so nobody is retried every minute.
+6. **Settings:** `/summary on|off` on Telegram, and the Account page's row
+   (`web/src/components/account/DailySummaryRow.vue` → `/api/daily-summary` →
+   `PUT /v1/people/{id}/daily-summary`) for on/off and the time.
+
 ## Glossary
 
 | Word | Meaning | In the code |
 |---|---|---|
 | Yosan | The assistant's name, as people see it (D40). Its code, commands, settings and database logins still say `ava`: `src/ava`, the `ava` command, `AVA_*`, `ava_app` | `src/bot/lines_*.py`, `web/src/i18n/` |
+| Daily summary | One Telegram message a day with the person's spending, income and top categories, from a fixed template so it costs no tokens; on by default, its time set on Account (D42) | `src/ava/daily_summary.py`, `src/bot/daily_summary.py` |
 | Entries table (`[[entries]]`) | The line the model writes where a list of entries belongs; Yosan replaces it with the entries the searches found, one cited line each, so the model doesn't spend tokens on them | `src/ava/answer_tables.py` |
 | The box | The monospace block every message's body sits in, each line exactly `BLOCK_WIDTH` wide so all messages are the same width; checked by `sendable` before sending | `src/bot/cell.py` |
 | Entities | Telegram's way of formatting a message: the plain text plus a list of ranges (bold from character 10 to 18). The bot sends formatting this way rather than as HTML, so a name like `A&W` can't break a message | `src/bot/formatting.py` |
@@ -725,6 +755,10 @@ flowchart TD
   starts, once per language (`src/bot/app.py: publish_commands`).
 - **Change what people not yet let in are told:** `waiting` and `still_waiting`
   in `src/bot/lines_*.py`. They're fixed lines: nothing reaches the model.
+
+- **Change the daily summary's wording or default time:** the `summary_*` lines in
+  `src/bot/lines_*.py`; the default time is `summary_time`'s server default in
+  migration 0025. What it sums is `src/ava/daily_summary.py: _summary_of`.
 
 - **Add a table that holds an owner's data:** give it owner columns, then add
   it to `POLICIES` in a new migration like `0021_owner_row_security.py`, and

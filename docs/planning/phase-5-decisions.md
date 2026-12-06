@@ -1164,3 +1164,29 @@ question in any other language should cost nothing.
 - **Terms in Japanese:** `v2.ja.md` translates version 2 and says the Indonesian text is
   binding, as the English one does. A translation is not a new version, so nobody
   accepts again. The API, the web's `/terms` and the bot accept `ja`.
+
+## D42: A daily summary on Telegram, from a template (settled 2026-12-07)
+
+**Context:** people asked for a short look at their day. Writing it with the model would
+cost tokens every night for every person, for a message whose shape never changes.
+
+**Decision:**
+- **What:** one Telegram message a day with the day's spending and income (per
+  currency, never mixed, D39), the number of entries and the top 3 spending categories.
+  A day with no entries gets a short nudge instead. Personal entries only; business
+  ledgers aren't summed.
+- **When:** at each person's own time, 00:01 by default, in their time zone. A time
+  before noon covers the day before; from noon on, the day so far. Only the latest day
+  is sent, so a bot that was down sends no backlog.
+- **Who:** on for every approved person who accepted the terms. `/summary on|off` and
+  the Account page switch it; the time is set on Account.
+- **No model:** a fixed template in `src/bot/lines_*.py`, filled from the database.
+  The person's language is now kept (`users.language`, from Telegram's language on
+  their last message), since a night-time message has no incoming update to read it
+  from.
+- **Scheduling:** a plain asyncio loop in the bot process, asking Ava once a minute
+  (`GET /v1/daily-summaries/due`). Rejected: APScheduler (a new dependency for one
+  fixed interval in a process that is already always running); server cron calling a
+  CLI every minute (a new process each minute on the small server, and the bot already
+  holds the Telegram token and the wording).
+
