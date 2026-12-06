@@ -15,10 +15,11 @@ from aiogram.filters import StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
+from aiogram.utils.formatting import Text
 
 from ava.parsing.amount import parse_amount
 from ava_client import Upload
-from bot import agreement, replies
+from bot import agreement, layout, replies
 from bot.lines import Lines
 from bot.people import BotContext, approved_user, ask_to_join, known_user, tell_admin_of_newcomer
 
@@ -50,7 +51,9 @@ class Saving:
     lines: Lines
 
 
-async def _save(bot: Bot, context: BotContext, saving: Saving, change: Change | None = None) -> str:
+async def _save(
+    bot: Bot, context: BotContext, saving: Saving, change: Change | None = None
+) -> Text:
     """Confirms the draft and attaches its waiting photo; returns what to tell the person."""
     change = change or Change()
     user_id, draft_id = saving.user_id, saving.draft_id
@@ -58,13 +61,13 @@ async def _save(bot: Bot, context: BotContext, saving: Saving, change: Change | 
         user_id, draft_id, change.amount, change.category
     )
     if entry.get("status") != "saved":
-        return replies.gone_text(entry, saving.lines)
+        return layout.gone_card(entry, saving.lines)
     file_id = context.photos.pop(draft_id, None)
     if file_id is not None:
         downloaded = await bot.download(file_id)
         if downloaded is not None:
             await context.client.attach(user_id, entry, Upload(downloaded.read()))
-    return replies.saved_text(entry, file_id is not None, saving.lines)
+    return layout.saved_card(entry, file_id is not None, saving.lines)
 
 
 async def on_save(callback: CallbackQuery, bot: Bot, context: BotContext) -> None:
@@ -75,7 +78,7 @@ async def on_save(callback: CallbackQuery, bot: Bot, context: BotContext) -> Non
         user_id, callback.data.removeprefix("save:"), replies.lines_for(callback.from_user)
     )
     text = await _save(bot, context, saving)
-    await callback.message.edit_text(text)
+    await callback.message.edit_text(**text.as_kwargs())
     await callback.answer()
 
 
@@ -86,7 +89,7 @@ async def on_pick(callback: CallbackQuery, bot: Bot, context: BotContext) -> Non
     _, draft_id, amount = callback.data.split(":")
     saving = Saving(user_id, draft_id, replies.lines_for(callback.from_user))
     text = await _save(bot, context, saving, Change(amount=int(amount)))
-    await callback.message.edit_text(text)
+    await callback.message.edit_text(**text.as_kwargs())
     await callback.answer()
 
 
@@ -111,7 +114,7 @@ async def on_category(callback: CallbackQuery, bot: Bot, context: BotContext) ->
     _, draft_id, category = callback.data.split(":", 2)
     saving = Saving(user_id, draft_id, replies.lines_for(callback.from_user))
     text = await _save(bot, context, saving, Change(category=category))
-    await callback.message.edit_text(text)
+    await callback.message.edit_text(**text.as_kwargs())
     await callback.answer()
 
 
@@ -124,8 +127,9 @@ async def on_drop(callback: CallbackQuery, context: BotContext) -> None:
     dropped = await context.client.discard(user_id, draft_id)
     is_dropped = dropped.get("status") == "discarded"
     lines = replies.lines_for(callback.from_user)
+    shown = layout.not_saved_card(callback.message.text, lines)
     await callback.message.edit_text(
-        lines.discarded if is_dropped else replies.gone_text(dropped, lines)
+        **(shown if is_dropped else layout.gone_card(dropped, lines)).as_kwargs()
     )
     await callback.answer()
 
@@ -156,7 +160,8 @@ async def on_corrected_amount(
     draft_id = str((await state.get_data())["draft_id"])
     await state.clear()
     saving = Saving(user_id, draft_id, replies.lines_for(message.from_user))
-    await message.answer(await _save(bot, context, saving, Change(amount=amount)))
+    saved = await _save(bot, context, saving, Change(amount=amount))
+    await message.answer(**saved.as_kwargs())
 
 
 async def on_delete_answer(callback: CallbackQuery, context: BotContext) -> None:
@@ -170,7 +175,7 @@ async def on_delete_answer(callback: CallbackQuery, context: BotContext) -> None
     else:
         pending = await context.client.delete_me(user_id)
         delete_after = str(pending["delete_after"])
-        await callback.message.edit_text(replies.deletion_pending(delete_after, lines))
+        await callback.message.edit_text(**layout.deletion_pending(delete_after, lines).as_kwargs())
     await callback.answer()
 
 
@@ -198,7 +203,8 @@ async def on_accept(callback: CallbackQuery, bot: Bot, context: BotContext) -> N
         return
     language = agreement.language_of(who)
     accepted = agreement.ACCEPTED[language].format(version=version)
-    await message.edit_text(f"{message.text}\n\n{accepted}", parse_mode=None)
+    shown = agreement.with_bold_heading(f"{message.text}\n\n{accepted}")
+    await message.edit_text(**shown.as_kwargs())
     await callback.answer()
     await tell_admin_of_newcomer(bot, who, person, context)
     if invite_token:
@@ -206,7 +212,7 @@ async def on_accept(callback: CallbackQuery, bot: Bot, context: BotContext) -> N
     elif person.status == "pending":
         await message.answer(replies.lines_for(who).waiting)
     elif person.status == "approved":
-        await message.answer(replies.lines_for(who).welcome)
+        await message.answer(**layout.welcome(replies.lines_for(who)).as_kwargs())
 
 
 async def on_decline(callback: CallbackQuery, context: BotContext) -> None:

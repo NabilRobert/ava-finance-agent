@@ -6,10 +6,11 @@ Casual "kamu", like the web app's Indonesian; the agreement keeps its formal "An
 from bot.lines import Lines
 
 ID = Lines(
+    greeting="Hai, aku Yosan.",
     welcome=(
-        'Hai, aku Yosan. Tulis pengeluaranmu seperti cerita ke teman ("kopi 35rb"), '
-        "kirim foto struk dengan keterangan, atau tanya soal uangmu. "
-        "Kirim /web untuk memakai Yosan di browser. "
+        'Tulis pengeluaranmu seperti cerita ke teman ("kopi 35rb"), '
+        "kirim foto struk dengan keterangan, atau tanya soal uangmu.\n"
+        "Kirim /web untuk memakai Yosan di browser.\n\n"
         "Jangan kirim PIN, kata sandi, atau nomor kartu."
     ),
     waiting="Terima kasih! Kamu belum diverifikasi. Hubungi pemiliknya agar diverifikasi.",
@@ -51,27 +52,31 @@ ID = Lines(
     choose_category="Kategori yang mana? Yosan akan mengingatnya lain kali.",
     ask_amount='Berapa jumlah yang benar? Misalnya "35rb".',
     amount_not_read='Aku tidak bisa membacanya sebagai satu jumlah. Coba lagi, misalnya "35rb".',
-    discarded="Oke, tidak disimpan.",
     draft_gone="Draf itu sudah tidak ada. Tulis catatannya lagi?",
     already_saved="Catatan itu sudah tersimpan.",
     already_discarded="Draf itu sudah ditolak, jadi tidak ada yang disimpan.",
     answer_failed="Maaf, aku belum bisa menjawab itu sekarang. Coba lagi ya.",
-    delete_ask="Hapus semua yang disimpan Yosan tentangmu? Kamu bisa membatalkannya selama 3 hari.",
+    delete_question="Hapus semua yang disimpan Yosan tentangmu?",
+    delete_note="Kamu bisa membatalkannya selama 3 hari.",
     delete_not_done="Tidak ada yang dihapus.",
     undone="Dibatalkan: datamu tetap ada.",
     nothing_to_undo="Tidak ada penghapusan yang bisa dibatalkan.",
     new_topic="Topik baru: aku menjawab dari sini tanpa pertanyaan sebelumnya.",
     deletion_pending=(
-        "Yosan berhenti memakai datamu. Data akan dihapus setelah {day}; "
-        "kirim /undo untuk menyimpannya."
+        "Yosan berhenti memakai datamu. Data akan dihapus setelah {day}.\n"
+        "Kirim /undo untuk menyimpannya."
     ),
     spent="Pengeluaran",
     income="Pemasukan",
-    draft="{kind}: {name}, {amount} ({category}), {when}. Simpan?",
+    save_question="Simpan?",
     which_amount="{name}: jumlah yang mana maksudmu?",
-    saved="Tersimpan: {name}, {amount}.",
-    saved_with_photo="Tersimpan dengan fotonya: {name}, {amount}.",
-    already_saved_as="Sudah tersimpan: {name}, {amount}.",
+    saved_heading="Tersimpan",
+    saved_with_photo_heading="Tersimpan dengan fotonya",
+    already_saved_heading="Sudah tersimpan",
+    not_saved_heading="Tidak disimpan",
+    date_pattern="{weekday}, {day} {month}",
+    weekdays=("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"),
+    months=("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"),
     save_button="✅ Simpan",
     amount_button="✏️ Jumlah",
     category_button="🏷️ Kategori",

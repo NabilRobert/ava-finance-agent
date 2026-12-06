@@ -17,7 +17,7 @@ from aiogram import Bot, F, Router
 from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
 from aiogram.types import LinkPreviewOptions, Message
 
-from bot import replies
+from bot import layout, replies
 from bot.agreement import show_agreement
 from bot.answers import CHANNEL, stream_answer
 from bot.people import BotContext, approved_user, ask_to_join, known_user
@@ -43,7 +43,7 @@ async def on_start(message: Message, bot: Bot, context: BotContext, command: Com
         await _join(message, bot, context, command.args.removeprefix(INVITE_PREFIX))
         return
     if await approved_user(message.from_user, message, context) is not None:
-        await message.answer(replies.lines_for(message.from_user).welcome)
+        await message.answer(**layout.welcome(replies.lines_for(message.from_user)).as_kwargs())
 
 
 async def _reply_to_draft(message: Message, draft: dict[str, object]) -> bool:
@@ -52,7 +52,7 @@ async def _reply_to_draft(message: Message, draft: dict[str, object]) -> bool:
     status = draft.get("status")
     if status in ("draft", "choose_amount"):
         buttons = replies.draft_buttons(draft, lines)
-        await message.answer(replies.draft_text(draft, lines), reply_markup=buttons)
+        await message.answer(reply_markup=buttons, **layout.draft_card(draft, lines).as_kwargs())
         return True
     if status == "sensitive_number":
         await message.answer(lines.sensitive)
@@ -100,7 +100,8 @@ async def on_delete(message: Message, context: BotContext) -> None:
         return
     if await known_user(message.from_user, context) is not None:
         lines = replies.lines_for(message.from_user)
-        await message.answer(lines.delete_ask, reply_markup=replies.delete_buttons(lines))
+        question = layout.delete_question(lines)
+        await message.answer(reply_markup=replies.delete_buttons(lines), **question.as_kwargs())
         return
     await approved_user(message.from_user, message, context)  # says why not
 
@@ -110,7 +111,8 @@ async def on_help(message: Message, context: BotContext) -> None:
     if message.from_user is None:
         return
     if await approved_user(message.from_user, message, context) is not None:
-        await message.answer(replies.help_text(replies.lines_for(message.from_user)))
+        help_message = layout.help_message(replies.lines_for(message.from_user))
+        await message.answer(**help_message.as_kwargs())
 
 
 async def on_new_topic(message: Message, context: BotContext) -> None:

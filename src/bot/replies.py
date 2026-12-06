@@ -1,9 +1,10 @@
 """What the bot says, kept apart so changing a word touches no logic.
 
 A person's lines come in their Telegram's language (D41): `lines_for` picks English,
-Indonesian or Japanese from bot/lines_*.py, and the functions here fill in a line's
-slots and build the buttons. What the admin is told stays English. The parser reads
-Indonesian money messages ("kopi 35rb") whatever the language.
+Indonesian or Japanese from bot/lines_*.py, and the functions here build the buttons.
+How a message is laid out (cards, bold, line breaks) is bot/layout.py. What the admin
+is told stays English. The parser reads Indonesian money messages ("kopi 35rb")
+whatever the language.
 """
 
 import re
@@ -26,12 +27,6 @@ LINES: dict[Language, Lines] = {"en": EN, "id": ID, "ja": JA}
 def lines_for(who: User | None) -> Lines:
     """The lines in this person's Telegram language."""
     return LINES[language_of(who)]
-
-
-def help_text(lines: Lines) -> str:
-    """`/help`: what the bot does, then each command with its description."""
-    commands = "\n".join(f"/{command} - {description}" for command, description in lines.commands)
-    return f"{lines.help_intro}\n\n{commands}"
 
 
 def bot_commands(lines: Lines) -> list[BotCommand]:
@@ -70,16 +65,6 @@ BUSINESS_NOTICE = "A new business is waiting for approval. Check the admin conso
 def money(amount_minor: int) -> str:
     """Whole rupiah as people write it: Rp35.000. Yosan keeps rupiah only (v2 may add others)."""
     return "Rp" + f"{amount_minor:,}".replace(",", ".")
-
-
-def draft_text(draft: dict[str, Any], lines: Lines) -> str:
-    name = draft["transaction_name"]
-    if draft["amount_minor"] is None:
-        return lines.which_amount.format(name=name)
-    kind = lines.income if draft["direction"] == "income" else lines.spent
-    amount = money(draft["amount_minor"])
-    category, when = draft["category"], draft["occurred_on"]
-    return lines.draft.format(kind=kind, name=name, amount=amount, category=category, when=when)
 
 
 def draft_buttons(draft: dict[str, Any], lines: Lines) -> InlineKeyboardMarkup:
@@ -125,26 +110,6 @@ def _discard_button(draft_id: str, lines: Lines) -> InlineKeyboardButton:
     return InlineKeyboardButton(text=lines.discard_button, callback_data=f"drop:{draft_id}")
 
 
-def saved_text(entry: dict[str, Any], has_photo: bool, lines: Lines) -> str:
-    line = lines.saved_with_photo if has_photo else lines.saved
-    return line.format(name=entry["transaction_name"], amount=money(entry["amount_minor"]))
-
-
-def gone_text(result: dict[str, Any], lines: Lines) -> str:
-    """Why a draft's button did nothing: it was saved or turned down already, perhaps on the
-    web (D37), or it's simply gone."""
-    outcome, entry = result.get("outcome"), result.get("entry")
-    if outcome == "saved" and entry is not None:
-        saved: dict[str, Any] = entry
-        amount = money(saved["amount_minor"])
-        return lines.already_saved_as.format(name=saved["transaction_name"], amount=amount)
-    if outcome == "saved":
-        return lines.already_saved  # saved, and the entry deleted since
-    if outcome == "discarded":
-        return lines.already_discarded
-    return lines.draft_gone
-
-
 def without_citations(answer: str) -> str:
     """The [entry:<id>] markers are for Yosan's grounding check, not for people."""
     return CITATION.sub("", answer).strip()
@@ -154,7 +119,3 @@ def delete_buttons(lines: Lines) -> InlineKeyboardMarkup:
     yes = InlineKeyboardButton(text=lines.delete_button, callback_data="delete:yes")
     no = InlineKeyboardButton(text=lines.keep_button, callback_data="delete:no")
     return InlineKeyboardMarkup(inline_keyboard=[[yes, no]])
-
-
-def deletion_pending(delete_after: str, lines: Lines) -> str:
-    return lines.deletion_pending.format(day=delete_after[:10])

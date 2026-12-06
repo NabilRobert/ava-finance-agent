@@ -1,0 +1,117 @@
+"""How the bot's messages are laid out: draft cards, what became of them, welcome, help.
+
+The words come from the person's `Lines` (bot/lines_*.py); this module only decides
+where they go and what is bold. A draft card reads
+
+    **kopi** · Rp35.000
+    Spent · Makan · Sat 6 Dec
+    Save it?
+
+and once a button is tapped the same message keeps the entry under a heading
+("✅ Saved"), so the person sees what they confirmed. Everything is built from
+aiogram's formatting nodes and sent as text plus entities, so an entry named
+"A&W <b>" needs no escaping.
+"""
+
+import re
+from datetime import date
+from typing import Any
+
+from aiogram.utils.formatting import Bold, Strikethrough, Text
+
+from bot.lines import Lines
+from bot.replies import money
+
+SLOT = re.compile(r"\{(\w+)\}")
+CARD_SEPARATOR = " · "
+SAVED_MARK = "✅ "
+
+
+def filled(template: str, **slots: Text | str) -> Text:
+    """A line with its `{slots}` filled in by text or formatting, e.g. a bold name."""
+    pieces = SLOT.split(template)  # text, slot name, text, slot name, ...
+    parts: list[Text | str] = []
+    for index, piece in enumerate(pieces):
+        is_slot = index % 2 == 1
+        parts.append(slots[piece] if is_slot else piece)
+    return Text(*parts)
+
+
+def day_label(iso_day: str, lines: Lines, today: date | None = None) -> str:
+    """ "Sat 6 Dec" in the person's language; the year only when it isn't this year."""
+    day = date.fromisoformat(iso_day[:10])
+    label = lines.date_pattern.format(
+        weekday=lines.weekdays[day.weekday()], day=day.day, month=lines.months[day.month - 1]
+    )
+    this_year = (today or date.today()).year
+    return label if day.year == this_year else f"{label} {day.year}"
+
+
+def _entry_lines(entry: dict[str, Any], lines: Lines) -> list[Text | str]:
+    """The name in bold and the amount, then whatever is known of kind, category and day."""
+    head: list[Text | str] = [Bold(entry["transaction_name"])]
+    head.append(CARD_SEPARATOR + money(entry["amount_minor"]))
+    details: list[str] = []
+    if entry.get("direction"):
+        details.append(lines.income if entry["direction"] == "income" else lines.spent)
+    if entry.get("category"):
+        details.append(str(entry["category"]))
+    if entry.get("occurred_on"):
+        details.append(day_label(str(entry["occurred_on"]), lines))
+    if not details:
+        return head
+    return [*head, "\n", CARD_SEPARATOR.join(details)]
+
+
+def draft_card(draft: dict[str, Any], lines: Lines) -> Text:
+    if draft["amount_minor"] is None:
+        return filled(lines.which_amount, name=Bold(draft["transaction_name"]))
+    return Text(*_entry_lines(draft, lines), "\n", lines.save_question)
+
+
+def saved_card(entry: dict[str, Any], has_photo: bool, lines: Lines) -> Text:
+    heading = lines.saved_with_photo_heading if has_photo else lines.saved_heading
+    return Text(SAVED_MARK, Bold(heading), "\n", *_entry_lines(entry, lines))
+
+
+def gone_card(result: dict[str, Any], lines: Lines) -> Text:
+    """Why a draft's button did nothing: it was saved or turned down already, perhaps on the
+    web (D37), or it's simply gone."""
+    outcome, entry = result.get("outcome"), result.get("entry")
+    if outcome == "saved" and entry is not None:
+        return Text(Bold(lines.already_saved_heading), "\n", *_entry_lines(entry, lines))
+    if outcome == "saved":
+        return Text(lines.already_saved)  # saved, and the entry deleted since
+    if outcome == "discarded":
+        return Text(lines.already_discarded)
+    return Text(lines.draft_gone)
+
+
+def not_saved_card(card_text: str | None, lines: Lines) -> Text:
+    """The heading over the card's first line struck through, so it's clear what was dropped.
+
+    Only a full draft card's first line ("kopi · Rp35.000") is kept; Yosan's answer to
+    discarding doesn't say what the draft was, and the card on screen does.
+    """
+    first_line = (card_text or "").split("\n")[0]
+    if CARD_SEPARATOR not in first_line:
+        return Text(Bold(lines.not_saved_heading))
+    return Text(Bold(lines.not_saved_heading), "\n", Strikethrough(first_line))
+
+
+def welcome(lines: Lines) -> Text:
+    return Text(Bold(lines.greeting), "\n", lines.welcome)
+
+
+def help_message(lines: Lines) -> Text:
+    """`/help`: what the bot does, then each command on its own line."""
+    commands = "\n".join(f"/{command} — {description}" for command, description in lines.commands)
+    return Text(lines.help_intro, "\n\n", commands)
+
+
+def delete_question(lines: Lines) -> Text:
+    return Text(Bold(lines.delete_question), "\n", lines.delete_note)
+
+
+def deletion_pending(delete_after: str, lines: Lines) -> Text:
+    return filled(lines.deletion_pending, day=Bold(day_label(delete_after, lines)))

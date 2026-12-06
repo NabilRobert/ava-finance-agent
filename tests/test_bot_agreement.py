@@ -10,6 +10,7 @@ from ava.agreement import CURRENT_VERSION
 from ava.approvals import TelegramPerson, decide, register_telegram_user
 from ava.content.tables import users
 from bot import agreement
+from bot.layout import welcome
 from bot.lines_en import EN
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
@@ -87,7 +88,7 @@ async def test_someone_from_before_must_accept_but_may_still_delete(talk: Conver
     await talk.person.tap(agreement.DECLINE)
     assert talk.seen()[-1] == agreement.DECLINED_USER["en"]
     await talk.person.say("/delete")
-    assert talk.seen()[-1] == EN.delete_ask
+    assert talk.seen()[-1].startswith(EN.delete_question)
     await talk.person.tap("delete:yes")
     assert talk.seen()[-1].startswith("Yosan stopped using your data.")
 
@@ -96,7 +97,7 @@ async def test_someone_from_before_who_accepts_is_welcomed_back(talk: Conversati
     await _from_before_the_agreement(talk)
     await talk.person.say("/start")
     await talk.person.tap(f"terms:yes:{CURRENT_VERSION}")
-    assert talk.seen()[-1] == EN.welcome
+    assert talk.seen()[-1] == welcome(EN).as_kwargs()["text"]
     assert talk.admin_saw() == []  # not a newcomer
 
 

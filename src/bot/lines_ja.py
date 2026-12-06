@@ -3,10 +3,11 @@
 from bot.lines import Lines
 
 JA = Lines(
+    greeting="こんにちは、Yosan です。",
     welcome=(
-        "こんにちは、Yosan です。使ったお金を友だちに話すように書く（「kopi 35rb」）か、"
-        "レシートの写真に説明を付けて送るか、お金のことを質問してください。"
-        "/web を送ると、ブラウザで Yosan を使えます。"
+        "使ったお金を友だちに話すように書く（「kopi 35rb」）か、"
+        "レシートの写真に説明を付けて送るか、お金のことを質問してください。\n"
+        "/web を送ると、ブラウザで Yosan を使えます。\n\n"
         "PIN、パスワード、カード番号は送らないでください。"
     ),
     waiting="ありがとうございます！まだ確認が済んでいません。確認してもらうよう運営者に連絡してください。",
@@ -47,29 +48,31 @@ JA = Lines(
     choose_category="どのカテゴリーにしますか？次からは Yosan が覚えておきます。",
     ask_amount="正しい金額はいくらですか？例：「35rb」",
     amount_not_read="1つの金額として読み取れませんでした。もう一度どうぞ。例：「35rb」",
-    discarded="わかりました。保存しませんでした。",
     draft_gone="その下書きはもうありません。もう一度書きますか？",
     already_saved="その記録はすでに保存されています。",
     already_discarded="その下書きはすでに取り消されたので、何も保存されていません。",
     answer_failed="申し訳ありません。いまは答えられませんでした。もう一度お試しください。",
-    delete_ask=(
-        "Yosan があなたについて保管しているものをすべて削除しますか？3日以内なら取り消せます。"
-    ),
+    delete_question="Yosan があなたについて保管しているものをすべて削除しますか？",
+    delete_note="3日以内なら取り消せます。",
     delete_not_done="何も削除しませんでした。",
     undone="取り消しました。データはそのまま残ります。",
     nothing_to_undo="取り消す削除はありません。",
     new_topic="新しい話題です。ここからは、前の質問を使わずに答えます。",
     deletion_pending=(
-        "Yosan はあなたのデータを使うのをやめました。{day}以降に削除されます。"
+        "Yosan はあなたのデータを使うのをやめました。{day}以降に削除されます。\n"
         "残すには /undo を送ってください。"
     ),
     spent="支出",
     income="収入",
-    draft="{kind}：{name}、{amount}（{category}）、{when}。保存しますか？",
+    save_question="保存しますか？",
     which_amount="{name}：どの金額ですか？",
-    saved="保存しました：{name}、{amount}。",
-    saved_with_photo="写真付きで保存しました：{name}、{amount}。",
-    already_saved_as="保存済みです：{name}、{amount}。",
+    saved_heading="保存しました",
+    saved_with_photo_heading="写真付きで保存しました",
+    already_saved_heading="保存済みです",
+    not_saved_heading="保存しませんでした",
+    date_pattern="{month}月{day}日({weekday})",
+    weekdays=("月", "火", "水", "木", "金", "土", "日"),
+    months=("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"),
     save_button="✅ 保存",
     amount_button="✏️ 金額",
     category_button="🏷️ カテゴリー",
