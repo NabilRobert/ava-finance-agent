@@ -331,7 +331,9 @@ flowchart TD
    + in the middle) from it; `App.vue` sends anyone who opens a page they
    may not to Home, or a waiting admin to Admin. The web back end answers
    any page address with the app's `index.html` (`web/app.py: PageFiles`),
-   so reloading `/entries` works.
+   so reloading `/entries` works. The browser asks for `index.html` again on
+   every visit (`no-cache`), so it never runs an old build after a deploy;
+   the built files in `assets/` are named by their content and kept for good.
 8. **The look** (`web/src/style.css`, from the Claude Design proposal):
    "a quiet ledger, set in type". One serif (Source Serif 4, bundled with
    `@fontsource`), 2px corners, the palette's five colours and the tokens the

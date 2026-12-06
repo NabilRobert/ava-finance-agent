@@ -135,17 +135,30 @@ def create_web_app(
     return web
 
 
+HASHED_FILES = "assets/"  # Vite names these by their content, so a kept copy is never stale
+CACHE_FOREVER = "public, max-age=31536000, immutable"
+# Everything else, index.html above all, is asked for again each time (the ETag keeps that
+# cheap). Without it a browser keeps an old index.html after a deploy, and that page asks
+# for script files the deploy removed.
+CACHE_CHECK_AGAIN = "no-cache"
+
+
 class PageFiles(StaticFiles):
     """The Vue app's files. Any other address (/entries, /ask) is one of its pages, which
-    the app's router draws, so it gets index.html; an unknown /api/ address stays a 404."""
+    the app's router draws, so it gets index.html. An unknown /api/ or /assets/ address
+    stays a 404: a page asking for an old build's script gets an error, not HTML."""
 
     async def get_response(self, path: str, scope: Scope) -> Response:
         try:
-            return await super().get_response(path, scope)
+            response = await super().get_response(path, scope)
         except HTTPException as missing:
-            if missing.status_code != NOT_FOUND or path.startswith("api/"):
+            if missing.status_code != NOT_FOUND or path.startswith(("api/", HASHED_FILES)):
                 raise
-            return await super().get_response("index.html", scope)
+            response = await super().get_response("index.html", scope)
+            path = "index.html"
+        is_hashed = path.startswith(HASHED_FILES)
+        response.headers["Cache-Control"] = CACHE_FOREVER if is_hashed else CACHE_CHECK_AGAIN
+        return response
 
 
 def ava_answers(http: httpx.AsyncClient) -> Check:
