@@ -205,3 +205,16 @@ async def test_a_changed_entry_keeps_its_place_among_the_same_days(databases: Da
         await _change(client, me, uuid.UUID(before[0]), amount_minor=1)
         after = [entry["entry_id"] for entry in await _entries(client, me)]
     assert after == before
+
+
+async def test_an_entry_keeps_at_most_five_receipts(databases: Databases) -> None:
+    me, entry_id = await add_person(databases.app), uuid.uuid4()
+    async with ava_client(databases.app) as client:
+        kept = [await _attach(client, me, entry_id) for _ in range(5)]
+        form = attach_form(me, entry_id=entry_id, transaction_name="Indomaret")
+        upload = {"file": ("struk.jpg", jpeg(400, 300), "image/jpeg")}
+        sixth = await client.post("/v1/attachments", data=form, files=upload, headers=headers())
+        listed = await _entries(client, me)
+    assert all(kept)
+    assert (sixth.status_code, sixth.json()["reason"]) == (409, "too_many_files")
+    assert len(listed[0]["receipts"]) == 5

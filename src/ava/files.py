@@ -18,6 +18,7 @@ from ava.metadata.vocabulary import RefusalReason
 pillow_heif.register_heif_opener()  # pyright: ignore[reportUnknownMemberType]
 
 MAX_FILE_BYTES = 10 * 1024 * 1024  # Telegram's bot download limit is 20 MB
+MAX_FILES_PER_ENTRY = 5  # receipts on one entry (D32); the web's Ask sends at most this many
 MAX_IMAGE_SIDE = 1600  # still sharp enough to read the text in v2
 WEBP_QUALITY = 80
 PDF_MAGIC = b"%PDF-"

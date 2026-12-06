@@ -25,6 +25,7 @@ REFUSAL_STATUS = {
     RefusalReason.OVERLOADED: 503,
     RefusalReason.BUDGET_EXHAUSTED: 503,
     RefusalReason.AWAITING_APPROVAL: 403,
+    RefusalReason.TOO_MANY_FILES: 409,
 }
 CallerKey = Annotated[str | None, Header(alias="X-Caller-Key")]
 IdempotencyKey = Annotated[str | None, Header(alias="Idempotency-Key")]
