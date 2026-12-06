@@ -100,6 +100,14 @@
 
 /* In the base layer, so a utility on an element (a link styled as a button) wins. */
 @layer base {
+  /* Japanese (D41): Source Serif has no Japanese, so a Mincho serif sets it after the Latin,
+     and lines break between phrases, never inside a word or before small kana. */
+  html:lang(ja) {
+    --font-sans: 'Source Serif 4', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', ui-serif, serif;
+    line-break: strict;
+    word-break: auto-phrase;
+  }
+
   body {
     background-color: var(--page);
     color: var(--ink);
@@ -153,4 +161,10 @@
 /* A bar where a line will appear, breathing while it loads (1.4s); add its colour. */
 @utility loading-bar {
   @apply rounded-xs animate-breathe;
+}
+
+/* CJK has no italics: a slanted ideograph is a distorted one (D41). Outside the layers, so
+   it wins over the italic utility. Latin set in italic on purpose carries lang="en". */
+:lang(ja) :is(i, em, .italic) {
+  font-style: normal;
 }

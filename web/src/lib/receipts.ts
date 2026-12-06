@@ -1,7 +1,7 @@
 // Receipts kept with entries (D18, D32): attaching one, its address for <img> and
 // downloads, replacing and deleting it, and how it reads ("Foto · 1,2 MB").
 import { deleteJson, postForm } from './api'
-import type { Lang } from './preferences'
+import { LOCALES, type Lang } from './preferences'
 import type { Entry, Receipt } from './types'
 
 const BYTES_PER_KB = 1024
@@ -21,7 +21,7 @@ export function receiptUrl(receipt: Receipt, businessId: string | null, download
 }
 
 export function fileSize(bytes: number, lang: Lang): string {
-  const locale = lang === 'id' ? 'id-ID' : 'en-GB'
+  const locale = LOCALES[lang]
   if (bytes >= BYTES_PER_MB) {
     const megabytes = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(bytes / BYTES_PER_MB)
     return `${megabytes} MB`

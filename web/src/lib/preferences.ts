@@ -1,7 +1,10 @@
 // Per-browser choices: the interface language and light, dark or the device's look.
 // Kept in localStorage, which can be missing or blocked; then the defaults apply.
 
-export type Lang = 'id' | 'en'
+export type Lang = 'id' | 'en' | 'ja'
+export const LANGS: readonly Lang[] = ['id', 'en', 'ja']
+// The Intl locale each interface language formats dates and numbers with.
+export const LOCALES: Record<Lang, string> = { id: 'id-ID', en: 'en-GB', ja: 'ja-JP' }
 export type Theme = 'device' | 'light' | 'dark'
 
 const LANG_KEY = 'ava-lang'
@@ -23,8 +26,13 @@ function write(key: string, value: string): void {
   }
 }
 
+function isLang(value: string | null): value is Lang {
+  return LANGS.some((lang) => lang === value)
+}
+
 export function savedLang(): Lang {
-  return read(LANG_KEY) === 'en' ? 'en' : 'id'
+  const saved = read(LANG_KEY)
+  return isLang(saved) ? saved : 'id'
 }
 
 export function saveLang(lang: Lang): void {

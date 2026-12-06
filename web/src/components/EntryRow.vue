@@ -5,6 +5,7 @@ import { ArrowDownLeft, ArrowUpRight } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
+import type { Lang } from '@/lib/preferences'
 import type { Entry } from '@/lib/types'
 
 defineProps<{ entry: Entry }>()
@@ -23,7 +24,7 @@ const { locale } = useI18n()
     <span class="flex min-w-0 flex-col">
       <span class="truncate text-[17px]">{{ entry.transaction_name }}</span>
       <span class="truncate text-sm text-muted"
-        >{{ entry.category ?? 'Lainnya' }} · {{ shortDate(entry.occurred_on, locale as 'id' | 'en') }}</span
+        >{{ entry.category ?? 'Lainnya' }} · {{ shortDate(entry.occurred_on, locale as Lang) }}</span
       >
     </span>
     <span class="flex items-center gap-1 text-[17px]" :class="entry.direction === 'income' ? 'text-pos' : ''">
