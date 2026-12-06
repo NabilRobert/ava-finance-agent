@@ -7,7 +7,8 @@
 import { ArrowDownLeft, ArrowUpRight, Check, Pencil, X } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ApiError, deleteJson, postJson } from '@/lib/api'
+import { deleteJson, postJson } from '@/lib/api'
+import { goneDraftOf, goneDraftText } from '@/lib/goneDraft'
 import { colorOf } from '@/lib/categories'
 import { formatMoney, rupiahFromInput } from '@/lib/money'
 import { shortDate } from '@/lib/month'
@@ -29,6 +30,7 @@ const isEditing = ref(false)
 const category = ref(props.presetCategory || props.draft.category || '')
 const correctedAmount = ref('')
 const problem = ref('')
+const settled = ref('') // saved or turned down already, elsewhere (D37): nothing left to do here
 const isSaving = ref(false)
 const isStamped = ref(false)
 const isStriking = ref(false)
@@ -43,7 +45,9 @@ async function save(amountMinor?: number): Promise<void> {
     isStamped.value = true
     setTimeout(() => emit('saved', saved), STAMP_MS)
   } catch (error) {
-    problem.value = error instanceof ApiError && error.status === 404 ? t('draft.gone') : t('draft.notSaved')
+    const gone = goneDraftOf(error)
+    if (gone?.outcome) settled.value = goneDraftText(gone)
+    else problem.value = gone ? t('draft.gone') : t('draft.notSaved')
   } finally {
     isSaving.value = false
   }
@@ -58,11 +62,20 @@ function saveCorrected(): void {
   void save(amount)
 }
 
-// Struck through first, so it's clear what happened; the card goes once it has lifted off.
+// Struck through, so it's clear what happened; the card goes once it has lifted off. Ava
+// answers first: a draft saved elsewhere meanwhile says so rather than "not saved".
 async function discard(): Promise<void> {
+  try {
+    await deleteJson(`/api/entries/drafts/${props.draft.draft_id}`, { business_id: props.businessId })
+  } catch (error) {
+    const gone = goneDraftOf(error)
+    if (gone?.outcome === 'saved') {
+      settled.value = goneDraftText(gone)
+      return
+    }
+  }
   isStriking.value = true
   setTimeout(close, LEAVE_MS)
-  await deleteJson(`/api/entries/drafts/${props.draft.draft_id}`, { business_id: props.businessId })
 }
 
 let isClosed = false
@@ -128,7 +141,8 @@ function leftThePage(event: AnimationEvent): void {
       </span>
     </div>
 
-    <template v-if="draft.amount_minor == null">
+    <p v-if="settled" class="m-0 text-[17px]" role="status" data-test="settled">{{ settled }}</p>
+    <template v-else-if="draft.amount_minor == null">
       <span v-if="raw" class="text-[15px] text-muted">“{{ raw }}”</span>
       <span class="text-xl font-semibold">{{ $t('draft.choose') }}</span>
       <div class="flex gap-2">
@@ -188,7 +202,7 @@ function leftThePage(event: AnimationEvent): void {
       </div>
     </template>
 
-    <form v-if="isEditing" class="flex items-end gap-2" @submit.prevent="saveCorrected">
+    <form v-if="isEditing && !settled" class="flex items-end gap-2" @submit.prevent="saveCorrected">
       <label class="flex flex-1 flex-col gap-1">
         <span class="text-sm text-muted">{{ $t('draft.rightAmount') }}</span>
         <span class="flex h-[46px] items-center gap-2 rounded-xs border-2 border-brand-ink bg-card px-3 text-[17px]">
