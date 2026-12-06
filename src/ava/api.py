@@ -10,8 +10,8 @@
 
 The entries' routes are in api_entries.py, opening and deleting receipts in
 api_receipts.py, businesses and approvals in api_people.py, and the admin's activity
-dashboard in api_activity.py, the Ask conversation's thread in api_chat.py, and the
-user agreement in api_agreement.py.
+dashboard in api_activity.py, the Ask conversation's thread in api_chat.py, the
+user agreement in api_agreement.py, and a person's home currency in api_currency.py.
 
 The callers are Ava's own front ends, the Telegram bot and the web back end
 (D19, D22). The caller's key travels in `X-Caller-Key` and the idempotency key in
@@ -38,6 +38,7 @@ from ava.api_agreement import router as agreement_router
 from ava.api_agreement import stale_agreement
 from ava.api_chat import kept_answer, recall_for
 from ava.api_chat import router as chat_router
+from ava.api_currency import router as currency_router
 from ava.api_entries import router as entries_router
 from ava.api_exports import router as exports_router
 from ava.api_people import admin_router
@@ -261,4 +262,5 @@ def create_app(
     app.include_router(signin_router)
     app.include_router(chat_router)
     app.include_router(agreement_router)
+    app.include_router(currency_router)
     return app

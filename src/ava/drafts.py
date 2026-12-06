@@ -108,16 +108,14 @@ def _shown(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-async def _read_for_owner(
-    connection: AsyncConnection, admission: Admission, text: str
+def _read_for_owner(
+    admission: Admission, text: str, home: Currency
 ) -> ParsedEntry | AmbiguousEntry | None:
     """A business ledger stays rupiah, refusing yen (D39); a person's own ledger reads yen."""
     if admission.business_id is not None:
         return parse_message(text)
     result = read_message(text)
-    if result is None:
-        return None
-    return apply_home_currency(result, await owner_home_currency(connection, admission))
+    return None if result is None else apply_home_currency(result, home)
 
 
 async def _read_message(
@@ -129,7 +127,8 @@ async def _read_message(
     with recorder.step(StepKind.PARSE):
         if looks_sensitive(request.text):
             return {"status": "sensitive_number"}  # never stored, not even as a draft
-        parsed = await _read_for_owner(connection, request.admission, request.text)
+        home = await owner_home_currency(connection, request.admission)
+        parsed = _read_for_owner(request.admission, request.text, home)
     if parsed is None:
         return {"status": "not_an_entry"}
     if isinstance(parsed, AmbiguousEntry) and not parsed.ambiguity.candidates:
@@ -144,8 +143,9 @@ async def _read_message(
     shown = await _store(
         connection, recorder, _draft_row(parsed, request.admission, today, category)
     )
-    # "makan 25rb" from a person whose home is yen: the draft says it is rupiah (D39).
-    return {**shown, "is_currency_implied": parsed.is_currency_implied}
+    # "makan 25rb" from a person whose home is yen: the draft asks them to confirm rupiah (D39).
+    needs_confirming = parsed.is_currency_implied and parsed.currency is not home
+    return {**shown, "confirm_currency": needs_confirming}
 
 
 async def _store(

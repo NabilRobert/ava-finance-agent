@@ -74,20 +74,25 @@ async def test_a_yen_mark_drafts_yen_for_a_rupiah_home(databases: Databases) -> 
     assert (draft["amount_minor"], draft["currency"]) == (1_200, "JPY")
 
 
-async def test_implied_rupiah_is_drafted_as_rupiah_and_flagged_for_a_yen_home(
+async def test_implied_rupiah_is_drafted_as_rupiah_to_confirm_for_a_yen_home(
     databases: Databases,
 ) -> None:
     draft = await _drafted(databases, Currency.JPY, "makan 25rb")
-    assert (draft["amount_minor"], draft["currency"], draft["is_currency_implied"]) == (
+    assert (draft["amount_minor"], draft["currency"], draft["confirm_currency"]) == (
         25_000,
         "IDR",
         True,
     )
 
 
-async def test_a_marked_amount_is_not_flagged_as_implied(databases: Databases) -> None:
+async def test_implied_rupiah_needs_no_confirming_for_a_rupiah_home(databases: Databases) -> None:
+    draft = await _drafted(databases, Currency.IDR, "makan 25rb")
+    assert draft["confirm_currency"] is False
+
+
+async def test_a_marked_amount_needs_no_confirming(databases: Databases) -> None:
     draft = await _drafted(databases, Currency.JPY, "makan Rp25.000")
-    assert draft["is_currency_implied"] is False
+    assert draft["confirm_currency"] is False
 
 
 async def test_a_small_bare_number_is_a_yen_draft_to_confirm_for_a_yen_home(
