@@ -26,7 +26,11 @@ ENTRY_COLUMNS = (
     ledger_entries.c.occurred_on,
     ledger_entries.c.direction,
     ledger_entries.c.category,
+    ledger_entries.c.saved_at,
+    ledger_entries.c.edited_at,
 )
+# Shown to people, not needed by the model: left out of its tool results to save tokens.
+PEOPLE_ONLY_COLUMNS = ("saved_at", "edited_at")
 
 
 @dataclass(frozen=True)
@@ -48,10 +52,15 @@ class EntrySearch:
     def as_tool_result(self) -> dict[str, object]:
         """What the model sees, in-process or over MCP: ids as strings, dates as ISO."""
         return {
-            "entries": [{**row, "entry_id": str(row["entry_id"])} for row in self.rows],
+            "entries": [_for_the_model(row) for row in self.rows],
             "totals_minor_units": self.totals,
             "is_truncated": self.is_truncated,
         }
+
+
+def _for_the_model(row: dict[str, object]) -> dict[str, object]:
+    kept = {name: value for name, value in row.items() if name not in PEOPLE_ONLY_COLUMNS}
+    return {**kept, "entry_id": str(row["entry_id"])}
 
 
 def owned_by(owner: Owner) -> ColumnElement[bool]:

@@ -5,6 +5,8 @@
 import { Check, Trash2, X } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { dayAndTime } from '@/lib/month'
+import type { Lang } from '@/lib/preferences'
 import { changeEntry, deleteEntry } from '@/lib/entries'
 import { failureMessage } from '@/lib/failure'
 import { amountFromInput, formatMoney } from '@/lib/money'
@@ -16,7 +18,7 @@ import EntryFields, { type EditedEntry } from './EntryFields.vue'
 
 const props = defineProps<{ entry: Entry; businessId: string | null }>()
 const emit = defineEmits<{ close: []; changed: [entry?: Entry]; deleted: []; view: [index: number] }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const edited = ref<EditedEntry>({
   name: props.entry.transaction_name,
   amount: formatMoney(props.entry.amount_minor, props.entry.currency).replace(/^(Rp|¥)\s?/, ''),
@@ -77,6 +79,15 @@ async function remove(): Promise<void> {
         <div class="flex min-w-0 flex-1 flex-col gap-0.5">
           <span class="kicker">{{ $t('edit.kicker') }}</span>
           <span class="truncate text-[26px] font-semibold">{{ entry.transaction_name }}</span>
+          <span v-if="entry.saved_at || entry.edited_at" class="text-sm text-muted" data-test="entry-times">
+            <template v-if="entry.saved_at">{{
+              $t('edit.savedAt', { when: dayAndTime(entry.saved_at, locale as Lang) })
+            }}</template>
+            <template v-if="entry.saved_at && entry.edited_at"> · </template>
+            <template v-if="entry.edited_at">{{
+              $t('edit.editedAt', { when: dayAndTime(entry.edited_at, locale as Lang) })
+            }}</template>
+          </span>
         </div>
         <button
           type="button"

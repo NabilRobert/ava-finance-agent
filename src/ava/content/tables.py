@@ -35,6 +35,7 @@ from sqlalchemy import (
     Table,
     Text,
     Uuid,
+    func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
@@ -227,6 +228,10 @@ ledger_entries = Table(
     Column("occurred_on", Date, nullable=False),
     Column("direction", _direction(), nullable=False, server_default=EntryDirection.SPENDING.value),
     Column("category", String(40), nullable=True),  # the parser's category, e.g. "Makan"
+    # When it was saved and last changed (migration 0024). Entries from before have no
+    # saved_at; edited_at stays empty until the first change.
+    Column("saved_at", DateTime(timezone=True), nullable=True, server_default=func.now()),
+    Column("edited_at", DateTime(timezone=True), nullable=True),
     CheckConstraint("(user_id IS NULL) != (business_id IS NULL)", name="entry_has_one_owner"),
 )
 

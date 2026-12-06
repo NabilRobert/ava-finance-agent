@@ -64,6 +64,18 @@ describe('moving an entry to another category', () => {
 })
 
 describe('the edit drawer', () => {
+  it('says when the entry was saved and when it was edited', () => {
+    const timed = { ...ENTRY, saved_at: '2026-12-03T07:32:00+00:00', edited_at: '2026-12-04T02:10:00+00:00' }
+    const drawer = mount(EntryDrawer, { props: { entry: timed, businessId: null }, ...TELEPORTED })
+    const times = drawer.get('[data-test=entry-times]').text()
+    expect(times).toMatch(/^Saved .+ · Edited .+$/)
+  })
+
+  it('says nothing about times for an entry kept before they were', () => {
+    const drawer = mount(EntryDrawer, { props: { entry: ENTRY, businessId: null }, ...TELEPORTED })
+    expect(drawer.find('[data-test=entry-times]').exists()).toBe(false)
+  })
+
   it('sends the changed name and amount', async () => {
     vi.mocked(api.patchJson).mockResolvedValue({ entry: ENTRY })
     const drawer = mount(EntryDrawer, { props: { entry: ENTRY, businessId: null }, ...TELEPORTED })

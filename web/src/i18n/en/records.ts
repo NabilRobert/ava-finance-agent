@@ -11,6 +11,9 @@ const records: typeof recordsId = {
     open: 'Change the category of {name}',
   },
   edit: {
+    savedAt: 'Saved {when}',
+    editedAt: 'Edited {when}',
+    edited: 'edited', // beside an entry changed after it was saved
     kicker: 'Edit entry',
     open: 'Edit {name}',
     kind: 'Kind',
