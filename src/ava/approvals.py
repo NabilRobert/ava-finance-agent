@@ -86,6 +86,27 @@ async def register_telegram_user(
     connection: AsyncConnection, person: TelegramPerson, now: datetime
 ) -> Registration:
     """The user for this Telegram account; a new account becomes a pending user."""
+    inserted = await _add_pending(connection, person, now)
+    # Telegram names change; every message refreshes the one shown back on the web (D36).
+    # A declined person keeps no name.
+    row = (
+        await connection.execute(
+            update(users)
+            .where(users.c.telegram_user_id == person.telegram_user_id)
+            .values(
+                display_name=_unless_declined(person.display_name),
+                username=_unless_declined(person.username),
+            )
+            .returning(users.c.user_id, users.c.approval_status)
+        )
+    ).one()
+    return Registration(row.user_id, ApprovalStatus(row.approval_status), inserted is not None)
+
+
+async def _add_pending(
+    connection: AsyncConnection, person: TelegramPerson, now: datetime
+) -> uuid.UUID | None:
+    """A new account's user id, now pending and asking for approval; None if it was known."""
     inserted = await connection.scalar(
         insert(users)
         .values(
@@ -109,20 +130,7 @@ async def register_telegram_user(
                 requested_at=now,
             )
         )
-    # Telegram names change; every message refreshes the one shown back on the web (D36).
-    # A declined person keeps no name.
-    row = (
-        await connection.execute(
-            update(users)
-            .where(users.c.telegram_user_id == person.telegram_user_id)
-            .values(
-                display_name=_unless_declined(person.display_name),
-                username=_unless_declined(person.username),
-            )
-            .returning(users.c.user_id, users.c.approval_status)
-        )
-    ).one()
-    return Registration(row.user_id, ApprovalStatus(row.approval_status), inserted is not None)
+    return inserted
 
 
 def _unless_declined(value: str | None) -> Any:

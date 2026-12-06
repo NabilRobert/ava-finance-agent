@@ -11,9 +11,9 @@ from ava.content.tables import ledger_entries, users
 from ava.parsing.amount import Currency
 from bot import layout, replies
 from bot.lines_en import EN
+from tests.bot_conversation import Conversation, talk_to_bot
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
-from tests.test_bot import Conversation, talk_to_bot
 
 
 @pytest.fixture

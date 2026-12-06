@@ -61,7 +61,6 @@ const pages: typeof pagesId = {
   },
   entries: {
     loading: '{month}を開いています…',
-    truncated: '新しい順に200件を表示しています。残りを見るには月を選んでください。',
     empty: 'まだ記録がありません。',
     direction: '種類',
     month: '月',
@@ -202,7 +201,6 @@ const pages: typeof pagesId = {
     owner: 'オーナー',
     member: 'メンバー',
     waiting: '承認待ち',
-    joinPending: '参加申請中',
     invite: '招待リンク',
     share: 'これを共有してください。Telegram で Yosan が開き、7日間有効です：',
     how: '事業のしくみ',
@@ -232,7 +230,6 @@ const pages: typeof pagesId = {
     approve: '承認',
     decline: '承認しない',
     approveAll: 'すべて承認（{n}）',
-    nobody: '承認待ちの人はいません。',
   },
   account: {
     confirmTitle: 'データを削除しますか？',

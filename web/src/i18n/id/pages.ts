@@ -55,7 +55,6 @@ export default {
   },
   entries: {
     loading: 'Membuka halaman {month}…',
-    truncated: 'Menampilkan 200 catatan terbaru. Pilih bulan untuk melihat sisanya.',
     empty: 'Belum ada catatan.',
     direction: 'Arah',
     month: 'Bulan',
@@ -198,7 +197,6 @@ export default {
     owner: 'Pemilik',
     member: 'Anggota',
     waiting: 'menunggu persetujuan',
-    joinPending: 'menunggu bergabung',
     invite: 'Tautan undangan',
     share: 'Bagikan ini; tautan membuka Yosan di Telegram dan berlaku 7 hari:',
     how: 'Cara kerja usaha',
@@ -228,7 +226,6 @@ export default {
     approve: 'Setujui',
     decline: 'Tolak',
     approveAll: 'Setujui semua ({n})',
-    nobody: 'Tidak ada yang menunggu.',
   },
   account: {
     confirmTitle: 'Hapus datamu?',

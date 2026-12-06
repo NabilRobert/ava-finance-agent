@@ -1,7 +1,7 @@
 // Who is signed in, and which business (if any) they are acting for, shared by every view.
 
 import { reactive } from 'vue'
-import { getJson, setCsrfToken } from './api'
+import { getJson, postJson, setCsrfToken } from './api'
 import type { Currency } from './money'
 import type { Business, Me } from './types'
 
@@ -18,7 +18,8 @@ export async function loadMe(): Promise<void> {
   const me = await getJson<Me>('/api/me')
   session.me = me
   if (me.csrf_token) setCsrfToken(me.csrf_token)
-  if (me.signed_in && me.status === 'approved') await loadBusinesses()
+  // Until the current terms are accepted Yosan refuses every read, businesses included (D35).
+  if (me.signed_in && me.status === 'approved' && !me.needs_agreement) await loadBusinesses()
 }
 
 export async function loadBusinesses(): Promise<void> {
@@ -28,4 +29,9 @@ export async function loadBusinesses(): Promise<void> {
 
 export function usableBusinesses(): Business[] {
   return session.businesses.filter((b) => b.business_status === 'approved' && b.membership_status === 'approved')
+}
+
+// Ends the web session; the caller then reloads the session, which shows sign-in.
+export async function signOut(): Promise<void> {
+  await postJson('/api/logout')
 }

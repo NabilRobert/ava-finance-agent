@@ -8,6 +8,7 @@ import { readAgreement, spansOf } from '@/lib/agreement'
 import App from '@/App.vue'
 import AgreementScreen from '@/components/agreement/AgreementScreen.vue'
 import { createAvaRouter } from '@/router'
+import { i18n } from '@/i18n'
 import type { Me } from '@/lib/types'
 
 vi.mock('@/lib/api', async (original) => ({
@@ -102,9 +103,34 @@ describe('the agreement before Yosan', () => {
     expect(app.find('nav').exists()).toBe(false)
   })
 
+  it('someone already in Yosan sees the new terms, not an error, though reads are refused', async () => {
+    const refused = new api.ApiError(403, 'agreement_needed')
+    vi.mocked(api.getJson).mockImplementation(async (path: string) => {
+      if (path === '/api/me')
+        return { signed_in: true, status: 'approved', needs_agreement: true, bot_username: 'ava_bot', bot_id: '42' }
+      if (path === '/api/agreement') return { version: 2, language: 'en', text: TEXT }
+      throw refused
+    })
+    const router = createAvaRouter(createMemoryHistory())
+    const app = mount(App, { global: { plugins: [router] } })
+    await flushPromises()
+    expect(app.text()).toContain('The terms have changed.')
+  })
+
   it('the sign-in page links to the agreement', async () => {
     const app = await openApp({ signed_in: false })
     expect(app.findAll('a[href="/terms"]').length).toBeGreaterThan(0)
+  })
+
+  it('changing the language loads the agreement again in that language', async () => {
+    await screen(true)
+    i18n.global.locale.value = 'ja'
+    try {
+      await flushPromises()
+      expect(vi.mocked(api.getJson)).toHaveBeenLastCalledWith('/api/agreement', { language: 'ja' })
+    } finally {
+      i18n.global.locale.value = 'en'
+    }
   })
 
   it('/terms shows the agreement to anyone, signed in or not', async () => {

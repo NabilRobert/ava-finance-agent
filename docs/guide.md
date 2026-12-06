@@ -155,7 +155,9 @@ flowchart TD
    only the three tools, audits the call and scans the result for
    injection (config: `ops/gateway/ava-routes.example.yaml`).
 4. **Every step is recorded** by `src/ava/recording.py: Recorder` into the
-   metadata tables, which is what the pipeline ingests.
+   metadata tables, which is what the pipeline ingests. Drafting and confirming
+   share `src/ava/recorded.py: recorded_request` (gates, work and record in one
+   transaction); a refusal is recorded by `recorded.py: refused`.
 5. **Deleting an owner** (`src/ava/deletion.py`) refuses them at once and clears
    their cached answers, can be undone for 3 days, then removes files, entries,
    the cache, their key and metadata. The deleted owner's kind and id go on the
@@ -510,7 +512,7 @@ flowchart TD
     the viewer too. They call `PATCH`/`DELETE /api/entries/{id}`
     (`src/web/routes_entries.py`) and `GET`/`DELETE /api/attachments/{id}`
     (`src/web/routes_receipts.py`), which forward to Yosan's
-    `src/ava/api_entries.py` and `api_receipts.py`. The work is in
+    `src/ava/api_saved_entries.py` and `api_receipts.py`. The work is in
     `src/ava/entry_changes.py: change_entry, delete_entry` and
     `src/ava/receipts.py: open_receipt, delete_receipt`. Drawers and sheets
     share `components/OverlayPanel.vue`; their motion is `web/src/drawer.css`.
@@ -662,7 +664,7 @@ flowchart TD
 | Acceptance | The record that a person accepted a version, where (bot or web) and when; the gates refuse a Telegram person without one for the newest version that needs it (`agreement_needed`) | `agreement_acceptances`, `src/ava/agreement/acceptance.py` |
 | Operator | Who the agreement names as responsible for the data (UU PDP), set in the server's `.env`, never the repo | `AVA_OPERATOR_NAME`, `AVA_OPERATOR_CONTACT` |
 | Approval | A newcomer from Telegram is a pending user until Arthur approves them; the gates refuse them (`awaiting_approval`) until then, and a decline clears the Telegram name and username kept on their user row (D36) | `src/ava/approvals.py`, `ava approvals` |
-| Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `api_entries.py` |
+| Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `recorded.py`, `api_entries.py` |
 | Taught word | A word of an entry's name that the owner filed in a category by changing a draft's category; it wins over the word lists and the model next time, for that owner only | `src/ava/categories.py`, `category_words` |
 | Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction, so a salary never counts as spending. Yosan stores rupiah only for now; the rules already read yen (see Currency mark) | `ledger_entries.direction`, `entries.py` |
 | Currency mark | What in a message names its currency: `Rp`, `IDR`, `rupiah` or `perak` for rupiah; `¥`, `yen`, `円` or `JPY` for yen. Plain digits with no mark have currency `None`, filled in from the person's home currency | `src/ava/parsing/amount.py: find_amounts`, `Currency` |

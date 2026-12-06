@@ -4,6 +4,8 @@
 // headings, paragraphs, "- " lists (continued on indented lines) and **bold**. Reading
 // those into typed blocks lets Vue render them as elements, never as HTML from a string,
 // and needs no Markdown library for a file this repo writes itself.
+import { onMounted, ref, watch, type Ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { getJson, postJson } from './api'
 import type { Lang } from './preferences'
 
@@ -30,6 +32,31 @@ const BOLD = /\*\*(.+?)\*\*/g
 
 export function fetchAgreement(language: string): Promise<Agreement> {
   return getJson<Agreement>('/api/agreement', { language })
+}
+
+interface ShownAgreement {
+  agreement: Ref<Agreement | null>
+  problem: Ref<string>
+  load: () => Promise<void>
+}
+
+// The agreement in the interface language: loaded on mount and again when the language changes.
+export function useAgreement(): ShownAgreement {
+  const { t, locale } = useI18n()
+  const agreement = ref<Agreement | null>(null)
+  const problem = ref('')
+  async function load(): Promise<void> {
+    try {
+      agreement.value = await fetchAgreement(locale.value)
+      problem.value = ''
+    } catch {
+      problem.value = t('agreement.unavailable')
+    }
+  }
+
+  onMounted(load)
+  watch(locale, load)
+  return { agreement, problem, load }
 }
 
 export function acceptAgreement(version: number): Promise<{ status?: string }> {

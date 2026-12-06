@@ -4,119 +4,29 @@ Slice 4's check: start → waiting → approved → draft → ✅ → ask → an
 photo → deletion, with Arthur told about newcomers and nobody else.
 """
 
-import re
-import uuid
 from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
-import httpx
 import pytest
 from aiogram import Bot
 from aiogram.methods import SendMessage, SetMyCommands
 from aiogram.types import LinkPreviewOptions
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from ava.agreement import CURRENT_VERSION
-from ava.api import create_app
-from ava.approvals import decide, decide_business
+from ava.approvals import decide_business
 from ava.businesses import create_business, create_invite
 from ava.content.chat_tables import chat_messages
 from ava.content.tables import attachments, ledger_entries, users
-from ava.settings import AvaSettings
-from ava_client import AvaClient
 from bot import replies
-from bot.app import build_dispatcher, publish_commands
+from bot.app import publish_commands
 from bot.lines_en import EN
-from bot.people import BotContext
 from bot.settings import BotSettings
-from tests.ava_client import CALLER_KEY, MASTER_KEY, OPERATOR_CONTACT, OPERATOR_NAME, add_person
+from tests.ava_client import add_person
+from tests.bot_conversation import PERSON_ID, Conversation, has_in_order, is_saved_card, talk_to_bot
 from tests.conftest import Databases
-from tests.fake_telegram import FAKE_TOKEN, FakeSession, Person, last_buttons, texts_to
-from tests.scripted_model import scripted_model, services_with
-
-ADMIN_ID = 9000
-PERSON_ID = 4242
-
-
-def _answer_from_entries(results: list[Any]) -> str:
-    entries = [entry for result in results for entry in result.content["entries"]]
-    cited = " ".join(f"[entry:{entry['entry_id']}]" for entry in entries)
-    return f"You have {len(entries)} entries. {cited}"
-
-
-def is_saved_card(text: str, heading: str, *entry: str) -> bool:
-    """A saved card: "✅ <heading> · HH:MM" (the time Yosan saved it), then the entry's
-    pieces in order in the box, whatever stands between them (the day, the padding)."""
-    heading_line, _, box = text.partition("\n")
-    if re.fullmatch(rf"✅ {re.escape(heading)} · \d\d:\d\d", heading_line) is None:
-        return False
-    return has_in_order(box, *entry)
-
-
-def has_in_order(text: str, *pieces: str) -> bool:
-    return re.search(".*".join(map(re.escape, pieces)), text, re.DOTALL) is not None
-
-
-@dataclass
-class Conversation:
-    person: Person
-    session: FakeSession
-    databases: Databases
-
-    def seen(self) -> list[str]:
-        return texts_to(self.session, PERSON_ID)
-
-    def admin_saw(self) -> list[str]:
-        return texts_to(self.session, ADMIN_ID)
-
-    async def user_id(self) -> uuid.UUID:
-        async with self.databases.app.connect() as connection:
-            user_id = await connection.scalar(
-                select(users.c.user_id).where(users.c.telegram_user_id == PERSON_ID)
-            )
-        assert user_id is not None
-        return user_id
-
-    async def newcomer_notice(self) -> str:
-        """The notice the admin should get about this conversation's person."""
-        return replies.newcomer_notice("Tester", "tester", PERSON_ID, str(await self.user_id()))
-
-    async def approve(self) -> None:
-        user_id = await self.user_id()
-        async with self.databases.app.begin() as connection:
-            await decide(connection, user_id, approve=True)
-
-    async def count(self, table: Any) -> int:
-        async with self.databases.owner.connect() as connection:
-            return await connection.scalar(select(func.count()).select_from(table)) or 0
-
-
-@asynccontextmanager
-async def talk_to_bot(
-    databases: Databases,
-    files_dir: Path,
-    operator: tuple[str | None, str | None] = (OPERATOR_NAME, OPERATOR_CONTACT),
-) -> AsyncGenerator[Conversation]:
-    settings = AvaSettings(
-        caller_key=CALLER_KEY,
-        master_key=MASTER_KEY,
-        files_dir=files_dir,
-        operator_name=operator[0],
-        operator_contact=operator[1],
-    )
-    services = services_with(scripted_model({}, _answer_from_entries))
-    ava = create_app(settings, databases.app, services)
-    transport = httpx.ASGITransport(app=ava)
-    async with httpx.AsyncClient(transport=transport, base_url="http://ava") as http:
-        context = BotContext(AvaClient(http, CALLER_KEY), admin_telegram_id=ADMIN_ID)
-        session = FakeSession()
-        bot = Bot(FAKE_TOKEN, session=session)
-        person = Person(build_dispatcher(context), bot, PERSON_ID, "Tester")
-        yield Conversation(person, session, databases)
+from tests.fake_telegram import FAKE_TOKEN, last_buttons
 
 
 @pytest.fixture

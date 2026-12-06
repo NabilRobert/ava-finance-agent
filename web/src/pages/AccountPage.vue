@@ -10,7 +10,7 @@ import { failureMessage } from '@/lib/failure'
 import type { Currency } from '@/lib/money'
 import { handle } from '@/lib/person'
 import { applyTheme, savedTheme, type Lang, type Theme } from '@/lib/preferences'
-import { session } from '@/lib/session'
+import { session, signOut } from '@/lib/session'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
 import PersonAvatar from '@/components/PersonAvatar.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
@@ -54,8 +54,8 @@ function pickTheme(value: Theme): void {
   applyTheme(value)
 }
 
-async function signOut(): Promise<void> {
-  await postJson('/api/logout')
+async function leave(): Promise<void> {
+  await signOut()
   emit('signed-out')
 }
 </script>
@@ -139,7 +139,7 @@ async function signOut(): Promise<void> {
           </a>
         </div>
       </div>
-      <button class="btn btn-quiet max-md:h-12 max-md:w-full md:w-fit" @click="signOut">
+      <button class="btn btn-quiet max-md:h-12 max-md:w-full md:w-fit" @click="leave">
         <LogOut class="size-4" aria-hidden="true" />{{ $t('common.signOut') }}
       </button>
     </div>

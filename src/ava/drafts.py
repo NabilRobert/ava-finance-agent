@@ -16,7 +16,6 @@ request, so the pipeline sees how many drafts are confirmed or corrected.
 """
 
 import uuid
-from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from functools import partial
@@ -27,8 +26,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.categories import Categorising, choices_for, choose_category
 from ava.categories import Entry as CategoryEntry
 from ava.content.tables import entry_drafts
-from ava.gates import Admission, RefusedError, admit, remember_result
-from ava.metadata.vocabulary import EntryDirection, RequestKind, RequestStatus, StepKind
+from ava.gates import Admission
+from ava.metadata.vocabulary import EntryDirection, RequestKind, StepKind
 from ava.owners import owner_home_currency, owner_of, owner_today
 from ava.parsing.amount import AmbiguityReason, Currency
 from ava.parsing.home_currency import apply_home_currency
@@ -40,7 +39,7 @@ from ava.parsing.message import (
     read_message,
 )
 from ava.parsing.sensitive import looks_sensitive
-from ava.rate_limits import PersonLimits
+from ava.recorded import Gate, Work, recorded_request
 from ava.recording import Recorder
 
 
@@ -60,10 +59,6 @@ class FormDraftRequest:
     direction: EntryDirection
     occurred_on: date
     currency: Currency | None = None  # None: the owner's home currency (D39)
-
-
-# The part of drafting that differs between a message and the form.
-DraftWork = Callable[[AsyncConnection, Recorder], Awaitable[dict[str, Any]]]
 
 
 def _direction_of(parsed: ParsedEntry | AmbiguousEntry) -> EntryDirection:
@@ -187,55 +182,18 @@ async def draft_entry(
     engine: AsyncEngine, request: DraftRequest, caller_key: str, categorising: Categorising
 ) -> dict[str, Any]:
     work = partial(_read_message, request=request, categorising=categorising)
-    return await _recorded_draft(engine, request.admission, caller_key, work, categorising.limits)
+    gate = Gate(request.admission, caller_key, categorising.limits)
+    return await _recorded_draft(engine, gate, work)
 
 
 async def draft_from_form(
     engine: AsyncEngine, request: FormDraftRequest, caller_key: str, categorising: Categorising
 ) -> dict[str, Any]:
     work = partial(_store_form, request=request, categorising=categorising)
-    return await _recorded_draft(engine, request.admission, caller_key, work, categorising.limits)
+    gate = Gate(request.admission, caller_key, categorising.limits)
+    return await _recorded_draft(engine, gate, work)
 
 
-async def _recorded_draft(
-    engine: AsyncEngine,
-    admission: Admission,
-    caller_key: str,
-    work: DraftWork,
-    limits: PersonLimits | None,
-) -> dict[str, Any]:
-    """The gates (with the person's entry limit), the work, and the request's record, in one
-    transaction."""
-    recorder = Recorder(admission.user_id, admission.business_id, RequestKind.DRAFT)
-    try:
-        async with engine.begin() as connection:
-            with recorder.step(StepKind.GATE):
-                repeat = await admit(connection, admission, caller_key)
-                if repeat is None and limits is not None:
-                    await limits.admit_entry(admission.user_id)
-            if repeat is not None:
-                return repeat
-            response = {
-                "request_id": str(recorder.request_id),
-                **await work(connection, recorder),
-            }
-            assert admission.idempotency_key is not None  # checked by G1
-            await remember_result(
-                connection, admission.idempotency_key, recorder.request_id, response
-            )
-            await recorder.save(connection, recorder.request_record(RequestStatus.SUCCEEDED))
-        return response
-    except RefusedError as refusal:
-        return await refused(engine, recorder, refusal)
-
-
-async def refused(engine: AsyncEngine, recorder: Recorder, refusal: RefusedError) -> dict[str, Any]:
-    async with engine.begin() as connection:
-        await recorder.save(
-            connection, recorder.request_record(RequestStatus.REFUSED, refusal.reason)
-        )
-    return {
-        "request_id": str(recorder.request_id),
-        "status": "refused",
-        "reason": refusal.reason.value,
-    }
+async def _recorded_draft(engine: AsyncEngine, gate: Gate, work: Work) -> dict[str, Any]:
+    recorder = Recorder(gate.admission.user_id, gate.admission.business_id, RequestKind.DRAFT)
+    return await recorded_request(engine, gate, recorder, work)

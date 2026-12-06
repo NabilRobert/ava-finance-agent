@@ -45,6 +45,7 @@ from ava.metadata.writer import record_grades
 from ava.owner_scope import scope_to
 from ava.owners import owner_of, owner_today
 from ava.rate_limits import PersonLimits
+from ava.recorded import refused
 from ava.recording import ModelUsage, Recorder, StepFailedError, model_error_type
 from ava.telemetry import MODEL_SPANS_WITHOUT_CONTENT
 
@@ -116,7 +117,7 @@ async def prepare(
             prepared = await _look_up_or_line_up(connection, deps, question, services)
             await recorder.save(connection, recorder.request_record(RequestStatus.RUNNING))
     except RefusedError as refusal:
-        return await _refuse(engine, recorder, refusal)
+        return await refused(engine, recorder, refusal)
     return prepared
 
 
@@ -144,18 +145,6 @@ async def _look_up_or_line_up(
         ticket = services.shedder.admit()
     assert admission.idempotency_key is not None  # checked by G1
     return PreparedAsk(deps, today, admission.idempotency_key, key, cached, ticket, earlier)
-
-
-async def _refuse(engine: AsyncEngine, recorder: Recorder, refusal: RefusedError) -> dict[str, Any]:
-    async with engine.begin() as connection:
-        await recorder.save(
-            connection, recorder.request_record(RequestStatus.REFUSED, refusal.reason)
-        )
-    return {
-        "request_id": str(recorder.request_id),
-        "status": "refused",
-        "reason": refusal.reason.value,
-    }
 
 
 async def _generate(
