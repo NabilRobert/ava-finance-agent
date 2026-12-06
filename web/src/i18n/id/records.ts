@@ -24,7 +24,7 @@ export default {
     cancel: 'Batal',
     close: 'Tutup',
     pickCategory: 'Pilih kategori',
-    amountProblem: 'Isi jumlah dalam rupiah, lebih dari nol.',
+    amountProblem: 'Isi jumlah lebih dari nol.',
   },
   receipt: {
     label: 'Struk',

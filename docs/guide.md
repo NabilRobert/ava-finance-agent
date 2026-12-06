@@ -355,13 +355,31 @@ flowchart TD
 4. **Judging the message** (`message.py: _judge_money`): another currency
    (`$`, `usd`, …) is refused, and so is a yen mark that sits on no amount
    ("makan¥1200"); several amounts ask.
-5. **Two doors** (`message.py`): `read_message` returns the currency as read.
-   `parse_message` is what `ava/drafts.py` calls today: it refuses anything
-   about yen as a foreign currency, and an amount with no mark goes on as
-   rupiah. When each person has a home currency, the drafts switch to
-   `read_message` and fill in `None` from it. For a person whose home is yen,
-   Yosan confirms before saving implied rupiah (`makan 25rb`) and before reading
-   a bare small number as yen (`kopi 500` → ¥500?).
+5. **Two doors** (`message.py`): `read_message` returns the currency as read,
+   and a person's own ledger uses it. `parse_message` is the rupiah-only reading
+   a business ledger uses: it refuses anything about yen as a foreign currency.
+6. **The home currency** (`parsing/home_currency.py: apply_home_currency`, called
+   from `ava/drafts.py: _read_for_owner`, D39): plain digits take the person's
+   home currency (`users.home_currency`, read by `ava/owners.py:
+   owner_home_currency`). For a person whose home is yen, `kopi 500` becomes a
+   ¥500 draft to confirm, a plain number over ¥10,000,000 is refused, and
+   `makan 25rb` stays rupiah with `confirm_currency` on the draft, so the bot and
+   the web say how it was read. Gate G2 lets yen into a person's own ledger only.
+
+### Rupiah and yen side by side (D39)
+
+- **Setting it:** the bot asks a newcomer once, after Accept
+  (`src/bot/home_currency.py`); anyone can change it on the web's Account page
+  (`POST /api/home-currency` → `PUT /v1/people/{id}/home-currency`,
+  `src/ava/api_currency.py`). Only new entries follow a change.
+- **Showing it:** the bot writes `¥1,200` beside `Rp35.000` (`bot/replies.py:
+  money`), and so does the web (`web/src/lib/money.ts`). Home, Entries and
+  Insights show one currency's totals at a time, picked on the Rp / ¥ switch
+  (`web/src/components/CurrencySwitch.vue`, `web/src/lib/currency.ts`); the two
+  are never added together or converted.
+- **Answering about it:** the answer model is told to keep rupiah and yen apart
+  and write yen as `¥1,200` (`src/ava/ask_prompts.py`), and `graders.py:
+  numbers_from_tools` checks yen figures as well as rupiah ones.
 
 ## The flow on the web: signing in and listing entries
 
@@ -619,7 +637,9 @@ flowchart TD
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `api_entries.py` |
 | Taught word | A word of an entry's name that the owner filed in a category by changing a draft's category; it wins over the word lists and the model next time, for that owner only | `src/ava/categories.py`, `category_words` |
 | Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction, so a salary never counts as spending. Yosan stores rupiah only for now; the rules already read yen (see Currency mark) | `ledger_entries.direction`, `entries.py` |
-| Currency mark | What in a message names its currency: `Rp`, `IDR`, `rupiah` or `perak` for rupiah; `¥`, `yen`, `円` or `JPY` for yen. Plain digits with no mark have currency `None`, left for the person's home currency (not built yet) | `src/ava/parsing/amount.py: find_amounts`, `Currency` |
+| Currency mark | What in a message names its currency: `Rp`, `IDR`, `rupiah` or `perak` for rupiah; `¥`, `yen`, `円` or `JPY` for yen. Plain digits with no mark have currency `None`, filled in from the person's home currency | `src/ava/parsing/amount.py: find_amounts`, `Currency` |
+| Home currency | The currency a person's plain amounts are read in, rupiah or yen; set by the bot's question or the Account page; a business ledger is always rupiah | `users.home_currency`, `src/ava/owners.py`, `src/ava/api_currency.py` |
+| Rp / ¥ switch | The control on Home, Entries and Insights that picks which currency's totals and charts to show; it appears only when there are entries in both | `web/src/components/CurrencySwitch.vue`, `web/src/lib/currency.ts` |
 | Implied rupiah | Rupiah read from Indonesian shorthand alone (`25rb`, `lima ribu`, `goceng`), with no mark; a person whose home is yen is asked to confirm it | `FoundAmount.is_currency_implied`, `ParsedEntry.is_currency_implied` |
 | Whole yen / whole rupiah | `amount_minor` holds whole units: neither currency has cents in use, so ¥1,200 is 1200 and Rp25.000 is 25000 | `parsing/message.py: ParsedEntry` |
 | Unclear currency | A message the rules won't guess the currency of: rupiah shorthand on a yen amount (`35rb yen`), two marks on one amount, or a yen mark on no amount; it asks | `AmbiguityReason.UNCLEAR_CURRENCY` |
@@ -735,8 +755,12 @@ flowchart TD
   labelled line to `parsing/corpus/dev.jsonl` for each new behaviour; never
   tune against `holdout.jsonl`.
 - **Change the yen limit or the yen marks:** `MAX_ENTRY_YEN`, `YEN_SIGNS` and
-  `YEN_WORDS` in `src/ava/parsing/amount.py`; refuse another currency in
+  `YEN_WORDS` in `src/ava/parsing/amount.py` (`MAX_ENTRY_BY_CURRENCY` in
+  `parsing/home_currency.py` follows it); refuse another currency in
   `FOREIGN_CURRENCY_PATTERN` (`keywords.py`).
+- **Change how a home currency reads plain amounts:** `apply_home_currency` and
+  `parse_amount_in` in `src/ava/parsing/home_currency.py`; how money is written:
+  `money` in `src/bot/replies.py` and `web/src/lib/money.ts`.
 - **Change what the bot says:** the line in each of `src/bot/lines_en.py`,
   `lines_id.py` and `lines_ja.py` (a new line is a field in `src/bot/lines.py:
   Lines` first, so a missing translation fails the type check); where the words

@@ -15,8 +15,9 @@ with that entry, encrypted, for the business's members. Ask "show me the
 supplier bill from March" to get it back.
 
 ## Other currencies
-Yosan keeps rupiah only. A supplier paid in dollars isn't recorded, and Yosan
-doesn't convert it: write the amount in rupiah instead.
+A business's notes are kept in rupiah only. A supplier paid in dollars or yen
+isn't recorded, and Yosan doesn't convert it: write the amount in rupiah
+instead. Yen is for a member's own notes.
 
 ## Keeping cash flow visible
 Log money in and money out on the day it happens. A weekly question such as

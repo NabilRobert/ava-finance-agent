@@ -25,7 +25,7 @@ const records: typeof recordsId = {
     cancel: 'Cancel',
     close: 'Close',
     pickCategory: 'Pick a category',
-    amountProblem: 'Give an amount in rupiah, more than zero.',
+    amountProblem: 'Give an amount more than zero.',
   },
   receipt: {
     label: 'Receipt',

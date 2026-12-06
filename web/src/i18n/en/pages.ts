@@ -84,7 +84,7 @@ const pages: typeof pagesId = {
     currency: 'Currency',
     orForm: 'Or fill in the form',
     makeDraft: 'Make a draft',
-    nameAndAmount: 'Give it a name and an amount in rupiah.',
+    nameAndAmount: 'Give it a name and an amount.',
     justSaved: 'Just saved',
     draftKicker: 'Draft · not saved yet',
     draftEmpty: 'Your draft shows up here after you press Add or Make draft. Nothing is saved until you press Save.',
