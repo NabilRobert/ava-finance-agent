@@ -13,6 +13,7 @@ from ava_client import AvaClient
 from bot import replies
 
 EDIT_INTERVAL_SECONDS = 1.0
+CHANNEL = "telegram"  # where Ava's Ask thread says these messages came from (D37)
 
 
 class _Streamed:
@@ -45,7 +46,7 @@ async def stream_answer(message: Message, client: AvaClient, user_id: str, quest
     placeholder = await message.answer(replies.THINKING)
     streamed = _Streamed(placeholder)
     final = replies.ANSWER_FAILED
-    async for event in client.ask(user_id, question):
+    async for event in client.ask(user_id, question, channel=CHANNEL):
         if event.get("type") == "text":
             streamed.pieces.append(str(event["text"]))
             await streamed.show(replies.without_citations("".join(streamed.pieces)))

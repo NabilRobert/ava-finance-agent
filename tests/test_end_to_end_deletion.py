@@ -35,7 +35,12 @@ CALLER = {"X-Caller-Key": CALLER_KEY}
 
 
 async def _approved_person(ava: httpx.AsyncClient, telegram_id: int) -> str:
-    person = {"telegram_user_id": telegram_id, "display_name": "Someone", "username": None}
+    person = {
+        "telegram_user_id": telegram_id,
+        "display_name": "Someone",
+        "username": None,
+        "accepted_version": 1,  # D35
+    }
     user_id = str(
         (await ava.post("/v1/people/telegram", json=person, headers=CALLER)).json()["user_id"]
     )

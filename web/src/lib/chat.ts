@@ -1,49 +1,29 @@
-// The Ask conversation: one message can be a question or an entry, "sama saja". Each
-// message is first read as an entry (Ava's rules, no model); if it isn't one, it's asked
-// as a question and the answer streams in. Files sent with an entry become its receipts
-// once it is saved. Nothing of the conversation is kept after the page closes.
-import { reactive, ref } from 'vue'
+// The Ask conversation (D37): the person's thread in this scope, the same one Telegram
+// shows, kept by Ava on the server. One message can be a question or an entry, "sama
+// saja": it's first read as an entry (Ava's rules, no model); if it isn't one, it's asked
+// and the answer streams in. Files sent with an entry become its receipts once it's
+// saved. The page asks for new exchanges every few seconds while it's in view, so a
+// message sent on Telegram shows up here too.
+import { type Ref, reactive, ref } from 'vue'
 import { i18n } from '@/i18n'
-import type { NoteKind } from '@/components/NoteBox.vue'
-import { ask, postJson } from './api'
+import { ask, getJson, postJson } from './api'
+import { type ChatMessage, type ChatTurn, isSameExchange, newTurn, noteFor, turnFromMessage } from './chatThread'
 import { failureMessage } from './failure'
 import { attachReceipts } from './receipts'
 import type { Draft, SavedEntry } from './types'
 
-export interface ChatTurn {
-  id: number
-  text: string
-  askedAt: string // "09.12"
-  files: File[]
-  answer: string
-  refusal: string // Ava's reason, when it won't answer
-  problem: string
-  note: { kind: NoteKind; text: string } | null
-  draft: Draft | null
-  savedName: string
-  isDone: boolean
-}
+export type { ChatTurn } from './chatThread'
 
-const NOTES: Record<string, { kind: NoteKind; key: string }> = {
-  sensitive_number: { kind: 'lock', key: 'add.sensitive' },
-  unreadable: { kind: 'alert', key: 'add.unreadable' },
-}
+export const POLL_INTERVAL_MS = 5000 // D37: up to 5 s for a Telegram message to show here
 
-function newTurn(id: number, text: string, files: File[]): ChatTurn {
-  const askedAt = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-  return {
-    id,
-    text,
-    askedAt,
-    files,
-    answer: '',
-    refusal: '',
-    problem: '',
-    note: null,
-    draft: null,
-    savedName: '',
-    isDone: false,
-  }
+// What one Ask page holds: its turns, and where in the server's thread it is.
+interface Chat {
+  businessId: () => string | null
+  turns: Ref<ChatTurn[]>
+  isBusy: Ref<boolean>
+  problem: Ref<string>
+  nextId: number
+  lastMessageId: string | null // the newest kept exchange this page has seen
 }
 
 async function streamAnswer(turn: ChatTurn, businessId: string | null): Promise<void> {
@@ -52,51 +32,136 @@ async function streamAnswer(turn: ChatTurn, businessId: string | null): Promise<
     if (event.text) turn.answer += event.text
     if (event.status === 'refused') turn.refusal = event.reason ?? ''
     if (event.type === 'error') turn.problem = t('ask.failed')
+    if (event.type === 'done') turn.requestId = event.request_id ?? null
   }
 }
 
 // Read as an entry first; true when it was one (a draft, or a note saying why not).
 async function readAsEntry(turn: ChatTurn, businessId: string | null): Promise<boolean> {
   const draft = await postJson<Draft>('/api/entries/drafts', { text: turn.text, business_id: businessId })
-  if (draft.status === 'draft' || draft.status === 'choose_amount') {
-    turn.draft = draft
-    return true
+  const isDraft = draft.status === 'draft' || draft.status === 'choose_amount'
+  turn.note = isDraft ? null : noteFor(draft.status)
+  if (!isDraft && !turn.note) return false
+  turn.kind = 'entry'
+  turn.draft = isDraft ? draft : null
+  turn.draftId = draft.draft_id ?? null
+  turn.requestId = draft.request_id ?? null
+  return true
+}
+
+function addTurn(chat: Chat, turn: ChatTurn): ChatTurn {
+  const shown = reactive(turn)
+  chat.turns.value.push(shown)
+  return shown
+}
+
+async function fetchThread(chat: Chat, after: string | null): Promise<ChatMessage[]> {
+  const query = { business_id: chat.businessId(), after }
+  return (await getJson<{ messages: ChatMessage[] }>('/api/chat', query)).messages
+}
+
+// The thread from the server, replacing what the page showed (a visit, or a new scope).
+async function load(chat: Chat): Promise<void> {
+  chat.problem.value = ''
+  try {
+    const messages = await fetchThread(chat, null)
+    chat.turns.value = messages.map((message) => reactive(turnFromMessage(chat.nextId++, message)))
+    chat.lastMessageId = messages[messages.length - 1]?.message_id ?? null
+  } catch (error) {
+    chat.problem.value = failureMessage(error)
   }
-  const note = NOTES[draft.status]
-  if (note) turn.note = { kind: note.kind, text: i18n.global.t(note.key) }
-  return Boolean(note)
+}
+
+// New exchanges since the last one seen: from Telegram, or this tab's own once kept.
+async function catchUp(chat: Chat): Promise<void> {
+  if (chat.isBusy.value) return // the turn being written isn't kept yet
+  const messages = await fetchThread(chat, chat.lastMessageId)
+  for (const message of messages) {
+    const own = chat.turns.value.find((turn) => isSameExchange(turn, message))
+    if (own) {
+      own.messageId = message.message_id
+      own.receipts = message.receipts
+    } else {
+      addTurn(chat, turnFromMessage(chat.nextId++, message))
+    }
+  }
+  chat.lastMessageId = messages[messages.length - 1]?.message_id ?? chat.lastMessageId
+}
+
+async function send(chat: Chat, text: string, files: File[]): Promise<void> {
+  const turn = addTurn(chat, newTurn(chat.nextId++, text, files))
+  chat.isBusy.value = true
+  try {
+    const wasEntry = await readAsEntry(turn, chat.businessId())
+    if (!wasEntry && files.length) turn.note = { kind: 'alert', text: i18n.global.t('ask.filesNeedEntry') }
+    else if (!wasEntry) await streamAnswer(turn, chat.businessId())
+  } catch (error) {
+    turn.problem = failureMessage(error)
+  } finally {
+    turn.isDone = true
+    chat.isBusy.value = false
+  }
+  await catchUp(chat).catch(() => undefined) // the next poll tries again
+}
+
+async function saved(chat: Chat, turn: ChatTurn, entry: SavedEntry): Promise<void> {
+  turn.draft = null
+  turn.savedName = entry.transaction_name
+  try {
+    await attachReceipts(entry, turn.files, chat.businessId())
+  } catch {
+    turn.problem = i18n.global.t('add.receiptRefused')
+  }
+}
+
+function discarded(turn: ChatTurn): void {
+  turn.draft = null
+  turn.isDiscarded = true
+}
+
+// "Topik baru": a marker in the thread; Ava remembers nothing from before it.
+async function startTopic(chat: Chat): Promise<void> {
+  try {
+    await postJson('/api/chat/topics', { business_id: chat.businessId() })
+    await catchUp(chat)
+  } catch (error) {
+    chat.problem.value = failureMessage(error)
+  }
+}
+
+// Asks for new exchanges every few seconds while the page is in view, and on coming back
+// to it. A failed poll is quiet: the next one tries again. Returns the stop.
+function follow(chat: Chat): () => void {
+  const poll = (): void => {
+    if (document.visibilityState === 'visible') void catchUp(chat).catch(() => undefined)
+  }
+  const timer = window.setInterval(poll, POLL_INTERVAL_MS)
+  document.addEventListener('visibilitychange', poll)
+  return () => {
+    window.clearInterval(timer)
+    document.removeEventListener('visibilitychange', poll)
+  }
 }
 
 export function useChat(businessId: () => string | null) {
-  const turns = ref<ChatTurn[]>([])
-  const isBusy = ref(false)
-  let nextId = 1
-
-  async function send(text: string, files: File[]): Promise<void> {
-    const turn = reactive(newTurn(nextId++, text, files))
-    turns.value.push(turn)
-    isBusy.value = true
-    try {
-      const wasEntry = await readAsEntry(turn, businessId())
-      if (!wasEntry && files.length) turn.note = { kind: 'alert', text: i18n.global.t('ask.filesNeedEntry') }
-      else if (!wasEntry) await streamAnswer(turn, businessId())
-    } catch (error) {
-      turn.problem = failureMessage(error)
-    } finally {
-      turn.isDone = true
-      isBusy.value = false
-    }
+  const chat: Chat = {
+    businessId,
+    turns: ref([]),
+    isBusy: ref(false),
+    problem: ref(''),
+    nextId: 1,
+    lastMessageId: null,
   }
-
-  async function saved(turn: ChatTurn, entry: SavedEntry): Promise<void> {
-    turn.draft = null
-    turn.savedName = entry.transaction_name
-    try {
-      await attachReceipts(entry, turn.files, businessId())
-    } catch {
-      turn.problem = i18n.global.t('add.receiptRefused')
-    }
+  return {
+    turns: chat.turns,
+    isBusy: chat.isBusy,
+    problem: chat.problem,
+    load: () => load(chat),
+    catchUp: () => catchUp(chat),
+    send: (text: string, files: File[]) => send(chat, text, files),
+    saved: (turn: ChatTurn, entry: SavedEntry) => saved(chat, turn, entry),
+    discarded,
+    startTopic: () => startTopic(chat),
+    follow: () => follow(chat),
   }
-
-  return { turns, isBusy, send, saved, reset: () => (turns.value = []) }
 }

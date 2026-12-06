@@ -41,6 +41,10 @@ class AvaSettings(BaseSettings):
     # A second secret for the approval routes, held by the web back end only, so the
     # bot's key can't let anyone in (D23). Unset turns the approval routes off.
     admin_key: str | None = None
+    # Who the agreement names as responsible for the data, and how to reach them (D35).
+    # Server settings, never the repo; unset, Ava refuses to show the agreement.
+    operator_name: str | None = None
+    operator_contact: str | None = None
     # Wraps every owner's data key; base64 of 32 random bytes (A8).
     master_key: str | None = None
     model_base_url: str = Field(

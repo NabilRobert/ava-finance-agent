@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
+import { ApiError } from '@/lib/api'
 import { createMemoryHistory } from 'vue-router'
 import AddEntry from '@/components/AddEntry.vue'
 import SignIn from '@/components/SignIn.vue'
@@ -9,9 +10,11 @@ import DeleteMyData from '@/components/account/DeleteMyData.vue'
 import AccountPage from '@/pages/AccountPage.vue'
 import AddPage from '@/pages/AddPage.vue'
 import AdminView from '@/pages/AdminPage.vue'
+import AskPage from '@/pages/AskPage.vue'
 import ChatTurn from '@/components/ask/ChatTurn.vue'
 import DraftCard from '@/components/DraftCard.vue'
 import type { ChatTurn as ChatTurnData } from '@/lib/chat'
+import { newTurn } from '@/lib/chatThread'
 import type { Draft } from '@/lib/types'
 
 vi.mock('@/lib/api', async (original) => ({
@@ -99,6 +102,41 @@ describe('a draft', () => {
     expect(card.emitted('closed')).toBeUndefined() // struck through first
     await card.get('[data-test=draft]').trigger('animationend') // then it has lifted off
     expect(card.emitted('closed')).toHaveLength(1)
+  })
+})
+
+describe('a draft handled already, on Telegram or in another tab', () => {
+  const savedElsewhere = new ApiError(404, 'no such draft', {
+    status: 'draft_not_found',
+    outcome: 'saved',
+    entry: { transaction_name: 'kopi', amount_minor: 35000, currency: 'IDR' },
+  })
+
+  it('says it is already saved when saved again', async () => {
+    vi.mocked(api.postJson).mockRejectedValue(savedElsewhere)
+    const card = mount(DraftCard, { props: { draft: DRAFT, businessId: null } })
+    await card.get('[data-test=save]').trigger('click')
+    await flushPromises()
+    expect(card.get('[data-test=settled]').text()).toBe('Already saved: kopi, Rp35.000.')
+    expect(card.find('[data-test=save]').exists()).toBe(false)
+  })
+
+  it('says it is already saved, not that it was dropped', async () => {
+    vi.mocked(api.deleteJson).mockRejectedValue(savedElsewhere)
+    const card = mount(DraftCard, { props: { draft: DRAFT, businessId: null } })
+    await card.get('[data-test=discard]').trigger('click')
+    await flushPromises()
+    expect(card.get('[data-test=settled]').text()).toBe('Already saved: kopi, Rp35.000.')
+    expect(card.emitted('closed')).toBeUndefined()
+  })
+
+  it('says it was turned down when saved later', async () => {
+    const turnedDown = new ApiError(404, 'gone', { status: 'draft_not_found', outcome: 'discarded' })
+    vi.mocked(api.postJson).mockRejectedValue(turnedDown)
+    const card = mount(DraftCard, { props: { draft: DRAFT, businessId: null } })
+    await card.get('[data-test=save]').trigger('click')
+    await flushPromises()
+    expect(card.get('[data-test=settled]').text()).toBe('That draft was already turned down, so nothing was saved.')
   })
 })
 
@@ -208,13 +246,43 @@ describe('while waiting', () => {
   })
 
   it('Ask shows Ava reading before the first word arrives', () => {
-    const turn: ChatTurnData = {
-      ...{ id: 1, text: 'kopi bulan ini?', askedAt: '09.12', files: [], answer: '', refusal: '', problem: '' },
-      ...{ note: null, draft: null, savedName: '', isDone: false },
-    }
+    const turn: ChatTurnData = newTurn(1, 'kopi bulan ini?', [])
     const props = { turn, businessId: null }
     expect(mount(ChatTurn, { props: { ...props, waiting: true } }).text()).toContain('Reading your entries…')
     expect(mount(ChatTurn, { props: { ...props, waiting: false } }).text()).not.toContain('Reading your entries…')
+  })
+})
+
+describe('Ask', () => {
+  it("shows the thread kept by Ava, with Telegram's messages and Riwayat by day", async () => {
+    const at = new Date().toISOString()
+    const base = { request_id: null, draft_id: null, outcome: null, entry_id: null, receipts: [] }
+    vi.mocked(api.getJson).mockResolvedValue({
+      messages: [
+        {
+          ...base,
+          message_id: 'm1',
+          kind: 'question',
+          channel: 'telegram',
+          created_at: at,
+          text: 'kopi?',
+          answer: 'Rp57.000.',
+        },
+        { ...base, message_id: 'm2', kind: 'topic', channel: 'web', created_at: at },
+      ],
+    })
+    const page = mount(AskPage, { attachTo: document.body, global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    expect(api.getJson).toHaveBeenCalledWith('/api/chat', { business_id: null, after: null })
+    expect(page.text()).toContain('via Telegram')
+    expect(page.text()).toContain('New topic · Ava starts afresh')
+    expect(page.get('aside').text()).toContain('Today')
+    expect(page.get('aside').text()).toContain('kopi?')
+    expect(page.get('[data-test=no-secrets]').text()).toContain(
+      "Don't send PINs, passwords, OTP codes or card numbers.",
+    )
+    expect(page.get('[data-test=no-secrets] router-link-stub').attributes('to')).toBe('/terms')
+    page.unmount()
   })
 })
 

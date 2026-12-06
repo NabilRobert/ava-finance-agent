@@ -40,6 +40,9 @@ async function undo(): Promise<void> {
 <template>
   <section class="flex flex-col gap-3.5 self-start rounded-xs border border-line bg-card p-[22px]">
     <span class="kicker">{{ $t('account.privacy') }}</span>
+    <RouterLink to="/terms" class="w-fit text-[15px] text-plum-ink hover:underline">{{
+      $t('agreement.termsLink')
+    }}</RouterLink>
     <template v-if="step === 'scheduled'">
       <div class="flex flex-col gap-2.5 rounded-xs bg-sunk p-4" role="status">
         <span class="text-lg font-semibold">{{ $t('account.scheduledTitle') }}</span>

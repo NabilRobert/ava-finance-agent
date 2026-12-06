@@ -1,9 +1,9 @@
 """Signing in with Telegram, who is signed in, signing out, and deleting one's data.
 
-POST   /api/login     Telegram's widget data → a session (D21); newcomers wait (D23)
+POST   /api/login     Telegram's widget data → a session (D21); newcomers accept (D35)
 POST   /api/login/link  a one-time link from the bot's /web → a session (D30)
 POST   /api/login/link/preview  whose name a link shows, without spending it (D36)
-GET    /api/me        who is signed in (their Telegram name too), their status, the CSRF token
+GET    /api/me        who is signed in (their name too), their status, the agreement, the CSRF token
 POST   /api/logout    end the session
 POST   /api/deletion  delete my data (after the 3-day grace period)
 DELETE /api/deletion  undo that
@@ -16,9 +16,9 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from bot.replies import newcomer_notice
 from web.login import LoginRefusedError, verify_login
-from web.sessions import Change, from_ava_page, start_session
+from web.routes_agreement import unaccepted_newcomer
+from web.sessions import Change, LoginChange, from_ava_page, start_newcomer_session, start_session
 from web.state import forwarded, web_state
 
 router = APIRouter()
@@ -39,15 +39,10 @@ async def login(request: Request, data: Annotated[dict[str, str | int], Body()])
     registered = await state.ava.person(
         person.telegram_user_id, person.display_name, person.username
     )
-    if registered.is_new:
-        await state.notify_admin(
-            newcomer_notice(
-                person.display_name,
-                person.username,
-                person.telegram_user_id,
-                registered.user_id,
-            )
-        )
+    if registered.user_id is None:
+        # D35: nothing is kept until they accept; their login waits in the cookie alone.
+        csrf_token = start_newcomer_session(request, person)
+        return {"status": registered.status, "csrf_token": csrf_token}
     csrf_token = start_session(request, registered.user_id, person.telegram_user_id)
     return {"status": registered.status, "csrf_token": csrf_token}
 
@@ -79,16 +74,24 @@ async def preview_link(request: Request, body: SigninLinkBody) -> JSONResponse:
 
 
 async def _signed_in_person(request: Request) -> dict[str, Any] | None:
-    """Ava's current answer for the session's Telegram id, or None after a deletion."""
+    """Ava's current answer for the session's Telegram id, or None after a deletion.
+
+    A newcomer who hasn't accepted the agreement is answered from their cookie (D35);
+    once Ava knows them (they accepted here or on the bot), the session gets their id.
+    """
     telegram_user_id = request.session.get("telegram_user_id")
     if not isinstance(telegram_user_id, int):
         return None
     response = await web_state(request).ava.call("GET", f"/v1/people/telegram/{telegram_user_id}")
     if response.status_code == NOT_FOUND:
+        if "user_id" not in request.session:
+            return unaccepted_newcomer(request)
         request.session.clear()
         return None
     response.raise_for_status()
-    return response.json()
+    person = response.json()
+    request.session["user_id"] = person["user_id"]
+    return person
 
 
 def _bot_id(bot_token: str | None) -> str | None:
@@ -114,6 +117,7 @@ async def me(request: Request) -> dict[str, Any]:
     return {
         "signed_in": True,
         "status": person["status"],
+        "needs_agreement": person["needs_agreement"],
         "display_name": person.get("display_name"),
         "username": person.get("username"),
         "is_admin": settings.admin_telegram_id == telegram_user_id,
@@ -123,7 +127,8 @@ async def me(request: Request) -> dict[str, Any]:
 
 
 @router.post("/api/logout")
-async def logout(request: Request, _person: Change) -> dict[str, str]:
+async def logout(request: Request, _telegram_user_id: LoginChange) -> dict[str, str]:
+    """Also for a newcomer who declines the agreement: their cookie was all there was."""
     request.session.clear()
     return {"status": "signed_out"}
 

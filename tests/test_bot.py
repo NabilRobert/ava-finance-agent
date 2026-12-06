@@ -22,6 +22,7 @@ from sqlalchemy import func, select
 from ava.api import create_app
 from ava.approvals import decide, decide_business
 from ava.businesses import create_business, create_invite
+from ava.content.chat_tables import chat_messages
 from ava.content.tables import attachments, ledger_entries, users
 from ava.settings import AvaSettings
 from ava_client import AvaClient
@@ -29,7 +30,7 @@ from bot import replies
 from bot.app import build_dispatcher
 from bot.people import BotContext
 from bot.settings import BotSettings
-from tests.ava_client import CALLER_KEY, MASTER_KEY, add_person
+from tests.ava_client import CALLER_KEY, MASTER_KEY, OPERATOR_CONTACT, OPERATOR_NAME, add_person
 from tests.conftest import Databases
 from tests.fake_telegram import FAKE_TOKEN, FakeSession, Person, last_buttons, texts_to
 from tests.scripted_model import scripted_model, services_with
@@ -79,8 +80,18 @@ class Conversation:
 
 
 @asynccontextmanager
-async def _talk(databases: Databases, files_dir: Path) -> AsyncGenerator[Conversation]:
-    settings = AvaSettings(caller_key=CALLER_KEY, master_key=MASTER_KEY, files_dir=files_dir)
+async def talk_to_bot(
+    databases: Databases,
+    files_dir: Path,
+    operator: tuple[str | None, str | None] = (OPERATOR_NAME, OPERATOR_CONTACT),
+) -> AsyncGenerator[Conversation]:
+    settings = AvaSettings(
+        caller_key=CALLER_KEY,
+        master_key=MASTER_KEY,
+        files_dir=files_dir,
+        operator_name=operator[0],
+        operator_contact=operator[1],
+    )
     services = services_with(scripted_model({}, _answer_from_entries))
     ava = create_app(settings, databases.app, services)
     transport = httpx.ASGITransport(app=ava)
@@ -94,20 +105,27 @@ async def _talk(databases: Databases, files_dir: Path) -> AsyncGenerator[Convers
 
 @pytest.fixture
 async def talk(databases: Databases, tmp_path: Path) -> AsyncGenerator[Conversation]:
-    async with _talk(databases, tmp_path) as conversation:
+    async with talk_to_bot(databases, tmp_path) as conversation:
         yield conversation
 
 
-async def _approved(talk: Conversation) -> Conversation:
+async def _accepted(talk: Conversation) -> Conversation:
+    """/start shows the agreement (D35); the person taps "I agree"."""
     await talk.person.say("/start")
+    await talk.person.tap(last_buttons(talk.session)[0])
+    return talk
+
+
+async def _approved(talk: Conversation) -> Conversation:
+    await _accepted(talk)
     await talk.approve()
     return talk
 
 
 async def test_a_newcomer_waits_and_only_the_admin_is_told(talk: Conversation) -> None:
-    await talk.person.say("/start")
+    await _accepted(talk)
     await talk.person.say("kopi 35rb")
-    assert talk.seen() == [replies.WAITING, replies.STILL_WAITING]
+    assert talk.seen()[-2:] == [replies.WAITING, replies.STILL_WAITING]
     assert talk.admin_saw() == [await talk.newcomer_notice()]  # once, and to Arthur only
     assert await talk.count(ledger_entries) == 0
 
@@ -193,7 +211,10 @@ async def _invite_token(databases: Databases) -> str:
 async def test_an_invite_link_asks_to_join_and_tells_only_the_admin(talk: Conversation) -> None:
     token = await _invite_token(talk.databases)
     await talk.person.say(f"/start join_{token}")
-    assert talk.seen() == [replies.JOIN_REQUESTED]
+    accept = last_buttons(talk.session)[0]
+    assert accept == f"terms:yes:1:{token}"  # the invite rides along with the agreement
+    await talk.person.tap(accept)
+    assert talk.seen()[-1] == replies.JOIN_REQUESTED
     assert talk.admin_saw() == [await talk.newcomer_notice(), replies.MEMBER_NOTICE]
 
 
@@ -242,9 +263,9 @@ async def test_web_sends_an_approved_person_a_one_time_link_with_no_preview(
 
 
 async def test_web_gives_a_waiting_person_no_link(talk: Conversation) -> None:
-    await talk.person.say("/start")
+    await _accepted(talk)
     await talk.person.say("/web")
-    assert talk.seen() == [replies.WAITING, replies.STILL_WAITING]
+    assert talk.seen()[-2:] == [replies.WAITING, replies.STILL_WAITING]
 
 
 async def test_a_draft_s_category_can_be_changed_and_saves_it(talk: Conversation) -> None:
@@ -258,3 +279,39 @@ async def test_a_draft_s_category_can_be_changed_and_saves_it(talk: Conversation
         saved = await connection.scalar(select(ledger_entries.c.category))
     assert saved == "Makan"  # the person's choice over the word lists' Hiburan
     assert "cat:" in choices[0] and len(max(choices, key=len).encode()) <= 64  # Telegram's limit
+
+
+async def test_new_starts_a_topic_in_the_persons_ask_thread(talk: Conversation) -> None:
+    await _approved(talk)
+    await talk.person.say("kopi 35rb")
+    await talk.person.say("/new")
+    assert talk.seen()[-1] == replies.NEW_TOPIC
+    async with talk.databases.owner.connect() as connection:
+        kept = (
+            await connection.execute(select(chat_messages.c.kind, chat_messages.c.channel))
+        ).all()
+    assert sorted(kept) == [("entry", "telegram"), ("topic", "telegram")]
+
+
+def _button(talk: Conversation, prefix: str) -> str:
+    return next(data for data in last_buttons(talk.session) if data.startswith(prefix))
+
+
+async def test_a_draft_saved_already_says_so_on_save_or_drop(talk: Conversation) -> None:
+    await _approved(talk)
+    await talk.person.say("kopi 35rb")
+    save, drop = _button(talk, "save:"), _button(talk, "drop:")
+    await talk.person.tap(save)  # as if saved on the web first (D37)
+    await talk.person.tap(save)
+    assert talk.seen()[-1] == "Already saved: kopi, Rp35.000."
+    await talk.person.tap(drop)
+    assert talk.seen()[-1] == "Already saved: kopi, Rp35.000."
+
+
+async def test_saving_a_draft_turned_down_already_says_so(talk: Conversation) -> None:
+    await _approved(talk)
+    await talk.person.say("kopi 35rb")
+    save, drop = _button(talk, "save:"), _button(talk, "drop:")
+    await talk.person.tap(drop)
+    await talk.person.tap(save)
+    assert talk.seen()[-1] == replies.ALREADY_DISCARDED

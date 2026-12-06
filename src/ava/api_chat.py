@@ -1,0 +1,157 @@
+"""Ava's routes for the Ask conversation (D37), and what the other routes call to keep it.
+
+GET  /v1/chat           a person's thread in one scope: the newest exchanges, or only those
+                        after a given message (the web asks every few seconds)
+POST /v1/chat/topics    "Topik baru" (`/new` on Telegram): Ava's memory starts afresh
+
+A question or a message sent with a `channel` (the bot's and the web's Ask) is part of
+the thread: the question route remembers the thread before answering and keeps the
+exchange once Ava has answered; the draft route keeps an entry exchange, and confirming
+or turning down the draft records its outcome. Without a channel (the offline suite, the
+web's entry form) a request stays one-shot and writes nothing here.
+"""
+
+import uuid
+from collections.abc import AsyncGenerator, AsyncIterator
+from datetime import UTC, datetime
+from functools import partial
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Query, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+from ava.api_shared import AvaState, CallerKey, refusal_of, require_caller, state_of
+from ava.ask import Recall
+from ava.chat import Exchange, Thread, draft_outcome, keep_exchange, mark_draft, read_thread
+from ava.chat_memory import remembered_turns
+from ava.content.chat_tables import ChatChannel, ChatKind, DraftOutcome
+from ava.gates import Admission
+
+# The draft route's answers that are entries, kept in the thread: a draft, or the note
+# saying why there is none. "not_an_entry" goes on to be asked as a question instead.
+ENTRY_STATUSES = frozenset({"draft", "choose_amount", "sensitive_number", "unreadable"})
+DRAFT_STATUSES = frozenset({"draft", "choose_amount"})
+
+router = APIRouter()
+
+
+class ThreadQuery(BaseModel):
+    user_id: uuid.UUID
+    business_id: uuid.UUID | None = None
+    after: uuid.UUID | None = None
+
+
+class TopicBody(BaseModel):
+    user_id: uuid.UUID
+    business_id: uuid.UUID | None = None
+    channel: ChatChannel
+
+
+@router.get("/v1/chat", response_model=None)
+async def read_chat(
+    request: Request, query: Annotated[ThreadQuery, Query()], caller_key: CallerKey = None
+) -> dict[str, Any] | JSONResponse:
+    state = state_of(request)
+    require_caller(state, caller_key)
+    admission = Admission(caller_key, None, query.user_id, query.business_id)
+    thread = Thread(query.user_id, query.business_id)
+    # A transaction, not a plain read: opening the thread may make the person's data key.
+    async with state.engine.begin() as connection:
+        refusal = await refusal_of(connection, admission)
+        if refusal is not None:
+            return refusal
+        messages = await read_thread(connection, state.keys.master_key, thread, query.after)
+    return {"messages": messages}
+
+
+@router.post("/v1/chat/topics", response_model=None)
+async def start_topic(
+    request: Request, body: TopicBody, caller_key: CallerKey = None
+) -> dict[str, str] | JSONResponse:
+    state = state_of(request)
+    require_caller(state, caller_key)
+    admission = Admission(caller_key, None, body.user_id, body.business_id)
+    async with state.engine.begin() as connection:
+        refusal = await refusal_of(connection, admission)
+        if refusal is not None:
+            return refusal
+        marker = Exchange(ChatKind.TOPIC, body.channel)
+        thread = Thread(body.user_id, body.business_id)
+        await keep_exchange(connection, state.keys.master_key, thread, marker, datetime.now(UTC))
+    return {"status": "started"}
+
+
+def recall_for(state: AvaState, thread: Thread) -> Recall:
+    """How the question route remembers the thread, once the gates have let the person in."""
+    return partial(remembered_turns, master_key=state.keys.master_key, thread=thread)
+
+
+async def _keep(state: AvaState, thread: Thread, exchange: Exchange) -> None:
+    async with state.engine.begin() as connection:
+        await keep_exchange(connection, state.keys.master_key, thread, exchange, datetime.now(UTC))
+
+
+async def kept_answer(
+    events: AsyncIterator[dict[str, Any]],
+    state: AvaState,
+    thread: Thread,
+    channel: ChatChannel,
+    question: str,
+) -> AsyncGenerator[dict[str, Any]]:
+    """Passes the answer's events on, keeping the exchange just before the final event.
+
+    Only an answer is kept, with any grounding warning, as the person saw it; a failed or
+    abandoned answer leaves nothing in the thread.
+    """
+    shown: list[str] = []
+    async for event in events:
+        if event.get("type") == "text":
+            shown.append(str(event["text"]))
+        if event.get("type") == "done":
+            body = {"text": question, "answer": "".join(shown)}
+            request_id = uuid.UUID(str(event["request_id"]))
+            await _keep(state, thread, Exchange(ChatKind.QUESTION, channel, body, request_id))
+        yield event
+
+
+async def keep_draft_exchange(
+    state: AvaState,
+    thread: Thread,
+    channel: ChatChannel | None,
+    text: str,
+    result: dict[str, Any],
+) -> None:
+    """Keeps a message that was read as an entry, with its draft or the note saying why not."""
+    status = result.get("status")
+    if channel is None or status not in ENTRY_STATUSES:
+        return
+    is_draft = status in DRAFT_STATUSES
+    exchange = Exchange(
+        ChatKind.ENTRY,
+        channel,
+        {"text": text, "reply": result},
+        request_id=uuid.UUID(str(result["request_id"])),
+        draft_id=uuid.UUID(str(result["draft_id"])) if is_draft else None,
+        outcome=DraftOutcome.PENDING if is_draft else None,
+    )
+    await _keep(state, thread, exchange)
+
+
+async def gone_draft(state: AvaState, user_id: uuid.UUID, draft_id: uuid.UUID) -> dict[str, Any]:
+    """The answer for a draft that's no longer waiting, saying what became of it if the thread
+    knows: saved or turned down already, perhaps on the other channel."""
+    async with state.engine.connect() as connection:
+        outcome = await draft_outcome(connection, user_id, draft_id)
+    return {"status": "draft_not_found", **(outcome or {})}
+
+
+async def record_saved_draft(
+    state: AvaState, user_id: uuid.UUID, draft_id: uuid.UUID, result: dict[str, Any]
+) -> None:
+    """A draft in the thread was saved: its exchange now points at the entry."""
+    if result.get("status") != "saved":
+        return
+    entry_id = uuid.UUID(str(result["entry_id"]))
+    async with state.engine.begin() as connection:
+        await mark_draft(connection, user_id, draft_id, DraftOutcome.SAVED, entry_id)

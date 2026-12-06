@@ -1,7 +1,7 @@
 """What every route module of Ava's API shares: its state, the caller check, refusals as HTTP."""
 
 import hmac
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Annotated, Any
 
 from fastapi import Header, HTTPException, Request
@@ -27,10 +27,19 @@ REFUSAL_STATUS = {
     RefusalReason.AWAITING_APPROVAL: 403,
     RefusalReason.TOO_MANY_FILES: 409,
     RefusalReason.RATE_LIMITED: 429,
+    RefusalReason.AGREEMENT_NEEDED: 403,
 }
 CallerKey = Annotated[str | None, Header(alias="X-Caller-Key")]
 IdempotencyKey = Annotated[str | None, Header(alias="Idempotency-Key")]
 AdminKey = Annotated[str | None, Header(alias="X-Admin-Key")]
+
+
+@dataclass(frozen=True)
+class Operator:
+    """Who the agreement names as responsible for the data (D35); from the server's settings."""
+
+    name: str | None
+    contact: str | None
 
 
 @dataclass(frozen=True)
@@ -40,6 +49,7 @@ class AvaState:
     files: FileStore
     services: AskServices
     admin_key: str | None = None  # None: the approval routes are off
+    operator: Operator = field(default_factory=lambda: Operator(None, None))
 
 
 def state_of(request: Request) -> AvaState:

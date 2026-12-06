@@ -22,11 +22,16 @@ from ava.settings import AvaSettings
 CALLER_KEY = "test-caller-key"
 ADMIN_KEY = "test-admin-key"
 MASTER_KEY = base64.b64encode(b"k" * 32).decode()
+OPERATOR_NAME = "Test Operator"
+OPERATOR_CONTACT = "operator@example.test"
 
 
 @asynccontextmanager
 async def ava_client(
-    engine: AsyncEngine, services: AskServices | None = None, files_dir: Path | None = None
+    engine: AsyncEngine,
+    services: AskServices | None = None,
+    files_dir: Path | None = None,
+    operator: tuple[str | None, str | None] = (OPERATOR_NAME, OPERATOR_CONTACT),
 ) -> AsyncGenerator[httpx.AsyncClient]:
     """Files go to `files_dir`, or to a folder removed afterwards when the test doesn't look."""
     with tempfile.TemporaryDirectory() as scratch:
@@ -35,6 +40,8 @@ async def ava_client(
             admin_key=ADMIN_KEY,
             master_key=MASTER_KEY,
             files_dir=files_dir or Path(scratch),
+            operator_name=operator[0],
+            operator_contact=operator[1],
         )
         app = create_app(settings, engine, services or _offline_services())
         async with httpx.AsyncClient(

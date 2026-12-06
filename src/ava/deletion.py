@@ -3,9 +3,9 @@
 When the user asks, Ava stops using the owner's data at once: the gates
 refuse them, their cached answers are deleted and nothing new is written.
 After the 3-day grace period the data is really deleted: files, entries,
-memberships, the cache, the owner's data key (so copies in backups can't be
-read) and the metadata, with a deletion row for the pipeline. Until then the
-user can undo it.
+memberships, the cache, the Ask threads (D37), the owner's data key (so copies in
+backups can't be read) and the metadata, with a deletion row for the pipeline. Until
+then the user can undo it.
 
 The files on disk are removed after their rows' transaction commits. If that
 removal fails, what is left can't be read anyway: its key is already gone.

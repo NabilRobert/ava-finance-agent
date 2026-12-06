@@ -14,7 +14,9 @@ from alembic import context
 from sqlalchemy import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
+import ava.content.agreement_tables
 import ava.content.cache_tables
+import ava.content.chat_tables
 import ava.content.tables
 import ava.metadata.tables  # noqa: F401 -- importing registers the tables
 from ava.schema import metadata

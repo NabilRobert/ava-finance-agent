@@ -7,7 +7,8 @@ mattered for a while:
 
 - a draft nobody saved or turned down within a week;
 - an idempotency key a month old, long past any retry of its request;
-- a sign-in link or an invite link past its expiry, and a cached answer past its hour.
+- a sign-in link or an invite link past its expiry, and a cached answer past its hour;
+- an Ask message older than 90 days (D37, `chat.py: forget_old_messages`).
 """
 
 from dataclasses import dataclass
@@ -17,6 +18,7 @@ from typing import Final
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from ava.chat import forget_old_messages
 from ava.content.cache_tables import answer_cache
 from ava.content.tables import business_invites, entry_drafts, idempotency_keys, web_signin_tokens
 
@@ -31,6 +33,7 @@ class PurgeResult:
     signin_links: int
     invites: int
     cached_answers: int
+    chat_messages: int
 
 
 async def purge_expired(owner_engine: AsyncEngine, now: datetime) -> PurgeResult:
@@ -52,6 +55,12 @@ async def purge_expired(owner_engine: AsyncEngine, now: datetime) -> PurgeResult
         answers = await connection.execute(
             delete(answer_cache).where(answer_cache.c.expires_at <= now)
         )
+        chat_messages = await forget_old_messages(connection, now)
     return PurgeResult(
-        drafts.rowcount, keys.rowcount, links.rowcount, invites.rowcount, answers.rowcount
+        drafts.rowcount,
+        keys.rowcount,
+        links.rowcount,
+        invites.rowcount,
+        answers.rowcount,
+        chat_messages,
     )

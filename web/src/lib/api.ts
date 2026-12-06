@@ -17,11 +17,13 @@ export function setCsrfToken(token: string): void {
 export class ApiError extends Error {
   readonly status: number
   readonly reason: string
+  readonly body: Record<string, unknown> // Ava's whole answer, e.g. what became of a gone draft
 
-  constructor(status: number, reason: string) {
+  constructor(status: number, reason: string, body: Record<string, unknown> = {}) {
     super(reason)
     this.status = status
     this.reason = reason
+    this.body = body
   }
 }
 
@@ -54,7 +56,7 @@ async function send(method: string, path: string, body?: unknown, query?: Query)
 async function errorOf(response: Response): Promise<ApiError> {
   try {
     const body = (await response.json()) as { reason?: string; detail?: string }
-    return new ApiError(response.status, body.reason ?? body.detail ?? response.statusText)
+    return new ApiError(response.status, body.reason ?? body.detail ?? response.statusText, body)
   } catch {
     return new ApiError(response.status, response.statusText)
   }

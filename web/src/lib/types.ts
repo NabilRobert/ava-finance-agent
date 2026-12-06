@@ -4,7 +4,9 @@ export type ApprovalStatus = 'pending' | 'approved' | 'declined'
 
 export interface Me {
   signed_in: boolean
-  status?: ApprovalStatus
+  // "unregistered": a newcomer whose verified login waits for them to accept the agreement (D35).
+  status?: ApprovalStatus | 'unregistered'
+  needs_agreement?: boolean
   // The Telegram name and @username Ava last saw (D36); null for someone made another way.
   display_name?: string | null
   username?: string | null
@@ -67,6 +69,7 @@ export interface Draft {
   occurred_on?: string
   reason?: string
   why?: string
+  request_id?: string // links the draft to its exchange in the Ask thread (D37)
 }
 
 export interface SavedEntry extends Entry {
@@ -118,4 +121,5 @@ export interface AnswerEvent {
   text?: string
   status?: string
   reason?: string
+  request_id?: string // on the final event
 }

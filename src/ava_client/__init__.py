@@ -19,9 +19,10 @@ GONE = 410  # Ava's answer for a sign-in link that is used or expired
 
 @dataclass(frozen=True)
 class Person:
-    user_id: str
-    status: str  # pending, approved or declined (D23)
+    user_id: str | None  # None until they accept the agreement: nothing is kept (D35)
+    status: str  # unregistered, pending, approved or declined (D23, D35)
     is_new: bool
+    needs_agreement: bool  # they haven't accepted the newest version that needs it
 
 
 @dataclass(frozen=True)
@@ -64,22 +65,41 @@ class AvaClient:
         return await self._http.request(method, path, json=body, params=params, headers=headers)
 
     async def person(
-        self, telegram_user_id: int, display_name: str, username: str | None
+        self,
+        telegram_user_id: int,
+        display_name: str,
+        username: str | None,
+        accepted_version: int | None = None,
+        channel: str = "bot",
     ) -> Person:
+        """Who this account is. A newcomer is registered only with `accepted_version` (D35)."""
         body = {
             "telegram_user_id": telegram_user_id,
             "display_name": display_name,
             "username": username,
+            "accepted_version": accepted_version,
+            "channel": channel,
         }
         response = await self._http.post(
             "/v1/people/telegram", json=body, headers=self._headers(False)
         )
         response.raise_for_status()
         data = response.json()
-        return Person(data["user_id"], data["status"], data["is_new"])
+        return Person(data["user_id"], data["status"], data["is_new"], data["needs_agreement"])
 
-    async def draft(self, user_id: str, text: str) -> dict[str, Any]:
-        body = {"user_id": user_id, "text": text}
+    async def agreement(self, language: str) -> dict[str, Any]:
+        """The current agreement's version and text (D35)."""
+        response = await self._http.get(
+            "/v1/agreement", params={"language": language}, headers=self._headers(False)
+        )
+        response.raise_for_status()
+        return response.json()
+
+    async def draft(self, user_id: str, text: str, channel: str | None = None) -> dict[str, Any]:
+        """With a `channel`, the message joins the person's Ask thread if it's an entry (D37)."""
+        body: dict[str, Any] = {"user_id": user_id, "text": text}
+        if channel is not None:
+            body["channel"] = channel
         response = await self._http.post("/v1/entries/drafts", json=body, headers=self._headers())
         return response.json()
 
@@ -99,19 +119,30 @@ class AvaClient:
         response = await self._http.post(path, json=body, headers=self._headers())
         return response.json()
 
-    async def discard(self, user_id: str, draft_id: str) -> bool:
+    async def discard(self, user_id: str, draft_id: str) -> dict[str, Any]:
+        """Drops a draft. A draft that's gone answers `draft_not_found`, with what became of
+        it when Ava knows (`outcome`: saved or discarded, D37)."""
         response = await self._http.delete(
             f"/v1/entries/drafts/{draft_id}",
             params={"user_id": user_id},
             headers=self._headers(False),
         )
-        return response.is_success
+        return response.json()
 
     async def ask(
-        self, user_id: str, question: str, business_id: str | None = None
+        self,
+        user_id: str,
+        question: str,
+        business_id: str | None = None,
+        channel: str | None = None,
     ) -> AsyncGenerator[dict[str, Any]]:
-        """The answer's events as they stream: text pieces, then done or error (or a refusal)."""
+        """The answer's events as they stream: text pieces, then done or error (or a refusal).
+
+        With a `channel`, Ava remembers the person's Ask thread and keeps the exchange (D37).
+        """
         body = owned_body(user_id, business_id, question=question)
+        if channel is not None:
+            body["channel"] = channel
         async with self._http.stream(
             "POST", "/v1/questions", json=body, headers=self._headers()
         ) as response:
@@ -176,6 +207,12 @@ class AvaClient:
             return None
         response.raise_for_status()
         return response.json()
+
+    async def new_topic(self, user_id: str, channel: str) -> bool:
+        """Starts Ava's memory of the person's thread afresh (D37, `/new`)."""
+        body = {"user_id": user_id, "channel": channel}
+        response = await self._http.post("/v1/chat/topics", json=body, headers=self._headers(False))
+        return response.is_success
 
     async def delete_me(self, user_id: str) -> dict[str, Any]:
         body = {"owner_kind": "user", "owner_id": user_id}

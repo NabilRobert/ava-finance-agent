@@ -14,7 +14,9 @@ PATCH  /api/entries/{id}                  change a saved entry (D32)
 DELETE /api/entries/{id}                  delete it and its receipts
 POST   /api/questions                     ask; the answer streams as JSON lines
 
-Receipts (attaching, opening, deleting) are in routes_receipts.py.
+Receipts (attaching, opening, deleting) are in routes_receipts.py, and the Ask thread in
+routes_chat.py. A message and a question sent from Ask join that thread: they reach Ava
+with `channel` set to "web" (D37).
 """
 
 import json
@@ -32,6 +34,7 @@ from web.sessions import Change, Person
 from web.state import forwarded, web_state
 
 router = APIRouter()
+WEB_CHANNEL = "web"  # where Ava's Ask thread says a message came from (D37)
 BusinessId = Annotated[uuid.UUID | None, Query()]
 
 
@@ -107,7 +110,7 @@ async def entries_by_month(
 
 @router.post("/api/entries/drafts")
 async def draft_from_message(request: Request, person: Change, body: MessageBody) -> JSONResponse:
-    ava_body = _body(person.user_id, body)
+    ava_body = {**_body(person.user_id, body), "channel": WEB_CHANNEL}
     return forwarded(await web_state(request).ava.call("POST", "/v1/entries/drafts", body=ava_body))
 
 
@@ -160,7 +163,8 @@ async def ask(request: Request, person: Change, body: QuestionBody) -> Streaming
     ava = web_state(request).ava
 
     async def json_lines() -> AsyncGenerator[str]:
-        async for event in ava.ask(person.user_id, body.question, business_text(body.business_id)):
+        business_id = business_text(body.business_id)
+        async for event in ava.ask(person.user_id, body.question, business_id, WEB_CHANNEL):
             yield json.dumps(event) + "\n"
 
     return StreamingResponse(json_lines(), media_type="application/x-ndjson")

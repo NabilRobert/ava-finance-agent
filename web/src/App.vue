@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// What a visitor sees: sign in, a "waiting for approval" note, or Ava's pages.
+// What a visitor sees: sign in, the agreement (D35), a "waiting for approval" note, or
+// Ava's pages; /terms shows the agreement to anyone.
 // The admin also gets the Admin page, even while their own account waits, so they
 // can approve themselves (D23). A page someone may not open sends them to their landing.
 import { computed, onMounted, ref, watch } from 'vue'
@@ -10,6 +11,9 @@ import { loadMe, session } from '@/lib/session'
 import { signinTokenFrom } from '@/lib/signin'
 import AppShell from '@/layout/AppShell.vue'
 import SignIn from '@/components/SignIn.vue'
+import AgreementScreen from '@/components/agreement/AgreementScreen.vue'
+import TermsPage from '@/pages/TermsPage.vue'
+import { TERMS } from '@/router'
 import GateNote from '@/components/signin/GateNote.vue'
 import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
 
@@ -52,7 +56,8 @@ watch([() => route.name, viewer], keepToAllowedPages)
 </script>
 
 <template>
-  <WelcomeLayout v-if="loadFailed"><GateNote kind="unreachable" :text="$t('common.unreachable')" /></WelcomeLayout>
+  <TermsPage v-if="route.name === TERMS" />
+  <WelcomeLayout v-else-if="loadFailed"><GateNote kind="unreachable" :text="$t('common.unreachable')" /></WelcomeLayout>
   <WelcomeLayout v-else-if="!session.me"
     ><p class="m-0 text-lg text-muted italic" role="status">{{ $t('signin.loading') }}</p></WelcomeLayout
   >
@@ -61,6 +66,11 @@ watch([() => route.name, viewer], keepToAllowedPages)
     :bot-id="session.me.bot_id"
     :bot-username="session.me.bot_username"
     @signed-in="refresh"
+  />
+  <AgreementScreen
+    v-else-if="session.me.needs_agreement"
+    :is-newcomer="session.me.status === 'unregistered'"
+    @done="refresh"
   />
   <WelcomeLayout v-else-if="!hasPages && session.me.status === 'pending'" data-test="waiting">
     <GateNote kind="waiting" :title="$t('signin.thanks')" :text="$t('signin.waiting')" />

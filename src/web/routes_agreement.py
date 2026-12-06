@@ -1,0 +1,75 @@
+"""The user agreement on the web (D35): its public text, and accepting it.
+
+GET  /api/agreement?language=id   the current version and its text, for anyone (the /terms page)
+POST /api/agreement               accept that version
+
+A newcomer accepts with the verified login their cookie holds: Ava registers them
+and records the acceptance together, and only then is the admin told (D23). Someone
+already in Ava (an older version, or from before the agreement) accepts by user id,
+so their name and status stay as they are.
+"""
+
+from typing import Annotated, Any
+
+import httpx
+from fastapi import APIRouter, Query, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from bot.replies import newcomer_notice
+from web.sessions import LoginChange
+from web.state import forwarded, web_state
+
+router = APIRouter()
+UNREGISTERED = "unregistered"  # Ava's status for a newcomer who hasn't accepted
+
+
+class AcceptanceBody(BaseModel):
+    version: int = Field(gt=0)
+
+
+def unaccepted_newcomer(request: Request) -> dict[str, Any]:
+    """What /api/me says of a newcomer who hasn't accepted: their cookie is all there is."""
+    return {
+        "status": UNREGISTERED,
+        "needs_agreement": True,
+        "display_name": request.session.get("display_name"),
+        "username": request.session.get("username"),
+    }
+
+
+@router.get("/api/agreement")
+async def agreement(
+    request: Request, language: Annotated[str, Query(pattern="^(id|en)$")] = "id"
+) -> JSONResponse:
+    """Public: the agreement is read before signing in, and on /terms by anyone."""
+    path, params = "/v1/agreement", {"language": language}
+    return forwarded(await web_state(request).ava.call("GET", path, params=params))
+
+
+@router.post("/api/agreement", response_model=None)
+async def accept(
+    request: Request, body: AcceptanceBody, telegram_user_id: LoginChange
+) -> dict[str, str] | JSONResponse:
+    state = web_state(request)
+    user_id = request.session.get("user_id")
+    if isinstance(user_id, str):
+        path = f"/v1/people/{user_id}/agreement"
+        acceptance = {"version": body.version, "channel": "web"}
+        return forwarded(await state.ava.call("POST", path, body=acceptance))
+    try:
+        person = await state.ava.person(
+            telegram_user_id,
+            str(request.session.get("display_name")),
+            request.session.get("username"),
+            accepted_version=body.version,
+            channel="web",
+        )
+    except httpx.HTTPStatusError as refusal:
+        return forwarded(refusal.response)  # 409: the agreement changed; the page reloads it
+    assert person.user_id is not None  # Ava registers whoever accepts
+    if person.is_new:
+        name, username = str(request.session["display_name"]), request.session.get("username")
+        await state.notify_admin(newcomer_notice(name, username, telegram_user_id, person.user_id))
+    request.session["user_id"] = person.user_id
+    return {"status": person.status}
