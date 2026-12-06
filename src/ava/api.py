@@ -44,6 +44,7 @@ from ava.api_exports import router as exports_router
 from ava.api_people import admin_router
 from ava.api_people import router as people_router
 from ava.api_receipts import router as receipts_router
+from ava.api_saved_entries import router as saved_entries_router
 from ava.api_shared import (
     AvaState,
     CallerKey,
@@ -217,6 +218,22 @@ async def find_person(
     }
 
 
+ROUTERS = (
+    router,
+    entries_router,
+    saved_entries_router,
+    receipts_router,
+    exports_router,
+    people_router,
+    admin_router,
+    activity_router,
+    signin_router,
+    chat_router,
+    agreement_router,
+    currency_router,
+)
+
+
 def create_app(
     settings: AvaSettings,
     engine: AsyncEngine | None = None,
@@ -252,15 +269,6 @@ def create_app(
         settings.admin_key,
         Operator(settings.operator_name, settings.operator_contact),
     )
-    app.include_router(router)
-    app.include_router(entries_router)
-    app.include_router(receipts_router)
-    app.include_router(exports_router)
-    app.include_router(people_router)
-    app.include_router(admin_router)
-    app.include_router(activity_router)
-    app.include_router(signin_router)
-    app.include_router(chat_router)
-    app.include_router(agreement_router)
-    app.include_router(currency_router)
+    for each in ROUTERS:
+        app.include_router(each)
     return app

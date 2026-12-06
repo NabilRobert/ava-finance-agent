@@ -30,7 +30,7 @@ from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExport
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
-from opentelemetry.trace import SpanKind, Status, StatusCode
+from opentelemetry.trace import Span, SpanKind, Status, StatusCode
 from pydantic_ai.capabilities.instrumentation import Instrumentation
 from pydantic_ai.models.instrumented import InstrumentationSettings
 from sqlalchemy import text
@@ -134,14 +134,19 @@ class TracingMiddleware:
                 span.set_status(Status(StatusCode.ERROR))
                 raise
             finally:
-                route = _route_template(scope)
-                span.update_name(f"{method} {route}")
-                span.set_attributes({"http.request.method": method, "http.route": route})
-                if statuses:
-                    span.set_attribute("http.response.status_code", statuses[0])
+                _name_span(span, scope, method, statuses)
             if statuses and statuses[0] >= FIRST_SERVER_ERROR:
                 span.set_attribute("error.type", str(statuses[0]))
                 span.set_status(Status(StatusCode.ERROR))
+
+
+def _name_span(span: Span, scope: dict[str, Any], method: str, statuses: list[int]) -> None:
+    """Names the span by its route template once routing has run, and notes the status."""
+    route = _route_template(scope)
+    span.update_name(f"{method} {route}")
+    span.set_attributes({"http.request.method": method, "http.route": route})
+    if statuses:
+        span.set_attribute("http.response.status_code", statuses[0])
 
 
 async def inject_trace_context(request: httpx.Request) -> None:
