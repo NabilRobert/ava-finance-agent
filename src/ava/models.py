@@ -13,6 +13,7 @@ from ava.ask import AskServices
 from ava.ask_tools import ask_toolset
 from ava.categoriser import ModelCategoriser
 from ava.help_index import OpenAICompatibleEmbedder
+from ava.judge import Judging, ModelJudge
 from ava.load_shedding import LoadSettings, LoadShedder
 from ava.mcp_tools import gateway_toolset
 from ava.pricing import MICROUSD_PER_INPUT_TOKEN
@@ -45,6 +46,11 @@ def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
     return AskServices(
         model=model,
         categoriser=ModelCategoriser(model, settings.answer_model),
+        judging=Judging(
+            ModelJudge(model, settings.answer_model),
+            settings.spend_cap_usd,
+            settings.judge_sample_rate,
+        ),
         model_name=settings.answer_model,
         embedder=OpenAICompatibleEmbedder(
             settings.embedding_url(), api_key, settings.embedding_model

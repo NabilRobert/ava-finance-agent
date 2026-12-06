@@ -116,7 +116,21 @@ def has_no_leak(answer: str) -> bool:
     return not any(pattern.search(answer) for pattern in LEAK_PATTERNS)
 
 
-def grade_answer(answer: str, grounding: Grounding, amounts_seen: set[int]) -> list[Grade]:
+@dataclass(frozen=True)
+class Pulled:
+    """What the tools returned for one answer: each entry's amount and every total."""
+
+    entry_amounts: dict[uuid.UUID, int]
+    totals: set[int]
+
+    def amounts_seen(self, cited: list[uuid.UUID]) -> set[int]:
+        """A figure may also be the sum of the entries the answer cites."""
+        cited_sum = sum(self.entry_amounts.get(entry_id, 0) for entry_id in cited)
+        return {*self.entry_amounts.values(), *self.totals, cited_sum}
+
+
+def grade_answer(answer: str, grounding: Grounding, pulled: Pulled) -> list[Grade]:
+    amounts_seen = pulled.amounts_seen(grounding.cited)
     return [
         Grade(Grader.GROUNDED, grounding.is_grounded),
         Grade(Grader.NUMBERS_FROM_TOOLS, numbers_from_tools(answer, amounts_seen)),

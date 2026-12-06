@@ -33,6 +33,8 @@ class AskDeps:
     # figures are graded against (src/ava/graders.py).
     entry_amounts: dict[uuid.UUID, int] = field(default_factory=dict[uuid.UUID, int])
     totals_seen: set[int] = field(default_factory=set[int])
+    # The pulled entries themselves, for the AI judge only (src/ava/judge.py); never stored.
+    pulled_rows: list[dict[str, object]] = field(default_factory=list[dict[str, object]])
     photo_ids: list[str] = field(default_factory=list[str])
 
 
@@ -69,6 +71,7 @@ async def find_my_entries(
 
 
 def _note_amounts(deps: AskDeps, found: EntrySearch) -> None:
+    deps.pulled_rows.extend(found.rows)
     for row in found.rows:
         deps.entry_amounts[uuid.UUID(str(row["entry_id"]))] = int(str(row["amount_minor"]))
     for per_currency in found.totals.values():

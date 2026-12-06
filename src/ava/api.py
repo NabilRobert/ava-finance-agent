@@ -48,6 +48,7 @@ from ava.deletion import cancel_deletion, request_deletion
 from ava.file_store import FileStore
 from ava.files import MAX_FILE_BYTES
 from ava.gates import Admission, Transaction
+from ava.judge import finish_judging
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import DocumentType, OwnerKind
 from ava.models import build_ask_services
@@ -200,6 +201,7 @@ def create_app(
         # A heartbeat span every 15 minutes while Ava's database answers (ava/telemetry.py).
         async with heartbeat(database_check(database)):
             yield
+        await finish_judging()  # judgements still running need the database (D33)
         if own_engine:
             await database.dispose()
 

@@ -28,9 +28,10 @@ from ava.categoriser import Categoriser
 from ava.content.tables import idempotency_keys
 from ava.deadline import Deadline
 from ava.gates import Admission, RefusedError, admit
-from ava.graders import Grade, grade_answer
-from ava.grounding import UNGROUNDED_WARNING, Grounding, check_grounding
+from ava.graders import Grade, Pulled, grade_answer
+from ava.grounding import UNGROUNDED_WARNING, check_grounding
 from ava.help_index import Embedder
+from ava.judge import AnswerToJudge, Judging, maybe_judge
 from ava.load_shedding import LoadShedder, Ticket
 from ava.metadata.vocabulary import ErrorType, RequestKind, RequestStatus, StepKind
 from ava.metadata.writer import record_grades
@@ -80,6 +81,7 @@ class AskServices:
     shedder: LoadShedder = field(default_factory=LoadShedder)
     # Guesses categories the word lists can't place (D31); None in tests that don't need it.
     categoriser: "Categoriser | None" = None
+    judging: Judging | None = None  # grades a sample of answers (D33); None: no judge
 
 
 @dataclass(frozen=True)
@@ -219,8 +221,13 @@ async def answer_stream(
             # cancelled; closed between two words, the model stream is left to PydanticAI.
             await asyncio.shield(_finish(engine, prepared, RequestStatus.FAILED, None))
             raise
-        for event in await _conclude(engine, prepared, "".join(answer)):
+        whole = "".join(answer)
+        for event in await _conclude(engine, prepared, whole):
             yield event
+        entries = prepared.deps.pulled_rows
+        maybe_judge(
+            engine, services.judging, AnswerToJudge(prepared.deps.recorder, text, entries, whole)
+        )
 
 
 async def _conclude(
@@ -246,16 +253,9 @@ async def _conclude(
         "is_cached": False,
     }
     status = RequestStatus.SUCCEEDED if grounding.is_grounded else RequestStatus.FAILED
-    await _finish(engine, prepared, status, done, _grades(prepared, answer, grounding))
+    pulled = Pulled(prepared.deps.entry_amounts, prepared.deps.totals_seen)
+    await _finish(engine, prepared, status, done, grade_answer(answer, grounding, pulled))
     return [*events, done]
-
-
-def _grades(prepared: PreparedAsk, answer: str, grounding: Grounding) -> list[Grade]:
-    """The fixed graders' verdicts (D33). A figure may also be the sum of the cited entries."""
-    deps = prepared.deps
-    cited_sum = sum(deps.entry_amounts.get(entry_id, 0) for entry_id in grounding.cited)
-    amounts_seen = {*deps.entry_amounts.values(), *deps.totals_seen, cited_sum}
-    return grade_answer(answer, grounding, amounts_seen)
 
 
 async def _send_cached(
