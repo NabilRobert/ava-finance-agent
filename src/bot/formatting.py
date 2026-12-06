@@ -5,9 +5,12 @@ symbols as they are. So the answer is parsed with markdown-it and rebuilt from a
 formatting nodes, which are sent as text plus entities rather than HTML: nothing needs
 escaping, and a half-written answer can never leave a tag open (Telegram rejects those).
 
-Telegram has no tables, so a table becomes a monospace block with its columns lined up.
+Telegram has no tables, so figures are laid out by one fixed template, a monospace block
+with names on the left and amounts lined up on the right. The model doesn't draw it: it
+writes a plain list ("- Makan: Rp185.000"), and any list whose lines all end in an amount
+is laid out this way. A markdown table, if the model writes one anyway, gets the same look.
 While an answer streams in, what is still being written is held back: a citation marker,
-a table row, an unclosed `**`.
+a list line or table row, an unclosed `**`.
 """
 
 import re
@@ -28,9 +31,16 @@ PAIRED_MARKS = ("**", "~~", "`")
 BULLET = "• "
 INDENT = "  "
 COLUMN_GAP = "  "
-# A phone shows about 32 monospace characters before it wraps the line and breaks the columns.
+# A phone shows about 32 monospace characters before it wraps the line and breaks the columns:
+# a table cell gets 16, a list's name 19 (beside an amount as long as "Rp1.250.000").
 MAX_CELL_WIDTH = 16
+MAX_LABEL_WIDTH = 19
 AMOUNT_CELL = re.compile(r"^[-+]?(?:Rp|¥)?\s?[\d.,]+$")
+# A list line laid out as figures: "Makan: Rp185.000", "Fore, 3 Dec - Rp38.000", "Ramen ¥900".
+AMOUNT_LINE = re.compile(
+    r"^(?P<label>.+?)\s*[:\u2013\u2014-]?\s+(?P<amount>[-+]?(?:Rp|¥)\s?\d[\d.,]*)$"
+)
+LIST_LINE = re.compile(r"^\s*(?:[-*+]|\d+[.)])(?:\s|$)")
 WRAPPERS = {"strong": Bold, "em": Italic, "s": Strikethrough}
 
 _markdown = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
@@ -64,13 +74,14 @@ def answer_text(markdown: str, is_finished: bool = True) -> Text:
 
 def _without_unfinished(text: str) -> str:
     text = UNFINISHED_CITATION.sub("", text)
-    return _without_open_marks(_without_unfinished_table(text))
+    return _without_open_marks(_without_unfinished_lines(text))
 
 
-def _without_unfinished_table(text: str) -> str:
-    """Drops a table row still being written, and a header whose divider hasn't come yet."""
+def _without_unfinished_lines(text: str) -> str:
+    """Drops a list line or table row still being written, so a list of figures doesn't
+    flicker between bullets and a block, and a table header whose divider hasn't come yet."""
     lines = text.split("\n")
-    if _is_table_line(lines[-1]):
+    if _is_table_line(lines[-1]) or LIST_LINE.match(lines[-1]):
         lines.pop()
     table_lines = 0
     for line in reversed(lines):
@@ -99,9 +110,9 @@ def _blocks(tokens: list[Token]) -> list[_Block]:
     walk = _Walk()
     index = 0
     while index < len(tokens):
-        if tokens[index].type == "table_open":
-            end = _index_of("table_close", tokens, index)
-            walk.blocks.append(_Block(_table(tokens[index:end]), "paragraph"))
+        block, end = _figures_block(tokens, index)
+        if block is not None:
+            walk.blocks.append(block)
             index = end
         else:
             _take(walk, tokens[index])
@@ -109,11 +120,48 @@ def _blocks(tokens: list[Token]) -> list[_Block]:
     return walk.blocks
 
 
-def _index_of(token_type: str, tokens: list[Token], start: int) -> int:
-    for index in range(start, len(tokens)):
-        if tokens[index].type == token_type:
+def _figures_block(tokens: list[Token], index: int) -> tuple[_Block | None, int]:
+    """A table, or a top-level list of amounts, laid out by the template; None otherwise."""
+    token = tokens[index]
+    if token.type == "table_open":
+        end = _closing(tokens, index)
+        rows = _table_rows(tokens[index:end])
+        return _Block(Pre(_aligned(rows, has_header=True)), "paragraph"), end
+    if token.type == "bullet_list_open" and token.level == 0:
+        end = _closing(tokens, index)
+        rows = _amount_rows(tokens[index:end])
+        if rows:
+            return _Block(Pre(_aligned(rows, has_header=False)), "paragraph"), end
+    return None, index
+
+
+def _closing(tokens: list[Token], start: int) -> int:
+    """The index of the token that closes `tokens[start]`: the same kind, at the same level."""
+    closing_type = tokens[start].type.replace("_open", "_close")
+    for index in range(start + 1, len(tokens)):
+        if tokens[index].type == closing_type and tokens[index].level == tokens[start].level:
             return index
     return len(tokens)
+
+
+def _amount_rows(tokens: list[Token]) -> list[list[str]]:
+    """Each line's name and amount, or nothing if any line isn't "name: amount" or nests."""
+    rows: list[list[str]] = []
+    for token in tokens[1:]:
+        if token.type in ("bullet_list_open", "ordered_list_open"):
+            return []
+        if token.type != "inline":
+            continue
+        match = AMOUNT_LINE.match(_plain(token))
+        if match is None:
+            return []
+        label = _shortened(match["label"], MAX_LABEL_WIDTH)
+        rows.append([label, match["amount"].replace(" ", "")])
+    return rows
+
+
+def _plain(token: Token) -> str:
+    return "".join(child.content for child in token.children or [])
 
 
 def _take(walk: _Walk, token: Token) -> None:
@@ -174,21 +222,22 @@ def _joined(blocks: list[_Block]) -> Text:
     return Text(*parts)
 
 
-def _table(tokens: list[Token]) -> Pre:
-    """Columns padded to line up; amounts lined up on the right, under a dashed rule."""
-    rows = _table_rows(tokens)
+def _aligned(rows: list[list[str]], has_header: bool) -> str:
+    """The template: columns padded to line up, amounts on the right, a dashed rule under
+    a header."""
     if not rows:
-        return Pre("")
+        return ""
     columns = max(len(row) for row in rows)
     rows = [row + [""] * (columns - len(row)) for row in rows]
     widths = [max(_width(row[column]) for row in rows) for column in range(columns)]
-    body = rows[1:]
+    body = rows[1:] if has_header else rows
     is_amount = [
         bool(body) and all(AMOUNT_CELL.match(row[col]) for row in body) for col in range(columns)
     ]
     lines = [_table_line(row, widths, is_amount) for row in rows]
-    lines.insert(1, COLUMN_GAP.join("-" * width for width in widths))
-    return Pre("\n".join(lines))
+    if has_header:
+        lines.insert(1, COLUMN_GAP.join("-" * width for width in widths))
+    return "\n".join(lines)
 
 
 def _table_rows(tokens: list[Token]) -> list[list[str]]:
@@ -197,8 +246,7 @@ def _table_rows(tokens: list[Token]) -> list[list[str]]:
         if token.type == "tr_open":
             rows.append([])
         elif token.type == "inline" and rows:
-            words = "".join(child.content for child in token.children or [])
-            rows[-1].append(_shortened(words))
+            rows[-1].append(_shortened(_plain(token), MAX_CELL_WIDTH))
     return rows
 
 
@@ -210,10 +258,10 @@ def _table_line(row: list[str], widths: list[int], is_amount: list[bool]) -> str
     return COLUMN_GAP.join(cells).rstrip()
 
 
-def _shortened(cell: str) -> str:
-    if _width(cell) <= MAX_CELL_WIDTH:
+def _shortened(cell: str, max_width: int) -> str:
+    if _width(cell) <= max_width:
         return cell
-    while _width(cell) > MAX_CELL_WIDTH - 1:
+    while _width(cell) > max_width - 1:
         cell = cell[:-1]
     return cell + "…"
 

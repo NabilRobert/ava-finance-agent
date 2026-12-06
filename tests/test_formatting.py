@@ -61,6 +61,29 @@ def test_a_link_shows_its_words_but_never_its_address() -> None:
     assert html("See [your entries](https://evil.example/steal).") == "See your entries."
 
 
+def test_a_list_of_amounts_is_laid_out_by_the_template() -> None:
+    assert html("This week:\n\n- Makan: Rp185.000\n- **Transport**: Rp 7.500") == (
+        "This week:\n\n<pre>Makan      Rp185.000\nTransport    Rp7.500</pre>"
+    )
+
+
+def test_a_list_line_with_words_after_its_amount_keeps_the_list() -> None:
+    assert html("- Fore: Rp38.000 on 3 Dec\n- Kenangan: Rp32.000") == (
+        "• Fore: Rp38.000 on 3 Dec\n• Kenangan: Rp32.000"
+    )
+
+
+def test_a_long_name_in_a_list_of_amounts_is_shortened_to_fit_a_phone() -> None:
+    shown = html("- makan siang di restoran padang: Rp50.000\n- kopi: Rp35.000")
+    assert "makan siang di res…  Rp50.000" in shown
+
+
+def test_a_list_line_still_being_written_is_held_back_while_streaming() -> None:
+    assert html("Spent:\n\n- Makan: Rp185.000\n- Transp", is_finished=False) == (
+        "Spent:\n\n<pre>Makan  Rp185.000</pre>"
+    )
+
+
 def test_a_table_becomes_a_monospace_block_with_amounts_lined_up_on_the_right() -> None:
     table = "| Category | Total |\n|---|---|\n| Makan | Rp185.000 |\n| Transport | Rp7.500 |"
     assert html(table) == (

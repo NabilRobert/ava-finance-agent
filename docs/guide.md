@@ -280,10 +280,13 @@ flowchart TD
    `src/bot/answers.py: stream_answer`, which edits one message at most once a
    second as the words arrive. Each edit goes through
    `src/bot/formatting.py: answer_text`: the citation markers come out, and the
-   model's markdown becomes Telegram formatting (bold, italics, `•` bullets; a
-   table becomes a monospace block with its columns lined up). It is sent as
-   text plus entities, not HTML, so nothing needs escaping. While the answer is
-   still arriving, a half-written citation, table row or `**` is held back.
+   model's markdown becomes Telegram formatting (bold, italics, `•` bullets). It
+   is sent as text plus entities, not HTML, so nothing needs escaping. Figures
+   get one fixed template: the model writes a plain list (`- Makan: Rp185.000`),
+   and a list whose lines all end in an amount becomes a monospace block, names
+   on the left and amounts lined up on the right (`_figures_block`); a markdown
+   table gets the same look. While the answer is still arriving, a half-written
+   citation, list line, table row or `**` is held back.
 5. **Delete** (`/delete`, then a button) asks Yosan to delete the person, which
    stops everything at once; `/undo` keeps their data during the 3 days.
    It works without the newest agreement (`people.py: known_user`), since
@@ -701,9 +704,10 @@ flowchart TD
   `FOREIGN_CURRENCY_PATTERN` (`keywords.py`).
 - **Change what the bot says:** `src/bot/replies.py`; what it does with a
   message in `handlers.py`, with a button in `buttons.py`.
-- **Change how answers look on Telegram:** `src/bot/formatting.py` (tables:
-  `MAX_CELL_WIDTH`); what the model is asked to write is the `FORMAT:` part of
-  `RULES` in `src/ava/ask_prompts.py`.
+- **Change how answers look on Telegram:** `src/bot/formatting.py` (the figures
+  template: `_aligned`, widths `MAX_LABEL_WIDTH` and `MAX_CELL_WIDTH`); what the
+  model is asked to write (brevity, `- name: Rp35.000` lines) is the `FORMAT:`
+  part of `RULES` in `src/ava/ask_prompts.py`.
 - **Approve newcomers, businesses and members:** the Admin page of the web app.
   Newcomers can also be approved with `ava approvals list`, then
   `ava approvals approve <id>` (or `decline`).
