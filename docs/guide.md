@@ -3,7 +3,7 @@
 A plain-English tour of the code, kept in step with it. The plan behind
 every choice is in [docs/planning](planning/README.md).
 
-## The flow: one hour of data, from Ava to the marts
+## The flow: one hour of data, from Yosan to the marts
 
 ```mermaid
 flowchart LR
@@ -17,13 +17,13 @@ flowchart LR
     dbt --> marts[("fct_*, dim_*, 8 marts")]
 ```
 
-1. **Something happens in Ava.** Until Ava itself is built (slice 3), the
+1. **Something happens in Yosan.** Until Yosan itself is built (slice 3), the
    synthetic world stands in for it. `src/world/generate.py: generate_world`
    walks hour by hour. For each hour it asks `src/world/traffic.py:
    requests_in_hour` how many requests arrive, and `src/world/runs.py:
    simulate_run` plays each one out as steps: gate, cache, retrieval,
    the model (with retries), the grounding check.
-2. **Ava records it.** Every row goes through `src/ava/metadata/writer.py`.
+2. **Yosan records it.** Every row goes through `src/ava/metadata/writer.py`.
    `src/ava/metadata/records.py` checks each row first (a refusal needs a
    reason; only an attach has a document type). The tables themselves are
    in `src/ava/metadata/tables.py`, created by `migrations/versions/0001_metadata_tables.py`.
@@ -99,7 +99,7 @@ flowchart LR
     - `ava-pipeline bigquery compare` (`compare.py: compare_warehouses`)
       checks each table's row count and one total in both warehouses.
 
-## The flow inside Ava: attaching a file and asking a question
+## The flow inside Yosan: attaching a file and asking a question
 
 ```mermaid
 flowchart TD
@@ -122,7 +122,7 @@ flowchart TD
    with its reason and returned with a matching HTTP status
    (`src/ava/api.py: REFUSAL_STATUS`). Once G3 and G4 pass, `check_people`
    scopes the transaction to the request's owner
-   (`src/ava/owner_scope.py: scope_to`): from then on Postgres shows Ava only
+   (`src/ava/owner_scope.py: scope_to`): from then on Postgres shows Yosan only
    that owner's rows (row-level security, migration 0021).
 2. **Attach** (`src/ava/attach.py: attach`) checks the file by its content
    (`src/ava/files.py: check_file`), shrinks an image to 1600 px WebP, seals
@@ -142,9 +142,9 @@ flowchart TD
    citations (`src/ava/grounding.py`), writes the final row and the spend, and
    keeps a grounded answer in the cache (`keep_answer`).
    The tools run in-process (`src/ava/ask_tools.py`) or, when
-   `AVA_TOOLS_URL` is set, in Ava's MCP server behind mcp-gateway
+   `AVA_TOOLS_URL` is set, in Yosan's MCP server behind mcp-gateway
    (`src/ava/mcp_tools.py: gateway_toolset`). There each call carries a
-   fresh owner token in `_meta`, and the gateway checks Ava's key, allows
+   fresh owner token in `_meta`, and the gateway checks Yosan's key, allows
    only the three tools, audits the call and scans the result for
    injection (config: `ops/gateway/ava-routes.example.yaml`).
 4. **Every step is recorded** by `src/ava/recording.py: Recorder` into the
@@ -178,14 +178,14 @@ flowchart LR
 
 1. **The ingest** (`assets.py: ava_raw_tables`) runs the same `ingest` as
    `ava-pipeline ingest`. Its assets are named `ava/raw_*`, the dbt sources'
-   names, so Dagster draws the lineage from Ava's tables to every mart.
+   names, so Dagster draws the lineage from Yosan's tables to every mart.
 2. **dbt** (`ava_dbt_models`) is dagster-dbt's `dbt build`: each model is an
    asset and each dbt test an asset check. A failed block check fails the step
    and skips what depends on it; a warn check is sent as an alert and the run
    carries on.
 3. **The health check** (`pipeline_health`, with `health.py`) alerts when the
    newest hour fails at twice the 7-day normal. It doesn't alert on a quiet
-   source: quiet hours are normal at night, and the heartbeats say whether Ava
+   source: quiet hours are normal at night, and the heartbeats say whether Yosan
    is up (D26 addendum). `alerts.py: AlertLog` holds back a repeat of the same alert for
    4 hours.
 4. **Retries** (`resources.py`): a lost connection, a timeout or a locked file
@@ -198,9 +198,9 @@ flowchart LR
    sends the admin one message naming the job, the failed steps and the error
    types (never an error's text). `ava-pipeline alert-test` sends one on purpose.
 
-## The flow of a trace: watching Ava and the bot
+## The flow of a trace: watching Yosan and the bot
 
-Ava's API, the web back end and the bot send spans to agent-observability's viewer
+Yosan's API, the web back end and the bot send spans to agent-observability's viewer
 when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (D26); the pipeline reads them back.
 
 ```mermaid
@@ -219,15 +219,15 @@ flowchart LR
    provider down on the way out, so the last spans are sent.
 2. **A bot update** becomes a `bot update` span (`bot/telemetry.py: UpdateTracing`)
    with its kind and whether a handler took it (`bot/app.py: build_dispatcher` adds
-   it). The bot's and the web's httpx clients send the trace to Ava
-   (`ava/telemetry.py: inject_trace_context`), so Ava's request span joins it.
-3. **An HTTP request** to Ava or the web back end becomes one span named by its route
+   it). The bot's and the web's httpx clients send the trace to Yosan
+   (`ava/telemetry.py: inject_trace_context`), so Yosan's request span joins it.
+3. **An HTTP request** to Yosan or the web back end becomes one span named by its route
    template (`TracingMiddleware`, added by `instrument_app` in `ava/api.py: create_app`
    and `web/app.py: create_web_app`); a 5xx marks it as an error. Both apps turn
    FastAPI's own tracing off, since it records paths with ids in them.
 4. **A heartbeat** span every 15 minutes says the service is up and its check passed
-   (`heartbeat`, with `database_check` for Ava, `TelegramHeartbeat` for the bot, and
-   `web/app.py: ava_answers` for the web back end, which is healthy while Ava answers).
+   (`heartbeat`, with `database_check` for Yosan, `TelegramHeartbeat` for the bot, and
+   `web/app.py: ava_answers` for the web back end, which is healthy while Yosan answers).
    Each app's lifespan runs it.
 5. **The watcher** (`orchestration/watch.py: find_problems`) reads each service's last
    45 minutes: no beat in that time is "down", 5 or more failed spans in the last 15
@@ -236,7 +236,7 @@ flowchart LR
 
 ## The flow on Telegram: from "kopi 35rb" to a saved entry
 
-The bot (`src/bot/`) is a client of Ava's API, like the web app; it holds the
+The bot (`src/bot/`) is a client of Yosan's API, like the web app; it holds the
 Telegram token and the caller key, never a model or database key. Both use
 the same client, `src/ava_client`.
 
@@ -254,32 +254,32 @@ flowchart TD
 ```
 
 1. **Who is writing** (`src/bot/people.py: approved_user`): every message asks
-   Ava for the user behind the Telegram account (`POST /v1/people/telegram`).
+   Yosan for the user behind the Telegram account (`POST /v1/people/telegram`).
    Anyone who hasn't accepted the newest agreement sees its summary first,
-   with Accept and Decline (`src/bot/agreement.py: show_agreement`, D35); Ava
+   with Accept and Decline (`src/bot/agreement.py: show_agreement`, D35); Yosan
    keeps nothing about a newcomer until they tap Accept
    (`bot/buttons.py: on_accept`). Accepting registers them as a pending user,
    and the bot tells the admin, only the admin; a pending person gets a
    "waiting" reply and nothing else (D23).
-2. **A message** (`src/bot/handlers.py: on_text`) goes to Ava as a draft. The
+2. **A message** (`src/bot/handlers.py: on_text`) goes to Yosan as a draft. The
    rules (`src/ava/parsing`) read the amount (see "Inside the rules" below);
    the bot shows the draft with buttons, or offers the amounts to choose from
    when one is unclear.
    **The category** comes from `src/ava/categories.py: choose_category`, in
-   this order: words the owner taught Ava (`category_words`), the starter
+   this order: words the owner taught Yosan (`category_words`), the starter
    word lists (`parsing/keywords.py`), a model's guess from the entry's name
    when the lists can't place a spending entry (`ava/categoriser.py`, its own
    `categorise` step, under the $3 cap, 6-second limit), then Lainnya (D31).
 3. **A button** (`src/bot/buttons.py`): ✅ confirms and saves the entry; ✏️
    asks for the right amount first; 🏷️ shows the categories, and a tap saves
-   the entry in one, which Ava remembers for the owner's next entries
+   the entry in one, which Yosan remembers for the owner's next entries
    (`confirm.py: _final_category` → `categories.py: remember_category`); ✖
    drops the draft. On the web the category is a picker on the draft. A photo sent with a
    caption is fetched from Telegram only now and attached to the new entry.
 4. **A question** (anything that isn't an entry) is asked through
    `src/bot/answers.py: stream_answer`, which edits one message at most once a
    second as the words arrive, and takes the citation markers out.
-5. **Delete** (`/delete`, then a button) asks Ava to delete the person, which
+5. **Delete** (`/delete`, then a button) asks Yosan to delete the person, which
    stops everything at once; `/undo` keeps their data during the 3 days.
    It works without the newest agreement (`people.py: known_user`), since
    deleting is how consent is withdrawn (D35).
@@ -290,8 +290,8 @@ flowchart TD
    button's data, so accepting still joins.
 7. **The admin's notice** (`bot/people.py: tell_admin_of_newcomer`, and
    `web/routes_agreement.py: accept` on the web) is sent once, when a newcomer
-   accepts the agreement and so first exists in Ava, built by `bot/replies.py: newcomer_notice`: their name,
-   @username, Telegram id and Ava user id (D23 addendum). Never an IP or device.
+   accepts the agreement and so first exists in Yosan, built by `bot/replies.py: newcomer_notice`: their name,
+   @username, Telegram id and Yosan user id (D23 addendum). Never an IP or device.
 
 ### Inside the rules: from "ramen ¥1200" to an amount and a currency
 
@@ -306,7 +306,7 @@ flowchart TD
     read --> find["amount.py: find_amounts<br/>one pattern finds each amount and its marks"]
     find --> digits["numbers.py: number_readings<br/>what the dots and commas mean"]
     find --> words["spelled.py: number words and slang"]
-    read --> judge["message.py: _judge_money<br/>one amount? a currency Ava reads?"]
+    read --> judge["message.py: _judge_money<br/>one amount? a currency Yosan reads?"]
     judge --> result["ParsedEntry (sure) or AmbiguousEntry (ask)<br/>amount_minor + currency"]
     result --> facade["message.py: parse_message<br/>today's callers: refuses yen"]
 ```
@@ -333,13 +333,13 @@ flowchart TD
    about yen as a foreign currency, and an amount with no mark goes on as
    rupiah. When each person has a home currency, the drafts switch to
    `read_message` and fill in `None` from it. For a person whose home is yen,
-   Ava confirms before saving implied rupiah (`makan 25rb`) and before reading
+   Yosan confirms before saving implied rupiah (`makan 25rb`) and before reading
    a bare small number as yen (`kopi 500` → ¥500?).
 
 ## The flow on the web: signing in and listing entries
 
 Three pieces: the Vue app (`web/`) in the browser, the web back end
-(`src/web/`, `uv run ava-web run`) on the server, and Ava's API behind it.
+(`src/web/`, `uv run ava-web run`) on the server, and Yosan's API behind it.
 The browser only ever talks to the web back end; the bot token, the caller
 key and the admin key never leave the server.
 
@@ -361,31 +361,31 @@ flowchart TD
    signed with a key made from the bot's token.
 2. **Check it** (`src/web/login.py: verify_login`): aiogram's
    `check_signature` checks every field, and the data must be under an hour
-   old. Then Ava gives the user for that Telegram account. A newcomer isn't
+   old. Then Yosan gives the user for that Telegram account. A newcomer isn't
    registered yet: their verified login waits in the cookie alone
    (`sessions.py: start_newcomer_session`) until they accept the agreement
    (step 16).
    **Or a link from the bot (D30):** `/web` in Telegram (`bot/handlers.py:
-   on_web`) asks Ava for a one-time token (`ava/web_signin.py:
+   on_web`) asks Yosan for a one-time token (`ava/web_signin.py:
    create_signin_token`, 10 minutes, one per person) and sends
    `<AVA_WEB_URL>/#signin=<token>` with no link preview. The page reads the
    token (`web/src/lib/signin.ts`) but spends it only when the person taps
-   "Sign in to Ava": `POST /api/login/link` → `redeem_signin_token`, which
+   "Sign in to Yosan": `POST /api/login/link` → `redeem_signin_token`, which
    deletes it. It works on localhost, where Telegram's button doesn't.
 3. **The session** (`src/web/sessions.py: start_session`): a signed,
-   HTTP-only cookie holds Ava's user id, the Telegram id and a CSRF token.
+   HTTP-only cookie holds Yosan's user id, the Telegram id and a CSRF token.
    `GET /api/me` tells the page who is signed in and hands it the token;
    every change sends it back in `X-CSRF-Token`.
-4. **A request** (`src/web/routes_entries.py`): each route is Ava's route
+4. **A request** (`src/web/routes_entries.py`): each route is Yosan's route
    for the signed-in person. The user id comes from the cookie, never from
-   the browser; a business id may come from the browser, and Ava's gates
+   the browser; a business id may come from the browser, and Yosan's gates
    check the person is an approved member (G4).
-5. **Ava answers** (`src/ava/api_entries.py: list_entries`): reads run G3
+5. **Yosan answers** (`src/ava/api_entries.py: list_entries`): reads run G3
    and G4 (`api_shared.py: refusal_of`) and record nothing. The answer,
    status code and all, goes back to the browser (`web/state.py: forwarded`).
 6. **The admin console** (`web/src/pages/AdminPage.vue`,
    `src/web/routes_business.py`) opens only for the admin's Telegram id,
-   and only those requests carry the admin key to Ava's approval routes
+   and only those requests carry the admin key to Yosan's approval routes
    (`src/ava/api_people.py`).
 7. **The pages** (`web/src/lib/pages.ts`): one list of every page, its
    address, icon and who may open it. `web/src/router.ts` builds the routes
@@ -425,7 +425,7 @@ flowchart TD
     opens once per session (`layout/NotebookCover.vue`). With reduced
     motion each reveal is a 120ms fade.
 11. **Ask, question or entry** (`web/src/lib/chat.ts: useChat`): a message
-    is first read as an entry by Ava's rules (`POST /api/entries/drafts`,
+    is first read as an entry by Yosan's rules (`POST /api/entries/drafts`,
     no model). A draft shows in the chat to save; anything else is asked
     as a question and streams in. Receipts sent with it are attached once
     the entry is saved. The chat is the person's Ask thread, the same one
@@ -436,7 +436,7 @@ flowchart TD
     viewer (`components/receipts/ReceiptViewer.vue`); Ask's sources open
     the viewer too. They call `PATCH`/`DELETE /api/entries/{id}`
     (`src/web/routes_entries.py`) and `GET`/`DELETE /api/attachments/{id}`
-    (`src/web/routes_receipts.py`), which forward to Ava's
+    (`src/web/routes_receipts.py`), which forward to Yosan's
     `src/ava/api_entries.py` and `api_receipts.py`. The work is in
     `src/ava/entry_changes.py: change_entry, delete_entry` and
     `src/ava/receipts.py: open_receipt, delete_receipt`. Drawers and sheets
@@ -448,24 +448,24 @@ flowchart TD
     sample in the background. Saving or dropping a draft grades the draft's own
     request (`src/ava/confirm.py`). Every step is a span
     (`src/ava/recording.py: Recorder.step`), so agent-observability shows each
-    request step by step. The admin's "Proses Ava" page
+    request step by step. The admin's "Proses Yosan" page
     (`web/src/pages/ActivityPage.vue`) reads `/api/admin/activity`
     (`src/web/routes_business.py`), which forwards to
     `src/ava/api_activity.py` and `src/ava/activity.py`.
 14. **The offline suite** (D34, `make evals`): `src/evals/__main__.py: run`
     seeds the synthetic owners (`src/world/seed.py`), builds the cases
     (`src/evals/cases.py: build_cases`) and runs the Inspect task
-    (`src/evals/suite.py: ava_answers`): each case is asked of Ava in-process,
-    then scored `right` (`src/evals/truth.py: is_right`) and by Ava's own grades,
+    (`src/evals/suite.py: ava_answers`): each case is asked of Yosan in-process,
+    then scored `right` (`src/evals/truth.py: is_right`) and by Yosan's own grades,
     read back from the `grades` table. `compare` gates two summaries
     (`src/evals/gate.py`).
 15. **Names** (D36): `src/ava/approvals.py: register_telegram_user` stores and
     refreshes `users.display_name` and `username` on every bot message and web
     sign-in; `/api/me` returns them (`src/web/routes_account.py: me`), and
     `web/src/lib/person.ts` gives the first name and initials. The bot-link
-    screen reads whose link it is first (`POST /api/login/link/preview`, Ava's
+    screen reads whose link it is first (`POST /api/login/link/preview`, Yosan's
     `src/ava/web_signin.py: preview_signin_token`).
-16. **The user agreement** (D35): Ava keeps nothing about a newcomer until they
+16. **The user agreement** (D35): Yosan keeps nothing about a newcomer until they
     accept. The texts are `src/ava/agreement/texts/v1.id.md` (binding) and
     `v1.en.md`, with the operator's name and contact filled in from
     `AVA_OPERATOR_NAME` and `AVA_OPERATOR_CONTACT`
@@ -476,7 +476,7 @@ flowchart TD
     (`src/web/routes_agreement.py: accept`): a newcomer is registered and their
     acceptance recorded in one transaction
     (`src/ava/agreement/registration.py: person_with_agreement`); someone
-    already in Ava accepts by user id (`POST /v1/people/{id}/agreement`). The
+    already in Yosan accepts by user id (`POST /v1/people/{id}/agreement`). The
     record is `agreement_acceptances` (migration 0018), and the gate is G3
     (`src/ava/gates.py: check_people`, refusal `agreement_needed`). Declining
     as a newcomer signs out; anyone else keeps their data and may delete it.
@@ -487,7 +487,7 @@ flowchart TD
 
 Ask is one conversation per person and scope (D37): their personal thread,
 shared by the bot and the web, and their own thread inside each business (on
-the web; the bot asks in personal scope only). Ava keeps it; the web reads it.
+the web; the bot asks in personal scope only). Yosan keeps it; the web reads it.
 
 ```mermaid
 flowchart TD
@@ -504,13 +504,13 @@ flowchart TD
     read --> poll["web/src/lib/chat.ts: load, catchUp<br/>every 5 s while Ask is in view"]
 ```
 
-1. **A message names its channel.** The bot sends every message to Ava with
+1. **A message names its channel.** The bot sends every message to Yosan with
    `channel` `telegram` (`src/bot/answers.py: CHANNEL`); the web back end adds
    `web` to Ask's messages (`src/web/routes_entries.py: WEB_CHANNEL`). Without a
    channel (the entry form, the offline suite) a request stays one-shot and
    leaves nothing in the thread.
 2. **An entry is kept with its draft** (`src/ava/api_chat.py:
-   keep_draft_exchange`): the message and Ava's draft card, or the note saying
+   keep_draft_exchange`): the message and Yosan's draft card, or the note saying
    why there's none, as one row. Saving or turning the draft down records its
    outcome (`record_saved_draft`, `src/ava/chat.py: mark_draft`). A ✅ or ❌ on a draft
    that was already saved or turned down, perhaps on the other channel, gets
@@ -546,17 +546,18 @@ flowchart TD
 
 | Word | Meaning | In the code |
 |---|---|---|
-| Ask thread | One person's conversation with Ava in one scope (personal, or their own inside a business), the same on Telegram and the web; one row per exchange | `src/ava/chat.py`, `src/ava/content/chat_tables.py` |
-| Exchange | The person's message and Ava's reply (an answer, a draft card or a note) kept as one row, or a topic marker | `src/ava/chat.py: Exchange` |
-| Topic marker ("Topik baru", `/new`) | A row that starts Ava's memory of the thread afresh | `src/ava/api_chat.py: start_topic` |
-| Memory | The thread's questions and answers since the last topic marker, up to about 4,000 tokens, that Ava is sent with a new question | `src/ava/chat_memory.py` |
+| Yosan | The assistant's name, as people see it (D40). Its code, commands, settings and database logins still say `ava`: `src/ava`, the `ava` command, `AVA_*`, `ava_app` | `src/bot/replies.py`, `web/src/i18n/` |
+| Ask thread | One person's conversation with Yosan in one scope (personal, or their own inside a business), the same on Telegram and the web; one row per exchange | `src/ava/chat.py`, `src/ava/content/chat_tables.py` |
+| Exchange | The person's message and Yosan's reply (an answer, a draft card or a note) kept as one row, or a topic marker | `src/ava/chat.py: Exchange` |
+| Topic marker ("Topik baru", `/new`) | A row that starts Yosan's memory of the thread afresh | `src/ava/api_chat.py: start_topic` |
+| Memory | The thread's questions and answers since the last topic marker, up to about 4,000 tokens, that Yosan is sent with a new question | `src/ava/chat_memory.py` |
 | Channel | Where a message was written (`telegram` or `web`); a request without one stays one-shot | `src/ava/content/chat_tables.py: ChatChannel` |
-| Offline suite | Questions with known answers asked of a real Ava before a release, graded like live requests, with a gate that fails when she gets worse | `src/evals/` |
+| Offline suite | Questions with known answers asked of a real Yosan before a release, graded like live requests, with a gate that fails when she gets worse | `src/evals/` |
 | Regression gate | The rule that says a new run is worse than a baseline by more than chance (a pooled z-test, or a case that broke completely) | `src/evals/gate.py: compare` |
 | Grade | One check's verdict on one request (passed or not, and the AI judge's 1-5 score), kept in the `grades` table, never with the text | `src/ava/graders.py`, `src/ava/judge.py` |
 | AI judge | A model that scores a sample of answers after they're sent, from what the answer model saw | `src/ava/judge.py` |
 | Step span | One step of a request (gate, generate, judge...) as a span in agent-observability's viewer, under the request's span | `src/ava/recording.py: Recorder.step` |
-| Receipt (struk) | A photo or PDF attached to an entry, kept encrypted on the server's disk; Ava never reads it, and only its owner can open it | `src/ava/attach.py`, `src/ava/receipts.py` |
+| Receipt (struk) | A photo or PDF attached to an entry, kept encrypted on the server's disk; Yosan never reads it, and only its owner can open it | `src/ava/attach.py`, `src/ava/receipts.py` |
 | Edit drawer | The panel that slides in from the right (the whole screen on a phone) to change or delete a saved entry | `web/src/components/entries/EntryDrawer.vue` |
 | Metadata | What happened to a request (kind, status, timings, tokens), never its content | `src/ava/metadata/tables.py` |
 | Request id | A UUIDv7: an id that starts with the time, so ids sort by when they were made | `src/ava/ids.py: uuid7` |
@@ -568,26 +569,26 @@ flowchart TD
 | Lake | Parquet files holding every page the ingest read; the warehouse can be rebuilt from them | `lake.py` |
 | Raw table | An exact copy of a source table in the warehouse (`raw_requests`, …) | `sources.py: raw_table_ddl` |
 | Backfill | Re-reading a fixed time range; it never moves the bookmark | `run.py: backfill` |
-| Deletion row | Ava's note that an owner's data was deleted; the ingest deletes its own copy from it | `writer.py: delete_owner_metadata`, `warehouse.py: apply_deletions` |
+| Deletion row | Yosan's note that an owner's data was deleted; the ingest deletes its own copy from it | `writer.py: delete_owner_metadata`, `warehouse.py: apply_deletions` |
 | Estimated cost | What the tokens would cost on a hosted model, in whole micro-dollars, from a written price list | `src/ava/pricing.py` |
 | Burst hour | One hour with 10 times an average hour's requests (payday, quarter-end) | `src/world/traffic.py` |
 | dbt layers | raw (exact copies) → staging (typed) → intermediate (worked out once) → marts (one per question) | `transform/models/` |
 | Grain | What one row of a table stands for, such as "one row per day and reason" | the comment at the top of each mart |
 | Block check | A dbt test that stops the marts from updating when it fails | `transform/models/staging/schema.yml` |
 | Warn check | A dbt test that only warns: the hourly volume far from usual | `transform/tests/generic/hourly_volume_is_usual.sql` |
-| Freshness | Fails when Ava's newest row is over 2 hours old; a check you run by hand, not an alert | `transform/models/staging/sources.yml`, `ava-pipeline freshness` |
+| Freshness | Fails when Yosan's newest row is over 2 hours old; a check you run by hand, not an alert | `transform/models/staging/sources.yml`, `ava-pipeline freshness` |
 | Keyed pseudonym | An owner's id hashed with a secret key: the same owner always gets the same key, which can't be turned back into the id | `transform/macros/owner_key.sql` |
 | Rule baseline | The simplest failure label, from the error type; the LLM classifier must beat it | `transform/seeds/rule_labels.csv` |
 | Failure classifier | A small model call that labels why a failed run failed, from its steps only (never its question); it ships only if it beats the rule baseline by 10 points of macro-F1 | `src/pipeline/classifier/`, `ava-pipeline classify-eval` |
 | Macro-F1 | The F1 score of each label, averaged, so a rare label counts as much as a common one | `classifier/evaluate.py` |
 | Span | One timed step in a trace, with its attributes (rows, table, error type) | `src/pipeline/tracing.py` |
-| User agreement | The terms and privacy notice a person accepts before Ava keeps anything about them; a new version that changes how data is used asks again (D35) | `src/ava/agreement/`, `src/bot/agreement.py`, `web/src/components/agreement/` |
+| User agreement | The terms and privacy notice a person accepts before Yosan keeps anything about them; a new version that changes how data is used asks again (D35) | `src/ava/agreement/`, `src/bot/agreement.py`, `web/src/components/agreement/` |
 | Acceptance | The record that a person accepted a version, where (bot or web) and when; the gates refuse a Telegram person without one for the newest version that needs it (`agreement_needed`) | `agreement_acceptances`, `src/ava/agreement/acceptance.py` |
 | Operator | Who the agreement names as responsible for the data (UU PDP), set in the server's `.env`, never the repo | `AVA_OPERATOR_NAME`, `AVA_OPERATOR_CONTACT` |
 | Approval | A newcomer from Telegram is a pending user until Arthur approves them; the gates refuse them (`awaiting_approval`) until then, and a decline clears the Telegram name and username kept on their user row (D36) | `src/ava/approvals.py`, `ava approvals` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `api_entries.py` |
 | Taught word | A word of an entry's name that the owner filed in a category by changing a draft's category; it wins over the word lists and the model next time, for that owner only | `src/ava/categories.py`, `category_words` |
-| Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction, so a salary never counts as spending. Ava stores rupiah only for now; the rules already read yen (see Currency mark) | `ledger_entries.direction`, `entries.py` |
+| Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction, so a salary never counts as spending. Yosan stores rupiah only for now; the rules already read yen (see Currency mark) | `ledger_entries.direction`, `entries.py` |
 | Currency mark | What in a message names its currency: `Rp`, `IDR`, `rupiah` or `perak` for rupiah; `¥`, `yen`, `円` or `JPY` for yen. Plain digits with no mark have currency `None`, left for the person's home currency (not built yet) | `src/ava/parsing/amount.py: find_amounts`, `Currency` |
 | Implied rupiah | Rupiah read from Indonesian shorthand alone (`25rb`, `lima ribu`, `goceng`), with no mark; a person whose home is yen is asked to confirm it | `FoundAmount.is_currency_implied`, `ParsedEntry.is_currency_implied` |
 | Whole yen / whole rupiah | `amount_minor` holds whole units: neither currency has cents in use, so ¥1,200 is 1200 and Rp25.000 is 25000 | `parsing/message.py: ParsedEntry` |
@@ -595,21 +596,21 @@ flowchart TD
 | Parser corpus | Hand-labelled messages with the answer a careful reader gives: `dev.jsonl` pins behaviour, `holdout.jsonl` is only scored as a whole and never tuned on | `src/ava/parsing/corpus/`, `tests/test_corpus.py` |
 | Fake Telegram | The tests' stand-in for Telegram's Bot API: it records what the bot sends and answers like Telegram, so whole conversations run with no network | `tests/fake_telegram.py` |
 | Business | Entries kept together for a shop or team. It waits for Arthur's approval, and so does each member who joins | `src/ava/businesses.py`, `api_people.py` |
-| Invite link | `t.me/<bot>?start=join_<token>`: opens the bot, which asks to join the business. Ava keeps only the token's hash, and links expire after 7 days | `businesses.py: create_invite, join_business` |
-| Admin key | A second secret for Ava's approval routes. Only the web back end holds it, and sends it only for the admin, so the bot's key can't let anyone in | `AVA_ADMIN_KEY`, `api_shared.py: require_admin` |
+| Invite link | `t.me/<bot>?start=join_<token>`: opens the bot, which asks to join the business. Yosan keeps only the token's hash, and links expire after 7 days | `businesses.py: create_invite, join_business` |
+| Admin key | A second secret for Yosan's approval routes. Only the web back end holds it, and sends it only for the admin, so the bot's key can't let anyone in | `AVA_ADMIN_KEY`, `api_shared.py: require_admin` |
 | Telegram login check | Telegram signs the login widget's data with a key made from the bot's token; the web back end checks the signature and that it's under an hour old | `src/web/login.py` |
 | Session cookie | Who is signed in, kept in a signed cookie that scripts can't read (HTTP-only) and that only travels over HTTPS (Secure) | `src/web/sessions.py`, `web/app.py` |
 | CSRF token | A random value the page gets from `/api/me` and sends with every change; another site can make the browser send the cookie, but can't read the token | `sessions.py: checked_change`, `web/src/lib/api.ts` |
-| Row-level security | Postgres policies on the content tables: Ava's login sees and writes only rows of the owner its transaction is scoped to, and none without a scope. The second wall behind each query's owner filter (D38, rule 3) | `migrations/versions/0021_owner_row_security.py`, `src/ava/owner_scope.py` |
+| Row-level security | Postgres policies on the content tables: Yosan's login sees and writes only rows of the owner its transaction is scoped to, and none without a scope. The second wall behind each query's owner filter (D38, rule 3) | `migrations/versions/0021_owner_row_security.py`, `src/ava/owner_scope.py` |
 | Scope | The owner (and the person acting) a transaction is limited to, set with `set_config(..., true)` so it ends with the transaction | `owner_scope.py: scope_to`, `chat.py: scope_to_thread` |
-| Gate | One admission check a request must pass before Ava does any work (G1-G5) | `src/ava/gates.py` |
+| Gate | One admission check a request must pass before Yosan does any work (G1-G5) | `src/ava/gates.py` |
 | Idempotency key | A key the caller sends with each request; a repeat returns the first result instead of doing the work twice | `gates.py: admit`, `idempotency_keys` |
-| File store | The folder on Ava's server holding sealed attachment files, one per attachment id, owner-only permissions | `src/ava/file_store.py`, `AVA_FILES_DIR` |
+| File store | The folder on Yosan's server holding sealed attachment files, one per attachment id, owner-only permissions | `src/ava/file_store.py`, `AVA_FILES_DIR` |
 | Crypto-shredding | Deleting an owner's data key, which makes every copy of their files unreadable, backups included | `src/ava/crypto.py`, `deletion.py` |
-| Deletion list | Every owner Ava deleted, as `user:<id>` or `business:<id>` lines, kept out of the backups and copied to the bucket, so a restore can't undo a deletion | `src/ava/deletion_list.py`, `ops/backup/export_deletions.sh` |
+| Deletion list | Every owner Yosan deleted, as `user:<id>` or `business:<id>` lines, kept out of the backups and copied to the bucket, so a restore can't undo a deletion | `src/ava/deletion_list.py`, `ops/backup/export_deletions.sh` |
 | Restore drill | Restoring the newest backup into a throwaway database and re-applying the deletion list, to prove both work | `ops/backup/restore_drill.sh`, `docs/backups.md` |
 | Grace period | The 3 days after a deletion request when nothing is used and the user can undo it | `deletion.py: GRACE_PERIOD` |
-| Grounded | An answer whose citations are all entries Ava actually retrieved | `src/ava/grounding.py` |
+| Grounded | An answer whose citations are all entries Yosan actually retrieved | `src/ava/grounding.py` |
 | Owner token | A signed, 60-second token in an MCP call's `_meta` naming whose data the tool may touch | `src/ava/delegation.py`, minted in `mcp_tools.py` |
 | mcp-gateway | Arthur's security gateway in front of MCP servers: caller keys, allowed tools, an audit log and an injection check on every result | `ops/gateway/ava-routes.example.yaml` |
 | Spending cap | The hard $3 limit on paid model calls (answers, question embeddings, `ava index-help`); each is refused once it is reached | `src/ava/budget.py` |
@@ -625,7 +626,7 @@ flowchart TD
 | Deletion audit | The nightly count of rows left anywhere for deleted owners; it must be 0 | `src/pipeline/ingest/audit.py` |
 | Heartbeat | A span each service sends every 15 minutes after checking what it needs; missing beats mean the service is down | `ava/telemetry.py: heartbeat` |
 | Watcher | The Dagster sensor that reads the services' spans back from the viewer and alerts the admin | `orchestration/watch.py`, `definitions.py: watch_services` |
-| Trace context | The `traceparent` header that makes a bot update or a web request, and the Ava request it caused, one trace | `ava/telemetry.py: inject_trace_context` |
+| Trace context | The `traceparent` header that makes a bot update or a web request, and the Yosan request it caused, one trace | `ava/telemetry.py: inject_trace_context` |
 | Sign-in link | A one-time, 10-minute link the bot sends on `/web`; it signs its Telegram account in on the web app without Telegram's login button | `ava/web_signin.py`, `bot/handlers.py: on_web` |
 | Benchmark | The speed and burst bars measured on the local model and on the 10x hour | `scripts/bench_*.py`, `docs/benchmark.md` |
 | BigQuery sandbox | Google's free BigQuery tier, with no card: 10 GB stored, 1 TB read a month, no INSERT or UPDATE, tables gone after 60 days | `docs/bigquery.md` |
@@ -668,7 +669,7 @@ flowchart TD
   everyone is asked again. The bot's summary is `SUMMARY` in
   `src/bot/agreement.py`; keep it in step with the text.
 - **Change the price list:** `src/ava/pricing.py`.
-- **Change what Ava remembers of a thread:** `MEMORY_TOKEN_BUDGET` in
+- **Change what Yosan remembers of a thread:** `MEMORY_TOKEN_BUDGET` in
   `src/ava/chat_memory.py`; how long exchanges are kept: `MESSAGE_LIFETIME` in
   `src/ava/chat.py`; how often the web asks for new ones: `POLL_INTERVAL_MS`
   in `web/src/lib/chat.ts`.
@@ -698,7 +699,7 @@ flowchart TD
   Newcomers can also be approved with `ava approvals list`, then
   `ava approvals approve <id>` (or `decline`).
 - **Add a web page or route:** the route in `src/web/routes_*.py` (forward
-  to Ava with `state.ava.call`), the page in `web/src/pages/`, and one line in
+  to Yosan with `state.ava.call`), the page in `web/src/pages/`, and one line in
   `web/src/lib/pages.ts` (its address, label, icon and audience; add its name
   to `SIDEBAR`, `BOTTOM_BAR` or `MORE`), with its label in both
   `web/src/i18n/id/app.ts` and `en/app.ts`. Changes need `Change` (the CSRF check),
@@ -724,7 +725,7 @@ flowchart TD
 - **Change how long old rows are kept, or the daily deletion cap:**
   `DRAFT_RETENTION` and `IDEMPOTENCY_RETENTION` in `src/ava/retention.py`;
   `MAX_DELETIONS_PER_DAY` in `src/ava/deletion.py`. Both jobs run with the
-  owner's login (`src/ava/owner_jobs.py`): Ava's own login can't delete people
+  owner's login (`src/ava/owner_jobs.py`): Yosan's own login can't delete people
   (migration 0019).
 - **Change the backups:** the scripts are in `ops/backup/` (cron runs
   `backup_ava.sh` nightly and `export_deletions.sh` daily); how long backups
@@ -754,7 +755,7 @@ flowchart TD
   links: `INVITE_LIFETIME` in `src/ava/businesses.py`.
 - **Change a gate or add a refusal reason:** `src/ava/gates.py`, the reason in
   `vocabulary.py` with a migration, and its HTTP status in `api.py`.
-- **Change what Ava's model may do:** its tools in `src/ava/ask_tools.py`
+- **Change what Yosan's model may do:** its tools in `src/ava/ask_tools.py`
   (and the same ones over MCP in `src/ava/mcp_server.py`, with the client
   side in `mcp_tools.py` and the gateway's allow-list in
   `ops/gateway/ava-routes.example.yaml`), its instructions
@@ -813,9 +814,9 @@ flowchart TD
   can't delete people or skip row-level security. Run the owner's commands as
   `run --rm jobs ava …`, not `run --rm ava ava …`.
 - **A query that returns nothing may be missing its scope, not its data.**
-  Under row-level security Ava's login sees no content rows until the
+  Under row-level security Yosan's login sees no content rows until the
   transaction is scoped (`scope_to`). The gates scope for you; work outside
-  them (Ava's tools, the MCP server, writing to the Ask thread, the discard
+  them (Yosan's tools, the MCP server, writing to the Ask thread, the discard
   route, `request_deletion`) scopes itself. Tests seed content as the owner's
   login (`databases.owner`), which owns the tables and isn't subject to the
   policies.

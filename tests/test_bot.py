@@ -19,6 +19,7 @@ from aiogram.methods import SendMessage, SetMyCommands
 from aiogram.types import LinkPreviewOptions
 from sqlalchemy import func, select
 
+from ava.agreement import CURRENT_VERSION
 from ava.api import create_app
 from ava.approvals import decide, decide_business
 from ava.businesses import create_business, create_invite
@@ -226,7 +227,7 @@ async def test_deleting_stops_ava_and_undo_brings_it_back(talk: Conversation) ->
     await _approved(talk)
     await talk.person.say("/delete")
     await talk.person.tap("delete:yes")
-    assert talk.seen()[-1].startswith("Ava stopped using your data.")
+    assert talk.seen()[-1].startswith("Yosan stopped using your data.")
     await talk.person.say("/undo")
     assert talk.seen()[-1] == replies.UNDONE
 
@@ -246,7 +247,9 @@ async def test_an_invite_link_asks_to_join_and_tells_only_the_admin(talk: Conver
     token = await _invite_token(talk.databases)
     await talk.person.say(f"/start join_{token}")
     accept = last_buttons(talk.session)[0]
-    assert accept == f"terms:yes:1:{token}"  # the invite rides along with the agreement
+    assert (
+        accept == f"terms:yes:{CURRENT_VERSION}:{token}"
+    )  # the invite rides along with the agreement
     await talk.person.tap(accept)
     assert talk.seen()[-1] == replies.JOIN_REQUESTED
     assert talk.admin_saw() == [await talk.newcomer_notice(), replies.MEMBER_NOTICE]
@@ -278,7 +281,7 @@ async def test_the_bot_and_ava_agree_on_the_person(talk: Conversation) -> None:
 def test_a_newcomer_without_a_username_is_still_named_in_the_notice() -> None:
     notice = replies.newcomer_notice("Sari", None, 42, "0000-ava-id")
     assert "Name: Sari" in notice and "Username: none" in notice
-    assert "Telegram id: 42" in notice and "Ava user id: 0000-ava-id" in notice
+    assert "Telegram id: 42" in notice and "Yosan user id: 0000-ava-id" in notice
 
 
 async def test_web_sends_an_approved_person_a_one_time_link_with_no_preview(

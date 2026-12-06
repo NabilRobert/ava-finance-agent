@@ -13,7 +13,7 @@ from sqlalchemy import func, select
 
 import ava.agreement.acceptance
 import ava.agreement.registration
-from ava.agreement import AgreementVersion, required_version
+from ava.agreement import CURRENT_VERSION, AgreementVersion, required_version
 from ava.approvals import TelegramPerson, decide, register_telegram_user
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import approval_requests, users
@@ -81,7 +81,7 @@ async def test_accepting_registers_the_newcomer_and_records_the_version(
     databases: Databases,
 ) -> None:
     async with ava_client(databases.app) as client:
-        answer = (await _person(client, accepted_version=1, channel="web")).json()
+        answer = (await _person(client, accepted_version=CURRENT_VERSION, channel="web")).json()
     assert (answer["status"], answer["is_new"], answer["needs_agreement"]) == (
         "pending",
         True,
@@ -89,15 +89,19 @@ async def test_accepting_registers_the_newcomer_and_records_the_version(
     )
     async with databases.owner.connect() as connection:
         row = (await connection.execute(select(agreement_acceptances))).one()
-    assert (str(row.user_id), row.version, row.channel) == (answer["user_id"], 1, "web")
+    assert (str(row.user_id), row.version, row.channel) == (
+        answer["user_id"],
+        CURRENT_VERSION,
+        "web",
+    )
 
 
 async def test_accepting_a_version_other_than_the_current_one_is_refused(
     databases: Databases, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(ava.agreement.registration, "CURRENT_VERSION", 2)
+    monkeypatch.setattr(ava.agreement.registration, "CURRENT_VERSION", CURRENT_VERSION + 1)
     async with ava_client(databases.app) as client:
-        response = await _person(client, accepted_version=1)
+        response = await _person(client, accepted_version=CURRENT_VERSION)
     assert response.status_code == 409
     assert await _count(databases, users) == 0
 
@@ -106,7 +110,7 @@ async def test_an_approved_person_who_has_not_accepted_is_refused(databases: Dat
     user_id = await _approved_person_from_before(databases)
     assert await _ask_refusal(databases, str(user_id)) == "agreement_needed"
     async with ava_client(databases.app) as client:
-        answer = (await _person(client, accepted_version=1)).json()
+        answer = (await _person(client, accepted_version=CURRENT_VERSION)).json()
     assert (answer["user_id"], answer["needs_agreement"]) == (str(user_id), False)
     assert await _ask_refusal(databases, str(user_id)) is None
 
@@ -116,8 +120,8 @@ async def test_a_new_version_that_needs_acceptance_asks_again(
 ) -> None:
     user_id = await _approved_person_from_before(databases)
     async with ava_client(databases.app) as client:
-        await _person(client, accepted_version=1)
-    monkeypatch.setattr(ava.agreement.acceptance, "REQUIRED_VERSION", 2)
+        await _person(client, accepted_version=CURRENT_VERSION)
+    monkeypatch.setattr(ava.agreement.acceptance, "REQUIRED_VERSION", CURRENT_VERSION + 1)
     assert await _ask_refusal(databases, str(user_id)) == "agreement_needed"
 
 
@@ -138,7 +142,7 @@ async def test_looking_a_person_up_says_whether_they_owe_an_acceptance(
     path = f"/v1/people/telegram/{TELEGRAM_ID}"
     async with ava_client(databases.app) as client:
         before = (await client.get(path, headers=headers())).json()
-        await _person(client, accepted_version=1)
+        await _person(client, accepted_version=CURRENT_VERSION)
         after = (await client.get(path, headers=headers())).json()
     assert (before["needs_agreement"], after["needs_agreement"]) == (True, False)
 
@@ -152,7 +156,7 @@ async def test_the_agreement_names_the_operator_from_the_settings(
             "/v1/agreement", params={"language": language}, headers=headers()
         )
     body = response.json()
-    assert (body["version"], body["language"]) == (1, language)
+    assert (body["version"], body["language"]) == (CURRENT_VERSION, language)
     assert OPERATOR_NAME in body["text"] and OPERATOR_CONTACT in body["text"]
     assert "{operator" not in body["text"]
 
@@ -185,7 +189,7 @@ async def test_someone_already_in_ava_accepts_by_user_id(databases: Databases) -
             f"/v1/people/{user_id}/agreement", json={"version": 7}, headers=headers()
         )
         accepted = await client.post(
-            f"/v1/people/{user_id}/agreement", json={"version": 1}, headers=headers()
+            f"/v1/people/{user_id}/agreement", json={"version": CURRENT_VERSION}, headers=headers()
         )
     assert stale.status_code == 409
     assert accepted.json() == {"user_id": str(user_id), "needs_agreement": False}
@@ -195,7 +199,9 @@ async def test_someone_already_in_ava_accepts_by_user_id(databases: Databases) -
 async def test_accepting_for_an_unknown_user_id_is_refused(databases: Databases) -> None:
     async with ava_client(databases.app) as client:
         response = await client.post(
-            f"/v1/people/{uuid.uuid4()}/agreement", json={"version": 1}, headers=headers()
+            f"/v1/people/{uuid.uuid4()}/agreement",
+            json={"version": CURRENT_VERSION},
+            headers=headers(),
         )
     assert response.status_code == 404
     assert await _count(databases, agreement_acceptances) == 0

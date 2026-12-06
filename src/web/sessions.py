@@ -108,7 +108,7 @@ def from_ava_page(
     requested_with: Annotated[str | None, Header(alias="X-Requested-With")] = None,
 ) -> None:
     if requested_with != AVA_HEADER_VALUE:
-        raise HTTPException(status_code=403, detail="sign in from Ava's own page")
+        raise HTTPException(status_code=403, detail="sign in from Yosan's own page")
 
 
 def admin_only(person: SignedIn) -> SignedIn:

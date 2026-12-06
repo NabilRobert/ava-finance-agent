@@ -189,7 +189,7 @@ def ava_answers(http: httpx.AsyncClient) -> Check:
 async def _ava_unreachable(_request: Request, error: Exception) -> Response:
     log.warning("Ava couldn't be reached: %s", type(error).__name__)
     return JSONResponse(
-        {"detail": "Ava can't be reached right now; try again in a minute"}, status_code=503
+        {"detail": "Yosan can't be reached right now; try again in a minute"}, status_code=503
     )
 
 

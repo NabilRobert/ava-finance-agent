@@ -29,7 +29,7 @@ const router = useRouter()
 const linkToken = ref<string | null>(null)
 const whose = ref<LinkPreview | null>(null) // "Masuk sebagai …", read without spending the link
 const isSigningIn = ref(false)
-const bot = computed(() => (props.botUsername ? `@${props.botUsername}` : 'bot Ava'))
+const bot = computed(() => (props.botUsername ? `@${props.botUsername}` : 'bot Yosan'))
 const botSteps = computed(() => [
   { title: t('signin.steps.open', { bot: bot.value }) },
   { title: t('signin.steps.web') },

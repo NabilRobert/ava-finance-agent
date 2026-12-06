@@ -50,6 +50,6 @@ async def export(
         spool = await build_export(
             connection, owner_of(admission), state.keys.master_key, state.files
         )
-    name = f"ava-catatan-{datetime.now(UTC).date().isoformat()}.zip"
+    name = f"yosan-catatan-{datetime.now(UTC).date().isoformat()}.zip"
     headers = {**SAFE_FILE_HEADERS, "Content-Disposition": f'attachment; filename="{name}"'}
     return StreamingResponse(_chunks(spool), media_type="application/zip", headers=headers)
