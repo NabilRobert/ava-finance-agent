@@ -19,9 +19,10 @@ GONE = 410  # Ava's answer for a sign-in link that is used or expired
 
 @dataclass(frozen=True)
 class Person:
-    user_id: str
-    status: str  # pending, approved or declined (D23)
+    user_id: str | None  # None until they accept the agreement: nothing is kept (D35)
+    status: str  # unregistered, pending, approved or declined (D23, D35)
     is_new: bool
+    needs_agreement: bool  # they haven't accepted the newest version that needs it
 
 
 @dataclass(frozen=True)
@@ -64,19 +65,35 @@ class AvaClient:
         return await self._http.request(method, path, json=body, params=params, headers=headers)
 
     async def person(
-        self, telegram_user_id: int, display_name: str, username: str | None
+        self,
+        telegram_user_id: int,
+        display_name: str,
+        username: str | None,
+        accepted_version: int | None = None,
+        channel: str = "bot",
     ) -> Person:
+        """Who this account is. A newcomer is registered only with `accepted_version` (D35)."""
         body = {
             "telegram_user_id": telegram_user_id,
             "display_name": display_name,
             "username": username,
+            "accepted_version": accepted_version,
+            "channel": channel,
         }
         response = await self._http.post(
             "/v1/people/telegram", json=body, headers=self._headers(False)
         )
         response.raise_for_status()
         data = response.json()
-        return Person(data["user_id"], data["status"], data["is_new"])
+        return Person(data["user_id"], data["status"], data["is_new"], data["needs_agreement"])
+
+    async def agreement(self, language: str) -> dict[str, Any]:
+        """The current agreement's version and text (D35)."""
+        response = await self._http.get(
+            "/v1/agreement", params={"language": language}, headers=self._headers(False)
+        )
+        response.raise_for_status()
+        return response.json()
 
     async def draft(self, user_id: str, text: str) -> dict[str, Any]:
         body = {"user_id": user_id, "text": text}

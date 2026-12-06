@@ -1,10 +1,13 @@
 """Who is signed in, and the checks every web route makes (D22).
 
 The session lives in a signed, HTTP-only cookie (Starlette's SessionMiddleware):
-Ava's user id, the Telegram id, and a CSRF token. A change (any method but
-GET) must send that token back in `X-CSRF-Token`; a page on another site can
-send the cookie but can't read the token. Signing in has no token yet, so it
-needs `X-Requested-With: ava` instead, which a plain cross-site form can't send.
+Ava's user id, the Telegram id, and a CSRF token. A newcomer who hasn't accepted
+the agreement yet (D35) has no user id: the cookie holds their verified Telegram
+id and name instead, and only the agreement's routes and signing out accept it.
+A change (any method but GET) must send that token back in `X-CSRF-Token`; a page
+on another site can send the cookie but can't read the token. Signing in has no
+token yet, so it needs `X-Requested-With: ava` instead, which a plain cross-site
+form can't send.
 """
 
 import hmac
@@ -14,6 +17,7 @@ from typing import Annotated
 
 from fastapi import Depends, Header, HTTPException, Request
 
+from web.login import TelegramLogin
 from web.state import web_state
 
 CSRF_TOKEN_BYTES = 32
@@ -37,6 +41,24 @@ def start_session(request: Request, user_id: str, telegram_user_id: int) -> str:
     return csrf_token
 
 
+def start_newcomer_session(request: Request, login: TelegramLogin) -> str:
+    """A session for a verified Telegram login Ava doesn't keep yet (D35); returns its CSRF token.
+
+    Until they accept the agreement, only this cookie, in their own browser, holds
+    their Telegram id and name: Ava's database holds nothing of theirs. The name is
+    needed to register them when they accept.
+    """
+    request.session.clear()
+    csrf_token = secrets.token_urlsafe(CSRF_TOKEN_BYTES)
+    request.session.update(
+        telegram_user_id=login.telegram_user_id,
+        display_name=login.display_name,
+        username=login.username,
+        csrf_token=csrf_token,
+    )
+    return csrf_token
+
+
 def signed_in(request: Request) -> SignedIn:
     user_id = request.session.get("user_id")
     telegram_user_id = request.session.get("telegram_user_id")
@@ -48,18 +70,38 @@ def signed_in(request: Request) -> SignedIn:
     )
 
 
+def _check_csrf(request: Request, csrf_token: str | None) -> None:
+    expected = str(request.session.get("csrf_token", ""))
+    if not expected or not hmac.compare_digest((csrf_token or "").encode(), expected.encode()):
+        raise HTTPException(
+            status_code=403, detail="missing or wrong X-CSRF-Token: reload the page"
+        )
+
+
 def checked_change(
     request: Request,
     person: Annotated[SignedIn, Depends(signed_in)],
     csrf_token: Annotated[str | None, Header(alias="X-CSRF-Token")] = None,
 ) -> SignedIn:
     """A signed-in person's change, with the session's CSRF token."""
-    expected = str(request.session.get("csrf_token", ""))
-    if not expected or not hmac.compare_digest((csrf_token or "").encode(), expected.encode()):
-        raise HTTPException(
-            status_code=403, detail="missing or wrong X-CSRF-Token: reload the page"
-        )
+    _check_csrf(request, csrf_token)
     return person
+
+
+def checked_login(
+    request: Request,
+    csrf_token: Annotated[str | None, Header(alias="X-CSRF-Token")] = None,
+) -> int:
+    """A change from any verified Telegram login, kept by Ava or not yet (D35).
+
+    Returns the Telegram id. For accepting the agreement and signing out, which a
+    newcomer who hasn't accepted must be able to do.
+    """
+    telegram_user_id = request.session.get("telegram_user_id")
+    if not isinstance(telegram_user_id, int):
+        raise HTTPException(status_code=401, detail="sign in with Telegram first")
+    _check_csrf(request, csrf_token)
+    return telegram_user_id
 
 
 def from_ava_page(
@@ -77,3 +119,4 @@ def admin_only(person: SignedIn) -> SignedIn:
 
 Person = Annotated[SignedIn, Depends(signed_in)]
 Change = Annotated[SignedIn, Depends(checked_change)]
+LoginChange = Annotated[int, Depends(checked_login)]

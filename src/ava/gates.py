@@ -14,6 +14,7 @@ from typing import Any
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.agreement.acceptance import accepted_required_version
 from ava.content.tables import (
     businesses,
     idempotency_keys,
@@ -83,33 +84,51 @@ def _not_pending(kind: OwnerKind, owner_id: object) -> Any:
 
 
 async def check_people(connection: AsyncConnection, admission: Admission) -> None:
-    """G3: the user exists and Arthur approved them. G4: a business request comes from a member.
+    """G3: the user exists, Arthur approved them, and they accepted the agreement (D35).
+
+    G4: a business request comes from a member.
 
     Reads (listing entries) run only these two gates: they record nothing, so they
     need no idempotency key.
     """
-    status = await connection.scalar(
-        select(users.c.approval_status).where(
-            users.c.user_id == admission.user_id, _not_pending(OwnerKind.USER, admission.user_id)
+    person = (
+        await connection.execute(
+            select(
+                users.c.approval_status,
+                users.c.telegram_user_id,
+                accepted_required_version(users.c.user_id).label("has_accepted"),
+            ).where(
+                users.c.user_id == admission.user_id,
+                _not_pending(OwnerKind.USER, admission.user_id),
+            )
         )
-    )
+    ).first()
+    status = None if person is None else person.approval_status
     if status == ApprovalStatus.PENDING:
         raise RefusedError(RefusalReason.AWAITING_APPROVAL)  # D23: nothing until Arthur says yes
-    if status != ApprovalStatus.APPROVED:
+    if person is None or status != ApprovalStatus.APPROVED:
         raise RefusedError(RefusalReason.UNKNOWN_USER)
-    if admission.business_id is None:
-        return
-    # D23: both the business and this person's membership must be approved by Arthur.
+    # D35: a Telegram person must have accepted the newest agreement that needs it.
+    if person.telegram_user_id is not None and not person.has_accepted:
+        raise RefusedError(RefusalReason.AGREEMENT_NEEDED)
+    if admission.business_id is not None:
+        await _check_membership(connection, admission.user_id, admission.business_id)
+
+
+async def _check_membership(
+    connection: AsyncConnection, user_id: uuid.UUID, business_id: uuid.UUID
+) -> None:
+    """G4. D23: both the business and this person's membership must be approved by Arthur."""
     is_member = await connection.scalar(
         select(
             exists().where(
-                memberships.c.user_id == admission.user_id,
-                memberships.c.business_id == admission.business_id,
+                memberships.c.user_id == user_id,
+                memberships.c.business_id == business_id,
                 memberships.c.approval_status == ApprovalStatus.APPROVED,
                 businesses.c.business_id == memberships.c.business_id,
                 businesses.c.approval_status == ApprovalStatus.APPROVED,
             )
-        ).where(_not_pending(OwnerKind.BUSINESS, admission.business_id))
+        ).where(_not_pending(OwnerKind.BUSINESS, business_id))
     )
     if not is_member:
         raise RefusedError(RefusalReason.NOT_A_MEMBER)

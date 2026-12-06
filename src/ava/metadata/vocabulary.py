@@ -43,6 +43,7 @@ class RefusalReason(StrEnum):
     BUDGET_EXHAUSTED = "budget_exhausted"
     AWAITING_APPROVAL = "awaiting_approval"  # a newcomer Arthur hasn't approved yet (D23)
     TOO_MANY_FILES = "too_many_files"  # an entry already has its 5 receipts (D32)
+    AGREEMENT_NEEDED = "agreement_needed"  # hasn't accepted the newest agreement (D35)
 
 
 class StepKind(StrEnum):
@@ -120,3 +121,10 @@ class EntryDirection(StrEnum):
 
     SPENDING = "spending"
     INCOME = "income"
+
+
+class AgreementChannel(StrEnum):
+    """Where a person accepted the agreement (D35). Content only, like ApprovalStatus."""
+
+    BOT = "bot"
+    WEB = "web"

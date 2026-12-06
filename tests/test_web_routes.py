@@ -99,6 +99,7 @@ async def test_one_person_sees_the_same_entries_on_the_bot_and_the_web(
         build_dispatcher(context), Bot(FAKE_TOKEN, session=session), PERSON_ID, "T"
     )
     await on_telegram.say("/start")
+    await on_telegram.tap(last_buttons(session)[0])  # accepts the agreement (D35)
     await _approve_everyone(admin)
     await on_telegram.say("bakso 20rb")
     await on_telegram.tap(last_buttons(session)[0])

@@ -1,4 +1,9 @@
-"""Who is writing (D21, D23): Ava's user id for a Telegram account, and the bot's shared state."""
+"""Who is writing (D21, D23, D35): Ava's user id for a Telegram account, and the bot's shared state.
+
+Anyone who hasn't accepted the newest agreement sees it before anything else, and
+a newcomer is registered only when they accept, so Ava keeps nothing of theirs
+before that. The admin, and only the admin, hears of a newcomer then.
+"""
 
 from dataclasses import dataclass, field
 
@@ -7,6 +12,12 @@ from aiogram.types import Message, User
 
 from ava_client import AvaClient, Person
 from bot import replies
+from bot.agreement import show_agreement
+
+JOIN_REPLIES = {
+    "requested": replies.JOIN_REQUESTED,
+    "already_member": replies.ALREADY_MEMBER,
+}
 
 
 @dataclass
@@ -15,28 +26,53 @@ class BotContext:
     admin_telegram_id: int | None
     # Photos waiting for their draft's ✅, by draft id: Telegram's file id, not the photo.
     photos: dict[str, str] = field(default_factory=dict[str, str])
-    # Where /web's sign-in link points (D30).
+    # Where /web's sign-in link and the agreement's full text point (D30, D35).
     web_url: str = "http://127.0.0.1:8080"
 
 
 async def tell_admin_of_newcomer(bot: Bot, who: User, person: Person, context: BotContext) -> None:
-    """The first time someone writes, the admin, and only the admin, hears who it is."""
-    if not person.is_new or context.admin_telegram_id is None:
+    """The first time someone accepts, the admin, and only the admin, hears who it is."""
+    if not person.is_new or person.user_id is None or context.admin_telegram_id is None:
         return
     notice = replies.newcomer_notice(who.full_name, who.username, who.id, person.user_id)
     await bot.send_message(context.admin_telegram_id, notice, parse_mode=None)
 
 
-async def approved_user(bot: Bot, who: User, reply_to: Message, context: BotContext) -> str | None:
-    """Ava's user id if approved; otherwise replies, tells Arthur of a newcomer, and returns None.
+async def approved_user(who: User, reply_to: Message, context: BotContext) -> str | None:
+    """Ava's user id if approved and the agreement accepted; otherwise replies and returns None.
 
-    Asked on every message, so an approval takes effect at once.
+    Asked on every message, so an approval or a new agreement takes effect at once.
     """
     person = await context.client.person(who.id, who.full_name, who.username)
-    await tell_admin_of_newcomer(bot, who, person, context)
-    if person.status == "pending":
-        await reply_to.answer(replies.WAITING if person.is_new else replies.STILL_WAITING)
+    if person.status == "declined":
+        return None  # declined by the admin: the bot stays silent
+    if person.needs_agreement:
+        await show_agreement(reply_to, who, context.client, context.web_url)
         return None
-    if person.status != "approved":
-        return None  # declined: the bot stays silent
+    if person.status == "pending":
+        await reply_to.answer(replies.STILL_WAITING)
+        return None
     return person.user_id
+
+
+async def known_user(who: User, context: BotContext) -> str | None:
+    """An approved person's user id even before they accept a new agreement.
+
+    Deleting one's data is the way to withdraw consent (D35), so it must work
+    for someone who declined the agreement.
+    """
+    person = await context.client.person(who.id, who.full_name, who.username)
+    return person.user_id if person.status == "approved" else None
+
+
+async def ask_to_join(bot: Bot, context: BotContext, who: User, person: Person, token: str) -> str:
+    """Someone with an invite link asks to join its business; returns the reply (D23).
+
+    The admin is told when the request is new.
+    """
+    if person.user_id is None:
+        return replies.INVITE_INVALID
+    joined = await context.client.join(person.user_id, token, who.full_name, who.username)
+    if joined.get("is_new") and context.admin_telegram_id is not None:
+        await bot.send_message(context.admin_telegram_id, replies.MEMBER_NOTICE)
+    return JOIN_REPLIES.get(str(joined.get("status")), replies.INVITE_INVALID)
