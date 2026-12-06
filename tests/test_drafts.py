@@ -68,7 +68,7 @@ async def test_income_is_kept_apart_from_spending_in_the_totals(databases: Datab
         for text in ("gaji 5jt", "makan siang 50rb", "kopi 25rb"):
             await _confirm(client, user_id, (await _draft(client, user_id, text))["draft_id"])
     owner = Owner(kind=OwnerKind.USER, owner_id=user_id)
-    async with databases.app.connect() as connection:
+    async with databases.owner.connect() as connection:
         found = await find_entries(connection, owner, EntryQuery())
     assert found.totals == {"income": {"IDR": 5_000_000}, "spending": {"IDR": 75_000}}
 

@@ -25,6 +25,7 @@ from ava.content.tables import ledger_entries
 from ava.crypto import NONCE_BYTES, Sealed, open_sealed, owner_data_key, seal
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
+from ava.owner_scope import scope_to
 from ava.receipts import receipts_for
 
 MESSAGE_LIFETIME = timedelta(days=90)  # D37: long enough for Riwayat and memory
@@ -63,6 +64,11 @@ def in_thread(thread: Thread) -> list[ColumnElement[bool]]:
     return [chat_messages.c.user_id == thread.user_id, is_scope]
 
 
+async def scope_to_thread(connection: AsyncConnection, thread: Thread) -> None:
+    """Row-level security (D38): the thread's entries owner and the person whose thread it is."""
+    await scope_to(connection, thread.entries_owner(), thread.user_id)
+
+
 async def person_key(connection: AsyncConnection, master_key: bytes, user_id: uuid.UUID) -> bytes:
     """The person's own data key, the one their receipts use (D18)."""
     return await owner_data_key(
@@ -92,6 +98,7 @@ async def keep_exchange(
     now: datetime,
 ) -> None:
     """Writes one exchange; a request that already wrote its exchange writes nothing."""
+    await scope_to_thread(connection, thread)
     message_id = uuid.uuid4()
     sealed = None
     if exchange.body:
@@ -131,10 +138,11 @@ async def mark_draft(
 
 
 async def draft_outcome(
-    connection: AsyncConnection, user_id: uuid.UUID, draft_id: uuid.UUID
+    connection: AsyncConnection, thread: Thread, draft_id: uuid.UUID
 ) -> dict[str, Any] | None:
     """What became of a draft that is no longer waiting, if the thread knows: saved (with the
     entry as it was saved, while it exists) or turned down. None for a draft it never saw."""
+    await scope_to_thread(connection, thread)
     found = (
         await connection.execute(
             select(
@@ -148,7 +156,7 @@ async def draft_outcome(
                     ledger_entries, ledger_entries.c.entry_id == chat_messages.c.entry_id
                 )
             )
-            .where(chat_messages.c.user_id == user_id, chat_messages.c.draft_id == draft_id)
+            .where(*in_thread(thread), chat_messages.c.draft_id == draft_id)
         )
     ).first()
     if found is None or found.outcome in (None, DraftOutcome.PENDING):
@@ -195,6 +203,7 @@ async def read_thread(
     connection: AsyncConnection, master_key: bytes, thread: Thread, after: uuid.UUID | None
 ) -> list[dict[str, Any]]:
     """Exchanges of the thread, oldest first, opened (see `_rows` for which)."""
+    await scope_to_thread(connection, thread)
     rows = await _rows(connection, thread, after)
     if not rows:
         return []

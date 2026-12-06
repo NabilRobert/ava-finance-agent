@@ -22,6 +22,7 @@ from ava.graders import Grade, grade_draft
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import Grader, RequestKind, RequestStatus, StepKind
 from ava.metadata.writer import record_grades
+from ava.owner_scope import scope_to
 from ava.owners import owner_of
 from ava.parsing.amount import MAX_ENTRY_RUPIAH
 from ava.recording import Recorder
@@ -191,6 +192,8 @@ async def discard_draft(
     connection: AsyncConnection, admission: Admission, draft_id: uuid.UUID
 ) -> bool:
     """Drops a draft the person turned down; False if there was none of theirs."""
+    # The discard route runs no gate (a stranger's discard finds nothing), so it scopes here.
+    await scope_to(connection, owner_of(admission), admission.user_id)
     dropped = await connection.execute(
         delete(entry_drafts)
         .where(entry_drafts.c.draft_id == draft_id, *_owns_draft(admission))

@@ -23,7 +23,7 @@ async def _ask(client: httpx.AsyncClient, user_id: uuid.UUID) -> None:
 
 async def _with_an_entry(databases: Databases) -> uuid.UUID:
     user_id = await add_person(databases.app)
-    async with databases.app.begin() as connection:
+    async with databases.owner.begin() as connection:
         await connection.execute(
             ledger_entries.insert().values(
                 entry_id=uuid.uuid4(),

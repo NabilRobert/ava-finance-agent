@@ -22,7 +22,7 @@ async def _add_entry(
     amount: int,
     direction: EntryDirection = EntryDirection.SPENDING,
 ) -> None:
-    async with databases.app.begin() as connection:
+    async with databases.owner.begin() as connection:
         await connection.execute(
             ledger_entries.insert().values(
                 entry_id=uuid.uuid4(),

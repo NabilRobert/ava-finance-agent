@@ -39,6 +39,7 @@ from ava.judge import AnswerToJudge, Judging, maybe_judge
 from ava.load_shedding import LoadShedder, Ticket
 from ava.metadata.vocabulary import ErrorType, RequestKind, RequestStatus, StepKind
 from ava.metadata.writer import record_grades
+from ava.owner_scope import scope_to
 from ava.owners import owner_of, owner_today
 from ava.rate_limits import PersonLimits
 from ava.recording import ModelUsage, Recorder, StepFailedError, model_error_type
@@ -268,6 +269,7 @@ async def _finish(
     spent = sum(step.estimated_cost_microusd for step in recorder.steps)
     now = datetime.now(UTC)
     async with engine.begin() as connection:
+        await scope_to(connection, prepared.deps.owner)  # the cached answer is the owner's
         await recorder.save(connection, recorder.request_record(status, cache_hit=is_hit))
         await record_grades(connection, [grade.record(recorder.request_id) for grade in grades])
         await add_spend(connection, now.date(), spent)

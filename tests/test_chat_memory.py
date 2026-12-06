@@ -72,7 +72,7 @@ def earlier_turns(messages: list[ModelMessage]) -> list[str]:
 
 
 async def _add_entry(databases: Databases, user_id: uuid.UUID) -> None:
-    async with databases.app.begin() as connection:
+    async with databases.owner.begin() as connection:
         await connection.execute(
             ledger_entries.insert().values(
                 entry_id=uuid.uuid4(),

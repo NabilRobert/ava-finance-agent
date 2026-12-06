@@ -75,7 +75,7 @@ async def test_avas_own_login_cannot_delete_a_person(databases: Databases) -> No
 
 
 async def _draft_made(databases: Databases, user_id: uuid.UUID, made: datetime) -> None:
-    async with databases.app.begin() as connection:
+    async with databases.owner.begin() as connection:
         await connection.execute(
             entry_drafts.insert().values(
                 draft_id=uuid.uuid4(),

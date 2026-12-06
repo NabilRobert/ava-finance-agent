@@ -57,7 +57,7 @@ async def _add_entry(
     databases: Databases, user_id: uuid.UUID, occurred_on: date = date(2026, 3, 12)
 ) -> uuid.UUID:
     entry_id = uuid.uuid4()
-    async with databases.app.begin() as connection:
+    async with databases.owner.begin() as connection:
         await connection.execute(
             ledger_entries.insert().values(
                 entry_id=entry_id,
@@ -141,7 +141,7 @@ async def test_a_token_the_server_cannot_verify_fails_the_tool_step(
 
 async def _add_photo(databases: Databases, user_id: uuid.UUID, entry_id: uuid.UUID) -> uuid.UUID:
     attachment_id = uuid.uuid4()
-    async with databases.app.begin() as connection:
+    async with databases.owner.begin() as connection:
         await connection.execute(
             attachments.insert().values(
                 attachment_id=attachment_id,

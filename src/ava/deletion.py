@@ -41,6 +41,7 @@ from ava.metadata.records import Owner
 from ava.metadata.tables import deletions, requests
 from ava.metadata.vocabulary import OwnerKind
 from ava.metadata.writer import delete_owner_metadata
+from ava.owner_scope import scope_to
 
 MAX_DELETIONS_PER_DAY = 2  # the tracker's cap (D38, rule 8): a runaway job can't empty Ava
 GRACE_PERIOD = timedelta(days=3)  # Arthur, 2026-12-04; 3 + 1 + 7 days fits the 14-day bar (N8)
@@ -48,6 +49,7 @@ GRACE_PERIOD = timedelta(days=3)  # Arthur, 2026-12-04; 3 + 1 + 7 days fits the 
 
 async def request_deletion(connection: AsyncConnection, owner: Owner, now: datetime) -> datetime:
     """Starts the grace period; asking twice keeps the first deadline. Returns the deadline."""
+    await scope_to(connection, owner)  # or row-level security hides the answers to forget
     await forget_answers(connection, owner)
     await connection.execute(
         insert(pending_deletions)

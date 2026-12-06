@@ -49,7 +49,7 @@ async def _grades_of(databases: Databases) -> dict[str, bool]:
 
 async def _ask(databases: Databases, answer: Any) -> None:
     user_id = await add_person(databases.app)
-    async with databases.app.begin() as connection:
+    async with databases.owner.begin() as connection:
         await connection.execute(
             ledger_entries.insert().values(
                 entry_id=uuid.uuid4(),

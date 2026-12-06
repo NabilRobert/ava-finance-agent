@@ -120,7 +120,10 @@ flowchart TD
    attach, in rupiah only (G2), a known user who isn't being deleted (G3), membership of the
    business (G4), and last the idempotency lookup (G5). A refusal is recorded
    with its reason and returned with a matching HTTP status
-   (`src/ava/api.py: REFUSAL_STATUS`).
+   (`src/ava/api.py: REFUSAL_STATUS`). Once G3 and G4 pass, `check_people`
+   scopes the transaction to the request's owner
+   (`src/ava/owner_scope.py: scope_to`): from then on Postgres shows Ava only
+   that owner's rows (row-level security, migration 0021).
 2. **Attach** (`src/ava/attach.py: attach`) checks the file by its content
    (`src/ava/files.py: check_file`), shrinks an image to 1600 px WebP, seals
    it with the owner's data key (`src/ava/crypto.py`), writes the sealed file
@@ -548,6 +551,8 @@ flowchart TD
 | Telegram login check | Telegram signs the login widget's data with a key made from the bot's token; the web back end checks the signature and that it's under an hour old | `src/web/login.py` |
 | Session cookie | Who is signed in, kept in a signed cookie that scripts can't read (HTTP-only) and that only travels over HTTPS (Secure) | `src/web/sessions.py`, `web/app.py` |
 | CSRF token | A random value the page gets from `/api/me` and sends with every change; another site can make the browser send the cookie, but can't read the token | `sessions.py: checked_change`, `web/src/lib/api.ts` |
+| Row-level security | Postgres policies on the content tables: Ava's login sees and writes only rows of the owner its transaction is scoped to, and none without a scope. The second wall behind each query's owner filter (D38, rule 3) | `migrations/versions/0021_owner_row_security.py`, `src/ava/owner_scope.py` |
+| Scope | The owner (and the person acting) a transaction is limited to, set with `set_config(..., true)` so it ends with the transaction | `owner_scope.py: scope_to`, `chat.py: scope_to_thread` |
 | Gate | One admission check a request must pass before Ava does any work (G1-G5) | `src/ava/gates.py` |
 | Idempotency key | A key the caller sends with each request; a repeat returns the first result instead of doing the work twice | `gates.py: admit`, `idempotency_keys` |
 | File store | The folder on Ava's server holding sealed attachment files, one per attachment id, owner-only permissions | `src/ava/file_store.py`, `AVA_FILES_DIR` |
@@ -585,6 +590,11 @@ flowchart TD
 | i18n | Internationalisation: every word on screen comes from a message file, one per language, so switching language swaps the file | `web/src/i18n/` |
 
 ## Where to change things
+
+- **Add a table that holds an owner's data:** give it owner columns, then add
+  it to `POLICIES` in a new migration like `0021_owner_row_security.py`, and
+  to `CONTENT_TABLES` in `tests/test_row_security.py`. Any code that reads it
+  outside the gates must call `scope_to` first.
 
 - **Add a column to a metadata table:** edit `src/ava/metadata/tables.py`
   and `records.py`, raise `SCHEMA_VERSION`, then run `uv run alembic revision
@@ -734,6 +744,14 @@ flowchart TD
   then `scripts/bench_summary.py` (see `docs/benchmark.md`).
 
 ## Traps
+
+- **A query that returns nothing may be missing its scope, not its data.**
+  Under row-level security Ava's login sees no content rows until the
+  transaction is scoped (`scope_to`). The gates scope for you; work outside
+  them (Ava's tools, the MCP server, writing to the Ask thread, the discard
+  route, `request_deletion`) scopes itself. Tests seed content as the owner's
+  login (`databases.owner`), which owns the tables and isn't subject to the
+  policies.
 
 - **Evidence can't open the warehouse.** Its DuckDB is 1.4 and the warehouse
   is DuckDB 2.0's format, so the dashboard reads its own copy
