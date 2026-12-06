@@ -22,7 +22,7 @@ const records: typeof recordsId = {
     cancel: 'キャンセル',
     close: '閉じる',
     pickCategory: 'カテゴリーを選ぶ',
-    amountProblem: 'ルピアで、0より大きい金額を入れてください。',
+    amountProblem: '0より大きい金額を入れてください。',
   },
   receipt: {
     label: 'レシート',

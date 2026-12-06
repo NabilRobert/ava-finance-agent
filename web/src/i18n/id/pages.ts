@@ -78,7 +78,7 @@ export default {
     currency: 'Mata uang',
     orForm: 'Atau isi formulir',
     makeDraft: 'Buat draf',
-    nameAndAmount: 'Isi nama dan jumlah dalam rupiah.',
+    nameAndAmount: 'Isi nama dan jumlahnya.',
     justSaved: 'Baru dicatat',
     draftKicker: 'Draf · belum disimpan',
     draftEmpty:
