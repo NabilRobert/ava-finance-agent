@@ -21,6 +21,9 @@ from ava.parsing.amount import (
     AmbiguityReason,
     Ambiguous,
     Currency,
+    FoundAmount,
+    parse_amount,
+    read_one_amount,
 )
 from ava.parsing.message import AmbiguousEntry, ParsedEntry
 
@@ -51,18 +54,40 @@ def _written_in_yen(entry: ParsedEntry) -> ReadEntry:
 
 
 def _asked_in_yen(entry: AmbiguousEntry) -> ReadEntry:
-    ambiguity = entry.ambiguity
-    is_small_bare_number = ambiguity.reason is AmbiguityReason.BELOW_MIN_UNITLESS
-    if is_small_bare_number and ambiguity.candidates:
-        # The literal reading comes first ("kopi 500" → 500, 500000): yen has no
-        # "thousands left off" habit, so the literal one is the yen amount.
-        literal = ambiguity.candidates[0]
+    literal = _literal_if_small(entry.ambiguity)
+    if isinstance(literal, int):
         return ParsedEntry(
             literal, entry.direction, entry.category, entry.description, Currency.JPY
         )
     within_limit = tuple(
-        candidate for candidate in ambiguity.candidates if candidate <= MAX_ENTRY_YEN
+        candidate for candidate in entry.ambiguity.candidates if candidate <= MAX_ENTRY_YEN
     )
-    return replace(
-        entry, ambiguity=Ambiguous(ambiguity.reason, within_limit), currency=Currency.JPY
-    )
+    ambiguity = Ambiguous(entry.ambiguity.reason, within_limit)
+    return replace(entry, ambiguity=ambiguity, currency=Currency.JPY)
+
+
+def parse_amount_in(text: str, currency: Currency) -> int | Ambiguous | None:
+    """A corrected amount (✏️) for a draft in `currency`.
+
+    A rupiah draft reads rupiah as always. A yen draft reads plain digits as yen,
+    with no minimum, and asks about rupiah shorthand or an Rp mark ("35rb").
+    """
+    if currency is Currency.IDR:
+        return parse_amount(text)
+    found = read_one_amount(text)
+    if not isinstance(found, FoundAmount):
+        return found
+    if found.currency is Currency.IDR:
+        return Ambiguous(AmbiguityReason.UNCLEAR_CURRENCY)
+    value = found.value
+    if isinstance(value, Ambiguous):
+        return _literal_if_small(value)
+    return Ambiguous(AmbiguityReason.OVER_LIMIT) if value > MAX_ENTRY_YEN else value
+
+
+def _literal_if_small(ambiguity: Ambiguous) -> int | Ambiguous:
+    """ "500" on a yen draft is ¥500: the literal reading, as for a new yen draft."""
+    is_small_bare_number = ambiguity.reason is AmbiguityReason.BELOW_MIN_UNITLESS
+    if is_small_bare_number and ambiguity.candidates:
+        return ambiguity.candidates[0]
+    return ambiguity

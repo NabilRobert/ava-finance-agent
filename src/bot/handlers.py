@@ -56,9 +56,7 @@ async def _reply_to_draft(message: Message, draft: dict[str, object]) -> bool:
         await message.answer(replies.SENSITIVE)
     elif status == "unreadable":
         await message.answer(
-            replies.FOREIGN_CURRENCY
-            if draft.get("why") == "foreign_currency"
-            else replies.UNREADABLE
+            replies.UNREADABLE_BECAUSE.get(str(draft.get("why")), replies.UNREADABLE)
         )
     elif draft.get("reason") == "awaiting_approval":
         await message.answer(replies.STILL_WAITING)

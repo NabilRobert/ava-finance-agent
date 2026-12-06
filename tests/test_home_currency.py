@@ -1,9 +1,13 @@
-"""apply_home_currency as a specification (D39): what plain digits become for each home."""
+"""The home currency as a specification (D39): what plain digits and ✏️ corrections become."""
 
 import pytest
 
 from ava.parsing.amount import MAX_ENTRY_YEN, AmbiguityReason, Ambiguous, Currency
-from ava.parsing.home_currency import MAX_ENTRY_BY_CURRENCY, apply_home_currency
+from ava.parsing.home_currency import (
+    MAX_ENTRY_BY_CURRENCY,
+    apply_home_currency,
+    parse_amount_in,
+)
 from ava.parsing.message import AmbiguousEntry, ParsedEntry, read_message
 
 
@@ -78,3 +82,26 @@ def test_choices_over_the_yen_limit_are_dropped_for_a_yen_home() -> None:
 )
 def test_each_currency_has_its_own_entry_limit(currency: Currency, limit: int) -> None:
     assert MAX_ENTRY_BY_CURRENCY[currency] == limit
+
+
+@pytest.mark.parametrize(("text", "amount"), [("500", 500), ("1,200", 1_200), ("¥1200", 1_200)])
+def test_a_correction_on_a_yen_draft_reads_yen_with_no_minimum(text: str, amount: int) -> None:
+    assert parse_amount_in(text, Currency.JPY) == amount
+
+
+@pytest.mark.parametrize("text", ["35rb", "Rp1200"])
+def test_rupiah_written_as_a_correction_on_a_yen_draft_asks(text: str) -> None:
+    assert parse_amount_in(text, Currency.JPY) == Ambiguous(AmbiguityReason.UNCLEAR_CURRENCY)
+
+
+def test_a_correction_over_the_yen_limit_is_refused() -> None:
+    too_much = str(MAX_ENTRY_YEN + 1)
+    assert parse_amount_in(too_much, Currency.JPY) == Ambiguous(AmbiguityReason.OVER_LIMIT)
+
+
+def test_a_correction_on_a_rupiah_draft_reads_rupiah_as_before() -> None:
+    assert parse_amount_in("35rb", Currency.IDR) == 35_000
+
+
+def test_a_yen_correction_on_a_rupiah_draft_is_refused() -> None:
+    assert parse_amount_in("¥1200", Currency.IDR) == Ambiguous(AmbiguityReason.FOREIGN_CURRENCY)

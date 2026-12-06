@@ -77,14 +77,24 @@ SENSITIVE = (
     "That looks like a card or account number, so I didn't save anything. "
     "Leave it out and try again."
 )
-FOREIGN_CURRENCY = "I can only read rupiah for now, so I didn't save that."
+FOREIGN_CURRENCY = (
+    "I read rupiah, and yen in your own notes but not a business's, so I didn't save that."
+)
+UNCLEAR_CURRENCY = (
+    "I couldn't tell whether that's rupiah or yen, so I didn't save it. "
+    "Write Rp or ¥ next to the amount."
+)
+# Why a message has no draft, for the reasons a person can act on; the rest get UNREADABLE.
+UNREADABLE_BECAUSE = {"foreign_currency": FOREIGN_CURRENCY, "unclear_currency": UNCLEAR_CURRENCY}
 UNREADABLE = "I couldn't read an amount I'm sure of, so I didn't save that. Try \"kopi 35rb\"."
 PHOTO_NEEDS_CAPTION = (
     'Add a caption such as "struk indomaret 85rb" so I know which entry the photo belongs to.'
 )
 CHOOSE_CATEGORY = "Which category? Ava will remember it for next time."
-ASK_AMOUNT = 'What\'s the right amount? For example "35rb".'
-AMOUNT_NOT_READ = 'I couldn\'t read that as one amount. Try again, for example "35rb".'
+ASK_AMOUNT = 'What\'s the right amount? For example "35rb", or "1200" on a yen entry.'
+AMOUNT_NOT_READ = (
+    'I couldn\'t read that as one amount. Try again, for example "35rb", or "1200" for yen.'
+)
 DISCARDED = "Okay, not saved."
 DRAFT_GONE = "That draft is gone. Write the entry again?"
 ALREADY_SAVED = "That entry is already saved."
@@ -98,31 +108,41 @@ NOTHING_TO_UNDO = "There's no deletion to undo."
 NEW_TOPIC = "New topic: I'll answer from here without the earlier questions."
 
 
-def money(amount_minor: int) -> str:
-    """Whole rupiah as people write it: Rp35.000. Ava keeps rupiah only (v2 may add others)."""
+def money(amount_minor: int, currency: str = "IDR") -> str:
+    """Whole units as people write them: Rp35.000 for rupiah, ¥1,200 for yen (D39)."""
+    if currency == "JPY":
+        return f"¥{amount_minor:,}"
     return "Rp" + f"{amount_minor:,}".replace(",", ".")
+
+
+# A person whose home is yen wrote "25rb": the draft says it was read as rupiah (D39).
+IMPLIED_RUPIAH = " Read as rupiah from how you wrote it; for yen, write ¥."
 
 
 def draft_text(draft: dict[str, Any]) -> str:
     kind = "Income" if draft["direction"] == "income" else "Spent"
     if draft["amount_minor"] is None:
         return f"{draft['transaction_name']}: which amount did you mean?"
-    amount = money(draft["amount_minor"])
+    amount = money(draft["amount_minor"], draft["currency"])
     when = draft["occurred_on"]
-    return f"{kind}: {draft['transaction_name']}, {amount} ({draft['category']}), {when}. Save it?"
+    note = IMPLIED_RUPIAH if draft.get("confirm_currency") else ""
+    name, category = draft["transaction_name"], draft["category"]
+    return f"{kind}: {name}, {amount} ({category}), {when}.{note} Save it?"
 
 
 def draft_buttons(draft: dict[str, Any]) -> InlineKeyboardMarkup:
     draft_id = draft["draft_id"]
     if draft["amount_minor"] is None:
         choices = [
-            InlineKeyboardButton(text=money(choice), callback_data=f"pick:{draft_id}:{choice}")
+            InlineKeyboardButton(
+                text=money(choice, draft["currency"]), callback_data=f"pick:{draft_id}:{choice}"
+            )
             for choice in draft["amount_choices"]
         ]
         return InlineKeyboardMarkup(inline_keyboard=[choices, [_discard_button(draft_id)]])
     row = [
         InlineKeyboardButton(text="✅ Save", callback_data=f"save:{draft_id}"),
-        InlineKeyboardButton(text="✏️ Amount", callback_data=f"edit:{draft_id}"),
+        InlineKeyboardButton(text="✏️ Amount", callback_data=f"edit:{draft_id}:{draft['currency']}"),
         InlineKeyboardButton(
             text="🏷️ Category", callback_data=f"cats:{draft_id}:{draft['direction']}"
         ),
@@ -153,7 +173,7 @@ def _discard_button(draft_id: str) -> InlineKeyboardButton:
 
 def saved_text(entry: dict[str, Any], has_photo: bool) -> str:
     photo = " with the photo" if has_photo else ""
-    amount = money(entry["amount_minor"])
+    amount = money(entry["amount_minor"], entry.get("currency", "IDR"))
     return f"Saved{photo}: {entry['transaction_name']}, {amount}."
 
 

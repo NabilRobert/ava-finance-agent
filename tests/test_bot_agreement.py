@@ -8,7 +8,7 @@ import pytest
 
 from ava.approvals import TelegramPerson, decide, register_telegram_user
 from ava.content.tables import users
-from bot import agreement, replies
+from bot import agreement, home_currency, replies
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
 from tests.test_bot import PERSON_ID, Conversation, talk_to_bot
@@ -56,9 +56,10 @@ async def test_a_newcomer_who_declines_leaves_no_trace(talk: Conversation) -> No
 async def test_accepting_registers_and_tells_the_admin_once(talk: Conversation) -> None:
     await talk.person.say("/start")
     await talk.person.tap("terms:yes:1")
-    assert talk.seen()[-2:] == [
+    assert talk.seen()[-3:] == [
         f"…\n\n{agreement.ACCEPTED['en'].format(version=1)}",
         replies.WAITING,
+        home_currency.QUESTION,
     ]
     assert talk.admin_saw() == [await talk.newcomer_notice()]
 

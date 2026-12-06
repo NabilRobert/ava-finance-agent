@@ -26,7 +26,7 @@ from ava.content.chat_tables import chat_messages
 from ava.content.tables import attachments, ledger_entries, users
 from ava.settings import AvaSettings
 from ava_client import AvaClient
-from bot import replies
+from bot import home_currency, replies
 from bot.app import build_dispatcher, publish_commands
 from bot.people import BotContext
 from bot.settings import BotSettings
@@ -125,7 +125,7 @@ async def _approved(talk: Conversation) -> Conversation:
 async def test_a_newcomer_waits_and_only_the_admin_is_told(talk: Conversation) -> None:
     await _accepted(talk)
     await talk.person.say("kopi 35rb")
-    assert talk.seen()[-2:] == [replies.WAITING, replies.STILL_WAITING]
+    assert talk.seen()[-3:] == [replies.WAITING, home_currency.QUESTION, replies.STILL_WAITING]
     assert talk.admin_saw() == [await talk.newcomer_notice()]  # once, and to Arthur only
     assert await talk.count(ledger_entries) == 0
 
@@ -248,7 +248,7 @@ async def test_an_invite_link_asks_to_join_and_tells_only_the_admin(talk: Conver
     accept = last_buttons(talk.session)[0]
     assert accept == f"terms:yes:1:{token}"  # the invite rides along with the agreement
     await talk.person.tap(accept)
-    assert talk.seen()[-1] == replies.JOIN_REQUESTED
+    assert talk.seen()[-2:] == [replies.JOIN_REQUESTED, home_currency.QUESTION]
     assert talk.admin_saw() == [await talk.newcomer_notice(), replies.MEMBER_NOTICE]
 
 
@@ -299,7 +299,7 @@ async def test_web_sends_an_approved_person_a_one_time_link_with_no_preview(
 async def test_web_gives_a_waiting_person_no_link(talk: Conversation) -> None:
     await _accepted(talk)
     await talk.person.say("/web")
-    assert talk.seen()[-2:] == [replies.WAITING, replies.STILL_WAITING]
+    assert talk.seen()[-1] == replies.STILL_WAITING
 
 
 async def test_a_draft_s_category_can_be_changed_and_saves_it(talk: Conversation) -> None:
