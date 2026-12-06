@@ -29,7 +29,7 @@ TAG_LENGTH = 6  # as on the admin dashboard: tells deletions apart without namin
 
 def deletion_alert(owner: Owner, still_due: int) -> str:
     kind = "a person" if owner.kind == "user" else "a business"
-    text = f"🗑 Ava deleted {kind} ({owner.owner_id.hex[:TAG_LENGTH]}) after the grace period."
+    text = f"🗑 Yosan deleted {kind} ({owner.owner_id.hex[:TAG_LENGTH]}) after the grace period."
     if still_due:
         text += f" {still_due} more wait for tomorrow (cap: {MAX_DELETIONS_PER_DAY} a day)."
     if still_due > MAX_DELETIONS_PER_DAY:

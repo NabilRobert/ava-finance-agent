@@ -40,7 +40,7 @@ The rules they keep:
    It prints the public key (`age1…`): that goes in `AGE_RECIPIENT`. Keep the key file
    off the server, plus one offline copy. Without it no backup can be opened.
 2. **The bucket.** The setup the tracker uses is the one tested: AWS S3. Make a new
-   bucket for Ava, turn **versioning** on, block public access, and add the lifecycle
+   bucket for Yosan, turn **versioning** on, block public access, and add the lifecycle
    rule:
 
    ```bash
@@ -95,7 +95,7 @@ the first time in the first drill.
 
 ## Restoring for real
 
-1. Stop Ava: `docker compose -f compose.prod.yaml stop ava bot web pipeline`.
+1. Stop Yosan: `docker compose -f compose.prod.yaml stop ava bot web pipeline`.
 2. Run `check_bucket.sh BUCKET_NAME merged-deletions.txt` on Arthur's machine. If it
    fails on an overwritten backup, stop and look before restoring anything.
 3. Pick a night with an `ava-complete-<stamp>` marker, then download and decrypt that
@@ -125,7 +125,7 @@ right after, so the gap is the seconds between the two.
 
 ## Known limits
 
-- **Row-level security stops a forgotten filter, not a taken-over Ava.** Ava's own
+- **Row-level security stops a forgotten filter, not a taken-over Yosan.** Yosan's own
   login can still scope itself to any owner. What it can't do is delete a person, a
   business or a data key (migration 0019), and it never holds the owner's login or the
   database passwords: those are in `owner.env`, read only by the database, `migrate`

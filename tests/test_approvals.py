@@ -5,6 +5,7 @@ import uuid
 import httpx
 from sqlalchemy import func, select
 
+from ava.agreement import CURRENT_VERSION
 from ava.approvals import decide, list_pending
 from ava.content.tables import approval_requests, users
 from tests.ava_client import CALLER_KEY, ava_client, headers
@@ -16,7 +17,7 @@ PERSON = {
     "telegram_user_id": 424242,
     "display_name": "Test Person",
     "username": "test_person",
-    "accepted_version": 1,
+    "accepted_version": CURRENT_VERSION,
 }
 
 

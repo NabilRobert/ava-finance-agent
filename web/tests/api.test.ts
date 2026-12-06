@@ -40,7 +40,7 @@ describe('the api client', () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/entries') // empty filters are left out
   })
 
-  it("turns a refusal into an ApiError with Ava's reason", async () => {
+  it("turns a refusal into an ApiError with Yosan's reason", async () => {
     const refusal = { status: 'refused', reason: 'awaiting_approval' }
     answering(403, refusal)
     await expect(getJson('/api/entries')).rejects.toEqual(new ApiError(403, 'awaiting_approval', refusal))

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from ava.agreement import CURRENT_VERSION
 from ava.approvals import TelegramPerson, decide, register_telegram_user
 from ava.content.tables import users
 from bot import agreement, home_currency, replies
@@ -13,7 +14,9 @@ from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
 from tests.test_bot import PERSON_ID, Conversation, talk_to_bot
 
-SUMMARY_EN = agreement.SUMMARY["en"].format(version=1, url="http://127.0.0.1:8080/terms")
+SUMMARY_EN = agreement.SUMMARY["en"].format(
+    version=CURRENT_VERSION, url="http://127.0.0.1:8080/terms"
+)
 
 
 @pytest.fixture
@@ -33,7 +36,7 @@ async def _from_before_the_agreement(talk: Conversation) -> None:
 async def test_start_shows_the_agreement_and_keeps_nothing(talk: Conversation) -> None:
     await talk.person.say("/start")
     assert talk.seen() == [SUMMARY_EN]
-    assert last_buttons(talk.session) == ["terms:yes:1", "terms:no"]
+    assert last_buttons(talk.session) == [f"terms:yes:{CURRENT_VERSION}", "terms:no"]
     assert await talk.count(users) == 0
     assert talk.admin_saw() == []  # nobody to tell about until they accept
 
@@ -55,9 +58,9 @@ async def test_a_newcomer_who_declines_leaves_no_trace(talk: Conversation) -> No
 
 async def test_accepting_registers_and_tells_the_admin_once(talk: Conversation) -> None:
     await talk.person.say("/start")
-    await talk.person.tap("terms:yes:1")
+    await talk.person.tap(f"terms:yes:{CURRENT_VERSION}")
     assert talk.seen()[-3:] == [
-        f"…\n\n{agreement.ACCEPTED['en'].format(version=1)}",
+        f"…\n\n{agreement.ACCEPTED['en'].format(version=CURRENT_VERSION)}",
         replies.WAITING,
         home_currency.QUESTION,
     ]
@@ -80,13 +83,13 @@ async def test_someone_from_before_must_accept_but_may_still_delete(talk: Conver
     await talk.person.say("/delete")
     assert talk.seen()[-1] == replies.DELETE_ASK
     await talk.person.tap("delete:yes")
-    assert talk.seen()[-1].startswith("Ava stopped using your data.")
+    assert talk.seen()[-1].startswith("Yosan stopped using your data.")
 
 
 async def test_someone_from_before_who_accepts_is_welcomed_back(talk: Conversation) -> None:
     await _from_before_the_agreement(talk)
     await talk.person.say("/start")
-    await talk.person.tap("terms:yes:1")
+    await talk.person.tap(f"terms:yes:{CURRENT_VERSION}")
     assert talk.seen()[-1] == replies.WELCOME
     assert talk.admin_saw() == []  # not a newcomer
 

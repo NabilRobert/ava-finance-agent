@@ -72,7 +72,7 @@ const hasReply = computed(() =>
     <div v-if="waiting && !hasReply" class="flex items-start gap-3.5" role="status">
       <AvaMark />
       <span class="flex flex-col gap-1">
-        <span class="text-[13px] text-muted italic">Ava</span>
+        <span class="text-[13px] text-muted italic" lang="en">Yosan</span>
         <span class="flex items-center gap-2.5 text-base text-muted">
           <span class="flex gap-1" aria-hidden="true">
             <span
@@ -90,7 +90,9 @@ const hasReply = computed(() =>
     <div v-if="hasReply" class="flex max-w-[90%] items-start gap-3.5">
       <AvaMark />
       <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span class="text-sm text-muted"><b class="font-semibold text-ink">Ava</b> · {{ turn.askedAt }}</span>
+        <span class="text-sm text-muted"
+          ><b class="font-semibold text-ink" lang="en">Yosan</b> · {{ turn.askedAt }}</span
+        >
         <div v-if="turn.answer" class="overflow-hidden rounded-xs border border-line bg-card" data-test="answer">
           <p class="m-0 px-[18px] py-2.5 text-[17px] leading-normal text-pretty whitespace-pre-line md:text-lg">
             <span v-for="(word, index) in words" :key="index" class="inline-block whitespace-pre animate-word">{{

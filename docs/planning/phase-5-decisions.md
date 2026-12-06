@@ -1102,3 +1102,21 @@ currency from the parser or the home currency. The web formats money by
 currency (`money.ts`), and the form gets a currency choice. The answer model,
 the help pages and the graders read `¥`. The bot gets the newcomer question and
 two confirm prompts.
+
+## D40: The assistant is called Yosan (settled 2026-12-06)
+
+**Context:** Ava's users now include someone in Japan, and Arthur chose a new name,
+Yosan (予算, "budget").
+
+**Decision:**
+- **What people see says Yosan:** the bot's replies, the web app, the model's
+  instructions ("I'm Yosan"), the help pages, the admin's alerts, the export's file
+  name, and the living docs (README, guide, runbooks).
+- **The code keeps its names:** the `src/ava` package, the `ava` command, the `AVA_*`
+  settings, the `ava_*` database logins and the compose services. Renaming them would
+  change every deploy file for no one's benefit. Older decisions keep the name they
+  were written under.
+- **The terms become version 2,** the same text under the new name, and everyone
+  accepts again (D35), since what they agreed to named Ava. Version 1 stays as it was
+  accepted.
+

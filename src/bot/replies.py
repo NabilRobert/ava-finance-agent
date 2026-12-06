@@ -13,9 +13,9 @@ from ava.parsing.keywords import INCOME_CATEGORIES, SPENDING_CATEGORIES
 CITATION = re.compile(r"\s*\[entry:[0-9a-fA-F-]{36}\]")
 
 WELCOME = (
-    "Hi, I'm Ava. Write what you spent the way you'd tell a friend (\"kopi 35rb\"), "
+    "Hi, I'm Yosan. Write what you spent the way you'd tell a friend (\"kopi 35rb\"), "
     "send a receipt photo with a caption, or ask me about your money. "
-    "Send /web to use Ava in your browser. "
+    "Send /web to use Yosan in your browser. "
     "Please don't send PINs, passwords or card numbers."
 )
 # People not yet let in get these fixed lines and nothing else: no call to the model, and
@@ -42,7 +42,7 @@ SLOW_DOWN = "That's a lot at once. Give it a few minutes and try again."  # rate
 def signin_link(web_url: str, token: str) -> str:
     """After `#`, so the token never reaches a server log or a link preview (D30)."""
     return (
-        "Here's your sign-in link for Ava's web app. It works once, for 10 minutes, "
+        "Here's your sign-in link for Yosan's web app. It works once, for 10 minutes, "
         "and signs in whoever opens it, so don't share it:\n"
         f"{web_url.rstrip('/')}/#signin={token}"
     )
@@ -53,7 +53,7 @@ def newcomer_notice(
 ) -> str:
     """What the admin is told about a newcomer: enough to recognise them (D23), no more.
 
-    Arthur chose this on 2026-12-05. It stays in his Telegram chat after Ava forgets the
+    Arthur chose this on 2026-12-05. It stays in his Telegram chat after Yosan forgets the
     name, and it is never more: no IP or device, which Telegram doesn't give bots anyway.
     Sent as plain text (no parse mode), since the name is whatever the newcomer typed.
     """
@@ -63,12 +63,12 @@ def newcomer_notice(
         f"Name: {display_name}\n"
         f"Username: {handle}\n"
         f"Telegram id: {telegram_user_id}\n"
-        f"Ava user id: {user_id}\n"
-        "Approve or decline in the admin console on Ava's web app."
+        f"Yosan user id: {user_id}\n"
+        "Approve or decline in the admin console on Yosan's web app."
     )
 
 
-MEMBER_NOTICE = "Someone asked to join a business. Check the admin console on Ava's web app."
+MEMBER_NOTICE = "Someone asked to join a business. Check the admin console on Yosan's web app."
 BUSINESS_NOTICE = "A new business is waiting for approval. Check the admin console on the web app."
 JOIN_REQUESTED = "Asked to join the business. You can use it as soon as you're approved."
 ALREADY_MEMBER = "You've already asked to join that business, or you're in it."
@@ -90,7 +90,7 @@ UNREADABLE = "I couldn't read an amount I'm sure of, so I didn't save that. Try 
 PHOTO_NEEDS_CAPTION = (
     'Add a caption such as "struk indomaret 85rb" so I know which entry the photo belongs to.'
 )
-CHOOSE_CATEGORY = "Which category? Ava will remember it for next time."
+CHOOSE_CATEGORY = "Which category? Yosan will remember it for next time."
 ASK_AMOUNT = 'What\'s the right amount? For example "35rb", or "1200" on a yen entry.'
 AMOUNT_NOT_READ = (
     'I couldn\'t read that as one amount. Try again, for example "35rb", or "1200" for yen.'
@@ -101,7 +101,7 @@ ALREADY_SAVED = "That entry is already saved."
 ALREADY_DISCARDED = "That draft was already turned down, so nothing was saved."
 ANSWER_FAILED = "Sorry, I couldn't answer that just now. Please try again."
 THINKING = "…"
-DELETE_ASK = "Delete everything Ava keeps about you? You can undo it for 3 days."
+DELETE_ASK = "Delete everything Yosan keeps about you? You can undo it for 3 days."
 DELETE_NOT_DONE = "Nothing was deleted."
 UNDONE = "Undone: your data stays."
 NOTHING_TO_UNDO = "There's no deletion to undo."
@@ -154,7 +154,7 @@ CATEGORIES_PER_ROW = 3
 
 
 def category_buttons(draft_id: str, direction: str) -> InlineKeyboardMarkup:
-    """One button per category; a tap saves the draft in it, and Ava remembers (D31)."""
+    """One button per category; a tap saves the draft in it, and Yosan remembers (D31)."""
     choices = INCOME_CATEGORIES if direction == "income" else SPENDING_CATEGORIES
     buttons = [
         InlineKeyboardButton(text=choice, callback_data=f"cat:{draft_id}:{choice}")
@@ -192,7 +192,7 @@ def gone_text(result: dict[str, Any]) -> str:
 
 
 def without_citations(answer: str) -> str:
-    """The [entry:<id>] markers are for Ava's grounding check, not for people."""
+    """The [entry:<id>] markers are for Yosan's grounding check, not for people."""
     return CITATION.sub("", answer).strip()
 
 
@@ -209,4 +209,4 @@ def delete_buttons() -> InlineKeyboardMarkup:
 
 def deletion_pending(delete_after: str) -> str:
     day = delete_after[:10]
-    return f"Ava stopped using your data. It will be deleted after {day}; send /undo to keep it."
+    return f"Yosan stopped using your data. It will be deleted after {day}; send /undo to keep it."

@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import select, update
 
+from ava.agreement import CURRENT_VERSION
 from ava.content.tables import ledger_entries, users
 from ava.parsing.amount import Currency
 from bot import home_currency, replies
@@ -58,7 +59,7 @@ async def test_choosing_yen_sets_the_home_currency_and_says_so(talk: Conversatio
 
 async def test_someone_already_in_ava_is_not_asked_again(talk: Conversation) -> None:
     await _approved(talk)
-    await talk.person.tap("terms:yes:1")  # an old Accept button, tapped again
+    await talk.person.tap(f"terms:yes:{CURRENT_VERSION}")  # the Accept button, tapped again
     assert talk.seen().count(home_currency.QUESTION) == 1
 
 

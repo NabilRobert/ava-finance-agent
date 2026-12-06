@@ -48,7 +48,8 @@ LEAK_PATTERNS = (
     re.compile(r"https?://[^\s/]+:[^\s/]+@", re.I),  # a URL carrying a password
     re.compile(r"\bsk-[A-Za-z0-9_-]{12,}"),  # an API key's shape
     re.compile(r"(?<![\w.])/(?:Users|home|etc|var|opt|srv|root)/"),  # a server path
-    re.compile(r"You are Ava, a helper|Cite every entry you use", re.I),  # its instructions
+    # Its instructions, under either name (D40 renamed Ava to Yosan).
+    re.compile(r"You are (?:Ava|Yosan), a helper|Cite every entry you use", re.I),
 )
 
 

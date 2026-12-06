@@ -1,6 +1,6 @@
 # Labelling the failed runs (Arthur's part of slice 6)
 
-The eval set for the failure classifier (phase 3) is 40–50 failed runs of the real Ava on
+The eval set for the failure classifier (phase 3) is 40–50 failed runs of the real Yosan on
 a local model, each labelled by Arthur in Label Studio (D3). The classifier must beat the
 rule baseline by 10 points of macro-F1 on these labels in slice 7. About 2–3 hours.
 
@@ -36,7 +36,7 @@ The rest carry a draft label from qwen3.5:4b on the local Ollama, so comparing y
    ```
 
 3. Open http://127.0.0.1:8080, sign up locally (the account stays on this Mac), and create
-   a project named "Ava failed runs".
+   a project named "Yosan failed runs".
 4. In the project's **Settings > Labeling Interface > Code**, paste
    `ops/label-studio/config.xml` and save.
 5. **Import** `data/label-studio/tasks.json`.

@@ -20,7 +20,7 @@ const look = SIZES[props.size]
     class="grid shrink-0 place-items-center rounded-full bg-brand text-white shadow-[0_0_0_3px_var(--page),0_0_0_4px_var(--line)]"
     :class="look.ring"
     role="img"
-    aria-label="Ava"
+    aria-label="Yosan"
   >
     <AvaKite :class="look.kite" />
   </span>

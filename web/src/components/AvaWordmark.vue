@@ -18,6 +18,6 @@ const look = SIZES[props.size]
 <template>
   <span class="inline-flex items-center" :class="look.row">
     <AvaKite :class="look.kite" />
-    <span class="font-semibold tracking-[-0.01em] italic" :class="look.text">Ava</span>
+    <span class="font-semibold tracking-[-0.01em] italic" :class="look.text">Yosan</span>
   </span>
 </template>

@@ -1,8 +1,8 @@
 # ava-finance-agent
 
-Ava is a document and question agent for personal and small-business
-finances. This repo holds Ava and the observability pipeline that watches
-it: an hourly ingest of Ava's request metadata into a warehouse, dbt marts,
+Yosan is a document and question agent for personal and small-business
+finances. This repo holds Yosan and the observability pipeline that watches
+it: an hourly ingest of Yosan's request metadata into a warehouse, dbt marts,
 quality checks, a dashboard and a failure classifier. The pipeline sees
 metadata only, never documents or amounts.
 
@@ -14,20 +14,20 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 
 | Path | What it holds |
 |---|---|
-| `src/ava/` | Ava: the API, gates, the user agreement, attach, ask (PydanticAI with owner-locked tools), the Ask thread shared by the bot and the web, deletion, encryption, its MCP server and its metadata |
-| `src/bot/` | Ava's Telegram bot (aiogram): a client of Ava's API, with the agreement, drafts, questions, photos, invite links and deletion |
-| `src/web/` | The web back end (FastAPI): Telegram login, the agreement, the session cookie, CSRF, and Ava's API behind it |
-| `src/ava_client/` | The one client both front ends use to call Ava's API |
+| `src/ava/` | Yosan: the API, gates, the user agreement, attach, ask (PydanticAI with owner-locked tools), the Ask thread shared by the bot and the web, deletion, encryption, its MCP server and its metadata |
+| `src/bot/` | Yosan's Telegram bot (aiogram): a client of Yosan's API, with the agreement, drafts, questions, photos, invite links and deletion |
+| `src/web/` | The web back end (FastAPI): Telegram login, the agreement, the session cookie, CSRF, and Yosan's API behind it |
+| `src/ava_client/` | The one client both front ends use to call Yosan's API |
 | `web/` | The web app (Vue 3, TypeScript, Tailwind, Vite, Vitest, vue-router, vue-i18n): one page each for Home, Entries, Add, Ask, Insights, Businesses, Admin, Account and About, in Indonesian or English; a sidebar on desktop and a bottom bar on phones |
-| `src/world/` | The seeded synthetic world: metadata as Ava would record it, and people with entries for Ava's real runs |
-| `src/evals/` | The offline suite: questions with known answers, asked of a real Ava and graded (Inspect AI, D34); `make evals` |
+| `src/world/` | The seeded synthetic world: metadata as Yosan would record it, and people with entries for Yosan's real runs |
+| `src/evals/` | The offline suite: questions with known answers, asked of a real Yosan and graded (Inspect AI, D34); `make evals` |
 | `src/pipeline/` | The pipeline: the ingest (bookmark, lake, upsert, deletions), the nightly lake rewrite and deletion audit, alerts, tracing, the BigQuery load and compare (`bigquery/`), and the `ava-pipeline` command |
 | `src/pipeline/orchestration/` | Dagster's hourly and nightly jobs, retries, the health check and the failed-run alert |
 | `transform/` | The dbt project: staging with the block checks, intermediate, facts, dimensions and the 8 marts; one project for DuckDB and BigQuery |
 | `dashboard/` | The Evidence dashboard: one page per morning question, built from the marts |
-| `migrations/`, `ops/db/`, `ops/gateway/` | Database migrations, roles, the compose stack's database, and mcp-gateway's entries for Ava |
+| `migrations/`, `ops/db/`, `ops/gateway/` | Database migrations, roles, the compose stack's database, and mcp-gateway's entries for Yosan |
 | `ops/dagster/`, `ops/label-studio/` | Dagster's instance settings, and the labelling screen for the failed runs |
-| `ops/deploy/` | Ava, the bot and the web app on the server: compose file, Caddy block, secrets template ([runbook](docs/deploy.md)) |
+| `ops/deploy/` | Yosan, the bot and the web app on the server: compose file, Caddy block, secrets template ([runbook](docs/deploy.md)) |
 | `ops/backup/` | Encrypted nightly backups, the deletion list's copy off the server, and the restore drill ([how](docs/backups.md)) |
 | `ops/terraform/` | BigQuery's two datasets, for the sandbox (ADR-001) |
 | `compose.yaml`, `Dockerfile` | The whole pipeline on a laptop |
@@ -45,7 +45,7 @@ docker compose up
 ```
 
 `scripts/fresh_clone_check.sh` proves it from a fresh clone (heavy: run it
-alone). How Ava fails, and how each failure shows up, is in
+alone). How Yosan fails, and how each failure shows up, is in
 [docs/failure-modes.md](docs/failure-modes.md).
 
 For development:
@@ -81,7 +81,7 @@ delivery, send one on purpose:
 uv run ava-pipeline alert-test
 ```
 
-Ava, the bot and the web back end send traces and 15-minute heartbeats to
+Yosan, the bot and the web back end send traces and 15-minute heartbeats to
 agent-observability's viewer when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; with
 `AVA_TRACES_QUERY_URL` set too, Dagster's watcher alerts the admin when one goes quiet
 or starts failing ([D26](docs/planning/phase-5-decisions.md)).
@@ -93,7 +93,7 @@ The same marts build in BigQuery's free sandbox from synthetic data only
 Traces go to [agent-observability](https://github.com/NabilRobert/agent-observability)'s
 viewer when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (see `compose.yaml`).
 
-## Run Ava
+## Run Yosan
 
 With `.env` filled in (`AVA_CALLER_KEY` and `AVA_MASTER_KEY` from
 `openssl rand -base64 32`, and `SUMOPOD_API_KEY`):
@@ -103,13 +103,13 @@ uv run ava index-help   # embed the help pages once (about $0.00002)
 uv run ava serve        # the API on 127.0.0.1:8000
 ```
 
-Its tools run in-process unless `AVA_TOOLS_URL` points at mcp-gateway's Ava
+Its tools run in-process unless `AVA_TOOLS_URL` points at mcp-gateway's Yosan
 route (`ops/gateway/ava-routes.example.yaml`); then `uv run ava mcp` serves
 them on 127.0.0.1:8001 behind the gateway, with `AVA_GATEWAY_KEY` set.
 
 The Telegram bot needs `TELEGRAM_BOT_TOKEN` (from @BotFather) and
 `AVA_ADMIN_TELEGRAM_ID` (the one account told about newcomers) in `.env`, and a
-running Ava; newcomers wait until approved in the web app's admin console
+running Yosan; newcomers wait until approved in the web app's admin console
 (or with `uv run ava approvals`):
 
 ```bash
@@ -134,7 +134,7 @@ forwards `/api` to the web back end; set `WEB_COOKIE_SECURE=false` for plain
 http. `make web` runs the page's checks, as CI does.
 
 The real runs (about 200 questions on synthetic people, about $0.30) ask a
-running Ava and write [docs/real-runs.md](docs/real-runs.md):
+running Yosan and write [docs/real-runs.md](docs/real-runs.md):
 
 ```bash
 uv run python scripts/real_runs.py
@@ -144,7 +144,7 @@ uv run python scripts/summarize_real_runs.py
 ## Benchmark
 
 The speed and burst bars ([docs/benchmark.md](docs/benchmark.md)), at $0: the pipeline's
-10x hour, then Ava answering on qwen3.5:4b in the local Ollama (embeddings from SumoPod,
+10x hour, then Yosan answering on qwen3.5:4b in the local Ollama (embeddings from SumoPod,
 a fraction of a cent), then the summary. Run one at a time; the second takes about half
 an hour of the laptop:
 

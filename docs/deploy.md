@@ -1,7 +1,7 @@
-# Deploying Ava
+# Deploying Yosan
 
-Ava, its Telegram bot and its web app run on one server with Docker
-(`ops/deploy/compose.prod.yaml`): Postgres with pgvector (D27), Ava's API, the
+Yosan, its Telegram bot and its web app run on one server with Docker
+(`ops/deploy/compose.prod.yaml`): Postgres with pgvector (D27), Yosan's API, the
 bot, the web back end, and the pipeline's scheduler (Dagster's daemon, D7). Arthur runs the server steps; nothing here names the
 server. `ava.example.com` stands for the web app's real name.
 
@@ -11,9 +11,9 @@ server. `ava.example.com` stands for the web app's real name.
 |---|---|---|
 | Web app | the internet, HTTPS only | the server's Caddy → `127.0.0.1:8080` |
 | Bot | nowhere | it connects out to Telegram (polling) |
-| Ava's API | the compose network only | `http://ava:8000` |
+| Yosan's API | the compose network only | `http://ava:8000` |
 | Postgres | the compose network only | `db:5432`, one login per job |
-| Pipeline | nowhere | Dagster's daemon, no web UI; it reads Ava's metadata with the read-only login |
+| Pipeline | nowhere | Dagster's daemon, no web UI; it reads Yosan's metadata with the read-only login |
 
 ## First deploy
 
@@ -45,7 +45,7 @@ server. `ava.example.com` stands for the web app's real name.
    docker compose -f compose.prod.yaml run --rm ava ava index-help
    ```
 
-   (`ava` is right here: the help index needs only Ava's own login.)
+   (`ava` is right here: the help index needs only Yosan's own login.)
 
 6. **HTTPS.** Add `Caddyfile.example`'s block to the server's Caddy (after
    looking at an existing site's block, so it matches how Caddy runs there),
@@ -56,7 +56,7 @@ server. `ava.example.com` stands for the web app's real name.
 
 ## Monitoring
 
-Ava, the bot and the web back end send traces and heartbeats to
+Yosan, the bot and the web back end send traces and heartbeats to
 agent-observability's viewer, and the pipeline's watcher alerts the admin on
 Telegram when one goes quiet or starts failing. Set both addresses in `.env`:
 `OTEL_EXPORTER_OTLP_ENDPOINT` (where spans go, the viewer's port 4318) and
@@ -80,7 +80,7 @@ Two cron jobs on the server, both in `ops/backup/` and set up as in
   a restore can't bring anyone back (rule 9).
 
 Both run in the `jobs` service, the one app container with the owner's login
-(`AVA_MIGRATOR_DATABASE_URL`, from `owner.env`), since Ava's own login can't
+(`AVA_MIGRATOR_DATABASE_URL`, from `owner.env`), since Yosan's own login can't
 delete a person; the alerts need `TELEGRAM_BOT_TOKEN` and
 `AVA_ADMIN_TELEGRAM_ID`. `up` never starts it. To run one by hand:
 
@@ -101,8 +101,8 @@ git pull && docker compose -f compose.prod.yaml up -d --build
 
 ## When something is wrong
 
-- **The web app says Ava can't be reached:** `docker compose -f
-  compose.prod.yaml logs ava`. The web back end answers 503 while Ava is down.
+- **The web app says Yosan can't be reached:** `docker compose -f
+  compose.prod.yaml logs ava`. The web back end answers 503 while Yosan is down.
 - **Telegram login is refused:** the domain set with @BotFather must be the
   page's own name, and the server's clock must be right (logins older than an
   hour are refused). Meanwhile, `/web` in the bot sends a sign-in link that

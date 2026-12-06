@@ -33,7 +33,10 @@ def required_version(versions: tuple[AgreementVersion, ...]) -> int:
 
 
 # Oldest first. A new version is a new pair of text files and one line here.
-VERSIONS = (AgreementVersion(1, needs_acceptance=True),)
+VERSIONS = (
+    AgreementVersion(1, needs_acceptance=True),
+    AgreementVersion(2, needs_acceptance=True),  # Ava renamed Yosan (D40)
+)
 CURRENT_VERSION = VERSIONS[-1].number
 REQUIRED_VERSION = required_version(VERSIONS)
 

@@ -58,7 +58,7 @@ describe('a draft', () => {
     expect(card.emitted('saved')).toHaveLength(1)
   })
 
-  it('sends a changed category, which Ava remembers', async () => {
+  it('sends a changed category, which Yosan remembers', async () => {
     vi.mocked(api.postJson).mockResolvedValue({ status: 'saved', transaction_name: 'kopi' })
     const draft = { ...DRAFT, category_choices: ['Makan', 'Hiburan', 'Lainnya'] }
     const card = mount(DraftCard, { props: { draft, businessId: null } })
@@ -141,7 +141,7 @@ describe('a draft handled already, on Telegram or in another tab', () => {
 })
 
 describe('adding an entry', () => {
-  it('passes on the draft Ava read from a message', async () => {
+  it('passes on the draft Yosan read from a message', async () => {
     vi.mocked(api.postJson).mockResolvedValue(DRAFT)
     const form = mount(AddEntry, { props: { businessId: null } })
     await form.get('#entry-text').setValue('kopi 35rb')
@@ -189,7 +189,7 @@ describe('a sign-in link from the bot', () => {
     await router.push('/#signin=abcDEF123_-abcDEF123_-abcDEF12')
     const page = mount(SignIn, { props: { botId: '42', botUsername: 'ava_bot' }, global: { plugins: [router] } })
     await flushPromises()
-    expect(page.text()).toContain('Sign in to Ava')
+    expect(page.text()).toContain('Sign in to Yosan')
     expect(page.get('[data-test=link-person]').text()).toContain('Signing in asRina Wulandari@rinawu')
     expect(router.currentRoute.value.hash).toBe('')
   })
@@ -200,7 +200,7 @@ describe('a sign-in link from the bot', () => {
     await router.push('/#signin=abcDEF123_-abcDEF123_-abcDEF12')
     const page = mount(SignIn, { props: { botId: '42', botUsername: 'ava_bot' }, global: { plugins: [router] } })
     await flushPromises()
-    expect(page.text()).not.toContain('Sign in to Ava')
+    expect(page.text()).not.toContain('Sign in to Yosan')
     expect(page.find('[data-test=link-person]').exists()).toBe(false)
   })
 })
@@ -237,7 +237,7 @@ describe('the Add page', () => {
 })
 
 describe('while waiting', () => {
-  it('a draft says it is saving until Ava answers', async () => {
+  it('a draft says it is saving until Yosan answers', async () => {
     vi.mocked(api.postJson).mockReturnValue(new Promise(() => {}))
     const card = mount(DraftCard, { props: { draft: DRAFT, businessId: null } })
     await card.get('[data-test=save]').trigger('click')
@@ -245,7 +245,7 @@ describe('while waiting', () => {
     expect(card.get('[data-test=save]').attributes('disabled')).toBeDefined()
   })
 
-  it('Ask shows Ava reading before the first word arrives', () => {
+  it('Ask shows Yosan reading before the first word arrives', () => {
     const turn: ChatTurnData = newTurn(1, 'kopi bulan ini?', [])
     const props = { turn, businessId: null }
     expect(mount(ChatTurn, { props: { ...props, waiting: true } }).text()).toContain('Reading your entries…')
@@ -254,7 +254,7 @@ describe('while waiting', () => {
 })
 
 describe('Ask', () => {
-  it("shows the thread kept by Ava, with Telegram's messages and Riwayat by day", async () => {
+  it("shows the thread kept by Yosan, with Telegram's messages and Riwayat by day", async () => {
     const at = new Date().toISOString()
     const base = { request_id: null, draft_id: null, outcome: null, entry_id: null, receipts: [] }
     vi.mocked(api.getJson).mockResolvedValue({
@@ -275,7 +275,7 @@ describe('Ask', () => {
     await flushPromises()
     expect(api.getJson).toHaveBeenCalledWith('/api/chat', { business_id: null, after: null })
     expect(page.text()).toContain('via Telegram')
-    expect(page.text()).toContain('New topic · Ava starts afresh')
+    expect(page.text()).toContain('New topic · Yosan starts afresh')
     expect(page.get('aside').text()).toContain('Today')
     expect(page.get('aside').text()).toContain('kopi?')
     expect(page.get('[data-test=no-secrets]').text()).toContain(

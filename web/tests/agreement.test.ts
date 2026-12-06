@@ -1,4 +1,4 @@
-// The user agreement on the web (D35): its text read into blocks, the screen before Ava's
+// The user agreement on the web (D35): its text read into blocks, the screen before Yosan's
 // pages, and the public /terms page.
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,7 +17,7 @@ vi.mock('@/lib/api', async (original) => ({
 }))
 
 const TEXT = [
-  "# Ava's terms",
+  "# Yosan's terms",
   '',
   'Version 1. A paragraph',
   'that wraps.',
@@ -60,7 +60,7 @@ beforeEach(() => vi.clearAllMocks())
 describe('reading the agreement text', () => {
   it('turns headings, wrapped paragraphs and continued list items into blocks', () => {
     expect(readAgreement(TEXT)).toEqual([
-      { kind: 'heading', level: 1, text: "Ava's terms" },
+      { kind: 'heading', level: 1, text: "Yosan's terms" },
       { kind: 'paragraph', text: 'Version 1. A paragraph that wraps.' },
       { kind: 'heading', level: 2, text: 'Part 1' },
       {
@@ -71,8 +71,8 @@ describe('reading the agreement text', () => {
   })
 
   it('splits bold from plain text', () => {
-    expect(spansOf('Ava keeps **your entries** safe')).toEqual([
-      { text: 'Ava keeps ', isBold: false },
+    expect(spansOf('Yosan keeps **your entries** safe')).toEqual([
+      { text: 'Yosan keeps ', isBold: false },
       { text: 'your entries', isBold: true },
       { text: ' safe', isBold: false },
     ])
@@ -88,7 +88,7 @@ describe('reading the agreement text', () => {
   })
 })
 
-describe('the agreement before Ava', () => {
+describe('the agreement before Yosan', () => {
   it('a newcomer who signed in sees the agreement, not the pages', async () => {
     const app = await openApp({ signed_in: true, status: 'unregistered', needs_agreement: true })
     expect(app.get('[data-test=agreement-text]').text()).toContain('Photos never go to a model.')
@@ -96,7 +96,7 @@ describe('the agreement before Ava', () => {
     expect(app.find('nav').exists()).toBe(false)
   })
 
-  it('someone already in Ava is told the terms changed', async () => {
+  it('someone already in Yosan is told the terms changed', async () => {
     const app = await openApp({ signed_in: true, status: 'approved', needs_agreement: true })
     expect(app.text()).toContain('The terms have changed.')
     expect(app.find('nav').exists()).toBe(false)
@@ -142,7 +142,7 @@ describe('accepting and declining', () => {
     expect(view.text()).toContain('Nothing was kept.')
   })
 
-  it('someone already in Ava who declines keeps their data and may delete it', async () => {
+  it('someone already in Yosan who declines keeps their data and may delete it', async () => {
     const view = await screen(false)
     await view.get('[data-test=decline]').trigger('click')
     await flushPromises()

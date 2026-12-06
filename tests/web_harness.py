@@ -18,6 +18,7 @@ from typing import Any
 
 import httpx
 
+from ava.agreement import CURRENT_VERSION
 from ava.api import create_app
 from ava.settings import AvaSettings
 from tests.ava_client import ADMIN_KEY, CALLER_KEY, MASTER_KEY, OPERATOR_CONTACT, OPERATOR_NAME
@@ -66,7 +67,7 @@ class Web:
             body = {**body, "status": accepted.json()["status"]}
         return body
 
-    async def accept_agreement(self, version: int = 1) -> httpx.Response:
+    async def accept_agreement(self, version: int = CURRENT_VERSION) -> httpx.Response:
         return await self.browser.post(
             "/api/agreement", json={"version": version}, headers=self.change_headers()
         )

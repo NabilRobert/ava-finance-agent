@@ -4,6 +4,7 @@ import uuid
 
 import httpx
 
+from ava.agreement import CURRENT_VERSION
 from ava.approvals import TelegramPerson
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
@@ -53,7 +54,7 @@ async def test_a_newcomer_waiting_for_approval_may_set_it(databases: Databases) 
     async with ava_client(databases.app) as client:
         person = await client.post(
             "/v1/people/telegram",
-            json={**newcomer.__dict__, "accepted_version": 1, "channel": "bot"},
+            json={**newcomer.__dict__, "accepted_version": CURRENT_VERSION, "channel": "bot"},
             headers=headers(),
         )
         assert person.json()["status"] == "pending"

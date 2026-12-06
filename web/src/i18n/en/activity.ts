@@ -1,16 +1,16 @@
-// English, the admin's dashboard of Ava's work: the same keys as ../id/activity.ts.
+// English, the admin's dashboard of Yosan's work: the same keys as ../id/activity.ts.
 import type activityId from '../id/activity'
 
 const activity: typeof activityId = {
   activity: {
-    note: 'What Ava did: each request, its steps and its grades. No message or entry text.',
+    note: 'What Yosan did: each request, its steps and its grades. No message or entry text.',
     hours: { day: '24 hours', week: '7 days' },
     window: 'Window',
     allKinds: 'Every kind',
     onlyProblems: 'Problems only',
     refresh: 'Reload',
     moreNote: 'Requests, steps and grades',
-    loadFailed: 'Ava’s work couldn’t be loaded.',
+    loadFailed: 'Yosan’s work couldn’t be loaded.',
     stats: {
       requests: 'Requests',
       requestsNote: '{failed} failed · {refused} refused',
