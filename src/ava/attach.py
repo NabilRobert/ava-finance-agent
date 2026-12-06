@@ -32,6 +32,7 @@ from ava.metadata.vocabulary import (
     StepKind,
 )
 from ava.owners import owner_of
+from ava.recorded import refused
 from ava.recording import Recorder
 
 
@@ -172,7 +173,7 @@ async def attach(
         uncommitted_file = None  # the row is committed, so the file is now its
         return response
     except (RefusedError, FileRefusedError) as refusal:
-        return await _record_refusal(engine, recorder, refusal)
+        return await refused(engine, recorder, refusal)
     except IntegrityError:
         # Usually the same idempotency key arriving twice at once: the other one won, so
         # return its result. Any other integrity error has no first result: raise it as is.
@@ -184,20 +185,6 @@ async def attach(
         # A file whose row never committed belongs to no one: remove it.
         if uncommitted_file is not None:
             files.delete(uncommitted_file)
-
-
-async def _record_refusal(
-    engine: AsyncEngine, recorder: Recorder, refusal: RefusedError | FileRefusedError
-) -> dict[str, Any]:
-    async with engine.begin() as connection:
-        await recorder.save(
-            connection, recorder.request_record(RequestStatus.REFUSED, refusal.reason)
-        )
-    return {
-        "request_id": str(recorder.request_id),
-        "status": "refused",
-        "reason": refusal.reason.value,
-    }
 
 
 async def _first_result(engine: AsyncEngine, admission: Admission) -> dict[str, Any] | None:
