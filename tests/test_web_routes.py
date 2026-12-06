@@ -233,3 +233,13 @@ async def test_a_category_chosen_on_the_web_is_saved(web: Web, admin: Web) -> No
     )
     assert draft.json()["category"] == "Hiburan"
     assert saved.json()["category"] == "Makan"
+
+
+async def test_only_the_admin_opens_the_activity_dashboard(web: Web, admin: Web) -> None:
+    await _signed_in_and_approved(web, admin)
+    await _save_by_form(web)
+    refused = await web.browser.get("/api/admin/activity")
+    shown = await admin.browser.get("/api/admin/activity", params={"hours": 1})
+    assert refused.status_code == 403
+    assert {r["kind"] for r in shown.json()["requests"]} >= {"draft", "confirm"}
+    assert "traces_url" in shown.json()

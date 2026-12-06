@@ -61,6 +61,12 @@ class _OpenStep:
     began: float  # perf_counter at the start, for the latency
 
 
+def _current_trace_id() -> str | None:
+    """The trace this request belongs to, so a request row links to its trace (D33)."""
+    context = trace.get_current_span().get_span_context()
+    return format(context.trace_id, "032x") if context.is_valid else None
+
+
 def _describe(span: Span, request_kind: RequestKind, step: StepRecord) -> None:
     """The step's metadata on its span: what it was, what it cost, how it failed."""
     span.set_attributes(
@@ -93,6 +99,7 @@ class Recorder:
     request_id: uuid.UUID = field(default_factory=uuid7)
     started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     steps: list[StepRecord] = field(default_factory=list[StepRecord])
+    trace_id: str | None = field(default_factory=_current_trace_id)
 
     @contextmanager
     def step(self, kind: StepKind, attempt: int = 1) -> Generator[list[ModelUsage]]:
@@ -159,6 +166,7 @@ class Recorder:
             status=status,
             refusal_reason=refusal,
             cache_hit=cache_hit,
+            trace_id=self.trace_id,
             started_at=self.started_at,
             finished_at=finished_at,
             updated_at=finished_at or self.started_at,

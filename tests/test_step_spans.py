@@ -5,8 +5,10 @@ import uuid
 from datetime import date
 
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from sqlalchemy import select
 
 from ava.content.tables import ledger_entries
+from ava.metadata.tables import requests
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
 from tests.scripted_model import scripted_model, services_with
@@ -78,3 +80,14 @@ async def test_no_span_holds_the_question_the_answer_or_an_entry(
     for secret in ("Rahasia", "Kenanga", "350000", "350.000"):
         assert secret not in every_value
         assert secret not in every_event
+
+
+async def test_the_request_row_links_to_its_trace(
+    databases: Databases, spans: InMemorySpanExporter
+) -> None:
+    await _ask_about_a_secret(databases)
+    generate = next(span for span in spans.get_finished_spans() if span.name == "ava generate")
+    async with databases.owner.connect() as connection:
+        trace_id = await connection.scalar(select(requests.c.trace_id))
+    assert generate.context is not None
+    assert trace_id == format(generate.context.trace_id, "032x")

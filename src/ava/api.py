@@ -8,7 +8,8 @@
     GET    /v1/people/telegram/{telegram_user_id}  the same, without registering anyone
 
 The entries' routes are in api_entries.py, opening and deleting receipts in
-api_receipts.py, and businesses and approvals in api_people.py.
+api_receipts.py, businesses and approvals in api_people.py, and the admin's activity
+dashboard in api_activity.py.
 
 The callers are Ava's own front ends, the Telegram bot and the web back end
 (D19, D22). The caller's key travels in `X-Caller-Key` and the idempotency key in
@@ -28,6 +29,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from ava.api_activity import router as activity_router
 from ava.api_entries import router as entries_router
 from ava.api_people import admin_router
 from ava.api_people import router as people_router
@@ -216,5 +218,6 @@ def create_app(
     app.include_router(receipts_router)
     app.include_router(people_router)
     app.include_router(admin_router)
+    app.include_router(activity_router)
     app.include_router(signin_router)
     return app

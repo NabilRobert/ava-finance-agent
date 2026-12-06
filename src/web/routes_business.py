@@ -3,6 +3,7 @@
 GET  /api/businesses                                  the person's businesses
 POST /api/businesses                                  make one; the admin is told
 POST /api/businesses/{id}/invites                     an invite link to share
+GET  /api/admin/activity                              what Ava did (admin only, D33)
 GET  /api/admin/approvals                             everything waiting (admin only)
 POST /api/admin/approvals/users/{user_id}             decide a newcomer (admin only)
 POST /api/admin/approvals/businesses/{business_id}    decide a business (admin only)
@@ -13,8 +14,9 @@ goes to Ava only on their requests.
 """
 
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -63,6 +65,30 @@ async def new_invite(request: Request, person: Change, business_id: uuid.UUID) -
 
 def _admin_headers(state: WebState) -> dict[str, str]:
     return {"X-Admin-Key": state.settings.require(state.settings.admin_key, "AVA_ADMIN_KEY")}
+
+
+class ActivityFilter(BaseModel):
+    hours: int = Field(default=24, ge=1, le=24 * 7)
+    limit: int = Field(default=50, ge=1, le=200)
+    kind: str | None = None
+    only_problems: bool = False
+
+
+@router.get("/api/admin/activity")
+async def activity(
+    request: Request, person: Person, activity_filter: Annotated[ActivityFilter, Query()]
+) -> JSONResponse:
+    """What Ava did (D33), for the admin only, with where to open each request's trace."""
+    admin_only(person)
+    state = web_state(request)
+    params = activity_filter.model_dump(exclude_none=True)
+    headers = _admin_headers(state)
+    response = await state.ava.call(
+        "GET", "/v1/admin/activity", params=params, extra_headers=headers
+    )
+    if not response.is_success:
+        return forwarded(response)
+    return JSONResponse({**response.json(), "traces_url": state.settings.traces_url})
 
 
 @router.get("/api/admin/approvals")
