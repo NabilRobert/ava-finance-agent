@@ -9,7 +9,7 @@ import pytest
 
 from ava.agreement import CURRENT_VERSION
 from ava.approvals import decide
-from ava_client import AvaClient
+from ava_client import Accepting, AvaClient
 from tests.ava_client import CALLER_KEY
 from tests.conftest import Databases
 from tests.web_harness import Web, ava_http, web_for
@@ -34,7 +34,7 @@ async def _found(web: Web) -> dict[str, object]:
 async def test_the_name_telegram_gives_is_kept_and_kept_current(web: Web) -> None:
     client = AvaClient(web.ava, CALLER_KEY)
     await client.person(
-        TELEGRAM_ID, "Rina Wulandari", "rinawu", accepted_version=CURRENT_VERSION
+        TELEGRAM_ID, "Rina Wulandari", "rinawu", accepting=Accepting(CURRENT_VERSION)
     )  # D35
     first = await _found(web)
     await client.person(TELEGRAM_ID, "Rina W.", "rina_w")
@@ -46,7 +46,7 @@ async def test_the_name_telegram_gives_is_kept_and_kept_current(web: Web) -> Non
 async def test_a_declined_person_keeps_no_name(web: Web, databases: Databases) -> None:
     client = AvaClient(web.ava, CALLER_KEY)
     person = await client.person(
-        TELEGRAM_ID, "Rina Wulandari", "rinawu", accepted_version=CURRENT_VERSION
+        TELEGRAM_ID, "Rina Wulandari", "rinawu", accepting=Accepting(CURRENT_VERSION)
     )
     assert person.user_id is not None
     async with databases.app.begin() as connection:
@@ -59,7 +59,7 @@ async def test_a_declined_person_keeps_no_name(web: Web, databases: Databases) -
 async def test_a_link_shows_whose_it_is_without_spending_it(web: Web) -> None:
     client = AvaClient(web.ava, CALLER_KEY)
     person = await client.person(
-        TELEGRAM_ID, "Rina Wulandari", "rinawu", accepted_version=CURRENT_VERSION
+        TELEGRAM_ID, "Rina Wulandari", "rinawu", accepting=Accepting(CURRENT_VERSION)
     )
     assert person.user_id is not None
     token = await client.signin_link(person.user_id)
