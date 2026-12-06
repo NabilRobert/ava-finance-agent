@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Everything before Ava's pages (signing in, loading, waiting for approval): Ava's brand
-// panel with a short demo, beside a ruled page that holds the step at hand.
+// panel with a short demo, beside a ruled page that holds the step at hand. Both feet
+// link to the agreement (D35), which anyone may read before signing in.
 import { Lock } from 'lucide-vue-next'
 import AvaWordmark from '@/components/AvaWordmark.vue'
 import LangSwitch from '@/layout/LangSwitch.vue'
@@ -25,6 +26,9 @@ defineProps<{ kicker?: string; head?: string }>()
           ><Lock class="size-4" aria-hidden="true" />{{ $t('signin.onlyYou') }}</span
         >
         <span>{{ $t('signin.inviteOnly') }}</span>
+        <RouterLink to="/terms" class="underline-offset-4 hover:text-white hover:underline">{{
+          $t('agreement.termsLink')
+        }}</RouterLink>
       </div>
     </section>
     <section
@@ -41,8 +45,9 @@ defineProps<{ kicker?: string; head?: string }>()
           </h2>
         </div>
         <slot />
-        <span class="mt-auto flex items-center gap-2 pt-4 text-[13px] text-muted md:hidden">
+        <span class="mt-auto flex flex-wrap items-center gap-2 pt-4 text-[13px] text-muted md:hidden">
           <Lock class="size-3.5" aria-hidden="true" />{{ $t('signin.onlyYouLong') }}
+          <RouterLink to="/terms" class="text-plum-ink hover:underline">{{ $t('agreement.termsLink') }}</RouterLink>
         </span>
       </div>
     </section>

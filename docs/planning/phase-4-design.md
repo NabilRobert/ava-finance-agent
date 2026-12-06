@@ -3,6 +3,10 @@
 **Status (2026-12-04):** written with Arthur piece by piece. Requirement
 numbers point to phase 2, decisions to phase 5.
 
+**Since then:** Ava stands alone (D19) and replaces the frozen tracker (D38).
+Where this design says "Project 9" calls Ava or holds the caller key, read
+Ava's own bot and web back end; nothing reads or writes the tracker.
+
 ## The whole system
 
 ```mermaid

@@ -29,12 +29,16 @@ async def web(databases: Databases, tmp_path: Path) -> AsyncGenerator[Web]:
 
 async def _link_token(web: Web) -> str:
     client = AvaClient(web.ava, CALLER_KEY)
-    person = await client.person(PERSON_ID, "Tester", "tester")
+    person = await client.person(PERSON_ID, "Tester", "tester", accepted_version=1)
+    assert person.user_id is not None
     return await client.signin_link(person.user_id)
 
 
 async def _user_id(web: Web) -> str:
-    return (await AvaClient(web.ava, CALLER_KEY).person(PERSON_ID, "Tester", "tester")).user_id
+    client = AvaClient(web.ava, CALLER_KEY)
+    person = await client.person(PERSON_ID, "Tester", "tester", accepted_version=1)
+    assert person.user_id is not None
+    return person.user_id
 
 
 async def test_a_link_signs_its_person_in_on_the_web(web: Web) -> None:

@@ -15,7 +15,8 @@ CITATION = re.compile(r"\s*\[entry:[0-9a-fA-F-]{36}\]")
 WELCOME = (
     "Hi, I'm Ava. Write what you spent the way you'd tell a friend (\"kopi 35rb\"), "
     "send a receipt photo with a caption, or ask me about your money. "
-    "Send /web to use Ava in your browser."
+    "Send /web to use Ava in your browser. "
+    "Please don't send PINs, passwords or card numbers."
 )
 WAITING = "Thanks! Ava is invite-only for now. You can use it as soon as you're approved."
 STILL_WAITING = "You're still waiting for approval. I'll be ready once you're let in."

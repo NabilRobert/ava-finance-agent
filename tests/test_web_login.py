@@ -152,7 +152,13 @@ async def test_an_error_page_from_ava_is_not_passed_on() -> None:
     def answer(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/v1/people/telegram":
             return httpx.Response(
-                200, json={"user_id": "u1", "status": "approved", "is_new": False}
+                200,
+                json={
+                    "user_id": "u1",
+                    "status": "approved",
+                    "is_new": False,
+                    "needs_agreement": False,
+                },
             )
         return httpx.Response(500, text="<html>Internal Server Error</html>")
 

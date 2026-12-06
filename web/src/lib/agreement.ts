@@ -1,0 +1,85 @@
+// Ava's user agreement (D35): fetching it, accepting it, and reading its text into blocks.
+//
+// The text is Markdown kept in Ava (src/ava/agreement/texts/) and uses four things only:
+// headings, paragraphs, "- " lists (continued on indented lines) and **bold**. Reading
+// those into typed blocks lets Vue render them as elements, never as HTML from a string,
+// and needs no Markdown library for a file this repo writes itself.
+import { getJson, postJson } from './api'
+
+export interface Agreement {
+  version: number
+  language: 'id' | 'en'
+  text: string
+}
+
+export type Block =
+  | { kind: 'heading'; level: number; text: string }
+  | { kind: 'paragraph'; text: string }
+  | { kind: 'list'; items: string[] }
+
+export interface Span {
+  text: string
+  isBold: boolean
+}
+
+const HEADING = /^(#{1,3}) (.+)$/
+const LIST_ITEM = '- '
+const CONTINUATION = '  ' // a list item's next line is indented by two spaces
+const BOLD = /\*\*(.+?)\*\*/g
+
+export function fetchAgreement(language: string): Promise<Agreement> {
+  return getJson<Agreement>('/api/agreement', { language })
+}
+
+export function acceptAgreement(version: number): Promise<{ status?: string }> {
+  return postJson('/api/agreement', { version })
+}
+
+export function readAgreement(markdown: string): Block[] {
+  const blocks: Block[] = []
+  let paragraph: string[] = []
+  let items: string[] = []
+  const finishParagraph = (): void => {
+    if (paragraph.length) blocks.push({ kind: 'paragraph', text: paragraph.join(' ') })
+    paragraph = []
+  }
+  const finishList = (): void => {
+    if (items.length) blocks.push({ kind: 'list', items })
+    items = []
+  }
+  for (const line of markdown.split('\n')) {
+    const [, hashes, title] = HEADING.exec(line.trim()) ?? []
+    if (hashes && title) {
+      finishParagraph()
+      finishList()
+      blocks.push({ kind: 'heading', level: hashes.length, text: title })
+    } else if (line.startsWith(LIST_ITEM)) {
+      finishParagraph()
+      items.push(line.slice(LIST_ITEM.length).trim())
+    } else if (items.length && line.startsWith(CONTINUATION) && line.trim()) {
+      items[items.length - 1] += ` ${line.trim()}`
+    } else if (!line.trim()) {
+      finishParagraph()
+      finishList()
+    } else {
+      finishList()
+      paragraph.push(line.trim())
+    }
+  }
+  finishParagraph()
+  finishList()
+  return blocks
+}
+
+// "Ava keeps **your entries**" → plain and bold pieces, in order.
+export function spansOf(text: string): Span[] {
+  const spans: Span[] = []
+  let shown = 0
+  for (const match of text.matchAll(BOLD)) {
+    if (match.index > shown) spans.push({ text: text.slice(shown, match.index), isBold: false })
+    spans.push({ text: match[1] ?? '', isBold: true })
+    shown = match.index + match[0].length
+  }
+  if (shown < text.length) spans.push({ text: text.slice(shown), isBold: false })
+  return spans
+}

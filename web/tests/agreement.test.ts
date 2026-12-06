@@ -1,0 +1,153 @@
+// The user agreement on the web (D35): its text read into blocks, the screen before Ava's
+// pages, and the public /terms page.
+import { flushPromises, mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory } from 'vue-router'
+import * as api from '@/lib/api'
+import { readAgreement, spansOf } from '@/lib/agreement'
+import App from '@/App.vue'
+import AgreementScreen from '@/components/agreement/AgreementScreen.vue'
+import { createAvaRouter } from '@/router'
+import type { Me } from '@/lib/types'
+
+vi.mock('@/lib/api', async (original) => ({
+  ...(await original<typeof import('@/lib/api')>()),
+  getJson: vi.fn(),
+  postJson: vi.fn(),
+}))
+
+const TEXT = [
+  "# Ava's terms",
+  '',
+  'Version 1. A paragraph',
+  'that wraps.',
+  '',
+  '## Part 1',
+  '- **Your entries:** amount and name,',
+  '  kept until you delete them.',
+  '- Photos never go to a model.',
+].join('\n')
+
+function serve(me: Partial<Me>): void {
+  vi.mocked(api.getJson).mockImplementation(async (path: string) => {
+    if (path === '/api/me') return { bot_username: 'ava_bot', bot_id: '42', ...me }
+    if (path === '/api/agreement') return { version: 1, language: 'en', text: TEXT }
+    return { businesses: [] }
+  })
+}
+
+async function openApp(me: Partial<Me>, path = '/') {
+  serve(me)
+  const router = createAvaRouter(createMemoryHistory())
+  await router.push(path)
+  const app = mount(App, { global: { plugins: [router] } })
+  await flushPromises()
+  await vi.dynamicImportSettled()
+  await flushPromises()
+  return app
+}
+
+async function screen(isNewcomer: boolean) {
+  serve({})
+  const router = createAvaRouter(createMemoryHistory())
+  const view = mount(AgreementScreen, { props: { isNewcomer }, global: { plugins: [router] } })
+  await flushPromises()
+  return view
+}
+
+beforeEach(() => vi.clearAllMocks())
+
+describe('reading the agreement text', () => {
+  it('turns headings, wrapped paragraphs and continued list items into blocks', () => {
+    expect(readAgreement(TEXT)).toEqual([
+      { kind: 'heading', level: 1, text: "Ava's terms" },
+      { kind: 'paragraph', text: 'Version 1. A paragraph that wraps.' },
+      { kind: 'heading', level: 2, text: 'Part 1' },
+      {
+        kind: 'list',
+        items: ['**Your entries:** amount and name, kept until you delete them.', 'Photos never go to a model.'],
+      },
+    ])
+  })
+
+  it('splits bold from plain text', () => {
+    expect(spansOf('Ava keeps **your entries** safe')).toEqual([
+      { text: 'Ava keeps ', isBold: false },
+      { text: 'your entries', isBold: true },
+      { text: ' safe', isBold: false },
+    ])
+  })
+
+  it('shows markup in the text as text, never as HTML', async () => {
+    vi.mocked(api.getJson).mockResolvedValue({ version: 1, language: 'en', text: '<img src=x onerror=alert(1)>' })
+    const router = createAvaRouter(createMemoryHistory())
+    const view = mount(AgreementScreen, { props: { isNewcomer: true }, global: { plugins: [router] } })
+    await flushPromises()
+    expect(view.find('img').exists()).toBe(false)
+    expect(view.get('[data-test=agreement-text]').text()).toContain('<img')
+  })
+})
+
+describe('the agreement before Ava', () => {
+  it('a newcomer who signed in sees the agreement, not the pages', async () => {
+    const app = await openApp({ signed_in: true, status: 'unregistered', needs_agreement: true })
+    expect(app.get('[data-test=agreement-text]').text()).toContain('Photos never go to a model.')
+    expect(app.text()).toContain('Until then, nothing is kept.')
+    expect(app.find('nav').exists()).toBe(false)
+  })
+
+  it('someone already in Ava is told the terms changed', async () => {
+    const app = await openApp({ signed_in: true, status: 'approved', needs_agreement: true })
+    expect(app.text()).toContain('The terms have changed.')
+    expect(app.find('nav').exists()).toBe(false)
+  })
+
+  it('the sign-in page links to the agreement', async () => {
+    const app = await openApp({ signed_in: false })
+    expect(app.findAll('a[href="/terms"]').length).toBeGreaterThan(0)
+  })
+
+  it('/terms shows the agreement to anyone, signed in or not', async () => {
+    const app = await openApp({ signed_in: false }, '/terms')
+    expect(app.text()).toContain('Photos never go to a model.')
+    expect(app.text()).not.toContain('Sign in with Telegram')
+  })
+})
+
+describe('accepting and declining', () => {
+  it('accepting sends the version shown and lets the app reload', async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'pending' })
+    const view = await screen(true)
+    await view.get('[data-test=accept]').trigger('click')
+    await flushPromises()
+    expect(api.postJson).toHaveBeenCalledWith('/api/agreement', { version: 1 })
+    expect(view.emitted('done')).toHaveLength(1)
+  })
+
+  it('a version that changed meanwhile is shown again, not accepted', async () => {
+    vi.mocked(api.postJson).mockRejectedValue(new api.ApiError(409, 'the agreement is now version 2'))
+    const view = await screen(true)
+    await view.get('[data-test=accept]').trigger('click')
+    await flushPromises()
+    expect(view.text()).toContain('The terms were just updated.')
+    expect(view.emitted('done')).toBeUndefined()
+  })
+
+  it('a newcomer who declines is signed out and told nothing was kept', async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'signed_out' })
+    const view = await screen(true)
+    await view.get('[data-test=decline]').trigger('click')
+    await flushPromises()
+    expect(api.postJson).toHaveBeenCalledWith('/api/logout')
+    expect(view.text()).toContain('Nothing was kept.')
+  })
+
+  it('someone already in Ava who declines keeps their data and may delete it', async () => {
+    const view = await screen(false)
+    await view.get('[data-test=decline]').trigger('click')
+    await flushPromises()
+    expect(api.postJson).not.toHaveBeenCalled()
+    expect(view.text()).toContain('your data stays as it is')
+    expect(view.text()).toContain('Delete my data')
+  })
+})

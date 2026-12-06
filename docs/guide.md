@@ -103,7 +103,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    p9[Project 9] -- "X-Caller-Key, Idempotency-Key" --> api["ava/api.py"]
+    p9["the bot, the web back end"] -- "X-Caller-Key, Idempotency-Key" --> api["ava/api.py"]
     api --> gates["ava/gates.py: admit (G1-G5)"]
     gates -- attach --> attach["ava/attach.py: check, shrink, encrypt, store"]
     gates -- ask --> prepare["ava/ask.py: prepare (cache, cap, load, first row)"]
@@ -237,7 +237,8 @@ the same client, `src/ava_client`.
 ```mermaid
 flowchart TD
     msg[Telegram message] --> who["bot/people.py: approved_user"]
-    who -- new account --> admin[notice to Arthur only]
+    who -- agreement not accepted --> terms["bot/agreement.py: show_agreement<br/>summary + Accept / Decline"]
+    terms -- Accept, new account --> admin[notice to Arthur only]
     who -- pending --> wait[“waiting for approval”]
     who -- approved --> draft["POST /v1/entries/drafts (ava/drafts.py)"]
     draft -- draft --> buttons[✅ / ✏️ / ✖ buttons]
@@ -248,8 +249,12 @@ flowchart TD
 
 1. **Who is writing** (`src/bot/people.py: approved_user`): every message asks
    Ava for the user behind the Telegram account (`POST /v1/people/telegram`).
-   A new account is a pending user, and the bot tells the admin, only the
-   admin; a pending person gets a "waiting" reply and nothing else (D23).
+   Anyone who hasn't accepted the newest agreement sees its summary first,
+   with Accept and Decline (`src/bot/agreement.py: show_agreement`, D35); Ava
+   keeps nothing about a newcomer until they tap Accept
+   (`bot/buttons.py: on_accept`). Accepting registers them as a pending user,
+   and the bot tells the admin, only the admin; a pending person gets a
+   "waiting" reply and nothing else (D23).
 2. **A message** (`src/bot/handlers.py: on_text`) goes to Ava as a draft. The
    rules (`src/ava/parsing`) read the amount; the bot shows the draft with
    buttons, or offers the amounts to choose from when one is unclear.
@@ -269,12 +274,16 @@ flowchart TD
    second as the words arrive, and takes the citation markers out.
 5. **Delete** (`/delete`, then a button) asks Ava to delete the person, which
    stops everything at once; `/undo` keeps their data during the 3 days.
+   It works without the newest agreement (`people.py: known_user`), since
+   deleting is how consent is withdrawn (D35).
 6. **An invite link** (`t.me/<bot>?start=join_<token>`, `handlers.py: _join`)
-   asks to join the business behind it (`POST /v1/businesses/join`); the
-   person waits, and the admin is told.
+   asks to join the business behind it (`POST /v1/businesses/join`,
+   `people.py: ask_to_join`); the person waits, and the admin is told. A
+   newcomer accepts the agreement first; the token rides along in the Accept
+   button's data, so accepting still joins.
 7. **The admin's notice** (`bot/people.py: tell_admin_of_newcomer`, and
-   `web/routes_account.py: login` on the web) is sent once, the first time
-   someone appears, built by `bot/replies.py: newcomer_notice`: their name,
+   `web/routes_agreement.py: accept` on the web) is sent once, when a newcomer
+   accepts the agreement and so first exists in Ava, built by `bot/replies.py: newcomer_notice`: their name,
    @username, Telegram id and Ava user id (D23 addendum). Never an IP or device.
 
 ## The flow on the web: signing in and listing entries
@@ -288,8 +297,10 @@ key and the admin key never leave the server.
 flowchart TD
     button["web/src/components/SignIn.vue<br/>Telegram.Login.auth popup"] --> login["POST /api/login<br/>web/routes_account.py: login"]
     login --> check["web/login.py: verify_login<br/>signature (aiogram) + age"]
-    check --> person["POST /v1/people/telegram<br/>new → pending, admin told"]
-    person --> cookie["web/sessions.py: start_session<br/>signed HTTP-only cookie + CSRF token"]
+    check --> person["POST /v1/people/telegram<br/>known? (nothing stored for a newcomer)"]
+    person -- newcomer --> agree["web/routes_agreement.py: accept<br/>registered + accepted, admin told"]
+    person -- known --> cookie["web/sessions.py: start_session<br/>signed HTTP-only cookie + CSRF token"]
+    agree --> cookie
     cookie --> list["GET /api/entries<br/>web/routes_entries.py"]
     list --> ava["GET /v1/entries<br/>ava/api_entries.py: list_entries"]
     ava --> gates["ava/gates.py: check_people (G3, G4)"] --> rows[("ledger_entries")]
@@ -300,8 +311,10 @@ flowchart TD
    signed with a key made from the bot's token.
 2. **Check it** (`src/web/login.py: verify_login`): aiogram's
    `check_signature` checks every field, and the data must be under an hour
-   old. Then Ava gives the user for that Telegram account, a pending one if
-   new (and the admin is told, as on the bot).
+   old. Then Ava gives the user for that Telegram account. A newcomer isn't
+   registered yet: their verified login waits in the cookie alone
+   (`sessions.py: start_newcomer_session`) until they accept the agreement
+   (step 16).
    **Or a link from the bot (D30):** `/web` in Telegram (`bot/handlers.py:
    on_web`) asks Ava for a one-time token (`ava/web_signin.py:
    create_signin_token`, 10 minutes, one per person) and sends
@@ -402,6 +415,23 @@ flowchart TD
     `web/src/lib/person.ts` gives the first name and initials. The bot-link
     screen reads whose link it is first (`POST /api/login/link/preview`, Ava's
     `src/ava/web_signin.py: preview_signin_token`).
+16. **The user agreement** (D35): Ava keeps nothing about a newcomer until they
+    accept. The texts are `src/ava/agreement/texts/v1.id.md` (binding) and
+    `v1.en.md`, with the operator's name and contact filled in from
+    `AVA_OPERATOR_NAME` and `AVA_OPERATOR_CONTACT`
+    (`src/ava/agreement/__init__.py: agreement_text`, served by
+    `src/ava/api_agreement.py`). After sign-in, `App.vue` shows
+    `components/agreement/AgreementScreen.vue` while `/api/me` says
+    `needs_agreement`. Accepting posts `POST /api/agreement`
+    (`src/web/routes_agreement.py: accept`): a newcomer is registered and their
+    acceptance recorded in one transaction
+    (`src/ava/agreement/registration.py: person_with_agreement`); someone
+    already in Ava accepts by user id (`POST /v1/people/{id}/agreement`). The
+    record is `agreement_acceptances` (migration 0018), and the gate is G3
+    (`src/ava/gates.py: check_people`, refusal `agreement_needed`). Declining
+    as a newcomer signs out; anyone else keeps their data and may delete it.
+    `/terms` (`web/src/pages/TermsPage.vue`) shows the text to anyone; the
+    Markdown is read into blocks by `web/src/lib/agreement.ts`, never set as HTML.
 
 ## The flow of a conversation: one Ask thread on Telegram and the web
 
@@ -499,6 +529,9 @@ flowchart TD
 | Failure classifier | A small model call that labels why a failed run failed, from its steps only (never its question); it ships only if it beats the rule baseline by 10 points of macro-F1 | `src/pipeline/classifier/`, `ava-pipeline classify-eval` |
 | Macro-F1 | The F1 score of each label, averaged, so a rare label counts as much as a common one | `classifier/evaluate.py` |
 | Span | One timed step in a trace, with its attributes (rows, table, error type) | `src/pipeline/tracing.py` |
+| User agreement | The terms and privacy notice a person accepts before Ava keeps anything about them; a new version that changes how data is used asks again (D35) | `src/ava/agreement/`, `src/bot/agreement.py`, `web/src/components/agreement/` |
+| Acceptance | The record that a person accepted a version, where (bot or web) and when; the gates refuse a Telegram person without one for the newest version that needs it (`agreement_needed`) | `agreement_acceptances`, `src/ava/agreement/acceptance.py` |
+| Operator | Who the agreement names as responsible for the data (UU PDP), set in the server's `.env`, never the repo | `AVA_OPERATOR_NAME`, `AVA_OPERATOR_CONTACT` |
 | Approval | A newcomer from Telegram is a pending user until Arthur approves them; the gates refuse them (`awaiting_approval`) until then, and their Telegram name is kept only until he decides | `src/ava/approvals.py`, `ava approvals` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `api_entries.py` |
 | Taught word | A word of an entry's name that the owner filed in a category by changing a draft's category; it wins over the word lists and the model next time, for that owner only | `src/ava/categories.py`, `category_words` |
@@ -555,6 +588,12 @@ flowchart TD
 - **Change how much traffic the world has:** `WorldPlan` in
   `src/world/generate.py`. The rates of refusals, retries and failures are
   the constants at the top of `src/world/runs.py`.
+- **Change the user agreement:** for a correction, edit both files in
+  `src/ava/agreement/texts/`. For a change to how data is used, add
+  `v2.id.md` and `v2.en.md` and a line `AgreementVersion(2,
+  needs_acceptance=True)` to `VERSIONS` in `src/ava/agreement/__init__.py`;
+  everyone is asked again. The bot's summary is `SUMMARY` in
+  `src/bot/agreement.py`; keep it in step with the text.
 - **Change the price list:** `src/ava/pricing.py`.
 - **Change what Ava remembers of a thread:** `MEMORY_TOKEN_BUDGET` in
   `src/ava/chat_memory.py`; how long exchanges are kept: `MESSAGE_LIFETIME` in
