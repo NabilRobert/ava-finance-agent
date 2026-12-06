@@ -62,7 +62,7 @@ async def test_an_indonesian_telegram_drafts_and_saves_in_indonesian(talk: Conve
     await talk.person.say("kopi 35rb")
     assert talk.seen()[-1].startswith("kopi · Rp35.000\nPengeluaran · Makan")
     await talk.person.tap(last_buttons(talk.session)[0])
-    assert is_saved_card(talk.seen()[-1], "Tersimpan", "kopi · Rp35.000\nPengeluaran · Makan")
+    assert is_saved_card(talk.seen()[-1], "Tersimpan", "kopi", "Rp35.000", "Pengeluaran · Makan")
 
 
 async def test_any_other_telegram_language_gets_english(talk: Conversation) -> None:

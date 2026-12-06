@@ -58,6 +58,9 @@ class Lines:
     not_saved_heading: str
     # A day on a card: date_pattern with {weekday} {day} {month}, from these names.
     date_pattern: str
+    # A day in the figures box, short to leave room for names: {day} and {month}.
+    short_date_pattern: str
+    short_date_with_year_pattern: str  # the same with {year}, for a day in another year
     # The figures block's column headers, over a list of entries (bot/figures.py).
     entry_header: str
     date_header: str

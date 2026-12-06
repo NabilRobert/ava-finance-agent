@@ -10,6 +10,7 @@ from ava.agreement import CURRENT_VERSION
 from ava.content.tables import ledger_entries, users
 from ava.parsing.amount import Currency
 from bot import layout, replies
+from bot.cell import two_sides
 from bot.lines_en import EN
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
@@ -119,4 +120,5 @@ def test_a_gone_draft_says_its_saved_yen_amount_in_yen() -> None:
         "outcome": "saved",
         "entry": {"transaction_name": "ramen", "amount_minor": 1200, "currency": "JPY"},
     }
-    assert layout.gone_card(gone, EN).as_kwargs()["text"] == "Already saved\nramen · ¥1,200"
+    expected = "Already saved\n" + two_sides("ramen", "¥1,200")[0]  # the amount on the box's edge
+    assert layout.gone_card(gone, EN).as_kwargs()["text"] == expected

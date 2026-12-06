@@ -5,6 +5,7 @@ from typing import Any
 
 from bot import layout
 from bot.agreement import with_bold_heading
+from bot.cell import padded, two_sides
 from bot.lines_en import EN
 from bot.lines_id import ID
 from bot.lines_ja import JA
@@ -13,6 +14,7 @@ TODAY = date(2026, 12, 6)
 # Cards show the day relative to the real today, so their tests build the label the same way.
 DAY = date.today().isoformat()
 SHOWN_DAY = layout.day_label(DAY, EN)
+DETAILS = two_sides("Spent · Makan", SHOWN_DAY)[0]  # the day on the box's right edge
 
 
 def _draft(**changes: Any) -> dict[str, Any]:
@@ -27,17 +29,20 @@ def _draft(**changes: Any) -> dict[str, Any]:
     return {**draft, **changes}
 
 
-def test_a_draft_card_shows_the_name_in_bold_then_its_details_then_the_question() -> None:
+def test_a_draft_card_is_a_bold_first_line_then_its_details_in_the_box() -> None:
     assert layout.draft_card(_draft(), EN).as_html() == (
-        f"<b>kopi</b> · Rp35.000\nSpent · Makan · {SHOWN_DAY}\nSave it?"
+        f"<b>kopi</b> · Rp35.000\n<pre>{DETAILS}</pre>Save it?"
     )
+
+
+def test_the_day_sits_on_the_right_edge_of_the_box() -> None:
+    assert DETAILS.endswith(SHOWN_DAY)
+    assert DETAILS == padded(DETAILS)
 
 
 def test_an_income_draft_says_income() -> None:
-    assert (
-        "\nIncome · Gaji · "
-        in layout.draft_card(_draft(direction="income", category="Gaji"), EN).as_html()
-    )
+    card = layout.draft_card(_draft(direction="income", category="Gaji"), EN).as_html()
+    assert "<pre>Income · Gaji " in card
 
 
 def test_an_unclear_amount_asks_which_with_the_name_in_bold() -> None:
@@ -45,10 +50,18 @@ def test_an_unclear_amount_asks_which_with_the_name_in_bold() -> None:
     assert card.as_html() == "<b>kopi</b>: which amount did you mean?"
 
 
-def test_a_saved_card_keeps_the_entry_under_its_heading() -> None:
+def test_a_saved_card_keeps_the_whole_entry_in_the_box_under_its_heading() -> None:
+    name_line = two_sides("kopi", "Rp35.000")[0]
     assert layout.saved_card(_draft(), has_photo=False, lines=EN).as_html() == (
-        f"✅ <b>Saved</b>\n<b>kopi</b> · Rp35.000\nSpent · Makan · {SHOWN_DAY}"
+        f"✅ <b>Saved</b>\n<pre>{name_line}\n{DETAILS}</pre>"
     )
+
+
+def test_a_long_name_wraps_in_its_column_with_the_amount_on_the_first_line() -> None:
+    long_name = "Makan siang di restoran padang sederhana"
+    card = layout.saved_card(_draft(transaction_name=long_name), False, EN).as_kwargs()["text"]
+    assert padded("Makan siang di restoran padang", to_width=35) + " Rp35.000" in card
+    assert "\n" + padded("sederhana") + "\n" in card
 
 
 def test_a_saved_card_says_when_the_photo_came_with_it() -> None:
@@ -58,7 +71,7 @@ def test_a_saved_card_says_when_the_photo_came_with_it() -> None:
 
 def test_an_entry_already_saved_elsewhere_shows_what_was_saved() -> None:
     gone = {"status": "draft_not_found", "outcome": "saved", "entry": _draft()}
-    assert layout.gone_card(gone, EN).as_html().startswith("<b>Already saved</b>\n<b>kopi</b>")
+    assert layout.gone_card(gone, EN).as_html().startswith("<b>Already saved</b>\n<pre>kopi ")
 
 
 def test_a_dropped_draft_card_is_struck_through_under_not_saved() -> None:
@@ -117,9 +130,9 @@ def test_a_yen_card_shows_yen_and_a_rupiah_reading_is_noted_in_italics() -> None
         .startswith("<b>kopi</b> · ¥1,200\n")
     )
     noted = layout.draft_card(_draft(confirm_currency=True), EN).as_html()
-    assert noted.endswith(f"\n<i>{EN.implied_rupiah}</i>\nSave it?")
+    assert noted.endswith(f"</pre><i>{EN.implied_rupiah}</i>\nSave it?")
 
 
 def test_a_saved_card_shows_the_time_it_was_saved_in_the_persons_own_time() -> None:
     card = layout.saved_card(_draft(saved_at="2026-12-06T14:32:05+07:00"), False, EN)
-    assert card.as_html().startswith("✅ <b>Saved</b> · 14:32\n<b>kopi</b>")
+    assert card.as_html().startswith("✅ <b>Saved</b> · 14:32\n<pre>kopi ")

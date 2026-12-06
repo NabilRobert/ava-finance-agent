@@ -48,9 +48,13 @@ def _answer_from_entries(results: list[Any]) -> str:
     return f"You have {len(entries)} entries. {cited}"
 
 
-def is_saved_card(text: str, heading: str, entry: str) -> bool:
-    """A saved card: "✅ <heading> · HH:MM" (the time Yosan saved it), then the entry."""
-    return re.match(rf"✅ {re.escape(heading)} · \d\d:\d\d\n{re.escape(entry)}", text) is not None
+def is_saved_card(text: str, heading: str, *entry: str) -> bool:
+    """A saved card: "✅ <heading> · HH:MM" (the time Yosan saved it), then the entry's
+    pieces in order in the box, however its padding spaces them out."""
+    heading_line, _, box = text.partition("\n")
+    if re.fullmatch(rf"✅ {re.escape(heading)} · \d\d:\d\d", heading_line) is None:
+        return False
+    return re.match(r"\s+".join(map(re.escape, entry)), " ".join(box.split())) is not None
 
 
 @dataclass
@@ -179,7 +183,7 @@ async def test_an_approved_person_drafts_and_saves_an_entry(talk: Conversation) 
     assert await talk.count(ledger_entries) == 0  # nothing before the ✅
     await talk.person.tap(buttons[0])
     assert buttons[0].startswith("save:")
-    assert is_saved_card(talk.seen()[-1], "Saved", "kopi · Rp35.000\nSpent · Makan")
+    assert is_saved_card(talk.seen()[-1], "Saved", "kopi", "Rp35.000", "Spent · Makan")
     assert await talk.count(ledger_entries) == 1
 
 
@@ -197,7 +201,7 @@ async def test_a_photo_with_a_caption_is_attached_when_saved(talk: Conversation)
     await _approved(talk)
     await talk.person.send_photo(caption="struk indomaret 85rb")
     await talk.person.tap(last_buttons(talk.session)[0])
-    assert is_saved_card(talk.seen()[-1], "Saved with the photo", "struk indomaret · Rp85.000")
+    assert is_saved_card(talk.seen()[-1], "Saved with the photo", "struk indomaret", "Rp85.000")
     assert await talk.count(attachments) == 1
 
 
@@ -212,7 +216,7 @@ async def test_the_amount_can_be_corrected_before_saving(talk: Conversation) -> 
     await talk.person.say("kopi 35rb")
     await talk.person.tap(last_buttons(talk.session)[1])  # ✏️
     await talk.person.say("40rb")
-    assert is_saved_card(talk.seen()[-1], "Saved", "kopi · Rp40.000")
+    assert is_saved_card(talk.seen()[-1], "Saved", "kopi", "Rp40.000")
 
 
 async def test_an_unclear_amount_offers_choices(talk: Conversation) -> None:
@@ -221,7 +225,7 @@ async def test_an_unclear_amount_offers_choices(talk: Conversation) -> None:
     choices = last_buttons(talk.session)
     await talk.person.tap(choices[1])
     assert [choice.rsplit(":", 1)[-1] for choice in choices[:2]] == ["25", "25000"]
-    assert is_saved_card(talk.seen()[-1], "Saved", "kopi · Rp25.000")
+    assert is_saved_card(talk.seen()[-1], "Saved", "kopi", "Rp25.000")
 
 
 async def test_a_card_number_is_refused(talk: Conversation) -> None:
@@ -347,9 +351,9 @@ async def test_a_draft_saved_already_says_so_on_save_or_drop(talk: Conversation)
     save, drop = _button(talk, "save:"), _button(talk, "drop:")
     await talk.person.tap(save)  # as if saved on the web first (D37)
     await talk.person.tap(save)
-    assert talk.seen()[-1].startswith("Already saved\nkopi · Rp35.000")
+    assert " ".join(talk.seen()[-1].split()).startswith("Already saved kopi Rp35.000")
     await talk.person.tap(drop)
-    assert talk.seen()[-1].startswith("Already saved\nkopi · Rp35.000")
+    assert " ".join(talk.seen()[-1].split()).startswith("Already saved kopi Rp35.000")
 
 
 async def test_saving_a_draft_turned_down_already_says_so(talk: Conversation) -> None:
