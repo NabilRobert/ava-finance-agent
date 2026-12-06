@@ -19,7 +19,7 @@ from aiogram.utils.formatting import Text
 
 from ava.parsing.amount import Currency
 from ava.parsing.home_currency import parse_amount_in
-from ava_client import Upload
+from ava_client import Accepting, Upload
 from bot import agreement, home_currency, layout, replies
 from bot.cell import sendable
 from bot.lines import Lines
@@ -198,7 +198,7 @@ async def on_accept(callback: CallbackQuery, bot: Bot, context: BotContext) -> N
         return  # not data this bot sent
     try:
         person = await context.client.person(
-            who.id, who.full_name, who.username, accepted_version=int(version)
+            who.id, who.full_name, who.username, accepting=Accepting(int(version))
         )
     except httpx.HTTPStatusError as error:
         if error.response.status_code != CONFLICT:

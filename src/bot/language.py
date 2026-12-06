@@ -1,6 +1,7 @@
 """Which language the bot speaks to a person: Telegram's language for them (D41).
 
-Telegram sends the app's language with every update, so nothing is stored for it.
+Telegram sends the app's language with every update. Ava keeps the latest one too
+(bot/people.py), only so the daily summary, sent with no update to read, is in it (D42).
 Japanese and Indonesian get their own words; everything else gets English.
 """
 

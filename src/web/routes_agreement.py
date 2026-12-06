@@ -16,6 +16,7 @@ from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from ava_client import Accepting
 from bot.replies import newcomer_notice
 from web.sessions import LoginChange
 from web.state import forwarded, web_state
@@ -62,8 +63,7 @@ async def accept(
             telegram_user_id,
             str(request.session.get("display_name")),
             request.session.get("username"),
-            accepted_version=body.version,
-            channel="web",
+            accepting=Accepting(body.version, "web"),
         )
     except httpx.HTTPStatusError as refusal:
         return forwarded(refusal.response)  # 409: the agreement changed; the page reloads it

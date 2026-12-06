@@ -16,6 +16,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from ava.telemetry import configure_tracing, inject_trace_context
 from ava_client import AvaClient
 from bot import buttons, handlers, replies
+from bot.daily_summary import run_daily_summaries
 from bot.people import BotContext
 from bot.reply_limit import ReplyLimit
 from bot.settings import BotSettings
@@ -70,11 +71,13 @@ async def _run(settings: BotSettings) -> None:
         )
         bot = Bot(token)
         bot.session.middleware(ReplyLimit())  # at most 20 new messages a minute (D38)
+        summaries = asyncio.create_task(run_daily_summaries(bot, context.client))  # D42
         try:
             dispatcher = build_dispatcher(context)
             await publish_commands(bot)
             await dispatcher.start_polling(bot)  # pyright: ignore[reportUnknownMemberType] -- aiogram types its **kwargs loosely
         finally:
+            summaries.cancel()
             await bot.session.close()
 
 

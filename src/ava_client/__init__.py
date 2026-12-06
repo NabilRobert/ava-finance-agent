@@ -26,6 +26,14 @@ class Person:
 
 
 @dataclass(frozen=True)
+class Accepting:
+    """The person just tapped Accept on this version of the agreement, here (D35)."""
+
+    version: int
+    channel: str = "bot"  # or "web"
+
+
+@dataclass(frozen=True)
 class Upload:
     content: bytes
     filename: str = "photo.jpg"
@@ -76,16 +84,19 @@ class AvaClient:
         telegram_user_id: int,
         display_name: str,
         username: str | None,
-        accepted_version: int | None = None,
-        channel: str = "bot",
+        accepting: Accepting | None = None,
+        language: str | None = None,
     ) -> Person:
-        """Who this account is. A newcomer is registered only with `accepted_version` (D35)."""
+        """Who this account is. A newcomer is registered only when `accepting` (D35).
+
+        `language` is Telegram's language for them, kept for the daily summary (D42)."""
         body = {
             "telegram_user_id": telegram_user_id,
             "display_name": display_name,
             "username": username,
-            "accepted_version": accepted_version,
-            "channel": channel,
+            "accepted_version": accepting.version if accepting else None,
+            "channel": accepting.channel if accepting else "bot",
+            "language": language,
         }
         response = await self._http.post(
             "/v1/people/telegram", json=body, headers=self._headers(False)
@@ -240,3 +251,25 @@ class AvaClient:
             headers=self._headers(False),
         )
         response.raise_for_status()
+
+    async def due_summaries(self) -> list[dict[str, Any]]:
+        """Every daily summary whose time has come (D42); the bot sends and marks each."""
+        response = await self._http.get("/v1/daily-summaries/due", headers=self._headers(False))
+        response.raise_for_status()
+        return response.json()["summaries"]
+
+    async def summary_sent(self, user_id: str, day: str) -> None:
+        response = await self._http.post(
+            f"/v1/daily-summaries/{user_id}/sent", json={"day": day}, headers=self._headers(False)
+        )
+        response.raise_for_status()
+
+    async def set_daily_summary(self, user_id: str, is_enabled: bool) -> dict[str, Any]:
+        """Turns the person's daily summary on or off; the answer has its time too."""
+        response = await self._http.put(
+            f"/v1/people/{user_id}/daily-summary",
+            json={"is_enabled": is_enabled},
+            headers=self._headers(False),
+        )
+        response.raise_for_status()
+        return response.json()

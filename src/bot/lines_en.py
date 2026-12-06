@@ -19,6 +19,7 @@ EN = Lines(
         ("web", "A sign-in link for the web app"),
         ("delete", "Delete everything kept about you"),
         ("undo", "Undo a deletion within 3 days"),
+        ("summary", "Daily summary on or off"),
     ),
     help_intro=(
         'Write what you spent the way you\'d tell a friend ("kopi 35rb"), send a receipt '
@@ -102,4 +103,18 @@ EN = Lines(
     discard_button="Don't save",
     delete_button="Delete my data",
     keep_button="Keep it",
+    summary_yesterday="Yesterday",
+    summary_today="Today so far",
+    summary_entries="Entries",
+    summary_top="Top spending",
+    summary_nothing=(
+        'Nothing noted. Write what you spent the way you\'d tell a friend, like "kopi 35rb".'
+    ),
+    summary_footer="/summary off stops these. Change the time on the Account page.",
+    summary_off="Daily summary off. /summary on turns it back on.",
+    summary_on="Daily summary on, every day at {time}. Change the time on the Account page.",
+    summary_usage=(
+        "/summary on or /summary off: your day in numbers, every day at "
+        "the time you pick on the Account page."
+    ),
 )

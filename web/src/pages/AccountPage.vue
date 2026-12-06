@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The person's settings: language and light or dark for this browser, their home currency
-// (D39), signing out, and deleting everything Ava keeps about them (with 3 days to undo).
+// (D39), the daily summary (D42), signing out, and deleting everything Ava keeps about them
+// (with 3 days to undo).
 import { Download, LogOut } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -11,6 +12,7 @@ import type { Currency } from '@/lib/money'
 import { handle } from '@/lib/person'
 import { applyTheme, savedTheme, type Lang, type Theme } from '@/lib/preferences'
 import { session, signOut } from '@/lib/session'
+import DailySummaryRow from '@/components/account/DailySummaryRow.vue'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
 import PersonAvatar from '@/components/PersonAvatar.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
@@ -126,6 +128,7 @@ async function leave(): Promise<void> {
             @update:model-value="pickCurrency"
           />
         </div>
+        <DailySummaryRow />
         <div
           class="flex flex-col gap-2.5 border-t border-line py-3.5 md:flex-row md:items-center md:gap-4"
           data-test="export-row"

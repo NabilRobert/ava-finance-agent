@@ -1,0 +1,110 @@
+"""The daily summary on Telegram (D42): the day's numbers in a fixed template, no model.
+
+`run_daily_summaries` runs beside the bot's polling: every minute it asks Ava which
+summaries are due, sends each in the person's language (kept from their last message),
+and tells Ava it went. Someone who blocked the bot is marked as sent too, so the bot
+doesn't try them again every minute. `/summary on` and `/summary off` switch it; the time
+is set on the web's Account page.
+
+    **Yesterday · Sat 6 Dec**
+    Spent                                         Rp185.000
+    Income                                      Rp2.500.000
+    Entries                                               6
+
+    Top spending
+    Makan                                          Rp95.000
+"""
+
+import asyncio
+import logging
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+from aiogram import Bot
+from aiogram.exceptions import TelegramForbiddenError
+from aiogram.filters import CommandObject
+from aiogram.types import Message
+from aiogram.utils.formatting import Bold, Pre, Text
+
+from ava_client import AvaClient
+from bot import replies
+from bot.cell import box, sendable
+from bot.figures import laid_out
+from bot.layout import CARD_SEPARATOR, day_label
+from bot.lines import Lines
+from bot.people import BotContext, approved_user
+
+CHECK_EVERY_SECONDS = 60
+log = logging.getLogger(__name__)
+
+
+def summary_message(summary: dict[str, Any], lines: Lines) -> Text:
+    heading = lines.summary_today if summary["is_today"] else lines.summary_yesterday
+    title = Bold(heading + CARD_SEPARATOR + day_label(summary["day"], lines))
+    if not summary["entry_count"]:
+        return Text(title, "\n", lines.summary_nothing, "\n\n", lines.summary_footer)
+    return Text(title, "\n", Pre(box(_blocks(summary, lines))), "\n", lines.summary_footer)
+
+
+def _blocks(summary: dict[str, Any], lines: Lines) -> list[list[str]]:
+    """The totals, one line per direction and currency (never mixed, D39), then the top
+    spending categories under their own heading."""
+    totals: list[list[str]] = []
+    for each in summary["totals"]:
+        if each["spent_minor"]:
+            totals.append([lines.spent, replies.money(each["spent_minor"], each["currency"])])
+        if each["income_minor"]:
+            totals.append([lines.income, replies.money(each["income_minor"], each["currency"])])
+    totals.append([lines.summary_entries, str(summary["entry_count"])])
+    top = [
+        [each["category"], replies.money(each["amount_minor"], each["currency"])]
+        for each in summary["top_spending"]
+    ]
+    blocks = [laid_out(totals, None)]
+    if top:
+        blocks.append(laid_out(top, [lines.summary_top, ""]))
+    return blocks
+
+
+async def send_due_summaries(bot: Bot, client: AvaClient) -> int:
+    """Sends every due summary; how many reached Telegram."""
+    delivered = 0
+    for summary in await client.due_summaries():
+        lines = replies.LINES.get(summary["language"] or "en", replies.LINES["en"])
+        try:
+            content = sendable(summary_message(summary, lines))
+            await bot.send_message(summary["telegram_user_id"], **content)
+            delivered += 1
+        except TelegramForbiddenError:
+            log.info("a person has blocked the bot; their summary is skipped")
+        await client.summary_sent(summary["user_id"], summary["day"])
+    return delivered
+
+
+async def run_daily_summaries(
+    bot: Bot, client: AvaClient, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep
+) -> None:
+    """Forever, once a minute; a failed round is logged and the next one tries again."""
+    while True:
+        try:
+            await send_due_summaries(bot, client)
+        except Exception:
+            log.exception("sending the daily summaries failed; trying again in a minute")
+        await sleep(CHECK_EVERY_SECONDS)
+
+
+async def on_summary(message: Message, context: BotContext, command: CommandObject) -> None:
+    """`/summary on` or `/summary off`; anything else explains the two."""
+    if message.from_user is None:
+        return
+    user_id = await approved_user(message.from_user, message, context)
+    if user_id is None:
+        return
+    lines = replies.lines_for(message.from_user)
+    choice = (command.args or "").strip().lower()
+    if choice not in ("on", "off"):
+        await message.answer(lines.summary_usage)
+        return
+    settings = await context.client.set_daily_summary(user_id, is_enabled=choice == "on")
+    reply = lines.summary_on.format(time=settings["at"]) if choice == "on" else lines.summary_off
+    await message.answer(reply)

@@ -22,6 +22,7 @@ ID = Lines(
         ("web", "Tautan masuk untuk aplikasi web"),
         ("delete", "Hapus semua yang disimpan tentangmu"),
         ("undo", "Batalkan penghapusan dalam 3 hari"),
+        ("summary", "Ringkasan harian nyala atau mati"),
     ),
     help_intro=(
         'Tulis pengeluaranmu seperti cerita ke teman ("kopi 35rb"), kirim foto struk '
@@ -111,4 +112,16 @@ ID = Lines(
     discard_button="Jangan simpan",
     delete_button="Hapus dataku",
     keep_button="Simpan saja",
+    summary_yesterday="Kemarin",
+    summary_today="Hari ini sejauh ini",
+    summary_entries="Catatan",
+    summary_top="Pengeluaran terbesar",
+    summary_nothing='Belum ada yang dicatat. Tulis seperti cerita ke teman, misalnya "kopi 35rb".',
+    summary_footer="/summary off untuk berhenti. Ubah jamnya di halaman Akun.",
+    summary_off="Ringkasan harian mati. /summary on untuk menyalakannya lagi.",
+    summary_on="Ringkasan harian nyala, setiap hari jam {time}. Ubah jamnya di halaman Akun.",
+    summary_usage=(
+        "/summary on atau /summary off: ringkasan harimu, setiap hari pada "
+        "jam yang kamu pilih di halaman Akun."
+    ),
 )

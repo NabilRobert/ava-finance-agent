@@ -22,6 +22,7 @@
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     Column,
     Date,
@@ -34,8 +35,11 @@ from sqlalchemy import (
     String,
     Table,
     Text,
+    Time,
     Uuid,
     func,
+    text,
+    true,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
@@ -113,6 +117,12 @@ users = Table(
         nullable=False,
         server_default=Currency.IDR.value,
     ),
+    # The daily summary (D42): Telegram's language for them, kept so a night-time message is
+    # in their words; whether they get it, when, and the day the last one covered.
+    Column("language", String(2), nullable=True),
+    Column("summary_enabled", Boolean, nullable=False, server_default=true()),
+    Column("summary_time", Time, nullable=False, server_default=text("'00:01'")),
+    Column("summary_sent_for", Date, nullable=True),
 )
 
 approval_requests = Table(

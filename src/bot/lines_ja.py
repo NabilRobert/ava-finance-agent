@@ -19,6 +19,7 @@ JA = Lines(
         ("web", "ウェブアプリのサインインリンク"),
         ("delete", "あなたについて保管しているものをすべて削除"),
         ("undo", "3日以内なら削除を取り消す"),
+        ("summary", "日次まとめのオン・オフ"),
     ),
     help_intro=(
         "使ったお金を友だちに話すように書く（「kopi 35rb」）か、レシートの写真に説明を付けて"
@@ -105,4 +106,16 @@ JA = Lines(
     discard_button="保存しない",
     delete_button="データを削除",
     keep_button="残す",
+    summary_yesterday="昨日",
+    summary_today="今日これまで",
+    summary_entries="件数",
+    summary_top="支出の多い項目",
+    summary_nothing="記録はありません。友だちに話すように書いてください（例：「kopi 35rb」）。",
+    summary_footer="/summary off で停止します。時刻はアカウントページで変更できます。",
+    summary_off="日次まとめをオフにしました。/summary on で再開します。",
+    summary_on="日次まとめをオンにしました。毎日{time}に届きます。時刻はアカウントページで変更できます。",
+    summary_usage=(
+        "/summary on または /summary off："
+        "アカウントページで選んだ時刻に、毎日1日のまとめを送ります。"
+    ),
 )

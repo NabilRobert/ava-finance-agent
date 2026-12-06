@@ -24,7 +24,7 @@ import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -55,6 +55,7 @@ from ava.api_shared import (
     state_of,
 )
 from ava.api_signin import router as signin_router
+from ava.api_summaries import router as summaries_router
 from ava.approvals import TelegramPerson, find_telegram_user
 from ava.ask import AskServices, Question, answer_stream, prepare
 from ava.attach import AttachKeys, AttachRequest, attach
@@ -99,6 +100,8 @@ class TelegramPersonBody(BaseModel):
     # Set when the person has just tapped Accept on this version of the agreement (D35).
     accepted_version: int | None = Field(default=None, gt=0)
     channel: AgreementChannel = AgreementChannel.BOT
+    # Telegram's language for the person, kept for messages sent at night (D42).
+    language: Literal["en", "id", "ja"] | None = None
 
 
 class DeletionRequest(BaseModel):
@@ -186,7 +189,7 @@ async def person_for_telegram(
     """
     state = state_of(request)
     require_caller(state, caller_key)
-    person = TelegramPerson(body.telegram_user_id, body.display_name, body.username)
+    person = TelegramPerson(body.telegram_user_id, body.display_name, body.username, body.language)
     acceptance = (
         None if body.accepted_version is None else Acceptance(body.accepted_version, body.channel)
     )
@@ -231,6 +234,7 @@ ROUTERS = (
     chat_router,
     agreement_router,
     currency_router,
+    summaries_router,
 )
 
 

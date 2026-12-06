@@ -21,6 +21,7 @@ from bot import layout, replies
 from bot.agreement import show_agreement
 from bot.answers import CHANNEL, stream_answer
 from bot.cell import sendable
+from bot.daily_summary import on_summary
 from bot.people import BotContext, approved_user, ask_to_join, known_user
 
 INVITE_PREFIX = "join_"  # an invite link is t.me/<bot>?start=join_<token> (D23)
@@ -159,6 +160,7 @@ def messages_router() -> Router:
     router.message(Command("undo"))(on_undo)
     router.message(Command("web"))(on_web)
     router.message(Command("new"))(on_new_topic)
+    router.message(Command("summary"))(on_summary)
     router.message(F.text, StateFilter(None))(on_text)
     router.message(F.photo)(on_photo)
     return router

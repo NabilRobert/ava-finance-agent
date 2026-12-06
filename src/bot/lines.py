@@ -75,6 +75,16 @@ class Lines:
     home_currency_chosen_yen: str
     rupiah_button: str
     yen_button: str
+    # The daily summary (D42), laid out by bot/daily_summary.py.
+    summary_yesterday: str  # the heading for a time before noon
+    summary_today: str  # the heading for a time from noon on
+    summary_entries: str
+    summary_top: str
+    summary_nothing: str  # a day with no entries: a short nudge
+    summary_footer: str
+    summary_off: str
+    summary_on: str  # {time}
+    summary_usage: str
     # Buttons.
     save_button: str
     amount_button: str
