@@ -16,7 +16,7 @@ from bot.lines_ja import JA
 from bot.replies import LINES
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
-from tests.test_bot import Conversation, talk_to_bot
+from tests.test_bot import Conversation, is_saved_card, talk_to_bot
 
 SLOT = re.compile(r"\{(\w+)\}")
 
@@ -62,7 +62,7 @@ async def test_an_indonesian_telegram_drafts_and_saves_in_indonesian(talk: Conve
     await talk.person.say("kopi 35rb")
     assert talk.seen()[-1].startswith("kopi · Rp35.000\nPengeluaran · Makan")
     await talk.person.tap(last_buttons(talk.session)[0])
-    assert talk.seen()[-1].startswith("✅ Tersimpan\nkopi · Rp35.000\nPengeluaran · Makan")
+    assert is_saved_card(talk.seen()[-1], "Tersimpan", "kopi · Rp35.000\nPengeluaran · Makan")
 
 
 async def test_any_other_telegram_language_gets_english(talk: Conversation) -> None:
