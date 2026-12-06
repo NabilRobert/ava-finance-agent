@@ -14,7 +14,7 @@ defineProps<{ kicker?: string; head?: string }>()
   <div class="grid min-h-dvh md:grid-cols-[minmax(360px,540px)_minmax(0,1fr)]">
     <!-- The brand panel is the notebook's cover, with a spine shadow along its inner edge. -->
     <section
-      class="flex flex-col gap-3.5 bg-brand px-6 pt-10 pb-6 text-white shadow-[inset_0_-10px_0_rgb(0_0_0/0.16)] md:gap-7 md:px-14 md:pt-12 md:pb-11 md:shadow-[inset_-16px_0_0_rgb(0_0_0/0.16),inset_-17px_0_0_rgb(255_255_255/0.08)]"
+      class="flex flex-col gap-3.5 bg-pattern-brand px-6 pt-10 pb-6 text-white shadow-[inset_0_-10px_0_rgb(0_0_0/0.16)] md:gap-7 md:px-14 md:pt-12 md:pb-11 md:shadow-[inset_-16px_0_0_rgb(0_0_0/0.16),inset_-17px_0_0_rgb(255_255_255/0.08)]"
     >
       <div class="flex items-center justify-between"><AvaWordmark size="hero" /><LangSwitch class="md:hidden" /></div>
       <h1 class="m-0 text-[32px] leading-[1.08] font-semibold tracking-[-0.02em] text-balance md:text-[50px]">
