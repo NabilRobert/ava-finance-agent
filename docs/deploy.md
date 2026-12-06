@@ -61,13 +61,25 @@ owner pseudonyms in the marts, and the local default must never reach real data.
 
 ## Every day
 
-- **Deletions** whose 3-day grace period is over are purged by:
+- **Deletions** whose 3-day grace period is over are purged, at most two people
+  a day, with one Telegram alert to the admin for each (D38, rule 8). It runs
+  with the owner's login (`AVA_MIGRATOR_DATABASE_URL`), since Ava's own login
+  can't delete a person, and needs `TELEGRAM_BOT_TOKEN` and
+  `AVA_ADMIN_TELEGRAM_ID` for the alerts:
 
   ```bash
   docker compose -f compose.prod.yaml run --rm ava ava purge-deletions
   ```
 
-  Run it daily, from cron or a systemd timer.
+- **The purge** drops drafts older than a week, idempotency keys older than a
+  month, and expired sign-in links, invites and cached answers (D38, rule 7),
+  also with the owner's login:
+
+  ```bash
+  docker compose -f compose.prod.yaml run --rm ava ava purge
+  ```
+
+  Run both daily, from cron or a systemd timer.
 - **Backups**: the database and the files volume belong together (D18).
   Restoring files without the database leaves rows without files; files of a
   deleted owner stay unreadable, since their key is gone.

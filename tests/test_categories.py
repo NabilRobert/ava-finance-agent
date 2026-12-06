@@ -243,5 +243,5 @@ async def test_deleting_a_person_forgets_the_words_they_taught(
     now = datetime.now(UTC)
     async with databases.app.begin() as connection:
         await request_deletion(connection, Owner(kind=OwnerKind.USER, owner_id=user_id), now)
-    await purge_due_deletions(databases.app, now + GRACE_PERIOD * 2, FileStore(tmp_path))
+    await purge_due_deletions(databases.owner, now + GRACE_PERIOD * 2, FileStore(tmp_path))
     assert await _count(databases, category_words) == 0

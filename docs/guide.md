@@ -532,6 +532,11 @@ flowchart TD
 - **Add a grader:** a value in `Grader` (`src/ava/metadata/vocabulary.py`), a
   migration that replaces the `grader` CHECK constraint, its check in
   `src/ava/graders.py`, and its name in `web/src/i18n/*/activity.ts`.
+- **Change how long old rows are kept, or the daily deletion cap:**
+  `DRAFT_RETENTION` and `IDEMPOTENCY_RETENTION` in `src/ava/retention.py`;
+  `MAX_DELETIONS_PER_DAY` in `src/ava/deletion.py`. Both jobs run with the
+  owner's login (`src/ava/owner_jobs.py`): Ava's own login can't delete people
+  (migration 0018).
 - **Update a base image:** look up the tag's new digest with
   `docker buildx imagetools inspect <image:tag>` and replace the `@sha256:…`
   after it everywhere it appears (`Dockerfile`, `dashboard/Dockerfile`,

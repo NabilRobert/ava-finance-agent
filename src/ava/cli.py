@@ -2,7 +2,8 @@
 
 ava serve                 # the API on 127.0.0.1:8000
 ava index-help            # re-embed the help pages (calls the embedding model)
-ava purge-deletions       # delete owners whose 3-day grace period is over
+ava purge-deletions       # delete owners past their 3-day grace, 2 a day (owner login)
+ava purge                 # drop old drafts, idempotency keys and expired links (owner login)
 ava approvals list        # newcomers waiting for Arthur (D23)
 ava approvals approve ID  # let one in; `decline ID` turns one away
 """
@@ -10,7 +11,6 @@ ava approvals approve ID  # let one in; `decline ID` turns one away
 import asyncio
 import uuid
 from collections.abc import Awaitable, Callable
-from datetime import UTC, datetime
 
 import typer
 import uvicorn
@@ -18,10 +18,9 @@ from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 
 from ava.api import create_app
 from ava.approvals import decide, list_pending
-from ava.deletion import purge_due_deletions
-from ava.file_store import FileStore
 from ava.help_index import OpenAICompatibleEmbedder, rebuild_help_index
 from ava.mcp_server import build_mcp_server
+from ava.owner_jobs import run_deletions, run_purge
 from ava.settings import AvaSettings
 from ava.telemetry import configure_tracing
 
@@ -67,18 +66,20 @@ async def _index(settings: AvaSettings, embedder: OpenAICompatibleEmbedder) -> i
 
 @app.command(name="purge-deletions")
 def purge_deletions() -> None:
-    purged = asyncio.run(_purge(AvaSettings()))
-    typer.echo(f"deleted {purged} owners whose grace period was over")
+    """Deletes owners past their grace period, at most 2 a day, alerting on each (owner login)."""
+    run = asyncio.run(run_deletions(AvaSettings()))
+    typer.echo(f"deleted {len(run.deleted)} owners; {run.still_due} wait for the next day")
 
 
-async def _purge(settings: AvaSettings) -> int:
-    engine = create_async_engine(
-        settings.require(settings.app_database_url, "AVA_APP_DATABASE_URL")
+@app.command()
+def purge() -> None:
+    """Drops what was needed only for a while (owner login)."""
+    result = asyncio.run(run_purge(AvaSettings()))
+    typer.echo(
+        f"purged {result.drafts} drafts, {result.idempotency_keys} idempotency keys, "
+        f"{result.signin_links} sign-in links, {result.invites} invites, "
+        f"{result.cached_answers} cached answers"
     )
-    try:
-        return await purge_due_deletions(engine, datetime.now(UTC), FileStore(settings.files_dir))
-    finally:
-        await engine.dispose()
 
 
 @app.command()

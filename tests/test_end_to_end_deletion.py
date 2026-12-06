@@ -170,7 +170,8 @@ async def test_a_deleted_person_is_gone_from_ava_and_the_pipeline(
         assert asked.status_code == 200
     files_before = len(list(files_dir.rglob("*.sealed")))
     after_grace = datetime.now(UTC) + GRACE_PERIOD + GRACE_PERIOD
-    assert await purge_due_deletions(databases.app, after_grace, FileStore(files_dir)) == 1
+    run = await purge_due_deletions(databases.owner, after_grace, FileStore(files_dir))
+    assert len(run.deleted) == 1
     await _run_pipeline(databases, warehouse_path, lake_dir)
 
     assert before["raw_requests"] > 0 and before["raw_steps"] > 0  # the pipeline had them
@@ -196,7 +197,7 @@ async def test_a_deleted_person_is_gone_from_the_lake_after_the_nightly_rewrite(
             "/v1/deletions", json={"owner_kind": "user", "owner_id": leaving}, headers=CALLER
         )
     await purge_due_deletions(
-        databases.app, datetime.now(UTC) + GRACE_PERIOD * 2, FileStore(files_dir)
+        databases.owner, datetime.now(UTC) + GRACE_PERIOD * 2, FileStore(files_dir)
     )
     await _run_pipeline(databases, warehouse_path, lake_dir)
     assert _lake_rows(lake_dir, leaving) > 0  # the lake keeps them until the nightly run

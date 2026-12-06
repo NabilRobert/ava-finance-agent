@@ -1,0 +1,120 @@
+"""The owner's daily jobs (D38, rules 7 and 8): deletions capped at two a day with an alert
+each, Ava's own login unable to delete people, and old rows purged."""
+
+import uuid
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+from sqlalchemy import delete, func, select
+from sqlalchemy.exc import DBAPIError
+
+from ava.content.tables import entry_drafts, idempotency_keys, users, web_signin_tokens
+from ava.deletion import GRACE_PERIOD, purge_due_deletions, request_deletion
+from ava.file_store import FileStore
+from ava.metadata.records import Owner
+from ava.metadata.vocabulary import EntryDirection, OwnerKind
+from ava.owner_jobs import run_deletions
+from ava.retention import DRAFT_RETENTION, IDEMPOTENCY_RETENTION, purge_expired
+from ava.settings import AvaSettings
+from tests.ava_client import add_person
+from tests.conftest import Databases
+
+
+class CollectedAlerts:
+    def __init__(self) -> None:
+        self.sent: list[str] = []
+
+    def send(self, text: str) -> None:
+        self.sent.append(text)
+
+
+async def _people_asking_to_leave(databases: Databases, count: int, asked: datetime) -> None:
+    for _ in range(count):
+        owner = Owner(kind=OwnerKind.USER, owner_id=await add_person(databases.app))
+        async with databases.app.begin() as connection:
+            await request_deletion(connection, owner, asked)
+
+
+async def test_at_most_two_people_are_deleted_a_day(databases: Databases, tmp_path: Path) -> None:
+    asked = datetime.now(UTC) - GRACE_PERIOD * 2
+    await _people_asking_to_leave(databases, 3, asked)
+    today = datetime.now(UTC)
+    first = await purge_due_deletions(databases.owner, today, FileStore(tmp_path))
+    again = await purge_due_deletions(databases.owner, today, FileStore(tmp_path))
+    tomorrow = await purge_due_deletions(
+        databases.owner, today + timedelta(days=1), FileStore(tmp_path)
+    )
+    assert (len(first.deleted), first.still_due) == (2, 1)
+    assert (len(again.deleted), again.still_due) == (0, 1)
+    assert (len(tomorrow.deleted), tomorrow.still_due) == (1, 0)
+
+
+async def test_each_deletion_alerts_the_admin_without_naming_anyone(
+    databases: Databases, tmp_path: Path
+) -> None:
+    await _people_asking_to_leave(databases, 3, datetime.now(UTC) - GRACE_PERIOD * 2)
+    owner_url = databases.owner.url.render_as_string(hide_password=False)
+    settings = AvaSettings(owner_database_url=owner_url, files_dir=tmp_path)
+    alerts = CollectedAlerts()
+    run = await run_deletions(settings, alerts)
+    assert len(alerts.sent) == len(run.deleted) == 2
+    assert all("1 more wait for tomorrow" in text for text in alerts.sent)
+    assert all(owner.owner_id.hex[:6] in " ".join(alerts.sent) for owner in run.deleted)
+
+
+async def test_avas_own_login_cannot_delete_a_person(databases: Databases) -> None:
+    person = await add_person(databases.app)
+    with pytest.raises(DBAPIError, match="permission denied"):
+        async with databases.app.begin() as connection:
+            await connection.execute(delete(users).where(users.c.user_id == person))
+
+
+async def _draft_made(databases: Databases, user_id: uuid.UUID, made: datetime) -> None:
+    async with databases.app.begin() as connection:
+        await connection.execute(
+            entry_drafts.insert().values(
+                draft_id=uuid.uuid4(),
+                request_id=uuid.uuid4(),
+                user_id=user_id,
+                transaction_name="kopi",
+                amount_minor=35_000,
+                currency="IDR",
+                direction=EntryDirection.SPENDING,
+                occurred_on=made.date(),
+                created_at=made,
+            )
+        )
+
+
+async def _count(databases: Databases, table: object) -> int:
+    async with databases.owner.connect() as connection:
+        return await connection.scalar(select(func.count()).select_from(table)) or 0  # type: ignore[arg-type]
+
+
+async def test_the_purge_drops_only_what_outlived_its_use(databases: Databases) -> None:
+    now = datetime.now(UTC)
+    person = await add_person(databases.app)
+    await _draft_made(databases, person, now - DRAFT_RETENTION - timedelta(hours=1))
+    await _draft_made(databases, person, now - timedelta(hours=1))
+    async with databases.app.begin() as connection:
+        for age in (IDEMPOTENCY_RETENTION + timedelta(days=1), timedelta(days=1)):
+            await connection.execute(
+                idempotency_keys.insert().values(
+                    idempotency_key=uuid.uuid4().hex,
+                    request_id=uuid.uuid4(),
+                    response={},
+                    created_at=now - age,
+                )
+            )
+        await connection.execute(
+            web_signin_tokens.insert().values(
+                user_id=person, token_hash="x" * 64, expires_at=now - timedelta(minutes=1)
+            )
+        )
+    result = await purge_expired(databases.owner, now)
+    assert (result.drafts, result.idempotency_keys, result.signin_links) == (1, 1, 1)
+    assert (await _count(databases, entry_drafts), await _count(databases, idempotency_keys)) == (
+        1,
+        1,
+    )

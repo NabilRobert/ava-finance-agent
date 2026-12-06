@@ -59,7 +59,8 @@ async def test_nothing_is_deleted_before_the_grace_period_ends(
     await _attach(databases, user_id, tmp_path)
     await _ask_to_delete(databases, user_id)
     just_before = datetime.now(UTC) + GRACE_PERIOD - timedelta(minutes=1)
-    assert await purge_due_deletions(databases.app, just_before, FileStore(tmp_path)) == 0
+    run = await purge_due_deletions(databases.owner, just_before, FileStore(tmp_path))
+    assert run.deleted == []
     assert len(list(tmp_path.rglob("*.sealed"))) == 1
 
 
@@ -70,7 +71,8 @@ async def test_after_the_grace_period_everything_of_the_user_is_gone(
     await _attach(databases, user_id, tmp_path)
     await _ask_to_delete(databases, user_id)
     just_after = datetime.now(UTC) + GRACE_PERIOD + timedelta(minutes=1)
-    assert await purge_due_deletions(databases.app, just_after, FileStore(tmp_path)) == 1
+    run = await purge_due_deletions(databases.owner, just_after, FileStore(tmp_path))
+    assert len(run.deleted) == 1
     assert not list(tmp_path.rglob("*.sealed"))
     async with databases.owner.connect() as connection:
         remaining = {

@@ -226,7 +226,7 @@ async def test_deletion_removes_the_owners_cached_answers(
         await request_deletion(connection, owner, now)
     async with databases.owner.connect() as connection:
         assert await connection.scalar(select(func.count()).select_from(answer_cache)) == 0
-    await purge_due_deletions(databases.app, now + timedelta(days=4), FileStore(tmp_path))
+    await purge_due_deletions(databases.owner, now + timedelta(days=4), FileStore(tmp_path))
     async with databases.owner.connect() as connection:
         assert await data_version(connection, owner) == 0
 
