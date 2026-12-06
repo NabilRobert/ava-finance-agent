@@ -751,6 +751,11 @@ The entry list says which entries have receipts (never what they say).
   where the design showed the sent name.
 - **Replacing** is the new file first, then deleting the old one, so a
   refused file leaves the old receipt in place.
+- **At most 5 receipts per entry, 10 MB each:** several files can be picked
+  at once anywhere a receipt is attached. Ava counts an entry's receipts with
+  its row locked, so two uploads at once can't make a sixth; a sixth is the
+  recorded refusal `too_many_files` (409). The web checks both limits before
+  sending and says what it left out.
 - **Considered:** keeping file names (they can say more than the receipt
   does); a soft delete with undo (more state for a rarely used action);
   replacing in one server call (a second route for what two existing calls do).

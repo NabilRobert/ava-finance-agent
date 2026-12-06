@@ -500,6 +500,9 @@ flowchart TD
   `src/ava/entry_changes.py`, `EntryChangeBody` in `src/ava/api_entries.py` and
   `src/web/routes_entries.py`, and the fields in
   `web/src/components/entries/EntryFields.vue`.
+- **Change how many receipts an entry takes, or their size:** `MAX_FILES_PER_ENTRY`
+  and `MAX_FILE_BYTES` in `src/ava/files.py`, and the same two numbers in
+  `web/src/lib/receipts.ts` (`MAX_RECEIPTS`, `MAX_RECEIPT_BYTES`).
 - **Change how an opened receipt is sent** (headers, inline or download):
   `SAFE_FILE_HEADERS` and `open_file` in `src/ava/api_receipts.py`.
 - **Change a colour:** only in `web/src/style.css` (light, then both dark
