@@ -388,11 +388,26 @@ flowchart TD
     (`web/src/pages/ActivityPage.vue`) reads `/api/admin/activity`
     (`src/web/routes_business.py`), which forwards to
     `src/ava/api_activity.py` and `src/ava/activity.py`.
+14. **The offline suite** (D34, `make evals`): `src/evals/__main__.py: run`
+    seeds the synthetic owners (`src/world/seed.py`), builds the cases
+    (`src/evals/cases.py: build_cases`) and runs the Inspect task
+    (`src/evals/suite.py: ava_answers`): each case is asked of Ava in-process,
+    then scored `right` (`src/evals/truth.py: is_right`) and by Ava's own grades,
+    read back from the `grades` table. `compare` gates two summaries
+    (`src/evals/gate.py`).
+15. **Names** (D36): `src/ava/approvals.py: register_telegram_user` stores and
+    refreshes `users.display_name` and `username` on every bot message and web
+    sign-in; `/api/me` returns them (`src/web/routes_account.py: me`), and
+    `web/src/lib/person.ts` gives the first name and initials. The bot-link
+    screen reads whose link it is first (`POST /api/login/link/preview`, Ava's
+    `src/ava/web_signin.py: preview_signin_token`).
 
 ## Glossary
 
 | Word | Meaning | In the code |
 |---|---|---|
+| Offline suite | Questions with known answers asked of a real Ava before a release, graded like live requests, with a gate that fails when she gets worse | `src/evals/` |
+| Regression gate | The rule that says a new run is worse than a baseline by more than chance (a pooled z-test, or a case that broke completely) | `src/evals/gate.py: compare` |
 | Grade | One check's verdict on one request (passed or not, and the AI judge's 1-5 score), kept in the `grades` table, never with the text | `src/ava/graders.py`, `src/ava/judge.py` |
 | AI judge | A model that scores a sample of answers after they're sent, from what the answer model saw | `src/ava/judge.py` |
 | Step span | One step of a request (gate, generate, judge...) as a span in agent-observability's viewer, under the request's span | `src/ava/recording.py: Recorder.step` |
@@ -517,6 +532,11 @@ flowchart TD
 - **Add a grader:** a value in `Grader` (`src/ava/metadata/vocabulary.py`), a
   migration that replaces the `grader` CHECK constraint, its check in
   `src/ava/graders.py`, and its name in `web/src/i18n/*/activity.ts`.
+- **Show the person's name somewhere new:** read `session.me.display_name` and
+  `username` in the page, with `firstName`, `initials` and `handle` from
+  `web/src/lib/person.ts` and `PersonAvatar.vue`.
+- **Add a case to the offline suite:** a maker in `src/evals/cases.py` and, if
+  it needs a new kind of right answer, a rule in `src/evals/truth.py`.
 - **Change how often the AI judge grades, or its rubric:** `AVA_JUDGE_SAMPLE_RATE`;
   `INSTRUCTIONS` and `PASSING_SCORE` in `src/ava/judge.py`.
 - **Change how many receipts an entry takes, or their size:** `MAX_FILES_PER_ENTRY`

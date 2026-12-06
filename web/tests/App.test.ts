@@ -54,6 +54,23 @@ describe('what a visitor sees', () => {
     expect(app.find('nav').exists()).toBe(false)
   })
 
+  it('approved: their Telegram name in the greeting and at the sidebar foot', async () => {
+    const { app } = await open({
+      signed_in: true,
+      status: 'approved',
+      display_name: 'Rina Wulandari',
+      username: 'rinawu',
+    })
+    expect(app.get('h1').text()).toMatch(/, Rina$/)
+    expect(app.get('[data-test=sidebar-person]').text()).toBe('RWRina Wulandari@rinawu')
+  })
+
+  it('approved without a known name: the greeting alone', async () => {
+    const { app } = await open({ signed_in: true, status: 'approved' })
+    expect(app.get('h1').text()).not.toContain(',')
+    expect(app.find('[data-test=sidebar-person]').exists()).toBe(false)
+  })
+
   it('approved: their pages, without the admin console', async () => {
     const { app } = await open({ signed_in: true, status: 'approved', is_admin: false })
     expect(sidebarOf(app)).toEqual(['Home', 'Entries', 'Add', 'Ask', 'Insights', 'Businesses', 'Account'])

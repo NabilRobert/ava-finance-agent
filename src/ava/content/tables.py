@@ -2,7 +2,8 @@
 
 - users, businesses, memberships: who may act for whom (I1-I3, G3, G4). A
   user arriving from Telegram is known by their Telegram id (D21) and waits
-  for Arthur's approval (D23).
+  for Arthur's approval (D23). Their Telegram name is kept to show back to
+  them (D36).
 - approval_requests, join_requests: what Arthur needs to recognise a
   newcomer or a joining member (their Telegram name), kept only until he
   decides. A new business and a joining member wait for him too (D23).
@@ -91,6 +92,11 @@ users = Table(
         nullable=False,
         server_default=ApprovalStatus.APPROVED.value,
     ),
+    # Their Telegram name and @username, as Telegram last gave them (D36): shown back to
+    # them on the web. Refreshed at every bot message and sign-in; cleared on decline;
+    # gone with the row when they're deleted.
+    Column("display_name", String(200), nullable=True),
+    Column("username", String(64), nullable=True),
 )
 
 approval_requests = Table(

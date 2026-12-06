@@ -9,6 +9,7 @@ const pages: typeof pagesId = {
       afternoon: 'Good afternoon',
       evening: 'Good evening',
     },
+    greetingNamed: '{greeting}, {name}',
     period: 'Period',
     periods: { month: 'This month', last: 'Last month', quarter: '3 months' },
     leftMonth: '{month} · left this month',

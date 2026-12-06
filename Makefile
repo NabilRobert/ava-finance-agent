@@ -2,7 +2,7 @@
 BASE ?= origin/main
 TEST_DB_PORT = 55450
 
-.PHONY: check commits secrets lint types tests hooks test-db dagster web
+.PHONY: check commits secrets lint types tests hooks test-db dagster web evals
 
 check: commits secrets lint types tests
 
@@ -44,3 +44,8 @@ dagster:
 	cp ops/dagster/dagster.yaml data/dagster/dagster.yaml
 	DAGSTER_HOME=$(CURDIR)/data/dagster uv run --frozen dagster dev \
 		-m pipeline.orchestration.definitions -h 127.0.0.1 -p 3000
+
+# The offline suite against this machine's Ava (D34): real, priced model calls under the $3
+# cap, each case asked 3 times. Then gate it: uv run python -m evals compare BASE NEW.
+evals:
+	uv run --frozen python -m evals run --epochs 3

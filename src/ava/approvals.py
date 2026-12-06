@@ -12,8 +12,9 @@ or with `ava approvals`; he, and only he, is told when someone is waiting.
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import case, delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -29,6 +30,16 @@ DEFAULT_TIME_ZONE = "Asia/Jakarta"
 class TelegramPerson:
     telegram_user_id: int
     display_name: str
+    username: str | None
+
+
+@dataclass(frozen=True)
+class KnownPerson:
+    """A Telegram account's user, their status, and the name Telegram last gave (D36)."""
+
+    user_id: uuid.UUID
+    status: ApprovalStatus
+    display_name: str | None
     username: str | None
 
 
@@ -83,6 +94,8 @@ async def register_telegram_user(
             approval_status=ApprovalStatus.PENDING,
             time_zone=DEFAULT_TIME_ZONE,
             created_at=now,
+            display_name=person.display_name,
+            username=person.username,
         )
         .on_conflict_do_nothing(index_elements=[users.c.telegram_user_id])
         .returning(users.c.user_id)
@@ -96,28 +109,42 @@ async def register_telegram_user(
                 requested_at=now,
             )
         )
+    # Telegram names change; every message refreshes the one shown back on the web (D36).
+    # A declined person keeps no name.
     row = (
         await connection.execute(
-            select(users.c.user_id, users.c.approval_status).where(
-                users.c.telegram_user_id == person.telegram_user_id
+            update(users)
+            .where(users.c.telegram_user_id == person.telegram_user_id)
+            .values(
+                display_name=_unless_declined(person.display_name),
+                username=_unless_declined(person.username),
             )
+            .returning(users.c.user_id, users.c.approval_status)
         )
     ).one()
     return Registration(row.user_id, ApprovalStatus(row.approval_status), inserted is not None)
 
 
+def _unless_declined(value: str | None) -> Any:
+    return case((users.c.approval_status == ApprovalStatus.DECLINED, None), else_=value)
+
+
 async def find_telegram_user(
     connection: AsyncConnection, telegram_user_id: int
-) -> tuple[uuid.UUID, ApprovalStatus] | None:
-    """The user for a Telegram account and their status, without registering anyone."""
+) -> KnownPerson | None:
+    """The user for a Telegram account, their status and name, without registering anyone."""
     row = (
         await connection.execute(
-            select(users.c.user_id, users.c.approval_status).where(
-                users.c.telegram_user_id == telegram_user_id
-            )
+            select(
+                users.c.user_id, users.c.approval_status, users.c.display_name, users.c.username
+            ).where(users.c.telegram_user_id == telegram_user_id)
         )
     ).first()
-    return None if row is None else (row.user_id, ApprovalStatus(row.approval_status))
+    if row is None:
+        return None
+    return KnownPerson(
+        row.user_id, ApprovalStatus(row.approval_status), row.display_name, row.username
+    )
 
 
 async def list_pending(connection: AsyncConnection) -> list[PendingApproval]:
@@ -133,12 +160,14 @@ async def list_pending(connection: AsyncConnection) -> list[PendingApproval]:
 
 
 async def decide(connection: AsyncConnection, user_id: uuid.UUID, approve: bool) -> bool:
-    """Approves or declines a pending user and forgets their name; False if none was pending."""
+    """Approves or declines a pending user; False if none was pending. The approval queue
+    forgets their name either way, and a declined user keeps none at all (D36)."""
     status = ApprovalStatus.APPROVED if approve else ApprovalStatus.DECLINED
+    forget = {} if approve else {"display_name": None, "username": None}
     changed = await connection.execute(
         update(users)
         .where(users.c.user_id == user_id, users.c.approval_status == ApprovalStatus.PENDING)
-        .values(approval_status=status)
+        .values(approval_status=status, **forget)
     )
     await connection.execute(
         delete(approval_requests).where(approval_requests.c.user_id == user_id)

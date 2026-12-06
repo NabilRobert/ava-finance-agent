@@ -103,6 +103,23 @@ export function loginWithLink(token: string): Promise<SignedIn> {
   return signIn('/api/login/link', { token })
 }
 
+export interface LinkPreview {
+  display_name: string | null
+  username: string | null
+}
+
+// Whose name a link shows, before the tap; the link stays unspent (D36).
+export async function previewLink(token: string): Promise<LinkPreview> {
+  const response = await fetch('/api/login/link/preview', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'ava' },
+    body: JSON.stringify({ token }),
+    credentials: 'same-origin',
+  })
+  if (!response.ok) throw await errorOf(response)
+  return (await response.json()) as LinkPreview
+}
+
 // The events of a JSON-lines stream, as each line arrives, even when a line spans chunks.
 export async function* readJsonLines(stream: ReadableStream<Uint8Array>): AsyncGenerator<AnswerEvent> {
   const reader = stream.getReader()

@@ -6,10 +6,12 @@ import { ArrowRight, Clock, Send } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { login, loginWithLink } from '@/lib/api'
+import { login, loginWithLink, previewLink, type LinkPreview } from '@/lib/api'
+import { handle } from '@/lib/person'
 import { signinTokenFrom } from '@/lib/signin'
 import type { TelegramLoginUser } from '@/lib/telegram'
 import BusyLabel from './BusyLabel.vue'
+import PersonAvatar from './PersonAvatar.vue'
 import StepList from './StepList.vue'
 import GateNote from './signin/GateNote.vue'
 import WelcomeLayout from './signin/WelcomeLayout.vue'
@@ -25,6 +27,7 @@ const route = useRoute()
 const router = useRouter()
 // A link from the bot is spent only on a tap: a link preview opening the page spends nothing.
 const linkToken = ref<string | null>(null)
+const whose = ref<LinkPreview | null>(null) // "Masuk sebagai …", read without spending the link
 const isSigningIn = ref(false)
 const bot = computed(() => (props.botUsername ? `@${props.botUsername}` : 'bot Ava'))
 const botSteps = computed(() => [
@@ -38,7 +41,19 @@ const botSteps = computed(() => [
 async function takeLinkFromAddress(): Promise<void> {
   await router.isReady()
   linkToken.value = signinTokenFrom(route.hash)
-  if (linkToken.value) await router.replace({ hash: '' }) // off the address bar and the history
+  if (!linkToken.value) return
+  await router.replace({ hash: '' }) // off the address bar and the history
+  await showWhose(linkToken.value)
+}
+
+// A used or expired link says so at once, rather than after a tap.
+async function showWhose(token: string): Promise<void> {
+  try {
+    whose.value = await previewLink(token)
+  } catch {
+    problem.value = t('signin.linkUsed')
+    linkToken.value = null
+  }
 }
 
 function loadTelegramScript(): void {
@@ -96,6 +111,18 @@ function signIn(): void {
 <template>
   <WelcomeLayout v-if="linkToken" :kicker="$t('signin.linkKicker')" :head="$t('signin.linkHead')">
     <div class="flex flex-col gap-[18px]">
+      <div
+        v-if="whose?.display_name"
+        class="flex items-center gap-3.5 rounded-xs border border-line bg-card p-4"
+        data-test="link-person"
+      >
+        <PersonAvatar :name="whose.display_name" />
+        <span class="flex min-w-0 flex-col">
+          <span class="text-sm text-muted">{{ $t('signin.signingInAs') }}</span>
+          <span class="truncate text-xl font-semibold">{{ whose.display_name }}</span>
+          <span v-if="whose.username" class="text-sm text-muted">{{ handle(whose.username) }}</span>
+        </span>
+      </div>
       <button class="btn btn-primary h-[54px] text-[17px]" :disabled="isSigningIn" @click="signInWithLink">
         <BusyLabel :busy="isSigningIn" :label="$t('signin.linkButton')" :busy-label="$t('loading.signingIn')" />
         <ArrowRight v-if="!isSigningIn" class="size-5" aria-hidden="true" />

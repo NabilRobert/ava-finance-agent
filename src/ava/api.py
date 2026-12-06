@@ -172,7 +172,7 @@ async def person_for_telegram(
 @router.get("/v1/people/telegram/{telegram_user_id}")
 async def find_person(
     request: Request, telegram_user_id: int, caller_key: CallerKey = None
-) -> dict[str, str]:
+) -> dict[str, str | None]:
     """For the web, which asks on every visit whether its signed-in person is let in yet."""
     state = state_of(request)
     require_caller(state, caller_key)
@@ -180,7 +180,12 @@ async def find_person(
         found = await find_telegram_user(connection, telegram_user_id)
     if found is None:
         raise HTTPException(status_code=404, detail="no Ava user for this Telegram account")
-    return {"user_id": str(found[0]), "status": found[1].value}
+    return {
+        "user_id": str(found.user_id),
+        "status": found.status.value,
+        "display_name": found.display_name,
+        "username": found.username,
+    }
 
 
 def create_app(

@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { greetingKey, longDate } from '@/lib/dates'
 import { BOTTOM_BAR, MORE, SIDEBAR, pagesFor, type Viewer } from '@/lib/pages'
+import { firstName } from '@/lib/person'
 import type { Lang } from '@/lib/preferences'
 import { session, usableBusinesses } from '@/lib/session'
 import AvaWordmark from '@/components/AvaWordmark.vue'
@@ -32,9 +33,16 @@ const barPages = computed(() =>
 const today = computed(() => longDate(locale.value as Lang))
 const businessName = computed(() => usableBusinesses().find((b) => b.business_id === session.businessId)?.name)
 // In a business's view, Home is titled with its name and Entries reads "Catatan usaha".
+// "Selamat sore, Rina": the time of day, then their first name when Ava knows it (D36).
+function greeting(): string {
+  const timeOfDay = t(`home.greeting.${greetingKey()}`)
+  const name = firstName(session.me?.display_name)
+  return name ? t('home.greetingNamed', { greeting: timeOfDay, name }) : timeOfDay
+}
+
 const title = computed(() => {
   const name = String(route.name ?? '')
-  if (name === 'home') return businessName.value ?? t(`home.greeting.${greetingKey()}`)
+  if (name === 'home') return businessName.value ?? greeting()
   if (name === 'entries' && businessName.value) return t('nav.businessEntries')
   return t(TITLE_KEYS[name] ?? String(route.meta.label ?? 'nav.home'))
 })

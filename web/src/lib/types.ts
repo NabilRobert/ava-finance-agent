@@ -5,6 +5,9 @@ export type ApprovalStatus = 'pending' | 'approved' | 'declined'
 export interface Me {
   signed_in: boolean
   status?: ApprovalStatus
+  // The Telegram name and @username Ava last saw (D36); null for someone made another way.
+  display_name?: string | null
+  username?: string | null
   is_admin?: boolean
   csrf_token?: string
   bot_username: string | null

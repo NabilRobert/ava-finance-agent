@@ -22,6 +22,7 @@ export default {
     waitingApproval: 'menunggu persetujuan',
     language: 'Bahasa',
     telegram: 'Terhubung lewat Telegram',
+    viaTelegram: 'lewat Telegram',
   },
   common: {
     save: 'Simpan',
@@ -96,6 +97,7 @@ export default {
     head: 'Buka bukumu.',
     linkKicker: 'Tautan dari bot',
     linkHead: 'Satu ketukan lagi.',
+    signingInAs: 'Masuk sebagai',
     linkButton: 'Masuk ke Ava',
     linkNote: 'Tautan dari bot · berlaku 10 menit, sekali pakai',
     linkUsed: 'Tautan masuk ini sudah dipakai atau kedaluwarsa. Kirim /web ke bot untuk tautan baru.',
