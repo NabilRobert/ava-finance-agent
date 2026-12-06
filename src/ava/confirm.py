@@ -24,7 +24,8 @@ from ava.metadata.vocabulary import Grader, RequestKind, RequestStatus, StepKind
 from ava.metadata.writer import record_grades
 from ava.owner_scope import scope_to
 from ava.owners import owner_of
-from ava.parsing.amount import MAX_ENTRY_RUPIAH
+from ava.parsing.amount import Currency
+from ava.parsing.home_currency import MAX_ENTRY_BY_CURRENCY
 from ava.recording import Recorder
 
 
@@ -87,7 +88,7 @@ def _final_amount(draft: Any, corrections: Corrections) -> int:
     )
     if amount is None:
         raise DraftProblemError("choose_amount")  # still ambiguous: the person must pick one
-    if not 0 < amount <= MAX_ENTRY_RUPIAH:
+    if not 0 < amount <= MAX_ENTRY_BY_CURRENCY[Currency(draft.currency)]:
         raise DraftProblemError("amount_out_of_range")
     return amount
 

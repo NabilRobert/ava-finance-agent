@@ -1,7 +1,9 @@
 """Entries from a message (D20): the rules draft it, the person confirms it.
 
-`draft_entry` reads a message with the rupiah parser copied from the finance
-tracker (src/ava/parsing). A sure amount becomes a draft; an ambiguous one
+`draft_entry` reads a message with the parser copied from the finance tracker
+(src/ava/parsing), in the owner's home currency (D39): a person's own ledger
+reads rupiah and yen, a business ledger rupiah only. A sure amount becomes a
+draft; an ambiguous one
 becomes a draft with the amounts to choose from; no amount means it isn't an
 entry, and the front end asks it as a question instead. A card or account
 number is refused and nothing of the message is stored. `draft_from_form`
@@ -25,11 +27,18 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.categories import Categorising, choices_for, choose_category
 from ava.categories import Entry as CategoryEntry
 from ava.content.tables import entry_drafts
-from ava.gates import RUPIAH, Admission, RefusedError, admit, remember_result
+from ava.gates import Admission, RefusedError, admit, remember_result
 from ava.metadata.vocabulary import EntryDirection, RequestKind, RequestStatus, StepKind
-from ava.owners import owner_of, owner_today
-from ava.parsing.amount import AmbiguityReason
-from ava.parsing.message import AmbiguousEntry, Direction, ParsedEntry, parse_message
+from ava.owners import owner_home_currency, owner_of, owner_today
+from ava.parsing.amount import AmbiguityReason, Currency
+from ava.parsing.home_currency import apply_home_currency
+from ava.parsing.message import (
+    AmbiguousEntry,
+    Direction,
+    ParsedEntry,
+    parse_message,
+    read_message,
+)
 from ava.parsing.sensitive import looks_sensitive
 from ava.rate_limits import PersonLimits
 from ava.recording import Recorder
@@ -70,11 +79,12 @@ def _draft_row(
         "user_id": admission.user_id,
         "business_id": admission.business_id,
         "transaction_name": parsed.description or parsed.category,
-        "amount_minor": parsed.amount_rupiah if isinstance(parsed, ParsedEntry) else None,
+        "amount_minor": parsed.amount_minor if isinstance(parsed, ParsedEntry) else None,
         "amount_choices": None
         if isinstance(parsed, ParsedEntry)
         else list(parsed.ambiguity.candidates),
-        "currency": RUPIAH,
+        # Only a business ledger's reading leaves no currency, and it is rupiah (D39).
+        "currency": parsed.currency or Currency.IDR,
         "direction": _direction_of(parsed),
         "category": category,
         "occurred_on": today,
@@ -98,6 +108,18 @@ def _shown(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+async def _read_for_owner(
+    connection: AsyncConnection, admission: Admission, text: str
+) -> ParsedEntry | AmbiguousEntry | None:
+    """A business ledger stays rupiah, refusing yen (D39); a person's own ledger reads yen."""
+    if admission.business_id is not None:
+        return parse_message(text)
+    result = read_message(text)
+    if result is None:
+        return None
+    return apply_home_currency(result, await owner_home_currency(connection, admission))
+
+
 async def _read_message(
     connection: AsyncConnection,
     recorder: Recorder,
@@ -107,7 +129,7 @@ async def _read_message(
     with recorder.step(StepKind.PARSE):
         if looks_sensitive(request.text):
             return {"status": "sensitive_number"}  # never stored, not even as a draft
-        parsed = parse_message(request.text)
+        parsed = await _read_for_owner(connection, request.admission, request.text)
     if parsed is None:
         return {"status": "not_an_entry"}
     if isinstance(parsed, AmbiguousEntry) and not parsed.ambiguity.candidates:
@@ -119,9 +141,11 @@ async def _read_message(
     name = parsed.description or parsed.category
     entry = CategoryEntry(owner_of(request.admission), name, _direction_of(parsed))
     category = await choose_category(connection, recorder, entry, categorising)
-    return await _store(
+    shown = await _store(
         connection, recorder, _draft_row(parsed, request.admission, today, category)
     )
+    # "makan 25rb" from a person whose home is yen: the draft says it is rupiah (D39).
+    return {**shown, "is_currency_implied": parsed.is_currency_implied}
 
 
 async def _store(
@@ -150,7 +174,7 @@ async def _store_form(
         "transaction_name": request.transaction_name,
         "amount_minor": request.amount_minor,
         "amount_choices": None,
-        "currency": RUPIAH,
+        "currency": await owner_home_currency(connection, request.admission),
         "direction": request.direction,
         "category": await choose_category(connection, recorder, entry, categorising),
         "occurred_on": request.occurred_on,
