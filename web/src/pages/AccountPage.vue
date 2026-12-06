@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The person's settings: language and light or dark for this browser, signing out, and
 // deleting everything Ava keeps about them (with 3 days to undo).
-import { LogOut } from 'lucide-vue-next'
+import { Download, LogOut } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { switchLang } from '@/i18n'
@@ -87,6 +87,18 @@ async function signOut(): Promise<void> {
             :label="$t('account.theme')"
             @update:model-value="pickTheme"
           />
+        </div>
+        <div
+          class="flex flex-col gap-2.5 border-t border-line py-3.5 md:flex-row md:items-center md:gap-4"
+          data-test="export-row"
+        >
+          <span class="flex flex-1 flex-col">
+            <span class="text-[17px]">{{ $t('account.export') }}</span>
+            <span class="text-sm text-muted">{{ $t('account.exportNote') }}</span>
+          </span>
+          <a href="/api/export" download class="btn btn-quiet h-10 no-underline max-md:h-12 max-md:w-full">
+            <Download class="size-4" aria-hidden="true" />{{ $t('receipt.download') }}
+          </a>
         </div>
       </div>
       <button class="btn btn-quiet max-md:h-12 max-md:w-full md:w-fit" @click="signOut">

@@ -3,6 +3,7 @@
 POST   /api/attachments        attach a file to an entry
 GET    /api/attachments/{id}   open it (images in the page, ?download=true to save)
 DELETE /api/attachments/{id}   delete it
+GET    /api/export             everything the person (or a business) keeps, as one ZIP (D38)
 
 The page shows a receipt with a plain <img src>, so opening one is a GET that the
 session cookie authorises; Ava checks that the file is this person's (or their
@@ -91,3 +92,16 @@ async def delete_receipt(
     params = owned_body(person.user_id, business_text(business_id))
     path = f"/v1/attachments/{attachment_id}"
     return forwarded(await web_state(request).ava.call("DELETE", path, params=params))
+
+
+@router.get("/api/export", response_model=None)
+async def export_my_data(
+    request: Request, person: Person, business_id: BusinessId = None
+) -> Response:
+    """Every entry as CSV and every receipt, as Ava builds it (src/ava/exports.py)."""
+    params = owned_body(person.user_id, business_text(business_id))
+    answer = await web_state(request).ava.call("GET", "/v1/exports", params=params)
+    if answer.status_code != OK:
+        return forwarded(answer)
+    headers = {name: answer.headers[name] for name in PASSED_HEADERS if name in answer.headers}
+    return Response(answer.content, media_type="application/zip", headers=headers)

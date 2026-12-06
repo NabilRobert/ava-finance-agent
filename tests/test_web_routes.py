@@ -243,3 +243,11 @@ async def test_only_the_admin_opens_the_activity_dashboard(web: Web, admin: Web)
     assert refused.status_code == 403
     assert {r["kind"] for r in shown.json()["requests"]} >= {"draft", "confirm"}
     assert "traces_url" in shown.json()
+
+
+async def test_a_person_downloads_their_data_as_one_zip(web: Web, admin: Web) -> None:
+    await _signed_in_and_approved(web, admin)
+    await _save_by_form(web, name="Sewa")
+    response = await web.browser.get("/api/export")
+    assert response.headers["content-type"] == "application/zip"
+    assert response.content[:2] == b"PK"  # a ZIP file

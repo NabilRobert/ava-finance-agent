@@ -6,6 +6,7 @@ import AddEntry from '@/components/AddEntry.vue'
 import SignIn from '@/components/SignIn.vue'
 import { createAvaRouter } from '@/router'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
+import AccountPage from '@/pages/AccountPage.vue'
 import AddPage from '@/pages/AddPage.vue'
 import AdminView from '@/pages/AdminPage.vue'
 import ChatTurn from '@/components/ask/ChatTurn.vue'
@@ -231,5 +232,14 @@ describe('deleting my data', () => {
     await flushPromises()
     expect(api.postJson).toHaveBeenCalledWith('/api/deletion')
     expect(card.text()).toContain('2026-12-08')
+  })
+})
+
+describe('the Account page', () => {
+  it('offers everything the person keeps as one download', () => {
+    const page = mount(AccountPage)
+    const link = page.get('[data-test=export-row] a')
+    expect(link.attributes('href')).toBe('/api/export')
+    expect(link.attributes('download')).toBeDefined()
   })
 })

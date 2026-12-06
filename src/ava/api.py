@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from ava.api_activity import router as activity_router
 from ava.api_entries import router as entries_router
+from ava.api_exports import router as exports_router
 from ava.api_people import admin_router
 from ava.api_people import router as people_router
 from ava.api_receipts import router as receipts_router
@@ -221,6 +222,7 @@ def create_app(
     app.include_router(router)
     app.include_router(entries_router)
     app.include_router(receipts_router)
+    app.include_router(exports_router)
     app.include_router(people_router)
     app.include_router(admin_router)
     app.include_router(activity_router)
