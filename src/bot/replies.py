@@ -183,7 +183,8 @@ def gone_text(result: dict[str, Any]) -> str:
     outcome, entry = result.get("outcome"), result.get("entry")
     if outcome == "saved" and entry is not None:
         saved: dict[str, Any] = entry
-        return f"Already saved: {saved['transaction_name']}, {money(saved['amount_minor'])}."
+        amount = money(saved["amount_minor"], saved.get("currency", "IDR"))
+        return f"Already saved: {saved['transaction_name']}, {amount}."
     if outcome == "saved":
         return ALREADY_SAVED  # saved, and the entry deleted since
     if outcome == "discarded":
