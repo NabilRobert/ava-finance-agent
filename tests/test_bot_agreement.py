@@ -12,9 +12,9 @@ from ava.content.tables import users
 from bot import agreement
 from bot.layout import welcome
 from bot.lines_en import EN
+from tests.bot_conversation import PERSON_ID, Conversation, talk_to_bot
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
-from tests.test_bot import PERSON_ID, Conversation, talk_to_bot
 
 SUMMARY_EN = agreement.SUMMARY["en"].format(
     version=CURRENT_VERSION, url="http://127.0.0.1:8080/terms"

@@ -86,17 +86,42 @@ def telegram_notifier(bot: Bot | None, admin_telegram_id: int | None) -> NotifyA
     return notify
 
 
+ROUTE_MODULES = (
+    routes_account,
+    routes_agreement,
+    routes_entries,
+    routes_receipts,
+    routes_business,
+    routes_chat,
+)
+
+
+def _ava_http(settings: WebSettings) -> httpx.AsyncClient:
+    return httpx.AsyncClient(
+        base_url=settings.ava_url,
+        timeout=AVA_TIMEOUT_SECONDS,
+        event_hooks={"request": [inject_trace_context]},  # one trace from the browser into Ava
+    )
+
+
+def _add_sessions(web: FastAPI, settings: WebSettings) -> None:
+    web.add_middleware(
+        SessionMiddleware,
+        secret_key=settings.require(settings.session_secret, "WEB_SESSION_SECRET"),
+        session_cookie=SESSION_COOKIE,
+        max_age=SESSION_MAX_AGE_SECONDS,
+        same_site="lax",
+        https_only=settings.cookie_secure,
+    )
+
+
 def create_web_app(
     settings: WebSettings,
     ava_http: httpx.AsyncClient | None = None,
     notify_admin: NotifyAdmin | None = None,
 ) -> FastAPI:
     """Tests pass Ava's client and a notice recorder; otherwise both come from settings."""
-    http = ava_http or httpx.AsyncClient(
-        base_url=settings.ava_url,
-        timeout=AVA_TIMEOUT_SECONDS,
-        event_hooks={"request": [inject_trace_context]},  # one trace from the browser into Ava
-    )
+    http = ava_http or _ava_http(settings)
     bot = (
         Bot(settings.telegram_bot_token)
         if notify_admin is None and settings.telegram_bot_token
@@ -124,26 +149,11 @@ def create_web_app(
     caller_key = settings.require(settings.caller_key, "AVA_CALLER_KEY")
     notify = notify_admin or telegram_notifier(bot, settings.admin_telegram_id)
     web.state.web = WebState(settings, AvaClient(http, caller_key), notify)
-    web.add_middleware(
-        SessionMiddleware,
-        secret_key=settings.require(settings.session_secret, "WEB_SESSION_SECRET"),
-        session_cookie=SESSION_COOKIE,
-        max_age=SESSION_MAX_AGE_SECONDS,
-        same_site="lax",
-        https_only=settings.cookie_secure,
-    )
+    _add_sessions(web, settings)
     web.middleware("http")(_security_headers)
     web.exception_handler(httpx.TransportError)(_ava_unreachable)
     instrument_app(web)
-    routers = (
-        routes_account,
-        routes_agreement,
-        routes_entries,
-        routes_receipts,
-        routes_business,
-        routes_chat,
-    )
-    for module in routers:
+    for module in ROUTE_MODULES:
         web.include_router(module.router)
     if settings.static_dir.is_dir():
         web.mount("/", PageFiles(directory=settings.static_dir, html=True), name="app")

@@ -1,17 +1,10 @@
 <script setup lang="ts">
 // Every category as a chip, in Ava's order, to hide or show it in the circle and the
 // table. An "on" chip has an ink-blue edge; an "off" one goes quiet, its colour faded.
-import { colorOf } from '@/lib/categories'
+import { colorOf, toggled } from '@/lib/categories'
 
 defineProps<{ categories: string[] }>()
 const hidden = defineModel<Set<string>>('hidden', { required: true })
-
-function toggle(label: string): void {
-  const next = new Set(hidden.value)
-  if (next.has(label)) next.delete(label)
-  else next.add(label)
-  hidden.value = next
-}
 </script>
 
 <template>
@@ -23,7 +16,7 @@ function toggle(label: string): void {
       class="flex h-[34px] items-center gap-[7px] rounded-xs border bg-card px-3 text-sm transition-colors duration-(--dur-ui) hover:border-brand-ink"
       :class="hidden.has(label) ? 'border-line text-muted' : 'border-brand-ink text-ink'"
       :aria-pressed="!hidden.has(label)"
-      @click="toggle(label)"
+      @click="hidden = toggled(hidden, label)"
     >
       <span
         class="size-[9px] rounded-xs"

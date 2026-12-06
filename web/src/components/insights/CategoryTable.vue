@@ -2,7 +2,7 @@
 // The picked month's categories: amount, share of the month, and the change from the
 // month before (▲ costs more, ▼ less). On a phone, the name and the change only. Clicking a row hides that category from the circle.
 import { computed } from 'vue'
-import { slicesOf } from '@/lib/categories'
+import { slicesOf, toggled } from '@/lib/categories'
 import { formatMoney } from '@/lib/money'
 
 const props = defineProps<{
@@ -23,13 +23,6 @@ function change(label: string, total: number): { text: string; tone: string } {
   const percent = Math.round(((total - before) / before) * 100)
   return { text: `${percent > 0 ? '▲' : '▼'} ${Math.abs(percent)}%`, tone: percent > 0 ? 'text-neg' : 'text-pos' }
 }
-
-function toggle(label: string): void {
-  const next = new Set(hidden.value)
-  if (next.has(label)) next.delete(label)
-  else next.add(label)
-  hidden.value = next
-}
 </script>
 
 <template>
@@ -48,7 +41,7 @@ function toggle(label: string): void {
       class="-mx-1.5 grid h-9 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-1.5 text-left text-[15px] hover:bg-sunk md:grid-cols-[minmax(0,1fr)_120px_60px_96px] md:border-t md:border-line"
       :class="hidden.has(row.label) ? 'opacity-40' : ''"
       :aria-pressed="!hidden.has(row.label)"
-      @click="toggle(row.label)"
+      @click="hidden = toggled(hidden, row.label)"
     >
       <span class="flex min-w-0 items-center gap-2" :class="hidden.has(row.label) ? 'line-through' : ''">
         <span class="size-2.5 shrink-0 rounded-xs" :style="{ background: row.color }" /><span class="truncate">{{

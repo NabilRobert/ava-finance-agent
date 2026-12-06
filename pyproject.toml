@@ -103,7 +103,7 @@ max-complexity = 10
 # Copied from the finance tracker (254365c), which used 120-character lines. Its word
 # lists and test messages hold look-alike characters on purpose: phones type them.
 "src/ava/parsing/**" = ["E501", "RUF001"]
-"tests/test_{amount,message,sensitive_numbers,spelled_numbers}.py" = ["E501", "RUF001"]
+"tests/test_{amount,amount_refusals,message,sensitive_numbers,spelled_numbers}.py" = ["E501", "RUF001"]
 # Questions in many languages, Turkish's dotless ı among them, to test the language check.
 "tests/test_languages.py" = ["RUF001"]
 "migrations/**" = ["S608"]

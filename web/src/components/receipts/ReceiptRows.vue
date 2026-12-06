@@ -11,6 +11,7 @@ import {
   attachReceipts,
   fileSize,
   isPhoto,
+  kindKey,
   receiptUrl,
   replaceReceipt,
   withinLimits,
@@ -24,9 +25,7 @@ const { t, locale } = useI18n()
 const isSending = ref(false)
 const problem = ref('')
 
-function kindOf(receipt: Receipt): string {
-  return isPhoto(receipt) ? t('receipt.photo') : t('receipt.pdf')
-}
+const kindOf = (receipt: Receipt): string => t(kindKey(receipt))
 
 async function send(work: () => Promise<void>): Promise<void> {
   isSending.value = true

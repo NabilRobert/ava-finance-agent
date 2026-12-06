@@ -9,23 +9,24 @@ request is graded (D33): was it kept as Ava read it, with the category she chose
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Any
+from functools import partial
+from typing import Any, NamedTuple
 
-from sqlalchemy import delete, exists, select
+from sqlalchemy import Row, delete, exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.categories import choices_for, remember_category
 from ava.content.tables import entry_drafts, ledger_entries
-from ava.drafts import refused
-from ava.gates import Admission, RefusedError, admit, remember_result
+from ava.gates import Admission
 from ava.graders import Grade, grade_draft
 from ava.metadata.tables import requests
-from ava.metadata.vocabulary import Grader, RequestKind, RequestStatus, StepKind
+from ava.metadata.vocabulary import Grader, RequestKind, StepKind
 from ava.metadata.writer import record_grades
 from ava.owner_scope import scope_to
 from ava.owners import owner_of, person_zone
 from ava.parsing.amount import Currency
 from ava.parsing.home_currency import MAX_ENTRY_BY_CURRENCY
+from ava.recorded import Gate, recorded_request
 from ava.recording import Recorder
 
 
@@ -93,64 +94,82 @@ def _final_amount(draft: Any, corrections: Corrections) -> int:
     return amount
 
 
-async def _save_entry(
-    connection: AsyncConnection, recorder: Recorder, request: ConfirmRequest
-) -> dict[str, Any]:
-    admission, corrections = request.admission, request.corrections
+class FinalEntry(NamedTuple):
+    """The entry as saved: the draft with the person's corrections."""
+
+    transaction_name: str
+    amount_minor: int
+    occurred_on: date
+    category: str | None
+
+
+async def _claim_draft(connection: AsyncConnection, request: ConfirmRequest) -> Row[Any]:
     # Claiming the draft by deleting it makes a double tap save once: a second confirm
-    # waits for this transaction, then finds nothing. Any problem below rolls it back.
+    # waits for this transaction, then finds nothing. Any problem later rolls it back.
     draft = (
         await connection.execute(
             delete(entry_drafts)
-            .where(entry_drafts.c.draft_id == request.draft_id, *_owns_draft(admission))
+            .where(entry_drafts.c.draft_id == request.draft_id, *_owns_draft(request.admission))
             .returning(*entry_drafts.c)
         )
     ).first()
     if draft is None:
         raise DraftProblemError("draft_not_found")
+    return draft
+
+
+async def _store_entry(
+    connection: AsyncConnection, admission: Admission, draft: Row[Any], final: FinalEntry
+) -> tuple[uuid.UUID, datetime]:
+    """The new entry's id and when it was saved (the column's default, now())."""
+    entry_id = uuid.uuid4()
+    stored = await connection.execute(
+        ledger_entries.insert()
+        .values(
+            entry_id=entry_id,
+            user_id=None if admission.business_id else admission.user_id,
+            business_id=admission.business_id,
+            currency=draft.currency,
+            direction=draft.direction,
+            **final._asdict(),
+        )
+        .returning(ledger_entries.c.saved_at)
+    )
+    return entry_id, stored.scalar_one()
+
+
+async def _save_entry(
+    connection: AsyncConnection, recorder: Recorder, request: ConfirmRequest
+) -> dict[str, Any]:
+    admission, corrections = request.admission, request.corrections
+    draft = await _claim_draft(connection, request)
     if corrections.any():
         with recorder.step(StepKind.CORRECT):
             pass  # recorded so the pipeline can count corrected drafts
-    entry_id = uuid.uuid4()
     name: str = corrections.transaction_name or draft.transaction_name
-    amount = _final_amount(draft, corrections)
-    occurred_on: date = corrections.occurred_on or draft.occurred_on
-    category = await _final_category(connection, admission, draft, name, corrections.category)
-    with recorder.step(StepKind.STORE):
-        stored = await connection.execute(
-            ledger_entries.insert()
-            .values(
-                entry_id=entry_id,
-                user_id=None if admission.business_id else admission.user_id,
-                business_id=admission.business_id,
-                transaction_name=name,
-                amount_minor=amount,
-                currency=draft.currency,
-                occurred_on=occurred_on,
-                direction=draft.direction,
-                category=category,
-            )
-            .returning(ledger_entries.c.saved_at)
-        )
-    saved_at: datetime = stored.scalar_one()  # the column's default, now()
-    zone = await person_zone(connection, admission.user_id)
-    kept_as_read = (name, amount, occurred_on, category) == (
-        draft.transaction_name,
-        draft.amount_minor,
-        draft.occurred_on,
-        draft.category,
+    final = FinalEntry(
+        name,
+        _final_amount(draft, corrections),
+        corrections.occurred_on or draft.occurred_on,
+        await _final_category(connection, admission, draft, name, corrections.category),
     )
-    grades = grade_draft(kept_as_read=kept_as_read, kept_category=category == draft.category)
+    with recorder.step(StepKind.STORE):
+        entry_id, saved_at = await _store_entry(connection, admission, draft, final)
+    zone = await person_zone(connection, admission.user_id)
+    as_read = (draft.transaction_name, draft.amount_minor, draft.occurred_on, draft.category)
+    grades = grade_draft(
+        kept_as_read=final == as_read, kept_category=final.category == draft.category
+    )
     await _grade_draft_request(connection, draft.request_id, grades)
     return {
         "status": "saved",
         "entry_id": str(entry_id),
-        "transaction_name": name,
-        "amount_minor": amount,
+        "transaction_name": final.transaction_name,
+        "amount_minor": final.amount_minor,
         "currency": draft.currency,
-        "occurred_on": occurred_on.isoformat(),
+        "occurred_on": final.occurred_on.isoformat(),
         "direction": str(draft.direction),
-        "category": category,
+        "category": final.category,
         # In the person's own time zone, so the bot can show its time as it is.
         "saved_at": saved_at.astimezone(zone).isoformat(timespec="minutes"),
     }
@@ -161,24 +180,9 @@ async def confirm_draft(
 ) -> dict[str, Any]:
     admission = request.admission
     recorder = Recorder(admission.user_id, admission.business_id, RequestKind.CONFIRM)
+    work = partial(_save_entry, request=request)
     try:
-        async with engine.begin() as connection:
-            with recorder.step(StepKind.GATE):
-                repeat = await admit(connection, admission, caller_key)
-            if repeat is not None:
-                return repeat
-            response = {
-                "request_id": str(recorder.request_id),
-                **await _save_entry(connection, recorder, request),
-            }
-            assert admission.idempotency_key is not None  # checked by G1
-            await remember_result(
-                connection, admission.idempotency_key, recorder.request_id, response
-            )
-            await recorder.save(connection, recorder.request_record(RequestStatus.SUCCEEDED))
-        return response
-    except RefusedError as refusal:
-        return await refused(engine, recorder, refusal)
+        return await recorded_request(engine, Gate(admission, caller_key), recorder, work)
     except DraftProblemError as problem:
         return {"request_id": str(recorder.request_id), "status": problem.status}
 

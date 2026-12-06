@@ -81,8 +81,12 @@ export function slicesOf(
   })
 }
 
-export function spendingSlices(entries: Entry[], maxSlices = MAX_SLICES): Slice[] {
-  return slicesOf(totalsByCategory(entries), new Set(), maxSlices)
+// The hidden set with this category switched: a shown one is hidden, a hidden one shown.
+export function toggled(hidden: Set<string>, label: string): Set<string> {
+  const next = new Set(hidden)
+  if (next.has(label)) next.delete(label)
+  else next.add(label)
+  return next
 }
 
 export function categoriesFor(direction: Entry['direction']): string[] {

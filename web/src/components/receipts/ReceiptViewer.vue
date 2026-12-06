@@ -15,6 +15,7 @@ import {
   deleteReceipt,
   fileSize,
   isPhoto,
+  kindKey,
   replaceReceipt,
   withinLimits,
 } from '@/lib/receipts'
@@ -44,9 +45,7 @@ watch(receipts, (now) => {
   index.value = Math.min(index.value, Math.max(0, now.length - 1))
 })
 
-function kindOf(receipt: Receipt): string {
-  return isPhoto(receipt) ? t('receipt.photo') : t('receipt.pdf')
-}
+const kindOf = (receipt: Receipt): string => t(kindKey(receipt))
 
 async function send(work: () => Promise<void>): Promise<void> {
   isSending.value = true

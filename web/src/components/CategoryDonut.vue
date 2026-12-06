@@ -3,7 +3,7 @@
 // Clicking a category hides it, and the rest fill the circle; plain SVG, one circle per
 // slice, each drawn as a dash of its share of the ring.
 import { computed } from 'vue'
-import { slicesOf } from '@/lib/categories'
+import { slicesOf, toggled } from '@/lib/categories'
 import { formatCompact, formatMoney } from '@/lib/money'
 
 const RADIUS = 15.915 // a circumference of 100, so a share is its dash length
@@ -23,13 +23,6 @@ const hidden = defineModel<Set<string>>('hidden', { default: () => new Set<strin
 const slices = computed(() => slicesOf(props.totals, hidden.value))
 const all = computed(() => slicesOf(props.totals))
 const total = computed(() => slices.value.reduce((sum, slice) => sum + slice.total, 0))
-
-function toggle(label: string): void {
-  const next = new Set(hidden.value)
-  if (next.has(label)) next.delete(label)
-  else next.add(label)
-  hidden.value = next
-}
 </script>
 
 <template>
@@ -81,7 +74,7 @@ function toggle(label: string): void {
           ]"
           :title="$t('home.toggleHint')"
           :aria-pressed="!hidden.has(slice.label)"
-          @click="toggle(slice.label)"
+          @click="hidden = toggled(hidden, slice.label)"
         >
           <span class="size-2.5 rounded-xs" :style="{ background: slice.color }" />
           <span class="truncate">{{ slice.label }}</span>
