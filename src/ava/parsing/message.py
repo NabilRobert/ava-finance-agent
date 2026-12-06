@@ -8,10 +8,12 @@ person's trust in every total after it (P3).
 Several lines in one message (P5) and dates (P6) are Should items and aren't
 built: several amounts ask, and an entry's date is left to the caller.
 
-read_message knows yen: an amount marked ¥, yen, 円 or JPY is whole yen, one
-marked Rp or IDR is rupiah, and one with no mark has currency None, for the
-person's home currency to decide later. parse_message is the same reading for
-today's callers, which store rupiah only: it refuses yen as before.
+read_message knows yen: an amount marked ¥, yen, 円 or JPY is whole yen, and one
+marked Rp or IDR is rupiah. Rupiah shorthand with no mark (25rb, goceng) is
+rupiah with is_currency_implied set, so a person whose home is yen is asked to
+confirm it. Plain digits have currency None, for the home currency to decide.
+parse_message is the same reading for today's callers, which store rupiah only:
+it refuses yen as before.
 """
 
 import re
@@ -81,6 +83,7 @@ class ParsedEntry:
     category: str
     description: str
     currency: Currency | None = None  # None: the message names no currency.
+    is_currency_implied: bool = False  # Rupiah only by its shorthand: see FoundAmount.
 
     @property
     def amount_rupiah(self) -> int:
@@ -100,6 +103,7 @@ class AmbiguousEntry:
     category: str
     description: str
     currency: Currency | None = None  # None: no mark, or the amounts disagree.
+    is_currency_implied: bool = False
 
 
 def _word_next_to(amount: FoundAmount, cleaned: str) -> tuple[str, str]:
@@ -170,10 +174,15 @@ def _currency_doubt(cleaned: str, money: list[FoundAmount]) -> Ambiguous | None:
     return None
 
 
-def _currency_of(money: list[FoundAmount]) -> Currency | None:
-    """The one currency the amounts name, or None if they name none or disagree."""
+def _currency_of(money: list[FoundAmount]) -> tuple[Currency | None, bool]:
+    """The one currency the amounts name, or None if they name none or disagree.
+
+    The second value is True when no amount wrote the currency down, only implied it.
+    """
     currencies = {amount.currency for amount in money}
-    return currencies.pop() if len(currencies) == 1 else None
+    currency = currencies.pop() if len(currencies) == 1 else None
+    is_implied = currency is not None and all(amount.is_currency_implied for amount in money)
+    return currency, is_implied
 
 
 def _judge_money(cleaned: str, money: list[FoundAmount]) -> int | Ambiguous:
@@ -242,10 +251,12 @@ def read_message(text: str) -> ParsedEntry | AmbiguousEntry | None:
     words = WORD_PATTERN.findall(description)
     direction = _read_direction(words, cleaned)
     category = read_category(words, direction)
-    currency = _currency_of(money)
+    currency, is_currency_implied = _currency_of(money)
     if isinstance(verdict, Ambiguous):
-        return AmbiguousEntry(verdict, direction, category, description, currency)
-    return ParsedEntry(verdict, direction, category, description, currency)
+        return AmbiguousEntry(
+            verdict, direction, category, description, currency, is_currency_implied
+        )
+    return ParsedEntry(verdict, direction, category, description, currency, is_currency_implied)
 
 
 def _is_about_yen(result: ParsedEntry | AmbiguousEntry) -> bool:
