@@ -17,6 +17,7 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Final
 
+from ava.parsing.numbers import number_readings
 from ava.parsing.spelled import NUMBER_VOCABULARY, SPELLED_NUMBER_PATTERN, spelled_number_readings
 
 MIN_UNITLESS_RUPIAH: Final = 1_000  # P3: "kopi 25" could be Rp25 or Rp25.000.
@@ -28,8 +29,7 @@ MAX_TEXT_CHARS: Final = (
 # every Decimal product exact under the default 28-digit context.
 MAX_NUMBER_CHARS: Final = 20
 THOUSAND: Final = 1_000
-THREE_DIGITS: Final = 3  # A thousands group, and a remainder such as the 500 in 2jt500.
-TWO_DIGITS: Final = 2  # Cents, as in 25.000,00.
+THREE_DIGITS: Final = 3  # A remainder such as the 500 in 2jt500.
 
 UNIT_MULTIPLIERS: Final[dict[str, int]] = {
     "rb": 1_000,
@@ -165,51 +165,6 @@ def has_foreign_digits(cleaned: str) -> bool:
     return any(character.isnumeric() and not character.isascii() for character in cleaned)
 
 
-def _is_grouped(groups: list[str]) -> bool:
-    """True for thousands groups as in 1.500.000."""
-    first_group, *other_groups = groups
-    first_group_fits = len(first_group) <= THREE_DIGITS and not first_group.startswith("0")
-    return first_group_fits and all(len(group) == THREE_DIGITS for group in other_groups)
-
-
-def _read_mixed_separators(groups: list[str], separators: list[str]) -> list[Decimal]:
-    """Reads 1.500,50 or 1,500.50: the last separator divides, the others group."""
-    grouping_separators = separators[:-1]
-    if separators[-1] in grouping_separators or not _is_grouped(groups[:-1]):
-        return []
-    whole = "".join(groups[:-1])
-    fraction = groups[-1]
-    if len(fraction) == THREE_DIGITS:
-        return [Decimal(f"{whole}.{fraction}"), Decimal(whole + fraction)]
-    if len(fraction) <= TWO_DIGITS:
-        return [Decimal(f"{whole}.{fraction}")]
-    return []
-
-
-def _read_one_separator(whole: str, fraction: str, has_unit: bool) -> list[Decimal]:
-    """Reads a.b, where a unit decides how much can be known: 1,5jt divides, 1.500 groups."""
-    as_decimal = Decimal(f"{whole}.{fraction}")
-    is_grouping = _is_grouped([whole, fraction])
-    if has_unit:
-        return [as_decimal, Decimal(whole + fraction)] if is_grouping else [as_decimal]
-    if is_grouping:
-        return [Decimal(whole + fraction)]
-    return [as_decimal] if len(fraction) == TWO_DIGITS else []
-
-
-def _number_readings(number: str, has_unit: bool) -> list[Decimal]:
-    """Every honest reading of a written number: none means it fits no form, two mean ask."""
-    groups = re.split("[.,]", number)
-    separators = re.findall("[.,]", number)
-    if not separators:
-        return [Decimal(number)]
-    if len(set(separators)) > 1:
-        return _read_mixed_separators(groups, separators)
-    if len(groups) > TWO_DIGITS:
-        return [Decimal("".join(groups))] if _is_grouped(groups) else []
-    return _read_one_separator(groups[0], groups[1], has_unit)
-
-
 def _ambiguous(reason: AmbiguityReason, *readings: Decimal) -> Ambiguous:
     """Keeps only the readings a person could actually confirm."""
     candidates: list[int] = []
@@ -250,7 +205,7 @@ def _read_lower_part(match: re.Match[str], multiplier: int, base: Decimal) -> De
     if lower_number is None:
         return Decimal(0)
     lower_multiplier = UNIT_MULTIPLIERS.get(match["lower_unit"], 0)
-    readings = _number_readings(lower_number, has_unit=True)
+    readings = number_readings(lower_number, has_unit=True)
     lower_value = readings[0] * lower_multiplier if len(readings) == 1 else None
     if lower_value is None or not 0 < lower_value < multiplier:
         return Ambiguous(AmbiguityReason.UNCLEAR_FORM)
@@ -261,7 +216,7 @@ def _read_digits(match: re.Match[str], is_bare: bool) -> int | Ambiguous:
     """Reads a written number with its unit, once the sign and size checks have passed."""
     unit = match["unit"]
     multiplier = UNIT_MULTIPLIERS.get(unit, 1)
-    readings = _number_readings(match["number"], has_unit=unit is not None)
+    readings = number_readings(match["number"], has_unit=unit is not None)
     if not readings:
         return Ambiguous(AmbiguityReason.UNCLEAR_SEPARATORS)
     if unit == MILLION_OR_BILLION_UNIT:
