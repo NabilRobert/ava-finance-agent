@@ -4,7 +4,7 @@
 // at the bottom under a fading top edge, the composer pinned below, and a side column for
 // "Topik baru" and Riwayat, the thread's messages by day. On a phone the composer sits just
 // above the bottom bar.
-import { Lock, Plus, ShieldCheck } from 'lucide-vue-next'
+import { KeyRound, Lock, Plus, ShieldCheck } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useChat } from '@/lib/chat'
@@ -99,6 +99,10 @@ watch(
           <ShieldCheck class="size-4 shrink-0" aria-hidden="true" />{{
             turns.length ? $t('common.privacy') : $t('ask.privacyShort')
           }}
+        </span>
+        <!-- D35: on phones too, where people paste a code from another app straight in. -->
+        <span class="flex items-center gap-2 text-[13px] text-muted md:text-sm" data-test="no-secrets">
+          <KeyRound class="size-4 shrink-0" aria-hidden="true" />{{ $t('ask.noSecrets') }}
         </span>
       </div>
     </div>

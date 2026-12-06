@@ -105,6 +105,7 @@ export default {
       'Ava menjawab dari catatanmu sendiri dan menunjukkan catatan yang dipakai. Bisa juga langsung mencatat di sini.',
     emptyNoteShort: 'Ava menjawab dari catatanmu sendiri. Bisa juga langsung mencatat.',
     privacyShort: 'Ava hanya membaca catatanmu. Foto & PDF tidak dikirim ke model AI.',
+    noSecrets: 'Jangan kirim PIN, kata sandi, OTP, atau nomor kartu.',
     kindAsk: 'Tanya',
     kindNote: 'Catat',
     kindNoteReceipt: 'Catat + struk',

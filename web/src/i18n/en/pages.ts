@@ -109,6 +109,7 @@ const pages: typeof pagesId = {
     emptyNote: 'Ava answers from your own entries and shows which ones it used. You can note entries here too.',
     emptyNoteShort: 'Ava answers from your own entries. You can note entries here too.',
     privacyShort: "Ava only reads your entries. Photos and PDFs aren't sent to an AI model.",
+    noSecrets: "Don't send PINs, passwords, OTP codes or card numbers.",
     kindAsk: 'Ask',
     kindNote: 'Note',
     kindNoteReceipt: 'Note + receipt',

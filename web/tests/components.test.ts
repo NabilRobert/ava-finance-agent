@@ -241,6 +241,7 @@ describe('Ask', () => {
     expect(page.text()).toContain('New topic · Ava starts afresh')
     expect(page.get('aside').text()).toContain('Today')
     expect(page.get('aside').text()).toContain('kopi?')
+    expect(page.get('[data-test=no-secrets]').text()).toBe("Don't send PINs, passwords, OTP codes or card numbers.")
     page.unmount()
   })
 })
