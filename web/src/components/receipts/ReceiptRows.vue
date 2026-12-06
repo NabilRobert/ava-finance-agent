@@ -6,7 +6,15 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { failureMessage } from '@/lib/failure'
 import type { Lang } from '@/lib/preferences'
-import { attachReceipt, fileSize, isPhoto, receiptUrl, replaceReceipt } from '@/lib/receipts'
+import {
+  MAX_RECEIPTS,
+  attachReceipts,
+  fileSize,
+  isPhoto,
+  receiptUrl,
+  replaceReceipt,
+  withinLimits,
+} from '@/lib/receipts'
 import type { Entry, Receipt } from '@/lib/types'
 import FilePick from './FilePick.vue'
 
@@ -33,9 +41,21 @@ async function send(work: () => Promise<void>): Promise<void> {
   }
 }
 
-const replace = (receipt: Receipt, file: File): Promise<void> =>
-  send(() => replaceReceipt(props.entry, receipt, file, props.businessId))
-const attach = (file: File): Promise<void> => send(() => attachReceipt(props.entry, file, props.businessId))
+async function replace(receipt: Receipt, picked: File[]): Promise<void> {
+  const kept = withinLimits(picked.slice(0, 1), 0)
+  const file = kept.files[0]
+  if (!file) {
+    problem.value = t(kept.problem || 'attach.refusedNote')
+    return
+  }
+  await send(() => replaceReceipt(props.entry, receipt, file, props.businessId))
+}
+
+async function attach(picked: File[]): Promise<void> {
+  const kept = withinLimits(picked, props.entry.receipts?.length ?? 0)
+  await send(() => attachReceipts(props.entry, kept.files, props.businessId))
+  if (kept.problem) problem.value = t(kept.problem)
+}
 </script>
 
 <template>
@@ -63,7 +83,9 @@ const attach = (file: File): Promise<void> => send(() => attachReceipt(props.ent
       <FilePick class="text-sm text-plum-ink" @picked="replace(receipt, $event)">{{ $t('receipt.replace') }}</FilePick>
     </div>
     <FilePick
+      v-if="(entry.receipts?.length ?? 0) < MAX_RECEIPTS"
       class="flex h-11 items-center gap-2 rounded-xs border border-dashed border-line px-3 text-[15px] text-muted hover:bg-sunk"
+      multiple
       @picked="attach"
     >
       <LoaderCircle v-if="isSending" class="size-4 animate-spin text-brand-ink" aria-hidden="true" />

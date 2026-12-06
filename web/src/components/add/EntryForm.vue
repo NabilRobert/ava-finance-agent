@@ -15,7 +15,7 @@ import ReceiptDrop from './ReceiptDrop.vue'
 
 const props = defineProps<{ businessId: string | null }>()
 const emit = defineEmits<{ answer: [draft: Draft, category: string]; problem: [message: string] }>()
-const file = defineModel<File | null>('file', { default: null })
+const files = defineModel<File[]>('files', { default: () => [] })
 const { t } = useI18n()
 const name = ref('')
 const amount = ref('')
@@ -92,7 +92,7 @@ async function submit(): Promise<void> {
       <SegmentedControl v-model="direction" :options="directions" :label="$t('entries.direction')" stretch />
     </div>
     <div class="col-span-2 grid gap-3 max-md:order-3 md:grid-cols-[minmax(0,1fr)_auto]">
-      <ReceiptDrop v-model="file" />
+      <ReceiptDrop v-model="files" />
       <button class="btn max-md:btn-primary max-md:h-[50px] md:btn-quiet md:h-[60px]">{{ $t('add.makeDraft') }}</button>
     </div>
   </form>

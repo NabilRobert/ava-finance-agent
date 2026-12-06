@@ -49,6 +49,9 @@ export default {
     onlyYou: 'Hanya kamu yang bisa melihat. Ava tidak membaca isinya.',
     onlyMembers: 'Hanya anggota usaha ini yang bisa melihat. Ava tidak membaca isinya.',
     confirmDelete: 'Hapus struk ini? Tidak bisa dibatalkan.',
+    tooMany: 'Maks. 5 struk per catatan; sisanya tidak dilampirkan.',
+    tooBig: 'File lebih dari 10 MB tidak dilampirkan.',
+    ready: '{n} struk siap. Dilampirkan saat disimpan.',
     working: 'Mengirim…',
   },
 }

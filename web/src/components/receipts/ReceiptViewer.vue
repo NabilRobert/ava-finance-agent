@@ -9,7 +9,15 @@ import { failureMessage } from '@/lib/failure'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
 import type { Lang } from '@/lib/preferences'
-import { attachReceipt, deleteReceipt, fileSize, isPhoto, replaceReceipt } from '@/lib/receipts'
+import {
+  MAX_RECEIPTS,
+  attachReceipts,
+  deleteReceipt,
+  fileSize,
+  isPhoto,
+  replaceReceipt,
+  withinLimits,
+} from '@/lib/receipts'
 import type { Entry, Receipt } from '@/lib/types'
 import OverlayPanel from '@/components/OverlayPanel.vue'
 import FilePick from './FilePick.vue'
@@ -54,9 +62,20 @@ async function send(work: () => Promise<void>): Promise<void> {
   }
 }
 
-const add = (file: File): Promise<void> => send(() => attachReceipt(props.entry, file, props.businessId))
-const replace = (receipt: Receipt, file: File): Promise<void> =>
-  send(() => replaceReceipt(props.entry, receipt, file, props.businessId))
+async function add(picked: File[]): Promise<void> {
+  const kept = withinLimits(picked, receipts.value.length)
+  await send(() => attachReceipts(props.entry, kept.files, props.businessId))
+  if (kept.problem) problem.value = t(kept.problem)
+}
+
+async function replace(receipt: Receipt, picked: File[]): Promise<void> {
+  const file = withinLimits(picked.slice(0, 1), 0).files[0]
+  if (!file) {
+    problem.value = t('receipt.tooBig')
+    return
+  }
+  await send(() => replaceReceipt(props.entry, receipt, file, props.businessId))
+}
 const remove = (receipt: Receipt): Promise<void> => send(() => deleteReceipt(receipt, props.businessId))
 
 function swiped(event: TouchEvent): void {
@@ -116,6 +135,8 @@ function swiped(event: TouchEvent): void {
           {{ $t('receipt.name', { n: at + 1 }) }}
         </button>
         <FilePick
+          v-if="receipts.length < MAX_RECEIPTS"
+          multiple
           class="grid size-10 place-items-center rounded-xs border border-dashed border-line text-muted hover:bg-sunk"
           :title="$t('receipt.add')"
           @picked="add"

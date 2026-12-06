@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// Attaching a receipt (photo or PDF) to an entry; Ava encrypts and keeps it, and no model
+// Attaching receipts (photos or PDFs, up to five, 10 MB each) to an entry; Ava encrypts and keeps it, and no model
 // ever reads it (D18). The design's four states: a muted paperclip, a spinner while it
 // sends (the clip sways), a check once attached (the clip drops on), and a ban if refused.
 import { Ban, Check, LoaderCircle, Paperclip } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
-import { attachReceipt } from '@/lib/receipts'
+import { attachReceipts, withinLimits } from '@/lib/receipts'
 import type { Entry } from '@/lib/types'
 
 type State = 'idle' | 'sending' | 'attached' | 'refused'
@@ -22,11 +22,16 @@ const state = ref<State>('idle')
 const look = computed(() => LOOKS[state.value])
 
 async function upload(event: Event): Promise<void> {
-  const file = (event.target as HTMLInputElement).files?.[0]
-  if (!file) return
+  const input = event.target as HTMLInputElement
+  const kept = withinLimits([...(input.files ?? [])], props.entry.receipts?.length ?? 0)
+  input.value = ''
+  if (!kept.files.length) {
+    if (kept.problem) state.value = 'refused'
+    return
+  }
   state.value = 'sending'
   try {
-    await attachReceipt(props.entry, file, props.businessId)
+    await attachReceipts(props.entry, kept.files, props.businessId)
     state.value = 'attached'
     emit('attached')
   } catch {
@@ -45,6 +50,6 @@ async function upload(event: Event): Promise<void> {
     <span class="sr-only" role="status">{{
       state === 'refused' ? $t('attach.refusedNote') : $t(`attach.${state}`)
     }}</span>
-    <input type="file" accept="image/*,application/pdf" class="sr-only" @change="upload" />
+    <input type="file" accept="image/*,application/pdf" multiple class="sr-only" @change="upload" />
   </label>
 </template>

@@ -1,22 +1,31 @@
 <script setup lang="ts">
-// Picking a receipt (photo or PDF) before the entry exists: drop it here or choose a
-// file. It is attached once the draft is saved.
+// Picking receipts (photos or PDFs) before the entry exists: drop them here or choose
+// them, up to five and 10 MB each. They are attached once the draft is saved.
 import { FileUp } from 'lucide-vue-next'
 import { ref } from 'vue'
+import { withinLimits } from '@/lib/receipts'
 
 const ACCEPTED = 'image/*,application/pdf'
 
-const file = defineModel<File | null>({ default: null })
+const files = defineModel<File[]>({ default: () => [] })
 const isOver = ref(false)
+const problem = ref('')
+
+function add(picked: FileList | null | undefined): void {
+  const kept = withinLimits([...files.value, ...(picked ?? [])], 0)
+  files.value = kept.files
+  problem.value = kept.problem
+}
 
 function dropped(event: DragEvent): void {
   isOver.value = false
-  const picked = event.dataTransfer?.files[0]
-  if (picked) file.value = picked
+  add(event.dataTransfer?.files)
 }
 
 function chosen(event: Event): void {
-  file.value = (event.target as HTMLInputElement).files?.[0] ?? null
+  const input = event.target as HTMLInputElement
+  add(input.files)
+  input.value = ''
 }
 </script>
 
@@ -29,10 +38,14 @@ function chosen(event: Event): void {
     @drop.prevent="dropped"
   >
     <FileUp class="size-5 shrink-0 text-brand-ink" aria-hidden="true" />
-    <span v-if="file" class="leading-snug text-ink">{{ $t('add.fileReady', { name: file.name }) }}</span>
-    <span v-else class="leading-snug"
-      >{{ $t('add.dropHint') }} <span class="text-plum-ink">{{ $t('add.chooseFile') }}</span></span
-    >
-    <input type="file" :accept="ACCEPTED" class="sr-only" @change="chosen" />
+    <span class="flex flex-col leading-snug">
+      <span v-if="files.length === 1" class="text-ink">{{ $t('add.fileReady', { name: files[0]?.name }) }}</span>
+      <span v-else-if="files.length" class="text-ink">{{ $t('receipt.ready', { n: files.length }) }}</span>
+      <span v-else
+        >{{ $t('add.dropHint') }} <span class="text-plum-ink">{{ $t('add.chooseFile') }}</span></span
+      >
+      <span v-if="problem" class="text-sm text-neg" role="alert">{{ $t(problem) }}</span>
+    </span>
+    <input type="file" :accept="ACCEPTED" multiple class="sr-only" @change="chosen" />
   </label>
 </template>

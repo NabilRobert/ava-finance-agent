@@ -5,8 +5,9 @@
 import { reactive, ref } from 'vue'
 import { i18n } from '@/i18n'
 import type { NoteKind } from '@/components/NoteBox.vue'
-import { ask, postForm, postJson } from './api'
+import { ask, postJson } from './api'
 import { failureMessage } from './failure'
+import { attachReceipts } from './receipts'
 import type { Draft, SavedEntry } from './types'
 
 export interface ChatTurn {
@@ -66,15 +67,6 @@ async function readAsEntry(turn: ChatTurn, businessId: string | null): Promise<b
   return Boolean(note)
 }
 
-async function attachAll(entry: SavedEntry, files: File[], businessId: string | null): Promise<void> {
-  for (const file of files) {
-    const form = new FormData()
-    form.append('entry', JSON.stringify({ ...entry, business_id: businessId }))
-    form.append('file', file)
-    await postForm('/api/attachments', form)
-  }
-}
-
 export function useChat(businessId: () => string | null) {
   const turns = ref<ChatTurn[]>([])
   const isBusy = ref(false)
@@ -100,7 +92,7 @@ export function useChat(businessId: () => string | null) {
     turn.draft = null
     turn.savedName = entry.transaction_name
     try {
-      await attachAll(entry, turn.files, businessId())
+      await attachReceipts(entry, turn.files, businessId())
     } catch {
       turn.problem = i18n.global.t('add.receiptRefused')
     }

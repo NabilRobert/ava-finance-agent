@@ -159,7 +159,8 @@ describe('the Add page', () => {
     vi.mocked(api.postJson).mockResolvedValue(saved)
     vi.mocked(api.postForm).mockResolvedValue({ status: 'attached' })
     const page = mount(AddPage, { global: { stubs: { RouterLink: true } } })
-    page.findComponent(AddEntry).vm.$emit('update:file', new File(['receipt'], 'struk.jpg', { type: 'image/jpeg' }))
+    const receipts = ['struk.jpg', 'struk-2.jpg'].map((name) => new File(['receipt'], name, { type: 'image/jpeg' }))
+    page.findComponent(AddEntry).vm.$emit('update:files', receipts)
     page.findComponent(AddEntry).vm.$emit('draft', DRAFT)
     await flushPromises()
     await page.get('[data-test=save]').trigger('click')
@@ -168,6 +169,8 @@ describe('the Add page', () => {
     const form = vi.mocked(api.postForm).mock.calls[0]?.[1] as FormData
     expect(JSON.parse(String(form.get('entry')))).toMatchObject({ entry_id: 'e1' })
     expect((form.get('file') as File).name).toBe('struk.jpg')
+    const second = vi.mocked(api.postForm).mock.calls[1]?.[1] as FormData
+    expect((second.get('file') as File).name).toBe('struk-2.jpg')
     expect(page.get('[data-test=just-saved]').text()).toContain('kopi')
   })
 

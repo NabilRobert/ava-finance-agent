@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Adding an entry: the writing box and the form on the left; the draft waiting for Save,
-// and the latest entries, on the right. A receipt picked before saving is attached to
-// the entry as soon as it is saved.
+// and the latest entries, on the right. Receipts picked before saving (up to five) are
+// attached to the entry as soon as it is saved.
 import { LoaderCircle } from 'lucide-vue-next'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -9,7 +9,7 @@ import { getJson } from '@/lib/api'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
 import type { Lang } from '@/lib/preferences'
-import { attachReceipt } from '@/lib/receipts'
+import { attachReceipts } from '@/lib/receipts'
 import { session } from '@/lib/session'
 import type { Draft, Entry, EntryList, SavedEntry } from '@/lib/types'
 import AddEntry from '@/components/AddEntry.vue'
@@ -23,7 +23,7 @@ const isReading = ref(false)
 const draftColumn = ref<HTMLElement | null>(null)
 const draftRaw = ref('') // what was written, quoted if Ava asks which amount
 const draftCategory = ref('') // picked on the form, sent on Save
-const receipt = ref<File | null>(null)
+const receipts = ref<File[]>([])
 const justSaved = ref<SavedEntry[]>([])
 const earlier = ref<Entry[]>([]) // the latest entries already saved, so the column is never blank
 const problem = ref('')
@@ -45,9 +45,9 @@ async function loadEarlier(): Promise<void> {
 onMounted(loadEarlier)
 watch(() => session.businessId, loadEarlier)
 
-async function attach(entry: SavedEntry, file: File): Promise<void> {
+async function attach(entry: SavedEntry, files: File[]): Promise<void> {
   try {
-    await attachReceipt(entry, file, session.businessId)
+    await attachReceipts(entry, files, session.businessId)
   } catch {
     problem.value = 'add.receiptRefused' // the entry is saved; only the receipt was refused
   }
@@ -66,14 +66,14 @@ async function saved(entry: SavedEntry): Promise<void> {
   draft.value = null
   justSaved.value = [entry, ...justSaved.value]
   problem.value = ''
-  if (receipt.value) await attach(entry, receipt.value)
-  receipt.value = null
+  if (receipts.value.length) await attach(entry, receipts.value)
+  receipts.value = []
 }
 </script>
 
 <template>
   <div class="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10">
-    <AddEntry v-model:file="receipt" :business-id="session.businessId" @draft="show" @reading="isReading = $event" />
+    <AddEntry v-model:files="receipts" :business-id="session.businessId" @draft="show" @reading="isReading = $event" />
     <div ref="draftColumn" class="flex flex-col gap-4">
       <section
         v-if="isReading"

@@ -5,9 +5,7 @@
 import { ArrowUp, Camera, FileText, Image, Paperclip, X } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-
-const MAX_FILES = 5
-const MAX_FILE_BYTES = 10 * 1024 * 1024 // the server's limit (src/ava/files.py)
+import { MAX_RECEIPT_BYTES, MAX_RECEIPTS } from '@/lib/receipts'
 
 defineProps<{ busy: boolean }>()
 const emit = defineEmits<{ send: [text: string, files: File[]] }>()
@@ -49,8 +47,8 @@ function add(event: Event): void {
   isMenuOpen.value = false
   note.value = ''
   for (const file of (event.target as HTMLInputElement).files ?? []) {
-    if (file.size > MAX_FILE_BYTES) note.value = t('ask.tooBig', { name: file.name })
-    else if (files.value.length < MAX_FILES) files.value = [...files.value, file]
+    if (file.size > MAX_RECEIPT_BYTES) note.value = t('ask.tooBig', { name: file.name })
+    else if (files.value.length < MAX_RECEIPTS) files.value = [...files.value, file]
   }
 }
 

@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
-import { fileSize, receiptUrl } from '@/lib/receipts'
+import { MAX_RECEIPT_BYTES, fileSize, receiptUrl, withinLimits } from '@/lib/receipts'
 import type { Entry, Receipt } from '@/lib/types'
 import CategoryMenu from '@/components/entries/CategoryMenu.vue'
 import EntryDrawer from '@/components/entries/EntryDrawer.vue'
@@ -132,5 +132,21 @@ describe('how a receipt reads', () => {
   it('asks for a download only when told to', () => {
     expect(receiptUrl(PHOTO, null)).toBe('/api/attachments/a1')
     expect(receiptUrl(PHOTO, null, true)).toBe('/api/attachments/a1?download=true')
+  })
+})
+
+describe('how many receipts an entry takes', () => {
+  const file = (name: string, size = 1000): File => new File([new Uint8Array(size)], name)
+
+  it('keeps up to five in all, counting the ones already kept', () => {
+    const picked = ['a', 'b', 'c'].map((name) => file(name))
+    expect(withinLimits(picked, 3)).toEqual({ files: picked.slice(0, 2), problem: 'receipt.tooMany' })
+    expect(withinLimits(picked, 0)).toEqual({ files: picked, problem: '' })
+  })
+
+  it('leaves out a file over 10 MB and says so', () => {
+    const small = file('small')
+    const kept = withinLimits([file('big', MAX_RECEIPT_BYTES + 1), small], 0)
+    expect(kept).toEqual({ files: [small], problem: 'receipt.tooBig' })
   })
 })

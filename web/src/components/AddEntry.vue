@@ -7,6 +7,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { postJson } from '@/lib/api'
 import { failureMessage } from '@/lib/failure'
+import { withinLimits } from '@/lib/receipts'
 import type { Draft } from '@/lib/types'
 import BusyLabel from './BusyLabel.vue'
 import NoteBox, { type NoteKind } from './NoteBox.vue'
@@ -25,7 +26,7 @@ const props = defineProps<{ businessId: string | null }>()
 // draft: with what was written (quoted if the amount is unclear) and a category picked on
 // the form. reading: Ava is turning the message into a draft.
 const emit = defineEmits<{ draft: [draft: Draft, raw: string, category: string]; reading: [isReading: boolean] }>()
-const file = defineModel<File | null>('file', { default: null })
+const files = defineModel<File[]>('files', { default: () => [] })
 const { t } = useI18n()
 const message = ref('')
 const note = ref<{ kind: NoteKind; text: string } | null>(null)
@@ -62,8 +63,14 @@ async function fromMessage(): Promise<void> {
   }
 }
 
+const fileProblem = ref('')
+
 function pick(event: Event): void {
-  file.value = (event.target as HTMLInputElement).files?.[0] ?? null
+  const input = event.target as HTMLInputElement
+  const kept = withinLimits([...files.value, ...(input.files ?? [])], 0)
+  files.value = kept.files
+  fileProblem.value = kept.problem
+  input.value = ''
 }
 </script>
 
@@ -90,8 +97,14 @@ function pick(event: Event): void {
         />
         <div class="flex items-center gap-2">
           <label class="btn btn-quiet h-[46px] cursor-pointer max-md:hidden">
-            <Paperclip class="size-[18px]" aria-hidden="true" />{{ file ? file.name : $t('add.pickFile') }}
-            <input type="file" accept="image/*,application/pdf" class="sr-only" @change="pick" />
+            <Paperclip class="size-[18px]" aria-hidden="true" />{{
+              files.length === 1
+                ? files[0]?.name
+                : files.length
+                  ? $t('receipt.ready', { n: files.length })
+                  : $t('add.pickFile')
+            }}
+            <input type="file" accept="image/*,application/pdf" multiple class="sr-only" @change="pick" />
           </label>
           <span class="flex-1 text-sm text-muted italic max-md:hidden">{{ $t('add.example') }}</span>
           <button class="btn btn-primary max-md:h-12 md:h-[46px]" :disabled="isReading" :aria-busy="isReading">
@@ -103,6 +116,7 @@ function pick(event: Event): void {
         {{ $t('add.orForm') }}
       </button>
     </form>
+    <p v-if="fileProblem" class="m-0 text-sm text-neg" role="alert">{{ $t(fileProblem) }}</p>
     <NoteBox v-if="note" :kind="note.kind" :text="note.text" data-test="note" />
     <section
       class="flex flex-col gap-3 md:border-t md:border-line md:pt-[18px]"
@@ -110,7 +124,7 @@ function pick(event: Event): void {
     >
       <span class="kicker max-md:hidden">{{ $t('add.orForm') }}</span>
       <EntryForm
-        v-model:file="file"
+        v-model:files="files"
         :business-id="businessId"
         @answer="(draft, category) => show(draft, '', category)"
         @problem="note = { kind: 'alert', text: $event }"

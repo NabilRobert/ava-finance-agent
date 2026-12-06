@@ -45,3 +45,26 @@ export async function replaceReceipt(entry: Entry, old: Receipt, file: File, bus
   await attachReceipt(entry, file, businessId)
   await deleteReceipt(old, businessId)
 }
+
+export const MAX_RECEIPTS = 5 // per entry (src/ava/files.py: MAX_FILES_PER_ENTRY)
+export const MAX_RECEIPT_BYTES = 10 * 1024 * 1024 // per file (src/ava/files.py: MAX_FILE_BYTES)
+
+export interface PickedFiles {
+  files: File[]
+  // What was left out and why, as a message key: 'receipt.tooBig' or 'receipt.tooMany'.
+  problem: '' | 'receipt.tooBig' | 'receipt.tooMany'
+}
+
+// The picked files an entry can still take: none over 10 MB, and five in all.
+export function withinLimits(picked: File[], alreadyKept: number): PickedFiles {
+  const small = picked.filter((file) => file.size <= MAX_RECEIPT_BYTES)
+  const room = Math.max(0, MAX_RECEIPTS - alreadyKept)
+  const files = small.slice(0, room)
+  if (small.length < picked.length) return { files, problem: 'receipt.tooBig' }
+  return { files, problem: files.length < small.length ? 'receipt.tooMany' : '' }
+}
+
+// One after another, so the server counts each against the entry's five.
+export async function attachReceipts(entry: Entry, files: File[], businessId: string | null): Promise<void> {
+  for (const file of files) await attachReceipt(entry, file, businessId)
+}

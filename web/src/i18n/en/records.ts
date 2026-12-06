@@ -50,6 +50,9 @@ const records: typeof recordsId = {
     onlyYou: 'Only you can see this. Ava doesn’t read it.',
     onlyMembers: 'Only this business’s members can see this. Ava doesn’t read it.',
     confirmDelete: 'Delete this receipt? This can’t be undone.',
+    tooMany: 'At most 5 receipts per entry; the rest weren’t attached.',
+    tooBig: 'Files over 10 MB weren’t attached.',
+    ready: '{n} receipts ready. They’re attached when you save.',
     working: 'Sending…',
   },
 }
