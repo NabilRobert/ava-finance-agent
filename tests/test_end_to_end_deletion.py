@@ -17,6 +17,7 @@ import httpx
 import pytest
 from sqlalchemy import func, select
 
+from ava.agreement import CURRENT_VERSION
 from ava.content.tables import attachments, entry_drafts, ledger_entries, owner_keys, users
 from ava.deletion import GRACE_PERIOD, purge_due_deletions
 from ava.file_store import FileStore
@@ -39,7 +40,7 @@ async def _approved_person(ava: httpx.AsyncClient, telegram_id: int) -> str:
         "telegram_user_id": telegram_id,
         "display_name": "Someone",
         "username": None,
-        "accepted_version": 1,  # D35
+        "accepted_version": CURRENT_VERSION,  # D35
     }
     user_id = str(
         (await ava.post("/v1/people/telegram", json=person, headers=CALLER)).json()["user_id"]

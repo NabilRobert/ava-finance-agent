@@ -14,7 +14,10 @@ defineProps<{ pages: Page[]; showScope: boolean }>()
 </script>
 
 <template>
-  <aside class="hidden w-60 shrink-0 flex-col gap-7 border-r border-line px-5 pt-8 pb-6 md:flex" aria-label="Ava">
+  <aside
+    class="hidden w-60 shrink-0 flex-col gap-7 border-r border-line bg-page px-5 pt-8 pb-6 md:flex"
+    aria-label="Yosan"
+  >
     <RouterLink to="/" class="pl-3 text-brand-ink no-underline"><AvaWordmark size="lg" /></RouterLink>
     <div v-if="showScope" class="flex flex-col gap-1.5 px-3">
       <span class="text-[13px] tracking-[0.06em] text-muted uppercase">{{ $t('shell.showing') }}</span>

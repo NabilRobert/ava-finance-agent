@@ -7,7 +7,8 @@ answer, or waits for a model slot and streams the model's words as they come, ch
 citations once the answer is complete, and edits in a warning if it isn't grounded
 (phase 4: streaming versus the grounding check). A grounded answer is kept in the cache.
 A question asked in an Ask thread brings the turns Ava remembers of it (D37,
-chat_memory.py); with any remembered, the cache is skipped both ways.
+chat_memory.py); with any remembered, the cache is skipped both ways. A question in a
+language Yosan doesn't answer in is refused at the gate step (D41, languages.py).
 """
 
 import asyncio
@@ -24,6 +25,7 @@ from pydantic_ai.toolsets import AbstractToolset
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.answer_cache import CacheKey, cache_key, find_answer, keep_answer
+from ava.answer_tables import TableFiller
 from ava.ask_prompts import RULES, SYSTEM_PROMPTS
 from ava.ask_tools import AskDeps, ask_toolset
 from ava.budget import add_spend, ensure_budget
@@ -36,8 +38,9 @@ from ava.graders import Grade, Pulled, grade_answer
 from ava.grounding import UNGROUNDED_WARNING, check_grounding
 from ava.help_index import Embedder
 from ava.judge import AnswerToJudge, Judging, maybe_judge
+from ava.languages import is_answer_language
 from ava.load_shedding import LoadShedder, Ticket
-from ava.metadata.vocabulary import ErrorType, RequestKind, RequestStatus, StepKind
+from ava.metadata.vocabulary import ErrorType, RefusalReason, RequestKind, RequestStatus, StepKind
 from ava.metadata.writer import record_grades
 from ava.owner_scope import scope_to
 from ava.owners import owner_of, owner_today
@@ -107,6 +110,7 @@ async def prepare(
                 repeat = await admit(connection, admission, services.caller_key)
                 if repeat is None:
                     await services.limits.admit_question(admission.user_id)
+                    _check_language(question.text)
             if repeat is not None:
                 return repeat
             prepared = await _look_up_or_line_up(connection, deps, question, services)
@@ -114,6 +118,12 @@ async def prepare(
     except RefusedError as refusal:
         return await _refuse(engine, recorder, refusal)
     return prepared
+
+
+def _check_language(text: str) -> None:
+    """D41: English, Indonesian or Japanese; anything else is refused before the cache or model."""
+    if not is_answer_language(text):
+        raise RefusedError(RefusalReason.UNSUPPORTED_LANGUAGE)
 
 
 async def _look_up_or_line_up(
@@ -172,9 +182,15 @@ async def _generate(
                     model_settings=ModelSettings(timeout=GENERATE_TIMEOUT_SECONDS),
                 )
                 run = await deadline.wait(stack.enter_async_context(streaming))
+                # The model writes [[entries]]; Yosan fills in the rows (answer_tables.py).
+                filler = TableFiller(prepared.deps.pulled_rows)
                 async for delta in deadline.each(run.stream_text(delta=True)):
-                    answer.append(delta)
-                    yield delta
+                    if shown := filler.feed(delta):
+                        answer.append(shown)
+                        yield shown
+                if rest := filler.finish():
+                    answer.append(rest)
+                    yield rest
             spent = run.usage
             usage.append(ModelUsage(services.model_name, spent.input_tokens, spent.output_tokens))
         except StepFailedError:

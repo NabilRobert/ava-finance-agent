@@ -66,7 +66,9 @@ onMounted(loadKnown)
         <span class="text-muted">{{ shortDate(entry.occurred_on, locale as Lang) }}</span>
         <span class="truncate">{{ entry.transaction_name }}</span>
         <span class="text-muted max-md:hidden">{{ entry.category ?? 'Lainnya' }}</span>
-        <span :class="entry.direction === 'income' ? 'text-pos' : ''">{{ formatMoney(entry.amount_minor) }}</span>
+        <span :class="entry.direction === 'income' ? 'text-pos' : ''">{{
+          formatMoney(entry.amount_minor, entry.currency)
+        }}</span>
         <span class="flex justify-end">
           <button
             v-if="entry.receipts?.length"

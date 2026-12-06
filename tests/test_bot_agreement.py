@@ -6,14 +6,19 @@ from pathlib import Path
 
 import pytest
 
+from ava.agreement import CURRENT_VERSION
 from ava.approvals import TelegramPerson, decide, register_telegram_user
 from ava.content.tables import users
-from bot import agreement, replies
+from bot import agreement
+from bot.layout import welcome
+from bot.lines_en import EN
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
 from tests.test_bot import PERSON_ID, Conversation, talk_to_bot
 
-SUMMARY_EN = agreement.SUMMARY["en"].format(version=1, url="http://127.0.0.1:8080/terms")
+SUMMARY_EN = agreement.SUMMARY["en"].format(
+    version=CURRENT_VERSION, url="http://127.0.0.1:8080/terms"
+)
 
 
 @pytest.fixture
@@ -33,7 +38,7 @@ async def _from_before_the_agreement(talk: Conversation) -> None:
 async def test_start_shows_the_agreement_and_keeps_nothing(talk: Conversation) -> None:
     await talk.person.say("/start")
     assert talk.seen() == [SUMMARY_EN]
-    assert last_buttons(talk.session) == ["terms:yes:1", "terms:no"]
+    assert last_buttons(talk.session) == [f"terms:yes:{CURRENT_VERSION}", "terms:no"]
     assert await talk.count(users) == 0
     assert talk.admin_saw() == []  # nobody to tell about until they accept
 
@@ -42,6 +47,12 @@ async def test_an_indonesian_telegram_gets_the_indonesian_summary(talk: Conversa
     talk.person.user = talk.person.user.model_copy(update={"language_code": "id"})
     await talk.person.say("/start")
     assert talk.seen()[0].startswith("Sebelum mulai")
+
+
+async def test_a_japanese_telegram_gets_the_japanese_summary(talk: Conversation) -> None:
+    talk.person.user = talk.person.user.model_copy(update={"language_code": "ja"})
+    await talk.person.say("/start")
+    assert talk.seen()[0].startswith("はじめる前に")
 
 
 async def test_a_newcomer_who_declines_leaves_no_trace(talk: Conversation) -> None:
@@ -55,10 +66,11 @@ async def test_a_newcomer_who_declines_leaves_no_trace(talk: Conversation) -> No
 
 async def test_accepting_registers_and_tells_the_admin_once(talk: Conversation) -> None:
     await talk.person.say("/start")
-    await talk.person.tap("terms:yes:1")
-    assert talk.seen()[-2:] == [
-        f"…\n\n{agreement.ACCEPTED['en'].format(version=1)}",
-        replies.WAITING,
+    await talk.person.tap(f"terms:yes:{CURRENT_VERSION}")
+    assert talk.seen()[-3:] == [
+        f"…\n\n{agreement.ACCEPTED['en'].format(version=CURRENT_VERSION)}",
+        EN.waiting,
+        EN.home_currency_question,
     ]
     assert talk.admin_saw() == [await talk.newcomer_notice()]
 
@@ -77,16 +89,16 @@ async def test_someone_from_before_must_accept_but_may_still_delete(talk: Conver
     await talk.person.tap(agreement.DECLINE)
     assert talk.seen()[-1] == agreement.DECLINED_USER["en"]
     await talk.person.say("/delete")
-    assert talk.seen()[-1] == replies.DELETE_ASK
+    assert talk.seen()[-1].startswith(EN.delete_question)
     await talk.person.tap("delete:yes")
-    assert talk.seen()[-1].startswith("Ava stopped using your data.")
+    assert talk.seen()[-1].startswith("Yosan stopped using your data.")
 
 
 async def test_someone_from_before_who_accepts_is_welcomed_back(talk: Conversation) -> None:
     await _from_before_the_agreement(talk)
     await talk.person.say("/start")
-    await talk.person.tap("terms:yes:1")
-    assert talk.seen()[-1] == replies.WELCOME
+    await talk.person.tap(f"terms:yes:{CURRENT_VERSION}")
+    assert talk.seen()[-1] == welcome(EN).as_kwargs()["text"]
     assert talk.admin_saw() == []  # not a newcomer
 
 
@@ -108,4 +120,4 @@ async def test_a_forged_accept_button_is_ignored(talk: Conversation) -> None:
 
 def test_the_bot_s_summary_and_welcome_say_not_to_send_secrets() -> None:
     assert "PIN" in agreement.SUMMARY["id"] and "PIN" in agreement.SUMMARY["en"]
-    assert "PINs" in replies.WELCOME
+    assert "PINs" in EN.welcome

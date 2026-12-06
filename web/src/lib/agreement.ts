@@ -5,10 +5,11 @@
 // those into typed blocks lets Vue render them as elements, never as HTML from a string,
 // and needs no Markdown library for a file this repo writes itself.
 import { getJson, postJson } from './api'
+import type { Lang } from './preferences'
 
 export interface Agreement {
   version: number
-  language: 'id' | 'en'
+  language: Lang
   text: string
 }
 

@@ -4,6 +4,7 @@ import uuid
 
 import httpx
 
+from ava.agreement import CURRENT_VERSION
 from tests.ava_client import CALLER_KEY, add_person, admin_headers, ava_client
 from tests.conftest import Databases
 
@@ -11,7 +12,7 @@ PERSON = {
     "telegram_user_id": 515151,
     "display_name": "Waiting Person",
     "username": "waiting",
-    "accepted_version": 1,  # D35: accepted before registering
+    "accepted_version": CURRENT_VERSION,  # D35: accepted before registering
 }
 
 

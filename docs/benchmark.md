@@ -13,7 +13,7 @@ hour (N5, N6). D15 put the benchmark's local side on Ollama, at $0; the hosted s
   code: the ingest of that hour, then `dbt build`. The worst lag is the gap between
   runs (1 hour) plus the run itself: a request that arrives just after a run waits for
   the next one.
-- **Ava** (`scripts/bench_ava.py`): a real `ava serve` on a throwaway database with the
+- **Yosan** (`scripts/bench_ava.py`): a real `ava serve` on a throwaway database with the
   real runs' synthetic people, answering with qwen3.5:4b on the laptop's Ollama with one
   model slot, and embedding questions with SumoPod's text-embedding-3-small as production
   does (Arthur, 2026-12-04; a fraction of a cent, reported below). qwen3.5:4b ran with
@@ -30,7 +30,7 @@ hour (N5, N6). D15 put the benchmark's local side on Ollama, at $0; the hosted s
 
 | Bar | Local qwen3.5:4b | Hosted gpt-5-mini (real runs) | Verdict |
 |---|---|---|---|
-| Whole answer p95 under 15 s (N7) | 24.9 s | 12.5 s | Met on the hosted model Ava uses; not on a laptop model |
+| Whole answer p95 under 15 s (N7) | 24.9 s | 12.5 s | Met on the hosted model Yosan uses; not on a laptop model |
 | First words p95 under 3 s | 14.3 s | 8.0 s | Missed on both: tool calls come before the first word |
 | Dashboard lag in the 10x hour under 1 hour | 60.1 min worst case | (same pipeline) | The burst adds nothing (5 s a run, like any hour); the hourly schedule itself makes the worst case 60 min plus the run |
 
@@ -56,7 +56,7 @@ hour (N5, N6). D15 put the benchmark's local side on Ollama, at $0; the hosted s
 
 <!-- results -->
 
-### Ava on qwen3.5:4b (local Ollama, $0)
+### Yosan on qwen3.5:4b (local Ollama, $0)
 
 Bars: whole answer p95 under 15 s (N7), first words p95 under 3 s. The burst ran for 10 minutes. qwen3.5:4b ran with reasoning off ("none"); gpt-5-mini runs at "minimal" (D15), so the two are not like for like. Embeddings came from SumoPod: $0.00001 in all.
 

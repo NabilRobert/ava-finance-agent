@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from ava.agreement import CURRENT_VERSION
 from ava.approvals import TelegramPerson, register_telegram_user
 from ava.web_signin import SIGNIN_LIFETIME, create_signin_token, redeem_signin_token
 from ava_client import AvaClient
@@ -29,14 +30,14 @@ async def web(databases: Databases, tmp_path: Path) -> AsyncGenerator[Web]:
 
 async def _link_token(web: Web) -> str:
     client = AvaClient(web.ava, CALLER_KEY)
-    person = await client.person(PERSON_ID, "Tester", "tester", accepted_version=1)
+    person = await client.person(PERSON_ID, "Tester", "tester", accepted_version=CURRENT_VERSION)
     assert person.user_id is not None
     return await client.signin_link(person.user_id)
 
 
 async def _user_id(web: Web) -> str:
     client = AvaClient(web.ava, CALLER_KEY)
-    person = await client.person(PERSON_ID, "Tester", "tester", accepted_version=1)
+    person = await client.person(PERSON_ID, "Tester", "tester", accepted_version=CURRENT_VERSION)
     assert person.user_id is not None
     return person.user_id
 

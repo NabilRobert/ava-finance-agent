@@ -35,10 +35,12 @@ from sqlalchemy import (
     Table,
     Text,
     Uuid,
+    func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
 from ava.metadata.vocabulary import ApprovalStatus, DocumentType, EntryDirection, OwnerKind
+from ava.parsing.amount import Currency
 from ava.schema import metadata, stored_values
 
 MEMBER_ROLES = ("owner", "member")
@@ -97,6 +99,20 @@ users = Table(
     # gone with the row when they're deleted.
     Column("display_name", String(200), nullable=True),
     Column("username", String(64), nullable=True),
+    # The currency their plain digits are read in (D39); a change affects new entries only.
+    Column(
+        "home_currency",
+        Enum(
+            Currency,
+            name="home_currency",
+            native_enum=False,
+            create_constraint=True,
+            length=3,
+            values_callable=stored_values,
+        ),
+        nullable=False,
+        server_default=Currency.IDR.value,
+    ),
 )
 
 approval_requests = Table(
@@ -212,6 +228,10 @@ ledger_entries = Table(
     Column("occurred_on", Date, nullable=False),
     Column("direction", _direction(), nullable=False, server_default=EntryDirection.SPENDING.value),
     Column("category", String(40), nullable=True),  # the parser's category, e.g. "Makan"
+    # When it was saved and last changed (migration 0024). Entries from before have no
+    # saved_at; edited_at stays empty until the first change.
+    Column("saved_at", DateTime(timezone=True), nullable=True, server_default=func.now()),
+    Column("edited_at", DateTime(timezone=True), nullable=True),
     CheckConstraint("(user_id IS NULL) != (business_id IS NULL)", name="entry_has_one_owner"),
 )
 

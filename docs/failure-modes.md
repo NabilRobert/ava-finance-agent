@@ -1,6 +1,6 @@
-# How Ava fails, and how we know
+# How Yosan fails, and how we know
 
-Every way Ava can fail gets a name in the metadata, so it can be counted,
+Every way Yosan can fail gets a name in the metadata, so it can be counted,
 charted and labelled, never just logged and lost. This page lists them: what
 the person sees, what the metadata records, where it shows on the dashboard,
 and what evidence we have. The design behind it is phase 4, section 6.
@@ -22,10 +22,10 @@ and what evidence we have. The design behind it is phase 4, section 6.
 | Failure | What the person sees | Error type → label | Evidence |
 |---|---|---|---|
 | Nothing matched the question | An answer saying nothing was found | `empty_retrieval` → `nothing_found` | 53 of 200 real runs had an empty search step; they were still answered |
-| The answer cites an entry Ava never retrieved | The answer is withheld | `ungrounded` → `unsupported_answer` | 10 of 200 real runs, mostly totals; the grounding check caught each one |
+| The answer cites an entry Yosan never retrieved | The answer is withheld | `ungrounded` → `unsupported_answer` | 10 of 200 real runs, mostly totals; the grounding check caught each one |
 | An entry or tool result tries to give the model orders | The answer stops; nothing is done | `injection_blocked` → `blocked_input` | All planted injections in the real runs were blocked, by mcp-gateway or the model step |
 | The model is too slow | "Couldn't answer just now" | `timeout` → `model_slow` | The real runs found the OpenAI client retrying on its own (12 s became 40 s); it no longer does, and a timeout is labelled as one |
-| The model's service errors | "Couldn't answer just now" | `model_error` → `model_error` | `tests/test_ask_failures.py`; Ava doesn't retry the model yet, so the Retries chart shows the synthetic world's |
+| The model's service errors | "Couldn't answer just now" | `model_error` → `model_error` | `tests/test_ask_failures.py`; Yosan doesn't retry the model yet, so the Retries chart shows the synthetic world's |
 | A tool breaks | "Couldn't answer just now" | `tool_error` → `tool_broken` | `tests/test_mcp_tools.py` |
 | The database errors | "Couldn't answer just now" | `database_error` → `infrastructure` | — |
 | The person leaves mid-answer | Nothing (they left) | `cancelled` → `caller_left` | Found in testing: such requests stayed `running` for ever; now closed as failed |
@@ -44,16 +44,16 @@ and what evidence we have. The design behind it is phase 4, section 6.
 | `budget_exhausted` | The $3 spending cap is reached | 503 |
 | `overloaded` | Too many requests at once (load shedding arrives with slice 6) | 503 |
 
-## Failures around Ava
+## Failures around Yosan
 
 | Breaks | How we notice | What happens |
 |---|---|---|
-| Ava is down | Its heartbeats stop, and the web back end's turn unhealthy; the watcher alerts the admin on Telegram | The web app says so (503); the bot can't reply yet (gap 2) |
+| Yosan is down | Its heartbeats stop, and the web back end's turn unhealthy; the watcher alerts the admin on Telegram | The web app says so (503); the bot can't reply yet (gap 2) |
 | The bot or the web back end stops | Its heartbeats stop; the watcher alerts the admin on Telegram | — |
 | An entry is confirmed twice (double tap) | — | Saved once: the draft is claimed atomically (found in testing: 5 taps made 3 entries) |
 | The same request is sent twice | Idempotency key (I5) | The first result comes back |
 | The ingest crashes mid-run | The run is marked failed | The bookmark didn't move; the next run redoes the window |
-| Ava's tables change shape | Schema version block check | The marts keep their last good state |
+| Yosan's tables change shape | Schema version block check | The marts keep their last good state |
 | A forged or replayed web login | Signature and age check | Refused (401) before anyone is registered |
 | A cross-site request using the session cookie | No CSRF token | Refused (403) |
 
@@ -61,8 +61,8 @@ and what evidence we have. The design behind it is phase 4, section 6.
 
 1. **A photo waiting for its ✅ is lost if the bot restarts:** it's held in
    the bot's memory. Unconfirmed drafts also never expire.
-2. **The bot has no reply for "Ava is down"**; the web app does. The admin
-   hears about it either way: Ava, the bot and the web back end send
+2. **The bot has no reply for "Yosan is down"**; the web app does. The admin
+   hears about it either way: Yosan, the bot and the web back end send
    heartbeats, and the watcher alerts on Telegram when one goes quiet. That
    needs the traces viewer's address in the server's `.env`
    (`OTEL_EXPORTER_OTLP_ENDPOINT`, `AVA_TRACES_QUERY_URL`).

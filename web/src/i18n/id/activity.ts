@@ -1,14 +1,14 @@
-// Indonesian, the admin's dashboard of Ava's work (D33): requests, steps and grades.
+// Indonesian, the admin's dashboard of Yosan's work (D33): requests, steps and grades.
 export default {
   activity: {
-    note: 'Yang Ava kerjakan: tiap permintaan, langkahnya, dan penilaiannya. Tanpa isi pesan atau catatan.',
+    note: 'Yang Yosan kerjakan: tiap permintaan, langkahnya, dan penilaiannya. Tanpa isi pesan atau catatan.',
     hours: { day: '24 jam', week: '7 hari' },
     window: 'Rentang',
     allKinds: 'Semua jenis',
     onlyProblems: 'Hanya yang bermasalah',
     refresh: 'Muat ulang',
     moreNote: 'Permintaan, langkah dan penilaian',
-    loadFailed: 'Proses Ava tidak bisa dimuat.',
+    loadFailed: 'Proses Yosan tidak bisa dimuat.',
     stats: {
       requests: 'Permintaan',
       requestsNote: '{failed} gagal · {refused} ditolak',

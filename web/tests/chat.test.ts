@@ -94,7 +94,7 @@ describe('a message in Ask', () => {
   })
 })
 
-describe('the Ask thread kept by Ava', () => {
+describe('the Ask thread kept by Yosan', () => {
   it('loads the thread, Telegram messages included', async () => {
     const fromTelegram = kept({ kind: 'entry', channel: 'telegram', text: 'bakso 20rb', outcome: 'saved' })
     vi.mocked(api.getJson).mockResolvedValue(
@@ -108,7 +108,7 @@ describe('the Ask thread kept by Ava', () => {
     ])
   })
 
-  it('a message sent here is not shown twice once Ava has kept it', async () => {
+  it('a message sent here is not shown twice once Yosan has kept it', async () => {
     vi.mocked(api.postJson).mockResolvedValue({ ...DRAFT, request_id: 'r1' })
     vi.mocked(api.getJson).mockResolvedValue(threadOf(kept({ kind: 'entry', request_id: 'r1', draft_id: 'd1' })))
     const chat = useChat(() => null)
@@ -116,7 +116,7 @@ describe('the Ask thread kept by Ava', () => {
     expect(chat.turns.value.map((turn) => turn.messageId)).toEqual(['m1'])
   })
 
-  it('an answered question is not shown twice once Ava has kept it', async () => {
+  it('an answered question is not shown twice once Yosan has kept it', async () => {
     vi.mocked(api.postJson).mockResolvedValue({ status: 'not_an_entry' })
     vi.mocked(api.ask).mockResolvedValue(streamOf({ text: 'Rp57.000' }, { type: 'done', request_id: 'r2' }))
     vi.mocked(api.getJson).mockResolvedValue(threadOf(kept({ request_id: 'r2', text: 'kopi?', answer: 'Rp57.000' })))

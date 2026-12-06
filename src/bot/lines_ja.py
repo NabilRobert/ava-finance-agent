@@ -1,0 +1,106 @@
+"""The bot's lines in Japanese, for a Telegram set to Japanese (D41). Polite form."""
+
+from bot.lines import Lines
+
+JA = Lines(
+    greeting="こんにちは、Yosan です。",
+    welcome=(
+        "使ったお金を友だちに話すように書く（「kopi 35rb」）か、"
+        "レシートの写真に説明を付けて送るか、お金のことを質問してください。\n"
+        "/web を送ると、ブラウザで Yosan を使えます。\n\n"
+        "PIN、パスワード、カード番号は送らないでください。"
+    ),
+    waiting="ありがとうございます！まだ確認が済んでいません。確認してもらうよう運営者に連絡してください。",
+    still_waiting="まだ確認が済んでいません。確認してもらうよう運営者に連絡してください。",
+    commands=(
+        ("start", "はじめる、またはあいさつをもう一度見る"),
+        ("help", "できることと、このコマンド一覧"),
+        ("new", "質問の話題を新しくする"),
+        ("web", "ウェブアプリのサインインリンク"),
+        ("delete", "あなたについて保管しているものをすべて削除"),
+        ("undo", "3日以内なら削除を取り消す"),
+    ),
+    help_intro=(
+        "使ったお金を友だちに話すように書く（「kopi 35rb」）か、レシートの写真に説明を付けて"
+        "送るか、お金のことを質問してください。"
+    ),
+    slow_down="一度にたくさん届きました。数分おいてからもう一度お試しください。",
+    other_language=(
+        "日本語、英語、インドネシア語の質問にだけお答えできます。"
+        "いずれかの言語でもう一度聞いてください。"
+    ),
+    signin_link=(
+        "Yosan のウェブアプリへのサインインリンクです。1回だけ、10分間使えます。"
+        "開いた人がサインインできてしまうので、他の人に渡さないでください：\n{link}"
+    ),
+    join_requested="事業への参加を申し込みました。承認され次第使えます。",
+    already_member="その事業にはすでに参加を申し込んでいるか、参加しています。",
+    invite_invalid="その招待リンクはもう使えません。事業のオーナーに新しいリンクをもらってください。",
+    sensitive="カード番号か口座番号のようなので、何も保存しませんでした。番号を外してもう一度お試しください。",
+    foreign_currency=(
+        "読めるのはルピアと、個人の記録の円だけです（事業の記録では円は使えません）。"
+        "そのため保存しませんでした。"
+    ),
+    unclear_currency=(
+        "ルピアか円か分からなかったので、保存しませんでした。金額の横に Rp か ¥ を書いてください。"
+    ),
+    unreadable=(
+        "金額を確かに読み取れなかったので、保存しませんでした。"
+        "「kopi 35rb」のように書いてみてください。"
+    ),
+    photo_needs_caption=(
+        "どの記録の写真かわかるように、「struk indomaret 85rb」のような説明を付けてください。"
+    ),
+    choose_category="どのカテゴリーにしますか？次からは Yosan が覚えておきます。",
+    ask_amount="正しい金額はいくらですか？例：「35rb」、円の記録なら「1200」",
+    amount_not_read=(
+        "1つの金額として読み取れませんでした。もう一度どうぞ。例：「35rb」、円なら「1200」"
+    ),
+    draft_gone="その下書きはもうありません。もう一度書きますか？",
+    already_saved="その記録はすでに保存されています。",
+    already_discarded="その下書きはすでに取り消されたので、何も保存されていません。",
+    answer_failed="申し訳ありません。いまは答えられませんでした。もう一度お試しください。",
+    delete_question="Yosan があなたについて保管しているものをすべて削除しますか？",
+    delete_note="3日以内なら取り消せます。",
+    delete_not_done="何も削除しませんでした。",
+    undone="取り消しました。データはそのまま残ります。",
+    nothing_to_undo="取り消す削除はありません。",
+    new_topic="新しい話題です。ここからは、前の質問を使わずに答えます。",
+    deletion_pending=(
+        "Yosan はあなたのデータを使うのをやめました。{day}以降に削除されます。\n"
+        "残すには /undo を送ってください。"
+    ),
+    spent="支出",
+    income="収入",
+    save_question="保存しますか？",
+    which_amount="{name}：どの金額ですか？",
+    saved_heading="保存しました",
+    saved_with_photo_heading="写真付きで保存しました",
+    already_saved_heading="保存済み",
+    not_saved_heading="保存しませんでした",
+    date_pattern="{month}月{day}日({weekday})",
+    entry_header="項目",
+    date_header="日付",
+    amount_header="金額",
+    weekdays=("月", "火", "水", "木", "金", "土", "日"),
+    months=("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"),
+    implied_rupiah="書き方からルピアとして読みました。円なら ¥ を付けてください。",
+    home_currency_question=(
+        "普段使う通貨はどちらですか？「kopi 500」のような記号なしの金額はこの通貨で読みます。"
+        "あとでアカウントページから変更できます。"
+    ),
+    home_currency_chosen_rupiah=(
+        "ルピアにしました。記号なしの金額はルピアとして読みます。円なら ¥ を付けてください。"
+    ),
+    home_currency_chosen_yen=(
+        "円にしました。記号なしの金額は円として読みます。ルピアなら Rp を付けてください。"
+    ),
+    rupiah_button="ルピア (Rp)",
+    yen_button="円 (¥)",
+    save_button="✅ 保存",
+    amount_button="金額を変更",
+    category_button="カテゴリーを変更",
+    discard_button="保存しない",
+    delete_button="データを削除",
+    keep_button="残す",
+)

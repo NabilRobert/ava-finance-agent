@@ -6,7 +6,8 @@ used does, a typo fix doesn't. A person is let in when they accepted the newest
 version that needs acceptance, or a later one.
 
 The texts live beside this file, one Markdown file per version and language
-(`texts/v1.id.md`). Indonesian is binding; English is a translation. The
+(`texts/v1.id.md`). Indonesian is binding; English and Japanese (from version 2, D41)
+are translations, and a new translation is not a new version. The
 operator's name and contact come from the server's settings, never the repo.
 """
 
@@ -15,7 +16,7 @@ from pathlib import Path
 from typing import Literal
 
 TEXTS_DIR = Path(__file__).parent / "texts"
-Language = Literal["id", "en"]
+Language = Literal["id", "en", "ja"]
 OPERATOR_NAME_SLOT = "{operator_name}"
 OPERATOR_CONTACT_SLOT = "{operator_contact}"
 
@@ -33,7 +34,10 @@ def required_version(versions: tuple[AgreementVersion, ...]) -> int:
 
 
 # Oldest first. A new version is a new pair of text files and one line here.
-VERSIONS = (AgreementVersion(1, needs_acceptance=True),)
+VERSIONS = (
+    AgreementVersion(1, needs_acceptance=True),
+    AgreementVersion(2, needs_acceptance=True),  # Ava renamed Yosan (D40)
+)
 CURRENT_VERSION = VERSIONS[-1].number
 REQUIRED_VERSION = required_version(VERSIONS)
 

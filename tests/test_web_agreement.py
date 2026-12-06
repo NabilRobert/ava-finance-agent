@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 from sqlalchemy import func, select
 
+from ava.agreement import CURRENT_VERSION
 from ava.approvals import TelegramPerson, decide, register_telegram_user
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import users
@@ -64,7 +65,7 @@ async def test_accepting_registers_the_newcomer_and_tells_the_admin_once(
 
 async def test_accepting_needs_the_csrf_token(web: Web, databases: Databases) -> None:
     await web.sign_in(PERSON_ID, accept=False)
-    response = await web.browser.post("/api/agreement", json={"version": 1})
+    response = await web.browser.post("/api/agreement", json={"version": CURRENT_VERSION})
     assert response.status_code == 403
     assert await _count(databases, users) == 0
 
@@ -109,7 +110,7 @@ async def test_someone_from_before_accepts_and_keeps_their_name(
 async def test_accepting_on_the_bot_counts_on_the_web(web: Web) -> None:
     await web.sign_in(PERSON_ID, accept=False)
     bot_client = AvaClient(web.ava, CALLER_KEY)
-    await bot_client.person(PERSON_ID, "Tester", "tester888", accepted_version=1)
+    await bot_client.person(PERSON_ID, "Tester", "tester888", accepted_version=CURRENT_VERSION)
     me = await _me(web)
     assert (me["status"], me["needs_agreement"]) == ("pending", False)
 
@@ -118,7 +119,7 @@ async def test_accepting_in_two_places_tells_the_admin_once(web: Web) -> None:
     """The bot already told the admin; a second tap on a web page left open says nothing."""
     await web.sign_in(PERSON_ID, accept=False)
     bot_client = AvaClient(web.ava, CALLER_KEY)
-    await bot_client.person(PERSON_ID, "Tester", "tester888", accepted_version=1)
+    await bot_client.person(PERSON_ID, "Tester", "tester888", accepted_version=CURRENT_VERSION)
     accepted = await web.accept_agreement()
     assert accepted.json() == {"status": "pending"}
     assert web.notices == []  # the bot's own notice goes through the bot, not this web app
@@ -128,5 +129,5 @@ async def test_the_agreement_is_public(web: Web) -> None:
     english = await web.browser.get("/api/agreement", params={"language": "en"})
     unknown = await web.browser.get("/api/agreement", params={"language": "fr"})
     assert english.status_code == 200
-    assert english.json()["text"].startswith("# Ava's terms and privacy notice")
+    assert english.json()["text"].startswith("# Yosan's terms and privacy notice")
     assert unknown.status_code == 422

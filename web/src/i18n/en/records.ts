@@ -11,6 +11,9 @@ const records: typeof recordsId = {
     open: 'Change the category of {name}',
   },
   edit: {
+    savedAt: 'Saved {when}',
+    editedAt: 'Edited {when}',
+    edited: 'edited', // beside an entry changed after it was saved
     kicker: 'Edit entry',
     open: 'Edit {name}',
     kind: 'Kind',
@@ -22,7 +25,7 @@ const records: typeof recordsId = {
     cancel: 'Cancel',
     close: 'Close',
     pickCategory: 'Pick a category',
-    amountProblem: 'Give an amount in rupiah, more than zero.',
+    amountProblem: 'Give an amount more than zero.',
   },
   receipt: {
     label: 'Receipt',
@@ -47,8 +50,8 @@ const records: typeof recordsId = {
     newTab: 'Open in a new tab',
     pdfNote: 'A PDF opens through Download, in your PDF app.',
     position: '{kind} {n} of {total}',
-    onlyYou: 'Only you can see this. Ava doesn’t read it.',
-    onlyMembers: 'Only this business’s members can see this. Ava doesn’t read it.',
+    onlyYou: 'Only you can see this. Yosan doesn’t read it.',
+    onlyMembers: 'Only this business’s members can see this. Yosan doesn’t read it.',
     confirmDelete: 'Delete this receipt? This can’t be undone.',
     tooMany: 'At most 5 receipts per entry; the rest weren’t attached.',
     tooBig: 'Files over 10 MB weren’t attached.',

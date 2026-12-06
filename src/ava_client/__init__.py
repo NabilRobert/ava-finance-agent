@@ -231,3 +231,12 @@ class AvaClient:
             f"/v1/deletions/user/{user_id}", headers=self._headers(False)
         )
         return response.is_success
+
+    async def set_home_currency(self, user_id: str, currency: str) -> None:
+        """Rupiah ("IDR") or yen ("JPY"); only new entries follow it (D39)."""
+        response = await self._http.put(
+            f"/v1/people/{user_id}/home-currency",
+            json={"home_currency": currency},
+            headers=self._headers(False),
+        )
+        response.raise_for_status()

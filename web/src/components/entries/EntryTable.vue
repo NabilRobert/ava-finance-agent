@@ -5,7 +5,7 @@
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
-import { shortDate } from '@/lib/month'
+import { entryWhen } from '@/lib/month'
 import type { Lang } from '@/lib/preferences'
 import type { Entry } from '@/lib/types'
 import ScribbleLines from '@/components/ScribbleLines.vue'
@@ -61,7 +61,10 @@ const { locale } = useI18n()
         <ArrowDownLeft v-if="entry.direction === 'income'" class="size-3.5" :aria-label="$t('common.income')" />
         <ArrowUpRight v-else class="size-3.5" :aria-label="$t('common.spending')" />
       </span>
-      <span class="text-base text-muted" role="cell">{{ shortDate(entry.occurred_on, locale as Lang) }}</span>
+      <span class="text-base text-muted" role="cell"
+        >{{ entryWhen(entry, locale as Lang)
+        }}<template v-if="entry.edited_at"> · {{ $t('edit.edited') }}</template></span
+      >
       <span class="min-w-0 pr-3" role="cell">
         <button
           type="button"
@@ -77,7 +80,7 @@ const { locale } = useI18n()
         <CategoryCell :entry="entry" :business-id="businessId" @changed="emit('changed', $event)" />
       </span>
       <span class="text-right" :class="entry.direction === 'income' ? 'text-pos' : ''" role="cell">
-        {{ entry.direction === 'income' ? '+' : '' }}{{ formatMoney(entry.amount_minor) }}
+        {{ entry.direction === 'income' ? '+' : '' }}{{ formatMoney(entry.amount_minor, entry.currency) }}
       </span>
       <span class="flex justify-end" role="cell">
         <ReceiptCell :entry="entry" :business-id="businessId" @view="emit('view', entry)" @attached="emit('changed')" />

@@ -4,6 +4,7 @@ Slice 4's check: start → waiting → approved → draft → ✅ → ask → an
 photo → deletion, with Arthur told about newcomers and nobody else.
 """
 
+import re
 import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -19,6 +20,7 @@ from aiogram.methods import SendMessage, SetMyCommands
 from aiogram.types import LinkPreviewOptions
 from sqlalchemy import func, select
 
+from ava.agreement import CURRENT_VERSION
 from ava.api import create_app
 from ava.approvals import decide, decide_business
 from ava.businesses import create_business, create_invite
@@ -28,6 +30,7 @@ from ava.settings import AvaSettings
 from ava_client import AvaClient
 from bot import replies
 from bot.app import build_dispatcher, publish_commands
+from bot.lines_en import EN
 from bot.people import BotContext
 from bot.settings import BotSettings
 from tests.ava_client import CALLER_KEY, MASTER_KEY, OPERATOR_CONTACT, OPERATOR_NAME, add_person
@@ -43,6 +46,11 @@ def _answer_from_entries(results: list[Any]) -> str:
     entries = [entry for result in results for entry in result.content["entries"]]
     cited = " ".join(f"[entry:{entry['entry_id']}]" for entry in entries)
     return f"You have {len(entries)} entries. {cited}"
+
+
+def is_saved_card(text: str, heading: str, entry: str) -> bool:
+    """A saved card: "✅ <heading> · HH:MM" (the time Yosan saved it), then the entry."""
+    return re.match(rf"✅ {re.escape(heading)} · \d\d:\d\d\n{re.escape(entry)}", text) is not None
 
 
 @dataclass
@@ -125,7 +133,7 @@ async def _approved(talk: Conversation) -> Conversation:
 async def test_a_newcomer_waits_and_only_the_admin_is_told(talk: Conversation) -> None:
     await _accepted(talk)
     await talk.person.say("kopi 35rb")
-    assert talk.seen()[-2:] == [replies.WAITING, replies.STILL_WAITING]
+    assert talk.seen()[-3:] == [EN.waiting, EN.home_currency_question, EN.still_waiting]
     assert talk.admin_saw() == [await talk.newcomer_notice()]  # once, and to Arthur only
     assert await talk.count(ledger_entries) == 0
 
@@ -136,32 +144,32 @@ async def test_a_newcomer_who_keeps_writing_gets_silence_after_three_replies(
     await _accepted(talk)  # /start's agreement is the first of the three
     for text in ("halo", "halo?", "halo??"):
         await talk.person.say(text)
-    assert talk.seen().count(replies.STILL_WAITING) == 2  # the third "halo" gets nothing
+    assert talk.seen().count(EN.still_waiting) == 2  # the third "halo" gets nothing
 
 
 async def test_help_lists_every_command_the_bot_answers(talk: Conversation) -> None:
     await _approved(talk)
     await talk.person.say("/help")
-    for command, _ in replies.COMMANDS:
+    for command, _ in EN.commands:
         assert f"/{command} " in talk.seen()[-1]
 
 
-async def test_the_command_menu_is_the_same_list(talk: Conversation) -> None:
+async def test_the_command_menu_is_the_same_list_in_every_language(talk: Conversation) -> None:
     bot = Bot(FAKE_TOKEN, session=talk.session)
     await publish_commands(bot)
-    [published] = [method for method in talk.session.sent if isinstance(method, SetMyCommands)]
-    assert [command.command for command in published.commands] == [
-        name for name, _ in replies.COMMANDS
-    ]
+    published = [method for method in talk.session.sent if isinstance(method, SetMyCommands)]
+    names = [name for name, _ in EN.commands]
+    assert [menu.language_code for menu in published] == [None, "id", "ja"]
+    assert all([command.command for command in menu.commands] == names for menu in published)
 
 
 async def test_every_menu_command_has_a_handler(talk: Conversation) -> None:
     await _approved(talk)
-    for command, _ in replies.COMMANDS:
+    for command, _ in EN.commands:
         before = len(talk.session.sent)
         await talk.person.say(f"/{command}")
         assert len(talk.session.sent) > before, command  # answered
-        assert talk.seen()[-1] != replies.UNREADABLE, command  # not read as an entry
+        assert talk.seen()[-1] != EN.unreadable, command  # not read as an entry
 
 
 async def test_an_approved_person_drafts_and_saves_an_entry(talk: Conversation) -> None:
@@ -171,7 +179,7 @@ async def test_an_approved_person_drafts_and_saves_an_entry(talk: Conversation) 
     assert await talk.count(ledger_entries) == 0  # nothing before the ✅
     await talk.person.tap(buttons[0])
     assert buttons[0].startswith("save:")
-    assert talk.seen()[-1] == "Saved: kopi, Rp35.000."
+    assert is_saved_card(talk.seen()[-1], "Saved", "kopi · Rp35.000\nSpent · Makan")
     assert await talk.count(ledger_entries) == 1
 
 
@@ -189,14 +197,14 @@ async def test_a_photo_with_a_caption_is_attached_when_saved(talk: Conversation)
     await _approved(talk)
     await talk.person.send_photo(caption="struk indomaret 85rb")
     await talk.person.tap(last_buttons(talk.session)[0])
-    assert talk.seen()[-1] == "Saved with the photo: struk indomaret, Rp85.000."
+    assert is_saved_card(talk.seen()[-1], "Saved with the photo", "struk indomaret · Rp85.000")
     assert await talk.count(attachments) == 1
 
 
 async def test_a_photo_without_a_caption_is_asked_for_one(talk: Conversation) -> None:
     await _approved(talk)
     await talk.person.send_photo(caption=None)
-    assert talk.seen()[-1] == replies.PHOTO_NEEDS_CAPTION
+    assert talk.seen()[-1] == EN.photo_needs_caption
 
 
 async def test_the_amount_can_be_corrected_before_saving(talk: Conversation) -> None:
@@ -204,7 +212,7 @@ async def test_the_amount_can_be_corrected_before_saving(talk: Conversation) -> 
     await talk.person.say("kopi 35rb")
     await talk.person.tap(last_buttons(talk.session)[1])  # ✏️
     await talk.person.say("40rb")
-    assert talk.seen()[-1] == "Saved: kopi, Rp40.000."
+    assert is_saved_card(talk.seen()[-1], "Saved", "kopi · Rp40.000")
 
 
 async def test_an_unclear_amount_offers_choices(talk: Conversation) -> None:
@@ -213,22 +221,22 @@ async def test_an_unclear_amount_offers_choices(talk: Conversation) -> None:
     choices = last_buttons(talk.session)
     await talk.person.tap(choices[1])
     assert [choice.rsplit(":", 1)[-1] for choice in choices[:2]] == ["25", "25000"]
-    assert talk.seen()[-1] == "Saved: kopi, Rp25.000."
+    assert is_saved_card(talk.seen()[-1], "Saved", "kopi · Rp25.000")
 
 
 async def test_a_card_number_is_refused(talk: Conversation) -> None:
     await _approved(talk)
     await talk.person.say("bayar 50rb kartu 4111 1111 1111 1111")
-    assert talk.seen()[-1] == replies.SENSITIVE
+    assert talk.seen()[-1] == EN.sensitive
 
 
 async def test_deleting_stops_ava_and_undo_brings_it_back(talk: Conversation) -> None:
     await _approved(talk)
     await talk.person.say("/delete")
     await talk.person.tap("delete:yes")
-    assert talk.seen()[-1].startswith("Ava stopped using your data.")
+    assert talk.seen()[-1].startswith("Yosan stopped using your data.")
     await talk.person.say("/undo")
-    assert talk.seen()[-1] == replies.UNDONE
+    assert talk.seen()[-1] == EN.undone
 
 
 async def _invite_token(databases: Databases) -> str:
@@ -246,16 +254,18 @@ async def test_an_invite_link_asks_to_join_and_tells_only_the_admin(talk: Conver
     token = await _invite_token(talk.databases)
     await talk.person.say(f"/start join_{token}")
     accept = last_buttons(talk.session)[0]
-    assert accept == f"terms:yes:1:{token}"  # the invite rides along with the agreement
+    assert (
+        accept == f"terms:yes:{CURRENT_VERSION}:{token}"
+    )  # the invite rides along with the agreement
     await talk.person.tap(accept)
-    assert talk.seen()[-1] == replies.JOIN_REQUESTED
+    assert talk.seen()[-2:] == [EN.join_requested, EN.home_currency_question]
     assert talk.admin_saw() == [await talk.newcomer_notice(), replies.MEMBER_NOTICE]
 
 
 async def test_a_broken_invite_link_is_explained(talk: Conversation) -> None:
     await _approved(talk)
     await talk.person.say("/start join_not-a-real-token")
-    assert talk.seen()[-1] == replies.INVITE_INVALID
+    assert talk.seen()[-1] == EN.invite_invalid
 
 
 def test_the_bot_holds_no_model_or_database_keys() -> None:
@@ -278,7 +288,7 @@ async def test_the_bot_and_ava_agree_on_the_person(talk: Conversation) -> None:
 def test_a_newcomer_without_a_username_is_still_named_in_the_notice() -> None:
     notice = replies.newcomer_notice("Sari", None, 42, "0000-ava-id")
     assert "Name: Sari" in notice and "Username: none" in notice
-    assert "Telegram id: 42" in notice and "Ava user id: 0000-ava-id" in notice
+    assert "Telegram id: 42" in notice and "Yosan user id: 0000-ava-id" in notice
 
 
 async def test_web_sends_an_approved_person_a_one_time_link_with_no_preview(
@@ -299,7 +309,7 @@ async def test_web_sends_an_approved_person_a_one_time_link_with_no_preview(
 async def test_web_gives_a_waiting_person_no_link(talk: Conversation) -> None:
     await _accepted(talk)
     await talk.person.say("/web")
-    assert talk.seen()[-2:] == [replies.WAITING, replies.STILL_WAITING]
+    assert talk.seen()[-1] == EN.still_waiting
 
 
 async def test_a_draft_s_category_can_be_changed_and_saves_it(talk: Conversation) -> None:
@@ -319,7 +329,7 @@ async def test_new_starts_a_topic_in_the_persons_ask_thread(talk: Conversation) 
     await _approved(talk)
     await talk.person.say("kopi 35rb")
     await talk.person.say("/new")
-    assert talk.seen()[-1] == replies.NEW_TOPIC
+    assert talk.seen()[-1] == EN.new_topic
     async with talk.databases.owner.connect() as connection:
         kept = (
             await connection.execute(select(chat_messages.c.kind, chat_messages.c.channel))
@@ -337,9 +347,9 @@ async def test_a_draft_saved_already_says_so_on_save_or_drop(talk: Conversation)
     save, drop = _button(talk, "save:"), _button(talk, "drop:")
     await talk.person.tap(save)  # as if saved on the web first (D37)
     await talk.person.tap(save)
-    assert talk.seen()[-1] == "Already saved: kopi, Rp35.000."
+    assert talk.seen()[-1].startswith("Already saved\nkopi · Rp35.000")
     await talk.person.tap(drop)
-    assert talk.seen()[-1] == "Already saved: kopi, Rp35.000."
+    assert talk.seen()[-1].startswith("Already saved\nkopi · Rp35.000")
 
 
 async def test_saving_a_draft_turned_down_already_says_so(talk: Conversation) -> None:
@@ -348,4 +358,4 @@ async def test_saving_a_draft_turned_down_already_says_so(talk: Conversation) ->
     save, drop = _button(talk, "save:"), _button(talk, "drop:")
     await talk.person.tap(drop)
     await talk.person.tap(save)
-    assert talk.seen()[-1] == replies.ALREADY_DISCARDED
+    assert talk.seen()[-1] == EN.already_discarded

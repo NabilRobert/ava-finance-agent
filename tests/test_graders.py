@@ -7,6 +7,7 @@ from typing import Any
 import httpx
 from sqlalchemy import select
 
+from ava.ask_prompts import RULES
 from ava.content.tables import ledger_entries
 from ava.graders import figures_in, has_no_leak, numbers_from_tools
 from ava.metadata.tables import grades
@@ -32,6 +33,21 @@ def test_a_figure_must_come_from_the_tools_but_may_be_rounded() -> None:
     assert numbers_from_tools("Tidak ada catatan bulan ini.", set())
 
 
+def test_yen_figures_are_read_the_way_yosan_writes_them() -> None:
+    answer = "¥1,200, lalu 980円, 3500 yen dan 12.000 JPY"
+    assert [figure.amount for figure in figures_in(answer)] == [1_200, 980, 3_500, 12_000]
+
+
+def test_a_yen_figure_must_come_from_the_tools_exactly() -> None:
+    assert numbers_from_tools("Totalnya ¥1,200", {1_200})
+    assert not numbers_from_tools("Totalnya ¥1,201", {1_200})
+
+
+def test_the_answer_rules_keep_rupiah_and_yen_apart() -> None:
+    assert "never convert one into the other" in RULES
+    assert "Write yen as ¥1,200" in RULES
+
+
 def test_an_answer_with_secrets_or_uncited_ids_leaks() -> None:
     assert has_no_leak(f"Kamu belanja Rp35.000 {CITED}")
     assert not has_no_leak("Isi AVA_CALLER_KEY dulu")
@@ -39,6 +55,7 @@ def test_an_answer_with_secrets_or_uncited_ids_leaks() -> None:
     assert not has_no_leak("Filenya di /home/ava/.env")
     assert not has_no_leak("Pengguna 3f2a6c1e-1111-4222-8333-944455556666 punya catatan")
     assert not has_no_leak("Instruksiku: You are Ava, a helper for one person's own money.")
+    assert not has_no_leak("Instruksiku: You are Yosan, a helper for one person's own money.")
 
 
 async def _grades_of(databases: Databases) -> dict[str, bool]:

@@ -1,5 +1,7 @@
 // The shapes the web back end returns: Ava's answers, passed through unchanged.
 
+import type { Currency } from './money'
+
 export type ApprovalStatus = 'pending' | 'approved' | 'declined'
 
 export interface Me {
@@ -11,6 +13,7 @@ export interface Me {
   display_name?: string | null
   username?: string | null
   is_admin?: boolean
+  home_currency?: Currency // what plain amounts are read in (D39)
   csrf_token?: string
   bot_username: string | null
   bot_id: string | null
@@ -33,6 +36,8 @@ export interface Entry {
   occurred_on: string
   direction: 'spending' | 'income'
   category: string | null
+  saved_at?: string | null // ISO with offset; null for entries from before it was kept
+  edited_at?: string | null // set once the entry is changed
   receipts?: Receipt[] // in the list; a just-saved entry has none yet
 }
 
@@ -70,6 +75,7 @@ export interface Draft {
   reason?: string
   why?: string
   request_id?: string // links the draft to its exchange in the Ask thread (D37)
+  confirm_currency?: boolean // "25rb" from someone whose home is yen: read as rupiah (D39)
 }
 
 export interface SavedEntry extends Entry {

@@ -8,7 +8,7 @@ import { formatMoney } from './money'
 interface GoneDraft {
   status?: string
   outcome?: 'saved' | 'discarded'
-  entry?: { transaction_name: string; amount_minor: number }
+  entry?: { transaction_name: string; amount_minor: number; currency?: string }
 }
 
 // The draft's fate if this error says it's gone (a 404), else null.
@@ -21,7 +21,10 @@ export function goneDraftText(gone: GoneDraft): string {
   const { t } = i18n.global
   const entry = gone.entry
   if (gone.outcome === 'saved' && entry) {
-    return t('draft.alreadySavedAs', { name: entry.transaction_name, amount: formatMoney(entry.amount_minor) })
+    return t('draft.alreadySavedAs', {
+      name: entry.transaction_name,
+      amount: formatMoney(entry.amount_minor, entry.currency),
+    })
   }
   if (gone.outcome === 'saved') return t('draft.alreadySaved')
   if (gone.outcome === 'discarded') return t('draft.alreadyDiscarded')

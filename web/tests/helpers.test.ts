@@ -70,9 +70,9 @@ describe('an answer’s sources', () => {
 })
 
 describe('a failed call', () => {
-  it("gives Ava's reason, or says Ava can't be reached", () => {
-    expect(failureMessage(new ApiError(403, 'not_a_member'))).toBe('Ava refused: not_a_member')
-    expect(failureMessage(new TypeError('fetch failed'))).toBe("Ava can't be reached right now.")
+  it("gives Yosan's reason, or says Yosan can't be reached", () => {
+    expect(failureMessage(new ApiError(403, 'not_a_member'))).toBe('Yosan refused: not_a_member')
+    expect(failureMessage(new TypeError('fetch failed'))).toBe("Yosan can't be reached right now.")
     expect(failureMessage(new ApiError(429, 'rate_limited'))).toBe(
       'That’s a lot at once. Give it a few minutes and try again.',
     )

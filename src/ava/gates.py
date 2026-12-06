@@ -24,8 +24,7 @@ from ava.content.tables import (
 )
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind, RefusalReason
 from ava.owner_scope import owner_for, scope_to
-
-RUPIAH = "IDR"  # the only currency Ava records; other currencies come later (D20)
+from ava.parsing.amount import Currency
 
 
 class RefusedError(Exception):
@@ -63,8 +62,17 @@ def _check_keys(admission: Admission, expected_caller_key: str) -> None:
         raise RefusedError(RefusalReason.MISSING_KEY)
 
 
-def _check_transaction(transaction: Transaction | None) -> None:
-    """G2: a request that records a transaction names it and gives an amount, in rupiah."""
+def _accepts_currency(currency: str | None, business_id: uuid.UUID | None) -> bool:
+    """Rupiah in any ledger; yen only in a person's own, since business ledgers wait (D39)."""
+    if currency == Currency.IDR:
+        return True
+    return currency == Currency.JPY and business_id is None
+
+
+def _check_transaction(admission: Admission) -> None:
+    """G2: a request that records a transaction names it and gives an amount in a currency
+    its ledger keeps."""
+    transaction = admission.transaction
     if transaction is None:
         return
     has_name = bool(transaction.transaction_name and transaction.transaction_name.strip())
@@ -72,7 +80,7 @@ def _check_transaction(transaction: Transaction | None) -> None:
         transaction.entry_id is None
         or not has_name
         or transaction.amount_minor is None
-        or transaction.currency != RUPIAH
+        or not _accepts_currency(transaction.currency, admission.business_id)
     ):
         raise RefusedError(RefusalReason.MISSING_TRANSACTION_FIELDS)
 
@@ -143,7 +151,7 @@ async def admit(
 ) -> dict[str, Any] | None:
     """Runs G1-G5. Returns the first result if this idempotency key was seen before (I5)."""
     _check_keys(admission, caller_key)
-    _check_transaction(admission.transaction)
+    _check_transaction(admission)
     await check_people(connection, admission)
     stored = await connection.scalar(
         select(idempotency_keys.c.response).where(

@@ -6,7 +6,7 @@ import { Check, ChevronDown, ExternalLink, X } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dollars, duration, hasProblem, requestCost, traceLink, type ActivityRequest } from '@/lib/activity'
-import type { Lang } from '@/lib/preferences'
+import { LOCALES, type Lang } from '@/lib/preferences'
 
 const STATUS_TONES: Record<string, string> = {
   succeeded: 'bg-mint text-[#0d2b38]',
@@ -22,7 +22,7 @@ const isOpen = ref(false)
 const link = computed(() => traceLink(props.tracesUrl, props.request.trace_id))
 const longest = computed(() => Math.max(1, ...props.request.steps.map((step) => step.latency_ms)))
 const time = computed(() =>
-  new Date(props.request.started_at).toLocaleString(lang.value === 'id' ? 'id-ID' : 'en-GB', {
+  new Date(props.request.started_at).toLocaleString(LOCALES[lang.value], {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',

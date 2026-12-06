@@ -5,6 +5,7 @@ POST   /api/login/link  a one-time link from the bot's /web → a session (D30)
 POST   /api/login/link/preview  whose name a link shows, without spending it (D36)
 GET    /api/me        who is signed in (their name too), their status, the agreement, the CSRF token
 POST   /api/logout    end the session
+POST   /api/home-currency  change the currency plain amounts are read in (D39)
 POST   /api/deletion  delete my data (after the 3-day grace period)
 DELETE /api/deletion  undo that
 """
@@ -24,6 +25,7 @@ from web.state import forwarded, web_state
 router = APIRouter()
 MAX_SIGNIN_TOKEN_LENGTH = 64  # Ava's tokens are 32 characters
 NOT_FOUND = 404
+DEFAULT_CURRENCY = "IDR"
 
 
 @router.post("/api/login", dependencies=[Depends(from_ava_page)])
@@ -120,10 +122,32 @@ async def me(request: Request) -> dict[str, Any]:
         "needs_agreement": person["needs_agreement"],
         "display_name": person.get("display_name"),
         "username": person.get("username"),
+        "home_currency": await _home_currency(request, person),
         "is_admin": settings.admin_telegram_id == telegram_user_id,
         "csrf_token": request.session["csrf_token"],
         **bot,
     }
+
+
+async def _home_currency(request: Request, person: dict[str, Any]) -> str:
+    """Rupiah until Ava knows the person: a newcomer who hasn't accepted has no row yet."""
+    user_id = person.get("user_id")
+    if user_id is None:
+        return DEFAULT_CURRENCY
+    response = await web_state(request).ava.call("GET", f"/v1/people/{user_id}/home-currency")
+    return response.json()["home_currency"] if response.is_success else DEFAULT_CURRENCY
+
+
+class HomeCurrencyBody(BaseModel):
+    home_currency: str  # IDR or JPY; Ava checks it
+
+
+@router.post("/api/home-currency")
+async def change_home_currency(
+    request: Request, person: Change, body: HomeCurrencyBody
+) -> JSONResponse:
+    path = f"/v1/people/{person.user_id}/home-currency"
+    return forwarded(await web_state(request).ava.call("PUT", path, body=body.model_dump()))
 
 
 @router.post("/api/logout")

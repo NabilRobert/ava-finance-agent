@@ -1062,3 +1062,105 @@ stood alone; this ends the idea of a contract between them for good.
   web back end (now streamed, images stored, 3 exports per 10 minutes); a long
   deletion queue could pass day 14 unseen (the alert now says so); one image was
   pinned by tag only.
+
+## D39: Each person keeps a home currency, rupiah or yen, and totals never mix them (settled 2026-12-06)
+
+**Context:** Ava was rupiah only (G2). Someone living in Japan needs to log yen
+the same way. The parser half is merged (#23, #24): it reads `¥`, `yen`, `円` and
+`JPY`, says when rupiah is only implied by shorthand (`25rb`), and leaves plain
+digits without a currency. The `currency` column has always been there, always
+`IDR`, so no entry needs rewriting.
+
+**Decision:**
+- **A home currency per person,** `IDR` or `JPY`, `IDR` for everyone today. The
+  bot asks newcomers once, right after they accept the agreement. Anyone can
+  change it on the Account page, which warns first: past entries keep their
+  currency, nothing is converted, and totals show one block per currency.
+- **What an entry is in:** a mark in the message wins (`Rp`, `¥`, `yen`, `円`,
+  `JPY`). Plain digits take the home currency. Ava asks rather than guesses
+  (D38, rule 2) for a person whose home is yen in two cases. Rupiah shorthand
+  with no mark (`makan 25rb`) is offered as rupiah to confirm, and a bare small
+  number (`kopi 500`) is offered as ¥500 to confirm.
+- **Changing the home currency** changes only new entries. Old entries and
+  budgets keep the currency they were made in; nothing is relabelled or
+  converted.
+- **Never mixed:** totals, charts, budgets and answers stay per currency. There
+  is no exchange rate anywhere in Ava.
+- **Personal ledgers only:** a business ledger stays rupiah for now, and a yen
+  amount there is refused as a foreign currency, as before.
+- **Limits:** `MAX_ENTRY_YEN` is ¥10,000,000, L2's cap at roughly Rp100 to the
+  yen; `MIN_UNITLESS_RUPIAH` applies only to rupiah.
+
+**Alternatives considered:** converting yen to rupiah at a daily rate, rejected
+because a stored amount must be what the person paid, and a rate makes totals
+move by themselves. One currency per entry with no home currency, rejected
+because someone in Japan would type `¥` on every message. Yen in business
+ledgers as well, left for later.
+
+**Consequences:** G2 accepts `JPY` in personal scope. The drafts read the
+currency from the parser or the home currency. The web formats money by
+currency (`money.ts`), and the form gets a currency choice. The answer model,
+the help pages and the graders read `¥`. The bot gets the newcomer question and
+two confirm prompts.
+
+## D40: The assistant is called Yosan (settled 2026-12-06)
+
+**Context:** Ava's users now include someone in Japan, and Arthur chose a new name,
+Yosan (予算, "budget").
+
+**Decision:**
+- **What people see says Yosan:** the bot's replies, the web app, the model's
+  instructions ("I'm Yosan"), the help pages, the admin's alerts, the export's file
+  name, and the living docs (README, guide, runbooks).
+- **The code keeps its names:** the `src/ava` package, the `ava` command, the `AVA_*`
+  settings, the `ava_*` database logins and the compose services. Renaming them would
+  change every deploy file for no one's benefit. Older decisions keep the name they
+  were written under.
+- **The terms become version 2,** the same text under the new name, and everyone
+  accepts again (D35), since what they agreed to named Ava. Version 1 stays as it was
+  accepted.
+
+
+## D41: Yosan speaks Japanese, and answers in three languages only (settled 2026-12-06)
+
+**Context:** with yen coming (D39), Yosan gets Japanese: in the web app, the bot and
+the terms. Answers are limited to the languages Yosan can be checked in, and a
+question in any other language should cost nothing.
+
+**Decision:**
+- **Three answer languages:** English, Indonesian and Japanese. A question is checked
+  right after the gates (`ava/languages.py`, called from `ask.py: prepare`). One
+  clearly in another language is refused as `unsupported_language` (HTTP 422,
+  migration 0023): the model isn't called, nothing is cached, and the refusal is
+  recorded like any other. The bot and the web show a fixed line in the person's
+  interface language. The answer model is told to answer in the question's language,
+  and its fixed lines about Yosan gain Japanese.
+- **Never refuse a real person by mistake:** a message with fewer than 10 letters
+  (words with digits don't count) always passes, so "kopi 35rb" and "berapa?" do.
+  Malay counts as Indonesian, because the detector reads much everyday Indonesian as
+  Malay. A longer question is refused only when the three languages' summed confidence
+  is under 0.1. On the test set in `tests/test_languages.py` (slang, abbreviations,
+  Javanese words, English and Japanese mixed in), supported questions scored at least
+  0.38 and foreign ones at most 0.03.
+- **The detector:** lingua (`lingua-language-detector`, Apache-2.0, maintained), built
+  with the three languages and Malay plus 15 common others it must tell them from.
+  Without the others it could only choose among the three, and nothing would be
+  refused. Measured in the API process: up to 39 MB once every model has loaded (about
+  13 MB for Latin-script questions alone), 8 ms for the first question and 0.1 ms after.
+  The API's 384 MB limit holds it.
+  Rejected: fastText's `lid.176` model (126 MB, or a less accurate 917 kB one, and
+  its Python package is archived); `langdetect` (random unless seeded, weak on short
+  text); asking the model (costs the tokens this is meant to save); a script check
+  alone (Latin script can't tell Indonesian from German).
+- **Japanese in the web app:** a `ja` message set beside `id` and `en`, typed against
+  the Indonesian keys, and JA in the switcher. Dates and numbers use one locale table
+  (`ja-JP`); a range is written year first with a wave dash, since Intl's own
+  formatRange gives slashes there. Japanese is set in a Mincho serif after the Latin
+  face, breaks lines between phrases (`word-break: auto-phrase`), and is never set in
+  italic. Money formatting stays with D39.
+- **Japanese on the bot:** the bot's replies follow Telegram's language for the person,
+  as the terms summary already did: `ja` gets Japanese, `id` Indonesian, anything else
+  English. The `/` command menu is set per language with `set_my_commands`.
+- **Terms in Japanese:** `v2.ja.md` translates version 2 and says the Indonesian text is
+  binding, as the English one does. A translation is not a new version, so nobody
+  accepts again. The API, the web's `/terms` and the bot accept `ja`.

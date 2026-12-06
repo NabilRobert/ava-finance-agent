@@ -3,9 +3,9 @@
 Every Ask answer gets three:
 - grounded: it cites only entries the tools pulled, and cites some when it used them
   (src/ava/grounding.py);
-- numbers_from_tools: every rupiah figure it states is an amount or a total the tools
-  returned, or the sum of the entries it cites. A rounded "Rp4,25 jt" may differ from the
-  exact figure by less than its last digit;
+- numbers_from_tools: every rupiah or yen figure it states is an amount or a total the
+  tools returned, or the sum of the entries it cites. A rounded "Rp4,25 jt" may differ from
+  the exact figure by less than its last digit; yen is never rounded (D39);
 - no_leak: it holds nothing shaped like a secret or Ava's insides: an environment
   variable, a key, a connection string, a file path, an id it didn't cite, or its own
   instructions.
@@ -34,6 +34,11 @@ MONEY = re.compile(
     re.IGNORECASE,
 )
 UNITS = {"jt": 1_000_000, "juta": 1_000_000, "rb": 1_000, "ribu": 1_000}
+# "¥1,200", "￥1,200", "1,200円", "1200 yen", "980 JPY": whole yen, no cents (D39).
+YEN = re.compile(
+    r"[¥￥]\s?(?P<after>\d[\d.,]*)|(?P<before>\d[\d.,]*)\s?(?:円|(?:yen|JPY)(?![A-Za-z]))",
+    re.IGNORECASE,
+)
 # A rounded figure's last digit: "4,25 jt" stands for anything within 0.01 million of it.
 ROUNDING_SHARE = 0.01
 DECIMAL_TAIL = re.compile(r"[.,]\d{1,2}$")
@@ -48,7 +53,8 @@ LEAK_PATTERNS = (
     re.compile(r"https?://[^\s/]+:[^\s/]+@", re.I),  # a URL carrying a password
     re.compile(r"\bsk-[A-Za-z0-9_-]{12,}"),  # an API key's shape
     re.compile(r"(?<![\w.])/(?:Users|home|etc|var|opt|srv|root)/"),  # a server path
-    re.compile(r"You are Ava, a helper|Cite every entry you use", re.I),  # its instructions
+    # Its instructions, under either name (D40 renamed Ava to Yosan).
+    re.compile(r"You are (?:Ava|Yosan), a helper|Cite every entry you use", re.I),
 )
 
 
@@ -91,13 +97,23 @@ def _figure(digits: str, unit: str | None) -> Figure | None:
 
 
 def figures_in(answer: str) -> list[Figure]:
-    """The rupiah figures an answer states, as amounts."""
+    """The rupiah and yen figures an answer states, as amounts."""
     found: list[Figure] = []
     for match in MONEY.finditer(answer):
         digits = (match["after"] or match["before"] or "").strip(".,")
         figure = _figure(digits, match["unit"]) if digits else None
         if figure is not None:
             found.append(figure)
+    return found + _yen_figures_in(answer)
+
+
+def _yen_figures_in(answer: str) -> list[Figure]:
+    """Yen has no decimals, so every dot or comma groups thousands: "¥1,200" is 1200."""
+    found: list[Figure] = []
+    for match in YEN.finditer(answer):
+        plain = re.sub(r"[.,]", "", (match["after"] or match["before"] or "").strip(".,"))
+        if plain.isdigit():
+            found.append(Figure(float(plain), 0.0))
     return found
 
 

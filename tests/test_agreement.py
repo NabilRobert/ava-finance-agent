@@ -3,6 +3,7 @@
 A big change to it asks them again; a correction doesn't.
 """
 
+import re
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -13,7 +14,7 @@ from sqlalchemy import func, select
 
 import ava.agreement.acceptance
 import ava.agreement.registration
-from ava.agreement import AgreementVersion, required_version
+from ava.agreement import CURRENT_VERSION, TEXTS_DIR, AgreementVersion, required_version
 from ava.approvals import TelegramPerson, decide, register_telegram_user
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import approval_requests, users
@@ -81,7 +82,7 @@ async def test_accepting_registers_the_newcomer_and_records_the_version(
     databases: Databases,
 ) -> None:
     async with ava_client(databases.app) as client:
-        answer = (await _person(client, accepted_version=1, channel="web")).json()
+        answer = (await _person(client, accepted_version=CURRENT_VERSION, channel="web")).json()
     assert (answer["status"], answer["is_new"], answer["needs_agreement"]) == (
         "pending",
         True,
@@ -89,15 +90,19 @@ async def test_accepting_registers_the_newcomer_and_records_the_version(
     )
     async with databases.owner.connect() as connection:
         row = (await connection.execute(select(agreement_acceptances))).one()
-    assert (str(row.user_id), row.version, row.channel) == (answer["user_id"], 1, "web")
+    assert (str(row.user_id), row.version, row.channel) == (
+        answer["user_id"],
+        CURRENT_VERSION,
+        "web",
+    )
 
 
 async def test_accepting_a_version_other_than_the_current_one_is_refused(
     databases: Databases, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(ava.agreement.registration, "CURRENT_VERSION", 2)
+    monkeypatch.setattr(ava.agreement.registration, "CURRENT_VERSION", CURRENT_VERSION + 1)
     async with ava_client(databases.app) as client:
-        response = await _person(client, accepted_version=1)
+        response = await _person(client, accepted_version=CURRENT_VERSION)
     assert response.status_code == 409
     assert await _count(databases, users) == 0
 
@@ -106,7 +111,7 @@ async def test_an_approved_person_who_has_not_accepted_is_refused(databases: Dat
     user_id = await _approved_person_from_before(databases)
     assert await _ask_refusal(databases, str(user_id)) == "agreement_needed"
     async with ava_client(databases.app) as client:
-        answer = (await _person(client, accepted_version=1)).json()
+        answer = (await _person(client, accepted_version=CURRENT_VERSION)).json()
     assert (answer["user_id"], answer["needs_agreement"]) == (str(user_id), False)
     assert await _ask_refusal(databases, str(user_id)) is None
 
@@ -116,8 +121,8 @@ async def test_a_new_version_that_needs_acceptance_asks_again(
 ) -> None:
     user_id = await _approved_person_from_before(databases)
     async with ava_client(databases.app) as client:
-        await _person(client, accepted_version=1)
-    monkeypatch.setattr(ava.agreement.acceptance, "REQUIRED_VERSION", 2)
+        await _person(client, accepted_version=CURRENT_VERSION)
+    monkeypatch.setattr(ava.agreement.acceptance, "REQUIRED_VERSION", CURRENT_VERSION + 1)
     assert await _ask_refusal(databases, str(user_id)) == "agreement_needed"
 
 
@@ -138,12 +143,12 @@ async def test_looking_a_person_up_says_whether_they_owe_an_acceptance(
     path = f"/v1/people/telegram/{TELEGRAM_ID}"
     async with ava_client(databases.app) as client:
         before = (await client.get(path, headers=headers())).json()
-        await _person(client, accepted_version=1)
+        await _person(client, accepted_version=CURRENT_VERSION)
         after = (await client.get(path, headers=headers())).json()
     assert (before["needs_agreement"], after["needs_agreement"]) == (True, False)
 
 
-@pytest.mark.parametrize("language", ["id", "en"])
+@pytest.mark.parametrize("language", ["id", "en", "ja"])
 async def test_the_agreement_names_the_operator_from_the_settings(
     databases: Databases, language: str
 ) -> None:
@@ -152,7 +157,7 @@ async def test_the_agreement_names_the_operator_from_the_settings(
             "/v1/agreement", params={"language": language}, headers=headers()
         )
     body = response.json()
-    assert (body["version"], body["language"]) == (1, language)
+    assert (body["version"], body["language"]) == (CURRENT_VERSION, language)
     assert OPERATOR_NAME in body["text"] and OPERATOR_CONTACT in body["text"]
     assert "{operator" not in body["text"]
 
@@ -166,16 +171,16 @@ async def test_the_agreement_is_refused_while_the_operator_is_unset(
     assert "AVA_OPERATOR_NAME" in response.json()["detail"]
 
 
-async def test_both_texts_say_the_same_things(databases: Databases) -> None:
-    """Every section of the binding Indonesian text has its English translation."""
+async def test_every_translation_has_the_same_sections(databases: Databases) -> None:
+    """Every section of the binding Indonesian text has its English and Japanese translation."""
     headings: list[list[str]] = []
     async with ava_client(databases.app) as client:
-        for language in ("id", "en"):
+        for language in ("id", "en", "ja"):
             params = {"language": language}
             response = await client.get("/v1/agreement", params=params, headers=headers())
             lines = response.json()["text"].splitlines()
             headings.append([line for line in lines if line.startswith("#")])
-    assert len(headings[0]) == len(headings[1])
+    assert len(headings[0]) == len(headings[1]) == len(headings[2])
 
 
 async def test_someone_already_in_ava_accepts_by_user_id(databases: Databases) -> None:
@@ -185,7 +190,7 @@ async def test_someone_already_in_ava_accepts_by_user_id(databases: Databases) -
             f"/v1/people/{user_id}/agreement", json={"version": 7}, headers=headers()
         )
         accepted = await client.post(
-            f"/v1/people/{user_id}/agreement", json={"version": 1}, headers=headers()
+            f"/v1/people/{user_id}/agreement", json={"version": CURRENT_VERSION}, headers=headers()
         )
     assert stale.status_code == 409
     assert accepted.json() == {"user_id": str(user_id), "needs_agreement": False}
@@ -195,14 +200,17 @@ async def test_someone_already_in_ava_accepts_by_user_id(databases: Databases) -
 async def test_accepting_for_an_unknown_user_id_is_refused(databases: Databases) -> None:
     async with ava_client(databases.app) as client:
         response = await client.post(
-            f"/v1/people/{uuid.uuid4()}/agreement", json={"version": 1}, headers=headers()
+            f"/v1/people/{uuid.uuid4()}/agreement",
+            json={"version": CURRENT_VERSION},
+            headers=headers(),
         )
     assert response.status_code == 404
     assert await _count(databases, agreement_acceptances) == 0
 
 
 @pytest.mark.parametrize(
-    ("language", "words"), [("id", ("PIN", "NIK", "OTP")), ("en", ("PIN", "NIK", "OTP"))]
+    ("language", "words"),
+    [("id", ("PIN", "NIK", "OTP")), ("en", ("PIN", "NIK", "OTP")), ("ja", ("PIN", "NIK", "OTP"))],
 )
 async def test_the_agreement_says_what_not_to_send(
     databases: Databases, language: str, words: tuple[str, ...]
@@ -213,3 +221,28 @@ async def test_the_agreement_says_what_not_to_send(
         )
     text = response.json()["text"]
     assert all(word in text for word in words)
+
+
+@pytest.mark.parametrize(
+    ("language", "binding"),
+    [("en", "Indonesian text is the binding"), ("ja", "正本はインドネシア語版")],
+)
+async def test_a_translation_says_the_indonesian_text_is_binding(
+    databases: Databases, language: str, binding: str
+) -> None:
+    async with ava_client(databases.app) as client:
+        response = await client.get(
+            "/v1/agreement", params={"language": language}, headers=headers()
+        )
+    assert binding in response.json()["text"]
+
+
+STATED_VERSION = re.compile(r"(?:Version|Versi|バージョン)\s*(\d+)")
+
+
+def test_each_text_states_its_own_version() -> None:
+    for text_file in sorted(TEXTS_DIR.glob("v*.md")):
+        file_version = int(text_file.name[1:].split(".", 1)[0])
+        stated = STATED_VERSION.search(text_file.read_text(encoding="utf-8"))
+        assert stated is not None, text_file.name
+        assert int(stated[1]) == file_version, text_file.name

@@ -58,6 +58,7 @@ services:
     volumes:
       # Sealed attachment files (D18): backed up with the database (ops/backup/).
       - ava-files:/app/data/files
+    # The language check (D41) adds up to 39 MB once all its models have loaded.
     mem_limit: 384m
 
   # The owner's jobs, run on demand by cron (ops/backup/): purges, deletions, backups of

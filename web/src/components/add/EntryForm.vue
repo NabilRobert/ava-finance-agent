@@ -8,7 +8,8 @@ import { useI18n } from 'vue-i18n'
 import { postJson } from '@/lib/api'
 import { INCOME_CATEGORIES, SPENDING_CATEGORIES, colorOf } from '@/lib/categories'
 import { failureMessage } from '@/lib/failure'
-import { rupiahFromInput } from '@/lib/money'
+import { amountFromInput, type Currency } from '@/lib/money'
+import { session } from '@/lib/session'
 import type { Draft, Entry } from '@/lib/types'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import ReceiptDrop from './ReceiptDrop.vue'
@@ -22,6 +23,12 @@ const amount = ref('')
 const date = ref(new Date().toISOString().slice(0, 10))
 const direction = ref<Entry['direction']>('spending')
 const category = ref('') // '' lets Ava pick, as it does for a message
+// A person's own notes may be in yen (D39); a business's stay rupiah.
+const currency = ref<Currency>(props.businessId ? 'IDR' : (session.me?.home_currency ?? 'IDR'))
+watch(
+  () => props.businessId,
+  (businessId) => (currency.value = businessId ? 'IDR' : (session.me?.home_currency ?? 'IDR')),
+)
 const directions = computed(() => [
   { value: 'spending' as const, label: t('common.spending') },
   { value: 'income' as const, label: t('common.income') },
@@ -30,7 +37,7 @@ const categories = computed(() => (direction.value === 'income' ? INCOME_CATEGOR
 watch(direction, () => (category.value = ''))
 
 async function submit(): Promise<void> {
-  const amountMinor = rupiahFromInput(amount.value)
+  const amountMinor = amountFromInput(amount.value, currency.value)
   if (!name.value.trim() || amountMinor === null) {
     emit('problem', t('add.nameAndAmount'))
     return
@@ -41,6 +48,7 @@ async function submit(): Promise<void> {
     direction: direction.value,
     occurred_on: date.value,
     business_id: props.businessId,
+    currency: currency.value,
   }
   try {
     emit('answer', await postJson<Draft>('/api/entries/drafts/form', body), category.value)
@@ -61,12 +69,22 @@ async function submit(): Promise<void> {
     <label class="flex flex-col gap-1.5">
       <span class="text-sm text-muted">{{ $t('common.amount') }}</span>
       <span class="field flex items-center gap-2 focus-within:border-brand-ink max-md:h-12">
-        <span class="text-muted">Rp</span>
+        <select
+          v-if="!businessId"
+          v-model="currency"
+          class="appearance-none bg-transparent text-muted focus:outline-none"
+          :aria-label="$t('add.currency')"
+          data-test="currency"
+        >
+          <option value="IDR">Rp</option>
+          <option value="JPY">¥</option>
+        </select>
+        <span v-else class="text-muted">Rp</span>
         <input
           v-model="amount"
           class="min-w-0 flex-1 bg-transparent focus:outline-none"
           inputmode="numeric"
-          placeholder="25.000"
+          :placeholder="currency === 'JPY' ? '1,200' : '25.000'"
         />
       </span>
     </label>

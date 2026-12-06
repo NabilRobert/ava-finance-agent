@@ -1,8 +1,7 @@
 // Dates as the pages say them, in the interface language: "Jumat, 5 Desember 2026".
 
-import type { Lang } from './preferences'
+import { LOCALES, type Lang } from './preferences'
 
-const LOCALES: Record<Lang, string> = { id: 'id-ID', en: 'en-GB' }
 const MORNING_ENDS = 11 // the hours Indonesians greet with pagi, siang, sore and malam
 const MIDDAY_ENDS = 15
 const AFTERNOON_ENDS = 18
@@ -45,8 +44,18 @@ export function rangeLabel(lang: Lang, dateFrom: string, dateTo: string): string
   const [fromMonth, toMonth] = [dateFrom.slice(0, 7), dateTo.slice(0, 7)]
   const [fromDay, toDay] = [Number(dateFrom.slice(8, 10)), Number(dateTo.slice(8, 10))]
   const year = dateTo.slice(0, 4)
+  if (lang === 'ja') return japaneseRange(dateFrom, dateTo)
   if (fromMonth === toMonth) return `${fromDay}–${toDay} ${monthName(lang, toMonth)} ${year}`
   return `${fromDay} ${shortMonth(lang, fromMonth)} – ${toDay} ${shortMonth(lang, toMonth)} ${year}`
+}
+
+// Japanese writes the year first and joins with a wave dash: "2026年12月1日～5日", or
+// "2026年10月1日～12月5日" across months. Intl's own formatRange gives "2026/12/01～…" here.
+function japaneseRange(dateFrom: string, dateTo: string): string {
+  const [fromYear, fromMonth, fromDay] = dateFrom.split('-').map(Number)
+  const [, toMonth, toDay] = dateTo.split('-').map(Number)
+  const end = fromMonth === toMonth ? `${toDay}日` : `${toMonth}月${toDay}日`
+  return `${fromYear}年${fromMonth}月${fromDay}日～${end}`
 }
 
 // "Okt–Des": the months a period spans, for the month card's label.

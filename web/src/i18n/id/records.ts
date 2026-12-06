@@ -10,6 +10,9 @@ export default {
     open: 'Ubah kategori {name}',
   },
   edit: {
+    savedAt: 'Disimpan {when}',
+    editedAt: 'Diubah {when}',
+    edited: 'diubah', // beside an entry changed after it was saved
     kicker: 'Ubah catatan',
     open: 'Ubah {name}',
     kind: 'Jenis',
@@ -21,7 +24,7 @@ export default {
     cancel: 'Batal',
     close: 'Tutup',
     pickCategory: 'Pilih kategori',
-    amountProblem: 'Isi jumlah dalam rupiah, lebih dari nol.',
+    amountProblem: 'Isi jumlah lebih dari nol.',
   },
   receipt: {
     label: 'Struk',
@@ -46,8 +49,8 @@ export default {
     newTab: 'Buka di tab baru',
     pdfNote: 'PDF dibuka lewat Unduh, di aplikasi PDF-mu.',
     position: '{kind} {n} dari {total}',
-    onlyYou: 'Hanya kamu yang bisa melihat. Ava tidak membaca isinya.',
-    onlyMembers: 'Hanya anggota usaha ini yang bisa melihat. Ava tidak membaca isinya.',
+    onlyYou: 'Hanya kamu yang bisa melihat. Yosan tidak membaca isinya.',
+    onlyMembers: 'Hanya anggota usaha ini yang bisa melihat. Yosan tidak membaca isinya.',
     confirmDelete: 'Hapus struk ini? Tidak bisa dibatalkan.',
     tooMany: 'Maks. 5 struk per catatan; sisanya tidak dilampirkan.',
     tooBig: 'File lebih dari 10 MB tidak dilampirkan.',

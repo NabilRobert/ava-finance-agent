@@ -1,0 +1,232 @@
+"""Yosan's answers as Telegram shows text: the model's markdown, rebuilt as formatting.
+
+The model writes markdown (bold, lists, sometimes a table), and Telegram would show the
+symbols as they are. So the answer is parsed with markdown-it and rebuilt from aiogram's
+formatting nodes, which are sent as text plus entities rather than HTML: nothing needs
+escaping, and a half-written answer can never leave a tag open (Telegram rejects those).
+
+Telegram has no tables, so figures get one fixed template (bot/figures.py), a monospace
+block with name, day and amount in lined-up columns. The model doesn't draw it: it writes
+a plain list ("- Fore | 3 Dec | Rp38.000"), and any list whose lines all end in an amount
+is laid out this way. A markdown table, if the model writes one anyway, gets the same look.
+While an answer streams in, what is still being written is held back: a citation marker,
+a list line or table row, an unclosed `**`.
+"""
+
+import re
+from dataclasses import dataclass, field
+from typing import Literal
+
+from aiogram.utils.formatting import Bold, Code, Italic, Pre, Strikethrough, Text
+from markdown_it import MarkdownIt
+from markdown_it.token import Token
+
+from bot import replies
+from bot.figures import figure_row, has_days, laid_out
+from bot.lines import Lines
+
+# A citation marker still being written at the end of the text: "[", "[ent", "[entry:2f3a".
+UNFINISHED_CITATION = re.compile(r"\s*\[(?:e(?:n(?:t(?:r(?:y(?::[0-9a-fA-F-]{0,35})?)?)?)?)?)?$")
+# Marks that come in pairs; one left open at the end is still being written.
+PAIRED_MARKS = ("**", "~~", "`")
+BULLET = "• "
+INDENT = "  "
+LIST_LINE = re.compile(r"^\s*(?:[-*+]|\d+[.)])(?:\s|$)")
+WRAPPERS = {"strong": Bold, "em": Italic, "s": Strikethrough}
+
+_markdown = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
+
+BlockKind = Literal["heading", "item", "paragraph"]
+
+
+@dataclass(frozen=True)
+class _Block:
+    content: Text
+    kind: BlockKind
+
+
+@dataclass
+class _Walk:
+    """Where the walk through markdown-it's tokens is: lists open, a heading open."""
+
+    blocks: list[_Block] = field(default_factory=list[_Block])
+    list_depth: int = 0
+    marker: str | None = None  # the bullet or number waiting for its list item's text
+    is_heading: bool = False
+
+
+def answer_text(markdown: str, lines: Lines, is_finished: bool = True) -> Text:
+    """The answer as Telegram should show it; unfinished text holds back half-written parts.
+
+    `lines` gives the figures block its column headers in the person's language.
+    """
+    text = replies.without_citations(markdown)
+    if not is_finished:
+        text = _without_unfinished(text)
+    header = [lines.entry_header, lines.date_header, lines.amount_header]
+    return _joined(_blocks(_markdown.parse(text), header))
+
+
+def _without_unfinished(text: str) -> str:
+    text = UNFINISHED_CITATION.sub("", text)
+    return _without_open_marks(_without_unfinished_lines(text))
+
+
+def _without_unfinished_lines(text: str) -> str:
+    """Drops a list line or table row still being written, so a list of figures doesn't
+    flicker between bullets and a block, and a table header whose divider hasn't come yet."""
+    lines = text.split("\n")
+    if _is_table_line(lines[-1]) or LIST_LINE.match(lines[-1]):
+        lines.pop()
+    table_lines = 0
+    for line in reversed(lines):
+        if not _is_table_line(line):
+            break
+        table_lines += 1
+    if table_lines == 1:
+        lines.pop()
+    return "\n".join(lines)
+
+
+def _is_table_line(line: str) -> bool:
+    return line.lstrip().startswith("|")
+
+
+def _without_open_marks(text: str) -> str:
+    head, newline, last_line = text.rpartition("\n")
+    for mark in PAIRED_MARKS:
+        if last_line.count(mark) % 2:
+            before, _, after = last_line.rpartition(mark)
+            last_line = before + after
+    return head + newline + last_line
+
+
+def _blocks(tokens: list[Token], header: list[str]) -> list[_Block]:
+    walk = _Walk()
+    index = 0
+    while index < len(tokens):
+        block, end = _figures_block(tokens, index, header)
+        if block is not None:
+            walk.blocks.append(block)
+            index = end
+        else:
+            _take(walk, tokens[index])
+        index += 1
+    return walk.blocks
+
+
+def _figures_block(tokens: list[Token], index: int, header: list[str]) -> tuple[_Block | None, int]:
+    """A table, or a top-level list of amounts, laid out by the template; None otherwise.
+
+    A list of entries with days gets the Entry / Date / Amount header; a list of totals
+    has none, and a markdown table keeps its own.
+    """
+    token = tokens[index]
+    if token.type == "table_open":
+        end = _closing(tokens, index)
+        rows = _table_rows(tokens[index:end])
+        laid = laid_out(rows[1:], rows[0]) if len(rows) > 1 else laid_out(rows, None)
+        return _Block(Pre(laid), "paragraph"), end
+    if token.type == "bullet_list_open" and token.level == 0:
+        end = _closing(tokens, index)
+        rows = _amount_rows(tokens[index:end])
+        if rows:
+            laid = laid_out(rows, header if has_days(rows) else None)
+            return _Block(Pre(laid), "paragraph"), end
+    return None, index
+
+
+def _closing(tokens: list[Token], start: int) -> int:
+    """The index of the token that closes `tokens[start]`: the same kind, at the same level."""
+    closing_type = tokens[start].type.replace("_open", "_close")
+    for index in range(start + 1, len(tokens)):
+        if tokens[index].type == closing_type and tokens[index].level == tokens[start].level:
+            return index
+    return len(tokens)
+
+
+def _amount_rows(tokens: list[Token]) -> list[list[str]]:
+    """Each line's name and amount, or nothing if any line isn't "name: amount" or nests."""
+    rows: list[list[str]] = []
+    for token in tokens[1:]:
+        if token.type in ("bullet_list_open", "ordered_list_open"):
+            return []
+        if token.type != "inline":
+            continue
+        row = figure_row(_plain(token))
+        if row is None:
+            return []
+        rows.append(row)
+    return rows
+
+
+def _plain(token: Token) -> str:
+    return "".join(child.content for child in token.children or [])
+
+
+def _take(walk: _Walk, token: Token) -> None:
+    kind = token.type
+    if kind in ("bullet_list_open", "ordered_list_open"):
+        walk.list_depth += 1
+    elif kind in ("bullet_list_close", "ordered_list_close"):
+        walk.list_depth -= 1
+    elif kind == "list_item_open":
+        walk.marker = f"{token.info}. " if token.info else BULLET
+    elif kind in ("heading_open", "heading_close"):
+        walk.is_heading = kind == "heading_open"
+    elif kind == "inline":
+        walk.blocks.append(_text_block(walk, _inline(token.children or [])))
+    elif kind in ("fence", "code_block"):
+        walk.blocks.append(_Block(Pre(token.content.rstrip("\n")), "paragraph"))
+
+
+def _text_block(walk: _Walk, parts: list[Text | str]) -> _Block:
+    """A heading turns bold; a list item gets its bullet or number, indented by its depth."""
+    if walk.is_heading:
+        return _Block(Bold(*parts), "heading")
+    if walk.list_depth == 0:
+        return _Block(Text(*parts), "paragraph")
+    indent = INDENT * (walk.list_depth - 1)
+    marker, walk.marker = walk.marker, None
+    return _Block(Text(indent, marker or INDENT, *parts), "item")
+
+
+def _inline(children: list[Token]) -> list[Text | str]:
+    """Bold, italics, strikethrough and code; a link shows its words only, never its address."""
+    stack: list[list[Text | str]] = [[]]
+    for child in children:
+        name, _, edge = child.type.rpartition("_")
+        if name in WRAPPERS and edge == "open":
+            stack.append([])
+        elif name in WRAPPERS and edge == "close":
+            inner = stack.pop()
+            stack[-1].append(WRAPPERS[name](*inner))
+        elif child.type == "code_inline":
+            stack[-1].append(Code(child.content))
+        elif child.type in ("softbreak", "hardbreak"):
+            stack[-1].append("\n")
+        else:
+            stack[-1].append(child.content)
+    return stack[0]
+
+
+def _joined(blocks: list[_Block]) -> Text:
+    """A blank line between paragraphs; none after a heading or between items of a list."""
+    parts: list[Text | str] = []
+    for index, block in enumerate(blocks):
+        if index > 0:
+            before = blocks[index - 1]
+            is_close = before.kind == "heading" or before.kind == block.kind == "item"
+            parts.append("\n" if is_close else "\n\n")
+        parts.append(block.content)
+    return Text(*parts)
+
+
+def _table_rows(tokens: list[Token]) -> list[list[str]]:
+    rows: list[list[str]] = []
+    for token in tokens:
+        if token.type == "tr_open":
+            rows.append([])
+        elif token.type == "inline" and rows:
+            rows[-1].append(_plain(token))
+    return rows

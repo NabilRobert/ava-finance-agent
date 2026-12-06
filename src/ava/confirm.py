@@ -8,7 +8,7 @@ request is graded (D33): was it kept as Ava read it, with the category she chose
 
 import uuid
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import delete, exists, select
@@ -23,8 +23,9 @@ from ava.metadata.tables import requests
 from ava.metadata.vocabulary import Grader, RequestKind, RequestStatus, StepKind
 from ava.metadata.writer import record_grades
 from ava.owner_scope import scope_to
-from ava.owners import owner_of
-from ava.parsing.amount import MAX_ENTRY_RUPIAH
+from ava.owners import owner_of, person_zone
+from ava.parsing.amount import Currency
+from ava.parsing.home_currency import MAX_ENTRY_BY_CURRENCY
 from ava.recording import Recorder
 
 
@@ -87,7 +88,7 @@ def _final_amount(draft: Any, corrections: Corrections) -> int:
     )
     if amount is None:
         raise DraftProblemError("choose_amount")  # still ambiguous: the person must pick one
-    if not 0 < amount <= MAX_ENTRY_RUPIAH:
+    if not 0 < amount <= MAX_ENTRY_BY_CURRENCY[Currency(draft.currency)]:
         raise DraftProblemError("amount_out_of_range")
     return amount
 
@@ -116,8 +117,9 @@ async def _save_entry(
     occurred_on: date = corrections.occurred_on or draft.occurred_on
     category = await _final_category(connection, admission, draft, name, corrections.category)
     with recorder.step(StepKind.STORE):
-        await connection.execute(
-            ledger_entries.insert().values(
+        stored = await connection.execute(
+            ledger_entries.insert()
+            .values(
                 entry_id=entry_id,
                 user_id=None if admission.business_id else admission.user_id,
                 business_id=admission.business_id,
@@ -128,7 +130,10 @@ async def _save_entry(
                 direction=draft.direction,
                 category=category,
             )
+            .returning(ledger_entries.c.saved_at)
         )
+    saved_at: datetime = stored.scalar_one()  # the column's default, now()
+    zone = await person_zone(connection, admission.user_id)
     kept_as_read = (name, amount, occurred_on, category) == (
         draft.transaction_name,
         draft.amount_minor,
@@ -146,6 +151,8 @@ async def _save_entry(
         "occurred_on": occurred_on.isoformat(),
         "direction": str(draft.direction),
         "category": category,
+        # In the person's own time zone, so the bot can show its time as it is.
+        "saved_at": saved_at.astimezone(zone).isoformat(timespec="minutes"),
     }
 
 

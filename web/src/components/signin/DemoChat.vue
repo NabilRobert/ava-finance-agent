@@ -15,23 +15,24 @@ const { t } = useI18n()
 const step = ref(1)
 let timer: ReturnType<typeof setInterval> | undefined
 
-// The people write in Indonesian either way; Ava's replies follow the interface language.
+// Every line comes from the interface language's messages: in Indonesian and English the
+// person writes in Indonesian, in rupiah; in Japanese they write in Japanese, in yen (D41).
 const script = computed<Line[]>(() => [
-  { who: 'you', text: 'kopi susu 35rb' },
+  { who: 'you', text: t('signin.demo.noteCoffee') },
   { who: 'typing' },
-  { who: 'ava', text: 'Kopi susu · Rp35.000', isSaved: true },
-  { who: 'you', text: 'berapa jajan kopi bulan ini?' },
+  { who: 'ava', text: t('signin.demo.savedCoffee'), isSaved: true },
+  { who: 'you', text: t('signin.demo.askCoffeeQuestion') },
   { who: 'typing' },
   { who: 'ava', text: t('signin.demo.askCoffee') },
-  { who: 'you', text: 'gojek ke kantor 18rb' },
+  { who: 'you', text: t('signin.demo.noteRide') },
   { who: 'typing' },
-  { who: 'ava', text: 'Transport · Rp18.000', isSaved: true },
-  { who: 'you', text: 'sisa uangku bulan ini?' },
+  { who: 'ava', text: t('signin.demo.savedRide'), isSaved: true },
+  { who: 'you', text: t('signin.demo.askLeftQuestion') },
   { who: 'typing' },
   { who: 'ava', text: t('signin.demo.askLeft') },
-  { who: 'you', text: 'listrik 420rb + struk' },
+  { who: 'you', text: t('signin.demo.noteBill') },
   { who: 'typing' },
-  { who: 'ava', text: `Tagihan · Rp420.000 · ${t('signin.demo.receiptKept')}`, isSaved: true },
+  { who: 'ava', text: `${t('signin.demo.savedBill')} · ${t('signin.demo.receiptKept')}`, isSaved: true },
 ])
 // A typing bubble only shows while it's the newest line; then the reply replaces it.
 const shown = computed(() => {

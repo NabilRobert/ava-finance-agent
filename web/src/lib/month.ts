@@ -1,4 +1,6 @@
 // Months as the pages use them: "2026-12", and the first and last day of one.
+import { LOCALES, type Lang } from './preferences'
+import type { Entry } from './types'
 
 export function currentMonth(today: Date = new Date()): string {
   return today.toISOString().slice(0, 7)
@@ -15,13 +17,33 @@ export function monthRange(yearMonth: string): { date_from: string | null; date_
   return { date_from: `${yearMonth}-01`, date_to: lastDayOf(yearMonth) }
 }
 
-// "2026-12-05" → "5 Des" or "5 Dec", for lists where a full date takes too much room.
-// The date is read as UTC, so it never shifts a day in the reader's time zone.
-const SHORT_LOCALES = { id: 'id-ID', en: 'en-GB' } as const
-
-export function shortDate(isoDate: string, lang: 'id' | 'en' = 'en'): string {
-  const format = new Intl.DateTimeFormat(SHORT_LOCALES[lang], { day: 'numeric', month: 'short', timeZone: 'UTC' })
+// "2026-12-05" → "5 Des", "5 Dec" or "12月5日", for lists where a full date takes too much
+// room. The date is read as UTC, so it never shifts a day in the reader's time zone.
+export function shortDate(isoDate: string, lang: Lang = 'en'): string {
+  const format = new Intl.DateTimeFormat(LOCALES[lang], { day: 'numeric', month: 'short', timeZone: 'UTC' })
   return format.format(new Date(`${isoDate}T00:00:00Z`))
+}
+
+// "14:32": a moment's time on this device's clock.
+export function clockTime(iso: string, lang: Lang = 'en'): string {
+  return new Intl.DateTimeFormat(LOCALES[lang], { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
+}
+
+// "6 Des, 14:32": a moment's day and time on this device's clock.
+export function dayAndTime(iso: string, lang: Lang = 'en'): string {
+  const format = new Intl.DateTimeFormat(LOCALES[lang], { day: 'numeric', month: 'short' })
+  return `${format.format(new Date(iso))}, ${clockTime(iso, lang)}`
+}
+
+// An entry's date in a list, with the time it was saved when that was the same day:
+// "6 Des, 14:32". Saved another day (written in later), or saved before times were kept,
+// it shows the date alone, so a time never sits beside the wrong day.
+export function entryWhen(entry: Pick<Entry, 'occurred_on' | 'saved_at'>, lang: Lang = 'en'): string {
+  const day = shortDate(entry.occurred_on, lang)
+  if (!entry.saved_at) return day
+  const saved = new Date(entry.saved_at)
+  const savedDay = `${saved.getFullYear()}-${String(saved.getMonth() + 1).padStart(2, '0')}-${String(saved.getDate()).padStart(2, '0')}`
+  return savedDay === entry.occurred_on ? `${day}, ${clockTime(entry.saved_at, lang)}` : day
 }
 
 // "2026-01" and -2 → "2025-11".

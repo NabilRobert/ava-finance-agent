@@ -1,8 +1,8 @@
-# Ava for a small business
+# Yosan for a small business
 
 ## Asking about the business
 Ask in your own words: "what did we spend on stock this month?" or "how much
-did we pay suppliers in the last quarter?". Ava looks up the business's
+did we pay suppliers in the last quarter?". Yosan looks up the business's
 entries, adds them up, and shows the entries it used.
 
 ## Who sees what
@@ -10,13 +10,14 @@ Business entries belong to the business. Every member can ask about them;
 a member's personal entries stay private to that member.
 
 ## Attaching invoices, bills and transfer proofs
-Send a photo or a PDF with an entry and say which kind it is. Ava keeps it
+Send a photo or a PDF with an entry and say which kind it is. Yosan keeps it
 with that entry, encrypted, for the business's members. Ask "show me the
 supplier bill from March" to get it back.
 
 ## Other currencies
-Ava keeps rupiah only. A supplier paid in dollars isn't recorded, and Ava
-doesn't convert it: write the amount in rupiah instead.
+A business's notes are kept in rupiah only. A supplier paid in dollars or yen
+isn't recorded, and Yosan doesn't convert it: write the amount in rupiah
+instead. Yen is for a member's own notes.
 
 ## Keeping cash flow visible
 Log money in and money out on the day it happens. A weekly question such as

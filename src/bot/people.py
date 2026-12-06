@@ -15,11 +15,6 @@ from bot import replies
 from bot.agreement import show_agreement
 from bot.newcomer_limit import NewcomerLimit
 
-JOIN_REPLIES = {
-    "requested": replies.JOIN_REQUESTED,
-    "already_member": replies.ALREADY_MEMBER,
-}
-
 
 @dataclass
 class BotContext:
@@ -55,7 +50,7 @@ async def approved_user(who: User, reply_to: Message, context: BotContext) -> st
         await show_agreement(reply_to, who, context.client, context.web_url)
         return None
     if person.status == "pending":
-        await reply_to.answer(replies.STILL_WAITING)
+        await reply_to.answer(replies.lines_for(who).still_waiting)
         return None
     return person.user_id
 
@@ -75,9 +70,11 @@ async def ask_to_join(bot: Bot, context: BotContext, who: User, person: Person, 
 
     The admin is told when the request is new.
     """
+    lines = replies.lines_for(who)
     if person.user_id is None:
-        return replies.INVITE_INVALID
+        return lines.invite_invalid
     joined = await context.client.join(person.user_id, token, who.full_name, who.username)
     if joined.get("is_new") and context.admin_telegram_id is not None:
         await bot.send_message(context.admin_telegram_id, replies.MEMBER_NOTICE)
-    return JOIN_REPLIES.get(str(joined.get("status")), replies.INVITE_INVALID)
+    join_replies = {"requested": lines.join_requested, "already_member": lines.already_member}
+    return join_replies.get(str(joined.get("status")), lines.invite_invalid)

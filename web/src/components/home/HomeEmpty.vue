@@ -11,7 +11,7 @@ import SectionHead from '@/components/SectionHead.vue'
 
 const { t, locale } = useI18n()
 const kicker = computed(() => t('home.leftMonth', { month: monthName(locale.value as Lang, currentMonth()) }))
-const bot = computed(() => (session.me?.bot_username ? `@${session.me.bot_username}` : 'bot Ava'))
+const bot = computed(() => (session.me?.bot_username ? `@${session.me.bot_username}` : 'bot Yosan'))
 // Each step with an example in the person's own words and where it leads.
 const steps = computed(() => [
   { title: t('home.steps.first'), example: '“kopi 35rb”', action: t('nav.add'), to: '/add' },
