@@ -13,6 +13,7 @@ from aiogram.utils.formatting import Text
 
 from ava_client import AvaClient
 from bot import replies
+from bot.cell import sendable
 from bot.formatting import answer_text
 from bot.lines import Lines
 
@@ -34,7 +35,7 @@ class _Streamed:
         shown: str = content.as_html()
         is_due = time.monotonic() - self.last_edit >= EDIT_INTERVAL_SECONDS
         if content.as_kwargs()["text"] and shown != self.shown and (force or is_due):
-            await self.message.edit_text(**content.as_kwargs())
+            await self.message.edit_text(**sendable(content))
             self.shown, self.last_edit = shown, time.monotonic()
 
 

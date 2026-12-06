@@ -281,8 +281,9 @@ for it. A question Yosan won't answer because of its language gets
    rules (`src/ava/parsing`) read the amount (see "Inside the rules" below);
    the bot shows the draft as a card with buttons, or offers the amounts to
    choose from when one is unclear. `src/bot/layout.py: draft_card` lays it out:
-   the name in bold and the amount, then Spent or Income, the category and the
-   day ("Sun 6 Dec", in the person's language), then "Save it?".
+   "Save it?" in bold, then the box (see step 4): the entry on one line, its
+   name, date and amount in the same columns as an answer's list of entries (a
+   long name carries on to the next line), then Spent or Income and the category.
    **The category** comes from `src/ava/categories.py: choose_category`, in
    this order: words the owner taught Yosan (`category_words`), the starter
    word lists (`parsing/keywords.py`), a model's guess from the entry's name
@@ -293,18 +294,25 @@ for it. A question Yosan won't answer because of its language gets
    categories, and a tap saves the entry in one, which Yosan remembers for the
    owner's next entries (`confirm.py: _final_category` →
    `categories.py: remember_category`); Don't save drops the draft. The card then
-   keeps the entry under a heading, "✅ Saved" or "Not saved" with the entry
-   struck through (`layout.py: saved_card`, `not_saved_card`). On the web the category is a picker on the draft. A photo sent with a
+   keeps the same box under a new heading, "✅ Saved · 14:32" or "Not saved"
+   (`layout.py: saved_card`, `not_saved_card`). On the web the category is a picker on the draft. A photo sent with a
    caption is fetched from Telegram only now and attached to the new entry.
 4. **A question** (anything that isn't an entry) is asked through
    `src/bot/answers.py: stream_answer`, which edits one message at most once a
    second as the words arrive. Each edit goes through
    `src/bot/formatting.py: answer_text`: the citation markers come out, and the
-   model's markdown becomes Telegram formatting (bold, italics, `•` bullets). It
-   is sent as text plus entities, not HTML, so nothing needs escaping. Figures
-   get one fixed template (`src/bot/figures.py: laid_out`): a monospace block
-   at most `BLOCK_WIDTH` wide, with Entry / Date / Amount columns lined up and
-   amounts on the right. The model never writes entry rows: it writes
+   model's markdown becomes Telegram formatting. It is sent as text plus
+   entities, not HTML, so nothing needs escaping. The first paragraph keeps its
+   bold; everything after it goes in **the box** (`src/bot/cell.py`): a
+   monospace block whose every line is exactly `BLOCK_WIDTH` (55) wide, so every
+   message is the same width, and wrapped text starts under its own column like
+   a wrapped spreadsheet cell (a list line wraps under its text, not its `•`).
+   Japanese characters take five thirds of a letter on a phone, so they are
+   counted in threes and padded with Japanese-width spaces. Figures get one
+   fixed template in the box (`src/bot/figures.py: laid_out`): Entry / Date /
+   Amount columns, amounts on the right edge, the day short in the person's
+   language ("3 Dec", "3 Des", "12/3"), with the year when it isn't this year.
+   The model never writes entry rows: it writes
    `[[entries]]`, and Yosan's server fills in the entries its searches found as
    it streams (`src/ava/answer_tables.py: TableFiller`, in `ask.py: _generate`),
    each with its citation, so it saves the model's tokens and stays grounded.
@@ -312,16 +320,23 @@ for it. A question Yosan won't answer because of its language gets
    without a header. A long name wraps inside its column, never cut; a markdown
    table gets the same look. While the answer is still arriving, a half-written
    citation, list line, table row or `**` is held back.
-5. **Delete** (`/delete`, then a button) asks Yosan to delete the person, which
+5. **The check before sending** (`src/bot/cell.py: sendable`): every message
+   the bot sends or edits goes through it. `box_problems` lists any box line
+   that isn't exactly `BLOCK_WIDTH` wide or whose Japanese isn't padded to
+   threes; a message with a problem has its box laid out again (wrapped and
+   padded, each line under its own indent) before it goes, and a warning is
+   logged. `tests/test_message_shape.py` runs every kind of message, in all
+   three languages, through the same check.
+6. **Delete** (`/delete`, then a button) asks Yosan to delete the person, which
    stops everything at once; `/undo` keeps their data during the 3 days.
    It works without the newest agreement (`people.py: known_user`), since
    deleting is how consent is withdrawn (D35).
-6. **An invite link** (`t.me/<bot>?start=join_<token>`, `handlers.py: _join`)
+7. **An invite link** (`t.me/<bot>?start=join_<token>`, `handlers.py: _join`)
    asks to join the business behind it (`POST /v1/businesses/join`,
    `people.py: ask_to_join`); the person waits, and the admin is told. A
    newcomer accepts the agreement first; the token rides along in the Accept
    button's data, so accepting still joins.
-7. **The admin's notice** (`bot/people.py: tell_admin_of_newcomer`, and
+8. **The admin's notice** (`bot/people.py: tell_admin_of_newcomer`, and
    `web/routes_agreement.py: accept` on the web) is sent once, when a newcomer
    accepts the agreement and so first exists in Yosan, built by `bot/replies.py: newcomer_notice`: their name,
    @username, Telegram id and Yosan user id (D23 addendum). Never an IP or device.
@@ -601,6 +616,7 @@ flowchart TD
 |---|---|---|
 | Yosan | The assistant's name, as people see it (D40). Its code, commands, settings and database logins still say `ava`: `src/ava`, the `ava` command, `AVA_*`, `ava_app` | `src/bot/lines_*.py`, `web/src/i18n/` |
 | Entries table (`[[entries]]`) | The line the model writes where a list of entries belongs; Yosan replaces it with the entries the searches found, one cited line each, so the model doesn't spend tokens on them | `src/ava/answer_tables.py` |
+| The box | The monospace block every message's body sits in, each line exactly `BLOCK_WIDTH` wide so all messages are the same width; checked by `sendable` before sending | `src/bot/cell.py` |
 | Entities | Telegram's way of formatting a message: the plain text plus a list of ranges (bold from character 10 to 18). The bot sends formatting this way rather than as HTML, so a name like `A&W` can't break a message | `src/bot/formatting.py` |
 | Ask thread | One person's conversation with Yosan in one scope (personal, or their own inside a business), the same on Telegram and the web; one row per exchange | `src/ava/chat.py`, `src/ava/content/chat_tables.py` |
 | Exchange | The person's message and Yosan's reply (an answer, a draft card or a note) kept as one row, or a topic marker | `src/ava/chat.py: Exchange` |
@@ -778,7 +794,8 @@ flowchart TD
   `language_of` (`src/bot/language.py`), in `LINES` (`replies.py`) and in
   `publish_commands` (`app.py`).
 - **Change how answers look on Telegram:** `src/bot/formatting.py` (markdown),
-  `src/bot/figures.py` (the figures block; its width is `BLOCK_WIDTH`); the rows
+  `src/bot/cell.py` (the box: its width is `BLOCK_WIDTH`, and the check every
+  message passes), `src/bot/figures.py` (the figures columns); the rows
   Yosan fills in for `[[entries]]`, and how many (`MAX_TABLE_ROWS`), in
   `src/ava/answer_tables.py`; what the model is asked to write (brevity,
   `[[entries]]`, totals lines) is the `FORMAT:` part of `RULES` in

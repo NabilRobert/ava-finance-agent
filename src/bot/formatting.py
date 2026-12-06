@@ -5,24 +5,31 @@ symbols as they are. So the answer is parsed with markdown-it and rebuilt from a
 formatting nodes, which are sent as text plus entities rather than HTML: nothing needs
 escaping, and a half-written answer can never leave a tag open (Telegram rejects those).
 
-Telegram has no tables, so figures get one fixed template (bot/figures.py), a monospace
-block with name, day and amount in lined-up columns. The model doesn't draw it: it writes
-a plain list ("- Fore | 3 Dec | Rp38.000"), and any list whose lines all end in an amount
-is laid out this way. A markdown table, if the model writes one anyway, gets the same look.
+The first paragraph stays in Telegram's own font, bold total and all; everything after it
+goes in the fixed-width box (bot/cell.py), so lists wrap under their own text and every
+answer is the same width. Telegram has no tables, so figures get one fixed template in
+that box (bot/figures.py), with name, day and amount in lined-up columns. The model
+doesn't draw it: it writes a plain list ("- Fore | 3 Dec | Rp38.000"), and any list whose
+lines all end in an amount is laid out this way. A markdown table, if the model writes one
+anyway, gets the same look.
 While an answer streams in, what is still being written is held back: a citation marker,
 a list line or table row, an unclosed `**`.
 """
 
 import re
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Literal
 
 from aiogram.utils.formatting import Bold, Code, Italic, Pre, Strikethrough, Text
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
+from ava.answer_tables import MONTHS
 from bot import replies
-from bot.figures import figure_row, has_days, laid_out
+from bot.cell import box, hanging, refitted, width
+from bot.figures import NAME_DAY_AMOUNT, figure_row, has_days, laid_out
+from bot.layout import short_day
 from bot.lines import Lines
 
 # A citation marker still being written at the end of the text: "[", "[ent", "[entry:2f3a".
@@ -31,18 +38,21 @@ UNFINISHED_CITATION = re.compile(r"\s*\[(?:e(?:n(?:t(?:r(?:y(?::[0-9a-fA-F-]{0,3
 PAIRED_MARKS = ("**", "~~", "`")
 BULLET = "• "
 INDENT = "  "
+# A day as Yosan's entries table writes it (ava/answer_tables.py): "3 Dec", "3 Dec 2025".
+TABLE_DAY = re.compile(r"^(?P<day>\d{1,2}) (?P<month>[A-Z][a-z]{2})(?: (?P<year>\d{4}))?$")
 LIST_LINE = re.compile(r"^\s*(?:[-*+]|\d+[.)])(?:\s|$)")
 WRAPPERS = {"strong": Bold, "em": Italic, "s": Strikethrough}
 
 _markdown = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
 
-BlockKind = Literal["heading", "item", "paragraph"]
+BlockKind = Literal["heading", "item", "paragraph", "boxed"]  # boxed: only ever in the box
 
 
 @dataclass(frozen=True)
 class _Block:
-    content: Text
+    content: Text  # as the first line shows it, in Telegram's font
     kind: BlockKind
+    box_lines: list[str]  # as the box shows it
 
 
 @dataclass
@@ -58,13 +68,12 @@ class _Walk:
 def answer_text(markdown: str, lines: Lines, is_finished: bool = True) -> Text:
     """The answer as Telegram should show it; unfinished text holds back half-written parts.
 
-    `lines` gives the figures block its column headers in the person's language.
+    `lines` gives the figures box its column headers and dates in the person's language.
     """
     text = replies.without_citations(markdown)
     if not is_finished:
         text = _without_unfinished(text)
-    header = [lines.entry_header, lines.date_header, lines.amount_header]
-    return _joined(_blocks(_markdown.parse(text), header))
+    return _joined(_blocks(_markdown.parse(text), lines))
 
 
 def _without_unfinished(text: str) -> str:
@@ -101,11 +110,11 @@ def _without_open_marks(text: str) -> str:
     return head + newline + last_line
 
 
-def _blocks(tokens: list[Token], header: list[str]) -> list[_Block]:
+def _blocks(tokens: list[Token], lines: Lines) -> list[_Block]:
     walk = _Walk()
     index = 0
     while index < len(tokens):
-        block, end = _figures_block(tokens, index, header)
+        block, end = _figures_block(tokens, index, lines)
         if block is not None:
             walk.blocks.append(block)
             index = end
@@ -115,7 +124,7 @@ def _blocks(tokens: list[Token], header: list[str]) -> list[_Block]:
     return walk.blocks
 
 
-def _figures_block(tokens: list[Token], index: int, header: list[str]) -> tuple[_Block | None, int]:
+def _figures_block(tokens: list[Token], index: int, lines: Lines) -> tuple[_Block | None, int]:
     """A table, or a top-level list of amounts, laid out by the template; None otherwise.
 
     A list of entries with days gets the Entry / Date / Amount header; a list of totals
@@ -126,14 +135,27 @@ def _figures_block(tokens: list[Token], index: int, header: list[str]) -> tuple[
         end = _closing(tokens, index)
         rows = _table_rows(tokens[index:end])
         laid = laid_out(rows[1:], rows[0]) if len(rows) > 1 else laid_out(rows, None)
-        return _Block(Pre(laid), "paragraph"), end
+        return _Block(Text(), "boxed", laid), end
     if token.type == "bullet_list_open" and token.level == 0:
         end = _closing(tokens, index)
         rows = _amount_rows(tokens[index:end])
         if rows:
+            header = [lines.entry_header, lines.date_header, lines.amount_header]
+            rows = [_with_own_day(row, lines) for row in rows]
             laid = laid_out(rows, header if has_days(rows) else None)
-            return _Block(Pre(laid), "paragraph"), end
+            return _Block(Text(), "boxed", laid), end
     return None, index
+
+
+def _with_own_day(row: list[str], lines: Lines) -> list[str]:
+    """An entry's "3 Dec" from Yosan's table, as the person's language writes a short day."""
+    match = TABLE_DAY.match(row[1]) if len(row) == NAME_DAY_AMOUNT else None
+    if match is None or match["month"] not in MONTHS:
+        return row
+    # No year means this year (Yosan adds it otherwise), so short_day leaves it off.
+    year = int(match["year"]) if match["year"] else date.today().year
+    day = date(year, MONTHS.index(match["month"]) + 1, int(match["day"]))
+    return [row[0], short_day(day.isoformat(), lines), row[2]]
 
 
 def _closing(tokens: list[Token], start: int) -> int:
@@ -177,18 +199,28 @@ def _take(walk: _Walk, token: Token) -> None:
     elif kind == "inline":
         walk.blocks.append(_text_block(walk, _inline(token.children or [])))
     elif kind in ("fence", "code_block"):
-        walk.blocks.append(_Block(Pre(token.content.rstrip("\n")), "paragraph"))
+        code = token.content.rstrip("\n")
+        walk.blocks.append(_Block(Text(), "boxed", refitted(code).split("\n")))
 
 
 def _text_block(walk: _Walk, parts: list[Text | str]) -> _Block:
     """A heading turns bold; a list item gets its bullet or number, indented by its depth."""
+    plain = _plain_text(parts)
     if walk.is_heading:
-        return _Block(Bold(*parts), "heading")
+        return _Block(Bold(*parts), "heading", hanging(plain))
     if walk.list_depth == 0:
-        return _Block(Text(*parts), "paragraph")
+        return _Block(Text(*parts), "paragraph", hanging(plain))
     indent = INDENT * (walk.list_depth - 1)
     marker, walk.marker = walk.marker, None
-    return _Block(Text(indent, marker or INDENT, *parts), "item")
+    first = indent + (marker or INDENT)
+    item_lines = hanging(plain, first, " " * width(first))
+    return _Block(Text(first, *parts), "item", item_lines)
+
+
+def _plain_text(parts: list[Text | str]) -> str:
+    """The words without their formatting: the box is one font, with no bold."""
+    text, _ = Text(*parts).render()
+    return text
 
 
 def _inline(children: list[Token]) -> list[Text | str]:
@@ -211,15 +243,30 @@ def _inline(children: list[Token]) -> list[Text | str]:
 
 
 def _joined(blocks: list[_Block]) -> Text:
-    """A blank line between paragraphs; none after a heading or between items of a list."""
-    parts: list[Text | str] = []
+    """The first paragraph or heading as written, then the rest of the answer in the box."""
+    if not blocks:
+        return Text()
+    first = blocks[0]
+    if first.kind in ("item", "boxed"):
+        return Text(Pre(box(_box_groups(blocks))))
+    if len(blocks) == 1:
+        return first.content
+    return Text(first.content, "\n", Pre(box(_box_groups(blocks[1:]))))
+
+
+def _box_groups(blocks: list[_Block]) -> list[list[str]]:
+    """Blocks a blank line apart in the box; none after a heading or between list items."""
+    groups: list[list[str]] = []
     for index, block in enumerate(blocks):
-        if index > 0:
-            before = blocks[index - 1]
-            is_close = before.kind == "heading" or before.kind == block.kind == "item"
-            parts.append("\n" if is_close else "\n\n")
-        parts.append(block.content)
-    return Text(*parts)
+        before = blocks[index - 1] if index > 0 else None
+        is_close = before is not None and (
+            before.kind == "heading" or before.kind == block.kind == "item"
+        )
+        if is_close:
+            groups[-1] = groups[-1] + block.box_lines
+        else:
+            groups.append(list(block.box_lines))
+    return groups
 
 
 def _table_rows(tokens: list[Token]) -> list[list[str]]:

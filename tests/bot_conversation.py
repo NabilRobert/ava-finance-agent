@@ -36,9 +36,17 @@ def _answer_from_entries(results: list[Any]) -> str:
     return f"You have {len(entries)} entries. {cited}"
 
 
-def is_saved_card(text: str, heading: str, entry: str) -> bool:
-    """A saved card: "✅ <heading> · HH:MM" (the time Yosan saved it), then the entry."""
-    return re.match(rf"✅ {re.escape(heading)} · \d\d:\d\d\n{re.escape(entry)}", text) is not None
+def is_saved_card(text: str, heading: str, *entry: str) -> bool:
+    """A saved card: "✅ <heading> · HH:MM" (the time Yosan saved it), then the entry's
+    pieces in order in the box, whatever stands between them (the day, the padding)."""
+    heading_line, _, box = text.partition("\n")
+    if re.fullmatch(rf"✅ {re.escape(heading)} · \d\d:\d\d", heading_line) is None:
+        return False
+    return has_in_order(box, *entry)
+
+
+def has_in_order(text: str, *pieces: str) -> bool:
+    return re.search(".*".join(map(re.escape, pieces)), text, re.DOTALL) is not None
 
 
 @dataclass

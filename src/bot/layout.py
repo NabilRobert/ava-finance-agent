@@ -1,14 +1,17 @@
 """How the bot's messages are laid out: draft cards, what became of them, welcome, help.
 
 The words come from the person's `Lines` (bot/lines_*.py); this module only decides
-where they go and what is bold. A draft card reads
+where they go and what is bold. A card is a bold first line, then the entry in the
+fixed-width box (bot/cell.py): the entry on one line, name, date and amount in the same
+columns as an answer's list of entries (a long name carries on to the next line), then
+the kind and category:
 
-    **kopi** · Rp35.000
-    Spent · Makan · Sat 6 Dec
-    Save it?
+    **Save it?**
+    kopi                    7 Dec   Rp35.000
+    Spent · Makan
 
-and once a button is tapped the same message keeps the entry under a heading
-("✅ Saved"), so the person sees what they confirmed. Everything is built from
+Once a button is tapped the same message keeps the box under a new heading
+("✅ Saved · 14:32"), so the person sees what they confirmed. Everything is built from
 aiogram's formatting nodes and sent as text plus entities, so an entry named
 "A&W <b>" needs no escaping.
 """
@@ -17,8 +20,10 @@ import re
 from datetime import date, datetime
 from typing import Any
 
-from aiogram.utils.formatting import Bold, Italic, Strikethrough, Text
+from aiogram.utils.formatting import Bold, Italic, Pre, Text
 
+from bot.cell import box, hanging, refitted
+from bot.figures import laid_out
 from bot.lines import Lines
 from bot.replies import money
 
@@ -47,29 +52,44 @@ def day_label(iso_day: str, lines: Lines, today: date | None = None) -> str:
     return label if day.year == this_year else f"{label} {day.year}"
 
 
-def _entry_lines(entry: dict[str, Any], lines: Lines) -> list[Text | str]:
-    """The name in bold and the amount, then whatever is known of kind, category and day."""
-    head: list[Text | str] = [Bold(entry["transaction_name"])]
-    head.append(CARD_SEPARATOR + money(entry["amount_minor"], entry.get("currency", "IDR")))
-    details: list[str] = []
+def short_day(iso_day: str, lines: Lines, today: date | None = None) -> str:
+    """The day in a box's Date column: "7 Dec", "12/7"; with the year if not this year."""
+    day = date.fromisoformat(iso_day[:10])
+    month = lines.months[day.month - 1]
+    if day.year == (today or date.today()).year:
+        return lines.short_date_pattern.format(day=day.day, month=month)
+    return lines.short_date_with_year_pattern.format(day=day.day, month=month, year=day.year)
+
+
+def _kind_and_category(entry: dict[str, Any], lines: Lines) -> str:
+    parts: list[str] = []
     if entry.get("direction"):
-        details.append(lines.income if entry["direction"] == "income" else lines.spent)
+        parts.append(lines.income if entry["direction"] == "income" else lines.spent)
     if entry.get("category"):
-        details.append(str(entry["category"]))
-    if entry.get("occurred_on"):
-        details.append(day_label(str(entry["occurred_on"]), lines))
-    if not details:
-        return head
-    return [*head, "\n", CARD_SEPARATOR.join(details)]
+        parts.append(str(entry["category"]))
+    return CARD_SEPARATOR.join(parts)
+
+
+def _amount(entry: dict[str, Any]) -> str:
+    return money(entry["amount_minor"], entry.get("currency", "IDR"))
+
+
+def _entry_box(entry: dict[str, Any], lines: Lines) -> Pre:
+    """The entry as one row of name, date and amount, its kind and category under it. One
+    entry needs no column headers."""
+    day = short_day(str(entry["occurred_on"]), lines) if entry.get("occurred_on") else ""
+    rows = laid_out([[str(entry["transaction_name"]), day, _amount(entry)]], None)
+    kind = _kind_and_category(entry, lines)
+    return Pre(box([rows + (hanging(kind) if kind else [])]))
 
 
 def draft_card(draft: dict[str, Any], lines: Lines) -> Text:
     if draft["amount_minor"] is None:
         return filled(lines.which_amount, name=Bold(draft["transaction_name"]))
-    card = _entry_lines(draft, lines)
+    card: list[Text | str] = [Bold(lines.save_question), "\n"]
     if draft.get("confirm_currency"):
-        card += ["\n", Italic(lines.implied_rupiah)]  # "25rb" from a yen-home person (D39)
-    return Text(*card, "\n", lines.save_question)
+        card += [Italic(lines.implied_rupiah), "\n"]  # "25rb" from a yen-home person (D39)
+    return Text(*card, _entry_box(draft, lines))
 
 
 def saved_card(entry: dict[str, Any], has_photo: bool, lines: Lines) -> Text:
@@ -79,7 +99,7 @@ def saved_card(entry: dict[str, Any], has_photo: bool, lines: Lines) -> Text:
         heading = [SAVED_MARK, Bold(lines.saved_with_photo_heading)]
     if entry.get("saved_at"):
         heading.append(CARD_SEPARATOR + _clock_time(str(entry["saved_at"])))
-    return Text(*heading, "\n", *_entry_lines(entry, lines))
+    return Text(*heading, "\n", _entry_box(entry, lines))
 
 
 def _clock_time(iso_moment: str) -> str:
@@ -92,7 +112,7 @@ def gone_card(result: dict[str, Any], lines: Lines) -> Text:
     web (D37), or it's simply gone."""
     outcome, entry = result.get("outcome"), result.get("entry")
     if outcome == "saved" and entry is not None:
-        return Text(Bold(lines.already_saved_heading), "\n", *_entry_lines(entry, lines))
+        return Text(Bold(lines.already_saved_heading), "\n", _entry_box(entry, lines))
     if outcome == "saved":
         return Text(lines.already_saved)  # saved, and the entry deleted since
     if outcome == "discarded":
@@ -101,15 +121,18 @@ def gone_card(result: dict[str, Any], lines: Lines) -> Text:
 
 
 def not_saved_card(card_text: str | None, lines: Lines) -> Text:
-    """The heading over the card's first line struck through, so it's clear what was dropped.
+    """The card's box kept under "Not saved", so it's clear what was dropped.
 
-    Only a full draft card's first line ("kopi · Rp35.000") is kept; Yosan's answer to
-    discarding doesn't say what the draft was, and the card on screen does.
+    Yosan's answer to discarding doesn't say what the draft was; the card on screen does.
+    The box is everything after the card's heading (and its rupiah note, if it had one),
+    refitted because Telegram trims the spaces off the end of a message's last line.
     """
-    first_line = (card_text or "").split("\n")[0]
-    if CARD_SEPARATOR not in first_line:
+    box_lines = (card_text or "").split("\n")[1:]
+    if box_lines and box_lines[0] == lines.implied_rupiah:
+        box_lines = box_lines[1:]
+    if not box_lines:
         return Text(Bold(lines.not_saved_heading))
-    return Text(Bold(lines.not_saved_heading), "\n", Strikethrough(first_line))
+    return Text(Bold(lines.not_saved_heading), "\n", Pre(refitted("\n".join(box_lines))))
 
 
 def welcome(lines: Lines) -> Text:
