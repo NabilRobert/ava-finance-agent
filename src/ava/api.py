@@ -2,6 +2,7 @@
 
     POST   /v1/attachments                         attach a file to an entry
     POST   /v1/questions                           ask; the answer streams as JSON lines
+                                                   (with a `channel`, in the Ask thread, D37)
     POST   /v1/deletions                           an owner asks to be deleted
     DELETE /v1/deletions/{owner_kind}/{owner_id}   undo it during the grace period
     POST   /v1/people/telegram                     the user for a Telegram account (D21)
@@ -9,7 +10,8 @@
 
 The entries' routes are in api_entries.py, opening and deleting receipts in
 api_receipts.py, businesses and approvals in api_people.py, and the admin's activity
-dashboard in api_activity.py, and the user agreement in api_agreement.py.
+dashboard in api_activity.py, the Ask conversation's thread in api_chat.py, and the
+user agreement in api_agreement.py.
 
 The callers are Ava's own front ends, the Telegram bot and the web back end
 (D19, D22). The caller's key travels in `X-Caller-Key` and the idempotency key in
@@ -34,6 +36,8 @@ from ava.agreement.registration import Acceptance, StaleAgreementError, person_w
 from ava.api_activity import router as activity_router
 from ava.api_agreement import router as agreement_router
 from ava.api_agreement import stale_agreement
+from ava.api_chat import kept_answer, recall_for
+from ava.api_chat import router as chat_router
 from ava.api_entries import router as entries_router
 from ava.api_people import admin_router
 from ava.api_people import router as people_router
@@ -51,6 +55,8 @@ from ava.api_signin import router as signin_router
 from ava.approvals import TelegramPerson, find_telegram_user
 from ava.ask import AskServices, Question, answer_stream, prepare
 from ava.attach import AttachKeys, AttachRequest, attach
+from ava.chat import Thread
+from ava.content.chat_tables import ChatChannel
 from ava.deletion import cancel_deletion, request_deletion
 from ava.file_store import FileStore
 from ava.files import MAX_FILE_BYTES
@@ -80,6 +86,7 @@ class QuestionBody(BaseModel):
     user_id: uuid.UUID
     business_id: uuid.UUID | None = None
     question: str = Field(min_length=1, max_length=2000)
+    channel: ChatChannel | None = None  # where the person asked; None: one-shot, not kept
 
 
 class TelegramPersonBody(BaseModel):
@@ -124,12 +131,18 @@ async def ask_question(
 ) -> JSONResponse | StreamingResponse:
     state = state_of(request)
     admission = Admission(caller_key, idempotency_key, body.user_id, body.business_id)
-    prepared = await prepare(state.engine, Question(admission, body.question), state.services)
+    thread = Thread(body.user_id, body.business_id)
+    recall = recall_for(state, thread) if body.channel else None
+    question = Question(admission, body.question, recall)
+    prepared = await prepare(state.engine, question, state.services)
     if isinstance(prepared, dict):
         return result_response(prepared)
+    events = answer_stream(state.engine, prepared, state.services, body.question)
+    if body.channel:
+        events = kept_answer(events, state, thread, body.channel, body.question)
 
     async def json_lines() -> AsyncGenerator[str]:
-        async for event in answer_stream(state.engine, prepared, state.services, body.question):
+        async for event in events:
             yield json.dumps(event, default=str) + "\n"
 
     return StreamingResponse(json_lines(), media_type="application/x-ndjson")
@@ -244,5 +257,6 @@ def create_app(
     app.include_router(admin_router)
     app.include_router(activity_router)
     app.include_router(signin_router)
+    app.include_router(chat_router)
     app.include_router(agreement_router)
     return app

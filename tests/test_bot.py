@@ -22,6 +22,7 @@ from sqlalchemy import func, select
 from ava.api import create_app
 from ava.approvals import decide, decide_business
 from ava.businesses import create_business, create_invite
+from ava.content.chat_tables import chat_messages
 from ava.content.tables import attachments, ledger_entries, users
 from ava.settings import AvaSettings
 from ava_client import AvaClient
@@ -278,3 +279,15 @@ async def test_a_draft_s_category_can_be_changed_and_saves_it(talk: Conversation
         saved = await connection.scalar(select(ledger_entries.c.category))
     assert saved == "Makan"  # the person's choice over the word lists' Hiburan
     assert "cat:" in choices[0] and len(max(choices, key=len).encode()) <= 64  # Telegram's limit
+
+
+async def test_new_starts_a_topic_in_the_persons_ask_thread(talk: Conversation) -> None:
+    await _approved(talk)
+    await talk.person.say("kopi 35rb")
+    await talk.person.say("/new")
+    assert talk.seen()[-1] == replies.NEW_TOPIC
+    async with talk.databases.owner.connect() as connection:
+        kept = (
+            await connection.execute(select(chat_messages.c.kind, chat_messages.c.channel))
+        ).all()
+    assert sorted(kept) == [("entry", "telegram"), ("topic", "telegram")]

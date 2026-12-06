@@ -886,7 +886,7 @@ leaves the country. Settled phase by phase on 2026-12-06.
 - **Versions:** each version has a number and says whether it needs fresh
   acceptance. A change to how data is used does; a typo fix doesn't. Ava
   records who accepted which version, when, and on which channel
-  (`agreement_acceptances`, migration 0016). An acceptance of an older version
+  (`agreement_acceptances`, migration 0018). An acceptance of an older version
   than the one shown is refused, so nobody accepts a text they didn't see.
 - **The gate:** an approved person who hasn't accepted the newest version that
   needs it is refused with `agreement_needed` (G3), so neither front end can
@@ -920,9 +920,9 @@ leaves the country. Settled phase by phase on 2026-12-06.
     renders as elements. Beat: markdown-it (MIT, maintained), which renders to
     an HTML string and so needs `v-html`, plus a dependency for a file this
     repo writes itself.
-  - **Stacked on `feat/identity`:** both added a migration 0015 and changed
-    `find_person` and `/api/me`, so this branch builds on it and its
-    migration is 0016.
+  - **Built on `feat/identity`** (both changed `find_person` and `/api/me`).
+    The Ask thread (D37) merged first with migration 0017, so the agreement's
+    is 0018.
 
 ## D36: Ava keeps each person's Telegram name to show back to them (settled 2026-12-06)
 
@@ -946,6 +946,54 @@ without it): `users.display_name` and `users.username` (migration 0015).
   "Masuk sebagai …" before the tap (D30's one-use rule holds). A used or expired
   link says so at once.
 - **Numbering:** D35 is the user agreement, planned in its own session.
+
+## D37: Ask is one conversation per person and scope, shared with Telegram (settled 2026-12-06)
+
+**Context:** each question on the web's Ask was answered on its own and kept only
+in the open tab; Telegram sent each message to Ava the same way. Asked for Ask
+to be "essentially a chat stream from the telegram", and what to do with the
+sessions. Settled one step at a time, 2026-12-06.
+
+**Decision:**
+- **Threads: one per person and per scope** (chosen over separate conversations,
+  which Telegram can't list or reopen, and over keeping questions one-shot with
+  a saved log). The personal thread is the same on Telegram and the web; each
+  business has a thread per member on the web (the bot only asks in personal
+  scope). "Percakapan baru" becomes "Topik baru": a marker in the thread that
+  starts Ava's memory afresh, `/new` on Telegram. Riwayat lists the thread's
+  questions by day and scrolls to one.
+- **Memory: everything since the last "Topik baru", up to about 4,000 tokens**
+  (chosen over a short window of 6 exchanges in 30 minutes, and over no memory,
+  where "dan bulan lalu?" can't work). Questions and answers only, newest kept
+  when trimming; entry messages are left out (the tools see the entries). Each
+  earlier turn carries its date, so an old "bulan ini" isn't read as today's,
+  and earlier answers go without their `[entry:…]` citations, so Ava fetches an
+  entry again before citing it. The answer cache is used only when nothing is
+  remembered (the first question of a topic); the judge sees the remembered
+  turns; the fixed graders are unchanged, so a figure repeated from memory
+  without a fresh fetch fails `numbers_from_tools`, on purpose. At most about
+  $0.003 more a question under the $3 cap. Calls without a channel (the offline
+  suite, MCP) stay one-shot and write nothing.
+- **Storage: a new content table, `chat_messages`** (migration 0017), one row
+  per exchange: the person's message and Ava's reply (an answer, a draft or a
+  note), or a topic marker, with its channel. The text is sealed with the
+  person's own data key, as receipts are (D18), so deleting them makes every
+  copy unreadable, backups included. Kept **90 days**, then deleted nightly;
+  deleted with the person (all their threads) or the business (its threads),
+  after the 3-day grace period. Leaving a business isn't built yet; when it is,
+  the member's thread there goes too. Never in the metadata.
+- **Entries and receipts appear in the thread:** the message, the draft card
+  and whether it was saved or turned down, linked to the entry; a saved entry's
+  receipts show as a chip that opens them (D32). Files are never copied.
+- **Live sync: the web polls** every 5 seconds while Ask is visible and idle,
+  and once on returning to it (chosen over server-sent events, which hold a
+  connection per tab and need the bot and Ava to signal the web, and over
+  reload only). **No echo to Telegram:** a bot can't post as the person, and an
+  echo would notify them for every web question. Memory spans both channels
+  either way.
+- **Privacy: each member's business thread is theirs alone** (chosen over a
+  shared group thread, which mixes members in Ava's memory, and over the owner
+  seeing every member's). The entries stay shared, as before.
 
 ## D38: Ava replaces the frozen tracker and takes over its 17 rules (settled 2026-12-06)
 

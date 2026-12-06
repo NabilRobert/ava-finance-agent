@@ -1,4 +1,4 @@
-"""Who accepted which version of Ava's agreement, when, and where (D35, migration 0015).
+"""Who accepted which version of Ava's agreement, when, and where (D35, migration 0018).
 
 Content only: the pipeline never sees it. A row goes when its user does (the
 foreign key cascades), so deleting a person deletes their acceptances too.

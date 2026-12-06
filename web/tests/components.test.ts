@@ -8,9 +8,11 @@ import { createAvaRouter } from '@/router'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
 import AddPage from '@/pages/AddPage.vue'
 import AdminView from '@/pages/AdminPage.vue'
+import AskPage from '@/pages/AskPage.vue'
 import ChatTurn from '@/components/ask/ChatTurn.vue'
 import DraftCard from '@/components/DraftCard.vue'
 import type { ChatTurn as ChatTurnData } from '@/lib/chat'
+import { newTurn } from '@/lib/chatThread'
 import type { Draft } from '@/lib/types'
 
 vi.mock('@/lib/api', async (original) => ({
@@ -207,13 +209,40 @@ describe('while waiting', () => {
   })
 
   it('Ask shows Ava reading before the first word arrives', () => {
-    const turn: ChatTurnData = {
-      ...{ id: 1, text: 'kopi bulan ini?', askedAt: '09.12', files: [], answer: '', refusal: '', problem: '' },
-      ...{ note: null, draft: null, savedName: '', isDone: false },
-    }
+    const turn: ChatTurnData = newTurn(1, 'kopi bulan ini?', [])
     const props = { turn, businessId: null }
     expect(mount(ChatTurn, { props: { ...props, waiting: true } }).text()).toContain('Reading your entries…')
     expect(mount(ChatTurn, { props: { ...props, waiting: false } }).text()).not.toContain('Reading your entries…')
+  })
+})
+
+describe('Ask', () => {
+  it("shows the thread kept by Ava, with Telegram's messages and Riwayat by day", async () => {
+    const at = new Date().toISOString()
+    const base = { request_id: null, draft_id: null, outcome: null, entry_id: null, receipts: [] }
+    vi.mocked(api.getJson).mockResolvedValue({
+      messages: [
+        {
+          ...base,
+          message_id: 'm1',
+          kind: 'question',
+          channel: 'telegram',
+          created_at: at,
+          text: 'kopi?',
+          answer: 'Rp57.000.',
+        },
+        { ...base, message_id: 'm2', kind: 'topic', channel: 'web', created_at: at },
+      ],
+    })
+    const page = mount(AskPage, { attachTo: document.body })
+    await flushPromises()
+    expect(api.getJson).toHaveBeenCalledWith('/api/chat', { business_id: null, after: null })
+    expect(page.text()).toContain('via Telegram')
+    expect(page.text()).toContain('New topic · Ava starts afresh')
+    expect(page.get('aside').text()).toContain('Today')
+    expect(page.get('aside').text()).toContain('kopi?')
+    expect(page.get('[data-test=no-secrets]').text()).toBe("Don't send PINs, passwords, OTP codes or card numbers.")
+    page.unmount()
   })
 })
 

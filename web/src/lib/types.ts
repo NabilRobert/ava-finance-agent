@@ -69,6 +69,7 @@ export interface Draft {
   occurred_on?: string
   reason?: string
   why?: string
+  request_id?: string // links the draft to its exchange in the Ask thread (D37)
 }
 
 export interface SavedEntry extends Entry {
@@ -120,4 +121,5 @@ export interface AnswerEvent {
   text?: string
   status?: string
   reason?: string
+  request_id?: string // on the final event
 }

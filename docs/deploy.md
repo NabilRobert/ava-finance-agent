@@ -61,7 +61,8 @@ owner pseudonyms in the marts, and the local default must never reach real data.
 
 ## Every day
 
-- **Deletions** whose 3-day grace period is over are purged by:
+- **Deletions** whose 3-day grace period is over, and Ask messages older than
+  90 days (D37), are purged by:
 
   ```bash
   docker compose -f compose.prod.yaml run --rm ava ava purge-deletions

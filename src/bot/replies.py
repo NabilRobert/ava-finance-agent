@@ -76,6 +76,7 @@ DELETE_ASK = "Delete everything Ava keeps about you? You can undo it for 3 days.
 DELETE_NOT_DONE = "Nothing was deleted."
 UNDONE = "Undone: your data stays."
 NOTHING_TO_UNDO = "There's no deletion to undo."
+NEW_TOPIC = "New topic: I'll answer from here without the earlier questions."
 
 
 def money(amount_minor: int) -> str:

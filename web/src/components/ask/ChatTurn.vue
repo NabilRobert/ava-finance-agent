@@ -2,11 +2,13 @@
 // One message and Ava's reply. The message is the person's bubble (a stamp, with any
 // receipts sent). The reply is one of: Ava reading (typing dots), an answer whose words
 // settle in one by one with its sources tab at the end, a refusal, a draft to save
-// ("Aku catat ini?"), or a quiet note.
+// ("Aku catat ini?") and what became of it, or a quiet note. A "Topik baru" marker is a
+// line across the thread instead (D37).
 import { FileText } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { citedEntryIds, withoutCitations } from '@/lib/citations'
 import type { ChatTurn } from '@/lib/chat'
+import { receiptUrl } from '@/lib/receipts'
 import type { SavedEntry } from '@/lib/types'
 import DraftCard from '@/components/DraftCard.vue'
 import NoteBox from '@/components/NoteBox.vue'
@@ -28,13 +30,17 @@ const hasReply = computed(() =>
     props.turn.problem ||
     props.turn.note ||
     props.turn.draft ||
-    props.turn.savedName,
+    props.turn.savedName ||
+    props.turn.isDiscarded,
   ),
 )
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
+  <div v-if="turn.kind === 'topic'" class="flex items-center gap-3 py-1 text-[13px] text-muted" role="separator">
+    <span class="h-px flex-1 bg-line" />{{ $t('ask.topicStarted') }}<span class="h-px flex-1 bg-line" />
+  </div>
+  <div v-else class="flex flex-col gap-3">
     <div class="flex max-w-[88%] flex-col items-end gap-1 self-end">
       <div
         class="flex flex-col gap-2 rounded-xs bg-brand p-2 text-white shadow-[0_2px_0_var(--color-ledge-brand)] animate-drop"
@@ -46,9 +52,21 @@ const hasReply = computed(() =>
         >
           <FileText class="size-5" aria-hidden="true" />{{ file.name }}
         </span>
+        <a
+          v-for="receipt in turn.files.length ? [] : turn.receipts"
+          :key="receipt.attachment_id"
+          :href="receiptUrl(receipt, businessId)"
+          target="_blank"
+          rel="noopener"
+          class="flex items-center gap-2.5 rounded-xs bg-white/12 py-1.5 pr-2 pl-1.5 text-sm text-white"
+        >
+          <FileText class="size-5" aria-hidden="true" />{{ $t('ask.receipt') }}
+        </a>
         <p class="m-0 px-2 py-[3px] text-base leading-snug md:text-lg">{{ turn.text }}</p>
       </div>
-      <span class="text-[13px] text-muted">{{ turn.askedAt }}</span>
+      <span class="text-[13px] text-muted"
+        >{{ turn.askedAt }}<template v-if="turn.channel === 'telegram'"> · {{ $t('ask.viaTelegram') }}</template></span
+      >
     </div>
 
     <div v-if="waiting && !hasReply" class="flex items-start gap-3.5" role="status">
@@ -100,6 +118,7 @@ const hasReply = computed(() =>
         <p v-if="turn.savedName" class="m-0 text-[17px] text-pos" role="status">
           ✓ {{ $t('ask.recorded', { name: turn.savedName }) }}
         </p>
+        <p v-if="turn.isDiscarded" class="m-0 text-[17px] text-muted">{{ $t('ask.discarded') }}</p>
         <NoteBox v-if="turn.note" :kind="turn.note.kind" :text="turn.note.text" />
         <p v-if="turn.problem" class="m-0 text-[17px] text-neg" role="alert">{{ turn.problem }}</p>
       </div>

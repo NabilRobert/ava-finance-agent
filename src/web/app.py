@@ -35,6 +35,7 @@ from web import (
     routes_account,
     routes_agreement,
     routes_business,
+    routes_chat,
     routes_entries,
     routes_receipts,
 )
@@ -134,7 +135,14 @@ def create_web_app(
     web.middleware("http")(_security_headers)
     web.exception_handler(httpx.TransportError)(_ava_unreachable)
     instrument_app(web)
-    routers = (routes_account, routes_agreement, routes_entries, routes_receipts, routes_business)
+    routers = (
+        routes_account,
+        routes_agreement,
+        routes_entries,
+        routes_receipts,
+        routes_business,
+        routes_chat,
+    )
     for module in routers:
         web.include_router(module.router)
     if settings.static_dir.is_dir():
