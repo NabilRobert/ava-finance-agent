@@ -118,3 +118,8 @@ def test_a_yen_card_shows_yen_and_a_rupiah_reading_is_noted_in_italics() -> None
     )
     noted = layout.draft_card(_draft(confirm_currency=True), EN).as_html()
     assert noted.endswith(f"\n<i>{EN.implied_rupiah}</i>\nSave it?")
+
+
+def test_a_saved_card_shows_the_time_it_was_saved_in_the_persons_own_time() -> None:
+    card = layout.saved_card(_draft(saved_at="2026-12-06T14:32:05+07:00"), False, EN)
+    assert card.as_html().startswith("✅ <b>Saved</b> · 14:32\n<b>kopi</b>")

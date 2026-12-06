@@ -14,7 +14,7 @@ aiogram's formatting nodes and sent as text plus entities, so an entry named
 """
 
 import re
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 from aiogram.utils.formatting import Bold, Italic, Strikethrough, Text
@@ -73,8 +73,18 @@ def draft_card(draft: dict[str, Any], lines: Lines) -> Text:
 
 
 def saved_card(entry: dict[str, Any], has_photo: bool, lines: Lines) -> Text:
-    heading = lines.saved_with_photo_heading if has_photo else lines.saved_heading
-    return Text(SAVED_MARK, Bold(heading), "\n", *_entry_lines(entry, lines))
+    """ "✅ Saved · 14:32" over the entry; the time is the person's own, as Yosan sent it."""
+    heading: list[Text | str] = [SAVED_MARK, Bold(lines.saved_heading)]
+    if has_photo:
+        heading = [SAVED_MARK, Bold(lines.saved_with_photo_heading)]
+    if entry.get("saved_at"):
+        heading.append(CARD_SEPARATOR + _clock_time(str(entry["saved_at"])))
+    return Text(*heading, "\n", *_entry_lines(entry, lines))
+
+
+def _clock_time(iso_moment: str) -> str:
+    """HH:MM as written in the timestamp, which carries the person's UTC offset already."""
+    return datetime.fromisoformat(iso_moment).strftime("%H:%M")
 
 
 def gone_card(result: dict[str, Any], lines: Lines) -> Text:
