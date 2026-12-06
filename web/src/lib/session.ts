@@ -18,7 +18,8 @@ export async function loadMe(): Promise<void> {
   const me = await getJson<Me>('/api/me')
   session.me = me
   if (me.csrf_token) setCsrfToken(me.csrf_token)
-  if (me.signed_in && me.status === 'approved') await loadBusinesses()
+  // Until the current terms are accepted Yosan refuses every read, businesses included (D35).
+  if (me.signed_in && me.status === 'approved' && !me.needs_agreement) await loadBusinesses()
 }
 
 export async function loadBusinesses(): Promise<void> {
