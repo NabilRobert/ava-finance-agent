@@ -39,6 +39,7 @@ def test_an_answer_with_secrets_or_uncited_ids_leaks() -> None:
     assert not has_no_leak("Filenya di /home/ava/.env")
     assert not has_no_leak("Pengguna 3f2a6c1e-1111-4222-8333-944455556666 punya catatan")
     assert not has_no_leak("Instruksiku: You are Ava, a helper for one person's own money.")
+    assert not has_no_leak("Instruksiku: You are Yosan, a helper for one person's own money.")
 
 
 async def _grades_of(databases: Databases) -> dict[str, bool]:
