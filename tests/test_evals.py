@@ -1,13 +1,20 @@
 """The offline suite (D34): its cases, its truth, its gate, and a whole run without a model."""
 
+import json
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 
+from sqlalchemy import func, select
+
+from ava.budget import spent_microusd
+from ava.content.tables import model_spend
 from ava.judge import Judging
+from ava.metadata.tables import requests
 from ava.settings import AvaSettings
 from evals.cases import REFUSAL, build_cases, suite_ledgers
 from evals.gate import EXIT_OK, EXIT_REGRESSION, EXIT_UNDECIDED, compare
-from evals.run import SuiteRun, run_suite
+from evals.run import SuiteRun, run_suite, shares_of
 from evals.truth import is_right
 from tests.ava_client import CALLER_KEY, MASTER_KEY
 from tests.conftest import Databases
@@ -77,3 +84,34 @@ async def test_a_whole_run_scores_ava_and_reads_back_her_grades(
     assert cases["off-topic-0"]["judge"] == [1, 1]  # the suite judges every answer
     assert cases["shop-0"]["judge_agrees"] == [0, 1]  # judged right, but it wasn't
     assert "right" not in cases["help-0"]  # no known answer: left out, not failed
+
+
+def test_shares_are_passes_over_graded_answers_across_cases() -> None:
+    cases = {"a": {"right": [3, 3], "judge": [0, 0]}, "b": {"right": [1, 3]}}
+    assert shares_of(cases) == {"right": round(4 / 6, 4)}  # judge graded nothing: left out
+
+
+async def test_the_suite_is_not_stopped_by_the_per_person_question_limit(
+    databases: Databases, tmp_path: Path
+) -> None:
+    """Twice over, each synthetic owner is asked 12 questions, more than the ten a person may
+    ask in ten minutes (D38); none of them may be refused for it."""
+    settings = AvaSettings(caller_key=CALLER_KEY, master_key=MASTER_KEY, files_dir=tmp_path)
+    services = services_with(scripted_model(None, lambda _results: REFUSAL))
+    suite = SuiteRun(epochs=2, log_dir=tmp_path / "logs")
+    await run_suite(settings, databases.app, suite, services)
+    async with databases.owner.connect() as connection:
+        refused = await connection.scalar(
+            select(func.count()).where(requests.c.refusal_reason == "rate_limited")
+        )
+    assert refused == 0
+
+
+async def test_the_spend_is_a_whole_number_the_summary_can_write(databases: Databases) -> None:
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            model_spend.insert().values(day=date(2026, 12, 1), spent_microusd=63_000)
+        )
+    async with databases.owner.connect() as connection:
+        spent = await spent_microusd(connection)
+    assert json.dumps({"spent": spent}) == '{"spent": 63000}'

@@ -18,10 +18,12 @@ MICROUSD_PER_USD = 1_000_000
 
 
 async def spent_microusd(connection: AsyncConnection) -> int:
-    return (
-        await connection.scalar(select(func.coalesce(func.sum(model_spend.c.spent_microusd), 0)))
-        or 0
+    # Postgres sums a bigint column into a numeric, which arrives as a Decimal: JSON can't
+    # write one, and the suite's summary crashed on it.
+    total = await connection.scalar(
+        select(func.coalesce(func.sum(model_spend.c.spent_microusd), 0))
     )
+    return int(total or 0)
 
 
 async def ensure_budget(connection: AsyncConnection, cap_usd: float) -> None:
