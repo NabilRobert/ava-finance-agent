@@ -1,4 +1,4 @@
-"""Reads one Indonesian money amount from text into whole rupiah.
+"""Reads one money amount from text: whole rupiah, or whole yen when a yen mark says so.
 
 parse_amount answers for a text that should be exactly one amount, and
 find_amounts locates amounts inside a message for message.py. Both run on the
@@ -8,6 +8,10 @@ parse_amount (ADR-007) meets the rules that read a person's own message.
 Money never passes through a float: digits go from the text into a Decimal and
 come out as an int. When a text has two honest readings, the result is
 Ambiguous, and the caller asks the person. Nothing here guesses (P3).
+
+Yen has no minor unit in use, so a yen amount is whole yen, as a rupiah amount is
+whole rupiah. The Indonesian shorthand (rb, jt, number words, slang) is rupiah
+only: next to a yen mark it asks (D38, rule 2).
 """
 
 import re
@@ -17,10 +21,23 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Final
 
-from ava.parsing.spelled import NUMBER_VOCABULARY, SPELLED_NUMBER_PATTERN, spelled_number_readings
+from ava.parsing.numbers import number_readings
+from ava.parsing.spelled import (
+    AMBIGUOUS_SPELLED_AMOUNTS,
+    SLANG_WORDS,
+    SPELLED_AMOUNTS,
+    SPELLED_NUMBER_PATTERN,
+    spelled_number_readings,
+)
 
 MIN_UNITLESS_RUPIAH: Final = 1_000  # P3: "kopi 25" could be Rp25 or Rp25.000.
 MAX_ENTRY_RUPIAH: Final = 1_000_000_000  # L2.
+# L2's Rp1,000,000,000 at roughly Rp100 to the yen: a round cap, not a live rate.
+MAX_ENTRY_YEN: Final = 10_000_000
+# Marks that make an amount yen: "¥1200", "1200 yen", "1,200円", "JPY 980". The full-width
+# ¥ is what Japanese keyboards type.
+YEN_SIGNS: Final = "¥￥円"
+YEN_WORDS: Final = "yen|jpy"
 MAX_TEXT_CHARS: Final = (
     4_096  # WhatsApp's limit on a text message; longer text isn't a real message.
 )
@@ -28,8 +45,7 @@ MAX_TEXT_CHARS: Final = (
 # every Decimal product exact under the default 28-digit context.
 MAX_NUMBER_CHARS: Final = 20
 THOUSAND: Final = 1_000
-THREE_DIGITS: Final = 3  # A thousands group, and a remainder such as the 500 in 2jt500.
-TWO_DIGITS: Final = 2  # Cents, as in 25.000,00.
+THREE_DIGITS: Final = 3  # A remainder such as the 500 in 2jt500.
 
 UNIT_MULTIPLIERS: Final[dict[str, int]] = {
     "rb": 1_000,
@@ -44,22 +60,12 @@ UNIT_MULTIPLIERS: Final[dict[str, int]] = {
 MILLION_OR_BILLION_UNIT: Final = "m"  # Miliar to an Indonesian reader, million in English.
 SIGN_CHARACTERS: Final = "-\u2212\u2013+"  # Hyphen, minus and en dash, which phones swap, and plus.
 
-# Number words ("lima puluh ribu", "sejuta") are read in spelled.py.
-SPELLED_AMOUNTS: Final[dict[str, int]] = {
-    # Jakarta slang from Hokkien numbers. P1 lists goceng, ceban and gopek, and cepek below.
-    "gopek": 500,
-    "seceng": 1_000,
-    "ceceng": 1_000,
-    "noceng": 2_000,
-    "goceng": 5_000,
-    "ceban": 10_000,
-    "goban": 50_000,
-}
 
-# Words whose meaning depends on who's speaking: some mean Rp100,000 by cepek.
-AMBIGUOUS_SPELLED_AMOUNTS: Final[dict[str, tuple[int, ...]]] = {"cepek": (100, 100_000)}
-SLANG_WORDS: Final = frozenset(SPELLED_AMOUNTS) | frozenset(AMBIGUOUS_SPELLED_AMOUNTS)
-SPELLED_WORDS: Final = SLANG_WORDS | NUMBER_VOCABULARY
+class Currency(StrEnum):
+    """The currencies Ava reads. The values are the ones the `currency` column stores."""
+
+    IDR = "IDR"
+    JPY = "JPY"
 
 
 class AmbiguityReason(StrEnum):
@@ -79,6 +85,7 @@ class AmbiguityReason(StrEnum):
     SEVERAL_AMOUNTS = "several_amounts"
     PER_ITEM_PRICE = "per_item_price"
     FOREIGN_CURRENCY = "foreign_currency"
+    UNCLEAR_CURRENCY = "unclear_currency"  # "35rb yen", "rp 1200 yen", a yen mark on no amount.
     NOT_A_TRANSACTION = "not_a_transaction"
 
 
@@ -102,10 +109,12 @@ class FoundAmount:
     start: int
     end: int
     is_bare: bool  # Digits alone: no unit, no currency mark.
+    currency: Currency | None  # None: the text names no currency.
 
 
 _UNIT = "|".join([*sorted(UNIT_MULTIPLIERS, key=len, reverse=True), MILLION_OR_BILLION_UNIT])
 _SLANG = "|".join(sorted(SLANG_WORDS))
+_YEN_MARK = rf"[{YEN_SIGNS}]|{YEN_WORDS}"
 # All of a number or none of it: no backing off "1.500" to "1", and no unit left
 # behind a stray separator as in "1.000.rb".
 _NUMBER = rf"(?!0[0-9])[0-9]+(?:[.,][0-9]+)*(?![.,]?[0-9])(?![.,][ ]?(?:{_UNIT})(?![a-z]))"
@@ -119,12 +128,12 @@ _AMOUNT_PATTERN = re.compile(
     (?<![ ][.,])(?<!^[.,])              # ".5rb" has lost a digit, so it isn't 5rb
     (?P<outer_sign>[{SIGN_CHARACTERS}]+)?    # "kopi-25rb" never gets here: the first check stops it
     (?:
-        (?P<words>{SPELLED_NUMBER_PATTERN})(?:[ ](?:rupiah|perak))?
+        (?P<words>{SPELLED_NUMBER_PATTERN})(?:[ ](?P<words_suffix>rupiah|perak))?
       |
         (?P<spelled>{_SLANG})
       |
         (?:
-            (?P<currency>(?:rp|idr)\.?[ ]?)
+            (?:(?P<rupiah_mark>(?:rp|idr)\.?[ ]?)|(?P<yen_mark>(?:{_YEN_MARK})[ ]?))
             (?P<inner_sign>[{SIGN_CHARACTERS}][ ]?)?
         )?
         (?P<number>{_NUMBER})
@@ -137,7 +146,7 @@ _AMOUNT_PATTERN = re.compile(
             )?
         )?
         (?:[.,]-)?                      # the ",-" of a price tag
-        (?:[ ]?(?P<suffix>rupiah|perak))?
+        (?:[ ]?(?:(?P<rupiah_suffix>rupiah|perak)|(?P<yen_suffix>{_YEN_MARK})))?
     )
     (?![a-z0-9])                        # not the head of a word
     """,
@@ -165,67 +174,24 @@ def has_foreign_digits(cleaned: str) -> bool:
     return any(character.isnumeric() and not character.isascii() for character in cleaned)
 
 
-def _is_grouped(groups: list[str]) -> bool:
-    """True for thousands groups as in 1.500.000."""
-    first_group, *other_groups = groups
-    first_group_fits = len(first_group) <= THREE_DIGITS and not first_group.startswith("0")
-    return first_group_fits and all(len(group) == THREE_DIGITS for group in other_groups)
-
-
-def _read_mixed_separators(groups: list[str], separators: list[str]) -> list[Decimal]:
-    """Reads 1.500,50 or 1,500.50: the last separator divides, the others group."""
-    grouping_separators = separators[:-1]
-    if separators[-1] in grouping_separators or not _is_grouped(groups[:-1]):
-        return []
-    whole = "".join(groups[:-1])
-    fraction = groups[-1]
-    if len(fraction) == THREE_DIGITS:
-        return [Decimal(f"{whole}.{fraction}"), Decimal(whole + fraction)]
-    if len(fraction) <= TWO_DIGITS:
-        return [Decimal(f"{whole}.{fraction}")]
-    return []
-
-
-def _read_one_separator(whole: str, fraction: str, has_unit: bool) -> list[Decimal]:
-    """Reads a.b, where a unit decides how much can be known: 1,5jt divides, 1.500 groups."""
-    as_decimal = Decimal(f"{whole}.{fraction}")
-    is_grouping = _is_grouped([whole, fraction])
-    if has_unit:
-        return [as_decimal, Decimal(whole + fraction)] if is_grouping else [as_decimal]
-    if is_grouping:
-        return [Decimal(whole + fraction)]
-    return [as_decimal] if len(fraction) == TWO_DIGITS else []
-
-
-def _number_readings(number: str, has_unit: bool) -> list[Decimal]:
-    """Every honest reading of a written number: none means it fits no form, two mean ask."""
-    groups = re.split("[.,]", number)
-    separators = re.findall("[.,]", number)
-    if not separators:
-        return [Decimal(number)]
-    if len(set(separators)) > 1:
-        return _read_mixed_separators(groups, separators)
-    if len(groups) > TWO_DIGITS:
-        return [Decimal("".join(groups))] if _is_grouped(groups) else []
-    return _read_one_separator(groups[0], groups[1], has_unit)
-
-
-def _ambiguous(reason: AmbiguityReason, *readings: Decimal) -> Ambiguous:
+def _ambiguous(
+    reason: AmbiguityReason, *readings: Decimal, cap: int = MAX_ENTRY_RUPIAH
+) -> Ambiguous:
     """Keeps only the readings a person could actually confirm."""
     candidates: list[int] = []
     for reading in readings:
-        is_valid = reading == reading.to_integral_value() and 0 < reading <= MAX_ENTRY_RUPIAH
+        is_valid = reading == reading.to_integral_value() and 0 < reading <= cap
         if is_valid:
             candidates.append(int(reading))
     return Ambiguous(reason, tuple(candidates))
 
 
-def _checked_rupiah(value: Decimal, is_bare: bool) -> int | Ambiguous:
+def _checked_amount(value: Decimal, is_bare: bool, cap: int = MAX_ENTRY_RUPIAH) -> int | Ambiguous:
     if value != value.to_integral_value():
         return Ambiguous(AmbiguityReason.NOT_WHOLE)
     if value <= 0:
         return Ambiguous(AmbiguityReason.NOT_POSITIVE)
-    if value > MAX_ENTRY_RUPIAH:
+    if value > cap:
         return Ambiguous(AmbiguityReason.OVER_LIMIT)
     if is_bare and value < MIN_UNITLESS_RUPIAH:
         return _ambiguous(AmbiguityReason.BELOW_MIN_UNITLESS, value, value * THOUSAND)
@@ -250,18 +216,30 @@ def _read_lower_part(match: re.Match[str], multiplier: int, base: Decimal) -> De
     if lower_number is None:
         return Decimal(0)
     lower_multiplier = UNIT_MULTIPLIERS.get(match["lower_unit"], 0)
-    readings = _number_readings(lower_number, has_unit=True)
+    readings = number_readings(lower_number, has_unit=True)
     lower_value = readings[0] * lower_multiplier if len(readings) == 1 else None
     if lower_value is None or not 0 < lower_value < multiplier:
         return Ambiguous(AmbiguityReason.UNCLEAR_FORM)
     return lower_value
 
 
+def _read_yen(match: re.Match[str]) -> int | Ambiguous:
+    """Reads ¥1.200 or 1200 yen: digits only, with no minimum, since the mark says yen."""
+    if match["unit"] or match["rupiah_mark"] or match["rupiah_suffix"]:
+        return Ambiguous(AmbiguityReason.UNCLEAR_CURRENCY)
+    readings = number_readings(match["number"], has_unit=False)
+    if len(readings) != 1:
+        return _ambiguous(AmbiguityReason.UNCLEAR_SEPARATORS, *readings, cap=MAX_ENTRY_YEN)
+    return _checked_amount(readings[0], is_bare=False, cap=MAX_ENTRY_YEN)
+
+
 def _read_digits(match: re.Match[str], is_bare: bool) -> int | Ambiguous:
     """Reads a written number with its unit, once the sign and size checks have passed."""
+    if match["yen_mark"] or match["yen_suffix"]:
+        return _read_yen(match)
     unit = match["unit"]
     multiplier = UNIT_MULTIPLIERS.get(unit, 1)
-    readings = _number_readings(match["number"], has_unit=unit is not None)
+    readings = number_readings(match["number"], has_unit=unit is not None)
     if not readings:
         return Ambiguous(AmbiguityReason.UNCLEAR_SEPARATORS)
     if unit == MILLION_OR_BILLION_UNIT:
@@ -277,13 +255,13 @@ def _read_digits(match: re.Match[str], is_bare: bool) -> int | Ambiguous:
     lower_part = _read_lower_part(match, multiplier, base)
     if isinstance(lower_part, Ambiguous):
         return lower_part
-    return _checked_rupiah(base + lower_part, is_bare)
+    return _checked_amount(base + lower_part, is_bare)
 
 
 def _read_words(words: str) -> int | Ambiguous:
     readings = spelled_number_readings(words)
     if len(readings) == 1:
-        return _checked_rupiah(readings[0], is_bare=False)
+        return _checked_amount(readings[0], is_bare=False)
     return _ambiguous(AmbiguityReason.SPELLED_NUMBER, *readings)
 
 
@@ -302,21 +280,23 @@ def _read_match(match: re.Match[str], is_bare: bool) -> int | Ambiguous:
     return _read_digits(match, is_bare)
 
 
+def _currency_of(match: re.Match[str]) -> Currency | None:
+    """The currency an amount's own marks name. rb, jt and slang are not marks of their own."""
+    if match["yen_mark"] or match["yen_suffix"]:
+        return Currency.JPY
+    if match["rupiah_mark"] or match["rupiah_suffix"] or match["words_suffix"]:
+        return Currency.IDR
+    return None
+
+
 def find_amounts(cleaned: str) -> list[FoundAmount]:
     """Finds every amount in a text that clean_text has already been through."""
     amounts: list[FoundAmount] = []
     for match in _AMOUNT_PATTERN.finditer(cleaned):
-        has_mark = (
-            match["words"]
-            or match["spelled"]
-            or match["unit"]
-            or match["currency"]
-            or match["suffix"]
-        )
-        is_bare = not has_mark
-        amounts.append(
-            FoundAmount(_read_match(match, is_bare), match.start(), match.end(), is_bare)
-        )
+        currency = _currency_of(match)
+        is_bare = currency is None and not (match["words"] or match["spelled"] or match["unit"])
+        value = _read_match(match, is_bare)
+        amounts.append(FoundAmount(value, match.start(), match.end(), is_bare, currency))
     return amounts
 
 
@@ -338,4 +318,8 @@ def parse_amount(text: str) -> int | Ambiguous | None:
     only_amount = amounts[0]
     if only_amount.start != 0 or only_amount.end != len(cleaned.rstrip(".,!")):
         return None
+    if only_amount.currency is Currency.JPY:
+        # The one caller, the bot's amount correction, stores rupiah only until the
+        # person's home currency is built.
+        return Ambiguous(AmbiguityReason.FOREIGN_CURRENCY)
     return only_amount.value

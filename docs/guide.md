@@ -256,8 +256,9 @@ flowchart TD
    and the bot tells the admin, only the admin; a pending person gets a
    "waiting" reply and nothing else (D23).
 2. **A message** (`src/bot/handlers.py: on_text`) goes to Ava as a draft. The
-   rules (`src/ava/parsing`) read the amount; the bot shows the draft with
-   buttons, or offers the amounts to choose from when one is unclear.
+   rules (`src/ava/parsing`) read the amount (see "Inside the rules" below);
+   the bot shows the draft with buttons, or offers the amounts to choose from
+   when one is unclear.
    **The category** comes from `src/ava/categories.py: choose_category`, in
    this order: words the owner taught Ava (`category_words`), the starter
    word lists (`parsing/keywords.py`), a model's guess from the entry's name
@@ -285,6 +286,45 @@ flowchart TD
    `web/routes_agreement.py: accept` on the web) is sent once, when a newcomer
    accepts the agreement and so first exists in Ava, built by `bot/replies.py: newcomer_notice`: their name,
    @username, Telegram id and Ava user id (D23 addendum). Never an IP or device.
+
+### Inside the rules: from "ramen ¥1200" to an amount and a currency
+
+The rules are pure code: no database, no model. `src/ava/parsing/message.py`
+reads a whole message, `amount.py` finds the amounts in it, and a labelled
+corpus (`parsing/corpus/`) checks both.
+
+```mermaid
+flowchart TD
+    text[message text] --> sens["drafts.py calls sensitive.py: looks_sensitive<br/>a card or account number: refused, never stored"]
+    sens --> read["message.py: read_message"]
+    read --> find["amount.py: find_amounts<br/>one pattern finds each amount and its marks"]
+    find --> digits["numbers.py: number_readings<br/>what the dots and commas mean"]
+    find --> words["spelled.py: number words and slang"]
+    read --> judge["message.py: _judge_money<br/>one amount? a currency Ava reads?"]
+    judge --> result["ParsedEntry (sure) or AmbiguousEntry (ask)<br/>amount_minor + currency"]
+    result --> facade["message.py: parse_message<br/>today's callers: refuses yen"]
+```
+
+1. **The sensitive check** (`parsing/sensitive.py: looks_sensitive`) runs
+   first, in `ava/drafts.py`, so a card number is refused whatever else the
+   message says.
+2. **Finding amounts** (`amount.py: find_amounts`): one regular expression
+   finds each amount with its marks: `Rp`/`IDR`/`rupiah` before or after it, a
+   yen mark (`¥`, `￥`, `yen`, `円`, `JPY`, any case, with or without a space),
+   or rupiah shorthand (`rb`, `jt`, number words, slang). Each `FoundAmount`
+   carries its `currency`: `JPY`, `IDR`, or `None` when nothing names one.
+3. **Reading the number** (`amount.py: _read_digits`, `_read_yen`): rupiah
+   follows the Indonesian rules (`35rb`, `1,5jt`, a bare number under 1,000
+   asks). A yen amount takes plain digits only, has no minimum, and stops at
+   `MAX_ENTRY_YEN`; `35rb yen` asks, since `rb` is a rupiah word (D38, rule 2).
+4. **Judging the message** (`message.py: _judge_money`): another currency
+   (`$`, `usd`, …) is refused, and so is a yen mark that sits on no amount
+   ("makan¥1200"); several amounts ask.
+5. **Two doors** (`message.py`): `read_message` returns the currency as read.
+   `parse_message` is what `ava/drafts.py` calls today: it refuses anything
+   about yen as a foreign currency, and an amount with no mark goes on as
+   rupiah. When each person has a home currency, the drafts switch to
+   `read_message` and fill in `None` from it.
 
 ## The flow on the web: signing in and listing entries
 
@@ -537,7 +577,11 @@ flowchart TD
 | Approval | A newcomer from Telegram is a pending user until Arthur approves them; the gates refuse them (`awaiting_approval`) until then, and their Telegram name is kept only until he decides | `src/ava/approvals.py`, `ava approvals` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `api_entries.py` |
 | Taught word | A word of an entry's name that the owner filed in a category by changing a draft's category; it wins over the word lists and the model next time, for that owner only | `src/ava/categories.py`, `category_words` |
-| Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction, so a salary never counts as spending. Ava keeps rupiah only; other currencies may come in v2 | `ledger_entries.direction`, `entries.py` |
+| Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction, so a salary never counts as spending. Ava stores rupiah only for now; the rules already read yen (see Currency mark) | `ledger_entries.direction`, `entries.py` |
+| Currency mark | What in a message names its currency: `Rp`, `IDR`, `rupiah` or `perak` for rupiah; `¥`, `yen`, `円` or `JPY` for yen. No mark means currency `None`, left for the person's home currency (not built yet) | `src/ava/parsing/amount.py: find_amounts`, `Currency` |
+| Whole yen / whole rupiah | `amount_minor` holds whole units: neither currency has cents in use, so ¥1,200 is 1200 and Rp25.000 is 25000 | `parsing/message.py: ParsedEntry` |
+| Unclear currency | A message the rules won't guess the currency of: rupiah shorthand on a yen amount (`35rb yen`), two marks on one amount, or a yen mark on no amount; it asks | `AmbiguityReason.UNCLEAR_CURRENCY` |
+| Parser corpus | Hand-labelled messages with the answer a careful reader gives: `dev.jsonl` pins behaviour, `holdout.jsonl` is only scored as a whole and never tuned on | `src/ava/parsing/corpus/`, `tests/test_corpus.py` |
 | Fake Telegram | The tests' stand-in for Telegram's Bot API: it records what the bot sends and answers like Telegram, so whole conversations run with no network | `tests/fake_telegram.py` |
 | Business | Entries kept together for a shop or team. It waits for Arthur's approval, and so does each member who joins | `src/ava/businesses.py`, `api_people.py` |
 | Invite link | `t.me/<bot>?start=join_<token>`: opens the bot, which asks to join the business. Ava keeps only the token's hash, and links expire after 7 days | `businesses.py: create_invite, join_business` |
@@ -615,8 +659,12 @@ flowchart TD
   `transform/models/staging/schema.yml` (severity error is the default).
 - **Change a failure label:** `transform/seeds/rule_labels.csv`.
 - **Change how messages become entries:** the word lists in
-  `src/ava/parsing/keywords.py`, the reading in `parsing/message.py`; keep
-  changes small and noted, since it is a copy of the finance tracker's parser.
+  `src/ava/parsing/keywords.py`, the reading in `parsing/message.py`. Add a
+  labelled line to `parsing/corpus/dev.jsonl` for each new behaviour; never
+  tune against `holdout.jsonl`.
+- **Change the yen limit or the yen marks:** `MAX_ENTRY_YEN`, `YEN_SIGNS` and
+  `YEN_WORDS` in `src/ava/parsing/amount.py`; refuse another currency in
+  `FOREIGN_CURRENCY_PATTERN` (`keywords.py`).
 - **Change what the bot says:** `src/bot/replies.py`; what it does with a
   message in `handlers.py`, with a button in `buttons.py`.
 - **Approve newcomers, businesses and members:** the Admin page of the web app.

@@ -65,9 +65,8 @@ NUMBER_WORDS: Final = frozenset(
     "seratus setengah seperempat".split()
 )
 
-FOREIGN_CURRENCY_PATTERN: Final = (
-    r"[$€£¥]|\b(?:usd|sgd|myr|eur|jpy|rm|yen|dollar|dolar|ringgit|euro)\b"
-)
+# Currencies Ava doesn't read. Yen is read (amount.py), so it isn't here.
+FOREIGN_CURRENCY_PATTERN: Final = r"[$€£]|\b(?:usd|sgd|myr|eur|rm|dollar|dolar|ringgit|euro)\b"
 # "2 x 25rb" and "@25rb": the total still needs working out.
 PER_ITEM_PATTERN: Final = (
     r"@|(?<![a-z])[0-9]+ ?[x\u00d7](?![a-z])|(?<![a-z0-9])[x\u00d7] ?[0-9]"

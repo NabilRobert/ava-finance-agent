@@ -1,4 +1,4 @@
-"""Turns one WhatsApp message into a sure entry, a question, or nothing.
+"""Turns one message into a sure entry, a question, or nothing.
 
 amount.py reads the numbers. This module decides which number is the money and
 whether the message as a whole is safe to write. Every doubt becomes an
@@ -7,6 +7,11 @@ person's trust in every total after it (P3).
 
 Several lines in one message (P5) and dates (P6) are Should items and aren't
 built: several amounts ask, and an entry's date is left to the caller.
+
+read_message knows yen: an amount marked ¥, yen, 円 or JPY is whole yen, one
+marked Rp or IDR is rupiah, and one with no mark has currency None, for the
+person's home currency to decide later. parse_message is the same reading for
+today's callers, which store rupiah only: it refuses yen as before.
 """
 
 import re
@@ -17,9 +22,11 @@ from typing import Final
 
 from ava.parsing.amount import (
     MAX_TEXT_CHARS,
-    SPELLED_WORDS,
+    YEN_SIGNS,
+    YEN_WORDS,
     AmbiguityReason,
     Ambiguous,
+    Currency,
     FoundAmount,
     clean_text,
     find_amounts,
@@ -43,6 +50,7 @@ from ava.parsing.keywords import (
     SPENDING_VERBS,
 )
 from ava.parsing.sensitive import hide_long_numbers
+from ava.parsing.spelled import SPELLED_WORDS
 
 MAX_DESCRIPTION_CHARS: Final = 80  # PR1: the entry keeps a short note, not the message.
 
@@ -51,6 +59,8 @@ _GLUED_TIMES_PATTERN: Final = re.compile(r"(?<=[0-9])[x\u00d7](?=[0-9])")
 _FOREIGN_CURRENCY: Final = re.compile(FOREIGN_CURRENCY_PATTERN)
 _PER_ITEM: Final = re.compile(PER_ITEM_PATTERN)
 _NOT_A_TRANSACTION: Final = re.compile(NOT_A_TRANSACTION_PATTERN)
+# Any yen mark in the message, glued to a word or not ("ramen¥1200"), to catch one no amount took.
+_YEN_MARK: Final = re.compile(rf"[{YEN_SIGNS}]|(?<![a-z])(?:{YEN_WORDS})(?![a-z])")
 _DESCRIPTION_EDGES: Final = string.punctuation + " "
 
 
@@ -61,12 +71,24 @@ class Direction(StrEnum):
 
 @dataclass(frozen=True)
 class ParsedEntry:
-    """Sure enough to write. `amount_rupiah` is above 0 and within MAX_ENTRY_RUPIAH."""
+    """Sure enough to write. `amount_minor` is above 0 and within its currency's maximum.
 
-    amount_rupiah: int
+    It is whole units of `currency`: neither rupiah nor yen has a minor unit in use.
+    """
+
+    amount_minor: int
     direction: Direction
     category: str
     description: str
+    currency: Currency | None = None  # None: the message names no currency.
+
+    @property
+    def amount_rupiah(self) -> int:
+        """The amount for today's callers, which store rupiah only (drafts.py)."""
+        if self.currency is Currency.JPY:
+            raise ValueError("this entry is in yen: read amount_minor with its currency")
+        # No mark counts as rupiah for now; the person's home currency replaces this later.
+        return self.amount_minor
 
 
 @dataclass(frozen=True)
@@ -77,6 +99,7 @@ class AmbiguousEntry:
     direction: Direction
     category: str
     description: str
+    currency: Currency | None = None  # None: no mark, or the amounts disagree.
 
 
 def _word_next_to(amount: FoundAmount, cleaned: str) -> tuple[str, str]:
@@ -137,10 +160,27 @@ def _touches_number_word(amount: FoundAmount, cleaned: str) -> bool:
     return word_before in NUMBER_WORDS or word_after in NUMBER_WORDS
 
 
-def _judge_money(cleaned: str, money: list[FoundAmount]) -> int | Ambiguous:
-    """Settles the amount of a message with at least one candidate, or says why it can't."""
+def _currency_doubt(cleaned: str, money: list[FoundAmount]) -> Ambiguous | None:
+    """Refuses a currency Ava doesn't read, and a yen mark that sits on no amount."""
     if _FOREIGN_CURRENCY.search(cleaned):
         return Ambiguous(AmbiguityReason.FOREIGN_CURRENCY)
+    has_amount_not_in_yen = any(amount.currency is not Currency.JPY for amount in money)
+    if _YEN_MARK.search(cleaned) and has_amount_not_in_yen:
+        return Ambiguous(AmbiguityReason.UNCLEAR_CURRENCY)
+    return None
+
+
+def _currency_of(money: list[FoundAmount]) -> Currency | None:
+    """The one currency the amounts name, or None if they name none or disagree."""
+    currencies = {amount.currency for amount in money}
+    return currencies.pop() if len(currencies) == 1 else None
+
+
+def _judge_money(cleaned: str, money: list[FoundAmount]) -> int | Ambiguous:
+    """Settles the amount of a message with at least one candidate, or says why it can't."""
+    currency_doubt = _currency_doubt(cleaned, money)
+    if currency_doubt is not None:
+        return currency_doubt
     if _PER_ITEM.search(cleaned):
         return Ambiguous(AmbiguityReason.PER_ITEM_PRICE)
     if len(money) > 1:
@@ -185,8 +225,8 @@ def _describe(cleaned: str, money: list[FoundAmount]) -> str:
     return hide_long_numbers(description)[:MAX_DESCRIPTION_CHARS]
 
 
-def parse_message(text: str) -> ParsedEntry | AmbiguousEntry | None:
-    """Reads a message. None means the rules found nothing to log."""
+def read_message(text: str) -> ParsedEntry | AmbiguousEntry | None:
+    """Reads a message, rupiah or yen. None means the rules found nothing to log."""
     cleaned = clean_text(text)
     if not cleaned or len(cleaned) > MAX_TEXT_CHARS or cleaned.split()[0] in COMMAND_WORDS:
         return None
@@ -202,6 +242,29 @@ def parse_message(text: str) -> ParsedEntry | AmbiguousEntry | None:
     words = WORD_PATTERN.findall(description)
     direction = _read_direction(words, cleaned)
     category = read_category(words, direction)
+    currency = _currency_of(money)
     if isinstance(verdict, Ambiguous):
-        return AmbiguousEntry(verdict, direction, category, description)
-    return ParsedEntry(verdict, direction, category, description)
+        return AmbiguousEntry(verdict, direction, category, description, currency)
+    return ParsedEntry(verdict, direction, category, description, currency)
+
+
+def _is_about_yen(result: ParsedEntry | AmbiguousEntry) -> bool:
+    """True for a yen amount, and for a message whose currency is unclear because of a yen mark."""
+    if result.currency is Currency.JPY:
+        return True
+    is_unclear = isinstance(result, AmbiguousEntry)
+    return is_unclear and result.ambiguity.reason is AmbiguityReason.UNCLEAR_CURRENCY
+
+
+def parse_message(text: str) -> ParsedEntry | AmbiguousEntry | None:
+    """read_message for today's callers, which store rupiah only (drafts.py, gate G2).
+
+    Anything about yen is refused as a foreign currency, as before yen was read.
+    An amount with no mark keeps currency None and is stored as rupiah; the
+    person's home currency replaces that later.
+    """
+    result = read_message(text)
+    if result is None or not _is_about_yen(result):
+        return result
+    refusal = Ambiguous(AmbiguityReason.FOREIGN_CURRENCY)
+    return AmbiguousEntry(refusal, result.direction, result.category, result.description)
