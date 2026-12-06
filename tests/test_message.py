@@ -5,7 +5,7 @@ import string
 
 import pytest
 
-from ava.parsing.amount import MAX_ENTRY_RUPIAH, AmbiguityReason
+from ava.parsing.amount import MAX_ENTRY_RUPIAH, AmbiguityReason, Currency
 from ava.parsing.message import (
     MAX_DESCRIPTION_CHARS,
     AmbiguousEntry,
@@ -32,7 +32,9 @@ def written(text: str) -> ParsedEntry:
 
 
 def test_a_plain_message_becomes_an_entry() -> None:
-    assert parse_message("makan 25rb") == ParsedEntry(25_000, Direction.SPENDING, "Makan", "makan")
+    assert parse_message("makan 25rb") == ParsedEntry(
+        25_000, Direction.SPENDING, "Makan", "makan", Currency.IDR, is_currency_implied=True
+    )
 
 
 def test_a_bare_small_number_asks_with_both_readings_and_keeps_the_details() -> None:

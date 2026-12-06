@@ -2,18 +2,29 @@
 from financed-the-tracker's `tests/corpus_scoring.py` on main (f9482b5).
 
 test_corpus.py gates on these numbers. What each one means is defined in the
-tracker's docs/parser-accuracy.md.
+tracker's docs/parser-accuracy.md. A yen amount written as rupiah, or the other
+way round, counts as a wrong amount.
 """
 
 from dataclasses import dataclass, field
 
+from ava.parsing.amount import Currency
 from ava.parsing.corpus import CorpusMessage, Outcome
-from ava.parsing.message import AmbiguousEntry, ParsedEntry, parse_message
+from ava.parsing.message import AmbiguousEntry, ParsedEntry, read_message
+
+
+def written_amount(entry: ParsedEntry) -> tuple[int, Currency]:
+    """The amount and its currency, with no mark read as rupiah: the corpus reader's home."""
+    return entry.amount_minor, entry.currency or Currency.IDR
+
+
+def labelled_amount(message: CorpusMessage) -> tuple[int | None, Currency]:
+    return message.amount, Currency(message.currency)
 
 
 def rules_outcome(text: str) -> Outcome:
     """What the rules do with a message, in the corpus's own words."""
-    match parse_message(text):
+    match read_message(text):
         case ParsedEntry():
             return Outcome.ENTRY
         case AmbiguousEntry():
@@ -49,7 +60,7 @@ class CorpusScore:
 
 
 def _score_written_entry(score: CorpusScore, message: CorpusMessage, entry: ParsedEntry) -> None:
-    if entry.amount_rupiah != message.amount:
+    if written_amount(entry) != labelled_amount(message):
         score.wrong_amounts.append(message.text)
         return
     score.written_correctly += 1
@@ -62,7 +73,7 @@ def _score_written_entry(score: CorpusScore, message: CorpusMessage, entry: Pars
 def score_corpus(messages: list[CorpusMessage]) -> CorpusScore:
     score = CorpusScore(messages=len(messages))
     for message in messages:
-        result = parse_message(message.text)
+        result = read_message(message.text)
         is_labelled_entry = message.outcome is Outcome.ENTRY
         is_labelled_money = message.outcome is not Outcome.UNPARSED
         score.labelled_entries += is_labelled_entry

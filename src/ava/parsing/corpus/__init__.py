@@ -34,6 +34,8 @@ class CorpusMessage(BaseModel):
     text: str
     outcome: Outcome
     amount: int | None = None
+    # The corpus reader's home currency is rupiah, so an entry with no currency is in IDR.
+    currency: Literal["IDR", "JPY"] = "IDR"
     direction: Literal["spending", "income"] | None = None
     category: str | None = None
     note: str | None = None
@@ -47,6 +49,8 @@ class CorpusMessage(BaseModel):
             raise ValueError(f"an entry needs amount, direction and category: {self.text!r}")
         if self.outcome is not Outcome.ENTRY and not has_no_fields:
             raise ValueError(f"only an entry has amount, direction and category: {self.text!r}")
+        if self.outcome is not Outcome.ENTRY and self.currency != "IDR":
+            raise ValueError(f"only an entry has a currency: {self.text!r}")
         return self
 
 

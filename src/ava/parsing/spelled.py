@@ -8,6 +8,9 @@ be Rp50 or Rp50.000, and "dua" is far more often a count than a price.
 The readings follow amount.py's rule for written numbers: none means the words
 fit no form, one is sure, and two mean the person is asked which they meant.
 Everything goes through Decimal, so "setengah juta" never touches a float.
+
+The Jakarta slang amounts (goceng, cepek) live here too, as whole words amount.py
+reads on its own.
 """
 
 from decimal import Decimal
@@ -56,6 +59,24 @@ _WORDS_BEFORE_A_SCALE: Final = frozenset(
 NUMBER_VOCABULARY: Final = (
     _WORDS_BEFORE_A_SCALE | frozenset(SCALE_WORDS) | frozenset(SE_SCALE_WORDS)
 )
+
+
+# Slang amounts are whole words, found by amount.py and never combined with number words.
+SPELLED_AMOUNTS: Final[dict[str, int]] = {
+    # Jakarta slang from Hokkien numbers. P1 lists goceng, ceban and gopek, and cepek below.
+    "gopek": 500,
+    "seceng": 1_000,
+    "ceceng": 1_000,
+    "noceng": 2_000,
+    "goceng": 5_000,
+    "ceban": 10_000,
+    "goban": 50_000,
+}
+
+# Words whose meaning depends on who's speaking: some mean Rp100,000 by cepek.
+AMBIGUOUS_SPELLED_AMOUNTS: Final[dict[str, tuple[int, ...]]] = {"cepek": (100, 100_000)}
+SLANG_WORDS: Final = frozenset(SPELLED_AMOUNTS) | frozenset(AMBIGUOUS_SPELLED_AMOUNTS)
+SPELLED_WORDS: Final = SLANG_WORDS | NUMBER_VOCABULARY
 
 
 def _any_word(words: frozenset[str] | dict[str, int]) -> str:

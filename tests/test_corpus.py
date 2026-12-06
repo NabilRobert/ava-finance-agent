@@ -8,8 +8,14 @@ whole, so nobody reads a failure there one message at a time and tunes to it.
 import pytest
 
 from ava.parsing.corpus import DEV_CORPUS, HOLDOUT_CORPUS, CorpusMessage, Outcome, load_corpus
-from ava.parsing.message import ParsedEntry, parse_message
-from tests.corpus_scoring import CorpusScore, rules_outcome, score_corpus
+from ava.parsing.message import ParsedEntry, read_message
+from tests.corpus_scoring import (
+    CorpusScore,
+    labelled_amount,
+    rules_outcome,
+    score_corpus,
+    written_amount,
+)
 
 MIN_COVERAGE = 0.85  # the tracker's G2, confirmed in its docs/parser-accuracy.md
 
@@ -22,10 +28,10 @@ def _dev_message_id(message: CorpusMessage) -> str:
 def test_dev_message_gets_its_labelled_outcome(message: CorpusMessage) -> None:
     assert rules_outcome(message.text) is message.outcome
     if message.outcome is Outcome.ENTRY:
-        entry = parse_message(message.text)
+        entry = read_message(message.text)
         assert isinstance(entry, ParsedEntry)
-        assert (entry.amount_rupiah, entry.direction, entry.category) == (
-            message.amount,
+        assert (written_amount(entry), entry.direction, entry.category) == (
+            labelled_amount(message),
             message.direction,
             message.category,
         )
