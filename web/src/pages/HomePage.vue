@@ -2,10 +2,12 @@
 // Home: the chosen period on the month card, shortcuts, the newest entries, where the
 // money went, and the last twelve months. Before the first entry, a welcome instead.
 // In a business's view the card shows profit, turnover, costs and margin. On a phone the
-// design's order is period, card, shortcuts, donut, newest, with no year chart.
+// design's order is period, card, shortcuts, donut, newest, with no year chart. Totals and
+// charts show one currency at a time, rupiah or yen, picked on the Rp / ¥ switch (D39).
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { totalsByCategory } from '@/lib/categories'
+import { currenciesIn, shownCurrency } from '@/lib/currency'
 import { loadMonthly, loadRange, type MonthlyTotals } from '@/lib/entries'
 import { failureMessage } from '@/lib/failure'
 import { monthName, monthSpan, rangeLabel } from '@/lib/dates'
@@ -14,6 +16,7 @@ import type { Lang } from '@/lib/preferences'
 import { session, usableBusinesses } from '@/lib/session'
 import type { EntryList } from '@/lib/types'
 import CategoryDonut from '@/components/CategoryDonut.vue'
+import CurrencySwitch from '@/components/CurrencySwitch.vue'
 import EntryRows from '@/components/EntryRows.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import BusinessCard from '@/components/home/BusinessCard.vue'
@@ -34,7 +37,7 @@ const { t, locale } = useI18n()
 const period = ref<Period>('month')
 const list = ref<EntryList | null>(null)
 const monthly = ref<MonthlyTotals | null>(null)
-const lastMonthSoFar = ref(0)
+const lastMonthSoFar = ref<Record<string, number>>({}) // spending per currency
 const hidden = ref(new Set<string>())
 const problem = ref('')
 const isHistoryBroken = ref(false) // the year chart failed; the rest of Home still shows
@@ -68,9 +71,11 @@ const uncategorised = computed(
 )
 const periodOptions = computed(() => PERIODS.map((value) => ({ value, label: t(`home.periods.${value}`) })))
 const totals = computed(() => list.value?.totals_minor_units ?? {})
-const spent = computed(() => totals.value.spending?.IDR ?? 0)
-const earned = computed(() => totals.value.income?.IDR ?? 0)
-const byCategory = computed(() => totalsByCategory(list.value?.entries ?? []))
+const currencies = computed(() => currenciesIn(totals.value, monthly.value?.months))
+const currency = computed(() => shownCurrency(currencies.value))
+const spent = computed(() => totals.value.spending?.[currency.value] ?? 0)
+const earned = computed(() => totals.value.income?.[currency.value] ?? 0)
+const byCategory = computed(() => totalsByCategory(list.value?.entries ?? [], 'spending', currency.value))
 const donutLabel = computed(() => (hidden.value.size ? t('home.selected') : t('common.out')))
 const isNew = computed(() => list.value !== null && !list.value.entries.length && period.value === 'month')
 
@@ -91,7 +96,7 @@ async function loadHistory(): Promise<void> {
       loadRange(session.businessId, sameDaysLastMonth(), 'spending'),
     ])
     monthly.value = months
-    lastMonthSoFar.value = lastMonth.totals_minor_units.spending?.IDR ?? 0
+    lastMonthSoFar.value = lastMonth.totals_minor_units.spending ?? {}
     isHistoryBroken.value = false
   } catch {
     isHistoryBroken.value = true
@@ -120,6 +125,7 @@ watch(() => session.businessId, loadAll)
       />
       <SegmentedControl v-model="period" class="max-md:hidden" :options="periodOptions" :label="$t('home.period')" />
       <span class="text-[15px] text-muted max-md:hidden">{{ rangeText }}</span>
+      <CurrencySwitch class="md:ml-auto" :available="currencies" />
     </div>
     <div class="flex flex-col gap-8 max-md:contents">
       <template v-if="list">
@@ -139,6 +145,7 @@ watch(() => session.businessId, loadAll)
           :short-label="$t('home.leftShort', { month: periodWords })"
           :spent="spent"
           :earned="earned"
+          :currency="currency"
         />
       </template>
       <LoadingBlock v-else class="max-md:order-1" kind="card" />
@@ -172,12 +179,14 @@ watch(() => session.businessId, loadAll)
             class="max-md:hidden"
             :totals="byCategory"
             :center-label="donutLabel"
+            :currency="currency"
           />
           <CategoryDonut
             v-model:hidden="hidden"
             class="md:hidden"
             :totals="byCategory"
             :center-label="donutLabel"
+            :currency="currency"
             compact
           />
           <RouterLink to="/insights" class="w-fit text-[15px] md:hidden">{{ $t('home.allCategories') }}</RouterLink>
@@ -185,7 +194,13 @@ watch(() => session.businessId, loadAll)
         <LoadingBlock v-else kind="donut" />
       </section>
       <BusinessDays v-if="isBusiness && session.businessId" class="max-md:hidden" :business-id="session.businessId" />
-      <HomeYear v-if="monthly" class="max-md:hidden" :monthly="monthly" :last-month-so-far="lastMonthSoFar" />
+      <HomeYear
+        v-if="monthly"
+        class="max-md:hidden"
+        :monthly="monthly"
+        :last-month-so-far="lastMonthSoFar[currency] ?? 0"
+        :currency="currency"
+      />
       <section v-else class="flex flex-col gap-3 border-t border-line pt-5 max-md:hidden">
         <SectionHead :title="$t('home.last12')" />
         <p v-if="isHistoryBroken" class="m-0 text-[15px] text-muted" role="alert">

@@ -28,7 +28,7 @@ const { locale } = useI18n()
       >
     </span>
     <span class="flex items-center gap-1 text-[17px]" :class="entry.direction === 'income' ? 'text-pos' : ''">
-      {{ entry.direction === 'income' ? '+' : '' }}{{ formatMoney(entry.amount_minor) }}
+      {{ entry.direction === 'income' ? '+' : '' }}{{ formatMoney(entry.amount_minor, entry.currency) }}
       <slot />
     </span>
   </li>

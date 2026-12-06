@@ -81,6 +81,7 @@ const pages: typeof pagesId = {
     tabWrite: '書く',
     tabForm: 'フォーム',
     letAvaPick: 'Yosan に任せる',
+    currency: '通貨',
     orForm: 'またはフォームに入力',
     makeDraft: '下書きを作る',
     nameAndAmount: '名前とルピアの金額を入れてください。',
@@ -245,6 +246,10 @@ const pages: typeof pagesId = {
     themeNote: 'ライトかダーク',
     export: 'データを書き出す',
     exportNote: 'すべての記録を CSV に、すべてのレシートをファイルにして、1つの ZIP にまとめます',
+    homeCurrency: '普段の通貨',
+    homeCurrencyNote:
+      '記号なしの金額はこの通貨で読みます。変更しても新しい記録だけが変わります。これまでの記録は元の通貨のまま、換算はせず、合計はルピアと円で別々に表示します。',
+    currencies: { IDR: 'ルピア', JPY: '円' },
     themes: { device: '端末に合わせる', light: 'ライト', dark: 'ダーク' },
     privacy: 'データとプライバシー',
     deleteTitle: 'データを削除',

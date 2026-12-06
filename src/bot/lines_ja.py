@@ -36,7 +36,13 @@ JA = Lines(
     already_member="その事業にはすでに参加を申し込んでいるか、参加しています。",
     invite_invalid="その招待リンクはもう使えません。事業のオーナーに新しいリンクをもらってください。",
     sensitive="カード番号か口座番号のようなので、何も保存しませんでした。番号を外してもう一度お試しください。",
-    foreign_currency="今はルピアしか読めないので、保存しませんでした。",
+    foreign_currency=(
+        "読めるのはルピアと、個人の記録での円だけです（ビジネスの記録では円は使えません）。"
+        "保存しませんでした。"
+    ),
+    unclear_currency=(
+        "ルピアか円か分からなかったので、保存しませんでした。金額の横に Rp か ¥ を書いてください。"
+    ),
     unreadable=(
         "金額を確かに読み取れなかったので、保存しませんでした。"
         "「kopi 35rb」のように書いてみてください。"
@@ -45,8 +51,8 @@ JA = Lines(
         "どの記録の写真かわかるように、「struk indomaret 85rb」のような説明を付けてください。"
     ),
     choose_category="どのカテゴリーにしますか？次からは Yosan が覚えておきます。",
-    ask_amount="正しい金額はいくらですか？例：「35rb」",
-    amount_not_read="1つの金額として読み取れませんでした。もう一度どうぞ。例：「35rb」",
+    ask_amount="正しい金額は？ 例：「35rb」、円の記録なら「1200」。",
+    amount_not_read="一つの金額として読めませんでした。もう一度どうぞ。例：「35rb」、円なら「1200」。",
     discarded="わかりました。保存しませんでした。",
     draft_gone="その下書きはもうありません。もう一度書きますか？",
     already_saved="その記録はすでに保存されています。",
@@ -70,6 +76,19 @@ JA = Lines(
     saved="保存しました：{name}、{amount}。",
     saved_with_photo="写真付きで保存しました：{name}、{amount}。",
     already_saved_as="保存済みです：{name}、{amount}。",
+    implied_rupiah="書き方からルピアとして読みました。円なら ¥ を付けてください。",
+    home_currency_question=(
+        "普段使う通貨はどちらですか？「kopi 500」のような記号なしの金額はこの通貨で読みます。"
+        "あとでアカウントページから変更できます。"
+    ),
+    home_currency_chosen_rupiah=(
+        "ルピアにしました。記号なしの金額はルピアとして読みます。円なら ¥ を付けてください。"
+    ),
+    home_currency_chosen_yen=(
+        "円にしました。記号なしの金額は円として読みます。ルピアなら Rp を付けてください。"
+    ),
+    rupiah_button="ルピア (Rp)",
+    yen_button="円 (¥)",
     save_button="✅ 保存",
     amount_button="✏️ 金額",
     category_button="🏷️ カテゴリー",

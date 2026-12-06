@@ -20,6 +20,8 @@ from ava.content.tables import attachments, ledger_entries
 from ava.entries import ENTRY_COLUMNS, owned_by
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection
+from ava.parsing.amount import Currency
+from ava.parsing.home_currency import MAX_ENTRY_BY_CURRENCY
 
 
 @dataclass(frozen=True)
@@ -73,9 +75,12 @@ async def change_entry(
     if current is None:
         raise EntryProblemError("entry_not_found")
     direction = changes.direction or EntryDirection(current.direction)
+    amount = changes.amount_minor or current.amount_minor
+    if amount > MAX_ENTRY_BY_CURRENCY[Currency(current.currency)]:
+        raise EntryProblemError("amount_out_of_range")  # ¥10,000,000 for yen (D39)
     values: dict[str, Any] = {
         "transaction_name": changes.transaction_name or current.transaction_name,
-        "amount_minor": changes.amount_minor or current.amount_minor,
+        "amount_minor": amount,
         "occurred_on": changes.occurred_on or current.occurred_on,
         "direction": direction,
         "category": _category_after(current, changes, direction),

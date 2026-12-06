@@ -29,6 +29,7 @@ class Lines:
     invite_invalid: str
     sensitive: str
     foreign_currency: str
+    unclear_currency: str  # rupiah or yen? (D39)
     unreadable: str
     photo_needs_caption: str
     choose_category: str
@@ -53,6 +54,14 @@ class Lines:
     saved: str  # {name} {amount}
     saved_with_photo: str  # {name} {amount}
     already_saved_as: str  # {name} {amount}
+    # "25rb" from someone whose home is yen: read as rupiah, said under the draft (D39).
+    implied_rupiah: str
+    # The home currency, asked once of a newcomer after Accept (D39).
+    home_currency_question: str
+    home_currency_chosen_rupiah: str
+    home_currency_chosen_yen: str
+    rupiah_button: str
+    yen_button: str
     # Buttons.
     save_button: str
     amount_button: str

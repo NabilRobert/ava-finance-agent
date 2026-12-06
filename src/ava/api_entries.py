@@ -13,11 +13,11 @@ DELETE /v1/entries/{entry_id}                 delete it and its receipts
 import asyncio
 import uuid
 from datetime import date
-from typing import Annotated, Any
+from typing import Annotated, Any, Self
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api_chat import gone_draft, keep_draft_exchange, record_saved_draft
@@ -40,13 +40,13 @@ from ava.entry_changes import EntryChanges, EntryProblemError, change_entry, del
 from ava.gates import Admission
 from ava.metadata.vocabulary import EntryDirection
 from ava.owners import owner_of, owner_today
-from ava.parsing.amount import MAX_ENTRY_RUPIAH
+from ava.parsing.amount import MAX_ENTRY_RUPIAH, MAX_ENTRY_YEN, Currency
 from ava.receipts import receipts_for
 
 MAX_MESSAGE_CHARS = 4096  # Telegram's limit on one text message
 # A confirm that can't go ahead, as HTTP.
 CONFIRM_PROBLEM_STATUS = {"draft_not_found": 404, "choose_amount": 409, "amount_out_of_range": 422}
-ENTRY_PROBLEM_STATUS = {"entry_not_found": 404, "unknown_category": 422}
+ENTRY_PROBLEM_STATUS = {"entry_not_found": 404, "unknown_category": 422, "amount_out_of_range": 422}
 MAX_LISTED_ENTRIES = 200  # one page of the web's list
 MONTHS_PER_YEAR = 12
 
@@ -81,6 +81,17 @@ class FormDraftBody(BaseModel):
     amount_minor: int = Field(gt=0, le=MAX_ENTRY_RUPIAH)
     direction: EntryDirection = EntryDirection.SPENDING
     occurred_on: date
+    currency: Currency | None = None  # None: the person's home currency (D39)
+
+    @model_validator(mode="after")
+    def yen_fits_its_ledger_and_limit(self) -> Self:
+        if self.currency is not Currency.JPY:
+            return self
+        if self.business_id is not None:
+            raise ValueError("yen is kept in a person's own notes only, not a business's (D39)")
+        if self.amount_minor > MAX_ENTRY_YEN:
+            raise ValueError(f"a yen entry is at most ¥{MAX_ENTRY_YEN:,}")
+        return self
 
 
 class ConfirmBody(BaseModel):
@@ -189,7 +200,12 @@ async def draft_from_web_form(
     state = state_of(request)
     admission = Admission(caller_key, idempotency_key, body.user_id, body.business_id)
     form = FormDraftRequest(
-        admission, body.transaction_name, body.amount_minor, body.direction, body.occurred_on
+        admission,
+        body.transaction_name,
+        body.amount_minor,
+        body.direction,
+        body.occurred_on,
+        body.currency,
     )
     result = await draft_from_form(
         state.engine, form, state.keys.caller_key, categorising_of(state)

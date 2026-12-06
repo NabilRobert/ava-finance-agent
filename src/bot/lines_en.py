@@ -41,14 +41,22 @@ EN = Lines(
         "That looks like a card or account number, so I didn't save anything. "
         "Leave it out and try again."
     ),
-    foreign_currency="I can only read rupiah for now, so I didn't save that.",
+    foreign_currency=(
+        "I read rupiah, and yen in your own notes but not a business's, so I didn't save that."
+    ),
+    unclear_currency=(
+        "I couldn't tell whether that's rupiah or yen, so I didn't save it. "
+        "Write Rp or ¥ next to the amount."
+    ),
     unreadable="I couldn't read an amount I'm sure of, so I didn't save that. Try \"kopi 35rb\".",
     photo_needs_caption=(
         'Add a caption such as "struk indomaret 85rb" so I know which entry the photo belongs to.'
     ),
     choose_category="Which category? Yosan will remember it for next time.",
-    ask_amount='What\'s the right amount? For example "35rb".',
-    amount_not_read='I couldn\'t read that as one amount. Try again, for example "35rb".',
+    ask_amount='What\'s the right amount? For example "35rb", or "1200" on a yen entry.',
+    amount_not_read=(
+        'I couldn\'t read that as one amount. Try again, for example "35rb", or "1200" for yen.'
+    ),
     discarded="Okay, not saved.",
     draft_gone="That draft is gone. Write the entry again?",
     already_saved="That entry is already saved.",
@@ -69,6 +77,15 @@ EN = Lines(
     saved="Saved: {name}, {amount}.",
     saved_with_photo="Saved with the photo: {name}, {amount}.",
     already_saved_as="Already saved: {name}, {amount}.",
+    implied_rupiah="Read as rupiah from how you wrote it; for yen, write ¥.",
+    home_currency_question=(
+        'Which currency do you spend in? Plain amounts such as "kopi 500" are read in it. '
+        "You can change it later on the Account page."
+    ),
+    home_currency_chosen_rupiah="Rupiah it is: plain amounts are read as rupiah. Write ¥ for yen.",
+    home_currency_chosen_yen="Yen it is: plain amounts are read as yen. Write Rp for rupiah.",
+    rupiah_button="Rupiah (Rp)",
+    yen_button="Yen (¥)",
     save_button="✅ Save",
     amount_button="✏️ Amount",
     category_button="🏷️ Category",

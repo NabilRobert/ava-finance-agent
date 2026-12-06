@@ -36,10 +36,15 @@ export interface Slice {
   color: string
 }
 
-export function totalsByCategory(entries: Entry[], direction: Entry['direction'] = 'spending'): Map<string, number> {
+// One currency's totals: rupiah and yen are never added together (D39).
+export function totalsByCategory(
+  entries: Entry[],
+  direction: Entry['direction'] = 'spending',
+  currency = 'IDR',
+): Map<string, number> {
   const totals = new Map<string, number>()
   for (const entry of entries) {
-    if (entry.direction !== direction) continue
+    if (entry.direction !== direction || entry.currency !== currency) continue
     const label = entry.category ?? UNCATEGORISED
     totals.set(label, (totals.get(label) ?? 0) + entry.amount_minor)
   }

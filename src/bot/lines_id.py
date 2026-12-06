@@ -42,15 +42,25 @@ ID = Lines(
         "Itu seperti nomor kartu atau rekening, jadi tidak ada yang kusimpan. "
         "Hapus nomornya, lalu coba lagi."
     ),
-    foreign_currency="Untuk sekarang aku hanya bisa membaca rupiah, jadi itu tidak kusimpan.",
+    foreign_currency=(
+        "Aku membaca rupiah, dan yen di catatan pribadimu (bukan catatan bisnis), "
+        "jadi itu tidak kusimpan."
+    ),
+    unclear_currency=(
+        "Aku tidak yakin itu rupiah atau yen, jadi tidak kusimpan. "
+        "Tulis Rp atau ¥ di sebelah jumlahnya."
+    ),
     unreadable='Aku tidak yakin jumlahnya, jadi itu tidak kusimpan. Coba "kopi 35rb".',
     photo_needs_caption=(
         'Tambahkan keterangan seperti "struk indomaret 85rb" supaya aku tahu foto ini '
         "untuk catatan yang mana."
     ),
     choose_category="Kategori yang mana? Yosan akan mengingatnya lain kali.",
-    ask_amount='Berapa jumlah yang benar? Misalnya "35rb".',
-    amount_not_read='Aku tidak bisa membacanya sebagai satu jumlah. Coba lagi, misalnya "35rb".',
+    ask_amount='Berapa jumlah yang benar? Misalnya "35rb", atau "1200" untuk catatan yen.',
+    amount_not_read=(
+        'Aku tidak bisa membacanya sebagai satu jumlah. Coba lagi, misalnya "35rb", '
+        'atau "1200" untuk yen.'
+    ),
     discarded="Oke, tidak disimpan.",
     draft_gone="Draf itu sudah tidak ada. Tulis catatannya lagi?",
     already_saved="Catatan itu sudah tersimpan.",
@@ -72,6 +82,19 @@ ID = Lines(
     saved="Tersimpan: {name}, {amount}.",
     saved_with_photo="Tersimpan dengan fotonya: {name}, {amount}.",
     already_saved_as="Sudah tersimpan: {name}, {amount}.",
+    implied_rupiah="Dibaca sebagai rupiah dari cara kamu menulisnya; untuk yen, tulis ¥.",
+    home_currency_question=(
+        'Kamu biasa belanja pakai mata uang apa? Jumlah tanpa tanda seperti "kopi 500" '
+        "dibaca dalam mata uang ini. Kamu bisa mengubahnya nanti di halaman Akun."
+    ),
+    home_currency_chosen_rupiah=(
+        "Oke, rupiah: jumlah tanpa tanda dibaca sebagai rupiah. Tulis ¥ untuk yen."
+    ),
+    home_currency_chosen_yen=(
+        "Oke, yen: jumlah tanpa tanda dibaca sebagai yen. Tulis Rp untuk rupiah."
+    ),
+    rupiah_button="Rupiah (Rp)",
+    yen_button="Yen (¥)",
     save_button="✅ Simpan",
     amount_button="✏️ Jumlah",
     category_button="🏷️ Kategori",

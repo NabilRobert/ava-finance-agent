@@ -80,6 +80,8 @@ const app: typeof appId = {
     alreadyDiscarded: 'この下書きはすでに取り消されたので、何も保存されていません。',
     notSaved: '保存できませんでした。',
     amountHint: '金額をルピアで書いてください。例：35000',
+    amountHintYen: '円で金額を書いてください（例：1200）。',
+    impliedRupiah: '書き方からルピアとして読みました。円なら ¥ を付けてください。',
   },
   more: {
     adminNote: '{n}件の承認待ち',

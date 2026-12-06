@@ -67,8 +67,10 @@ MEMBER_NOTICE = "Someone asked to join a business. Check the admin console on Yo
 BUSINESS_NOTICE = "A new business is waiting for approval. Check the admin console on the web app."
 
 
-def money(amount_minor: int) -> str:
-    """Whole rupiah as people write it: Rp35.000. Yosan keeps rupiah only (v2 may add others)."""
+def money(amount_minor: int, currency: str = "IDR") -> str:
+    """Whole units as people write them: Rp35.000 for rupiah, ¥1,200 for yen (D39)."""
+    if currency == "JPY":
+        return f"¥{amount_minor:,}"
     return "Rp" + f"{amount_minor:,}".replace(",", ".")
 
 
@@ -77,9 +79,20 @@ def draft_text(draft: dict[str, Any], lines: Lines) -> str:
     if draft["amount_minor"] is None:
         return lines.which_amount.format(name=name)
     kind = lines.income if draft["direction"] == "income" else lines.spent
-    amount = money(draft["amount_minor"])
+    amount = money(draft["amount_minor"], draft["currency"])
     category, when = draft["category"], draft["occurred_on"]
-    return lines.draft.format(kind=kind, name=name, amount=amount, category=category, when=when)
+    text = lines.draft.format(kind=kind, name=name, amount=amount, category=category, when=when)
+    # "25rb" from someone whose home is yen: say it was read as rupiah (D39).
+    return f"{text}\n{lines.implied_rupiah}" if draft.get("confirm_currency") else text
+
+
+def unreadable_line(why: str, lines: Lines) -> str:
+    """Why a message has no draft, for the reasons a person can act on (D39)."""
+    if why == "foreign_currency":
+        return lines.foreign_currency
+    if why == "unclear_currency":
+        return lines.unclear_currency
+    return lines.unreadable
 
 
 def draft_buttons(draft: dict[str, Any], lines: Lines) -> InlineKeyboardMarkup:
@@ -87,13 +100,17 @@ def draft_buttons(draft: dict[str, Any], lines: Lines) -> InlineKeyboardMarkup:
     discard = _discard_button(draft_id, lines)
     if draft["amount_minor"] is None:
         choices = [
-            InlineKeyboardButton(text=money(choice), callback_data=f"pick:{draft_id}:{choice}")
+            InlineKeyboardButton(
+                text=money(choice, draft["currency"]), callback_data=f"pick:{draft_id}:{choice}"
+            )
             for choice in draft["amount_choices"]
         ]
         return InlineKeyboardMarkup(inline_keyboard=[choices, [discard]])
     row = [
         InlineKeyboardButton(text=lines.save_button, callback_data=f"save:{draft_id}"),
-        InlineKeyboardButton(text=lines.amount_button, callback_data=f"edit:{draft_id}"),
+        InlineKeyboardButton(
+            text=lines.amount_button, callback_data=f"edit:{draft_id}:{draft['currency']}"
+        ),
         InlineKeyboardButton(
             text=lines.category_button, callback_data=f"cats:{draft_id}:{draft['direction']}"
         ),
@@ -127,7 +144,10 @@ def _discard_button(draft_id: str, lines: Lines) -> InlineKeyboardButton:
 
 def saved_text(entry: dict[str, Any], has_photo: bool, lines: Lines) -> str:
     line = lines.saved_with_photo if has_photo else lines.saved
-    return line.format(name=entry["transaction_name"], amount=money(entry["amount_minor"]))
+    return line.format(
+        name=entry["transaction_name"],
+        amount=money(entry["amount_minor"], entry.get("currency", "IDR")),
+    )
 
 
 def gone_text(result: dict[str, Any], lines: Lines) -> str:
@@ -136,7 +156,7 @@ def gone_text(result: dict[str, Any], lines: Lines) -> str:
     outcome, entry = result.get("outcome"), result.get("entry")
     if outcome == "saved" and entry is not None:
         saved: dict[str, Any] = entry
-        amount = money(saved["amount_minor"])
+        amount = money(saved["amount_minor"], saved.get("currency", "IDR"))
         return lines.already_saved_as.format(name=saved["transaction_name"], amount=amount)
     if outcome == "saved":
         return lines.already_saved  # saved, and the entry deleted since
