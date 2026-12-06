@@ -555,7 +555,7 @@ flowchart TD
   (and the same ones over MCP in `src/ava/mcp_server.py`, with the client
   side in `mcp_tools.py` and the gateway's allow-list in
   `ops/gateway/ava-routes.example.yaml`), its instructions
-  in `ask.py: SYSTEM_PROMPTS, RULES`.
+  in `ask_prompts.py: SYSTEM_PROMPTS, RULES`.
 - **Change the cap or the models:** `AVA_SPEND_CAP_USD`, `AVA_ANSWER_MODEL`,
   `AVA_EMBEDDING_MODEL` and `AVA_MODEL_BASE_URL` in `.env` (`AI_MODEL` and
   `SUMOPOD_BASE_URL` work as shorter names); a new model needs a price in `pricing.py`.
