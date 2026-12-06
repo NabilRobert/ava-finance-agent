@@ -4,7 +4,10 @@ Every 5 minutes a Dagster sensor reads the last 45 minutes of each watched servi
 from the viewer's query API (Jaeger v3) and alerts the admin when:
 - a service sent no heartbeat for 45 minutes (three missed 15-minute beats): it is down;
 - its newest heartbeat failed its check (Ava: the database; the bot: Telegram);
-- in the last 15 minutes, 5 or more of its spans failed, and at least 1 in 5: an error spike.
+- in the last 15 minutes, 5 or more of its requests failed, and at least 1 in 5: an error
+  spike. Only request spans count (an HTTP request, a bot update); Ava's step and model
+  spans inside them (D33) would otherwise dilute the share and add quality failures, such
+  as an ungrounded answer, that aren't outages.
 When every watched service is silent at once, the viewer itself has most likely restarted
 (it keeps traces in memory), so that is one viewer alert, not an outage per service.
 A problem that clears gets a "back to normal" message. The sensor's cursor remembers what
@@ -28,6 +31,9 @@ from pipeline.alerts import REPEAT_INTERVAL, Alerts
 # missed, so one late export doesn't page anyone. Faster detection is Arthur's call.
 HEARTBEAT_GRACE = timedelta(minutes=45)
 ERROR_WINDOW = timedelta(minutes=15)
+# What marks a span as one request: TracingMiddleware's method (Ava, the web) or the bot's
+# update type (bot/telemetry.py).
+REQUEST_ATTRIBUTES = ("http.request.method", "ava_bot.update.type")
 MIN_ERRORS = 5
 MIN_ERROR_SHARE = 0.2
 SEARCH_DEPTH = 1000  # traces per query; a 15-minute window holds far fewer
@@ -97,6 +103,10 @@ class TraceQuery:
         return [span for span in parse_otlp_json(response.json()) if span.service == service]
 
 
+def _is_request(span: SpanSeen) -> bool:
+    return any(name in span.attributes for name in REQUEST_ATTRIBUTES)
+
+
 def service_problems(service: str, spans: list[SpanSeen], now: datetime) -> dict[str, str]:
     """Problem key -> alert text, for one service's last 45 minutes of spans."""
     beats = sorted(
@@ -113,11 +123,11 @@ def service_problems(service: str, spans: list[SpanSeen], now: datetime) -> dict
         problems[f"{service} unhealthy"] = (
             f"🔴 Ava monitoring: {service} is running but its last check failed ({failed})."
         )
-    work = [s for s in spans if s.name != HEARTBEAT_SPAN and s.start >= now - ERROR_WINDOW]
+    work = [s for s in spans if _is_request(s) and s.start >= now - ERROR_WINDOW]
     errors = [s for s in work if "error.type" in s.attributes]
     if len(errors) >= MIN_ERRORS and len(errors) >= MIN_ERROR_SHARE * len(work):
         problems[f"{service} errors"] = (
-            f"🔴 Ava monitoring: {len(errors)} of {len(work)} {service} spans failed in the "
+            f"🔴 Ava monitoring: {len(errors)} of {len(work)} {service} requests failed in the "
             "last 15 minutes."
         )
     return problems

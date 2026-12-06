@@ -1,9 +1,12 @@
 <script setup lang="ts">
-// Adding by the form: name, amount, date and direction typed exactly, plus an optional
-// receipt. It still becomes a draft first, saved only on Save (D20).
-import { computed, ref } from 'vue'
+// Adding by the form: name, amount, date, category and direction typed exactly, plus an
+// optional receipt. It still becomes a draft first, saved only on Save (D20). The draft
+// route takes no category, so a picked one rides along to the draft's Save (D31).
+import { ChevronDown } from 'lucide-vue-next'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { postJson } from '@/lib/api'
+import { INCOME_CATEGORIES, SPENDING_CATEGORIES, colorOf } from '@/lib/categories'
 import { failureMessage } from '@/lib/failure'
 import { rupiahFromInput } from '@/lib/money'
 import type { Draft, Entry } from '@/lib/types'
@@ -11,17 +14,20 @@ import SegmentedControl from '@/components/SegmentedControl.vue'
 import ReceiptDrop from './ReceiptDrop.vue'
 
 const props = defineProps<{ businessId: string | null }>()
-const emit = defineEmits<{ answer: [draft: Draft]; problem: [message: string] }>()
-const file = defineModel<File | null>('file', { default: null })
+const emit = defineEmits<{ answer: [draft: Draft, category: string]; problem: [message: string] }>()
+const files = defineModel<File[]>('files', { default: () => [] })
 const { t } = useI18n()
 const name = ref('')
 const amount = ref('')
 const date = ref(new Date().toISOString().slice(0, 10))
 const direction = ref<Entry['direction']>('spending')
+const category = ref('') // '' lets Ava pick, as it does for a message
 const directions = computed(() => [
   { value: 'spending' as const, label: t('common.spending') },
   { value: 'income' as const, label: t('common.income') },
 ])
+const categories = computed(() => (direction.value === 'income' ? INCOME_CATEGORIES : SPENDING_CATEGORIES))
+watch(direction, () => (category.value = ''))
 
 async function submit(): Promise<void> {
   const amountMinor = rupiahFromInput(amount.value)
@@ -37,7 +43,7 @@ async function submit(): Promise<void> {
     business_id: props.businessId,
   }
   try {
-    emit('answer', await postJson<Draft>('/api/entries/drafts/form', body))
+    emit('answer', await postJson<Draft>('/api/entries/drafts/form', body), category.value)
     name.value = ''
     amount.value = ''
   } catch (error) {
@@ -47,14 +53,14 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <form class="grid gap-3 sm:grid-cols-2" @submit.prevent="submit">
-    <label class="flex flex-col gap-1.5">
+  <form class="grid grid-cols-2 gap-3" @submit.prevent="submit">
+    <label class="col-span-2 flex flex-col gap-1.5 md:col-span-1">
       <span class="text-sm text-muted">{{ $t('common.name') }}</span>
-      <input v-model="name" class="field" />
+      <input v-model="name" class="field max-md:h-12" />
     </label>
     <label class="flex flex-col gap-1.5">
       <span class="text-sm text-muted">{{ $t('common.amount') }}</span>
-      <span class="field flex items-center gap-2 focus-within:border-brand-ink">
+      <span class="field flex items-center gap-2 focus-within:border-brand-ink max-md:h-12">
         <span class="text-muted">Rp</span>
         <input
           v-model="amount"
@@ -66,14 +72,28 @@ async function submit(): Promise<void> {
     </label>
     <label class="flex flex-col gap-1.5">
       <span class="text-sm text-muted">{{ $t('common.date') }}</span>
-      <input v-model="date" type="date" class="field" />
+      <input v-model="date" type="date" class="field max-md:h-12" />
     </label>
-    <div class="flex flex-col justify-end">
+    <label class="col-span-2 flex flex-col gap-1.5 max-md:order-2 md:col-span-1">
+      <span class="text-sm text-muted">{{ $t('common.category') }}</span>
+      <span class="field relative flex items-center gap-2 focus-within:border-brand-ink max-md:h-12">
+        <span
+          class="size-[9px] shrink-0 rounded-xs"
+          :style="{ background: category ? colorOf(category) : 'var(--line)' }"
+        />
+        <select v-model="category" class="min-w-0 flex-1 appearance-none bg-transparent focus:outline-none">
+          <option value="">{{ $t('add.letAvaPick') }}</option>
+          <option v-for="choice in categories" :key="choice" :value="choice">{{ choice }}</option>
+        </select>
+        <ChevronDown class="pointer-events-none size-4 text-muted" aria-hidden="true" />
+      </span>
+    </label>
+    <div class="col-span-2 max-md:order-1">
       <SegmentedControl v-model="direction" :options="directions" :label="$t('entries.direction')" stretch />
     </div>
-    <div class="grid gap-3 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-      <ReceiptDrop v-model="file" />
-      <button class="btn btn-quiet sm:h-[60px]">{{ $t('add.makeDraft') }}</button>
+    <div class="col-span-2 grid gap-3 max-md:order-3 md:grid-cols-[minmax(0,1fr)_auto]">
+      <ReceiptDrop v-model="files" />
+      <button class="btn max-md:btn-primary max-md:h-[50px] md:btn-quiet md:h-[60px]">{{ $t('add.makeDraft') }}</button>
     </div>
   </form>
 </template>

@@ -1,45 +1,78 @@
 <script setup lang="ts">
-// On a phone, the pages that don't fit the bottom bar, then the language and signing out.
-import { ChevronRight, LogOut } from 'lucide-vue-next'
-import { computed } from 'vue'
-import { postJson } from '@/lib/api'
+// On a phone, the pages that don't fit the bottom bar, each with a line about it, then the
+// language and signing out. The admin sees how many are waiting, with a plum count.
+import { ChevronRight, Languages, LogOut } from 'lucide-vue-next'
+import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { getJson, postJson } from '@/lib/api'
 import { MORE, pagesFor } from '@/lib/pages'
 import { session } from '@/lib/session'
+import type { Approvals } from '@/lib/types'
 import LangSwitch from '@/layout/LangSwitch.vue'
 
-const NOTES: Record<string, string> = { insights: 'more.insightsNote', about: 'more.aboutNote' }
-
 const emit = defineEmits<{ 'signed-out': [] }>()
-const pages = computed(() =>
-  pagesFor({ isApproved: session.me?.status === 'approved', isAdmin: Boolean(session.me?.is_admin) }, MORE),
-)
+const { t } = useI18n()
+const waitingCount = ref(0) // for the admin: people, businesses and members waiting
+const viewer = computed(() => ({
+  isApproved: session.me?.status === 'approved',
+  isAdmin: Boolean(session.me?.is_admin),
+}))
+const pages = computed(() => pagesFor(viewer.value, MORE))
+
+function noteFor(name: string): string {
+  if (name === 'insights') return t('more.insightsNote')
+  if (name === 'about') return t('more.aboutNote')
+  if (name === 'activity') return t('activity.moreNote')
+  if (name === 'account') return t('shell.telegram')
+  if (name === 'admin') return t('more.adminNote', { n: waitingCount.value })
+  if (name !== 'businesses') return ''
+  const [first] = session.businesses
+  const pending = session.businesses.filter(
+    (b) => b.business_status !== 'approved' || b.membership_status !== 'approved',
+  ).length
+  if (!first) return t('businesses.none')
+  return pending ? t('more.businessesNote', { name: first.name, n: pending }) : first.name
+}
 
 async function signOut(): Promise<void> {
   await postJson('/api/logout')
   emit('signed-out')
 }
+
+onMounted(async () => {
+  if (!viewer.value.isAdmin) return
+  const waiting = await getJson<Approvals>('/api/admin/approvals')
+  waitingCount.value = waiting.users.length + waiting.businesses.length + waiting.members.length
+})
 </script>
 
 <template>
-  <div class="flex flex-col gap-5">
-    <ul class="m-0 list-none overflow-hidden rounded-xs border border-line bg-card p-0">
-      <li v-for="(page, index) in pages" :key="page.name" :class="index ? 'border-t border-line' : ''">
-        <RouterLink :to="page.path" class="flex items-center gap-3.5 px-4 py-3.5 text-ink no-underline">
-          <component :is="page.icon" class="size-5 text-brand-ink" aria-hidden="true" />
-          <span class="flex flex-1 flex-col">
-            <span class="text-[17px]">{{ $t(page.label) }}</span>
-            <span v-if="NOTES[page.name]" class="text-sm text-muted">{{ $t(NOTES[page.name] ?? '') }}</span>
-          </span>
-          <ChevronRight class="size-4 text-muted" aria-hidden="true" />
-        </RouterLink>
-      </li>
-    </ul>
-    <div class="flex items-center justify-between border-y border-line py-3">
-      <span class="text-[17px]">{{ $t('shell.language') }}</span>
+  <div class="flex flex-col">
+    <RouterLink
+      v-for="page in pages"
+      :key="page.name"
+      :to="page.path"
+      class="flex min-h-[58px] items-center gap-3.5 border-b border-line bg-none py-2 text-ink no-underline"
+    >
+      <component :is="page.icon" class="size-5 text-brand-ink" aria-hidden="true" />
+      <span class="flex min-w-0 flex-1 flex-col">
+        <span class="text-[17px]">{{ $t(page.label) }}</span>
+        <span v-if="noteFor(page.name)" class="truncate text-sm text-muted">{{ noteFor(page.name) }}</span>
+      </span>
+      <span
+        v-if="page.name === 'admin' && waitingCount"
+        class="grid h-6 min-w-6 place-items-center rounded-full bg-plum px-1.5 text-xs font-semibold text-white"
+        >{{ waitingCount }}</span
+      >
+      <ChevronRight class="size-4 text-muted" aria-hidden="true" />
+    </RouterLink>
+    <div class="flex min-h-[58px] items-center gap-3.5 border-b border-line">
+      <Languages class="size-5 text-brand-ink" aria-hidden="true" />
+      <span class="flex-1 text-[17px]">{{ $t('shell.language') }}</span>
       <LangSwitch />
     </div>
-    <button class="btn btn-quiet w-fit" @click="signOut">
-      <LogOut class="size-4" aria-hidden="true" />{{ $t('common.signOut') }}
+    <button class="flex min-h-[58px] items-center gap-3.5 text-left text-[17px] text-neg" @click="signOut">
+      <LogOut class="size-5" aria-hidden="true" />{{ $t('common.signOut') }}
     </button>
   </div>
 </template>

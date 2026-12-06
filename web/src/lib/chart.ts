@@ -1,6 +1,6 @@
 // Numbers for the monthly charts: one value per month, months with nothing as 0.
 
-import type { MonthTotal } from './types'
+import type { Entry, MonthTotal } from './types'
 
 // "2026-01" and 3 → ["2026-01", "2026-02", "2026-03"].
 export function monthsFrom(first: string, count: number): string[] {
@@ -17,11 +17,41 @@ export function monthsFrom(first: string, count: number): string[] {
 export function seriesFor(totals: MonthTotal[], months: string[], direction: string): number[] {
   const byMonth = new Map<string, number>()
   for (const total of totals) {
-    if (total.direction === direction && total.currency === 'IDR') byMonth.set(total.month, total.total_minor)
+    if (total.direction === direction) byMonth.set(total.month, total.total_minor)
   }
   return months.map((month) => byMonth.get(month) ?? 0)
 }
 
 export function average(values: number[]): number {
   return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0
+}
+
+const DAY_MS = 86_400_000
+
+export interface DayTotal {
+  date: string // YYYY-MM-DD
+  income: number
+  spending: number
+}
+
+// The last `count` days up to `lastDay`, each with its rupiah income and spending.
+export function dailyTotals(entries: Entry[], lastDay: string, count: number): DayTotal[] {
+  const days: DayTotal[] = []
+  const end = new Date(`${lastDay}T00:00:00Z`).getTime()
+  for (let back = count - 1; back >= 0; back--) {
+    days.push({ date: new Date(end - back * DAY_MS).toISOString().slice(0, 10), income: 0, spending: 0 })
+  }
+  for (const entry of entries) {
+    const day = days.find((d) => d.date === entry.occurred_on)
+    if (day) day[entry.direction] += entry.amount_minor
+  }
+  return days
+}
+
+// The day of the week with the most income over these days (0 = Sunday), or null if none.
+export function busiestWeekday(days: DayTotal[]): number | null {
+  const byWeekday = new Array<number>(7).fill(0)
+  for (const day of days) byWeekday[new Date(`${day.date}T00:00:00Z`).getUTCDay()]! += day.income
+  const most = Math.max(...byWeekday)
+  return most > 0 ? byWeekday.indexOf(most) : null
 }

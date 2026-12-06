@@ -36,7 +36,11 @@ defineProps<{ pages: Page[]; showScope: boolean }>()
         </span>
         <LangSwitch />
       </div>
-      <RouterLink to="/about" class="flex items-center gap-2 text-[15px] text-muted no-underline hover:text-ink">
+      <RouterLink
+        to="/about"
+        class="flex items-center gap-2 text-[15px] text-muted no-underline hover:text-ink"
+        exact-active-class="!text-brand-ink font-semibold"
+      >
         <BookOpen class="size-4" aria-hidden="true" />{{ $t('nav.about') }}
       </RouterLink>
     </div>

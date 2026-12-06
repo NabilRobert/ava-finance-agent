@@ -1,25 +1,32 @@
 <script setup lang="ts">
 // Home: the chosen period on the month card, shortcuts, the newest entries, where the
 // money went, and the last twelve months. Before the first entry, a welcome instead.
-import { ChartColumn, MessageSquare, Plus } from 'lucide-vue-next'
+// In a business's view the card shows profit, turnover, costs and margin. On a phone the
+// design's order is period, card, shortcuts, donut, newest, with no year chart.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { totalsByCategory } from '@/lib/categories'
 import { loadMonthly, loadRange, type MonthlyTotals } from '@/lib/entries'
 import { failureMessage } from '@/lib/failure'
-import { periodRange, sameDaysLastMonth, shortDate, type Period } from '@/lib/month'
+import { monthName, monthSpan, rangeLabel } from '@/lib/dates'
+import { addMonths, currentMonth, periodRange, sameDaysLastMonth, type Period } from '@/lib/month'
 import type { Lang } from '@/lib/preferences'
-import { session } from '@/lib/session'
+import { session, usableBusinesses } from '@/lib/session'
 import type { EntryList } from '@/lib/types'
 import CategoryDonut from '@/components/CategoryDonut.vue'
 import EntryRows from '@/components/EntryRows.vue'
+import ErrorState from '@/components/ErrorState.vue'
+import BusinessCard from '@/components/home/BusinessCard.vue'
+import BusinessDays from '@/components/home/BusinessDays.vue'
 import HomeEmpty from '@/components/home/HomeEmpty.vue'
+import HomeShortcuts from '@/components/home/HomeShortcuts.vue'
 import HomeYear from '@/components/home/HomeYear.vue'
+import LoadingBlock from '@/components/LoadingBlock.vue'
 import MonthCard from '@/components/MonthCard.vue'
 import SectionHead from '@/components/SectionHead.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 
-const RECENT_COUNT = 5
+const RECENT_COUNT = 3
 const MONTHS_SHOWN = 12
 const PERIODS: Period[] = ['month', 'last', 'quarter']
 
@@ -30,20 +37,45 @@ const monthly = ref<MonthlyTotals | null>(null)
 const lastMonthSoFar = ref(0)
 const hidden = ref(new Set<string>())
 const problem = ref('')
+const isHistoryBroken = ref(false) // the year chart failed; the rest of Home still shows
 
 const range = computed(() => periodRange(period.value))
-const rangeText = computed(() => {
-  const lang = locale.value as Lang
-  return `${shortDate(range.value.date_from, lang)} – ${shortDate(range.value.date_to, lang)}`
+const lang = computed(() => locale.value as Lang)
+const rangeText = computed(() => rangeLabel(lang.value, range.value.date_from, range.value.date_to))
+// The months the period covers, as the card names them: "Desember", "November", "Okt–Des".
+const periodWords = computed(() => {
+  const now = currentMonth()
+  if (period.value === 'last') return monthName(lang.value, addMonths(now, -1))
+  if (period.value === 'quarter') return monthSpan(lang.value, addMonths(now, -2), now)
+  return monthName(lang.value, now)
 })
+const cardLabel = computed(() =>
+  period.value === 'month'
+    ? t('home.leftMonth', { month: periodWords.value })
+    : t('home.leftShort', { month: periodWords.value }),
+)
+const isBusiness = computed(() => usableBusinesses().some((b) => b.business_id === session.businessId))
+// Last month's profit, for the business card's change; only this month compares.
+const lastProfit = computed(() => {
+  if (period.value !== 'month' || !monthly.value) return null
+  const previous = addMonths(currentMonth(), -1)
+  const totalOf = (direction: string): number =>
+    monthly.value?.months.find((m) => m.month === previous && m.direction === direction)?.total_minor ?? 0
+  return totalOf('income') - totalOf('spending')
+})
+const uncategorised = computed(
+  () => (list.value?.entries ?? []).filter((e) => e.direction === 'spending' && !e.category).length,
+)
 const periodOptions = computed(() => PERIODS.map((value) => ({ value, label: t(`home.periods.${value}`) })))
 const totals = computed(() => list.value?.totals_minor_units ?? {})
 const spent = computed(() => totals.value.spending?.IDR ?? 0)
 const earned = computed(() => totals.value.income?.IDR ?? 0)
 const byCategory = computed(() => totalsByCategory(list.value?.entries ?? []))
+const donutLabel = computed(() => (hidden.value.size ? t('home.selected') : t('common.out')))
 const isNew = computed(() => list.value !== null && !list.value.entries.length && period.value === 'month')
 
 async function loadPeriod(): Promise<void> {
+  list.value = null // the placeholders show while the new period loads
   try {
     list.value = await loadRange(session.businessId, range.value)
     problem.value = ''
@@ -60,55 +92,108 @@ async function loadHistory(): Promise<void> {
     ])
     monthly.value = months
     lastMonthSoFar.value = lastMonth.totals_minor_units.spending?.IDR ?? 0
-  } catch (error) {
-    problem.value = failureMessage(error)
+    isHistoryBroken.value = false
+  } catch {
+    isHistoryBroken.value = true
   }
 }
 
-onMounted(() => Promise.all([loadPeriod(), loadHistory()]))
+const loadAll = (): Promise<unknown> => Promise.all([loadPeriod(), loadHistory()])
+
+onMounted(loadAll)
 watch(period, loadPeriod)
-watch(
-  () => session.businessId,
-  () => Promise.all([loadPeriod(), loadHistory()]),
-)
+watch(() => session.businessId, loadAll)
 </script>
 
 <template>
-  <p v-if="problem" class="mb-4 text-neg" role="alert">{{ problem }}</p>
-  <HomeEmpty v-if="isNew" />
-  <div v-else class="grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-x-11 lg:gap-y-5">
+  <ErrorState v-if="problem && !list" :title="$t('home.error')" :note="problem" @retry="loadAll" />
+  <HomeEmpty v-else-if="isNew" />
+  <div v-else class="grid gap-5 md:gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-x-11 lg:gap-y-5">
     <div class="flex flex-wrap items-center gap-3.5 lg:col-span-2">
-      <SegmentedControl v-model="period" :options="periodOptions" :label="$t('home.period')" />
-      <span class="text-[15px] text-muted">{{ rangeText }}</span>
+      <SegmentedControl
+        v-model="period"
+        class="md:hidden"
+        :options="periodOptions"
+        :label="$t('home.period')"
+        stretch
+        dense
+      />
+      <SegmentedControl v-model="period" class="max-md:hidden" :options="periodOptions" :label="$t('home.period')" />
+      <span class="text-[15px] text-muted max-md:hidden">{{ rangeText }}</span>
     </div>
-    <div class="flex flex-col gap-8">
-      <MonthCard :label="$t('home.left', { period: $t(`home.periods.${period}`) })" :spent="spent" :earned="earned" />
-      <nav class="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
-        <RouterLink to="/add" class="btn btn-plum col-span-2 no-underline"
-          ><Plus class="size-[18px]" aria-hidden="true" />{{ $t('home.addEntry') }}</RouterLink
-        >
-        <RouterLink to="/ask" class="btn btn-quiet no-underline"
-          ><MessageSquare class="size-[18px]" aria-hidden="true" />{{ $t('home.askAva') }}</RouterLink
-        >
-        <RouterLink to="/insights" class="btn btn-quiet no-underline"
-          ><ChartColumn class="size-[18px]" aria-hidden="true" />{{ $t('nav.insights') }}</RouterLink
-        >
-      </nav>
-      <section class="flex flex-col gap-2">
+    <div class="flex flex-col gap-8 max-md:contents">
+      <template v-if="list">
+        <BusinessCard
+          v-if="isBusiness"
+          class="max-md:order-1"
+          :label="$t('home.business.label', { month: periodWords })"
+          :previous-name="monthName(lang, addMonths(currentMonth(), -1))"
+          :income="earned"
+          :spending="spent"
+          :last-profit="lastProfit"
+        />
+        <MonthCard
+          v-else
+          class="max-md:order-1"
+          :label="cardLabel"
+          :short-label="$t('home.leftShort', { month: periodWords })"
+          :spent="spent"
+          :earned="earned"
+        />
+      </template>
+      <LoadingBlock v-else class="max-md:order-1" kind="card" />
+      <HomeShortcuts class="max-md:order-2" :is-business="isBusiness" />
+      <section class="flex flex-col gap-2 max-md:order-4">
         <SectionHead :title="$t('home.latest')"
           ><RouterLink to="/entries">{{ $t('common.viewAll') }}</RouterLink></SectionHead
         >
-        <EntryRows :entries="list?.entries.slice(0, RECENT_COUNT) ?? []" />
+        <EntryRows v-if="list" :entries="list.entries.slice(0, RECENT_COUNT)" />
+        <LoadingBlock v-else kind="rows" :rows="RECENT_COUNT" />
+      </section>
+      <section v-if="isBusiness && uncategorised" class="flex flex-col gap-2 max-md:order-5">
+        <SectionHead :title="$t('home.business.check')" />
+        <RouterLink
+          to="/entries"
+          class="flex items-center justify-between border-b border-line py-2.5 text-ink no-underline"
+        >
+          {{ $t('home.business.uncategorised', { n: uncategorised }) }}
+          <span class="text-[15px] text-plum-ink">{{ $t('home.business.look') }}</span>
+        </RouterLink>
       </section>
     </div>
-    <div class="flex flex-col gap-7">
-      <section class="flex flex-col gap-3.5">
-        <SectionHead :title="$t('home.whereMoney')">
+    <div class="flex flex-col gap-7 max-md:contents">
+      <section class="flex flex-col gap-3.5 max-md:order-3">
+        <SectionHead class="max-md:hidden" :title="$t('home.whereMoney')">
           <button v-if="hidden.size" class="text-plum-ink" @click="hidden = new Set()">{{ $t('home.showAll') }}</button>
         </SectionHead>
-        <CategoryDonut v-model:hidden="hidden" :totals="byCategory" :center-label="$t('common.spending')" />
+        <template v-if="list">
+          <CategoryDonut
+            v-model:hidden="hidden"
+            class="max-md:hidden"
+            :totals="byCategory"
+            :center-label="donutLabel"
+          />
+          <CategoryDonut
+            v-model:hidden="hidden"
+            class="md:hidden"
+            :totals="byCategory"
+            :center-label="donutLabel"
+            compact
+          />
+          <RouterLink to="/insights" class="w-fit text-[15px] md:hidden">{{ $t('home.allCategories') }}</RouterLink>
+        </template>
+        <LoadingBlock v-else kind="donut" />
       </section>
-      <HomeYear v-if="monthly" :monthly="monthly" :last-month-so-far="lastMonthSoFar" />
+      <BusinessDays v-if="isBusiness && session.businessId" class="max-md:hidden" :business-id="session.businessId" />
+      <HomeYear v-if="monthly" class="max-md:hidden" :monthly="monthly" :last-month-so-far="lastMonthSoFar" />
+      <section v-else class="flex flex-col gap-3 border-t border-line pt-5 max-md:hidden">
+        <SectionHead :title="$t('home.last12')" />
+        <p v-if="isHistoryBroken" class="m-0 text-[15px] text-muted" role="alert">
+          {{ $t('common.unreachable') }}
+          <button class="text-plum-ink" @click="loadHistory">{{ $t('common.retry') }}</button>
+        </p>
+        <LoadingBlock v-else kind="bars" />
+      </section>
     </div>
   </div>
 </template>

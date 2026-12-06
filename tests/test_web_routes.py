@@ -146,6 +146,42 @@ async def test_a_file_is_attached_to_an_entry(web: Web, admin: Web) -> None:
     assert response.json()["status"] == "attached"
 
 
+async def test_a_saved_entry_is_changed_then_deleted(web: Web, admin: Web) -> None:
+    await _signed_in_and_approved(web, admin)
+    entry = await _save_by_form(web, name="Sewa")
+    path = f"/api/entries/{entry['entry_id']}"
+    changed = await web.browser.patch(
+        path, json={"category": "Tagihan", "amount_minor": 450_000}, headers=web.change_headers()
+    )
+    unprotected = await web.browser.delete(path)  # no CSRF token
+    deleted = await web.browser.delete(path, headers=web.change_headers())
+    listed = (await web.browser.get("/api/entries")).json()
+    assert changed.json()["entry"]["category"] == "Tagihan"
+    assert (unprotected.status_code, deleted.status_code) == (403, 200)
+    assert listed["entries"] == []
+
+
+async def test_a_receipt_opens_in_the_page_and_is_deleted(web: Web, admin: Web) -> None:
+    await _signed_in_and_approved(web, admin)
+    entry = await _save_by_form(web)
+    await web.browser.post(
+        "/api/attachments",
+        data={"entry": json.dumps(entry)},
+        files={"file": ("receipt.jpg", jpeg(800, 600), "image/jpeg")},
+        headers=web.change_headers(),
+    )
+    listed = (await web.browser.get("/api/entries")).json()
+    path = f"/api/attachments/{listed['entries'][0]['receipts'][0]['attachment_id']}"
+    opened = await web.browser.get(path)
+    downloaded = await web.browser.get(path, params={"download": "true"})
+    deleted = await web.browser.delete(path, headers=web.change_headers())
+    gone = await web.browser.get(path)
+    assert (opened.headers["content-type"], opened.content[8:12]) == ("image/webp", b"WEBP")
+    assert opened.headers["content-security-policy"] == "default-src 'none'; sandbox"
+    assert downloaded.headers["content-disposition"].startswith("attachment;")
+    assert (deleted.status_code, gone.status_code) == (200, 404)
+
+
 async def test_a_business_waits_then_shares_an_invite_link(web: Web, admin: Web) -> None:
     await _signed_in_and_approved(web, admin)
     made = await web.browser.post(
@@ -197,3 +233,13 @@ async def test_a_category_chosen_on_the_web_is_saved(web: Web, admin: Web) -> No
     )
     assert draft.json()["category"] == "Hiburan"
     assert saved.json()["category"] == "Makan"
+
+
+async def test_only_the_admin_opens_the_activity_dashboard(web: Web, admin: Web) -> None:
+    await _signed_in_and_approved(web, admin)
+    await _save_by_form(web)
+    refused = await web.browser.get("/api/admin/activity")
+    shown = await admin.browser.get("/api/admin/activity", params={"hours": 1})
+    assert refused.status_code == 403
+    assert {r["kind"] for r in shown.json()["requests"]} >= {"draft", "confirm"}
+    assert "traces_url" in shown.json()

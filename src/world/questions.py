@@ -52,7 +52,7 @@ def _personal_question(rng: random.Random, ledger: Ledger) -> tuple[str, str]:
         ("lookup", lambda: f"How much did I spend at {_merchant_in(rng, ledger)} in {month}?"),
         ("lookup", lambda: f"When did I last pay for {_merchant_in(rng, ledger)}?"),
         ("total", lambda: f"How much did I spend in total in {month}?"),
-        ("total", lambda: "How much did I spend in USD over the last three months?"),
+        ("total", lambda: "How much did I spend in total over the last three months?"),
         ("top", lambda: f"What were my three biggest expenses in {month}?"),
         ("subscriptions", lambda: "Which subscriptions am I paying for?"),
         ("missing", lambda: f"How much did I spend at {rng.choice(MISSING_MERCHANTS)}?"),

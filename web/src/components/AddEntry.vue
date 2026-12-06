@@ -1,76 +1,134 @@
 <script setup lang="ts">
 // Adding an entry: written the way you'd say it ("kopi 35rb", read by Ava's rules) or
 // typed into the form. Either way the answer is a draft, which the page shows (D20).
+// On a phone only one of the two shows at a time, as in the design.
 import { Paperclip } from 'lucide-vue-next'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { postJson } from '@/lib/api'
 import { failureMessage } from '@/lib/failure'
+import { withinLimits } from '@/lib/receipts'
 import type { Draft } from '@/lib/types'
+import BusyLabel from './BusyLabel.vue'
+import NoteBox, { type NoteKind } from './NoteBox.vue'
+import SegmentedControl from './SegmentedControl.vue'
 import EntryForm from './add/EntryForm.vue'
 
-const WHY_NOT_A_DRAFT: Record<string, string> = {
-  not_an_entry: 'add.notEntry',
-  sensitive_number: 'add.sensitive',
-  unreadable: 'add.unreadable',
+const WHY_NOT_A_DRAFT: Record<string, { kind: NoteKind; key: string }> = {
+  not_an_entry: { kind: 'question', key: 'add.notEntry' },
+  sensitive_number: { kind: 'lock', key: 'add.sensitive' },
+  unreadable: { kind: 'alert', key: 'add.unreadable' },
 }
 
+type Mode = 'write' | 'form'
+
 const props = defineProps<{ businessId: string | null }>()
-const emit = defineEmits<{ draft: [draft: Draft] }>()
-const file = defineModel<File | null>('file', { default: null })
+// draft: with what was written (quoted if the amount is unclear) and a category picked on
+// the form. reading: Ava is turning the message into a draft.
+const emit = defineEmits<{ draft: [draft: Draft, raw: string, category: string]; reading: [isReading: boolean] }>()
+const files = defineModel<File[]>('files', { default: () => [] })
 const { t } = useI18n()
 const message = ref('')
-const note = ref('')
+const note = ref<{ kind: NoteKind; text: string } | null>(null)
+const isReading = ref(false)
+const mode = ref<Mode>('write') // on a phone: the writing box or the form
+const modes = computed(() => [
+  { value: 'write' as Mode, label: t('add.tabWrite') },
+  { value: 'form' as Mode, label: t('add.tabForm') },
+])
 
-function show(answer: Draft): void {
+function show(answer: Draft, raw = '', category = ''): void {
   if (answer.status === 'draft' || answer.status === 'choose_amount') {
-    note.value = ''
-    emit('draft', answer)
+    note.value = null
+    emit('draft', answer, raw, category)
     return
   }
-  note.value = t(WHY_NOT_A_DRAFT[answer.status] ?? 'draft.notSaved')
+  const why = WHY_NOT_A_DRAFT[answer.status] ?? { kind: 'alert', key: 'draft.notSaved' }
+  note.value = { kind: why.kind, text: t(why.key) }
 }
 
 async function fromMessage(): Promise<void> {
-  if (!message.value.trim()) return
+  const text = message.value.trim()
+  if (!text || isReading.value) return
+  isReading.value = true
+  emit('reading', true)
   try {
-    show(await postJson<Draft>('/api/entries/drafts', { text: message.value, business_id: props.businessId }))
+    show(await postJson<Draft>('/api/entries/drafts', { text, business_id: props.businessId }), text)
     message.value = ''
   } catch (error) {
-    note.value = failureMessage(error)
+    note.value = { kind: 'alert', text: failureMessage(error) }
+  } finally {
+    isReading.value = false
+    emit('reading', false)
   }
 }
 
+const fileProblem = ref('')
+
 function pick(event: Event): void {
-  file.value = (event.target as HTMLInputElement).files?.[0] ?? null
+  const input = event.target as HTMLInputElement
+  const kept = withinLimits([...files.value, ...(input.files ?? [])], 0)
+  files.value = kept.files
+  fileProblem.value = kept.problem
+  input.value = ''
 }
 </script>
 
 <template>
   <div class="flex flex-col gap-5">
-    <form class="flex flex-col gap-2.5" @submit.prevent="fromMessage">
-      <label for="entry-text" class="kicker">{{ $t('add.write') }}</label>
-      <textarea
-        id="entry-text"
-        v-model="message"
-        rows="2"
-        class="min-h-20 resize-none rounded-xs border-2 border-brand-ink bg-card px-4 py-3.5 text-[22px] text-ink placeholder:text-muted focus:outline-none"
-        placeholder="kopi 35rb"
-        @keydown.enter.exact.prevent="fromMessage"
-      />
-      <div class="flex flex-wrap items-center gap-2">
-        <label class="btn btn-quiet cursor-pointer">
-          <Paperclip class="size-[18px]" aria-hidden="true" />{{ file ? file.name : $t('add.pickFile') }}
-          <input type="file" accept="image/*,application/pdf" class="sr-only" @change="pick" />
-        </label>
-        <span class="flex-1 text-sm text-muted italic max-sm:hidden">{{ $t('add.example') }}</span>
-        <button class="btn btn-primary max-sm:flex-1">{{ $t('add.add') }}</button>
+    <SegmentedControl
+      v-if="mode === 'form'"
+      v-model="mode"
+      class="md:hidden"
+      :options="modes"
+      :label="$t('add.write')"
+      stretch
+    />
+    <form class="flex flex-col gap-2.5" :class="mode === 'form' ? 'max-md:hidden' : ''" @submit.prevent="fromMessage">
+      <label for="entry-text" class="kicker max-md:sr-only">{{ $t('add.write') }}</label>
+      <div class="flex gap-2 md:flex-col md:gap-2.5">
+        <textarea
+          id="entry-text"
+          v-model="message"
+          rows="2"
+          class="min-w-0 flex-1 resize-none rounded-xs border-2 border-brand-ink bg-card text-ink caret-plum placeholder:text-muted focus:outline-none max-md:h-12 max-md:px-3.5 max-md:py-2.5 max-md:text-[17px] md:min-h-20 md:px-4 md:py-3.5 md:text-[22px]"
+          placeholder="kopi 35rb"
+          @keydown.enter.exact.prevent="fromMessage"
+        />
+        <div class="flex items-center gap-2">
+          <label class="btn btn-quiet h-[46px] cursor-pointer max-md:hidden">
+            <Paperclip class="size-[18px]" aria-hidden="true" />{{
+              files.length === 1
+                ? files[0]?.name
+                : files.length
+                  ? $t('receipt.ready', { n: files.length })
+                  : $t('add.pickFile')
+            }}
+            <input type="file" accept="image/*,application/pdf" multiple class="sr-only" @change="pick" />
+          </label>
+          <span class="flex-1 text-sm text-muted italic max-md:hidden">{{ $t('add.example') }}</span>
+          <button class="btn btn-primary max-md:h-12 md:h-[46px]" :disabled="isReading" :aria-busy="isReading">
+            <BusyLabel :busy="isReading" :label="$t('add.add')" :busy-label="$t('loading.reading')" />
+          </button>
+        </div>
       </div>
+      <button type="button" class="w-fit text-[15px] text-plum-ink md:hidden" @click="mode = 'form'">
+        {{ $t('add.orForm') }}
+      </button>
     </form>
-    <p v-if="note" class="m-0 text-neg" role="alert" data-test="note">{{ note }}</p>
-    <section class="flex flex-col gap-3 border-t border-line pt-[18px]">
-      <span class="kicker">{{ $t('add.orForm') }}</span>
-      <EntryForm v-model:file="file" :business-id="businessId" @answer="show" @problem="note = $event" />
+    <p v-if="fileProblem" class="m-0 text-sm text-neg" role="alert">{{ $t(fileProblem) }}</p>
+    <NoteBox v-if="note" :kind="note.kind" :text="note.text" data-test="note" />
+    <section
+      class="flex flex-col gap-3 md:border-t md:border-line md:pt-[18px]"
+      :class="mode === 'write' ? 'max-md:hidden' : ''"
+    >
+      <span class="kicker max-md:hidden">{{ $t('add.orForm') }}</span>
+      <EntryForm
+        v-model:files="files"
+        :business-id="businessId"
+        @answer="(draft, category) => show(draft, '', category)"
+        @problem="note = { kind: 'alert', text: $event }"
+      />
     </section>
   </div>
 </template>

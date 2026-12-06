@@ -29,6 +29,12 @@ class AskDeps:
     embedder: Embedder
     embedding_model: str
     retrieved_entry_ids: set[uuid.UUID] = field(default_factory=set[uuid.UUID])
+    # Each pulled entry's amount, and every total the tool gave: what an answer's rupiah
+    # figures are graded against (src/ava/graders.py).
+    entry_amounts: dict[uuid.UUID, int] = field(default_factory=dict[uuid.UUID, int])
+    totals_seen: set[int] = field(default_factory=set[int])
+    # The pulled entries themselves, for the AI judge only (src/ava/judge.py); never stored.
+    pulled_rows: list[dict[str, object]] = field(default_factory=list[dict[str, object]])
     photo_ids: list[str] = field(default_factory=list[str])
 
 
@@ -44,8 +50,8 @@ async def find_my_entries(
 ) -> dict[str, object]:
     """The owner's entries between two dates (inclusive), optionally whose name contains a word.
 
-    Returns the newest entries and the totals per direction (spending, income) and per
-    currency, in minor units. Cite each entry you use as [entry:<entry_id>].
+    Returns the newest entries and the totals per direction (spending, income), in whole
+    rupiah. Cite each entry you use as [entry:<entry_id>].
     """
     deps = ctx.deps
     try:
@@ -60,7 +66,16 @@ async def find_my_entries(
         # Recorded as a failed step, but answered: "nothing found" is a fair answer.
         return EntrySearch(rows=[]).as_tool_result()
     deps.retrieved_entry_ids.update(uuid.UUID(str(row["entry_id"])) for row in found.rows)
+    _note_amounts(deps, found)
     return found.as_tool_result()
+
+
+def _note_amounts(deps: AskDeps, found: EntrySearch) -> None:
+    deps.pulled_rows.extend(found.rows)
+    for row in found.rows:
+        deps.entry_amounts[uuid.UUID(str(row["entry_id"]))] = int(str(row["amount_minor"]))
+    for per_currency in found.totals.values():
+        deps.totals_seen.update(per_currency.values())
 
 
 @ask_toolset.tool

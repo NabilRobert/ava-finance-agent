@@ -23,7 +23,7 @@ from ava.content.tables import (
 )
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind, RefusalReason
 
-CURRENCY_CODE_LENGTH = 3
+RUPIAH = "IDR"  # the only currency Ava records; other currencies come later (D20)
 
 
 class RefusedError(Exception):
@@ -62,18 +62,15 @@ def _check_keys(admission: Admission, expected_caller_key: str) -> None:
 
 
 def _check_transaction(transaction: Transaction | None) -> None:
-    """G2: a request that records a transaction names it and gives an amount and currency."""
+    """G2: a request that records a transaction names it and gives an amount, in rupiah."""
     if transaction is None:
         return
     has_name = bool(transaction.transaction_name and transaction.transaction_name.strip())
-    has_currency = (
-        transaction.currency is not None and len(transaction.currency) == CURRENCY_CODE_LENGTH
-    )
     if (
         transaction.entry_id is None
         or not has_name
         or transaction.amount_minor is None
-        or not has_currency
+        or transaction.currency != RUPIAH
     ):
         raise RefusedError(RefusalReason.MISSING_TRANSACTION_FIELDS)
 

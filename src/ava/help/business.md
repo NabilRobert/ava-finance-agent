@@ -3,7 +3,7 @@
 ## Asking about the business
 Ask in your own words: "what did we spend on stock this month?" or "how much
 did we pay suppliers in the last quarter?". Ava looks up the business's
-entries, adds them up per currency, and shows the entries it used.
+entries, adds them up, and shows the entries it used.
 
 ## Who sees what
 Business entries belong to the business. Every member can ask about them;
@@ -14,9 +14,9 @@ Send a photo or a PDF with an entry and say which kind it is. Ava keeps it
 with that entry, encrypted, for the business's members. Ask "show me the
 supplier bill from March" to get it back.
 
-## More than one currency
-Every amount keeps its own currency, so a supplier paid in dollars and a
-shop paid in rupiah stay apart. Totals are given per currency.
+## Other currencies
+Ava keeps rupiah only. A supplier paid in dollars isn't recorded, and Ava
+doesn't convert it: write the amount in rupiah instead.
 
 ## Keeping cash flow visible
 Log money in and money out on the day it happens. A weekly question such as

@@ -13,7 +13,7 @@ const LANGS: Lang[] = ['id', 'en']
     <button
       v-for="lang in LANGS"
       :key="lang"
-      class="flex h-[30px] w-[38px] items-center justify-center rounded-xs text-[13px] font-semibold tracking-[0.05em] uppercase transition-colors duration-150"
+      class="flex h-[30px] w-[38px] max-md:h-[34px] items-center justify-center rounded-xs text-[13px] font-semibold tracking-[0.05em] uppercase transition-colors duration-150"
       :class="locale === lang ? 'bg-brand text-white' : 'text-muted hover:bg-sunk'"
       :aria-pressed="locale === lang"
       @click="switchLang(lang)"

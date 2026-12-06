@@ -2,6 +2,11 @@
 
 Each step is timed, and a failure inside it becomes the step's error type.
 The rows go through Ava's metadata writer, the only code that writes them.
+
+Each step is also a span (`ava <step>`) under the request's, so agent-observability's
+viewer shows Ava's work step by step (D33): its kind, tokens, cost and error type, and
+never the text. The span is started but not made current: Ask's step brackets a streamed
+answer, and a context made current across those yields can't be detached cleanly.
 """
 
 import asyncio
@@ -12,6 +17,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
+from opentelemetry import trace
+from opentelemetry.trace import Span, Status, StatusCode
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.ids import uuid7
@@ -27,6 +34,8 @@ from ava.metadata.vocabulary import (
 )
 from ava.metadata.writer import record_requests, record_steps
 from ava.pricing import estimate_cost_microusd
+
+tracer = trace.get_tracer("ava")
 
 
 class StepFailedError(Exception):
@@ -52,6 +61,35 @@ class _OpenStep:
     began: float  # perf_counter at the start, for the latency
 
 
+def _current_trace_id() -> str | None:
+    """The trace this request belongs to, so a request row links to its trace (D33)."""
+    context = trace.get_current_span().get_span_context()
+    return format(context.trace_id, "032x") if context.is_valid else None
+
+
+def _describe(span: Span, request_kind: RequestKind, step: StepRecord) -> None:
+    """The step's metadata on its span: what it was, what it cost, how it failed."""
+    span.set_attributes(
+        {
+            "ava.request.kind": str(request_kind),
+            "ava.step.kind": str(step.step_kind),
+            "ava.step.attempt": step.attempt,
+        }
+    )
+    if step.model is not None:
+        span.set_attributes(
+            {
+                "gen_ai.request.model": step.model,
+                "gen_ai.usage.input_tokens": step.input_tokens,
+                "gen_ai.usage.output_tokens": step.output_tokens,
+                "ava.cost_microusd": step.estimated_cost_microusd,
+            }
+        )
+    if step.error_type is not None:
+        span.set_attribute("error.type", str(step.error_type))
+        span.set_status(Status(StatusCode.ERROR))
+
+
 @dataclass
 class Recorder:
     user_id: uuid.UUID
@@ -61,6 +99,7 @@ class Recorder:
     request_id: uuid.UUID = field(default_factory=uuid7)
     started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     steps: list[StepRecord] = field(default_factory=list[StepRecord])
+    trace_id: str | None = field(default_factory=_current_trace_id)
 
     @contextmanager
     def step(self, kind: StepKind, attempt: int = 1) -> Generator[list[ModelUsage]]:
@@ -68,6 +107,10 @@ class Recorder:
         opened = _OpenStep(kind, attempt, datetime.now(UTC), time.perf_counter())
         usage: list[ModelUsage] = []
         error: ErrorType | None = None
+        # No exception text on the span, as everywhere in Ava (telemetry.py).
+        span = tracer.start_span(
+            f"ava {kind}", record_exception=False, set_status_on_exception=False
+        )
         try:
             yield usage
         except StepFailedError as failure:
@@ -79,6 +122,8 @@ class Recorder:
             raise
         finally:
             self._add_step(opened, usage, error)
+            _describe(span, self.kind, self.steps[-1])
+            span.end()
 
     def _add_step(
         self, opened: "_OpenStep", usage: list[ModelUsage], error: ErrorType | None
@@ -121,6 +166,7 @@ class Recorder:
             status=status,
             refusal_reason=refusal,
             cache_hit=cache_hit,
+            trace_id=self.trace_id,
             started_at=self.started_at,
             finished_at=finished_at,
             updated_at=finished_at or self.started_at,

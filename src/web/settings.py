@@ -30,6 +30,9 @@ class WebSettings(BaseSettings):
     cookie_secure: bool = Field(default=True, validation_alias="WEB_COOKIE_SECURE")
     # The built Vue app (`npm run build` in web/); not served when the folder is missing.
     static_dir: Path = Field(default=Path("web/dist"), validation_alias="WEB_STATIC_DIR")
+    # agent-observability's viewer, for the admin dashboard's trace links (D33); the same
+    # address the pipeline's watcher reads.
+    traces_url: str | None = Field(default=None, validation_alias="AVA_TRACES_QUERY_URL")
 
     def require(self, value: str | None, name: str) -> str:
         if not value:

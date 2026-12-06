@@ -5,9 +5,12 @@ import { createMemoryHistory } from 'vue-router'
 import AddEntry from '@/components/AddEntry.vue'
 import SignIn from '@/components/SignIn.vue'
 import { createAvaRouter } from '@/router'
+import DeleteMyData from '@/components/account/DeleteMyData.vue'
 import AddPage from '@/pages/AddPage.vue'
 import AdminView from '@/pages/AdminPage.vue'
+import ChatTurn from '@/components/ask/ChatTurn.vue'
 import DraftCard from '@/components/DraftCard.vue'
+import type { ChatTurn as ChatTurnData } from '@/lib/chat'
 import type { Draft } from '@/lib/types'
 
 vi.mock('@/lib/api', async (original) => ({
@@ -29,6 +32,9 @@ const DRAFT: Draft = {
   occurred_on: '2026-12-04',
 }
 
+// Save shows its stamp before the card moves on, so a saved draft is reported a beat later.
+const afterTheStamp = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 300))
+
 beforeEach(() => vi.clearAllMocks())
 
 describe('a draft', () => {
@@ -43,6 +49,7 @@ describe('a draft', () => {
       amount_minor: undefined,
       business_id: null,
     })
+    await afterTheStamp()
     expect(card.emitted('saved')).toHaveLength(1)
   })
 
@@ -87,6 +94,8 @@ describe('a draft', () => {
     await card.get('[data-test=discard]').trigger('click')
     await flushPromises()
     expect(api.deleteJson).toHaveBeenCalledWith('/api/entries/drafts/d1', { business_id: null })
+    expect(card.emitted('closed')).toBeUndefined() // struck through first
+    await card.get('[data-test=draft]').trigger('animationend') // then it has lifted off
     expect(card.emitted('closed')).toHaveLength(1)
   })
 })
@@ -99,7 +108,7 @@ describe('adding an entry', () => {
     await form.get('form').trigger('submit')
     await flushPromises()
     expect(api.postJson).toHaveBeenCalledWith('/api/entries/drafts', { text: 'kopi 35rb', business_id: null })
-    expect(form.emitted('draft')).toEqual([[DRAFT]])
+    expect(form.emitted('draft')).toEqual([[DRAFT, 'kopi 35rb', '']])
   })
 
   it('explains why a card number was not saved', async () => {
@@ -150,14 +159,64 @@ describe('the Add page', () => {
     vi.mocked(api.postJson).mockResolvedValue(saved)
     vi.mocked(api.postForm).mockResolvedValue({ status: 'attached' })
     const page = mount(AddPage, { global: { stubs: { RouterLink: true } } })
-    page.findComponent(AddEntry).vm.$emit('update:file', new File(['receipt'], 'struk.jpg', { type: 'image/jpeg' }))
+    const receipts = ['struk.jpg', 'struk-2.jpg'].map((name) => new File(['receipt'], name, { type: 'image/jpeg' }))
+    page.findComponent(AddEntry).vm.$emit('update:files', receipts)
     page.findComponent(AddEntry).vm.$emit('draft', DRAFT)
     await flushPromises()
     await page.get('[data-test=save]').trigger('click')
+    await afterTheStamp()
     await flushPromises()
     const form = vi.mocked(api.postForm).mock.calls[0]?.[1] as FormData
     expect(JSON.parse(String(form.get('entry')))).toMatchObject({ entry_id: 'e1' })
     expect((form.get('file') as File).name).toBe('struk.jpg')
+    const second = vi.mocked(api.postForm).mock.calls[1]?.[1] as FormData
+    expect((second.get('file') as File).name).toBe('struk-2.jpg')
     expect(page.get('[data-test=just-saved]').text()).toContain('kopi')
+  })
+
+  it('shows where the draft will go and the latest entries before anything is written', async () => {
+    const earlier = { ...DRAFT, entry_id: 'e0', transaction_name: 'Listrik', direction: 'spending' as const }
+    vi.mocked(api.getJson).mockResolvedValue({ entries: [earlier], totals_minor_units: {}, is_truncated: false })
+    const page = mount(AddPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    expect(page.find('[data-test=draft-empty]').exists()).toBe(true)
+    expect(page.get('[data-test=just-saved]').text()).toContain('Listrik')
+  })
+})
+
+describe('while waiting', () => {
+  it('a draft says it is saving until Ava answers', async () => {
+    vi.mocked(api.postJson).mockReturnValue(new Promise(() => {}))
+    const card = mount(DraftCard, { props: { draft: DRAFT, businessId: null } })
+    await card.get('[data-test=save]').trigger('click')
+    expect(card.get('[data-test=save]').text()).toBe('Saving…')
+    expect(card.get('[data-test=save]').attributes('disabled')).toBeDefined()
+  })
+
+  it('Ask shows Ava reading before the first word arrives', () => {
+    const turn: ChatTurnData = {
+      ...{ id: 1, text: 'kopi bulan ini?', askedAt: '09.12', files: [], answer: '', refusal: '', problem: '' },
+      ...{ note: null, draft: null, savedName: '', isDone: false },
+    }
+    const props = { turn, businessId: null }
+    expect(mount(ChatTurn, { props: { ...props, waiting: true } }).text()).toContain('Reading your entries…')
+    expect(mount(ChatTurn, { props: { ...props, waiting: false } }).text()).not.toContain('Reading your entries…')
+  })
+})
+
+describe('deleting my data', () => {
+  it('asks on the page first and sends nothing until confirmed', async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ delete_after: '2026-12-08T00:00:00Z' })
+    const card = mount(DeleteMyData)
+    await card
+      .findAll('button')
+      .find((button) => button.text() === 'Delete my data…')
+      ?.trigger('click')
+    expect(api.postJson).not.toHaveBeenCalled()
+    expect(card.text()).toContain('Delete your data?')
+    await card.get('[data-test=confirm-delete]').trigger('click')
+    await flushPromises()
+    expect(api.postJson).toHaveBeenCalledWith('/api/deletion')
+    expect(card.text()).toContain('2026-12-08')
   })
 })

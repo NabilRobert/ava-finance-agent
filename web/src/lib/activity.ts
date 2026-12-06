@@ -1,0 +1,115 @@
+// What Ava did, for the admin's dashboard (D33): requests, their steps and their grades,
+// as /api/admin/activity returns them. Metadata only: no question, answer or entry.
+import { getJson } from './api'
+import type { Lang } from './preferences'
+
+export interface ActivityStep {
+  step_id: string
+  step_kind: string
+  attempt: number
+  status: 'succeeded' | 'failed'
+  error_type: string | null
+  latency_ms: number
+  input_tokens: number
+  output_tokens: number
+  model: string | null
+  estimated_cost_microusd: number
+}
+
+export interface ActivityGrade {
+  grader: string
+  graded_by: 'rule' | 'model'
+  passed: boolean
+  score: number | null
+}
+
+export interface ActivityRequest {
+  request_id: string
+  kind: string
+  status: 'running' | 'succeeded' | 'failed' | 'refused'
+  refusal_reason: string | null
+  cache_hit: boolean | null
+  started_at: string
+  latency_ms: number | null
+  trace_id: string | null
+  who: string | null // a short tag from the person's id
+  for_business: boolean
+  steps: ActivityStep[]
+  grades: ActivityGrade[]
+}
+
+export interface GraderRate {
+  grader: string
+  graded: number
+  passed: number
+  average_score: number | null
+}
+
+export interface ActivitySummary {
+  requests: { kind: string; status: string; count: number }[]
+  refusals: Record<string, number>
+  cost_microusd: number
+  spent_today_microusd: number
+  answer_median_ms: number | null
+  cache_hits: number
+  asks: number
+  grades: GraderRate[]
+  feedback: Record<string, number>
+}
+
+export interface Activity {
+  since: string
+  spend_cap_usd: number
+  summary: ActivitySummary
+  requests: ActivityRequest[]
+  traces_url: string | null
+}
+
+export interface ActivityFilter {
+  hours: number
+  kind: string // '' for every kind
+  onlyProblems: boolean
+}
+
+const MICROUSD_PER_USD = 1_000_000
+const MS_PER_SECOND = 1000
+
+export function loadActivity(filter: ActivityFilter): Promise<Activity> {
+  return getJson<Activity>('/api/admin/activity', {
+    hours: filter.hours,
+    kind: filter.kind,
+    only_problems: filter.onlyProblems ? 'true' : '',
+  })
+}
+
+export function countWhere(summary: ActivitySummary, status?: string): number {
+  return summary.requests
+    .filter((row) => status === undefined || row.status === status)
+    .reduce((sum, row) => sum + row.count, 0)
+}
+
+// "$0.0042": small sums keep their digits, since a whole day's spend is often under a cent.
+export function dollars(microusd: number): string {
+  const usd = microusd / MICROUSD_PER_USD
+  return `$${usd < 0.01 ? usd.toFixed(4) : usd.toFixed(2)}`
+}
+
+export function duration(ms: number | null, lang: Lang): string {
+  if (ms === null) return '—'
+  if (ms < MS_PER_SECOND) return `${Math.round(ms)} ms`
+  const seconds = new Intl.NumberFormat(lang === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 1 })
+  return `${seconds.format(ms / MS_PER_SECOND)} ${lang === 'id' ? 'dtk' : 's'}`
+}
+
+export function requestCost(request: ActivityRequest): number {
+  return request.steps.reduce((sum, step) => sum + step.estimated_cost_microusd, 0)
+}
+
+export function hasProblem(request: ActivityRequest): boolean {
+  return request.status === 'failed' || request.status === 'refused' || request.grades.some((g) => !g.passed)
+}
+
+export function traceLink(tracesUrl: string | null, traceId: string | null): string | null {
+  if (!tracesUrl || !traceId) return null
+  return `${tracesUrl.replace(/\/$/, '')}/trace/${traceId}`
+}

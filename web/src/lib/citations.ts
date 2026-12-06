@@ -5,7 +5,8 @@ export function withoutCitations(answer: string): string {
   return answer.replace(CITATION, '').trim()
 }
 
-// How many different entries an answer cites: "Dijawab dari 2 catatanmu".
-export function citedEntryCount(answer: string): number {
-  return new Set(answer.match(CITATION)?.map((citation) => citation.trim())).size
+// The different entries an answer cites, in the order it cites them.
+export function citedEntryIds(answer: string): string[] {
+  const ids = (answer.match(CITATION) ?? []).map((citation) => citation.trim().slice('[entry:'.length, -1))
+  return [...new Set(ids)]
 }

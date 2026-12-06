@@ -1,47 +1,107 @@
 <script setup lang="ts">
-// One question and Ava's answer as it streams in, with how many of the person's entries
-// it was answered from. Ava answers from their entries only.
-import { Lock } from 'lucide-vue-next'
+// One message and Ava's reply. The message is the person's bubble (a stamp, with any
+// receipts sent). The reply is one of: Ava reading (typing dots), an answer whose words
+// settle in one by one with its sources tab at the end, a refusal, a draft to save
+// ("Aku catat ini?"), or a quiet note.
+import { FileText } from 'lucide-vue-next'
 import { computed } from 'vue'
-import { citedEntryCount, withoutCitations } from '@/lib/citations'
+import { citedEntryIds, withoutCitations } from '@/lib/citations'
+import type { ChatTurn } from '@/lib/chat'
+import type { SavedEntry } from '@/lib/types'
+import DraftCard from '@/components/DraftCard.vue'
+import NoteBox from '@/components/NoteBox.vue'
+import AnswerSources from './AnswerSources.vue'
 import AvaMark from './AvaMark.vue'
 
-export interface Turn {
-  question: string
-  askedAt: string // "09.12"
-  answer: string
-  problem: string
-}
+const DOT_DELAYS = ['0s', '0.2s', '0.4s']
 
-const props = defineProps<{ turn: Turn }>()
-const sources = computed(() => citedEntryCount(props.turn.answer))
+// waiting: Ava is on it but nothing has come back yet.
+const props = defineProps<{ turn: ChatTurn; waiting?: boolean; businessId: string | null }>()
+defineEmits<{ saved: [entry: SavedEntry]; discarded: [] }>()
+// Words and the spaces between them, so each word can settle in as it streams.
+const words = computed(() => withoutCitations(props.turn.answer).split(/(\s+)/))
+const sources = computed(() => citedEntryIds(props.turn.answer))
+const hasReply = computed(() =>
+  Boolean(
+    props.turn.answer ||
+    props.turn.refusal ||
+    props.turn.problem ||
+    props.turn.note ||
+    props.turn.draft ||
+    props.turn.savedName,
+  ),
+)
 </script>
 
 <template>
   <div class="flex flex-col gap-3">
     <div class="flex max-w-[88%] flex-col items-end gap-1 self-end">
-      <p class="m-0 rounded-xs bg-brand px-4 py-[11px] text-lg leading-snug text-white">{{ turn.question }}</p>
+      <div
+        class="flex flex-col gap-2 rounded-xs bg-brand p-2 text-white shadow-[0_2px_0_var(--color-ledge-brand)] animate-drop"
+      >
+        <span
+          v-for="file in turn.files"
+          :key="file.name"
+          class="flex items-center gap-2.5 rounded-xs bg-white/12 py-1.5 pr-2 pl-1.5 text-sm"
+        >
+          <FileText class="size-5" aria-hidden="true" />{{ file.name }}
+        </span>
+        <p class="m-0 px-2 py-[3px] text-base leading-snug md:text-lg">{{ turn.text }}</p>
+      </div>
       <span class="text-[13px] text-muted">{{ turn.askedAt }}</span>
     </div>
-    <div v-if="turn.answer || turn.problem" class="flex max-w-[90%] items-start gap-3.5">
+
+    <div v-if="waiting && !hasReply" class="flex items-start gap-3.5" role="status">
+      <AvaMark />
+      <span class="flex flex-col gap-1">
+        <span class="text-[13px] text-muted italic">Ava</span>
+        <span class="flex items-center gap-2.5 text-base text-muted">
+          <span class="flex gap-1" aria-hidden="true">
+            <span
+              v-for="delay in DOT_DELAYS"
+              :key="delay"
+              class="size-1.5 rounded-full bg-plum motion-safe:animate-[pulse-dot_1s_infinite]"
+              :style="{ animationDelay: delay }"
+            />
+          </span>
+          {{ $t('loading.readingEntries') }}
+        </span>
+      </span>
+    </div>
+
+    <div v-if="hasReply" class="flex max-w-[90%] items-start gap-3.5">
       <AvaMark />
       <div class="flex min-w-0 flex-1 flex-col gap-1.5">
         <span class="text-sm text-muted"><b class="font-semibold text-ink">Ava</b> · {{ turn.askedAt }}</span>
         <div v-if="turn.answer" class="overflow-hidden rounded-xs border border-line bg-card" data-test="answer">
-          <p class="m-0 px-[18px] py-2.5 text-lg leading-normal whitespace-pre-line">
-            {{ withoutCitations(turn.answer) }}
+          <p class="m-0 px-[18px] py-2.5 text-[17px] leading-normal text-pretty whitespace-pre-line md:text-lg">
+            <span v-for="(word, index) in words" :key="index" class="inline-block whitespace-pre animate-word">{{
+              word
+            }}</span>
           </p>
-          <div
-            v-if="sources"
-            class="flex h-10 items-center gap-2.5 border-t border-line bg-sunk px-[18px] text-sm text-muted"
-          >
-            <span class="whitespace-nowrap text-ink">{{ $t('ask.sources', { n: sources }) }}</span>
-            <span class="ml-auto flex items-center gap-1.5 whitespace-nowrap"
-              ><Lock class="size-3.5" aria-hidden="true" />{{ $t('ask.onlyYours') }}</span
-            >
-          </div>
+          <AnswerSources v-if="turn.isDone && sources.length" :ids="sources" :business-id="businessId" />
         </div>
-        <p v-if="turn.problem" class="m-0 text-neg" role="alert">{{ turn.problem }}</p>
+        <p v-if="turn.refusal" class="m-0 text-[17px] leading-normal">
+          <i class="text-muted">{{ $t('common.refusedLabel') }}</i> {{ turn.refusal }}
+        </p>
+        <template v-if="turn.draft">
+          <p class="m-0 rounded-xs border border-line bg-card px-[18px] py-2.5 text-[17px]">
+            {{ $t('ask.record') }} <template v-if="turn.files.length">{{ $t('ask.receiptKept') }}</template>
+          </p>
+          <DraftCard
+            :key="turn.draft.draft_id"
+            :draft="turn.draft"
+            :business-id="businessId"
+            :raw="turn.text"
+            @saved="$emit('saved', $event)"
+            @closed="$emit('discarded')"
+          />
+        </template>
+        <p v-if="turn.savedName" class="m-0 text-[17px] text-pos" role="status">
+          ✓ {{ $t('ask.recorded', { name: turn.savedName }) }}
+        </p>
+        <NoteBox v-if="turn.note" :kind="turn.note.kind" :text="turn.note.text" />
+        <p v-if="turn.problem" class="m-0 text-[17px] text-neg" role="alert">{{ turn.problem }}</p>
       </div>
     </div>
   </div>

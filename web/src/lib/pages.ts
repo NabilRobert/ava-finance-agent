@@ -5,6 +5,7 @@
 
 import type { Component } from 'vue'
 import {
+  Activity,
   BookOpen,
   BriefcaseBusiness,
   ChartColumn,
@@ -40,17 +41,18 @@ export const PAGES: Page[] = [
   page('insights', '/insights', ChartColumn, () => import('@/pages/InsightsPage.vue')),
   page('businesses', '/businesses', BriefcaseBusiness, () => import('@/pages/BusinessesPage.vue')),
   page('admin', '/admin', ShieldCheck, () => import('@/pages/AdminPage.vue'), 'admin'),
+  page('activity', '/admin/activity', Activity, () => import('@/pages/ActivityPage.vue'), 'admin'),
   page('account', '/account', UserRound, () => import('@/pages/AccountPage.vue')),
   page('about', '/about', BookOpen, () => import('@/pages/AboutPage.vue')),
   page('more', '/more', Ellipsis, () => import('@/pages/MorePage.vue')),
 ]
 
 // The desktop sidebar, in the design's order; About sits at its foot instead.
-export const SIDEBAR = ['home', 'entries', 'add', 'ask', 'insights', 'businesses', 'admin', 'account']
+export const SIDEBAR = ['home', 'entries', 'add', 'ask', 'insights', 'businesses', 'admin', 'activity', 'account']
 // The phone's bottom bar: Add is the big round button in the middle.
 export const BOTTOM_BAR = ['home', 'entries', 'add', 'ask', 'more']
 // What More lists on a phone.
-export const MORE = ['insights', 'businesses', 'admin', 'account', 'about']
+export const MORE = ['insights', 'businesses', 'admin', 'activity', 'account', 'about']
 
 export interface Viewer {
   isApproved: boolean

@@ -25,15 +25,13 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.categories import Categorising, choices_for, choose_category
 from ava.categories import Entry as CategoryEntry
 from ava.content.tables import entry_drafts
-from ava.gates import Admission, RefusedError, admit, remember_result
+from ava.gates import RUPIAH, Admission, RefusedError, admit, remember_result
 from ava.metadata.vocabulary import EntryDirection, RequestKind, RequestStatus, StepKind
 from ava.owners import owner_of, owner_today
 from ava.parsing.amount import AmbiguityReason
 from ava.parsing.message import AmbiguousEntry, Direction, ParsedEntry, parse_message
 from ava.parsing.sensitive import looks_sensitive
 from ava.recording import Recorder
-
-RUPIAH = "IDR"  # the parser reads rupiah only; other currencies come later (D20)
 
 
 @dataclass(frozen=True)

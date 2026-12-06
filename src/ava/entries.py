@@ -17,6 +17,16 @@ from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, OwnerKind
 
 MAX_ENTRY_ROWS = 50  # enough to answer; more would flood the prompt
+# What a listed entry shows, for the model's tool and the web's list alike.
+ENTRY_COLUMNS = (
+    ledger_entries.c.entry_id,
+    ledger_entries.c.transaction_name,
+    ledger_entries.c.amount_minor,
+    ledger_entries.c.currency,
+    ledger_entries.c.occurred_on,
+    ledger_entries.c.direction,
+    ledger_entries.c.category,
+)
 
 
 @dataclass(frozen=True)
@@ -44,14 +54,14 @@ class EntrySearch:
         }
 
 
-def _owned_by(owner: Owner) -> ColumnElement[bool]:
+def owned_by(owner: Owner) -> ColumnElement[bool]:
     if owner.kind == OwnerKind.BUSINESS:
         return ledger_entries.c.business_id == owner.owner_id
     return ledger_entries.c.user_id == owner.owner_id
 
 
 def _filters(owner: Owner, query: EntryQuery) -> list[ColumnElement[bool]]:
-    conditions = [_owned_by(owner)]
+    conditions = [owned_by(owner)]
     if query.date_from is not None:
         conditions.append(ledger_entries.c.occurred_on >= query.date_from)
     if query.date_to is not None:
@@ -70,16 +80,9 @@ async def find_entries(
 ) -> EntrySearch:
     """The newest `limit` matching entries, and totals over all of them."""
     conditions = _filters(owner, query)
-    columns = (
-        ledger_entries.c.entry_id,
-        ledger_entries.c.transaction_name,
-        ledger_entries.c.amount_minor,
-        ledger_entries.c.currency,
-        ledger_entries.c.occurred_on,
-        ledger_entries.c.direction,
-        ledger_entries.c.category,
-    )
-    listing = select(*columns).where(*conditions).order_by(ledger_entries.c.occurred_on.desc())
+    # The id breaks ties within a day, so a changed row keeps its place in the list.
+    newest_first = (ledger_entries.c.occurred_on.desc(), ledger_entries.c.entry_id)
+    listing = select(*ENTRY_COLUMNS).where(*conditions).order_by(*newest_first)
     rows = (await connection.execute(listing.limit(limit + 1))).mappings().all()
     sums = await connection.execute(
         select(
@@ -128,7 +131,7 @@ async def monthly_totals(
             ledger_entries.c.currency,
             func.sum(ledger_entries.c.amount_minor),
         )
-        .where(_owned_by(owner), ledger_entries.c.occurred_on >= since)
+        .where(owned_by(owner), ledger_entries.c.occurred_on >= since)
         .group_by(month, ledger_entries.c.direction, ledger_entries.c.currency)
         .order_by(month, ledger_entries.c.direction, ledger_entries.c.currency)
     )

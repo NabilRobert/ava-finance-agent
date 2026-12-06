@@ -722,3 +722,88 @@ bot. Deleting a person or business deletes the words they taught.
 - **the model for every entry** (cost and a delay on every draft, when the lists
   already place most).
 
+## D32: Saved entries can be changed and deleted, and receipts opened (settled 2026-12-06)
+
+**Context:** the design lets a person move an entry to another category from
+the list ("Pindahkan ke", with "Ingat untuk …"), change or delete it in an
+edit drawer, and view, download, replace or delete its receipts. Ava could
+only save drafts and attach files.
+
+**Decision:** four routes on Ava, forwarded by the web back end:
+`PATCH` and `DELETE /v1/entries/{id}`, `GET` and `DELETE /v1/attachments/{id}`.
+The entry list says which entries have receipts (never what they say).
+
+- **Only the owner's own:** every statement is filtered by the owner, so
+  another person's id finds nothing (404). A business's entries can be
+  changed by any approved member, as they can be added; roles come later.
+- **Categories:** "Ingat untuk …" is on by default and files the entry's
+  words under the new category, as a draft's change does (D31). The edit
+  drawer doesn't teach words. A category that no longer fits a changed kind
+  is dropped, and the list asks for a new one.
+- **Deleting** an entry deletes its receipts too: rows in the transaction,
+  files from the disk after the commit. The page asks once more first; there
+  is no undo. Edits and deletes aren't recorded as requests (like turning a
+  draft down); the answer cache still notices them through its triggers (D24).
+- **Opening a receipt:** decrypted for its owner only. Images open in the
+  page, PDFs only download (a PDF can carry scripts). Every file is sent with
+  `no-store`, `nosniff` and a sandbox policy. No original file name is kept
+  (D18), so a download is named after the entry's date (`struk-2026-12-03.webp`),
+  where the design showed the sent name.
+- **Replacing** is the new file first, then deleting the old one, so a
+  refused file leaves the old receipt in place.
+- **At most 5 receipts per entry, 10 MB each:** several files can be picked
+  at once anywhere a receipt is attached. Ava counts an entry's receipts with
+  its row locked, so two uploads at once can't make a sixth; a sixth is the
+  recorded refusal `too_many_files` (409). The web checks both limits before
+  sending and says what it left out.
+- **Considered:** keeping file names (they can say more than the receipt
+  does); a soft delete with undo (more state for a rarely used action);
+  replacing in one server call (a second route for what two existing calls do).
+
+## D33: Every request is graded, Ava's steps are traced, and the admin sees both (settled 2026-12-06)
+
+**Context:** asked for a grader on every request and every pull of data
+("either an AI model that grades it or a set one"), for agent-observability to
+watch Ava's processes, and for an admin-only dashboard of what Ava does. Ava had
+one fixed check (grounding), and D26 traced requests only, not their steps.
+
+**Decision:**
+- **Fixed graders on every request, a model on a sample** (chosen over fixed
+  checks only, which can't judge helpfulness, and a model on everything, which
+  roughly doubles the cost per question). The fixed ones (`src/ava/graders.py`):
+  `grounded`; `numbers_from_tools` (every rupiah figure in an answer is an
+  amount or total the tools returned, or the sum of the cited entries; a
+  rounded "Rp4,25 jt" may differ by less than its last digit); `no_leak` (no
+  environment variable, key, connection string, server path, uncited id or
+  Ava's own instructions); for drafts, `draft_kept` and `category_kept` when the
+  person saves or turns one down. The judge (`src/ava/judge.py`) scores
+  `AVA_JUDGE_SAMPLE_RATE` (10%) of answers 1 to 5 after they're sent, from what
+  the answer model saw; 4 or 5 passes. It's a priced `judge` step under the same
+  $3 cap; a failure or a spent cap leaves the answer unjudged.
+- **Only verdicts are kept,** in a new metadata table, `grades` (migration
+  0014): grader, rule or model, passed, the judge's score. Never the text. The
+  warehouse doesn't ingest it yet: its deletions only know the four older
+  tables, and a grade must go when its owner does.
+- **Steps as spans** (chosen over keeping one span per request): every recorded
+  step is a span (`ava gate`, `ava generate`...), with kind, tokens, cost and
+  error type; PydanticAI's own spans add each model and tool call in the GenAI
+  conventions, with content off (`include_content=False`). A test asks about a
+  named entry and checks no span holds the question, the answer or the entry.
+  Each request row now keeps its `trace_id`. The watcher counts only request
+  spans, or step spans would dilute its 1-in-5 rule and turn quality failures
+  into outage alerts.
+- **The admin dashboard** ("Proses Ava", `/admin/activity`): a window's
+  numbers, each grader's pass rate, and the latest requests with their steps,
+  grades and a link to their trace. It reads metadata through Ava's admin route
+  (both keys); a person shows as a six-character tag from their id.
+- **Next: the offline suite.** The full grader, judge included, on the synthetic
+  questions (`src/world/questions.py`), whose right figures are known, as an
+  Inspect AI suite like agent-eval-harness, so a prompt change that makes Ava
+  worse fails before release. It adds Inspect AI as a dev dependency and costs
+  model money per run, so it waits for the go-ahead.
+- **Considered:** a separate judge model (fairer to the answers, but a second
+  price and endpoint; the fixed graders cover its blind spot meanwhile); scoring
+  inside the warehouse (only metadata reaches it, so it can't read answers);
+  Jaeger's own UI as the dashboard (it shows spans, not grades or cost against
+  the cap, and isn't public on the server).
+

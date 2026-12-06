@@ -31,7 +31,7 @@ from ava.telemetry import (
     instrument_app,
 )
 from ava_client import AvaClient
-from web import routes_account, routes_business, routes_entries
+from web import routes_account, routes_business, routes_entries, routes_receipts
 from web.settings import WebSettings
 from web.state import NotifyAdmin, WebState
 
@@ -128,24 +128,37 @@ def create_web_app(
     web.middleware("http")(_security_headers)
     web.exception_handler(httpx.TransportError)(_ava_unreachable)
     instrument_app(web)
-    for module in (routes_account, routes_entries, routes_business):
+    for module in (routes_account, routes_entries, routes_receipts, routes_business):
         web.include_router(module.router)
     if settings.static_dir.is_dir():
         web.mount("/", PageFiles(directory=settings.static_dir, html=True), name="app")
     return web
 
 
+HASHED_FILES = "assets/"  # Vite names these by their content, so a kept copy is never stale
+CACHE_FOREVER = "public, max-age=31536000, immutable"
+# Everything else, index.html above all, is asked for again each time (the ETag keeps that
+# cheap). Without it a browser keeps an old index.html after a deploy, and that page asks
+# for script files the deploy removed.
+CACHE_CHECK_AGAIN = "no-cache"
+
+
 class PageFiles(StaticFiles):
     """The Vue app's files. Any other address (/entries, /ask) is one of its pages, which
-    the app's router draws, so it gets index.html; an unknown /api/ address stays a 404."""
+    the app's router draws, so it gets index.html. An unknown /api/ or /assets/ address
+    stays a 404: a page asking for an old build's script gets an error, not HTML."""
 
     async def get_response(self, path: str, scope: Scope) -> Response:
         try:
-            return await super().get_response(path, scope)
+            response = await super().get_response(path, scope)
         except HTTPException as missing:
-            if missing.status_code != NOT_FOUND or path.startswith("api/"):
+            if missing.status_code != NOT_FOUND or path.startswith(("api/", HASHED_FILES)):
                 raise
-            return await super().get_response("index.html", scope)
+            response = await super().get_response("index.html", scope)
+            path = "index.html"
+        is_hashed = path.startswith(HASHED_FILES)
+        response.headers["Cache-Control"] = CACHE_FOREVER if is_hashed else CACHE_CHECK_AGAIN
+        return response
 
 
 def ava_answers(http: httpx.AsyncClient) -> Check:
@@ -169,7 +182,9 @@ async def _security_headers(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
     response = await call_next(request)
-    response.headers.update(SECURITY_HEADERS)
+    # A route's own, stricter header wins: an opened receipt keeps Ava's sandbox policy.
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
     return response
 
 

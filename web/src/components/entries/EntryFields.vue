@@ -1,0 +1,80 @@
+<script setup lang="ts">
+// The edit drawer's fields, laid out as the design: Nama across, Jumlah and Tanggal side
+// by side, Jenis, then Kategori. Switching the kind offers that kind's categories.
+import { ChevronDown } from 'lucide-vue-next'
+import { computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { categoriesFor, colorOf } from '@/lib/categories'
+import type { Entry } from '@/lib/types'
+import SegmentedControl from '@/components/SegmentedControl.vue'
+
+export interface EditedEntry {
+  name: string
+  amount: string // as typed: "87.500"
+  date: string // YYYY-MM-DD
+  direction: Entry['direction']
+  category: string // '' while none is picked
+}
+
+const edited = defineModel<EditedEntry>({ required: true })
+const { t } = useI18n()
+const directions = computed(() => [
+  { value: 'spending' as const, label: t('common.spending') },
+  { value: 'income' as const, label: t('common.income') },
+])
+const categories = computed(() => categoriesFor(edited.value.direction))
+
+watch(
+  () => edited.value.direction,
+  () => {
+    if (!categories.value.includes(edited.value.category)) edited.value.category = ''
+  },
+)
+</script>
+
+<template>
+  <div class="grid grid-cols-2 gap-3">
+    <label class="col-span-2 flex flex-col gap-1.5">
+      <span class="text-sm text-muted">{{ $t('common.name') }}</span>
+      <input v-model="edited.name" class="field h-[46px]" data-test="edit-name" />
+    </label>
+    <label class="flex flex-col gap-1.5">
+      <span class="text-sm text-muted">{{ $t('common.amount') }}</span>
+      <span class="field flex h-[46px] items-center gap-2 focus-within:border-2 focus-within:border-brand-ink">
+        <span class="text-muted">Rp</span>
+        <input
+          v-model="edited.amount"
+          class="min-w-0 flex-1 bg-transparent focus:outline-none"
+          inputmode="numeric"
+          data-test="edit-amount"
+        />
+      </span>
+    </label>
+    <label class="flex flex-col gap-1.5">
+      <span class="text-sm text-muted">{{ $t('common.date') }}</span>
+      <input v-model="edited.date" type="date" class="field h-[46px]" />
+    </label>
+    <div class="col-span-2 flex flex-col gap-1.5">
+      <span class="text-sm text-muted">{{ $t('edit.kind') }}</span>
+      <SegmentedControl v-model="edited.direction" :options="directions" :label="$t('edit.kind')" stretch />
+    </div>
+    <label class="col-span-2 flex flex-col gap-1.5">
+      <span class="text-sm text-muted">{{ $t('common.category') }}</span>
+      <span class="field relative flex h-[46px] items-center gap-2 focus-within:border-brand-ink">
+        <span
+          class="size-[9px] shrink-0 rounded-xs"
+          :style="{ background: edited.category ? colorOf(edited.category) : 'var(--color-plum)' }"
+        />
+        <select
+          v-model="edited.category"
+          class="min-w-0 flex-1 appearance-none bg-transparent focus:outline-none"
+          data-test="edit-category"
+        >
+          <option value="" disabled>{{ $t('edit.pickCategory') }}</option>
+          <option v-for="choice in categories" :key="choice" :value="choice">{{ choice }}</option>
+        </select>
+        <ChevronDown class="pointer-events-none size-4 text-muted" aria-hidden="true" />
+      </span>
+    </label>
+  </div>
+</template>

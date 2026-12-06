@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
 
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
@@ -20,10 +21,16 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.content.tables import attachments, idempotency_keys, ledger_entries
 from ava.crypto import Sealed, owner_data_key, seal
 from ava.file_store import FileStore
-from ava.files import WEBP, FileRefusedError, check_file, shrink_image
+from ava.files import MAX_FILES_PER_ENTRY, WEBP, FileRefusedError, check_file, shrink_image
 from ava.gates import Admission, RefusedError, admit, remember_result
 from ava.metadata.records import Owner
-from ava.metadata.vocabulary import DocumentType, RequestKind, RequestStatus, StepKind
+from ava.metadata.vocabulary import (
+    DocumentType,
+    RefusalReason,
+    RequestKind,
+    RequestStatus,
+    StepKind,
+)
 from ava.owners import owner_of
 from ava.recording import Recorder
 
@@ -60,6 +67,22 @@ async def _keep_entry(connection: AsyncConnection, request: AttachRequest) -> uu
         .on_conflict_do_nothing()
     )
     return transaction.entry_id
+
+
+async def _check_room(connection: AsyncConnection, request: AttachRequest) -> None:
+    """Refuses a sixth receipt on one entry. The entry's row is locked first, so two files
+    arriving at once are counted one after the other."""
+    entry_id = await _keep_entry(connection, request)
+    await connection.execute(
+        select(ledger_entries.c.entry_id)
+        .where(ledger_entries.c.entry_id == entry_id)
+        .with_for_update()
+    )
+    kept = await connection.scalar(
+        select(func.count()).select_from(attachments).where(attachments.c.entry_id == entry_id)
+    )
+    if (kept or 0) >= MAX_FILES_PER_ENTRY:
+        raise FileRefusedError(RefusalReason.TOO_MANY_FILES)
 
 
 @dataclass(frozen=True)
@@ -139,6 +162,7 @@ async def attach(
                 repeat = await admit(connection, admission, keys.caller_key)
             if repeat is not None:
                 return repeat
+            await _check_room(connection, request)
             sealed_file = await _seal_file(connection, recorder, request, keys)
             uncommitted_file = sealed_file.attachment_id
             response = await _store(connection, recorder, request, sealed_file, files)

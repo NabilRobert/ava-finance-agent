@@ -55,3 +55,9 @@ export function sameDaysLastMonth(today: Date = new Date()): DateRange {
   const day = Math.min(today.getUTCDate(), Number(lastDay.slice(8, 10)))
   return { date_from: `${previous}-01`, date_to: `${previous}-${String(day).padStart(2, '0')}` }
 }
+
+// The last `count` months, newest first: "2026-12", "2026-11", …
+export function recentMonths(count: number, today: Date = new Date()): string[] {
+  const now = currentMonth(today)
+  return Array.from({ length: count }, (_, index) => addMonths(now, -index))
+}

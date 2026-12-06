@@ -1,0 +1,93 @@
+"""The web's receipt routes: Ava's, for the signed-in person (D19, D32).
+
+POST   /api/attachments        attach a file to an entry
+GET    /api/attachments/{id}   open it (images in the page, ?download=true to save)
+DELETE /api/attachments/{id}   delete it
+
+The page shows a receipt with a plain <img src>, so opening one is a GET that the
+session cookie authorises; Ava checks that the file is this person's (or their
+business's) before opening it.
+"""
+
+import uuid
+from datetime import date
+from typing import Annotated
+
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Response, UploadFile
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ValidationError
+
+from ava.files import MAX_FILE_BYTES
+from ava_client import Upload, owned_body
+from web.routes_entries import BusinessId, business_text
+from web.sessions import Change, Person
+from web.state import forwarded, web_state
+
+router = APIRouter()
+OK = 200
+# What the browser needs from Ava's answer to show the file safely (src/ava/api_receipts.py).
+PASSED_HEADERS = (
+    "content-disposition",
+    "cache-control",
+    "x-content-type-options",
+    "content-security-policy",
+)
+
+
+class AttachedEntry(BaseModel):
+    """The entry a file belongs to, as the list showed it."""
+
+    entry_id: uuid.UUID
+    transaction_name: str
+    amount_minor: int
+    currency: str
+    occurred_on: date
+    business_id: uuid.UUID | None = None
+
+
+@router.post("/api/attachments")
+async def attach(
+    request: Request,
+    person: Change,
+    entry: Annotated[str, Form(description="the entry as JSON, from the list")],
+    file: Annotated[UploadFile, File()],
+) -> JSONResponse:
+    try:
+        attached = AttachedEntry.model_validate_json(entry)
+    except ValidationError as error:
+        raise HTTPException(status_code=422, detail=f"entry: {error.errors()[0]['msg']}") from None
+    # One byte past the limit is enough for Ava to refuse it; the rest is never read.
+    content = await file.read(MAX_FILE_BYTES + 1)
+    content_type = file.content_type or "application/octet-stream"
+    upload = Upload(content, file.filename or "file", content_type)
+    fields = attached.model_dump(mode="json", exclude={"business_id"})
+    business_id = business_text(attached.business_id)
+    response = await web_state(request).ava.attach(person.user_id, fields, upload, business_id)
+    return forwarded(response)
+
+
+@router.get("/api/attachments/{attachment_id}", response_model=None)
+async def open_receipt(
+    request: Request,
+    person: Person,
+    attachment_id: uuid.UUID,
+    business_id: BusinessId = None,
+    download: Annotated[bool, Query()] = False,
+) -> Response:
+    params = owned_body(person.user_id, business_text(business_id), download=download)
+    path = f"/v1/attachments/{attachment_id}"
+    answer = await web_state(request).ava.call("GET", path, params=params)
+    if answer.status_code != OK:
+        return forwarded(answer)
+    headers = {name: answer.headers[name] for name in PASSED_HEADERS if name in answer.headers}
+    media_type = answer.headers.get("content-type", "application/octet-stream")
+    return Response(answer.content, media_type=media_type, headers=headers)
+
+
+@router.delete("/api/attachments/{attachment_id}")
+async def delete_receipt(
+    request: Request, person: Change, attachment_id: uuid.UUID, business_id: BusinessId = None
+) -> JSONResponse:
+    params = owned_body(person.user_id, business_text(business_id))
+    path = f"/v1/attachments/{attachment_id}"
+    return forwarded(await web_state(request).ava.call("DELETE", path, params=params))

@@ -2,7 +2,8 @@
 
 `confirm_draft` saves the draft as an entry, with the person's corrections
 (✏️); `discard_draft` drops it. Confirming is a recorded request, so the
-pipeline sees how many drafts are confirmed or corrected.
+pipeline sees how many drafts are confirmed or corrected. Either way the draft's own
+request is graded (D33): was it kept as Ava read it, with the category she chose?
 """
 
 import uuid
@@ -10,14 +11,17 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from sqlalchemy import delete
+from sqlalchemy import delete, exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.categories import choices_for, remember_category
 from ava.content.tables import entry_drafts, ledger_entries
 from ava.drafts import refused
 from ava.gates import Admission, RefusedError, admit, remember_result
-from ava.metadata.vocabulary import RequestKind, RequestStatus, StepKind
+from ava.graders import Grade, grade_draft
+from ava.metadata.tables import requests
+from ava.metadata.vocabulary import Grader, RequestKind, RequestStatus, StepKind
+from ava.metadata.writer import record_grades
 from ava.owners import owner_of
 from ava.parsing.amount import MAX_ENTRY_RUPIAH
 from ava.recording import Recorder
@@ -124,6 +128,14 @@ async def _save_entry(
                 category=category,
             )
         )
+    kept_as_read = (name, amount, occurred_on, category) == (
+        draft.transaction_name,
+        draft.amount_minor,
+        draft.occurred_on,
+        draft.category,
+    )
+    grades = grade_draft(kept_as_read=kept_as_read, kept_category=category == draft.category)
+    await _grade_draft_request(connection, draft.request_id, grades)
     return {
         "status": "saved",
         "entry_id": str(entry_id),
@@ -163,11 +175,29 @@ async def confirm_draft(
         return {"request_id": str(recorder.request_id), "status": problem.status}
 
 
+async def _grade_draft_request(
+    connection: AsyncConnection, request_id: uuid.UUID, grades: list[Grade]
+) -> None:
+    """Grades the request that made the draft, if its row is there (a draft made outside a
+    request, as in some tests, has none to grade)."""
+    has_request = await connection.scalar(
+        select(exists().where(requests.c.request_id == request_id))
+    )
+    if has_request:
+        await record_grades(connection, [grade.record(request_id) for grade in grades])
+
+
 async def discard_draft(
     connection: AsyncConnection, admission: Admission, draft_id: uuid.UUID
 ) -> bool:
     """Drops a draft the person turned down; False if there was none of theirs."""
-    result = await connection.execute(
-        delete(entry_drafts).where(entry_drafts.c.draft_id == draft_id, *_owns_draft(admission))
+    dropped = await connection.execute(
+        delete(entry_drafts)
+        .where(entry_drafts.c.draft_id == draft_id, *_owns_draft(admission))
+        .returning(entry_drafts.c.request_id)
     )
-    return result.rowcount > 0
+    request_id = dropped.scalar()
+    if request_id is None:
+        return False
+    await _grade_draft_request(connection, request_id, [Grade(Grader.DRAFT_KEPT, False)])
+    return True

@@ -6,11 +6,7 @@ import { signinTokenFrom } from '@/lib/signin'
 
 describe('money', () => {
   it('writes rupiah with dots between thousands', () => {
-    expect(formatMoney(35000, 'IDR')).toBe('Rp35.000')
-  })
-
-  it('writes other currencies from minor units', () => {
-    expect(formatMoney(1250, 'USD')).toBe('12.50 USD')
+    expect(formatMoney(35000)).toBe('Rp35.000')
   })
 
   it('reads typed rupiah amounts', () => {

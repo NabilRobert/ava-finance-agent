@@ -1,114 +1,106 @@
 <script setup lang="ts">
-// Asking Ava about the entries, like a chat: each answer appears as it is written. The
-// side column starts a new conversation and lists this visit's questions; nothing of
-// the conversation is kept after the page closes.
-import { ArrowUp, Plus, ShieldCheck } from 'lucide-vue-next'
-import { computed, nextTick, ref } from 'vue'
+// Ask: questions and entries in one conversation, "sama saja". On a desktop the chat is a
+// fixed column, newest at the bottom under a fading top edge, the composer pinned below,
+// and a side column for a new conversation and this visit's questions. On a phone the
+// composer sits just above the bottom bar.
+import { Lock, Plus, ShieldCheck } from 'lucide-vue-next'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ask } from '@/lib/api'
-import { failureMessage } from '@/lib/failure'
+import { useChat } from '@/lib/chat'
 import { session } from '@/lib/session'
+import AskComposer from '@/components/ask/AskComposer.vue'
+import AskEmpty from '@/components/ask/AskEmpty.vue'
 import AvaMark from '@/components/ask/AvaMark.vue'
-import ChatTurn, { type Turn } from '@/components/ask/ChatTurn.vue'
+import ChatTurn from '@/components/ask/ChatTurn.vue'
 
 const { t } = useI18n()
-const question = ref('')
-const turns = ref<Turn[]>([])
-const isAnswering = ref(false)
-const bottom = ref<HTMLElement | null>(null)
-const examples = computed(() => [t('ask.examples.coffee'), t('ask.examples.bills'), t('ask.examples.weekly')])
+const { turns, isBusy, send, saved, reset } = useChat(() => session.businessId)
+const log = ref<HTMLElement | null>(null)
+const composer = ref<InstanceType<typeof AskComposer> | null>(null)
 const suggestions = computed(() => [t('ask.suggestions.biggest'), t('ask.suggestions.compare')])
 
-const clock = (): string => new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-
-async function streamInto(turn: Turn): Promise<void> {
-  for await (const event of await ask(turn.question, session.businessId)) {
-    if (event.text) turn.answer += event.text
-    if (event.status === 'refused') turn.problem = t('common.refused', { reason: event.reason ?? '' })
-    if (event.type === 'error') turn.problem = t('ask.failed')
-  }
-}
-
-async function send(text = question.value): Promise<void> {
-  if (!text.trim() || isAnswering.value) return
-  turns.value.push({ question: text.trim(), askedAt: clock(), answer: '', problem: '' })
-  const turn = turns.value[turns.value.length - 1] as Turn // the reactive copy, so the answer streams in
-  question.value = ''
-  isAnswering.value = true
-  try {
-    await streamInto(turn)
-  } catch (error) {
-    turn.problem = failureMessage(error)
-  } finally {
-    isAnswering.value = false
+// Keep the newest message in view as answers stream in.
+watch(
+  () => turns.value.map((turn) => turn.answer.length + Number(turn.isDone)).join(),
+  async () => {
     await nextTick()
-    bottom.value?.scrollIntoView({ block: 'end', behavior: 'smooth' })
-  }
-}
+    log.value?.scrollTo?.({ top: log.value.scrollHeight, behavior: 'smooth' })
+  },
+)
 </script>
 
 <template>
   <div class="grid gap-9 lg:grid-cols-[minmax(0,1fr)_250px]">
-    <div class="flex max-w-[820px] flex-col gap-4">
-      <div v-if="!turns.length" class="flex flex-col gap-[22px] py-4">
-        <div class="flex items-center gap-[18px]">
-          <AvaMark large />
-          <div class="flex flex-col gap-1">
-            <span class="text-[26px] leading-tight font-semibold md:text-[30px]">{{ $t('ask.emptyTitle') }}</span>
-            <span class="text-base leading-normal text-muted">{{ $t('ask.emptyNote') }}</span>
-          </div>
-        </div>
-        <div class="grid gap-2.5 sm:grid-cols-2">
-          <button
-            v-for="example in examples"
-            :key="example"
-            class="flex flex-col gap-1 rounded-xs border border-line bg-card px-4 py-3.5 text-left hover:bg-sunk"
-            @click="send(example)"
+    <div class="flex min-w-0 flex-col gap-3 md:h-[calc(100dvh-170px)]">
+      <header v-if="turns.length" class="flex items-center gap-3 md:hidden">
+        <AvaMark size="header" />
+        <span class="flex flex-col">
+          <span class="text-xl font-semibold">{{ $t('ask.title') }}</span>
+          <span class="flex items-center gap-1.5 text-[13px] text-muted"
+            ><Lock class="size-3" aria-hidden="true" />{{ $t('ask.onlyFromYours') }}</span
           >
-            <span class="text-xs tracking-[0.07em] text-brand-ink uppercase">{{ $t('ask.kindAsk') }}</span>
-            <span class="text-[17px] italic">“{{ example }}”</span>
+        </span>
+      </header>
+      <AskEmpty v-if="!turns.length" class="max-md:pb-32" @pick="send($event, [])" />
+      <div
+        v-else
+        ref="log"
+        class="flex flex-1 flex-col gap-3 pt-1 max-md:pb-44 md:min-h-0 md:overflow-y-auto md:[mask-image:linear-gradient(to_bottom,transparent_0,#000_56px)]"
+      >
+        <div class="mt-auto" />
+        <ChatTurn
+          v-for="(turn, index) in turns"
+          :key="turn.id"
+          :turn="turn"
+          :business-id="session.businessId"
+          :waiting="isBusy && index === turns.length - 1"
+          @saved="saved(turn, $event)"
+          @discarded="turn.draft = null"
+        />
+      </div>
+      <div
+        class="flex flex-col gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-[72px] max-md:z-10 max-md:bg-linear-to-b max-md:from-transparent max-md:to-page max-md:to-30% max-md:px-3 max-md:pt-6 max-md:pb-2.5"
+      >
+        <div v-if="turns.length && !isBusy" class="flex gap-2 overflow-x-auto max-md:flex-nowrap md:flex-wrap">
+          <button
+            v-for="suggestion in suggestions"
+            :key="suggestion"
+            class="h-9 shrink-0 rounded-xs border border-line bg-card px-3.5 text-[15px] transition duration-(--dur-ui) hover:-translate-y-px hover:border-plum hover:text-plum-ink md:bg-page"
+            @click="send(suggestion, [])"
+          >
+            {{ suggestion }}
+          </button>
+          <button
+            class="h-9 shrink-0 rounded-xs border border-line bg-card px-3.5 text-[15px] transition duration-(--dur-ui) hover:-translate-y-px hover:border-plum hover:text-plum-ink md:bg-page"
+            @click="composer?.focus()"
+          >
+            {{ $t('ask.suggestions.note') }}
           </button>
         </div>
+        <AskComposer ref="composer" :busy="isBusy" @send="send" />
+        <span class="flex items-center gap-2 text-sm text-muted max-md:hidden">
+          <ShieldCheck class="size-4 shrink-0" aria-hidden="true" />{{
+            turns.length ? $t('common.privacy') : $t('ask.privacyShort')
+          }}
+        </span>
       </div>
-      <ChatTurn v-for="(turn, index) in turns" :key="index" :turn="turn" />
-      <div v-if="turns.length && !isAnswering" class="flex flex-wrap gap-2">
-        <button
-          v-for="suggestion in suggestions"
-          :key="suggestion"
-          class="h-9 rounded-xs border border-line bg-page px-3.5 text-[15px] hover:bg-sunk"
-          @click="send(suggestion)"
-        >
-          {{ suggestion }}
-        </button>
-      </div>
-      <form
-        ref="bottom"
-        class="flex items-center gap-2.5 rounded-xs border border-line bg-card py-[5px] pr-[5px] pl-[18px] shadow-[0_4px_14px_rgb(6_24_32/0.06)]"
-        @submit.prevent="send()"
-      >
-        <input
-          v-model="question"
-          class="min-w-0 flex-1 bg-transparent text-lg placeholder:text-muted focus:outline-none"
-          :placeholder="$t('ask.placeholder')"
-          :aria-label="$t('ask.placeholder')"
-        />
-        <button class="btn btn-primary size-11 px-0" :disabled="isAnswering" :aria-label="$t('ask.send')">
-          <ArrowUp class="size-5" aria-hidden="true" />
-        </button>
-      </form>
-      <span class="flex items-center gap-2 text-sm text-muted"
-        ><ShieldCheck class="size-4 shrink-0" aria-hidden="true" />{{ $t('common.privacy') }}</span
-      >
     </div>
     <aside class="flex flex-col gap-6 border-line max-lg:hidden lg:border-l lg:pl-7">
-      <button class="btn btn-quiet" :disabled="!turns.length" @click="turns = []">
+      <button class="btn btn-quiet" @click="reset">
         <Plus class="size-4" aria-hidden="true" />{{ $t('ask.newChat') }}
       </button>
-      <div v-if="turns.length" class="flex flex-col gap-0.5">
+      <div class="flex min-h-0 flex-col gap-0.5 overflow-y-auto">
         <span class="kicker pb-1.5">{{ $t('ask.history') }}</span>
-        <span v-for="(turn, index) in turns" :key="index" class="py-2 text-[15px] leading-snug">{{
-          turn.question
-        }}</span>
+        <span v-if="!turns.length" class="text-[15px] leading-snug text-muted">{{ $t('ask.historyEmpty') }}</span>
+        <span
+          v-for="turn in turns"
+          :key="turn.id"
+          class="-mx-2.5 flex flex-col gap-px rounded-xs px-2.5 py-2"
+          :class="turn === turns[turns.length - 1] ? 'bg-sunk' : ''"
+        >
+          <span class="text-[15px] leading-snug">{{ turn.text }}</span>
+          <span class="text-[13px] text-muted">{{ turn.askedAt }}</span>
+        </span>
       </div>
       <div class="mt-auto flex flex-col gap-2 border-t border-line pt-4">
         <span class="kicker">{{ $t('ask.canAnswer') }}</span>

@@ -5,10 +5,13 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getJson, postJson } from '@/lib/api'
-import { shortDate } from '@/lib/month'
+import { timeAgo } from '@/lib/dates'
 import type { Lang } from '@/lib/preferences'
+import { session } from '@/lib/session'
 import type { Approvals } from '@/lib/types'
 import ApprovalList, { type Waiting } from '@/components/ApprovalList.vue'
+import BusyLabel from '@/components/BusyLabel.vue'
+import LoadingBlock from '@/components/LoadingBlock.vue'
 import SectionHead from '@/components/SectionHead.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 
@@ -18,13 +21,19 @@ const emit = defineEmits<{ decided: [] }>()
 const { t, locale } = useI18n()
 const waiting = ref<Approvals | null>(null)
 const kind = ref<Kind>('people')
+const busyPath = ref('') // a decision on its way: an item's path, or 'all'
 
-const when = (requestedAt: string): string => shortDate(requestedAt.slice(0, 10), locale.value as Lang)
+function when(requestedAt: string): string {
+  const ago = timeAgo(locale.value as Lang, requestedAt)
+  return ago.unit === 'date' ? ago.date : t(`admin.ago.${ago.unit}`, { n: ago.n })
+}
 const lists = computed<Record<Kind, Waiting[]>>(() => ({
   people: (waiting.value?.users ?? []).map((user) => ({
     key: user.user_id,
     label: user.display_name,
-    detail: [user.username ? `@${user.username}` : '', when(user.requested_at)].filter(Boolean).join(' · '),
+    detail: [user.username ? `@${user.username}` : '', t('admin.signedUp', { when: when(user.requested_at) })]
+      .filter(Boolean)
+      .join(' · '),
     path: `users/${user.user_id}`,
   })),
   businesses: (waiting.value?.businesses ?? []).map((business) => ({
@@ -47,40 +56,90 @@ const kinds = computed(() =>
   })),
 )
 const shown = computed(() => lists.value[kind.value])
+const EMPTY_KEYS: Record<Kind, string> = {
+  people: 'admin.emptyPeople',
+  businesses: 'admin.emptyBusinesses',
+  members: 'admin.emptyMembers',
+}
+const pendingCount = computed(
+  () => lists.value.people.length + lists.value.businesses.length + lists.value.members.length,
+)
+// The admin's own account can be waiting too: they still review everyone else (D23).
+const isSelfWaiting = computed(() => session.me?.status === 'pending')
 
 async function load(): Promise<void> {
   waiting.value = await getJson<Approvals>('/api/admin/approvals')
 }
 
 async function decide(path: string, approve: boolean): Promise<void> {
-  await postJson(`/api/admin/approvals/${path}`, { approve })
-  await load()
-  emit('decided')
+  busyPath.value = path
+  try {
+    await postJson(`/api/admin/approvals/${path}`, { approve })
+    await load()
+    emit('decided')
+  } finally {
+    busyPath.value = ''
+  }
 }
 
 // One at a time, so a refusal stops the rest and the list shows what's left.
 async function approveAll(): Promise<void> {
-  for (const item of shown.value) await postJson(`/api/admin/approvals/${item.path}`, { approve: true })
-  await load()
-  emit('decided')
+  busyPath.value = 'all'
+  try {
+    for (const item of shown.value) await postJson(`/api/admin/approvals/${item.path}`, { approve: true })
+    await load()
+    emit('decided')
+  } finally {
+    busyPath.value = ''
+  }
 }
 
 onMounted(load)
 </script>
 
 <template>
-  <section v-if="waiting" class="flex max-w-[760px] flex-col gap-3.5">
-    <SectionHead :title="$t('admin.queue')" />
-    <div class="flex flex-wrap items-center gap-3">
-      <SegmentedControl v-model="kind" :options="kinds" :label="$t('admin.queue')" />
-      <button
-        v-if="shown.length > 1"
-        class="text-[15px] whitespace-nowrap text-plum-ink sm:ml-auto"
-        @click="approveAll"
-      >
-        {{ $t('admin.approveAll', { n: shown.length }) }}
-      </button>
+  <div class="flex max-w-[760px] flex-col gap-7">
+    <p v-if="isSelfWaiting" class="m-0 rounded-xs border border-plum bg-card px-4 py-3 text-base" role="status">
+      {{ $t('admin.selfWaiting') }}
+    </p>
+    <div v-if="waiting" class="flex flex-col gap-0.5">
+      <span class="text-sm text-muted">{{ $t('admin.pending') }}</span>
+      <span class="text-4xl font-semibold tracking-[-0.01em] text-plum-ink">{{ pendingCount }}</span>
+      <span class="text-sm text-muted">
+        {{
+          $t('admin.pendingSummary', {
+            people: lists.people.length,
+            businesses: lists.businesses.length,
+            members: lists.members.length,
+          })
+        }}
+      </span>
     </div>
-    <ApprovalList :items="shown" @decide="decide" />
-  </section>
+    <section class="flex flex-col gap-3.5">
+      <SectionHead :title="$t('admin.queue')" />
+      <LoadingBlock v-if="!waiting" kind="rows" :rows="3" />
+      <div v-else class="flex flex-wrap items-center gap-3">
+        <SegmentedControl v-model="kind" class="max-md:w-full" :options="kinds" :label="$t('admin.queue')" stretch />
+        <button
+          v-if="shown.length"
+          class="flex items-center gap-1.5 text-[15px] whitespace-nowrap text-plum-ink sm:ml-auto"
+          :disabled="Boolean(busyPath)"
+          @click="approveAll"
+        >
+          <BusyLabel
+            :busy="busyPath === 'all'"
+            :label="$t('admin.approveAll', { n: shown.length })"
+            :busy-label="$t('loading.approving')"
+          />
+        </button>
+      </div>
+      <ApprovalList
+        v-if="waiting"
+        :items="shown"
+        :busy-path="busyPath"
+        :empty-text="$t(EMPTY_KEYS[kind])"
+        @decide="decide"
+      />
+    </section>
+  </div>
 </template>

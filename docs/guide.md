@@ -117,7 +117,7 @@ flowchart TD
 
 1. **Every request passes the gates** in `src/ava/gates.py: admit`: the
    caller's key and an idempotency key (G1), the transaction's fields for an
-   attach (G2), a known user who isn't being deleted (G3), membership of the
+   attach, in rupiah only (G2), a known user who isn't being deleted (G3), membership of the
    business (G4), and last the idempotency lookup (G5). A refusal is recorded
    with its reason and returned with a matching HTTP status
    (`src/ava/api.py: REFUSAL_STATUS`).
@@ -331,7 +331,9 @@ flowchart TD
    + in the middle) from it; `App.vue` sends anyone who opens a page they
    may not to Home, or a waiting admin to Admin. The web back end answers
    any page address with the app's `index.html` (`web/app.py: PageFiles`),
-   so reloading `/entries` works.
+   so reloading `/entries` works. The browser asks for `index.html` again on
+   every visit (`no-cache`), so it never runs an old build after a deploy;
+   the built files in `assets/` are named by their content and kept for good.
 8. **The look** (`web/src/style.css`, from the Claude Design proposal):
    "a quiet ledger, set in type". One serif (Source Serif 4, bundled with
    `@fontsource`), 2px corners, the palette's five colours and the tokens the
@@ -343,15 +345,59 @@ flowchart TD
    element always wins. Components use these names, never a colour of their
    own; each category has one colour (`web/src/lib/categories.ts`).
 9. **The words** (`web/src/i18n/`): Indonesian first, English as the switch
-   (vue-i18n). `id.ts` holds every message; `en.ts` is typed against it, so a
-   missing key fails the type check. `switchLang` changes the language and
-   remembers it in this browser. A failed call is worded by
+   (vue-i18n). Each language has three files: `id/app.ts` (navigation, the
+   frame, buttons, drafts, sign-in), `id/pages.ts` (each page's words) and
+   `id/records.ts` (the edit drawer, category menu and receipt viewer); the
+   `en/` files are typed against them, so a missing key
+   fails the type check. `switchLang` changes the language and remembers it
+   in this browser. A failed call is worded by
    `web/src/lib/failure.ts: failureMessage`.
+10. **The motion** (`web/src/motion.css`, `page-turn.css`): the design's
+    board "Like opening a notebook". Reveals are utilities: `animate-ink`
+    with a `pen-nib` (drafts, the month total), `animate-drop` and
+    `highlighter` (a saved row), `animate-lift-off` (a draft not saved,
+    after its strike), `animate-word` and `animate-tab` (Ask's answer and
+    its sources), and pencil scribbles (`ScribbleLines.vue`) where rows
+    load. Pages turn between routes (`lib/pageTurn.ts`), and the cover
+    opens once per session (`layout/NotebookCover.vue`). With reduced
+    motion each reveal is a 120ms fade.
+11. **Ask, question or entry** (`web/src/lib/chat.ts: useChat`): a message
+    is first read as an entry by Ava's rules (`POST /api/entries/drafts`,
+    no model). A draft shows in the chat to save; anything else is asked
+    as a question and streams in. Receipts sent with it are attached once
+    the entry is saved.
+12. **Changing a saved entry** (D32): on Entries, the name opens the edit
+    drawer (`components/entries/EntryDrawer.vue`), the category its menu or,
+    on a phone, its sheet (`CategoryCell.vue`), and the receipt column the
+    viewer (`components/receipts/ReceiptViewer.vue`); Ask's sources open
+    the viewer too. They call `PATCH`/`DELETE /api/entries/{id}`
+    (`src/web/routes_entries.py`) and `GET`/`DELETE /api/attachments/{id}`
+    (`src/web/routes_receipts.py`), which forward to Ava's
+    `src/ava/api_entries.py` and `api_receipts.py`. The work is in
+    `src/ava/entry_changes.py: change_entry, delete_entry` and
+    `src/ava/receipts.py: open_receipt, delete_receipt`. Drawers and sheets
+    share `components/OverlayPanel.vue`; their motion is `web/src/drawer.css`.
+13. **Grades, traces and the admin's dashboard** (D33): when an answer ends,
+    `src/ava/ask.py: _conclude` grades it (`src/ava/graders.py: grade_answer`)
+    and `_finish` writes the grades (`metadata/writer.py: record_grades`) beside
+    the request. `src/ava/judge.py: maybe_judge` then lets a model score a
+    sample in the background. Saving or dropping a draft grades the draft's own
+    request (`src/ava/confirm.py`). Every step is a span
+    (`src/ava/recording.py: Recorder.step`), so agent-observability shows each
+    request step by step. The admin's "Proses Ava" page
+    (`web/src/pages/ActivityPage.vue`) reads `/api/admin/activity`
+    (`src/web/routes_business.py`), which forwards to
+    `src/ava/api_activity.py` and `src/ava/activity.py`.
 
 ## Glossary
 
 | Word | Meaning | In the code |
 |---|---|---|
+| Grade | One check's verdict on one request (passed or not, and the AI judge's 1-5 score), kept in the `grades` table, never with the text | `src/ava/graders.py`, `src/ava/judge.py` |
+| AI judge | A model that scores a sample of answers after they're sent, from what the answer model saw | `src/ava/judge.py` |
+| Step span | One step of a request (gate, generate, judge...) as a span in agent-observability's viewer, under the request's span | `src/ava/recording.py: Recorder.step` |
+| Receipt (struk) | A photo or PDF attached to an entry, kept encrypted on the server's disk; Ava never reads it, and only its owner can open it | `src/ava/attach.py`, `src/ava/receipts.py` |
+| Edit drawer | The panel that slides in from the right (the whole screen on a phone) to change or delete a saved entry | `web/src/components/entries/EntryDrawer.vue` |
 | Metadata | What happened to a request (kind, status, timings, tokens), never its content | `src/ava/metadata/tables.py` |
 | Request id | A UUIDv7: an id that starts with the time, so ids sort by when they were made | `src/ava/ids.py: uuid7` |
 | Schema version | A number on every row saying which shape it has; the warehouse refuses shapes it doesn't know | `SCHEMA_VERSION` in `tables.py` |
@@ -378,7 +424,7 @@ flowchart TD
 | Approval | A newcomer from Telegram is a pending user until Arthur approves them; the gates refuse them (`awaiting_approval`) until then, and their Telegram name is kept only until he decides | `src/ava/approvals.py`, `ava approvals` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `api_entries.py` |
 | Taught word | A word of an entry's name that the owner filed in a category by changing a draft's category; it wins over the word lists and the model next time, for that owner only | `src/ava/categories.py`, `category_words` |
-| Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction and currency, so a salary never counts as spending | `ledger_entries.direction`, `entries.py` |
+| Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction, so a salary never counts as spending. Ava keeps rupiah only; other currencies may come in v2 | `ledger_entries.direction`, `entries.py` |
 | Fake Telegram | The tests' stand-in for Telegram's Bot API: it records what the bot sends and answers like Telegram, so whole conversations run with no network | `tests/fake_telegram.py` |
 | Business | Entries kept together for a shop or team. It waits for Arthur's approval, and so does each member who joins | `src/ava/businesses.py`, `api_people.py` |
 | Invite link | `t.me/<bot>?start=join_<token>`: opens the bot, which asks to join the business. Ava keeps only the token's hash, and links expire after 7 days | `businesses.py: create_invite, join_business` |
@@ -457,10 +503,27 @@ flowchart TD
   to Ava with `state.ava.call`), the page in `web/src/pages/`, and one line in
   `web/src/lib/pages.ts` (its address, label, icon and audience; add its name
   to `SIDEBAR`, `BOTTOM_BAR` or `MORE`), with its label in both
-  `web/src/i18n/id.ts` and `en.ts`. Changes need `Change` (the CSRF check),
+  `web/src/i18n/id/app.ts` and `en/app.ts`. Changes need `Change` (the CSRF check),
   reads `Person`.
-- **Change the app's wording:** `web/src/i18n/id.ts` (Indonesian) and `en.ts`
-  (English); the type check catches a key that's in one but not the other.
+- **Change the app's wording:** `web/src/i18n/id/` (Indonesian) and `en/`
+  (English), `app.ts`, `pages.ts` or `records.ts`; the type check catches a key that's in
+  one but not the other.
+- **Change a motion:** `web/src/motion.css` (durations are the `--dur-*`
+  tokens in `style.css`); the page turn is in `page-turn.css`.
+- **Change what can be edited on a saved entry:** `EntryChanges` in
+  `src/ava/entry_changes.py`, `EntryChangeBody` in `src/ava/api_entries.py` and
+  `src/web/routes_entries.py`, and the fields in
+  `web/src/components/entries/EntryFields.vue`.
+- **Add a grader:** a value in `Grader` (`src/ava/metadata/vocabulary.py`), a
+  migration that replaces the `grader` CHECK constraint, its check in
+  `src/ava/graders.py`, and its name in `web/src/i18n/*/activity.ts`.
+- **Change how often the AI judge grades, or its rubric:** `AVA_JUDGE_SAMPLE_RATE`;
+  `INSTRUCTIONS` and `PASSING_SCORE` in `src/ava/judge.py`.
+- **Change how many receipts an entry takes, or their size:** `MAX_FILES_PER_ENTRY`
+  and `MAX_FILE_BYTES` in `src/ava/files.py`, and the same two numbers in
+  `web/src/lib/receipts.ts` (`MAX_RECEIPTS`, `MAX_RECEIPT_BYTES`).
+- **Change how an opened receipt is sent** (headers, inline or download):
+  `SAFE_FILE_HEADERS` and `open_file` in `src/ava/api_receipts.py`.
 - **Change a colour:** only in `web/src/style.css` (light, then both dark
   blocks); a category's colour is in `web/src/lib/categories.ts`.
 - **Change how long a sign-in or a session lasts:** `MAX_LOGIN_AGE` in
