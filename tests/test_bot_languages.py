@@ -9,6 +9,7 @@ import pytest
 
 from bot.answers import _final_text, _Streamed  # pyright: ignore[reportPrivateUsage]
 from bot.language import LANGUAGES
+from bot.layout import welcome
 from bot.lines_en import EN
 from bot.lines_id import ID
 from bot.lines_ja import JA
@@ -52,22 +53,22 @@ async def test_a_japanese_telegram_is_welcomed_and_helped_in_japanese(talk: Conv
     await _approved_in(talk, "ja")
     await talk.person.say("/start")
     await talk.person.say("/help")
-    assert talk.seen()[-2] == JA.welcome
+    assert talk.seen()[-2] == welcome(JA).as_kwargs()["text"]
     assert talk.seen()[-1].startswith(JA.help_intro)
 
 
 async def test_an_indonesian_telegram_drafts_and_saves_in_indonesian(talk: Conversation) -> None:
     await _approved_in(talk, "id")
     await talk.person.say("kopi 35rb")
-    assert talk.seen()[-1].startswith("Pengeluaran: kopi, Rp35.000")
+    assert talk.seen()[-1].startswith("kopi · Rp35.000\nPengeluaran · Makan")
     await talk.person.tap(last_buttons(talk.session)[0])
-    assert talk.seen()[-1] == "Tersimpan: kopi, Rp35.000."
+    assert talk.seen()[-1].startswith("✅ Tersimpan\nkopi · Rp35.000\nPengeluaran · Makan")
 
 
 async def test_any_other_telegram_language_gets_english(talk: Conversation) -> None:
     await _approved_in(talk, "pt-br")
     await talk.person.say("/start")
-    assert talk.seen()[-1] == EN.welcome
+    assert talk.seen()[-1] == welcome(EN).as_kwargs()["text"]
 
 
 def test_a_question_in_another_language_gets_the_fixed_line_in_the_person_s() -> None:

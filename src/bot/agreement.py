@@ -16,6 +16,7 @@ from aiogram.types import (
     Message,
     User,
 )
+from aiogram.utils.formatting import Bold, Text
 
 from ava_client import AvaClient
 from bot.language import Language, language_of
@@ -119,6 +120,12 @@ def agreement_buttons(
     return InlineKeyboardMarkup(inline_keyboard=[row])
 
 
+def with_bold_heading(summary: str) -> Text:
+    """The summary's first line in bold, so the request to accept stands out."""
+    heading, newline, rest = summary.partition("\n")
+    return Text(Bold(heading), newline, rest)
+
+
 async def show_agreement(
     reply_to: Message,
     who: User,
@@ -134,9 +141,9 @@ async def show_agreement(
         await reply_to.answer(UNAVAILABLE[language])  # Yosan won't show an agreement naming nobody
         return
     version = int(agreement["version"])
+    summary = SUMMARY[language].format(version=version, url=terms_url(web_url))
     await reply_to.answer(
-        SUMMARY[language].format(version=version, url=terms_url(web_url)),
         reply_markup=agreement_buttons(language, version, invite_token),
-        parse_mode=None,
         link_preview_options=LinkPreviewOptions(is_disabled=True),
+        **with_bold_heading(summary).as_kwargs(),
     )

@@ -74,9 +74,19 @@ def test_a_list_line_with_words_after_its_amount_keeps_the_list() -> None:
     )
 
 
-def test_a_long_name_in_a_list_of_amounts_is_shortened_to_fit_a_phone() -> None:
-    shown = html("- makan siang di restoran padang: Rp50.000\n- kopi: Rp35.000")
-    assert "makan siang di res…  Rp50.000" in shown
+def test_a_name_in_a_list_of_amounts_is_never_cut() -> None:
+    shown = html("- Fore, 3 Dec: Rp38.000\n- Kopi Kenangan, 5 Dec: Rp32.000")
+    assert shown == "<pre>Fore, 3 Dec           Rp38.000\nKopi Kenangan, 5 Dec  Rp32.000</pre>"
+
+
+def test_a_name_too_long_for_a_phone_wraps_with_its_amount_on_the_first_line() -> None:
+    shown = html("- makan siang di restoran padang sederhana: Rp50.000\n- kopi: Rp35.000")
+    assert shown == (
+        "<pre>makan siang di   Rp50.000\n"
+        "restoran padang\n"
+        "sederhana\n"
+        "kopi             Rp35.000</pre>"
+    )
 
 
 def test_a_list_line_still_being_written_is_held_back_while_streaming() -> None:
@@ -95,9 +105,19 @@ def test_a_table_becomes_a_monospace_block_with_amounts_lined_up_on_the_right() 
     )
 
 
-def test_a_long_table_cell_is_shortened_so_the_line_fits_a_phone() -> None:
+def test_a_long_table_cell_wraps_under_the_header_rule() -> None:
     table = "| Entry | Total |\n|---|---|\n| makan siang di restoran padang | Rp50.000 |"
-    assert "makan siang di …  Rp50.000" in html(table)
+    assert html(table) == (
+        "<pre>Entry               Total\n"
+        "---------------  --------\n"
+        "makan siang di   Rp50.000\n"
+        "restoran padang</pre>"
+    )
+
+
+def test_a_long_japanese_name_wraps_by_screen_width() -> None:
+    shown = html("- 新宿駅前のラーメン屋さんで夜ご飯を食べた: ¥1,200\n- kopi: ¥450")
+    assert "新宿駅前のラーメン屋さ  ¥1,200\nんで夜ご飯を食べた\n" in shown
 
 
 def test_wide_characters_count_twice_when_columns_are_lined_up() -> None:

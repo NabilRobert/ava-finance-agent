@@ -254,7 +254,7 @@ flowchart TD
     terms -- Accept, new account --> admin[notice to Arthur only]
     who -- pending --> wait[“waiting for approval”]
     who -- approved --> draft["POST /v1/entries/drafts (ava/drafts.py)"]
-    draft -- draft --> buttons[✅ / ✏️ / ✖ buttons]
+    draft -- draft --> buttons["draft card: Save / Change amount / Change category / Don't save"]
     buttons -- ✅ --> confirm["POST .../confirm (ava/confirm.py): the entry is saved"]
     confirm -- photo waiting --> attach["POST /v1/attachments"]
     draft -- not an entry --> ask["POST /v1/questions, streamed (bot/answers.py)"]
@@ -277,18 +277,22 @@ for it. A question Yosan won't answer because of its language gets
    "waiting" reply and nothing else (D23).
 2. **A message** (`src/bot/handlers.py: on_text`) goes to Yosan as a draft. The
    rules (`src/ava/parsing`) read the amount (see "Inside the rules" below);
-   the bot shows the draft with buttons, or offers the amounts to choose from
-   when one is unclear.
+   the bot shows the draft as a card with buttons, or offers the amounts to
+   choose from when one is unclear. `src/bot/layout.py: draft_card` lays it out:
+   the name in bold and the amount, then Spent or Income, the category and the
+   day ("Sun 6 Dec", in the person's language), then "Save it?".
    **The category** comes from `src/ava/categories.py: choose_category`, in
    this order: words the owner taught Yosan (`category_words`), the starter
    word lists (`parsing/keywords.py`), a model's guess from the entry's name
    when the lists can't place a spending entry (`ava/categoriser.py`, its own
    `categorise` step, under the $3 cap, 6-second limit), then Lainnya (D31).
-3. **A button** (`src/bot/buttons.py`): ✅ confirms and saves the entry; ✏️
-   asks for the right amount first; 🏷️ shows the categories, and a tap saves
-   the entry in one, which Yosan remembers for the owner's next entries
-   (`confirm.py: _final_category` → `categories.py: remember_category`); ✖
-   drops the draft. On the web the category is a picker on the draft. A photo sent with a
+3. **A button** (`src/bot/buttons.py`): ✅ Save confirms and saves the entry;
+   Change amount asks for the right amount first; Change category shows the
+   categories, and a tap saves the entry in one, which Yosan remembers for the
+   owner's next entries (`confirm.py: _final_category` →
+   `categories.py: remember_category`); Don't save drops the draft. The card then
+   keeps the entry under a heading, "✅ Saved" or "Not saved" with the entry
+   struck through (`layout.py: saved_card`, `not_saved_card`). On the web the category is a picker on the draft. A photo sent with a
    caption is fetched from Telegram only now and attached to the new entry.
 4. **A question** (anything that isn't an entry) is asked through
    `src/bot/answers.py: stream_answer`, which edits one message at most once a
@@ -298,7 +302,8 @@ for it. A question Yosan won't answer because of its language gets
    is sent as text plus entities, not HTML, so nothing needs escaping. Figures
    get one fixed template: the model writes a plain list (`- Makan: Rp185.000`),
    and a list whose lines all end in an amount becomes a monospace block, names
-   on the left and amounts lined up on the right (`_figures_block`); a markdown
+   on the left and amounts lined up on the right (`_figures_block`). A long name
+   wraps onto the next line inside the block, never cut; a markdown
    table gets the same look. While the answer is still arriving, a half-written
    citation, list line, table row or `**` is held back.
 5. **Delete** (`/delete`, then a button) asks Yosan to delete the person, which
@@ -557,7 +562,7 @@ flowchart TD
    outcome (`record_saved_draft`, `src/ava/chat.py: mark_draft`). A ✅ or ❌ on a draft
    that was already saved or turned down, perhaps on the other channel, gets
    `draft_not_found` with that outcome (`src/ava/api_chat.py: gone_draft`), and the
-   bot (`src/bot/replies.py: gone_text`) and the web's draft card
+   bot (`src/bot/layout.py: gone_card`) and the web's draft card
    (`web/src/lib/goneDraft.ts`, `components/DraftCard.vue`) say so instead of
    "that draft is gone".
 3. **A question brings the thread's memory** (`src/ava/chat_memory.py:
@@ -757,14 +762,15 @@ flowchart TD
   `money` in `src/bot/replies.py` and `web/src/lib/money.ts`.
 - **Change what the bot says:** the line in each of `src/bot/lines_en.py`,
   `lines_id.py` and `lines_ja.py` (a new line is a field in `src/bot/lines.py:
-  Lines` first, so a missing translation fails the type check); how a line is
-  filled in, in `src/bot/replies.py`; what the bot does with a message in
+  Lines` first, so a missing translation fails the type check); where the words
+  go and what is bold (cards, welcome, help), in `src/bot/layout.py`; the
+  buttons, in `src/bot/replies.py`; what the bot does with a message in
   `handlers.py`, with a button in `buttons.py`.
 - **Add a bot language:** a `lines_<code>.py`, its code in `Language` and
   `language_of` (`src/bot/language.py`), in `LINES` (`replies.py`) and in
   `publish_commands` (`app.py`).
 - **Change how answers look on Telegram:** `src/bot/formatting.py` (the figures
-  template: `_aligned`, widths `MAX_LABEL_WIDTH` and `MAX_CELL_WIDTH`); what the
+  template: `_aligned`; where long names wrap: `LABEL_WRAP_WIDTH`, `CELL_WRAP_WIDTH`); what the
   model is asked to write (brevity, `- name: Rp35.000` lines) is the `FORMAT:`
   part of `RULES` in `src/ava/ask_prompts.py`.
 - **Approve newcomers, businesses and members:** the Admin page of the web app.

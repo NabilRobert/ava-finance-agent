@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Lines:
+    greeting: str  # the welcome's bold first line
     welcome: str
     # People not yet let in get these fixed lines and nothing else: no call to the model,
     # and after a few messages not even these (newcomer_limit.py).
@@ -35,25 +36,30 @@ class Lines:
     choose_category: str
     ask_amount: str
     amount_not_read: str
-    discarded: str
     draft_gone: str
     already_saved: str
     already_discarded: str
     answer_failed: str
-    delete_ask: str
+    delete_question: str  # bold, above delete_note
+    delete_note: str
     delete_not_done: str
     undone: str
     nothing_to_undo: str
     new_topic: str
     deletion_pending: str  # {day}
-    # A draft and what became of it.
+    # A draft card and what became of it (bot/layout.py lays them out).
     spent: str
     income: str
-    draft: str  # {kind} {name} {amount} {category} {when}
+    save_question: str
     which_amount: str  # {name}
-    saved: str  # {name} {amount}
-    saved_with_photo: str  # {name} {amount}
-    already_saved_as: str  # {name} {amount}
+    saved_heading: str
+    saved_with_photo_heading: str
+    already_saved_heading: str
+    not_saved_heading: str
+    # A day on a card: date_pattern with {weekday} {day} {month}, from these names.
+    date_pattern: str
+    weekdays: tuple[str, str, str, str, str, str, str]  # Monday first
+    months: tuple[str, str, str, str, str, str, str, str, str, str, str, str]
     # "25rb" from someone whose home is yen: read as rupiah, said under the draft (D39).
     implied_rupiah: str
     # The home currency, asked once of a newcomer after Accept (D39).
