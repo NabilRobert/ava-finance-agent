@@ -21,14 +21,19 @@ from ava.metadata.vocabulary import RefusalReason
 WINDOW_MINUTES: Final = 10
 QUESTIONS_PER_WINDOW: Final = 10
 ENTRIES_PER_WINDOW: Final = 30
+EXPORTS_PER_WINDOW: Final = 3  # each one opens every receipt: heavy, and rarely wanted twice
 
 
 class PersonLimits:
     def __init__(
-        self, questions: int = QUESTIONS_PER_WINDOW, entries: int = ENTRIES_PER_WINDOW
+        self,
+        questions: int = QUESTIONS_PER_WINDOW,
+        entries: int = ENTRIES_PER_WINDOW,
+        exports: int = EXPORTS_PER_WINDOW,
     ) -> None:
         self._questions = RateLimitItemPerMinute(questions, WINDOW_MINUTES)
         self._entries = RateLimitItemPerMinute(entries, WINDOW_MINUTES)
+        self._exports = RateLimitItemPerMinute(exports, WINDOW_MINUTES)
         self._limiter = MovingWindowRateLimiter(MemoryStorage())
 
     async def admit_question(self, user_id: uuid.UUID) -> None:
@@ -36,6 +41,9 @@ class PersonLimits:
 
     async def admit_entry(self, user_id: uuid.UUID) -> None:
         await self._admit(self._entries, user_id, "entry")
+
+    async def admit_export(self, user_id: uuid.UUID) -> None:
+        await self._admit(self._exports, user_id, "export")
 
     async def _admit(self, limit: RateLimitItem, user_id: uuid.UUID, kind: str) -> None:
         if not self._limiter.hit(limit, str(user_id), kind):

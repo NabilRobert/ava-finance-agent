@@ -93,7 +93,10 @@ async def _add_receipts(
         per_day[day.isoformat()] += 1
         name = f"{RECEIPTS_FOLDER}/struk-{day.isoformat()}-{per_day[day.isoformat()]}"
         content = open_sealed(data_key, sealed, attachment_id.bytes)
-        archive.writestr(f"{name}.{EXTENSIONS.get(media_type, 'bin')}", content)
+        # Stored, not deflated: the images are compressed already, and deflating them
+        # again would only spend the event loop's time.
+        extension = EXTENSIONS.get(media_type, "bin")
+        archive.writestr(f"{name}.{extension}", content, compress_type=zipfile.ZIP_STORED)
         added += 1
     return added
 

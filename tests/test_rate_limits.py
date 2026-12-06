@@ -12,7 +12,8 @@ from ava.metadata.tables import requests
 from ava.rate_limits import PersonLimits
 from bot import replies
 from bot.answers import _final_text, _Streamed  # pyright: ignore[reportPrivateUsage]
-from bot.reply_limit import ReplyLimit
+from bot.newcomer_limit import NewcomerLimit
+from bot.reply_limit import REPLIES_PER_MINUTE, ReplyLimit
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
 from tests.scripted_model import scripted_model, services_with
@@ -108,3 +109,9 @@ async def test_edits_that_stream_an_answer_do_not_count() -> None:
         await _send(limit, EditMessageText(chat_id=1, message_id=1, text="..."))
     await _send(limit, SendMessage(chat_id=1, text="hi"))
     assert clock.waits == []
+
+
+def test_newcomers_together_get_at_most_half_the_bots_replies() -> None:
+    newcomers = NewcomerLimit()
+    answered = [newcomers.may_reply(telegram_id) for telegram_id in range(30)]
+    assert answered.count(True) == REPLIES_PER_MINUTE // 2

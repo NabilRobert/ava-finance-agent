@@ -1023,3 +1023,42 @@ stood alone; this ends the idea of a contract between them for good.
   file paths on the tracker's `main` (for example `tracker/parsing/`,
   `docs/planning/threat-model.md`, `tracker/corpus/holdout.jsonl`), never a branch.
 
+
+**The slice as built (2026-12-06):** the options weighed for each piece.
+- **Row-level security:** Postgres policies keyed on three transaction-local
+  settings (`set_config(..., true)`), set by the gates once they know the owner.
+  Rejected: a database login per owner, which can't scale to sign-ups; views
+  per owner, which a forgotten filter still bypasses. The table owner isn't
+  subject to the policies, so migrations and the daily jobs work across owners.
+- **Rate limits:** the `limits` library (MIT, maintained), as a moving window
+  per person, checked at the gate. Rejected: slowapi, which limits per route
+  and can't tell a repeat of an answered request from a new one; a hand-written
+  counter. The bot's reply cap is a short middleware on aiogram's session hook,
+  since aiogram has no limiter for what a bot sends.
+- **Backups:** `pg_dump` and `tar` streamed through `age` into an S3 bucket with
+  `rclone`, as in the tracker (proven there). Rejected: restic, whose pruning
+  needs a key that can delete, which rule 10 forbids; dumps on the server's own
+  disk, lost with the server.
+- **The deletion list:** a text file of `kind:id` lines on its own volume,
+  merged into the bucket's copy so it only grows, as in the tracker.
+- **Export:** the standard library's `csv` and `zipfile`, spooled to disk past
+  8 MB; nothing heavier was needed.
+- **What row-level security is for:** it stops a query that forgets its owner
+  filter, not a taken-over Ava, which can still scope itself to anyone. Against
+  that, Ava's login can't delete a person, a business or a data key (migration
+  0019), and the database passwords and the owner's login live in `owner.env`,
+  which only the database, `migrate` and the `jobs` service read.
+- **The independent review (rule 16), 2026-12-06:** a reviewer that saw only the
+  code, not this reasoning, found no way across owners and nine other problems,
+  each fixed with a test: a failed dump was uploaded as a good backup (now encrypted
+  to a temporary file and uploaded only when complete, with a marker); the drill
+  failed once policies were in the dump (it now creates the roles); a planted id in
+  the deletion list would be deleted on restore (reapply now shows its plan, flags
+  anyone alive with no deletion pending, and deletes only with `--yes`); strangers
+  could stall every reply (newcomers now get 3 replies per 10 minutes and half the
+  cap at most, then silence); the owner's login sat in the shared `.env` (moved);
+  a failure mid-run left a deletion off the list and unalerted (alerts now follow
+  each commit, the list is written in `finally`); a large export sat whole in the
+  web back end (now streamed, images stored, 3 exports per 10 minutes); a long
+  deletion queue could pass day 14 unseen (the alert now says so); one image was
+  pinned by tag only.

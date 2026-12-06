@@ -84,8 +84,12 @@ async def refusal_of(connection: AsyncConnection, admission: Admission) -> JSONR
     try:
         await check_people(connection, admission)
     except RefusedError as refusal:
-        return JSONResponse(
-            {"status": "refused", "reason": refusal.reason.value},
-            status_code=REFUSAL_STATUS[refusal.reason],
-        )
+        return refused_read(refusal)
     return None
+
+
+def refused_read(refusal: RefusedError) -> JSONResponse:
+    return JSONResponse(
+        {"status": "refused", "reason": refusal.reason.value},
+        status_code=REFUSAL_STATUS[refusal.reason],
+    )

@@ -130,6 +130,15 @@ async def test_a_newcomer_waits_and_only_the_admin_is_told(talk: Conversation) -
     assert await talk.count(ledger_entries) == 0
 
 
+async def test_a_newcomer_who_keeps_writing_gets_silence_after_three_replies(
+    talk: Conversation,
+) -> None:
+    await _accepted(talk)  # /start's agreement is the first of the three
+    for text in ("halo", "halo?", "halo??"):
+        await talk.person.say(text)
+    assert talk.seen().count(replies.STILL_WAITING) == 2  # the third "halo" gets nothing
+
+
 async def test_an_approved_person_drafts_and_saves_an_entry(talk: Conversation) -> None:
     await _approved(talk)
     await talk.person.say("kopi 35rb")

@@ -20,9 +20,12 @@ server. `ava.example.com` stands for the web app's real name.
 1. **A name for the web app.** Point `ava.example.com` at the server, then tell
    @BotFather `/setdomain` with the same name, so Telegram's login works there.
 2. **The code.** Clone the repo on the server, then work in `ops/deploy/`.
-3. **The secrets.** Copy `env.example` to `.env`, `chmod 600 .env`, and fill
-   it in by hand: each secret from `openssl rand -base64 32`, each database
-   password from `openssl rand -hex 24` (it goes inside a URL). Never paste a
+3. **The secrets.** Copy `env.example` to `.env` and `owner.env.example` to
+   `owner.env`, `chmod 600` both, and fill them in by hand: each secret from
+   `openssl rand -base64 32`, each database password from `openssl rand -hex 24`
+   (it goes inside a URL). The database passwords and the owner's login go only
+   in `owner.env`, which only the database, `migrate` and `jobs` read: the app
+   containers never hold a login that can delete people (D38). Never paste a
    secret into a chat or a commit.
 4. **Start it.**
 
@@ -41,6 +44,8 @@ server. `ava.example.com` stands for the web app's real name.
    ```bash
    docker compose -f compose.prod.yaml run --rm ava ava index-help
    ```
+
+   (`ava` is right here: the help index needs only Ava's own login.)
 
 6. **HTTPS.** Add `Caddyfile.example`'s block to the server's Caddy (after
    looking at an existing site's block, so it matches how Caddy runs there),
@@ -74,12 +79,13 @@ Two cron jobs on the server, both in `ops/backup/` and set up as in
   to the admin for each (rule 8); then the deletion list goes to the bucket, so
   a restore can't bring anyone back (rule 9).
 
-Both `ava` commands run with the owner's login (`AVA_MIGRATOR_DATABASE_URL`),
-since Ava's own login can't delete a person; the alerts need
-`TELEGRAM_BOT_TOKEN` and `AVA_ADMIN_TELEGRAM_ID`. To run one by hand:
+Both run in the `jobs` service, the one app container with the owner's login
+(`AVA_MIGRATOR_DATABASE_URL`, from `owner.env`), since Ava's own login can't
+delete a person; the alerts need `TELEGRAM_BOT_TOKEN` and
+`AVA_ADMIN_TELEGRAM_ID`. `up` never starts it. To run one by hand:
 
 ```bash
-docker compose -f compose.prod.yaml run --rm ava ava purge-deletions
+docker compose -f compose.prod.yaml run --rm jobs ava purge-deletions
 ```
 
 After restoring a backup, always run `ava deletions-reapply` the same way

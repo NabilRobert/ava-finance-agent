@@ -15,8 +15,9 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Response, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ValidationError
+from starlette.background import BackgroundTask
 
 from ava.files import MAX_FILE_BYTES
 from ava_client import Upload, owned_body
@@ -98,10 +99,18 @@ async def delete_receipt(
 async def export_my_data(
     request: Request, person: Person, business_id: BusinessId = None
 ) -> Response:
-    """Every entry as CSV and every receipt, as Ava builds it (src/ava/exports.py)."""
+    """Every entry as CSV and every receipt, as Ava builds it (src/ava/exports.py), passed
+    on as it arrives: a large export never sits whole in the web back end's memory."""
     params = owned_body(person.user_id, business_text(business_id))
-    answer = await web_state(request).ava.call("GET", "/v1/exports", params=params)
+    answer = await web_state(request).ava.open_stream("/v1/exports", params=params)
     if answer.status_code != OK:
+        await answer.aread()
+        await answer.aclose()
         return forwarded(answer)
     headers = {name: answer.headers[name] for name in PASSED_HEADERS if name in answer.headers}
-    return Response(answer.content, media_type="application/zip", headers=headers)
+    return StreamingResponse(
+        answer.aiter_bytes(),
+        media_type="application/zip",
+        headers=headers,
+        background=BackgroundTask(answer.aclose),
+    )

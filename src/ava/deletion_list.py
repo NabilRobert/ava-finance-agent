@@ -6,7 +6,8 @@ database: restoring an older backup brings back both the owner's rows and a list
 never heard of their deletion. So the ids are also copied to a file the backups don't
 touch, and from there to the backup bucket (ops/backup/export_deletions.sh), since losing
 the server is the likeliest reason to restore. After any restore, `ava deletions-reapply`
-deletes again everyone on the list. The file holds owner kinds and ids, nothing else.
+shows who on the list came back, and deletes them again once confirmed with `--yes`.
+The file holds owner kinds and ids, nothing else.
 
 A deletion made after the last copy and before a restore is the one gap: copy often.
 """
@@ -17,12 +18,12 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.content.tables import businesses, users
+from ava.content.tables import businesses, pending_deletions, users
 from ava.deletion import delete_owner_now
 from ava.file_store import FileStore
 from ava.metadata.records import Owner
@@ -84,19 +85,25 @@ async def export_deleted(owner_engine: AsyncEngine, path: Path) -> int:
 
 
 @dataclass(frozen=True)
-class Reapplied:
+class ReapplyPlan:
     listed: int
-    deleted_again: int
+    restored: list[Owner]  # on the list and back after the restore: to delete again
+    # Of those, people or businesses alive in the restored database with no deletion
+    # pending there. A genuine one whose request came after the backup looks like this;
+    # so does an id planted in the list by whoever took over the server. Check first.
+    unexpected: list[Owner]
+
+
+def _principal_exists(owner: Owner) -> Any:
+    if owner.kind == OwnerKind.USER:
+        return exists().where(users.c.user_id == owner.owner_id)
+    return exists().where(businesses.c.business_id == owner.owner_id)
 
 
 async def _was_restored(connection: AsyncConnection, owner: Owner) -> bool:
     """True when the owner is back: their user or business row exists, or the database
     has no record of deleting them (a backup from before)."""
-    if owner.kind == OwnerKind.USER:
-        principal = exists().where(users.c.user_id == owner.owner_id)
-    else:
-        principal = exists().where(businesses.c.business_id == owner.owner_id)
-    if await connection.scalar(select(principal)):
+    if await connection.scalar(select(_principal_exists(owner))):
         return True
     recorded = exists().where(
         deletions.c.owner_kind == owner.kind, deletions.c.owner_id == owner.owner_id
@@ -104,15 +111,34 @@ async def _was_restored(connection: AsyncConnection, owner: Owner) -> bool:
     return not await connection.scalar(select(recorded))
 
 
-async def reapply_deleted(owner_engine: AsyncEngine, path: Path, files: FileStore) -> Reapplied:
-    """After a restore: deletes again every listed owner the restore brought back. Each one
-    is recorded as deleted today, so that day's `purge-deletions` may find its cap used."""
+async def _is_unexpected(connection: AsyncConnection, owner: Owner) -> bool:
+    pending = exists().where(
+        pending_deletions.c.owner_kind == owner.kind,
+        pending_deletions.c.owner_id == owner.owner_id,
+    )
+    alive = await connection.scalar(select(_principal_exists(owner)))
+    return bool(alive) and not await connection.scalar(select(pending))
+
+
+async def plan_reapply(owner_engine: AsyncEngine, path: Path) -> ReapplyPlan:
+    """After a restore: who on the list came back, deleting nobody yet."""
     owners = read_deleted(path)
-    again = 0
-    for owner in owners:
-        async with owner_engine.connect() as connection:
+    restored: list[Owner] = []
+    unexpected: list[Owner] = []
+    async with owner_engine.connect() as connection:
+        for owner in owners:
             if not await _was_restored(connection, owner):
                 continue
+            restored.append(owner)
+            if await _is_unexpected(connection, owner):
+                unexpected.append(owner)
+    return ReapplyPlan(len(owners), restored, unexpected)
+
+
+async def reapply_deleted(owner_engine: AsyncEngine, plan: ReapplyPlan, files: FileStore) -> int:
+    """Deletes again everyone the plan found restored. Each is recorded as deleted today,
+    so that day's `purge-deletions` may find its cap used. No cap here: the person running
+    it confirmed the plan (`ava deletions-reapply --yes`)."""
+    for owner in plan.restored:
         await delete_owner_now(owner_engine, owner, datetime.now(UTC), files)
-        again += 1
-    return Reapplied(len(owners), again)
+    return len(plan.restored)

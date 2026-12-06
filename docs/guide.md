@@ -656,9 +656,11 @@ flowchart TD
   migration that replaces the `grader` CHECK constraint, its check in
   `src/ava/graders.py`, and its name in `web/src/i18n/*/activity.ts`.
 - **Change the per-person limits or the bot's reply cap:** `QUESTIONS_PER_WINDOW`,
-  `ENTRIES_PER_WINDOW` and `WINDOW_MINUTES` in `src/ava/rate_limits.py` (checked
-  at the gate of a question and of a draft; past it, `rate_limited`, 429);
-  `REPLIES_PER_MINUTE` in `src/bot/reply_limit.py`.
+  `ENTRIES_PER_WINDOW`, `EXPORTS_PER_WINDOW` and `WINDOW_MINUTES` in
+  `src/ava/rate_limits.py` (checked at the gate of a question, a draft and an
+  export; past it, `rate_limited`, 429); `REPLIES_PER_MINUTE` in
+  `src/bot/reply_limit.py`; how often the bot answers people not yet let in
+  (`PER_PERSON`, and `ALL_NEWCOMERS`, half the cap) in `src/bot/newcomer_limit.py`.
 - **Change how long old rows are kept, or the daily deletion cap:**
   `DRAFT_RETENTION` and `IDEMPOTENCY_RETENTION` in `src/ava/retention.py`;
   `MAX_DELETIONS_PER_DAY` in `src/ava/deletion.py`. Both jobs run with the
@@ -745,6 +747,11 @@ flowchart TD
 
 ## Traps
 
+- **The owner's login never goes in `.env`.** The database passwords and
+  `AVA_MIGRATOR_DATABASE_URL` live in `ops/deploy/owner.env`, read only by the
+  database, `migrate` and the `jobs` service, so a taken-over app container
+  can't delete people or skip row-level security. Run the owner's commands as
+  `run --rm jobs ava …`, not `run --rm ava ava …`.
 - **A query that returns nothing may be missing its scope, not its data.**
   Under row-level security Ava's login sees no content rows until the
   transaction is scoped (`scope_to`). The gates scope for you; work outside

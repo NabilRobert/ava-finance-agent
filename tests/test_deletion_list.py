@@ -10,8 +10,14 @@ import pytest
 from sqlalchemy import delete, func, select
 
 from ava.content.tables import users
-from ava.deletion import delete_owner_now
-from ava.deletion_list import DeletionListError, export_deleted, read_deleted, reapply_deleted
+from ava.deletion import delete_owner_now, request_deletion
+from ava.deletion_list import (
+    DeletionListError,
+    export_deleted,
+    plan_reapply,
+    read_deleted,
+    reapply_deleted,
+)
 from ava.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import deletions
@@ -50,8 +56,9 @@ async def test_a_restored_person_is_deleted_again(databases: Databases, tmp_path
     stayed = await add_person(databases.app)
     await export_deleted(databases.owner, list_file)
     await _restore_from_before(databases, left)
-    result = await reapply_deleted(databases.owner, list_file, files)
-    assert (result.listed, result.deleted_again) == (1, 1)
+    plan = await plan_reapply(databases.owner, list_file)
+    deleted = await reapply_deleted(databases.owner, plan, files)
+    assert (plan.listed, deleted) == (1, 1)
     assert not await _is_present(databases, left.owner_id)
     assert await _is_present(databases, stayed)
 
@@ -62,10 +69,11 @@ async def test_reapplying_with_nothing_restored_changes_nothing(
     files, list_file = FileStore(tmp_path / "files"), tmp_path / "deleted-owners.txt"
     await _deleted_person(databases, files)
     await export_deleted(databases.owner, list_file)
-    result = await reapply_deleted(databases.owner, list_file, files)
+    plan = await plan_reapply(databases.owner, list_file)
+    deleted = await reapply_deleted(databases.owner, plan, files)
     async with databases.owner.connect() as connection:
         recorded = await connection.scalar(select(func.count()).select_from(deletions))
-    assert result.deleted_again == 0
+    assert deleted == 0
     assert recorded == 1
 
 
@@ -92,3 +100,19 @@ def test_a_line_that_isnt_an_owner_stops_the_read(tmp_path: Path) -> None:
 
 def test_no_list_yet_means_nobody_to_reapply(tmp_path: Path) -> None:
     assert read_deleted(tmp_path / "missing.txt") == []
+
+
+async def test_a_listed_person_alive_with_no_deletion_pending_is_flagged(
+    databases: Databases, tmp_path: Path
+) -> None:
+    files, list_file = FileStore(tmp_path / "files"), tmp_path / "deleted-owners.txt"
+    genuine = await _deleted_person(databases, files)
+    await _restore_from_before(databases, genuine)
+    async with databases.owner.begin() as connection:
+        await request_deletion(connection, genuine, datetime.now(UTC))  # pending in the backup
+    planted = Owner(kind=OwnerKind.USER, owner_id=await add_person(databases.app))
+    list_file.write_text(f"user:{genuine.owner_id}\nuser:{planted.owner_id}\n")
+    plan = await plan_reapply(databases.owner, list_file)
+    assert len(plan.restored) == 2
+    assert plan.unexpected == [planted]
+    assert await _is_present(databases, planted.owner_id)  # planning deletes nobody

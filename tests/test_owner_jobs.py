@@ -1,20 +1,31 @@
 """The owner's daily jobs (D38, rules 7 and 8): deletions capped at two a day with an alert
 each, Ava's own login unable to delete people, and old rows purged."""
 
+import os
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import DBAPIError
 
-from ava.content.tables import entry_drafts, idempotency_keys, users, web_signin_tokens
+from ava import deletion
+from ava.content.tables import (
+    entry_drafts,
+    idempotency_keys,
+    owner_keys,
+    users,
+    web_signin_tokens,
+)
+from ava.crypto import owner_data_key
 from ava.deletion import GRACE_PERIOD, purge_due_deletions, request_deletion
 from ava.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, OwnerKind
-from ava.owner_jobs import run_deletions
+from ava.owner_jobs import deletion_alert, run_deletions
+from ava.owner_scope import scope_to
 from ava.retention import DRAFT_RETENTION, IDEMPOTENCY_RETENTION, purge_expired
 from ava.settings import AvaSettings
 from tests.ava_client import add_person
@@ -67,11 +78,53 @@ async def test_each_deletion_alerts_the_admin_without_naming_anyone(
     assert len(list_file.read_text().splitlines()) == 2  # copied right after the run
 
 
+def _settings(databases: Databases, tmp_path: Path) -> AvaSettings:
+    owner_url = databases.owner.url.render_as_string(hide_password=False)
+    list_file = tmp_path / "deletion-list" / "deleted-owners.txt"
+    return AvaSettings(owner_database_url=owner_url, files_dir=tmp_path, deletion_list=list_file)
+
+
+async def test_a_run_that_fails_midway_still_lists_and_alerts_what_it_deleted(
+    databases: Databases, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await _people_asking_to_leave(databases, 2, datetime.now(UTC) - GRACE_PERIOD * 2)
+    real_delete = deletion.delete_owner_now
+    calls: list[Owner] = []
+
+    async def fails_on_the_second(engine: Any, owner: Owner, *rest: Any) -> None:
+        calls.append(owner)
+        if len(calls) == 2:
+            raise ConnectionError("the database went away")
+        await real_delete(engine, owner, *rest)
+
+    monkeypatch.setattr(deletion, "delete_owner_now", fails_on_the_second)
+    settings, alerts = _settings(databases, tmp_path), CollectedAlerts()
+    with pytest.raises(ConnectionError):
+        await run_deletions(settings, alerts)
+    assert settings.deletion_list.read_text() == f"user:{calls[0].owner_id}\n"
+    assert len(alerts.sent) == 1 and calls[0].owner_id.hex[:6] in alerts.sent[0]
+
+
+def test_a_queue_longer_than_a_day_warns_about_the_promise() -> None:
+    owner = Owner(kind=OwnerKind.USER, owner_id=uuid.uuid4())
+    assert "14-day promise" not in deletion_alert(owner, still_due=2)
+    assert "14-day promise" in deletion_alert(owner, still_due=3)
+
+
 async def test_avas_own_login_cannot_delete_a_person(databases: Databases) -> None:
     person = await add_person(databases.app)
     with pytest.raises(DBAPIError, match="permission denied"):
         async with databases.app.begin() as connection:
             await connection.execute(delete(users).where(users.c.user_id == person))
+
+
+async def test_avas_own_login_cannot_destroy_a_data_key(databases: Databases) -> None:
+    owner = Owner(kind=OwnerKind.USER, owner_id=await add_person(databases.app))
+    with pytest.raises(DBAPIError, match="permission denied"):
+        async with databases.app.begin() as connection:
+            await scope_to(connection, owner)
+            await owner_data_key(connection, os.urandom(32), owner)
+            await connection.execute(delete(owner_keys))
 
 
 async def _draft_made(databases: Databases, user_id: uuid.UUID, made: datetime) -> None:

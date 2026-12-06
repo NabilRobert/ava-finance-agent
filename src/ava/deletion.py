@@ -12,12 +12,16 @@ removal fails, what is left can't be read anyway: its key is already gone.
 
 Only the owner's login deletes people (D38, rule 8, as in the tracker): `ava
 purge-deletions` runs daily with it, deletes at most two owners a day, and alerts
-the admin on each. Anyone else due waits for the next day, still inside the 14-day
-promise. Ava's own login can't delete a user or a business at all.
+the admin on each. Anyone else due waits for the next day. One day's wait fits the
+14-day promise (3 days' grace + up to 9 for backups to expire, docs/backups.md); a
+longer queue doesn't, so the alert then says so. Ava's own login can't delete a user
+or a business at all.
 """
 
 import asyncio
+import logging
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 
@@ -43,6 +47,7 @@ from ava.metadata.vocabulary import OwnerKind
 from ava.metadata.writer import delete_owner_metadata
 from ava.owner_scope import scope_to
 
+logger = logging.getLogger(__name__)
 MAX_DELETIONS_PER_DAY = 2  # the tracker's cap (D38, rule 8): a runaway job can't empty Ava
 GRACE_PERIOD = timedelta(days=3)  # Arthur, 2026-12-04; 3 + 1 + 7 days fits the 14-day bar (N8)
 
@@ -140,17 +145,26 @@ async def _due(connection: AsyncConnection, now: datetime) -> list[Owner]:
     return [Owner(kind=kind, owner_id=owner_id) for kind, owner_id in rows.all()]
 
 
+OnDeleted = Callable[[Owner, int], None]  # the owner just deleted, and how many still wait
+
+
 async def purge_due_deletions(
-    owner_engine: AsyncEngine, now: datetime, files: FileStore
+    owner_engine: AsyncEngine, now: datetime, files: FileStore, on_deleted: OnDeleted | None = None
 ) -> DeletionRun:
     """Deletes the owners whose grace period is over, oldest first, up to the day's cap;
-    one transaction each. Needs the owner's login: Ava's own can't delete people."""
+    one transaction each. Needs the owner's login: Ava's own can't delete people.
+
+    `on_deleted` runs right after each deletion commits, so a failure later in the run
+    can't leave a committed deletion unannounced."""
     async with owner_engine.connect() as connection:
         room = max(0, MAX_DELETIONS_PER_DAY - await _deleted_today(connection, now))
         due = await _due(connection, now)
+    still_due = len(due) - len(due[:room])
     for owner in due[:room]:
         await delete_owner_now(owner_engine, owner, now, files)
-    return DeletionRun(due[:room], len(due) - len(due[:room]))
+        if on_deleted is not None:
+            on_deleted(owner, still_due)
+    return DeletionRun(due[:room], still_due)
 
 
 async def delete_owner_now(
@@ -165,4 +179,9 @@ async def delete_owner_now(
             delete(pending_deletions).where(_is_owner(pending_deletions, owner))
         )
     for attachment_id in attachment_ids:
-        await asyncio.to_thread(files.delete, attachment_id)
+        try:
+            await asyncio.to_thread(files.delete, attachment_id)
+        except OSError as error:
+            # The rows are gone and the key with them, so what's left can't be read; a
+            # failed removal mustn't stop the run before it lists and alerts this owner.
+            logger.warning("a deleted owner's file stayed on disk: %s", type(error).__name__)

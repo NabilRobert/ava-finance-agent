@@ -5,8 +5,9 @@
 
 ENV_FILE="${AVA_BACKUP_ENV:?set AVA_BACKUP_ENV to the backup settings file (backup.env.example)}"
 DEPLOY_DIR="$(cd "$(dirname "$0")/../deploy" && pwd)"
+# The `jobs` service: the only app container with the owner's login (compose.prod.yaml).
 # --no-deps: the job needs only the database, which is already up; `migrate` stays put.
-AVA_RUN=(docker compose -f "$DEPLOY_DIR/compose.prod.yaml" run --rm --no-deps -T ava)
+AVA_RUN=(docker compose -f "$DEPLOY_DIR/compose.prod.yaml" run --rm --no-deps -T jobs)
 
 # Prints one setting, or stops the script if it's missing.
 require() {

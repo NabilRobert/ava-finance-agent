@@ -64,6 +64,13 @@ class AvaClient:
         headers = {**self._headers(), **(extra_headers or {})}
         return await self._http.request(method, path, json=body, params=params, headers=headers)
 
+    async def open_stream(self, path: str, params: dict[str, Any]) -> httpx.Response:
+        """A GET whose body is read as it arrives; the caller closes it (`aclose`)."""
+        request = self._http.build_request(
+            "GET", path, params=params, headers=self._headers(with_idempotency=False)
+        )
+        return await self._http.send(request, stream=True)
+
     async def person(
         self,
         telegram_user_id: int,

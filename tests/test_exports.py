@@ -56,3 +56,12 @@ async def test_nobody_exports_anyone_elses_data(databases: Databases) -> None:
     assert _rows(archive) == []
     assert [name for name in archive.namelist() if name.startswith("struk/")] == []
     assert stranger.status_code == 403
+
+
+async def test_a_fourth_export_within_ten_minutes_is_refused(databases: Databases) -> None:
+    me = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        statuses = [(await _export(client, me)).status_code for _ in range(4)]
+        refused = await _export(client, me)
+    assert statuses == [200, 200, 200, 429]
+    assert refused.json()["reason"] == "rate_limited"
