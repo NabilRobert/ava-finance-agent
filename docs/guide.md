@@ -532,6 +532,11 @@ flowchart TD
 - **Add a grader:** a value in `Grader` (`src/ava/metadata/vocabulary.py`), a
   migration that replaces the `grader` CHECK constraint, its check in
   `src/ava/graders.py`, and its name in `web/src/i18n/*/activity.ts`.
+- **Update a base image:** look up the tag's new digest with
+  `docker buildx imagetools inspect <image:tag>` and replace the `@sha256:…`
+  after it everywhere it appears (`Dockerfile`, `dashboard/Dockerfile`,
+  `compose.yaml`, `ops/deploy/compose.prod.yaml`, CI). Images are pinned by
+  digest so a re-pushed tag can't change what runs (D38, rule 15).
 - **Show the person's name somewhere new:** read `session.me.display_name` and
   `username` in the page, with `firstName`, `initials` and `handle` from
   `web/src/lib/person.ts` and `PersonAvatar.vue`.

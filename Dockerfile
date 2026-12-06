@@ -3,15 +3,16 @@
 #   app (ops/deploy/compose.prod.yaml): the same, plus the built web page, to run
 #   Ava (`ava serve`), the bot (`ava-bot run`) and the web back end (`ava-web run`).
 # BuildKit builds only the stages a target needs, so `pipeline` never runs npm.
+# Base images are pinned by digest (D38, rule 15); the tag beside it is for reading.
 
-FROM node:24-slim AS web-build
+FROM node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS web-build
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY web/ ./
 RUN npm run build
 
-FROM python:3.12-slim AS pipeline
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS pipeline
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.1 /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 \
