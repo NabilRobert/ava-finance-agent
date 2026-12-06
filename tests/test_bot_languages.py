@@ -14,9 +14,9 @@ from bot.lines_en import EN
 from bot.lines_id import ID
 from bot.lines_ja import JA
 from bot.replies import LINES
+from tests.bot_conversation import Conversation, is_saved_card, talk_to_bot
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
-from tests.test_bot import Conversation, is_saved_card, talk_to_bot
 
 SLOT = re.compile(r"\{(\w+)\}")
 
