@@ -2,6 +2,7 @@
 export default {
   home: {
     greeting: { morning: 'Selamat pagi', midday: 'Selamat siang', afternoon: 'Selamat sore', evening: 'Selamat malam' },
+    greetingNamed: '{greeting}, {name}',
     period: 'Periode',
     periods: { month: 'Bulan ini', last: 'Bulan lalu', quarter: '3 bulan' },
     leftMonth: '{month} · sisa bulan ini',

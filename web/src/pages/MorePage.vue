@@ -6,6 +6,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getJson, postJson } from '@/lib/api'
 import { MORE, pagesFor } from '@/lib/pages'
+import { handle } from '@/lib/person'
 import { session } from '@/lib/session'
 import type { Approvals } from '@/lib/types'
 import LangSwitch from '@/layout/LangSwitch.vue'
@@ -19,19 +20,28 @@ const viewer = computed(() => ({
 }))
 const pages = computed(() => pagesFor(viewer.value, MORE))
 
-function noteFor(name: string): string {
-  if (name === 'insights') return t('more.insightsNote')
-  if (name === 'about') return t('more.aboutNote')
-  if (name === 'activity') return t('activity.moreNote')
-  if (name === 'account') return t('shell.telegram')
-  if (name === 'admin') return t('more.adminNote', { n: waitingCount.value })
-  if (name !== 'businesses') return ''
+// Pages whose row note is a fixed message.
+const FIXED_NOTES: Record<string, string> = {
+  insights: 'more.insightsNote',
+  about: 'more.aboutNote',
+  activity: 'activity.moreNote',
+}
+
+function businessesNote(): string {
   const [first] = session.businesses
   const pending = session.businesses.filter(
     (b) => b.business_status !== 'approved' || b.membership_status !== 'approved',
   ).length
   if (!first) return t('businesses.none')
   return pending ? t('more.businessesNote', { name: first.name, n: pending }) : first.name
+}
+
+function noteFor(name: string): string {
+  const fixed = FIXED_NOTES[name]
+  if (fixed) return t(fixed)
+  if (name === 'account') return handle(session.me?.username) ?? t('shell.telegram')
+  if (name === 'admin') return t('more.adminNote', { n: waitingCount.value })
+  return name === 'businesses' ? businessesNote() : ''
 }
 
 async function signOut(): Promise<void> {

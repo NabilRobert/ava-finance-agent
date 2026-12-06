@@ -23,6 +23,7 @@ const app: typeof appId = {
     waitingApproval: 'waiting for approval',
     language: 'Language',
     telegram: 'Connected through Telegram',
+    viaTelegram: 'through Telegram',
   },
   common: {
     save: 'Save',
@@ -97,6 +98,7 @@ const app: typeof appId = {
     head: 'Open your notebook.',
     linkKicker: 'Link from the bot',
     linkHead: 'One more tap.',
+    signingInAs: 'Signing in as',
     linkButton: 'Sign in to Ava',
     linkNote: 'Link from the bot · lasts 10 minutes, works once',
     linkUsed: 'This sign-in link is used or expired. Send /web to the bot for a new one.',

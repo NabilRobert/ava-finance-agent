@@ -1,13 +1,16 @@
 <script setup lang="ts">
 // The person's settings: language and light or dark for this browser, signing out, and
 // deleting everything Ava keeps about them (with 3 days to undo).
-import { LogOut, Send } from 'lucide-vue-next'
+import { LogOut } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { switchLang } from '@/i18n'
 import { postJson } from '@/lib/api'
+import { handle } from '@/lib/person'
 import { applyTheme, savedTheme, type Lang, type Theme } from '@/lib/preferences'
+import { session } from '@/lib/session'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
+import PersonAvatar from '@/components/PersonAvatar.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 
 const emit = defineEmits<{ 'signed-out': [] }>()
@@ -40,9 +43,22 @@ async function signOut(): Promise<void> {
 <template>
   <div class="grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-11">
     <div class="flex flex-col gap-5">
-      <span class="flex w-fit items-center gap-2 rounded-xs bg-sunk px-2 py-0.5 text-[13px] text-muted">
-        <Send class="size-3.5" aria-hidden="true" />{{ $t('shell.telegram') }}
-      </span>
+      <div class="flex items-center gap-3 md:gap-4" data-test="account-person">
+        <PersonAvatar :name="session.me?.display_name" size="lg" />
+        <span class="flex min-w-0 flex-col">
+          <span class="truncate text-xl font-semibold md:text-2xl">{{
+            session.me?.display_name ?? $t('nav.account')
+          }}</span>
+          <span class="text-[15px] text-muted md:hidden"
+            >{{ handle(session.me?.username) ?? '' }}<template v-if="session.me?.username"> · </template
+            >{{ $t('shell.viaTelegram') }}</span
+          >
+          <span v-if="session.me?.username" class="text-[15px] text-muted max-md:hidden">{{
+            handle(session.me.username)
+          }}</span>
+          <span class="text-sm text-muted max-md:hidden">{{ $t('shell.telegram') }}</span>
+        </span>
+      </div>
       <div class="flex flex-col">
         <div class="flex flex-col gap-2.5 border-t border-line py-3.5 md:flex-row md:items-center md:gap-4">
           <span class="flex flex-1 flex-col">

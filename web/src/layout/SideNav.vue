@@ -3,6 +3,9 @@
 // the language and About.
 import { BookOpen, Languages } from 'lucide-vue-next'
 import type { Page } from '@/lib/pages'
+import { handle } from '@/lib/person'
+import { session } from '@/lib/session'
+import PersonAvatar from '@/components/PersonAvatar.vue'
 import AvaWordmark from '@/components/AvaWordmark.vue'
 import LangSwitch from './LangSwitch.vue'
 import ScopeSwitch from './ScopeSwitch.vue'
@@ -42,6 +45,18 @@ defineProps<{ pages: Page[]; showScope: boolean }>()
         exact-active-class="!text-brand-ink font-semibold"
       >
         <BookOpen class="size-4" aria-hidden="true" />{{ $t('nav.about') }}
+      </RouterLink>
+      <RouterLink
+        v-if="session.me?.display_name"
+        to="/account"
+        class="-mx-1 flex items-center gap-2.5 rounded-xs px-1 py-1 text-ink no-underline hover:bg-sunk"
+        data-test="sidebar-person"
+      >
+        <PersonAvatar :name="session.me.display_name" size="sm" />
+        <span class="flex min-w-0 flex-col">
+          <span class="truncate text-base font-semibold">{{ session.me.display_name }}</span>
+          <span v-if="session.me.username" class="truncate text-sm text-muted">{{ handle(session.me.username) }}</span>
+        </span>
       </RouterLink>
     </div>
   </aside>
