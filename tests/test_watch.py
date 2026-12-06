@@ -33,6 +33,9 @@ class RecordedAlerts:
         self.texts.append(text)
 
 
+REQUEST = {"http.request.method": "POST"}  # what marks a span as one request
+
+
 def _span(name: str, minutes_ago: float, **attributes: Any) -> SpanSeen:
     return SpanSeen("ava", name, NOW - timedelta(minutes=minutes_ago), attributes)
 
@@ -78,7 +81,7 @@ def _viewer(answers: dict[str, httpx.Response]) -> TraceQuery:
 
 
 def test_a_service_with_a_recent_healthy_beat_and_few_errors_is_fine() -> None:
-    spans = [_beat(3), *[_span("POST /v1/questions", 1) for _ in range(20)]]
+    spans = [_beat(3), *[_span("POST /v1/questions", 1, **REQUEST) for _ in range(20)]]
     assert service_problems("ava", spans, NOW) == {}
 
 
@@ -98,8 +101,8 @@ def test_a_service_whose_last_check_failed_is_unhealthy() -> None:
 
 
 def test_five_failures_in_twenty_is_an_error_spike_but_four_is_not() -> None:
-    ok = [_span("POST /v1/questions", 1) for _ in range(15)]
-    failed = [_span("POST /v1/questions", 1, **{"error.type": "500"}) for _ in range(5)]
+    ok = [_span("POST /v1/questions", 1, **REQUEST) for _ in range(15)]
+    failed = [_span("POST /v1/questions", 1, **REQUEST, **{"error.type": "500"}) for _ in range(5)]
     assert list(service_problems("ava", [_beat(1), *ok, *failed], NOW)) == ["ava errors"]
     assert service_problems("ava", [_beat(1), *ok, *failed[:4]], NOW) == {}
 
@@ -120,7 +123,9 @@ def test_the_viewer_query_reads_only_the_services_own_spans() -> None:
 
 
 def test_errors_older_than_15_minutes_are_not_a_spike() -> None:
-    old_failures = [_span("POST /v1/questions", 20, **{"error.type": "500"}) for _ in range(9)]
+    old_failures = [
+        _span("POST /v1/questions", 20, **REQUEST, **{"error.type": "500"}) for _ in range(9)
+    ]
     assert service_problems("ava", [_beat(1), *old_failures], NOW) == {}
 
 
@@ -169,3 +174,11 @@ def test_the_watcher_waits_until_the_viewer_is_set() -> None:
     result = watch_services(context)
     assert isinstance(result, dg.SkipReason)
     assert result.skip_message is not None and "AVA_TRACES_QUERY_URL" in result.skip_message
+
+
+def test_step_spans_neither_hide_nor_fake_an_error_spike() -> None:
+    failed = [_span("POST /v1/questions", 1, **REQUEST, **{"error.type": "500"}) for _ in range(5)]
+    steps = [_span("ava generate", 1, **{"ava.step.kind": "generate"}) for _ in range(40)]
+    ungrounded = [_span("ava ground", 1, **{"error.type": "ungrounded"}) for _ in range(9)]
+    assert list(service_problems("ava", [_beat(1), *failed, *steps], NOW)) == ["ava errors"]
+    assert service_problems("ava", [_beat(1), *ungrounded], NOW) == {}
