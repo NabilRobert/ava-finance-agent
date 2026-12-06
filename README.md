@@ -14,7 +14,7 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 
 | Path | What it holds |
 |---|---|
-| `src/ava/` | Ava: the API, gates, attach, ask (PydanticAI with owner-locked tools), deletion, encryption, its MCP server and its metadata |
+| `src/ava/` | Ava: the API, gates, attach, ask (PydanticAI with owner-locked tools), the Ask thread shared by the bot and the web, deletion, encryption, its MCP server and its metadata |
 | `src/bot/` | Ava's Telegram bot (aiogram): a client of Ava's API, with drafts, questions, photos, invite links and deletion |
 | `src/web/` | The web back end (FastAPI): Telegram login, the session cookie, CSRF, and Ava's API behind it |
 | `src/ava_client/` | The one client both front ends use to call Ava's API |
