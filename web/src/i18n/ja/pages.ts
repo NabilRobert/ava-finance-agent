@@ -84,7 +84,7 @@ const pages: typeof pagesId = {
     currency: '通貨',
     orForm: 'またはフォームに入力',
     makeDraft: '下書きを作る',
-    nameAndAmount: '名前とルピアの金額を入れてください。',
+    nameAndAmount: '名前と金額を入れてください。',
     justSaved: '保存したばかり',
     draftKicker: '下書き・まだ保存されていません',
     draftEmpty:
