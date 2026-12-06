@@ -279,9 +279,9 @@ for it. A question Yosan won't answer because of its language gets
    rules (`src/ava/parsing`) read the amount (see "Inside the rules" below);
    the bot shows the draft as a card with buttons, or offers the amounts to
    choose from when one is unclear. `src/bot/layout.py: draft_card` lays it out:
-   "Save it?" in bold, then the box (see step 4) with the entry in the same
-   Entry / Date / Amount columns as an answer's list of entries, and Spent or
-   Income and the category under the name.
+   "Save it?" in bold, then the box (see step 4): the entry on one line, its
+   name, date and amount in the same columns as an answer's list of entries (a
+   long name carries on to the next line), then Spent or Income and the category.
    **The category** comes from `src/ava/categories.py: choose_category`, in
    this order: words the owner taught Yosan (`category_words`), the starter
    word lists (`parsing/keywords.py`), a model's guess from the entry's name

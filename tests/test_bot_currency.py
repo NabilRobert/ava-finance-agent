@@ -119,5 +119,5 @@ def test_a_gone_draft_says_its_saved_yen_amount_in_yen() -> None:
         "outcome": "saved",
         "entry": {"transaction_name": "ramen", "amount_minor": 1200, "currency": "JPY"},
     }
-    row = layout.gone_card(gone, EN).as_kwargs()["text"].split("\n")[2]
+    row = layout.gone_card(gone, EN).as_kwargs()["text"].split("\n")[1]
     assert row.startswith("ramen") and row.endswith("¥1,200")

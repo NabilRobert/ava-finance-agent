@@ -2,11 +2,11 @@
 
 The words come from the person's `Lines` (bot/lines_*.py); this module only decides
 where they go and what is bold. A card is a bold first line, then the entry in the
-fixed-width box (bot/cell.py), in the same Entry / Date / Amount columns as an answer's
-list of entries, with the kind and category under the name:
+fixed-width box (bot/cell.py): the entry on one line, name, date and amount in the same
+columns as an answer's list of entries (a long name carries on to the next line), then
+the kind and category:
 
     **Save it?**
-    Entry                   Date      Amount
     kopi                    7 Dec   Rp35.000
     Spent · Makan
 
@@ -75,10 +75,10 @@ def _amount(entry: dict[str, Any]) -> str:
 
 
 def _entry_box(entry: dict[str, Any], lines: Lines) -> Pre:
-    """The entry as one row of Entry / Date / Amount, its kind and category under the name."""
-    header = [lines.entry_header, lines.date_header, lines.amount_header]
+    """The entry as one row of name, date and amount, its kind and category under it. One
+    entry needs no column headers."""
     day = short_day(str(entry["occurred_on"]), lines) if entry.get("occurred_on") else ""
-    rows = laid_out([[str(entry["transaction_name"]), day, _amount(entry)]], header)
+    rows = laid_out([[str(entry["transaction_name"]), day, _amount(entry)]], None)
     kind = _kind_and_category(entry, lines)
     return Pre(box([rows + (hanging(kind) if kind else [])]))
 
