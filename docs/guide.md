@@ -278,7 +278,12 @@ flowchart TD
    caption is fetched from Telegram only now and attached to the new entry.
 4. **A question** (anything that isn't an entry) is asked through
    `src/bot/answers.py: stream_answer`, which edits one message at most once a
-   second as the words arrive, and takes the citation markers out.
+   second as the words arrive. Each edit goes through
+   `src/bot/formatting.py: answer_text`: the citation markers come out, and the
+   model's markdown becomes Telegram formatting (bold, italics, `•` bullets; a
+   table becomes a monospace block with its columns lined up). It is sent as
+   text plus entities, not HTML, so nothing needs escaping. While the answer is
+   still arriving, a half-written citation, table row or `**` is held back.
 5. **Delete** (`/delete`, then a button) asks Yosan to delete the person, which
    stops everything at once; `/undo` keeps their data during the 3 days.
    It works without the newest agreement (`people.py: known_user`), since
@@ -547,6 +552,7 @@ flowchart TD
 | Word | Meaning | In the code |
 |---|---|---|
 | Yosan | The assistant's name, as people see it (D40). Its code, commands, settings and database logins still say `ava`: `src/ava`, the `ava` command, `AVA_*`, `ava_app` | `src/bot/replies.py`, `web/src/i18n/` |
+| Entities | Telegram's way of formatting a message: the plain text plus a list of ranges (bold from character 10 to 18). The bot sends formatting this way rather than as HTML, so a name like `A&W` can't break a message | `src/bot/formatting.py` |
 | Ask thread | One person's conversation with Yosan in one scope (personal, or their own inside a business), the same on Telegram and the web; one row per exchange | `src/ava/chat.py`, `src/ava/content/chat_tables.py` |
 | Exchange | The person's message and Yosan's reply (an answer, a draft card or a note) kept as one row, or a topic marker | `src/ava/chat.py: Exchange` |
 | Topic marker ("Topik baru", `/new`) | A row that starts Yosan's memory of the thread afresh | `src/ava/api_chat.py: start_topic` |
@@ -695,6 +701,9 @@ flowchart TD
   `FOREIGN_CURRENCY_PATTERN` (`keywords.py`).
 - **Change what the bot says:** `src/bot/replies.py`; what it does with a
   message in `handlers.py`, with a button in `buttons.py`.
+- **Change how answers look on Telegram:** `src/bot/formatting.py` (tables:
+  `MAX_CELL_WIDTH`); what the model is asked to write is the `FORMAT:` part of
+  `RULES` in `src/ava/ask_prompts.py`.
 - **Approve newcomers, businesses and members:** the Admin page of the web app.
   Newcomers can also be approved with `ava approvals list`, then
   `ava approvals approve <id>` (or `decline`).
