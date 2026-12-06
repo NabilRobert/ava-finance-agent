@@ -106,7 +106,9 @@ flowchart TD
     p9["the bot, the web back end"] -- "X-Caller-Key, Idempotency-Key" --> api["ava/api.py"]
     api --> gates["ava/gates.py: admit (G1-G5)"]
     gates -- attach --> attach["ava/attach.py: check, shrink, encrypt, store"]
-    gates -- ask --> prepare["ava/ask.py: prepare (cache, cap, load, first row)"]
+    gates -- ask --> lang["ava/languages.py: is_answer_language"]
+    lang -- "en, id or ja" --> prepare["ava/ask.py: prepare (cache, cap, load, first row)"]
+    lang -- "another language" --> refused["refused: unsupported_language, no model"]
     prepare -- hit --> cached["ava/answer_cache.py: the kept answer"]
     prepare -- miss --> loop["ava/ask.py: answer_stream (PydanticAI), in a model slot"]
     loop --> tools["ava/ask_tools.py: entries, help, photo ids"]
@@ -130,7 +132,12 @@ flowchart TD
    to the server's disk (`src/ava/file_store.py`, `AVA_FILES_DIR`) and its row
    to Postgres, and remembers the result under the idempotency key. If the
    row doesn't commit, the file is removed again.
-3. **Ask** (`src/ava/ask.py`): `prepare` runs the gates, then looks in the
+3. **Ask** (`src/ava/ask.py`): `prepare` runs the gates and the person's
+   question limit, then checks the question's language
+   (`src/ava/languages.py: is_answer_language`, D41). Yosan answers in English,
+   Indonesian and Japanese only; a question clearly in another language is
+   refused as `unsupported_language` (HTTP 422) before the cache or the model,
+   so it costs nothing. Short messages always pass. Then `prepare` looks in the
    answer cache (`src/ava/answer_cache.py: cache_key, find_answer`). A hit needs
    no model: `answer_stream` sends the kept answer at once and records a cache
    hit. On a miss, `prepare` checks the spending cap (`src/ava/budget.py`) and
@@ -252,6 +259,13 @@ flowchart TD
     confirm -- photo waiting --> attach["POST /v1/attachments"]
     draft -- not an entry --> ask["POST /v1/questions, streamed (bot/answers.py)"]
 ```
+
+Everything the bot says to a person is in their Telegram's language (D41):
+`src/bot/replies.py: lines_for` reads the update's `language_code`
+(`src/bot/language.py`) and picks the Japanese, Indonesian or English record of
+lines (`src/bot/lines_ja.py`, `lines_id.py`, `lines_en.py`). Nothing is stored
+for it. A question Yosan won't answer because of its language gets
+`other_language` (`src/bot/answers.py: _final_text`).
 
 1. **Who is writing** (`src/bot/people.py: approved_user`): every message asks
    Yosan for the user behind the Telegram account (`POST /v1/people/telegram`).
@@ -407,13 +421,15 @@ flowchart TD
    `kicker` too. The base rules sit in `@layer base`, so a utility on an
    element always wins. Components use these names, never a colour of their
    own; each category has one colour (`web/src/lib/categories.ts`).
-9. **The words** (`web/src/i18n/`): Indonesian first, English as the switch
-   (vue-i18n). Each language has three files: `id/app.ts` (navigation, the
+9. **The words** (`web/src/i18n/`): Indonesian first, then English and
+   Japanese as the switch (vue-i18n, D41). Each language has three files: `id/app.ts` (navigation, the
    frame, buttons, drafts, sign-in), `id/pages.ts` (each page's words) and
    `id/records.ts` (the edit drawer, category menu and receipt viewer); the
-   `en/` files are typed against them, so a missing key
+   `en/` and `ja/` files are typed against them, so a missing key
    fails the type check. `switchLang` changes the language and remembers it
-   in this browser. A failed call is worded by
+   in this browser. Dates and numbers format with `LOCALES` in
+   `web/src/lib/preferences.ts`. Japanese is set by the `:lang(ja)` rules in
+   `style.css`: a Mincho serif, phrase line breaks, no italics. A failed call is worded by
    `web/src/lib/failure.ts: failureMessage`.
 10. **The motion** (`web/src/motion.css`, `page-turn.css`): the design's
     board "Like opening a notebook". Reveals are utilities: `animate-ink`
@@ -466,8 +482,8 @@ flowchart TD
     screen reads whose link it is first (`POST /api/login/link/preview`, Yosan's
     `src/ava/web_signin.py: preview_signin_token`).
 16. **The user agreement** (D35): Yosan keeps nothing about a newcomer until they
-    accept. The texts are `src/ava/agreement/texts/v1.id.md` (binding) and
-    `v1.en.md`, with the operator's name and contact filled in from
+    accept. The texts are `src/ava/agreement/texts/v2.id.md` (binding),
+    `v2.en.md` and `v2.ja.md` (translations, D41), with the operator's name and contact filled in from
     `AVA_OPERATOR_NAME` and `AVA_OPERATOR_CONTACT`
     (`src/ava/agreement/__init__.py: agreement_text`, served by
     `src/ava/api_agreement.py`). After sign-in, `App.vue` shows
@@ -546,7 +562,7 @@ flowchart TD
 
 | Word | Meaning | In the code |
 |---|---|---|
-| Yosan | The assistant's name, as people see it (D40). Its code, commands, settings and database logins still say `ava`: `src/ava`, the `ava` command, `AVA_*`, `ava_app` | `src/bot/replies.py`, `web/src/i18n/` |
+| Yosan | The assistant's name, as people see it (D40). Its code, commands, settings and database logins still say `ava`: `src/ava`, the `ava` command, `AVA_*`, `ava_app` | `src/bot/lines_*.py`, `web/src/i18n/` |
 | Ask thread | One person's conversation with Yosan in one scope (personal, or their own inside a business), the same on Telegram and the web; one row per exchange | `src/ava/chat.py`, `src/ava/content/chat_tables.py` |
 | Exchange | The person's message and Yosan's reply (an answer, a draft card or a note) kept as one row, or a topic marker | `src/ava/chat.py: Exchange` |
 | Topic marker ("Topik baru", `/new`) | A row that starts Yosan's memory of the thread afresh | `src/ava/api_chat.py: start_topic` |
@@ -638,15 +654,19 @@ flowchart TD
 | Terraform | Files that describe cloud resources; `terraform apply` makes the cloud match them | `ops/terraform/` |
 | Design token | A named colour or size (`brand`, `card`, `muted`…) that every component uses instead of a raw value, so the look changes in one file | `web/src/style.css` |
 | i18n | Internationalisation: every word on screen comes from a message file, one per language, so switching language swaps the file | `web/src/i18n/` |
+| Answer languages | English, Indonesian and Japanese, the only languages Yosan answers in; a question clearly in another is refused as `unsupported_language` before the model runs (D41) | `src/ava/languages.py` |
+| Lines | One record of everything the bot says to a person, per language; picked from Telegram's language for the person (D41) | `src/bot/lines.py`, `src/bot/replies.py: lines_for` |
+| Language detector | lingua, which scores how likely a text is in each of the languages it was built with; Yosan sums the three answer languages' scores | `src/ava/languages.py: _detector` |
 
 ## Where to change things
 
 - **Add or rename a bot command:** add its handler in `src/bot/handlers.py:
-  messages_router` and a line to `COMMANDS` in `src/bot/replies.py`. That one
-  list feeds both `/help` and the menu Telegram shows on "/", which the bot
-  sets each time it starts (`src/bot/app.py: publish_commands`).
-- **Change what people not yet let in are told:** `WAITING` and `STILL_WAITING`
-  in `src/bot/replies.py`. They're fixed lines: nothing reaches the model.
+  messages_router` and a line to `commands` in each of `src/bot/lines_en.py`,
+  `lines_id.py` and `lines_ja.py`, in the same order. That list feeds both
+  `/help` and the menu Telegram shows on "/", which the bot sets each time it
+  starts, once per language (`src/bot/app.py: publish_commands`).
+- **Change what people not yet let in are told:** `waiting` and `still_waiting`
+  in `src/bot/lines_*.py`. They're fixed lines: nothing reaches the model.
 
 - **Add a table that holds an owner's data:** give it owner columns, then add
   it to `POLICIES` in a new migration like `0021_owner_row_security.py`, and
@@ -662,12 +682,21 @@ flowchart TD
 - **Change how much traffic the world has:** `WorldPlan` in
   `src/world/generate.py`. The rates of refusals, retries and failures are
   the constants at the top of `src/world/runs.py`.
-- **Change the user agreement:** for a correction, edit both files in
+- **Change the user agreement:** for a correction, edit every language's file in
   `src/ava/agreement/texts/`. For a change to how data is used, add
-  `v2.id.md` and `v2.en.md` and a line `AgreementVersion(2,
+  `v3.id.md`, `v3.en.md` and `v3.ja.md` and a line `AgreementVersion(3,
   needs_acceptance=True)` to `VERSIONS` in `src/ava/agreement/__init__.py`;
-  everyone is asked again. The bot's summary is `SUMMARY` in
-  `src/bot/agreement.py`; keep it in step with the text.
+  everyone is asked again. A new translation of the current version is just a
+  new file plus `Language` in the same module; it is not a new version. The
+  bot's summary is `SUMMARY` in `src/bot/agreement.py`; keep it in step with the
+  text. Write Japanese paragraphs on one line: the web joins wrapped lines with
+  a space.
+- **Change which languages Yosan answers in, or how strict the check is:**
+  `ANSWER_LANGUAGES`, `OTHER_LANGUAGES`, `MIN_LETTERS_TO_JUDGE` and
+  `SUPPORTED_FLOOR` in `src/ava/languages.py`; add any message a real person
+  sends that gets refused to `SUPPORTED` in `tests/test_languages.py` first. The
+  fixed line is `ask.otherLanguage` in `web/src/i18n/*/pages.ts` and
+  `other_language` in `src/bot/lines_*.py`.
 - **Change the price list:** `src/ava/pricing.py`.
 - **Change what Yosan remembers of a thread:** `MEMORY_TOKEN_BUDGET` in
   `src/ava/chat_memory.py`; how long exchanges are kept: `MESSAGE_LIFETIME` in
@@ -693,8 +722,14 @@ flowchart TD
 - **Change the yen limit or the yen marks:** `MAX_ENTRY_YEN`, `YEN_SIGNS` and
   `YEN_WORDS` in `src/ava/parsing/amount.py`; refuse another currency in
   `FOREIGN_CURRENCY_PATTERN` (`keywords.py`).
-- **Change what the bot says:** `src/bot/replies.py`; what it does with a
-  message in `handlers.py`, with a button in `buttons.py`.
+- **Change what the bot says:** the line in each of `src/bot/lines_en.py`,
+  `lines_id.py` and `lines_ja.py` (a new line is a field in `src/bot/lines.py:
+  Lines` first, so a missing translation fails the type check); how a line is
+  filled in, in `src/bot/replies.py`; what the bot does with a message in
+  `handlers.py`, with a button in `buttons.py`.
+- **Add a bot language:** a `lines_<code>.py`, its code in `Language` and
+  `language_of` (`src/bot/language.py`), in `LINES` (`replies.py`) and in
+  `publish_commands` (`app.py`).
 - **Approve newcomers, businesses and members:** the Admin page of the web app.
   Newcomers can also be approved with `ava approvals list`, then
   `ava approvals approve <id>` (or `decline`).
@@ -704,9 +739,12 @@ flowchart TD
   to `SIDEBAR`, `BOTTOM_BAR` or `MORE`), with its label in both
   `web/src/i18n/id/app.ts` and `en/app.ts`. Changes need `Change` (the CSRF check),
   reads `Person`.
-- **Change the app's wording:** `web/src/i18n/id/` (Indonesian) and `en/`
-  (English), `app.ts`, `pages.ts` or `records.ts`; the type check catches a key that's in
-  one but not the other.
+- **Change the app's wording:** `web/src/i18n/id/` (Indonesian), `en/`
+  (English) and `ja/` (Japanese), `app.ts`, `pages.ts` or `records.ts`; the type
+  check catches a key that's in one but not the others.
+- **Add an interface language:** a folder in `web/src/i18n/` typed against `id/`,
+  its code in `Lang`, `LANGS` and `LOCALES` (`web/src/lib/preferences.ts`) and in
+  `messages` (`web/src/i18n/index.ts`).
 - **Change a motion:** `web/src/motion.css` (durations are the `--dur-*`
   tokens in `style.css`); the page turn is in `page-turn.css`.
 - **Change what can be edited on a saved entry:** `EntryChanges` in
