@@ -31,7 +31,7 @@ from ava.telemetry import (
     instrument_app,
 )
 from ava_client import AvaClient
-from web import routes_account, routes_business, routes_entries
+from web import routes_account, routes_business, routes_entries, routes_receipts
 from web.settings import WebSettings
 from web.state import NotifyAdmin, WebState
 
@@ -128,7 +128,7 @@ def create_web_app(
     web.middleware("http")(_security_headers)
     web.exception_handler(httpx.TransportError)(_ava_unreachable)
     instrument_app(web)
-    for module in (routes_account, routes_entries, routes_business):
+    for module in (routes_account, routes_entries, routes_receipts, routes_business):
         web.include_router(module.router)
     if settings.static_dir.is_dir():
         web.mount("/", PageFiles(directory=settings.static_dir, html=True), name="app")
@@ -182,7 +182,9 @@ async def _security_headers(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
     response = await call_next(request)
-    response.headers.update(SECURITY_HEADERS)
+    # A route's own, stricter header wins: an opened receipt keeps Ava's sandbox policy.
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
     return response
 
 

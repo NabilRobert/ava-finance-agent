@@ -1,0 +1,115 @@
+"""Changing or deleting a saved entry (D32), from the web's list or its edit drawer.
+
+Only the owner's own entries: every statement is filtered by the owner, so another
+person's entry id finds nothing. A changed category can teach Ava the entry's words
+(D31), as a draft's change does. Deleting an entry deletes its receipts too: their rows
+go here, and the caller removes their files once the transaction has committed.
+The answer cache notices both through the triggers on these tables (D24).
+"""
+
+import uuid
+from dataclasses import dataclass
+from datetime import date
+from typing import Any
+
+from sqlalchemy import delete, select, update
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from ava.categories import choices_for, remember_category
+from ava.content.tables import attachments, ledger_entries
+from ava.entries import ENTRY_COLUMNS, owned_by
+from ava.metadata.records import Owner
+from ava.metadata.vocabulary import EntryDirection
+
+
+@dataclass(frozen=True)
+class EntryChanges:
+    """What the person changed; None keeps the saved value."""
+
+    transaction_name: str | None = None
+    amount_minor: int | None = None
+    occurred_on: date | None = None
+    direction: EntryDirection | None = None
+    category: str | None = None
+    # "Ingat untuk …": file the entry's words under the new category for next time (D31).
+    remember_category: bool = False
+
+
+class EntryProblemError(Exception):
+    """A change that can't go ahead; `status` is what the caller is told."""
+
+    def __init__(self, status: str) -> None:
+        super().__init__(status)
+        self.status = status
+
+
+async def _saved_entry(connection: AsyncConnection, owner: Owner, entry_id: uuid.UUID) -> Any:
+    """The owner's entry, locked until the transaction ends; None if there's no such entry."""
+    found = await connection.execute(
+        select(*ENTRY_COLUMNS)
+        .where(ledger_entries.c.entry_id == entry_id, owned_by(owner))
+        .with_for_update()
+    )
+    return found.first()
+
+
+def _category_after(current: Any, changes: EntryChanges, direction: EntryDirection) -> str | None:
+    """The category the entry ends with. One that no longer fits a changed direction is
+    dropped, so the list asks for a new one ("Pilih kategori")."""
+    if changes.category is not None:
+        if changes.category not in choices_for(direction):
+            raise EntryProblemError("unknown_category")
+        return changes.category
+    if current.category in choices_for(direction):
+        return current.category
+    return None
+
+
+async def change_entry(
+    connection: AsyncConnection, owner: Owner, entry_id: uuid.UUID, changes: EntryChanges
+) -> dict[str, Any]:
+    """Saves the changes; returns the entry as the list shows it."""
+    current = await _saved_entry(connection, owner, entry_id)
+    if current is None:
+        raise EntryProblemError("entry_not_found")
+    direction = changes.direction or EntryDirection(current.direction)
+    values: dict[str, Any] = {
+        "transaction_name": changes.transaction_name or current.transaction_name,
+        "amount_minor": changes.amount_minor or current.amount_minor,
+        "occurred_on": changes.occurred_on or current.occurred_on,
+        "direction": direction,
+        "category": _category_after(current, changes, direction),
+    }
+    await connection.execute(
+        update(ledger_entries).where(ledger_entries.c.entry_id == entry_id).values(**values)
+    )
+    if changes.remember_category and values["category"] is not None:
+        await remember_category(connection, owner, values["transaction_name"], values["category"])
+    changed = (
+        (
+            await connection.execute(
+                select(*ENTRY_COLUMNS).where(ledger_entries.c.entry_id == entry_id)
+            )
+        )
+        .mappings()
+        .one()
+    )
+    return dict(changed)
+
+
+async def delete_entry(
+    connection: AsyncConnection, owner: Owner, entry_id: uuid.UUID
+) -> list[uuid.UUID]:
+    """Deletes the entry and its receipts' rows; returns the files to remove after commit."""
+    if await _saved_entry(connection, owner, entry_id) is None:
+        raise EntryProblemError("entry_not_found")
+    # Every file on the entry, whoever attached it: the rows would go with the entry
+    # anyway (the foreign key cascades), and a file without a row is never found again.
+    removed = await connection.execute(
+        delete(attachments)
+        .where(attachments.c.entry_id == entry_id)
+        .returning(attachments.c.attachment_id)
+    )
+    attachment_ids = list(removed.scalars().all())
+    await connection.execute(delete(ledger_entries).where(ledger_entries.c.entry_id == entry_id))
+    return attachment_ids

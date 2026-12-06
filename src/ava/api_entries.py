@@ -6,8 +6,11 @@ POST   /v1/entries/drafts                     read a message into a draft
 POST   /v1/entries/drafts/form                the web form's entry, as a draft
 POST   /v1/entries/drafts/{draft_id}/confirm  save it, with any corrections
 DELETE /v1/entries/drafts/{draft_id}          the person turned it down
+PATCH  /v1/entries/{entry_id}                 change a saved entry (D32)
+DELETE /v1/entries/{entry_id}                 delete it and its receipts
 """
 
+import asyncio
 import uuid
 from datetime import date
 from typing import Annotated, Any
@@ -15,6 +18,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api_shared import (
     AvaState,
@@ -28,15 +32,18 @@ from ava.api_shared import (
 from ava.categories import Categorising
 from ava.confirm import ConfirmRequest, Corrections, confirm_draft, discard_draft
 from ava.drafts import DraftRequest, FormDraftRequest, draft_entry, draft_from_form
-from ava.entries import EntryQuery, find_entries, monthly_totals
+from ava.entries import EntryQuery, EntrySearch, find_entries, monthly_totals
+from ava.entry_changes import EntryChanges, EntryProblemError, change_entry, delete_entry
 from ava.gates import Admission
 from ava.metadata.vocabulary import EntryDirection
 from ava.owners import owner_of, owner_today
 from ava.parsing.amount import MAX_ENTRY_RUPIAH
+from ava.receipts import receipts_for
 
 MAX_MESSAGE_CHARS = 4096  # Telegram's limit on one text message
 # A confirm that can't go ahead, as HTTP.
 CONFIRM_PROBLEM_STATUS = {"draft_not_found": 404, "choose_amount": 409, "amount_out_of_range": 422}
+ENTRY_PROBLEM_STATUS = {"entry_not_found": 404, "unknown_category": 422}
 MAX_LISTED_ENTRIES = 200  # one page of the web's list
 MONTHS_PER_YEAR = 12
 
@@ -81,6 +88,17 @@ class ConfirmBody(BaseModel):
     occurred_on: date | None = None
 
 
+class EntryChangeBody(BaseModel):
+    user_id: uuid.UUID
+    business_id: uuid.UUID | None = None
+    transaction_name: str | None = Field(default=None, min_length=1, max_length=200)
+    amount_minor: int | None = Field(default=None, gt=0, le=MAX_ENTRY_RUPIAH)
+    occurred_on: date | None = None
+    direction: EntryDirection | None = None
+    category: str | None = Field(default=None, min_length=1, max_length=40)
+    remember_category: bool = False
+
+
 def categorising_of(state: AvaState) -> Categorising:
     return Categorising(state.services.categoriser, state.services.spend_cap_usd)
 
@@ -118,7 +136,20 @@ async def list_entries(
         if refusal is not None:
             return refusal
         found = await find_entries(connection, owner_of(admission), query, MAX_LISTED_ENTRIES)
-    return found.as_tool_result()
+        return await _with_receipts(connection, admission, found)
+
+
+async def _with_receipts(
+    connection: AsyncConnection, admission: Admission, found: EntrySearch
+) -> dict[str, Any]:
+    """The list as the model's tool sees it, plus each entry's receipts, for the web only."""
+    entry_ids = [uuid.UUID(str(row["entry_id"])) for row in found.rows]
+    receipts = await receipts_for(connection, owner_of(admission), entry_ids)
+    entries = [
+        {**row, "entry_id": str(entry_id), "receipts": receipts.get(entry_id, [])}
+        for row, entry_id in zip(found.rows, entry_ids, strict=True)
+    ]
+    return {**found.as_tool_result(), "entries": entries}
 
 
 @router.get("/v1/entries/monthly", response_model=None)
@@ -193,3 +224,59 @@ async def discard(
         if not await discard_draft(connection, admission, draft_id):
             raise HTTPException(status_code=404, detail="no such draft of this person's")
     return {"status": "discarded"}
+
+
+def _entry_problem(problem: EntryProblemError) -> JSONResponse:
+    status = ENTRY_PROBLEM_STATUS[problem.status]
+    return JSONResponse({"status": problem.status}, status_code=status)
+
+
+@router.patch("/v1/entries/{entry_id}", response_model=None)
+async def change_saved(
+    request: Request, entry_id: uuid.UUID, body: EntryChangeBody, caller_key: CallerKey = None
+) -> dict[str, Any] | JSONResponse:
+    state = state_of(request)
+    require_caller(state, caller_key)
+    admission = Admission(caller_key, None, body.user_id, body.business_id)
+    changes = EntryChanges(
+        body.transaction_name,
+        body.amount_minor,
+        body.occurred_on,
+        body.direction,
+        body.category,
+        body.remember_category,
+    )
+    async with state.engine.begin() as connection:
+        refusal = await refusal_of(connection, admission)
+        if refusal is not None:
+            return refusal
+        try:
+            changed = await change_entry(connection, owner_of(admission), entry_id, changes)
+        except EntryProblemError as problem:
+            return _entry_problem(problem)
+    return {"status": "changed", "entry": changed}
+
+
+@router.delete("/v1/entries/{entry_id}", response_model=None)
+async def delete_saved(
+    request: Request,
+    entry_id: uuid.UUID,
+    user_id: Annotated[uuid.UUID, Query()],
+    business_id: Annotated[uuid.UUID | None, Query()] = None,
+    caller_key: CallerKey = None,
+) -> dict[str, str] | JSONResponse:
+    state = state_of(request)
+    require_caller(state, caller_key)
+    admission = Admission(caller_key, None, user_id, business_id)
+    async with state.engine.begin() as connection:
+        refusal = await refusal_of(connection, admission)
+        if refusal is not None:
+            return refusal
+        try:
+            removed_files = await delete_entry(connection, owner_of(admission), entry_id)
+        except EntryProblemError as problem:
+            return _entry_problem(problem)
+    # Only after the commit: a rolled-back delete must still find its files.
+    for attachment_id in removed_files:
+        await asyncio.to_thread(state.files.delete, attachment_id)
+    return {"status": "deleted"}
