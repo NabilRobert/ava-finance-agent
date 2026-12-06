@@ -1,0 +1,55 @@
+/*
+  Yosan's patterned backgrounds: a fine diamond lattice with a four-petal kawung motif
+  (from Indonesian batik) in each diamond, tone-on-tone, under a soft vignette. One
+  original tile, drawn here as an inline SVG, so nothing is downloaded. Two uses:
+
+  - the page behind every card (body, in style.css's base layer), quiet enough that
+    text and cards keep their contrast;
+  - the sign-in page's brand panel, the notebook's cover, a little bolder.
+
+  An SVG can't read CSS variables, so each theme names its own tile colour: the brand
+  colour on the light page, teal on the dark page, white on the brand panel.
+*/
+:root {
+  --pattern-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%230c5776' stroke-opacity='.07' stroke-width='1'%3E%3Cpath d='M18 0 36 18 18 36 0 18Z'/%3E%3Cellipse cx='18' cy='12' rx='2.8' ry='4.6'/%3E%3Cellipse cx='18' cy='24' rx='2.8' ry='4.6'/%3E%3Cellipse cx='12' cy='18' rx='4.6' ry='2.8'/%3E%3Cellipse cx='24' cy='18' rx='4.6' ry='2.8'/%3E%3C/g%3E%3Ccircle cx='18' cy='18' r='1.2' fill='%230c5776' fill-opacity='.09'/%3E%3C/svg%3E");
+  --pattern-vignette:
+    radial-gradient(ellipse 90% 70% at 50% 0%, rgb(255 255 255 / 0.55), transparent 70%),
+    radial-gradient(ellipse 120% 100% at 50% 40%, transparent 55%, rgb(13 43 56 / 0.06));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --pattern-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%2359a19f' stroke-opacity='.11' stroke-width='1'%3E%3Cpath d='M18 0 36 18 18 36 0 18Z'/%3E%3Cellipse cx='18' cy='12' rx='2.8' ry='4.6'/%3E%3Cellipse cx='18' cy='24' rx='2.8' ry='4.6'/%3E%3Cellipse cx='12' cy='18' rx='4.6' ry='2.8'/%3E%3Cellipse cx='24' cy='18' rx='4.6' ry='2.8'/%3E%3C/g%3E%3Ccircle cx='18' cy='18' r='1.2' fill='%2359a19f' fill-opacity='.14'/%3E%3C/svg%3E");
+    --pattern-vignette:
+      radial-gradient(ellipse 90% 70% at 50% 0%, rgb(89 161 159 / 0.12), transparent 70%),
+      radial-gradient(ellipse 120% 100% at 50% 40%, transparent 50%, rgb(0 0 0 / 0.45));
+  }
+}
+
+:root[data-theme='dark'] {
+  --pattern-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%2359a19f' stroke-opacity='.11' stroke-width='1'%3E%3Cpath d='M18 0 36 18 18 36 0 18Z'/%3E%3Cellipse cx='18' cy='12' rx='2.8' ry='4.6'/%3E%3Cellipse cx='18' cy='24' rx='2.8' ry='4.6'/%3E%3Cellipse cx='12' cy='18' rx='4.6' ry='2.8'/%3E%3Cellipse cx='24' cy='18' rx='4.6' ry='2.8'/%3E%3C/g%3E%3Ccircle cx='18' cy='18' r='1.2' fill='%2359a19f' fill-opacity='.14'/%3E%3C/svg%3E");
+  --pattern-vignette:
+    radial-gradient(ellipse 90% 70% at 50% 0%, rgb(89 161 159 / 0.12), transparent 70%),
+    radial-gradient(ellipse 120% 100% at 50% 40%, transparent 50%, rgb(0 0 0 / 0.45));
+}
+
+/* The cover: the same tile in white on the brand colour, lighter at the top. */
+@utility bg-pattern-brand {
+  background-color: var(--color-brand);
+  background-image:
+    radial-gradient(ellipse 90% 60% at 40% 0%, rgb(255 255 255 / 0.1), transparent 70%),
+    radial-gradient(ellipse 130% 100% at 50% 30%, transparent 45%, rgb(0 0 0 / 0.32)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.09' stroke-width='1'%3E%3Cpath d='M18 0 36 18 18 36 0 18Z'/%3E%3Cellipse cx='18' cy='12' rx='2.8' ry='4.6'/%3E%3Cellipse cx='18' cy='24' rx='2.8' ry='4.6'/%3E%3Cellipse cx='12' cy='18' rx='4.6' ry='2.8'/%3E%3Cellipse cx='24' cy='18' rx='4.6' ry='2.8'/%3E%3C/g%3E%3Ccircle cx='18' cy='18' r='1.2' fill='%23ffffff' fill-opacity='.12'/%3E%3C/svg%3E");
+}
+
+/*
+  The pattern shows only in the empty space between things. Each block of a page (the
+  children of its root), and every section, list, form and table, sits on the solid page
+  colour, so nothing is read over the motif.
+  :where keeps this at zero specificity: a component's own background (bg-card) wins.
+*/
+@layer base {
+  :where(main > div > *, main section, main article, main form, main ul, main ol, main table) {
+    background-color: var(--page);
+  }
+}

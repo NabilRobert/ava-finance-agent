@@ -108,3 +108,13 @@ def test_a_pending_deletion_names_the_day_in_bold() -> None:
 
 def test_the_terms_summary_has_its_first_line_in_bold() -> None:
     assert with_bold_heading("Please accept:\n• one").as_html() == "<b>Please accept:</b>\n• one"
+
+
+def test_a_yen_card_shows_yen_and_a_rupiah_reading_is_noted_in_italics() -> None:
+    assert (
+        layout.draft_card(_draft(amount_minor=1200, currency="JPY"), EN)
+        .as_html()
+        .startswith("<b>kopi</b> · ¥1,200\n")
+    )
+    noted = layout.draft_card(_draft(confirm_currency=True), EN).as_html()
+    assert noted.endswith(f"\n<i>{EN.implied_rupiah}</i>\nSave it?")

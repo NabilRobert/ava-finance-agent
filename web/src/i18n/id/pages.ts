@@ -75,6 +75,7 @@ export default {
     tabWrite: 'Tulis',
     tabForm: 'Formulir',
     letAvaPick: 'Biar Yosan yang pilih',
+    currency: 'Mata uang',
     orForm: 'Atau isi formulir',
     makeDraft: 'Buat draf',
     nameAndAmount: 'Isi nama dan jumlah dalam rupiah.',
@@ -242,6 +243,10 @@ export default {
     themeNote: 'Terang atau gelap',
     export: 'Ekspor data',
     exportNote: 'Semua catatan sebagai CSV, struk sebagai file, dalam satu ZIP',
+    homeCurrency: 'Mata uang utama',
+    homeCurrencyNote:
+      'Jumlah tanpa tanda dibaca dalam mata uang ini. Mengubahnya hanya mengubah catatan baru: catatan lama tetap dalam mata uangnya, tidak ada yang dikonversi, dan totalmu menampilkan rupiah dan yen terpisah.',
+    currencies: { IDR: 'Rupiah', JPY: 'Yen' },
     themes: { device: 'Ikuti perangkat', light: 'Terang', dark: 'Gelap' },
     privacy: 'Data & privasi',
     deleteTitle: 'Hapus dataku',

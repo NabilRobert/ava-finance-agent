@@ -108,7 +108,7 @@ function swiped(event: TouchEvent): void {
           <span class="truncate text-lg font-semibold md:text-[26px]">{{ entry.transaction_name }}</span>
           <span class="text-[13px] text-muted md:text-[15px]"
             >{{ entry.category ?? t('move.noCategory') }} · {{ shortDate(entry.occurred_on, lang) }} ·
-            {{ formatMoney(entry.amount_minor) }}</span
+            {{ formatMoney(entry.amount_minor, entry.currency) }}</span
           >
         </div>
         <button

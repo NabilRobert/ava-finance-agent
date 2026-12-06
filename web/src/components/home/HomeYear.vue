@@ -16,12 +16,12 @@ import SectionHead from '@/components/SectionHead.vue'
 const MONTHS_SHOWN = 12
 
 // lastMonthSoFar: spending on the same days of last month, for a like-for-like comparison.
-const props = defineProps<{ monthly: MonthlyTotals; lastMonthSoFar: number }>()
+const props = defineProps<{ monthly: MonthlyTotals; lastMonthSoFar: number; currency?: string }>()
 const { t, locale } = useI18n()
 
 const thisMonth = currentMonth()
 const months = monthsFrom(addMonths(thisMonth, 1 - MONTHS_SHOWN), MONTHS_SHOWN)
-const spending = computed(() => seriesFor(props.monthly.months, months, 'spending'))
+const spending = computed(() => seriesFor(props.monthly.months, months, 'spending', props.currency))
 const averageSpent = computed(() => average(spending.value))
 const series = computed(() => [{ values: spending.value, color: 'var(--color-teal)', accent: 'var(--chart)' }])
 
@@ -40,9 +40,9 @@ const names = computed(() => {
 <template>
   <section class="flex flex-col gap-3 border-t border-line pt-5">
     <SectionHead :title="$t('home.last12')">{{
-      $t('home.average', { amount: formatCompact(averageSpent) })
+      $t('home.average', { amount: formatCompact(averageSpent, currency) })
     }}</SectionHead>
-    <MonthBars :months="months" :series="series" :accent="thisMonth" :average="averageSpent" />
+    <MonthBars :months="months" :series="series" :accent="thisMonth" :average="averageSpent" :currency="currency" />
     <i18n-t v-if="change !== null" keypath="home.compare" tag="p" class="m-0 text-[15px] leading-snug" scope="global">
       <template #month>{{ names.month }}</template>
       <template #prev>{{ names.prev }}</template>

@@ -5,7 +5,12 @@ import { computed } from 'vue'
 import { slicesOf } from '@/lib/categories'
 import { formatMoney } from '@/lib/money'
 
-const props = defineProps<{ totals: Map<string, number>; previous: Map<string, number>; monthName: string }>()
+const props = defineProps<{
+  totals: Map<string, number>
+  previous: Map<string, number>
+  monthName: string
+  currency?: string
+}>()
 const hidden = defineModel<Set<string>>('hidden', { required: true })
 const rows = computed(() => slicesOf(props.totals))
 const shownTotal = computed(() =>
@@ -50,7 +55,7 @@ function toggle(label: string): void {
           row.label
         }}</span>
       </span>
-      <span class="text-right max-md:hidden">{{ formatMoney(row.total) }}</span>
+      <span class="text-right max-md:hidden">{{ formatMoney(row.total, currency) }}</span>
       <span class="text-right text-muted max-md:hidden">{{
         hidden.has(row.label) ? '—' : `${Math.round((row.total / Math.max(shownTotal, 1)) * 100)}%`
       }}</span>

@@ -25,6 +25,7 @@ const props = defineProps<{
   showValues?: boolean
   tall?: boolean
   compact?: boolean
+  currency?: string
 }>()
 const selected = defineModel<string>('selected')
 const { locale } = useI18n()
@@ -61,7 +62,7 @@ function monthLetter(month: string): string {
         @click="selected = month"
       >
         <span v-if="showValues && !compact && selected === month" class="text-xs font-semibold whitespace-nowrap">
-          {{ formatCompact(series[0]?.values[index] ?? 0) }}
+          {{ formatCompact(series[0]?.values[index] ?? 0, currency) }}
         </span>
         <span class="flex h-full items-end gap-0.5" :class="compact ? 'w-full' : 'w-[72%]'">
           <span

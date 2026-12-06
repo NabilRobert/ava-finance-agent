@@ -1,15 +1,31 @@
-// Money as people read it. Ava keeps rupiah only (other currencies may come in v2), and
-// amounts arrive as whole rupiah, never floats.
+// Money as people read it, in rupiah or yen (D39). Amounts arrive as whole units, never
+// floats, and the two currencies are never added together or converted.
+
+export type Currency = 'IDR' | 'JPY'
 
 const rupiah = new Intl.NumberFormat('id-ID')
+const yen = new Intl.NumberFormat('en-US') // ¥1,200: commas, as yen is written
 
-export function formatMoney(amountMinor: number): string {
+export function formatMoney(amountMinor: number, currency: string = 'IDR'): string {
+  if (currency === 'JPY') return `¥${yen.format(amountMinor)}`
   return `Rp${rupiah.format(amountMinor)}`
 }
 
 // "35.000", "35000" or "Rp 35.000" typed into the form → 35000; anything else → null.
 export function rupiahFromInput(text: string): number | null {
-  const digits = text.replace(/^\s*rp\s*/i, '').replace(/[.\s]/g, '')
+  return wholeAmount(text.replace(/^\s*rp\s*/i, '').replace(/[.\s]/g, ''))
+}
+
+// "1,200", "1200" or "¥ 1200" → 1200. Yen has no cents, so a dot is not a decimal point.
+export function yenFromInput(text: string): number | null {
+  return wholeAmount(text.replace(/^\s*[¥￥]\s*/, '').replace(/[,.\s]/g, ''))
+}
+
+export function amountFromInput(text: string, currency: string): number | null {
+  return currency === 'JPY' ? yenFromInput(text) : rupiahFromInput(text)
+}
+
+function wholeAmount(digits: string): number | null {
   if (!/^\d+$/.test(digits)) return null
   const amount = Number(digits)
   return amount > 0 ? amount : null
@@ -19,8 +35,10 @@ const MILLION = 1_000_000
 const THOUSAND = 1_000
 const compact = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 })
 
-// Big round figures as people say them: "Rp4,25 jt", "Rp850 rb"; small ones in full.
-export function formatCompact(amountMinor: number): string {
+// Big round rupiah as people say them: "Rp4,25 jt", "Rp850 rb"; small ones in full. Yen is
+// always in full: "jt" and "rb" are rupiah words.
+export function formatCompact(amountMinor: number, currency: string = 'IDR'): string {
+  if (currency === 'JPY') return formatMoney(amountMinor, currency)
   if (Math.abs(amountMinor) >= MILLION) return `Rp${compact.format(amountMinor / MILLION)} jt`
   if (Math.abs(amountMinor) >= 100 * THOUSAND) return `Rp${compact.format(Math.round(amountMinor / THOUSAND))} rb`
   return formatMoney(amountMinor)

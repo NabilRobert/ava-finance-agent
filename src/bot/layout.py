@@ -17,7 +17,7 @@ import re
 from datetime import date
 from typing import Any
 
-from aiogram.utils.formatting import Bold, Strikethrough, Text
+from aiogram.utils.formatting import Bold, Italic, Strikethrough, Text
 
 from bot.lines import Lines
 from bot.replies import money
@@ -50,7 +50,7 @@ def day_label(iso_day: str, lines: Lines, today: date | None = None) -> str:
 def _entry_lines(entry: dict[str, Any], lines: Lines) -> list[Text | str]:
     """The name in bold and the amount, then whatever is known of kind, category and day."""
     head: list[Text | str] = [Bold(entry["transaction_name"])]
-    head.append(CARD_SEPARATOR + money(entry["amount_minor"]))
+    head.append(CARD_SEPARATOR + money(entry["amount_minor"], entry.get("currency", "IDR")))
     details: list[str] = []
     if entry.get("direction"):
         details.append(lines.income if entry["direction"] == "income" else lines.spent)
@@ -66,7 +66,10 @@ def _entry_lines(entry: dict[str, Any], lines: Lines) -> list[Text | str]:
 def draft_card(draft: dict[str, Any], lines: Lines) -> Text:
     if draft["amount_minor"] is None:
         return filled(lines.which_amount, name=Bold(draft["transaction_name"]))
-    return Text(*_entry_lines(draft, lines), "\n", lines.save_question)
+    card = _entry_lines(draft, lines)
+    if draft.get("confirm_currency"):
+        card += ["\n", Italic(lines.implied_rupiah)]  # "25rb" from a yen-home person (D39)
+    return Text(*card, "\n", lines.save_question)
 
 
 def saved_card(entry: dict[str, Any], has_photo: bool, lines: Lines) -> Text:

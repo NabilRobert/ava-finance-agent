@@ -17,9 +17,10 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 from aiogram.utils.formatting import Text
 
-from ava.parsing.amount import parse_amount
+from ava.parsing.amount import Currency
+from ava.parsing.home_currency import parse_amount_in
 from ava_client import Upload
-from bot import agreement, layout, replies
+from bot import agreement, home_currency, layout, replies
 from bot.lines import Lines
 from bot.people import BotContext, approved_user, ask_to_join, known_user, tell_admin_of_newcomer
 
@@ -138,8 +139,10 @@ async def on_edit(callback: CallbackQuery, context: BotContext, state: FSMContex
     user_id = await _user_of(callback, context)
     if user_id is None or callback.data is None or not isinstance(callback.message, Message):
         return
+    # "edit:<draft>:<currency>"; buttons sent before yen carry no currency, and were rupiah.
+    draft_id, _, currency = callback.data.removeprefix("edit:").partition(":")
     await state.set_state(Editing.amount)
-    await state.update_data(draft_id=callback.data.removeprefix("edit:"))
+    await state.update_data(draft_id=draft_id, currency=currency or Currency.IDR.value)
     await callback.message.answer(replies.lines_for(callback.from_user).ask_amount)
     await callback.answer()
 
@@ -149,7 +152,9 @@ async def on_corrected_amount(
 ) -> None:
     if message.from_user is None or message.text is None:
         return
-    amount = parse_amount(message.text)
+    editing = await state.get_data()
+    currency = Currency.JPY if editing.get("currency") == Currency.JPY else Currency.IDR
+    amount = parse_amount_in(message.text, currency)
     if not isinstance(amount, int):
         # Ambiguous or no amount: ask again.
         await message.answer(replies.lines_for(message.from_user).amount_not_read)
@@ -157,7 +162,7 @@ async def on_corrected_amount(
     user_id = await approved_user(message.from_user, message, context)
     if user_id is None:
         return
-    draft_id = str((await state.get_data())["draft_id"])
+    draft_id = str(editing["draft_id"])
     await state.clear()
     saving = Saving(user_id, draft_id, replies.lines_for(message.from_user))
     saved = await _save(bot, context, saving, Change(amount=amount))
@@ -213,6 +218,9 @@ async def on_accept(callback: CallbackQuery, bot: Bot, context: BotContext) -> N
         await message.answer(replies.lines_for(who).waiting)
     elif person.status == "approved":
         await message.answer(**layout.welcome(replies.lines_for(who)).as_kwargs())
+    if person.is_new:
+        # Asked once, of newcomers only (D39).
+        await home_currency.ask_home_currency(message, replies.lines_for(who))
 
 
 async def on_decline(callback: CallbackQuery, context: BotContext) -> None:
@@ -241,4 +249,5 @@ def buttons_router() -> Router:
     router.callback_query(F.data.startswith("delete:"))(on_delete_answer)
     router.callback_query(F.data.startswith(agreement.ACCEPT_PREFIX))(on_accept)
     router.callback_query(F.data == agreement.DECLINE)(on_decline)
+    router.callback_query(F.data.startswith(home_currency.PREFIX))(home_currency.on_home_currency)
     return router

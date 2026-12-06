@@ -1,10 +1,12 @@
 <script setup lang="ts">
 // Trends: money per month for six or twelve months (spending, income or both), and the
-// picked month by category, compared with the month before it.
+// picked month by category, compared with the month before it. One currency at a time,
+// picked on the Rp / ¥ switch (D39).
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { INCOME_CATEGORIES, SPENDING_CATEGORIES, totalsByCategory } from '@/lib/categories'
 import { average, monthsFrom, seriesFor } from '@/lib/chart'
+import { currenciesIn, shownCurrency } from '@/lib/currency'
 import { monthLabel, monthName, shortMonth } from '@/lib/dates'
 import { loadEntries, loadMonthly, type MonthlyTotals } from '@/lib/entries'
 import { formatCompact } from '@/lib/money'
@@ -13,6 +15,7 @@ import type { Lang } from '@/lib/preferences'
 import { session } from '@/lib/session'
 import type { Entry } from '@/lib/types'
 import CategoryDonut from '@/components/CategoryDonut.vue'
+import CurrencySwitch from '@/components/CurrencySwitch.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import CategoryTable from '@/components/insights/CategoryTable.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
@@ -36,30 +39,41 @@ const isBroken = ref(false)
 const isMonthLoading = ref(true)
 
 const months = computed(() => monthsFrom(addMonths(thisMonth, 1 - span.value), span.value))
+const currencies = computed(() => currenciesIn({}, monthly.value?.months))
+const currency = computed(() => shownCurrency(currencies.value))
 const directionShown = computed<Entry['direction']>(() => (kind.value === 'income' ? 'income' : 'spending'))
 // The design's colours: teal bars, the picked month in the chart colour (spending) or the
 // positive colour (income); shown together, income is mint.
 const series = computed<BarSeries[]>(() => {
   const totals = monthly.value?.months ?? []
   const spending = {
-    values: seriesFor(totals, months.value, 'spending'),
+    values: seriesFor(totals, months.value, 'spending', currency.value),
     color: 'var(--color-teal)',
     accent: 'var(--chart)',
   }
-  const income = { values: seriesFor(totals, months.value, 'income'), color: 'var(--color-teal)', accent: 'var(--pos)' }
+  const income = {
+    values: seriesFor(totals, months.value, 'income', currency.value),
+    color: 'var(--color-teal)',
+    accent: 'var(--pos)',
+  }
   if (kind.value === 'both') return [spending, { ...income, color: 'var(--color-mint)' }]
   return [kind.value === 'income' ? income : spending]
 })
 const firstValues = computed(() => series.value[0]?.values ?? [])
-const seriesTotal = computed(() => formatCompact(firstValues.value.reduce((sum, value) => sum + value, 0)))
-const seriesAverage = computed(() => formatCompact(average(firstValues.value)))
+const seriesTotal = computed(() =>
+  formatCompact(
+    firstValues.value.reduce((sum, value) => sum + value, 0),
+    currency.value,
+  ),
+)
+const seriesAverage = computed(() => formatCompact(average(firstValues.value), currency.value))
 const kindLabel = computed(() => kinds.value.find((k) => k.value === kind.value)?.label ?? '')
 const chartTitle = computed(() =>
   kind.value === 'both' ? t('insights.bothTitle') : t('insights.perMonth', { kind: kindLabel.value }),
 )
 const chipCategories = computed(() => (directionShown.value === 'income' ? INCOME_CATEGORIES : SPENDING_CATEGORIES))
-const totals = computed(() => totalsByCategory(picked.value, directionShown.value))
-const previous = computed(() => totalsByCategory(before.value, directionShown.value))
+const totals = computed(() => totalsByCategory(picked.value, directionShown.value, currency.value))
+const previous = computed(() => totalsByCategory(before.value, directionShown.value, currency.value))
 const pickedName = computed(() => monthName(locale.value as Lang, selected.value))
 const pickedLabel = computed(() => monthLabel(locale.value as Lang, selected.value))
 const pickedShort = computed(() => shortMonth(locale.value as Lang, selected.value))
@@ -143,6 +157,7 @@ watch([selected, directionShown], () => loadMonth().catch(() => (isBroken.value 
       />
       <SegmentedControl v-model="span" class="max-md:hidden" :options="spans" :label="$t('home.period')" />
       <SegmentedControl v-model="kind" class="max-md:hidden" :options="kinds" :label="$t('entries.direction')" />
+      <CurrencySwitch :available="currencies" />
       <button v-if="isFiltered" class="w-fit text-[15px] whitespace-nowrap text-plum-ink md:ml-auto" @click="reset">
         {{ $t('insights.reset') }}
       </button>
@@ -169,6 +184,7 @@ watch([selected, directionShown], () => loadMonth().catch(() => (isBroken.value 
           class="max-md:hidden"
           :months="months"
           :series="series"
+          :currency="currency"
           show-values
           tall
         />
@@ -184,6 +200,7 @@ watch([selected, directionShown], () => loadMonth().catch(() => (isBroken.value 
           class="justify-self-center max-md:hidden"
           :totals="totals"
           :center-label="pickedLabel"
+          :currency="currency"
           size="lg"
           bare
         />
@@ -192,10 +209,17 @@ watch([selected, directionShown], () => loadMonth().catch(() => (isBroken.value 
           class="md:hidden"
           :totals="totals"
           :center-label="pickedShort"
+          :currency="currency"
           compact
           bare
         />
-        <CategoryTable v-model:hidden="hidden" :totals="totals" :previous="previous" :month-name="pickedName" />
+        <CategoryTable
+          v-model:hidden="hidden"
+          :totals="totals"
+          :previous="previous"
+          :month-name="pickedName"
+          :currency="currency"
+        />
       </section>
       <span class="text-[13px] text-muted max-md:hidden">{{ $t('insights.hint') }}</span>
     </template>

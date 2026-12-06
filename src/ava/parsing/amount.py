@@ -308,13 +308,9 @@ def find_amounts(cleaned: str) -> list[FoundAmount]:
     return amounts
 
 
-def parse_amount(text: str) -> int | Ambiguous | None:
-    """Reads text that should be exactly one amount.
-
-    Returns whole rupiah if sure, Ambiguous if a person must decide, and None
-    if the text is not one amount: "makan 25rb" is None here, because finding
-    an amount inside a sentence is parse_message's job.
-    """
+def read_one_amount(text: str) -> FoundAmount | Ambiguous | None:
+    """The one amount a text is, with its marks: Ambiguous for foreign digits, and None
+    if the text is not exactly one amount ("makan 25rb" is a sentence, not an amount)."""
     cleaned = clean_text(text)
     if not cleaned or len(cleaned) > MAX_TEXT_CHARS:
         return None
@@ -326,8 +322,19 @@ def parse_amount(text: str) -> int | Ambiguous | None:
     only_amount = amounts[0]
     if only_amount.start != 0 or only_amount.end != len(cleaned.rstrip(".,!")):
         return None
-    if only_amount.currency is Currency.JPY:
-        # The one caller, the bot's amount correction, stores rupiah only until the
-        # person's home currency is built.
+    return only_amount
+
+
+def parse_amount(text: str) -> int | Ambiguous | None:
+    """Reads text that should be exactly one rupiah amount.
+
+    Returns whole rupiah if sure, Ambiguous if a person must decide, and None if
+    the text is not one amount. A yen amount is refused: home_currency.py reads
+    amounts for a yen draft.
+    """
+    found = read_one_amount(text)
+    if not isinstance(found, FoundAmount):
+        return found
+    if found.currency is Currency.JPY:
         return Ambiguous(AmbiguityReason.FOREIGN_CURRENCY)
-    return only_amount.value
+    return found.value

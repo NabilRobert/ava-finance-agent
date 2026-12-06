@@ -127,7 +127,7 @@ async def _approved(talk: Conversation) -> Conversation:
 async def test_a_newcomer_waits_and_only_the_admin_is_told(talk: Conversation) -> None:
     await _accepted(talk)
     await talk.person.say("kopi 35rb")
-    assert talk.seen()[-2:] == [EN.waiting, EN.still_waiting]
+    assert talk.seen()[-3:] == [EN.waiting, EN.home_currency_question, EN.still_waiting]
     assert talk.admin_saw() == [await talk.newcomer_notice()]  # once, and to Arthur only
     assert await talk.count(ledger_entries) == 0
 
@@ -252,7 +252,7 @@ async def test_an_invite_link_asks_to_join_and_tells_only_the_admin(talk: Conver
         accept == f"terms:yes:{CURRENT_VERSION}:{token}"
     )  # the invite rides along with the agreement
     await talk.person.tap(accept)
-    assert talk.seen()[-1] == EN.join_requested
+    assert talk.seen()[-2:] == [EN.join_requested, EN.home_currency_question]
     assert talk.admin_saw() == [await talk.newcomer_notice(), replies.MEMBER_NOTICE]
 
 
@@ -303,7 +303,7 @@ async def test_web_sends_an_approved_person_a_one_time_link_with_no_preview(
 async def test_web_gives_a_waiting_person_no_link(talk: Conversation) -> None:
     await _accepted(talk)
     await talk.person.say("/web")
-    assert talk.seen()[-2:] == [EN.waiting, EN.still_waiting]
+    assert talk.seen()[-1] == EN.still_waiting
 
 
 async def test_a_draft_s_category_can_be_changed_and_saves_it(talk: Conversation) -> None:

@@ -77,7 +77,7 @@ const { locale } = useI18n()
         <CategoryCell :entry="entry" :business-id="businessId" @changed="emit('changed', $event)" />
       </span>
       <span class="text-right" :class="entry.direction === 'income' ? 'text-pos' : ''" role="cell">
-        {{ entry.direction === 'income' ? '+' : '' }}{{ formatMoney(entry.amount_minor) }}
+        {{ entry.direction === 'income' ? '+' : '' }}{{ formatMoney(entry.amount_minor, entry.currency) }}
       </span>
       <span class="flex justify-end" role="cell">
         <ReceiptCell :entry="entry" :business-id="businessId" @view="emit('view', entry)" @attached="emit('changed')" />

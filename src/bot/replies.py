@@ -62,9 +62,20 @@ MEMBER_NOTICE = "Someone asked to join a business. Check the admin console on Yo
 BUSINESS_NOTICE = "A new business is waiting for approval. Check the admin console on the web app."
 
 
-def money(amount_minor: int) -> str:
-    """Whole rupiah as people write it: Rp35.000. Yosan keeps rupiah only (v2 may add others)."""
+def money(amount_minor: int, currency: str = "IDR") -> str:
+    """Whole units as people write them: Rp35.000 for rupiah, ¥1,200 for yen (D39)."""
+    if currency == "JPY":
+        return f"¥{amount_minor:,}"
     return "Rp" + f"{amount_minor:,}".replace(",", ".")
+
+
+def unreadable_line(why: str, lines: Lines) -> str:
+    """Why a message has no draft, for the reasons a person can act on (D39)."""
+    if why == "foreign_currency":
+        return lines.foreign_currency
+    if why == "unclear_currency":
+        return lines.unclear_currency
+    return lines.unreadable
 
 
 def draft_buttons(draft: dict[str, Any], lines: Lines) -> InlineKeyboardMarkup:
@@ -72,13 +83,17 @@ def draft_buttons(draft: dict[str, Any], lines: Lines) -> InlineKeyboardMarkup:
     discard = _discard_button(draft_id, lines)
     if draft["amount_minor"] is None:
         choices = [
-            InlineKeyboardButton(text=money(choice), callback_data=f"pick:{draft_id}:{choice}")
+            InlineKeyboardButton(
+                text=money(choice, draft["currency"]), callback_data=f"pick:{draft_id}:{choice}"
+            )
             for choice in draft["amount_choices"]
         ]
         return InlineKeyboardMarkup(inline_keyboard=[choices, [discard]])
     row = [
         InlineKeyboardButton(text=lines.save_button, callback_data=f"save:{draft_id}"),
-        InlineKeyboardButton(text=lines.amount_button, callback_data=f"edit:{draft_id}"),
+        InlineKeyboardButton(
+            text=lines.amount_button, callback_data=f"edit:{draft_id}:{draft['currency']}"
+        ),
         InlineKeyboardButton(
             text=lines.category_button, callback_data=f"cats:{draft_id}:{draft['direction']}"
         ),
