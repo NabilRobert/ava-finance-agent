@@ -1,0 +1,160 @@
+// The Ask thread as the page shows it (D37). Ava keeps one thread per person and scope,
+// shared with Telegram; this turns its exchanges into the page's turns, groups them by day
+// for Riwayat, and tells which kept exchange a turn sent from this tab became.
+import type { NoteKind } from '@/components/NoteBox.vue'
+import { i18n } from '@/i18n'
+import type { Draft, Receipt } from './types'
+
+export type ChatKind = 'question' | 'entry' | 'topic'
+export type DraftOutcome = 'pending' | 'saved' | 'discarded'
+
+// One exchange as Ava keeps it: the person's message and her reply, or a topic marker.
+export interface ChatMessage {
+  message_id: string
+  kind: ChatKind
+  channel: 'telegram' | 'web'
+  created_at: string
+  request_id: string | null
+  draft_id: string | null
+  outcome: DraftOutcome | null
+  entry_id: string | null
+  receipts: Receipt[]
+  text?: string
+  answer?: string // a question's answer, as the person saw it
+  reply?: Draft // an entry's draft, or the note saying why there's none
+}
+
+export interface ChatTurn {
+  id: number
+  messageId: string | null // null until Ava has kept it
+  kind: ChatKind
+  channel: 'telegram' | 'web'
+  day: string // "2026-12-06", in this browser's time zone
+  text: string
+  askedAt: string // "09.12"
+  files: File[] // sent from this tab
+  receipts: Receipt[] // kept with the saved entry
+  answer: string
+  refusal: string // Ava's reason, when she won't answer
+  problem: string
+  note: { kind: NoteKind; text: string } | null
+  draft: Draft | null
+  savedName: string
+  isDiscarded: boolean
+  requestId: string | null
+  draftId: string | null
+  isDone: boolean
+}
+
+export interface HistoryDay {
+  day: string
+  turns: ChatTurn[]
+}
+
+const NOTES: Record<string, { kind: NoteKind; key: string }> = {
+  sensitive_number: { kind: 'lock', key: 'add.sensitive' },
+  unreadable: { kind: 'alert', key: 'add.unreadable' },
+}
+const DRAFT_STATUSES = new Set(['draft', 'choose_amount'])
+
+export function noteFor(status: string): ChatTurn['note'] {
+  const note = NOTES[status]
+  return note ? { kind: note.kind, text: i18n.global.t(note.key) } : null
+}
+
+function dayOf(at: Date): string {
+  const month = String(at.getMonth() + 1).padStart(2, '0')
+  const day = String(at.getDate()).padStart(2, '0')
+  return `${at.getFullYear()}-${month}-${day}`
+}
+
+function clockOf(at: Date): string {
+  return at.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+}
+
+export function newTurn(id: number, text: string, files: File[], kind: ChatKind = 'question'): ChatTurn {
+  const now = new Date()
+  return {
+    id,
+    messageId: null,
+    kind,
+    channel: 'web',
+    day: dayOf(now),
+    text,
+    askedAt: clockOf(now),
+    files,
+    receipts: [],
+    answer: '',
+    refusal: '',
+    problem: '',
+    note: null,
+    draft: null,
+    savedName: '',
+    isDiscarded: false,
+    requestId: null,
+    draftId: null,
+    isDone: false,
+  }
+}
+
+// What became of an entry's draft: still to save, saved, turned down, or a note instead.
+function withEntryReply(turn: ChatTurn, message: ChatMessage): void {
+  const reply = message.reply
+  if (!reply) return
+  if (!DRAFT_STATUSES.has(reply.status)) {
+    turn.note = noteFor(reply.status)
+    return
+  }
+  if (message.outcome === 'pending') turn.draft = reply
+  if (message.outcome === 'saved') turn.savedName = reply.transaction_name ?? ''
+  turn.isDiscarded = message.outcome === 'discarded'
+}
+
+export function turnFromMessage(id: number, message: ChatMessage): ChatTurn {
+  const at = new Date(message.created_at)
+  const turn: ChatTurn = {
+    ...newTurn(id, message.text ?? '', [], message.kind),
+    messageId: message.message_id,
+    channel: message.channel,
+    day: dayOf(at),
+    askedAt: clockOf(at),
+    receipts: message.receipts,
+    answer: message.answer ?? '',
+    requestId: message.request_id,
+    draftId: message.draft_id,
+    isDone: true,
+  }
+  if (message.kind === 'entry') withEntryReply(turn, message)
+  return turn
+}
+
+// Whether a kept exchange is this turn, sent from this tab: same request or same draft.
+export function isSameExchange(turn: ChatTurn, message: ChatMessage): boolean {
+  if (turn.messageId) return turn.messageId === message.message_id
+  if (message.request_id && turn.requestId === message.request_id) return true
+  return Boolean(message.draft_id && turn.draftId === message.draft_id)
+}
+
+// Riwayat: the thread's messages by day, newest day first; topic markers left out.
+export function historyByDay(turns: ChatTurn[]): HistoryDay[] {
+  const days: HistoryDay[] = []
+  for (const turn of turns) {
+    if (turn.kind === 'topic') continue
+    const last = days[days.length - 1]
+    if (last?.day === turn.day) last.turns.push(turn)
+    else days.push({ day: turn.day, turns: [turn] })
+  }
+  return days.reverse()
+}
+
+// "Hari ini", "Kemarin", or "5 Des".
+export function dayLabel(day: string, today: Date = new Date()): string {
+  const { t, locale } = i18n.global
+  const yesterday = new Date(today)
+  yesterday.setDate(today.getDate() - 1)
+  if (day === dayOf(today)) return t('ask.today')
+  if (day === dayOf(yesterday)) return t('ask.yesterday')
+  const [year = 0, month = 1, date = 1] = day.split('-').map(Number)
+  const format = { day: 'numeric', month: 'short' } as const
+  return new Date(year, month - 1, date).toLocaleDateString(locale.value === 'en' ? 'en-GB' : 'id-ID', format)
+}

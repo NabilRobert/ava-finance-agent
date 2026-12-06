@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import { useChat } from '@/lib/chat'
+import { type ChatMessage, dayLabel, historyByDay, turnFromMessage } from '@/lib/chatThread'
 import type { AnswerEvent, Draft } from '@/lib/types'
 
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
   ask: vi.fn(),
+  getJson: vi.fn(),
   postJson: vi.fn(),
   postForm: vi.fn(),
 }))
@@ -23,7 +25,29 @@ async function* streamOf(...events: AnswerEvent[]): AsyncGenerator<AnswerEvent> 
   yield* events
 }
 
-beforeEach(() => vi.clearAllMocks())
+function kept(fields: Partial<ChatMessage>): ChatMessage {
+  return {
+    message_id: 'm1',
+    kind: 'question',
+    channel: 'web',
+    created_at: '2026-12-06T02:12:00Z',
+    request_id: null,
+    draft_id: null,
+    outcome: null,
+    entry_id: null,
+    receipts: [],
+    ...fields,
+  }
+}
+
+function threadOf(...messages: ChatMessage[]): { messages: ChatMessage[] } {
+  return { messages }
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(api.getJson).mockResolvedValue(threadOf())
+})
 
 describe('a message in Ask', () => {
   it('that reads as an entry becomes a draft and is not asked', async () => {
@@ -67,5 +91,80 @@ describe('a message in Ask', () => {
     })
     expect(api.postForm).toHaveBeenCalledTimes(2)
     expect(turn.savedName).toBe('Nasi goreng')
+  })
+})
+
+describe('the Ask thread kept by Ava', () => {
+  it('loads the thread, Telegram messages included', async () => {
+    const fromTelegram = kept({ kind: 'entry', channel: 'telegram', text: 'bakso 20rb', outcome: 'saved' })
+    vi.mocked(api.getJson).mockResolvedValue(
+      threadOf({ ...fromTelegram, reply: { ...DRAFT, transaction_name: 'bakso' } }),
+    )
+    const chat = useChat(() => 'b1')
+    await chat.load()
+    expect(api.getJson).toHaveBeenCalledWith('/api/chat', { business_id: 'b1', after: null })
+    expect(chat.turns.value.map((turn) => [turn.channel, turn.text, turn.savedName])).toEqual([
+      ['telegram', 'bakso 20rb', 'bakso'],
+    ])
+  })
+
+  it('a message sent here is not shown twice once Ava has kept it', async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ ...DRAFT, request_id: 'r1' })
+    vi.mocked(api.getJson).mockResolvedValue(threadOf(kept({ kind: 'entry', request_id: 'r1', draft_id: 'd1' })))
+    const chat = useChat(() => null)
+    await chat.send('nasi goreng 25rb', [])
+    expect(chat.turns.value.map((turn) => turn.messageId)).toEqual(['m1'])
+  })
+
+  it('an answered question is not shown twice once Ava has kept it', async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'not_an_entry' })
+    vi.mocked(api.ask).mockResolvedValue(streamOf({ text: 'Rp57.000' }, { type: 'done', request_id: 'r2' }))
+    vi.mocked(api.getJson).mockResolvedValue(threadOf(kept({ request_id: 'r2', text: 'kopi?', answer: 'Rp57.000' })))
+    const chat = useChat(() => null)
+    await chat.send('kopi?', [])
+    expect(chat.turns.value.map((turn) => turn.messageId)).toEqual(['m1'])
+  })
+
+  it('picks up only what came after the newest exchange it has seen', async () => {
+    vi.mocked(api.getJson).mockResolvedValueOnce(threadOf(kept({ text: 'a', answer: 'b' })))
+    const chat = useChat(() => null)
+    await chat.load()
+    vi.mocked(api.getJson).mockResolvedValueOnce(threadOf(kept({ message_id: 'm2', text: 'c', channel: 'telegram' })))
+    await chat.catchUp()
+    expect(api.getJson).toHaveBeenLastCalledWith('/api/chat', { business_id: null, after: 'm1' })
+    expect(chat.turns.value.map((turn) => turn.text)).toEqual(['a', 'c'])
+  })
+
+  it('a new topic is a marker in the thread', async () => {
+    vi.mocked(api.getJson).mockResolvedValue(threadOf(kept({ message_id: 't1', kind: 'topic' })))
+    const chat = useChat(() => null)
+    await chat.startTopic()
+    expect(api.postJson).toHaveBeenCalledWith('/api/chat/topics', { business_id: null })
+    expect(chat.turns.value[0]?.kind).toBe('topic')
+  })
+
+  it('a turned-down draft says so instead of offering its buttons again', () => {
+    const turn = turnFromMessage(1, kept({ kind: 'entry', outcome: 'discarded', reply: DRAFT }))
+    expect([turn.draft, turn.isDiscarded]).toEqual([null, true])
+  })
+})
+
+describe('Riwayat', () => {
+  it('groups messages by day, newest day first, without topic markers', () => {
+    const turns = [
+      turnFromMessage(1, kept({ text: 'old', created_at: '2026-12-05T03:00:00' })),
+      turnFromMessage(2, kept({ kind: 'topic', created_at: '2026-12-06T03:00:00' })),
+      turnFromMessage(3, kept({ text: 'new', created_at: '2026-12-06T04:00:00' })),
+    ]
+    const days = historyByDay(turns).map((day) => [day.day, day.turns.map((turn) => turn.text)])
+    expect(days).toEqual([
+      ['2026-12-06', ['new']],
+      ['2026-12-05', ['old']],
+    ])
+  })
+
+  it('names today and yesterday', () => {
+    const today = new Date(2026, 11, 6, 12)
+    expect([dayLabel('2026-12-06', today), dayLabel('2026-12-05', today)]).toEqual(['Today', 'Yesterday'])
   })
 })

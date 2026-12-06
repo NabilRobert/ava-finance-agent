@@ -1,4 +1,5 @@
-"""The web's routes end to end: entries, ask, attach, businesses, the admin console (slice 5)."""
+"""The web's routes end to end: entries, ask, attach, businesses, the admin console (slice 5),
+and the Ask thread shared with Telegram (D37)."""
 
 import json
 from collections.abc import AsyncGenerator
@@ -243,3 +244,49 @@ async def test_only_the_admin_opens_the_activity_dashboard(web: Web, admin: Web)
     assert refused.status_code == 403
     assert {r["kind"] for r in shown.json()["requests"]} >= {"draft", "confirm"}
     assert "traces_url" in shown.json()
+
+
+async def _thread(web: Web, **params: str) -> list[dict[str, Any]]:
+    response = await web.browser.get("/api/chat", params=params)
+    assert response.status_code == 200
+    return response.json()["messages"]
+
+
+async def test_a_message_sent_on_telegram_shows_in_the_web_thread(web: Web, admin: Web) -> None:
+    context = BotContext(AvaClient(web.ava, CALLER_KEY), admin_telegram_id=ADMIN_TELEGRAM_ID)
+    bot = Bot(FAKE_TOKEN, session=FakeSession())
+    on_telegram = Person(build_dispatcher(context), bot, PERSON_ID, "T")
+    await on_telegram.say("/start")
+    await _approve_everyone(admin)
+    await on_telegram.say("bakso 20rb")
+    await web.sign_in(PERSON_ID)
+    messages = await _thread(web)
+    assert [(m["kind"], m["channel"], m["text"]) for m in messages] == [
+        ("entry", "telegram", "bakso 20rb")
+    ]
+
+
+async def test_a_question_asked_on_the_web_joins_the_thread(web: Web, admin: Web) -> None:
+    await _signed_in_and_approved(web, admin)
+    await web.browser.post(
+        "/api/questions", json={"question": "berapa sewa?"}, headers=web.change_headers()
+    )
+    first = (await _thread(web))[0]
+    await web.browser.post("/api/chat/topics", json={}, headers=web.change_headers())
+    newer = await _thread(web, after=first["message_id"])
+    assert (first["kind"], first["channel"]) == ("question", "web")
+    assert [(m["kind"], m["channel"]) for m in newer] == [("topic", "web")]
+
+
+async def test_starting_a_topic_needs_the_sessions_csrf_token(web: Web, admin: Web) -> None:
+    await _signed_in_and_approved(web, admin)
+    response = await web.browser.post("/api/chat/topics", json={})
+    assert response.status_code == 403
+
+
+async def test_a_message_typed_in_ask_joins_the_thread_as_an_entry(web: Web, admin: Web) -> None:
+    await _signed_in_and_approved(web, admin)
+    await web.browser.post(
+        "/api/entries/drafts", json={"text": "kopi 35rb"}, headers=web.change_headers()
+    )
+    assert [(m["kind"], m["channel"]) for m in await _thread(web)] == [("entry", "web")]
