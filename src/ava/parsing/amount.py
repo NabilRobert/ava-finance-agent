@@ -109,7 +109,8 @@ class FoundAmount:
     start: int
     end: int
     is_bare: bool  # Digits alone: no unit, no currency mark.
-    currency: Currency | None  # None: the text names no currency.
+    currency: Currency | None  # None: plain digits, which name no currency.
+    is_currency_implied: bool  # Rupiah only by its shorthand (25rb, goceng), with no mark.
 
 
 _UNIT = "|".join([*sorted(UNIT_MULTIPLIERS, key=len, reverse=True), MILLION_OR_BILLION_UNIT])
@@ -281,7 +282,7 @@ def _read_match(match: re.Match[str], is_bare: bool) -> int | Ambiguous:
 
 
 def _currency_of(match: re.Match[str]) -> Currency | None:
-    """The currency an amount's own marks name. rb, jt and slang are not marks of their own."""
+    """The currency an amount's own marks name: Rp, rupiah, ¥, yen. Shorthand is not a mark."""
     if match["yen_mark"] or match["yen_suffix"]:
         return Currency.JPY
     if match["rupiah_mark"] or match["rupiah_suffix"] or match["words_suffix"]:
@@ -293,10 +294,17 @@ def find_amounts(cleaned: str) -> list[FoundAmount]:
     """Finds every amount in a text that clean_text has already been through."""
     amounts: list[FoundAmount] = []
     for match in _AMOUNT_PATTERN.finditer(cleaned):
-        currency = _currency_of(match)
-        is_bare = currency is None and not (match["words"] or match["spelled"] or match["unit"])
+        marked_currency = _currency_of(match)
+        has_shorthand = bool(match["words"] or match["spelled"] or match["unit"])
+        is_bare = marked_currency is None and not has_shorthand
+        # Shorthand is Indonesian, so it means rupiah; the home currency half confirms it
+        # with a person whose home is yen, because the mark wasn't written.
+        is_currency_implied = marked_currency is None and has_shorthand
+        currency = Currency.IDR if is_currency_implied else marked_currency
         value = _read_match(match, is_bare)
-        amounts.append(FoundAmount(value, match.start(), match.end(), is_bare, currency))
+        amounts.append(
+            FoundAmount(value, match.start(), match.end(), is_bare, currency, is_currency_implied)
+        )
     return amounts
 
 

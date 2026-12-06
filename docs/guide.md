@@ -312,7 +312,9 @@ flowchart TD
    finds each amount with its marks: `Rp`/`IDR`/`rupiah` before or after it, a
    yen mark (`¥`, `￥`, `yen`, `円`, `JPY`, any case, with or without a space),
    or rupiah shorthand (`rb`, `jt`, number words, slang). Each `FoundAmount`
-   carries its `currency`: `JPY`, `IDR`, or `None` when nothing names one.
+   carries its `currency`: `JPY`, `IDR`, or `None` for plain digits. Shorthand
+   with no mark is `IDR` with `is_currency_implied`, because the person never
+   wrote the currency down.
 3. **Reading the number** (`amount.py: _read_digits`, `_read_yen`): rupiah
    follows the Indonesian rules (`35rb`, `1,5jt`, a bare number under 1,000
    asks). A yen amount takes plain digits only, has no minimum, and stops at
@@ -324,7 +326,9 @@ flowchart TD
    `parse_message` is what `ava/drafts.py` calls today: it refuses anything
    about yen as a foreign currency, and an amount with no mark goes on as
    rupiah. When each person has a home currency, the drafts switch to
-   `read_message` and fill in `None` from it.
+   `read_message` and fill in `None` from it. For a person whose home is yen,
+   Ava confirms before saving implied rupiah (`makan 25rb`) and before reading
+   a bare small number as yen (`kopi 500` → ¥500?).
 
 ## The flow on the web: signing in and listing entries
 
@@ -578,7 +582,8 @@ flowchart TD
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `api_entries.py` |
 | Taught word | A word of an entry's name that the owner filed in a category by changing a draft's category; it wins over the word lists and the model next time, for that owner only | `src/ava/categories.py`, `category_words` |
 | Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction, so a salary never counts as spending. Ava stores rupiah only for now; the rules already read yen (see Currency mark) | `ledger_entries.direction`, `entries.py` |
-| Currency mark | What in a message names its currency: `Rp`, `IDR`, `rupiah` or `perak` for rupiah; `¥`, `yen`, `円` or `JPY` for yen. No mark means currency `None`, left for the person's home currency (not built yet) | `src/ava/parsing/amount.py: find_amounts`, `Currency` |
+| Currency mark | What in a message names its currency: `Rp`, `IDR`, `rupiah` or `perak` for rupiah; `¥`, `yen`, `円` or `JPY` for yen. Plain digits with no mark have currency `None`, left for the person's home currency (not built yet) | `src/ava/parsing/amount.py: find_amounts`, `Currency` |
+| Implied rupiah | Rupiah read from Indonesian shorthand alone (`25rb`, `lima ribu`, `goceng`), with no mark; a person whose home is yen is asked to confirm it | `FoundAmount.is_currency_implied`, `ParsedEntry.is_currency_implied` |
 | Whole yen / whole rupiah | `amount_minor` holds whole units: neither currency has cents in use, so ¥1,200 is 1200 and Rp25.000 is 25000 | `parsing/message.py: ParsedEntry` |
 | Unclear currency | A message the rules won't guess the currency of: rupiah shorthand on a yen amount (`35rb yen`), two marks on one amount, or a yen mark on no amount; it asks | `AmbiguityReason.UNCLEAR_CURRENCY` |
 | Parser corpus | Hand-labelled messages with the answer a careful reader gives: `dev.jsonl` pins behaviour, `holdout.jsonl` is only scored as a whole and never tuned on | `src/ava/parsing/corpus/`, `tests/test_corpus.py` |

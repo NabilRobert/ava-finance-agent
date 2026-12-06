@@ -75,9 +75,25 @@ def test_rupiah_mark_sets_idr(text: str) -> None:
     assert written(text).currency is Currency.IDR
 
 
-@pytest.mark.parametrize("text", ["makan 25rb", "makan 25000", "makan goceng"])
-def test_an_amount_with_no_mark_has_no_currency(text: str) -> None:
-    assert written(text).currency is None
+@pytest.mark.parametrize("text", ["makan Rp25rb", "makan 25.000 rupiah"])
+def test_a_rupiah_mark_is_written_down_not_implied(text: str) -> None:
+    assert not written(text).is_currency_implied
+
+
+@pytest.mark.parametrize("text", ["makan 25rb", "makan lima ribu", "makan goceng"])
+def test_rupiah_shorthand_with_no_mark_is_implied_rupiah(text: str) -> None:
+    entry = written(text)
+    assert (entry.currency, entry.is_currency_implied) == (Currency.IDR, True)
+
+
+def test_plain_digits_with_no_mark_have_no_currency() -> None:
+    entry = written("makan 25000")
+    assert (entry.currency, entry.is_currency_implied) == (None, False)
+
+
+def test_one_rupiah_mark_among_several_amounts_makes_none_implied() -> None:
+    entry = asked("kopi Rp25rb roti 10rb")
+    assert (entry.currency, entry.is_currency_implied) == (Currency.IDR, False)
 
 
 def test_a_small_yen_amount_needs_no_unit() -> None:
@@ -157,7 +173,7 @@ def test_parse_message_refuses_an_unclear_currency_as_foreign(text: str) -> None
 
 
 def test_parse_message_passes_an_unmarked_amount_through_for_rupiah() -> None:
-    entry = parse_message("makan 25rb")
+    entry = parse_message("makan 25000")
     assert isinstance(entry, ParsedEntry)
     assert (entry.amount_rupiah, entry.currency) == (25_000, None)
 
