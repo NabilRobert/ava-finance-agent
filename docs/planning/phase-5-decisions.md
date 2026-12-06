@@ -1062,3 +1062,43 @@ stood alone; this ends the idea of a contract between them for good.
   web back end (now streamed, images stored, 3 exports per 10 minutes); a long
   deletion queue could pass day 14 unseen (the alert now says so); one image was
   pinned by tag only.
+
+## D39: Each person keeps a home currency, rupiah or yen, and totals never mix them (settled 2026-12-06)
+
+**Context:** Ava was rupiah only (G2). Someone living in Japan needs to log yen
+the same way. The parser half is merged (#23, #24): it reads `¥`, `yen`, `円` and
+`JPY`, says when rupiah is only implied by shorthand (`25rb`), and leaves plain
+digits without a currency. The `currency` column has always been there, always
+`IDR`, so no entry needs rewriting.
+
+**Decision:**
+- **A home currency per person,** `IDR` or `JPY`, `IDR` for everyone today. The
+  bot asks newcomers once, right after they accept the agreement. Anyone can
+  change it on the Account page, which warns first: past entries keep their
+  currency, nothing is converted, and totals show one block per currency.
+- **What an entry is in:** a mark in the message wins (`Rp`, `¥`, `yen`, `円`,
+  `JPY`). Plain digits take the home currency. Ava asks rather than guesses
+  (D38, rule 2) for a person whose home is yen in two cases. Rupiah shorthand
+  with no mark (`makan 25rb`) is offered as rupiah to confirm, and a bare small
+  number (`kopi 500`) is offered as ¥500 to confirm.
+- **Changing the home currency** changes only new entries. Old entries and
+  budgets keep the currency they were made in; nothing is relabelled or
+  converted.
+- **Never mixed:** totals, charts, budgets and answers stay per currency. There
+  is no exchange rate anywhere in Ava.
+- **Personal ledgers only:** a business ledger stays rupiah for now, and a yen
+  amount there is refused as a foreign currency, as before.
+- **Limits:** `MAX_ENTRY_YEN` is ¥10,000,000, L2's cap at roughly Rp100 to the
+  yen; `MIN_UNITLESS_RUPIAH` applies only to rupiah.
+
+**Alternatives considered:** converting yen to rupiah at a daily rate, rejected
+because a stored amount must be what the person paid, and a rate makes totals
+move by themselves. One currency per entry with no home currency, rejected
+because someone in Japan would type `¥` on every message. Yen in business
+ledgers as well, left for later.
+
+**Consequences:** G2 accepts `JPY` in personal scope. The drafts read the
+currency from the parser or the home currency. The web formats money by
+currency (`money.ts`), and the form gets a currency choice. The answer model,
+the help pages and the graders read `¥`. The bot gets the newcomer question and
+two confirm prompts.
