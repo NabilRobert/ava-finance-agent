@@ -38,7 +38,7 @@ and what evidence we have. The design behind it is phase 4, section 6.
 | `unknown_user` | No such user, a declined one, or one being deleted | 404 |
 | `awaiting_approval` | A newcomer Arthur hasn't approved (D23) | 403 |
 | `not_a_member` | A business the person isn't an approved member of, or one not yet approved | 403 |
-| `missing_transaction_fields` | An attach without the entry's name, amount and currency | 422 |
+| `missing_transaction_fields` | An attach without the entry's name and amount, or in a currency other than rupiah (IDR) | 422 |
 | `file_too_large`, `unsupported_file_type` | An upload over the limit, or not an image or PDF | 413, 415 |
 | `budget_exhausted` | The $3 spending cap is reached | 503 |
 | `overloaded` | Too many requests at once (load shedding arrives with slice 6) | 503 |

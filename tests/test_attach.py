@@ -77,6 +77,7 @@ async def test_the_stored_file_opens_with_the_owner_key_and_its_own_id(
     [
         ("no caller key", 401, "missing_key"),
         ("no amount", 422, "missing_transaction_fields"),
+        ("not rupiah", 422, "missing_transaction_fields"),
         ("unknown user", 404, "unknown_user"),
         ("not a member", 403, "not_a_member"),
     ],
@@ -90,6 +91,8 @@ async def test_each_gate_refuses_and_records_its_reason(
         request_headers = headers(caller_key=None)
     elif case == "no amount":
         form = attach_form(user_id, amount_minor=None)
+    elif case == "not rupiah":
+        form = attach_form(user_id, currency="USD")
     elif case == "unknown user":
         form = attach_form(uuid.uuid4())
     else:
