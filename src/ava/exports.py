@@ -14,6 +14,7 @@ import io
 import tempfile
 import zipfile
 from collections import Counter
+from datetime import datetime
 from typing import IO, Final
 
 from sqlalchemy import select
@@ -26,11 +27,27 @@ from ava.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.receipts import EXTENSIONS
 
-HEADER: Final = ("date", "direction", "category", "amount", "currency", "name", "entry_id")
+# saved_at and edited_at are ISO 8601 with their UTC offset; empty for entries from before
+# they were kept (migration 0024) and for entries never edited.
+HEADER: Final = (
+    "date",
+    "saved_at",
+    "edited_at",
+    "direction",
+    "category",
+    "amount",
+    "currency",
+    "name",
+    "entry_id",
+)
 FORMULA_STARTS: Final = ("=", "+", "-", "@", "\t", "\r")  # a spreadsheet runs these as formulas
 ENTRIES_FILE: Final = "catatan.csv"
 RECEIPTS_FOLDER: Final = "struk"
 IN_MEMORY_BYTES: Final = 8 * 1024 * 1024  # past this the ZIP moves to a temporary file
+
+
+def _iso(moment: datetime | None) -> str:
+    return "" if moment is None else moment.isoformat(timespec="minutes")
 
 
 def safe_for_spreadsheets(text: str) -> str:
@@ -41,6 +58,8 @@ async def entries_csv(connection: AsyncConnection, owner: Owner) -> str:
     rows = await connection.execute(
         select(
             ledger_entries.c.occurred_on,
+            ledger_entries.c.saved_at,
+            ledger_entries.c.edited_at,
             ledger_entries.c.direction,
             ledger_entries.c.category,
             ledger_entries.c.amount_minor,
@@ -54,10 +73,12 @@ async def entries_csv(connection: AsyncConnection, owner: Owner) -> str:
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(HEADER)
-    for day, direction, category, amount, currency, name, entry_id in rows.all():
+    for day, saved_at, edited_at, direction, category, amount, currency, name, entry_id in rows:
         writer.writerow(
             (
                 day,
+                _iso(saved_at),
+                _iso(edited_at),
                 direction,
                 category or "",
                 amount,

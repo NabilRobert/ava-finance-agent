@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { average, monthsFrom, seriesFor } from '@/lib/chart'
 import { withoutCitations } from '@/lib/citations'
+import { clockTime, entryWhen, shortDate } from '@/lib/month'
 import { formatMoney, rupiahFromInput } from '@/lib/money'
 import { signinTokenFrom } from '@/lib/signin'
 
@@ -55,5 +56,25 @@ describe('a sign-in link from the bot', () => {
     expect(signinTokenFrom('')).toBeNull()
     expect(signinTokenFrom('#entries')).toBeNull()
     expect(signinTokenFrom('#signin=<script>')).toBeNull()
+  })
+})
+
+describe('when an entry was saved', () => {
+  const sixDecember = '2026-12-06'
+  const savedThatDay = new Date(2026, 11, 6, 14, 32).toISOString() // this device's 14:32
+
+  it('shows the time beside the date when it was saved that day', () => {
+    expect(entryWhen({ occurred_on: sixDecember, saved_at: savedThatDay }, 'en')).toBe(
+      `${shortDate(sixDecember, 'en')}, ${clockTime(savedThatDay, 'en')}`,
+    )
+  })
+
+  it('shows the date alone for an entry written in on a later day', () => {
+    const savedLater = new Date(2026, 11, 8, 9, 0).toISOString()
+    expect(entryWhen({ occurred_on: sixDecember, saved_at: savedLater }, 'en')).toBe(shortDate(sixDecember, 'en'))
+  })
+
+  it('shows the date alone for an entry kept before times were', () => {
+    expect(entryWhen({ occurred_on: sixDecember, saved_at: null }, 'en')).toBe(shortDate(sixDecember, 'en'))
   })
 })

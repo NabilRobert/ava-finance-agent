@@ -4,7 +4,7 @@
 // the edit drawer, the category its sheet, the receipt the viewer (D32).
 import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
-import { shortDate } from '@/lib/month'
+import { entryWhen } from '@/lib/month'
 import type { Lang } from '@/lib/preferences'
 import type { Entry } from '@/lib/types'
 import ScribbleLines from '@/components/ScribbleLines.vue'
@@ -48,7 +48,10 @@ const { locale } = useI18n()
       :class="COLUMNS"
       class="min-h-[52px] border-t border-line"
     >
-      <span class="text-sm text-muted">{{ shortDate(entry.occurred_on, locale as Lang) }}</span>
+      <span class="text-sm text-muted"
+        >{{ entryWhen(entry, locale as Lang)
+        }}<template v-if="entry.edited_at"> · {{ $t('edit.edited') }}</template></span
+      >
       <span class="flex min-w-0 flex-col">
         <button
           type="button"

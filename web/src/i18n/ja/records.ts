@@ -11,6 +11,9 @@ const records: typeof recordsId = {
     open: '{name}のカテゴリーを変更',
   },
   edit: {
+    savedAt: '{when}に保存',
+    editedAt: '{when}に編集',
+    edited: '編集済み', // beside an entry changed after it was saved
     kicker: '記録を編集',
     open: '{name}を編集',
     kind: '種類',

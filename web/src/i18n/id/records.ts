@@ -10,6 +10,9 @@ export default {
     open: 'Ubah kategori {name}',
   },
   edit: {
+    savedAt: 'Disimpan {when}',
+    editedAt: 'Diubah {when}',
+    edited: 'diubah', // beside an entry changed after it was saved
     kicker: 'Ubah catatan',
     open: 'Ubah {name}',
     kind: 'Jenis',

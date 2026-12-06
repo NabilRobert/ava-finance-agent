@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.categories import choices_for, remember_category
@@ -84,6 +84,7 @@ async def change_entry(
         "occurred_on": changes.occurred_on or current.occurred_on,
         "direction": direction,
         "category": _category_after(current, changes, direction),
+        "edited_at": func.now(),  # shown as "edited" beside the entry
     }
     await connection.execute(
         update(ledger_entries).where(ledger_entries.c.entry_id == entry_id).values(**values)

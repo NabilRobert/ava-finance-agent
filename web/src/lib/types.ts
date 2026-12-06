@@ -36,6 +36,8 @@ export interface Entry {
   occurred_on: string
   direction: 'spending' | 'income'
   category: string | null
+  saved_at?: string | null // ISO with offset; null for entries from before it was kept
+  edited_at?: string | null // set once the entry is changed
   receipts?: Receipt[] // in the list; a just-saved entry has none yet
 }
 
