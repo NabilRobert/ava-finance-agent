@@ -167,7 +167,7 @@
 {"text": "$25", "outcome": "ask"}
 {"text": "$2500", "outcome": "ask"}
 {"text": "100 usd", "outcome": "ask"}
-{"text": "5000 yen", "outcome": "ask"}
+{"text": "5000 yen", "outcome": "entry", "amount": 5000, "currency": "JPY", "direction": "spending", "category": "Lainnya"}
 {"text": "kopi ٢٥", "outcome": "ask"}
 {"text": "kopi ２５ｒｂ", "outcome": "ask"}
 {"text": "kopi २५", "outcome": "ask"}
@@ -218,3 +218,25 @@
 {"text": "lima lima ribu", "outcome": "ask"}
 {"text": "sejuta setengah", "outcome": "ask", "note": "setengah after the scale word is unclear"}
 {"text": "mau transfer dua juta", "outcome": "ask"}
+{"text": "makan ¥850", "outcome": "entry", "amount": 850, "currency": "JPY", "direction": "spending", "category": "Makan", "note": "under 1,000, but the mark says yen"}
+{"text": "kopi 380円", "outcome": "entry", "amount": 380, "currency": "JPY", "direction": "spending", "category": "Makan"}
+{"text": "JPY 12.000 belanja", "outcome": "entry", "amount": 12000, "currency": "JPY", "direction": "spending", "category": "Belanja"}
+{"text": "bensin 4500yen", "outcome": "entry", "amount": 4500, "currency": "JPY", "direction": "spending", "category": "Transport"}
+{"text": "¥ 980 obat", "outcome": "entry", "amount": 980, "currency": "JPY", "direction": "spending", "category": "Kesehatan"}
+{"text": "jpy980 pulsa", "outcome": "entry", "amount": 980, "currency": "JPY", "direction": "spending", "category": "Tagihan"}
+{"text": "gaji 300.000 yen", "outcome": "entry", "amount": 300000, "currency": "JPY", "direction": "income", "category": "Gaji"}
+{"text": "￥1500 makan", "outcome": "entry", "amount": 1500, "currency": "JPY", "direction": "spending", "category": "Makan", "note": "the full-width yen sign Japanese keyboards type"}
+{"text": "1500 YEN nonton", "outcome": "entry", "amount": 1500, "currency": "JPY", "direction": "spending", "category": "Hiburan"}
+{"text": "20rb yen", "outcome": "ask", "note": "rupiah shorthand on a yen amount"}
+{"text": "¥5jt", "outcome": "ask", "note": "rupiah shorthand on a yen amount"}
+{"text": "goceng yen", "outcome": "ask", "note": "rupiah slang with a yen mark"}
+{"text": "lima ribu yen", "outcome": "ask", "note": "rupiah number words with a yen mark"}
+{"text": "rp 5000 yen", "outcome": "ask", "note": "two currencies on one amount"}
+{"text": "¥1.500,50", "outcome": "ask", "note": "yen has no fraction"}
+{"text": "¥12.000.000", "outcome": "ask", "note": "over the yen limit"}
+{"text": "¥-500", "outcome": "ask"}
+{"text": "makan¥1200", "outcome": "ask", "note": "the yen sign is glued to the word, so no amount carries it"}
+{"text": "kopi 500 yen roti 300 yen", "outcome": "ask"}
+{"text": "$5 dan ¥500", "outcome": "ask", "note": "a currency Ava doesn't read"}
+{"text": "円", "outcome": "unparsed"}
+{"text": "berapa yen ya", "outcome": "unparsed"}

@@ -98,3 +98,25 @@
 {"text": "Assalamualaikum", "outcome": "unparsed"}
 {"text": "saldo", "outcome": "unparsed"}
 {"text": "kapan gajian ya?", "outcome": "unparsed"}
+{"text": "ramen ¥1200", "outcome": "entry", "amount": 1200, "currency": "JPY", "direction": "spending", "category": "Makan"}
+{"text": "1200 yen makan siang", "outcome": "entry", "amount": 1200, "currency": "JPY", "direction": "spending", "category": "Makan"}
+{"text": "konbini 1,200円", "outcome": "entry", "amount": 1200, "currency": "JPY", "direction": "spending", "category": "Belanja", "note": "a konbini is a convenience store"}
+{"text": "JPY 980 kopi", "outcome": "entry", "amount": 980, "currency": "JPY", "direction": "spending", "category": "Makan", "note": "under 1,000, but the mark says yen"}
+{"text": "naik densha 230 yen", "outcome": "entry", "amount": 230, "currency": "JPY", "direction": "spending", "category": "Transport", "note": "densha is a train"}
+{"text": "gaji 250000 yen", "outcome": "entry", "amount": 250000, "currency": "JPY", "direction": "income", "category": "Gaji"}
+{"text": "¥ 3.500 belanja", "outcome": "entry", "amount": 3500, "currency": "JPY", "direction": "spending", "category": "Belanja"}
+{"text": "beli onigiri 150円", "outcome": "entry", "amount": 150, "currency": "JPY", "direction": "spending", "category": "Makan"}
+{"text": "taksi 4,800 JPY", "outcome": "entry", "amount": 4800, "currency": "JPY", "direction": "spending", "category": "Transport"}
+{"text": "dapat cashback 300円", "outcome": "entry", "amount": 300, "currency": "JPY", "direction": "income", "category": "Pemasukan Lain"}
+{"text": "bayar listrik ¥7,800", "outcome": "entry", "amount": 7800, "currency": "JPY", "direction": "spending", "category": "Tagihan"}
+{"text": "35rb yen", "outcome": "ask", "note": "rupiah shorthand on a yen amount"}
+{"text": "¥2jt", "outcome": "ask", "note": "rupiah shorthand on a yen amount"}
+{"text": "makan 1500 yen 2000 yen", "outcome": "ask"}
+{"text": "kopi ¥500?", "outcome": "ask"}
+{"text": "¥12,50", "outcome": "ask", "note": "yen has no fraction"}
+{"text": "¥0", "outcome": "ask"}
+{"text": "¥20.000.000", "outcome": "ask", "note": "over the yen limit"}
+{"text": "rp 1200 yen", "outcome": "ask", "note": "two currencies on one amount"}
+{"text": "mau beli tiket 12000 yen", "outcome": "ask"}
+{"text": "yen", "outcome": "unparsed"}
+{"text": "kurs yen hari ini berapa", "outcome": "unparsed"}

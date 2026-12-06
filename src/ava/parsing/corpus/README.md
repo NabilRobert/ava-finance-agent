@@ -25,15 +25,27 @@ README. A project training on `dev.jsonl` must drop any text that is also in
 `amount`, `direction` and `category` appear only when `outcome` is `entry`. An
 optional `note` says why a label isn't obvious.
 
+An entry may add `"currency": "JPY"` when the message is in yen:
+
+```json
+{"text": "makan ¥850", "outcome": "entry", "amount": 850, "currency": "JPY", "direction": "spending", "category": "Makan"}
+```
+
+Without it the entry is in rupiah. The reader's home currency is rupiah, so an
+amount with no mark counts as rupiah, and scoring reads the parser's `None`
+the same way.
+
 ## Labelling rules
 
 Label what the person meant, as a careful Indonesian reader would. Don't label
 what a program could manage.
 
 **`entry`:** the reader is sure this records one transaction that happened, and
-sure of its exact total in whole rupiah.
+sure of its exact total in whole rupiah, or in whole yen when a yen mark (`¥`,
+`yen`, `円`, `JPY`) says so.
 
-- `amount`: the total, in whole rupiah.
+- `amount`: the total, in whole rupiah or whole yen.
+- `currency`: `JPY` for yen; left out for rupiah.
 - `direction`: `income` for money received (`gaji`, `terima`, `dapat`, and so
   on), otherwise `spending`.
 - `category`: for spending, one of `Makan`, `Transport`, `Belanja`, `Tagihan`,
@@ -50,9 +62,12 @@ sure of its exact total in whole rupiah.
 - `1m`: miliar to an Indonesian reader, million in English.
 - Something that didn't happen or isn't a transaction: "mau beli hp 3jt",
   "gak jadi beli 25rb", "saldo 500rb", a question.
+- Rupiah shorthand on a yen amount ("35rb yen", "¥2jt"), two currencies on one
+  amount ("rp 1200 yen"), or a yen mark that sits on no amount ("makan¥1200").
 - Anything that can't be written at all: a negative or zero amount, a result
-  that isn't whole rupiah, more than Rp1,000,000,000, a foreign currency, or
-  digits other than 0 to 9.
+  that isn't whole rupiah or whole yen, more than Rp1,000,000,000 or
+  ¥10,000,000, a currency other than rupiah and yen, or digits other than 0
+  to 9.
 
 **`unparsed`:** no amount in it, or it isn't a log at all: greetings, commands
 such as `rekap` and `budget makan 2jt`, a phone number on its own.
