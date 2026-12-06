@@ -1,0 +1,95 @@
+"""The bot's lines in English, for everyone whose Telegram isn't Indonesian or Japanese."""
+
+from bot.lines import Lines
+
+EN = Lines(
+    welcome=(
+        "Hi, I'm Yosan. Write what you spent the way you'd tell a friend (\"kopi 35rb\"), "
+        "send a receipt photo with a caption, or ask me about your money. "
+        "Send /web to use Yosan in your browser. "
+        "Please don't send PINs, passwords or card numbers."
+    ),
+    waiting="Thanks! You're not verified yet. Please contact the owner to get verified.",
+    still_waiting="You're not verified yet. Please contact the owner to get verified.",
+    commands=(
+        ("start", "Start, or see the welcome again"),
+        ("help", "What I can do, and these commands"),
+        ("new", "Start a new topic when asking"),
+        ("web", "A sign-in link for the web app"),
+        ("delete", "Delete everything kept about you"),
+        ("undo", "Undo a deletion within 3 days"),
+    ),
+    help_intro=(
+        'Write what you spent the way you\'d tell a friend ("kopi 35rb"), send a receipt '
+        "photo with a caption, or ask about your money."
+    ),
+    slow_down="That's a lot at once. Give it a few minutes and try again.",
+    other_language=(
+        "I can only answer questions in English, Indonesian or Japanese. "
+        "Please ask again in one of them."
+    ),
+    signin_link=(
+        "Here's your sign-in link for Yosan's web app. It works once, for 10 minutes, "
+        "and signs in whoever opens it, so don't share it:\n{link}"
+    ),
+    join_requested="Asked to join the business. You can use it as soon as you're approved.",
+    already_member="You've already asked to join that business, or you're in it.",
+    invite_invalid=(
+        "That invite link doesn't work any more. Ask the business's owner for a new one."
+    ),
+    sensitive=(
+        "That looks like a card or account number, so I didn't save anything. "
+        "Leave it out and try again."
+    ),
+    foreign_currency=(
+        "I read rupiah, and yen in your own notes but not a business's, so I didn't save that."
+    ),
+    unclear_currency=(
+        "I couldn't tell whether that's rupiah or yen, so I didn't save it. "
+        "Write Rp or ¥ next to the amount."
+    ),
+    unreadable="I couldn't read an amount I'm sure of, so I didn't save that. Try \"kopi 35rb\".",
+    photo_needs_caption=(
+        'Add a caption such as "struk indomaret 85rb" so I know which entry the photo belongs to.'
+    ),
+    choose_category="Which category? Yosan will remember it for next time.",
+    ask_amount='What\'s the right amount? For example "35rb", or "1200" on a yen entry.',
+    amount_not_read=(
+        'I couldn\'t read that as one amount. Try again, for example "35rb", or "1200" for yen.'
+    ),
+    discarded="Okay, not saved.",
+    draft_gone="That draft is gone. Write the entry again?",
+    already_saved="That entry is already saved.",
+    already_discarded="That draft was already turned down, so nothing was saved.",
+    answer_failed="Sorry, I couldn't answer that just now. Please try again.",
+    delete_ask="Delete everything Yosan keeps about you? You can undo it for 3 days.",
+    delete_not_done="Nothing was deleted.",
+    undone="Undone: your data stays.",
+    nothing_to_undo="There's no deletion to undo.",
+    new_topic="New topic: I'll answer from here without the earlier questions.",
+    deletion_pending=(
+        "Yosan stopped using your data. It will be deleted after {day}; send /undo to keep it."
+    ),
+    spent="Spent",
+    income="Income",
+    draft="{kind}: {name}, {amount} ({category}), {when}. Save it?",
+    which_amount="{name}: which amount did you mean?",
+    saved="Saved: {name}, {amount}.",
+    saved_with_photo="Saved with the photo: {name}, {amount}.",
+    already_saved_as="Already saved: {name}, {amount}.",
+    implied_rupiah="Read as rupiah from how you wrote it; for yen, write ¥.",
+    home_currency_question=(
+        'Which currency do you spend in? Plain amounts such as "kopi 500" are read in it. '
+        "You can change it later on the Account page."
+    ),
+    home_currency_chosen_rupiah="Rupiah it is: plain amounts are read as rupiah. Write ¥ for yen.",
+    home_currency_chosen_yen="Yen it is: plain amounts are read as yen. Write Rp for rupiah.",
+    rupiah_button="Rupiah (Rp)",
+    yen_button="Yen (¥)",
+    save_button="✅ Save",
+    amount_button="✏️ Amount",
+    category_button="🏷️ Category",
+    discard_button="✖ Don't save",
+    delete_button="Delete my data",
+    keep_button="Keep it",
+)

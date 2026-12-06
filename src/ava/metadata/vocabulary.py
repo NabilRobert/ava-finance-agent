@@ -45,6 +45,8 @@ class RefusalReason(StrEnum):
     TOO_MANY_FILES = "too_many_files"  # an entry already has its 5 receipts (D32)
     RATE_LIMITED = "rate_limited"  # past a person's limit of questions or entries (D38)
     AGREEMENT_NEEDED = "agreement_needed"  # hasn't accepted the newest agreement (D35)
+    # A question in a language Yosan doesn't answer in (D41): refused before the model runs.
+    UNSUPPORTED_LANGUAGE = "unsupported_language"
 
 
 class StepKind(StrEnum):

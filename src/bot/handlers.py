@@ -43,25 +43,25 @@ async def on_start(message: Message, bot: Bot, context: BotContext, command: Com
         await _join(message, bot, context, command.args.removeprefix(INVITE_PREFIX))
         return
     if await approved_user(message.from_user, message, context) is not None:
-        await message.answer(replies.WELCOME)
+        await message.answer(replies.lines_for(message.from_user).welcome)
 
 
 async def _reply_to_draft(message: Message, draft: dict[str, object]) -> bool:
     """Shows a draft with its buttons, or says why there is none. True if a draft was shown."""
+    lines = replies.lines_for(message.from_user)
     status = draft.get("status")
     if status in ("draft", "choose_amount"):
-        await message.answer(replies.draft_text(draft), reply_markup=replies.draft_buttons(draft))
+        buttons = replies.draft_buttons(draft, lines)
+        await message.answer(replies.draft_text(draft, lines), reply_markup=buttons)
         return True
     if status == "sensitive_number":
-        await message.answer(replies.SENSITIVE)
+        await message.answer(lines.sensitive)
     elif status == "unreadable":
-        await message.answer(
-            replies.UNREADABLE_BECAUSE.get(str(draft.get("why")), replies.UNREADABLE)
-        )
+        await message.answer(replies.unreadable_line(str(draft.get("why")), lines))
     elif draft.get("reason") == "awaiting_approval":
-        await message.answer(replies.STILL_WAITING)
+        await message.answer(lines.still_waiting)
     elif draft.get("reason") == "rate_limited":
-        await message.answer(replies.SLOW_DOWN)
+        await message.answer(lines.slow_down)
     return False
 
 
@@ -85,7 +85,7 @@ async def on_photo(message: Message, context: BotContext) -> None:
     if user_id is None:
         return
     if not message.caption:
-        await message.answer(replies.PHOTO_NEEDS_CAPTION)
+        await message.answer(replies.lines_for(message.from_user).photo_needs_caption)
         return
     draft = await context.client.draft(user_id, message.caption, CHANNEL)
     if await _reply_to_draft(message, draft):
@@ -97,7 +97,8 @@ async def on_delete(message: Message, context: BotContext) -> None:
     if message.from_user is None:
         return
     if await known_user(message.from_user, context) is not None:
-        await message.answer(replies.DELETE_ASK, reply_markup=replies.delete_buttons())
+        lines = replies.lines_for(message.from_user)
+        await message.answer(lines.delete_ask, reply_markup=replies.delete_buttons(lines))
         return
     await approved_user(message.from_user, message, context)  # says why not
 
@@ -107,7 +108,7 @@ async def on_help(message: Message, context: BotContext) -> None:
     if message.from_user is None:
         return
     if await approved_user(message.from_user, message, context) is not None:
-        await message.answer(replies.HELP)
+        await message.answer(replies.help_text(replies.lines_for(message.from_user)))
 
 
 async def on_new_topic(message: Message, context: BotContext) -> None:
@@ -116,7 +117,7 @@ async def on_new_topic(message: Message, context: BotContext) -> None:
         return
     user_id = await approved_user(message.from_user, message, context)
     if user_id is not None and await context.client.new_topic(user_id, CHANNEL):
-        await message.answer(replies.NEW_TOPIC)
+        await message.answer(replies.lines_for(message.from_user).new_topic)
 
 
 async def on_web(message: Message, context: BotContext) -> None:
@@ -128,7 +129,7 @@ async def on_web(message: Message, context: BotContext) -> None:
         return
     token = await context.client.signin_link(user_id)
     await message.answer(
-        replies.signin_link(context.web_url, token),
+        replies.signin_link(context.web_url, token, replies.lines_for(message.from_user)),
         parse_mode=None,
         # Telegram would open the link to draw a preview; the page needs a tap anyway.
         link_preview_options=LinkPreviewOptions(is_disabled=True),
@@ -141,7 +142,8 @@ async def on_undo(message: Message, context: BotContext) -> None:
     who = message.from_user
     person = await context.client.person(who.id, who.full_name, who.username)
     is_undone = person.user_id is not None and await context.client.undo_delete(person.user_id)
-    await message.answer(replies.UNDONE if is_undone else replies.NOTHING_TO_UNDO)
+    lines = replies.lines_for(who)
+    await message.answer(lines.undone if is_undone else lines.nothing_to_undo)
 
 
 def messages_router() -> Router:

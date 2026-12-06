@@ -20,6 +20,7 @@ from ava.parsing.amount import Currency
 from ava.parsing.home_currency import parse_amount_in
 from ava_client import Upload
 from bot import agreement, home_currency, replies
+from bot.lines import Lines
 from bot.people import BotContext, approved_user, ask_to_join, known_user, tell_admin_of_newcomer
 
 
@@ -41,33 +42,40 @@ async def _user_of(callback: CallbackQuery, context: BotContext) -> str | None:
     return await approved_user(callback.from_user, callback.message, context)
 
 
-async def _save(
-    bot: Bot,
-    context: BotContext,
-    user_id: str,
-    draft_id: str,
-    change: Change | None = None,
-) -> str:
+@dataclass(frozen=True)
+class Saving:
+    """Who saves which draft, and the lines to tell them in."""
+
+    user_id: str
+    draft_id: str
+    lines: Lines
+
+
+async def _save(bot: Bot, context: BotContext, saving: Saving, change: Change | None = None) -> str:
     """Confirms the draft and attaches its waiting photo; returns what to tell the person."""
     change = change or Change()
+    user_id, draft_id = saving.user_id, saving.draft_id
     entry: dict[str, Any] = await context.client.confirm(
         user_id, draft_id, change.amount, change.category
     )
     if entry.get("status") != "saved":
-        return replies.gone_text(entry)
+        return replies.gone_text(entry, saving.lines)
     file_id = context.photos.pop(draft_id, None)
     if file_id is not None:
         downloaded = await bot.download(file_id)
         if downloaded is not None:
             await context.client.attach(user_id, entry, Upload(downloaded.read()))
-    return replies.saved_text(entry, has_photo=file_id is not None)
+    return replies.saved_text(entry, file_id is not None, saving.lines)
 
 
 async def on_save(callback: CallbackQuery, bot: Bot, context: BotContext) -> None:
     user_id = await _user_of(callback, context)
     if user_id is None or callback.data is None or not isinstance(callback.message, Message):
         return
-    text = await _save(bot, context, user_id, callback.data.removeprefix("save:"))
+    saving = Saving(
+        user_id, callback.data.removeprefix("save:"), replies.lines_for(callback.from_user)
+    )
+    text = await _save(bot, context, saving)
     await callback.message.edit_text(text)
     await callback.answer()
 
@@ -77,7 +85,8 @@ async def on_pick(callback: CallbackQuery, bot: Bot, context: BotContext) -> Non
     if user_id is None or callback.data is None or not isinstance(callback.message, Message):
         return
     _, draft_id, amount = callback.data.split(":")
-    text = await _save(bot, context, user_id, draft_id, Change(amount=int(amount)))
+    saving = Saving(user_id, draft_id, replies.lines_for(callback.from_user))
+    text = await _save(bot, context, saving, Change(amount=int(amount)))
     await callback.message.edit_text(text)
     await callback.answer()
 
@@ -88,10 +97,11 @@ async def on_categories(callback: CallbackQuery, context: BotContext) -> None:
     if user_id is None or callback.data is None or not isinstance(callback.message, Message):
         return
     _, draft_id, direction = callback.data.split(":")
+    lines = replies.lines_for(callback.from_user)
     await callback.message.edit_reply_markup(
-        reply_markup=replies.category_buttons(draft_id, direction)
+        reply_markup=replies.category_buttons(draft_id, direction, lines)
     )
-    await callback.answer(replies.CHOOSE_CATEGORY)
+    await callback.answer(lines.choose_category)
 
 
 async def on_category(callback: CallbackQuery, bot: Bot, context: BotContext) -> None:
@@ -100,7 +110,8 @@ async def on_category(callback: CallbackQuery, bot: Bot, context: BotContext) ->
     if user_id is None or callback.data is None or not isinstance(callback.message, Message):
         return
     _, draft_id, category = callback.data.split(":", 2)
-    text = await _save(bot, context, user_id, draft_id, Change(category=category))
+    saving = Saving(user_id, draft_id, replies.lines_for(callback.from_user))
+    text = await _save(bot, context, saving, Change(category=category))
     await callback.message.edit_text(text)
     await callback.answer()
 
@@ -113,8 +124,9 @@ async def on_drop(callback: CallbackQuery, context: BotContext) -> None:
     context.photos.pop(draft_id, None)
     dropped = await context.client.discard(user_id, draft_id)
     is_dropped = dropped.get("status") == "discarded"
+    lines = replies.lines_for(callback.from_user)
     await callback.message.edit_text(
-        replies.DISCARDED if is_dropped else replies.gone_text(dropped)
+        lines.discarded if is_dropped else replies.gone_text(dropped, lines)
     )
     await callback.answer()
 
@@ -127,7 +139,7 @@ async def on_edit(callback: CallbackQuery, context: BotContext, state: FSMContex
     draft_id, _, currency = callback.data.removeprefix("edit:").partition(":")
     await state.set_state(Editing.amount)
     await state.update_data(draft_id=draft_id, currency=currency or Currency.IDR.value)
-    await callback.message.answer(replies.ASK_AMOUNT)
+    await callback.message.answer(replies.lines_for(callback.from_user).ask_amount)
     await callback.answer()
 
 
@@ -140,14 +152,16 @@ async def on_corrected_amount(
     currency = Currency.JPY if editing.get("currency") == Currency.JPY else Currency.IDR
     amount = parse_amount_in(message.text, currency)
     if not isinstance(amount, int):
-        await message.answer(replies.AMOUNT_NOT_READ)  # ambiguous or no amount: ask again
+        # Ambiguous or no amount: ask again.
+        await message.answer(replies.lines_for(message.from_user).amount_not_read)
         return
     user_id = await approved_user(message.from_user, message, context)
     if user_id is None:
         return
     draft_id = str(editing["draft_id"])
     await state.clear()
-    await message.answer(await _save(bot, context, user_id, draft_id, Change(amount=amount)))
+    saving = Saving(user_id, draft_id, replies.lines_for(message.from_user))
+    await message.answer(await _save(bot, context, saving, Change(amount=amount)))
 
 
 async def on_delete_answer(callback: CallbackQuery, context: BotContext) -> None:
@@ -155,11 +169,13 @@ async def on_delete_answer(callback: CallbackQuery, context: BotContext) -> None
     user_id = await known_user(callback.from_user, context)
     if user_id is None or not isinstance(callback.message, Message):
         return
+    lines = replies.lines_for(callback.from_user)
     if callback.data != "delete:yes":
-        await callback.message.edit_text(replies.DELETE_NOT_DONE)
+        await callback.message.edit_text(lines.delete_not_done)
     else:
         pending = await context.client.delete_me(user_id)
-        await callback.message.edit_text(replies.deletion_pending(str(pending["delete_after"])))
+        delete_after = str(pending["delete_after"])
+        await callback.message.edit_text(replies.deletion_pending(delete_after, lines))
     await callback.answer()
 
 
@@ -193,11 +209,12 @@ async def on_accept(callback: CallbackQuery, bot: Bot, context: BotContext) -> N
     if invite_token:
         await message.answer(await ask_to_join(bot, context, who, person, invite_token))
     elif person.status == "pending":
-        await message.answer(replies.WAITING)
+        await message.answer(replies.lines_for(who).waiting)
     elif person.status == "approved":
-        await message.answer(replies.WELCOME)
+        await message.answer(replies.lines_for(who).welcome)
     if person.is_new:
-        await home_currency.ask_home_currency(message)  # asked once, of newcomers only (D39)
+        # Asked once, of newcomers only (D39).
+        await home_currency.ask_home_currency(message, replies.lines_for(who))
 
 
 async def on_decline(callback: CallbackQuery, context: BotContext) -> None:

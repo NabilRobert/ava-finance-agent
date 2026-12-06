@@ -157,6 +157,7 @@ const pages: typeof pagesId = {
     canAnswerNote:
       'Totals, averages and comparisons from your entries. Yosan refuses anything else, such as investment advice.',
     failed: "Sorry, Yosan couldn't answer that just now.",
+    otherLanguage: 'Yosan only answers questions in English, Indonesian or Japanese. Please ask again in one of them.',
   },
   insights: {
     months6: '6 months',

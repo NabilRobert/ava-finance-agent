@@ -1,0 +1,71 @@
+"""Every line the bot says to a person, as one record per language (D41).
+
+`replies.lines_for(language)` picks the record for Telegram's language for the
+person (bot/language.py): English, Indonesian or Japanese. Each language is one
+module (`lines_en.py`, `lines_id.py`, `lines_ja.py`) filling every field, so a
+line missing from one of them fails the type check. Lines with `{slots}` are
+filled in by the functions in replies.py. What the admin is told stays English
+and lives in replies.py.
+"""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Lines:
+    welcome: str
+    # People not yet let in get these fixed lines and nothing else: no call to the model,
+    # and after a few messages not even these (newcomer_limit.py).
+    waiting: str
+    still_waiting: str
+    # The commands Telegram suggests when someone types "/", set when the bot starts.
+    commands: tuple[tuple[str, str], ...]
+    help_intro: str
+    slow_down: str  # rate_limited (D38)
+    other_language: str  # unsupported_language: a question in another language (D41)
+    signin_link: str  # {link}
+    join_requested: str
+    already_member: str
+    invite_invalid: str
+    sensitive: str
+    foreign_currency: str
+    unclear_currency: str  # rupiah or yen? (D39)
+    unreadable: str
+    photo_needs_caption: str
+    choose_category: str
+    ask_amount: str
+    amount_not_read: str
+    discarded: str
+    draft_gone: str
+    already_saved: str
+    already_discarded: str
+    answer_failed: str
+    delete_ask: str
+    delete_not_done: str
+    undone: str
+    nothing_to_undo: str
+    new_topic: str
+    deletion_pending: str  # {day}
+    # A draft and what became of it.
+    spent: str
+    income: str
+    draft: str  # {kind} {name} {amount} {category} {when}
+    which_amount: str  # {name}
+    saved: str  # {name} {amount}
+    saved_with_photo: str  # {name} {amount}
+    already_saved_as: str  # {name} {amount}
+    # "25rb" from someone whose home is yen: read as rupiah, said under the draft (D39).
+    implied_rupiah: str
+    # The home currency, asked once of a newcomer after Accept (D39).
+    home_currency_question: str
+    home_currency_chosen_rupiah: str
+    home_currency_chosen_yen: str
+    rupiah_button: str
+    yen_button: str
+    # Buttons.
+    save_button: str
+    amount_button: str
+    category_button: str
+    discard_button: str
+    delete_button: str
+    keep_button: str

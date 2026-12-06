@@ -9,7 +9,8 @@ from sqlalchemy import select, update
 from ava.agreement import CURRENT_VERSION
 from ava.content.tables import ledger_entries, users
 from ava.parsing.amount import Currency
-from bot import home_currency, replies
+from bot import replies
+from bot.lines_en import EN
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
 from tests.test_bot import Conversation, talk_to_bot
@@ -54,13 +55,13 @@ async def test_a_newcomer_is_offered_rupiah_or_yen_after_accepting(talk: Convers
 async def test_choosing_yen_sets_the_home_currency_and_says_so(talk: Conversation) -> None:
     await _accepted(talk)
     await talk.person.tap("home:JPY")
-    assert (await _home(talk), talk.seen()[-1]) == ("JPY", home_currency.CHOSEN["JPY"])
+    assert (await _home(talk), talk.seen()[-1]) == ("JPY", EN.home_currency_chosen_yen)
 
 
 async def test_someone_already_in_ava_is_not_asked_again(talk: Conversation) -> None:
     await _approved(talk)
     await talk.person.tap(f"terms:yes:{CURRENT_VERSION}")  # the Accept button, tapped again
-    assert talk.seen().count(home_currency.QUESTION) == 1
+    assert talk.seen().count(EN.home_currency_question) == 1
 
 
 async def test_a_yen_draft_shows_its_amount_in_yen(talk: Conversation) -> None:
@@ -73,13 +74,13 @@ async def test_implied_rupiah_says_how_it_was_read_for_a_yen_home(talk: Conversa
     await _approved_at_home_in(talk, Currency.JPY)
     await talk.person.say("makan 25rb")
     assert "Rp25.000" in talk.seen()[-1]
-    assert replies.IMPLIED_RUPIAH in talk.seen()[-1]
+    assert EN.implied_rupiah in talk.seen()[-1]
 
 
 async def test_a_rupiah_draft_carries_no_currency_note(talk: Conversation) -> None:
     await _approved(talk)
     await talk.person.say("makan 25rb")
-    assert replies.IMPLIED_RUPIAH not in talk.seen()[-1]
+    assert EN.implied_rupiah not in talk.seen()[-1]
 
 
 async def test_the_amount_correction_on_a_yen_draft_reads_yen(talk: Conversation) -> None:
@@ -102,7 +103,7 @@ async def test_the_amount_correction_on_a_yen_draft_reads_yen(talk: Conversation
 async def test_a_yen_mark_on_no_amount_is_explained(talk: Conversation) -> None:
     await _approved(talk)
     await talk.person.say("makan¥1200")
-    assert talk.seen()[-1] == replies.UNCLEAR_CURRENCY
+    assert talk.seen()[-1] == EN.unclear_currency
 
 
 def test_money_writes_yen_with_a_yen_sign_and_commas() -> None:
@@ -118,4 +119,4 @@ def test_a_gone_draft_says_its_saved_yen_amount_in_yen() -> None:
         "outcome": "saved",
         "entry": {"transaction_name": "ramen", "amount_minor": 1200, "currency": "JPY"},
     }
-    assert replies.gone_text(gone) == "Already saved: ramen, ¥1,200."
+    assert replies.gone_text(gone, EN) == "Already saved: ramen, ¥1,200."

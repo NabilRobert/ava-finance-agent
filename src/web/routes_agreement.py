@@ -40,7 +40,7 @@ def unaccepted_newcomer(request: Request) -> dict[str, Any]:
 
 @router.get("/api/agreement")
 async def agreement(
-    request: Request, language: Annotated[str, Query(pattern="^(id|en)$")] = "id"
+    request: Request, language: Annotated[str, Query(pattern="^(id|en|ja)$")] = "id"
 ) -> JSONResponse:
     """Public: the agreement is read before signing in, and on /terms by anyone."""
     path, params = "/v1/agreement", {"language": language}
