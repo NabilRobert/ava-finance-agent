@@ -1,10 +1,11 @@
 // Japanese, the third interface language (D41): its messages, its dates and numbers,
 // the language switch, and the fixed line for a question in another language.
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { i18n, switchLang } from '@/i18n'
 import id from '@/i18n/id'
 import ja from '@/i18n/ja'
+import DemoChat from '@/components/signin/DemoChat.vue'
 import LangSwitch from '@/layout/LangSwitch.vue'
 import { duration } from '@/lib/activity'
 import { ApiError } from '@/lib/api'
@@ -77,5 +78,17 @@ describe('a question in another language', () => {
     )
     switchLang('ja')
     expect(failureMessage(refusal)).toContain('日本語、英語、インドネシア語')
+  })
+})
+
+describe('the sign-in demo in Japanese', () => {
+  it('notes Japanese entries in yen, never rupiah', async () => {
+    vi.useFakeTimers()
+    switchLang('ja')
+    const demo = mount(DemoChat)
+    await vi.advanceTimersByTimeAsync(5 * 1100) // the first note and question, one line per step
+    vi.useRealTimers()
+    expect(demo.text()).toContain('カフェラテ · ¥480')
+    expect(demo.text()).not.toContain('Rp')
   })
 })
