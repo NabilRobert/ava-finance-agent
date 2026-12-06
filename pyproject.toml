@@ -19,6 +19,7 @@ dependencies = [
     "httpx==0.29.0",
     "itsdangerous==2.2.0",
     "limits==5.8.0",
+    "lingua-language-detector==2.2.0",
     "opentelemetry-exporter-otlp-proto-http==1.45.3",
     "opentelemetry-sdk==1.45.3",
     "pgvector==0.5.1",
@@ -78,6 +79,8 @@ target-version = "py312"
 select = ["E", "F", "W", "I", "B", "UP", "S", "ARG", "RUF", "C90", "PLR0911", "PLR0912", "PLR0913", "PLR0915"]
 # S101: pytest's asserts.
 ignore = ["S101"]
+# Japanese text (D41) uses full-width brackets, colons and the like on purpose.
+allowed-confusables = ["（", "）", "：", "！", "？", "＋", "－", "／"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
@@ -100,6 +103,8 @@ max-complexity = 10
 # lists and test messages hold look-alike characters on purpose: phones type them.
 "src/ava/parsing/**" = ["E501", "RUF001"]
 "tests/test_{amount,message,sensitive_numbers,spelled_numbers}.py" = ["E501", "RUF001"]
+# Questions in many languages, Turkish's dotless ı among them, to test the language check.
+"tests/test_languages.py" = ["RUF001"]
 "migrations/**" = ["S608"]
 # Table and column names come from Ava's fixed table definitions and lake paths from the
 # pipeline's own folder, never from input.
