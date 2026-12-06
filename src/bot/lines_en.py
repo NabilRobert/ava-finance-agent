@@ -3,10 +3,11 @@
 from bot.lines import Lines
 
 EN = Lines(
+    greeting="Hi, I'm Yosan.",
     welcome=(
-        "Hi, I'm Yosan. Write what you spent the way you'd tell a friend (\"kopi 35rb\"), "
-        "send a receipt photo with a caption, or ask me about your money. "
-        "Send /web to use Yosan in your browser. "
+        'Write what you spent the way you\'d tell a friend ("kopi 35rb"), '
+        "send a receipt photo with a caption, or ask me about your money.\n"
+        "Send /web to use Yosan in your browser.\n\n"
         "Please don't send PINs, passwords or card numbers."
     ),
     waiting="Thanks! You're not verified yet. Please contact the owner to get verified.",
@@ -57,26 +58,30 @@ EN = Lines(
     amount_not_read=(
         'I couldn\'t read that as one amount. Try again, for example "35rb", or "1200" for yen.'
     ),
-    discarded="Okay, not saved.",
     draft_gone="That draft is gone. Write the entry again?",
     already_saved="That entry is already saved.",
     already_discarded="That draft was already turned down, so nothing was saved.",
     answer_failed="Sorry, I couldn't answer that just now. Please try again.",
-    delete_ask="Delete everything Yosan keeps about you? You can undo it for 3 days.",
+    delete_question="Delete everything Yosan keeps about you?",
+    delete_note="You can undo it for 3 days.",
     delete_not_done="Nothing was deleted.",
     undone="Undone: your data stays.",
     nothing_to_undo="There's no deletion to undo.",
     new_topic="New topic: I'll answer from here without the earlier questions.",
     deletion_pending=(
-        "Yosan stopped using your data. It will be deleted after {day}; send /undo to keep it."
+        "Yosan stopped using your data. It will be deleted after {day}.\nSend /undo to keep it."
     ),
     spent="Spent",
     income="Income",
-    draft="{kind}: {name}, {amount} ({category}), {when}. Save it?",
+    save_question="Save it?",
     which_amount="{name}: which amount did you mean?",
-    saved="Saved: {name}, {amount}.",
-    saved_with_photo="Saved with the photo: {name}, {amount}.",
-    already_saved_as="Already saved: {name}, {amount}.",
+    saved_heading="Saved",
+    saved_with_photo_heading="Saved with the photo",
+    already_saved_heading="Already saved",
+    not_saved_heading="Not saved",
+    date_pattern="{weekday} {day} {month}",
+    weekdays=("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
+    months=("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
     implied_rupiah="Read as rupiah from how you wrote it; for yen, write ¥.",
     home_currency_question=(
         'Which currency do you spend in? Plain amounts such as "kopi 500" are read in it. '
@@ -87,9 +92,9 @@ EN = Lines(
     rupiah_button="Rupiah (Rp)",
     yen_button="Yen (¥)",
     save_button="✅ Save",
-    amount_button="✏️ Amount",
-    category_button="🏷️ Category",
-    discard_button="✖ Don't save",
+    amount_button="Change amount",
+    category_button="Change category",
+    discard_button="Don't save",
     delete_button="Delete my data",
     keep_button="Keep it",
 )

@@ -31,10 +31,11 @@ PAIRED_MARKS = ("**", "~~", "`")
 BULLET = "• "
 INDENT = "  "
 COLUMN_GAP = "  "
-# A phone shows about 32 monospace characters before it wraps the line and breaks the columns:
-# a table cell gets 16, a list's name 19 (beside an amount as long as "Rp1.250.000").
-MAX_CELL_WIDTH = 16
-MAX_LABEL_WIDTH = 19
+# A phone shows about 35 monospace characters before it wraps a line itself and breaks the
+# columns. So a longer name wraps onto the next line inside the block, never cut: a list's
+# name at 22 (beside an amount as long as "Rp1.250.000"), a table cell at 16.
+LABEL_WRAP_WIDTH = 22
+CELL_WRAP_WIDTH = 16
 AMOUNT_CELL = re.compile(r"^[-+]?(?:Rp|¥)?\s?[\d.,]+$")
 # A list line laid out as figures: "Makan: Rp185.000", "Fore, 3 Dec - Rp38.000", "Ramen ¥900".
 AMOUNT_LINE = re.compile(
@@ -126,12 +127,13 @@ def _figures_block(tokens: list[Token], index: int) -> tuple[_Block | None, int]
     if token.type == "table_open":
         end = _closing(tokens, index)
         rows = _table_rows(tokens[index:end])
-        return _Block(Pre(_aligned(rows, has_header=True)), "paragraph"), end
+        return _Block(Pre(_aligned(rows, CELL_WRAP_WIDTH, has_header=True)), "paragraph"), end
     if token.type == "bullet_list_open" and token.level == 0:
         end = _closing(tokens, index)
         rows = _amount_rows(tokens[index:end])
         if rows:
-            return _Block(Pre(_aligned(rows, has_header=False)), "paragraph"), end
+            laid_out = _aligned(rows, LABEL_WRAP_WIDTH, has_header=False)
+            return _Block(Pre(laid_out), "paragraph"), end
     return None, index
 
 
@@ -155,8 +157,7 @@ def _amount_rows(tokens: list[Token]) -> list[list[str]]:
         match = AMOUNT_LINE.match(_plain(token))
         if match is None:
             return []
-        label = _shortened(match["label"], MAX_LABEL_WIDTH)
-        rows.append([label, match["amount"].replace(" ", "")])
+        rows.append([match["label"], match["amount"].replace(" ", "")])
     return rows
 
 
@@ -222,22 +223,68 @@ def _joined(blocks: list[_Block]) -> Text:
     return Text(*parts)
 
 
-def _aligned(rows: list[list[str]], has_header: bool) -> str:
-    """The template: columns padded to line up, amounts on the right, a dashed rule under
-    a header."""
+def _aligned(rows: list[list[str]], wrap_width: int, has_header: bool) -> str:
+    """The template: columns padded to line up, amounts on the right, long names wrapped
+    onto more lines, and a dashed rule under a header."""
     if not rows:
         return ""
     columns = max(len(row) for row in rows)
     rows = [row + [""] * (columns - len(row)) for row in rows]
-    widths = [max(_width(row[column]) for row in rows) for column in range(columns)]
     body = rows[1:] if has_header else rows
     is_amount = [
         bool(body) and all(AMOUNT_CELL.match(row[col]) for row in body) for col in range(columns)
     ]
-    lines = [_table_line(row, widths, is_amount) for row in rows]
+    screen_rows = [_screen_lines(row, is_amount, wrap_width) for row in rows]
+    flat = [line for lines in screen_rows for line in lines]
+    widths = [max(_width(line[column]) for line in flat) for column in range(columns)]
+    lines = [_table_line(line, widths, is_amount) for line in flat]
     if has_header:
-        lines.insert(1, COLUMN_GAP.join("-" * width for width in widths))
+        lines.insert(len(screen_rows[0]), COLUMN_GAP.join("-" * width for width in widths))
     return "\n".join(lines)
+
+
+def _screen_lines(row: list[str], is_amount: list[bool], wrap_width: int) -> list[list[str]]:
+    """One row as the lines it takes on screen: a long name wraps, the amount stays on the
+    first line."""
+    cells: list[list[str]] = []
+    for cell, is_right in zip(row, is_amount, strict=True):
+        cells.append([cell] if is_right else _wrapped(cell, wrap_width))
+    height = max(len(cell_lines) for cell_lines in cells)
+    lines: list[list[str]] = []
+    for line_number in range(height):
+        line: list[str] = []
+        for cell_lines in cells:
+            line.append(cell_lines[line_number] if line_number < len(cell_lines) else "")
+        lines.append(line)
+    return lines
+
+
+def _wrapped(text: str, max_width: int) -> list[str]:
+    """Word-wrapped to the width; a word longer than a line (or unspaced Japanese) is split."""
+    lines: list[str] = []
+    current = ""
+    for word in text.split():
+        candidate = f"{current} {word}" if current else word
+        if _width(candidate) <= max_width:
+            current = candidate
+            continue
+        if current:
+            lines.append(current)
+        current = word
+        while _width(current) > max_width:
+            head = _fitting(current, max_width)
+            lines.append(head)
+            current = current[len(head) :]
+    lines.append(current)
+    return lines
+
+
+def _fitting(text: str, max_width: int) -> str:
+    """The longest start of the text that fits the width."""
+    end = len(text)
+    while end > 1 and _width(text[:end]) > max_width:
+        end -= 1
+    return text[:end]
 
 
 def _table_rows(tokens: list[Token]) -> list[list[str]]:
@@ -246,7 +293,7 @@ def _table_rows(tokens: list[Token]) -> list[list[str]]:
         if token.type == "tr_open":
             rows.append([])
         elif token.type == "inline" and rows:
-            rows[-1].append(_shortened(_plain(token), MAX_CELL_WIDTH))
+            rows[-1].append(_plain(token))
     return rows
 
 
@@ -256,14 +303,6 @@ def _table_line(row: list[str], widths: list[int], is_amount: list[bool]) -> str
         padding = " " * (width - _width(cell))
         cells.append(padding + cell if is_right else cell + padding)
     return COLUMN_GAP.join(cells).rstrip()
-
-
-def _shortened(cell: str, max_width: int) -> str:
-    if _width(cell) <= max_width:
-        return cell
-    while _width(cell) > max_width - 1:
-        cell = cell[:-1]
-    return cell + "…"
 
 
 def _width(text: str) -> int:
