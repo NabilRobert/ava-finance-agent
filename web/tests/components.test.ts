@@ -234,14 +234,17 @@ describe('Ask', () => {
         { ...base, message_id: 'm2', kind: 'topic', channel: 'web', created_at: at },
       ],
     })
-    const page = mount(AskPage, { attachTo: document.body })
+    const page = mount(AskPage, { attachTo: document.body, global: { stubs: { RouterLink: true } } })
     await flushPromises()
     expect(api.getJson).toHaveBeenCalledWith('/api/chat', { business_id: null, after: null })
     expect(page.text()).toContain('via Telegram')
     expect(page.text()).toContain('New topic · Ava starts afresh')
     expect(page.get('aside').text()).toContain('Today')
     expect(page.get('aside').text()).toContain('kopi?')
-    expect(page.get('[data-test=no-secrets]').text()).toBe("Don't send PINs, passwords, OTP codes or card numbers.")
+    expect(page.get('[data-test=no-secrets]').text()).toContain(
+      "Don't send PINs, passwords, OTP codes or card numbers.",
+    )
+    expect(page.get('[data-test=no-secrets] router-link-stub').attributes('to')).toBe('/terms')
     page.unmount()
   })
 })
