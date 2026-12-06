@@ -10,7 +10,7 @@ import { useI18n } from 'vue-i18n'
 import { deleteJson, postJson } from '@/lib/api'
 import { goneDraftOf, goneDraftText } from '@/lib/goneDraft'
 import { colorOf } from '@/lib/categories'
-import { formatMoney, rupiahFromInput } from '@/lib/money'
+import { amountFromInput, formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
 import type { Lang } from '@/lib/preferences'
 import type { Draft, SavedEntry } from '@/lib/types'
@@ -54,9 +54,9 @@ async function save(amountMinor?: number): Promise<void> {
 }
 
 function saveCorrected(): void {
-  const amount = rupiahFromInput(correctedAmount.value)
+  const amount = amountFromInput(correctedAmount.value, props.draft.currency ?? 'IDR')
   if (amount === null) {
-    problem.value = t('draft.amountHint')
+    problem.value = props.draft.currency === 'JPY' ? t('draft.amountHintYen') : t('draft.amountHint')
     return
   }
   void save(amount)
@@ -115,8 +115,11 @@ function leftThePage(event: AnimationEvent): void {
           v-if="draft.amount_minor != null"
           class="text-[34px] leading-tight font-semibold tracking-[-0.01em] md:text-[38px]"
         >
-          {{ formatMoney(draft.amount_minor) }}
+          {{ formatMoney(draft.amount_minor, draft.currency) }}
         </span>
+        <span v-if="draft.confirm_currency" class="text-[15px] text-muted" data-test="implied-rupiah">{{
+          $t('draft.impliedRupiah')
+        }}</span>
         <span class="pen-nib" />
       </div>
       <span
@@ -153,7 +156,7 @@ function leftThePage(event: AnimationEvent): void {
           :disabled="isSaving"
           @click="save(choice)"
         >
-          {{ formatMoney(choice) }}
+          {{ formatMoney(choice, draft.currency) }}
         </button>
       </div>
       <button class="w-fit text-[15px] text-muted hover:text-ink" data-test="discard" @click="discard">
@@ -206,12 +209,13 @@ function leftThePage(event: AnimationEvent): void {
       <label class="flex flex-1 flex-col gap-1">
         <span class="text-sm text-muted">{{ $t('draft.rightAmount') }}</span>
         <span class="flex h-[46px] items-center gap-2 rounded-xs border-2 border-brand-ink bg-card px-3 text-[17px]">
-          <span class="text-muted">Rp</span>
+          <span class="text-muted">{{ draft.currency === 'JPY' ? '¥' : 'Rp' }}</span>
           <input
             v-model="correctedAmount"
             class="min-w-0 flex-1 bg-transparent focus:outline-none"
             inputmode="numeric"
-            placeholder="28.000"
+            :placeholder="draft.currency === 'JPY' ? '1,200' : '28.000'"
+            data-test="corrected-amount"
           />
         </span>
       </label>

@@ -39,8 +39,8 @@ async function save(): Promise<void> {
         <div class="flex min-w-0 flex-col gap-0.5">
           <span class="truncate text-2xl font-semibold">{{ entry.transaction_name }}</span>
           <span class="text-[15px] text-muted"
-            >{{ formatMoney(entry.amount_minor) }} · {{ shortDate(entry.occurred_on, locale as Lang) }} ·
-            {{ entry.category ?? t('move.noCategory') }}</span
+            >{{ formatMoney(entry.amount_minor, entry.currency) }} ·
+            {{ shortDate(entry.occurred_on, locale as Lang) }} · {{ entry.category ?? t('move.noCategory') }}</span
           >
         </div>
         <button

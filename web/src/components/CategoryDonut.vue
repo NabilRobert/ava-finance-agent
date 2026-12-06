@@ -17,6 +17,7 @@ const props = defineProps<{
   size?: 'md' | 'lg'
   bare?: boolean
   compact?: boolean
+  currency?: string
 }>()
 const hidden = defineModel<Set<string>>('hidden', { default: () => new Set<string>() })
 const slices = computed(() => slicesOf(props.totals, hidden.value))
@@ -63,7 +64,9 @@ function toggle(label: string): void {
       </svg>
       <div class="absolute inset-0 flex flex-col items-center justify-center">
         <span class="text-muted" :class="compact ? 'text-xs' : 'text-[13px]'">{{ centerLabel }}</span>
-        <span class="font-semibold" :class="compact ? 'text-base' : 'text-lg'">{{ formatCompact(total) }}</span>
+        <span class="font-semibold" :class="compact ? 'text-base' : 'text-lg'">{{
+          formatCompact(total, currency)
+        }}</span>
       </div>
     </div>
     <ul v-if="!bare" class="m-0 flex list-none flex-col p-0">
@@ -82,7 +85,7 @@ function toggle(label: string): void {
         >
           <span class="size-2.5 rounded-xs" :style="{ background: slice.color }" />
           <span class="truncate">{{ slice.label }}</span>
-          <span v-if="!compact">{{ formatMoney(slice.total) }}</span>
+          <span v-if="!compact">{{ formatMoney(slice.total, currency) }}</span>
           <span class="text-right text-muted">{{
             hidden.has(slice.label) ? '—' : `${Math.round((slice.total / Math.max(total, 1)) * 100)}%`
           }}</span>

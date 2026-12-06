@@ -13,11 +13,12 @@ export function monthsFrom(first: string, count: number): string[] {
   return months
 }
 
-// Each month's rupiah total in one direction, in the months' order.
-export function seriesFor(totals: MonthTotal[], months: string[], direction: string): number[] {
+// Each month's total in one direction and one currency, in the months' order (D39: rupiah
+// and yen are never added together).
+export function seriesFor(totals: MonthTotal[], months: string[], direction: string, currency = 'IDR'): number[] {
   const byMonth = new Map<string, number>()
   for (const total of totals) {
-    if (total.direction === direction) byMonth.set(total.month, total.total_minor)
+    if (total.direction === direction && total.currency === currency) byMonth.set(total.month, total.total_minor)
   }
   return months.map((month) => byMonth.get(month) ?? 0)
 }

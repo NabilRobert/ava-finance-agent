@@ -78,6 +78,8 @@ export default {
     alreadyDiscarded: 'Draf itu sudah dibatalkan, jadi tidak ada yang disimpan.',
     notSaved: 'Gagal menyimpan.',
     amountHint: 'Tulis jumlahnya dalam rupiah, mis. 35000.',
+    amountHintYen: 'Tulis jumlahnya dalam yen, mis. 1200.',
+    impliedRupiah: 'Dibaca sebagai rupiah dari cara kamu menulisnya. Untuk yen, tulis ¥.',
   },
   more: {
     adminNote: '{n} menunggu persetujuan',

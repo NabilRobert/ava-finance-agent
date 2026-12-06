@@ -2,6 +2,7 @@
 
 import { reactive } from 'vue'
 import { getJson, setCsrfToken } from './api'
+import type { Currency } from './money'
 import type { Business, Me } from './types'
 
 export const session = reactive({
@@ -9,6 +10,8 @@ export const session = reactive({
   businesses: [] as Business[],
   // null: the person's own entries; otherwise a business they are an approved member of.
   businessId: null as string | null,
+  // The Rp / ¥ switch's pick (D39); null follows the person's home currency.
+  currency: null as Currency | null,
 })
 
 export async function loadMe(): Promise<void> {

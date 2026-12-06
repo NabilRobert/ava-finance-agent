@@ -79,6 +79,8 @@ const app: typeof appId = {
     alreadyDiscarded: 'That draft was already turned down, so nothing was saved.',
     notSaved: "Couldn't save that.",
     amountHint: 'Write the amount in rupiah, for example 35000.',
+    amountHintYen: 'Write the amount in yen, for example 1200.',
+    impliedRupiah: 'Read as rupiah from how you wrote it. For yen, write ¥.',
   },
   more: {
     adminNote: '{n} waiting for approval',

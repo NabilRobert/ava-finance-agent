@@ -81,6 +81,7 @@ const pages: typeof pagesId = {
     tabWrite: 'Write',
     tabForm: 'Form',
     letAvaPick: 'Let Ava pick',
+    currency: 'Currency',
     orForm: 'Or fill in the form',
     makeDraft: 'Make a draft',
     nameAndAmount: 'Give it a name and an amount in rupiah.',
@@ -243,6 +244,10 @@ const pages: typeof pagesId = {
     themeNote: 'Light or dark',
     export: 'Export data',
     exportNote: 'Every entry as CSV and every receipt as a file, in one ZIP',
+    homeCurrency: 'Home currency',
+    homeCurrencyNote:
+      'Plain amounts are read in it. Changing it changes new entries only: past entries keep their currency, nothing is converted, and your totals show rupiah and yen separately.',
+    currencies: { IDR: 'Rupiah', JPY: 'Yen' },
     themes: { device: 'Follow device', light: 'Light', dark: 'Dark' },
     privacy: 'Data & privacy',
     deleteTitle: 'Delete my data',

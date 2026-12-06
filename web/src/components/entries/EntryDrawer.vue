@@ -7,7 +7,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { changeEntry, deleteEntry } from '@/lib/entries'
 import { failureMessage } from '@/lib/failure'
-import { formatMoney, rupiahFromInput } from '@/lib/money'
+import { amountFromInput, formatMoney } from '@/lib/money'
 import type { Entry, EntryChanges } from '@/lib/types'
 import BusyLabel from '@/components/BusyLabel.vue'
 import OverlayPanel from '@/components/OverlayPanel.vue'
@@ -19,7 +19,7 @@ const emit = defineEmits<{ close: []; changed: [entry?: Entry]; deleted: []; vie
 const { t } = useI18n()
 const edited = ref<EditedEntry>({
   name: props.entry.transaction_name,
-  amount: formatMoney(props.entry.amount_minor).replace(/^Rp\s?/, ''),
+  amount: formatMoney(props.entry.amount_minor, props.entry.currency).replace(/^(Rp|¥)\s?/, ''),
   date: props.entry.occurred_on,
   direction: props.entry.direction,
   category: props.entry.category ?? '',
@@ -52,7 +52,7 @@ async function run(work: () => Promise<void>): Promise<void> {
 }
 
 async function save(): Promise<void> {
-  const amount = rupiahFromInput(edited.value.amount)
+  const amount = amountFromInput(edited.value.amount, props.entry.currency)
   if (amount === null || !edited.value.name.trim()) {
     problem.value = t('edit.amountProblem')
     return

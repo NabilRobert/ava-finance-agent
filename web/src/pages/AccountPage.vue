@@ -1,11 +1,13 @@
 <script setup lang="ts">
-// The person's settings: language and light or dark for this browser, signing out, and
-// deleting everything Ava keeps about them (with 3 days to undo).
+// The person's settings: language and light or dark for this browser, their home currency
+// (D39), signing out, and deleting everything Ava keeps about them (with 3 days to undo).
 import { Download, LogOut } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { switchLang } from '@/i18n'
 import { postJson } from '@/lib/api'
+import { failureMessage } from '@/lib/failure'
+import type { Currency } from '@/lib/money'
 import { handle } from '@/lib/person'
 import { applyTheme, savedTheme, type Lang, type Theme } from '@/lib/preferences'
 import { session } from '@/lib/session'
@@ -28,6 +30,24 @@ const themes = computed(() =>
 const themesShort = computed(() =>
   themes.value.map((option) => (option.value === 'device' ? { ...option, label: t('account.deviceShort') } : option)),
 )
+
+const homeCurrency = computed<Currency>(() => session.me?.home_currency ?? 'IDR')
+const currencies = computed(() =>
+  (['IDR', 'JPY'] as Currency[]).map((value) => ({ value, label: t(`account.currencies.${value}`) })),
+)
+const currencyProblem = ref('')
+
+// Only new entries follow the change; the note beside it says so (D39).
+async function pickCurrency(value: Currency): Promise<void> {
+  if (value === homeCurrency.value) return
+  currencyProblem.value = ''
+  try {
+    const changed = await postJson<{ home_currency: Currency }>('/api/home-currency', { home_currency: value })
+    if (session.me) session.me.home_currency = changed.home_currency
+  } catch (error) {
+    currencyProblem.value = failureMessage(error)
+  }
+}
 
 function pickTheme(value: Theme): void {
   theme.value = value
@@ -86,6 +106,24 @@ async function signOut(): Promise<void> {
             :options="themes"
             :label="$t('account.theme')"
             @update:model-value="pickTheme"
+          />
+        </div>
+        <div
+          class="flex flex-col gap-2.5 border-t border-line py-3.5 md:flex-row md:items-center md:gap-4"
+          data-test="home-currency-row"
+        >
+          <span class="flex flex-1 flex-col">
+            <span class="text-[17px]">{{ $t('account.homeCurrency') }}</span>
+            <span class="text-sm text-muted">{{ $t('account.homeCurrencyNote') }}</span>
+            <span v-if="currencyProblem" class="text-sm text-neg" role="alert">{{ currencyProblem }}</span>
+          </span>
+          <SegmentedControl
+            :model-value="homeCurrency"
+            class="md:w-auto"
+            :options="currencies"
+            :label="$t('account.homeCurrency')"
+            stretch
+            @update:model-value="pickCurrency"
           />
         </div>
         <div
