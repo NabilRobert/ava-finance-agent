@@ -22,7 +22,6 @@ import random
 import time
 import uuid
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
@@ -31,14 +30,13 @@ from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from ava.budget import MICROUSD_PER_USD, spent_microusd
-from ava.content.tables import businesses, ledger_entries, memberships, users
 from ava.settings import AvaSettings
 from world.ledgers import Ledger, build_ledgers
 from world.questions import Question, build_questions
+from world.seed import seed
 
 OUTPUT_DIR = Path("data/real-runs")
 REQUEST_TIMEOUT_SECONDS = 60.0
-TIME_ZONE = "Asia/Jakarta"
 PHOTO_SIZE = (1200, 900)
 # The synthetic population: fixed, so every rerun asks about the same entries.
 SEED = 19
@@ -58,33 +56,6 @@ class Outcome:
     seconds_to_first_text: float | None
     seconds_total: float
     request_id: str | None
-
-
-async def seed(engine: AsyncEngine, ledgers: list[Ledger]) -> None:
-    now = datetime.now(UTC)
-    async with engine.begin() as connection:
-        for ledger in ledgers:
-            await connection.execute(
-                users.insert().values(user_id=ledger.user_id, created_at=now, time_zone=TIME_ZONE)
-            )
-            if ledger.business_id is not None:
-                await connection.execute(
-                    businesses.insert().values(business_id=ledger.business_id, created_at=now)
-                )
-                await connection.execute(
-                    memberships.insert().values(
-                        user_id=ledger.user_id, business_id=ledger.business_id, role="owner"
-                    )
-                )
-            rows = [
-                {
-                    **asdict(entry),
-                    "user_id": None if ledger.business_id else ledger.user_id,
-                    "business_id": ledger.business_id,
-                }
-                for entry in ledger.entries
-            ]
-            await connection.execute(ledger_entries.insert(), rows)
 
 
 def _photo() -> bytes:
