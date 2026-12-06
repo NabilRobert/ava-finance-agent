@@ -2,12 +2,10 @@
 
 Content only: the pipeline's login gets nothing here. Written by hand.
 
-Numbered 0017 after names (0015) and the user agreement (0016). The agreement is still on
-its own branch, so this follows 0015 for now; whichever merges second re-points its
-down_revision at the other.
+Follows names (0015) and the user agreement (0016).
 
 Revision ID: 0017
-Revises: 0015
+Revises: 0016
 """
 
 from collections.abc import Sequence
@@ -16,7 +14,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0017"
-down_revision: str | None = "0015"
+down_revision: str | None = "0016"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -1,4 +1,6 @@
-"""What the bot does when a button is tapped: save, pick, correct or drop a draft; delete (D20, A8).
+"""What the bot does when a button is tapped (D20, A8, D35).
+
+Save, pick, correct or drop a draft; delete; accept or decline the agreement.
 
 Saving a draft that came with a photo attaches the photo to the new entry:
 the bot fetches it from Telegram only then, and Ava encrypts and stores it.
@@ -7,6 +9,7 @@ the bot fetches it from Telegram only then, and Ava encrypts and stores it.
 from dataclasses import dataclass
 from typing import Any
 
+import httpx
 from aiogram import Bot, F, Router
 from aiogram.filters import StateFilter
 from aiogram.fsm.context import FSMContext
@@ -15,8 +18,8 @@ from aiogram.types import CallbackQuery, Message
 
 from ava.parsing.amount import parse_amount
 from ava_client import Upload
-from bot import replies
-from bot.people import BotContext, approved_user
+from bot import agreement, replies
+from bot.people import BotContext, approved_user, ask_to_join, known_user, tell_admin_of_newcomer
 
 
 @dataclass(frozen=True)
@@ -31,10 +34,10 @@ class Editing(StatesGroup):
     amount = State()  # waiting for a draft's corrected amount (✏️)
 
 
-async def _user_of(callback: CallbackQuery, bot: Bot, context: BotContext) -> str | None:
+async def _user_of(callback: CallbackQuery, context: BotContext) -> str | None:
     if not isinstance(callback.message, Message):
         return None  # the message is too old to edit
-    return await approved_user(bot, callback.from_user, callback.message, context)
+    return await approved_user(callback.from_user, callback.message, context)
 
 
 async def _save(
@@ -60,7 +63,7 @@ async def _save(
 
 
 async def on_save(callback: CallbackQuery, bot: Bot, context: BotContext) -> None:
-    user_id = await _user_of(callback, bot, context)
+    user_id = await _user_of(callback, context)
     if user_id is None or callback.data is None or not isinstance(callback.message, Message):
         return
     text = await _save(bot, context, user_id, callback.data.removeprefix("save:"))
@@ -69,7 +72,7 @@ async def on_save(callback: CallbackQuery, bot: Bot, context: BotContext) -> Non
 
 
 async def on_pick(callback: CallbackQuery, bot: Bot, context: BotContext) -> None:
-    user_id = await _user_of(callback, bot, context)
+    user_id = await _user_of(callback, context)
     if user_id is None or callback.data is None or not isinstance(callback.message, Message):
         return
     _, draft_id, amount = callback.data.split(":")
@@ -78,9 +81,9 @@ async def on_pick(callback: CallbackQuery, bot: Bot, context: BotContext) -> Non
     await callback.answer()
 
 
-async def on_categories(callback: CallbackQuery, bot: Bot, context: BotContext) -> None:
+async def on_categories(callback: CallbackQuery, context: BotContext) -> None:
     """🏷️: swaps the draft's buttons for the categories to choose from."""
-    user_id = await _user_of(callback, bot, context)
+    user_id = await _user_of(callback, context)
     if user_id is None or callback.data is None or not isinstance(callback.message, Message):
         return
     _, draft_id, direction = callback.data.split(":")
@@ -92,7 +95,7 @@ async def on_categories(callback: CallbackQuery, bot: Bot, context: BotContext) 
 
 async def on_category(callback: CallbackQuery, bot: Bot, context: BotContext) -> None:
     """A category tapped: saves the draft in it."""
-    user_id = await _user_of(callback, bot, context)
+    user_id = await _user_of(callback, context)
     if user_id is None or callback.data is None or not isinstance(callback.message, Message):
         return
     _, draft_id, category = callback.data.split(":", 2)
@@ -101,8 +104,8 @@ async def on_category(callback: CallbackQuery, bot: Bot, context: BotContext) ->
     await callback.answer()
 
 
-async def on_drop(callback: CallbackQuery, bot: Bot, context: BotContext) -> None:
-    user_id = await _user_of(callback, bot, context)
+async def on_drop(callback: CallbackQuery, context: BotContext) -> None:
+    user_id = await _user_of(callback, context)
     if user_id is None or callback.data is None or not isinstance(callback.message, Message):
         return
     draft_id = callback.data.removeprefix("drop:")
@@ -112,10 +115,8 @@ async def on_drop(callback: CallbackQuery, bot: Bot, context: BotContext) -> Non
     await callback.answer()
 
 
-async def on_edit(
-    callback: CallbackQuery, bot: Bot, context: BotContext, state: FSMContext
-) -> None:
-    user_id = await _user_of(callback, bot, context)
+async def on_edit(callback: CallbackQuery, context: BotContext, state: FSMContext) -> None:
+    user_id = await _user_of(callback, context)
     if user_id is None or callback.data is None or not isinstance(callback.message, Message):
         return
     await state.set_state(Editing.amount)
@@ -133,7 +134,7 @@ async def on_corrected_amount(
     if not isinstance(amount, int):
         await message.answer(replies.AMOUNT_NOT_READ)  # ambiguous or no amount: ask again
         return
-    user_id = await approved_user(bot, message.from_user, message, context)
+    user_id = await approved_user(message.from_user, message, context)
     if user_id is None:
         return
     draft_id = str((await state.get_data())["draft_id"])
@@ -141,8 +142,9 @@ async def on_corrected_amount(
     await message.answer(await _save(bot, context, user_id, draft_id, Change(amount=amount)))
 
 
-async def on_delete_answer(callback: CallbackQuery, bot: Bot, context: BotContext) -> None:
-    user_id = await _user_of(callback, bot, context)
+async def on_delete_answer(callback: CallbackQuery, context: BotContext) -> None:
+    # known_user, not approved_user: someone who declined the agreement may still delete (D35).
+    user_id = await known_user(callback.from_user, context)
     if user_id is None or not isinstance(callback.message, Message):
         return
     if callback.data != "delete:yes":
@@ -150,6 +152,54 @@ async def on_delete_answer(callback: CallbackQuery, bot: Bot, context: BotContex
     else:
         pending = await context.client.delete_me(user_id)
         await callback.message.edit_text(replies.deletion_pending(str(pending["delete_after"])))
+    await callback.answer()
+
+
+CONFLICT = 409  # Ava's answer when the agreement changed after it was shown
+
+
+async def on_accept(callback: CallbackQuery, bot: Bot, context: BotContext) -> None:
+    """Accept: registers a newcomer with their acceptance (D35), then tells the admin."""
+    if callback.data is None or not isinstance(callback.message, Message):
+        return
+    who, message = callback.from_user, callback.message
+    version, _, invite_token = callback.data.removeprefix(agreement.ACCEPT_PREFIX).partition(":")
+    if not version.isdigit():
+        return  # not data this bot sent
+    try:
+        person = await context.client.person(
+            who.id, who.full_name, who.username, accepted_version=int(version)
+        )
+    except httpx.HTTPStatusError as error:
+        if error.response.status_code != CONFLICT:
+            raise
+        await message.edit_reply_markup(reply_markup=None)
+        await agreement.show_agreement(message, who, context.client, context.web_url, invite_token)
+        await callback.answer()
+        return
+    language = agreement.language_of(who)
+    accepted = agreement.ACCEPTED[language].format(version=version)
+    await message.edit_text(f"{message.text}\n\n{accepted}", parse_mode=None)
+    await callback.answer()
+    await tell_admin_of_newcomer(bot, who, person, context)
+    if invite_token:
+        await message.answer(await ask_to_join(bot, context, who, person, invite_token))
+    elif person.status == "pending":
+        await message.answer(replies.WAITING)
+    elif person.status == "approved":
+        await message.answer(replies.WELCOME)
+
+
+async def on_decline(callback: CallbackQuery, context: BotContext) -> None:
+    """Decline: a newcomer leaves no trace; someone already in Ava keeps their data."""
+    if not isinstance(callback.message, Message):
+        return
+    who = callback.from_user
+    person = await context.client.person(who.id, who.full_name, who.username)  # stores nothing
+    replies_by_language = (
+        agreement.DECLINED_NEWCOMER if person.user_id is None else agreement.DECLINED_USER
+    )
+    await callback.message.edit_text(replies_by_language[agreement.language_of(who)])
     await callback.answer()
 
 
@@ -164,4 +214,6 @@ def buttons_router() -> Router:
     router.callback_query(F.data.startswith("edit:"))(on_edit)
     router.message(StateFilter(Editing.amount), F.text)(on_corrected_amount)
     router.callback_query(F.data.startswith("delete:"))(on_delete_answer)
+    router.callback_query(F.data.startswith(agreement.ACCEPT_PREFIX))(on_accept)
+    router.callback_query(F.data == agreement.DECLINE)(on_decline)
     return router

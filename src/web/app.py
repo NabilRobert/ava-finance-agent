@@ -31,7 +31,14 @@ from ava.telemetry import (
     instrument_app,
 )
 from ava_client import AvaClient
-from web import routes_account, routes_business, routes_chat, routes_entries, routes_receipts
+from web import (
+    routes_account,
+    routes_agreement,
+    routes_business,
+    routes_chat,
+    routes_entries,
+    routes_receipts,
+)
 from web.settings import WebSettings
 from web.state import NotifyAdmin, WebState
 
@@ -128,7 +135,15 @@ def create_web_app(
     web.middleware("http")(_security_headers)
     web.exception_handler(httpx.TransportError)(_ava_unreachable)
     instrument_app(web)
-    for module in (routes_account, routes_entries, routes_receipts, routes_business, routes_chat):
+    routers = (
+        routes_account,
+        routes_agreement,
+        routes_entries,
+        routes_receipts,
+        routes_business,
+        routes_chat,
+    )
+    for module in routers:
         web.include_router(module.router)
     if settings.static_dir.is_dir():
         web.mount("/", PageFiles(directory=settings.static_dir, html=True), name="app")

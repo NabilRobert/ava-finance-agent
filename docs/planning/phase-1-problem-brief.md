@@ -14,14 +14,13 @@ Items marked *to confirm* are my reading of his answers, not yet checked with hi
 | Their pain | Receipts and bills pile up in the camera roll, and nobody can find "that internet bill from March" | They can't see which requests fail, why, or what each one costs |
 | Output | Answers grounded in the user's own entries and attachments | Marts, a dashboard, failure labels |
 
-Ava extends Project 9, the finance tracker. Arthur decided on 2026-12-03
-that the tracker moves from WhatsApp (WAHA) to Telegram, with the WAHA
-code kept rather than deleted. That is Project 9's change, made by its
-session. It is a separate
-service in this repo with one contract with the tracker. Ava is
-essentially a better version of the tracker, so it has **its own
-real-data gate** (Arthur, 2026-12-04). Until that gate passes, Ava runs
-on synthetic users and documents only.
+Ava replaces Project 9, the WhatsApp finance tracker. Ava covers the
+tracker's scope on a larger scale, so the tracker is frozen (2026-12-06) and
+stays public as a portfolio piece: [financed-the-tracker](https://github.com/NabilRobert/financed-the-tracker), whose `docs/status.md` on `main`
+records what it built. Ava has its own Telegram bot and web app (D19), and the
+tracker's rules are now Ava's own requirements (D38; phase 2, "The tracker's
+rules"). Ava has **its own real-data gate** (Arthur, 2026-12-04). Until that
+gate passes, Ava runs on synthetic users and documents only.
 
 ## What Ava does
 
@@ -84,8 +83,7 @@ by a user or by a business, never both. A membership table links users to
 businesses, with two roles in v1: owner and member. The request's context,
 not a fixed user type, picks the system prompt. Deleting a person removes
 their personal data and memberships; business entries they made stay with
-the business as "former member". Deleting a business is the owner's call. This changes
-Project 9's per-person schema, so it goes through the contract review.
+the business as "former member". Deleting a business is the owner's call.
 
 **Every request to Ava gets its own request id** (Arthur, 2026-12-03), so
 each one can be told apart from the others. Retries of a request stay
@@ -97,30 +95,16 @@ encrypted under their owner's own key, shown only to that owner, never
 sent to a model and never seen by the pipeline. Deletion destroys the key,
 so it reaches old backups too. Masking card, account and ID numbers, each
 with a stable id per owner ("account A1"), comes with photo reading in v2.
-Unlike Project 9's T13 (below), Ava accepts this for real users, and
+Unlike the tracker's T13 (phase 2, rule 5), Ava accepts this for real users, and
 the consent notice says so plainly (Arthur, 2026-12-04).
 
-## Constraints from Project 9
+## Where the tracker's constraints went
 
-Project 9's session sent these on 2026-12-03. Each one is checked in its
-repo (`docs/planning/threat-model.md`, `ops/compose.yaml`).
-
-1. **Photos are off on purpose.** WAHA's media download is disabled
-   (T44), because it would decrypt every photo anyone sends, strangers'
-   included, before any check runs. Turning it on for Ava is a security
-   change in Project 9, with its own threat-model rows and review.
-2. **No real data before a gate.** Ava's attachments are new data. Ava
-   now has its own real-data gate (Arthur, 2026-12-04), which must cover
-   them, with its own consent notice.
-3. **No card, account or ID numbers are stored** (T13). Receipts and
-   transfer screenshots carry exactly those.
-4. **Deletion within 14 days.** `hapus data saya` must also delete Ava's
-   photos, text and index entries, and a restore must not bring them back
-   (T27).
-5. **Entries are read through a role scoped to one person per call**,
-   matching the tracker's row-level security.
-6. **Money is whole units, never floats.** Multi-currency changes the
-   tracker's schema, so it goes through the contract review.
+The tracker's session sent six constraints on 2026-12-03, when Ava was to
+extend it. Since the freeze they are part of the tracker's 17 rules, which
+phase 2 lists as Ava's own requirements, each met, planned or deliberately
+changed ("The tracker's rules"). Their origin is the tracker's
+`docs/planning/threat-model.md` on `main`.
 
 ## Scope and schedule
 
@@ -131,7 +115,7 @@ still written in the slice plan as a fallback.
 
 - A real accounting product, or turning photos into ledger rows.
 - Any real person's data before Ava's real-data gate.
-- A UI beyond the chat app (Project 9's job) and the engineer's dashboard.
+- A UI beyond Ava's bot, its web app and the engineer's dashboard.
 
 ## Open questions
 
