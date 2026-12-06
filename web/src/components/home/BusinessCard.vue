@@ -30,18 +30,18 @@ const change = computed(() => {
     </span>
     <span class="relative w-fit">
       <span class="block animate-ink text-[38px] leading-none font-semibold tracking-[-0.02em] md:text-[56px]">
-        {{ formatMoney(profit, 'IDR') }}
+        {{ formatMoney(profit) }}
       </span>
       <span class="pen-nib" />
     </span>
     <div class="flex flex-wrap gap-x-10 gap-y-2 text-[15px] md:text-[17px]">
       <span class="flex flex-col gap-0.5">
         <span class="text-sm text-on-brand-muted">{{ $t('home.business.turnover') }}</span>
-        <span class="text-mint">+{{ formatMoney(income, 'IDR') }}</span>
+        <span class="text-mint">+{{ formatMoney(income) }}</span>
       </span>
       <span class="flex flex-col gap-0.5">
         <span class="text-sm text-on-brand-muted">{{ $t('home.business.costs') }}</span
-        >{{ formatMoney(spending, 'IDR') }}
+        >{{ formatMoney(spending) }}
       </span>
       <span class="flex flex-col gap-0.5">
         <span class="text-sm text-on-brand-muted">{{ $t('home.business.margin') }}</span

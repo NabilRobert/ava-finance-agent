@@ -17,24 +17,24 @@ defineProps<{ label: string; shortLabel: string; spent: number; earned: number }
         class="block animate-ink text-[38px] leading-none font-semibold tracking-[-0.02em] md:text-[56px]"
         data-test="net"
       >
-        {{ formatMoney(earned - spent, 'IDR') }}
+        {{ formatMoney(earned - spent) }}
       </span>
       <span class="pen-nib" />
     </span>
     <div class="flex gap-3 text-[15px] md:hidden">
       <span
-        ><span class="text-on-brand-muted">{{ $t('common.out') }}</span> {{ formatMoney(spent, 'IDR') }}</span
+        ><span class="text-on-brand-muted">{{ $t('common.out') }}</span> {{ formatMoney(spent) }}</span
       >
       <span class="text-mint">+{{ formatCompact(earned) }}</span>
     </div>
     <div class="flex gap-10 text-[17px] max-md:hidden">
       <span class="flex flex-col gap-0.5">
         <span class="text-sm text-on-brand-muted">{{ $t('common.spending') }}</span
-        >{{ formatMoney(spent, 'IDR') }}
+        >{{ formatMoney(spent) }}
       </span>
       <span class="flex flex-col gap-0.5">
         <span class="text-sm text-on-brand-muted">{{ $t('common.income') }}</span>
-        <span class="text-mint">+{{ formatMoney(earned, 'IDR') }}</span>
+        <span class="text-mint">+{{ formatMoney(earned) }}</span>
       </span>
     </div>
   </section>

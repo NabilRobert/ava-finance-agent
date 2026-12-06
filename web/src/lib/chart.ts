@@ -17,7 +17,7 @@ export function monthsFrom(first: string, count: number): string[] {
 export function seriesFor(totals: MonthTotal[], months: string[], direction: string): number[] {
   const byMonth = new Map<string, number>()
   for (const total of totals) {
-    if (total.direction === direction && total.currency === 'IDR') byMonth.set(total.month, total.total_minor)
+    if (total.direction === direction) byMonth.set(total.month, total.total_minor)
   }
   return months.map((month) => byMonth.get(month) ?? 0)
 }
@@ -43,7 +43,7 @@ export function dailyTotals(entries: Entry[], lastDay: string, count: number): D
   }
   for (const entry of entries) {
     const day = days.find((d) => d.date === entry.occurred_on)
-    if (day && entry.currency === 'IDR') day[entry.direction] += entry.amount_minor
+    if (day) day[entry.direction] += entry.amount_minor
   }
   return days
 }

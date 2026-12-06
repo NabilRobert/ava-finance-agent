@@ -62,7 +62,7 @@ const shown = computed(() => {
 // The server's totals cover every entry, even past the 200 shown; a category filter is ours.
 function totalOf(kind: Entry['direction']): number {
   if (!category.value) return list.value?.totals_minor_units[kind]?.IDR ?? 0
-  const matching = shown.value.filter((entry) => entry.direction === kind && entry.currency === 'IDR')
+  const matching = shown.value.filter((entry) => entry.direction === kind)
   return matching.reduce((sum, entry) => sum + entry.amount_minor, 0)
 }
 const monthWords = computed(() => (month.value ? monthName(lang.value, month.value) : t('entries.allMonths')))
@@ -147,19 +147,19 @@ watch([() => session.businessId, month, direction], () => load())
       >
         <span class="text-muted">{{ $t('common.entriesCount', { n: shown.length }) }}</span>
         <span
-          >{{ $t('common.out') }} <b>{{ formatMoney(totalOf('spending'), 'IDR') }}</b></span
+          >{{ $t('common.out') }} <b>{{ formatMoney(totalOf('spending')) }}</b></span
         >
         <span
-          >{{ $t('common.in') }} <b class="text-pos">+{{ formatMoney(totalOf('income'), 'IDR') }}</b></span
+          >{{ $t('common.in') }} <b class="text-pos">+{{ formatMoney(totalOf('income')) }}</b></span
         >
       </div>
     </div>
     <span v-if="list && !isLoading" class="flex flex-wrap gap-x-3.5 text-sm whitespace-nowrap text-muted md:hidden">
       <span>{{ $t('common.entriesCount', { n: shown.length }) }}</span>
       <span
-        >{{ $t('common.out') }} <span class="text-ink">{{ formatMoney(totalOf('spending'), 'IDR') }}</span></span
+        >{{ $t('common.out') }} <span class="text-ink">{{ formatMoney(totalOf('spending')) }}</span></span
       >
-      <span class="text-pos">+{{ formatMoney(totalOf('income'), 'IDR') }}</span>
+      <span class="text-pos">+{{ formatMoney(totalOf('income')) }}</span>
     </span>
     <p v-if="isLoading" class="m-0 text-base text-muted italic" role="status">
       {{ $t('entries.loading', { month: monthWords }) }}

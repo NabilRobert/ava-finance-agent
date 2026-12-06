@@ -46,7 +46,7 @@ async def _entry_for(databases: Databases, user_id: uuid.UUID) -> None:
                 user_id=user_id,
                 transaction_name="Rent",
                 amount_minor=1000,
-                currency="USD",
+                currency="IDR",
                 occurred_on=date(2026, 3, 1),
             )
         )

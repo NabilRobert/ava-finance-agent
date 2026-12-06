@@ -120,7 +120,7 @@ async function saved(entry: SavedEntry): Promise<void> {
             <span class="text-sm text-muted">· {{ shortDate(entry.occurred_on, locale as Lang) }}</span></span
           >
           <span :class="entry.direction === 'income' ? 'text-pos' : ''"
-            >{{ entry.direction === 'income' ? '+' : '' }}{{ formatMoney(entry.amount_minor, entry.currency) }}</span
+            >{{ entry.direction === 'income' ? '+' : '' }}{{ formatMoney(entry.amount_minor) }}</span
           >
         </div>
         <RouterLink v-if="recent.length" to="/entries" class="pt-2 text-[15px]">{{ $t('common.viewAll') }}</RouterLink>

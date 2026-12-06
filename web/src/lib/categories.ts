@@ -39,7 +39,7 @@ export interface Slice {
 export function totalsByCategory(entries: Entry[], direction: Entry['direction'] = 'spending'): Map<string, number> {
   const totals = new Map<string, number>()
   for (const entry of entries) {
-    if (entry.direction !== direction || entry.currency !== 'IDR') continue
+    if (entry.direction !== direction) continue
     const label = entry.category ?? UNCATEGORISED
     totals.set(label, (totals.get(label) ?? 0) + entry.amount_minor)
   }

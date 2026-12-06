@@ -11,7 +11,6 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from ava.parsing.keywords import INCOME_CATEGORIES, SPENDING_CATEGORIES
 
 CITATION = re.compile(r"\s*\[entry:[0-9a-fA-F-]{36}\]")
-MINOR_UNITS_PER_MAJOR = {"IDR": 1, "USD": 100}
 
 WELCOME = (
     "Hi, I'm Ava. Write what you spent the way you'd tell a friend (\"kopi 35rb\"), "
@@ -78,17 +77,16 @@ UNDONE = "Undone: your data stays."
 NOTHING_TO_UNDO = "There's no deletion to undo."
 
 
-def money(amount_minor: int, currency: str) -> str:
-    if currency == "IDR":
-        return "Rp" + f"{amount_minor:,}".replace(",", ".")
-    return f"{amount_minor / MINOR_UNITS_PER_MAJOR.get(currency, 1):,.2f} {currency}"
+def money(amount_minor: int) -> str:
+    """Whole rupiah as people write it: Rp35.000. Ava keeps rupiah only (v2 may add others)."""
+    return "Rp" + f"{amount_minor:,}".replace(",", ".")
 
 
 def draft_text(draft: dict[str, Any]) -> str:
     kind = "Income" if draft["direction"] == "income" else "Spent"
     if draft["amount_minor"] is None:
         return f"{draft['transaction_name']}: which amount did you mean?"
-    amount = money(draft["amount_minor"], draft["currency"])
+    amount = money(draft["amount_minor"])
     when = draft["occurred_on"]
     return f"{kind}: {draft['transaction_name']}, {amount} ({draft['category']}), {when}. Save it?"
 
@@ -97,9 +95,7 @@ def draft_buttons(draft: dict[str, Any]) -> InlineKeyboardMarkup:
     draft_id = draft["draft_id"]
     if draft["amount_minor"] is None:
         choices = [
-            InlineKeyboardButton(
-                text=money(choice, draft["currency"]), callback_data=f"pick:{draft_id}:{choice}"
-            )
+            InlineKeyboardButton(text=money(choice), callback_data=f"pick:{draft_id}:{choice}")
             for choice in draft["amount_choices"]
         ]
         return InlineKeyboardMarkup(inline_keyboard=[choices, [_discard_button(draft_id)]])
@@ -136,7 +132,7 @@ def _discard_button(draft_id: str) -> InlineKeyboardButton:
 
 def saved_text(entry: dict[str, Any], has_photo: bool) -> str:
     photo = " with the photo" if has_photo else ""
-    amount = money(entry["amount_minor"], entry["currency"])
+    amount = money(entry["amount_minor"])
     return f"Saved{photo}: {entry['transaction_name']}, {amount}."
 
 

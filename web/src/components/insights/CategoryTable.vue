@@ -50,7 +50,7 @@ function toggle(label: string): void {
           row.label
         }}</span>
       </span>
-      <span class="text-right max-md:hidden">{{ formatMoney(row.total, 'IDR') }}</span>
+      <span class="text-right max-md:hidden">{{ formatMoney(row.total) }}</span>
       <span class="text-right text-muted max-md:hidden">{{
         hidden.has(row.label) ? '—' : `${Math.round((row.total / Math.max(shownTotal, 1)) * 100)}%`
       }}</span>

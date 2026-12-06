@@ -102,7 +102,7 @@ function leftThePage(event: AnimationEvent): void {
           v-if="draft.amount_minor != null"
           class="text-[34px] leading-tight font-semibold tracking-[-0.01em] md:text-[38px]"
         >
-          {{ formatMoney(draft.amount_minor, draft.currency ?? 'IDR') }}
+          {{ formatMoney(draft.amount_minor) }}
         </span>
         <span class="pen-nib" />
       </div>
@@ -139,7 +139,7 @@ function leftThePage(event: AnimationEvent): void {
           :disabled="isSaving"
           @click="save(choice)"
         >
-          {{ formatMoney(choice, draft.currency ?? 'IDR') }}
+          {{ formatMoney(choice) }}
         </button>
       </div>
       <button class="w-fit text-[15px] text-muted hover:text-ink" data-test="discard" @click="discard">

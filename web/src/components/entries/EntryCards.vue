@@ -61,7 +61,7 @@ const { locale } = useI18n()
         <CategoryCell :entry="entry" :business-id="businessId" small @changed="emit('changed', $event)" />
       </span>
       <span class="text-right text-[15px]" :class="entry.direction === 'income' ? 'text-pos' : ''">
-        {{ entry.direction === 'income' ? '+' : '' }}{{ formatMoney(entry.amount_minor, entry.currency) }}
+        {{ entry.direction === 'income' ? '+' : '' }}{{ formatMoney(entry.amount_minor) }}
       </span>
       <ReceiptCell
         class="justify-self-center"

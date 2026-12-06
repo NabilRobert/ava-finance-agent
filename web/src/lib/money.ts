@@ -1,13 +1,10 @@
-// Money as people read it. Amounts arrive in whole minor units, never floats:
-// for rupiah that is whole rupiah.
+// Money as people read it. Ava keeps rupiah only (other currencies may come in v2), and
+// amounts arrive as whole rupiah, never floats.
 
-const MINOR_UNITS_PER_MAJOR: Record<string, number> = { IDR: 1, USD: 100 }
 const rupiah = new Intl.NumberFormat('id-ID')
 
-export function formatMoney(amountMinor: number, currency: string): string {
-  if (currency === 'IDR') return `Rp${rupiah.format(amountMinor)}`
-  const major = amountMinor / (MINOR_UNITS_PER_MAJOR[currency] ?? 1)
-  return `${major.toFixed(2)} ${currency}`
+export function formatMoney(amountMinor: number): string {
+  return `Rp${rupiah.format(amountMinor)}`
 }
 
 // "35.000", "35000" or "Rp 35.000" typed into the form → 35000; anything else → null.
@@ -26,5 +23,5 @@ const compact = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 })
 export function formatCompact(amountMinor: number): string {
   if (Math.abs(amountMinor) >= MILLION) return `Rp${compact.format(amountMinor / MILLION)} jt`
   if (Math.abs(amountMinor) >= 100 * THOUSAND) return `Rp${compact.format(Math.round(amountMinor / THOUSAND))} rb`
-  return formatMoney(amountMinor, 'IDR')
+  return formatMoney(amountMinor)
 }

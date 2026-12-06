@@ -60,8 +60,7 @@ const lastProfit = computed(() => {
   if (period.value !== 'month' || !monthly.value) return null
   const previous = addMonths(currentMonth(), -1)
   const totalOf = (direction: string): number =>
-    monthly.value?.months.find((m) => m.month === previous && m.direction === direction && m.currency === 'IDR')
-      ?.total_minor ?? 0
+    monthly.value?.months.find((m) => m.month === previous && m.direction === direction)?.total_minor ?? 0
   return totalOf('income') - totalOf('spending')
 })
 const uncategorised = computed(

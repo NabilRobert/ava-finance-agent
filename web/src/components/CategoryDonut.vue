@@ -82,7 +82,7 @@ function toggle(label: string): void {
         >
           <span class="size-2.5 rounded-xs" :style="{ background: slice.color }" />
           <span class="truncate">{{ slice.label }}</span>
-          <span v-if="!compact">{{ formatMoney(slice.total, 'IDR') }}</span>
+          <span v-if="!compact">{{ formatMoney(slice.total) }}</span>
           <span class="text-right text-muted">{{
             hidden.has(slice.label) ? '—' : `${Math.round((slice.total / Math.max(total, 1)) * 100)}%`
           }}</span>

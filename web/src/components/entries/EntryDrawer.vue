@@ -19,7 +19,7 @@ const emit = defineEmits<{ close: []; changed: [entry?: Entry]; deleted: []; vie
 const { t } = useI18n()
 const edited = ref<EditedEntry>({
   name: props.entry.transaction_name,
-  amount: formatMoney(props.entry.amount_minor, 'IDR').replace(/^Rp\s?/, ''),
+  amount: formatMoney(props.entry.amount_minor).replace(/^Rp\s?/, ''),
   date: props.entry.occurred_on,
   direction: props.entry.direction,
   category: props.entry.category ?? '',
