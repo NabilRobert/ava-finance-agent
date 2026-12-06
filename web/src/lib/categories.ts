@@ -79,3 +79,7 @@ export function slicesOf(
 export function spendingSlices(entries: Entry[], maxSlices = MAX_SLICES): Slice[] {
   return slicesOf(totalsByCategory(entries), new Set(), maxSlices)
 }
+
+export function categoriesFor(direction: Entry['direction']): string[] {
+  return direction === 'income' ? INCOME_CATEGORIES : SPENDING_CATEGORIES
+}

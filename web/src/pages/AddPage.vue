@@ -5,10 +5,11 @@
 import { LoaderCircle } from 'lucide-vue-next'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getJson, postForm } from '@/lib/api'
+import { getJson } from '@/lib/api'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
 import type { Lang } from '@/lib/preferences'
+import { attachReceipt } from '@/lib/receipts'
 import { session } from '@/lib/session'
 import type { Draft, Entry, EntryList, SavedEntry } from '@/lib/types'
 import AddEntry from '@/components/AddEntry.vue'
@@ -45,11 +46,8 @@ onMounted(loadEarlier)
 watch(() => session.businessId, loadEarlier)
 
 async function attach(entry: SavedEntry, file: File): Promise<void> {
-  const form = new FormData()
-  form.append('entry', JSON.stringify({ ...entry, business_id: session.businessId }))
-  form.append('file', file)
   try {
-    await postForm('/api/attachments', form)
+    await attachReceipt(entry, file, session.businessId)
   } catch {
     problem.value = 'add.receiptRefused' // the entry is saved; only the receipt was refused
   }

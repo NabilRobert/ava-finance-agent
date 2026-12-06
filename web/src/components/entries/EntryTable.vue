@@ -1,20 +1,22 @@
 <script setup lang="ts">
 // The desktop ledger: marker, date, name, category, amount and receipt in columns, with
-// grey placeholder rows while a month opens.
+// grey placeholder rows while a month opens. The name opens the edit drawer, the category
+// its menu, and the receipt column the viewer (D32).
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
 import type { Lang } from '@/lib/preferences'
 import type { Entry } from '@/lib/types'
-import AttachButton from '@/components/AttachButton.vue'
 import ScribbleLines from '@/components/ScribbleLines.vue'
-import CategoryChip from './CategoryChip.vue'
+import CategoryCell from './CategoryCell.vue'
+import ReceiptCell from './ReceiptCell.vue'
 
 const PLACEHOLDER_ROWS = 6
 const COLUMNS = 'grid grid-cols-[56px_90px_minmax(0,1.6fr)_minmax(0,1fr)_180px_120px] items-center px-5'
 
-defineProps<{ entries: Entry[]; businessId: string | null; loading?: boolean }>()
+defineProps<{ entries: Entry[]; businessId: string | null; loading?: boolean; highlighted?: string }>()
+const emit = defineEmits<{ edit: [entry: Entry]; view: [entry: Entry]; changed: [entry?: Entry] }>()
 const { locale } = useI18n()
 </script>
 
@@ -60,16 +62,26 @@ const { locale } = useI18n()
         <ArrowUpRight v-else class="size-3.5" :aria-label="$t('common.spending')" />
       </span>
       <span class="text-base text-muted" role="cell">{{ shortDate(entry.occurred_on, locale as Lang) }}</span>
-      <span class="truncate pr-3" role="cell">{{ entry.transaction_name }}</span>
+      <span class="min-w-0 pr-3" role="cell">
+        <button
+          type="button"
+          class="max-w-full truncate text-left hover:text-brand-ink"
+          :aria-label="$t('edit.open', { name: entry.transaction_name })"
+          data-test="edit-entry"
+          @click="emit('edit', entry)"
+        >
+          <span :class="entry.entry_id === highlighted ? 'highlighter' : ''">{{ entry.transaction_name }}</span>
+        </button>
+      </span>
       <span class="flex min-w-0" role="cell">
-        <CategoryChip :entry="entry" />
+        <CategoryCell :entry="entry" :business-id="businessId" @changed="emit('changed', $event)" />
       </span>
       <span class="text-right" :class="entry.direction === 'income' ? 'text-pos' : ''" role="cell">
         {{ entry.direction === 'income' ? '+' : '' }}{{ formatMoney(entry.amount_minor, entry.currency) }}
       </span>
-      <span class="flex justify-end" role="cell"
-        ><AttachButton :entry="entry" :business-id="businessId" compact
-      /></span>
+      <span class="flex justify-end" role="cell">
+        <ReceiptCell :entry="entry" :business-id="businessId" @view="emit('view', entry)" @attached="emit('changed')" />
+      </span>
     </div>
   </div>
 </template>

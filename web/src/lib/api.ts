@@ -68,6 +68,10 @@ export async function postJson<T>(path: string, body: unknown = {}): Promise<T> 
   return (await (await send('POST', path, body)).json()) as T
 }
 
+export async function patchJson<T>(path: string, body: unknown): Promise<T> {
+  return (await (await send('PATCH', path, body)).json()) as T
+}
+
 export async function postForm<T>(path: string, form: FormData): Promise<T> {
   return (await (await send('POST', path, form)).json()) as T
 }

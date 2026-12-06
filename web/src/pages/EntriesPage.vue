@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// Every entry, filtered by month, by spending or income, and by category, with receipts
-// to attach. A ledger table on a desktop; a narrower table card on a phone.
+// Every entry, filtered by month, by spending or income, and by category. A ledger table
+// on a desktop, a narrower table card on a phone. Any entry can be changed or deleted in
+// the edit drawer, moved to another category, and its receipts viewed (D32).
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { SPENDING_CATEGORIES, INCOME_CATEGORIES, colorOf } from '@/lib/categories'
@@ -13,9 +14,11 @@ import type { Lang } from '@/lib/preferences'
 import { session } from '@/lib/session'
 import type { Entry, EntryList } from '@/lib/types'
 import EntryCards from '@/components/entries/EntryCards.vue'
+import EntryDrawer from '@/components/entries/EntryDrawer.vue'
 import EntryTable from '@/components/entries/EntryTable.vue'
 import PickerMenu from '@/components/PickerMenu.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
+import ReceiptViewer from '@/components/receipts/ReceiptViewer.vue'
 
 type Direction = '' | Entry['direction']
 const MONTHS_OFFERED = 12
@@ -29,6 +32,11 @@ const list = ref<EntryList | null>(null)
 const isLoading = ref(true)
 const problem = ref('')
 const lang = computed(() => locale.value as Lang)
+const editingId = ref('') // the entry in the edit drawer
+const viewing = ref({ id: '', start: 0 }) // the entry whose receipts are open, and which one
+const highlighted = ref('') // the entry just changed, marked as a new one is
+const editing = computed(() => list.value?.entries.find((entry) => entry.entry_id === editingId.value))
+const viewed = computed(() => list.value?.entries.find((entry) => entry.entry_id === viewing.value.id))
 
 const monthOptions = computed(() => [
   ...recentMonths(MONTHS_OFFERED).map((value) => ({ value, label: monthLabel(lang.value, value) })),
@@ -59,8 +67,9 @@ function totalOf(kind: Entry['direction']): number {
 }
 const monthWords = computed(() => (month.value ? monthName(lang.value, month.value) : t('entries.allMonths')))
 
-async function load(): Promise<void> {
-  isLoading.value = true
+// quietly: after a change, the rows stay in place instead of turning to scribbles.
+async function load(quietly = false): Promise<void> {
+  isLoading.value = !quietly
   try {
     list.value = await loadEntries(session.businessId, month.value, direction.value)
     problem.value = ''
@@ -71,8 +80,34 @@ async function load(): Promise<void> {
   }
 }
 
-onMounted(load)
-watch([() => session.businessId, month, direction], load)
+async function changed(entry?: Entry): Promise<void> {
+  if (entry) highlighted.value = entry.entry_id
+  await load(true)
+}
+
+// Saving in the drawer closes it; a receipt added or replaced there keeps it open.
+async function changedInDrawer(entry?: Entry): Promise<void> {
+  if (entry) editingId.value = ''
+  await changed(entry)
+}
+
+async function deleted(): Promise<void> {
+  editingId.value = ''
+  await load(true)
+}
+
+function viewFromDrawer(start: number): void {
+  viewing.value = { id: editingId.value, start }
+  editingId.value = ''
+}
+
+function editFromViewer(): void {
+  editingId.value = viewing.value.id
+  viewing.value = { id: '', start: 0 }
+}
+
+onMounted(() => load())
+watch([() => session.businessId, month, direction], () => load())
 </script>
 
 <template>
@@ -136,12 +171,49 @@ watch([() => session.businessId, month, direction], load)
       <RouterLink to="/add" class="btn btn-plum no-underline">{{ $t('home.addEntry') }}</RouterLink>
     </section>
     <template v-else>
-      <EntryTable class="max-md:hidden" :entries="shown" :business-id="session.businessId" :loading="isLoading" />
-      <EntryCards class="md:hidden" :entries="shown" :business-id="session.businessId" :loading="isLoading" />
+      <EntryTable
+        class="max-md:hidden"
+        :entries="shown"
+        :business-id="session.businessId"
+        :loading="isLoading"
+        :highlighted="highlighted"
+        @edit="editingId = $event.entry_id"
+        @view="viewing = { id: $event.entry_id, start: 0 }"
+        @changed="changed"
+      />
+      <EntryCards
+        class="md:hidden"
+        :entries="shown"
+        :business-id="session.businessId"
+        :loading="isLoading"
+        :highlighted="highlighted"
+        @edit="editingId = $event.entry_id"
+        @view="viewing = { id: $event.entry_id, start: 0 }"
+        @changed="changed"
+      />
       <p v-if="list && !isLoading" class="m-0 text-sm text-muted">
         {{ $t('entries.showing', { n: shown.length })
         }}<template v-if="list.is_truncated"> · {{ $t('entries.capped') }}</template>
       </p>
     </template>
+    <EntryDrawer
+      v-if="editing"
+      :key="editing.entry_id"
+      :entry="editing"
+      :business-id="session.businessId"
+      @close="editingId = ''"
+      @changed="changedInDrawer"
+      @deleted="deleted"
+      @view="viewFromDrawer"
+    />
+    <ReceiptViewer
+      v-if="viewed?.receipts?.length"
+      :entry="viewed"
+      :business-id="session.businessId"
+      :start="viewing.start"
+      @close="viewing = { id: '', start: 0 }"
+      @changed="load(true)"
+      @edit="editFromViewer"
+    />
   </div>
 </template>

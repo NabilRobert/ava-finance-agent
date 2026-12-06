@@ -1,19 +1,21 @@
 <script setup lang="ts">
 // The phone ledger: a table card with date, the name over its category, the amount and a
-// receipt button, in 52px rows; sketched in scribbles while a month opens.
+// receipt button, in 52px rows; sketched in scribbles while a month opens. The name opens
+// the edit drawer, the category its sheet, the receipt the viewer (D32).
 import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
 import type { Lang } from '@/lib/preferences'
 import type { Entry } from '@/lib/types'
-import AttachButton from '@/components/AttachButton.vue'
 import ScribbleLines from '@/components/ScribbleLines.vue'
-import CategoryChip from './CategoryChip.vue'
+import CategoryCell from './CategoryCell.vue'
+import ReceiptCell from './ReceiptCell.vue'
 
 const PLACEHOLDER_ROWS = 6
 const COLUMNS = 'grid grid-cols-[52px_minmax(0,1fr)_auto_44px] items-center gap-2 pr-1 pl-3'
 
-defineProps<{ entries: Entry[]; businessId: string | null; loading?: boolean }>()
+defineProps<{ entries: Entry[]; businessId: string | null; loading?: boolean; highlighted?: string }>()
+const emit = defineEmits<{ edit: [entry: Entry]; view: [entry: Entry]; changed: [entry?: Entry] }>()
 const { locale } = useI18n()
 </script>
 
@@ -48,17 +50,25 @@ const { locale } = useI18n()
     >
       <span class="text-sm text-muted">{{ shortDate(entry.occurred_on, locale as Lang) }}</span>
       <span class="flex min-w-0 flex-col">
-        <span class="truncate text-base">{{ entry.transaction_name }}</span>
-        <CategoryChip :entry="entry" small />
+        <button
+          type="button"
+          class="truncate text-left text-base"
+          :aria-label="$t('edit.open', { name: entry.transaction_name })"
+          @click="emit('edit', entry)"
+        >
+          <span :class="entry.entry_id === highlighted ? 'highlighter' : ''">{{ entry.transaction_name }}</span>
+        </button>
+        <CategoryCell :entry="entry" :business-id="businessId" small @changed="emit('changed', $event)" />
       </span>
       <span class="text-right text-[15px]" :class="entry.direction === 'income' ? 'text-pos' : ''">
         {{ entry.direction === 'income' ? '+' : '' }}{{ formatMoney(entry.amount_minor, entry.currency) }}
       </span>
-      <AttachButton
+      <ReceiptCell
+        class="justify-self-center"
         :entry="entry"
         :business-id="businessId"
-        compact
-        class="justify-self-center border-transparent bg-transparent"
+        @view="emit('view', entry)"
+        @attached="emit('changed')"
       />
     </div>
   </div>

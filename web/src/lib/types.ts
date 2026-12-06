@@ -11,6 +11,15 @@ export interface Me {
   bot_id: string | null
 }
 
+// A receipt kept with an entry (D32): what it is, never what it says.
+export interface Receipt {
+  attachment_id: string
+  entry_id: string
+  media_type: string // image/webp or application/pdf
+  size_bytes: number
+  created_at: string
+}
+
 export interface Entry {
   entry_id: string
   transaction_name: string
@@ -19,6 +28,17 @@ export interface Entry {
   occurred_on: string
   direction: 'spending' | 'income'
   category: string | null
+  receipts?: Receipt[] // in the list; a just-saved entry has none yet
+}
+
+// What the edit drawer and the category menu may change; anything left out stays.
+export interface EntryChanges {
+  transaction_name?: string
+  amount_minor?: number
+  occurred_on?: string
+  direction?: Entry['direction']
+  category?: string
+  remember_category?: boolean // "Ingat untuk …" (D31)
 }
 
 export interface EntryList {

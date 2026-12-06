@@ -4,7 +4,7 @@
 // sends (the clip sways), a check once attached (the clip drops on), and a ban if refused.
 import { Ban, Check, LoaderCircle, Paperclip } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
-import { postForm } from '@/lib/api'
+import { attachReceipt } from '@/lib/receipts'
 import type { Entry } from '@/lib/types'
 
 type State = 'idle' | 'sending' | 'attached' | 'refused'
@@ -17,19 +17,18 @@ const LOOKS: Record<State, { icon: typeof Paperclip; tone: string }> = {
 
 // compact: 36px in the desktop ledger; otherwise the design's 44px square.
 const props = defineProps<{ entry: Entry; businessId: string | null; compact?: boolean }>()
+const emit = defineEmits<{ attached: [] }>()
 const state = ref<State>('idle')
 const look = computed(() => LOOKS[state.value])
 
 async function upload(event: Event): Promise<void> {
   const file = (event.target as HTMLInputElement).files?.[0]
   if (!file) return
-  const form = new FormData()
-  form.append('entry', JSON.stringify({ ...props.entry, business_id: props.businessId }))
-  form.append('file', file)
   state.value = 'sending'
   try {
-    await postForm('/api/attachments', form)
+    await attachReceipt(props.entry, file, props.businessId)
     state.value = 'attached'
+    emit('attached')
   } catch {
     state.value = 'refused' // too large, an unsupported type, or Ava refused
   }

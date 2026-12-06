@@ -1,0 +1,60 @@
+/*
+  Drawers, sheets and a receipt pulled into view, from the design's motion board: a
+  drawer slides in from the right over a scrim (ease-page, 320ms), a phone sheet rises
+  from the bottom, and a receipt is drawn out with a small tilt and overshoot.
+*/
+
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(48px);
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes receipt-pull {
+  0% {
+    transform: translateY(46px) rotate(-7deg) scale(0.92);
+    opacity: 0;
+  }
+  65% {
+    transform: translateY(-4px) rotate(1deg) scale(1.01);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@utility animate-scrim {
+  animation: scrim-in 240ms ease both;
+}
+@utility animate-drawer {
+  animation: drawer-in var(--dur-page) var(--ease-page) both;
+}
+@utility animate-sheet {
+  animation: sheet-up 360ms var(--ease-page) both;
+}
+@utility animate-pull {
+  animation: receipt-pull 560ms var(--ease-drop) 200ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-drawer,
+  .animate-sheet,
+  .animate-pull {
+    animation: fade-in 120ms ease both !important;
+  }
+}
