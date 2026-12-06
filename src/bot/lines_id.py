@@ -101,9 +101,9 @@ ID = Lines(
     rupiah_button="Rupiah (Rp)",
     yen_button="Yen (¥)",
     save_button="✅ Simpan",
-    amount_button="✏️ Jumlah",
-    category_button="🏷️ Kategori",
-    discard_button="✖ Jangan simpan",
+    amount_button="Ubah jumlah",
+    category_button="Ubah kategori",
+    discard_button="Jangan simpan",
     delete_button="Hapus dataku",
     keep_button="Simpan saja",
 )

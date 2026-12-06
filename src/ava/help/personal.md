@@ -10,9 +10,12 @@ Send a photo or a PDF with an entry and say which kind it is: a receipt, a
 bill or a transfer screenshot. Yosan keeps it with that entry, encrypted, and
 only you can see it. Later, ask "show me the bill" and Yosan sends it back.
 
-## Other currencies
-Yosan keeps rupiah only. An amount in dollars or another currency isn't
-recorded, and Yosan doesn't convert it: write it in rupiah instead.
+## Rupiah, yen and other currencies
+Yosan keeps rupiah and yen. A plain amount such as "kopi 500" is read in your
+home currency, which you pick on the Account page; write Rp or ¥ to say which.
+Totals show rupiah and yen separately, and Yosan never converts one into the
+other. Changing your home currency changes new entries only. An amount in
+dollars or another currency isn't recorded: write it in rupiah or yen instead.
 
 ## Keeping a budget
 Pick a few categories that matter, such as food, transport and bills, and
