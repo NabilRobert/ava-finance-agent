@@ -55,3 +55,7 @@ node_modules/
 *.tfstate.*
 *.tfvars
 crash.log
+
+# The offline suite's runs (D34): only the committed baseline summary is kept.
+evals/results/*
+!evals/results/baseline.json

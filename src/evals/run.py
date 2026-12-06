@@ -1,0 +1,99 @@
+"""Running the offline suite (D34): seed the synthetic owners, ask every case of a real Ava,
+and write a small summary that the gate compares.
+
+Ava runs in-process on this machine's database (AVA_APP_DATABASE_URL, migrated, with the
+help indexed), with her real model and the AI judge on every answer. The suite's owners
+are synthetic and seeded, so their entries never mix with anyone's. Every case is a real,
+priced model call under Ava's daily cap: about 32 questions and 32 judgements a run.
+"""
+
+import json
+import os
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, cast
+
+import httpx
+
+# eval_async has a partly untyped parameter (its scanner hooks); the suite uses its typed ones.
+from inspect_ai import eval_async  # pyright: ignore[reportUnknownVariableType]
+from inspect_ai.log import EvalLog
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from ava.api import create_app
+from ava.ask import AskServices
+from ava.models import build_ask_services
+from ava.settings import AvaSettings
+from evals.cases import build_cases, suite_ledgers
+from evals.suite import SuiteAva, ava_answers
+from world.seed import seed
+
+EvalRunner = Callable[..., Awaitable[list[EvalLog]]]
+run_eval = cast(EvalRunner, eval_async)
+
+UNUSED_MODEL = "mockllm/model"  # Inspect needs one; Ava's own model does the work
+REQUEST_TIMEOUT_SECONDS = 90.0
+AT_ONCE = 2  # cases asked together: Ava's load shedding refuses more than her model slots
+
+
+@dataclass(frozen=True)
+class SuiteRun:
+    epochs: int = 1  # how many times each case is asked; the gate wants several
+    limit: int | None = None
+    log_dir: Path = Path("evals/logs")
+
+
+def judging_everything(services: AskServices) -> AskServices:
+    if services.judging is None:
+        return services
+    return replace(services, judging=replace(services.judging, sample_rate=1.0))
+
+
+def summarize(log: EvalLog) -> dict[str, Any]:
+    """Per case and scorer, (passes, graded); and each scorer's share over the run."""
+    cases: dict[str, dict[str, list[int]]] = {}
+    for sample in log.samples or []:
+        per_scorer = cases.setdefault(str(sample.id), {})
+        for name, score in (sample.scores or {}).items():
+            if score.value == "N":
+                continue
+            tally = per_scorer.setdefault(name, [0, 0])
+            tally[0] += int(score.value == "C")
+            tally[1] += 1
+    shares: dict[str, float] = {}
+    for result in log.results.scores if log.results else []:
+        for metric in result.metrics.values():
+            shares[result.name] = round(metric.value, 4)
+    return {"cases": cases, "shares": shares, "epochs": log.eval.config.epochs or 1}
+
+
+async def run_suite(
+    settings: AvaSettings, engine: AsyncEngine, run: SuiteRun, services: AskServices | None = None
+) -> dict[str, Any]:
+    caller_key = settings.require(settings.caller_key, "AVA_CALLER_KEY")
+    ledgers = suite_ledgers()
+    cases = build_cases(ledgers)[: run.limit]
+    await seed(engine, ledgers)
+    chosen = judging_everything(services or build_ask_services(settings, caller_key))
+    app = create_app(settings, engine, chosen)
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://ava", timeout=REQUEST_TIMEOUT_SECONDS
+    ) as client:
+        ava = SuiteAva(client, engine, caller_key)
+        os.environ.setdefault("INSPECT_DISPLAY", "none")  # no live terminal display
+        [log] = await run_eval(
+            ava_answers(ava, cases),
+            model=UNUSED_MODEL,
+            epochs=run.epochs,
+            log_dir=str(run.log_dir),
+            max_samples=AT_ONCE,
+        )
+    return {"run_at": datetime.now(UTC).isoformat(), **summarize(log)}
+
+
+def write_summary(summary: dict[str, Any], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
