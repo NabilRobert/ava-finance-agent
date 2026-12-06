@@ -16,6 +16,7 @@ from pydantic_ai.models import Model
 
 from ava.metadata.vocabulary import ErrorType
 from ava.recording import ModelUsage, StepFailedError
+from ava.telemetry import MODEL_SPANS_WITHOUT_CONTENT
 
 CATEGORISE_TIMEOUT_SECONDS = 6.0  # a draft should feel instant; past this, Lainnya
 CALL_RETRIES = 1  # one more try when the reply isn't a category from the list
@@ -56,6 +57,7 @@ class ModelCategoriser:
             output_type=str,
             instructions=INSTRUCTIONS.format(choices=", ".join(choices), fallback=choices[-1]),
             retries=CALL_RETRIES,
+            capabilities=[MODEL_SPANS_WITHOUT_CONTENT],
         )
 
         @agent.output_validator

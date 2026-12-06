@@ -34,6 +34,7 @@ from ava.load_shedding import LoadShedder, Ticket
 from ava.metadata.vocabulary import ErrorType, RequestKind, RequestStatus, StepKind
 from ava.owners import owner_of, owner_today
 from ava.recording import ModelUsage, Recorder, StepFailedError
+from ava.telemetry import MODEL_SPANS_WITHOUT_CONTENT
 
 GENERATE_TIMEOUT_SECONDS = 12.0  # silence from the model; the speed bar is 15 s (N7)
 # The whole answer, tool calls included: twice the bar, past which it has failed anyway.
@@ -164,7 +165,11 @@ async def _generate(
     """Streams the answer's words; a timeout or model error becomes a failed step."""
     instructions = f"{SYSTEM_PROMPTS[prepared.deps.context]} {RULES.format(today=prepared.today)}"
     agent = Agent(
-        services.model, deps_type=AskDeps, toolsets=[services.toolset], instructions=instructions
+        services.model,
+        deps_type=AskDeps,
+        toolsets=[services.toolset],
+        instructions=instructions,
+        capabilities=[MODEL_SPANS_WITHOUT_CONTENT],
     )
     with prepared.deps.recorder.step(StepKind.GENERATE) as usage:
         try:

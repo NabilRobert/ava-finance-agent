@@ -31,6 +31,8 @@ from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.trace import SpanKind, Status, StatusCode
+from pydantic_ai.capabilities.instrumentation import Instrumentation
+from pydantic_ai.models.instrumented import InstrumentationSettings
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -61,6 +63,12 @@ FASTAPI_OWN_TELEMETRY_OFF: TelemetryConfig = {
     "logs": False,
     "operation_spans": False,
 }
+
+# PydanticAI's own spans for each model call and tool call, in the GenAI conventions the
+# viewer reads (model, tokens, tool name), with no prompt, answer or tool arguments (D33).
+MODEL_SPANS_WITHOUT_CONTENT = Instrumentation(
+    settings=InstrumentationSettings(include_content=False, include_binary_content=False)
+)
 
 Check = Callable[[], Awaitable[object]]
 ASGIApp = Callable[
