@@ -69,7 +69,8 @@ Telegram when one goes quiet or starts failing. Set both addresses in `.env`:
 `OTEL_EXPORTER_OTLP_ENDPOINT` (where spans go, the viewer's port 4318) and
 `AVA_TRACES_QUERY_URL` (where the watcher reads them back). Left empty, nothing
 is sent and the watcher skips. Also set `AVA_OWNER_PSEUDONYM_KEY`: it keys the
-owner pseudonyms in the marts, and the local default must never reach real data.
+owner pseudonyms in the marts. It has no default: while it's unset or `CHANGE_ME` the
+hourly run fails (and alerts) rather than build the marts with a key anyone could know.
 
 ## Every day
 

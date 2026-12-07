@@ -29,6 +29,10 @@ from pipeline.ingest.run import IngestTarget
 from pipeline.ingest.warehouse import open_warehouse
 from tests.spans import EXPORTER
 
+# The marts' pseudonym key has no default (transform/macros/owner_key.sql); the tests set
+# one for their synthetic data, unless the run already has its own.
+os.environ.setdefault("AVA_OWNER_PSEUDONYM_KEY", "test-pseudonym-key")
+
 ADMIN_URL_ENV = "AVA_TEST_ADMIN_URL"
 REQUIRE_DB_ENV = "AVA_REQUIRE_DB"
 DEFAULT_ADMIN_URL = "postgresql://postgres@127.0.0.1:55450/postgres"

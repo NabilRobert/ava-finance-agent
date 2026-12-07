@@ -69,7 +69,17 @@ flowchart LR
      cost, whether a retry rescued it);
    - `models/marts/` builds the facts (`fct_requests`, `fct_steps`), the
      dimensions (`dim_owner`, `dim_date`) and the 8 marts, one per morning
-     question.
+     question. Owners appear only as keyed pseudonyms (`macros/owner_key.sql`),
+     and the build refuses without `AVA_OWNER_PSEUDONYM_KEY`;
+   - the marts' **data tests** (`models/marts/schema.yml`): grain columns not
+     null, rates between 0 and 1, costs and durations not negative
+     (`tests/generic/is_between.sql`);
+   - the **unit tests** (`models/unit_tests.yml`): each mart's and
+     intermediate model's logic on a few fixed rows with answers worked out by
+     hand (percentiles, retry and rescue rates, cache savings, the last error).
+     They run in `build_marts`, so in the tests and CI; the hourly Dagster run
+     skips them (`HOURLY_SKIPS` in `orchestration/assets.py`), since its data
+     can't change them.
 
    If a block check fails, dbt skips everything downstream, so the marts
    keep their last good state.
@@ -776,9 +786,11 @@ flowchart LR
 | dbt layers | raw (exact copies) → staging (typed) → intermediate (worked out once) → marts (one per question) | `transform/models/` |
 | Grain | What one row of a table stands for, such as "one row per day and reason" | the comment at the top of each mart |
 | Block check | A dbt test that stops the marts from updating when it fails | `transform/models/staging/schema.yml` |
+| Data test | A dbt query over a built table that fails on rows breaking a rule (a rate above 1, a null day); a block check is a data test on staging | `transform/models/marts/schema.yml`, `transform/tests/generic/` |
+| Unit test (dbt) | A dbt test that runs one model on fixed input rows and compares its output with rows worked out by hand, without touching the warehouse's data | `transform/models/unit_tests.yml` |
 | Warn check | A dbt test that only warns: the hourly volume far from usual | `transform/tests/generic/hourly_volume_is_usual.sql` |
 | Freshness | Fails when Yosan's newest row is over 2 hours old; a check you run by hand, not an alert | `transform/models/staging/sources.yml`, `ava-pipeline freshness` |
-| Keyed pseudonym | An owner's id hashed with a secret key: the same owner always gets the same key, which can't be turned back into the id | `transform/macros/owner_key.sql` |
+| Keyed pseudonym | An owner's id hashed with a secret key (`AVA_OWNER_PSEUDONYM_KEY`, no default: the build refuses without it): the same owner always gets the same key, which can't be turned back into the id | `transform/macros/owner_key.sql` |
 | Rule baseline | The simplest failure label, from the error type; the LLM classifier must beat it | `transform/seeds/rule_labels.csv` |
 | Failure classifier | A small model call that labels why a failed run failed, from its steps only (never its question); it ships only if it beats the rule baseline by 10 points of macro-F1 | `src/pipeline/classifier/`, `ava-pipeline classify-eval` |
 | Macro-F1 | The F1 score of each label, averaged, so a rare label counts as much as a common one | `classifier/evaluate.py` |

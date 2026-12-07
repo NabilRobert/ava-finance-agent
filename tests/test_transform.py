@@ -4,6 +4,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import duckdb
+import pytest
 
 from ava.metadata.writer import record_requests
 from pipeline.ingest.run import IngestTarget, ingest
@@ -43,6 +44,23 @@ async def test_the_marts_build_from_an_ingested_world(
     assert refused == counted
     failed = _query(warehouse_path, "SELECT count(*) FROM fct_requests WHERE status = 'failed'")
     assert failed == _query(warehouse_path, "SELECT count(*) FROM mart_failure_labels")
+
+
+@pytest.mark.parametrize("key", ["", "CHANGE_ME"])
+async def test_the_marts_refuse_to_build_without_a_real_pseudonym_key(
+    databases: Databases,
+    ingest_target: IngestTarget,
+    warehouse_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+    key: str,
+) -> None:
+    await generate_world(databases.app, small_world())
+    await _ingest_and_close(ingest_target)
+    monkeypatch.setenv("AVA_OWNER_PSEUDONYM_KEY", key)
+
+    assert not build_marts(warehouse_path)
+    assert "AVA_OWNER_PSEUDONYM_KEY is not set" in capfd.readouterr().out
 
 
 async def test_an_unknown_schema_version_blocks_the_marts(

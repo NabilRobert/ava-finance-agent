@@ -38,14 +38,15 @@
 {% macro latest_value_where(value, order_column, condition) %}
     {{- return(adapter.dispatch('latest_value_where')(value, order_column, condition)) -}}
 {% endmacro %}
-{% macro default__latest_value_where(value, order_column, condition) -%}
-    arg_max({{ value }}, {{ order_column }}) filter (where {{ condition }})
-{%- endmacro %}
 {#
-  Wrapping the value in a struct keeps a row whose value is null (a failed
-  step without an error type) from being skipped by IGNORE NULLS, as
-  DuckDB's arg_max keeps it; only rows outside the condition are skipped.
+  A latest row whose value is null (a failed step without an error type) must give null,
+  not the value of an older row. DuckDB's arg_max skips null values, so arg_max_null;
+  on BigQuery, wrapping the value in a struct keeps it from being skipped by IGNORE
+  NULLS. Only rows outside the condition are skipped (tests: models/unit_tests.yml).
 #}
+{% macro default__latest_value_where(value, order_column, condition) -%}
+    arg_max_null({{ value }}, {{ order_column }}) filter (where {{ condition }})
+{%- endmacro %}
 {% macro bigquery__latest_value_where(value, order_column, condition) -%}
     array_agg(
         if({{ condition }}, struct({{ value }} as value), null)
