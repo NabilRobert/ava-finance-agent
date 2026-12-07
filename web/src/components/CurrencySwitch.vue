@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The Rp / ¥ switch (D39): which currency the page's totals and charts show. It appears only
 // when there are entries in both, and never in a business's view, which is rupiah only.
+import type { Option } from '@/lib/options'
 import { computed } from 'vue'
 import { shownCurrency } from '@/lib/currency'
 import type { Currency } from '@/lib/money'
@@ -8,9 +9,9 @@ import { session } from '@/lib/session'
 import SegmentedControl from './SegmentedControl.vue'
 
 const props = defineProps<{ available: Currency[] }>()
-const options = [
-  { value: 'IDR' as Currency, label: 'Rp' },
-  { value: 'JPY' as Currency, label: '¥' },
+const options: Option<Currency>[] = [
+  { value: 'IDR', label: 'Rp' },
+  { value: 'JPY', label: '¥' },
 ]
 const isShown = computed(() => !session.businessId && props.available.length > 1)
 const chosen = computed<Currency>({

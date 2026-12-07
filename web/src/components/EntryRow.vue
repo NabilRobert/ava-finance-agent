@@ -5,7 +5,6 @@ import { ArrowDownLeft, ArrowUpRight } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
 import { entryWhen } from '@/lib/month'
-import type { Lang } from '@/lib/preferences'
 import type { Entry } from '@/lib/types'
 
 defineProps<{ entry: Entry }>()
@@ -24,7 +23,7 @@ const { locale } = useI18n()
     <span class="flex min-w-0 flex-col">
       <span class="truncate text-[17px]">{{ entry.transaction_name }}</span>
       <span class="truncate text-sm text-muted"
-        >{{ entry.category ?? 'Lainnya' }} · {{ entryWhen(entry, locale as Lang)
+        >{{ entry.category ?? 'Lainnya' }} · {{ entryWhen(entry, locale)
         }}<template v-if="entry.edited_at"> · {{ $t('edit.edited') }}</template></span
       >
     </span>

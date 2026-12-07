@@ -5,7 +5,6 @@ import { FileText, LoaderCircle, Paperclip } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { failureMessage } from '@/lib/failure'
-import type { Lang } from '@/lib/preferences'
 import {
   MAX_RECEIPTS,
   attachReceipts,
@@ -76,7 +75,7 @@ async function attach(picked: File[]): Promise<void> {
       </span>
       <span class="flex min-w-0 flex-1 flex-col text-sm">
         <span>{{ $t('receipt.name', { n: index + 1 }) }}</span>
-        <span class="text-muted">{{ kindOf(receipt) }} · {{ fileSize(receipt.size_bytes, locale as Lang) }}</span>
+        <span class="text-muted">{{ kindOf(receipt) }} · {{ fileSize(receipt.size_bytes, locale) }}</span>
       </span>
       <button type="button" class="text-sm text-plum-ink" @click="emit('view', index)">{{ $t('receipt.view') }}</button>
       <FilePick class="text-sm text-plum-ink" @picked="replace(receipt, $event)">{{ $t('receipt.replace') }}</FilePick>

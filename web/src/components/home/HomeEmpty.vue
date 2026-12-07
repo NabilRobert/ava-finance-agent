@@ -5,12 +5,11 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { monthName } from '@/lib/dates'
 import { currentMonth } from '@/lib/month'
-import type { Lang } from '@/lib/preferences'
 import { session } from '@/lib/session'
 import SectionHead from '@/components/SectionHead.vue'
 
 const { t, locale } = useI18n()
-const kicker = computed(() => t('home.leftMonth', { month: monthName(locale.value as Lang, currentMonth()) }))
+const kicker = computed(() => t('home.leftMonth', { month: monthName(locale.value, currentMonth()) }))
 const bot = computed(() => (session.me?.bot_username ? `@${session.me.bot_username}` : 'bot Yosan'))
 // Each step with an example in the person's own words and where it leads.
 const steps = computed(() => [

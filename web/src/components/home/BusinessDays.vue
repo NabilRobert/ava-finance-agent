@@ -8,7 +8,6 @@ import { weekdayName } from '@/lib/dates'
 import { loadRange } from '@/lib/entries'
 import { formatCompact } from '@/lib/money'
 import { shortDate } from '@/lib/month'
-import type { Lang } from '@/lib/preferences'
 import SectionHead from '@/components/SectionHead.vue'
 
 const DAYS_SHOWN = 14
@@ -17,7 +16,7 @@ const HEADROOM = 1.08
 const props = defineProps<{ businessId: string }>()
 const { t, locale } = useI18n()
 const days = ref<DayTotal[]>([])
-const lang = computed(() => locale.value as Lang)
+const lang = computed(() => locale.value)
 const top = computed(() => Math.max(1, ...days.value.flatMap((d) => [d.income, d.spending])) * HEADROOM)
 const height = (value: number): string => `${((value / top.value) * 100).toFixed(1)}%`
 const summary = computed(() => {

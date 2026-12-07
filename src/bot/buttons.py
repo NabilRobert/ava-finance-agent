@@ -6,6 +6,7 @@ Saving a draft that came with a photo attaches the photo to the new entry:
 the bot fetches it from Telegram only then, and Ava encrypts and stores it.
 """
 
+import uuid
 from dataclasses import dataclass
 from typing import Any
 
@@ -21,6 +22,21 @@ from ava.parsing.amount import Currency
 from ava.parsing.home_currency import parse_amount_in
 from ava_client import Accepting, Upload
 from bot import agreement, layout, replies, setup
+from bot.approval import Tapped, approved_router
+from bot.button_data import (
+    AcceptTerms,
+    AcceptTermsToJoin,
+    DeclineTerms,
+    DeleteAnswer,
+    DropDraft,
+    EditAmount,
+    EditRupiahAmount,
+    PickAmount,
+    PickCategory,
+    SaveDraft,
+    SetupStep,
+    ShowCategories,
+)
 from bot.cell import sendable
 from bot.lines import Lines
 from bot.people import BotContext, approved_user, ask_to_join, known_user, tell_admin_of_newcomer
@@ -38,12 +54,6 @@ class Editing(StatesGroup):
     amount = State()  # waiting for a draft's corrected amount (✏️)
 
 
-async def _user_of(callback: CallbackQuery, context: BotContext) -> str | None:
-    if not isinstance(callback.message, Message):
-        return None  # the message is too old to edit
-    return await approved_user(callback.from_user, callback.message, context)
-
-
 @dataclass(frozen=True)
 class Saving:
     """Who saves which draft, and the lines to tell them in."""
@@ -51,6 +61,10 @@ class Saving:
     user_id: str
     draft_id: str
     lines: Lines
+
+
+def _saving(callback: CallbackQuery, tapped: Tapped, draft_id: uuid.UUID) -> Saving:
+    return Saving(tapped.user_id, str(draft_id), replies.lines_for(callback.from_user))
 
 
 async def _save(
@@ -72,79 +86,85 @@ async def _save(
     return layout.saved_card(entry, file_id is not None, saving.lines)
 
 
-async def on_save(callback: CallbackQuery, bot: Bot, context: BotContext) -> None:
-    user_id = await _user_of(callback, context)
-    if user_id is None or callback.data is None or not isinstance(callback.message, Message):
-        return
-    saving = Saving(
-        user_id, callback.data.removeprefix("save:"), replies.lines_for(callback.from_user)
-    )
+async def on_save(
+    callback: CallbackQuery,
+    bot: Bot,
+    context: BotContext,
+    callback_data: SaveDraft,
+    tapped: Tapped,
+) -> None:
+    saving = _saving(callback, tapped, callback_data.draft_id)
     text = await _save(bot, context, saving)
-    await callback.message.edit_text(**sendable(text))
+    await tapped.shown.edit_text(**sendable(text))
     await callback.answer()
 
 
-async def on_pick(callback: CallbackQuery, bot: Bot, context: BotContext) -> None:
-    user_id = await _user_of(callback, context)
-    if user_id is None or callback.data is None or not isinstance(callback.message, Message):
-        return
-    _, draft_id, amount = callback.data.split(":")
-    saving = Saving(user_id, draft_id, replies.lines_for(callback.from_user))
-    text = await _save(bot, context, saving, Change(amount=int(amount)))
-    await callback.message.edit_text(**sendable(text))
+async def on_pick(
+    callback: CallbackQuery,
+    bot: Bot,
+    context: BotContext,
+    callback_data: PickAmount,
+    tapped: Tapped,
+) -> None:
+    saving = _saving(callback, tapped, callback_data.draft_id)
+    text = await _save(bot, context, saving, Change(amount=callback_data.amount))
+    await tapped.shown.edit_text(**sendable(text))
     await callback.answer()
 
 
-async def on_categories(callback: CallbackQuery, context: BotContext) -> None:
+async def on_categories(
+    callback: CallbackQuery, callback_data: ShowCategories, tapped: Tapped
+) -> None:
     """🏷️: swaps the draft's buttons for the categories to choose from."""
-    user_id = await _user_of(callback, context)
-    if user_id is None or callback.data is None or not isinstance(callback.message, Message):
-        return
-    _, draft_id, direction = callback.data.split(":")
     lines = replies.lines_for(callback.from_user)
-    await callback.message.edit_reply_markup(
-        reply_markup=replies.category_buttons(draft_id, direction, lines)
-    )
+    buttons = replies.category_buttons(callback_data.draft_id, callback_data.direction, lines)
+    await tapped.shown.edit_reply_markup(reply_markup=buttons)
     await callback.answer(lines.choose_category)
 
 
-async def on_category(callback: CallbackQuery, bot: Bot, context: BotContext) -> None:
+async def on_category(
+    callback: CallbackQuery,
+    bot: Bot,
+    context: BotContext,
+    callback_data: PickCategory,
+    tapped: Tapped,
+) -> None:
     """A category tapped: saves the draft in it."""
-    user_id = await _user_of(callback, context)
-    if user_id is None or callback.data is None or not isinstance(callback.message, Message):
-        return
-    _, draft_id, category = callback.data.split(":", 2)
-    saving = Saving(user_id, draft_id, replies.lines_for(callback.from_user))
-    text = await _save(bot, context, saving, Change(category=category))
-    await callback.message.edit_text(**sendable(text))
+    saving = _saving(callback, tapped, callback_data.draft_id)
+    text = await _save(bot, context, saving, Change(category=callback_data.category))
+    await tapped.shown.edit_text(**sendable(text))
     await callback.answer()
 
 
-async def on_drop(callback: CallbackQuery, context: BotContext) -> None:
-    user_id = await _user_of(callback, context)
-    if user_id is None or callback.data is None or not isinstance(callback.message, Message):
-        return
-    draft_id = callback.data.removeprefix("drop:")
+async def on_drop(
+    callback: CallbackQuery,
+    context: BotContext,
+    callback_data: DropDraft,
+    tapped: Tapped,
+) -> None:
+    draft_id = str(callback_data.draft_id)
     context.photos.pop(draft_id, None)
-    dropped = await context.client.discard(user_id, draft_id)
+    dropped = await context.client.discard(tapped.user_id, draft_id)
     is_dropped = dropped.get("status") == "discarded"
     lines = replies.lines_for(callback.from_user)
-    shown = layout.not_saved_card(callback.message.text, lines)
-    await callback.message.edit_text(
-        **sendable(shown if is_dropped else layout.gone_card(dropped, lines))
+    not_saved = layout.not_saved_card(tapped.shown.text, lines)
+    await tapped.shown.edit_text(
+        **sendable(not_saved if is_dropped else layout.gone_card(dropped, lines))
     )
     await callback.answer()
 
 
-async def on_edit(callback: CallbackQuery, context: BotContext, state: FSMContext) -> None:
-    user_id = await _user_of(callback, context)
-    if user_id is None or callback.data is None or not isinstance(callback.message, Message):
-        return
-    # "edit:<draft>:<currency>"; buttons sent before yen carry no currency, and were rupiah.
-    draft_id, _, currency = callback.data.removeprefix("edit:").partition(":")
+async def on_edit(
+    callback: CallbackQuery,
+    state: FSMContext,
+    callback_data: EditAmount | EditRupiahAmount,
+    tapped: Tapped,
+) -> None:
+    is_old_button = isinstance(callback_data, EditRupiahAmount)  # sent before yen: rupiah
+    currency = Currency.IDR if is_old_button else callback_data.currency
     await state.set_state(Editing.amount)
-    await state.update_data(draft_id=draft_id, currency=currency or Currency.IDR.value)
-    await callback.message.answer(replies.lines_for(callback.from_user).ask_amount)
+    await state.update_data(draft_id=str(callback_data.draft_id), currency=currency.value)
+    await tapped.shown.answer(replies.lines_for(callback.from_user).ask_amount)
     await callback.answer()
 
 
@@ -170,13 +190,15 @@ async def on_corrected_amount(
     await message.answer(**sendable(saved))
 
 
-async def on_delete_answer(callback: CallbackQuery, context: BotContext) -> None:
+async def on_delete_answer(
+    callback: CallbackQuery, context: BotContext, callback_data: DeleteAnswer
+) -> None:
     # known_user, not approved_user: someone who declined the agreement may still delete (D35).
     user_id = await known_user(callback.from_user, context)
     if user_id is None or not isinstance(callback.message, Message):
         return
     lines = replies.lines_for(callback.from_user)
-    if callback.data != "delete:yes":
+    if callback_data.answer != "yes":
         await callback.message.edit_text(lines.delete_not_done)
     else:
         pending = await context.client.delete_me(user_id)
@@ -188,17 +210,20 @@ async def on_delete_answer(callback: CallbackQuery, context: BotContext) -> None
 CONFLICT = 409  # Ava's answer when the agreement changed after it was shown
 
 
-async def on_accept(callback: CallbackQuery, bot: Bot, context: BotContext) -> None:
+async def on_accept(
+    callback: CallbackQuery,
+    bot: Bot,
+    context: BotContext,
+    callback_data: AcceptTerms | AcceptTermsToJoin,
+) -> None:
     """Accept: registers a newcomer with their acceptance (D35), then tells the admin."""
-    if callback.data is None or not isinstance(callback.message, Message):
+    if not isinstance(callback.message, Message):
         return
-    who, message = callback.from_user, callback.message
-    version, _, invite_token = callback.data.removeprefix(agreement.ACCEPT_PREFIX).partition(":")
-    if not version.isdigit():
-        return  # not data this bot sent
+    who, message, version = callback.from_user, callback.message, callback_data.version
+    invite_token = getattr(callback_data, "invite_token", "")
     try:
         person = await context.client.person(
-            who.id, who.full_name, who.username, accepting=Accepting(int(version))
+            who.id, who.full_name, who.username, accepting=Accepting(version)
         )
     except httpx.HTTPStatusError as error:
         if error.response.status_code != CONFLICT:
@@ -237,15 +262,20 @@ async def on_decline(callback: CallbackQuery, context: BotContext) -> None:
 def buttons_router() -> Router:
     """A fresh router each time: aiogram attaches a router to one dispatcher only."""
     router = Router()
-    router.callback_query(F.data.startswith("save:"))(on_save)
-    router.callback_query(F.data.startswith("pick:"))(on_pick)
-    router.callback_query(F.data.startswith("drop:"))(on_drop)
-    router.callback_query(F.data.startswith("cats:"))(on_categories)
-    router.callback_query(F.data.startswith("cat:"))(on_category)
-    router.callback_query(F.data.startswith("edit:"))(on_edit)
     router.message(StateFilter(Editing.amount), F.text)(on_corrected_amount)
-    router.callback_query(F.data.startswith("delete:"))(on_delete_answer)
-    router.callback_query(F.data.startswith(agreement.ACCEPT_PREFIX))(on_accept)
-    router.callback_query(F.data == agreement.DECLINE)(on_decline)
-    router.callback_query(F.data.startswith(setup.PREFIX))(setup.on_setup)
+    router.callback_query(DeleteAnswer.filter())(on_delete_answer)
+    router.callback_query(AcceptTerms.filter())(on_accept)
+    router.callback_query(AcceptTermsToJoin.filter())(on_accept)
+    router.callback_query(DeclineTerms.filter())(on_decline)
+    router.callback_query(SetupStep.filter())(setup.on_setup)
+    # A draft's buttons only for approved people (bot/approval.py).
+    approved = approved_router("approved buttons")
+    approved.callback_query(SaveDraft.filter())(on_save)
+    approved.callback_query(PickAmount.filter())(on_pick)
+    approved.callback_query(DropDraft.filter())(on_drop)
+    approved.callback_query(ShowCategories.filter())(on_categories)
+    approved.callback_query(PickCategory.filter())(on_category)
+    approved.callback_query(EditAmount.filter())(on_edit)
+    approved.callback_query(EditRupiahAmount.filter())(on_edit)
+    router.include_router(approved)
     return router

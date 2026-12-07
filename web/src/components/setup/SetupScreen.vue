@@ -22,7 +22,7 @@ const ZONES: Zone[] = ['WIB', 'WITA', 'WIT', 'JST']
 
 const emit = defineEmits<{ done: [] }>()
 const { t, locale } = useI18n()
-const language = computed<Lang>({ get: () => locale.value as Lang, set: switchLang })
+const language = computed<Lang>({ get: () => locale.value, set: switchLang })
 const currency = ref<Currency>(session.me?.home_currency ?? 'IDR')
 const summary = ref<SummaryState>('on')
 const at = ref('00:01')

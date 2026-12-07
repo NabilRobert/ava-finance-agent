@@ -3,7 +3,7 @@
 // for Riwayat, and tells which kept exchange a turn sent from this tab became.
 import type { NoteKind } from '@/components/NoteBox.vue'
 import { i18n } from '@/i18n'
-import { LOCALES, type Lang } from './preferences'
+import { LOCALES } from './preferences'
 import type { Draft, Receipt } from './types'
 
 export type ChatKind = 'question' | 'entry' | 'topic'
@@ -157,5 +157,5 @@ export function dayLabel(day: string, today: Date = new Date()): string {
   if (day === dayOf(yesterday)) return t('ask.yesterday')
   const [year = 0, month = 1, date = 1] = day.split('-').map(Number)
   const format = { day: 'numeric', month: 'short' } as const
-  return new Date(year, month - 1, date).toLocaleDateString(LOCALES[locale.value as Lang], format)
+  return new Date(year, month - 1, date).toLocaleDateString(LOCALES[locale.value], format)
 }

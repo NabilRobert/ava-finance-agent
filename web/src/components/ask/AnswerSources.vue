@@ -10,7 +10,6 @@ import { useI18n } from 'vue-i18n'
 import { getJson } from '@/lib/api'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
-import type { Lang } from '@/lib/preferences'
 import type { Entry, EntryList } from '@/lib/types'
 import ReceiptViewer from '@/components/receipts/ReceiptViewer.vue'
 
@@ -63,7 +62,7 @@ onMounted(loadKnown)
         :key="entry.entry_id"
         class="grid h-10 grid-cols-[52px_minmax(0,1fr)_auto_auto] items-center gap-3 border-t border-line px-[18px] text-[15px] md:grid-cols-[64px_minmax(0,1fr)_auto_auto_92px] md:gap-4"
       >
-        <span class="text-muted">{{ shortDate(entry.occurred_on, locale as Lang) }}</span>
+        <span class="text-muted">{{ shortDate(entry.occurred_on, locale) }}</span>
         <span class="truncate">{{ entry.transaction_name }}</span>
         <span class="text-muted max-md:hidden">{{ entry.category ?? 'Lainnya' }}</span>
         <span :class="entry.direction === 'income' ? 'text-pos' : ''">{{

@@ -6,7 +6,6 @@ import { ArrowDownLeft, ArrowUpRight } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
 import { entryWhen } from '@/lib/month'
-import type { Lang } from '@/lib/preferences'
 import type { Entry } from '@/lib/types'
 import ScribbleLines from '@/components/ScribbleLines.vue'
 import CategoryCell from './CategoryCell.vue'
@@ -62,8 +61,7 @@ const { locale } = useI18n()
         <ArrowUpRight v-else class="size-3.5" :aria-label="$t('common.spending')" />
       </span>
       <span class="text-base text-muted" role="cell"
-        >{{ entryWhen(entry, locale as Lang)
-        }}<template v-if="entry.edited_at"> · {{ $t('edit.edited') }}</template></span
+        >{{ entryWhen(entry, locale) }}<template v-if="entry.edited_at"> · {{ $t('edit.edited') }}</template></span
       >
       <span class="min-w-0 pr-3" role="cell">
         <button

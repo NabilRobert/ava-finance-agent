@@ -32,7 +32,7 @@ from bot.cell import box, sendable
 from bot.figures import laid_out
 from bot.layout import CARD_SEPARATOR, day_label
 from bot.lines import Lines
-from bot.people import BotContext, approved_user
+from bot.people import BotContext
 
 CHECK_EVERY_SECONDS = 60
 log = logging.getLogger(__name__)
@@ -93,13 +93,10 @@ async def run_daily_summaries(
         await sleep(CHECK_EVERY_SECONDS)
 
 
-async def on_summary(message: Message, context: BotContext, command: CommandObject) -> None:
-    """`/summary on` or `/summary off`; anything else explains the two."""
-    if message.from_user is None:
-        return
-    user_id = await approved_user(message.from_user, message, context)
-    if user_id is None:
-        return
+async def on_summary(
+    message: Message, context: BotContext, command: CommandObject, user_id: str
+) -> None:
+    """`/summary on` or `/summary off`; anything else explains the two (approved only)."""
     lines = replies.lines_for(message.from_user)
     choice = (command.args or "").strip().lower()
     if choice not in ("on", "off"):

@@ -8,11 +8,22 @@ whatever the language.
 """
 
 import re
+import uuid
 from typing import Any
 
+from aiogram.filters.callback_data import CallbackData
 from aiogram.types import BotCommand, InlineKeyboardButton, InlineKeyboardMarkup, User
 
 from ava.parsing.keywords import INCOME_CATEGORIES, SPENDING_CATEGORIES
+from bot.button_data import (
+    DeleteAnswer,
+    DropDraft,
+    EditAmount,
+    PickAmount,
+    PickCategory,
+    SaveDraft,
+    ShowCategories,
+)
 from bot.language import Language, language_of
 from bot.lines import Lines
 from bot.lines_en import EN
@@ -86,24 +97,24 @@ def unreadable_line(why: str, lines: Lines) -> str:
     return lines.unreadable
 
 
+def _button(text: str, data: CallbackData) -> InlineKeyboardButton:
+    return InlineKeyboardButton(text=text, callback_data=data.pack())
+
+
 def draft_buttons(draft: dict[str, Any], lines: Lines) -> InlineKeyboardMarkup:
-    draft_id = draft["draft_id"]
+    draft_id = uuid.UUID(str(draft["draft_id"]))
     discard = _discard_button(draft_id, lines)
     if draft["amount_minor"] is None:
         choices = [
-            InlineKeyboardButton(
-                text=money(choice, draft["currency"]), callback_data=f"pick:{draft_id}:{choice}"
-            )
+            _button(money(choice, draft["currency"]), PickAmount(draft_id=draft_id, amount=choice))
             for choice in draft["amount_choices"]
         ]
         return InlineKeyboardMarkup(inline_keyboard=[choices, [discard]])
     row = [
-        InlineKeyboardButton(text=lines.save_button, callback_data=f"save:{draft_id}"),
-        InlineKeyboardButton(
-            text=lines.amount_button, callback_data=f"edit:{draft_id}:{draft['currency']}"
-        ),
-        InlineKeyboardButton(
-            text=lines.category_button, callback_data=f"cats:{draft_id}:{draft['direction']}"
+        _button(lines.save_button, SaveDraft(draft_id=draft_id)),
+        _button(lines.amount_button, EditAmount(draft_id=draft_id, currency=draft["currency"])),
+        _button(
+            lines.category_button, ShowCategories(draft_id=draft_id, direction=draft["direction"])
         ),
     ]
     return InlineKeyboardMarkup(inline_keyboard=[row, [discard]])
@@ -112,15 +123,14 @@ def draft_buttons(draft: dict[str, Any], lines: Lines) -> InlineKeyboardMarkup:
 CATEGORIES_PER_ROW = 3
 
 
-def category_buttons(draft_id: str, direction: str, lines: Lines) -> InlineKeyboardMarkup:
+def category_buttons(draft_id: uuid.UUID, direction: str, lines: Lines) -> InlineKeyboardMarkup:
     """One button per category; a tap saves the draft in it, and Yosan remembers (D31).
 
     The categories keep Yosan's own Indonesian names in every language.
     """
     choices = INCOME_CATEGORIES if direction == "income" else SPENDING_CATEGORIES
     buttons = [
-        InlineKeyboardButton(text=choice, callback_data=f"cat:{draft_id}:{choice}")
-        for choice in choices
+        _button(choice, PickCategory(draft_id=draft_id, category=choice)) for choice in choices
     ]
     rows = [
         buttons[start : start + CATEGORIES_PER_ROW]
@@ -129,8 +139,8 @@ def category_buttons(draft_id: str, direction: str, lines: Lines) -> InlineKeybo
     return InlineKeyboardMarkup(inline_keyboard=[*rows, [_discard_button(draft_id, lines)]])
 
 
-def _discard_button(draft_id: str, lines: Lines) -> InlineKeyboardButton:
-    return InlineKeyboardButton(text=lines.discard_button, callback_data=f"drop:{draft_id}")
+def _discard_button(draft_id: uuid.UUID, lines: Lines) -> InlineKeyboardButton:
+    return _button(lines.discard_button, DropDraft(draft_id=draft_id))
 
 
 def without_citations(answer: str) -> str:
@@ -139,6 +149,10 @@ def without_citations(answer: str) -> str:
 
 
 def delete_buttons(lines: Lines) -> InlineKeyboardMarkup:
-    yes = InlineKeyboardButton(text=lines.delete_button, callback_data="delete:yes")
-    no = InlineKeyboardButton(text=lines.keep_button, callback_data="delete:no")
+    yes = InlineKeyboardButton(
+        text=lines.delete_button, callback_data=DeleteAnswer(answer="yes").pack()
+    )
+    no = InlineKeyboardButton(
+        text=lines.keep_button, callback_data=DeleteAnswer(answer="no").pack()
+    )
     return InlineKeyboardMarkup(inline_keyboard=[[yes, no]])

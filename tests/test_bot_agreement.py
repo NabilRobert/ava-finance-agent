@@ -57,7 +57,7 @@ async def test_a_japanese_telegram_gets_the_japanese_summary(talk: Conversation)
 
 async def test_a_newcomer_who_declines_leaves_no_trace(talk: Conversation) -> None:
     await talk.person.say("/start")
-    await talk.person.tap(agreement.DECLINE)
+    await talk.person.tap("terms:no")
     assert talk.seen()[-1] == agreement.DECLINED_NEWCOMER["en"]
     await talk.person.say("kopi 35rb")
     assert talk.seen()[-1] == SUMMARY_EN  # asked again, still nothing kept
@@ -85,7 +85,7 @@ async def test_someone_from_before_must_accept_but_may_still_delete(talk: Conver
     await _from_before_the_agreement(talk)
     await talk.person.say("kopi 35rb")
     assert talk.seen()[-1] == SUMMARY_EN
-    await talk.person.tap(agreement.DECLINE)
+    await talk.person.tap("terms:no")
     assert talk.seen()[-1] == agreement.DECLINED_USER["en"]
     await talk.person.say("/delete")
     assert talk.seen()[-1].startswith(EN.delete_question)

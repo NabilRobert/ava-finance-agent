@@ -2,6 +2,7 @@
 // Adding an entry: written the way you'd say it ("kopi 35rb", read by Ava's rules) or
 // typed into the form. Either way the answer is a draft, which the page shows (D20).
 // On a phone only one of the two shows at a time, as in the design.
+import type { Option } from '@/lib/options'
 import { Paperclip } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -32,9 +33,9 @@ const message = ref('')
 const note = ref<{ kind: NoteKind; text: string } | null>(null)
 const isReading = ref(false)
 const mode = ref<Mode>('write') // on a phone: the writing box or the form
-const modes = computed(() => [
-  { value: 'write' as Mode, label: t('add.tabWrite') },
-  { value: 'form' as Mode, label: t('add.tabForm') },
+const modes = computed((): Option<Mode>[] => [
+  { value: 'write', label: t('add.tabWrite') },
+  { value: 'form', label: t('add.tabForm') },
 ])
 
 function show(answer: Draft, raw = '', category = ''): void {

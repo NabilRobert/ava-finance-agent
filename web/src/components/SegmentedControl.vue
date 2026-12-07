@@ -1,7 +1,8 @@
 <script setup lang="ts" generic="T extends string | number">
 // A row of choices where one is on: periods, spending or income, light or dark.
 // dense: the phone's tighter version (38px tall, 14px text).
-defineProps<{ options: { value: T; label: string }[]; label: string; stretch?: boolean; dense?: boolean }>()
+import type { Option } from '@/lib/options'
+defineProps<{ options: Option<T>[]; label: string; stretch?: boolean; dense?: boolean }>()
 const model = defineModel<T>({ required: true })
 </script>
 

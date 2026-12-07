@@ -8,7 +8,6 @@ import { useI18n } from 'vue-i18n'
 import { getJson } from '@/lib/api'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
-import type { Lang } from '@/lib/preferences'
 import { attachReceipts } from '@/lib/receipts'
 import { session } from '@/lib/session'
 import type { Draft, Entry, EntryList, SavedEntry } from '@/lib/types'
@@ -117,7 +116,7 @@ async function saved(entry: SavedEntry): Promise<void> {
             ><span :class="justSaved[0]?.entry_id === entry.entry_id ? 'highlighter' : ''">{{
               entry.transaction_name
             }}</span>
-            <span class="text-sm text-muted">· {{ shortDate(entry.occurred_on, locale as Lang) }}</span></span
+            <span class="text-sm text-muted">· {{ shortDate(entry.occurred_on, locale) }}</span></span
           >
           <span :class="entry.direction === 'income' ? 'text-pos' : ''"
             >{{ entry.direction === 'income' ? '+' : '' }}{{ formatMoney(entry.amount_minor, entry.currency) }}</span

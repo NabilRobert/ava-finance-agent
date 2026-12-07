@@ -3,15 +3,30 @@
 A plain-English tour of the code, kept in step with it. The plan behind
 every choice is in [docs/planning](planning/README.md).
 
+## Contents
+
+- [The flow: one hour of data, from Yosan to the marts](#the-flow-one-hour-of-data-from-yosan-to-the-marts)
+- [The flow inside Yosan: attaching a file and asking a question](#the-flow-inside-yosan-attaching-a-file-and-asking-a-question)
+- [The flow on a schedule: Dagster's hourly and nightly jobs](#the-flow-on-a-schedule-dagsters-hourly-and-nightly-jobs)
+- [The flow of a trace: watching Yosan and the bot](#the-flow-of-a-trace-watching-yosan-and-the-bot)
+- [The flow on Telegram: from "kopi 35rb" to a saved entry](#the-flow-on-telegram-from-kopi-35rb-to-a-saved-entry)
+- [The flow on the web: signing in and listing entries](#the-flow-on-the-web-signing-in-and-listing-entries)
+- [The flow of a conversation: one Ask thread on Telegram and the web](#the-flow-of-a-conversation-one-ask-thread-on-telegram-and-the-web)
+- [The flow of the daily summary: one message a day, no model (D42)](#the-flow-of-the-daily-summary-one-message-a-day-no-model-d42)
+- [The flow of the first setup: four buttons after approval (D43)](#the-flow-of-the-first-setup-four-buttons-after-approval-d43)
+- [Glossary](#glossary)
+- [Where to change things](#where-to-change-things)
+- [Traps](#traps)
+
 ## The flow: one hour of data, from Yosan to the marts
 
 ```mermaid
 flowchart LR
-    gen["world/generate.py<br/>generate_world"] --> writer["ava/metadata/writer.py<br/>record_requests, record_steps,<br/>record_feedback, delete_owner_metadata"]
+    gen["src/world/generate.py<br/>generate_world"] --> writer["src/ava/metadata/writer.py<br/>record_requests, record_steps,<br/>record_feedback, delete_owner_metadata"]
     writer --> pg[("Postgres: requests, steps,<br/>feedback, deletions")]
-    pg -- "read-only login" --> extract["pipeline/ingest/extract.py<br/>fetch_page"]
-    extract --> lake["pipeline/ingest/lake.py<br/>write_page (Parquet)"]
-    lake --> wh["pipeline/ingest/warehouse.py<br/>upsert_page, apply_deletions,<br/>save_bookmark"]
+    pg -- "read-only login" --> extract["src/pipeline/ingest/extract.py<br/>fetch_page"]
+    extract --> lake["src/pipeline/ingest/lake.py<br/>write_page (Parquet)"]
+    lake --> wh["src/pipeline/ingest/warehouse.py<br/>upsert_page, apply_deletions,<br/>save_bookmark"]
     wh --> duck[("DuckDB: raw_* tables,<br/>ingest_state, ingest_runs")]
     duck --> dbt["transform/ (dbt build)<br/>staging, checks, intermediate"]
     dbt --> marts[("fct_*, dim_*, 8 marts")]
@@ -73,14 +88,14 @@ flowchart LR
 
     ```mermaid
     flowchart LR
-        gen["world/generate.py<br/>WorldSummary.owner_ids"] --> list[("data/synthetic_owners.json")]
-        duck[("DuckDB: raw_* tables")] --> check["pipeline/synthetic_owners.py<br/>require_only_synthetic"]
+        gen["src/world/generate.py<br/>WorldSummary.owner_ids"] --> list[("data/synthetic_owners.json")]
+        duck[("DuckDB: raw_* tables")] --> check["src/pipeline/synthetic_owners.py<br/>require_only_synthetic"]
         list --> check
-        check --> load["pipeline/bigquery/load.py<br/>export_raw_tables, load_file"]
+        check --> load["src/pipeline/bigquery/load.py<br/>export_raw_tables, load_file"]
         load --> raw[("BigQuery: ava_raw")]
         raw --> dbt["dbt build --target bigquery"]
         dbt --> marts[("BigQuery: ava_marts")]
-        marts --> compare["pipeline/bigquery/compare.py<br/>compare_warehouses"]
+        marts --> compare["src/pipeline/bigquery/compare.py<br/>compare_warehouses"]
     ```
 
     - `ava-pipeline generate` (`src/pipeline/cli.py: generate`) saves every
@@ -103,17 +118,17 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    p9["the bot, the web back end"] -- "X-Caller-Key, Idempotency-Key" --> api["ava/api.py"]
-    api --> gates["ava/gates.py: admit (G1-G5)"]
-    gates -- attach --> attach["ava/attach.py: check, shrink, encrypt, store"]
-    gates -- ask --> lang["ava/languages.py: is_answer_language"]
-    lang -- "en, id or ja" --> prepare["ava/ask.py: prepare (cache, cap, load, first row)"]
+    p9["the bot, the web back end"] -- "X-Caller-Key, Idempotency-Key" --> api["src/ava/api.py"]
+    api --> gates["src/ava/gates.py: admit (G1-G5)"]
+    gates -- attach --> attach["src/ava/attach.py: check, shrink, encrypt, store"]
+    gates -- ask --> lang["src/ava/languages.py: is_answer_language"]
+    lang -- "en, id or ja" --> prepare["src/ava/ask.py: prepare (cache, cap, load, first row)"]
     lang -- "another language" --> refused["refused: unsupported_language, no model"]
-    prepare -- hit --> cached["ava/answer_cache.py: the kept answer"]
-    prepare -- miss --> loop["ava/ask.py: answer_stream (PydanticAI), in a model slot"]
-    loop --> tools["ava/ask_tools.py: entries, help, photo ids"]
-    loop --> ground["ava/grounding.py: check_grounding"]
-    attach --> rec["ava/recording.py: Recorder -> metadata writer"]
+    prepare -- hit --> cached["src/ava/answer_cache.py: the kept answer"]
+    prepare -- miss --> loop["src/ava/ask.py: answer_stream (PydanticAI), in a model slot"]
+    loop --> tools["src/ava/ask_tools.py: entries, help, photo ids"]
+    loop --> ground["src/ava/grounding.py: check_grounding"]
+    attach --> rec["src/ava/recording.py: Recorder -> metadata writer"]
     ground --> rec
 ```
 
@@ -243,29 +258,29 @@ when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (D26); the pipeline reads them back.
 
 ```mermaid
 flowchart LR
-    update["bot/telemetry.py: UpdateTracing<br/>(bot update span)"] -- traceparent --> request["ava/telemetry.py: TracingMiddleware<br/>(POST /v1/questions span)"]
-    beats["ava/telemetry.py: heartbeat<br/>(every 15 minutes)"] --> viewer[("agent-observability's viewer")]
+    update["src/bot/telemetry.py: UpdateTracing<br/>(bot update span)"] -- traceparent --> request["src/ava/telemetry.py: TracingMiddleware<br/>(POST /v1/questions span)"]
+    beats["src/ava/telemetry.py: heartbeat<br/>(every 15 minutes)"] --> viewer[("agent-observability's viewer")]
     update --> viewer
     request --> viewer
     viewer -- "Jaeger v3 API" --> watch["orchestration/watch.py<br/>(sensor, every 5 minutes)"]
     watch --> telegram["alerts.py: the admin only"]
 ```
 
-1. **Each service sets up tracing once** with `ava/telemetry.py: configure_tracing`
-   and its own name (`ava`, `ava-bot`, `ava-web`, `ava-pipeline`): in `ava/cli.py:
-   serve`, `bot/app.py: run`, `web/app.py: run` and the pipeline's CLI. Each shuts the
+1. **Each service sets up tracing once** with `src/ava/telemetry.py: configure_tracing`
+   and its own name (`ava`, `ava-bot`, `ava-web`, `ava-pipeline`): in `src/ava/cli.py:
+   serve`, `src/bot/app.py: run`, `src/web/app.py: run` and the pipeline's CLI. Each shuts the
    provider down on the way out, so the last spans are sent.
-2. **A bot update** becomes a `bot update` span (`bot/telemetry.py: UpdateTracing`)
-   with its kind and whether a handler took it (`bot/app.py: build_dispatcher` adds
+2. **A bot update** becomes a `bot update` span (`src/bot/telemetry.py: UpdateTracing`)
+   with its kind and whether a handler took it (`src/bot/app.py: build_dispatcher` adds
    it). The bot's and the web's httpx clients send the trace to Yosan
-   (`ava/telemetry.py: inject_trace_context`), so Yosan's request span joins it.
+   (`src/ava/telemetry.py: inject_trace_context`), so Yosan's request span joins it.
 3. **An HTTP request** to Yosan or the web back end becomes one span named by its route
-   template (`TracingMiddleware`, added by `instrument_app` in `ava/api.py: create_app`
-   and `web/app.py: create_web_app`); a 5xx marks it as an error. Both apps turn
+   template (`TracingMiddleware`, added by `instrument_app` in `src/ava/api.py: create_app`
+   and `src/web/app.py: create_web_app`); a 5xx marks it as an error. Both apps turn
    FastAPI's own tracing off, since it records paths with ids in them.
 4. **A heartbeat** span every 15 minutes says the service is up and its check passed
    (`heartbeat`, with `database_check` for Yosan, `TelegramHeartbeat` for the bot, and
-   `web/app.py: ava_answers` for the web back end, which is healthy while Yosan answers).
+   `src/web/app.py: ava_answers` for the web back end, which is healthy while Yosan answers).
    Each app's lifespan runs it.
 5. **The watcher** (`orchestration/watch.py: find_problems`) reads each service's last
    45 minutes: no beat in that time is "down", 5 or more failed spans in the last 15
@@ -280,15 +295,15 @@ the same client, `src/ava_client`.
 
 ```mermaid
 flowchart TD
-    msg[Telegram message] --> who["bot/people.py: approved_user"]
-    who -- agreement not accepted --> terms["bot/agreement.py: show_agreement<br/>summary + Accept / Decline"]
+    msg[Telegram message] --> who["src/bot/people.py: approved_user"]
+    who -- agreement not accepted --> terms["src/bot/agreement.py: show_agreement<br/>summary + Accept / Decline"]
     terms -- Accept, new account --> admin[notice to Arthur only]
     who -- pending --> wait[“waiting for approval”]
-    who -- approved --> draft["POST /v1/entries/drafts (ava/drafts.py)"]
+    who -- approved --> draft["POST /v1/entries/drafts (src/ava/drafts.py)"]
     draft -- draft --> buttons["draft card: Save / Change amount / Change category / Don't save"]
-    buttons -- ✅ --> confirm["POST .../confirm (ava/confirm.py): the entry is saved"]
+    buttons -- ✅ --> confirm["POST .../confirm (src/ava/confirm.py): the entry is saved"]
     confirm -- photo waiting --> attach["POST /v1/attachments"]
-    draft -- not an entry --> ask["POST /v1/questions, streamed (bot/answers.py)"]
+    draft -- not an entry --> ask["POST /v1/questions, streamed (src/bot/answers.py)"]
 ```
 
 Everything the bot says to a person is in their Telegram's language (D41):
@@ -303,9 +318,14 @@ for it. A question Yosan won't answer because of its language gets
    Anyone who hasn't accepted the newest agreement sees its summary first,
    with Accept and Decline (`src/bot/agreement.py: show_agreement`, D35); Yosan
    keeps nothing about a newcomer until they tap Accept
-   (`bot/buttons.py: on_accept`). Accepting registers them as a pending user,
+   (`src/bot/buttons.py: on_accept`). Accepting registers them as a pending user,
    and the bot tells the admin, only the admin; a pending person gets a
-   "waiting" reply and nothing else (D23).
+   "waiting" reply and nothing else (D23). The handlers only an approved person
+   may reach (messages, photos, `/help`, `/web`, `/new`, `/summary`, a draft's
+   buttons) sit on a router from `src/bot/approval.py`, whose middleware runs
+   `approved_user` once after a handler's filters have picked it: one reply that
+   says why, and no second handler tries. `/start`, `/delete`, `/undo` and the
+   agreement and setup buttons stay outside it.
 2. **A message** (`src/bot/handlers.py: on_text`) goes to Yosan as a draft. The
    rules (`src/ava/parsing`) read the amount (see "Inside the rules" below);
    the bot shows the draft as a card with buttons, or offers the amounts to
@@ -316,9 +336,11 @@ for it. A question Yosan won't answer because of its language gets
    **The category** comes from `src/ava/categories.py: choose_category`, in
    this order: words the owner taught Yosan (`category_words`), the starter
    word lists (`parsing/keywords.py`), a model's guess from the entry's name
-   when the lists can't place a spending entry (`ava/categoriser.py`, its own
+   when the lists can't place a spending entry (`src/ava/categoriser.py`, its own
    `categorise` step, under the $3 cap, 6-second limit), then Lainnya (D31).
-3. **A button** (`src/bot/buttons.py`): ✅ Save confirms and saves the entry;
+3. **A button** (`src/bot/buttons.py`) carries typed data, one aiogram
+   `CallbackData` class per kind (`src/bot/button_data.py`), matched with
+   `.filter()` in `buttons_router`; old buttons in chats still read. ✅ Save confirms and saves the entry;
    Change amount asks for the right amount first; Change category shows the
    categories, and a tap saves the entry in one, which Yosan remembers for the
    owner's next entries (`confirm.py: _final_category` →
@@ -365,9 +387,9 @@ for it. A question Yosan won't answer because of its language gets
    `people.py: ask_to_join`); the person waits, and the admin is told. A
    newcomer accepts the agreement first; the token rides along in the Accept
    button's data, so accepting still joins.
-8. **The admin's notice** (`bot/people.py: tell_admin_of_newcomer`, and
-   `web/routes_agreement.py: accept` on the web) is sent once, when a newcomer
-   accepts the agreement and so first exists in Yosan, built by `bot/replies.py: newcomer_notice`: their name,
+8. **The admin's notice** (`src/bot/people.py: tell_admin_of_newcomer`, and
+   `src/web/routes_agreement.py: accept` on the web) is sent once, when a newcomer
+   accepts the agreement and so first exists in Yosan, built by `src/bot/replies.py: newcomer_notice`: their name,
    @username, Telegram id and Yosan user id (D23 addendum). Never an IP or device.
 
 ### Inside the rules: from "ramen ¥1200" to an amount and a currency
@@ -389,7 +411,7 @@ flowchart TD
 ```
 
 1. **The sensitive check** (`parsing/sensitive.py: looks_sensitive`) runs
-   first, in `ava/drafts.py`, so a card number is refused whatever else the
+   first, in `src/ava/drafts.py`, so a card number is refused whatever else the
    message says.
 2. **Finding amounts** (`amount.py: find_amounts`): one regular expression
    finds each amount with its marks: `Rp`/`IDR`/`rupiah` before or after it, a
@@ -409,8 +431,8 @@ flowchart TD
    and a person's own ledger uses it. `parse_message` is the rupiah-only reading
    a business ledger uses: it refuses anything about yen as a foreign currency.
 6. **The home currency** (`parsing/home_currency.py: apply_home_currency`, called
-   from `ava/drafts.py: _read_for_owner`, D39): plain digits take the person's
-   home currency (`users.home_currency`, read by `ava/owners.py:
+   from `src/ava/drafts.py: _read_for_owner`, D39): plain digits take the person's
+   home currency (`users.home_currency`, read by `src/ava/owners.py:
    owner_home_currency`). For a person whose home is yen, `kopi 500` becomes a
    ¥500 draft to confirm, a plain number over ¥10,000,000 is refused, and
    `makan 25rb` stays rupiah with `confirm_currency` on the draft, so the bot and
@@ -422,7 +444,7 @@ flowchart TD
   `SetupScreen.vue`); anyone can change it on the web's Account page
   (`POST /api/home-currency` → `PUT /v1/people/{id}/home-currency`,
   `src/ava/api_currency.py`). Only new entries follow a change.
-- **Showing it:** the bot writes `¥1,200` beside `Rp35.000` (`bot/replies.py:
+- **Showing it:** the bot writes `¥1,200` beside `Rp35.000` (`src/bot/replies.py:
   money`), and so does the web (`web/src/lib/money.ts`). Home, Entries and
   Insights show one currency's totals at a time, picked on the Rp / ¥ switch
   (`web/src/components/CurrencySwitch.vue`, `web/src/lib/currency.ts`); the two
@@ -440,15 +462,15 @@ key and the admin key never leave the server.
 
 ```mermaid
 flowchart TD
-    button["web/src/components/SignIn.vue<br/>Telegram.Login.auth popup"] --> login["POST /api/login<br/>web/routes_account.py: login"]
-    login --> check["web/login.py: verify_login<br/>signature (aiogram) + age"]
+    button["web/src/components/SignIn.vue<br/>Telegram.Login.auth popup"] --> login["POST /api/login<br/>src/web/routes_account.py: login"]
+    login --> check["src/web/login.py: verify_login<br/>signature (aiogram) + age"]
     check --> person["POST /v1/people/telegram<br/>known? (nothing stored for a newcomer)"]
-    person -- newcomer --> agree["web/routes_agreement.py: accept<br/>registered + accepted, admin told"]
-    person -- known --> cookie["web/sessions.py: start_session<br/>signed HTTP-only cookie + CSRF token"]
+    person -- newcomer --> agree["src/web/routes_agreement.py: accept<br/>registered + accepted, admin told"]
+    person -- known --> cookie["src/web/sessions.py: start_session<br/>signed HTTP-only cookie + CSRF token"]
     agree --> cookie
-    cookie --> list["GET /api/entries<br/>web/routes_entries.py"]
-    list --> ava["GET /v1/entries<br/>ava/api_entries.py: list_entries"]
-    ava --> gates["ava/gates.py: check_people (G3, G4)"] --> rows[("ledger_entries")]
+    cookie --> list["GET /api/entries<br/>src/web/routes_entries.py"]
+    list --> ava["GET /v1/entries<br/>src/ava/api_entries.py: list_entries"]
+    ava --> gates["src/ava/gates.py: check_people (G3, G4)"] --> rows[("ledger_entries")]
 ```
 
 1. **Sign in** (`web/src/components/SignIn.vue`): Telegram's own script opens
@@ -460,8 +482,8 @@ flowchart TD
    registered yet: their verified login waits in the cookie alone
    (`sessions.py: start_newcomer_session`) until they accept the agreement
    (step 16).
-   **Or a link from the bot (D30):** `/web` in Telegram (`bot/handlers.py:
-   on_web`) asks Yosan for a one-time token (`ava/web_signin.py:
+   **Or a link from the bot (D30):** `/web` in Telegram (`src/bot/handlers.py:
+   on_web`) asks Yosan for a one-time token (`src/ava/web_signin.py:
    create_signin_token`, 10 minutes, one per person) and sends
    `<AVA_WEB_URL>/#signin=<token>` with no link preview. The page reads the
    token (`web/src/lib/signin.ts`) but spends it only when the person taps
@@ -477,8 +499,8 @@ flowchart TD
    check the person is an approved member (G4).
 5. **Yosan answers** (`src/ava/api_entries.py: list_entries`): reads run G3
    and G4 (`api_shared.py: refusal_of`) and record nothing. The answer,
-   status code and all, goes back to the browser (`web/state.py: forwarded`).
-   When Yosan can't be reached the browser gets a 503 (`web/app.py:
+   status code and all, goes back to the browser (`src/web/state.py: forwarded`).
+   When Yosan can't be reached the browser gets a 503 (`src/web/app.py:
    _ava_unreachable`), and when it answers a call the route expected to succeed
    with an error, a 502 (`_ava_failed`), each with a sentence to show. A question's
    stream that breaks once it has begun ends with an `error` line instead
@@ -493,7 +515,7 @@ flowchart TD
    (`SideNav.vue`) and the phone's bottom bar (`BottomNav.vue`, with the round
    + in the middle) from it; `App.vue` sends anyone who opens a page they
    may not to Home, or a waiting admin to Admin. The web back end answers
-   any page address with the app's `index.html` (`web/app.py: PageFiles`),
+   any page address with the app's `index.html` (`src/web/app.py: PageFiles`),
    so reloading `/entries` works. The browser asks for `index.html` again on
    every visit (`no-cache`), so it never runs an old build after a deploy;
    the built files in `assets/` are named by their content and kept for good.
@@ -600,16 +622,16 @@ the web; the bot asks in personal scope only). Yosan keeps it; the web reads it.
 
 ```mermaid
 flowchart TD
-    tg["bot/handlers.py: on_text<br/>channel telegram"] --> draft
-    web["web/src/lib/chat.ts: send<br/>web/routes_entries.py, channel web"] --> draft
-    draft["POST /v1/entries/drafts<br/>ava/api_entries.py"] -- entry --> keepE["ava/api_chat.py: keep_draft_exchange"]
-    draft -- not an entry --> ask["POST /v1/questions<br/>ava/api.py: ask_question"]
-    ask --> recall["ava/chat_memory.py: remembered_turns<br/>since the last topic, ~4,000 tokens"]
-    recall --> answer["ava/ask.py: prepare, answer_stream<br/>cache skipped when anything is remembered"]
-    answer --> keepQ["ava/api_chat.py: kept_answer"]
+    tg["src/bot/handlers.py: on_text<br/>channel telegram"] --> draft
+    web["web/src/lib/chat.ts: send<br/>src/web/routes_entries.py, channel web"] --> draft
+    draft["POST /v1/entries/drafts<br/>src/ava/api_entries.py"] -- entry --> keepE["src/ava/api_chat.py: keep_draft_exchange"]
+    draft -- not an entry --> ask["POST /v1/questions<br/>src/ava/api.py: ask_question"]
+    ask --> recall["src/ava/chat_memory.py: remembered_turns<br/>since the last topic, ~4,000 tokens"]
+    recall --> answer["src/ava/ask.py: prepare, answer_stream<br/>cache skipped when anything is remembered"]
+    answer --> keepQ["src/ava/api_chat.py: kept_answer"]
     keepE --> rows[("chat_messages<br/>sealed with the person's key")]
     keepQ --> rows
-    rows --> read["GET /v1/chat (after=…)<br/>ava/chat.py: read_thread"]
+    rows --> read["GET /v1/chat (after=…)<br/>src/ava/chat.py: read_thread"]
     read --> poll["web/src/lib/chat.ts: load, catchUp<br/>every 5 s while Ask is in view"]
 ```
 
@@ -655,7 +677,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    loop["bot/daily_summary.py: run_daily_summaries<br/>every minute"] --> due["GET /v1/daily-summaries/due<br/>ava/daily_summary.py: due_summaries"]
+    loop["src/bot/daily_summary.py: run_daily_summaries<br/>every minute"] --> due["GET /v1/daily-summaries/due<br/>src/ava/daily_summary.py: due_summaries"]
     due --> send["summary_message → Telegram<br/>in the person's language"]
     send --> sent["POST /v1/daily-summaries/{id}/sent<br/>mark_sent"]
 ```
@@ -689,9 +711,9 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    approve["web: admin approves<br/>routes_business.py: decide_user"] --> start["web/app.py: telegram_setup_starter<br/>first question on Telegram"]
-    start --> steps["bot/setup.py: on_setup<br/>language → currency → time → zone"]
-    steps --> save["PUT /v1/people/{id}/setup<br/>ava/setup.py: finish_setup"]
+    approve["web: admin approves<br/>routes_business.py: decide_user"] --> start["src/web/app.py: telegram_setup_starter<br/>first question on Telegram"]
+    start --> steps["src/bot/setup.py: on_setup<br/>language → currency → time → zone"]
+    steps --> save["PUT /v1/people/{id}/setup<br/>src/ava/setup.py: finish_setup"]
     visit["web: next visit<br/>App.vue → SetupScreen.vue"] --> save
 ```
 
@@ -708,12 +730,12 @@ flowchart LR
    `users.setup_done_at`.
 3. **Offered again until answered.** The person lookup says `needs_setup`
    (`setup.py: setup_state`): the bot offers the first question once per run beside the
-   reply to a message (`bot/people.py: approved_user`), and the web shows
+   reply to a message (`src/bot/people.py: approved_user`), and the web shows
    `web/src/components/setup/SetupScreen.vue` before the pages (`App.vue`), with the
    same buttons and a time field, posting to `/api/setup`.
 4. **A chosen language sticks.** It sets `users.language_chosen`, so Telegram's code
    no longer overwrites it (`src/ava/approvals.py: register_telegram_user`). The bot
-   learns it from every lookup (`bot/language.py: remember_chosen`) and answers in it;
+   learns it from every lookup (`src/bot/language.py: remember_chosen`) and answers in it;
    a browser without its own language uses it (`web/src/lib/session.ts: loadMe`).
 
 ## Glossary
@@ -780,7 +802,7 @@ flowchart LR
 | Invite link | `t.me/<bot>?start=join_<token>`: opens the bot, which asks to join the business. Yosan keeps only the token's hash, and links expire after 7 days | `businesses.py: create_invite, join_business` |
 | Admin key | A second secret for Yosan's approval routes. Only the web back end holds it, and sends it only for the admin, so the bot's key can't let anyone in | `AVA_ADMIN_KEY`, `api_shared.py: require_admin` |
 | Telegram login check | Telegram signs the login widget's data with a key made from the bot's token; the web back end checks the signature and that it's under an hour old | `src/web/login.py` |
-| Session cookie | Who is signed in, kept in a signed cookie that scripts can't read (HTTP-only) and that only travels over HTTPS (Secure) | `src/web/sessions.py`, `web/app.py` |
+| Session cookie | Who is signed in, kept in a signed cookie that scripts can't read (HTTP-only) and that only travels over HTTPS (Secure) | `src/web/sessions.py`, `src/web/app.py` |
 | CSRF token | A random value the page gets from `/api/me` and sends with every change; another site can make the browser send the cookie, but can't read the token | `sessions.py: checked_change`, `web/src/lib/api.ts` |
 | Row-level security | Postgres policies on the content tables: Yosan's login sees and writes only rows of the owner its transaction is scoped to, and none without a scope. The second wall behind each query's owner filter (D38, rule 3) | `migrations/versions/0021_owner_row_security.py`, `src/ava/owner_scope.py` |
 | Scope | The owner (and the person acting) a transaction is limited to, set with `set_config(..., true)` so it ends with the transaction | `owner_scope.py: scope_to`, `chat.py: scope_to_thread` |
@@ -810,10 +832,12 @@ flowchart LR
 | Alert | One plain-text Telegram message to the admin's account, and to no one else | `src/pipeline/alerts.py` |
 | Compaction | The nightly rewrite of a closed day's lake files into one file, keeping the newest copy of each row | `src/pipeline/ingest/compaction.py` |
 | Deletion audit | The nightly count of rows left anywhere for deleted owners; it must be 0 | `src/pipeline/ingest/audit.py` |
-| Heartbeat | A span each service sends every 15 minutes after checking what it needs; missing beats mean the service is down | `ava/telemetry.py: heartbeat` |
+| Heartbeat | A span each service sends every 15 minutes after checking what it needs; missing beats mean the service is down | `src/ava/telemetry.py: heartbeat` |
 | Watcher | The Dagster sensor that reads the services' spans back from the viewer and alerts the admin | `orchestration/watch.py`, `definitions.py: watch_services` |
-| Trace context | The `traceparent` header that makes a bot update or a web request, and the Yosan request it caused, one trace | `ava/telemetry.py: inject_trace_context` |
-| Sign-in link | A one-time, 10-minute link the bot sends on `/web`; it signs its Telegram account in on the web app without Telegram's login button | `ava/web_signin.py`, `bot/handlers.py: on_web` |
+| Trace context | The `traceparent` header that makes a bot update or a web request, and the Yosan request it caused, one trace | `src/ava/telemetry.py: inject_trace_context` |
+| Sign-in link | A one-time, 10-minute link the bot sends on `/web`; it signs its Telegram account in on the web app without Telegram's login button | `src/ava/web_signin.py`, `src/bot/handlers.py: on_web` |
+| Button data | What a Telegram button carries when tapped, at most 64 bytes: one aiogram `CallbackData` class per kind, such as `save:<draft>` | `src/bot/button_data.py` |
+| Approved router | The bot's handlers only an approved person reaches, behind one check (an inner middleware) that replies once to anyone else | `src/bot/approval.py` |
 | Benchmark | The speed and burst bars measured on the local model and on the 10x hour | `scripts/bench_*.py`, `docs/benchmark.md` |
 | BigQuery sandbox | Google's free BigQuery tier, with no card: 10 GB stored, 1 TB read a month, no INSERT or UPDATE, tables gone after 60 days | `docs/bigquery.md` |
 | Load job | BigQuery reading a whole file into a table; free, and the only way in on the sandbox | `src/pipeline/bigquery/load.py: load_file` |
@@ -831,7 +855,8 @@ flowchart LR
 ## Where to change things
 
 - **Add or rename a bot command:** add its handler in `src/bot/handlers.py:
-  messages_router` and a line to `commands` in each of `src/bot/lines_en.py`,
+  messages_router` (on the `approved` router unless people not yet let in may use it)
+  and a line to `commands` in each of `src/bot/lines_en.py`,
   `lines_id.py` and `lines_ja.py`, in the same order. That list feeds both
   `/help` and the menu Telegram shows on "/", which the bot sets each time it
   starts, once per language (`src/bot/app.py: publish_commands`).
@@ -843,8 +868,8 @@ flowchart LR
   migration 0025. What it sums is `src/ava/daily_summary.py: _summary_of`.
 - **Change the first setup's questions or time zones:** the codes in
   `src/ava/setup.py: TIME_ZONES` (and the same list in `api_setup.py`,
-  `bot/setup.py`, `web/routes_account.py: SetupBody` and `SetupScreen.vue`); the
-  Telegram times in `bot/setup.py: SUMMARY_TIMES`; the words in the `setup_*` lines of
+  `src/bot/setup.py`, `src/web/routes_account.py: SetupBody` and `SetupScreen.vue`); the
+  Telegram times in `src/bot/setup.py: SUMMARY_TIMES`; the words in the `setup_*` lines of
   `src/bot/lines_*.py` and `web/src/i18n/*/setup.ts`.
 
 - **Add a table that holds an owner's data:** give it owner columns, then add
@@ -910,7 +935,9 @@ flowchart LR
   Lines` first, so a missing translation fails the type check); where the words
   go and what is bold (cards, welcome, help), in `src/bot/layout.py`; the
   buttons, in `src/bot/replies.py`; what the bot does with a message in
-  `handlers.py`, with a button in `buttons.py`.
+  `handlers.py`, with a button in `buttons.py`. A new kind of button gets a class in
+  `src/bot/button_data.py` (Telegram allows 64 bytes; `tests/test_button_data.py`
+  packs each with its longest values).
 - **Add a bot language:** a `lines_<code>.py`, its code in `Language` and
   `language_of` (`src/bot/language.py`), in `LINES` (`replies.py`) and in
   `publish_commands` (`app.py`).
@@ -1045,7 +1072,7 @@ flowchart LR
 - **Watch another service, or change when the watcher alerts:** `AVA_WATCHED_SERVICES`
   in `.env`; `HEARTBEAT_GRACE`, `MIN_ERRORS` and `MIN_ERROR_SHARE` in
   `orchestration/watch.py`; how often services beat: `HEARTBEAT_SECONDS` in
-  `ava/telemetry.py`.
+  `src/ava/telemetry.py`.
 - **Add an attribute to a span:** only names, counts, timings and outcomes, never text,
   ids from a path or an exception's message (D26, agent-observability's rule 5).
 - **Run the benchmark:** `scripts/bench_pipeline.py` and `scripts/bench_ava.py`,
@@ -1073,8 +1100,8 @@ flowchart LR
   environment variable for that; `dashboard/evidence.settings.json` is the switch.
 
 - **A Typer app with one command makes that command the root,** so `ava-bot
-  run` failed until an empty `@app.callback()` was added (`bot/app.py`,
-  `web/app.py`).
+  run` failed until an empty `@app.callback()` was added (`src/bot/app.py`,
+  `src/web/app.py`).
 - **The session cookie is Secure,** so a browser sends it only over HTTPS.
   For local development over plain http, set `WEB_COOKIE_SECURE=false`.
   The tests use `https://web` for the same reason.
@@ -1087,7 +1114,7 @@ flowchart LR
 
 - **In aiogram the first matching handler wins.** Commands are registered
   before the plain-text handler, or "/undo" would be read as a message
-  (`bot/handlers.py: messages_router`). Each dispatcher needs fresh routers,
+  (`src/bot/handlers.py: messages_router`). Each dispatcher needs fresh routers,
   so they are built by functions, not kept at module level.
 - **A caller can leave mid-answer, or while waiting for a model slot.** The
   server then cancels the stream; `ask.py: answer_stream` still closes the request
@@ -1122,6 +1149,18 @@ flowchart LR
   set `TimeZone = UTC`.
 - **dbt runs as a subprocess.** dbt-duckdb keeps its connection open inside
   a process, and DuckDB refuses a second connection with other settings.
+- **The web's response types are written by hand.** `web/src/lib/types.ts`
+  describes what Yosan and the web back end send, and `web/src/lib/api.ts` casts each
+  response to it (`as T`). Nothing checks one against the other, so a field renamed on
+  the Python side compiles fine and fails in the browser. Generating the types
+  (openapi-typescript from the OpenAPI schema) would first need a response model on
+  about 40 routes, since they return plain JSON; not worth it at this size. If the two
+  start to drift, that is the path: response models in Yosan's API, then generated
+  types.
+- **Coverage needs greenlet tracing.** SQLAlchemy's async engine runs each query
+  through a greenlet, and coverage.py without `concurrency = ["greenlet", "thread"]`
+  loses the lines after each `await` on the database: it reported about 92% where
+  the real figure was 95.3% (2026-12-07). Set it before measuring coverage again.
 - **The model never chooses whose data it sees.** The owner travels in
   `AskDeps` (in-process) or a signed token in `_meta` (MCP), never in a tool
   argument a prompt could fill in.
@@ -1129,7 +1168,7 @@ flowchart LR
   metadata, so the cap reads `model_spend`, which holds no owner.
 - **The model's timeout is for silence, not for the whole answer.** A model that keeps
   sending (words in a loop, tool call after tool call) never trips it, so `ask.py` also
-  bounds the whole answer at `ANSWER_DEADLINE_SECONDS` with `ava/deadline.py`, which
+  bounds the whole answer at `ANSWER_DEADLINE_SECONDS` with `src/ava/deadline.py`, which
   waits on each step rather than wrapping the generator in `asyncio.timeout`.
 - **Idempotency is guarded twice.** The lookup in G5 saves work; the unique
   key on `idempotency_keys` is the real guarantee when two copies arrive at once.

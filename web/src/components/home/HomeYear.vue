@@ -9,7 +9,6 @@ import { monthName } from '@/lib/dates'
 import type { MonthlyTotals } from '@/lib/entries'
 import { formatCompact } from '@/lib/money'
 import { addMonths, currentMonth } from '@/lib/month'
-import type { Lang } from '@/lib/preferences'
 import MonthBars from '@/components/MonthBars.vue'
 import SectionHead from '@/components/SectionHead.vue'
 
@@ -32,7 +31,7 @@ const change = computed(() => {
   return Math.round(((soFar - props.lastMonthSoFar) / props.lastMonthSoFar) * 100)
 })
 const names = computed(() => {
-  const lang = locale.value as Lang
+  const lang = locale.value
   return { month: monthName(lang, thisMonth), prev: monthName(lang, addMonths(thisMonth, -1)) }
 })
 </script>

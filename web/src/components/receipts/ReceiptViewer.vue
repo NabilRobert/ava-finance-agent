@@ -8,7 +8,6 @@ import { useI18n } from 'vue-i18n'
 import { failureMessage } from '@/lib/failure'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
-import type { Lang } from '@/lib/preferences'
 import {
   MAX_RECEIPTS,
   attachReceipts,
@@ -30,7 +29,7 @@ const SWIPE_PIXELS = 40
 const props = withDefaults(defineProps<{ entry: Entry; businessId: string | null; start?: number }>(), { start: 0 })
 const emit = defineEmits<{ close: []; changed: []; edit: [] }>()
 const { t, locale } = useI18n()
-const lang = computed(() => locale.value as Lang)
+const lang = computed(() => locale.value)
 const receipts = computed(() => props.entry.receipts ?? [])
 const index = ref(props.start)
 const shown = computed<Receipt | undefined>(() => receipts.value[Math.min(index.value, receipts.value.length - 1)])

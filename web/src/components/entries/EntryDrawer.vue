@@ -6,7 +6,6 @@ import { Check, Trash2, X } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dayAndTime } from '@/lib/month'
-import type { Lang } from '@/lib/preferences'
 import { changeEntry, deleteEntry } from '@/lib/entries'
 import { failureMessage } from '@/lib/failure'
 import { amountFromInput, formatMoney } from '@/lib/money'
@@ -81,11 +80,11 @@ async function remove(): Promise<void> {
           <span class="truncate text-[26px] font-semibold">{{ entry.transaction_name }}</span>
           <span v-if="entry.saved_at || entry.edited_at" class="text-sm text-muted" data-test="entry-times">
             <template v-if="entry.saved_at">{{
-              $t('edit.savedAt', { when: dayAndTime(entry.saved_at, locale as Lang) })
+              $t('edit.savedAt', { when: dayAndTime(entry.saved_at, locale) })
             }}</template>
             <template v-if="entry.saved_at && entry.edited_at"> · </template>
             <template v-if="entry.edited_at">{{
-              $t('edit.editedAt', { when: dayAndTime(entry.edited_at, locale as Lang) })
+              $t('edit.editedAt', { when: dayAndTime(entry.edited_at, locale) })
             }}</template>
           </span>
         </div>

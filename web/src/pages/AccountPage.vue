@@ -2,6 +2,7 @@
 // The person's settings: language and light or dark for this browser, their home currency
 // (D39), the daily summary (D42), signing out, and deleting everything Ava keeps about them
 // (with 3 days to undo).
+import type { Option } from '@/lib/options'
 import { Download, LogOut } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -20,11 +21,11 @@ import SegmentedControl from '@/components/SegmentedControl.vue'
 const emit = defineEmits<{ 'signed-out': [] }>()
 const { t, locale } = useI18n()
 const theme = ref<Theme>(savedTheme())
-const lang = computed<Lang>({ get: () => locale.value as Lang, set: switchLang })
-const langs = [
-  { value: 'id' as Lang, label: 'Indonesia' },
-  { value: 'en' as Lang, label: 'English' },
-  { value: 'ja' as Lang, label: '日本語' },
+const lang = computed<Lang>({ get: () => locale.value, set: switchLang })
+const langs: Option<Lang>[] = [
+  { value: 'id', label: 'Indonesia' },
+  { value: 'en', label: 'English' },
+  { value: 'ja', label: '日本語' },
 ]
 const themes = computed(() =>
   (['device', 'light', 'dark'] as Theme[]).map((value) => ({ value, label: t(`account.themes.${value}`) })),

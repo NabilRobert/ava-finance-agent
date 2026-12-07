@@ -4,7 +4,6 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { countWhere, dollars, duration, type Activity } from '@/lib/activity'
-import type { Lang } from '@/lib/preferences'
 
 const MICROUSD_PER_USD = 1_000_000
 const NEAR_THE_CAP = 0.8 // today's spend turns plum past 80% of the cap
@@ -52,7 +51,7 @@ const tiles = computed<Tile[]>(() => {
     costTile(props.activity),
     {
       key: 'median',
-      value: duration(summary.answer_median_ms, locale.value as Lang),
+      value: duration(summary.answer_median_ms, locale.value),
       note: t('activity.stats.medianNote', { hits: summary.cache_hits, asks: summary.asks }),
       isWarning: false,
     },

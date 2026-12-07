@@ -2,6 +2,7 @@
 // Trends: money per month for six or twelve months (spending, income or both), and the
 // picked month by category, compared with the month before it. One currency at a time,
 // picked on the Rp / ¥ switch (D39).
+import type { Option } from '@/lib/options'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { INCOME_CATEGORIES, SPENDING_CATEGORIES, totalsByCategory } from '@/lib/categories'
@@ -11,7 +12,6 @@ import { monthLabel, monthName, shortMonth } from '@/lib/dates'
 import { loadEntries, loadMonthly, type MonthlyTotals } from '@/lib/entries'
 import { formatCompact } from '@/lib/money'
 import { addMonths, currentMonth } from '@/lib/month'
-import type { Lang } from '@/lib/preferences'
 import { session } from '@/lib/session'
 import type { Entry } from '@/lib/types'
 import CategoryDonut from '@/components/CategoryDonut.vue'
@@ -74,9 +74,9 @@ const chartTitle = computed(() =>
 const chipCategories = computed(() => (directionShown.value === 'income' ? INCOME_CATEGORIES : SPENDING_CATEGORIES))
 const totals = computed(() => totalsByCategory(picked.value, directionShown.value, currency.value))
 const previous = computed(() => totalsByCategory(before.value, directionShown.value, currency.value))
-const pickedName = computed(() => monthName(locale.value as Lang, selected.value))
-const pickedLabel = computed(() => monthLabel(locale.value as Lang, selected.value))
-const pickedShort = computed(() => shortMonth(locale.value as Lang, selected.value))
+const pickedName = computed(() => monthName(locale.value, selected.value))
+const pickedLabel = computed(() => monthLabel(locale.value, selected.value))
+const pickedShort = computed(() => shortMonth(locale.value, selected.value))
 const isFiltered = computed(
   () =>
     span.value !== MOST_MONTHS || kind.value !== 'spending' || selected.value !== thisMonth || hidden.value.size > 0,
@@ -89,15 +89,15 @@ const spansShort = computed(() => [
   { value: 6 as const, label: t('insights.months6Short') },
   { value: 12 as const, label: t('insights.months12Short') },
 ])
-const kindsShort = computed(() => [
-  { value: 'spending' as Kind, label: t('common.out') },
-  { value: 'income' as Kind, label: t('common.in') },
-  { value: 'both' as Kind, label: t('common.all') },
+const kindsShort = computed((): Option<Kind>[] => [
+  { value: 'spending', label: t('common.out') },
+  { value: 'income', label: t('common.in') },
+  { value: 'both', label: t('common.all') },
 ])
-const kinds = computed(() => [
-  { value: 'spending' as Kind, label: t('common.spending') },
-  { value: 'income' as Kind, label: t('common.income') },
-  { value: 'both' as Kind, label: t('common.both') },
+const kinds = computed((): Option<Kind>[] => [
+  { value: 'spending', label: t('common.spending') },
+  { value: 'income', label: t('common.income') },
+  { value: 'both', label: t('common.both') },
 ])
 
 async function loadMonth(): Promise<void> {

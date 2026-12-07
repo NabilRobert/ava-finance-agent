@@ -4,9 +4,9 @@ Hand-written Indonesian messages with the answer a careful reader would give.
 None comes from a real person, and no phone or card number in it is real.
 
 - `dev.jsonl`: the rules are written against this set.
-- `holdout.jsonl`: the rules are never tuned on this set. See
-  [parser-accuracy.md](../../docs/parser-accuracy.md) for who wrote it and how
-  it is used. Nothing may be trained or tuned on it in another project either.
+- `holdout.jsonl`: the rules are never tuned on this set; it only measures them
+  (`tests/test_corpus.py`). Nothing may be trained or tuned on it in another
+  project either.
 
 Nine messages are in both sets: the held-out writer reused examples from this
 README. A project training on `dev.jsonl` must drop any text that is also in
