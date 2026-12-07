@@ -21,10 +21,39 @@ models:
     description: Which request kind, document type or context fails most, by day.
   - name: mart_cost
     description: Estimated cost by day, step kind and model.
+    columns:
+      - name: day
+        data_tests: [not_null]
+      - name: step_kind
+        data_tests: [not_null]
+      - name: model
+        data_tests: [not_null]
+      - name: estimated_cost_usd
+        data_tests: [not_null, {is_between: {arguments: {min_value: 0}}}]
+      - name: estimated_cost_per_request_usd
+        data_tests: [not_null, {is_between: {arguments: {min_value: 0}}}]
   - name: mart_retries
     description: Retry and rescue rates by day and step kind.
+    columns:
+      - name: day
+        data_tests: [not_null]
+      - name: step_kind
+        data_tests: [not_null]
+      - name: retry_rate
+        data_tests: [not_null, {is_between: {arguments: {min_value: 0, max_value: 1}}}]
+      - name: rescue_rate
+        data_tests: [{is_between: {arguments: {min_value: 0, max_value: 1}}}]
   - name: mart_latency
     description: p50 and p95 request duration by hour and kind.
+    columns:
+      - name: hour
+        data_tests: [not_null]
+      - name: kind
+        data_tests: [not_null]
+      - name: p50_ms
+        data_tests: [not_null, {is_between: {arguments: {min_value: 0}}}]
+      - name: p95_ms
+        data_tests: [not_null, {is_between: {arguments: {min_value: 0}}}]
   - name: mart_failure_labels
     description: Each failed request with its rule-baseline label.
     columns:
@@ -32,7 +61,21 @@ models:
         data_tests: [unique]
   - name: mart_accuracy
     description: Thumbs up share by day and context.
+    columns:
+      - name: day
+        data_tests: [not_null]
+      - name: context
+        data_tests: [not_null]
+      - name: thumbs_up_share
+        data_tests: [not_null, {is_between: {arguments: {min_value: 0, max_value: 1}}}]
   - name: mart_refusals
     description: Refusals by day and reason.
   - name: mart_cache
     description: Cache hit rate and estimated savings by day.
+    columns:
+      - name: day
+        data_tests: [not_null]
+      - name: hit_rate
+        data_tests: [not_null, {is_between: {arguments: {min_value: 0, max_value: 1}}}]
+      - name: estimated_saved_usd
+        data_tests: [not_null, {is_between: {arguments: {min_value: 0}}}]

@@ -1,0 +1,137 @@
+# dbt unit tests (dbt-core 1.8+, no package): each model's logic on small fixed rows with
+# outputs worked out by hand, so a broken percentile or rate fails here, not on the
+# dashboard. Only the columns a model reads are given; dbt leaves the rest null.
+# Request ids are UUIDs; the names the comments use:
+#   00000000-0000-4000-8000-000000000001: r1
+#   00000000-0000-4000-8000-000000000002: r2
+#   00000000-0000-4000-8000-000000000003: r3
+#   00000000-0000-4000-8000-000000000004: r4
+#   00000000-0000-4000-8000-000000000005: r5
+#   00000000-0000-4000-8000-000000000006: a
+#   00000000-0000-4000-8000-000000000007: b
+#   00000000-0000-4000-8000-000000000008: rescued
+#   00000000-0000-4000-8000-000000000009: failed
+#   00000000-0000-4000-8000-000000000010: recovered
+#   00000000-0000-4000-8000-000000000011: no_steps
+version: 2
+
+unit_tests:
+  - name: latency_percentiles_interpolate_and_skip_refusals
+    model: mart_latency
+    given:
+      - input: ref('fct_requests')
+        rows:
+          - {hour: "2026-12-01 10:00:00", kind: ask, status: succeeded, duration_ms: 100}
+          - {hour: "2026-12-01 10:00:00", kind: ask, status: succeeded, duration_ms: 200}
+          - {hour: "2026-12-01 10:00:00", kind: ask, status: failed, duration_ms: 300}
+          - {hour: "2026-12-01 10:00:00", kind: ask, status: succeeded, duration_ms: 400}
+          - {hour: "2026-12-01 10:00:00", kind: ask, status: refused, duration_ms: 99999}
+    expect:
+      rows:
+        # p50 between 200 and 300; p95 at position 0.95 * 3 = 2.85: 300 + 0.85 * 100.
+        - {hour: "2026-12-01 10:00:00", kind: ask, requests: 4, p50_ms: 250, p95_ms: 385}
+
+  - name: retries_count_requests_and_rescues
+    model: mart_retries
+    given:
+      - input: ref('fct_steps')
+        rows:
+          - {day: "2026-12-01", step_kind: parse, request_id: '00000000-0000-4000-8000-000000000001', attempt: 1, status: failed}
+          - {day: "2026-12-01", step_kind: parse, request_id: '00000000-0000-4000-8000-000000000001', attempt: 2, status: succeeded}
+          - {day: "2026-12-01", step_kind: parse, request_id: '00000000-0000-4000-8000-000000000002', attempt: 1, status: failed}
+          - {day: "2026-12-01", step_kind: parse, request_id: '00000000-0000-4000-8000-000000000002', attempt: 2, status: failed}
+          - {day: "2026-12-01", step_kind: parse, request_id: '00000000-0000-4000-8000-000000000003', attempt: 1, status: succeeded}
+          - {day: "2026-12-01", step_kind: parse, request_id: '00000000-0000-4000-8000-000000000004', attempt: 1, status: succeeded}
+          - {day: "2026-12-01", step_kind: generate, request_id: '00000000-0000-4000-8000-000000000005', attempt: 1, status: succeeded}
+    expect:
+      rows:
+        - {day: "2026-12-01", step_kind: parse, requests: 4, retried: 2, rescued: 1, retry_rate: 0.5, rescue_rate: 0.5}
+        # Nothing retried: no rescue rate rather than a division by zero.
+        - {day: "2026-12-01", step_kind: generate, requests: 1, retried: 0, rescued: 0, retry_rate: 0.0, rescue_rate: null}
+
+  - name: cost_sums_steps_and_divides_by_requests
+    model: mart_cost
+    given:
+      - input: ref('fct_steps')
+        rows:
+          - {day: "2026-12-01", step_kind: generate, model: gpt-5-mini, request_id: '00000000-0000-4000-8000-000000000001', input_tokens: 100, output_tokens: 10, estimated_cost_microusd: 1000}
+          - {day: "2026-12-01", step_kind: generate, model: gpt-5-mini, request_id: '00000000-0000-4000-8000-000000000001', input_tokens: 50, output_tokens: 5, estimated_cost_microusd: 500}
+          - {day: "2026-12-01", step_kind: generate, model: gpt-5-mini, request_id: '00000000-0000-4000-8000-000000000002', input_tokens: 150, output_tokens: 15, estimated_cost_microusd: 1500}
+          - {day: "2026-12-01", step_kind: gate, model: null, request_id: '00000000-0000-4000-8000-000000000001', input_tokens: 0, output_tokens: 0, estimated_cost_microusd: 0}
+    expect:
+      rows:
+        - {day: "2026-12-01", step_kind: generate, model: gpt-5-mini, steps: 3, requests: 2, input_tokens: 300, output_tokens: 30, estimated_cost_usd: 0.003, estimated_cost_per_request_usd: 0.0015}
+        - {day: "2026-12-01", step_kind: gate, model: none, steps: 1, requests: 1, input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0.0, estimated_cost_per_request_usd: 0.0}
+
+  - name: cache_hit_rate_and_savings_priced_by_answered_questions
+    model: mart_cache
+    given:
+      - input: ref('fct_requests')
+        rows:
+          - {day: "2026-12-01", kind: ask, status: succeeded, cache_hit: true, cost_microusd: 0}
+          - {day: "2026-12-01", kind: ask, status: succeeded, cache_hit: false, cost_microusd: 2000}
+          - {day: "2026-12-01", kind: ask, status: succeeded, cache_hit: false, cost_microusd: 4000}
+          - {day: "2026-12-01", kind: ask, status: failed, cache_hit: false, cost_microusd: 9999}
+          - {day: "2026-12-01", kind: ask, status: refused, cache_hit: false, cost_microusd: 0}
+          - {day: "2026-12-01", kind: attach, status: succeeded, cache_hit: false, cost_microusd: 0}
+    expect:
+      rows:
+        # 4 questions (refusals and attaches left out), 1 hit, saving one answered question's
+        # average cost: (2000 + 4000) / 2 = 3000 micro-dollars; the failed one isn't a price.
+        - {day: "2026-12-01", questions: 4, cache_hits: 1, hit_rate: 0.25, estimated_saved_usd: 0.003}
+
+  - name: accuracy_is_the_thumbs_up_share_per_context
+    model: mart_accuracy
+    given:
+      - input: ref('stg_feedback')
+        rows:
+          - {request_id: '00000000-0000-4000-8000-000000000001', rating: up}
+          - {request_id: '00000000-0000-4000-8000-000000000002', rating: down}
+          - {request_id: '00000000-0000-4000-8000-000000000003', rating: up}
+      - input: ref('fct_requests')
+        rows:
+          - {request_id: '00000000-0000-4000-8000-000000000001', day: "2026-12-01", context: personal}
+          - {request_id: '00000000-0000-4000-8000-000000000002', day: "2026-12-01", context: personal}
+          - {request_id: '00000000-0000-4000-8000-000000000003', day: "2026-12-01", context: business}
+          - {request_id: '00000000-0000-4000-8000-000000000004', day: "2026-12-01", context: business}
+    expect:
+      rows:
+        - {day: "2026-12-01", context: personal, rated_answers: 2, thumbs_up: 1, thumbs_up_share: 0.5}
+        - {day: "2026-12-01", context: business, rated_answers: 1, thumbs_up: 1, thumbs_up_share: 1.0}
+
+  - name: the_last_failed_step_names_the_error_even_when_it_has_none
+    model: int_request_steps
+    given:
+      - input: ref('stg_steps')
+        rows:
+          # a: the latest failed step has no error type: that null wins, not the older one.
+          - {request_id: '00000000-0000-4000-8000-000000000006', attempt: 1, status: failed, error_type: timeout, started_at: "2026-12-01 10:00:00", estimated_cost_microusd: 10, input_tokens: 1, output_tokens: 1}
+          - {request_id: '00000000-0000-4000-8000-000000000006', attempt: 2, status: failed, error_type: null, started_at: "2026-12-01 10:01:00", estimated_cost_microusd: 20, input_tokens: 2, output_tokens: 2}
+          # b: a later success doesn't hide the failed step before it.
+          - {request_id: '00000000-0000-4000-8000-000000000007', attempt: 1, status: failed, error_type: timeout, started_at: "2026-12-01 10:00:00", estimated_cost_microusd: 0, input_tokens: 0, output_tokens: 0}
+          - {request_id: '00000000-0000-4000-8000-000000000007', attempt: 2, status: succeeded, error_type: null, started_at: "2026-12-01 10:01:00", estimated_cost_microusd: 0, input_tokens: 0, output_tokens: 0}
+    expect:
+      rows:
+        - {request_id: '00000000-0000-4000-8000-000000000006', step_count: 2, max_attempt: 2, cost_microusd: 30, last_error_type: null}
+        - {request_id: '00000000-0000-4000-8000-000000000007', step_count: 2, max_attempt: 2, cost_microusd: 0, last_error_type: timeout}
+
+  - name: outcomes_mark_rescues_and_name_errors_only_for_failures
+    model: int_request_outcomes
+    given:
+      - input: ref('stg_requests')
+        rows:
+          - {request_id: '00000000-0000-4000-8000-000000000008', status: succeeded}
+          - {request_id: '00000000-0000-4000-8000-000000000009', status: failed}
+          - {request_id: '00000000-0000-4000-8000-000000000010', status: succeeded}
+          - {request_id: '00000000-0000-4000-8000-000000000011', status: refused}
+      - input: ref('int_request_steps')
+        rows:
+          - {request_id: '00000000-0000-4000-8000-000000000008', step_count: 3, max_attempt: 2, last_error_type: timeout}
+          - {request_id: '00000000-0000-4000-8000-000000000009', step_count: 2, max_attempt: 1, last_error_type: model_error}
+          - {request_id: '00000000-0000-4000-8000-000000000010', step_count: 2, max_attempt: 1, last_error_type: tool_error}
+    expect:
+      rows:
+        - {request_id: '00000000-0000-4000-8000-000000000008', step_count: 3, was_retried: true, rescued_by_retry: true, failure_error_type: null}
+        - {request_id: '00000000-0000-4000-8000-000000000009', step_count: 2, was_retried: false, rescued_by_retry: false, failure_error_type: model_error}
+        - {request_id: '00000000-0000-4000-8000-000000000010', step_count: 2, was_retried: false, rescued_by_retry: false, failure_error_type: null}
+        - {request_id: '00000000-0000-4000-8000-000000000011', step_count: 0, was_retried: false, rescued_by_retry: false, failure_error_type: null}
