@@ -13,7 +13,13 @@
 # network. Memory caps keep the shared server safe.
 name: ava
 
+# One image for every app service, `jobs` included. Compose otherwise builds an image per
+# service, and `up --build` skips `jobs` (its profile isn't started), so the backup scripts'
+# `run jobs` kept the code of whenever its image was first built: old code against a newer
+# schema, and on that first build the build log went into the backup's tar pipe. Shared,
+# `up -d --build` refreshes what `jobs` runs, and the scripts refuse to run without it.
 x-app: &app
+  image: ava-app
   build:
     context: ../..
     target: app
@@ -42,6 +48,7 @@ services:
     mem_limit: 256m
 
   migrate:
+    image: ava-app
     build:
       context: ../..
       target: app

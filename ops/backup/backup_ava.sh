@@ -26,6 +26,7 @@ source "$(dirname "$0")/settings.sh"
 start_heartbeat "$(optional BACKUP_HEALTHCHECK_URL)"
 AGE_RECIPIENT="$(require AGE_RECIPIENT)"
 choose_destination
+require_app_image
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 COMPOSE=(docker compose -f "$DEPLOY_DIR/compose.prod.yaml")
 
