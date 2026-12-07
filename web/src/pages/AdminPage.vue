@@ -6,7 +6,6 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getJson, postJson } from '@/lib/api'
 import { timeAgo } from '@/lib/dates'
-import type { Lang } from '@/lib/preferences'
 import { session } from '@/lib/session'
 import type { Approvals } from '@/lib/types'
 import ApprovalList, { type Waiting } from '@/components/ApprovalList.vue'
@@ -24,7 +23,7 @@ const kind = ref<Kind>('people')
 const busyPath = ref('') // a decision on its way: an item's path, or 'all'
 
 function when(requestedAt: string): string {
-  const ago = timeAgo(locale.value as Lang, requestedAt)
+  const ago = timeAgo(locale.value, requestedAt)
   return ago.unit === 'date' ? ago.date : t(`admin.ago.${ago.unit}`, { n: ago.n })
 }
 const lists = computed<Record<Kind, Waiting[]>>(() => ({

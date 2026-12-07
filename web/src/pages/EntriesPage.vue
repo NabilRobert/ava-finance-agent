@@ -3,6 +3,7 @@
 // on a desktop, a narrower table card on a phone. Any entry can be changed or deleted in
 // the edit drawer, moved to another category, and its receipts viewed (D32). Each row shows
 // its own currency; the totals show one, picked on the Rp / ¥ switch (D39).
+import type { Option } from '@/lib/options'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { SPENDING_CATEGORIES, INCOME_CATEGORIES, colorOf } from '@/lib/categories'
@@ -12,7 +13,6 @@ import { loadEntries } from '@/lib/entries'
 import { failureMessage } from '@/lib/failure'
 import { formatMoney } from '@/lib/money'
 import { currentMonth, recentMonths } from '@/lib/month'
-import type { Lang } from '@/lib/preferences'
 import { session } from '@/lib/session'
 import type { Entry, EntryList } from '@/lib/types'
 import CurrencySwitch from '@/components/CurrencySwitch.vue'
@@ -34,7 +34,7 @@ const category = ref('') // '' for every category
 const list = ref<EntryList | null>(null)
 const isLoading = ref(true)
 const problem = ref('')
-const lang = computed(() => locale.value as Lang)
+const lang = computed(() => locale.value)
 const editingId = ref('') // the entry in the edit drawer
 const viewing = ref({ id: '', start: 0 }) // the entry whose receipts are open, and which one
 const highlighted = ref('') // the entry just changed, marked as a new one is
@@ -52,10 +52,10 @@ const categoryOptions = computed(() => [
   { value: '', label: t('common.allCategories') },
   ...[...SPENDING_CATEGORIES, ...INCOME_CATEGORIES].map((value) => ({ value, label: value, color: colorOf(value) })),
 ])
-const directions = computed(() => [
-  { value: 'spending' as Direction, label: t('common.spending'), short: t('common.out') },
-  { value: 'income' as Direction, label: t('common.income'), short: t('common.in') },
-  { value: '' as Direction, label: t('common.all'), short: t('common.all') },
+const directions = computed((): (Option<Direction> & { short: string })[] => [
+  { value: 'spending', label: t('common.spending'), short: t('common.out') },
+  { value: 'income', label: t('common.income'), short: t('common.in') },
+  { value: '', label: t('common.all'), short: t('common.all') },
 ])
 const shortDirections = computed(() => directions.value.map(({ value, short }) => ({ value, label: short })))
 const shown = computed(() => {

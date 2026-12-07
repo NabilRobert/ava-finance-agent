@@ -8,7 +8,6 @@ import { categoriesFor, colorOf } from '@/lib/categories'
 import { useCategoryMove } from '@/lib/categoryMove'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
-import type { Lang } from '@/lib/preferences'
 import type { Entry } from '@/lib/types'
 import BusyLabel from '@/components/BusyLabel.vue'
 import OverlayPanel from '@/components/OverlayPanel.vue'
@@ -39,8 +38,8 @@ async function save(): Promise<void> {
         <div class="flex min-w-0 flex-col gap-0.5">
           <span class="truncate text-2xl font-semibold">{{ entry.transaction_name }}</span>
           <span class="text-[15px] text-muted"
-            >{{ formatMoney(entry.amount_minor, entry.currency) }} ·
-            {{ shortDate(entry.occurred_on, locale as Lang) }} · {{ entry.category ?? t('move.noCategory') }}</span
+            >{{ formatMoney(entry.amount_minor, entry.currency) }} · {{ shortDate(entry.occurred_on, locale) }} ·
+            {{ entry.category ?? t('move.noCategory') }}</span
           >
         </div>
         <button

@@ -4,7 +4,6 @@
 import { ExternalLink, FileText, Minus, Plus, RotateCw } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Lang } from '@/lib/preferences'
 import { fileSize, isPhoto, receiptUrl } from '@/lib/receipts'
 import type { Receipt } from '@/lib/types'
 
@@ -51,7 +50,7 @@ function zoomBy(step: number): void {
         >
           <FileText class="size-9" aria-hidden="true" />
           <span class="text-[15px] font-semibold"
-            >{{ $t('receipt.pdf') }} · {{ fileSize(receipt.size_bytes, locale as Lang) }}</span
+            >{{ $t('receipt.pdf') }} · {{ fileSize(receipt.size_bytes, locale) }}</span
           >
           <span class="text-sm leading-snug">{{ $t('receipt.pdfNote') }}</span>
         </div>

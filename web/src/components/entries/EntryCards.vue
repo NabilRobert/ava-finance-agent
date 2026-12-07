@@ -5,7 +5,6 @@
 import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
 import { entryWhen } from '@/lib/month'
-import type { Lang } from '@/lib/preferences'
 import type { Entry } from '@/lib/types'
 import ScribbleLines from '@/components/ScribbleLines.vue'
 import CategoryCell from './CategoryCell.vue'
@@ -49,8 +48,7 @@ const { locale } = useI18n()
       class="min-h-[52px] border-t border-line"
     >
       <span class="text-sm text-muted"
-        >{{ entryWhen(entry, locale as Lang)
-        }}<template v-if="entry.edited_at"> · {{ $t('edit.edited') }}</template></span
+        >{{ entryWhen(entry, locale) }}<template v-if="entry.edited_at"> · {{ $t('edit.edited') }}</template></span
       >
       <span class="flex min-w-0 flex-col">
         <button

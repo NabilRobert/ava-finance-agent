@@ -8,7 +8,6 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { postJson } from '@/lib/api'
 import { shortDate } from '@/lib/month'
-import type { Lang } from '@/lib/preferences'
 import { session } from '@/lib/session'
 import type { Business } from '@/lib/types'
 
@@ -37,7 +36,7 @@ const pill = computed(() => {
   return { tone: 'bg-sunk text-muted', long: t('businesses.waitingOwner'), short: t('businesses.waitingOwnerShort') }
 })
 const validUntil = computed(() =>
-  shortDate(new Date(Date.now() + INVITE_DAYS * DAY_MS).toISOString().slice(0, 10), locale.value as Lang),
+  shortDate(new Date(Date.now() + INVITE_DAYS * DAY_MS).toISOString().slice(0, 10), locale.value),
 )
 
 async function makeLink(): Promise<void> {

@@ -7,7 +7,6 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { shortMonth } from '@/lib/dates'
 import { formatCompact } from '@/lib/money'
-import type { Lang } from '@/lib/preferences'
 
 const HEADROOM = 1.08 // the tallest bar stops short of the top, so its value fits above
 
@@ -38,7 +37,7 @@ const heightClass = computed(() => {
   return props.tall ? 'h-[190px] gap-2.5 border-b border-line' : 'h-[120px] gap-1.5 md:gap-2.5'
 })
 function monthLetter(month: string): string {
-  const name = shortMonth(locale.value as Lang, month)
+  const name = shortMonth(locale.value, month)
   return props.compact ? name.charAt(0) : name
 }
 </script>
@@ -58,7 +57,7 @@ function monthLetter(month: string): string {
         :class="selected !== undefined && selected === month ? 'bg-sunk' : ''"
         :disabled="selected === undefined"
         :aria-pressed="selected === month"
-        :aria-label="shortMonth(locale as Lang, month)"
+        :aria-label="shortMonth(locale, month)"
         @click="selected = month"
       >
         <span v-if="showValues && !compact && selected === month" class="text-xs font-semibold whitespace-nowrap">

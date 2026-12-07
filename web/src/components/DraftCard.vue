@@ -12,7 +12,6 @@ import { goneDraftOf, goneDraftText } from '@/lib/goneDraft'
 import { colorOf } from '@/lib/categories'
 import { amountFromInput, formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
-import type { Lang } from '@/lib/preferences'
 import type { Draft, SavedEntry } from '@/lib/types'
 import BusyLabel from './BusyLabel.vue'
 
@@ -140,7 +139,7 @@ function leftThePage(event: AnimationEvent): void {
           </select>
         </label>
         <span v-else-if="draft.category">{{ draft.category }}</span>
-        · {{ draft.occurred_on ? shortDate(draft.occurred_on, locale as Lang) : '' }}
+        · {{ draft.occurred_on ? shortDate(draft.occurred_on, locale) : '' }}
       </span>
     </div>
 

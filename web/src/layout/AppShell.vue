@@ -8,7 +8,6 @@ import { useRoute } from 'vue-router'
 import { greetingKey, longDate } from '@/lib/dates'
 import { BOTTOM_BAR, MORE, SIDEBAR, pagesFor, type Viewer } from '@/lib/pages'
 import { firstName } from '@/lib/person'
-import type { Lang } from '@/lib/preferences'
 import { session, usableBusinesses } from '@/lib/session'
 import AvaWordmark from '@/components/AvaWordmark.vue'
 import BottomNav from './BottomNav.vue'
@@ -31,7 +30,7 @@ const sidebarPages = computed(() => pagesFor(props.viewer, SIDEBAR))
 const barPages = computed(() =>
   props.viewer.isApproved ? pagesFor(props.viewer, BOTTOM_BAR) : pagesFor(props.viewer, MORE),
 )
-const today = computed(() => longDate(locale.value as Lang))
+const today = computed(() => longDate(locale.value))
 const businessName = computed(() => usableBusinesses().find((b) => b.business_id === session.businessId)?.name)
 // In a business's view, Home is titled with its name and Entries reads "Catatan usaha".
 // "Selamat sore, Rina": the time of day, then their first name when Ava knows it (D36).

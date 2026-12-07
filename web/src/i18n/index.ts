@@ -6,7 +6,17 @@ import en from './en'
 import id from './id'
 import ja from './ja'
 
-export const i18n = createI18n({
+// The locale is a Lang everywhere (useI18n().locale too), not any string. vue-i18n's t()
+// still takes any string key, so tests/i18n_keys.test.ts checks every key the code uses.
+type MessageSchema = typeof id
+
+declare module '@intlify/core-base' {
+  interface GeneratedTypeConfig {
+    locale: Lang
+  }
+}
+
+export const i18n = createI18n<[MessageSchema], Lang, false>({
   legacy: false,
   locale: savedLang(),
   fallbackLocale: 'id',

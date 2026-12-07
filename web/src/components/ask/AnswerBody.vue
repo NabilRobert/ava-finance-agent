@@ -5,7 +5,6 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { answerBlocks, type Inline } from '@/lib/answer'
-import type { Lang } from '@/lib/preferences'
 
 const props = defineProps<{ answer: string; isDone: boolean }>()
 const { t, locale } = useI18n()
@@ -14,7 +13,7 @@ const blocks = computed(() =>
   answerBlocks(
     props.answer,
     [t('ask.table.entry'), t('ask.table.date'), t('ask.table.amount')],
-    locale.value as Lang,
+    locale.value,
     props.isDone,
   ),
 )

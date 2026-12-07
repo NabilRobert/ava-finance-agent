@@ -12,7 +12,6 @@ import { loadMonthly, loadRange, type MonthlyTotals } from '@/lib/entries'
 import { failureMessage } from '@/lib/failure'
 import { monthName, monthSpan, rangeLabel } from '@/lib/dates'
 import { addMonths, currentMonth, periodRange, sameDaysLastMonth, type Period } from '@/lib/month'
-import type { Lang } from '@/lib/preferences'
 import { session, usableBusinesses } from '@/lib/session'
 import type { EntryList } from '@/lib/types'
 import CategoryDonut from '@/components/CategoryDonut.vue'
@@ -43,7 +42,7 @@ const problem = ref('')
 const isHistoryBroken = ref(false) // the year chart failed; the rest of Home still shows
 
 const range = computed(() => periodRange(period.value))
-const lang = computed(() => locale.value as Lang)
+const lang = computed(() => locale.value)
 const rangeText = computed(() => rangeLabel(lang.value, range.value.date_from, range.value.date_to))
 // The months the period covers, as the card names them: "Desember", "November", "Okt–Des".
 const periodWords = computed(() => {
