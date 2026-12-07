@@ -28,7 +28,7 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 | `migrations/`, `ops/db/`, `ops/gateway/` | Database migrations, roles, the compose stack's database, and mcp-gateway's entries for Yosan |
 | `ops/dagster/`, `ops/label-studio/` | Dagster's instance settings, and the labelling screen for the failed runs |
 | `ops/deploy/` | Yosan, the bot and the web app on the server: compose file, Caddy block, secrets template ([runbook](docs/deploy.md)) |
-| `ops/backup/` | Encrypted nightly backups, the deletion list's copy off the server, and the restore drill ([how](docs/backups.md)) |
+| `ops/backup/` | Encrypted nightly backups on the server, the Mac's daily pull of them and the deletion list, and the restore drill ([how](docs/backups.md)) |
 | `ops/terraform/` | BigQuery's two datasets, for the sandbox (ADR-001) |
 | `compose.yaml`, `Dockerfile` | The whole pipeline on a laptop |
 | `tests/` | One file per part; each test name says the behaviour it pins |
