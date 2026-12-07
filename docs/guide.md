@@ -117,8 +117,13 @@ flowchart TD
     ground --> rec
 ```
 
-1. **Every request passes the gates** in `src/ava/gates.py: admit`: the
-   caller's key and an idempotency key (G1), the transaction's fields for an
+1. **First, the caller's key.** `create_app` puts `caller_only`
+   (`src/ava/api_shared.py`) on every router it includes, so every route but
+   `/health` answers 401 without `X-Caller-Key`, before any work and without
+   recording anything; a route added later is covered without a line of its own
+   (`tests/test_caller_key.py` walks them all).
+2. **Every request passes the gates** in `src/ava/gates.py: admit`: the
+   caller's key again and an idempotency key (G1), the transaction's fields for an
    attach, in rupiah only (G2), a known user who isn't being deleted (G3), membership of the
    business (G4), and last the idempotency lookup (G5). The key is kept hashed
    with the person, ledger and kind of request (`gates.py: stored_key`), so two
@@ -131,7 +136,7 @@ flowchart TD
    scopes the transaction to the request's owner
    (`src/ava/owner_scope.py: scope_to`): from then on Postgres shows Yosan only
    that owner's rows (row-level security, migration 0021).
-2. **Attach** (`src/ava/api_receipts.py: attach_file` → `src/ava/attach.py: attach`)
+3. **Attach** (`src/ava/api_receipts.py: attach_file` → `src/ava/attach.py: attach`)
    keeps the entry the file belongs to (`_keep_entry`): a new one counts against
    the person's entry limit, and one that exists must be the caller's own, in the
    scope they asked in, or the attach is refused as `entry_not_found` (404). It
@@ -144,7 +149,7 @@ flowchart TD
    the request is recorded as failed and the caller gets a 503. Each app refuses
    an upload whose `Content-Length` is already past the limit before reading it
    (`src/ava/upload_limit.py`).
-3. **Ask** (`src/ava/ask.py`): `prepare` runs the gates and the person's
+4. **Ask** (`src/ava/ask.py`): `prepare` runs the gates and the person's
    question limit, then checks the question's language
    (`src/ava/languages.py: is_answer_language`, D41). Yosan answers in English,
    Indonesian and Japanese only; a question clearly in another language is
@@ -156,7 +161,9 @@ flowchart TD
    asks the load shedder for a place in line (`src/ava/load_shedding.py:
    LoadShedder.admit`); a question whose answer would land after the 15 s bar is
    refused as `overloaded`. It then writes the request as running. `answer_stream`
-   waits for a free model slot (`Ticket.turn`), runs the model with three tools
+   waits for a free model slot (`Ticket.turn`), runs the model (one Agent built
+   per run of Yosan, `src/ava/ask_agent.py`, capped at 6 model requests and 6
+   tool calls by `ANSWER_LIMITS`) with three tools
    that are locked to the asking owner, streams the words, then checks the
    citations (`src/ava/grounding.py`), writes the final row and the spend, and
    keeps a grounded answer in the cache (`keep_answer`); that last part is in
@@ -168,7 +175,7 @@ flowchart TD
    fresh owner token in `_meta`, and the gateway checks Yosan's key, allows
    only the three tools, audits the call and scans the result for
    injection (config: `ops/gateway/ava-routes.example.yaml`).
-4. **Every step is recorded** by `src/ava/recording.py: Recorder` into the
+5. **Every step is recorded** by `src/ava/recording.py: Recorder` into the
    metadata tables, which is what the pipeline ingests. Drafting and confirming
    share `src/ava/recorded.py: recorded_request` (gates, work and record in one
    transaction); a refusal is recorded by `recorded.py: refused`, a failure on
@@ -180,7 +187,7 @@ flowchart TD
    pipeline. A request still `running` an hour after it began (its caller left
    before the answer started, or its stream broke) is closed as failed by the
    nightly `ava purge` (`src/ava/retention.py: close_stale_requests`).
-5. **Deleting an owner** (`src/ava/deletion.py`) refuses them at once and clears
+6. **Deleting an owner** (`src/ava/deletion.py`) refuses them at once and clears
    their cached answers, can be undone for 3 days, then removes files, entries,
    the cache, their key and metadata. The deleted owner's kind and id go on the
    deletion list (`src/ava/deletion_list.py: export_deleted`), which is kept out
@@ -778,6 +785,7 @@ flowchart LR
 | Row-level security | Postgres policies on the content tables: Yosan's login sees and writes only rows of the owner its transaction is scoped to, and none without a scope. The second wall behind each query's owner filter (D38, rule 3) | `migrations/versions/0021_owner_row_security.py`, `src/ava/owner_scope.py` |
 | Scope | The owner (and the person acting) a transaction is limited to, set with `set_config(..., true)` so it ends with the transaction | `owner_scope.py: scope_to`, `chat.py: scope_to_thread` |
 | Gate | One admission check a request must pass before Yosan does any work (G1-G5) | `src/ava/gates.py` |
+| Request fields | The fields a person sends with an entry or a question, defined once: the web takes them as they are, Yosan's API adds `user_id` | `src/ava/request_fields.py` |
 | Idempotency key | A key the caller sends with each request; a repeat returns the first result instead of doing the work twice. Kept hashed with its person, ledger and kind of request | `gates.py: admit, stored_key`, `idempotency_keys` |
 | Grace period | The 3 days after an owner asks to be deleted, when it can be undone; Yosan uses nothing of theirs meanwhile, and the routes outside the gates check it too | `gates.py: not_pending, is_pending_deletion`, `deletion.py` |
 | File store | The folder on Yosan's server holding sealed attachment files, one per attachment id, owner-only permissions | `src/ava/file_store.py`, `AVA_FILES_DIR` |
@@ -959,6 +967,10 @@ flowchart LR
   Mac runs `pull_backups.sh` daily, D44); how long backups are kept is
   `KEEP_MINUTES` in `ops/backup/settings.sh`, used by both sides. The steps for
   setting up the folder, the pull and the drill are in `docs/backups.md`.
+- **Change a limit on what a person sends** (a message's or a question's length, an
+  amount's range): `src/ava/request_fields.py`; the web and Yosan's API both use it.
+- **Change how many model requests or tool calls one answer may make:**
+  `MAX_MODEL_REQUESTS` and `MAX_TOOL_CALLS` in `src/ava/ask_agent.py`.
 - **Stop tracing a path that machines poll:** add it to `UNTRACED_PATHS` in
   `src/ava/telemetry.py` (the bot's due-summary poll and the health routes are there).
 - **Update a base image:** look up the tag's new digest with
