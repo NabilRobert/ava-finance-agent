@@ -1,13 +1,18 @@
-# Shared by backup_ava.sh and export_deletions.sh: settings, the heartbeat, S3 and compose.
+# Shared by the backup scripts: settings, the heartbeat, where backups go, and compose.
 # Sourced, never run. Adapted from the tracker's ops/backup/settings.sh (whatsapp-finance-
-# tracker, main at f9482b5), with an S3 endpoint added for buckets outside AWS (R2, B2).
-# Every secret comes from AVA_BACKUP_ENV at run time.
+# tracker, main at f9482b5), with an S3 endpoint added for buckets outside AWS (R2, B2)
+# and a local folder instead of a bucket (D44). Every secret comes from AVA_BACKUP_ENV at
+# run time.
 
 ENV_FILE="${AVA_BACKUP_ENV:?set AVA_BACKUP_ENV to the backup settings file (backup.env.example)}"
-DEPLOY_DIR="$(cd "$(dirname "$0")/../deploy" && pwd)"
+# Not checked here: the Mac's pull job runs a copy of these scripts with no deploy folder.
+DEPLOY_DIR="$(cd "$(dirname "$0")/.." && pwd)/deploy"
 # The `jobs` service: the only app container with the owner's login (compose.prod.yaml).
 # --no-deps: the job needs only the database, which is already up; `migrate` stays put.
 AVA_RUN=(docker compose -f "$DEPLOY_DIR/compose.prod.yaml" run --rm --no-deps -T jobs)
+# A local backup older than this goes (D44). Nightly, that keeps 7 nights, and each backup
+# is gone within 7 days of being made: the budget N8 gives backups (docs/backups.md).
+KEEP_MINUTES=$((6 * 24 * 60))
 
 # Prints one setting, or stops the script if it's missing.
 require() {
@@ -52,4 +57,16 @@ configure_s3() {
   export RCLONE_S3_PROVIDER RCLONE_S3_ENDPOINT RCLONE_S3_ACCESS_KEY_ID \
     RCLONE_S3_SECRET_ACCESS_KEY RCLONE_S3_REGION
   export RCLONE_S3_NO_CHECK_BUCKET=true  # The key can't create buckets.
+}
+
+# Picks where backups go: the folder in BACKUP_DIR if it's set (D44), else the bucket.
+# Sets BACKUP_DIR, empty in bucket mode. Stops the script when neither is set.
+choose_destination() {
+  BACKUP_DIR="$(optional BACKUP_DIR)"
+  if [ -n "$BACKUP_DIR" ]; then return; fi
+  if [ -z "$(optional S3_BUCKET)" ]; then
+    echo "$(basename "$0"): set BACKUP_DIR (a local folder) or S3_BUCKET in $ENV_FILE" >&2
+    exit 1
+  fi
+  configure_s3
 }
