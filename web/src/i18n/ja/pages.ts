@@ -252,6 +252,8 @@ const pages: typeof pagesId = {
       'Telegram で、支出・収入と支出の多い項目をお届けします。正午より前の時刻なら前日分、正午以降なら今日これまでの分です。',
     summaryTime: '時刻',
     summaryStates: { on: 'オン', off: 'オフ' },
+    summaryPreview: '今日のプレビュー',
+    summaryPreviewHide: 'プレビューを閉じる',
     currencies: { IDR: 'ルピア', JPY: '円' },
     themes: { device: '端末に合わせる', light: 'ライト', dark: 'ダーク' },
     privacy: 'データとプライバシー',

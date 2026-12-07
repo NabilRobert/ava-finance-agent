@@ -249,6 +249,8 @@ export default {
       'Di Telegram: pengeluaran, pemasukan, dan kategori terbesarmu. Sebelum jam 12 siang berisi hari sebelumnya; mulai jam 12, hari ini sejauh ini.',
     summaryTime: 'Jam',
     summaryStates: { on: 'Nyala', off: 'Mati' },
+    summaryPreview: 'Lihat contoh hari ini',
+    summaryPreviewHide: 'Tutup contoh',
     currencies: { IDR: 'Rupiah', JPY: 'Yen' },
     themes: { device: 'Ikuti perangkat', light: 'Terang', dark: 'Gelap' },
     privacy: 'Data & privasi',

@@ -645,6 +645,11 @@ flowchart LR
 6. **Settings:** `/summary on|off` on Telegram, and the Account page's row
    (`web/src/components/account/DailySummaryRow.vue` → `/api/daily-summary` →
    `PUT /v1/people/{id}/daily-summary`) for on/off and the time.
+7. **Preview:** the row's "Preview today" button asks `/api/daily-summary/preview`
+   (`src/web/routes_account.py: daily_summary_preview`), which gets today so far from
+   `GET /v1/people/{id}/daily-summary/preview` (`preview_summary`, after the read
+   gates) and renders it with the bot's own `summary_message`, so it shows the real
+   message's words.
 
 ## Glossary
 

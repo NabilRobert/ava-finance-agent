@@ -4,6 +4,7 @@ GET  /v1/daily-summaries/due                 every summary whose time has come, 
 POST /v1/daily-summaries/{user_id}/sent      the bot sent it: don't send that day again
 GET  /v1/people/{user_id}/daily-summary      whether the person gets it, and at what time
 PUT  /v1/people/{user_id}/daily-summary      turn it on or off, or change the time
+GET  /v1/people/{user_id}/daily-summary/preview  today so far, for the web's preview
 
 The bot and the web call these with the caller key, like every route; the work is in
 daily_summary.py.
@@ -14,16 +15,19 @@ from datetime import UTC, date, datetime, time
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from ava.api_shared import CallerKey, require_caller, state_of
+from ava.api_shared import CallerKey, refusal_of, require_caller, state_of
 from ava.daily_summary import (
     SummarySettings,
     change_summary_settings,
     due_summaries,
     mark_sent,
+    preview_summary,
     summary_settings,
 )
+from ava.gates import Admission
 
 router = APIRouter()
 NOT_FOUND = 404
@@ -90,3 +94,18 @@ async def change_settings(
     if settings is None:
         raise _unknown_person()
     return _as_json(settings)
+
+
+@router.get("/v1/people/{user_id}/daily-summary/preview")
+async def preview(
+    request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
+) -> JSONResponse:
+    state = state_of(request)
+    require_caller(state, caller_key)
+    admission = Admission(caller_key, None, user_id, None)
+    async with state.engine.begin() as connection:
+        refusal = await refusal_of(connection, admission)
+        if refusal is not None:
+            return refusal
+        summary = await preview_summary(connection, user_id, datetime.now(UTC))
+    return JSONResponse(summary.as_json())
