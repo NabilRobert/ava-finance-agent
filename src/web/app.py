@@ -30,6 +30,7 @@ from ava.telemetry import (
     inject_trace_context,
     instrument_app,
 )
+from ava.upload_limit import refuse_oversized_uploads
 from ava_client import AvaClient
 from web import (
     routes_account,
@@ -40,7 +41,7 @@ from web import (
     routes_receipts,
 )
 from web.settings import WebSettings
-from web.state import NotifyAdmin, WebState
+from web.state import BAD_GATEWAY, YOSAN_FAILED, NotifyAdmin, WebState
 
 SESSION_COOKIE = "ava_session"
 SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60  # a week, then sign in with Telegram again
@@ -151,7 +152,9 @@ def create_web_app(
     web.state.web = WebState(settings, AvaClient(http, caller_key), notify)
     _add_sessions(web, settings)
     web.middleware("http")(_security_headers)
+    web.middleware("http")(refuse_oversized_uploads("/api/attachments"))
     web.exception_handler(httpx.TransportError)(_ava_unreachable)
+    web.exception_handler(httpx.HTTPStatusError)(_ava_failed)
     instrument_app(web)
     for module in ROUTE_MODULES:
         web.include_router(module.router)
@@ -201,6 +204,13 @@ async def _ava_unreachable(_request: Request, error: Exception) -> Response:
     return JSONResponse(
         {"detail": "Yosan can't be reached right now; try again in a minute"}, status_code=503
     )
+
+
+async def _ava_failed(_request: Request, error: Exception) -> Response:
+    """Yosan answered a call the route expected to succeed with an error status."""
+    status = error.response.status_code if isinstance(error, httpx.HTTPStatusError) else None
+    log.warning("Ava answered with an error: %s", status)
+    return JSONResponse({"detail": YOSAN_FAILED}, status_code=BAD_GATEWAY)
 
 
 async def _security_headers(

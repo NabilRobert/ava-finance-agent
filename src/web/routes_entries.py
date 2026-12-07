@@ -20,20 +20,23 @@ with `channel` set to "web" (D37).
 """
 
 import json
+import logging
 import uuid
 from collections.abc import AsyncGenerator
 from datetime import date
 from typing import Annotated, Any
 
+import httpx
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from ava_client import owned_body
 from web.sessions import Change, Person
-from web.state import forwarded, web_state
+from web.state import YOSAN_FAILED, forwarded, web_state
 
 router = APIRouter()
+log = logging.getLogger(__name__)
 WEB_CHANNEL = "web"  # where Ava's Ask thread says a message came from (D37)
 BusinessId = Annotated[uuid.UUID | None, Query()]
 
@@ -165,7 +168,13 @@ async def ask(request: Request, person: Change, body: QuestionBody) -> Streaming
 
     async def json_lines() -> AsyncGenerator[str]:
         business_id = business_text(body.business_id)
-        async for event in ava.ask(person.user_id, body.question, business_id, WEB_CHANNEL):
-            yield json.dumps(event) + "\n"
+        try:
+            async for event in ava.ask(person.user_id, body.question, business_id, WEB_CHANNEL):
+                yield json.dumps(event) + "\n"
+        except (httpx.TransportError, ValueError) as error:
+            # The stream has begun, so the app's 503 handler can't answer any more: say it
+            # here. ValueError: Yosan answered with a crash page, not JSON lines.
+            log.warning("a question's stream from Yosan broke: %s", type(error).__name__)
+            yield json.dumps({"type": "error", "detail": YOSAN_FAILED}) + "\n"
 
     return StreamingResponse(json_lines(), media_type="application/x-ndjson")

@@ -26,6 +26,8 @@ def web_state(request: Request) -> WebState:
 
 
 BAD_GATEWAY = 502
+# What the browser is told when Yosan answers with an error the web can't pass on as it is.
+YOSAN_FAILED = "Yosan answered with an error: try again in a moment"
 
 
 def forwarded(response: httpx.Response) -> JSONResponse:
