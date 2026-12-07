@@ -2,10 +2,10 @@
 summary's time (D42) and the time zone, one message whose question changes with each tap.
 
 Every answer is a button, so nobody has to type a value the bot might misread. The answers
-so far ride in the buttons' data ("setup:ja|JPY|2100"), so nothing is kept in the bot
-between taps; the last tap sends them all to Ava at once. "Later" on any step keeps what
-was answered so far and the defaults for the rest. The web asks the same once if the setup
-is still open, and an approval on the web sends this first step at once
+so far ride in the buttons' data ("setup:ja|JPY|2100", button_data.SetupStep), so nothing is
+kept in the bot between taps; the last tap sends them all to Ava at once. "Later" on any
+step keeps what was answered so far and the defaults for the rest. The web asks the same
+once if the setup is still open, and an approval on the web sends this first step at once
 (web/routes_business.py).
 """
 
@@ -14,13 +14,13 @@ from typing import TYPE_CHECKING
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
 from bot import replies
+from bot.button_data import SetupStep
 from bot.language import LANGUAGES, language_of, remember_chosen
 from bot.lines import Lines
 
 if TYPE_CHECKING:
     from bot.people import BotContext
 
-PREFIX = "setup:"
 LATER = "later"  # the first piece of a "Later" button's data, before the answers so far
 SEPARATOR = "|"
 STEP_COUNT = 4  # language, currency, summary time, time zone
@@ -39,7 +39,7 @@ def _keyboard(buttons: list[Button], choices: list[str], lines: Lines) -> Inline
     for start in range(0, len(buttons), BUTTONS_PER_ROW):
         row = buttons[start : start + BUTTONS_PER_ROW]
         rows.append([InlineKeyboardButton(text=label, callback_data=data) for label, data in row])
-    later = PREFIX + SEPARATOR.join([LATER, *choices])
+    later = SetupStep(answers=SEPARATOR.join([LATER, *choices])).pack()
     rows.append([InlineKeyboardButton(text=lines.setup_later_button, callback_data=later)])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -50,19 +50,21 @@ def _time_label(code: str, lines: Lines) -> str:
 
 def step(choices: list[str], lines: Lines) -> tuple[str, InlineKeyboardMarkup]:
     """The question and buttons for the next step, given the answers so far."""
-    chosen = SEPARATOR.join(choices)
-    then = f"{PREFIX}{chosen}{SEPARATOR}" if choices else PREFIX
+
+    def then(code: str) -> str:
+        return SetupStep(answers=SEPARATOR.join([*choices, code])).pack()
+
     if len(choices) == 0:
-        buttons = [(LANGUAGE_NAMES[code], f"{then}{code}") for code in LANGUAGES]
+        buttons = [(LANGUAGE_NAMES[code], then(code)) for code in LANGUAGES]
         return lines.setup_language_question, _keyboard(buttons, choices, lines)
     if len(choices) == 1:
         currency_labels = {"IDR": lines.rupiah_button, "JPY": lines.yen_button}
-        buttons = [(currency_labels[code], f"{then}{code}") for code in CURRENCIES]
+        buttons = [(currency_labels[code], then(code)) for code in CURRENCIES]
         return lines.home_currency_question, _keyboard(buttons, choices, lines)
     if len(choices) == 2:
-        buttons = [(_time_label(code, lines), f"{then}{code}") for code in SUMMARY_TIMES]
+        buttons = [(_time_label(code, lines), then(code)) for code in SUMMARY_TIMES]
         return lines.setup_time_question, _keyboard(buttons, choices, lines)
-    buttons = [(code, f"{then}{code}") for code in TIME_ZONE_CODES]
+    buttons = [(code, then(code)) for code in TIME_ZONE_CODES]
     return lines.setup_zone_question, _keyboard(buttons, choices, lines)
 
 
@@ -93,15 +95,17 @@ async def offer_setup(reply_to: Message, lines: Lines) -> None:
     await reply_to.answer(text, reply_markup=buttons)
 
 
-async def on_setup(callback: CallbackQuery, context: "BotContext") -> None:
-    if callback.data is None or not isinstance(callback.message, Message):
+async def on_setup(
+    callback: CallbackQuery, context: "BotContext", callback_data: SetupStep
+) -> None:
+    if not isinstance(callback.message, Message):
         return
     who = callback.from_user
     person = await context.client.person(who.id, who.full_name, who.username)  # stores nothing
     if person.user_id is None:
         await callback.answer()
         return
-    pieces = callback.data.removeprefix(PREFIX).split(SEPARATOR)
+    pieces = callback_data.answers.split(SEPARATOR)
     is_later = pieces[0] == LATER
     choices = pieces[1:] if is_later else pieces
     if choices and not _is_valid(choices):

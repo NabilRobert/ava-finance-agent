@@ -1,0 +1,81 @@
+"""What each button carries, as aiogram CallbackData: packed where a button is made,
+matched with `.filter()` in the router, and handed to the handler parsed and typed.
+
+The prefixes and field orders are the strings the bot sent before these classes, so
+buttons already in people's chats keep working. Two old shapes have their own class: the
+✏️ button from before yen (no currency) and the agreement without an invite. Draft ids
+are packed as 32 hex digits now; a button sent with the dashed form still parses.
+
+Telegram allows 64 bytes of data per button; tests/test_button_data.py packs each kind
+with its longest real values.
+"""
+
+import uuid
+from typing import Literal
+
+from aiogram.filters.callback_data import CallbackData
+
+from ava.parsing.amount import Currency
+
+
+class SaveDraft(CallbackData, prefix="save"):
+    draft_id: uuid.UUID
+
+
+class PickAmount(CallbackData, prefix="pick"):
+    """One of the amounts the message could mean, when it was ambiguous."""
+
+    draft_id: uuid.UUID
+    amount: int
+
+
+class EditAmount(CallbackData, prefix="edit"):
+    draft_id: uuid.UUID
+    currency: Currency
+
+
+class EditRupiahAmount(CallbackData, prefix="edit"):
+    """✏️ as sent before yen (D39): no currency, and the draft was rupiah."""
+
+    draft_id: uuid.UUID
+
+
+class ShowCategories(CallbackData, prefix="cats"):
+    draft_id: uuid.UUID
+    direction: str  # spending or income: which categories to offer
+
+
+class PickCategory(CallbackData, prefix="cat"):
+    draft_id: uuid.UUID
+    category: str
+
+
+class DropDraft(CallbackData, prefix="drop"):
+    draft_id: uuid.UUID
+
+
+class DeleteAnswer(CallbackData, prefix="delete"):
+    answer: Literal["yes", "no"]
+
+
+class AcceptTerms(CallbackData, prefix="terms"):
+    answer: Literal["yes"]
+    version: int
+
+
+class AcceptTermsToJoin(CallbackData, prefix="terms"):
+    """Accepting the agreement after opening an invite link (D23): the invite rides along."""
+
+    answer: Literal["yes"]
+    version: int
+    invite_token: str
+
+
+class DeclineTerms(CallbackData, prefix="terms"):
+    answer: Literal["no"]
+
+
+class SetupStep(CallbackData, prefix="setup"):
+    """The first setup's answers so far (D43), as setup.py joins them: "ja|JPY|2100"."""
+
+    answers: str

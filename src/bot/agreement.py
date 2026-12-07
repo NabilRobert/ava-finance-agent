@@ -19,13 +19,12 @@ from aiogram.types import (
 from aiogram.utils.formatting import Bold, Text
 
 from ava_client import AvaClient
+from bot.button_data import AcceptTerms, AcceptTermsToJoin, DeclineTerms
 from bot.cell import sendable
 from bot.language import Language, language_of
 
 # Button data: "terms:yes:<version>" or "terms:yes:<version>:<invite token>", and "terms:no".
 # An invite opened before accepting rides along, so accepting can still join the business.
-ACCEPT_PREFIX = "terms:yes:"
-DECLINE = "terms:no"
 
 SUMMARY = {
     "id": (
@@ -110,13 +109,15 @@ def terms_url(web_url: str) -> str:
 def agreement_buttons(
     language: Language, version: int, invite_token: str | None
 ) -> InlineKeyboardMarkup:
-    accept_data = f"{ACCEPT_PREFIX}{version}"
-    if invite_token:
-        accept_data += f":{invite_token}"
+    accepting = (
+        AcceptTermsToJoin(answer="yes", version=version, invite_token=invite_token)
+        if invite_token
+        else AcceptTerms(answer="yes", version=version)
+    )
     accept, decline = BUTTONS[language]
     row = [
-        InlineKeyboardButton(text=accept, callback_data=accept_data),
-        InlineKeyboardButton(text=decline, callback_data=DECLINE),
+        InlineKeyboardButton(text=accept, callback_data=accepting.pack()),
+        InlineKeyboardButton(text=decline, callback_data=DeclineTerms(answer="no").pack()),
     ]
     return InlineKeyboardMarkup(inline_keyboard=[row])
 
