@@ -24,6 +24,7 @@ const lang = computed<Lang>({ get: () => locale.value as Lang, set: switchLang }
 const langs = [
   { value: 'id' as Lang, label: 'Indonesia' },
   { value: 'en' as Lang, label: 'English' },
+  { value: 'ja' as Lang, label: '日本語' },
 ]
 const themes = computed(() =>
   (['device', 'light', 'dark'] as Theme[]).map((value) => ({ value, label: t(`account.themes.${value}`) })),
@@ -82,7 +83,10 @@ async function leave(): Promise<void> {
         </span>
       </div>
       <div class="flex flex-col">
-        <div class="flex flex-col gap-2.5 border-t border-line py-3.5 md:flex-row md:items-center md:gap-4">
+        <div
+          class="flex flex-col gap-2.5 border-t border-line py-3.5 md:flex-row md:items-center md:gap-4"
+          data-test="language-row"
+        >
           <span class="flex flex-1 flex-col">
             <span class="text-[17px]">{{ $t('account.language') }}</span>
             <span class="text-sm text-muted max-md:hidden">{{ $t('account.languageNote') }}</span>

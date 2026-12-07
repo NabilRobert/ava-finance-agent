@@ -251,6 +251,8 @@ const pages: typeof pagesId = {
       'On Telegram: what you spent and earned, and your top categories. Before noon it covers the day before; from noon, the day so far.',
     summaryTime: 'Time',
     summaryStates: { on: 'On', off: 'Off' },
+    summaryPreview: 'Preview today',
+    summaryPreviewHide: 'Hide preview',
     currencies: { IDR: 'Rupiah', JPY: 'Yen' },
     themes: { device: 'Follow device', light: 'Light', dark: 'Dark' },
     privacy: 'Data & privacy',

@@ -166,3 +166,17 @@ def test_the_model_slots_setting_reaches_the_shedder(monkeypatch: pytest.MonkeyP
         master_key=base64.b64encode(b"k" * 32).decode(),
     )
     assert build_ask_services(settings, CALLER_KEY).shedder.slots == 1
+
+
+async def test_the_question_limit_setting_reaches_the_person_limits(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("AVA_QUESTIONS_PER_WINDOW", "11")
+    settings = AvaSettings(
+        _env_file=None,  # pyright: ignore[reportCallIssue]
+        master_key=base64.b64encode(b"k" * 32).decode(),
+    )
+    limits = build_ask_services(settings, CALLER_KEY).limits
+    person = uuid.uuid4()
+    for _ in range(11):  # one more than the default 10
+        await limits.admit_question(person)

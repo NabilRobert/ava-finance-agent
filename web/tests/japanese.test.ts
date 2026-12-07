@@ -7,6 +7,7 @@ import id from '@/i18n/id'
 import ja from '@/i18n/ja'
 import DemoChat from '@/components/signin/DemoChat.vue'
 import LangSwitch from '@/layout/LangSwitch.vue'
+import AccountPage from '@/pages/AccountPage.vue'
 import { duration } from '@/lib/activity'
 import { ApiError } from '@/lib/api'
 import { monthName, rangeLabel } from '@/lib/dates'
@@ -67,6 +68,13 @@ describe('switching to Japanese', () => {
     expect(switcher.findAll('button').map((button) => button.text())).toEqual(['id', 'en', 'ja'])
     await switcher.findAll('button')[2]?.trigger('click')
     expect([i18n.global.locale.value, savedLang(), document.documentElement.lang]).toEqual(['ja', 'ja', 'ja'])
+  })
+
+  it('is offered on the Account page too', async () => {
+    const choices = mount(AccountPage).get('[data-test=language-row]').findAll('[role=radio]')
+    expect(choices.map((choice) => choice.text())).toEqual(['Indonesia', 'English', '日本語'])
+    await choices[2]?.trigger('click')
+    expect(savedLang()).toBe('ja')
   })
 })
 

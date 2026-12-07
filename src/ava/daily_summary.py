@@ -11,7 +11,7 @@ summed here.
 """
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -92,6 +92,26 @@ async def due_summaries(connection: AsyncConnection, now: datetime) -> list[DayS
         if await has_accepted(connection, person.user_id):  # nothing is read before (D35)
             due.append(await _summary_of(connection, person, day))
     return due
+
+
+async def preview_summary(
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime
+) -> DaySummary:
+    """Today so far, in the summary's own shape: the Account page's preview. The caller has
+    already checked the person may read (approved, agreement accepted)."""
+    person = (
+        await connection.execute(
+            select(
+                users.c.user_id,
+                users.c.telegram_user_id,
+                users.c.language,
+                users.c.time_zone,
+                users.c.summary_time,
+            ).where(users.c.user_id == user_id)
+        )
+    ).one()
+    today = now.astimezone(ZoneInfo(person.time_zone)).date()
+    return replace(await _summary_of(connection, person, today), is_today=True)
 
 
 async def _summary_of(connection: AsyncConnection, person: Any, day: date) -> DaySummary:

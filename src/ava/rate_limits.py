@@ -14,6 +14,7 @@ from typing import Final
 from limits import RateLimitItem, RateLimitItemPerMinute
 from limits.storage import MemoryStorage
 from limits.strategies import MovingWindowRateLimiter
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from ava.gates import RefusedError
 from ava.metadata.vocabulary import RefusalReason
@@ -22,6 +23,15 @@ WINDOW_MINUTES: Final = 10
 QUESTIONS_PER_WINDOW: Final = 10
 ENTRIES_PER_WINDOW: Final = 30
 EXPORTS_PER_WINDOW: Final = 3  # each one opens every receipt: heavy, and rarely wanted twice
+
+
+class LimitSettings(BaseSettings):
+    """The question limit, which a benchmark lifts (`AVA_QUESTIONS_PER_WINDOW`): it asks each
+    synthetic person far more than 10 questions and measures speed, not this wall."""
+
+    model_config = SettingsConfigDict(env_prefix="AVA_", env_file=".env", extra="ignore")
+
+    questions_per_window: int = QUESTIONS_PER_WINDOW
 
 
 class PersonLimits:

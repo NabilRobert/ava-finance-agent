@@ -645,6 +645,11 @@ flowchart LR
 6. **Settings:** `/summary on|off` on Telegram, and the Account page's row
    (`web/src/components/account/DailySummaryRow.vue` → `/api/daily-summary` →
    `PUT /v1/people/{id}/daily-summary`) for on/off and the time.
+7. **Preview:** the row's "Preview today" button asks `/api/daily-summary/preview`
+   (`src/web/routes_account.py: daily_summary_preview`), which gets today so far from
+   `GET /v1/people/{id}/daily-summary/preview` (`preview_summary`, after the read
+   gates) and renders it with the bot's own `summary_message`, so it shows the real
+   message's words.
 
 ## Glossary
 
@@ -872,7 +877,8 @@ flowchart LR
 - **Change the per-person limits or the bot's reply cap:** `QUESTIONS_PER_WINDOW`,
   `ENTRIES_PER_WINDOW`, `EXPORTS_PER_WINDOW` and `WINDOW_MINUTES` in
   `src/ava/rate_limits.py` (checked at the gate of a question, a draft and an
-  export; past it, `rate_limited`, 429); `REPLIES_PER_MINUTE` in
+  export; past it, `rate_limited`, 429), with `AVA_QUESTIONS_PER_WINDOW` to lift the
+  question limit for a benchmark; `REPLIES_PER_MINUTE` in
   `src/bot/reply_limit.py`; how often the bot answers people not yet let in
   (`PER_PERSON`, and `ALL_NEWCOMERS`, half the cap) in `src/bot/newcomer_limit.py`.
 - **Change how long old rows are kept, or the daily deletion cap:**

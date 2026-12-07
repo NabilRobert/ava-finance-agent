@@ -17,6 +17,7 @@ from ava.judge import Judging, ModelJudge
 from ava.load_shedding import LoadSettings, LoadShedder
 from ava.mcp_tools import gateway_toolset
 from ava.pricing import MICROUSD_PER_INPUT_TOKEN
+from ava.rate_limits import LimitSettings, PersonLimits
 from ava.settings import AvaSettings
 
 NO_KEY = "not-needed"  # Ollama ignores the key; the client still wants one
@@ -64,4 +65,5 @@ def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
             else ask_toolset
         ),
         shedder=LoadShedder(slots=LoadSettings().model_slots),
+        limits=PersonLimits(questions=LimitSettings().questions_per_window),
     )

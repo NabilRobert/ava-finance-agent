@@ -45,3 +45,11 @@ async def test_changing_the_summary_needs_the_csrf_token(web: Web) -> None:
     await _approved(web)
     response = await web.browser.post("/api/daily-summary", json={"is_enabled": False})
     assert response.status_code == 403
+
+
+async def test_the_preview_is_the_bots_message_for_today_so_far(web: Web) -> None:
+    await _approved(web)
+    preview = await web.browser.get("/api/daily-summary/preview")
+    text = preview.json()["text"]
+    assert text.startswith("Today so far · ")
+    assert "Nothing noted." in text

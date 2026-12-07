@@ -49,6 +49,7 @@ BURST_PER_HOUR = 1250  # N6: 10x an average hour of about 125
 SECONDS_PER_HOUR = 3600
 OUTPUT = Path("data/benchmark/ava.json")
 BENCHMARK_CAP_USD = "0.05"  # this database's own cap; the benchmark needs about $0.0001
+BENCHMARK_QUESTION_LIMIT = 100_000  # far above the passes' few hundred questions
 
 
 def server_environment(database: str, files_dir: Path) -> dict[str, str]:
@@ -67,6 +68,8 @@ def server_environment(database: str, files_dir: Path) -> dict[str, str]:
         # at "minimal" in production (D15), so the two aren't like for like.
         "AVA_ANSWER_REASONING_EFFORT": "none",
         "AVA_MODEL_SLOTS": "1",  # one local model answers one question at a time
+        # The per-person limit (D38) would refuse most of the passes' questions as rate_limited.
+        "AVA_QUESTIONS_PER_WINDOW": str(BENCHMARK_QUESTION_LIMIT),
         "AVA_SPEND_CAP_USD": BENCHMARK_CAP_USD,
     }
 

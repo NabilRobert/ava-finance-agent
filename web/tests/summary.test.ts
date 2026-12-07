@@ -42,3 +42,16 @@ describe('the daily summary on Account', () => {
     expect(api.postJson).toHaveBeenCalledWith('/api/daily-summary', { at: '21:30' })
   })
 })
+
+describe('the daily summary preview', () => {
+  it('shows today so far in the bot’s words, and hides it again', async () => {
+    const view = await row({ is_enabled: true, at: '00:01' })
+    vi.mocked(api.getJson).mockResolvedValue({ text: 'Today so far · Mon 7 Dec\nNothing noted.' })
+    await view.get('[data-test=summary-preview-toggle]').trigger('click')
+    await flushPromises()
+    expect(api.getJson).toHaveBeenLastCalledWith('/api/daily-summary/preview')
+    expect(view.get('[data-test=summary-preview]').text()).toContain('Nothing noted.')
+    await view.get('[data-test=summary-preview-toggle]').trigger('click')
+    expect(view.find('[data-test=summary-preview]').exists()).toBe(false)
+  })
+})

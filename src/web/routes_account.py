@@ -8,6 +8,7 @@ POST   /api/logout    end the session
 POST   /api/home-currency  change the currency plain amounts are read in (D39)
 GET    /api/daily-summary  whether the daily summary comes, and when (D42)
 POST   /api/daily-summary  turn it on or off, or change its time
+GET    /api/daily-summary/preview  today so far, as the bot would send it
 POST   /api/deletion  delete my data (after the 3-day grace period)
 DELETE /api/deletion  undo that
 """
@@ -19,6 +20,8 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from bot.daily_summary import summary_message
+from bot.replies import LINES
 from web.login import LoginRefusedError, verify_login
 from web.routes_agreement import unaccepted_newcomer
 from web.sessions import (
@@ -34,6 +37,7 @@ from web.state import forwarded, web_state
 router = APIRouter()
 MAX_SIGNIN_TOKEN_LENGTH = 64  # Ava's tokens are 32 characters
 NOT_FOUND = 404
+OK = 200
 DEFAULT_CURRENCY = "IDR"
 
 
@@ -163,6 +167,20 @@ async def change_home_currency(
 async def daily_summary(request: Request, person: Person) -> JSONResponse:
     path = f"/v1/people/{person.user_id}/daily-summary"
     return forwarded(await web_state(request).ava.call("GET", path))
+
+
+@router.get("/api/daily-summary/preview")
+async def daily_summary_preview(request: Request, person: Person) -> JSONResponse:
+    """The bot's own template, in the language the bot would send it in, so the preview is
+    exactly the message (without Telegram's bold)."""
+    path = f"/v1/people/{person.user_id}/daily-summary/preview"
+    answer = await web_state(request).ava.call("GET", path)
+    if answer.status_code != OK:
+        return forwarded(answer)
+    summary = answer.json()
+    lines = LINES.get(summary["language"] or "en", LINES["en"])
+    text, _entities = summary_message(summary, lines).render()
+    return JSONResponse({"text": text})
 
 
 class DailySummaryBody(BaseModel):

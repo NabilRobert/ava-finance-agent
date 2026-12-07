@@ -11,7 +11,7 @@ from ava.agreement import CURRENT_VERSION
 from ava.agreement.acceptance import record_acceptance
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import ledger_entries, users
-from ava.daily_summary import covered_day, due_summaries, mark_sent
+from ava.daily_summary import covered_day, due_summaries, mark_sent, preview_summary
 from ava.metadata.vocabulary import AgreementChannel
 from tests.ava_client import CALLER_KEY, add_person, ava_client
 from tests.conftest import Databases
@@ -144,3 +144,26 @@ async def test_telegrams_language_is_kept_and_not_forgotten(databases: Databases
             select(users.c.language).where(users.c.telegram_user_id == 777001)
         )
     assert kept == "ja"
+
+
+async def test_the_preview_shows_today_so_far_whatever_the_chosen_time(
+    databases: Databases,
+) -> None:
+    me = await _person(databases)  # the default 00:01 would send yesterday's day
+    await _entry(databases, me)  # yesterday
+    await _entry(databases, me, occurred_on=date(2026, 12, 8), amount_minor=12_000)
+    async with databases.app.begin() as connection:
+        preview = await preview_summary(connection, me, JAKARTA_SECOND_MINUTE)
+    assert (preview.day, preview.is_today, preview.entry_count) == (date(2026, 12, 8), True, 1)
+    assert preview.totals == [{"currency": "IDR", "spent_minor": 12_000, "income_minor": 0}]
+
+
+async def test_the_preview_is_refused_before_the_terms_are_accepted(databases: Databases) -> None:
+    newcomer = await _person(databases)
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            agreement_acceptances.delete().where(agreement_acceptances.c.user_id == newcomer)
+        )
+    async with ava_client(databases.app) as client:
+        refused = await client.get(f"/v1/people/{newcomer}/daily-summary/preview", headers=CALLER)
+    assert (refused.status_code, refused.json()["reason"]) == (403, "agreement_needed")
