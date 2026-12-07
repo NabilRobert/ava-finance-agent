@@ -2,6 +2,8 @@
 the web's GET /api/health for the uptime probe, and neither (nor the bot's due-summary
 poll) leaving a trace."""
 
+from collections.abc import Callable
+
 import httpx
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import SpanKind
@@ -69,6 +71,49 @@ async def test_web_health_answers_without_asking_ava(spans: InMemorySpanExporter
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
     assert _server_spans(spans) == []
+
+
+def _fake_ava(answer: Callable[[httpx.Request], httpx.Response]) -> httpx.AsyncClient:
+    return httpx.AsyncClient(transport=httpx.MockTransport(answer), base_url="http://ava")
+
+
+async def _web_get(ava: httpx.AsyncClient, path: str) -> httpx.Response:
+    web = create_web_app(web_settings(), ava, _record)
+    transport = httpx.ASGITransport(app=web)
+    async with httpx.AsyncClient(transport=transport, base_url="https://web") as browser:
+        return await browser.get(path)
+
+
+async def test_web_ready_is_ok_when_yosan_answers_its_health(spans: InMemorySpanExporter) -> None:
+    asked: list[str] = []
+
+    def healthy(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.path)
+        return httpx.Response(200, json={"status": "ok"})
+
+    async with _fake_ava(healthy) as ava:
+        response = await _web_get(ava, "/api/ready")
+    assert (response.status_code, response.json()) == (200, {"status": "ok"})
+    assert asked == ["/health"]
+    assert _server_spans(spans) == []
+
+
+async def test_web_ready_is_503_when_yosan_is_not_ready() -> None:
+    def database_down(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(503, json={"status": "not ready"})
+
+    async with _fake_ava(database_down) as ava:
+        response = await _web_get(ava, "/api/ready")
+    assert (response.status_code, response.json()) == (503, {"status": "yosan not ready"})
+
+
+async def test_web_ready_is_503_when_yosan_cannot_be_reached() -> None:
+    def unreachable(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection refused", request=request)
+
+    async with _fake_ava(unreachable) as ava:
+        response = await _web_get(ava, "/api/ready")
+    assert (response.status_code, response.json()) == (503, {"status": "yosan unreachable"})
 
 
 async def _record(_text: str) -> None:

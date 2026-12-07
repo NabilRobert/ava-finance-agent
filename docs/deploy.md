@@ -112,9 +112,10 @@ jobs always run the deployed code. (Before that change `jobs` had its own image,
 built once and never again; if an `ava-jobs` image is still there, `docker image rm
 ava-jobs` frees its space.)
 
-An uptime probe should ask `GET /api/health`: it answers while the web back end is up,
-without asking Yosan, and isn't traced. `GET /health` on Yosan itself (inside the
-compose network) also checks its database; compose's healthcheck uses it.
+An uptime probe should ask `GET /api/ready`: it answers 200 only while the web back end
+is up and Yosan answers its own `/health`, database included, and 503 otherwise. It isn't
+traced. `GET /api/health` answers whenever the web back end is up, without asking Yosan;
+compose's healthcheck uses Yosan's `/health` directly.
 
 ## When something is wrong
 
