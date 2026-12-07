@@ -29,7 +29,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Path, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.agreement.acceptance import has_accepted
 from ava.agreement.registration import Acceptance, StaleAgreementError, person_with_agreement
@@ -64,6 +64,7 @@ from ava.attach import AttachKeys
 from ava.chat import Thread
 from ava.content.chat_tables import ChatChannel
 from ava.deletion import cancel_deletion, owner_exists, request_deletion
+from ava.engines import make_engine
 from ava.fields import BIGINT_MAX, PersonName, TelegramUserId, Username
 from ava.file_store import FileStore
 from ava.gates import Admission
@@ -229,7 +230,7 @@ def create_app(
     )
     services = ask_services or build_ask_services(settings, keys.caller_key)
     own_engine = engine is None
-    database = engine or create_async_engine(
+    database = engine or make_engine(
         settings.require(settings.app_database_url, "AVA_APP_DATABASE_URL")
     )
 

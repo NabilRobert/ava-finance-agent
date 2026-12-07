@@ -19,8 +19,8 @@ from typing import Any
 
 import dagster as dg
 from dagster_dbt import DbtCliResource, DbtProject, dbt_assets
-from sqlalchemy.ext.asyncio import create_async_engine
 
+from ava.engines import make_engine
 from pipeline.alerts import AlertLog
 from pipeline.ingest.audit import count_leftovers
 from pipeline.ingest.compaction import rewrite_lake
@@ -62,7 +62,7 @@ _ensure_dbt_manifest()
 
 async def _ingest(pipeline: PipelineResource) -> list[RunLog]:
     settings = pipeline.settings()
-    source = create_async_engine(settings.require_pipeline_url())
+    source = make_engine(settings.require_pipeline_url())
     try:
         with pipeline.warehouse() as warehouse:
             return await ingest(IngestTarget(source, warehouse, settings.lake_dir))

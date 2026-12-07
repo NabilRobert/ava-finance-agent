@@ -13,9 +13,9 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-from sqlalchemy.ext.asyncio import create_async_engine
 
 from ava.budget import MICROUSD_PER_USD, spent_microusd
+from ava.engines import make_engine
 from ava.settings import AvaSettings
 from evals.gate import Counts, compare
 from evals.run import SuiteRun, run_suite, write_summary
@@ -27,7 +27,7 @@ GATED_SCORER = "right"
 async def _run(run: SuiteRun, out: Path) -> None:
     settings = AvaSettings()
     url = settings.require(settings.app_database_url, "AVA_APP_DATABASE_URL")
-    engine = create_async_engine(url)
+    engine = make_engine(url)
     try:
         async with engine.connect() as connection:
             spent_before = await spent_microusd(connection)

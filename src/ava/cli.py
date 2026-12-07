@@ -15,10 +15,11 @@ from collections.abc import Awaitable, Callable
 
 import typer
 import uvicorn
-from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api import create_app
 from ava.approvals import decide, list_pending
+from ava.engines import make_engine
 from ava.help_index import OpenAICompatibleEmbedder, rebuild_help_index
 from ava.mcp_server import build_mcp_server
 from ava.owner_jobs import TAG_LENGTH, run_deletions, run_purge, run_reapply
@@ -54,9 +55,7 @@ def index_help() -> None:
 
 
 async def _index(settings: AvaSettings, embedder: OpenAICompatibleEmbedder) -> int:
-    engine = create_async_engine(
-        settings.require(settings.app_database_url, "AVA_APP_DATABASE_URL")
-    )
+    engine = make_engine(settings.require(settings.app_database_url, "AVA_APP_DATABASE_URL"))
     try:
         return await rebuild_help_index(
             engine, embedder, settings.embedding_model, settings.spend_cap_usd
@@ -104,9 +103,7 @@ def deletions_reapply(
 def mcp(host: str = "127.0.0.1", port: int = 8001) -> None:
     """Serve Ava's tools over MCP. Put mcp-gateway in front; it forwards `_meta` unchanged."""
     settings = AvaSettings()
-    engine = create_async_engine(
-        settings.require(settings.app_database_url, "AVA_APP_DATABASE_URL")
-    )
+    engine = make_engine(settings.require(settings.app_database_url, "AVA_APP_DATABASE_URL"))
     embedder = OpenAICompatibleEmbedder(
         settings.embedding_url(), settings.model_api_key, settings.embedding_model
     )
@@ -117,9 +114,7 @@ def mcp(host: str = "127.0.0.1", port: int = 8001) -> None:
 async def _with_connection[T](
     settings: AvaSettings, work: Callable[[AsyncConnection], Awaitable[T]]
 ) -> T:
-    engine = create_async_engine(
-        settings.require(settings.app_database_url, "AVA_APP_DATABASE_URL")
-    )
+    engine = make_engine(settings.require(settings.app_database_url, "AVA_APP_DATABASE_URL"))
     try:
         async with engine.begin() as connection:
             return await work(connection)
