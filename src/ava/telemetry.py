@@ -45,6 +45,11 @@ HEARTBEAT_SECONDS = 900.0
 CHECK_TIMEOUT_SECONDS = 10.0
 FIRST_SERVER_ERROR = 500
 UNMATCHED_ROUTE = "unmatched"
+# Asked every minute or every few seconds by machines, never by a person: the bot's poll
+# for due summaries, compose's healthcheck and the uptime probe. Traced, they were most of
+# the ~5,000 traces a day the viewer keeps, pushing out real requests. Whether each service
+# is up is the heartbeat spans' job.
+UNTRACED_PATHS = frozenset({"/v1/daily-summaries/due", "/health", "/api/health"})
 
 tracer = trace.get_tracer("ava")
 
@@ -105,7 +110,7 @@ class TracingMiddleware:
         receive: Callable[..., Awaitable[Any]],
         send: Callable[..., Awaitable[Any]],
     ) -> None:
-        if scope["type"] != "http":
+        if scope["type"] != "http" or scope["path"] in UNTRACED_PATHS:
             await self.app(scope, receive, send)
             return
         headers = {

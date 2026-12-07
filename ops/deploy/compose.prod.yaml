@@ -67,6 +67,19 @@ services:
       - ava-files:/app/data/files
     # The language check (D41) adds up to 39 MB once all its models have loaded.
     mem_limit: 384m
+    # Ready once it answers GET /health, which checks its database. The bot and the web
+    # wait for it: they used to start first and fail their first calls on every restart.
+    # The image has Python but no curl. No start_interval: it needs Docker Engine 25.
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   # The owner's jobs, run on demand by cron (ops/backup/): purges, deletions, backups of
   # the files. Never started by `up`; the only app container with the owner's login.
@@ -83,6 +96,11 @@ services:
 
   bot:
     <<: *app
+    depends_on: &after_ava
+      migrate:
+        condition: service_completed_successfully
+      ava:
+        condition: service_healthy
     environment:
       AVA_URL: http://ava:8000
     command: ["ava-bot", "run"]
@@ -91,6 +109,7 @@ services:
 
   web:
     <<: *app
+    depends_on: *after_ava
     environment:
       AVA_URL: http://ava:8000
     command: ["ava-web", "run", "--host", "0.0.0.0", "--port", "8080"]
