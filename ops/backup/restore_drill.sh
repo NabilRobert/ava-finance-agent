@@ -3,20 +3,23 @@
 # without anyone who left. Run on Arthur's machine from the repo, never on the server: it
 # needs the age private key, which never goes there.
 #
-# 1. check_bucket.sh merges every copy of the deletion list and checks no backup was
-#    overwritten.
+# 1. check_bucket.sh merges every copy of the deletion list (and, for a bucket, checks no
+#    backup was overwritten).
 # 2. The newest database dump and files archive are decrypted into a temporary folder.
 # 3. The dump is loaded into a throwaway Postgres on loopback, the files unpacked beside it.
 # 4. `ava deletions-reapply --yes` deletes whoever the backup still holds; a second look
 #    must find nobody back, or the drill fails.
 # Everything is removed at the end, container and decrypted copies included.
 #
-# Usage: restore_drill.sh <bucket> <age identity file> [endpoint url]
+# The backups come from a bucket, or from a folder: the Mac's pulled copies (D44), given as
+# a path with a slash, such as ~/YosanBackups.
+#
+# Usage: restore_drill.sh <bucket or folder> <age identity file> [endpoint url]
 set -euo pipefail
 umask 077
 
-USAGE="usage: restore_drill.sh <bucket> <age identity file> [endpoint url]"
-BUCKET="${1:?$USAGE}"
+USAGE="usage: restore_drill.sh <bucket or folder> <age identity file> [endpoint url]"
+SOURCE="${1:?$USAGE}"
 IDENTITY="${2:?$USAGE}"
 ENDPOINT="${3:-}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -28,25 +31,54 @@ PORT=55499  # loopback only; away from the local stack's 55450
 AWS=(aws)
 if [ -n "$ENDPOINT" ]; then AWS+=(--endpoint-url "$ENDPOINT"); fi
 
+# Bucket names can't hold a slash, so a slash means a folder.
+is_folder() {
+  case "$SOURCE" in */*) return 0 ;; *) return 1 ;; esac
+}
+
+# Prints the stamp of the newest night whose backup finished: backup_ava.sh writes its
+# marker last.
+newest_stamp() {
+  local marker
+  if is_folder; then
+    marker="$(find "$SOURCE/ava" -maxdepth 1 -name 'ava-complete-*' | sort | tail -1)"
+  else
+    marker="$("${AWS[@]}" s3api list-objects-v2 --bucket "$SOURCE" --prefix "ava/ava-complete-" \
+      --query 'Contents[].Key' --output text | tr '\t' '\n' | sed '/^None$/d;/^$/d' | sort | tail -1)"
+  fi
+  marker="${marker##*/}"
+  printf '%s' "${marker#ava-complete-}"
+}
+
+# Prints one backup file, still encrypted.
+read_backup() {
+  if is_folder; then
+    cat "$SOURCE/ava/$1"
+  else
+    "${AWS[@]}" s3 cp "s3://$SOURCE/ava/$1" -
+  fi
+}
+
 work="$(mktemp -d)"
 trap 'docker rm -f "$CONTAINER" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
 
-"$HERE/check_bucket.sh" "$BUCKET" "$work/deleted-owners.txt" "$ENDPOINT"
+"$HERE/check_bucket.sh" "$SOURCE" "$work/deleted-owners.txt" "$ENDPOINT"
 
-# The newest night whose backup finished: backup_ava.sh writes its marker last.
-newest_marker="$("${AWS[@]}" s3api list-objects-v2 --bucket "$BUCKET" --prefix "ava/ava-complete-" \
-  --query 'Contents[].Key' --output text | tr '\t' '\n' | sed '/^None$/d;/^$/d' | sort | tail -1)"
-if [ -z "$newest_marker" ]; then
-  echo "restore_drill: no complete backup under ava/ in $BUCKET" >&2
+stamp="$(newest_stamp)"
+if [ -z "$stamp" ]; then
+  echo "restore_drill: no complete backup under ava/ in $SOURCE" >&2
   exit 1
 fi
-stamp="${newest_marker#ava/ava-complete-}"
-db_key="ava/ava-db-$stamp.dump.age"
-files_key="ava/ava-files-$stamp.tar.age"
-echo "restore_drill: restoring $db_key and $files_key"
-"${AWS[@]}" s3 cp "s3://$BUCKET/$db_key" - | age -d -i "$IDENTITY" > "$work/ava.dump"
+db_name="ava-db-$stamp.dump.age"
+files_name="ava-files-$stamp.tar.age"
+if is_folder && { [ ! -e "$SOURCE/ava/$db_name" ] || [ ! -e "$SOURCE/ava/$files_name" ]; }; then
+  echo "restore_drill: the backup of $stamp has a marker but is missing a half: look first" >&2
+  exit 1
+fi
+echo "restore_drill: restoring $db_name and $files_name"
+read_backup "$db_name" | age -d -i "$IDENTITY" > "$work/ava.dump"
 mkdir "$work/files"
-"${AWS[@]}" s3 cp "s3://$BUCKET/$files_key" - | age -d -i "$IDENTITY" | tar -xf - -C "$work/files"
+read_backup "$files_name" | age -d -i "$IDENTITY" | tar -xf - -C "$work/files"
 
 docker run -d --name "$CONTAINER" -e POSTGRES_PASSWORD=drill \
   -p "127.0.0.1:$PORT:5432" "$POSTGRES_IMAGE" >/dev/null

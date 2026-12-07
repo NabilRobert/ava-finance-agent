@@ -1217,3 +1217,30 @@ got a summary at the wrong hour, and changing it meant finding the Account page.
 - **Rejected:** making it required (an approved person couldn't write anything until
   they answered four questions); a separate screen per question on the web (one screen
   of buttons is quicker to read and answer); a free text time zone (misread too easily).
+
+## D44: Backups stay on the server, and the Mac pulls a copy each day (settled 2026-12-07)
+
+**Context:** D38's backups went to an S3 bucket whose key couldn't delete. The AWS
+account is suspended, and Cloudflare R2 and Backblaze B2 both need a credit card, which
+isn't an option. Yosan went live on 2026-12-07 with no backups.
+
+**Decision:**
+- **On the server:** `backup_ava.sh` writes the same `age`-encrypted halves and marker
+  into a local folder (`BACKUP_DIR`) and, only after a complete backup, removes those
+  older than 6 days, so 7 nights are kept and N8's 7-day promise holds without a
+  lifecycle rule. `export_deletions.sh` merges the deletion list into the same folder.
+- **Off the server:** a launchd job on Arthur's Mac pulls the folder once a day with
+  `rsync --ignore-existing`, never `--delete`, keeps its own 7 days, and keeps every
+  version of the deletion list as a dated copy. The restore drill reads the Mac's copies.
+- **Rule 10's intent, without a bucket:** the server holds no login to the Mac, so a
+  taken-over server can't destroy the off-server copy. The pull's own key is limited on
+  the server to a read-only rsync of the backup folder (`rrsync -ro`, `restrict`).
+- **The S3 path stays** in the scripts, chosen by leaving `BACKUP_DIR` empty, so a bucket
+  can come back as a settings change.
+- **Rejected:** Cloudflare R2 and Backblaze B2 (both need a card); restic or borg to a
+  second server (no second server, and pruning needs a key that can delete); the server
+  pushing to the Mac (the server would then hold a login that can overwrite the off-
+  server copy); Google Drive through rclone (free, but rclone's Drive token can delete,
+  which breaks rule 10's intent).
+- **The cost:** the off-server copy is only as current as the Mac's last pull, and needs
+  the Mac on at some point each day (docs/backups.md, "Known limits").
