@@ -17,7 +17,7 @@ from sqlalchemy import select
 
 from ava.agreement import CURRENT_VERSION, Language, OperatorNotSetError, agreement_text
 from ava.agreement.acceptance import record_acceptance
-from ava.api_shared import CallerKey, require_caller, state_of
+from ava.api_shared import state_of
 from ava.content.tables import users
 from ava.metadata.vocabulary import AgreementChannel
 
@@ -39,10 +39,9 @@ class AcceptanceBody(BaseModel):
 
 @router.get("/v1/agreement")
 async def current_agreement(
-    request: Request, language: Annotated[Language, Query()] = "id", caller_key: CallerKey = None
+    request: Request, language: Annotated[Language, Query()] = "id"
 ) -> dict[str, object]:
     state = state_of(request)
-    require_caller(state, caller_key)
     try:
         text = agreement_text(language, state.operator.name, state.operator.contact)
     except OperatorNotSetError as error:
@@ -52,11 +51,10 @@ async def current_agreement(
 
 @router.post("/v1/people/{user_id}/agreement")
 async def accept_agreement(
-    request: Request, user_id: uuid.UUID, body: AcceptanceBody, caller_key: CallerKey = None
+    request: Request, user_id: uuid.UUID, body: AcceptanceBody
 ) -> dict[str, object]:
     """For someone who joined before this version: their name and status stay as they are."""
     state = state_of(request)
-    require_caller(state, caller_key)
     if body.version != CURRENT_VERSION:
         raise stale_agreement()
     async with state.engine.begin() as connection:

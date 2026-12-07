@@ -13,7 +13,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import exists, select
 
-from ava.api_shared import CallerKey, require_caller, state_of
+from ava.api_shared import state_of
 from ava.content.tables import users
 from ava.gates import not_pending
 from ava.metadata.vocabulary import OwnerKind
@@ -30,11 +30,8 @@ class RedeemBody(BaseModel):
 
 
 @router.post("/v1/people/{user_id}/signin-links")
-async def new_signin_link(
-    request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
-) -> dict[str, str]:
+async def new_signin_link(request: Request, user_id: uuid.UUID) -> dict[str, str]:
     state = state_of(request)
-    require_caller(state, caller_key)
     async with state.engine.begin() as connection:
         has_telegram = await connection.scalar(
             select(
@@ -48,11 +45,8 @@ async def new_signin_link(
 
 
 @router.post("/v1/signin-links/redeem")
-async def redeem_signin_link(
-    request: Request, body: RedeemBody, caller_key: CallerKey = None
-) -> dict[str, Any]:
+async def redeem_signin_link(request: Request, body: RedeemBody) -> dict[str, Any]:
     state = state_of(request)
-    require_caller(state, caller_key)
     async with state.engine.begin() as connection:
         person = await redeem_signin_token(connection, body.token, datetime.now(UTC))
     if person is None:
@@ -65,11 +59,8 @@ async def redeem_signin_link(
 
 
 @router.post("/v1/signin-links/preview")
-async def preview_signin_link(
-    request: Request, body: RedeemBody, caller_key: CallerKey = None
-) -> dict[str, str | None]:
+async def preview_signin_link(request: Request, body: RedeemBody) -> dict[str, str | None]:
     state = state_of(request)
-    require_caller(state, caller_key)
     async with state.engine.connect() as connection:
         preview = await preview_signin_token(connection, body.token, datetime.now(UTC))
     if preview is None:

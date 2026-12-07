@@ -25,7 +25,6 @@ from ava.api_shared import (
     CallerKey,
     IdempotencyKey,
     refusal_of,
-    require_caller,
     result_response,
     state_of,
 )
@@ -131,7 +130,6 @@ async def list_entries(
     request: Request, entry_filter: Annotated[EntryFilter, Query()], caller_key: CallerKey = None
 ) -> dict[str, Any] | JSONResponse:
     state = state_of(request)
-    require_caller(state, caller_key)
     admission = Admission(caller_key, None, entry_filter.user_id, entry_filter.business_id)
     query = EntryQuery(
         date_from=entry_filter.date_from,
@@ -168,7 +166,6 @@ async def entries_by_month(
     caller_key: CallerKey = None,
 ) -> dict[str, Any] | JSONResponse:
     state = state_of(request)
-    require_caller(state, caller_key)
     admission = Admission(caller_key, None, user_id, business_id)
     async with state.engine.connect() as connection:
         refusal = await refusal_of(connection, admission)
@@ -241,7 +238,6 @@ async def discard(
     caller_key: CallerKey = None,
 ) -> dict[str, str] | JSONResponse:
     state = state_of(request)
-    require_caller(state, caller_key)
     admission = Admission(caller_key, None, user_id, business_id)
     async with state.engine.begin() as connection:
         is_discarded = await discard_draft(connection, admission, draft_id)

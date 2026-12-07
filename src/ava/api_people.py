@@ -22,7 +22,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from ava.api_shared import AdminKey, CallerKey, refusal_of, require_admin, require_caller, state_of
+from ava.api_shared import AdminKey, CallerKey, refusal_of, require_admin, state_of
 from ava.approvals import decide, decide_business, decide_member, list_all_pending
 from ava.businesses import Joiner, businesses_of, create_business, create_invite, join_business
 from ava.fields import BusinessName, PersonName, Username
@@ -30,11 +30,10 @@ from ava.gates import Admission
 from ava.setup import reach_of
 
 
-def admin_only(request: Request, caller_key: CallerKey = None, admin_key: AdminKey = None) -> None:
-    """Both keys, on every admin route: the caller's and the admin's."""
-    state = state_of(request)
-    require_caller(state, caller_key)
-    require_admin(state, admin_key)
+def admin_only(request: Request, admin_key: AdminKey = None) -> None:
+    """The admin's key, on every admin route; the caller's is checked for every route
+    (`caller_only`, set by create_app)."""
+    require_admin(state_of(request), admin_key)
 
 
 router = APIRouter()
@@ -68,7 +67,6 @@ async def new_business(
     request: Request, body: NewBusinessBody, caller_key: CallerKey = None
 ) -> dict[str, Any] | JSONResponse:
     state = state_of(request)
-    require_caller(state, caller_key)
     async with state.engine.begin() as connection:
         refusal = await refusal_of(connection, Admission(caller_key, None, body.user_id, None))
         if refusal is not None:
@@ -82,7 +80,6 @@ async def my_businesses(
     request: Request, user_id: Annotated[uuid.UUID, Query()], caller_key: CallerKey = None
 ) -> dict[str, Any] | JSONResponse:
     state = state_of(request)
-    require_caller(state, caller_key)
     async with state.engine.connect() as connection:
         refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
         if refusal is not None:
@@ -91,11 +88,8 @@ async def my_businesses(
 
 
 @router.post("/v1/businesses/{business_id}/invites")
-async def new_invite(
-    request: Request, business_id: uuid.UUID, body: InviteBody, caller_key: CallerKey = None
-) -> dict[str, str]:
+async def new_invite(request: Request, business_id: uuid.UUID, body: InviteBody) -> dict[str, str]:
     state = state_of(request)
-    require_caller(state, caller_key)
     async with state.engine.begin() as connection:
         token = await create_invite(connection, body.user_id, business_id, datetime.now(UTC))
     if token is None:
@@ -106,9 +100,8 @@ async def new_invite(
 
 
 @router.post("/v1/businesses/join")
-async def join(request: Request, body: JoinBody, caller_key: CallerKey = None) -> JSONResponse:
+async def join(request: Request, body: JoinBody) -> JSONResponse:
     state = state_of(request)
-    require_caller(state, caller_key)
     joiner = Joiner(body.user_id, body.display_name, body.username)
     async with state.engine.begin() as connection:
         result = await join_business(connection, joiner, body.token, datetime.now(UTC))

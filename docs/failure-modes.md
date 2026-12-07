@@ -34,7 +34,7 @@ and what evidence we have. The design behind it is phase 4, section 6.
 
 | Reason | When | HTTP |
 |---|---|---|
-| `missing_key` | No caller key or no idempotency key | 401 |
+| `missing_key` | No idempotency key on a write (a missing or wrong caller key is refused earlier, by `caller_only`, with a plain 401 and no row) | 401 |
 | `unknown_user` | No such user, a declined one, or one being deleted | 404 |
 | `awaiting_approval` | A newcomer Arthur hasn't approved (D23) | 403 |
 | `agreement_needed` | A Telegram person who hasn't accepted the newest agreement that needs it (D35) | 403 |

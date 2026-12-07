@@ -14,7 +14,15 @@ from ava.content.tables import attachments, owner_keys
 from ava.crypto import open_sealed, unwrap_data_key
 from ava.file_store import FileStore
 from ava.metadata.tables import requests, steps
-from tests.ava_client import MASTER_KEY, add_person, attach_form, ava_client, headers, jpeg
+from tests.ava_client import (
+    CALLER_KEY,
+    MASTER_KEY,
+    add_person,
+    attach_form,
+    ava_client,
+    headers,
+    jpeg,
+)
 from tests.conftest import Databases
 
 
@@ -75,7 +83,7 @@ async def test_the_stored_file_opens_with_the_owner_key_and_its_own_id(
 @pytest.mark.parametrize(
     ("case", "status", "reason"),
     [
-        ("no caller key", 401, "missing_key"),
+        ("no idempotency key", 401, "missing_key"),
         ("no amount", 422, "missing_transaction_fields"),
         ("not rupiah", 422, "missing_transaction_fields"),
         ("unknown user", 404, "unknown_user"),
@@ -87,8 +95,8 @@ async def test_each_gate_refuses_and_records_its_reason(
 ) -> None:
     user_id = await add_person(databases.app)
     form, request_headers = attach_form(user_id), headers()
-    if case == "no caller key":
-        request_headers = headers(caller_key=None)
+    if case == "no idempotency key":
+        request_headers = {"X-Caller-Key": CALLER_KEY}
     elif case == "no amount":
         form = attach_form(user_id, amount_minor=None)
     elif case == "not rupiah":
@@ -104,6 +112,16 @@ async def test_each_gate_refuses_and_records_its_reason(
             await connection.execute(select(requests.c.status, requests.c.refusal_reason))
         ).one()
     assert tuple(recorded) == ("refused", reason)
+    assert await _count(databases, attachments) == 0
+
+
+async def test_no_caller_key_is_refused_before_the_gates_and_leaves_no_row(
+    databases: Databases,
+) -> None:
+    user_id = await add_person(databases.app)
+    got_status, body = await _post(databases, attach_form(user_id), headers(caller_key=None))
+    assert (got_status, body) == (401, {"detail": "missing or wrong X-Caller-Key"})
+    assert await _count(databases, requests) == 0
     assert await _count(databases, attachments) == 0
 
 
