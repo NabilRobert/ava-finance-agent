@@ -35,6 +35,7 @@ from tests.conftest import Databases
 from tests.fake_telegram import FAKE_TOKEN, FakeSession
 from tests.scripted_model import failing_model, services_with
 from tests.spans import named as named_by_anyone
+from tests.waiting import wait_until
 
 SECRET_TEXT = "gaji 5jt dari kantor"  # noqa: S105 -- a message no span may carry
 
@@ -198,12 +199,14 @@ async def test_heartbeats_keep_coming_until_the_service_stops(spans: InMemorySpa
     async def fine() -> None:
         return None
 
+    def beats() -> int:
+        return len(named(spans, HEARTBEAT_SPAN))
+
     async with heartbeat(fine, interval_seconds=0.01):
-        await asyncio.sleep(0.1)
-    stopped_at = len(named(spans, HEARTBEAT_SPAN))
-    await asyncio.sleep(0.05)
-    assert stopped_at >= 3
-    assert len(named(spans, HEARTBEAT_SPAN)) == stopped_at
+        await wait_until(lambda: beats() >= 3, "three heartbeats")
+    stopped_at = beats()
+    await asyncio.sleep(0.05)  # a few intervals in which no beat may come
+    assert beats() == stopped_at
 
 
 async def test_avas_heartbeat_checks_its_database(databases: Databases) -> None:
@@ -219,7 +222,7 @@ async def test_the_bots_heartbeat_asks_telegram_while_it_polls(
     session = FakeSession()
     beats = TelegramHeartbeat()
     await beats.start(Bot(FAKE_TOKEN, session=session))
-    await asyncio.sleep(0.01)
+    await wait_until(lambda: bool(named(spans, HEARTBEAT_SPAN)), "the first heartbeat")
     await beats.stop()
     [beat] = named(spans, HEARTBEAT_SPAN)
     assert beat.attributes is not None and beat.attributes[HEARTBEAT_HEALTHY] is True

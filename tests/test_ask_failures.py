@@ -21,6 +21,7 @@ from ava.settings import AvaSettings
 from tests.ava_client import CALLER_KEY, add_person
 from tests.conftest import Databases
 from tests.scripted_model import failing_model, services_with, slow_model
+from tests.waiting import wait_until
 
 QUESTION = "What did I pay for internet in March?"
 
@@ -142,7 +143,7 @@ async def test_a_caller_leaving_while_waiting_for_a_model_slot_is_not_left_runni
     holding = asyncio.create_task(hold_the_slot())
     await first_words.wait()
     waiting = asyncio.create_task(wait_for_the_slot())
-    await asyncio.sleep(0.2)  # parked in Ticket.turn(), waiting for the one slot
+    await wait_until(lambda: services.shedder.waiting == 1, "the second question to wait")
     for task in (waiting, holding):  # what the server does when the callers disconnect
         task.cancel()
         with contextlib.suppress(asyncio.CancelledError):
