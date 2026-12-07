@@ -26,7 +26,10 @@ server. `ava.example.com` stands for the web app's real name.
    (it goes inside a URL). The database passwords and the owner's login go only
    in `owner.env`, which only the database, `migrate` and `jobs` read: the app
    containers never hold a login that can delete people (D38). Never paste a
-   secret into a chat or a commit.
+   secret into a chat or a commit. `AVA_OPERATOR_NAME` and `AVA_OPERATOR_CONTACT`
+   aren't secrets but must be set: the agreement names them, and without them it
+   can't be shown or accepted. Keep a copy of `AVA_MASTER_KEY` in a password
+   manager: a restored backup can't be read without it (docs/backups.md).
 4. **Start it.**
 
    ```bash
@@ -37,8 +40,10 @@ server. `ava.example.com` stands for the web app's real name.
    docker compose -f compose.prod.yaml ps
    ```
 
-   `migrate` should show "exited (0)"; the rest "running". Check memory with
-   `docker stats --no-stream` against the caps in the compose file.
+   `migrate` should show "exited (0)"; `ava` "running (healthy)" once its
+   `GET /health` answers, and the bot and the web start only then; the rest
+   "running". Check memory with `docker stats --no-stream` against the caps in
+   the compose file.
 5. **The help pages** (once, about $0.00002):
 
    ```bash
@@ -100,7 +105,15 @@ After restoring a backup, always run `ava deletions-reapply` the same way
 git pull && docker compose -f compose.prod.yaml up -d --build
 ```
 
-`migrate` runs again first; the services start only when it succeeds.
+`migrate` runs again first; the services start only when it succeeds. Every app
+service, `jobs` included, runs the one `ava-app` image this builds, so the nightly
+jobs always run the deployed code. (Before that change `jobs` had its own image,
+built once and never again; if an `ava-jobs` image is still there, `docker image rm
+ava-jobs` frees its space.)
+
+An uptime probe should ask `GET /api/health`: it answers while the web back end is up,
+without asking Yosan, and isn't traced. `GET /health` on Yosan itself (inside the
+compose network) also checks its database; compose's healthcheck uses it.
 
 ## When something is wrong
 

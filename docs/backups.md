@@ -62,7 +62,8 @@ The rules they keep:
    ```
 
    Set `BACKUP_DIR=/home/ubuntu/backups/yosan` and `AGE_RECIPIENT`; the `S3_*` keys stay
-   empty. Add both jobs to the crontab of the account that runs Docker, then run
+   empty. Both scripts run the `ava-app` image that `up -d --build` makes, and stop if
+   it's missing rather than let compose build it into the backup. Add both jobs to the crontab of the account that runs Docker, then run
    `backup_ava.sh` once by hand:
 
    ```text
@@ -94,7 +95,10 @@ The rules they keep:
    cp ops/backup/pull.env.example ~/.yosan-pull.env && chmod 600 ~/.yosan-pull.env
    ```
 
-   Fill in `PULL_FROM` and `PULL_SSH_KEY`, then install the job and run it once:
+   The pull needs GNU rsync (`brew install rsync`): the server's `rrsync` refuses
+   the command macOS's own rsync (openrsync) sends. The job finds Homebrew's first
+   on its `PATH`. Fill in `PULL_FROM` and `PULL_SSH_KEY`, then install the job and
+   run it once:
 
    ```bash
    ops/backup/install_pull_job.sh ~/.yosan-pull.env
@@ -129,7 +133,10 @@ Tested on 2026-12-06 without the bucket, with migration 0021 in the dump: a back
 taken through `age`, one person deleted after it, the backup restored as the drill
 does it into a throwaway Postgres. `ava deletions-reapply` without `--yes` showed that
 person and deleted nobody; with `--yes` it deleted them; a second look found nobody
-back, and the person who stayed was still there. On 2026-12-07 the drill ran in
+back, and the person who stayed was still there. On 2026-12-07 the first real pull
+from the server and the drill on it passed. The first backup before it had failed the
+drill: compose built the missing `jobs` image during the backup and its build log went
+into the files archive, hence `require_app_image`. Earlier that day the drill ran in
 folder mode as written above, on a real `age` backup of the local database and files
 with two dated list copies, and passed; with the files half removed, it stopped and
 said so. The scripts' folder mode and the pull are tested in
