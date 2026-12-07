@@ -778,7 +778,7 @@ flowchart LR
 | Block check | A dbt test that stops the marts from updating when it fails | `transform/models/staging/schema.yml` |
 | Warn check | A dbt test that only warns: the hourly volume far from usual | `transform/tests/generic/hourly_volume_is_usual.sql` |
 | Freshness | Fails when Yosan's newest row is over 2 hours old; a check you run by hand, not an alert | `transform/models/staging/sources.yml`, `ava-pipeline freshness` |
-| Keyed pseudonym | An owner's id hashed with a secret key: the same owner always gets the same key, which can't be turned back into the id | `transform/macros/owner_key.sql` |
+| Keyed pseudonym | An owner's id hashed with a secret key (`AVA_OWNER_PSEUDONYM_KEY`, no default: the build refuses without it): the same owner always gets the same key, which can't be turned back into the id | `transform/macros/owner_key.sql` |
 | Rule baseline | The simplest failure label, from the error type; the LLM classifier must beat it | `transform/seeds/rule_labels.csv` |
 | Failure classifier | A small model call that labels why a failed run failed, from its steps only (never its question); it ships only if it beats the rule baseline by 10 points of macro-F1 | `src/pipeline/classifier/`, `ava-pipeline classify-eval` |
 | Macro-F1 | The F1 score of each label, averaged, so a rare label counts as much as a common one | `classifier/evaluate.py` |

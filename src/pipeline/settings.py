@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     # doesn't run. The services must send traces (OTEL_EXPORTER_OTLP_ENDPOINT) for it to see.
     traces_query_url: str | None = None
     watched_services: list[str] = Field(default_factory=lambda: ["ava", "ava-bot", "ava-web"])
+    # The key behind owners' pseudonyms in the marts (transform/macros/owner_key.sql). dbt
+    # reads it from its environment, so run_dbt passes it on from .env too.
+    owner_pseudonym_key: str | None = None
     # The marts, copied for the Evidence dashboard (dashboard/, D12).
     dashboard_path: Path = Path("data/dashboard.duckdb")
     # Written by `generate`; the BigQuery load accepts only these owners (D29).

@@ -44,6 +44,7 @@ services:
       AVA_PIPELINE_DATABASE_URL: postgresql+asyncpg://ava_pipeline@db:5432/ava
       AVA_WAREHOUSE_PATH: /app/data/warehouse.duckdb
       AVA_LAKE_DIR: /app/data/lake
+      AVA_OWNER_PSEUDONYM_KEY: local-development-key  # synthetic data only (owner_key.sql)
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
