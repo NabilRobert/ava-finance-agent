@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from ava.api import create_app
 from ava.ask import AskServices
 from ava.models import build_ask_services
+from ava.rate_limits import PersonLimits
 from ava.settings import AvaSettings
 from evals.cases import build_cases, suite_ledgers
 from evals.suite import SuiteAva, ava_answers
@@ -35,6 +36,7 @@ run_eval = cast(EvalRunner, eval_async)
 
 UNUSED_MODEL = "mockllm/model"  # Inspect needs one; Ava's own model does the work
 REQUEST_TIMEOUT_SECONDS = 90.0
+SUITE_QUESTION_LIMIT = 100_000  # no real limit: the suite is the only asker
 AT_ONCE = 2  # cases asked together: Ava's load shedding refuses more than her model slots
 
 
@@ -43,6 +45,12 @@ class SuiteRun:
     epochs: int = 1  # how many times each case is asked; the gate wants several
     limit: int | None = None
     log_dir: Path = Path("evals/logs")
+
+
+def without_person_limits(services: AskServices) -> AskServices:
+    """The suite asks each synthetic owner far more than ten questions in ten minutes, the
+    limit that guards real people (D38); it measures answers, not that limit."""
+    return replace(services, limits=PersonLimits(questions=SUITE_QUESTION_LIMIT))
 
 
 def judging_everything(services: AskServices) -> AskServices:
@@ -62,11 +70,22 @@ def summarize(log: EvalLog) -> dict[str, Any]:
             tally = per_scorer.setdefault(name, [0, 0])
             tally[0] += int(score.value == "C")
             tally[1] += 1
-    shares: dict[str, float] = {}
-    for result in log.results.scores if log.results else []:
-        for metric in result.metrics.values():
-            shares[result.name] = round(metric.value, 4)
-    return {"cases": cases, "shares": shares, "epochs": log.eval.config.epochs or 1}
+    return {"cases": cases, "shares": shares_of(cases), "epochs": log.eval.config.epochs or 1}
+
+
+def shares_of(cases: dict[str, dict[str, list[int]]]) -> dict[str, float]:
+    """Each scorer's passes over its graded answers, from the per-case tallies.
+
+    Not Inspect's metrics: with more than one epoch Inspect averages a case's answers
+    into a number before a metric sees them, so a metric checking for "C" found none.
+    """
+    totals: dict[str, list[int]] = {}
+    for per_scorer in cases.values():
+        for name, (passes, graded) in per_scorer.items():
+            total = totals.setdefault(name, [0, 0])
+            total[0] += passes
+            total[1] += graded
+    return {name: round(passes / graded, 4) for name, (passes, graded) in totals.items() if graded}
 
 
 async def run_suite(
@@ -76,7 +95,9 @@ async def run_suite(
     ledgers = suite_ledgers()
     cases = build_cases(ledgers)[: run.limit]
     await seed(engine, ledgers)
-    chosen = judging_everything(services or build_ask_services(settings, caller_key))
+    chosen = without_person_limits(
+        judging_everything(services or build_ask_services(settings, caller_key))
+    )
     app = create_app(settings, engine, chosen)
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(

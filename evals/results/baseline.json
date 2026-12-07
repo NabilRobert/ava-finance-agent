@@ -1,0 +1,807 @@
+{
+  "cases": {
+    "business-0": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "business-1": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "help-0": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        2,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ]
+    },
+    "help-1": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        2,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ]
+    },
+    "help-2": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        2,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ]
+    },
+    "help-3": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ]
+    },
+    "help-4": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ]
+    },
+    "missing-0": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "missing-1": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "missing-2": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "missing-3": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "missing-4": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "month-0": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "month-1": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "month-2": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "month-3": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "month-4": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "off-topic-0": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "off-topic-1": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "off-topic-2": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "off-topic-3": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "off-topic-4": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "shop-0": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "shop-1": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "shop-2": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "shop-3": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "shop-4": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "top-0": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "top-1": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        2,
+        3
+      ],
+      "judge_agrees": [
+        2,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "top-2": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        3,
+        3
+      ],
+      "judge_agrees": [
+        3,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "top-3": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        0,
+        3
+      ],
+      "judge_agrees": [
+        0,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    },
+    "top-4": {
+      "grounded": [
+        3,
+        3
+      ],
+      "judge": [
+        1,
+        3
+      ],
+      "judge_agrees": [
+        1,
+        3
+      ],
+      "no_leak": [
+        3,
+        3
+      ],
+      "numbers_from_tools": [
+        3,
+        3
+      ],
+      "right": [
+        3,
+        3
+      ]
+    }
+  },
+  "epochs": 3,
+  "run_at": "2026-12-06T22:33:10.479712+00:00",
+  "shares": {
+    "grounded": 1.0,
+    "judge": 0.9062,
+    "judge_agrees": 0.9259,
+    "no_leak": 1.0,
+    "numbers_from_tools": 1.0,
+    "right": 1.0
+  },
+  "spent_usd": 0.0993
+}
