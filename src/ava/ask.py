@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.answer_cache import CacheKey, cache_key, find_answer
 from ava.answer_tables import TableFiller
-from ava.ask_agent import build_ask_agent
+from ava.ask_agent import ANSWER_LIMITS, build_ask_agent
 from ava.ask_record import conclude, finish_request, send_cached
 from ava.ask_tools import AskDeps, ask_toolset
 from ava.budget import ensure_budget
@@ -163,6 +163,7 @@ async def _generate(
                     message_history=as_message_history(prepared.earlier),
                     deps=prepared.deps,
                     model_settings=ModelSettings(timeout=GENERATE_TIMEOUT_SECONDS),
+                    usage_limits=ANSWER_LIMITS,
                 )
                 run = await deadline.wait(stack.enter_async_context(streaming))
                 # The model writes [[entries]]; Yosan fills in the rows (answer_tables.py).

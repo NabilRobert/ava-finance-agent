@@ -311,6 +311,15 @@ lets it use Ava's MCP tools, streams the answer, and returns token counts.
 - **Beat:** a hand-written loop over the openai SDK (more code for the same
   tool calling and streaming); LangChain (heavier, and not Arthur's stack).
 
+**Addendum (2026-12-07):** each Agent is built once and reused (`src/ava/ask_agent.py`, and
+one per `ModelCategoriser`), as PydanticAI intends; what changes per call comes in its
+deps, and the text sent is pinned byte for byte (`tests/test_model_prompts.py`). An answer
+is capped at 6 model requests and 6 tool calls (`ANSWER_LIMITS`): good answers on the real
+model called 0 to 2 tools in the 50 saved benchmark runs, at most 3 in the synthetic week.
+Before, only the 30 s deadline stopped a model calling tools in a loop, after many paid
+calls. Past a limit the step fails as `model_error`; a new error type was rejected since it
+needs a migration of the `steps.error_type` constraint for no reader that needs it.
+
 ## D17: Ava's own Postgres, and Ava keeps its own entries (settled 2026-12-04)
 
 **Decision:** Ava's data lives in its own PostgreSQL 16, separate from
