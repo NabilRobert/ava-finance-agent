@@ -23,14 +23,21 @@ import json
 import logging
 import uuid
 from collections.abc import AsyncGenerator
-from datetime import date
 from typing import Annotated, Any
 
 import httpx
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
+from ava.request_fields import (
+    ConfirmFields,
+    EntryChangeFields,
+    EntryFilterFields,
+    EntryFormFields,
+    MessageFields,
+    QuestionFields,
+)
 from ava_client import owned_body
 from web.sessions import Change, Person
 from web.state import YOSAN_FAILED, forwarded, web_state
@@ -39,48 +46,6 @@ router = APIRouter()
 log = logging.getLogger(__name__)
 WEB_CHANNEL = "web"  # where Ava's Ask thread says a message came from (D37)
 BusinessId = Annotated[uuid.UUID | None, Query()]
-
-
-class EntryFilter(BaseModel):
-    business_id: uuid.UUID | None = None
-    date_from: date | None = None
-    date_to: date | None = None
-    direction: str | None = None
-
-
-class MessageBody(BaseModel):
-    text: str = Field(min_length=1, max_length=4096)
-    business_id: uuid.UUID | None = None
-
-
-class FormBody(BaseModel):
-    transaction_name: str = Field(min_length=1, max_length=200)
-    amount_minor: int
-    direction: str = "spending"
-    occurred_on: date
-    business_id: uuid.UUID | None = None
-    currency: str | None = None  # IDR or JPY; Ava checks it (D39)
-
-
-class ConfirmBody(BaseModel):
-    amount_minor: int | None = None
-    category: str | None = Field(default=None, min_length=1, max_length=40)  # D31
-    business_id: uuid.UUID | None = None
-
-
-class EntryChangeBody(BaseModel):
-    transaction_name: str | None = Field(default=None, min_length=1, max_length=200)
-    amount_minor: int | None = None
-    occurred_on: date | None = None
-    direction: str | None = None
-    category: str | None = Field(default=None, min_length=1, max_length=40)
-    remember_category: bool = False  # "Ingat untuk …" (D31)
-    business_id: uuid.UUID | None = None
-
-
-class QuestionBody(BaseModel):
-    question: str = Field(min_length=1, max_length=2000)
-    business_id: uuid.UUID | None = None
 
 
 def business_text(business_id: uuid.UUID | None) -> str | None:
@@ -95,7 +60,7 @@ def _body(person_id: str, body: BaseModel) -> dict[str, Any]:
 
 @router.get("/api/entries")
 async def list_entries(
-    request: Request, person: Person, entry_filter: Annotated[EntryFilter, Query()]
+    request: Request, person: Person, entry_filter: Annotated[EntryFilterFields, Query()]
 ) -> JSONResponse:
     params = _body(person.user_id, entry_filter)
     return forwarded(await web_state(request).ava.call("GET", "/v1/entries", params=params))
@@ -113,13 +78,13 @@ async def entries_by_month(
 
 
 @router.post("/api/entries/drafts")
-async def draft_from_message(request: Request, person: Change, body: MessageBody) -> JSONResponse:
+async def draft_from_message(request: Request, person: Change, body: MessageFields) -> JSONResponse:
     ava_body = {**_body(person.user_id, body), "channel": WEB_CHANNEL}
     return forwarded(await web_state(request).ava.call("POST", "/v1/entries/drafts", body=ava_body))
 
 
 @router.post("/api/entries/drafts/form")
-async def draft_from_form(request: Request, person: Change, body: FormBody) -> JSONResponse:
+async def draft_from_form(request: Request, person: Change, body: EntryFormFields) -> JSONResponse:
     ava_body = _body(person.user_id, body)
     path = "/v1/entries/drafts/form"
     return forwarded(await web_state(request).ava.call("POST", path, body=ava_body))
@@ -127,7 +92,7 @@ async def draft_from_form(request: Request, person: Change, body: FormBody) -> J
 
 @router.post("/api/entries/drafts/{draft_id}/confirm")
 async def confirm(
-    request: Request, person: Change, draft_id: uuid.UUID, body: ConfirmBody
+    request: Request, person: Change, draft_id: uuid.UUID, body: ConfirmFields
 ) -> JSONResponse:
     path = f"/v1/entries/drafts/{draft_id}/confirm"
     ava_body = _body(person.user_id, body)
@@ -145,7 +110,7 @@ async def discard(
 
 @router.patch("/api/entries/{entry_id}")
 async def change_saved(
-    request: Request, person: Change, entry_id: uuid.UUID, body: EntryChangeBody
+    request: Request, person: Change, entry_id: uuid.UUID, body: EntryChangeFields
 ) -> JSONResponse:
     ava_body = _body(person.user_id, body)
     path = f"/v1/entries/{entry_id}"
@@ -162,7 +127,7 @@ async def delete_saved(
 
 
 @router.post("/api/questions")
-async def ask(request: Request, person: Change, body: QuestionBody) -> StreamingResponse:
+async def ask(request: Request, person: Change, body: QuestionFields) -> StreamingResponse:
     """Ava's events, one JSON object per line; a refusal is one line with its reason."""
     ava = web_state(request).ava
 

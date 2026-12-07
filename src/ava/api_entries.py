@@ -12,11 +12,10 @@ Changing and deleting a saved entry are in api_saved_entries.py.
 
 import uuid
 from datetime import date
-from typing import Annotated, Any, Self
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api_chat import gone_draft, keep_draft_exchange, record_saved_draft
@@ -34,15 +33,17 @@ from ava.confirm import ConfirmRequest, Corrections, confirm_draft, discard_draf
 from ava.content.chat_tables import ChatChannel, DraftOutcome
 from ava.drafts import DraftRequest, FormDraftRequest, draft_entry, draft_from_form
 from ava.entries import EntryQuery, EntrySearch, find_entries, monthly_totals
-from ava.fields import CategoryName, EntryName, FreeText
 from ava.gates import Admission
-from ava.metadata.vocabulary import EntryDirection
 from ava.owners import owner_home_currency, owner_of, owner_today
-from ava.parsing.amount import MAX_ENTRY_RUPIAH, MAX_ENTRY_YEN, Currency
 from ava.parsing.home_currency import MAX_ENTRY_BY_CURRENCY
 from ava.receipts import receipts_for
+from ava.request_fields import (
+    ConfirmFields,
+    EntryFilterFields,
+    EntryFormFields,
+    MessageFields,
+)
 
-MAX_MESSAGE_CHARS = 4096  # Telegram's limit on one text message
 # A confirm that can't go ahead, as HTTP.
 CONFIRM_PROBLEM_STATUS = {"draft_not_found": 404, "choose_amount": 409, "amount_out_of_range": 422}
 UNPROCESSABLE = 422
@@ -58,48 +59,21 @@ def first_of_month_back(today: date, months: int) -> date:
     return date(month_index // MONTHS_PER_YEAR, month_index % MONTHS_PER_YEAR + 1, 1)
 
 
-class DraftBody(BaseModel):
+class DraftBody(MessageFields):
     user_id: uuid.UUID
-    business_id: uuid.UUID | None = None
-    text: FreeText = Field(min_length=1, max_length=MAX_MESSAGE_CHARS)
     channel: ChatChannel | None = None  # where it was written; None: not in the Ask thread
 
 
-class EntryFilter(BaseModel):
+class EntryFilter(EntryFilterFields):
     user_id: uuid.UUID
-    business_id: uuid.UUID | None = None
-    date_from: date | None = None
-    date_to: date | None = None
-    direction: EntryDirection | None = None
 
 
-class FormDraftBody(BaseModel):
+class FormDraftBody(EntryFormFields):
     user_id: uuid.UUID
-    business_id: uuid.UUID | None = None
-    transaction_name: EntryName
-    amount_minor: int = Field(gt=0, le=MAX_ENTRY_RUPIAH)
-    direction: EntryDirection = EntryDirection.SPENDING
-    occurred_on: date
-    currency: Currency | None = None  # None: the person's home currency (D39)
-
-    @model_validator(mode="after")
-    def yen_fits_its_ledger_and_limit(self) -> Self:
-        if self.currency is not Currency.JPY:
-            return self
-        if self.business_id is not None:
-            raise ValueError("yen is kept in a person's own notes only, not a business's (D39)")
-        if self.amount_minor > MAX_ENTRY_YEN:
-            raise ValueError(f"a yen entry is at most ¥{MAX_ENTRY_YEN:,}")
-        return self
 
 
-class ConfirmBody(BaseModel):
+class ConfirmBody(ConfirmFields):
     user_id: uuid.UUID
-    business_id: uuid.UUID | None = None
-    amount_minor: int | None = None
-    category: CategoryName | None = None
-    transaction_name: EntryName | None = None
-    occurred_on: date | None = None
 
 
 def categorising_of(state: AvaState) -> Categorising:

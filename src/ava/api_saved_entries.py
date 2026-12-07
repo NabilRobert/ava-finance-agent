@@ -6,35 +6,24 @@ DELETE /v1/entries/{entry_id}  delete it and its receipts
 
 import asyncio
 import uuid
-from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
 
 from ava.api_shared import CallerKey, refusal_of, state_of
 from ava.entry_changes import EntryChanges, EntryProblemError, change_entry, delete_entry
-from ava.fields import CategoryName, EntryName
 from ava.gates import Admission
-from ava.metadata.vocabulary import EntryDirection
 from ava.owners import owner_of
-from ava.parsing.amount import MAX_ENTRY_RUPIAH
+from ava.request_fields import EntryChangeFields
 
 ENTRY_PROBLEM_STATUS = {"entry_not_found": 404, "unknown_category": 422, "amount_out_of_range": 422}
 
 router = APIRouter()
 
 
-class EntryChangeBody(BaseModel):
+class EntryChangeBody(EntryChangeFields):
     user_id: uuid.UUID
-    business_id: uuid.UUID | None = None
-    transaction_name: EntryName | None = None
-    amount_minor: int | None = Field(default=None, gt=0, le=MAX_ENTRY_RUPIAH)
-    occurred_on: date | None = None
-    direction: EntryDirection | None = None
-    category: CategoryName | None = None
-    remember_category: bool = False
 
 
 def _entry_problem(problem: EntryProblemError) -> JSONResponse:

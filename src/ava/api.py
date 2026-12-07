@@ -64,13 +64,14 @@ from ava.attach import AttachKeys
 from ava.chat import Thread
 from ava.content.chat_tables import ChatChannel
 from ava.deletion import cancel_deletion, owner_exists, request_deletion
-from ava.fields import BIGINT_MAX, FreeText, PersonName, TelegramUserId, Username
+from ava.fields import BIGINT_MAX, PersonName, TelegramUserId, Username
 from ava.file_store import FileStore
 from ava.gates import Admission
 from ava.judge import finish_judging
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import AgreementChannel, OwnerKind
 from ava.models import build_ask_services
+from ava.request_fields import QuestionFields
 from ava.settings import AvaSettings
 from ava.setup import setup_state
 from ava.telemetry import FASTAPI_OWN_TELEMETRY_OFF, database_check, heartbeat, instrument_app
@@ -80,10 +81,8 @@ router = APIRouter()
 log = logging.getLogger(__name__)
 
 
-class QuestionBody(BaseModel):
+class QuestionBody(QuestionFields):
     user_id: uuid.UUID
-    business_id: uuid.UUID | None = None
-    question: FreeText = Field(min_length=1, max_length=2000)
     channel: ChatChannel | None = None  # where the person asked; None: one-shot, not kept
 
 
