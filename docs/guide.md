@@ -1134,6 +1134,14 @@ flowchart LR
   set `TimeZone = UTC`.
 - **dbt runs as a subprocess.** dbt-duckdb keeps its connection open inside
   a process, and DuckDB refuses a second connection with other settings.
+- **The web's response types are written by hand.** `web/src/lib/types.ts`
+  describes what Yosan and the web back end send, and `web/src/lib/api.ts` casts each
+  response to it (`as T`). Nothing checks one against the other, so a field renamed on
+  the Python side compiles fine and fails in the browser. Generating the types
+  (openapi-typescript from the OpenAPI schema) would first need a response model on
+  about 40 routes, since they return plain JSON; not worth it at this size. If the two
+  start to drift, that is the path: response models in Yosan's API, then generated
+  types.
 - **The model never chooses whose data it sees.** The owner travels in
   `AskDeps` (in-process) or a signed token in `_meta` (MCP), never in a tool
   argument a prompt could fill in.
