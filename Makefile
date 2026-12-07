@@ -2,7 +2,7 @@
 BASE ?= origin/main
 TEST_DB_PORT = 55450
 
-.PHONY: check commits secrets lint types tests hooks test-db dagster web evals
+.PHONY: check commits secrets lint types tests schema-check hooks test-db dagster web evals
 
 check: commits secrets lint types tests
 
@@ -24,6 +24,11 @@ types:
 
 tests:
 	uv run --frozen pytest
+
+# The Table definitions against the database the migrations build (alembic check). Part of
+# `tests` too; this runs it alone, for a quick look after writing a migration.
+schema-check:
+	uv run --frozen pytest tests/test_schema_drift.py
 
 # The Vue app's checks, as CI's web job runs them (needs Node 24).
 web:

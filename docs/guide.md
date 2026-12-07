@@ -971,6 +971,9 @@ flowchart LR
   amount's range): `src/ava/request_fields.py`; the web and Yosan's API both use it.
 - **Change how many model requests or tool calls one answer may make:**
   `MAX_MODEL_REQUESTS` and `MAX_TOOL_CALLS` in `src/ava/ask_agent.py`.
+- **Change a table:** write the migration and change the `Table` in `src/ava/content/`
+  or `src/ava/metadata/` together; `make schema-check` (alembic check, also in the
+  tests and CI) fails while the two differ.
 - **Stop tracing a path that machines poll:** add it to `UNTRACED_PATHS` in
   `src/ava/telemetry.py` (the bot's due-summary poll and the health routes are there).
 - **Update a base image:** look up the tag's new digest with
