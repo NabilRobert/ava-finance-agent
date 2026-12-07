@@ -13,6 +13,7 @@ dependencies = [
     "dagster==1.13.31",
     "dagster-dbt==0.29.31",
     "dbt-duckdb==1.11.1",
+    "dlt[duckdb,parquet]==1.33.0",
     "duckdb==2.0.1",
     "fastapi==0.165.1",
     # Imported directly by Ava, the bot and the web back end (the libraries use httpx2).
@@ -26,6 +27,7 @@ dependencies = [
     "pgvector==0.5.1",
     "pillow==13.0.0",
     "pillow-heif==1.9.0",
+    "psycopg[binary]==3.3.9",
     "pyarrow==26.0.1",
     "pydantic==2.14.4",
     "pydantic-ai-slim[mcp,openai]==2.56.0",
