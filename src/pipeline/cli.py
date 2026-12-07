@@ -13,8 +13,8 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-from sqlalchemy.ext.asyncio import create_async_engine
 
+from ava.engines import make_engine
 from pipeline.alerts import TelegramAlerts, alerts_from
 from pipeline.bigquery.cli import bigquery_app
 from pipeline.classifier.labels import read_label_studio_export
@@ -79,7 +79,7 @@ def generate(
 
 
 async def _generate(plan: WorldPlan) -> WorldSummary:
-    engine = create_async_engine(Settings().require_app_url())
+    engine = make_engine(Settings().require_app_url())
     try:
         return await generate_world(engine, plan)
     finally:
@@ -178,7 +178,7 @@ def backfill_command(since: DateOption, until: DateOption) -> None:
 
 async def _run(window: tuple[datetime, datetime] | None) -> list[RunLog]:
     settings = Settings()
-    source = create_async_engine(settings.require_pipeline_url())
+    source = make_engine(settings.require_pipeline_url())
     warehouse = open_warehouse(settings.warehouse_path)
     target = IngestTarget(source=source, warehouse=warehouse, lake_dir=settings.lake_dir)
     try:

@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.answer_cache import CacheKey, cache_key, find_answer
 from ava.answer_tables import TableFiller
-from ava.ask_prompts import RULES, SYSTEM_PROMPTS
+from ava.ask_agent import ANSWER_LIMITS, build_ask_agent
 from ava.ask_record import conclude, finish_request, send_cached
 from ava.ask_tools import AskDeps, ask_toolset
 from ava.budget import ensure_budget
@@ -43,7 +43,6 @@ from ava.owners import owner_of, owner_today
 from ava.rate_limits import PersonLimits
 from ava.recorded import refused
 from ava.recording import ModelUsage, Recorder, StepFailedError, model_error_type
-from ava.telemetry import MODEL_SPANS_WITHOUT_CONTENT
 
 GENERATE_TIMEOUT_SECONDS = 12.0  # silence from the model; the speed bar is 15 s (N7)
 # The whole answer, tool calls included: twice the bar, past which it has failed anyway.
@@ -65,6 +64,12 @@ class AskServices:
     categoriser: "Categoriser | None" = None
     judging: Judging | None = None  # grades a sample of answers (D33); None: no judge
     limits: PersonLimits = field(default_factory=PersonLimits)  # per person (D38, rule 12)
+    # Built from the model and the toolset, once (src/ava/ask_agent.py).
+    agent: Agent[AskDeps, str] = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        # Frozen: the one way to set a field derived from the others.
+        object.__setattr__(self, "agent", build_ask_agent(self.model, self.toolset))
 
 
 # Loads the thread's earlier turns (D37), called once the gates have let the person in.
@@ -129,6 +134,7 @@ async def _look_up_or_line_up(
     """A cached answer if there is one; otherwise the cap, then a place in the model's line."""
     admission = question.admission
     today = await owner_today(connection, admission.user_id)
+    deps.today = today
     earlier = await question.recall(connection) if question.recall else ()
     key, cached = None, None
     if not earlier:
@@ -147,24 +153,17 @@ async def _generate(
     prepared: PreparedAsk, services: AskServices, text: str, answer: list[str]
 ) -> AsyncGenerator[str]:
     """Streams the answer's words; a timeout or model error becomes a failed step."""
-    instructions = f"{SYSTEM_PROMPTS[prepared.deps.context]} {RULES.format(today=prepared.today)}"
-    agent = Agent(
-        services.model,
-        deps_type=AskDeps,
-        toolsets=[services.toolset],
-        instructions=instructions,
-        capabilities=[MODEL_SPANS_WITHOUT_CONTENT],
-    )
     with prepared.deps.recorder.step(StepKind.GENERATE) as usage:
         try:
             deadline = Deadline(ANSWER_DEADLINE_SECONDS)
             async with AsyncExitStack() as stack:
                 # Tool calls happen while the stream opens, so the opening is bounded too.
-                streaming = agent.run_stream(
+                streaming = services.agent.run_stream(
                     text,
                     message_history=as_message_history(prepared.earlier),
                     deps=prepared.deps,
                     model_settings=ModelSettings(timeout=GENERATE_TIMEOUT_SECONDS),
+                    usage_limits=ANSWER_LIMITS,
                 )
                 run = await deadline.wait(stack.enter_async_context(streaming))
                 # The model writes [[entries]]; Yosan fills in the rows (answer_tables.py).

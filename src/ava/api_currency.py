@@ -12,7 +12,7 @@ import uuid
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
-from ava.api_shared import CallerKey, require_caller, state_of
+from ava.api_shared import state_of
 from ava.gates import is_pending_deletion
 from ava.owners import home_currency_of, set_home_currency
 from ava.parsing.amount import Currency
@@ -30,11 +30,8 @@ def _unknown_person() -> HTTPException:
 
 
 @router.get("/v1/people/{user_id}/home-currency")
-async def read_home_currency(
-    request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
-) -> dict[str, str]:
+async def read_home_currency(request: Request, user_id: uuid.UUID) -> dict[str, str]:
     state = state_of(request)
-    require_caller(state, caller_key)
     async with state.engine.connect() as connection:
         currency = await home_currency_of(connection, user_id)
     if currency is None:
@@ -44,10 +41,9 @@ async def read_home_currency(
 
 @router.put("/v1/people/{user_id}/home-currency")
 async def change_home_currency(
-    request: Request, user_id: uuid.UUID, body: HomeCurrencyBody, caller_key: CallerKey = None
+    request: Request, user_id: uuid.UUID, body: HomeCurrencyBody
 ) -> dict[str, str]:
     state = state_of(request)
-    require_caller(state, caller_key)
     async with state.engine.begin() as connection:
         if await is_pending_deletion(connection, user_id):
             raise _unknown_person()

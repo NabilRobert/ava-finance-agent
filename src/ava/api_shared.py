@@ -70,8 +70,12 @@ def result_response(body: dict[str, Any]) -> JSONResponse:
     return JSONResponse(body, status_code=status)
 
 
-def require_caller(state: AvaState, caller_key: str | None) -> None:
-    if not hmac.compare_digest((caller_key or "").encode(), state.keys.caller_key.encode()):
+def caller_only(request: Request, caller_key: CallerKey = None) -> None:
+    """The caller's secret, on every route but /health. create_app sets it on each router as
+    it includes it, so a route added later is covered without a line of its own."""
+    if not hmac.compare_digest(
+        (caller_key or "").encode(), state_of(request).keys.caller_key.encode()
+    ):
         raise HTTPException(status_code=401, detail="missing or wrong X-Caller-Key")
 
 

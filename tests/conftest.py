@@ -46,7 +46,7 @@ def database_url(role: str, database: str) -> str:
     return f"postgresql+asyncpg://{role}@{host}/{database}"
 
 
-async def _run_as_admin(*statements: str, database: str | None = None) -> None:
+async def run_as_admin(*statements: str, database: str | None = None) -> None:
     """Runs outside a transaction, because CREATE DATABASE needs that."""
     url = _admin_url().replace("postgresql://", "postgresql+asyncpg://", 1)
     if database is not None:
@@ -76,18 +76,18 @@ def template_database() -> Iterator[str]:
     name = f"ava_template_{uuid.uuid4().hex[:8]}"
     roles_sql = (REPO_ROOT / "ops" / "db" / "roles.sql").read_text(encoding="utf-8")
     try:
-        asyncio.run(_run_as_admin(roles_sql, f'CREATE DATABASE "{name}" OWNER ava_owner'))
+        asyncio.run(run_as_admin(roles_sql, f'CREATE DATABASE "{name}" OWNER ava_owner'))
     except (OSError, TimeoutError, DBAPIError, OperationalError) as error:
         _skip_or_fail(f"no test Postgres at {_admin_url()} ({type(error).__name__})")
     extensions_sql = (REPO_ROOT / "ops" / "db" / "extensions.sql").read_text(encoding="utf-8")
-    asyncio.run(_run_as_admin(extensions_sql, database=name))
+    asyncio.run(run_as_admin(extensions_sql, database=name))
     config = Config(str(REPO_ROOT / "alembic.ini"))
     config.attributes["database_url"] = database_url("ava_owner", name)
     command.upgrade(config, "head")
     try:
         yield name
     finally:
-        asyncio.run(_run_as_admin(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
+        asyncio.run(run_as_admin(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
 
 
 @dataclass(frozen=True)
@@ -102,7 +102,7 @@ class Databases:
 @pytest.fixture
 async def databases(template_database: str) -> AsyncIterator[Databases]:
     name = f"ava_test_{uuid.uuid4().hex[:8]}"
-    await _run_as_admin(f'CREATE DATABASE "{name}" TEMPLATE "{template_database}" OWNER ava_owner')
+    await run_as_admin(f'CREATE DATABASE "{name}" TEMPLATE "{template_database}" OWNER ava_owner')
     engines = Databases(
         app=create_async_engine(database_url("ava_app", name)),
         pipeline=create_async_engine(database_url("ava_pipeline", name)),
@@ -113,7 +113,7 @@ async def databases(template_database: str) -> AsyncIterator[Databases]:
     finally:
         for engine in (engines.app, engines.pipeline, engines.owner):
             await engine.dispose()
-        await _run_as_admin(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
+        await run_as_admin(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
 
 
 @pytest.fixture

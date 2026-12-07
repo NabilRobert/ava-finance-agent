@@ -1,0 +1,77 @@
+"""The fields a person sends with an entry or a question, defined once.
+
+The web back end takes these from the browser as they are (`src/web/routes_entries.py`),
+then adds the signed-in person's id from the session. Yosan's API takes the same fields
+plus `user_id` (and, for a message or a question, the channel), by subclassing them in
+its route modules. So a limit or a type changes in one place, and the web refuses a bad
+value as Yosan would rather than passing it on.
+"""
+
+import uuid
+from datetime import date
+from typing import Self
+
+from pydantic import BaseModel, Field, model_validator
+
+from ava.fields import CategoryName, EntryName, FreeText
+from ava.metadata.vocabulary import EntryDirection
+from ava.parsing.amount import MAX_ENTRY_RUPIAH, MAX_ENTRY_YEN, Currency
+
+MAX_MESSAGE_CHARS = 4096  # Telegram's limit on one text message
+MAX_QUESTION_CHARS = 2000
+
+
+class EntryFilterFields(BaseModel):
+    business_id: uuid.UUID | None = None
+    date_from: date | None = None
+    date_to: date | None = None
+    direction: EntryDirection | None = None
+
+
+class MessageFields(BaseModel):
+    business_id: uuid.UUID | None = None
+    text: FreeText = Field(min_length=1, max_length=MAX_MESSAGE_CHARS)
+
+
+class EntryFormFields(BaseModel):
+    business_id: uuid.UUID | None = None
+    transaction_name: EntryName
+    amount_minor: int = Field(gt=0, le=MAX_ENTRY_RUPIAH)
+    direction: EntryDirection = EntryDirection.SPENDING
+    occurred_on: date
+    currency: Currency | None = None  # None: the person's home currency (D39)
+
+    @model_validator(mode="after")
+    def yen_fits_its_ledger_and_limit(self) -> Self:
+        if self.currency is not Currency.JPY:
+            return self
+        if self.business_id is not None:
+            raise ValueError("yen is kept in a person's own notes only, not a business's (D39)")
+        if self.amount_minor > MAX_ENTRY_YEN:
+            raise ValueError(f"a yen entry is at most ¥{MAX_ENTRY_YEN:,}")
+        return self
+
+
+class ConfirmFields(BaseModel):
+    """Corrections made while confirming a draft; each one left out keeps the draft's."""
+
+    business_id: uuid.UUID | None = None
+    amount_minor: int | None = None
+    category: CategoryName | None = None
+    transaction_name: EntryName | None = None
+    occurred_on: date | None = None
+
+
+class EntryChangeFields(BaseModel):
+    business_id: uuid.UUID | None = None
+    transaction_name: EntryName | None = None
+    amount_minor: int | None = Field(default=None, gt=0, le=MAX_ENTRY_RUPIAH)
+    occurred_on: date | None = None
+    direction: EntryDirection | None = None
+    category: CategoryName | None = None
+    remember_category: bool = False  # "Ingat untuk …" (D31)
+
+
+class QuestionFields(BaseModel):
+    business_id: uuid.UUID | None = None
+    question: FreeText = Field(min_length=1, max_length=MAX_QUESTION_CHARS)

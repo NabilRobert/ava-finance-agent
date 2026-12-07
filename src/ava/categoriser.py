@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
-from pydantic_ai import Agent, ModelRetry
+from pydantic_ai import Agent, ModelRetry, RunContext
 from pydantic_ai.models import Model
 
 from ava.metadata.vocabulary import ErrorType
@@ -44,36 +44,27 @@ class Categoriser(Protocol):
     async def guess(self, name: str, choices: Sequence[str]) -> Guess: ...
 
 
+@dataclass(frozen=True)
+class Choices:
+    """The categories one guess may pick from, the last being the fallback."""
+
+    names: tuple[str, ...]
+
+
 class ModelCategoriser:
-    """Raises StepFailedError when the model is slow, fails, or never names a category."""
+    """Raises StepFailedError when the model is slow, fails, or never names a category.
+
+    One Agent, built here and reused; each guess's choices come in its deps, read by the
+    instructions and the validator (tests/test_model_prompts.py pins the text sent)."""
 
     def __init__(self, model: Model | str, model_name: str) -> None:
-        self._model = model
         self._model_name = model_name
-
-    def _agent(self, choices: Sequence[str]) -> Agent[None, str]:
-        agent = Agent(
-            self._model,
-            output_type=str,
-            instructions=INSTRUCTIONS.format(choices=", ".join(choices), fallback=choices[-1]),
-            retries=CALL_RETRIES,
-            capabilities=[MODEL_SPANS_WITHOUT_CONTENT],
-        )
-
-        @agent.output_validator
-        def must_be_a_category(reply: str) -> str:
-            category = reply.strip().strip(".`'\"")
-            matches = [choice for choice in choices if choice.lower() == category.lower()]
-            if not matches:
-                raise ModelRetry(f"Reply with exactly one of: {', '.join(choices)}")
-            return matches[0]
-
-        return agent
+        self._agent = _build_agent(model)
 
     async def guess(self, name: str, choices: Sequence[str]) -> Guess:
         try:
             result = await asyncio.wait_for(
-                self._agent(choices).run(name), CATEGORISE_TIMEOUT_SECONDS
+                self._agent.run(name, deps=Choices(tuple(choices))), CATEGORISE_TIMEOUT_SECONDS
             )
         except TimeoutError as slow:
             raise StepFailedError(ErrorType.TIMEOUT) from slow
@@ -81,3 +72,29 @@ class ModelCategoriser:
             raise StepFailedError(ErrorType.MODEL_ERROR) from failure
         usage = ModelUsage(self._model_name, result.usage.input_tokens, result.usage.output_tokens)
         return Guess(result.output, usage)
+
+
+def _build_agent(model: Model | str) -> Agent[Choices, str]:
+    agent = Agent(
+        model,
+        deps_type=Choices,
+        output_type=str,
+        retries=CALL_RETRIES,
+        capabilities=[MODEL_SPANS_WITHOUT_CONTENT],
+    )
+
+    @agent.instructions
+    def with_these_choices(context: RunContext[Choices]) -> str:  # pyright: ignore[reportUnusedFunction]
+        names = context.deps.names
+        return INSTRUCTIONS.format(choices=", ".join(names), fallback=names[-1])
+
+    @agent.output_validator
+    def must_be_a_category(context: RunContext[Choices], reply: str) -> str:  # pyright: ignore[reportUnusedFunction]
+        names = context.deps.names
+        category = reply.strip().strip(".`'\"")
+        matches = [choice for choice in names if choice.lower() == category.lower()]
+        if not matches:
+            raise ModelRetry(f"Reply with exactly one of: {', '.join(names)}")
+        return matches[0]
+
+    return agent

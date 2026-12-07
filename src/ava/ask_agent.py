@@ -1,0 +1,44 @@
+"""The answer model's Agent, built once per AskServices and reused for every question.
+
+PydanticAI's agents are made once: the model and the tools are fixed for a run of Yosan.
+What changes per question, personal or business and the person's today, comes in AskDeps
+and is read by the instructions function, so the model is sent exactly the text it was
+sent when an Agent was built per question (tests/test_model_prompts.py pins it).
+
+ANSWER_LIMITS caps one answer's model requests and tool calls, so a model that keeps
+calling tools is stopped within a few calls, not by the 30 s deadline after many paid
+ones. Past a limit PydanticAI raises UsageLimitExceeded, which ask.py records as a failed
+GENERATE step (model_error), like any other model failure.
+"""
+
+from pydantic_ai import Agent, RunContext
+from pydantic_ai.models import Model
+from pydantic_ai.toolsets import AbstractToolset
+from pydantic_ai.usage import UsageLimits
+
+from ava.ask_prompts import RULES, SYSTEM_PROMPTS
+from ava.ask_tools import AskDeps
+from ava.telemetry import MODEL_SPANS_WITHOUT_CONTENT
+
+# How many tools good answers call: 0 to 2 in the 50 saved benchmark runs on the real model
+# (43 called one; data/benchmark/failed_runs.json), at most 3 in the synthetic week. Twice
+# the most seen, so a good answer never meets it.
+MAX_TOOL_CALLS = 6
+# A request per round of tool calls, plus the answer: three rounds and the answer are four.
+MAX_MODEL_REQUESTS = 6
+ANSWER_LIMITS = UsageLimits(request_limit=MAX_MODEL_REQUESTS, tool_calls_limit=MAX_TOOL_CALLS)
+
+
+def build_ask_agent(model: Model, toolset: AbstractToolset[AskDeps]) -> Agent[AskDeps, str]:
+    agent = Agent(
+        model,
+        deps_type=AskDeps,
+        toolsets=[toolset],
+        capabilities=[MODEL_SPANS_WITHOUT_CONTENT],
+    )
+
+    @agent.instructions
+    def for_this_question(context: RunContext[AskDeps]) -> str:  # pyright: ignore[reportUnusedFunction]
+        return f"{SYSTEM_PROMPTS[context.deps.context]} {RULES.format(today=context.deps.today)}"
+
+    return agent

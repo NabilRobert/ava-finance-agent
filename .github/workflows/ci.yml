@@ -57,6 +57,10 @@ jobs:
           sudo install gitleaks /usr/local/bin/gitleaks
           rm "${archive}"
       - run: make check
+      # Also inside `make check`; a step of its own so a drift between the Table
+      # definitions and the migrations shows by name in the run.
+      - name: Table definitions match the migrations (alembic check)
+        run: make schema-check
 
   # The Vue app (web/): type check, lint, format check, tests and the build,
   # the same as `npm run check` there (and `make web`).

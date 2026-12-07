@@ -23,7 +23,6 @@ from ava.api_shared import (
     CallerKey,
     IdempotencyKey,
     refusal_of,
-    require_caller,
     result_response,
     state_of,
 )
@@ -65,7 +64,6 @@ async def open_file(
     caller_key: CallerKey = None,
 ) -> Response:
     state = state_of(request)
-    require_caller(state, caller_key)
     admission = Admission(caller_key, None, query.user_id, query.business_id)
     async with state.engine.begin() as connection:
         refusal = await refusal_of(connection, admission)
@@ -98,7 +96,6 @@ async def delete_file(
     caller_key: CallerKey = None,
 ) -> dict[str, str] | JSONResponse:
     state = state_of(request)
-    require_caller(state, caller_key)
     admission = Admission(caller_key, None, whose.user_id, whose.business_id)
     async with state.engine.begin() as connection:
         refusal = await refusal_of(connection, admission)

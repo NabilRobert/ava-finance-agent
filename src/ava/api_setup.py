@@ -14,7 +14,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
-from ava.api_shared import CallerKey, require_caller, state_of
+from ava.api_shared import state_of
 from ava.gates import is_pending_deletion
 from ava.parsing.amount import Currency
 from ava.setup import SetupChoices, finish_setup
@@ -34,11 +34,8 @@ class SetupBody(BaseModel):
 
 
 @router.put("/v1/people/{user_id}/setup")
-async def save_setup(
-    request: Request, user_id: uuid.UUID, body: SetupBody, caller_key: CallerKey = None
-) -> dict[str, str]:
+async def save_setup(request: Request, user_id: uuid.UUID, body: SetupBody) -> dict[str, str]:
     state = state_of(request)
-    require_caller(state, caller_key)
     choices = SetupChoices(
         body.language, body.home_currency, body.summary_at, body.is_summary_enabled, body.time_zone
     )

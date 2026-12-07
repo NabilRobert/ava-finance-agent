@@ -21,7 +21,7 @@ from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from ava.api_shared import AvaState, CallerKey, refusal_of, require_caller, state_of
+from ava.api_shared import AvaState, CallerKey, refusal_of, state_of
 from ava.ask import Recall
 from ava.chat import (
     Exchange,
@@ -61,7 +61,6 @@ async def read_chat(
     request: Request, query: Annotated[ThreadQuery, Query()], caller_key: CallerKey = None
 ) -> dict[str, Any] | JSONResponse:
     state = state_of(request)
-    require_caller(state, caller_key)
     admission = Admission(caller_key, None, query.user_id, query.business_id)
     thread = Thread(query.user_id, query.business_id)
     # A transaction, not a plain read: opening the thread may make the person's data key.
@@ -78,7 +77,6 @@ async def start_topic(
     request: Request, body: TopicBody, caller_key: CallerKey = None
 ) -> dict[str, str] | JSONResponse:
     state = state_of(request)
-    require_caller(state, caller_key)
     admission = Admission(caller_key, None, body.user_id, body.business_id)
     async with state.engine.begin() as connection:
         refusal = await refusal_of(connection, admission)

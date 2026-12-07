@@ -13,10 +13,9 @@ they were. Without TELEGRAM_BOT_TOKEN and AVA_ADMIN_TELEGRAM_ID the alert is log
 import math
 from datetime import UTC, datetime
 
-from sqlalchemy.ext.asyncio import create_async_engine
-
 from ava.deletion import MAX_DELETIONS_PER_DAY, DeletionRun, purge_due_deletions
 from ava.deletion_list import ReapplyPlan, export_deleted, plan_reapply, reapply_deleted
+from ava.engines import make_engine
 from ava.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.retention import PurgeResult, purge_expired
@@ -51,7 +50,7 @@ async def run_deletions(settings: AvaSettings, alerts: Alerts | None = None) -> 
     def alert(owner: Owner, still_due: int) -> None:
         sender.send(deletion_alert(owner, still_due))
 
-    engine = create_async_engine(_owner_url(settings))
+    engine = make_engine(_owner_url(settings))
     try:
         files = FileStore(settings.files_dir)
         return await purge_due_deletions(engine, datetime.now(UTC), files, alert)
@@ -62,7 +61,7 @@ async def run_deletions(settings: AvaSettings, alerts: Alerts | None = None) -> 
 
 
 async def run_purge(settings: AvaSettings) -> PurgeResult:
-    engine = create_async_engine(_owner_url(settings))
+    engine = make_engine(_owner_url(settings))
     try:
         return await purge_expired(engine, datetime.now(UTC))
     finally:
@@ -71,7 +70,7 @@ async def run_purge(settings: AvaSettings) -> PurgeResult:
 
 async def run_reapply(settings: AvaSettings, is_confirmed: bool) -> tuple[ReapplyPlan, int]:
     """The plan, and how many it deleted again: none unless confirmed."""
-    engine = create_async_engine(_owner_url(settings))
+    engine = make_engine(_owner_url(settings))
     try:
         plan = await plan_reapply(engine, settings.deletion_list)
         if not is_confirmed:

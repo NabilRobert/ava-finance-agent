@@ -26,10 +26,10 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, FastAPI, HTTPException, Path, Request
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Path, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.agreement.acceptance import has_accepted
 from ava.agreement.registration import Acceptance, StaleAgreementError, person_with_agreement
@@ -52,7 +52,7 @@ from ava.api_shared import (
     CallerKey,
     IdempotencyKey,
     Operator,
-    require_caller,
+    caller_only,
     result_response,
     state_of,
 )
@@ -64,13 +64,15 @@ from ava.attach import AttachKeys
 from ava.chat import Thread
 from ava.content.chat_tables import ChatChannel
 from ava.deletion import cancel_deletion, owner_exists, request_deletion
-from ava.fields import BIGINT_MAX, FreeText, PersonName, TelegramUserId, Username
+from ava.engines import make_engine
+from ava.fields import BIGINT_MAX, PersonName, TelegramUserId, Username
 from ava.file_store import FileStore
 from ava.gates import Admission
 from ava.judge import finish_judging
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import AgreementChannel, OwnerKind
 from ava.models import build_ask_services
+from ava.request_fields import QuestionFields
 from ava.settings import AvaSettings
 from ava.setup import setup_state
 from ava.telemetry import FASTAPI_OWN_TELEMETRY_OFF, database_check, heartbeat, instrument_app
@@ -80,10 +82,8 @@ router = APIRouter()
 log = logging.getLogger(__name__)
 
 
-class QuestionBody(BaseModel):
+class QuestionBody(QuestionFields):
     user_id: uuid.UUID
-    business_id: uuid.UUID | None = None
-    question: FreeText = Field(min_length=1, max_length=2000)
     channel: ChatChannel | None = None  # where the person asked; None: one-shot, not kept
 
 
@@ -138,11 +138,8 @@ async def ask_question(
 
 
 @router.post("/v1/deletions")
-async def ask_for_deletion(
-    request: Request, body: DeletionRequest, caller_key: CallerKey = None
-) -> dict[str, str]:
+async def ask_for_deletion(request: Request, body: DeletionRequest) -> dict[str, str]:
     state = state_of(request)
-    require_caller(state, caller_key)
     async with state.engine.begin() as connection:
         owner = Owner(kind=body.owner_kind, owner_id=body.owner_id)
         if not await owner_exists(connection, owner):
@@ -153,10 +150,9 @@ async def ask_for_deletion(
 
 @router.delete("/v1/deletions/{owner_kind}/{owner_id}")
 async def undo_deletion(
-    request: Request, owner_kind: OwnerKind, owner_id: uuid.UUID, caller_key: CallerKey = None
+    request: Request, owner_kind: OwnerKind, owner_id: uuid.UUID
 ) -> dict[str, str]:
     state = state_of(request)
-    require_caller(state, caller_key)
     async with state.engine.begin() as connection:
         cancelled = await cancel_deletion(connection, Owner(kind=owner_kind, owner_id=owner_id))
     if not cancelled:
@@ -165,15 +161,12 @@ async def undo_deletion(
 
 
 @router.post("/v1/people/telegram")
-async def person_for_telegram(
-    request: Request, body: TelegramPersonBody, caller_key: CallerKey = None
-) -> dict[str, object]:
+async def person_for_telegram(request: Request, body: TelegramPersonBody) -> dict[str, object]:
     """Registered only with an acceptance (D35); pending until Arthur approves (D23).
 
     `is_new` tells the front end to notify him.
     """
     state = state_of(request)
-    require_caller(state, caller_key)
     person = TelegramPerson(body.telegram_user_id, body.display_name, body.username, body.language)
     acceptance = (
         None if body.accepted_version is None else Acceptance(body.accepted_version, body.channel)
@@ -189,11 +182,9 @@ async def person_for_telegram(
 async def find_person(
     request: Request,
     telegram_user_id: Annotated[int, Path(gt=0, le=BIGINT_MAX)],
-    caller_key: CallerKey = None,
 ) -> dict[str, object]:
     """For the web, which asks on every visit whether its signed-in person is let in yet."""
     state = state_of(request)
-    require_caller(state, caller_key)
     async with state.engine.connect() as connection:
         found = await find_telegram_user(connection, telegram_user_id)
         if found is None:
@@ -225,7 +216,6 @@ ROUTERS = (
     currency_router,
     summaries_router,
     setup_router,
-    health_router,
 )
 
 
@@ -240,7 +230,7 @@ def create_app(
     )
     services = ask_services or build_ask_services(settings, keys.caller_key)
     own_engine = engine is None
-    database = engine or create_async_engine(
+    database = engine or make_engine(
         settings.require(settings.app_database_url, "AVA_APP_DATABASE_URL")
     )
 
@@ -265,6 +255,9 @@ def create_app(
         Operator(settings.operator_name, settings.operator_contact),
     )
     app.middleware("http")(refuse_oversized_uploads("/v1/attachments"))
+    # Every router behind the caller's key, so a new route fails closed; /health alone is
+    # open, for compose's healthcheck.
     for each in ROUTERS:
-        app.include_router(each)
+        app.include_router(each, dependencies=[Depends(caller_only)])
+    app.include_router(health_router)
     return app

@@ -18,7 +18,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from ava.api_shared import CallerKey, refusal_of, require_caller, state_of
+from ava.api_shared import CallerKey, refusal_of, state_of
 from ava.daily_summary import (
     SummarySettings,
     change_summary_settings,
@@ -51,20 +51,16 @@ def _unknown_person() -> HTTPException:
 
 
 @router.get("/v1/daily-summaries/due")
-async def due(request: Request, caller_key: CallerKey = None) -> dict[str, Any]:
+async def due(request: Request) -> dict[str, Any]:
     state = state_of(request)
-    require_caller(state, caller_key)
     async with state.engine.begin() as connection:
         summaries = await due_summaries(connection, datetime.now(UTC))
     return {"summaries": [summary.as_json() for summary in summaries]}
 
 
 @router.post("/v1/daily-summaries/{user_id}/sent")
-async def sent(
-    request: Request, user_id: uuid.UUID, body: SentBody, caller_key: CallerKey = None
-) -> dict[str, str]:
+async def sent(request: Request, user_id: uuid.UUID, body: SentBody) -> dict[str, str]:
     state = state_of(request)
-    require_caller(state, caller_key)
     async with state.engine.begin() as connection:
         is_marked = await mark_sent(connection, user_id, body.day)
     if not is_marked:
@@ -73,11 +69,8 @@ async def sent(
 
 
 @router.get("/v1/people/{user_id}/daily-summary")
-async def read_settings(
-    request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
-) -> dict[str, Any]:
+async def read_settings(request: Request, user_id: uuid.UUID) -> dict[str, Any]:
     state = state_of(request)
-    require_caller(state, caller_key)
     async with state.engine.connect() as connection:
         settings = await summary_settings(connection, user_id)
     if settings is None:
@@ -87,10 +80,9 @@ async def read_settings(
 
 @router.put("/v1/people/{user_id}/daily-summary")
 async def change_settings(
-    request: Request, user_id: uuid.UUID, body: SummarySettingsBody, caller_key: CallerKey = None
+    request: Request, user_id: uuid.UUID, body: SummarySettingsBody
 ) -> dict[str, Any]:
     state = state_of(request)
-    require_caller(state, caller_key)
     async with state.engine.begin() as connection:
         if await is_pending_deletion(connection, user_id):
             raise _unknown_person()
@@ -105,7 +97,6 @@ async def preview(
     request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
 ) -> JSONResponse:
     state = state_of(request)
-    require_caller(state, caller_key)
     admission = Admission(caller_key, None, user_id, None)
     async with state.engine.begin() as connection:
         refusal = await refusal_of(connection, admission)

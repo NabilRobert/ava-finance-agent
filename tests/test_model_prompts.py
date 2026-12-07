@@ -1,0 +1,69 @@
+"""The exact instructions each model is sent, pinned. Building each Agent once (rather than
+per call) must not change a byte of what the model reads: personal and business
+questions, and the categoriser's list of choices."""
+
+import uuid
+from collections.abc import AsyncIterator
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+import pytest
+from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+from ava.ask_prompts import RULES, SYSTEM_PROMPTS
+from ava.categoriser import INSTRUCTIONS, ModelCategoriser
+from tests.ava_client import add_person, ava_client, headers
+from tests.conftest import Databases
+from tests.scripted_model import services_with
+
+DEFAULT_ZONE = ZoneInfo("Asia/Jakarta")  # a person who never picked one (D43)
+
+
+def _capturing_stream(seen: list[str | None]) -> FunctionModel:
+    async def stream(_messages: list[ModelMessage], info: AgentInfo) -> AsyncIterator[str]:
+        seen.append(info.instructions)
+        yield "Nothing to report."
+
+    return FunctionModel(stream_function=stream)
+
+
+async def _instructions_for_a_question(
+    databases: Databases, business_id: uuid.UUID | None
+) -> str | None:
+    seen: list[str | None] = []
+    user_id = await add_person(databases.app, business_id=business_id)
+    question: dict[str, str] = {"user_id": str(user_id), "question": "How much this month?"}
+    if business_id is not None:
+        question["business_id"] = str(business_id)
+    async with ava_client(databases.app, services_with(_capturing_stream(seen))) as client:
+        response = await client.post("/v1/questions", json=question, headers=headers())
+    assert response.status_code == 200, response.text
+    [instructions] = seen
+    return instructions
+
+
+@pytest.mark.parametrize("context", ["personal", "business"])
+async def test_a_question_sends_its_context_s_instructions_unchanged(
+    databases: Databases, context: str
+) -> None:
+    business_id = uuid.uuid4() if context == "business" else None
+    today = datetime.now(DEFAULT_ZONE).date()
+
+    sent = await _instructions_for_a_question(databases, business_id)
+
+    assert sent == f"{SYSTEM_PROMPTS[context]} {RULES.format(today=today)}"
+
+
+async def test_the_categoriser_sends_its_choices_unchanged() -> None:
+    seen: list[str | None] = []
+
+    def reply(_messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        seen.append(info.instructions)
+        return ModelResponse(parts=[TextPart("Hiburan")])
+
+    choices = ["Makan", "Hiburan", "Lainnya"]
+    guess = await ModelCategoriser(FunctionModel(reply), "gpt-5-mini").guess("bioskop", choices)
+
+    assert guess.category == "Hiburan"
+    assert seen == [INSTRUCTIONS.format(choices="Makan, Hiburan, Lainnya", fallback="Lainnya")]
