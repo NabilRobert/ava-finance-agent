@@ -3,8 +3,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { i18n, switchLang } from '@/i18n'
-import id from '@/i18n/id'
-import ja from '@/i18n/ja'
 import DemoChat from '@/components/signin/DemoChat.vue'
 import LangSwitch from '@/layout/LangSwitch.vue'
 import AccountPage from '@/pages/AccountPage.vue'
@@ -16,29 +14,13 @@ import { shortDate } from '@/lib/month'
 import { savedLang } from '@/lib/preferences'
 import { fileSize } from '@/lib/receipts'
 
-// ["home.greeting.morning", "Good morning"], … for every message in a message tree.
-function messagesOf(tree: object, prefix = ''): [string, string][] {
-  const messages: [string, string][] = []
-  for (const [key, value] of Object.entries(tree)) {
-    const path = `${prefix}${key}`
-    if (typeof value === 'object' && value !== null) messages.push(...messagesOf(value as object, `${path}.`))
-    else messages.push([path, String(value)])
-  }
-  return messages
-}
-const keysOf = (tree: object): string[] => messagesOf(tree).map(([key]) => key)
-
 afterEach(() => {
   switchLang('en') // the other tests read English (setup.ts)
   window.localStorage.clear()
 })
 
 describe('the Japanese messages', () => {
-  it('have every key the Indonesian ones have, and nothing left empty', () => {
-    expect(keysOf(ja).sort()).toEqual(keysOf(id).sort())
-    expect(messagesOf(ja).filter(([, text]) => !text.trim())).toEqual([])
-  })
-
+  // Every key, none empty: tests/messages.test.ts, with English.
   it('call the assistant Yosan', () => {
     switchLang('ja')
     expect(i18n.global.t('nav.about')).toBe('Yosan について')
