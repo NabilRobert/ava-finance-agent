@@ -29,6 +29,8 @@ class AskDeps:
     recorder: Recorder
     embedder: Embedder
     embedding_model: str
+    # The person's today, for the instructions (ask_agent.py); set once the gates pass.
+    today: date | None = None
     retrieved_entry_ids: set[uuid.UUID] = field(default_factory=set[uuid.UUID])
     # Each pulled entry's amount, and every total the tool gave: what an answer's rupiah
     # figures are graded against (src/ava/graders.py).
