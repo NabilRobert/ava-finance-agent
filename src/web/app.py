@@ -43,13 +43,13 @@ from web import (
     routes_health,
     routes_receipts,
 )
+from web.routes_health import AVA_HEALTH_PATH
 from web.settings import WebSettings
 from web.state import BAD_GATEWAY, YOSAN_FAILED, NotifyAdmin, StartSetup, WebState
 
 SESSION_COOKIE = "ava_session"
 SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60  # a week, then sign in with Telegram again
 SERVICE_NAME = "ava-web"  # the name the pipeline's watcher looks for (AVA_WATCHED_SERVICES)
-AVA_HEALTH_PATH = "/health"
 NOT_FOUND = 404
 AVA_TIMEOUT_SECONDS = 60.0  # a streamed answer stays open while Ava writes
 # Telegram's login script comes from telegram.org; its popup talks to oauth.telegram.org.
@@ -213,7 +213,7 @@ class PageFiles(StaticFiles):
 
 
 def ava_answers(http: httpx.AsyncClient) -> Check:
-    """The heartbeat's check: Ava's API serves its schema, which needs no key."""
+    """The heartbeat's check: Yosan answers its /health, which needs no key."""
 
     async def check() -> None:
         response = await http.get(AVA_HEALTH_PATH)

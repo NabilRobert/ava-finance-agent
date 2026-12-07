@@ -49,7 +49,7 @@ UNMATCHED_ROUTE = "unmatched"
 # for due summaries, compose's healthcheck and the uptime probe. Traced, they were most of
 # the ~5,000 traces a day the viewer keeps, pushing out real requests. Whether each service
 # is up is the heartbeat spans' job.
-UNTRACED_PATHS = frozenset({"/v1/daily-summaries/due", "/health", "/api/health"})
+UNTRACED_PATHS = frozenset({"/v1/daily-summaries/due", "/health", "/api/health", "/api/ready"})
 
 tracer = trace.get_tracer("ava")
 
