@@ -24,10 +24,10 @@ every choice is in [docs/planning](planning/README.md).
 flowchart LR
     gen["src/world/generate.py<br/>generate_world"] --> writer["src/ava/metadata/writer.py<br/>record_requests, record_steps,<br/>record_feedback, delete_owner_metadata"]
     writer --> pg[("Postgres: requests, steps,<br/>feedback, deletions")]
-    pg -- "read-only login" --> extract["src/pipeline/ingest/extract.py<br/>fetch_page"]
-    extract --> lake["src/pipeline/ingest/lake.py<br/>write_page (Parquet)"]
-    lake --> wh["src/pipeline/ingest/warehouse.py<br/>upsert_page, apply_deletions,<br/>save_bookmark"]
-    wh --> duck[("DuckDB: raw_* tables,<br/>ingest_state, ingest_runs")]
+    pg -- "read-only login" --> lake["src/pipeline/ingest/run.py<br/>dlt: lake pipeline (Parquet)"]
+    lake --> wh["src/pipeline/ingest/run.py<br/>dlt: warehouse pipeline (merge)"]
+    wh --> del["src/pipeline/ingest/warehouse.py<br/>apply_all_deletions"]
+    del --> duck[("DuckDB: raw_* tables")]
     duck --> dbt["transform/ (dbt build)<br/>staging, checks, intermediate"]
     dbt --> marts[("fct_*, dim_*, 8 marts")]
 ```
@@ -43,22 +43,30 @@ flowchart LR
    reason; only an attach has a document type). The tables themselves are
    in `src/ava/metadata/tables.py`, created by `migrations/versions/0001_metadata_tables.py`.
 3. **The ingest starts** (`ava-pipeline ingest`, in `src/pipeline/cli.py`).
-   `src/pipeline/ingest/run.py: ingest` goes through the tables in order:
-   requests, steps, feedback, then deletions.
-4. **Where to start reading.** `src/pipeline/ingest/warehouse.py: read_bookmark`
-   gives the newest `updated_at` already loaded. The run reads from 15
-   minutes before it (the lookback).
-5. **Read a page.** `src/pipeline/ingest/extract.py: fetch_page` reads up to
-   5,000 rows in `(updated_at, key)` order, logging in with the read-only
-   role.
-6. **Write it to the lake.** `src/pipeline/ingest/lake.py: write_page` saves
-   the page as a Parquet file under `data/lake/<table>/date=<day>/`.
-7. **Load it, in one transaction.** `src/pipeline/ingest/run.py: _load_page`
-   calls `upsert_page` (a copy replaces a stored row only if it is newer),
-   then `apply_deletions` for the deletions table, then `save_bookmark`.
-   All three commit together, so a crash leaves the bookmark where it was.
-8. **Log the run.** `src/pipeline/ingest/warehouse.py: log_run` writes one row
-   per table to `ingest_runs`: rows read, inserted, updated, deleted.
+   `src/pipeline/ingest/run.py: ingest` runs two dlt pipelines (D45), each
+   over the tables in order: requests, steps, feedback, then deletions.
+4. **Where to start reading.** Each dlt pipeline keeps its own cursor, the
+   newest `updated_at` it has loaded, in its state under `data/dlt/`. The
+   run reads from 15 minutes before it (the lookback, dlt's `lag`).
+5. **Read the source, write the lake.** dlt's `sql_table` reads each table in
+   one ordered, streamed query through the read-only role, and the lake
+   pipeline writes Parquet files under `data/lake/<table>/date=<day>/`. A new
+   column in Yosan's tables stops the run (`FROZEN_COLUMNS`), as the schema
+   check always has.
+6. **Load the warehouse from the lake.** The warehouse pipeline reads the lake
+   files it hasn't loaded yet, only the ones dlt wrote (`DLT_FILES`: the
+   compaction's rewritten files hold older copies of rows), and merges them
+   into the `raw_*` tables on each key, the newest `updated_at` first. Each
+   pipeline's cursor is saved with its load, so a failed load leaves it where
+   it was.
+7. **Apply the deletions.** `src/pipeline/ingest/warehouse.py:
+   apply_all_deletions` re-applies every deletion row, in one transaction: a
+   person's personal requests go, business ones stay with the id cleared. All
+   of them each run, so a run that stopped before this step is caught up by
+   the next.
+8. **What was read.** `run.py` returns one `RunLog` per table (rows read,
+   rows deleted), which the CLI prints and Dagster records with each raw
+   table's materialization; dlt keeps its own log of loads (`_dlt_loads`).
 9. **Build the marts.** `ava-pipeline run` then calls
    `src/pipeline/transform.py: build_marts`, which runs `dbt build` on the
    project in `transform/`:
@@ -773,13 +781,13 @@ flowchart LR
 | Metadata | What happened to a request (kind, status, timings, tokens), never its content | `src/ava/metadata/tables.py` |
 | Request id | A UUIDv7: an id that starts with the time, so ids sort by when they were made | `src/ava/ids.py: uuid7` |
 | Schema version | A number on every row saying which shape it has; the warehouse refuses shapes it doesn't know | `SCHEMA_VERSION` in `tables.py` |
-| Bookmark (watermark) | The newest `updated_at` the warehouse has loaded for a table; the next run starts there | `warehouse.py: read_bookmark, save_bookmark` |
-| Lookback | The 15 minutes before the bookmark that every run re-reads, to catch rows committed a moment late | `run.py: LOOKBACK` |
-| Keyset paging | Reading "after this `updated_at` and key" instead of "skip N rows", so rows with the same time are never skipped | `extract.py: fetch_page` |
-| Upsert, only if newer | Insert new rows; replace a stored row only with a newer copy | `warehouse.py: upsert_page` |
-| Lake | Parquet files holding every page the ingest read; the warehouse can be rebuilt from them | `lake.py` |
+| Cursor (bookmark) | The newest `updated_at` a dlt pipeline has loaded for a table, kept in its state and saved with each load; the next run starts there | `run.py: _cursor`, `data/dlt/` |
+| Lookback | The 15 minutes before the cursor that every run re-reads, to catch rows committed a moment late (dlt's `lag`) | `run.py: LOOKBACK` |
+| dlt | The open-source loading library the ingest runs on (D45): it reads the source after a cursor, writes the lake and merges into the warehouse | `src/pipeline/ingest/run.py` |
+| Merge on the key | dlt's load into a raw table: a row with a known key replaces the stored one, the newest `updated_at` first when a load has two | `run.py: lake_files` |
+| Lake | Parquet files holding every row the ingest read, written before the warehouse loads; the warehouse is loaded from them | `run.py: LAKE_LAYOUT` |
 | Raw table | An exact copy of a source table in the warehouse (`raw_requests`, …) | `sources.py: raw_table_ddl` |
-| Backfill | Re-reading a fixed time range; it never moves the bookmark | `run.py: backfill` |
+| Backfill | Re-reading a fixed time range; it never moves the cursor | `run.py: backfill` |
 | Deletion row | Yosan's note that an owner's data was deleted; the ingest deletes its own copy from it | `writer.py: delete_owner_metadata`, `warehouse.py: apply_deletions` |
 | Estimated cost | What the tokens would cost on a hosted model, in whole micro-dollars, from a written price list | `src/ava/pricing.py` |
 | Burst hour | One hour with 10 times an average hour's requests (payday, quarter-end) | `src/world/traffic.py` |
@@ -922,8 +930,8 @@ flowchart LR
   (`SPENDING_KEYWORDS`; `SPENDING_CATEGORIES` follows from it, and the bot, the
   web and the model all offer that list). The model's instructions and its
   time limit are in `src/ava/categoriser.py`.
-- **Change the page size or the lookback:** `PAGE_SIZE` in `extract.py`,
-  `LOOKBACK` in `run.py`.
+- **Change the page size or the lookback:** `PAGE_SIZE` and `LOOKBACK` in
+  `src/pipeline/ingest/run.py`.
 - **Add a table to the ingest:** add it to `INGEST_ORDER` in
   `src/pipeline/ingest/sources.py` (deletions must stay last).
 - **Add a mart:** a new `.sql` file in `transform/models/marts/`, with its
@@ -1153,8 +1161,8 @@ flowchart LR
 - **The lake can hold the same row twice** (the lookback re-reads, and a
   crash after writing a file re-writes it). Anything reading the lake keeps
   the newest copy of each key.
-- **DuckDB reads `date=...` folders as a column** unless told not to:
-  `upsert_page` passes `hive_partitioning = false`.
+- **DuckDB reads `date=...` folders as a column** unless told not to: the
+  compaction and the audit pass `hive_partitioning = false`.
 - **Days and hours must be UTC.** DuckDB otherwise uses the machine's time
   zone, so a laptop and CI would put the same request on different days.
   Both the ingest (`WAREHOUSE_CONFIG`) and dbt (`transform/profiles.yml`)
@@ -1173,6 +1181,14 @@ flowchart LR
   through a greenlet, and coverage.py without `concurrency = ["greenlet", "thread"]`
   loses the lines after each `await` on the database: it reported about 92% where
   the real figure was 95.3% (2026-12-07). Set it before measuring coverage again.
+- **dlt's traps, each handled in `src/pipeline/ingest/run.py` (D45):** it sends
+  anonymous usage data unless `RUNTIME__DLTHUB_TELEMETRY` is false (set before
+  it loads); it creates a table only once rows arrive, and a column only once a
+  value does, so the raw tables and every column's type come from Yosan's own
+  definitions; its Parquet reader makes a Python dict per row unless told to pass
+  Arrow through (2 GB for a week); and `sql_table` connects as soon as it's
+  built unless `defer_table_reflect`, so Dagster couldn't load with the database
+  down.
 - **The model never chooses whose data it sees.** The owner travels in
   `AskDeps` (in-process) or a signed token in `_meta` (MCP), never in a tool
   argument a prompt could fill in.
