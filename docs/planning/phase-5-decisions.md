@@ -3,6 +3,57 @@
 Each decision lists the options it beat. **Settled** means Arthur chose
 it, on the date given. Requirement numbers point to phase 2.
 
+## Index
+
+Every decision, with its status; add a row with each new one.
+
+| Decision | What | Status |
+|---|---|---|
+| [D1](#d1-ava-is-a-separate-service-in-this-repo-settled-2026-12-03-replaced-by-d19-then-d38) | Ava is a separate service in this repo | settled 2026-12-03; replaced by D19, then D38 |
+| [D2](#d2-traces-use-agent-observability-the-repos-stay-separate-settled-2026-12-03) | Traces use agent-observability; the repos stay separate | settled 2026-12-03 |
+| [D3](#d3-failure-labels-in-label-studio-with-agent-drafts-settled-2026-12-03) | Failure labels in Label Studio, with agent drafts | settled 2026-12-03 |
+| [D4](#d4-the-tracker-moves-from-waha-to-telegram-settled-2026-12-03-cancelled-at-the-trackers-freeze-d38) | The tracker moves from WAHA to Telegram | settled 2026-12-03; cancelled at the tracker's freeze, D38 |
+| [D5](#d5-multi-index-retrieval-all-three-indexes-in-v1-settled-2026-12-03) | Multi-index retrieval, all three indexes in v1 | settled 2026-12-03 |
+| [D6 (ADR-001)](#d6-adr-001-duckdb-now-bigquery-added-in-january-settled-2026-12-03) | DuckDB now, BigQuery added in January | settled 2026-12-03 |
+| [D7 (ADR-002)](#d7-adr-002-dagster-orchestrates-the-pipeline-settled-2026-12-03) | Dagster orchestrates the pipeline | settled 2026-12-03 |
+| [D8](#d8-vectors-live-in-pgvector-in-avas-postgres-settled-2026-12-04) | Vectors live in pgvector, in Ava's Postgres | settled 2026-12-04 |
+| [D9](#d9-bge-m3-is-the-embedding-model-settled-2026-12-04-see-d15) | bge-m3 is the embedding model | settled 2026-12-04; see D15 |
+| [D10](#d10-v1-stores-photos-reading-them-is-v2-settled-2026-12-04) | v1 stores photos; reading them is v2 | settled 2026-12-04 |
+| [D11](#d11-mcp-for-avas-tools-and-for-reading-the-logs-settled-2026-12-04) | MCP for Ava's tools and for reading the logs | settled 2026-12-04 |
+| [D12](#d12-evidence-for-the-dashboard-settled-2026-12-04) | Evidence for the dashboard | settled 2026-12-04; addendum 2026-12-04 |
+| [D13](#d13-the-serving-benchmark-runs-on-local-ollama-settled-2026-12-04-changed-by-d15) | The serving benchmark runs on local Ollama | settled 2026-12-04; changed by D15 |
+| [D14](#d14-the-ingest-is-built-by-hand-on-pyarrow-and-duckdb-settled-2026-12-04-slice-1) | The ingest is built by hand, on pyarrow and DuckDB | settled 2026-12-04, slice 1 |
+| [D15](#d15-ava-answers-with-gpt-5-mini-through-sumopod-settled-2026-12-04) | Ava answers with gpt-5-mini through SumoPod | settled 2026-12-04 |
+| [D16](#d16-pydanticai-runs-avas-ask-loop-settled-2026-12-04-slice-3) | PydanticAI runs Ava's ask loop | settled 2026-12-04, slice 3; addendum 2026-12-07 |
+| [D17](#d17-avas-own-postgres-and-ava-keeps-its-own-entries-settled-2026-12-04) | Ava's own Postgres, and Ava keeps its own entries | settled 2026-12-04 |
+| [D18](#d18-attachment-files-live-on-avas-server-encrypted-settled-2026-12-04) | Attachment files live on Ava's server, encrypted | settled 2026-12-04 |
+| [D19](#d19-ava-is-its-own-product-reached-on-telegram-and-the-web-settled-2026-12-04) | Ava is its own product, reached on Telegram and the web | settled 2026-12-04 |
+| [D20](#d20-entries-come-in-as-a-message-ava-drafts-and-the-person-confirms-settled-2026-12-04) | Entries come in as a message Ava drafts and the person confirms | settled 2026-12-04; addendum 2026-12-04 |
+| [D21](#d21-a-telegram-account-is-an-ava-user-on-the-bot-and-the-web-settled-2026-12-04) | A Telegram account is an Ava user, on the bot and the web | settled 2026-12-04 |
+| [D22](#d22-aiogram-3-for-the-bot-vue-3-with-a-thin-web-back-end-settled-2026-12-04) | aiogram 3 for the bot; Vue 3 with a thin web back end | settled 2026-12-04; addendum 2026-12-04, 2026-12-07 |
+| [D23](#d23-businesses-by-invite-link-and-arthur-approves-every-newcomer-settled-2026-12-04) | Businesses by invite link, and Arthur approves every newcomer | settled 2026-12-04; addendum 2026-12-04, 2026-12-05 |
+| [D24](#d24-the-answer-cache-keys-on-a-data-version-kept-by-the-database-settled-in-design-2026-12-03-built-slice-6-2026-12-04) | The answer cache keys on a data version kept by the database | settled in design 2026-12-03; built slice 6, 2026-12-04 |
+| [D25](#d25-load-shedding-from-the-speed-bar-in-avas-process-built-slice-6-2026-12-04) | Load shedding from the speed bar, in Ava's process | built slice 6, 2026-12-04 |
+| [D26](#d26-ava-and-the-bot-are-watched-through-agent-observabilitys-traces-built-slice-6-2026-12-04) | Ava and the bot are watched through agent-observability's traces | built slice 6, 2026-12-04; addendum 2026-12-05 |
+| [D27](#d27-avas-production-postgres-runs-on-arthurs-server-settled-2026-12-04) | Ava's production Postgres runs on Arthur's server | settled 2026-12-04 |
+| [D28](#d28-the-failure-classifier-built-plainly-beside-the-rule-settled-2026-12-04-slice-7) | The failure classifier, built plainly beside the rule | settled 2026-12-04, slice 7 |
+| [D29](#d29-bigquery-gets-synthetic-data-only-by-load-jobs-settled-2026-12-05-slice-8) | BigQuery gets synthetic data only, by load jobs | settled 2026-12-05, slice 8 |
+| [D30](#d30-the-bot-can-send-a-one-time-sign-in-link-for-the-web-app-settled-2026-12-05) | The bot can send a one-time sign-in link for the web app | settled 2026-12-05 |
+| [D31](#d31-categories-taught-words-the-word-lists-then-a-models-guess-settled-2026-12-05) | Categories: taught words, the word lists, then a model's guess | settled 2026-12-05 |
+| [D32](#d32-saved-entries-can-be-changed-and-deleted-and-receipts-opened-settled-2026-12-06) | Saved entries can be changed and deleted, and receipts opened | settled 2026-12-06 |
+| [D33](#d33-every-request-is-graded-avas-steps-are-traced-and-the-admin-sees-both-settled-2026-12-06) | Every request is graded, Ava's steps are traced, and the admin sees both | settled 2026-12-06 |
+| [D34](#d34-the-offline-suite-asks-a-real-ava-questions-with-known-answers-settled-2026-12-06) | The offline suite asks a real Ava questions with known answers | settled 2026-12-06 |
+| [D35](#d35-a-person-accepts-avas-terms-and-privacy-notice-before-anything-is-kept-settled-2026-12-06) | A person accepts Ava's terms and privacy notice before anything is kept | settled 2026-12-06; addendum 2026-12-06 |
+| [D36](#d36-ava-keeps-each-persons-telegram-name-to-show-back-to-them-settled-2026-12-06) | Ava keeps each person's Telegram name to show back to them | settled 2026-12-06 |
+| [D37](#d37-ask-is-one-conversation-per-person-and-scope-shared-with-telegram-settled-2026-12-06) | Ask is one conversation per person and scope, shared with Telegram | settled 2026-12-06 |
+| [D38](#d38-ava-replaces-the-frozen-tracker-and-takes-over-its-17-rules-settled-2026-12-06) | Ava replaces the frozen tracker and takes over its 17 rules | settled 2026-12-06 |
+| [D39](#d39-each-person-keeps-a-home-currency-rupiah-or-yen-and-totals-never-mix-them-settled-2026-12-06) | Each person keeps a home currency, rupiah or yen, and totals never mix them | settled 2026-12-06 |
+| [D40](#d40-the-assistant-is-called-yosan-settled-2026-12-06) | The assistant is called Yosan | settled 2026-12-06 |
+| [D41](#d41-yosan-speaks-japanese-and-answers-in-three-languages-only-settled-2026-12-06) | Yosan speaks Japanese, and answers in three languages only | settled 2026-12-06 |
+| [D42](#d42-a-daily-summary-on-telegram-from-a-template-settled-2026-12-07) | A daily summary on Telegram, from a template | settled 2026-12-07 |
+| [D43](#d43-a-first-setup-after-approval-language-currency-summary-time-time-zone-settled-2026-12-07) | A first setup after approval: language, currency, summary time, time zone | settled 2026-12-07 |
+| [D44](#d44-backups-stay-on-the-server-and-the-mac-pulls-a-copy-each-day-settled-2026-12-07) | Backups stay on the server, and the Mac pulls a copy each day | settled 2026-12-07 |
+
 ## D1: Ava is a separate service in this repo (settled 2026-12-03; replaced by D19, then D38)
 
 Project 9 calls Ava through one contract. Ava has its own real-data

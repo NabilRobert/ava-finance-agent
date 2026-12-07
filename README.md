@@ -18,7 +18,7 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 | `src/bot/` | Yosan's Telegram bot (aiogram): a client of Yosan's API, with the agreement, drafts, questions, photos, invite links and deletion |
 | `src/web/` | The web back end (FastAPI): Telegram login, the agreement, the session cookie, CSRF, and Yosan's API behind it |
 | `src/ava_client/` | The one client both front ends use to call Yosan's API |
-| `web/` | The web app (Vue 3, TypeScript, Tailwind, Vite, Vitest, vue-router, vue-i18n): one page each for Home, Entries, Add, Ask, Insights, Businesses, Admin, Account and About, in Indonesian or English; a sidebar on desktop and a bottom bar on phones |
+| `web/` | The web app (Vue 3, TypeScript, Tailwind, Vite, Vitest, vue-router, vue-i18n): one page each for Home, Entries, Add, Ask, Insights, Businesses, Activity, Admin, Account, More, About and Terms, in Indonesian, English or Japanese; a sidebar on desktop and a bottom bar on phones |
 | `src/world/` | The seeded synthetic world: metadata as Yosan would record it, and people with entries for Yosan's real runs |
 | `src/evals/` | The offline suite: questions with known answers, asked of a real Yosan and graded (Inspect AI, D34); `make evals` |
 | `src/pipeline/` | The pipeline: the ingest (bookmark, lake, upsert, deletions), the nightly lake rewrite and deletion audit, alerts, tracing, the BigQuery load and compare (`bigquery/`), and the `ava-pipeline` command |
