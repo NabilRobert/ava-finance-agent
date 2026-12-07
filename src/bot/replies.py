@@ -29,6 +29,14 @@ def lines_for(who: User | None) -> Lines:
     return LINES[language_of(who)]
 
 
+def lines_in(language: str | None) -> Lines:
+    """The lines for a language Ava stored, English for one it didn't or doesn't know."""
+    for known, lines in LINES.items():
+        if language == known:
+            return lines
+    return LINES["en"]
+
+
 def bot_commands(lines: Lines) -> list[BotCommand]:
     return [BotCommand(command=name, description=text) for name, text in lines.commands]
 

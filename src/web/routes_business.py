@@ -14,8 +14,9 @@ goes to Ava only on their requests.
 """
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Any
 
+import httpx
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -99,15 +100,14 @@ async def waiting(request: Request, person: Person) -> JSONResponse:
     return forwarded(await state.ava.call("GET", path, extra_headers=_admin_headers(state)))
 
 
-async def _decide(request: Request, path: str, decision: Decision) -> JSONResponse:
+async def _decide(request: Request, path: str, decision: Decision) -> httpx.Response:
     state = web_state(request)
-    response = await state.ava.call(
+    return await state.ava.call(
         "POST",
         f"/v1/admin/approvals/{path}",
         body=decision.model_dump(),
         extra_headers=_admin_headers(state),
     )
-    return forwarded(response)
 
 
 @router.post("/api/admin/approvals/users/{user_id}")
@@ -115,7 +115,17 @@ async def decide_user(
     request: Request, person: Change, user_id: uuid.UUID, decision: Decision
 ) -> JSONResponse:
     admin_only(person)
-    return await _decide(request, f"users/{user_id}", decision)
+    answer = await _decide(request, f"users/{user_id}", decision)
+    if decision.approve and answer.is_success:
+        await _start_setup(web_state(request), answer.json())
+    return forwarded(answer)
+
+
+async def _start_setup(state: WebState, approval: dict[str, Any]) -> None:
+    """The person just let in gets the first setup on Telegram at once (D43)."""
+    telegram_user_id = approval.get("telegram_user_id")
+    if isinstance(telegram_user_id, int):
+        await state.start_setup(telegram_user_id, approval.get("language"))
 
 
 @router.post("/api/admin/approvals/businesses/{business_id}")
@@ -123,7 +133,7 @@ async def decide_business(
     request: Request, person: Change, business_id: uuid.UUID, decision: Decision
 ) -> JSONResponse:
     admin_only(person)
-    return await _decide(request, f"businesses/{business_id}", decision)
+    return forwarded(await _decide(request, f"businesses/{business_id}", decision))
 
 
 @router.post("/api/admin/approvals/members/{business_id}/{user_id}")
@@ -131,4 +141,4 @@ async def decide_member(
     request: Request, person: Change, business_id: uuid.UUID, user_id: uuid.UUID, decision: Decision
 ) -> JSONResponse:
     admin_only(person)
-    return await _decide(request, f"members/{business_id}/{user_id}", decision)
+    return forwarded(await _decide(request, f"members/{business_id}/{user_id}", decision))

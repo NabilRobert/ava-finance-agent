@@ -69,12 +69,18 @@ class Lines:
     months: tuple[str, str, str, str, str, str, str, str, str, str, str, str]
     # "25rb" from someone whose home is yen: read as rupiah, said under the draft (D39).
     implied_rupiah: str
-    # The home currency, asked once of a newcomer after Accept (D39).
+    # The first setup after approval (D43, bot/setup.py): language, home currency (D39), the
+    # daily summary's time and the time zone, one question per step, each with "Later".
+    setup_language_question: str
     home_currency_question: str
-    home_currency_chosen_rupiah: str
-    home_currency_chosen_yen: str
     rupiah_button: str
     yen_button: str
+    setup_time_question: str
+    setup_off_button: str
+    setup_zone_question: str
+    setup_later_button: str
+    setup_done: str
+    setup_skipped: str
     # The daily summary (D42), laid out by bot/daily_summary.py.
     summary_yesterday: str  # the heading for a time before noon
     summary_today: str  # the heading for a time from noon on

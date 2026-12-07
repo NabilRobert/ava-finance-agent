@@ -8,13 +8,14 @@ POST   /api/logout    end the session
 POST   /api/home-currency  change the currency plain amounts are read in (D39)
 GET    /api/daily-summary  whether the daily summary comes, and when (D42)
 POST   /api/daily-summary  turn it on or off, or change its time
+POST   /api/setup     the first setup's answers, or none to skip it (D43)
 GET    /api/daily-summary/preview  today so far, as the bot would send it
 POST   /api/deletion  delete my data (after the 3-day grace period)
 DELETE /api/deletion  undo that
 """
 
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -133,6 +134,8 @@ async def me(request: Request) -> dict[str, Any]:
         "signed_in": True,
         "status": person["status"],
         "needs_agreement": person["needs_agreement"],
+        "needs_setup": person.get("needs_setup", False),
+        "language": person.get("chosen_language"),
         "display_name": person.get("display_name"),
         "username": person.get("username"),
         "home_currency": await _home_currency(request, person),
@@ -149,6 +152,23 @@ async def _home_currency(request: Request, person: dict[str, Any]) -> str:
         return DEFAULT_CURRENCY
     response = await web_state(request).ava.call("GET", f"/v1/people/{user_id}/home-currency")
     return response.json()["home_currency"] if response.is_success else DEFAULT_CURRENCY
+
+
+class SetupBody(BaseModel):
+    """Every value is one of a few, picked with buttons; the time is checked by Ava."""
+
+    language: Literal["en", "id", "ja"] | None = None
+    home_currency: Literal["IDR", "JPY"] | None = None
+    summary_at: str | None = Field(default=None, max_length=5)  # "21:30"
+    is_summary_enabled: bool | None = None
+    time_zone: Literal["WIB", "WITA", "WIT", "JST"] | None = None
+
+
+@router.post("/api/setup")
+async def save_setup(request: Request, person: Change, body: SetupBody) -> JSONResponse:
+    path = f"/v1/people/{person.user_id}/setup"
+    answers = body.model_dump(exclude_none=True)
+    return forwarded(await web_state(request).ava.call("PUT", path, body=answers))
 
 
 class HomeCurrencyBody(BaseModel):

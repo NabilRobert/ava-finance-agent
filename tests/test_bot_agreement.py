@@ -67,10 +67,9 @@ async def test_a_newcomer_who_declines_leaves_no_trace(talk: Conversation) -> No
 async def test_accepting_registers_and_tells_the_admin_once(talk: Conversation) -> None:
     await talk.person.say("/start")
     await talk.person.tap(f"terms:yes:{CURRENT_VERSION}")
-    assert talk.seen()[-3:] == [
+    assert talk.seen()[-2:] == [
         f"…\n\n{agreement.ACCEPTED['en'].format(version=CURRENT_VERSION)}",
         EN.waiting,
-        EN.home_currency_question,
     ]
     assert talk.admin_saw() == [await talk.newcomer_notice()]
 

@@ -12,6 +12,13 @@ from web.settings import WebSettings
 
 # Sends one line to the admin's Telegram, and only to them (D23).
 NotifyAdmin = Callable[[str], Awaitable[None]]
+# Sends a newly approved person the first setup's first step on Telegram (D43): their
+# Telegram id and the language to ask in.
+StartSetup = Callable[[int, str | None], Awaitable[None]]
+
+
+async def _no_setup_message(_telegram_user_id: int, _language: str | None) -> None:
+    return None
 
 
 @dataclass(frozen=True)
@@ -19,6 +26,7 @@ class WebState:
     settings: WebSettings
     ava: AvaClient
     notify_admin: NotifyAdmin
+    start_setup: StartSetup = _no_setup_message
 
 
 def web_state(request: Request) -> WebState:

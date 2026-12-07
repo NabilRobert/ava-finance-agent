@@ -32,6 +32,8 @@ from ava.telemetry import (
 )
 from ava.upload_limit import refuse_oversized_uploads
 from ava_client import AvaClient
+from bot.replies import lines_in
+from bot.setup import step as setup_step
 from web import (
     routes_account,
     routes_agreement,
@@ -41,7 +43,7 @@ from web import (
     routes_receipts,
 )
 from web.settings import WebSettings
-from web.state import BAD_GATEWAY, YOSAN_FAILED, NotifyAdmin, WebState
+from web.state import BAD_GATEWAY, YOSAN_FAILED, NotifyAdmin, StartSetup, WebState
 
 SESSION_COOKIE = "ava_session"
 SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60  # a week, then sign in with Telegram again
@@ -87,6 +89,22 @@ def telegram_notifier(bot: Bot | None, admin_telegram_id: int | None) -> NotifyA
     return notify
 
 
+def telegram_setup_starter(bot: Bot | None) -> StartSetup:
+    """The setup's first question and buttons, as the bot asks them (bot/setup.py); a
+    message that can't be sent never fails the approval."""
+
+    async def start(telegram_user_id: int, language: str | None) -> None:
+        if bot is None:
+            return
+        text, buttons = setup_step([], lines_in(language))
+        try:
+            await bot.send_message(telegram_user_id, text, reply_markup=buttons, parse_mode=None)
+        except TelegramAPIError as error:
+            log.warning("The setup wasn't sent: %s", type(error).__name__)
+
+    return start
+
+
 ROUTE_MODULES = (
     routes_account,
     routes_agreement,
@@ -120,8 +138,10 @@ def create_web_app(
     settings: WebSettings,
     ava_http: httpx.AsyncClient | None = None,
     notify_admin: NotifyAdmin | None = None,
+    start_setup: StartSetup | None = None,
 ) -> FastAPI:
-    """Tests pass Ava's client and a notice recorder; otherwise both come from settings."""
+    """Tests pass Ava's client and recorders for the notices; otherwise they come from
+    settings."""
     http = ava_http or _ava_http(settings)
     bot = (
         Bot(settings.telegram_bot_token)
@@ -149,7 +169,8 @@ def create_web_app(
     )
     caller_key = settings.require(settings.caller_key, "AVA_CALLER_KEY")
     notify = notify_admin or telegram_notifier(bot, settings.admin_telegram_id)
-    web.state.web = WebState(settings, AvaClient(http, caller_key), notify)
+    starter = start_setup or telegram_setup_starter(bot)
+    web.state.web = WebState(settings, AvaClient(http, caller_key), notify, starter)
     _add_sessions(web, settings)
     web.middleware("http")(_security_headers)
     web.middleware("http")(refuse_oversized_uploads("/api/attachments"))

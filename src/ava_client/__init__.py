@@ -23,6 +23,8 @@ class Person:
     status: str  # unregistered, pending, approved or declined (D23, D35)
     is_new: bool
     needs_agreement: bool  # they haven't accepted the newest version that needs it
+    needs_setup: bool = False  # approved, and the first setup not yet answered (D43)
+    chosen_language: str | None = None  # picked in the setup; wins over Telegram's
 
 
 @dataclass(frozen=True)
@@ -103,7 +105,14 @@ class AvaClient:
         )
         response.raise_for_status()
         data = response.json()
-        return Person(data["user_id"], data["status"], data["is_new"], data["needs_agreement"])
+        return Person(
+            data["user_id"],
+            data["status"],
+            data["is_new"],
+            data["needs_agreement"],
+            data.get("needs_setup", False),
+            data.get("chosen_language"),
+        )
 
     async def agreement(self, language: str) -> dict[str, Any]:
         """The current agreement's version and text (D35)."""
@@ -242,6 +251,13 @@ class AvaClient:
             f"/v1/deletions/user/{user_id}", headers=self._headers(False)
         )
         return response.is_success
+
+    async def save_setup(self, user_id: str, choices: dict[str, Any]) -> None:
+        """The first setup's answers (D43); an empty dict skips it."""
+        response = await self._http.put(
+            f"/v1/people/{user_id}/setup", json=choices, headers=self._headers(False)
+        )
+        response.raise_for_status()
 
     async def set_home_currency(self, user_id: str, currency: str) -> None:
         """Rupiah ("IDR") or yen ("JPY"); only new entries follow it (D39)."""

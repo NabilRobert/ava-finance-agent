@@ -45,6 +45,7 @@ from ava.api_people import admin_router
 from ava.api_people import router as people_router
 from ava.api_receipts import router as receipts_router
 from ava.api_saved_entries import router as saved_entries_router
+from ava.api_setup import router as setup_router
 from ava.api_shared import (
     AvaState,
     CallerKey,
@@ -70,6 +71,7 @@ from ava.metadata.records import Owner
 from ava.metadata.vocabulary import AgreementChannel, OwnerKind
 from ava.models import build_ask_services
 from ava.settings import AvaSettings
+from ava.setup import setup_state
 from ava.telemetry import FASTAPI_OWN_TELEMETRY_OFF, database_check, heartbeat, instrument_app
 from ava.upload_limit import refuse_oversized_uploads
 
@@ -196,12 +198,14 @@ async def find_person(
         if found is None:
             raise HTTPException(status_code=404, detail="no Ava user for this Telegram account")
         needs_agreement = not await has_accepted(connection, found.user_id)
+        setup = await setup_state(connection, found.user_id)
     return {
         "user_id": str(found.user_id),
         "status": found.status.value,
         "display_name": found.display_name,
         "username": found.username,
         "needs_agreement": needs_agreement,
+        **setup,
     }
 
 
@@ -219,6 +223,7 @@ ROUTERS = (
     agreement_router,
     currency_router,
     summaries_router,
+    setup_router,
 )
 
 

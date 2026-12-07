@@ -27,6 +27,7 @@ from ava.approvals import decide, decide_business, decide_member, list_all_pendi
 from ava.businesses import Joiner, businesses_of, create_business, create_invite, join_business
 from ava.fields import BusinessName, PersonName, Username
 from ava.gates import Admission
+from ava.setup import reach_of
 
 
 def admin_only(request: Request, caller_key: CallerKey = None, admin_key: AdminKey = None) -> None:
@@ -133,10 +134,17 @@ def _decided(changed: bool) -> dict[str, str]:
 
 
 @admin_router.post("/users/{user_id}")
-async def decide_user(request: Request, user_id: uuid.UUID, body: DecisionBody) -> dict[str, str]:
+async def decide_user(
+    request: Request, user_id: uuid.UUID, body: DecisionBody
+) -> dict[str, object]:
+    """An approval also says where to reach the person, so the web can start their setup
+    on Telegram at once (D43)."""
     state = state_of(request)
     async with state.engine.begin() as connection:
-        return _decided(await decide(connection, user_id, body.approve))
+        decided: dict[str, object] = {**_decided(await decide(connection, user_id, body.approve))}
+        if body.approve:
+            decided.update(await reach_of(connection, user_id))
+    return decided
 
 
 @admin_router.post("/businesses/{business_id}")
