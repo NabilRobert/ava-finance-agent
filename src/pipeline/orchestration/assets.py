@@ -15,6 +15,7 @@ fails the run if any row is left for a deleted owner.
 import asyncio
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import dagster as dg
@@ -48,10 +49,29 @@ RAW_TABLE_KEYS = {
 NEWEST_MART = dg.AssetKey("fct_requests")  # the health check reads it
 
 
+# What dbt's manifest is made from: an edit to any of these leaves it stale.
+DBT_SOURCES = ("dbt_project.yml", "models", "macros", "tests", "seeds")
+
+
+def manifest_is_stale(manifest: Path, project_dir: Path) -> bool:
+    """True if the manifest is missing or older than any file it is made from."""
+    if not manifest.exists():
+        return True
+    built_at = manifest.stat().st_mtime
+    for name in DBT_SOURCES:
+        source = project_dir / name
+        files = source.rglob("*") if source.is_dir() else [source]
+        if any(path.is_file() and path.stat().st_mtime > built_at for path in files):
+            return True
+    return False
+
+
 def _ensure_dbt_manifest() -> None:
-    """dagster-dbt reads the models from dbt's manifest, which `dbt parse` writes (the
-    image runs it at build time; a fresh clone runs it here, once, in a few seconds)."""
-    if DBT_PROJECT.manifest_path.exists():
+    """dagster-dbt reads the models from dbt's manifest, which `dbt parse` writes. A new
+    container or a fresh clone has none; a laptop where a model was just edited has an
+    old one, which names tests that no longer exist and misses new ones. Either way
+    `dbt parse` writes it again here, in a few seconds."""
+    if not manifest_is_stale(DBT_PROJECT.manifest_path, TRANSFORM_DIR):
         return
     if not run_dbt(Settings().warehouse_path, "parse"):
         raise RuntimeError("dbt parse failed: run `uv run dbt parse` in transform/ to see why")
