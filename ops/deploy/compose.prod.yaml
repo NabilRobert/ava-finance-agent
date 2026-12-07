@@ -88,8 +88,10 @@ services:
       AVA_URL: http://ava:8000
     command: ["ava-web", "run", "--host", "0.0.0.0", "--port", "8080"]
     ports:
-      # Loopback only: Caddy on this server is the one way in, over HTTPS.
-      - "127.0.0.1:8080:8080"
+      # Never on a public address: Caddy on this server is the one way in, over HTTPS.
+      # Loopback by default; a Caddy in a container needs the Docker bridge's address
+      # instead (AVA_WEB_PUBLISH in .env, e.g. 172.18.0.1:8093).
+      - "${AVA_WEB_PUBLISH:-127.0.0.1:8080}:8080"
     # Measured: 185 MB once loaded, 160 MB serving at rest; 160 MB was its limit.
     mem_limit: 320m
 

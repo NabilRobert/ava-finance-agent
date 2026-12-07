@@ -9,7 +9,7 @@ server. `ava.example.com` stands for the web app's real name.
 
 | Part | Reachable from | How |
 |---|---|---|
-| Web app | the internet, HTTPS only | the server's Caddy → `127.0.0.1:8080` |
+| Web app | the internet, HTTPS only | the server's Caddy → `AVA_WEB_PUBLISH` (`127.0.0.1:8080`, or the Docker bridge's address when Caddy runs in a container) |
 | Bot | nowhere | it connects out to Telegram (polling) |
 | Yosan's API | the compose network only | `http://ava:8000` |
 | Postgres | the compose network only | `db:5432`, one login per job |
@@ -48,7 +48,9 @@ server. `ava.example.com` stands for the web app's real name.
    (`ava` is right here: the help index needs only Yosan's own login.)
 
 6. **HTTPS.** Add `Caddyfile.example`'s block to the server's Caddy (after
-   looking at an existing site's block, so it matches how Caddy runs there),
+   looking at an existing site's block, so it matches how Caddy runs there; a Caddy
+   in a container reaches the web app at `AVA_WEB_PUBLISH`, set to the Docker
+   bridge's address and a free port before step 4),
    run `caddy validate`, then reload Caddy; don't restart it.
 7. **Let yourself in.** Open `https://ava.example.com`, sign in with Telegram,
    and approve yourself on the Admin tab: the admin's own account starts as
