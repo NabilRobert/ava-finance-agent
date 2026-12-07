@@ -5,6 +5,7 @@ the refusal as metadata. The idempotency key is looked up last (G5), so a
 refused request never uses up a key.
 """
 
+import hashlib
 import hmac
 import uuid
 from dataclasses import dataclass
@@ -12,7 +13,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import exists, select
-from sqlalchemy.ext.asyncio import AsyncConnection
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.agreement.acceptance import accepted_required_version
 from ava.content.tables import (
@@ -22,7 +23,7 @@ from ava.content.tables import (
     pending_deletions,
     users,
 )
-from ava.metadata.vocabulary import ApprovalStatus, OwnerKind, RefusalReason
+from ava.metadata.vocabulary import ApprovalStatus, OwnerKind, RefusalReason, RequestKind
 from ava.owner_scope import owner_for, scope_to
 from ava.parsing.amount import Currency
 
@@ -85,8 +86,9 @@ def _check_transaction(admission: Admission) -> None:
         raise RefusedError(RefusalReason.MISSING_TRANSACTION_FIELDS)
 
 
-def _not_pending(kind: OwnerKind, owner_id: object) -> Any:
-    """During the deletion grace period Ava uses nothing of the owner's (phase 4, 7)."""
+def not_pending(kind: OwnerKind, owner_id: object) -> Any:
+    """During the deletion grace period Ava uses nothing of the owner's (phase 4, 7): a
+    condition to add to any query that reads or changes what an owner has."""
     return ~exists().where(
         pending_deletions.c.owner_kind == kind, pending_deletions.c.owner_id == owner_id
     )
@@ -108,7 +110,7 @@ async def check_people(connection: AsyncConnection, admission: Admission) -> Non
                 accepted_required_version(users.c.user_id).label("has_accepted"),
             ).where(
                 users.c.user_id == admission.user_id,
-                _not_pending(OwnerKind.USER, admission.user_id),
+                not_pending(OwnerKind.USER, admission.user_id),
             )
         )
     ).first()
@@ -127,6 +129,11 @@ async def check_people(connection: AsyncConnection, admission: Admission) -> Non
     await scope_to(connection, owner, admission.user_id)
 
 
+async def is_pending_deletion(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    """For the routes outside the gates that change a person's settings or links."""
+    return not await connection.scalar(select(not_pending(OwnerKind.USER, user_id)))
+
+
 async def _check_membership(
     connection: AsyncConnection, user_id: uuid.UUID, business_id: uuid.UUID
 ) -> None:
@@ -140,37 +147,57 @@ async def _check_membership(
                 businesses.c.business_id == memberships.c.business_id,
                 businesses.c.approval_status == ApprovalStatus.APPROVED,
             )
-        ).where(_not_pending(OwnerKind.BUSINESS, business_id))
+        ).where(not_pending(OwnerKind.BUSINESS, business_id))
     )
     if not is_member:
         raise RefusedError(RefusalReason.NOT_A_MEMBER)
 
 
+def stored_key(admission: Admission, kind: RequestKind) -> str:
+    """The idempotency key as kept: the caller's key scoped to its person, ledger and kind of
+    request, hashed. Two people (or a draft and a question) sending the same key never get
+    each other's result, and any key fits the column."""
+    assert admission.idempotency_key is not None  # checked by G1
+    scope = f"{kind}\n{admission.user_id}\n{admission.business_id}\n{admission.idempotency_key}"
+    return hashlib.sha256(scope.encode()).hexdigest()
+
+
 async def admit(
-    connection: AsyncConnection, admission: Admission, caller_key: str
+    connection: AsyncConnection, admission: Admission, caller_key: str, kind: RequestKind
 ) -> dict[str, Any] | None:
     """Runs G1-G5. Returns the first result if this idempotency key was seen before (I5)."""
     _check_keys(admission, caller_key)
     _check_transaction(admission)
     await check_people(connection, admission)
+    return await _stored_response(connection, stored_key(admission, kind))
+
+
+async def _stored_response(connection: AsyncConnection, key: str) -> dict[str, Any] | None:
     stored = await connection.scalar(
-        select(idempotency_keys.c.response).where(
-            idempotency_keys.c.idempotency_key == admission.idempotency_key
-        )
+        select(idempotency_keys.c.response).where(idempotency_keys.c.idempotency_key == key)
     )
     return dict(stored) if stored is not None else None
 
 
+async def first_result(
+    engine: AsyncEngine, admission: Admission, kind: RequestKind
+) -> dict[str, Any] | None:
+    """After a unique-key clash: the result of the copy of this request that got there first."""
+    async with engine.connect() as connection:
+        return await _stored_response(connection, stored_key(admission, kind))
+
+
 async def remember_result(
     connection: AsyncConnection,
-    idempotency_key: str,
+    admission: Admission,
+    kind: RequestKind,
     request_id: uuid.UUID,
     response: dict[str, Any],
 ) -> None:
     """Keeps a request's first result under its idempotency key, for G5 to return on a repeat."""
     await connection.execute(
         idempotency_keys.insert().values(
-            idempotency_key=idempotency_key,
+            idempotency_key=stored_key(admission, kind),
             request_id=request_id,
             response=response,
             created_at=datetime.now(UTC),

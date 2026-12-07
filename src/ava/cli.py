@@ -79,7 +79,8 @@ def purge() -> None:
     typer.echo(
         f"purged {result.drafts} drafts, {result.idempotency_keys} idempotency keys, "
         f"{result.signin_links} sign-in links, {result.invites} invites, "
-        f"{result.cached_answers} cached answers, {result.chat_messages} Ask messages"
+        f"{result.cached_answers} cached answers, {result.chat_messages} Ask messages, "
+        f"closed {result.stale_requests} abandoned requests"
     )
 
 

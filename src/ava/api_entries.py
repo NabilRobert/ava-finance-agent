@@ -35,15 +35,18 @@ from ava.confirm import ConfirmRequest, Corrections, confirm_draft, discard_draf
 from ava.content.chat_tables import ChatChannel, DraftOutcome
 from ava.drafts import DraftRequest, FormDraftRequest, draft_entry, draft_from_form
 from ava.entries import EntryQuery, EntrySearch, find_entries, monthly_totals
+from ava.fields import CategoryName, EntryName, FreeText
 from ava.gates import Admission
 from ava.metadata.vocabulary import EntryDirection
-from ava.owners import owner_of, owner_today
+from ava.owners import owner_home_currency, owner_of, owner_today
 from ava.parsing.amount import MAX_ENTRY_RUPIAH, MAX_ENTRY_YEN, Currency
+from ava.parsing.home_currency import MAX_ENTRY_BY_CURRENCY
 from ava.receipts import receipts_for
 
 MAX_MESSAGE_CHARS = 4096  # Telegram's limit on one text message
 # A confirm that can't go ahead, as HTTP.
 CONFIRM_PROBLEM_STATUS = {"draft_not_found": 404, "choose_amount": 409, "amount_out_of_range": 422}
+UNPROCESSABLE = 422
 MAX_LISTED_ENTRIES = 200  # one page of the web's list
 MONTHS_PER_YEAR = 12
 
@@ -59,7 +62,7 @@ def first_of_month_back(today: date, months: int) -> date:
 class DraftBody(BaseModel):
     user_id: uuid.UUID
     business_id: uuid.UUID | None = None
-    text: str = Field(min_length=1, max_length=MAX_MESSAGE_CHARS)
+    text: FreeText = Field(min_length=1, max_length=MAX_MESSAGE_CHARS)
     channel: ChatChannel | None = None  # where it was written; None: not in the Ask thread
 
 
@@ -74,7 +77,7 @@ class EntryFilter(BaseModel):
 class FormDraftBody(BaseModel):
     user_id: uuid.UUID
     business_id: uuid.UUID | None = None
-    transaction_name: str = Field(min_length=1, max_length=200)
+    transaction_name: EntryName
     amount_minor: int = Field(gt=0, le=MAX_ENTRY_RUPIAH)
     direction: EntryDirection = EntryDirection.SPENDING
     occurred_on: date
@@ -95,8 +98,8 @@ class ConfirmBody(BaseModel):
     user_id: uuid.UUID
     business_id: uuid.UUID | None = None
     amount_minor: int | None = None
-    category: str | None = Field(default=None, min_length=1, max_length=40)
-    transaction_name: str | None = Field(default=None, min_length=1, max_length=200)
+    category: CategoryName | None = None
+    transaction_name: EntryName | None = None
     occurred_on: date | None = None
 
 
@@ -185,13 +188,20 @@ async def draft_from_web_form(
 ) -> JSONResponse:
     state = state_of(request)
     admission = Admission(caller_key, idempotency_key, body.user_id, body.business_id)
+    currency = body.currency
+    if currency is None:  # the person's home currency (D39), whose limit applies
+        async with state.engine.connect() as connection:
+            currency = await owner_home_currency(connection, admission)
+    if body.amount_minor > MAX_ENTRY_BY_CURRENCY[currency]:
+        # The same answer a confirm gives, before a draft is made that could never be saved.
+        return JSONResponse({"status": "amount_out_of_range"}, status_code=UNPROCESSABLE)
     form = FormDraftRequest(
         admission,
         body.transaction_name,
         body.amount_minor,
         body.direction,
         body.occurred_on,
-        body.currency,
+        currency,
     )
     result = await draft_from_form(
         state.engine, form, state.keys.caller_key, categorising_of(state)

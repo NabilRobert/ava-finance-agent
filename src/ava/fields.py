@@ -1,0 +1,41 @@
+"""The shapes text and ids take on their way into Ava, so bad input is a 422, not a 500.
+
+Postgres refuses a NUL character (\\u0000) in text and an integer past bigint; both used to
+reach it and come back as a bare 500. Names are trimmed, so one made of spaces is refused
+like an empty one. Free text (a message, a question) has NULs dropped instead: the person
+meant the rest of it.
+"""
+
+from typing import Annotated
+
+from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints
+
+BIGINT_MAX = 2**63 - 1  # Postgres bigint, the type of every id and amount column
+MAX_IDEMPOTENCY_KEY_CHARS = 200  # idempotency_keys.idempotency_key is String(200)
+
+
+def _refuse_nul(text: str) -> str:
+    if "\x00" in text:
+        raise ValueError("text can't contain a NUL character (\\u0000)")
+    return text
+
+
+def _drop_nul(value: object) -> object:
+    return value.replace("\x00", "") if isinstance(value, str) else value
+
+
+def _trimmed(max_length: int) -> StringConstraints:
+    return StringConstraints(strip_whitespace=True, min_length=1, max_length=max_length)
+
+
+# A name kept as typed: an entry's, a category's, a person's or a business's.
+EntryName = Annotated[str, _trimmed(200), AfterValidator(_refuse_nul)]
+CategoryName = Annotated[str, _trimmed(40), AfterValidator(_refuse_nul)]
+PersonName = Annotated[str, _trimmed(200), AfterValidator(_refuse_nul)]
+BusinessName = Annotated[str, _trimmed(100), AfterValidator(_refuse_nul)]
+Username = Annotated[str, Field(max_length=64), AfterValidator(_refuse_nul)]
+
+# A whole message or question; its length is checked by the model that uses it.
+FreeText = Annotated[str, BeforeValidator(_drop_nul)]
+
+TelegramUserId = Annotated[int, Field(gt=0, le=BIGINT_MAX)]

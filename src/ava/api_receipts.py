@@ -1,9 +1,10 @@
-"""Ava's receipt routes (D32): open one receipt, or delete it.
+"""Ava's receipt routes (D32): attach a file to an entry, open one receipt, or delete it.
 
+POST   /v1/attachments                   attach a file to one of the caller's entries
 GET    /v1/attachments/{attachment_id}   the file, for its owner only
 DELETE /v1/attachments/{attachment_id}   delete it
 
-Attaching is POST /v1/attachments, in api.py. A file is sent so a browser can't run
+The work of attaching is in attach.py. A file is sent so a browser can't run
 anything in it: images open in the page, PDFs only download (a PDF can carry scripts),
 `nosniff` stops a browser guessing another type, and a sandbox policy covers the rest.
 Nothing is cached, since the file is private.
@@ -11,19 +12,33 @@ Nothing is cached, since the file is private.
 
 import asyncio
 import uuid
-from typing import Annotated
+from datetime import date
+from typing import Annotated, Self
 
-from fastapi import APIRouter, HTTPException, Query, Request, Response
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, model_validator
 
-from ava.api_shared import CallerKey, refusal_of, require_caller, state_of
-from ava.gates import Admission
+from ava.api_shared import (
+    CallerKey,
+    IdempotencyKey,
+    refusal_of,
+    require_caller,
+    result_response,
+    state_of,
+)
+from ava.attach import AttachRequest, attach
+from ava.fields import EntryName
+from ava.files import MAX_FILE_BYTES
+from ava.gates import Admission, Transaction
+from ava.metadata.vocabulary import DocumentType
 from ava.owners import owner_of
-from ava.receipts import delete_receipt, open_receipt
+from ava.parsing.amount import MAX_ENTRY_RUPIAH, MAX_ENTRY_YEN, Currency
+from ava.receipts import DamagedFileError, delete_receipt, open_receipt
 
 router = APIRouter()
 NOT_THEIRS = "no such receipt of this owner's"
+DAMAGED = "the receipt's file is damaged and can't be opened: delete it and attach it again"
 SAFE_FILE_HEADERS = {
     "Cache-Control": "private, no-store",
     "X-Content-Type-Options": "nosniff",
@@ -62,6 +77,8 @@ async def open_file(
             )
         except FileNotFoundError:
             raise HTTPException(status_code=404, detail="the receipt's file is missing") from None
+        except DamagedFileError:
+            raise HTTPException(status_code=410, detail=DAMAGED) from None
     if opened is None:
         raise HTTPException(status_code=404, detail=NOT_THEIRS)
     is_image = opened.media_type.startswith("image/")
@@ -89,5 +106,45 @@ async def delete_file(
             return refusal
         if not await delete_receipt(connection, owner_of(admission), attachment_id):
             raise HTTPException(status_code=404, detail=NOT_THEIRS)
-    await asyncio.to_thread(state.files.delete, attachment_id)  # after the commit, as in deletion
+    await asyncio.to_thread(state.files.delete_after_commit, attachment_id)
     return {"status": "deleted"}
+
+
+class AttachForm(BaseModel):
+    """A missing field is G2's recorded refusal; a field out of bounds is a 422 here."""
+
+    user_id: uuid.UUID
+    business_id: uuid.UUID | None = None
+    document_type: DocumentType
+    entry_id: uuid.UUID | None = None
+    transaction_name: EntryName | None = None
+    amount_minor: int | None = Field(default=None, gt=0, le=MAX_ENTRY_RUPIAH)
+    currency: str | None = None
+    occurred_on: date
+
+    @model_validator(mode="after")
+    def yen_fits_its_limit(self) -> Self:
+        if self.currency == Currency.JPY and (self.amount_minor or 0) > MAX_ENTRY_YEN:
+            raise ValueError(f"a yen entry is at most ¥{MAX_ENTRY_YEN:,}")
+        return self
+
+
+@router.post("/v1/attachments")
+async def attach_file(
+    request: Request,
+    form: Annotated[AttachForm, Form()],
+    file: Annotated[UploadFile, File()],
+    caller_key: CallerKey = None,
+    idempotency_key: IdempotencyKey = None,
+) -> JSONResponse:
+    state = state_of(request)
+    # Read one byte past the limit, so an oversized upload is refused without reading it all.
+    content = await file.read(MAX_FILE_BYTES + 1)
+    transaction = Transaction(
+        form.entry_id, form.transaction_name, form.amount_minor, form.currency
+    )
+    admission = Admission(caller_key, idempotency_key, form.user_id, form.business_id, transaction)
+    attach_request = AttachRequest(
+        admission, form.document_type, form.occurred_on, content, state.services.limits
+    )
+    return result_response(await attach(state.engine, attach_request, state.keys, state.files))

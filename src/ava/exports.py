@@ -21,11 +21,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import attachments, ledger_entries
-from ava.crypto import open_sealed, owner_data_key
+from ava.crypto import owner_data_key
 from ava.entries import owned_by
 from ava.file_store import FileStore
 from ava.metadata.records import Owner
-from ava.receipts import EXTENSIONS
+from ava.receipts import EXTENSIONS, DamagedFileError, open_damaged_or_not
 
 # saved_at and edited_at are ISO 8601 with their UTC offset; empty for entries from before
 # they were kept (migration 0024) and for entries never edited.
@@ -111,9 +111,12 @@ async def _add_receipts(
             sealed = await asyncio.to_thread(files.read, attachment_id)
         except FileNotFoundError:
             continue  # a row whose file is gone: nothing to export, the CSV still lists the entry
+        try:
+            content = open_damaged_or_not(data_key, sealed, attachment_id)
+        except DamagedFileError:
+            continue  # a file that doesn't open: left out, like a missing one
         per_day[day.isoformat()] += 1
         name = f"{RECEIPTS_FOLDER}/struk-{day.isoformat()}-{per_day[day.isoformat()]}"
-        content = open_sealed(data_key, sealed, attachment_id.bytes)
         # Stored, not deflated: the images are compressed already, and deflating them
         # again would only spend the event loop's time.
         extension = EXTENSIONS.get(media_type, "bin")

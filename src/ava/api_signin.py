@@ -15,6 +15,8 @@ from sqlalchemy import exists, select
 
 from ava.api_shared import CallerKey, require_caller, state_of
 from ava.content.tables import users
+from ava.gates import not_pending
+from ava.metadata.vocabulary import OwnerKind
 from ava.web_signin import create_signin_token, preview_signin_token, redeem_signin_token
 
 router = APIRouter()
@@ -37,7 +39,7 @@ async def new_signin_link(
         has_telegram = await connection.scalar(
             select(
                 exists().where(users.c.user_id == user_id, users.c.telegram_user_id.is_not(None))
-            )
+            ).where(not_pending(OwnerKind.USER, user_id))
         )
         if not has_telegram:
             raise HTTPException(status_code=404, detail="no Ava user with a Telegram account")

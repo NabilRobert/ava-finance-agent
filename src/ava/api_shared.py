@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.ask import AskServices
 from ava.attach import AttachKeys
+from ava.fields import MAX_IDEMPOTENCY_KEY_CHARS
 from ava.file_store import FileStore
 from ava.gates import Admission, RefusedError, check_people
 from ava.metadata.vocabulary import RefusalReason
@@ -29,9 +30,13 @@ REFUSAL_STATUS = {
     RefusalReason.RATE_LIMITED: 429,
     RefusalReason.AGREEMENT_NEEDED: 403,
     RefusalReason.UNSUPPORTED_LANGUAGE: 422,
+    RefusalReason.ENTRY_NOT_FOUND: 404,
 }
+SERVICE_UNAVAILABLE = 503
 CallerKey = Annotated[str | None, Header(alias="X-Caller-Key")]
-IdempotencyKey = Annotated[str | None, Header(alias="Idempotency-Key")]
+IdempotencyKey = Annotated[
+    str | None, Header(alias="Idempotency-Key", max_length=MAX_IDEMPOTENCY_KEY_CHARS)
+]
 AdminKey = Annotated[str | None, Header(alias="X-Admin-Key")]
 
 
@@ -58,6 +63,8 @@ def state_of(request: Request) -> AvaState:
 
 
 def result_response(body: dict[str, Any]) -> JSONResponse:
+    if body.get("status") == "failed":  # broke on Ava's side (recorded.failed)
+        return JSONResponse(body, status_code=SERVICE_UNAVAILABLE)
     reason = body.get("reason")
     status = REFUSAL_STATUS[RefusalReason(reason)] if reason else 200
     return JSONResponse(body, status_code=status)

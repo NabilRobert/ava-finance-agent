@@ -132,6 +132,7 @@ async def _read_message(
         if parsed.ambiguity.reason == AmbiguityReason.NOT_A_TRANSACTION:
             return {"status": "not_an_entry"}
         return {"status": "unreadable", "why": parsed.ambiguity.reason.value}
+    await _count_entry(request.admission, categorising)
     today = await owner_today(connection, request.admission.user_id)
     name = parsed.description or parsed.category
     entry = CategoryEntry(owner_of(request.admission), name, _direction_of(parsed))
@@ -142,6 +143,13 @@ async def _read_message(
     # "makan 25rb" from a person whose home is yen: the draft asks them to confirm rupiah (D39).
     needs_confirming = parsed.is_currency_implied and parsed.currency is not home
     return {**shown, "confirm_currency": needs_confirming}
+
+
+async def _count_entry(admission: Admission, categorising: Categorising) -> None:
+    """The entry limit (D38) counts drafts made, not messages: a question or a message that
+    isn't an entry costs nothing here. A repeat never gets this far (G5)."""
+    if categorising.limits is not None:
+        await categorising.limits.admit_entry(admission.user_id)
 
 
 async def _store(
@@ -162,6 +170,7 @@ async def _store_form(
     request: FormDraftRequest,
     categorising: Categorising,
 ) -> dict[str, Any]:
+    await _count_entry(request.admission, categorising)
     entry = CategoryEntry(owner_of(request.admission), request.transaction_name, request.direction)
     row = {
         "draft_id": uuid.uuid4(),
@@ -182,7 +191,7 @@ async def draft_entry(
     engine: AsyncEngine, request: DraftRequest, caller_key: str, categorising: Categorising
 ) -> dict[str, Any]:
     work = partial(_read_message, request=request, categorising=categorising)
-    gate = Gate(request.admission, caller_key, categorising.limits)
+    gate = Gate(request.admission, caller_key)
     return await _recorded_draft(engine, gate, work)
 
 
@@ -190,7 +199,7 @@ async def draft_from_form(
     engine: AsyncEngine, request: FormDraftRequest, caller_key: str, categorising: Categorising
 ) -> dict[str, Any]:
     work = partial(_store_form, request=request, categorising=categorising)
-    gate = Gate(request.admission, caller_key, categorising.limits)
+    gate = Gate(request.admission, caller_key)
     return await _recorded_draft(engine, gate, work)
 
 

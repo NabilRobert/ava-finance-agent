@@ -103,7 +103,7 @@ class Categorising:
 
     categoriser: Categoriser | None
     spend_cap_usd: float
-    # The person's entry limit (D38, rule 12), checked at the draft's gate; None in tests.
+    # The person's entry limit (D38, rule 12), counted when a draft is made; None in tests.
     limits: "PersonLimits | None" = None
 
 

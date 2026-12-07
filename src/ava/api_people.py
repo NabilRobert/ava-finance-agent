@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field
 from ava.api_shared import AdminKey, CallerKey, refusal_of, require_admin, require_caller, state_of
 from ava.approvals import decide, decide_business, decide_member, list_all_pending
 from ava.businesses import Joiner, businesses_of, create_business, create_invite, join_business
+from ava.fields import BusinessName, PersonName, Username
 from ava.gates import Admission
 
 
@@ -43,7 +44,7 @@ JOIN_STATUS = {"requested": 200, "already_member": 200, "invalid_invite": 404, "
 
 class NewBusinessBody(BaseModel):
     user_id: uuid.UUID
-    name: str = Field(min_length=1, max_length=100)
+    name: BusinessName
 
 
 class InviteBody(BaseModel):
@@ -53,8 +54,8 @@ class InviteBody(BaseModel):
 class JoinBody(BaseModel):
     user_id: uuid.UUID
     token: str = Field(min_length=1, max_length=64)
-    display_name: str = Field(min_length=1, max_length=200)
-    username: str | None = Field(default=None, max_length=64)
+    display_name: PersonName
+    username: Username | None = None
 
 
 class DecisionBody(BaseModel):
@@ -71,9 +72,7 @@ async def new_business(
         refusal = await refusal_of(connection, Admission(caller_key, None, body.user_id, None))
         if refusal is not None:
             return refusal
-        business_id = await create_business(
-            connection, body.user_id, body.name.strip(), datetime.now(UTC)
-        )
+        business_id = await create_business(connection, body.user_id, body.name, datetime.now(UTC))
     return {"business_id": str(business_id), "business_status": "pending"}
 
 

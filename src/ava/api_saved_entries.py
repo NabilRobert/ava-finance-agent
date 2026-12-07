@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from ava.api_shared import CallerKey, refusal_of, require_caller, state_of
 from ava.entry_changes import EntryChanges, EntryProblemError, change_entry, delete_entry
+from ava.fields import CategoryName, EntryName
 from ava.gates import Admission
 from ava.metadata.vocabulary import EntryDirection
 from ava.owners import owner_of
@@ -28,11 +29,11 @@ router = APIRouter()
 class EntryChangeBody(BaseModel):
     user_id: uuid.UUID
     business_id: uuid.UUID | None = None
-    transaction_name: str | None = Field(default=None, min_length=1, max_length=200)
+    transaction_name: EntryName | None = None
     amount_minor: int | None = Field(default=None, gt=0, le=MAX_ENTRY_RUPIAH)
     occurred_on: date | None = None
     direction: EntryDirection | None = None
-    category: str | None = Field(default=None, min_length=1, max_length=40)
+    category: CategoryName | None = None
     remember_category: bool = False
 
 
@@ -88,5 +89,5 @@ async def delete_saved(
             return _entry_problem(problem)
     # Only after the commit: a rolled-back delete must still find its files.
     for attachment_id in removed_files:
-        await asyncio.to_thread(state.files.delete, attachment_id)
+        await asyncio.to_thread(state.files.delete_after_commit, attachment_id)
     return {"status": "deleted"}

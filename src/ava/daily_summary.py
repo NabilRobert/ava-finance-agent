@@ -21,7 +21,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement.acceptance import has_accepted
 from ava.content.tables import ledger_entries, users
-from ava.metadata.vocabulary import ApprovalStatus, EntryDirection
+from ava.gates import not_pending
+from ava.metadata.vocabulary import ApprovalStatus, EntryDirection, OwnerKind
 from ava.owner_scope import owner_for, scope_to
 
 NOON = time(12)
@@ -82,6 +83,7 @@ async def due_summaries(connection: AsyncConnection, now: datetime) -> list[DayS
             users.c.approval_status == ApprovalStatus.APPROVED,
             users.c.summary_enabled,
             users.c.telegram_user_id.is_not(None),
+            not_pending(OwnerKind.USER, users.c.user_id),  # nothing during the grace period
         )
     )
     due: list[DaySummary] = []
@@ -170,10 +172,12 @@ async def _top_spending(connection: AsyncConnection, mine: tuple[Any, ...]) -> l
     ]
 
 
-async def mark_sent(connection: AsyncConnection, user_id: uuid.UUID, day: date) -> None:
-    await connection.execute(
+async def mark_sent(connection: AsyncConnection, user_id: uuid.UUID, day: date) -> bool:
+    """False when there is no such person."""
+    marked = await connection.execute(
         update(users).where(users.c.user_id == user_id).values(summary_sent_for=day)
     )
+    return marked.rowcount > 0
 
 
 async def summary_settings(

@@ -1,0 +1,100 @@
+"""How an answered question is written down (A7): the grounding check, the final event, and
+the request's last row with its steps, grades, spend, kept result and cached answer.
+
+Split from ask.py, which prepares the question and streams the model's words; this is what
+happens once the words are in (or a kept answer is sent).
+"""
+
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
+
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from ava.answer_cache import keep_answer
+from ava.budget import add_spend
+from ava.content.tables import idempotency_keys
+from ava.graders import Grade, Pulled, grade_answer
+from ava.grounding import UNGROUNDED_WARNING, check_grounding
+from ava.metadata.vocabulary import ErrorType, RequestStatus, StepKind
+from ava.metadata.writer import record_grades
+from ava.owner_scope import scope_to
+from ava.recording import StepFailedError
+
+if TYPE_CHECKING:
+    from ava.ask import PreparedAsk
+
+
+async def conclude(
+    engine: AsyncEngine, prepared: "PreparedAsk", answer: str
+) -> list[dict[str, Any]]:
+    """Checks the citations, then writes and returns the final event (and any warning)."""
+    recorder = prepared.deps.recorder
+    events: list[dict[str, Any]] = []
+    grounding = check_grounding(answer, prepared.deps.retrieved_entry_ids)
+    try:
+        with recorder.step(StepKind.GROUNDING_CHECK):
+            if not grounding.is_grounded:
+                raise StepFailedError(ErrorType.UNGROUNDED)
+    except StepFailedError:
+        events.append({"type": "text", "text": UNGROUNDED_WARNING})
+    done = {
+        "type": "done",
+        "request_id": str(recorder.request_id),
+        "answer": answer,
+        "citations": [str(entry_id) for entry_id in grounding.cited],
+        "photos": prepared.deps.photo_ids,
+        "is_grounded": grounding.is_grounded,
+        "is_cached": False,
+    }
+    status = RequestStatus.SUCCEEDED if grounding.is_grounded else RequestStatus.FAILED
+    pulled = Pulled(prepared.deps.entry_amounts, prepared.deps.totals_seen)
+    await finish_request(engine, prepared, status, done, grade_answer(answer, grounding, pulled))
+    return [*events, done]
+
+
+async def send_cached(
+    engine: AsyncEngine, prepared: "PreparedAsk", cached: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """A kept answer, sent whole: no model, no spend, recorded as a cache hit."""
+    request_id = str(prepared.deps.recorder.request_id)
+    done = {"type": "done", "request_id": request_id, **cached, "is_cached": True}
+    await finish_request(engine, prepared, RequestStatus.SUCCEEDED, done)
+    return [{"type": "text", "text": cached["answer"]}, done]
+
+
+async def finish_request(
+    engine: AsyncEngine,
+    prepared: "PreparedAsk",
+    status: RequestStatus,
+    done: dict[str, Any] | None,
+    grades: Sequence[Grade] = (),
+) -> None:
+    """The final request row, the steps, the grades, the spend, the result kept for repeats,
+    and a new grounded answer kept in the cache."""
+    recorder = prepared.deps.recorder
+    is_hit = prepared.cached is not None
+    spent = sum(step.estimated_cost_microusd for step in recorder.steps)
+    now = datetime.now(UTC)
+    async with engine.begin() as connection:
+        await scope_to(connection, prepared.deps.owner)  # the cached answer is the owner's
+        await recorder.save(connection, recorder.request_record(status, cache_hit=is_hit))
+        await record_grades(connection, [grade.record(recorder.request_id) for grade in grades])
+        await add_spend(connection, now.date(), spent)
+        if done is None:
+            return
+        # Two copies of one question can both pass G5 and both answer; the second one's key
+        # gives way, so its spend and final row above still commit.
+        await connection.execute(
+            insert(idempotency_keys)
+            .values(
+                idempotency_key=prepared.idempotency_key,
+                request_id=recorder.request_id,
+                response=done,
+                created_at=now,
+            )
+            .on_conflict_do_nothing()
+        )
+        if status == RequestStatus.SUCCEEDED and not is_hit and prepared.cache_key is not None:
+            await keep_answer(connection, prepared.cache_key, done, now)

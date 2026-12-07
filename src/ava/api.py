@@ -1,6 +1,5 @@
 """Ava's HTTP API: the one back end its front ends call (D19).
 
-    POST   /v1/attachments                         attach a file to an entry
     POST   /v1/questions                           ask; the answer streams as JSON lines
                                                    (with a `channel`, in the Ask thread, D37)
     POST   /v1/deletions                           an owner asks to be deleted
@@ -8,7 +7,7 @@
     POST   /v1/people/telegram                     the user for a Telegram account (D21)
     GET    /v1/people/telegram/{telegram_user_id}  the same, without registering anyone
 
-The entries' routes are in api_entries.py, opening and deleting receipts in
+The entries' routes are in api_entries.py, attaching, opening and deleting receipts in
 api_receipts.py, businesses and approvals in api_people.py, and the admin's activity
 dashboard in api_activity.py, the Ask conversation's thread in api_chat.py, the
 user agreement in api_agreement.py, and a person's home currency in api_currency.py.
@@ -20,13 +19,14 @@ validation error, so refusals can be counted by reason.
 """
 
 import json
+import logging
 import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, FastAPI, HTTPException, Path, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
@@ -58,45 +58,36 @@ from ava.api_signin import router as signin_router
 from ava.api_summaries import router as summaries_router
 from ava.approvals import TelegramPerson, find_telegram_user
 from ava.ask import AskServices, Question, answer_stream, prepare
-from ava.attach import AttachKeys, AttachRequest, attach
+from ava.attach import AttachKeys
 from ava.chat import Thread
 from ava.content.chat_tables import ChatChannel
-from ava.deletion import cancel_deletion, request_deletion
+from ava.deletion import cancel_deletion, owner_exists, request_deletion
+from ava.fields import BIGINT_MAX, FreeText, PersonName, TelegramUserId, Username
 from ava.file_store import FileStore
-from ava.files import MAX_FILE_BYTES
-from ava.gates import Admission, Transaction
+from ava.gates import Admission
 from ava.judge import finish_judging
 from ava.metadata.records import Owner
-from ava.metadata.vocabulary import AgreementChannel, DocumentType, OwnerKind
+from ava.metadata.vocabulary import AgreementChannel, OwnerKind
 from ava.models import build_ask_services
 from ava.settings import AvaSettings
 from ava.telemetry import FASTAPI_OWN_TELEMETRY_OFF, database_check, heartbeat, instrument_app
+from ava.upload_limit import refuse_oversized_uploads
 
 router = APIRouter()
-
-
-class AttachForm(BaseModel):
-    user_id: uuid.UUID
-    business_id: uuid.UUID | None = None
-    document_type: DocumentType
-    entry_id: uuid.UUID | None = None
-    transaction_name: str | None = None
-    amount_minor: int | None = None
-    currency: str | None = None
-    occurred_on: date
+log = logging.getLogger(__name__)
 
 
 class QuestionBody(BaseModel):
     user_id: uuid.UUID
     business_id: uuid.UUID | None = None
-    question: str = Field(min_length=1, max_length=2000)
+    question: FreeText = Field(min_length=1, max_length=2000)
     channel: ChatChannel | None = None  # where the person asked; None: one-shot, not kept
 
 
 class TelegramPersonBody(BaseModel):
-    telegram_user_id: int = Field(gt=0)
-    display_name: str = Field(min_length=1, max_length=200)
-    username: str | None = Field(default=None, max_length=64)
+    telegram_user_id: TelegramUserId
+    display_name: PersonName
+    username: Username | None = None
     # Set when the person has just tapped Accept on this version of the agreement (D35).
     accepted_version: int | None = Field(default=None, gt=0)
     channel: AgreementChannel = AgreementChannel.BOT
@@ -107,25 +98,6 @@ class TelegramPersonBody(BaseModel):
 class DeletionRequest(BaseModel):
     owner_kind: OwnerKind
     owner_id: uuid.UUID
-
-
-@router.post("/v1/attachments")
-async def attach_file(
-    request: Request,
-    form: Annotated[AttachForm, Form()],
-    file: Annotated[UploadFile, File()],
-    caller_key: CallerKey = None,
-    idempotency_key: IdempotencyKey = None,
-) -> JSONResponse:
-    state = state_of(request)
-    # Read one byte past the limit, so an oversized upload is refused without reading it all.
-    content = await file.read(MAX_FILE_BYTES + 1)
-    transaction = Transaction(
-        form.entry_id, form.transaction_name, form.amount_minor, form.currency
-    )
-    admission = Admission(caller_key, idempotency_key, form.user_id, form.business_id, transaction)
-    attach_request = AttachRequest(admission, form.document_type, form.occurred_on, content)
-    return result_response(await attach(state.engine, attach_request, state.keys, state.files))
 
 
 @router.post("/v1/questions", response_model=None)
@@ -148,8 +120,16 @@ async def ask_question(
         events = kept_answer(events, state, thread, body.channel, body.question)
 
     async def json_lines() -> AsyncGenerator[str]:
-        async for event in events:
-            yield json.dumps(event, default=str) + "\n"
+        try:
+            async for event in events:
+                yield json.dumps(event, default=str) + "\n"
+        except Exception as error:
+            # A database error mid-answer: say so rather than cut the stream off. The request
+            # row it couldn't close is closed by the nightly purge (retention.py). Only the
+            # error's type is logged: its text can hold the person's data.
+            log.warning("an answer's stream broke: %s", type(error).__name__)
+            failure = {"type": "error", "request_id": str(prepared.deps.recorder.request_id)}
+            yield json.dumps(failure) + "\n"
 
     return StreamingResponse(json_lines(), media_type="application/x-ndjson")
 
@@ -162,6 +142,8 @@ async def ask_for_deletion(
     require_caller(state, caller_key)
     async with state.engine.begin() as connection:
         owner = Owner(kind=body.owner_kind, owner_id=body.owner_id)
+        if not await owner_exists(connection, owner):
+            raise HTTPException(status_code=404, detail="no such owner to delete")
         deadline = await request_deletion(connection, owner, datetime.now(UTC))
     return {"status": "pending", "delete_after": deadline.isoformat()}
 
@@ -202,7 +184,9 @@ async def person_for_telegram(
 
 @router.get("/v1/people/telegram/{telegram_user_id}")
 async def find_person(
-    request: Request, telegram_user_id: int, caller_key: CallerKey = None
+    request: Request,
+    telegram_user_id: Annotated[int, Path(gt=0, le=BIGINT_MAX)],
+    caller_key: CallerKey = None,
 ) -> dict[str, object]:
     """For the web, which asks on every visit whether its signed-in person is let in yet."""
     state = state_of(request)
@@ -273,6 +257,7 @@ def create_app(
         settings.admin_key,
         Operator(settings.operator_name, settings.operator_contact),
     )
+    app.middleware("http")(refuse_oversized_uploads("/v1/attachments"))
     for each in ROUTERS:
         app.include_router(each)
     return app
