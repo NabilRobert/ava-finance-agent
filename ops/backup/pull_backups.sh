@@ -15,6 +15,7 @@
 set -euo pipefail
 umask 077
 
+# shellcheck source=settings.sh
 source "$(dirname "$0")/settings.sh"
 
 # A complete backup must be newer than this, or the job fails: nightly backups have stopped.
@@ -44,6 +45,7 @@ save_list_copy() {
 mkdir -p "$MAC_DIR/ava" "$MAC_DIR/ava-deletions"
 fetched="$(mktemp -d)"
 # Replaces start_heartbeat's trap, so it does that trap's job too.
+# shellcheck disable=SC2154  # rc is set inside the trap itself
 trap 'rc=$?; rm -rf "$fetched"; if [ "$rc" -ne 0 ]; then ping_hc /fail; fi' EXIT
 
 "${PULL[@]}" "${PULL_FROM}ava/" "$MAC_DIR/ava/"

@@ -15,6 +15,7 @@
 set -euo pipefail
 umask 077
 
+# shellcheck source=settings.sh
 source "$(dirname "$0")/settings.sh"
 
 start_heartbeat "$(optional DELETIONS_HEALTHCHECK_URL)"

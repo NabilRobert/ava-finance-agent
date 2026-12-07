@@ -1,3 +1,5 @@
+# shellcheck shell=bash
+# shellcheck disable=SC2034  # the variables set here are read by the scripts that source it
 # Shared by the backup scripts: settings, the heartbeat, where backups go, and compose.
 # Sourced, never run. Adapted from the tracker's ops/backup/settings.sh (whatsapp-finance-
 # tracker, main at f9482b5), with an S3 endpoint added for buckets outside AWS (R2, B2)
@@ -41,6 +43,7 @@ ping_hc() {
 # Without a heartbeat address nothing is pinged, and a failure shows only in cron's mail.
 start_heartbeat() {
   HC_URL="$1"
+  # shellcheck disable=SC2154  # rc is set inside the trap itself
   trap 'rc=$?; if [ "$rc" -ne 0 ]; then ping_hc /fail; fi' EXIT
   ping_hc /start
 }

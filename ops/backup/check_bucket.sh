@@ -31,13 +31,13 @@ one_per_line() {
 }
 
 check_folder() {
-  local copies=("$SOURCE"/ava-deletions/deleted-owners-*.txt)
-  if [ ! -e "${copies[0]}" ]; then
+  local dated_copies=("$SOURCE"/ava-deletions/deleted-owners-*.txt)
+  if [ ! -e "${dated_copies[0]}" ]; then
     echo "check_bucket: $SOURCE holds no copy of the deletion list: find it before restoring" >&2
     exit 1
   fi
-  cat "${copies[@]}" | sed '/^$/d' | sort -u > "$MERGED_LIST"
-  echo "check_bucket: merged ${#copies[@]} copies of the deletion list into $MERGED_LIST"
+  cat "${dated_copies[@]}" | sed '/^$/d' | sort -u > "$MERGED_LIST"
+  echo "check_bucket: merged ${#dated_copies[@]} copies of the deletion list into $MERGED_LIST"
 }
 
 check_s3_bucket() {

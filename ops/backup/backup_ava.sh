@@ -20,6 +20,7 @@
 set -euo pipefail
 umask 077
 
+# shellcheck source=settings.sh
 source "$(dirname "$0")/settings.sh"
 
 start_heartbeat "$(optional BACKUP_HEALTHCHECK_URL)"
@@ -56,6 +57,7 @@ else
   work="$(mktemp -d)"
 fi
 # Replaces start_heartbeat's trap, so it does that trap's job too.
+# shellcheck disable=SC2154  # rc is set inside the trap itself
 trap 'rc=$?; rm -rf "$work"; if [ "$rc" -ne 0 ]; then ping_hc /fail; fi' EXIT
 
 # age encrypts whatever arrives before end-of-file, so a pg_dump that dies halfway still
