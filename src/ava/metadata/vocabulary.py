@@ -47,6 +47,9 @@ class RefusalReason(StrEnum):
     AGREEMENT_NEEDED = "agreement_needed"  # hasn't accepted the newest agreement (D35)
     # A question in a language Yosan doesn't answer in (D41): refused before the model runs.
     UNSUPPORTED_LANGUAGE = "unsupported_language"
+    # An attach naming an entry that exists but isn't the caller's: refused, so its owner can
+    # still delete it (migration 0026).
+    ENTRY_NOT_FOUND = "entry_not_found"
 
 
 class StepKind(StrEnum):

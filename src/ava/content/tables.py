@@ -37,6 +37,7 @@ from sqlalchemy import (
     Text,
     Time,
     Uuid,
+    false,
     func,
     text,
     true,
@@ -123,6 +124,10 @@ users = Table(
     Column("summary_enabled", Boolean, nullable=False, server_default=true()),
     Column("summary_time", Time, nullable=False, server_default=text("'00:01'")),
     Column("summary_sent_for", Date, nullable=True),
+    # The first setup after approval (D43): when it was answered or skipped, and whether the
+    # language was picked there (then Telegram's code never overwrites it).
+    Column("setup_done_at", DateTime(timezone=True), nullable=True),
+    Column("language_chosen", Boolean, nullable=False, server_default=false()),
 )
 
 approval_requests = Table(

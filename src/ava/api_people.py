@@ -25,7 +25,9 @@ from pydantic import BaseModel, Field
 from ava.api_shared import AdminKey, CallerKey, refusal_of, require_admin, require_caller, state_of
 from ava.approvals import decide, decide_business, decide_member, list_all_pending
 from ava.businesses import Joiner, businesses_of, create_business, create_invite, join_business
+from ava.fields import BusinessName, PersonName, Username
 from ava.gates import Admission
+from ava.setup import reach_of
 
 
 def admin_only(request: Request, caller_key: CallerKey = None, admin_key: AdminKey = None) -> None:
@@ -43,7 +45,7 @@ JOIN_STATUS = {"requested": 200, "already_member": 200, "invalid_invite": 404, "
 
 class NewBusinessBody(BaseModel):
     user_id: uuid.UUID
-    name: str = Field(min_length=1, max_length=100)
+    name: BusinessName
 
 
 class InviteBody(BaseModel):
@@ -53,8 +55,8 @@ class InviteBody(BaseModel):
 class JoinBody(BaseModel):
     user_id: uuid.UUID
     token: str = Field(min_length=1, max_length=64)
-    display_name: str = Field(min_length=1, max_length=200)
-    username: str | None = Field(default=None, max_length=64)
+    display_name: PersonName
+    username: Username | None = None
 
 
 class DecisionBody(BaseModel):
@@ -71,9 +73,7 @@ async def new_business(
         refusal = await refusal_of(connection, Admission(caller_key, None, body.user_id, None))
         if refusal is not None:
             return refusal
-        business_id = await create_business(
-            connection, body.user_id, body.name.strip(), datetime.now(UTC)
-        )
+        business_id = await create_business(connection, body.user_id, body.name, datetime.now(UTC))
     return {"business_id": str(business_id), "business_status": "pending"}
 
 
@@ -134,10 +134,17 @@ def _decided(changed: bool) -> dict[str, str]:
 
 
 @admin_router.post("/users/{user_id}")
-async def decide_user(request: Request, user_id: uuid.UUID, body: DecisionBody) -> dict[str, str]:
+async def decide_user(
+    request: Request, user_id: uuid.UUID, body: DecisionBody
+) -> dict[str, object]:
+    """An approval also says where to reach the person, so the web can start their setup
+    on Telegram at once (D43)."""
     state = state_of(request)
     async with state.engine.begin() as connection:
-        return _decided(await decide(connection, user_id, body.approve))
+        decided: dict[str, object] = {**_decided(await decide(connection, user_id, body.approve))}
+        if body.approve:
+            decided.update(await reach_of(connection, user_id))
+    return decided
 
 
 @admin_router.post("/businesses/{business_id}")

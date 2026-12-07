@@ -10,12 +10,12 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.files import FileRefusedError
-from ava.gates import Admission, RefusedError, admit, remember_result
+from ava.gates import Admission, RefusedError, admit, first_result, remember_result
 from ava.metadata.vocabulary import RequestStatus, StepKind
-from ava.rate_limits import PersonLimits
 from ava.recording import Recorder
 
 # The part that differs between requests: it gets the open transaction and the recorder.
@@ -26,7 +26,6 @@ Work = Callable[[AsyncConnection, Recorder], Awaitable[dict[str, Any]]]
 class Gate:
     admission: Admission
     caller_key: str
-    limits: PersonLimits | None = None  # the person's entry limit, for requests that add one
 
 
 async def recorded_request(
@@ -36,23 +35,35 @@ async def recorded_request(
     try:
         async with engine.begin() as connection:
             with recorder.step(StepKind.GATE):
-                repeat = await admit(connection, admission, gate.caller_key)
-                if repeat is None and gate.limits is not None:
-                    await gate.limits.admit_entry(admission.user_id)
+                repeat = await admit(connection, admission, gate.caller_key, recorder.kind)
             if repeat is not None:
                 return repeat
             response = {
                 "request_id": str(recorder.request_id),
                 **await work(connection, recorder),
             }
-            assert admission.idempotency_key is not None  # checked by G1
             await remember_result(
-                connection, admission.idempotency_key, recorder.request_id, response
+                connection, admission, recorder.kind, recorder.request_id, response
             )
             await recorder.save(connection, recorder.request_record(RequestStatus.SUCCEEDED))
         return response
     except RefusedError as refusal:
         return await refused(engine, recorder, refusal)
+    except IntegrityError:
+        # Usually the same request arriving twice at once: both passed G5, the other one
+        # kept its result first, so answer with that. Any other clash has no first result.
+        first = await first_result(engine, admission, recorder.kind)
+        if first is None:
+            raise
+        return first
+
+
+async def failed(engine: AsyncEngine, recorder: Recorder, detail: str) -> dict[str, Any]:
+    """A request that broke on Ava's side, recorded with its failed step; `detail` says what
+    to do."""
+    async with engine.begin() as connection:
+        await recorder.save(connection, recorder.request_record(RequestStatus.FAILED))
+    return {"request_id": str(recorder.request_id), "status": "failed", "detail": detail}
 
 
 async def refused(

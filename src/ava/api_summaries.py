@@ -27,7 +27,7 @@ from ava.daily_summary import (
     preview_summary,
     summary_settings,
 )
-from ava.gates import Admission
+from ava.gates import Admission, is_pending_deletion
 
 router = APIRouter()
 NOT_FOUND = 404
@@ -66,7 +66,9 @@ async def sent(
     state = state_of(request)
     require_caller(state, caller_key)
     async with state.engine.begin() as connection:
-        await mark_sent(connection, user_id, body.day)
+        is_marked = await mark_sent(connection, user_id, body.day)
+    if not is_marked:
+        raise _unknown_person()
     return {"status": "sent"}
 
 
@@ -90,6 +92,8 @@ async def change_settings(
     state = state_of(request)
     require_caller(state, caller_key)
     async with state.engine.begin() as connection:
+        if await is_pending_deletion(connection, user_id):
+            raise _unknown_person()
         settings = await change_summary_settings(connection, user_id, body.is_enabled, body.at)
     if settings is None:
         raise _unknown_person()

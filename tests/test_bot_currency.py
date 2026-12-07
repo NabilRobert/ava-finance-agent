@@ -1,4 +1,5 @@
-"""Yen in the bot (D39): the newcomer question, yen drafts, and the yen amount correction."""
+"""Yen in the bot (D39): yen drafts and the yen amount correction. Choosing the home
+currency is in the first setup (test_bot_setup.py)."""
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -6,7 +7,6 @@ from pathlib import Path
 import pytest
 from sqlalchemy import select, update
 
-from ava.agreement import CURRENT_VERSION
 from ava.content.tables import ledger_entries, users
 from ava.parsing.amount import Currency
 from bot import layout, replies
@@ -32,11 +32,6 @@ async def _approved(talk: Conversation) -> None:
     await talk.approve()
 
 
-async def _home(talk: Conversation) -> str:
-    async with talk.databases.owner.connect() as connection:
-        return await connection.scalar(select(users.c.home_currency)) or ""
-
-
 async def _set_home(talk: Conversation, home: Currency) -> None:
     async with talk.databases.owner.begin() as connection:
         await connection.execute(update(users).values(home_currency=home))
@@ -45,23 +40,6 @@ async def _set_home(talk: Conversation, home: Currency) -> None:
 async def _approved_at_home_in(talk: Conversation, home: Currency) -> None:
     await _approved(talk)
     await _set_home(talk, home)
-
-
-async def test_a_newcomer_is_offered_rupiah_or_yen_after_accepting(talk: Conversation) -> None:
-    await _accepted(talk)
-    assert last_buttons(talk.session) == ["home:IDR", "home:JPY"]
-
-
-async def test_choosing_yen_sets_the_home_currency_and_says_so(talk: Conversation) -> None:
-    await _accepted(talk)
-    await talk.person.tap("home:JPY")
-    assert (await _home(talk), talk.seen()[-1]) == ("JPY", EN.home_currency_chosen_yen)
-
-
-async def test_someone_already_in_ava_is_not_asked_again(talk: Conversation) -> None:
-    await _approved(talk)
-    await talk.person.tap(f"terms:yes:{CURRENT_VERSION}")  # the Accept button, tapped again
-    assert talk.seen().count(EN.home_currency_question) == 1
 
 
 async def test_a_yen_draft_shows_its_amount_in_yen(talk: Conversation) -> None:

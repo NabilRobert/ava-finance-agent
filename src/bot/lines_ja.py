@@ -88,18 +88,26 @@ JA = Lines(
     weekdays=("月", "火", "水", "木", "金", "土", "日"),
     months=("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"),
     implied_rupiah="書き方からルピアとして読みました。円なら ¥ を付けてください。",
+    setup_language_question=(
+        "Yosan を使えるようになりました！まず4つだけ質問します。何語で話しましょうか？"
+    ),
     home_currency_question=(
         "普段使う通貨はどちらですか？「kopi 500」のような記号なしの金額はこの通貨で読みます。"
         "あとでアカウントページから変更できます。"
     ),
-    home_currency_chosen_rupiah=(
-        "ルピアにしました。記号なしの金額はルピアとして読みます。円なら ¥ を付けてください。"
-    ),
-    home_currency_chosen_yen=(
-        "円にしました。記号なしの金額は円として読みます。ルピアなら Rp を付けてください。"
-    ),
     rupiah_button="ルピア (Rp)",
     yen_button="円 (¥)",
+    setup_time_question="毎日のまとめは何時に送りますか？ほかの時刻はアカウントページで選べます。",
+    setup_off_button="まとめなし",
+    setup_zone_question="どのタイムゾーンにいますか？",
+    setup_later_button="あとで",
+    setup_done=(
+        "設定できました。アカウントページでいつでも変更できます。さっそく「kopi "
+        "25rb」のように使ったお金を書いてください。"
+    ),
+    setup_skipped=(
+        "わかりました。Yosan は初期設定のままです。アカウントページでいつでも変更できます。"
+    ),
     save_button="✅ 保存",
     amount_button="金額を変更",
     category_button="カテゴリーを変更",

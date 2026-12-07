@@ -54,6 +54,8 @@ class Web:
     ava: httpx.AsyncClient
     notices: list[str] = field(default_factory=list[str])
     csrf_token: str = ""
+    # (Telegram id, language) of each first setup sent on approval (D43).
+    setups_sent: list[tuple[int, str | None]] = field(default_factory=list[tuple[int, str | None]])
 
     async def sign_in(self, telegram_id: int, accept: bool = True) -> dict[str, Any]:
         """Signs in, and accepts the agreement as a newcomer would (D35) unless told not to."""
@@ -117,11 +119,15 @@ def web_settings() -> WebSettings:
 async def web_for(ava: httpx.AsyncClient) -> AsyncGenerator[Web]:
     settings = web_settings()
     notices: list[str] = []
+    setups_sent: list[tuple[int, str | None]] = []
 
     async def record(text: str) -> None:
         notices.append(text)
 
-    app = create_web_app(settings, ava, record)
+    async def record_setup(telegram_user_id: int, language: str | None) -> None:
+        setups_sent.append((telegram_user_id, language))
+
+    app = create_web_app(settings, ava, record, record_setup)
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="https://web") as browser:
-        yield Web(browser, ava, notices)
+        yield Web(browser, ava, notices, setups_sent=setups_sent)

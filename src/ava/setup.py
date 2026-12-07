@@ -1,0 +1,99 @@
+"""The first setup after approval (D43): language, home currency, the daily summary's time
+and the person's time zone, answered once on Telegram or the web, or skipped.
+
+Every value has a default already (Telegram's language, rupiah, 00:01, Jakarta), so
+skipping changes nothing but `setup_done_at`, which stops both front ends offering it
+again. Everything can be changed later on the Account page. The time zones offered are
+codes people know; each maps to the zone Ava keeps.
+"""
+
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, time
+from typing import Any, Final
+
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from ava.content.tables import users
+from ava.metadata.vocabulary import ApprovalStatus
+from ava.parsing.amount import Currency
+
+# The codes on the buttons and the IANA zones kept (users.time_zone, read by owners.py).
+TIME_ZONES: Final[dict[str, str]] = {
+    "WIB": "Asia/Jakarta",
+    "WITA": "Asia/Makassar",
+    "WIT": "Asia/Jayapura",
+    "JST": "Asia/Tokyo",
+}
+
+
+@dataclass(frozen=True)
+class SetupChoices:
+    """What the person answered; None for a step they left as it was."""
+
+    language: str | None = None
+    home_currency: Currency | None = None
+    summary_at: time | None = None
+    is_summary_enabled: bool | None = None
+    time_zone_code: str | None = None
+
+
+async def setup_state(connection: AsyncConnection, user_id: uuid.UUID) -> dict[str, Any]:
+    """For the person responses: whether to offer the setup, and a language they chose."""
+    row = (
+        await connection.execute(
+            select(
+                users.c.approval_status,
+                users.c.setup_done_at,
+                users.c.language,
+                users.c.language_chosen,
+            ).where(users.c.user_id == user_id)
+        )
+    ).first()
+    if row is None:
+        return {"needs_setup": False, "chosen_language": None}
+    is_approved = row.approval_status == ApprovalStatus.APPROVED
+    return {
+        "needs_setup": is_approved and row.setup_done_at is None,
+        "chosen_language": row.language if row.language_chosen else None,
+    }
+
+
+def _changes(choices: SetupChoices) -> dict[str, Any]:
+    changes: dict[str, Any] = {}
+    if choices.language is not None:
+        changes.update(language=choices.language, language_chosen=True)
+    if choices.home_currency is not None:
+        changes["home_currency"] = choices.home_currency
+    if choices.summary_at is not None:
+        changes["summary_time"] = choices.summary_at.replace(second=0, microsecond=0)
+    if choices.is_summary_enabled is not None:
+        changes["summary_enabled"] = choices.is_summary_enabled
+    if choices.time_zone_code is not None:
+        changes["time_zone"] = TIME_ZONES[choices.time_zone_code]
+    return changes
+
+
+async def finish_setup(
+    connection: AsyncConnection, user_id: uuid.UUID, choices: SetupChoices, now: datetime
+) -> bool:
+    """Keeps the answers and marks the setup done; False when there is no such person."""
+    finished = await connection.execute(
+        update(users)
+        .where(users.c.user_id == user_id)
+        .values(**_changes(choices), setup_done_at=now)
+    )
+    return finished.rowcount > 0
+
+
+async def reach_of(connection: AsyncConnection, user_id: uuid.UUID) -> dict[str, Any]:
+    """Who to send the setup to once approved: their Telegram id and the language to ask in."""
+    row = (
+        await connection.execute(
+            select(users.c.telegram_user_id, users.c.language).where(users.c.user_id == user_id)
+        )
+    ).first()
+    if row is None:
+        return {"telegram_user_id": None, "language": None}
+    return {"telegram_user_id": row.telegram_user_id, "language": row.language}

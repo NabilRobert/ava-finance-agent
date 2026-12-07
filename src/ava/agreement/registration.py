@@ -17,6 +17,7 @@ from ava.agreement import CURRENT_VERSION
 from ava.agreement.acceptance import has_accepted, record_acceptance
 from ava.approvals import TelegramPerson, find_telegram_user, register_telegram_user
 from ava.metadata.vocabulary import AgreementChannel
+from ava.setup import setup_state
 
 UNREGISTERED = "unregistered"  # a newcomer who hasn't accepted: nothing of theirs is kept
 
@@ -53,4 +54,5 @@ async def person_with_agreement(
         "status": registration.status.value,
         "is_new": registration.is_new,
         "needs_agreement": not await has_accepted(connection, registration.user_id),
+        **await setup_state(connection, registration.user_id),
     }

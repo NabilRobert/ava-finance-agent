@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// What a visitor sees: sign in, the agreement (D35), a "waiting for approval" note, or
-// Ava's pages; /terms shows the agreement to anyone.
+// What a visitor sees: sign in, the agreement (D35), a "waiting for approval" note, the
+// first setup once approved (D43), or Ava's pages; /terms shows the agreement to anyone.
 // The admin also gets the Admin page, even while their own account waits, so they
 // can approve themselves (D23). A page someone may not open sends them to their landing.
 import { computed, onMounted, ref, watch } from 'vue'
@@ -12,6 +12,7 @@ import { signinTokenFrom } from '@/lib/signin'
 import AppShell from '@/layout/AppShell.vue'
 import SignIn from '@/components/SignIn.vue'
 import AgreementScreen from '@/components/agreement/AgreementScreen.vue'
+import SetupScreen from '@/components/setup/SetupScreen.vue'
 import TermsPage from '@/pages/TermsPage.vue'
 import { TERMS } from '@/router'
 import GateNote from '@/components/signin/GateNote.vue'
@@ -72,6 +73,7 @@ watch([() => route.name, viewer], keepToAllowedPages)
     :is-newcomer="session.me.status === 'unregistered'"
     @done="refresh"
   />
+  <SetupScreen v-else-if="viewer.isApproved && session.me.needs_setup" @done="refresh" />
   <WelcomeLayout v-else-if="!hasPages && session.me.status === 'pending'" data-test="waiting">
     <GateNote kind="waiting" :title="$t('signin.thanks')" :text="$t('signin.waiting')" />
   </WelcomeLayout>

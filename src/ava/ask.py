@@ -24,25 +24,21 @@ from pydantic_ai.settings import ModelSettings
 from pydantic_ai.toolsets import AbstractToolset
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.answer_cache import CacheKey, cache_key, find_answer, keep_answer
+from ava.answer_cache import CacheKey, cache_key, find_answer
 from ava.answer_tables import TableFiller
 from ava.ask_prompts import RULES, SYSTEM_PROMPTS
+from ava.ask_record import conclude, finish_request, send_cached
 from ava.ask_tools import AskDeps, ask_toolset
-from ava.budget import add_spend, ensure_budget
+from ava.budget import ensure_budget
 from ava.categoriser import Categoriser
 from ava.chat_memory import RememberedTurn, as_message_history, for_the_judge
-from ava.content.tables import idempotency_keys
 from ava.deadline import Deadline
-from ava.gates import Admission, RefusedError, admit
-from ava.graders import Grade, Pulled, grade_answer
-from ava.grounding import UNGROUNDED_WARNING, check_grounding
+from ava.gates import Admission, RefusedError, admit, stored_key
 from ava.help_index import Embedder
 from ava.judge import AnswerToJudge, Judging, maybe_judge
 from ava.languages import is_answer_language
 from ava.load_shedding import LoadShedder, Ticket
-from ava.metadata.vocabulary import ErrorType, RefusalReason, RequestKind, RequestStatus, StepKind
-from ava.metadata.writer import record_grades
-from ava.owner_scope import scope_to
+from ava.metadata.vocabulary import RefusalReason, RequestKind, RequestStatus, StepKind
 from ava.owners import owner_of, owner_today
 from ava.rate_limits import PersonLimits
 from ava.recorded import refused
@@ -108,7 +104,7 @@ async def prepare(
     try:
         async with engine.begin() as connection:
             with recorder.step(StepKind.GATE):
-                repeat = await admit(connection, admission, services.caller_key)
+                repeat = await admit(connection, admission, services.caller_key, RequestKind.ASK)
                 if repeat is None:
                     await services.limits.admit_question(admission.user_id)
                     _check_language(question.text)
@@ -143,8 +139,8 @@ async def _look_up_or_line_up(
     if cached is None:
         await ensure_budget(connection, services.spend_cap_usd)
         ticket = services.shedder.admit()
-    assert admission.idempotency_key is not None  # checked by G1
-    return PreparedAsk(deps, today, admission.idempotency_key, key, cached, ticket, earlier)
+    idempotency_key = stored_key(admission, RequestKind.ASK)
+    return PreparedAsk(deps, today, idempotency_key, key, cached, ticket, earlier)
 
 
 async def _generate(
@@ -193,100 +189,56 @@ async def answer_stream(
 ) -> AsyncGenerator[dict[str, Any]]:
     """The kept answer, or the model's words as they come once a model slot is free."""
     if prepared.cached is not None:
-        for event in await _send_cached(engine, prepared, prepared.cached):
+        for event in await send_cached(engine, prepared, prepared.cached):
             yield event
         return
     assert prepared.ticket is not None  # every question that missed the cache was admitted
-    async with prepared.ticket.turn():
-        answer: list[str] = []
-        try:
-            async for delta in _generate(prepared, services, text, answer):
-                yield {"type": "text", "text": delta}
-        except StepFailedError:
-            await _finish(engine, prepared, RequestStatus.FAILED, None)
-            yield {"type": "error", "request_id": str(prepared.deps.recorder.request_id)}
-            return
-        except (asyncio.CancelledError, GeneratorExit):
-            # The caller went away mid-answer: close the request as failed, never leave it
-            # running. Cancelled while waiting on the model, the generate step is recorded as
-            # cancelled; closed between two words, the model stream is left to PydanticAI.
-            await asyncio.shield(_finish(engine, prepared, RequestStatus.FAILED, None))
-            raise
-        whole = "".join(answer)
-        for event in await _conclude(engine, prepared, whole):
-            yield event
-        entries = prepared.deps.pulled_rows
-        judged = AnswerToJudge(
-            prepared.deps.recorder, for_the_judge(prepared.earlier, text), entries, whole
-        )
-        maybe_judge(engine, services.judging, judged)
-
-
-async def _conclude(
-    engine: AsyncEngine, prepared: PreparedAsk, answer: str
-) -> list[dict[str, Any]]:
-    """Checks the citations, then writes and returns the final event (and any warning)."""
-    recorder = prepared.deps.recorder
-    events: list[dict[str, Any]] = []
-    grounding = check_grounding(answer, prepared.deps.retrieved_entry_ids)
+    closing = _Closing()
     try:
-        with recorder.step(StepKind.GROUNDING_CHECK):
-            if not grounding.is_grounded:
-                raise StepFailedError(ErrorType.UNGROUNDED)
-    except StepFailedError:
-        events.append({"type": "text", "text": UNGROUNDED_WARNING})
-    done = {
-        "type": "done",
-        "request_id": str(recorder.request_id),
-        "answer": answer,
-        "citations": [str(entry_id) for entry_id in grounding.cited],
-        "photos": prepared.deps.photo_ids,
-        "is_grounded": grounding.is_grounded,
-        "is_cached": False,
-    }
-    status = RequestStatus.SUCCEEDED if grounding.is_grounded else RequestStatus.FAILED
-    pulled = Pulled(prepared.deps.entry_amounts, prepared.deps.totals_seen)
-    await _finish(engine, prepared, status, done, grade_answer(answer, grounding, pulled))
-    return [*events, done]
+        async with prepared.ticket.turn():
+            async for event in _answer_in_turn(engine, prepared, services, text, closing):
+                yield event
+    except (asyncio.CancelledError, GeneratorExit):
+        # The caller went away, while waiting for a model slot or mid-answer: close the
+        # request as failed, never leave it running. Cancelled while waiting on the model,
+        # the generate step is recorded as cancelled; closed between two words, the model
+        # stream is left to PydanticAI.
+        if not closing.is_done:
+            await asyncio.shield(finish_request(engine, prepared, RequestStatus.FAILED, None))
+        raise
 
 
-async def _send_cached(
-    engine: AsyncEngine, prepared: PreparedAsk, cached: dict[str, Any]
-) -> list[dict[str, Any]]:
-    """A kept answer, sent whole: no model, no spend, recorded as a cache hit."""
-    request_id = str(prepared.deps.recorder.request_id)
-    done = {"type": "done", "request_id": request_id, **cached, "is_cached": True}
-    await _finish(engine, prepared, RequestStatus.SUCCEEDED, done)
-    return [{"type": "text", "text": cached["answer"]}, done]
+@dataclass
+class _Closing:
+    """Whether the request's final row is written, so a caller leaving late doesn't write
+    it twice."""
+
+    is_done: bool = False
 
 
-async def _finish(
+async def _answer_in_turn(
     engine: AsyncEngine,
     prepared: PreparedAsk,
-    status: RequestStatus,
-    done: dict[str, Any] | None,
-    grades: Sequence[Grade] = (),
-) -> None:
-    """The final request row, the steps, the grades, the spend, the result kept for repeats,
-    and a new grounded answer kept in the cache."""
-    recorder = prepared.deps.recorder
-    is_hit = prepared.cached is not None
-    spent = sum(step.estimated_cost_microusd for step in recorder.steps)
-    now = datetime.now(UTC)
-    async with engine.begin() as connection:
-        await scope_to(connection, prepared.deps.owner)  # the cached answer is the owner's
-        await recorder.save(connection, recorder.request_record(status, cache_hit=is_hit))
-        await record_grades(connection, [grade.record(recorder.request_id) for grade in grades])
-        await add_spend(connection, now.date(), spent)
-        if done is None:
-            return
-        await connection.execute(
-            idempotency_keys.insert().values(
-                idempotency_key=prepared.idempotency_key,
-                request_id=recorder.request_id,
-                response=done,
-                created_at=now,
-            )
-        )
-        if status == RequestStatus.SUCCEEDED and not is_hit and prepared.cache_key is not None:
-            await keep_answer(connection, prepared.cache_key, done, now)
+    services: AskServices,
+    text: str,
+    closing: _Closing,
+) -> AsyncGenerator[dict[str, Any]]:
+    answer: list[str] = []
+    try:
+        async for delta in _generate(prepared, services, text, answer):
+            yield {"type": "text", "text": delta}
+    except StepFailedError:
+        await finish_request(engine, prepared, RequestStatus.FAILED, None)
+        closing.is_done = True
+        yield {"type": "error", "request_id": str(prepared.deps.recorder.request_id)}
+        return
+    whole = "".join(answer)
+    concluded = await conclude(engine, prepared, whole)
+    closing.is_done = True
+    for event in concluded:
+        yield event
+    entries = prepared.deps.pulled_rows
+    judged = AnswerToJudge(
+        prepared.deps.recorder, for_the_judge(prepared.earlier, text), entries, whole
+    )
+    maybe_judge(engine, services.judging, judged)

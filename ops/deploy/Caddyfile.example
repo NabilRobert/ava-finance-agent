@@ -3,6 +3,10 @@
 # so Telegram's login works there). Caddy gets and renews the certificate.
 ava.example.com {
 	encode zstd gzip
+	# A receipt is at most 10 MB (src/ava/files.py); nothing bigger needs to reach the app.
+	request_body {
+		max_size 12MB
+	}
 	# The web back end's address is AVA_WEB_PUBLISH in .env: loopback here, or the
 	# Docker bridge's address (172.18.0.1:<port>) when Caddy runs in a container.
 	reverse_proxy 127.0.0.1:8080

@@ -97,7 +97,11 @@ async def register_telegram_user(
             .values(
                 display_name=_unless_declined(person.display_name),
                 username=_unless_declined(person.username),
-                language=func.coalesce(person.language, users.c.language),
+                # A language chosen in the setup (D43) wins over Telegram's code.
+                language=case(
+                    (users.c.language_chosen, users.c.language),
+                    else_=func.coalesce(person.language, users.c.language),
+                ),
             )
             .returning(users.c.user_id, users.c.approval_status)
         )

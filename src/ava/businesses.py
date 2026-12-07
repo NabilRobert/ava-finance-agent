@@ -20,7 +20,8 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import business_invites, businesses, join_requests, memberships, users
-from ava.metadata.vocabulary import ApprovalStatus
+from ava.gates import not_pending
+from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 
 INVITE_LIFETIME = timedelta(days=7)
 # 24 random bytes are 32 URL-safe characters: unguessable, and with "join_" in front
@@ -72,7 +73,8 @@ async def create_business(
 async def create_invite(
     connection: AsyncConnection, user_id: uuid.UUID, business_id: uuid.UUID, now: datetime
 ) -> str | None:
-    """A new invite token, or None unless this person owns this approved business."""
+    """A new invite token, or None unless this person owns this approved business (and
+    neither is waiting to be deleted)."""
     is_owner = await connection.scalar(
         select(
             exists().where(
@@ -82,7 +84,7 @@ async def create_invite(
                 businesses.c.business_id == memberships.c.business_id,
                 businesses.c.approval_status == ApprovalStatus.APPROVED,
             )
-        )
+        ).where(not_pending(OwnerKind.USER, user_id), not_pending(OwnerKind.BUSINESS, business_id))
     )
     if not is_owner:
         return None
@@ -106,6 +108,7 @@ async def _invited_business(
         select(business_invites.c.business_id).where(
             business_invites.c.token_hash == token_hash(token),
             business_invites.c.expires_at > now,
+            not_pending(OwnerKind.BUSINESS, business_invites.c.business_id),
         )
     )
 
@@ -114,7 +117,9 @@ async def join_business(
     connection: AsyncConnection, joiner: Joiner, token: str, now: datetime
 ) -> JoinResult:
     status = await connection.scalar(
-        select(users.c.approval_status).where(users.c.user_id == joiner.user_id)
+        select(users.c.approval_status).where(
+            users.c.user_id == joiner.user_id, not_pending(OwnerKind.USER, joiner.user_id)
+        )
     )
     if status not in (ApprovalStatus.PENDING, ApprovalStatus.APPROVED):
         return JoinResult("unknown_user")

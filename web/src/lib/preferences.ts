@@ -30,6 +30,11 @@ function isLang(value: string | null): value is Lang {
   return LANGS.some((lang) => lang === value)
 }
 
+// Whether this browser has a language of its own, which wins over one chosen elsewhere.
+export function hasSavedLang(): boolean {
+  return isLang(read(LANG_KEY))
+}
+
 export function savedLang(): Lang {
   const saved = read(LANG_KEY)
   return isLang(saved) ? saved : 'id'

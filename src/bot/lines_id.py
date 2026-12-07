@@ -94,18 +94,28 @@ ID = Lines(
     weekdays=("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"),
     months=("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"),
     implied_rupiah="Dibaca sebagai rupiah dari cara kamu menulisnya; untuk yen, tulis ¥.",
+    setup_language_question=(
+        "Kamu sudah bisa pakai Yosan! Empat pertanyaan singkat dulu. Mau pakai bahasa apa?"
+    ),
     home_currency_question=(
         'Kamu biasa belanja pakai mata uang apa? Jumlah tanpa tanda seperti "kopi 500" '
         "dibaca dalam mata uang ini. Kamu bisa mengubahnya nanti di halaman Akun."
     ),
-    home_currency_chosen_rupiah=(
-        "Oke, rupiah: jumlah tanpa tanda dibaca sebagai rupiah. Tulis ¥ untuk yen."
-    ),
-    home_currency_chosen_yen=(
-        "Oke, yen: jumlah tanpa tanda dibaca sebagai yen. Tulis Rp untuk rupiah."
-    ),
     rupiah_button="Rupiah (Rp)",
     yen_button="Yen (¥)",
+    setup_time_question=(
+        "Ringkasan harian dikirim jam berapa? Jam lain bisa dipilih di halaman Akun."
+    ),
+    setup_off_button="Tanpa ringkasan",
+    setup_zone_question="Kamu di zona waktu mana?",
+    setup_later_button="Nanti saja",
+    setup_done=(
+        "Beres. Semua ini bisa diubah di halaman Akun. Sekarang tulis "
+        'pengeluaranmu, misalnya "kopi 25rb".'
+    ),
+    setup_skipped=(
+        "Oke: Yosan pakai pengaturan bawaan. Kamu bisa mengubahnya kapan saja di halaman Akun."
+    ),
     save_button="✅ Simpan",
     amount_button="Ubah jumlah",
     category_button="Ubah kategori",

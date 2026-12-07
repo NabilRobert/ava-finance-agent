@@ -12,11 +12,12 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 
+from cryptography.exceptions import InvalidTag
 from sqlalchemy import ColumnElement, delete, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import attachments, ledger_entries
-from ava.crypto import open_sealed, owner_data_key
+from ava.crypto import Sealed, open_sealed, owner_data_key
 from ava.file_store import FileStore
 from ava.files import PDF
 from ava.metadata.records import Owner
@@ -60,6 +61,17 @@ def file_name(occurred_on: date, media_type: str) -> str:
     return f"struk-{occurred_on.isoformat()}.{EXTENSIONS.get(media_type, 'bin')}"
 
 
+class DamagedFileError(Exception):
+    """A receipt's sealed file is on disk but doesn't open: cut short, or changed."""
+
+
+def open_damaged_or_not(data_key: bytes, sealed: Sealed, attachment_id: uuid.UUID) -> bytes:
+    try:
+        return open_sealed(data_key, sealed, attachment_id.bytes)
+    except (InvalidTag, ValueError) as error:  # ValueError: too short to hold its nonce
+        raise DamagedFileError(str(attachment_id)) from error
+
+
 async def open_receipt(
     connection: AsyncConnection,
     owner: Owner,
@@ -69,7 +81,8 @@ async def open_receipt(
 ) -> OpenedReceipt | None:
     """The owner's receipt, opened with their data key; None if it isn't theirs.
 
-    Raises FileNotFoundError when the row exists but the file is gone from the disk.
+    Raises FileNotFoundError when the row exists but the file is gone from the disk, and
+    DamagedFileError when the file is there but can't be opened.
     """
     found = (
         await connection.execute(
@@ -82,7 +95,7 @@ async def open_receipt(
         return None
     data_key = await owner_data_key(connection, master_key, owner)
     sealed = await asyncio.to_thread(files.read, attachment_id)
-    content = open_sealed(data_key, sealed, attachment_id.bytes)
+    content = open_damaged_or_not(data_key, sealed, attachment_id)
     return OpenedReceipt(content, found.media_type, file_name(found.occurred_on, found.media_type))
 
 

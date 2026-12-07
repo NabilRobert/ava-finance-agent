@@ -6,6 +6,7 @@ import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,7 @@ from ava.api import create_app
 from ava.approvals import decide
 from ava.content.tables import users
 from ava.settings import AvaSettings
+from ava.setup import SetupChoices, finish_setup
 from ava_client import AvaClient
 from bot import replies
 from bot.app import build_dispatcher
@@ -73,10 +75,14 @@ class Conversation:
         """The notice the admin should get about this conversation's person."""
         return replies.newcomer_notice("Tester", "tester", PERSON_ID, str(await self.user_id()))
 
-    async def approve(self) -> None:
+    async def approve(self, is_set_up: bool = True) -> None:
+        """Approves the person; unless `is_set_up` is False, their first setup (D43) counts
+        as done too, so tests about other things don't meet its question."""
         user_id = await self.user_id()
         async with self.databases.app.begin() as connection:
             await decide(connection, user_id, approve=True)
+            if is_set_up:
+                await finish_setup(connection, user_id, SetupChoices(), datetime.now(UTC))
 
     async def count(self, table: Any) -> int:
         async with self.databases.owner.connect() as connection:

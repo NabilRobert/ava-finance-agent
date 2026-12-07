@@ -89,14 +89,28 @@ EN = Lines(
     weekdays=("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
     months=("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
     implied_rupiah="Read as rupiah from how you wrote it; for yen, write ¥.",
+    setup_language_question=(
+        "You're in! Four quick questions to set Yosan up. Which language should I use?"
+    ),
     home_currency_question=(
         'Which currency do you spend in? Plain amounts such as "kopi 500" are read in it. '
         "You can change it later on the Account page."
     ),
-    home_currency_chosen_rupiah="Rupiah it is: plain amounts are read as rupiah. Write ¥ for yen.",
-    home_currency_chosen_yen="Yen it is: plain amounts are read as yen. Write Rp for rupiah.",
     rupiah_button="Rupiah (Rp)",
     yen_button="Yen (¥)",
+    setup_time_question=(
+        "When should the daily summary come? You can pick any time on the Account page."
+    ),
+    setup_off_button="No summary",
+    setup_zone_question="Which time zone are you in?",
+    setup_later_button="Later",
+    setup_done=(
+        "All set. You can change any of this on the Account page. Now tell me "
+        'what you spent, like "kopi 25rb".'
+    ),
+    setup_skipped=(
+        "No problem: Yosan keeps its defaults. You can change them any time on the Account page."
+    ),
     save_button="✅ Save",
     amount_button="Change amount",
     category_button="Change category",

@@ -13,6 +13,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from ava.api_shared import CallerKey, require_caller, state_of
+from ava.gates import is_pending_deletion
 from ava.owners import home_currency_of, set_home_currency
 from ava.parsing.amount import Currency
 
@@ -48,6 +49,8 @@ async def change_home_currency(
     state = state_of(request)
     require_caller(state, caller_key)
     async with state.engine.begin() as connection:
+        if await is_pending_deletion(connection, user_id):
+            raise _unknown_person()
         if not await set_home_currency(connection, user_id, body.home_currency):
             raise _unknown_person()
     return {"home_currency": body.home_currency.value}

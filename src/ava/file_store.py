@@ -12,12 +12,15 @@ written owner-only (0600 in a 0700 folder). A write lands in a temporary
 file first and is renamed into place, so a crash never leaves half a file.
 """
 
+import logging
 import os
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
 from ava.crypto import NONCE_BYTES, Sealed
+
+log = logging.getLogger(__name__)
 
 FILE_MODE = 0o600
 FOLDER_MODE = 0o700
@@ -50,3 +53,12 @@ class FileStore:
 
     def delete(self, attachment_id: uuid.UUID) -> None:
         self.path_for(attachment_id).unlink(missing_ok=True)
+
+    def delete_after_commit(self, attachment_id: uuid.UUID) -> None:
+        """For a file whose row is already gone: a disk error leaves a sealed file no row
+        points to, which is logged, not raised, since the delete itself has happened. An
+        owner's deletion uses `delete`, which raises: there, a file left behind matters."""
+        try:
+            self.delete(attachment_id)
+        except OSError as error:
+            log.warning("a deleted receipt's file stayed on disk: %s", type(error).__name__)

@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import contextlib
+import dataclasses
 import uuid
 from collections.abc import AsyncGenerator
 from typing import Any
@@ -13,6 +14,7 @@ from sqlalchemy import select
 
 from ava.ask import Question, answer_stream, prepare
 from ava.gates import Admission
+from ava.load_shedding import LoadShedder
 from ava.metadata.tables import requests, steps
 from ava.models import MODEL_CLIENT_RETRIES, build_ask_services
 from ava.settings import AvaSettings
@@ -109,3 +111,46 @@ def test_the_reasoning_effort_setting_reaches_the_model() -> None:
     model = build_ask_services(settings, CALLER_KEY).model
     assert isinstance(model, OpenAIChatModel)
     assert (model.settings or {}).get("openai_reasoning_effort") == "low"
+
+
+async def test_a_caller_leaving_while_waiting_for_a_model_slot_is_not_left_running(
+    databases: Databases,
+) -> None:
+    user_id = await add_person(databases.app)
+    services = dataclasses.replace(
+        services_with(slow_model(pause_seconds=30)), shedder=LoadShedder(slots=1)
+    )
+    holder, waiter = [
+        await prepare(
+            databases.app,
+            Question(Admission(CALLER_KEY, str(uuid.uuid4()), user_id, None), QUESTION),
+            services,
+        )
+        for _ in range(2)
+    ]
+    assert not isinstance(holder, dict) and not isinstance(waiter, dict)
+    first_words = asyncio.Event()
+
+    async def hold_the_slot() -> None:
+        async for _event in answer_stream(databases.app, holder, services, QUESTION):
+            first_words.set()
+
+    async def wait_for_the_slot() -> None:
+        async for _event in answer_stream(databases.app, waiter, services, QUESTION):
+            pass
+
+    holding = asyncio.create_task(hold_the_slot())
+    await first_words.wait()
+    waiting = asyncio.create_task(wait_for_the_slot())
+    await asyncio.sleep(0.2)  # parked in Ticket.turn(), waiting for the one slot
+    for task in (waiting, holding):  # what the server does when the callers disconnect
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+    async with databases.owner.connect() as connection:
+        waiter_status = await connection.scalar(
+            select(requests.c.status).where(
+                requests.c.request_id == waiter.deps.recorder.request_id
+            )
+        )
+    assert waiter_status == "failed"

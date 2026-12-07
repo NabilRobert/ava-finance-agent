@@ -2,7 +2,9 @@
 
 Anyone who hasn't accepted the newest agreement sees it before anything else, and
 a newcomer is registered only when they accept, so Ava keeps nothing of theirs
-before that. The admin, and only the admin, hears of a newcomer then.
+before that. The admin, and only the admin, hears of a newcomer then. An approved
+person who hasn't answered the first setup (D43) is offered it once per run, beside
+the reply to what they wrote.
 """
 
 from dataclasses import dataclass, field
@@ -13,8 +15,9 @@ from aiogram.types import Message, User
 from ava_client import AvaClient, Person
 from bot import replies
 from bot.agreement import show_agreement
-from bot.language import language_of
+from bot.language import remember_chosen, telegram_language
 from bot.newcomer_limit import NewcomerLimit
+from bot.setup import offer_setup
 
 
 @dataclass
@@ -26,6 +29,9 @@ class BotContext:
     # Where /web's sign-in link and the agreement's full text point (D30, D35).
     web_url: str = "http://127.0.0.1:8080"
     newcomers: NewcomerLimit = field(default_factory=NewcomerLimit)
+    # Telegram ids offered the first setup since the bot started, so it isn't offered again
+    # with every message; after a restart it is offered once more if still open.
+    offered_setup: set[int] = field(default_factory=set[int])
 
 
 async def tell_admin_of_newcomer(bot: Bot, who: User, person: Person, context: BotContext) -> None:
@@ -42,8 +48,9 @@ async def approved_user(who: User, reply_to: Message, context: BotContext) -> st
     Asked on every message, so an approval or a new agreement takes effect at once.
     """
     person = await context.client.person(
-        who.id, who.full_name, who.username, language=language_of(who)
+        who.id, who.full_name, who.username, language=telegram_language(who)
     )
+    remember_chosen(who.id, person.chosen_language)
     if person.status == "declined":
         return None  # declined by the admin: the bot stays silent
     is_newcomer = person.needs_agreement or person.status == "pending"
@@ -55,6 +62,9 @@ async def approved_user(who: User, reply_to: Message, context: BotContext) -> st
     if person.status == "pending":
         await reply_to.answer(replies.lines_for(who).still_waiting)
         return None
+    if person.needs_setup and who.id not in context.offered_setup:
+        context.offered_setup.add(who.id)
+        await offer_setup(reply_to, replies.lines_for(who))
     return person.user_id
 
 
@@ -65,8 +75,9 @@ async def known_user(who: User, context: BotContext) -> str | None:
     for someone who declined the agreement.
     """
     person = await context.client.person(
-        who.id, who.full_name, who.username, language=language_of(who)
+        who.id, who.full_name, who.username, language=telegram_language(who)
     )
+    remember_chosen(who.id, person.chosen_language)
     return person.user_id if person.status == "approved" else None
 
 

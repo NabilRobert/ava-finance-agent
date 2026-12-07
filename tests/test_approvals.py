@@ -110,4 +110,6 @@ async def test_looking_a_person_up_registers_nobody(databases: Databases) -> Non
         "display_name": "Test Person",
         "username": "test_person",
         "needs_agreement": False,
+        "needs_setup": False,  # only once approved (D43)
+        "chosen_language": None,
     }

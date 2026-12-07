@@ -120,18 +120,30 @@ flowchart TD
 1. **Every request passes the gates** in `src/ava/gates.py: admit`: the
    caller's key and an idempotency key (G1), the transaction's fields for an
    attach, in rupiah only (G2), a known user who isn't being deleted (G3), membership of the
-   business (G4), and last the idempotency lookup (G5). A refusal is recorded
+   business (G4), and last the idempotency lookup (G5). The key is kept hashed
+   with the person, ledger and kind of request (`gates.py: stored_key`), so two
+   people sending the same key never get each other's result. A refusal is recorded
    with its reason and returned with a matching HTTP status
-   (`src/ava/api.py: REFUSAL_STATUS`). Once G3 and G4 pass, `check_people`
+   (`src/ava/api_shared.py: REFUSAL_STATUS`). Before the gates, the request's
+   body is checked (`src/ava/fields.py`): a NUL character in a name, a name of only
+   spaces, an id past Postgres's bigint, or an idempotency key over 200 characters
+   is a 422, never a database error. Once G3 and G4 pass, `check_people`
    scopes the transaction to the request's owner
    (`src/ava/owner_scope.py: scope_to`): from then on Postgres shows Yosan only
    that owner's rows (row-level security, migration 0021).
-2. **Attach** (`src/ava/attach.py: attach`) checks the file by its content
+2. **Attach** (`src/ava/api_receipts.py: attach_file` → `src/ava/attach.py: attach`)
+   keeps the entry the file belongs to (`_keep_entry`): a new one counts against
+   the person's entry limit, and one that exists must be the caller's own, in the
+   scope they asked in, or the attach is refused as `entry_not_found` (404). It
+   then checks the file by its content
    (`src/ava/files.py: check_file`), shrinks an image to 1600 px WebP, seals
    it with the owner's data key (`src/ava/crypto.py`), writes the sealed file
    to the server's disk (`src/ava/file_store.py`, `AVA_FILES_DIR`) and its row
    to Postgres, and remembers the result under the idempotency key. If the
-   row doesn't commit, the file is removed again.
+   row doesn't commit, the file is removed again; if the disk refuses the file,
+   the request is recorded as failed and the caller gets a 503. Each app refuses
+   an upload whose `Content-Length` is already past the limit before reading it
+   (`src/ava/upload_limit.py`).
 3. **Ask** (`src/ava/ask.py`): `prepare` runs the gates and the person's
    question limit, then checks the question's language
    (`src/ava/languages.py: is_answer_language`, D41). Yosan answers in English,
@@ -147,7 +159,9 @@ flowchart TD
    waits for a free model slot (`Ticket.turn`), runs the model with three tools
    that are locked to the asking owner, streams the words, then checks the
    citations (`src/ava/grounding.py`), writes the final row and the spend, and
-   keeps a grounded answer in the cache (`keep_answer`).
+   keeps a grounded answer in the cache (`keep_answer`); that last part is in
+   `src/ava/ask_record.py: conclude, finish_request`. A caller who leaves, while
+   waiting for a slot or mid-answer, still gets their request closed as failed.
    The tools run in-process (`src/ava/ask_tools.py`) or, when
    `AVA_TOOLS_URL` is set, in Yosan's MCP server behind mcp-gateway
    (`src/ava/mcp_tools.py: gateway_toolset`). There each call carries a
@@ -157,7 +171,15 @@ flowchart TD
 4. **Every step is recorded** by `src/ava/recording.py: Recorder` into the
    metadata tables, which is what the pipeline ingests. Drafting and confirming
    share `src/ava/recorded.py: recorded_request` (gates, work and record in one
-   transaction); a refusal is recorded by `recorded.py: refused`.
+   transaction); a refusal is recorded by `recorded.py: refused`, a failure on
+   Yosan's side by `recorded.py: failed`. Recorded are the four kinds of request
+   Yosan measures: drafts, confirms, questions and attaches. Reads, and the
+   owner's own bookkeeping (changing or deleting an entry or a receipt, dropping a
+   draft, making a business), pass the same gates and get the same refusals, but
+   aren't recorded: counting them would need new request kinds all through the
+   pipeline. A request still `running` an hour after it began (its caller left
+   before the answer started, or its stream broke) is closed as failed by the
+   nightly `ava purge` (`src/ava/retention.py: close_stale_requests`).
 5. **Deleting an owner** (`src/ava/deletion.py`) refuses them at once and clears
    their cached answers, can be undone for 3 days, then removes files, entries,
    the cache, their key and metadata. The deleted owner's kind and id go on the
@@ -389,8 +411,8 @@ flowchart TD
 
 ### Rupiah and yen side by side (D39)
 
-- **Setting it:** the bot asks a newcomer once, after Accept
-  (`src/bot/home_currency.py`); anyone can change it on the web's Account page
+- **Setting it:** the first setup after approval asks it (D43, `src/bot/setup.py`,
+  `SetupScreen.vue`); anyone can change it on the web's Account page
   (`POST /api/home-currency` → `PUT /v1/people/{id}/home-currency`,
   `src/ava/api_currency.py`). Only new entries follow a change.
 - **Showing it:** the bot writes `¥1,200` beside `Rp35.000` (`bot/replies.py:
@@ -449,6 +471,11 @@ flowchart TD
 5. **Yosan answers** (`src/ava/api_entries.py: list_entries`): reads run G3
    and G4 (`api_shared.py: refusal_of`) and record nothing. The answer,
    status code and all, goes back to the browser (`web/state.py: forwarded`).
+   When Yosan can't be reached the browser gets a 503 (`web/app.py:
+   _ava_unreachable`), and when it answers a call the route expected to succeed
+   with an error, a 502 (`_ava_failed`), each with a sentence to show. A question's
+   stream that breaks once it has begun ends with an `error` line instead
+   (`routes_entries.py: ask`).
 6. **The admin console** (`web/src/pages/AdminPage.vue`,
    `src/web/routes_business.py`) opens only for the admin's Telegram id,
    and only those requests carry the admin key to Yosan's approval routes
@@ -517,8 +544,8 @@ flowchart TD
     `src/ava/receipts.py: open_receipt, delete_receipt`. Drawers and sheets
     share `components/OverlayPanel.vue`; their motion is `web/src/drawer.css`.
 13. **Grades, traces and the admin's dashboard** (D33): when an answer ends,
-    `src/ava/ask.py: _conclude` grades it (`src/ava/graders.py: grade_answer`)
-    and `_finish` writes the grades (`metadata/writer.py: record_grades`) beside
+    `src/ava/ask_record.py: conclude` grades it (`src/ava/graders.py: grade_answer`)
+    and `finish_request` writes the grades (`metadata/writer.py: record_grades`) beside
     the request. `src/ava/judge.py: maybe_judge` then lets a model score a
     sample in the background. Saving or dropping a draft grades the draft's own
     request (`src/ava/confirm.py`). Every step is a span
@@ -651,11 +678,43 @@ flowchart LR
    gates) and renders it with the bot's own `summary_message`, so it shows the real
    message's words.
 
+## The flow of the first setup: four buttons after approval (D43)
+
+```mermaid
+flowchart LR
+    approve["web: admin approves<br/>routes_business.py: decide_user"] --> start["web/app.py: telegram_setup_starter<br/>first question on Telegram"]
+    start --> steps["bot/setup.py: on_setup<br/>language → currency → time → zone"]
+    steps --> save["PUT /v1/people/{id}/setup<br/>ava/setup.py: finish_setup"]
+    visit["web: next visit<br/>App.vue → SetupScreen.vue"] --> save
+```
+
+1. **Approval starts it.** When the admin approves someone
+   (`src/web/routes_business.py: decide_user`), Yosan's answer carries the person's
+   Telegram id and language (`src/ava/setup.py: reach_of`), and the web sends the
+   first question with its buttons (`src/web/app.py: telegram_setup_starter`).
+2. **Four steps, all buttons** (`src/bot/setup.py`): the language, the currency spent
+   in, the summary's time (a few common times, or none) and the time zone (WIB, WITA,
+   WIT, JST). Each tap edits the same message to the next question; the answers so far
+   ride in the buttons' data, so the bot keeps nothing between taps. "Later" keeps what
+   was answered. The last tap sends everything to `PUT /v1/people/{id}/setup`
+   (`src/ava/api_setup.py` → `setup.py: finish_setup`), which also sets
+   `users.setup_done_at`.
+3. **Offered again until answered.** The person lookup says `needs_setup`
+   (`setup.py: setup_state`): the bot offers the first question once per run beside the
+   reply to a message (`bot/people.py: approved_user`), and the web shows
+   `web/src/components/setup/SetupScreen.vue` before the pages (`App.vue`), with the
+   same buttons and a time field, posting to `/api/setup`.
+4. **A chosen language sticks.** It sets `users.language_chosen`, so Telegram's code
+   no longer overwrites it (`src/ava/approvals.py: register_telegram_user`). The bot
+   learns it from every lookup (`bot/language.py: remember_chosen`) and answers in it;
+   a browser without its own language uses it (`web/src/lib/session.ts: loadMe`).
+
 ## Glossary
 
 | Word | Meaning | In the code |
 |---|---|---|
 | Yosan | The assistant's name, as people see it (D40). Its code, commands, settings and database logins still say `ava`: `src/ava`, the `ava` command, `AVA_*`, `ava_app` | `src/bot/lines_*.py`, `web/src/i18n/` |
+| First setup | Four questions asked once after approval (language, currency, summary time, time zone), every answer a button; skippable, and the Account page changes any of it (D43) | `src/ava/setup.py`, `src/bot/setup.py`, `web/src/components/setup/SetupScreen.vue` |
 | Daily summary | One Telegram message a day with the person's spending, income and top categories, from a fixed template so it costs no tokens; on by default, its time set on Account (D42) | `src/ava/daily_summary.py`, `src/bot/daily_summary.py` |
 | Entries table (`[[entries]]`) | The line the model writes where a list of entries belongs; Yosan replaces it with the entries the searches found, one cited line each, so the model doesn't spend tokens on them | `src/ava/answer_tables.py` |
 | The box | The monospace block every message's body sits in, each line exactly `BLOCK_WIDTH` wide so all messages are the same width; checked by `sendable` before sending | `src/bot/cell.py` |
@@ -719,7 +778,8 @@ flowchart LR
 | Row-level security | Postgres policies on the content tables: Yosan's login sees and writes only rows of the owner its transaction is scoped to, and none without a scope. The second wall behind each query's owner filter (D38, rule 3) | `migrations/versions/0021_owner_row_security.py`, `src/ava/owner_scope.py` |
 | Scope | The owner (and the person acting) a transaction is limited to, set with `set_config(..., true)` so it ends with the transaction | `owner_scope.py: scope_to`, `chat.py: scope_to_thread` |
 | Gate | One admission check a request must pass before Yosan does any work (G1-G5) | `src/ava/gates.py` |
-| Idempotency key | A key the caller sends with each request; a repeat returns the first result instead of doing the work twice | `gates.py: admit`, `idempotency_keys` |
+| Idempotency key | A key the caller sends with each request; a repeat returns the first result instead of doing the work twice. Kept hashed with its person, ledger and kind of request | `gates.py: admit, stored_key`, `idempotency_keys` |
+| Grace period | The 3 days after an owner asks to be deleted, when it can be undone; Yosan uses nothing of theirs meanwhile, and the routes outside the gates check it too | `gates.py: not_pending, is_pending_deletion`, `deletion.py` |
 | File store | The folder on Yosan's server holding sealed attachment files, one per attachment id, owner-only permissions | `src/ava/file_store.py`, `AVA_FILES_DIR` |
 | Crypto-shredding | Deleting an owner's data key, which makes every copy of their files unreadable, backups included | `src/ava/crypto.py`, `deletion.py` |
 | Deletion list | Every owner Yosan deleted, as `user:<id>` or `business:<id>` lines, kept out of the backups and copied to the bucket, so a restore can't undo a deletion | `src/ava/deletion_list.py`, `ops/backup/export_deletions.sh` |
@@ -771,6 +831,11 @@ flowchart LR
 - **Change the daily summary's wording or default time:** the `summary_*` lines in
   `src/bot/lines_*.py`; the default time is `summary_time`'s server default in
   migration 0025. What it sums is `src/ava/daily_summary.py: _summary_of`.
+- **Change the first setup's questions or time zones:** the codes in
+  `src/ava/setup.py: TIME_ZONES` (and the same list in `api_setup.py`,
+  `bot/setup.py`, `web/routes_account.py: SetupBody` and `SetupScreen.vue`); the
+  Telegram times in `bot/setup.py: SUMMARY_TIMES`; the words in the `setup_*` lines of
+  `src/bot/lines_*.py` and `web/src/i18n/*/setup.ts`.
 
 - **Add a table that holds an owner's data:** give it owner columns, then add
   it to `POLICIES` in a new migration like `0021_owner_row_security.py`, and
@@ -876,8 +941,9 @@ flowchart LR
   `src/ava/graders.py`, and its name in `web/src/i18n/*/activity.ts`.
 - **Change the per-person limits or the bot's reply cap:** `QUESTIONS_PER_WINDOW`,
   `ENTRIES_PER_WINDOW`, `EXPORTS_PER_WINDOW` and `WINDOW_MINUTES` in
-  `src/ava/rate_limits.py` (checked at the gate of a question, a draft and an
-  export; past it, `rate_limited`, 429), with `AVA_QUESTIONS_PER_WINDOW` to lift the
+  `src/ava/rate_limits.py` (checked at the gate of a question and an export, and
+  when a draft or an attach adds an entry, so a question costs no entry; past it,
+  `rate_limited`, 429), with `AVA_QUESTIONS_PER_WINDOW` to lift the
   question limit for a benchmark; `REPLIES_PER_MINUTE` in
   `src/bot/reply_limit.py`; how often the bot answers people not yet let in
   (`PER_PERSON`, and `ALL_NEWCOMERS`, half the cap) in `src/bot/newcomer_limit.py`.
@@ -1003,9 +1069,11 @@ flowchart LR
   before the plain-text handler, or "/undo" would be read as a message
   (`bot/handlers.py: messages_router`). Each dispatcher needs fresh routers,
   so they are built by functions, not kept at module level.
-- **A caller can leave mid-answer.** The server then cancels the stream;
-  `ask.py: answer_stream` still closes the request as failed (step error
-  `cancelled`), or it would stay `running` for ever with its steps lost.
+- **A caller can leave mid-answer, or while waiting for a model slot.** The
+  server then cancels the stream; `ask.py: answer_stream` still closes the request
+  as failed (step error `cancelled`), or it would stay `running` for ever with its
+  steps lost. A stream that breaks on a database error ends with an `error` event
+  (`api.py: ask_question`), and the nightly purge closes what's left running.
 - **The OpenAI client retries on its own** unless told not to; it turned a
   12 s limit into about 40 s, so `models.py` sets `MODEL_CLIENT_RETRIES = 0`.
   PydanticAI wraps a timeout in `ModelAPIError`, so `ask.py` looks down the
@@ -1045,6 +1113,8 @@ flowchart LR
   waits on each step rather than wrapping the generator in `asyncio.timeout`.
 - **Idempotency is guarded twice.** The lookup in G5 saves work; the unique
   key on `idempotency_keys` is the real guarantee when two copies arrive at once.
+  The copy that loses the race gets the winner's result (`gates.py: first_result`),
+  not a database error; for a question, both answer and both are paid for.
 - **Model retries are the OpenAI client's** (2 retries with backoff), so they
   don't yet show as numbered attempts in `steps`.
 - **A dropped ticket gives its place back.** `load_shedding.py: Ticket` frees its

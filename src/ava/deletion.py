@@ -52,6 +52,19 @@ MAX_DELETIONS_PER_DAY = 2  # the tracker's cap (D38, rule 8): a runaway job can'
 GRACE_PERIOD = timedelta(days=3)  # Arthur, 2026-12-04; 3 + 1 + 7 days fits the 14-day bar (N8)
 
 
+async def owner_exists(connection: AsyncConnection, owner: Owner) -> bool:
+    """So a deletion is never started for an id that names nobody."""
+    table, column = (
+        (users, users.c.user_id)
+        if owner.kind == OwnerKind.USER
+        else (businesses, businesses.c.business_id)
+    )
+    found = await connection.scalar(
+        select(column).select_from(table).where(column == owner.owner_id)
+    )
+    return found is not None
+
+
 async def request_deletion(connection: AsyncConnection, owner: Owner, now: datetime) -> datetime:
     """Starts the grace period; asking twice keeps the first deadline. Returns the deadline."""
     await scope_to(connection, owner)  # or row-level security hides the answers to forget

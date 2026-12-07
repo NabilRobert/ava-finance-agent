@@ -88,7 +88,7 @@ def main() -> None:
     results = [
         "<!-- results -->",
         "",
-        "### Ava on qwen3.5:4b (local Ollama, $0)",
+        "### Yosan on qwen3.5:4b (local Ollama, $0)",
         "",
         f"Bars: whole answer p95 under {SPEED_BAR_SECONDS:.0f} s (N7), first words p95 under "
         f"{FIRST_WORDS_BAR_SECONDS:.0f} s. The burst ran for {report['burst_minutes']:g} minutes. "

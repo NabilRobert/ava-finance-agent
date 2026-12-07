@@ -20,7 +20,7 @@ from aiogram.utils.formatting import Text
 from ava.parsing.amount import Currency
 from ava.parsing.home_currency import parse_amount_in
 from ava_client import Accepting, Upload
-from bot import agreement, home_currency, layout, replies
+from bot import agreement, layout, replies, setup
 from bot.cell import sendable
 from bot.lines import Lines
 from bot.people import BotContext, approved_user, ask_to_join, known_user, tell_admin_of_newcomer
@@ -219,9 +219,6 @@ async def on_accept(callback: CallbackQuery, bot: Bot, context: BotContext) -> N
         await message.answer(replies.lines_for(who).waiting)
     elif person.status == "approved":
         await message.answer(**sendable(layout.welcome(replies.lines_for(who))))
-    if person.is_new:
-        # Asked once, of newcomers only (D39).
-        await home_currency.ask_home_currency(message, replies.lines_for(who))
 
 
 async def on_decline(callback: CallbackQuery, context: BotContext) -> None:
@@ -250,5 +247,5 @@ def buttons_router() -> Router:
     router.callback_query(F.data.startswith("delete:"))(on_delete_answer)
     router.callback_query(F.data.startswith(agreement.ACCEPT_PREFIX))(on_accept)
     router.callback_query(F.data == agreement.DECLINE)(on_decline)
-    router.callback_query(F.data.startswith(home_currency.PREFIX))(home_currency.on_home_currency)
+    router.callback_query(F.data.startswith(setup.PREFIX))(setup.on_setup)
     return router
