@@ -20,6 +20,7 @@ from aiogram.types import LinkPreviewOptions, Message
 from bot import layout, replies
 from bot.agreement import show_agreement
 from bot.answers import CHANNEL, stream_answer
+from bot.approval import approved_router
 from bot.cell import sendable
 from bot.daily_summary import on_summary
 from bot.people import BotContext, approved_user, ask_to_join, known_user
@@ -67,11 +68,8 @@ async def _reply_to_draft(message: Message, draft: dict[str, object]) -> bool:
     return False
 
 
-async def on_text(message: Message, context: BotContext) -> None:
-    if message.from_user is None or message.text is None or message.text.startswith("/"):
-        return
-    user_id = await approved_user(message.from_user, message, context)
-    if user_id is None:
+async def on_text(message: Message, context: BotContext, user_id: str) -> None:
+    if message.text is None:
         return
     draft = await context.client.draft(user_id, message.text, CHANNEL)
     if draft.get("status") == "not_an_entry":
@@ -80,11 +78,8 @@ async def on_text(message: Message, context: BotContext) -> None:
     await _reply_to_draft(message, draft)
 
 
-async def on_photo(message: Message, context: BotContext) -> None:
-    if message.from_user is None or not message.photo:
-        return
-    user_id = await approved_user(message.from_user, message, context)
-    if user_id is None:
+async def on_photo(message: Message, context: BotContext, user_id: str) -> None:
+    if not message.photo:
         return
     if not message.caption:
         await message.answer(replies.lines_for(message.from_user).photo_needs_caption)
@@ -106,31 +101,20 @@ async def on_delete(message: Message, context: BotContext) -> None:
     await approved_user(message.from_user, message, context)  # says why not
 
 
-async def on_help(message: Message, context: BotContext) -> None:
+async def on_help(message: Message) -> None:
     """`/help`: what the bot does and its commands, for people already let in."""
-    if message.from_user is None:
-        return
-    if await approved_user(message.from_user, message, context) is not None:
-        help_message = layout.help_message(replies.lines_for(message.from_user))
-        await message.answer(**sendable(help_message))
+    help_message = layout.help_message(replies.lines_for(message.from_user))
+    await message.answer(**sendable(help_message))
 
 
-async def on_new_topic(message: Message, context: BotContext) -> None:
+async def on_new_topic(message: Message, context: BotContext, user_id: str) -> None:
     """`/new`: Ava answers from here without the earlier questions (D37)."""
-    if message.from_user is None:
-        return
-    user_id = await approved_user(message.from_user, message, context)
-    if user_id is not None and await context.client.new_topic(user_id, CHANNEL):
+    if await context.client.new_topic(user_id, CHANNEL):
         await message.answer(replies.lines_for(message.from_user).new_topic)
 
 
-async def on_web(message: Message, context: BotContext) -> None:
+async def on_web(message: Message, context: BotContext, user_id: str) -> None:
     """A one-time link that signs this person in on the web app (D30)."""
-    if message.from_user is None:
-        return
-    user_id = await approved_user(message.from_user, message, context)
-    if user_id is None:
-        return
     token = await context.client.signin_link(user_id)
     await message.answer(
         replies.signin_link(context.web_url, token, replies.lines_for(message.from_user)),
@@ -153,14 +137,18 @@ async def on_undo(message: Message, context: BotContext) -> None:
 def messages_router() -> Router:
     """A fresh router each time: aiogram attaches a router to one dispatcher only."""
     router = Router()
-    # Commands first: the first matching handler wins, and plain text would catch "/undo".
+    # For anyone: an invite, deleting (how consent is withdrawn, D35) and undoing it.
     router.message(CommandStart())(on_start)
-    router.message(Command("help"))(on_help)
     router.message(Command("delete"))(on_delete)
     router.message(Command("undo"))(on_undo)
-    router.message(Command("web"))(on_web)
-    router.message(Command("new"))(on_new_topic)
-    router.message(Command("summary"))(on_summary)
-    router.message(F.text, StateFilter(None))(on_text)
-    router.message(F.photo)(on_photo)
+    # The rest only for approved people (bot/approval.py), who arrive with their user_id.
+    approved = approved_router("approved messages")
+    approved.message(Command("help"))(on_help)
+    approved.message(Command("web"))(on_web)
+    approved.message(Command("new"))(on_new_topic)
+    approved.message(Command("summary"))(on_summary)
+    # Not an unknown command: "/foo" gets no reply, as before, not a check of who sent it.
+    approved.message(F.text, ~F.text.startswith("/"), StateFilter(None))(on_text)
+    approved.message(F.photo)(on_photo)
+    router.include_router(approved)
     return router
