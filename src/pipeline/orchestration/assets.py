@@ -90,13 +90,19 @@ def _warned_tests(results: dict[str, Any]) -> list[str]:
     return [str(result["unique_id"]) for result in results["results"] if result["status"] == "warn"]
 
 
+# The unit tests (transform/models/unit_tests.yml) check the models' logic on fixed rows, so
+# they don't change from hour to hour, and they took the build from 2 s to 6 s (measured
+# 2026-12-07). CI and the tests run them through build_marts; the hourly run doesn't.
+HOURLY_SKIPS = ("--exclude-resource-type", "unit_test")
+
+
 @dbt_assets(manifest=DBT_PROJECT.manifest_path, project=DBT_PROJECT)
 def ava_dbt_models(
     context: dg.AssetExecutionContext, dbt: DbtCliResource, pipeline: PipelineResource
 ) -> Iterator[Any]:
     """`dbt build`: models with their checks; a block check failing stops what depends on it."""
     with warehouse_path_for_dbt(pipeline.settings().warehouse_path):
-        invocation = dbt.cli(["build"], context=context)
+        invocation = dbt.cli(["build", *HOURLY_SKIPS], context=context)
         yield from invocation.stream()
     warned = _warned_tests(invocation.get_artifact("run_results.json"))
     if warned:
