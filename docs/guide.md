@@ -305,7 +305,12 @@ for it. A question Yosan won't answer because of its language gets
    keeps nothing about a newcomer until they tap Accept
    (`bot/buttons.py: on_accept`). Accepting registers them as a pending user,
    and the bot tells the admin, only the admin; a pending person gets a
-   "waiting" reply and nothing else (D23).
+   "waiting" reply and nothing else (D23). The handlers only an approved person
+   may reach (messages, photos, `/help`, `/web`, `/new`, `/summary`, a draft's
+   buttons) sit on a router from `src/bot/approval.py`, whose middleware runs
+   `approved_user` once after a handler's filters have picked it: one reply that
+   says why, and no second handler tries. `/start`, `/delete`, `/undo` and the
+   agreement and setup buttons stay outside it.
 2. **A message** (`src/bot/handlers.py: on_text`) goes to Yosan as a draft. The
    rules (`src/ava/parsing`) read the amount (see "Inside the rules" below);
    the bot shows the draft as a card with buttons, or offers the amounts to
@@ -318,7 +323,9 @@ for it. A question Yosan won't answer because of its language gets
    word lists (`parsing/keywords.py`), a model's guess from the entry's name
    when the lists can't place a spending entry (`ava/categoriser.py`, its own
    `categorise` step, under the $3 cap, 6-second limit), then Lainnya (D31).
-3. **A button** (`src/bot/buttons.py`): ✅ Save confirms and saves the entry;
+3. **A button** (`src/bot/buttons.py`) carries typed data, one aiogram
+   `CallbackData` class per kind (`src/bot/button_data.py`), matched with
+   `.filter()` in `buttons_router`; old buttons in chats still read. ✅ Save confirms and saves the entry;
    Change amount asks for the right amount first; Change category shows the
    categories, and a tap saves the entry in one, which Yosan remembers for the
    owner's next entries (`confirm.py: _final_category` →
@@ -814,6 +821,8 @@ flowchart LR
 | Watcher | The Dagster sensor that reads the services' spans back from the viewer and alerts the admin | `orchestration/watch.py`, `definitions.py: watch_services` |
 | Trace context | The `traceparent` header that makes a bot update or a web request, and the Yosan request it caused, one trace | `ava/telemetry.py: inject_trace_context` |
 | Sign-in link | A one-time, 10-minute link the bot sends on `/web`; it signs its Telegram account in on the web app without Telegram's login button | `ava/web_signin.py`, `bot/handlers.py: on_web` |
+| Button data | What a Telegram button carries when tapped, at most 64 bytes: one aiogram `CallbackData` class per kind, such as `save:<draft>` | `src/bot/button_data.py` |
+| Approved router | The bot's handlers only an approved person reaches, behind one check (an inner middleware) that replies once to anyone else | `src/bot/approval.py` |
 | Benchmark | The speed and burst bars measured on the local model and on the 10x hour | `scripts/bench_*.py`, `docs/benchmark.md` |
 | BigQuery sandbox | Google's free BigQuery tier, with no card: 10 GB stored, 1 TB read a month, no INSERT or UPDATE, tables gone after 60 days | `docs/bigquery.md` |
 | Load job | BigQuery reading a whole file into a table; free, and the only way in on the sandbox | `src/pipeline/bigquery/load.py: load_file` |
@@ -831,7 +840,8 @@ flowchart LR
 ## Where to change things
 
 - **Add or rename a bot command:** add its handler in `src/bot/handlers.py:
-  messages_router` and a line to `commands` in each of `src/bot/lines_en.py`,
+  messages_router` (on the `approved` router unless people not yet let in may use it)
+  and a line to `commands` in each of `src/bot/lines_en.py`,
   `lines_id.py` and `lines_ja.py`, in the same order. That list feeds both
   `/help` and the menu Telegram shows on "/", which the bot sets each time it
   starts, once per language (`src/bot/app.py: publish_commands`).
@@ -910,7 +920,9 @@ flowchart LR
   Lines` first, so a missing translation fails the type check); where the words
   go and what is bold (cards, welcome, help), in `src/bot/layout.py`; the
   buttons, in `src/bot/replies.py`; what the bot does with a message in
-  `handlers.py`, with a button in `buttons.py`.
+  `handlers.py`, with a button in `buttons.py`. A new kind of button gets a class in
+  `src/bot/button_data.py` (Telegram allows 64 bytes; `tests/test_button_data.py`
+  packs each with its longest values).
 - **Add a bot language:** a `lines_<code>.py`, its code in `Language` and
   `language_of` (`src/bot/language.py`), in `LINES` (`replies.py`) and in
   `publish_commands` (`app.py`).
