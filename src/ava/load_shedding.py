@@ -50,6 +50,7 @@ class LoadShedder:
         self.slots = slots
         self.speed_bar_seconds = speed_bar_seconds
         self.in_system = 0  # admitted and not yet finished, waiting or answering
+        self.waiting = 0  # of those, parked for a model slot right now
         self._first_guess = first_guess_seconds
         self._recent: deque[float] = deque(maxlen=RECENT_ANSWERS)
         self.model_slots = asyncio.Semaphore(slots)
@@ -91,12 +92,23 @@ class Ticket:
     async def turn(self) -> AsyncGenerator[None]:
         """Waits for a free model slot, holds it for the answer, and measures the answer."""
         try:
-            async with self._shedder.model_slots:
+            await self._wait_for_a_slot()
+            try:
                 began = time.perf_counter()
                 yield
                 self._shedder.record(time.perf_counter() - began)
+            finally:
+                self._shedder.model_slots.release()
         finally:
             self.release()
+
+    async def _wait_for_a_slot(self) -> None:
+        """Counted while parked, so a test can tell a question is waiting, not just started."""
+        self._shedder.waiting += 1
+        try:
+            await self._shedder.model_slots.acquire()
+        finally:
+            self._shedder.waiting -= 1
 
     def release(self) -> None:
         if not self.is_released:
