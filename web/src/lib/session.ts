@@ -1,8 +1,10 @@
 // Who is signed in, and which business (if any) they are acting for, shared by every view.
 
 import { reactive } from 'vue'
+import { switchLang } from '@/i18n'
 import { getJson, postJson, setCsrfToken } from './api'
 import type { Currency } from './money'
+import { hasSavedLang } from './preferences'
 import type { Business, Me } from './types'
 
 export const session = reactive({
@@ -18,6 +20,9 @@ export async function loadMe(): Promise<void> {
   const me = await getJson<Me>('/api/me')
   session.me = me
   if (me.csrf_token) setCsrfToken(me.csrf_token)
+  // A language chosen in the setup on Telegram (D43) is used here too, unless this browser
+  // already has one of its own.
+  if (me.language && !hasSavedLang()) switchLang(me.language)
   // Until the current terms are accepted Yosan refuses every read, businesses included (D35).
   if (me.signed_in && me.status === 'approved' && !me.needs_agreement) await loadBusinesses()
 }

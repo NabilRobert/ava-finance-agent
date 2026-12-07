@@ -1,6 +1,7 @@
 // The shapes the web back end returns: Ava's answers, passed through unchanged.
 
 import type { Currency } from './money'
+import type { Lang } from './preferences'
 
 export type ApprovalStatus = 'pending' | 'approved' | 'declined'
 
@@ -14,6 +15,8 @@ export interface Me {
   username?: string | null
   is_admin?: boolean
   home_currency?: Currency // what plain amounts are read in (D39)
+  needs_setup?: boolean // approved, and the first setup not yet answered or skipped (D43)
+  language?: Lang | null // the language chosen in that setup, on Telegram or here
   csrf_token?: string
   bot_username: string | null
   bot_id: string | null
