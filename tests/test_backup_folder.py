@@ -72,6 +72,22 @@ def test_failed_purge_still_keeps_the_nights_backup(harness: Harness) -> None:
     assert len(_server_files(harness)) == 3
 
 
+def test_a_missing_app_image_stops_the_backup_before_anything_runs(harness: Harness) -> None:
+    run = harness.run("backup_ava.sh", NO_APP_IMAGE="1")
+
+    assert run.returncode != 0
+    assert "the ava-app image is missing" in run.stderr
+    assert "pg_dump" not in run.calls and " run " not in run.calls
+    assert "https://hc.example/backup/fail" in run.calls
+
+
+def test_a_missing_app_image_stops_the_deletion_export(harness: Harness) -> None:
+    run = harness.run("export_deletions.sh", NO_APP_IMAGE="1")
+
+    assert run.returncode != 0
+    assert "purge-deletions" not in run.calls
+
+
 def test_neither_folder_nor_bucket_stops_with_what_to_set(harness: Harness) -> None:
     harness.use_settings(AGE_RECIPIENT="age1testrecipient")
 

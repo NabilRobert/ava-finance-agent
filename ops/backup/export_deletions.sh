@@ -20,6 +20,7 @@ source "$(dirname "$0")/settings.sh"
 
 start_heartbeat "$(optional DELETIONS_HEALTHCHECK_URL)"
 choose_destination
+require_app_image
 
 # Merges with the bucket's copy before uploading, so the upload can only add owners. A
 # server rebuilt from an old backup has a short list, and the bucket may hold deletions it

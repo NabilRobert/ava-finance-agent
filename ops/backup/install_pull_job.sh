@@ -5,9 +5,10 @@
 # the repo lives there, so this copies pull_backups.sh and settings.sh to ~/.yosan-pull and
 # the job runs that copy. Run it again after changing either script.
 #
-# StartCalendarInterval runs the job once a day at noon, Mac time: with the server on UTC
-# and the Mac in Asia, that's after the server's 02:15 backup and 02:45 deletion list. A
-# Mac asleep at noon runs it on waking; a Mac switched off skips that day.
+# StartCalendarInterval runs the job once a day at noon, Mac time, well after the server's
+# 02:15 backup and 02:45 deletion list as long as the two clocks are within a few hours of
+# each other (Asia/Shanghai and WIB today). A Mac asleep at noon runs it on waking; a Mac
+# switched off skips that day.
 #
 # Usage: install_pull_job.sh <pull settings file>, then run it once with
 #   launchctl kickstart "gui/$(id -u)/local.yosan.backup-pull"

@@ -41,6 +41,7 @@ from ava.api_chat import router as chat_router
 from ava.api_currency import router as currency_router
 from ava.api_entries import router as entries_router
 from ava.api_exports import router as exports_router
+from ava.api_health import router as health_router
 from ava.api_people import admin_router
 from ava.api_people import router as people_router
 from ava.api_receipts import router as receipts_router
@@ -224,6 +225,7 @@ ROUTERS = (
     currency_router,
     summaries_router,
     setup_router,
+    health_router,
 )
 
 

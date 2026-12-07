@@ -22,6 +22,7 @@ MINUTES_PER_DAY = 24 * 60
 _STUBS = {
     "docker": """
 case "$*" in
+  "image inspect"*) [ -z "${NO_APP_IMAGE:-}" ] ;;
   *pg_dump*) printf '%s' "$PLAIN_DUMP"; [ -z "${FAIL_PG_DUMP:-}" ] ;;
   *" tar "*) printf 'plain files archive' ;;
   *" cat "*) cat "$WORK/server-list.txt" ;;

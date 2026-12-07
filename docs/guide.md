@@ -785,6 +785,7 @@ flowchart LR
 | Deletion list | Every owner Yosan deleted, as `user:<id>` or `business:<id>` lines, kept out of the backups and copied beside them, so a restore can't undo a deletion | `src/ava/deletion_list.py`, `ops/backup/export_deletions.sh` |
 | Restore drill | Restoring the newest backup into a throwaway database and re-applying the deletion list, to prove both work | `ops/backup/restore_drill.sh`, `docs/backups.md` |
 | Backup pull | The Mac's daily copy of the server's backup folder, over an SSH key the server lets only read that folder. It only adds files, so a taken-over server can't destroy the off-server copy (D44) | `ops/backup/pull_backups.sh`, `docs/backups.md` |
+| Health routes | Yosan's `GET /health` (its database answers) for compose's healthcheck and the web's heartbeat; the web's `GET /api/health` for an uptime probe. Neither is traced, nor is the bot's due-summary poll | `src/ava/api_health.py`, `src/web/routes_health.py`, `UNTRACED_PATHS` in `src/ava/telemetry.py` |
 | Entry times | `ledger_entries.saved_at` (the database's now() on insert) and `edited_at` (set on each change), migration 0024. Lists show the save time beside the date when both fall on the same day, and "edited"; the drawer shows both; the export has both columns; the model never sees them | `src/ava/entries.py: PEOPLE_ONLY_COLUMNS`, `web/src/lib/month.ts: entryWhen` |
 | Grace period | The 3 days after a deletion request when nothing is used and the user can undo it | `deletion.py: GRACE_PERIOD` |
 | Grounded | An answer whose citations are all entries Yosan actually retrieved | `src/ava/grounding.py` |
@@ -958,6 +959,8 @@ flowchart LR
   Mac runs `pull_backups.sh` daily, D44); how long backups are kept is
   `KEEP_MINUTES` in `ops/backup/settings.sh`, used by both sides. The steps for
   setting up the folder, the pull and the drill are in `docs/backups.md`.
+- **Stop tracing a path that machines poll:** add it to `UNTRACED_PATHS` in
+  `src/ava/telemetry.py` (the bot's due-summary poll and the health routes are there).
 - **Update a base image:** look up the tag's new digest with
   `docker buildx imagetools inspect <image:tag>` and replace the `@sha256:…`
   after it everywhere it appears (`Dockerfile`, `dashboard/Dockerfile`,
