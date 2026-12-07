@@ -468,7 +468,17 @@ caller key. Both front ends are clients of the same Ava API (D19).
     back end holds. Beat: the caller key alone (the bot could then approve).
   - **The page:** tabs instead of vue-router (five screens, no deep links),
     and the chart as plain SVG (twelve bars; Chart.js would be heavier than
-    the problem).
+    the problem). *The tabs are superseded by the addendum below; the chart
+    stands.*
+
+- **Addendum (2026-12-07): vue-router replaced the tabs on 2026-12-05.** The redesign
+  (commit cc71b75) gave each feature its own page: Home, Entries, Add, Ask, Insights,
+  Businesses, Admin and Account, then the agreement on `/terms` (556a9cb). That is 12
+  pages, with a phone bottom bar and a desktop sidebar, so pages need their own
+  addresses: a reload or a shared link must land on the same page, and the admin
+  page must be closed to everyone else. vue-router (the Vue team's own, MIT) does
+  that, with the pages listed once in `web/src/lib/pages.ts`. Beat: keeping tabs and
+  writing the URL handling by hand.
 
 ## D23: Businesses by invite link, and Arthur approves every newcomer (settled 2026-12-04)
 
