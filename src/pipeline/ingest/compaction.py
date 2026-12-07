@@ -5,7 +5,7 @@ becomes one file holding the newest copy of each row, without the rows of owners
 deleted since. Deletion reaches the lake within a day this way (N8). Today's folder is
 left alone: the hourly runs are still writing it.
 
-What a deletion removes mirrors the ingest's rule (warehouse.py: apply_deletions): a
+What a deletion removes mirrors the ingest's rule (warehouse.py: apply_all_deletions): a
 person's personal requests go, with their steps and feedback; business requests they
 made stay, with their id removed. The new file is written before the old ones are
 removed, so a crash in between leaves duplicates, which readers of the lake already
