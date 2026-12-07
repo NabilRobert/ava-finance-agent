@@ -32,10 +32,10 @@ The rest carry a draft label from qwen3.5:4b on the local Ollama, so comparing y
    (Apache-2.0):
 
    ```bash
-   docker run --rm -p 127.0.0.1:8080:8080 -v "$PWD/data/label-studio:/label-studio/data" heartexlabs/label-studio:1.23.2
+   docker run --rm -p 127.0.0.1:8081:8080 -v "$PWD/data/label-studio:/label-studio/data" heartexlabs/label-studio:1.23.2
    ```
 
-3. Open http://127.0.0.1:8080, sign up locally (the account stays on this Mac), and create
+3. Open http://127.0.0.1:8081 (8080 is the local web app), sign up locally (the account stays on this Mac), and create
    a project named "Yosan failed runs".
 4. In the project's **Settings > Labeling Interface > Code**, paste
    `ops/label-studio/config.xml` and save.
