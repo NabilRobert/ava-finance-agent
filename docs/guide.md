@@ -120,18 +120,30 @@ flowchart TD
 1. **Every request passes the gates** in `src/ava/gates.py: admit`: the
    caller's key and an idempotency key (G1), the transaction's fields for an
    attach, in rupiah only (G2), a known user who isn't being deleted (G3), membership of the
-   business (G4), and last the idempotency lookup (G5). A refusal is recorded
+   business (G4), and last the idempotency lookup (G5). The key is kept hashed
+   with the person, ledger and kind of request (`gates.py: stored_key`), so two
+   people sending the same key never get each other's result. A refusal is recorded
    with its reason and returned with a matching HTTP status
-   (`src/ava/api.py: REFUSAL_STATUS`). Once G3 and G4 pass, `check_people`
+   (`src/ava/api_shared.py: REFUSAL_STATUS`). Before the gates, the request's
+   body is checked (`src/ava/fields.py`): a NUL character in a name, a name of only
+   spaces, an id past Postgres's bigint, or an idempotency key over 200 characters
+   is a 422, never a database error. Once G3 and G4 pass, `check_people`
    scopes the transaction to the request's owner
    (`src/ava/owner_scope.py: scope_to`): from then on Postgres shows Yosan only
    that owner's rows (row-level security, migration 0021).
-2. **Attach** (`src/ava/attach.py: attach`) checks the file by its content
+2. **Attach** (`src/ava/api_receipts.py: attach_file` → `src/ava/attach.py: attach`)
+   keeps the entry the file belongs to (`_keep_entry`): a new one counts against
+   the person's entry limit, and one that exists must be the caller's own, in the
+   scope they asked in, or the attach is refused as `entry_not_found` (404). It
+   then checks the file by its content
    (`src/ava/files.py: check_file`), shrinks an image to 1600 px WebP, seals
    it with the owner's data key (`src/ava/crypto.py`), writes the sealed file
    to the server's disk (`src/ava/file_store.py`, `AVA_FILES_DIR`) and its row
    to Postgres, and remembers the result under the idempotency key. If the
-   row doesn't commit, the file is removed again.
+   row doesn't commit, the file is removed again; if the disk refuses the file,
+   the request is recorded as failed and the caller gets a 503. Each app refuses
+   an upload whose `Content-Length` is already past the limit before reading it
+   (`src/ava/upload_limit.py`).
 3. **Ask** (`src/ava/ask.py`): `prepare` runs the gates and the person's
    question limit, then checks the question's language
    (`src/ava/languages.py: is_answer_language`, D41). Yosan answers in English,
@@ -147,7 +159,9 @@ flowchart TD
    waits for a free model slot (`Ticket.turn`), runs the model with three tools
    that are locked to the asking owner, streams the words, then checks the
    citations (`src/ava/grounding.py`), writes the final row and the spend, and
-   keeps a grounded answer in the cache (`keep_answer`).
+   keeps a grounded answer in the cache (`keep_answer`); that last part is in
+   `src/ava/ask_record.py: conclude, finish_request`. A caller who leaves, while
+   waiting for a slot or mid-answer, still gets their request closed as failed.
    The tools run in-process (`src/ava/ask_tools.py`) or, when
    `AVA_TOOLS_URL` is set, in Yosan's MCP server behind mcp-gateway
    (`src/ava/mcp_tools.py: gateway_toolset`). There each call carries a
@@ -157,7 +171,15 @@ flowchart TD
 4. **Every step is recorded** by `src/ava/recording.py: Recorder` into the
    metadata tables, which is what the pipeline ingests. Drafting and confirming
    share `src/ava/recorded.py: recorded_request` (gates, work and record in one
-   transaction); a refusal is recorded by `recorded.py: refused`.
+   transaction); a refusal is recorded by `recorded.py: refused`, a failure on
+   Yosan's side by `recorded.py: failed`. Recorded are the four kinds of request
+   Yosan measures: drafts, confirms, questions and attaches. Reads, and the
+   owner's own bookkeeping (changing or deleting an entry or a receipt, dropping a
+   draft, making a business), pass the same gates and get the same refusals, but
+   aren't recorded: counting them would need new request kinds all through the
+   pipeline. A request still `running` an hour after it began (its caller left
+   before the answer started, or its stream broke) is closed as failed by the
+   nightly `ava purge` (`src/ava/retention.py: close_stale_requests`).
 5. **Deleting an owner** (`src/ava/deletion.py`) refuses them at once and clears
    their cached answers, can be undone for 3 days, then removes files, entries,
    the cache, their key and metadata. The deleted owner's kind and id go on the
@@ -449,6 +471,11 @@ flowchart TD
 5. **Yosan answers** (`src/ava/api_entries.py: list_entries`): reads run G3
    and G4 (`api_shared.py: refusal_of`) and record nothing. The answer,
    status code and all, goes back to the browser (`web/state.py: forwarded`).
+   When Yosan can't be reached the browser gets a 503 (`web/app.py:
+   _ava_unreachable`), and when it answers a call the route expected to succeed
+   with an error, a 502 (`_ava_failed`), each with a sentence to show. A question's
+   stream that breaks once it has begun ends with an `error` line instead
+   (`routes_entries.py: ask`).
 6. **The admin console** (`web/src/pages/AdminPage.vue`,
    `src/web/routes_business.py`) opens only for the admin's Telegram id,
    and only those requests carry the admin key to Yosan's approval routes
@@ -517,8 +544,8 @@ flowchart TD
     `src/ava/receipts.py: open_receipt, delete_receipt`. Drawers and sheets
     share `components/OverlayPanel.vue`; their motion is `web/src/drawer.css`.
 13. **Grades, traces and the admin's dashboard** (D33): when an answer ends,
-    `src/ava/ask.py: _conclude` grades it (`src/ava/graders.py: grade_answer`)
-    and `_finish` writes the grades (`metadata/writer.py: record_grades`) beside
+    `src/ava/ask_record.py: conclude` grades it (`src/ava/graders.py: grade_answer`)
+    and `finish_request` writes the grades (`metadata/writer.py: record_grades`) beside
     the request. `src/ava/judge.py: maybe_judge` then lets a model score a
     sample in the background. Saving or dropping a draft grades the draft's own
     request (`src/ava/confirm.py`). Every step is a span
@@ -719,7 +746,8 @@ flowchart LR
 | Row-level security | Postgres policies on the content tables: Yosan's login sees and writes only rows of the owner its transaction is scoped to, and none without a scope. The second wall behind each query's owner filter (D38, rule 3) | `migrations/versions/0021_owner_row_security.py`, `src/ava/owner_scope.py` |
 | Scope | The owner (and the person acting) a transaction is limited to, set with `set_config(..., true)` so it ends with the transaction | `owner_scope.py: scope_to`, `chat.py: scope_to_thread` |
 | Gate | One admission check a request must pass before Yosan does any work (G1-G5) | `src/ava/gates.py` |
-| Idempotency key | A key the caller sends with each request; a repeat returns the first result instead of doing the work twice | `gates.py: admit`, `idempotency_keys` |
+| Idempotency key | A key the caller sends with each request; a repeat returns the first result instead of doing the work twice. Kept hashed with its person, ledger and kind of request | `gates.py: admit, stored_key`, `idempotency_keys` |
+| Grace period | The 3 days after an owner asks to be deleted, when it can be undone; Yosan uses nothing of theirs meanwhile, and the routes outside the gates check it too | `gates.py: not_pending, is_pending_deletion`, `deletion.py` |
 | File store | The folder on Yosan's server holding sealed attachment files, one per attachment id, owner-only permissions | `src/ava/file_store.py`, `AVA_FILES_DIR` |
 | Crypto-shredding | Deleting an owner's data key, which makes every copy of their files unreadable, backups included | `src/ava/crypto.py`, `deletion.py` |
 | Deletion list | Every owner Yosan deleted, as `user:<id>` or `business:<id>` lines, kept out of the backups and copied to the bucket, so a restore can't undo a deletion | `src/ava/deletion_list.py`, `ops/backup/export_deletions.sh` |
@@ -876,8 +904,9 @@ flowchart LR
   `src/ava/graders.py`, and its name in `web/src/i18n/*/activity.ts`.
 - **Change the per-person limits or the bot's reply cap:** `QUESTIONS_PER_WINDOW`,
   `ENTRIES_PER_WINDOW`, `EXPORTS_PER_WINDOW` and `WINDOW_MINUTES` in
-  `src/ava/rate_limits.py` (checked at the gate of a question, a draft and an
-  export; past it, `rate_limited`, 429), with `AVA_QUESTIONS_PER_WINDOW` to lift the
+  `src/ava/rate_limits.py` (checked at the gate of a question and an export, and
+  when a draft or an attach adds an entry, so a question costs no entry; past it,
+  `rate_limited`, 429), with `AVA_QUESTIONS_PER_WINDOW` to lift the
   question limit for a benchmark; `REPLIES_PER_MINUTE` in
   `src/bot/reply_limit.py`; how often the bot answers people not yet let in
   (`PER_PERSON`, and `ALL_NEWCOMERS`, half the cap) in `src/bot/newcomer_limit.py`.
@@ -1003,9 +1032,11 @@ flowchart LR
   before the plain-text handler, or "/undo" would be read as a message
   (`bot/handlers.py: messages_router`). Each dispatcher needs fresh routers,
   so they are built by functions, not kept at module level.
-- **A caller can leave mid-answer.** The server then cancels the stream;
-  `ask.py: answer_stream` still closes the request as failed (step error
-  `cancelled`), or it would stay `running` for ever with its steps lost.
+- **A caller can leave mid-answer, or while waiting for a model slot.** The
+  server then cancels the stream; `ask.py: answer_stream` still closes the request
+  as failed (step error `cancelled`), or it would stay `running` for ever with its
+  steps lost. A stream that breaks on a database error ends with an `error` event
+  (`api.py: ask_question`), and the nightly purge closes what's left running.
 - **The OpenAI client retries on its own** unless told not to; it turned a
   12 s limit into about 40 s, so `models.py` sets `MODEL_CLIENT_RETRIES = 0`.
   PydanticAI wraps a timeout in `ModelAPIError`, so `ask.py` looks down the
@@ -1045,6 +1076,8 @@ flowchart LR
   waits on each step rather than wrapping the generator in `asyncio.timeout`.
 - **Idempotency is guarded twice.** The lookup in G5 saves work; the unique
   key on `idempotency_keys` is the real guarantee when two copies arrive at once.
+  The copy that loses the race gets the winner's result (`gates.py: first_result`),
+  not a database error; for a question, both answer and both are paid for.
 - **Model retries are the OpenAI client's** (2 retries with backoff), so they
   don't yet show as numbered attempts in `steps`.
 - **A dropped ticket gives its place back.** `load_shedding.py: Ticket` frees its
