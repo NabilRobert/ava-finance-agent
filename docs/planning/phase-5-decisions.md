@@ -1190,3 +1190,30 @@ cost tokens every night for every person, for a message whose shape never change
   CLI every minute (a new process each minute on the small server, and the bot already
   holds the Telegram token and the wording).
 
+
+## D43: A first setup after approval: language, currency, summary time, time zone (settled 2026-12-07)
+
+**Context:** once approved, a person started with defaults they never saw: Telegram's
+language, rupiah, a summary at 00:01, Jakarta time. Someone in Japan or eastern Indonesia
+got a summary at the wrong hour, and changing it meant finding the Account page.
+
+**Decision:**
+- **What:** four questions, asked once: the language, the currency spent in (it replaces
+  the question D39 asked after Accept, so nobody is asked twice), the daily summary's
+  time (or none) and the time zone, offered as codes people know (WIB, WITA, WIT, JST)
+  and kept as IANA zones.
+- **Where:** both. The moment the admin approves someone on the web, the person gets
+  the first question on Telegram. The bot also offers it once per run on a message from
+  an approved person who hasn't answered, and the web shows it once on the next visit.
+  Answering in one place counts for both (`users.setup_done_at`, migration 0027).
+- **Buttons:** every fixed choice is a button, on Telegram and the web, so nobody types a
+  value that could be misread. The summary's time is a time field on the web and a few
+  common times on Telegram; any other time is set on the Account page.
+- **Skippable:** "Later" at any step keeps what was answered and the defaults for the
+  rest, and the setup isn't offered again. Everything can be changed on Account.
+- **Language:** one chosen in the setup wins over Telegram's code from then on
+  (`users.language_chosen`): Yosan keeps it, the bot answers in it, and a browser
+  without a language of its own uses it.
+- **Rejected:** making it required (an approved person couldn't write anything until
+  they answered four questions); a separate screen per question on the web (one screen
+  of buttons is quicker to read and answer); a free text time zone (misread too easily).

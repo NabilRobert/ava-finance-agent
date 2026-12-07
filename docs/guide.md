@@ -411,8 +411,8 @@ flowchart TD
 
 ### Rupiah and yen side by side (D39)
 
-- **Setting it:** the bot asks a newcomer once, after Accept
-  (`src/bot/home_currency.py`); anyone can change it on the web's Account page
+- **Setting it:** the first setup after approval asks it (D43, `src/bot/setup.py`,
+  `SetupScreen.vue`); anyone can change it on the web's Account page
   (`POST /api/home-currency` → `PUT /v1/people/{id}/home-currency`,
   `src/ava/api_currency.py`). Only new entries follow a change.
 - **Showing it:** the bot writes `¥1,200` beside `Rp35.000` (`bot/replies.py:
@@ -678,11 +678,43 @@ flowchart LR
    gates) and renders it with the bot's own `summary_message`, so it shows the real
    message's words.
 
+## The flow of the first setup: four buttons after approval (D43)
+
+```mermaid
+flowchart LR
+    approve["web: admin approves<br/>routes_business.py: decide_user"] --> start["web/app.py: telegram_setup_starter<br/>first question on Telegram"]
+    start --> steps["bot/setup.py: on_setup<br/>language → currency → time → zone"]
+    steps --> save["PUT /v1/people/{id}/setup<br/>ava/setup.py: finish_setup"]
+    visit["web: next visit<br/>App.vue → SetupScreen.vue"] --> save
+```
+
+1. **Approval starts it.** When the admin approves someone
+   (`src/web/routes_business.py: decide_user`), Yosan's answer carries the person's
+   Telegram id and language (`src/ava/setup.py: reach_of`), and the web sends the
+   first question with its buttons (`src/web/app.py: telegram_setup_starter`).
+2. **Four steps, all buttons** (`src/bot/setup.py`): the language, the currency spent
+   in, the summary's time (a few common times, or none) and the time zone (WIB, WITA,
+   WIT, JST). Each tap edits the same message to the next question; the answers so far
+   ride in the buttons' data, so the bot keeps nothing between taps. "Later" keeps what
+   was answered. The last tap sends everything to `PUT /v1/people/{id}/setup`
+   (`src/ava/api_setup.py` → `setup.py: finish_setup`), which also sets
+   `users.setup_done_at`.
+3. **Offered again until answered.** The person lookup says `needs_setup`
+   (`setup.py: setup_state`): the bot offers the first question once per run beside the
+   reply to a message (`bot/people.py: approved_user`), and the web shows
+   `web/src/components/setup/SetupScreen.vue` before the pages (`App.vue`), with the
+   same buttons and a time field, posting to `/api/setup`.
+4. **A chosen language sticks.** It sets `users.language_chosen`, so Telegram's code
+   no longer overwrites it (`src/ava/approvals.py: register_telegram_user`). The bot
+   learns it from every lookup (`bot/language.py: remember_chosen`) and answers in it;
+   a browser without its own language uses it (`web/src/lib/session.ts: loadMe`).
+
 ## Glossary
 
 | Word | Meaning | In the code |
 |---|---|---|
 | Yosan | The assistant's name, as people see it (D40). Its code, commands, settings and database logins still say `ava`: `src/ava`, the `ava` command, `AVA_*`, `ava_app` | `src/bot/lines_*.py`, `web/src/i18n/` |
+| First setup | Four questions asked once after approval (language, currency, summary time, time zone), every answer a button; skippable, and the Account page changes any of it (D43) | `src/ava/setup.py`, `src/bot/setup.py`, `web/src/components/setup/SetupScreen.vue` |
 | Daily summary | One Telegram message a day with the person's spending, income and top categories, from a fixed template so it costs no tokens; on by default, its time set on Account (D42) | `src/ava/daily_summary.py`, `src/bot/daily_summary.py` |
 | Entries table (`[[entries]]`) | The line the model writes where a list of entries belongs; Yosan replaces it with the entries the searches found, one cited line each, so the model doesn't spend tokens on them | `src/ava/answer_tables.py` |
 | The box | The monospace block every message's body sits in, each line exactly `BLOCK_WIDTH` wide so all messages are the same width; checked by `sendable` before sending | `src/bot/cell.py` |
@@ -799,6 +831,11 @@ flowchart LR
 - **Change the daily summary's wording or default time:** the `summary_*` lines in
   `src/bot/lines_*.py`; the default time is `summary_time`'s server default in
   migration 0025. What it sums is `src/ava/daily_summary.py: _summary_of`.
+- **Change the first setup's questions or time zones:** the codes in
+  `src/ava/setup.py: TIME_ZONES` (and the same list in `api_setup.py`,
+  `bot/setup.py`, `web/routes_account.py: SetupBody` and `SetupScreen.vue`); the
+  Telegram times in `bot/setup.py: SUMMARY_TIMES`; the words in the `setup_*` lines of
+  `src/bot/lines_*.py` and `web/src/i18n/*/setup.ts`.
 
 - **Add a table that holds an owner's data:** give it owner columns, then add
   it to `POLICIES` in a new migration like `0021_owner_row_security.py`, and
