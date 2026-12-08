@@ -612,6 +612,12 @@ Telegram to check the console.
   still join a business through its owner's invite link. To open it up again, remove
   that check and the two `is_admin` conditions in the web app.
 
+**Addendum (2026-12-08): the people approved.** The admin page
+now spans the screen: the queue on the left and everyone approved on the right, with their
+tag, user id, when they joined and the newest agreement version they accepted, so who still
+owes the newest one stands out (`GET /v1/admin/people`, `src/ava/people_list.py`). Only the
+admin's own name shows: the privacy notice keeps a person's name to them.
+
 ## D24: The answer cache keys on a data version kept by the database (settled in design 2026-12-03; built slice 6, 2026-12-04)
 
 **Decision:** phase 4's exact-match cache, in Postgres on Ava's content side.
