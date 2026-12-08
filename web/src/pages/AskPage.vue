@@ -14,19 +14,22 @@ import AskComposer from '@/components/ask/AskComposer.vue'
 import AskEmpty from '@/components/ask/AskEmpty.vue'
 import AvaMark from '@/components/ask/AvaMark.vue'
 import ChatTurn from '@/components/ask/ChatTurn.vue'
+import LoadingBlock from '@/components/LoadingBlock.vue'
 
 const { t } = useI18n()
-const { turns, isBusy, problem, load, send, saved, discarded, startTopic, follow } = useChat(() => session.businessId)
+const { turns, isBusy, isLoading, problem, load, send, saved, discarded, startTopic, follow } = useChat(
+  () => session.businessId,
+)
 const log = ref<HTMLElement | null>(null)
 const composer = ref<InstanceType<typeof AskComposer> | null>(null)
 const suggestions = computed(() => [t('ask.suggestions.biggest'), t('ask.suggestions.compare')])
 const history = computed(() => historyByDay(turns.value))
 let stopFollowing = (): void => undefined
 
-onMounted(() => {
-  void load()
-  stopFollowing = follow()
-})
+// Started before the first render, so the page opens on the thread placeholder rather
+// than flashing the welcome first.
+void load()
+onMounted(() => (stopFollowing = follow()))
 onBeforeUnmount(() => stopFollowing())
 watch(() => session.businessId, load) // each business has its own thread
 
@@ -34,12 +37,20 @@ function showTurn(id: number): void {
   document.getElementById(`turn-${id}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
 }
 
-// Keep the newest message in view as answers stream in.
+// Keep the newest message in view as answers stream in. A thread that has just arrived
+// jumps straight to its end: scrolling smoothly through all of it looked like the page
+// loading a second time.
+let hasJustArrived = true
 watch(
-  () => turns.value.map((turn) => turn.answer.length + Number(turn.isDone)).join(),
+  () => [isLoading.value, ...turns.value.map((turn) => turn.answer.length + Number(turn.isDone))].join(),
   async () => {
+    if (isLoading.value) {
+      hasJustArrived = true
+      return
+    }
     await nextTick()
-    log.value?.scrollTo?.({ top: log.value.scrollHeight, behavior: 'smooth' })
+    log.value?.scrollTo?.({ top: log.value.scrollHeight, behavior: hasJustArrived ? 'auto' : 'smooth' })
+    hasJustArrived = false
   },
 )
 </script>
@@ -56,7 +67,11 @@ watch(
           >
         </span>
       </header>
-      <AskEmpty v-if="!turns.length" class="max-md:pb-32" @pick="send($event, [])" />
+      <div v-if="isLoading" class="flex-1">
+        <LoadingBlock kind="chat" />
+        <p class="sr-only" role="status">{{ $t('loading.thread') }}</p>
+      </div>
+      <AskEmpty v-else-if="!turns.length" class="max-md:pb-32" @pick="send($event, [])" />
       <div
         v-else
         ref="log"

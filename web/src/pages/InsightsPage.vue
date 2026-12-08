@@ -37,6 +37,8 @@ const picked = ref<Entry[]>([])
 const before = ref<Entry[]>([])
 const isBroken = ref(false)
 const isMonthLoading = ref(true)
+const hasMonth = ref(false) // a month has landed: later picks fade it instead of a placeholder
+let monthRequest = 0 // when picks overlap, only the newest one's answer is shown
 
 const months = computed(() => monthsFrom(addMonths(thisMonth, 1 - span.value), span.value))
 const currencies = computed(() => currenciesIn({}, monthly.value?.months))
@@ -101,23 +103,30 @@ const kinds = computed((): Option<Kind>[] => [
 ])
 
 async function loadMonth(): Promise<void> {
+  const request = ++monthRequest
   isMonthLoading.value = true
   try {
     const [now, then] = await Promise.all([
       loadEntries(session.businessId, selected.value, directionShown.value),
       loadEntries(session.businessId, addMonths(selected.value, -1), directionShown.value),
     ])
+    if (request !== monthRequest) return
     picked.value = now.entries
     before.value = then.entries
+    hasMonth.value = true
   } finally {
-    isMonthLoading.value = false
+    if (request === monthRequest) isMonthLoading.value = false
   }
 }
 
+// The chart and the picked month arrive together, so the page fills in one step; a new
+// scope starts again from the placeholders rather than showing the last one's figures.
 async function load(): Promise<void> {
+  monthly.value = null
+  hasMonth.value = false
   try {
-    monthly.value = await loadMonthly(session.businessId, MOST_MONTHS)
-    await loadMonth()
+    const [months] = await Promise.all([loadMonthly(session.businessId, MOST_MONTHS), loadMonth()])
+    monthly.value = months
     isBroken.value = false
   } catch {
     isBroken.value = true
@@ -190,9 +199,11 @@ watch([selected, directionShown], () => loadMonth().catch(() => (isBroken.value 
         />
         <MonthBars v-model:selected="selected" class="md:hidden" :months="months" :series="series" compact />
       </section>
-      <LoadingBlock v-if="isMonthLoading" kind="donut" class="pt-1.5" />
+      <LoadingBlock v-if="!hasMonth" kind="donut" size="lg" class="pt-1.5" />
       <section
         v-else
+        :aria-busy="isMonthLoading"
+        :class="isMonthLoading ? 'refreshing' : ''"
         class="grid items-start gap-6 pt-1.5 max-md:grid-cols-[110px_minmax(0,1fr)] max-md:items-center md:grid-cols-[200px_minmax(0,1fr)] md:gap-9"
       >
         <CategoryDonut
@@ -225,7 +236,7 @@ watch([selected, directionShown], () => loadMonth().catch(() => (isBroken.value 
     </template>
     <template v-else>
       <LoadingBlock kind="bars" />
-      <LoadingBlock kind="donut" />
+      <LoadingBlock kind="donut" size="lg" />
     </template>
   </div>
 </template>

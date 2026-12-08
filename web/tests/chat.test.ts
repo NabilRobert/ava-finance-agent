@@ -135,6 +135,14 @@ describe('the Ask thread kept by Yosan', () => {
     expect(chat.turns.value.map((turn) => turn.text)).toEqual(['a', 'c'])
   })
 
+  it('does not poll while the thread is still loading, so no message shows twice', async () => {
+    vi.mocked(api.getJson).mockReturnValue(new Promise(() => undefined)) // the thread never arrives
+    const chat = useChat(() => null)
+    void chat.load()
+    await chat.catchUp()
+    expect(api.getJson).toHaveBeenCalledTimes(1)
+  })
+
   it('a new topic is a marker in the thread', async () => {
     vi.mocked(api.getJson).mockResolvedValue(threadOf(kept({ message_id: 't1', kind: 'topic' })))
     const chat = useChat(() => null)

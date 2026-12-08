@@ -59,6 +59,7 @@ const app: typeof appId = {
     inviting: 'リンクを作成中…',
     reading: 'Yosan が読んでいます…',
     readingEntries: '記録を読んでいます…',
+    thread: '会話を開いています…',
     page: '読み込み中…',
   },
   attach: {

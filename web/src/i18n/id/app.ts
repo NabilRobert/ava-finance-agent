@@ -57,6 +57,7 @@ export default {
     inviting: 'Membuat tautan…',
     reading: 'Yosan sedang membaca…',
     readingEntries: 'Membaca catatanmu…',
+    thread: 'Membuka percakapan…',
     page: 'Memuat…',
   },
   attach: {

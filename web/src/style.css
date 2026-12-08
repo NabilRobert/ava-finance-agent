@@ -166,6 +166,12 @@
   @apply rounded-xs animate-breathe;
 }
 
+/* Content that stays on screen, faded, while its replacement loads (a new period or
+   month), so the page doesn't drop to placeholders and jump back on every switch. */
+@utility refreshing {
+  @apply opacity-55 transition-opacity duration-(--dur-ui);
+}
+
 /* CJK has no italics: a slanted ideograph is a distorted one (D41). Outside the layers, so
    it wins over the italic utility. Latin set in italic on purpose carries lang="en". */
 :lang(ja) :is(i, em, .italic) {
