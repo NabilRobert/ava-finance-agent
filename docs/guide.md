@@ -573,6 +573,17 @@ flowchart TD
    `kicker` too. The base rules sit in `@layer base`, so a utility on an
    element always wins. Components use these names, never a colour of their
    own; each category has one colour (`web/src/lib/categories.ts`).
+   A second theme, **MOT** (`web/src/theme-mot.css`), is picked on Account
+   (`web/src/components/account/StyleRow.vue`): it sets `data-style="mot"`
+   on `<html>` (`web/src/lib/preferences.ts: applyStyle`) and gives the same
+   tokens a poster palette (navy, cream, crimson, gold, teal), with its own
+   light and dark, a flat halftone background and its own favicon. Its logo
+   is the same kite in front of a gold sun with crimson stripes
+   (`web/src/components/AvaKite.vue`); the classic theme leaves the sun's
+   colours unset, so its kite looks as before. Behind each block of a page
+   sits a solid page-coloured backing (`web/src/pattern.css`), so the pattern
+   shows only between blocks; the phone's More page is solid throughout, like
+   the sidebar it stands in for (`SOLID_PAGES` in `AppShell.vue`).
 9. **The words** (`web/src/i18n/`): Indonesian first, then English and
    Japanese as the switch (vue-i18n, D41). Each language has three files: `id/app.ts` (navigation, the
    frame, buttons, drafts, sign-in), `id/pages.ts` (each page's words) and
@@ -896,6 +907,7 @@ flowchart LR
 | Target | One of the dbt profile's warehouses: `local` (DuckDB) or `bigquery` | `transform/profiles.yml` |
 | Terraform | Files that describe cloud resources; `terraform apply` makes the cloud match them | `ops/terraform/` |
 | Design token | A named colour or size (`brand`, `card`, `muted`…) that every component uses instead of a raw value, so the look changes in one file | `web/src/style.css` |
+| Theme (style) | A whole set of token values: the classic ledger, or MOT. Separate from light or dark; each theme has both | `web/src/theme-mot.css`, `web/src/lib/preferences.ts` |
 | i18n | Internationalisation: every word on screen comes from a message file, one per language, so switching language swaps the file | `web/src/i18n/` |
 | Answer languages | English, Indonesian and Japanese, the only languages Yosan answers in; a question clearly in another is refused as `unsupported_language` before the model runs (D41) | `src/ava/languages.py` |
 | Lines | One record of everything the bot says to a person, per language; picked from Telegram's language for the person (D41) | `src/bot/lines.py`, `src/bot/replies.py: lines_for` |
@@ -1077,7 +1089,12 @@ flowchart LR
 - **Change how an opened receipt is sent** (headers, inline or download):
   `SAFE_FILE_HEADERS` and `open_file` in `src/ava/api_receipts.py`.
 - **Change a colour:** only in `web/src/style.css` (light, then both dark
+  blocks), or in `web/src/theme-mot.css` for the MOT theme (the same three
   blocks); a category's colour is in `web/src/lib/categories.ts`.
+- **Add a theme:** a `theme-<name>.css` beside `theme-mot.css`, imported in
+  `style.css`, giving the tokens new values under `:root[data-style='<name>']`;
+  then its name in `Style` and `FAVICONS` (`web/src/lib/preferences.ts`) and
+  its label in `account.styles` in each language.
 - **Change how long a sign-in or a session lasts:** `MAX_LOGIN_AGE` in
   `src/web/login.py`, `SESSION_MAX_AGE_SECONDS` in `src/web/app.py`; invite
   links: `INVITE_LIFETIME` in `src/ava/businesses.py`.
