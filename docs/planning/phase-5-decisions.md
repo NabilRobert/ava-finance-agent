@@ -54,6 +54,7 @@ Every decision, with its status; add a row with each new one.
 | [D43](#d43-a-first-setup-after-approval-language-currency-summary-time-time-zone-settled-2026-12-07) | A first setup after approval: language, currency, summary time, time zone | settled 2026-12-07 |
 | [D44](#d44-backups-stay-on-the-server-and-the-mac-pulls-a-copy-each-day-settled-2026-12-07) | Backups stay on the server, and the Mac pulls a copy each day | settled 2026-12-07 |
 | [D45](#d45-the-ingest-runs-on-dlt-deletions-the-audit-and-the-compaction-stay-ours-settled-2026-12-07) | The ingest runs on dlt; deletions, the audit and the compaction stay ours | settled 2026-12-07 |
+| [D46](#d46-wawasan-shows-any-span-by-day-month-or-year-picked-by-dragging-across-a-calendar-settled-2026-12-08) | Wawasan shows any span by day, month or year, picked by dragging across a calendar | settled 2026-12-08 |
 
 ## D1: Ava is a separate service in this repo (settled 2026-12-03; replaced by D19, then D38)
 
@@ -1453,3 +1454,31 @@ every pass bar before the switch.
   - one guarantee is weaker: the deletions now run just after the load, not in the
     same transaction, so a run that stops between the two leaves a deleted owner's rows
     until the next run, which re-applies every deletion.
+
+## D46: Wawasan shows any span by day, month or year, picked by dragging across a calendar (settled 2026-12-08)
+
+**Context:** asked for Wawasan filters "by day, month, year", and to "drag so from this
+day on this month to that day on that month. and this month to that month". Wawasan
+offered only the last 6 or 12 months, by month, and added up a month's categories in the
+browser from the full entry list.
+
+**Decision:**
+- **A span and a grain.** Any span of days, and one bar per day, month or year. The span
+  and grain live in the address, so a reload or a shared link keeps them. Quick ranges:
+  this month, last month, the last 3, 6 or 12 months, this year, last year, all time
+  (from the oldest entry). A quick range brings the grain that reads best; more than 366
+  days can't be shown by day (Yosan refuses it, the picker moves to months).
+- **Dragging across a calendar.** Days show two months side by side; months a year; years
+  twelve at a time. Drag from start to end, or tap the start, page, and tap the end, so a
+  span can run as far as needed and works the same with a finger.
+- **The categories** cover the span, or the bar picked, and compare with the span (or the
+  period) just before it.
+- **Yosan sums it** (`GET /v1/entries/totals`): per period and per category in SQL, never
+  across currencies, so a year of entries never reaches the browser.
+- **Built, not a library:** the calendar is about 300 lines in three reusable parts
+  (`RangeGrid` knows only cells, `RangeCalendar` makes them days, months or years,
+  `RangePicker` adds the quick ranges). Beat: `@vuepic/vue-datepicker` (MIT, maintained,
+  fully themeable, with day, month and year ranges) because drag-to-select isn't built in
+  and adding it means working around its click handling; `v-calendar` for the same reason
+  and slower releases. Asked and settled: build our own.
+

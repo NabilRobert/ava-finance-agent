@@ -694,6 +694,16 @@ flowchart TD
     as a newcomer signs out; anyone else keeps their data and may delete it.
     `/terms` (`web/src/pages/TermsPage.vue`) shows the text to anyone; the
     Markdown is read into blocks by `web/src/lib/agreement.ts`, never set as HTML.
+17. **Wawasan's span** (D46): `web/src/pages/InsightsPage.vue` keeps a span and a
+    grain (one bar per day, month or year) in the address (`?from=…&to=…&grain=…`,
+    `web/src/lib/dateRange.ts: rangeFromQuery`). They're picked on
+    `components/range/RangePicker.vue`: quick ranges (`presets`), the grain, and
+    `RangeCalendar.vue`, which hands days, months or years to `RangeGrid.vue` to drag
+    across (or tap the start, then the end). The page asks
+    `GET /api/entries/totals` (`src/web/routes_entries.py`) → Yosan's
+    `src/ava/api_entry_totals.py`, which sums in SQL (`src/ava/entry_totals.py`):
+    per period for the bars (`components/PeriodBars.vue`), and per category for the
+    span or the bar picked, compared with the span just before it.
 
 ## The flow of a conversation: one Ask thread on Telegram and the web
 
@@ -852,7 +862,7 @@ flowchart LR
 | dlt | The open-source loading library the ingest runs on (D45): it reads the source after a cursor, writes the lake and merges into the warehouse | `src/pipeline/ingest/run.py` |
 | Merge on the key | dlt's load into a raw table: a row with a known key replaces the stored one, the newest `updated_at` first when a load has two | `run.py: lake_files` |
 | Lake | Parquet files holding every row the ingest read, written before the warehouse loads; the warehouse is loaded from them | `run.py: LAKE_LAYOUT` |
-| Loading state | What a web page shows while its data is on the way. A first visit or a new scope shows placeholders the size of what's coming (`LoadingBlock`: card, donut, bars, rows, the Ask thread). A switch (Home's period, Insights' month) keeps what's shown, faded (the `refreshing` style), until the new figures land, and a late answer never replaces a newer one | `web/src/components/LoadingBlock.vue`, `web/src/pages/HomePage.vue: loadPeriod` |
+| Loading state | What a web page shows while its data is on the way. A first visit or a new scope shows placeholders the size of what's coming (`LoadingBlock`: card, donut, bars, rows, the Ask thread). A switch (Home's period, the bar picked on Insights) keeps what's shown, faded (the `refreshing` style), until the new figures land, and a late answer never replaces a newer one | `web/src/components/LoadingBlock.vue`, `web/src/pages/HomePage.vue: loadPeriod` |
 | Raw table | An exact copy of a source table in the warehouse (`raw_requests`, …) | `sources.py: raw_table_ddl` |
 | Backfill | Re-reading a fixed time range; it never moves the cursor | `run.py: backfill` |
 | Deletion row | Yosan's note that an owner's data was deleted; the ingest deletes its own copy from it | `writer.py: delete_owner_metadata`, `warehouse.py: apply_deletions` |
@@ -884,6 +894,8 @@ flowchart LR
 | Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction, so a salary never counts as spending. Yosan stores rupiah only for now; the rules already read yen (see Currency mark) | `ledger_entries.direction`, `entries.py` |
 | Currency mark | What in a message names its currency: `Rp`, `IDR`, `rupiah` or `perak` for rupiah; `¥`, `yen`, `円` or `JPY` for yen. Plain digits with no mark have currency `None`, filled in from the person's home currency | `src/ava/parsing/amount.py: find_amounts`, `Currency` |
 | Home currency | The currency a person's plain amounts are read in, rupiah or yen; set by the bot's question or the Account page; a business ledger is always rupiah | `users.home_currency`, `src/ava/owners.py`, `src/ava/api_currency.py` |
+| Grain | How much one bar on Wawasan counts: a day, a month or a year. A span of more than 366 days can't be shown by day | `web/src/lib/dateRange.ts`, `src/ava/entry_totals.py: Grain` |
+| Span picker | The button on Wawasan that names the span in view and opens quick ranges, the grain and a calendar to drag across; reusable on any page that shows a span | `web/src/components/range/RangePicker.vue`, `RangeCalendar.vue`, `RangeGrid.vue` |
 | Rp / ¥ switch | The control on Home, Entries and Insights that picks which currency's totals and charts to show; it appears only when there are entries in both | `web/src/components/CurrencySwitch.vue`, `web/src/lib/currency.ts` |
 | Implied rupiah | Rupiah read from Indonesian shorthand alone (`25rb`, `lima ribu`, `goceng`), with no mark; a person whose home is yen is asked to confirm it | `FoundAmount.is_currency_implied`, `ParsedEntry.is_currency_implied` |
 | Whole yen / whole rupiah | `amount_minor` holds whole units: neither currency has cents in use, so ¥1,200 is 1200 and Rp25.000 is 25000 | `parsing/message.py: ParsedEntry` |
@@ -953,6 +965,9 @@ flowchart LR
   `lines_id.py` and `lines_ja.py`, in the same order. That list feeds both
   `/help` and the menu Telegram shows on "/", which the bot sets each time it
   starts, once per language (`src/bot/app.py: publish_commands`).
+- **Add a quick range to the span picker:** a key and its range in `presets`
+  (`web/src/lib/dateRange.ts`), its name under `range.presets` in each of
+  `web/src/i18n/{id,en,ja}/range.ts`, and a case in `web/tests/dateRange.test.ts`.
 - **Announce a release in "What's new":** add it first in `RELEASES` in
   `web/src/lib/whatsNew.ts` (its date as the id, a key and an icon per change), and its
   words under `whatsNew.releases.<id>` in `web/src/i18n/{id,en,ja}/whatsnew.ts`. Every
