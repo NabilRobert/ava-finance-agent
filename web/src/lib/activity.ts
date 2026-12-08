@@ -37,6 +37,24 @@ export interface ActivityRequest {
   steps: ActivityStep[]
   grades: ActivityGrade[]
   details?: ActivityDetails | null // only for requests that may show in full (agreement v3)
+  person?: ActivityPerson | null // their name and id, only where it may show
+}
+
+// A person on Proses Yosan, where they may show by name (the admin, people on agreement v3).
+export interface ActivityPerson {
+  user_id: string
+  display_name: string | null
+  username: string | null
+}
+
+// One person's counts for the window (src/ava/activity_people.py).
+export interface PersonCount {
+  who: string // the short tag from their id
+  person: ActivityPerson | null
+  requests: number
+  saved: number
+  refused: number
+  failed: number
 }
 
 // An entry or draft as the details show it: what Yosan read, or what it is now.
@@ -60,6 +78,8 @@ export interface ActivityDetails {
   read?: EntryShape
   answer?: string
   outcome?: string | null
+  channel?: string // telegram or web
+  confirm_request_id?: string | null // the save that kept this draft: the story's last step
   draft?: EntryShape
   entry?: EntryShape
 }
@@ -88,6 +108,7 @@ export interface Activity {
   spend_cap_usd: number
   summary: ActivitySummary
   requests: ActivityRequest[]
+  people: PersonCount[]
   traces_url: string | null
 }
 
@@ -95,6 +116,9 @@ export interface ActivityFilter {
   hours: number
   kind: string // '' for every kind
   onlyProblems: boolean
+  userId?: string // one person's requests
+  requestId?: string // one request by its id, whatever its age
+  category?: string // one category, among requests that may show in full
 }
 
 const MICROUSD_PER_USD = 1_000_000
@@ -106,6 +130,9 @@ export function loadActivity(filter: ActivityFilter): Promise<Activity> {
     hours: filter.hours,
     kind: filter.kind,
     only_problems: filter.onlyProblems ? 'true' : '',
+    user_id: filter.userId ?? '',
+    request_id: filter.requestId ?? '',
+    category: filter.category ?? '',
   })
 }
 

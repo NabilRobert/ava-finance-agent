@@ -1,14 +1,17 @@
 <script setup lang="ts">
-// One request on the dashboard: when, what kind, for whom (a short tag), how it ended, how
-// long and what it cost, its grades as ticks and crosses, and a link to its trace. Open,
-// it lists its steps with a bar for each step's share of the time, and the request in full
-// where it may show (RequestDetails); closed, such a request shows its message in a line.
+// One story on Proses Yosan: a request and, for a draft, the save that kept it. Closed: when,
+// what kind, who (name, or the tag from their id), where (Telegram or the web), what it came
+// to in plain words, its message, grades, time and cost. Open: the story in full where it
+// may show (RequestDetails), each request's steps (RequestSteps), their ids for chasing a
+// bug, and a link to the trace.
 import { Check, ChevronDown, ExternalLink, X } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dollars, duration, hasProblem, requestCost, traceLink, type ActivityRequest } from '@/lib/activity'
+import { outcomeOf } from '@/lib/activityStories'
 import { LOCALES } from '@/lib/preferences'
 import RequestDetails from './RequestDetails.vue'
+import RequestSteps from './RequestSteps.vue'
 
 const STATUS_TONES: Record<string, string> = {
   succeeded: 'bg-mint text-[#0d2b38]',
@@ -17,12 +20,14 @@ const STATUS_TONES: Record<string, string> = {
   running: 'bg-sunk text-muted',
 }
 
-const props = defineProps<{ request: ActivityRequest; tracesUrl: string | null }>()
+const props = defineProps<{ request: ActivityRequest; save?: ActivityRequest | null; tracesUrl: string | null }>()
 const { locale, te, t } = useI18n()
 const lang = computed(() => locale.value)
 const isOpen = ref(false)
 const link = computed(() => traceLink(props.tracesUrl, props.request.trace_id))
-const longest = computed(() => Math.max(1, ...props.request.steps.map((step) => step.latency_ms)))
+const outcome = computed(() => outcomeOf({ request: props.request, save: props.save ?? null }))
+const who = computed(() => props.request.person?.display_name ?? props.request.who)
+const cost = computed(() => requestCost(props.request) + (props.save ? requestCost(props.save) : 0))
 const time = computed(() =>
   new Date(props.request.started_at).toLocaleString(LOCALES[lang.value], {
     day: 'numeric',
@@ -59,11 +64,18 @@ function word(group: string, key: string): string {
           }}</span>
           <span v-if="request.refusal_reason" class="text-muted">{{ request.refusal_reason }}</span>
           <span v-if="request.cache_hit" class="text-muted">{{ $t('activity.cached') }}</span>
+          <span class="font-semibold" data-test="request-who">{{ who }}</span>
           <span class="text-muted"
             >{{ request.for_business ? $t('activity.business') : $t('activity.personal') }}
-            <template v-if="request.who">· {{ request.who }}</template></span
+            <template v-if="request.details?.channel">
+              · {{ word('channels', request.details.channel) }}</template
+            ></span
           >
         </span>
+        <span class="text-sm" data-test="request-outcome"
+          >{{ $t(`activity.outcomes.${outcome.key}`)
+          }}<template v-if="outcome.detail">: {{ outcome.detail }}</template></span
+        >
         <span v-if="request.details?.message" class="truncate text-sm" data-test="request-message"
           >“{{ request.details.message }}”</span
         >
@@ -81,42 +93,22 @@ function word(group: string, key: string): string {
         </span>
       </span>
       <span class="text-sm max-md:hidden">{{ duration(request.latency_ms, lang) }}</span>
-      <span class="text-sm text-muted max-md:hidden">{{ dollars(requestCost(request)) }}</span>
+      <span class="text-sm text-muted max-md:hidden">{{ dollars(cost) }}</span>
       <ChevronDown
         class="size-4 text-muted transition-transform duration-(--dur-ui) max-md:hidden"
         :class="isOpen ? 'rotate-180' : ''"
         aria-hidden="true"
       />
     </button>
-    <div v-if="isOpen" class="flex flex-col gap-1.5 px-4 pb-4 animate-drop" data-test="request-steps">
-      <RequestDetails v-if="request.details" class="mb-1.5" :details="request.details" />
-      <div
-        v-for="step in request.steps"
-        :key="step.step_id"
-        class="grid grid-cols-[120px_minmax(0,1fr)_70px] items-center gap-3 text-sm md:grid-cols-[150px_minmax(0,1fr)_80px_220px]"
-      >
-        <span :class="step.status === 'failed' ? 'text-neg' : ''"
-          >{{ word('stepNames', step.step_kind)
-          }}<template v-if="step.attempt > 1"> ×{{ step.attempt }}</template></span
-        >
-        <span class="h-2 rounded-xs bg-sunk">
-          <span
-            class="block h-2 rounded-xs"
-            :class="step.status === 'failed' ? 'bg-neg' : 'bg-brand'"
-            :style="{ width: `${Math.max(2, (step.latency_ms / longest) * 100)}%` }"
-          />
-        </span>
-        <span class="text-right text-muted">{{ duration(step.latency_ms, lang) }}</span>
-        <span class="truncate text-muted max-md:col-span-3">
-          <template v-if="step.error_type"
-            ><span class="text-neg">{{ step.error_type }}</span> ·
-          </template>
-          <template v-if="step.model"
-            >{{ step.model }} · {{ $t('activity.tokens', { input: step.input_tokens, output: step.output_tokens }) }} ·
-            {{ dollars(step.estimated_cost_microusd) }}</template
-          >
-        </span>
-      </div>
+    <div v-if="isOpen" class="flex flex-col gap-3 px-4 pb-4 animate-drop" data-test="request-steps">
+      <RequestDetails v-if="request.details" :details="request.details" />
+      <RequestSteps :request="request" />
+      <RequestSteps v-if="save" :request="save" :title="$t('activity.saveSteps')" />
+      <p class="m-0 flex flex-col gap-0.5 font-mono text-xs break-all text-muted" data-test="request-ids">
+        <span>{{ $t('activity.requestId') }}: {{ request.request_id }}</span>
+        <span v-if="save">{{ $t('activity.saveId') }}: {{ save.request_id }}</span>
+        <span v-if="request.person">{{ $t('activity.userId') }}: {{ request.person.user_id }}</span>
+      </p>
       <a v-if="link" :href="link" target="_blank" rel="noopener" class="mt-1 flex w-fit items-center gap-1.5 text-sm">
         <ExternalLink class="size-3.5" aria-hidden="true" />{{ $t('activity.trace') }}
       </a>
