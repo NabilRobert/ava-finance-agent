@@ -68,3 +68,25 @@ def is_answer_language(text: str) -> bool:
         confidence.value for confidence in confidences if confidence.language in ANSWER_LANGUAGES
     )
     return supported >= SUPPORTED_FLOOR
+
+
+# Which of Yosan's messages a text gets: Malay reads as Indonesian, as it does at the gate.
+MESSAGE_LANGUAGE = {
+    Language.ENGLISH: "en",
+    Language.INDONESIAN: "id",
+    Language.MALAY: "id",
+    Language.JAPANESE: "ja",
+}
+DEFAULT_MESSAGE_LANGUAGE = "en"
+
+
+def message_language(text: str) -> str:
+    """Which of Yosan's languages a text is in, as "en", "id" or "ja"; English when unsure.
+    Every letter counts here, unlike at the gate: Japanese has no spaces, so a sentence with
+    "5万" in it would be one word with a digit, and no letters at all."""
+    if sum(char.isalpha() for char in text) < MIN_LETTERS_TO_JUDGE:
+        return DEFAULT_MESSAGE_LANGUAGE
+    language = _detector().detect_language_of(text)
+    if language is None:
+        return DEFAULT_MESSAGE_LANGUAGE
+    return MESSAGE_LANGUAGE.get(language, DEFAULT_MESSAGE_LANGUAGE)

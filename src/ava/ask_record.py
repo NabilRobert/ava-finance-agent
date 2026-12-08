@@ -16,7 +16,7 @@ from ava.answer_cache import keep_answer
 from ava.budget import add_spend
 from ava.content.tables import idempotency_keys
 from ava.graders import Grade, Pulled, grade_answer
-from ava.grounding import UNGROUNDED_WARNING, check_grounding
+from ava.grounding import check_grounding, ungrounded_warning
 from ava.metadata.vocabulary import ErrorType, RequestStatus, StepKind
 from ava.metadata.writer import record_grades
 from ava.owner_scope import scope_to
@@ -38,7 +38,7 @@ async def conclude(
             if not grounding.is_grounded:
                 raise StepFailedError(ErrorType.UNGROUNDED)
     except StepFailedError:
-        events.append({"type": "text", "text": UNGROUNDED_WARNING})
+        events.append({"type": "text", "text": ungrounded_warning(answer)})
     done = {
         "type": "done",
         "request_id": str(recorder.request_id),

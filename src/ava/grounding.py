@@ -10,10 +10,22 @@ import re
 import uuid
 from dataclasses import dataclass
 
+from ava.languages import message_language
+
 CITATION = re.compile(r"\[entry:(?P<entry_id>[0-9a-fA-F-]{36})\]")
-UNGROUNDED_WARNING = (
-    "\n\n⚠️ Ava couldn't tie this answer to your entries. Check the numbers before relying on them."
-)
+# Added under an answer that fails the check, in the answer's own language (D41).
+UNGROUNDED_WARNINGS = {
+    "en": "\n\n⚠️ Yosan couldn't tie this answer to your entries. "
+    "Check the numbers before relying on them.",
+    "id": "\n\n⚠️ Yosan tidak bisa mengaitkan jawaban ini dengan catatanmu. "
+    "Cek lagi angkanya sebelum memakainya.",
+    "ja": "\n\n⚠️ Yosan はこの回答をあなたの記録に結びつけられませんでした。"
+    "数字を確かめてからお使いください。",
+}
+
+
+def ungrounded_warning(answer: str) -> str:
+    return UNGROUNDED_WARNINGS[message_language(answer)]
 
 
 @dataclass(frozen=True)
