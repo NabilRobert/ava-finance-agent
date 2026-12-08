@@ -8,6 +8,8 @@ Indonesian, Japanese, or English otherwise. The full text is the web app's publi
 the Japanese the polite form.
 """
 
+from dataclasses import dataclass
+
 import httpx
 from aiogram.types import (
     InlineKeyboardButton,
@@ -36,6 +38,8 @@ SUMMARY = {
         "(model AI), mungkin di luar Indonesia. Foto tidak pernah.\n"
         "• Untuk memperbaiki masalah, pengelola bisa melihat pesan Anda, balasan Yosan, dan "
         "transaksi Anda di halaman admin. Foto dan berkas tidak.\n"
+        "• Jika Yosan salah membaca transaksi, pengelola boleh memperbaikinya (tidak pernah "
+        "menghapusnya), dan Anda diberi tahu di sini.\n"
         "• Yosan bukan nasihat keuangan dan bisa keliru.\n"
         "• Jangan kirim PIN, kata sandi, OTP, atau nomor kartu. Yang Anda kirim menjadi "
         "tanggung jawab Anda.\n"
@@ -51,6 +55,8 @@ SUMMARY = {
         "possibly outside Indonesia. Photos never do.\n"
         "• To fix problems, the operator can see your messages, Yosan's replies and your "
         "entries on the admin page. Not your photos or files.\n"
+        "• If Yosan read an entry wrong, the operator may fix it (never delete it), and "
+        "you'll be told here.\n"
         "• Yosan isn't financial advice and can be wrong.\n"
         "• Don't send PINs, passwords, OTP codes or card numbers. What you send is your "
         "responsibility.\n"
@@ -67,6 +73,8 @@ SUMMARY = {
         "処理されることがあります。写真が送られることはありません。\n"
         "• 問題を直すため、運営者は管理画面であなたのメッセージ、Yosan の返信、記録を見ることが"
         "あります。写真とファイルは含まれません。\n"
+        "• Yosan が記録を読み間違えたとき、運営者が修正することがあります（削除はしません）。"
+        "修正はここでお知らせします。\n"
         "• Yosan は金融に関する助言ではなく、誤ることもあります。\n"
         "• PIN、パスワード、OTP、カード番号は送らないでください。送ったものはあなたの責任です。\n"
         "• /delete でいつでもすべてを削除できます。\n"
@@ -74,6 +82,24 @@ SUMMARY = {
         "• 正本はインドネシア語版です。\n\n"
         "全文はこちら：{url}"
     ),
+}
+# Someone already in Yosan who owes a newer version: what to say instead of "Before we
+# start", and what that version changed, so they don't have to hunt through the text.
+RENEWED = {
+    "id": "Ketentuan Yosan berubah (versi {version}). Mohon setujui lagi untuk lanjut:",
+    "en": "Yosan's terms have changed (version {version}). Please accept them to continue:",
+    "ja": "Yosan の規約が変わりました（バージョン{version}）。"
+    "続けるには、もう一度同意してください。",
+}
+CHANGES: dict[int, dict[Language, str]] = {
+    4: {
+        "id": "Baru: jika Yosan salah membaca transaksi, pengelola boleh memperbaikinya, dan "
+        "Anda diberi tahu di sini.",
+        "en": "New: if Yosan read an entry wrong, the operator may fix it, and you'll be told "
+        "here.",
+        "ja": "新しい点：Yosan が記録を読み間違えたとき、運営者が修正することがあり、"
+        "そのことをここでお知らせします。",
+    },
 }
 BUTTONS = {
     "id": ("✅ Setuju", "Tidak setuju"),
@@ -128,6 +154,26 @@ def agreement_buttons(
     return InlineKeyboardMarkup(inline_keyboard=[row])
 
 
+@dataclass(frozen=True)
+class AgreementPrompt:
+    """Why the agreement is shown: an invite opened before accepting rides along, and
+    someone already in Yosan who owes a newer version is told what changed."""
+
+    invite_token: str | None = None
+    is_renewal: bool = False
+
+
+def summary_text(language: Language, version: int, url: str, is_renewal: bool) -> str:
+    """The summary to accept; someone already in Yosan sees what changed first."""
+    summary = SUMMARY[language].format(version=version, url=url)
+    if not is_renewal:
+        return summary
+    _first_heading, _newline, points = summary.partition("\n")
+    heading = RENEWED[language].format(version=version)
+    change = CHANGES.get(version, {}).get(language)
+    return f"{heading}\n{change}\n\n{points}" if change else f"{heading}\n{points}"
+
+
 def with_bold_heading(summary: str) -> Text:
     """The summary's first line in bold, so the request to accept stands out."""
     heading, newline, rest = summary.partition("\n")
@@ -139,9 +185,10 @@ async def show_agreement(
     who: User,
     client: AvaClient,
     web_url: str,
-    invite_token: str | None = None,
+    prompt: AgreementPrompt | None = None,
 ) -> None:
     """The summary with its buttons, or a "not ready" line while the operator is unset."""
+    prompt = prompt or AgreementPrompt()
     language = language_of(who)
     try:
         agreement = await client.agreement(language)
@@ -149,9 +196,9 @@ async def show_agreement(
         await reply_to.answer(UNAVAILABLE[language])  # Yosan won't show an agreement naming nobody
         return
     version = int(agreement["version"])
-    summary = SUMMARY[language].format(version=version, url=terms_url(web_url))
+    summary = summary_text(language, version, terms_url(web_url), prompt.is_renewal)
     await reply_to.answer(
-        reply_markup=agreement_buttons(language, version, invite_token),
+        reply_markup=agreement_buttons(language, version, prompt.invite_token),
         link_preview_options=LinkPreviewOptions(is_disabled=True),
         **sendable(with_bold_heading(summary)),
     )

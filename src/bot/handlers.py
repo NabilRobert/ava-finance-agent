@@ -18,7 +18,7 @@ from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
 from aiogram.types import LinkPreviewOptions, Message
 
 from bot import layout, replies
-from bot.agreement import show_agreement
+from bot.agreement import AgreementPrompt, show_agreement
 from bot.answers import CHANNEL, stream_answer
 from bot.approval import approved_router
 from bot.cell import sendable
@@ -34,7 +34,8 @@ async def _join(message: Message, bot: Bot, context: BotContext, token: str) -> 
     assert who is not None  # checked by on_start
     person = await context.client.person(who.id, who.full_name, who.username)
     if person.needs_agreement:
-        await show_agreement(message, who, context.client, context.web_url, invite_token=token)
+        prompt = AgreementPrompt(token, is_renewal=person.user_id is not None)
+        await show_agreement(message, who, context.client, context.web_url, prompt)
         return
     await message.answer(await ask_to_join(bot, context, who, person, token))
 

@@ -14,7 +14,7 @@ from aiogram.types import Message, User
 
 from ava_client import AvaClient, Person
 from bot import replies
-from bot.agreement import show_agreement
+from bot.agreement import AgreementPrompt, show_agreement
 from bot.language import remember_chosen, telegram_language
 from bot.newcomer_limit import NewcomerLimit
 from bot.setup import offer_setup
@@ -57,7 +57,9 @@ async def approved_user(who: User, reply_to: Message, context: BotContext) -> st
     if is_newcomer and not context.newcomers.may_reply(who.id):
         return None  # past the newcomer limit: silent, so the shared reply cap stays free
     if person.needs_agreement:
-        await show_agreement(reply_to, who, context.client, context.web_url)
+        # Already in Yosan: a newer version is owed, so they're told what changed.
+        prompt = AgreementPrompt(is_renewal=person.user_id is not None)
+        await show_agreement(reply_to, who, context.client, context.web_url, prompt)
         return None
     if person.status == "pending":
         await reply_to.answer(replies.lines_for(who).still_waiting)

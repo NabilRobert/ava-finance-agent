@@ -233,7 +233,8 @@ async def on_accept(
         if error.response.status_code != CONFLICT:
             raise
         await message.edit_reply_markup(reply_markup=None)
-        await agreement.show_agreement(message, who, context.client, context.web_url, invite_token)
+        prompt = agreement.AgreementPrompt(invite_token or None)
+        await agreement.show_agreement(message, who, context.client, context.web_url, prompt)
         await callback.answer()
         return
     language = agreement.language_of(who)
