@@ -12,6 +12,8 @@ import StepList from '@/components/StepList.vue'
 
 const { t } = useI18n()
 const name = ref('')
+// Making a business is the admin's alone for now; the server refuses anyone else too.
+const isAdmin = computed(() => session.me?.is_admin === true)
 const note = ref('')
 const steps = computed(() =>
   (['make', 'invite', 'switch'] as const).map((step) => ({
@@ -37,7 +39,8 @@ onMounted(loadBusinesses)
 <template>
   <div class="grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-11">
     <div class="flex flex-col gap-7">
-      <section class="flex flex-col gap-2.5">
+      <p v-if="!isAdmin" class="m-0 text-sm text-muted">{{ $t('businesses.adminOnly') }}</p>
+      <section v-else class="flex flex-col gap-2.5">
         <span class="kicker max-md:hidden">{{ $t('businesses.make') }}</span>
         <form class="flex gap-2" @submit.prevent="create">
           <input

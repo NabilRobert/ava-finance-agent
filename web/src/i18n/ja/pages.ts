@@ -177,6 +177,7 @@ const pages: typeof pagesId = {
     noData: '今月の記録はまだありません。',
   },
   businesses: {
+    adminOnly: '事業の作成は、今のところ管理者だけができます。事業の持ち主から招待リンクをもらえば参加できます。',
     make: '事業を作成',
     namePlaceholder: '事業名（例：Warung Bu Sari）',
     namePlaceholderShort: '新しい事業名',

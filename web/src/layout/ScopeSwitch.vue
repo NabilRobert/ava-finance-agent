@@ -64,13 +64,15 @@ function create(): void {
           >{{ b.name }}<small>{{ $t('shell.waitingApproval') }}</small></span
         >
       </span>
-      <span class="m-1 h-px bg-line" />
-      <button
-        class="flex h-[42px] items-center gap-2.5 rounded-xs px-2.5 text-[15px] text-plum-ink hover:bg-sunk"
-        @click="create"
-      >
-        <Plus class="size-4" aria-hidden="true" />{{ $t('shell.createBusiness') }}
-      </button>
+      <template v-if="session.me?.is_admin">
+        <span class="m-1 h-px bg-line" />
+        <button
+          class="flex h-[42px] items-center gap-2.5 rounded-xs px-2.5 text-[15px] text-plum-ink hover:bg-sunk"
+          @click="create"
+        >
+          <Plus class="size-4" aria-hidden="true" />{{ $t('shell.createBusiness') }}
+        </button>
+      </template>
     </div>
   </div>
 </template>

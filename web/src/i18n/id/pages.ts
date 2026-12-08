@@ -173,6 +173,8 @@ export default {
     noData: 'Belum ada catatan di bulan ini.',
   },
   businesses: {
+    adminOnly:
+      'Untuk sementara, hanya admin yang bisa membuat usaha. Kamu tetap bisa bergabung lewat tautan undangan dari pemilik usaha.',
     make: 'Buat usaha',
     namePlaceholder: 'Nama usaha, mis. Warung Bu Sari',
     namePlaceholderShort: 'Nama usaha baru',

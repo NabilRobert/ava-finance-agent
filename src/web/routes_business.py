@@ -1,7 +1,7 @@
 """Businesses and the admin console (D23).
 
 GET  /api/businesses                                  the person's businesses
-POST /api/businesses                                  make one; the admin is told
+POST /api/businesses                                  make one (the admin only, for now)
 POST /api/businesses/{id}/invites                     an invite link to share
 GET  /api/admin/activity                              what Ava did (admin only, D33)
 GET  /api/admin/approvals                             everything waiting (admin only)
@@ -17,7 +17,7 @@ import uuid
 from typing import Annotated, Any
 
 import httpx
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -26,6 +26,7 @@ from web.sessions import Change, Person, admin_only
 from web.state import WebState, forwarded, web_state
 
 router = APIRouter()
+FORBIDDEN = 403
 INVITE_LINK = "https://t.me/{bot}?start=join_{token}"
 
 
@@ -45,6 +46,12 @@ async def my_businesses(request: Request, person: Person) -> JSONResponse:
 
 @router.post("/api/businesses")
 async def new_business(request: Request, person: Change, body: NewBusiness) -> JSONResponse:
+    # The admin alone makes businesses for now (D23 addendum, 2026-12-08); others join one
+    # through an owner's invite link. Checked here, not only hidden on the page.
+    if not person.is_admin:
+        raise HTTPException(
+            status_code=FORBIDDEN, detail="only the admin can create a business for now"
+        )
     state = web_state(request)
     ava_body = {"user_id": person.user_id, "name": body.name}
     response = await state.ava.call("POST", "/v1/businesses", body=ava_body)

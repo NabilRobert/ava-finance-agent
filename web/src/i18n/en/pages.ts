@@ -176,6 +176,7 @@ const pages: typeof pagesId = {
     noData: 'No entries this month yet.',
   },
   businesses: {
+    adminOnly: 'Only the admin can create a business for now. You can join one with an invite link from its owner.',
     make: 'Create a business',
     namePlaceholder: 'Business name, e.g. Warung Bu Sari',
     namePlaceholderShort: 'New business name',
