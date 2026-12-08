@@ -133,10 +133,13 @@ async def _who_agreed(connection: AsyncConnection, user_ids: set[uuid.UUID]) -> 
 async def shown_people(
     connection: AsyncConnection, admin_id: uuid.UUID, user_ids: set[uuid.UUID]
 ) -> dict[uuid.UUID, dict[str, Any]]:
-    """Who among `user_ids` may show in full (the admin, and people on v3), with their
-    Telegram name and @username, by user id, and whether the admin may fix their entries:
-    the same gate as their own edits, so they must be on the newest agreement (v4, which
-    tells them about fixes; src/ava/entry_fixes.py)."""
+    """Who among `user_ids` may show in full (the admin, and people on v3), by user id, and
+    whether the admin may fix their entries: the same gate as their own edits, so they
+    must be on the newest agreement (v4, which tells them about fixes; entry_fixes.py).
+
+    Only the admin's own Telegram name and @username come back. The privacy notice says a
+    person's name is shown only to them (and to the admin while they wait for approval),
+    so everyone else is their user id and tag here."""
     shown = await _who_agreed(connection, user_ids) | ({admin_id} & user_ids)
     if not shown:
         return {}
@@ -154,8 +157,8 @@ async def shown_people(
     return {
         row.user_id: {
             "user_id": str(row.user_id),
-            "display_name": row.display_name,
-            "username": row.username,
+            "display_name": row.display_name if row.user_id == admin_id else None,
+            "username": row.username if row.user_id == admin_id else None,
             "can_fix": bool(row.can_fix),
         }
         for row in rows

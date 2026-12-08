@@ -174,6 +174,13 @@ const pages: typeof pagesId = {
     approve: 'Approve',
     decline: 'Decline',
     approveAll: 'Approve all ({n})',
+    approved: 'Approved ({n})',
+    noneApproved: 'Nobody approved yet.',
+    you: 'you',
+    agreed: 'Agreed to v{version}',
+    notAgreed: "Hasn't agreed",
+    joined: 'joined {when}',
+    webOnly: 'Web only',
   },
   account: {
     confirmTitle: 'Delete your data?',

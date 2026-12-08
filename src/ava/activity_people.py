@@ -1,7 +1,7 @@
 """Proses Yosan's people: for the window, each person's requests, how many entries they
-saved, and how many were refused or failed (D33, 2026-12-08). A person shows by name only
-where their requests may show in full (activity_details.py: shown_people); everyone else
-by the short tag from their id.
+saved, and how many were refused or failed (D33, 2026-12-08). Everyone comes with their
+user id, so the admin can pick anyone to see only their requests (metadata, unless they
+may show in full). Only the admin shows by name (activity_details.py: shown_people).
 """
 
 import uuid
@@ -43,6 +43,7 @@ async def people_summary(
     return [
         {
             "who": row["user_id"].hex[:TAG_LENGTH],
+            "user_id": str(row["user_id"]),
             "person": names.get(row["user_id"]),
             "requests": row["requests"],
             "saved": row["saved"],

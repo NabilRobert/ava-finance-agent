@@ -50,12 +50,10 @@ const kinds = computed(() => [
   { value: '', label: t('activity.allKinds') },
   ...KINDS.map((value) => ({ value, label: t(`activity.kinds.${value}`) })),
 ])
-// Only people who show by name can be picked: everyone else is a tag, with no id sent here.
+// Anyone can be picked, by name where they show by one (the admin), else by their tag.
 const people = computed(() => [
   { value: '', label: t('activity.everyone') },
-  ...(activity.value?.people ?? []).flatMap((row) =>
-    row.person ? [{ value: row.person.user_id, label: row.person.display_name ?? row.who }] : [],
-  ),
+  ...(activity.value?.people ?? []).map((row) => ({ value: row.user_id, label: row.person?.display_name ?? row.who })),
 ])
 const categories = computed(() => [
   { value: '', label: t('common.allCategories') },

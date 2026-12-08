@@ -612,6 +612,12 @@ Telegram to check the console.
   still join a business through its owner's invite link. To open it up again, remove
   that check and the two `is_admin` conditions in the web app.
 
+**Addendum (2026-12-08): the people approved.** The admin page
+now spans the screen: the queue on the left and everyone approved on the right, with their
+tag, user id, when they joined and the newest agreement version they accepted, so who still
+owes the newest one stands out (`GET /v1/admin/people`, `src/ava/people_list.py`). Only the
+admin's own name shows: the privacy notice keeps a person's name to them.
+
 ## D24: The answer cache keys on a data version kept by the database (settled in design 2026-12-03; built slice 6, 2026-12-04)
 
 **Decision:** phase 4's exact-match cache, in Postgres on Ava's content side.
@@ -944,9 +950,10 @@ to fix other people's problems.
 answers "who asked, and what did Yosan do about it". A draft and the Save that kept it
 show as one story: migration 0029 adds `chat_messages.confirm_request_id`, the save's
 request id, set when the draft is saved. Each story says what it came to in plain words
-and what the person changed before saving. People who may show in full (the admin, and
-people on v3) show by name, @username and user id; everyone else stays a six-character
-tag. A side column counts each person's requests, saves, refusals and failures. The list
+and what the person changed before saving. Everyone shows by a six-character tag and
+their user id; only the admin also by name and @username. (As first built, people on v3
+showed by name too, but the privacy notice says a person's name is shown only to them,
+and to the admin while they wait for approval; fixed the same day.) A side column counts each person's requests, saves, refusals and failures. The list
 can be cut to one person, to one category, or to one request pasted by its id, at any age,
 which brings its save along. A category is content, so it finds only requests that may
 show in full: listing a hidden person's request under "Hiburan" would tell what they spent

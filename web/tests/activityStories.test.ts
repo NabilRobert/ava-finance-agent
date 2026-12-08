@@ -86,24 +86,39 @@ describe('stories', () => {
 const PEOPLE: PersonCount[] = [
   {
     who: 'a1b2c3',
+    user_id: 'a1b2c3d4-0000-0000-0000-000000000000',
     person: { user_id: 'a1b2c3d4-0000-0000-0000-000000000000', display_name: 'Sari', username: 'sari' },
     requests: 4,
     saved: 2,
     refused: 0,
     failed: 1,
   },
-  { who: 'ffeedd', person: null, requests: 1, saved: 0, refused: 0, failed: 0 },
+  {
+    who: 'ffeedd',
+    user_id: 'ffeedd00-0000-0000-0000-000000000000',
+    person: null,
+    requests: 1,
+    saved: 0,
+    refused: 0,
+    failed: 0,
+  },
 ]
 
 describe('the people', () => {
-  it('shows a name, @username and id where it may, and a tag otherwise', () => {
+  it('shows everyone by id, and a name and @username only where it may', () => {
     const list = mount(PeopleSummary, { props: { people: PEOPLE, picked: '' } })
     const rows = list.findAll('[data-test=person-row]')
     expect(rows[0]?.text()).toContain('Sari')
     expect(rows[0]?.text()).toContain('@sari')
     expect(rows[0]?.text()).toContain('a1b2c3d4-0000-0000-0000-000000000000')
     expect(rows[0]?.text()).toContain('4 requests · 2 saved · 0 refused · 1 failed')
-    expect(rows[1]?.text()).toContain('ffeedd')
+    expect(rows[1]?.text()).toContain('ffeedd00-0000-0000-0000-000000000000')
+  })
+
+  it('picks someone shown only by their tag too', async () => {
+    const list = mount(PeopleSummary, { props: { people: PEOPLE, picked: '' } })
+    await list.findAll('[data-test=person-row]')[1]!.trigger('click')
+    expect(list.emitted('pick')?.[0]).toEqual(['ffeedd00-0000-0000-0000-000000000000'])
   })
 
   it("picks a person, and picking them again shows everyone's", async () => {
