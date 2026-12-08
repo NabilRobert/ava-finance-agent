@@ -286,7 +286,7 @@ export default {
       yoursNote: 'Hapus kapan saja: langsung berhenti dipakai, terhapus dalam 3 hari.',
     },
     madeBy: 'Dibuat oleh',
-    maker: 'Desain, kode & bot. Jakarta.',
+    maker: 'Fullstack AI Engineer', // a job title, the same in every language
     version: 'Yosan versi 1.0 · Desember 2026 · Khusus undangan, untuk pribadi dan usaha kecil di Indonesia.',
   },
 }

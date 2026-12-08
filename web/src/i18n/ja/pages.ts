@@ -288,7 +288,7 @@ const pages: typeof pagesId = {
       yoursNote: 'いつでも削除できます。すぐに使われなくなり、3日以内に消えます。',
     },
     madeBy: '作った人',
-    maker: 'デザイン、コード、ボット。ジャカルタ。',
+    maker: 'Fullstack AI Engineer', // a job title, the same in every language
     version: 'Yosan バージョン 1.0・2026年12月・招待制。インドネシアの個人と小さな事業のために。',
   },
 }
