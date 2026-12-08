@@ -9,7 +9,7 @@ import { useI18n } from 'vue-i18n'
 import { postJson } from '@/lib/api'
 import { INCOME_CATEGORIES, SPENDING_CATEGORIES, colorOf } from '@/lib/categories'
 import { failureMessage } from '@/lib/failure'
-import { amountFromInput, type Currency } from '@/lib/money'
+import { amountFromInput, CURRENCIES, currencySymbol, type Currency } from '@/lib/money'
 import { localClock, localIsoDate } from '@/lib/month'
 import { session } from '@/lib/session'
 import type { Draft, Entry } from '@/lib/types'
@@ -86,10 +86,9 @@ async function submit(): Promise<void> {
           :aria-label="$t('add.currency')"
           data-test="currency"
         >
-          <option value="IDR">Rp</option>
-          <option value="JPY">¥</option>
+          <option v-for="each in CURRENCIES" :key="each" :value="each">{{ currencySymbol(each) }}</option>
         </select>
-        <span v-else class="text-muted">Rp</span>
+        <span v-else class="text-muted">{{ currencySymbol(currency) }}</span>
         <input
           v-model="amount"
           class="min-w-0 flex-1 bg-transparent focus:outline-none"

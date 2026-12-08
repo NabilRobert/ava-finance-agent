@@ -12,6 +12,7 @@ export function formatMoney(amountMinor: number, currency: string = 'IDR'): stri
 }
 
 const SYMBOLS: Record<Currency, string> = { IDR: 'Rp', JPY: '¥' }
+export const CURRENCIES = Object.keys(SYMBOLS) as Currency[] // Yosan's currencies, in this order
 
 export function currencySymbol(currency: string): string {
   return SYMBOLS[currency as Currency] ?? currency
