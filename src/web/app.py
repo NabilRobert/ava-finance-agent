@@ -40,12 +40,13 @@ from web import (
     routes_business,
     routes_chat,
     routes_entries,
+    routes_entry_fixes,
     routes_health,
     routes_receipts,
 )
 from web.routes_health import AVA_HEALTH_PATH
 from web.settings import WebSettings
-from web.state import BAD_GATEWAY, YOSAN_FAILED, NotifyAdmin, StartSetup, WebState
+from web.state import BAD_GATEWAY, YOSAN_FAILED, NotifyAdmin, StartSetup, TellPerson, WebState
 
 SESSION_COOKIE = "ava_session"
 SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60  # a week, then sign in with Telegram again
@@ -90,6 +91,21 @@ def telegram_notifier(bot: Bot | None, admin_telegram_id: int | None) -> NotifyA
     return notify
 
 
+def telegram_teller(bot: Bot | None) -> TellPerson:
+    """Messages one person in plain text; a message that can't be sent never fails the
+    request that caused it."""
+
+    async def tell(telegram_user_id: int, text: str) -> None:
+        if bot is None:
+            return
+        try:
+            await bot.send_message(telegram_user_id, text, parse_mode=None)
+        except TelegramAPIError as error:
+            log.warning("The person's notice wasn't sent: %s", type(error).__name__)
+
+    return tell
+
+
 def telegram_setup_starter(bot: Bot | None) -> StartSetup:
     """The setup's first question and buttons, as the bot asks them (bot/setup.py); a
     message that can't be sent never fails the approval."""
@@ -112,6 +128,7 @@ ROUTE_MODULES = (
     routes_entries,
     routes_receipts,
     routes_business,
+    routes_entry_fixes,
     routes_chat,
     routes_health,
 )
@@ -141,6 +158,7 @@ def create_web_app(
     ava_http: httpx.AsyncClient | None = None,
     notify_admin: NotifyAdmin | None = None,
     start_setup: StartSetup | None = None,
+    tell_person: TellPerson | None = None,
 ) -> FastAPI:
     """Tests pass Ava's client and recorders for the notices; otherwise they come from
     settings."""
@@ -172,7 +190,8 @@ def create_web_app(
     caller_key = settings.require(settings.caller_key, "AVA_CALLER_KEY")
     notify = notify_admin or telegram_notifier(bot, settings.admin_telegram_id)
     starter = start_setup or telegram_setup_starter(bot)
-    web.state.web = WebState(settings, AvaClient(http, caller_key), notify, starter)
+    teller = tell_person or telegram_teller(bot)
+    web.state.web = WebState(settings, AvaClient(http, caller_key), notify, starter, teller)
     _add_sessions(web, settings)
     web.middleware("http")(_security_headers)
     web.middleware("http")(refuse_oversized_uploads("/api/attachments"))

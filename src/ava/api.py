@@ -40,6 +40,7 @@ from ava.api_chat import kept_answer, recall_for
 from ava.api_chat import router as chat_router
 from ava.api_currency import router as currency_router
 from ava.api_entries import router as entries_router
+from ava.api_entry_fixes import router as entry_fixes_router
 from ava.api_exports import router as exports_router
 from ava.api_health import router as health_router
 from ava.api_people import admin_router
@@ -210,6 +211,7 @@ ROUTERS = (
     people_router,
     admin_router,
     activity_router,
+    entry_fixes_router,
     signin_router,
     chat_router,
     agreement_router,

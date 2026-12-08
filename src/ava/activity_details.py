@@ -19,9 +19,10 @@ import uuid
 from collections import defaultdict
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.agreement.acceptance import accepted_required_version
 from ava.chat import Thread, open_body, person_key, scope_to_thread
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.chat_tables import chat_messages
@@ -133,20 +134,29 @@ async def shown_people(
     connection: AsyncConnection, admin_id: uuid.UUID, user_ids: set[uuid.UUID]
 ) -> dict[uuid.UUID, dict[str, Any]]:
     """Who among `user_ids` may show in full (the admin, and people on v3), with their
-    Telegram name and @username, by user id."""
+    Telegram name and @username, by user id, and whether the admin may fix their entries:
+    the same gate as their own edits, so they must be on the newest agreement (v4, which
+    tells them about fixes; src/ava/entry_fixes.py)."""
     shown = await _who_agreed(connection, user_ids) | ({admin_id} & user_ids)
     if not shown:
         return {}
     rows = await connection.execute(
-        select(users.c.user_id, users.c.display_name, users.c.username).where(
-            users.c.user_id.in_(shown)
-        )
+        select(
+            users.c.user_id,
+            users.c.display_name,
+            users.c.username,
+            # As the gate (gates.py: check_people): a person without Telegram signs nothing.
+            or_(
+                users.c.telegram_user_id.is_(None), accepted_required_version(users.c.user_id)
+            ).label("can_fix"),
+        ).where(users.c.user_id.in_(shown))
     )
     return {
         row.user_id: {
             "user_id": str(row.user_id),
             "display_name": row.display_name,
             "username": row.username,
+            "can_fix": bool(row.can_fix),
         }
         for row in rows
     }

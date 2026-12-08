@@ -74,6 +74,7 @@ async def test_the_admins_rows_show_a_name_and_id_and_others_a_tag(databases: Da
         "user_id": str(admin),
         "display_name": "Arthur Admin",
         "username": "arthur",
+        "can_fix": True,
     }
     assert people[someone.hex[:6]] is None  # not on agreement v3: a tag only
 

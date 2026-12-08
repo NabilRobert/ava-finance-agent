@@ -71,7 +71,7 @@ async def new_invite(request: Request, person: Change, business_id: uuid.UUID) -
     return JSONResponse({"link": INVITE_LINK.format(bot=bot, token=response.json()["token"])})
 
 
-def _admin_headers(state: WebState) -> dict[str, str]:
+def admin_headers(state: WebState) -> dict[str, str]:
     return {"X-Admin-Key": state.settings.require(state.settings.admin_key, "AVA_ADMIN_KEY")}
 
 
@@ -94,7 +94,7 @@ async def activity(
     state = web_state(request)
     # The admin's own id: Yosan shows the admin's own requests in full, everyone else's not.
     params = {**activity_filter.model_dump(exclude_none=True), "viewer_user_id": person.user_id}
-    headers = _admin_headers(state)
+    headers = admin_headers(state)
     response = await state.ava.call(
         "GET", "/v1/admin/activity", params=params, extra_headers=headers
     )
@@ -108,7 +108,7 @@ async def waiting(request: Request, person: Person) -> JSONResponse:
     admin_only(person)
     state = web_state(request)
     path = "/v1/admin/approvals"
-    return forwarded(await state.ava.call("GET", path, extra_headers=_admin_headers(state)))
+    return forwarded(await state.ava.call("GET", path, extra_headers=admin_headers(state)))
 
 
 async def _decide(request: Request, path: str, decision: Decision) -> httpx.Response:
@@ -117,7 +117,7 @@ async def _decide(request: Request, path: str, decision: Decision) -> httpx.Resp
         "POST",
         f"/v1/admin/approvals/{path}",
         body=decision.model_dump(),
-        extra_headers=_admin_headers(state),
+        extra_headers=admin_headers(state),
     )
 
 

@@ -91,6 +91,9 @@ class Lines:
     summary_off: str
     summary_on: str  # {time}
     summary_usage: str
+    # The admin fixed a saved entry (D33 addendum, agreement v4), laid out by bot/fix_notice.py.
+    fix_heading: str  # {name}
+    fix_fields: tuple[tuple[str, str], ...]  # each fixable field and what it's called
     # Buttons.
     save_button: str
     amount_button: str

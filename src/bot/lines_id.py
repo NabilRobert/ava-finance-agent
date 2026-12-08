@@ -134,4 +134,12 @@ ID = Lines(
         "/summary on atau /summary off: ringkasan harimu, setiap hari pada "
         "jam yang kamu pilih di halaman Akun."
     ),
+    fix_heading='🛠 Admin memperbaiki catatan Anda "{name}":',
+    fix_fields=(
+        ("transaction_name", "nama"),
+        ("amount_minor", "jumlah"),
+        ("category", "kategori"),
+        ("occurred_on", "tanggal"),
+        ("occurred_time", "jam"),
+    ),
 )

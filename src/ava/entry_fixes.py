@@ -1,0 +1,113 @@
+"""The admin fixing someone's saved entry from Proses Yosan (D33 addendum, agreement v4).
+
+Whose entry it is comes from the request's metadata row, never from the browser. The
+owner then passes the same gates as for their own edit (approved, and on the newest
+agreement, v4, which tells them about fixes), and the change goes through change_entry,
+as theirs would. Only the fields Yosan reads from a message can change; nothing is
+deleted. Each fix keeps who, when, and every changed field before and after
+(content/fix_tables.py), and the caller learns whom to tell about it on Telegram.
+"""
+
+import uuid
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy import insert, select
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from ava.content.fix_tables import entry_fixes
+from ava.content.tables import users
+from ava.entry_changes import EntryChanges, EntryProblemError, change_entry, saved_entry
+from ava.gates import Admission, check_people
+from ava.ids import uuid7
+from ava.metadata.tables import requests
+from ava.owners import owner_of
+
+FIXABLE_FIELDS = ("transaction_name", "amount_minor", "category", "occurred_on", "occurred_time")
+
+
+@dataclass(frozen=True)
+class EntryFix:
+    admin_id: uuid.UUID
+    request_id: uuid.UUID  # the story on Proses Yosan: it says whose entry this is
+    entry_id: uuid.UUID
+    changes: EntryChanges
+
+
+def changed_fields(before: Mapping[str, Any], after: Mapping[str, Any]) -> dict[str, Any]:
+    """Each fixable field that differs: {"category": {"before": "Makan", "after": ...}}."""
+    changed: dict[str, Any] = {}
+    for field in FIXABLE_FIELDS:
+        old, new = before[field], after[field]
+        if str(old) != str(new):
+            changed[field] = {"before": _plain(old), "after": _plain(new)}
+    return changed
+
+
+def _plain(value: Any) -> Any:
+    """JSON-ready: amounts stay numbers, dates and times become text."""
+    return value if value is None or isinstance(value, int | str) else str(value)
+
+
+async def _admission_for(connection: AsyncConnection, request_id: uuid.UUID) -> Admission:
+    row = (
+        await connection.execute(
+            select(requests.c.user_id, requests.c.business_id).where(
+                requests.c.request_id == request_id
+            )
+        )
+    ).first()
+    if row is None or row.user_id is None:
+        raise EntryProblemError("entry_not_found")
+    return Admission(None, None, row.user_id, row.business_id)
+
+
+async def _record_fix(
+    connection: AsyncConnection, fix: EntryFix, admission: Admission, changed: dict[str, Any]
+) -> None:
+    await connection.execute(
+        insert(entry_fixes).values(
+            fix_id=uuid7(),
+            entry_id=fix.entry_id,
+            user_id=admission.user_id,
+            business_id=admission.business_id,
+            admin_id=fix.admin_id,
+            fixed_at=datetime.now(UTC),
+            changes=changed,
+        )
+    )
+
+
+async def fix_entry(connection: AsyncConnection, fix: EntryFix) -> dict[str, Any]:
+    """Applies the fix and records it; returns the entry, what changed, and whom to tell.
+
+    Raises RefusedError when the owner may not be served (left, or not on v4 yet), and
+    EntryProblemError when the entry isn't theirs or the change doesn't fit.
+    """
+    admission = await _admission_for(connection, fix.request_id)
+    await check_people(connection, admission)  # also scopes row-level security (D38)
+    owner = owner_of(admission)
+    before = await saved_entry(connection, owner, fix.entry_id)
+    if before is None:
+        raise EntryProblemError("entry_not_found")
+    after = await change_entry(connection, owner, fix.entry_id, fix.changes)
+    changed = changed_fields(before._mapping, after)
+    if changed:
+        await _record_fix(connection, fix, admission, changed)
+    person = (
+        await connection.execute(
+            select(users.c.telegram_user_id, users.c.language).where(
+                users.c.user_id == admission.user_id
+            )
+        )
+    ).one()
+    return {
+        "status": "fixed",
+        "entry": after,
+        "changes": changed,
+        "owner_user_id": admission.user_id,
+        "telegram_user_id": person.telegram_user_id,
+        "language": person.language,
+    }
