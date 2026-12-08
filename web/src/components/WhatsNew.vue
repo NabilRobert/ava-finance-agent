@@ -12,7 +12,8 @@ import OverlayPanel from './OverlayPanel.vue'
 const props = defineProps<{ release: Release }>()
 const emit = defineEmits<{ close: [] }>()
 const { t, locale } = useI18n()
-const shippedOn = computed(() => longDate(locale.value, new Date(`${props.release.id}T12:00:00`)))
+const DATE_LENGTH = 10 // "2026-12-08": a second release that day adds "-2"
+const shippedOn = computed(() => longDate(locale.value, new Date(`${props.release.id.slice(0, DATE_LENGTH)}T12:00:00`)))
 
 function words(key: string, part: 'title' | 'note'): string {
   return t(`whatsNew.releases.${props.release.id}.${key}.${part}`)

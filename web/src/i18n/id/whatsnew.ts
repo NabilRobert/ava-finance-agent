@@ -5,6 +5,16 @@ export default {
     open: 'Yang baru',
     gotIt: 'Mengerti',
     releases: {
+      '2026-12-08-2': {
+        ranges: {
+          title: 'Wawasan untuk rentang apa pun',
+          note: 'Pilih hari, bulan, atau tahun, dan seret di kalender dari satu tanggal ke tanggal lain, juga lintas bulan. Ada pilihan cepat dari bulan ini sampai semua waktu.',
+        },
+        terms: {
+          title: 'Ketentuan versi 4',
+          note: 'Jika Yosan salah membaca transaksi, pengelola boleh memperbaikinya, dan Anda diberi tahu di Telegram. Setujui versi baru untuk lanjut.',
+        },
+      },
       '2026-12-08': {
         dates: {
           title: 'Tulis tanggal dan jamnya',

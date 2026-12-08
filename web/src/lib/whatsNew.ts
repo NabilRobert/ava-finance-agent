@@ -4,7 +4,7 @@
 // update (AppShell), and any time from "What's new" in the side menu or the More page.
 import type { Component } from 'vue'
 import { reactive } from 'vue'
-import { CalendarClock, CheckCheck, Clock, Palette, WalletCards } from 'lucide-vue-next'
+import { CalendarClock, CalendarRange, CheckCheck, Clock, Palette, ScrollText, WalletCards } from 'lucide-vue-next'
 import { saveSeenRelease, seenRelease } from './preferences'
 
 export interface ReleaseChange {
@@ -13,11 +13,18 @@ export interface ReleaseChange {
 }
 
 export interface Release {
-  id: string // the day it shipped, "2026-12-08"; newer sorts later
+  id: string // the day it shipped, "2026-12-08", or "2026-12-08-2" for a second that day; newer sorts later
   changes: ReleaseChange[]
 }
 
 export const RELEASES: Release[] = [
+  {
+    id: '2026-12-08-2',
+    changes: [
+      { key: 'ranges', icon: CalendarRange },
+      { key: 'terms', icon: ScrollText },
+    ],
+  },
   {
     id: '2026-12-08',
     changes: [

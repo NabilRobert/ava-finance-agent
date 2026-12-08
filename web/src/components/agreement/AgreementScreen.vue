@@ -4,7 +4,7 @@
 // Declining as a newcomer signs out, so the cookie, all there was, goes too; someone
 // already in Ava keeps their data and can read the text again or delete it.
 import { Check } from 'lucide-vue-next'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError } from '@/lib/api'
 import { acceptAgreement, useAgreement } from '@/lib/agreement'
@@ -19,9 +19,14 @@ const CHANGED = 409 // Ava's answer when the agreement changed after it was show
 
 const props = defineProps<{ isNewcomer: boolean }>()
 const emit = defineEmits<{ done: [] }>()
-const { t } = useI18n()
+const { t, te } = useI18n()
 const { agreement, problem, load } = useAgreement()
 const note = ref('')
+// What this version changed, for someone already in Yosan; none for a version without a note.
+const changeNote = computed(() => {
+  const key = `agreement.changes.v${agreement.value?.version ?? ''}`
+  return !props.isNewcomer && te(key) ? t(key) : ''
+})
 const isAccepting = ref(false)
 const hasDeclined = ref(false)
 
@@ -71,6 +76,9 @@ async function leave(): Promise<void> {
     <template v-else>
       <p class="m-0 text-[17px] leading-normal">
         {{ $t(isNewcomer ? 'agreement.intro' : 'agreement.renewed') }}
+      </p>
+      <p v-if="changeNote" class="m-0 text-[15px] leading-normal font-semibold" data-test="agreement-change">
+        {{ changeNote }}
       </p>
       <p v-if="note" class="m-0 text-[15px] text-plum-ink" role="status">{{ note }}</p>
       <article
