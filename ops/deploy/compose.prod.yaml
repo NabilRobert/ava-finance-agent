@@ -165,10 +165,11 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
-    # The code server at rest plus one run: the run's own process and the ingest on dlt
-    # (D45), which peaks about 145 MB above the hand-built ingest. The daemon and the
-    # second, overlapping code server that shared this cap before are gone.
-    mem_limit: 1g
+    # The code server at rest plus one run. Measured on the server (2026-12-08, cgroup,
+    # sampled each second): about 360 MiB at rest, and an hourly run's process memory
+    # peaked at 949 MiB, so 1g left 75 MiB and the kernel kept squeezing the file cache.
+    # 1.5g leaves room for a bigger ingest or the nightly job; the box has the memory.
+    mem_limit: 1536m
 
   pipeline:
     <<: *pipeline
