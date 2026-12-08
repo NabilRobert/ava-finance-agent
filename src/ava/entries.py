@@ -24,6 +24,8 @@ ENTRY_COLUMNS = (
     ledger_entries.c.amount_minor,
     ledger_entries.c.currency,
     ledger_entries.c.occurred_on,
+    # "19:30" as text, the way every caller shows it; empty on entries from before 0028.
+    func.to_char(ledger_entries.c.occurred_time, "HH24:MI").label("occurred_time"),
     ledger_entries.c.direction,
     ledger_entries.c.category,
     ledger_entries.c.saved_at,
@@ -89,8 +91,12 @@ async def find_entries(
 ) -> EntrySearch:
     """The newest `limit` matching entries, and totals over all of them."""
     conditions = _filters(owner, query)
-    # The id breaks ties within a day, so a changed row keeps its place in the list.
-    newest_first = (ledger_entries.c.occurred_on.desc(), ledger_entries.c.entry_id)
+    # Latest in the day first; the id breaks ties, so a changed row keeps its place.
+    newest_first = (
+        ledger_entries.c.occurred_on.desc(),
+        ledger_entries.c.occurred_time.desc().nulls_last(),
+        ledger_entries.c.entry_id,
+    )
     listing = select(*ENTRY_COLUMNS).where(*conditions).order_by(*newest_first)
     rows = (await connection.execute(listing.limit(limit + 1))).mappings().all()
     sums = await connection.execute(

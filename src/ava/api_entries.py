@@ -5,6 +5,7 @@ GET    /v1/entries/monthly                    sums per month, for the web's char
 POST   /v1/entries/drafts                     read a message into a draft
 POST   /v1/entries/drafts/form                the web form's entry, as a draft
 POST   /v1/entries/drafts/{draft_id}/confirm  save it, with any corrections
+PATCH  /v1/entries/drafts/{draft_id}          change it before saving; it comes back to confirm
 DELETE /v1/entries/drafts/{draft_id}          the person turned it down
 
 Changing and deleting a saved entry are in api_saved_entries.py.
@@ -31,6 +32,7 @@ from ava.categories import Categorising
 from ava.chat import Thread, mark_draft
 from ava.confirm import ConfirmRequest, Corrections, confirm_draft, discard_draft
 from ava.content.chat_tables import ChatChannel, DraftOutcome
+from ava.draft_changes import DraftChange, DraftChangeError, change_draft
 from ava.drafts import DraftRequest, FormDraftRequest, draft_entry, draft_from_form
 from ava.entries import EntryQuery, EntrySearch, find_entries, monthly_totals
 from ava.gates import Admission
@@ -39,6 +41,7 @@ from ava.parsing.home_currency import MAX_ENTRY_BY_CURRENCY
 from ava.receipts import receipts_for
 from ava.request_fields import (
     ConfirmFields,
+    DraftChangeFields,
     EntryFilterFields,
     EntryFormFields,
     MessageFields,
@@ -46,6 +49,7 @@ from ava.request_fields import (
 
 # A confirm that can't go ahead, as HTTP.
 CONFIRM_PROBLEM_STATUS = {"draft_not_found": 404, "choose_amount": 409, "amount_out_of_range": 422}
+CHANGE_PROBLEM_STATUS = {"draft_not_found": 404}  # the rest are refused values: 422
 UNPROCESSABLE = 422
 MAX_LISTED_ENTRIES = 200  # one page of the web's list
 MONTHS_PER_YEAR = 12
@@ -73,6 +77,10 @@ class FormDraftBody(EntryFormFields):
 
 
 class ConfirmBody(ConfirmFields):
+    user_id: uuid.UUID
+
+
+class DraftChangeBody(DraftChangeFields):
     user_id: uuid.UUID
 
 
@@ -173,6 +181,7 @@ async def draft_from_web_form(
         body.direction,
         body.occurred_on,
         currency,
+        body.occurred_time,
     )
     result = await draft_from_form(
         state.engine, form, state.keys.caller_key, categorising_of(state)
@@ -191,7 +200,11 @@ async def confirm(
     state = state_of(request)
     admission = Admission(caller_key, idempotency_key, body.user_id, body.business_id)
     corrections = Corrections(
-        body.amount_minor, body.transaction_name, body.occurred_on, body.category
+        body.amount_minor,
+        body.transaction_name,
+        body.occurred_on,
+        body.category,
+        body.occurred_time,
     )
     confirm_request = ConfirmRequest(admission, draft_id, corrections)
     result = await confirm_draft(state.engine, confirm_request, state.keys.caller_key)
@@ -201,6 +214,28 @@ async def confirm(
         result = {**result, **await gone_draft(state, thread, draft_id)}
     problem = CONFIRM_PROBLEM_STATUS.get(str(result.get("status")))
     return JSONResponse(result, status_code=problem) if problem else result_response(result)
+
+
+@router.patch("/v1/entries/drafts/{draft_id}", response_model=None)
+async def change(
+    request: Request, draft_id: uuid.UUID, body: DraftChangeBody, caller_key: CallerKey = None
+) -> dict[str, Any] | JSONResponse:
+    """Keeps the change on the draft, unsaved: the draft comes back to be confirmed again."""
+    state = state_of(request)
+    admission = Admission(caller_key, None, body.user_id, body.business_id)
+    change = DraftChange(
+        body.transaction_name,
+        body.amount_minor,
+        body.category,
+        body.occurred_on,
+        body.occurred_time,
+    )
+    try:
+        async with state.engine.begin() as connection:
+            return await change_draft(connection, admission, draft_id, change)
+    except DraftChangeError as problem:
+        status_code = CHANGE_PROBLEM_STATUS.get(problem.status, UNPROCESSABLE)
+        return JSONResponse({"status": problem.status}, status_code=status_code)
 
 
 @router.delete("/v1/entries/drafts/{draft_id}", response_model=None)

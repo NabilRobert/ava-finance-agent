@@ -241,6 +241,8 @@ ledger_entries = Table(
     Column("amount_minor", BigInteger, nullable=False),  # whole minor units, never a float
     Column("currency", String(3), nullable=False),
     Column("occurred_on", Date, nullable=False),
+    # The time of day, in the person's own time (migration 0028); empty on older entries.
+    Column("occurred_time", Time, nullable=True),
     Column("direction", _direction(), nullable=False, server_default=EntryDirection.SPENDING.value),
     Column("category", String(40), nullable=True),  # the parser's category, e.g. "Makan"
     # When it was saved and last changed (migration 0024). Entries from before have no
@@ -270,6 +272,9 @@ entry_drafts = Table(
     Column("direction", _direction(), nullable=False),
     Column("category", String(40), nullable=True),
     Column("occurred_on", Date, nullable=False),
+    Column("occurred_time", Time, nullable=True),
+    # The person's changes before ✅ (migration 0028); the columns above stay as read.
+    Column("changes", JSONB, nullable=True),
     Column("created_at", DateTime(timezone=True), nullable=False),
 )
 

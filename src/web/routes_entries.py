@@ -9,6 +9,7 @@ GET    /api/entries/monthly               sums per month, for the chart
 POST   /api/entries/drafts                a message → a draft
 POST   /api/entries/drafts/form           the form → a draft
 POST   /api/entries/drafts/{id}/confirm   save it (✅)
+PATCH  /api/entries/drafts/{id}           change it before saving; it comes back to confirm
 DELETE /api/entries/drafts/{id}           drop it
 PATCH  /api/entries/{id}                  change a saved entry (D32)
 DELETE /api/entries/{id}                  delete it and its receipts
@@ -32,6 +33,7 @@ from pydantic import BaseModel
 
 from ava.request_fields import (
     ConfirmFields,
+    DraftChangeFields,
     EntryChangeFields,
     EntryFilterFields,
     EntryFormFields,
@@ -97,6 +99,15 @@ async def confirm(
     path = f"/v1/entries/drafts/{draft_id}/confirm"
     ava_body = _body(person.user_id, body)
     return forwarded(await web_state(request).ava.call("POST", path, body=ava_body))
+
+
+@router.patch("/api/entries/drafts/{draft_id}")
+async def change_draft(
+    request: Request, person: Change, draft_id: uuid.UUID, body: DraftChangeFields
+) -> JSONResponse:
+    path = f"/v1/entries/drafts/{draft_id}"
+    ava_body = _body(person.user_id, body)
+    return forwarded(await web_state(request).ava.call("PATCH", path, body=ava_body))
 
 
 @router.delete("/api/entries/drafts/{draft_id}")
