@@ -118,7 +118,7 @@ def test_amounts_in_thousands_groups_are_not_mistaken_for_a_number_to_hide(messa
         ("pulsa 0812 -- 0000 -- 0000 50rb", "pulsa # -- # -- #"),
         ("pulsa 0812 ... 0000 ... 0000 50rb", "pulsa # ... # ... #"),
         ("pulsa 0812 o 0000 o 0000 50rb", "pulsa # o # o #"),
-        ("tgl 25 pulsa 0812 o 0000 o 0000 50rb", "tgl # pulsa # o # o #"),
+        ("meja 25 pulsa 0812 o 0000 o 0000 50rb", "meja # pulsa # o # o #"),
     ],
 )
 def test_a_long_number_in_any_grouping_is_kept_out_of_the_description(
@@ -156,9 +156,9 @@ def test_a_phone_number_in_groups_beside_a_bare_price_is_refused() -> None:
 
 
 def test_a_short_number_stays_in_the_description() -> None:
-    parsed = parse_message("tgl 25 makan 25rb")
+    parsed = parse_message("meja 25 makan 25rb")  # "tgl 25" would be the entry's date
     assert isinstance(parsed, ParsedEntry)
-    assert parsed.description == "tgl 25 makan"
+    assert parsed.description == "meja 25 makan"
 
 
 @pytest.mark.parametrize(
