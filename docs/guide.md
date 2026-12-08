@@ -577,7 +577,9 @@ flowchart TD
    (`web/src/components/account/StyleRow.vue`): it sets `data-style="mot"`
    on `<html>` (`web/src/lib/preferences.ts: applyStyle`) and gives the same
    tokens a poster palette (navy, cream, crimson, gold, teal), with its own
-   light and dark, a flat halftone background and its own favicon. Its logo
+   light and dark, a flat halftone background, headings in a heavy poster
+   slab (Alfa Slab One, via `@fontsource`; Japanese keeps the Mincho) and its
+   own favicon. Its logo
    is the same kite in front of a gold sun with crimson stripes
    (`web/src/components/AvaKite.vue`); the classic theme leaves the sun's
    colours unset, so its kite looks as before. Behind each block of a page

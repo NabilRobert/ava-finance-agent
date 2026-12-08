@@ -9,7 +9,19 @@
   accent (+, "Tambah catatan", links), teal for income and bars, crimson tints for
   spending, gold for highlights (the current month's bar, the logo's sun, brand text
   on dark). Every text pairing below is at least WCAG AA (4.5:1).
+
+  Headings are set in Alfa Slab One, a heavy slab like a poster's headline; the body stays
+  in the serif. The slab has one weight, so the browser must not fake a bold of it. It has
+  no Japanese, and a heavy slab "Sari" or "12" beside light Mincho kana looks uneven, so in
+  Japanese the headings keep the serif and Mincho (--font-sans) as in the classic theme.
+  The rule is outside the layers, so it wins over a heading's own utilities.
 */
+:root[data-style='mot']:not(:lang(ja)) :is(h1, h2, h3) {
+  font-family: 'Alfa Slab One', var(--font-sans);
+  font-synthesis-weight: none;
+  letter-spacing: 0;
+}
+
 :root[data-style='mot'] {
   --color-brand: #2d3a7a;
   --color-teal: #4dbdad;
