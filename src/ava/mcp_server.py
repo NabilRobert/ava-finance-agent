@@ -5,7 +5,6 @@ but the owner comes from a signed token in each call's `_meta`
 (src/ava/delegation.py), never from a tool argument the model could fill in.
 """
 
-import uuid
 from datetime import date
 from typing import Any
 
@@ -14,7 +13,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.delegation import META_KEY, TokenError, verify
-from ava.entries import EntryQuery, find_entries, photos_for
+from ava.entries import EntryQuery, entry_ids_from, find_entries, photos_for
 from ava.help_index import Embedder, search_help
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
@@ -63,9 +62,7 @@ def build_mcp_server(engine: AsyncEngine, embedder: Embedder, secret: bytes) -> 
         owner = _owner(ctx, secret)
         async with engine.connect() as connection:
             await scope_to(connection, owner)
-            photos = await photos_for(
-                connection, owner, [uuid.UUID(entry_id) for entry_id in entry_ids]
-            )
+            photos = await photos_for(connection, owner, entry_ids_from(entry_ids))
         return [
             {"attachment_id": str(p["attachment_id"]), "entry_id": str(p["entry_id"])}
             for p in photos

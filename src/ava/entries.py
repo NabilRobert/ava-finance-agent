@@ -6,6 +6,7 @@ the database, because a model adding numbers gets sums wrong.
 """
 
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -116,6 +117,18 @@ async def find_entries(
         totals=totals,
         is_truncated=len(rows) > limit,
     )
+
+
+def entry_ids_from(values: Iterable[object]) -> list[uuid.UUID]:
+    """The entry ids among what a model sent. One it made up ("entry-12", "") is skipped,
+    not fatal: a bad id raised ValueError and the whole answer failed."""
+    parsed: list[uuid.UUID] = []
+    for value in values:
+        try:
+            parsed.append(uuid.UUID(str(value)))
+        except ValueError:
+            continue
+    return parsed
 
 
 async def photos_for(

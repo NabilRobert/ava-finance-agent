@@ -158,8 +158,9 @@ async def _add_photo(databases: Databases, user_id: uuid.UUID, entry_id: uuid.UU
     return attachment_id
 
 
-def _asks_photos_for(entry_ids: list[uuid.UUID]) -> FunctionModel:
-    """Finds March's entries, asks for photos of `entry_ids`, then answers citing them."""
+def _asks_photos_for(entry_ids: list[uuid.UUID], noise: tuple[str, ...] = ()) -> FunctionModel:
+    """Finds March's entries, asks for photos of `entry_ids` (and any `noise` the model made
+    up), then answers citing them."""
 
     async def stream(
         messages: list[ModelMessage], _info: AgentInfo
@@ -168,7 +169,8 @@ def _asks_photos_for(entry_ids: list[uuid.UUID]) -> FunctionModel:
         if not results:
             yield {0: DeltaToolCall(name="find_my_entries", json_args=json.dumps(MARCH))}
         elif len(results) == 1:
-            arguments = json.dumps({"entry_ids": [str(entry_id) for entry_id in entry_ids]})
+            asked = [*noise, *(str(entry_id) for entry_id in entry_ids)]
+            arguments = json.dumps({"entry_ids": asked})
             yield {0: DeltaToolCall(name="list_photos", json_args=arguments)}
         else:
             yield _cite_everything(results[:1])
@@ -192,6 +194,22 @@ async def test_photos_are_listed_only_for_entries_the_answer_retrieved(
         async with _over_mcp(databases, services) as over_mcp:
             done = await _ask(databases, user_id, over_mcp)
     assert done["photos"] == [str(march_photo)]
+
+
+@pytest.mark.parametrize("path", ["in_process", "over_mcp"])
+async def test_an_id_the_model_made_up_is_skipped_not_fatal(
+    databases: Databases, path: str
+) -> None:
+    user_id = await add_person(databases.app)
+    march = await _add_entry(databases, user_id)
+    photo = await _add_photo(databases, user_id, march)
+    services = services_with(_asks_photos_for([march], noise=("entry-12", "")))
+    if path == "in_process":
+        done = await _ask(databases, user_id, services)
+    else:
+        async with _over_mcp(databases, services) as over_mcp:
+            done = await _ask(databases, user_id, over_mcp)
+    assert done["photos"] == [str(photo)]
 
 
 def _blocking_gateway() -> MCPServer:
