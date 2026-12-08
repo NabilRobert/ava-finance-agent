@@ -15,7 +15,7 @@ Every decision, with its status; add a row with each new one.
 | [D4](#d4-the-tracker-moves-from-waha-to-telegram-settled-2026-12-03-cancelled-at-the-trackers-freeze-d38) | The tracker moves from WAHA to Telegram | settled 2026-12-03; cancelled at the tracker's freeze, D38 |
 | [D5](#d5-multi-index-retrieval-all-three-indexes-in-v1-settled-2026-12-03) | Multi-index retrieval, all three indexes in v1 | settled 2026-12-03 |
 | [D6 (ADR-001)](#d6-adr-001-duckdb-now-bigquery-added-in-january-settled-2026-12-03) | DuckDB now, BigQuery added in January | settled 2026-12-03 |
-| [D7 (ADR-002)](#d7-adr-002-dagster-orchestrates-the-pipeline-settled-2026-12-03) | Dagster orchestrates the pipeline | settled 2026-12-03 |
+| [D7 (ADR-002)](#d7-adr-002-dagster-orchestrates-the-pipeline-settled-2026-12-03) | Dagster orchestrates the pipeline | settled 2026-12-03; addendum 2026-12-08 |
 | [D8](#d8-vectors-live-in-pgvector-in-avas-postgres-settled-2026-12-04) | Vectors live in pgvector, in Ava's Postgres | settled 2026-12-04 |
 | [D9](#d9-bge-m3-is-the-embedding-model-settled-2026-12-04-see-d15) | bge-m3 is the embedding model | settled 2026-12-04; see D15 |
 | [D10](#d10-v1-stores-photos-reading-them-is-v2-settled-2026-12-04) | v1 stores photos; reading them is v2 | settled 2026-12-04 |
@@ -173,6 +173,29 @@ Alertmanager.
     as an asset check; a warn check is alerted and the run carries on.
   - **Retries** only for what heals itself: lost connections, timeouts and a
     locked file, 3 times from 30 s, doubling. A failed check never retries.
+
+**Addendum (2026-12-08): on the server, a code server and a daemon.** The first deploy ran
+one container, `dagster-daemon run -m pipeline.orchestration.definitions`. Two things went
+wrong there:
+- **The schedules never ran.** Dagster starts a schedule stopped unless it says otherwise,
+  and a fresh `DAGSTER_HOME` holds no on/off state, so the hourly and nightly jobs sat idle
+  for a day until they were started by hand. Both now default to running, like the sensors.
+- **The daemon replaced its code process every minute.** A daemon that loads the module
+  itself starts a code server for it, throws it away every 60 s (`RELOAD_WORKSPACE_INTERVAL`
+  in `dagster/_daemon/controller.py`) and starts a fresh one. The old one lingers until it
+  misses its 20 s heartbeat, so two ~400 MB processes were alive at once and a CPU stayed
+  busy. Reproduced on the laptop, then fixed.
+
+The fix is Dagster's own deployment layout: `pipeline-code` runs `dagster api grpc` (the
+code, the sensors and the runs) and `pipeline` runs the daemon, which reaches it through
+`ops/dagster/workspace.yaml`. Over 150 s on the laptop, the old layout kept starting new
+code servers; the new one ran a single code server throughout, with no heartbeat
+shutdowns.
+- Beat: `dagster code-server start`, which wraps the same server in a supervisor that can
+  reload the code. The image is rebuilt for every code change anyway, so the supervisor
+  would only add a process.
+- Beat: both processes in one container. When the code server dies, the container keeps
+  running and nobody restarts it; compose restarts a container.
 
 ## D8: Vectors live in pgvector, in Ava's Postgres (settled 2026-12-04)
 

@@ -2,7 +2,7 @@
 
 Yosan, its Telegram bot and its web app run on one server with Docker
 (`ops/deploy/compose.prod.yaml`): Postgres with pgvector (D27), Yosan's API, the
-bot, the web back end, and the pipeline's scheduler (Dagster's daemon, D7). Arthur runs the server steps; nothing here names the
+bot, the web back end, and the pipeline (Dagster's code server and daemon, D7). Arthur runs the server steps; nothing here names the
 server. `ava.example.com` stands for the web app's real name.
 
 ## What is reachable
@@ -13,7 +13,7 @@ server. `ava.example.com` stands for the web app's real name.
 | Bot | nowhere | it connects out to Telegram (polling) |
 | Yosan's API | the compose network only | `http://ava:8000` |
 | Postgres | the compose network only | `db:5432`, one login per job |
-| Pipeline | nowhere | Dagster's daemon, no web UI; it reads Yosan's metadata with the read-only login |
+| Pipeline | nowhere | Dagster in two containers, no web UI: `pipeline-code` holds the code and runs the jobs, reading Yosan's metadata with the read-only login; `pipeline`, the daemon, reaches it on the compose network |
 
 ## First deploy
 
@@ -60,6 +60,14 @@ server. `ava.example.com` stands for the web app's real name.
 7. **Let yourself in.** Open `https://ava.example.com`, sign in with Telegram,
    and approve yourself on the Admin tab: the admin's own account starts as
    pending too. Then message the bot.
+8. **The pipeline's schedules.** They start on their own; check that both say RUNNING:
+
+   ```bash
+   docker compose -f compose.prod.yaml exec pipeline dagster schedule list -w /app/ops/workspace.yaml
+   ```
+
+   The first hourly run comes at 5 past the next hour; `/app/data/warehouse.duckdb`
+   appears once it has run.
 
 ## Monitoring
 
@@ -125,6 +133,9 @@ compose's healthcheck uses Yosan's `/health` directly.
   page's own name, and the server's clock must be right (logins older than an
   hour are refused). Meanwhile, `/web` in the bot sends a sign-in link that
   needs no domain; set `AVA_WEB_URL` to the web app's address.
+- **The pipeline doesn't run:** step 8's `schedule list` should say RUNNING for both.
+  Then `docker compose -f compose.prod.yaml logs pipeline-code pipeline`: a daemon that
+  can't reach the code server says so every minute.
 - **Nobody hears about newcomers:** `AVA_ADMIN_TELEGRAM_ID` in `.env`, and the
   admin must have started the bot once (Telegram lets a bot message only
   people who did).

@@ -231,6 +231,9 @@ flowchart TD
 
 Dagster runs the pipeline (D7); `make dagster` starts it with its UI on
 http://127.0.0.1:3000. The jobs are in `src/pipeline/orchestration/definitions.py`.
+On the server it runs in two containers (`ops/deploy/compose.prod.yaml`):
+`pipeline-code` holds the code and runs the jobs, and `pipeline`, the daemon, keeps
+time and reaches it through `ops/dagster/workspace.yaml`.
 
 ```mermaid
 flowchart LR
@@ -1214,6 +1217,12 @@ flowchart LR
 - **One DuckDB writer.** The jobs run their steps in one process and Dagster
   queues runs one at a time (`ops/dagster/dagster.yaml`); a second writer would
   find the warehouse file locked.
+- **Dagster starts a schedule stopped** unless it says otherwise, and a fresh
+  `DAGSTER_HOME` remembers nothing, so every schedule and sensor in `definitions.py`
+  sets `default_status` to running (`test_every_schedule_and_sensor_runs_on_a_fresh_deploy`).
+- **A daemon that loads the code itself restarts it every minute.** `dagster-daemon run
+  -m ...` throws its ~400 MB code process away every 60 s and starts another; the server
+  points the daemon at a long-lived code server instead (`tests/test_deploy_layout.py`).
 - **Dagster's steps start their own event loops** (`asyncio.run`), so the tests
   run a job in a thread (`asyncio.to_thread`), outside pytest's loop.
 - **dagster-dbt reads dbt's manifest.** `assets.py` runs `dbt parse` once if
