@@ -1,0 +1,66 @@
+// The admin console: who is waiting, deciding them, and the people already approved with
+// the agreement version each accepted.
+import { flushPromises, mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as api from '@/lib/api'
+import type { ApprovedPerson } from '@/lib/types'
+import AdminView from '@/pages/AdminPage.vue'
+
+vi.mock('@/lib/api', async (original) => ({
+  ...(await original<typeof import('@/lib/api')>()),
+  getJson: vi.fn(),
+  postJson: vi.fn(),
+}))
+
+beforeEach(() => vi.clearAllMocks())
+
+const APPROVED: ApprovedPerson = {
+  user_id: 'x',
+  who: 'xxxxxx',
+  joined_at: '2026-12-01T09:00:00Z',
+  agreement_version: 4,
+  has_telegram: true,
+  is_you: false,
+  display_name: null,
+  username: null,
+}
+
+function serveAdmin(waiting: unknown, people: ApprovedPerson[] = []): void {
+  vi.mocked(api.getJson).mockImplementation(async (path: string) =>
+    path === '/api/admin/people' ? { people, newest_version: 4 } : waiting,
+  )
+}
+
+describe('the admin console', () => {
+  it('lists who is waiting and sends a decision', async () => {
+    const waiting = {
+      users: [{ user_id: 'u1', display_name: 'Budi', username: 'budi', requested_at: '2026-12-04T10:00:00Z' }],
+      businesses: [],
+      members: [],
+    }
+    serveAdmin(waiting)
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'decided' })
+    const console = mount(AdminView)
+    await flushPromises()
+    expect(console.text()).toContain('Budi')
+    const approve = console.findAll('button').find((button) => button.text() === 'Approve')
+    await approve?.trigger('click')
+    await flushPromises()
+    expect(api.postJson).toHaveBeenCalledWith('/api/admin/approvals/users/u1', { approve: true })
+    expect(console.emitted('decided')).toHaveLength(1)
+  })
+
+  it('lists the people approved, and who still owes the newest agreement', async () => {
+    serveAdmin({ users: [], businesses: [], members: [] }, [
+      { ...APPROVED, user_id: 'a1', who: 'a1a1a1', is_you: true, display_name: 'Sample Admin', agreement_version: 4 },
+      { ...APPROVED, user_id: 'c3', who: 'c3c3c3', agreement_version: 2 },
+    ])
+    const console = mount(AdminView)
+    await flushPromises()
+    const list = console.get('[data-test=approved-people]')
+    expect(list.text()).toContain('Sample Admin')
+    expect(list.text()).toContain('c3c3c3')
+    expect(list.text()).toContain('Agreed to v2')
+    expect(console.text()).toContain('Approved (2)')
+  })
+})

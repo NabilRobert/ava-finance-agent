@@ -4,6 +4,7 @@ GET  /api/businesses                                  the person's businesses
 POST /api/businesses                                  make one (the admin only, for now)
 POST /api/businesses/{id}/invites                     an invite link to share
 GET  /api/admin/activity                              what Ava did (admin only, D33)
+GET  /api/admin/people                                everyone approved (admin only)
 GET  /api/admin/approvals                             everything waiting (admin only)
 POST /api/admin/approvals/users/{user_id}             decide a newcomer (admin only)
 POST /api/admin/approvals/businesses/{business_id}    decide a business (admin only)
@@ -101,6 +102,18 @@ async def activity(
     if not response.is_success:
         return forwarded(response)
     return JSONResponse({**response.json(), "traces_url": state.settings.traces_url})
+
+
+@router.get("/api/admin/people")
+async def approved(request: Request, person: Person) -> JSONResponse:
+    """Everyone the admin approved; only the admin's own name shows (src/ava/people_list.py)."""
+    admin_only(person)
+    state = web_state(request)
+    params = {"viewer_user_id": person.user_id}
+    response = await state.ava.call(
+        "GET", "/v1/admin/people", params=params, extra_headers=admin_headers(state)
+    )
+    return forwarded(response)
 
 
 @router.get("/api/admin/approvals")

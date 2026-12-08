@@ -22,6 +22,18 @@ export interface Me {
   bot_id: string | null
 }
 
+// Someone the admin approved (GET /api/admin/people): only the admin's own name comes back.
+export interface ApprovedPerson {
+  user_id: string
+  who: string // the short tag from their id
+  joined_at: string
+  agreement_version: number | null
+  has_telegram: boolean
+  is_you: boolean
+  display_name: string | null
+  username: string | null
+}
+
 // A receipt kept with an entry (D32): what it is, never what it says.
 export interface Receipt {
   attachment_id: string

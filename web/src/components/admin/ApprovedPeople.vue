@@ -1,0 +1,43 @@
+<script setup lang="ts">
+// The people the admin approved, newest first: their tag (or the admin's own name), user
+// id, when they joined, and the agreement version they accepted, so it's clear who still
+// owes the newest one. Names stay with their owner, as the privacy notice says.
+import { useI18n } from 'vue-i18n'
+import { dayWithYear } from '@/lib/month'
+import type { Lang } from '@/lib/preferences'
+import type { ApprovedPerson } from '@/lib/types'
+
+defineProps<{ people: ApprovedPerson[]; newestVersion: number }>()
+const { locale } = useI18n()
+</script>
+
+<template>
+  <ul
+    class="m-0 flex list-none flex-col overflow-hidden rounded-xs border border-line bg-card p-0"
+    data-test="approved-people"
+  >
+    <li
+      v-for="person in people"
+      :key="person.user_id"
+      class="flex flex-col gap-0.5 border-t border-line px-4 py-3 first:border-t-0"
+    >
+      <span class="flex flex-wrap items-baseline gap-x-2">
+        <span class="font-semibold">{{ person.display_name ?? person.who }}</span>
+        <span v-if="person.is_you" class="text-sm text-muted">{{ $t('admin.you') }}</span>
+        <span
+          class="ml-auto text-sm"
+          :class="person.agreement_version === newestVersion ? 'text-muted' : 'text-plum-ink'"
+        >
+          {{
+            person.agreement_version ? $t('admin.agreed', { version: person.agreement_version }) : $t('admin.notAgreed')
+          }}
+        </span>
+      </span>
+      <span class="truncate font-mono text-xs text-muted">{{ person.user_id }}</span>
+      <span class="text-sm text-muted">
+        {{ $t('admin.joined', { when: dayWithYear(person.joined_at.slice(0, 10), locale as Lang) }) }}
+        <template v-if="!person.has_telegram"> · {{ $t('admin.webOnly') }}</template>
+      </span>
+    </li>
+  </ul>
+</template>

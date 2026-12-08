@@ -46,6 +46,7 @@ from ava.api_exports import router as exports_router
 from ava.api_health import router as health_router
 from ava.api_people import admin_router
 from ava.api_people import router as people_router
+from ava.api_people_list import router as people_list_router
 from ava.api_receipts import router as receipts_router
 from ava.api_saved_entries import router as saved_entries_router
 from ava.api_setup import router as setup_router
@@ -211,6 +212,7 @@ ROUTERS = (
     receipts_router,
     exports_router,
     people_router,
+    people_list_router,
     admin_router,
     activity_router,
     entry_fixes_router,

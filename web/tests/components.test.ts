@@ -9,7 +9,6 @@ import { createAvaRouter } from '@/router'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
 import AccountPage from '@/pages/AccountPage.vue'
 import AddPage from '@/pages/AddPage.vue'
-import AdminView from '@/pages/AdminPage.vue'
 import AskPage from '@/pages/AskPage.vue'
 import ChatTurn from '@/components/ask/ChatTurn.vue'
 import DraftCard from '@/components/DraftCard.vue'
@@ -147,26 +146,6 @@ describe('adding an entry', () => {
     await flushPromises()
     expect(form.get('[data-test=note]').text()).toContain('card or account number')
     expect(form.emitted('draft')).toBeUndefined()
-  })
-})
-
-describe('the admin console', () => {
-  it('lists who is waiting and sends a decision', async () => {
-    const waiting = {
-      users: [{ user_id: 'u1', display_name: 'Budi', username: 'budi', requested_at: '2026-12-04T10:00:00Z' }],
-      businesses: [],
-      members: [],
-    }
-    vi.mocked(api.getJson).mockResolvedValue(waiting)
-    vi.mocked(api.postJson).mockResolvedValue({ status: 'decided' })
-    const console = mount(AdminView)
-    await flushPromises()
-    expect(console.text()).toContain('Budi')
-    const approve = console.findAll('button').find((button) => button.text() === 'Approve')
-    await approve?.trigger('click')
-    await flushPromises()
-    expect(api.postJson).toHaveBeenCalledWith('/api/admin/approvals/users/u1', { approve: true })
-    expect(console.emitted('decided')).toHaveLength(1)
   })
 })
 
