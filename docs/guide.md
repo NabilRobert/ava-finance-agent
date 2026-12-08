@@ -786,6 +786,7 @@ flowchart LR
 | dlt | The open-source loading library the ingest runs on (D45): it reads the source after a cursor, writes the lake and merges into the warehouse | `src/pipeline/ingest/run.py` |
 | Merge on the key | dlt's load into a raw table: a row with a known key replaces the stored one, the newest `updated_at` first when a load has two | `run.py: lake_files` |
 | Lake | Parquet files holding every row the ingest read, written before the warehouse loads; the warehouse is loaded from them | `run.py: LAKE_LAYOUT` |
+| Loading state | What a web page shows while its data is on the way. A first visit or a new scope shows placeholders the size of what's coming (`LoadingBlock`: card, donut, bars, rows, the Ask thread). A switch (Home's period, Insights' month) keeps what's shown, faded (the `refreshing` style), until the new figures land, and a late answer never replaces a newer one | `web/src/components/LoadingBlock.vue`, `web/src/pages/HomePage.vue: loadPeriod` |
 | Raw table | An exact copy of a source table in the warehouse (`raw_requests`, …) | `sources.py: raw_table_ddl` |
 | Backfill | Re-reading a fixed time range; it never moves the cursor | `run.py: backfill` |
 | Deletion row | Yosan's note that an owner's data was deleted; the ingest deletes its own copy from it | `writer.py: delete_owner_metadata`, `warehouse.py: apply_deletions` |

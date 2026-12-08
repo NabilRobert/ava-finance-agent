@@ -21,6 +21,7 @@ interface Chat {
   businessId: () => string | null
   turns: Ref<ChatTurn[]>
   isBusy: Ref<boolean>
+  isLoading: Ref<boolean> // the thread is on its way: a visit, or a new scope
   problem: Ref<string>
   nextId: number
   lastMessageId: string | null // the newest kept exchange this page has seen
@@ -61,20 +62,27 @@ async function fetchThread(chat: Chat, after: string | null): Promise<ChatMessag
 }
 
 // The thread from the server, replacing what the page showed (a visit, or a new scope).
+// The old scope's turns go at once, so the page shows the thread placeholder, not the
+// last scope's messages or the "nothing here yet" welcome, until the thread arrives.
 async function load(chat: Chat): Promise<void> {
   chat.problem.value = ''
+  chat.turns.value = []
+  chat.isLoading.value = true
   try {
     const messages = await fetchThread(chat, null)
     chat.turns.value = messages.map((message) => reactive(turnFromMessage(chat.nextId++, message)))
     chat.lastMessageId = messages[messages.length - 1]?.message_id ?? null
   } catch (error) {
     chat.problem.value = failureMessage(error)
+  } finally {
+    chat.isLoading.value = false
   }
 }
 
 // New exchanges since the last one seen: from Telegram, or this tab's own once kept.
 async function catchUp(chat: Chat): Promise<void> {
   if (chat.isBusy.value) return // the turn being written isn't kept yet
+  if (chat.isLoading.value) return // the load brings the whole thread; a poll now would repeat it
   const messages = await fetchThread(chat, chat.lastMessageId)
   for (const message of messages) {
     const own = chat.turns.value.find((turn) => isSameExchange(turn, message))
@@ -148,6 +156,7 @@ export function useChat(businessId: () => string | null) {
     businessId,
     turns: ref([]),
     isBusy: ref(false),
+    isLoading: ref(false),
     problem: ref(''),
     nextId: 1,
     lastMessageId: null,
@@ -155,6 +164,7 @@ export function useChat(businessId: () => string | null) {
   return {
     turns: chat.turns,
     isBusy: chat.isBusy,
+    isLoading: chat.isLoading,
     problem: chat.problem,
     load: () => load(chat),
     catchUp: () => catchUp(chat),

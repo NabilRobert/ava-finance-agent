@@ -33,7 +33,9 @@ const MONTHS_SHOWN = 12
 const PERIODS: Period[] = ['month', 'last', 'quarter']
 
 const { t, locale } = useI18n()
-const period = ref<Period>('month')
+const period = ref<Period>('month') // the period picked on the switch
+const shownPeriod = ref<Period>('month') // the period the card and lists show: the last one loaded
+const isPeriodLoading = ref(false)
 const list = ref<EntryList | null>(null)
 const monthly = ref<MonthlyTotals | null>(null)
 const lastMonthSoFar = ref<Record<string, number>>({}) // spending per currency
@@ -47,19 +49,19 @@ const rangeText = computed(() => rangeLabel(lang.value, range.value.date_from, r
 // The months the period covers, as the card names them: "Desember", "November", "Okt–Des".
 const periodWords = computed(() => {
   const now = currentMonth()
-  if (period.value === 'last') return monthName(lang.value, addMonths(now, -1))
-  if (period.value === 'quarter') return monthSpan(lang.value, addMonths(now, -2), now)
+  if (shownPeriod.value === 'last') return monthName(lang.value, addMonths(now, -1))
+  if (shownPeriod.value === 'quarter') return monthSpan(lang.value, addMonths(now, -2), now)
   return monthName(lang.value, now)
 })
 const cardLabel = computed(() =>
-  period.value === 'month'
+  shownPeriod.value === 'month'
     ? t('home.leftMonth', { month: periodWords.value })
     : t('home.leftShort', { month: periodWords.value }),
 )
 const isBusiness = computed(() => usableBusinesses().some((b) => b.business_id === session.businessId))
 // Last month's profit, for the business card's change; only this month compares.
 const lastProfit = computed(() => {
-  if (period.value !== 'month' || !monthly.value) return null
+  if (shownPeriod.value !== 'month' || !monthly.value) return null
   const previous = addMonths(currentMonth(), -1)
   const totalOf = (direction: string): number =>
     monthly.value?.months.find((m) => m.month === previous && m.direction === direction)?.total_minor ?? 0
@@ -76,15 +78,31 @@ const spent = computed(() => totals.value.spending?.[currency.value] ?? 0)
 const earned = computed(() => totals.value.income?.[currency.value] ?? 0)
 const byCategory = computed(() => totalsByCategory(list.value?.entries ?? [], 'spending', currency.value))
 const donutLabel = computed(() => (hidden.value.size ? t('home.selected') : t('common.out')))
-const isNew = computed(() => list.value !== null && !list.value.entries.length && period.value === 'month')
+const isNew = computed(() => list.value !== null && !list.value.entries.length && shownPeriod.value === 'month')
+// While another period loads, the shown one stays, faded, rather than dropping to
+// placeholders and jumping back: the placeholders are for a first visit or a new scope.
+const fade = computed(() => (isPeriodLoading.value && list.value ? 'refreshing' : ''))
 
-async function loadPeriod(): Promise<void> {
-  list.value = null // the placeholders show while the new period loads
+let periodRequest = 0 // when switches overlap, only the newest one's answer is shown
+
+// keepShown: a switch of period keeps the shown one up until the new one arrives.
+async function loadPeriod(keepShown: boolean): Promise<void> {
+  const asked = period.value
+  const request = ++periodRequest
+  if (!keepShown) list.value = null
+  isPeriodLoading.value = true
   try {
-    list.value = await loadRange(session.businessId, range.value)
+    const loaded = await loadRange(session.businessId, periodRange(asked))
+    if (request !== periodRequest) return
+    list.value = loaded
+    shownPeriod.value = asked
     problem.value = ''
   } catch (error) {
+    if (request !== periodRequest) return
+    list.value = null
     problem.value = failureMessage(error)
+  } finally {
+    if (request === periodRequest) isPeriodLoading.value = false
   }
 }
 
@@ -102,17 +120,21 @@ async function loadHistory(): Promise<void> {
   }
 }
 
-const loadAll = (): Promise<unknown> => Promise.all([loadPeriod(), loadHistory()])
+const loadAll = (): Promise<unknown> => Promise.all([loadPeriod(false), loadHistory()])
 
 onMounted(loadAll)
-watch(period, loadPeriod)
+watch(period, () => loadPeriod(true))
 watch(() => session.businessId, loadAll)
 </script>
 
 <template>
   <ErrorState v-if="problem && !list" :title="$t('home.error')" :note="problem" @retry="loadAll" />
   <HomeEmpty v-else-if="isNew" />
-  <div v-else class="grid gap-5 md:gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-x-11 lg:gap-y-5">
+  <div
+    v-else
+    :aria-busy="isPeriodLoading"
+    class="grid gap-5 md:gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-x-11 lg:gap-y-5"
+  >
     <div class="flex flex-wrap items-center gap-3.5 lg:col-span-2">
       <SegmentedControl
         v-model="period"
@@ -131,6 +153,7 @@ watch(() => session.businessId, loadAll)
         <BusinessCard
           v-if="isBusiness"
           class="max-md:order-1"
+          :class="fade"
           :label="$t('home.business.label', { month: periodWords })"
           :previous-name="monthName(lang, addMonths(currentMonth(), -1))"
           :income="earned"
@@ -140,6 +163,7 @@ watch(() => session.businessId, loadAll)
         <MonthCard
           v-else
           class="max-md:order-1"
+          :class="fade"
           :label="cardLabel"
           :short-label="$t('home.leftShort', { month: periodWords })"
           :spent="spent"
@@ -153,7 +177,7 @@ watch(() => session.businessId, loadAll)
         <SectionHead :title="$t('home.latest')"
           ><RouterLink to="/entries">{{ $t('common.viewAll') }}</RouterLink></SectionHead
         >
-        <EntryRows v-if="list" :entries="list.entries.slice(0, RECENT_COUNT)" />
+        <EntryRows v-if="list" :class="fade" :entries="list.entries.slice(0, RECENT_COUNT)" />
         <LoadingBlock v-else kind="rows" :rows="RECENT_COUNT" />
       </section>
       <section v-if="isBusiness && uncategorised" class="flex flex-col gap-2 max-md:order-5">
@@ -176,6 +200,7 @@ watch(() => session.businessId, loadAll)
           <CategoryDonut
             v-model:hidden="hidden"
             class="max-md:hidden"
+            :class="fade"
             :totals="byCategory"
             :center-label="donutLabel"
             :currency="currency"
@@ -183,6 +208,7 @@ watch(() => session.businessId, loadAll)
           <CategoryDonut
             v-model:hidden="hidden"
             class="md:hidden"
+            :class="fade"
             :totals="byCategory"
             :center-label="donutLabel"
             :currency="currency"
