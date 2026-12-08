@@ -969,9 +969,16 @@ flowchart LR
   (`web/src/lib/dateRange.ts`), its name under `range.presets` in each of
   `web/src/i18n/{id,en,ja}/range.ts`, and a case in `web/tests/dateRange.test.ts`.
 - **Announce a release in "What's new":** add it first in `RELEASES` in
-  `web/src/lib/whatsNew.ts` (its date as the id, a key and an icon per change), and its
-  words under `whatsNew.releases.<id>` in `web/src/i18n/{id,en,ja}/whatsnew.ts`. Every
-  browser shows it once, because its id differs from the one it last saw.
+  `web/src/lib/whatsNew.ts` (its date as the id, or `2026-12-08-2` for a second release
+  that day; a key and an icon per change), and its words under `whatsNew.releases.<id>` in
+  `web/src/i18n/{id,en,ja}/whatsnew.ts`. Every browser shows it once, because its id
+  differs from the one it last saw.
+- **Publish a new agreement version:** the texts (`src/ava/agreement/texts/vN.{id,en,ja}.md`)
+  and one line in `VERSIONS` (`src/ava/agreement/__init__.py`). If it changes what people
+  agree to, also: a bullet in the bot's `SUMMARY` and a line in `CHANGES[N]`
+  (`src/bot/agreement.py`), the web's `agreement.changes.vN` in
+  `web/src/i18n/{id,en,ja}/agreement.ts` (both tell people already in Yosan what
+  changed), and a "What's new" entry.
 - **Read another way of writing a date or time:** `src/ava/parsing/dates.py` or
   `times.py`, with a case in `tests/test_message_when.py`. Keep to forms that can't be
   money, and run `tests/test_corpus.py`, which holds the messages that must still read.
