@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// Adding by the form: name, amount, date, category and direction typed exactly, plus an
-// optional receipt. It still becomes a draft first, saved only on Save (D20). The draft
+// Adding by the form: name, amount, date and time, category and direction typed exactly,
+// plus an optional receipt. The date and time start at the moment the form opened, and
+// "Pakai waktu sekarang" sets them to this moment again. It still becomes a draft first, saved only on Save (D20). The draft
 // route takes no category, so a picked one rides along to the draft's Save (D31).
 import { ChevronDown } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
@@ -9,6 +10,7 @@ import { postJson } from '@/lib/api'
 import { INCOME_CATEGORIES, SPENDING_CATEGORIES, colorOf } from '@/lib/categories'
 import { failureMessage } from '@/lib/failure'
 import { amountFromInput, type Currency } from '@/lib/money'
+import { localClock, localIsoDate } from '@/lib/month'
 import { session } from '@/lib/session'
 import type { Draft, Entry } from '@/lib/types'
 import SegmentedControl from '@/components/SegmentedControl.vue'
@@ -20,7 +22,8 @@ const files = defineModel<File[]>('files', { default: () => [] })
 const { t } = useI18n()
 const name = ref('')
 const amount = ref('')
-const date = ref(new Date().toISOString().slice(0, 10))
+const date = ref(localIsoDate())
+const time = ref(localClock())
 const direction = ref<Entry['direction']>('spending')
 const category = ref('') // '' lets Ava pick, as it does for a message
 // A person's own notes may be in yen (D39); a business's stay rupiah.
@@ -36,6 +39,12 @@ const directions = computed(() => [
 const categories = computed(() => (direction.value === 'income' ? INCOME_CATEGORIES : SPENDING_CATEGORIES))
 watch(direction, () => (category.value = ''))
 
+function useNow(): void {
+  const now = new Date()
+  date.value = localIsoDate(now)
+  time.value = localClock(now)
+}
+
 async function submit(): Promise<void> {
   const amountMinor = amountFromInput(amount.value, currency.value)
   if (!name.value.trim() || amountMinor === null) {
@@ -47,6 +56,7 @@ async function submit(): Promise<void> {
     amount_minor: amountMinor,
     direction: direction.value,
     occurred_on: date.value,
+    occurred_time: time.value || undefined, // empty: Yosan uses the moment it's drafted
     business_id: props.businessId,
     currency: currency.value,
   }
@@ -88,10 +98,21 @@ async function submit(): Promise<void> {
         />
       </span>
     </label>
-    <label class="flex flex-col gap-1.5">
-      <span class="text-sm text-muted">{{ $t('common.date') }}</span>
-      <input v-model="date" type="date" class="field max-md:h-12" />
-    </label>
+    <div class="col-span-2 flex flex-col gap-1.5 md:col-span-1">
+      <span class="grid grid-cols-[minmax(0,1fr)_minmax(0,0.7fr)] gap-2">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm text-muted">{{ $t('common.date') }}</span>
+          <input v-model="date" type="date" class="field max-md:h-12" data-test="add-date" />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm text-muted">{{ $t('common.time') }}</span>
+          <input v-model="time" type="time" class="field max-md:h-12" data-test="add-time" />
+        </label>
+      </span>
+      <button type="button" class="w-fit text-sm text-plum-ink hover:text-ink" data-test="use-now" @click="useNow">
+        {{ $t('common.useNow') }}
+      </button>
+    </div>
     <label class="col-span-2 flex flex-col gap-1.5 max-md:order-2 md:col-span-1">
       <span class="text-sm text-muted">{{ $t('common.category') }}</span>
       <span class="field relative flex items-center gap-2 focus-within:border-brand-ink max-md:h-12">

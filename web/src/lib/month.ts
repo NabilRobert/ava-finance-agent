@@ -30,6 +30,18 @@ export function numericDate(isoDate: string): string {
   return `${day}/${month}/${year.slice(2)}`
 }
 
+// "2026-12-08": a moment's day on this device's clock (toISOString would give UTC's day,
+// which is yesterday in Jakarta before 07:00).
+export function localIsoDate(moment: Date = new Date()): string {
+  const month = String(moment.getMonth() + 1).padStart(2, '0')
+  return `${moment.getFullYear()}-${month}-${String(moment.getDate()).padStart(2, '0')}`
+}
+
+// "07:05": a moment's hours and minutes on this device's clock, as a time input takes them.
+export function localClock(moment: Date = new Date()): string {
+  return `${String(moment.getHours()).padStart(2, '0')}:${String(moment.getMinutes()).padStart(2, '0')}`
+}
+
 // "14:32": a moment's time on this device's clock.
 export function clockTime(iso: string, lang: Lang = 'en'): string {
   return new Intl.DateTimeFormat(LOCALES[lang], { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
@@ -41,19 +53,19 @@ export function dayAndTime(iso: string, lang: Lang = 'en'): string {
   return `${format.format(new Date(iso))}, ${clockTime(iso, lang)}`
 }
 
-// An entry's date in a list, with the time it was saved when that was the same day:
-// "6 Des, 14:32". Saved another day (written in later), or saved before times were kept,
-// it shows the date alone, so a time never sits beside the wrong day.
-// isNumeric: the phone's ledger writes the day as "05/12/26".
+// An entry's date in a list, with its time: "6 Des, 19:30". An entry from before entries
+// had a time shows the time it was saved, when that was the same day; saved another day
+// (written in later), or before times were kept, it shows the date alone, so a time never
+// sits beside the wrong day. isNumeric: the phone's ledger writes the day as "05/12/26".
 export function entryWhen(
-  entry: Pick<Entry, 'occurred_on' | 'saved_at'>,
+  entry: Pick<Entry, 'occurred_on' | 'occurred_time' | 'saved_at'>,
   lang: Lang = 'en',
   isNumeric = false,
 ): string {
   const day = isNumeric ? numericDate(entry.occurred_on) : shortDate(entry.occurred_on, lang)
+  if (entry.occurred_time) return `${day}, ${entry.occurred_time}` // already on the person's clock
   if (!entry.saved_at) return day
-  const saved = new Date(entry.saved_at)
-  const savedDay = `${saved.getFullYear()}-${String(saved.getMonth() + 1).padStart(2, '0')}-${String(saved.getDate()).padStart(2, '0')}`
+  const savedDay = localIsoDate(new Date(entry.saved_at))
   return savedDay === entry.occurred_on ? `${day}, ${clockTime(entry.saved_at, lang)}` : day
 }
 

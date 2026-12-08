@@ -22,6 +22,7 @@ const edited = ref<EditedEntry>({
   name: props.entry.transaction_name,
   amount: formatMoney(props.entry.amount_minor, props.entry.currency).replace(/^(Rp|¥)\s?/, ''),
   date: props.entry.occurred_on,
+  time: props.entry.occurred_time ?? '',
   direction: props.entry.direction,
   category: props.entry.category ?? '',
 })
@@ -37,6 +38,7 @@ function changesFrom(form: EditedEntry, amount: number): EntryChanges {
     direction: form.direction,
   }
   if (form.category) changes.category = form.category
+  if (form.time) changes.occurred_time = form.time
   return changes
 }
 
