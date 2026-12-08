@@ -39,6 +39,8 @@ VERSIONS = (
     AgreementVersion(2, needs_acceptance=True),  # Ava renamed Yosan (D40)
     # The admin page shows messages, replies and entries, to fix problems (D33, 2026-12-08).
     AgreementVersion(3, needs_acceptance=True),
+    # The admin may fix a saved entry's fields, and the person is told each time (D33).
+    AgreementVersion(4, needs_acceptance=True),
 )
 CURRENT_VERSION = VERSIONS[-1].number
 REQUIRED_VERSION = required_version(VERSIONS)
