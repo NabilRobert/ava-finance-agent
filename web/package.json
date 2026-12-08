@@ -15,6 +15,7 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build"
   },
   "dependencies": {
+    "@fontsource/alfa-slab-one": "5.3.1",
     "@fontsource/source-serif-4": "5.3.1",
     "lucide-vue-next": "1.0.0",
     "markdown-it": "15.0.3",
