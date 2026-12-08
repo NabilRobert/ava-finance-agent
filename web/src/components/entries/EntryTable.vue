@@ -12,7 +12,9 @@ import CategoryCell from './CategoryCell.vue'
 import ReceiptCell from './ReceiptCell.vue'
 
 const PLACEHOLDER_ROWS = 6
-const COLUMNS = 'grid grid-cols-[56px_90px_minmax(0,1.6fr)_minmax(0,1fr)_180px_120px] items-center px-5'
+// The date column fits "12 Des 2026, 19:30" and Japanese's "2026年12月12日, 19:30"; the gap
+// keeps it clear of the name; the category keeps room for "Kesehatan".
+const COLUMNS = 'grid grid-cols-[56px_176px_minmax(0,1.5fr)_minmax(132px,1fr)_150px_110px] items-center gap-x-4 px-5'
 
 defineProps<{ entries: Entry[]; businessId: string | null; loading?: boolean; highlighted?: string }>()
 const emit = defineEmits<{ edit: [entry: Entry]; view: [entry: Entry]; changed: [entry?: Entry] }>()
@@ -61,7 +63,8 @@ const { locale } = useI18n()
         <ArrowUpRight v-else class="size-3.5" :aria-label="$t('common.spending')" />
       </span>
       <span class="text-base text-muted" role="cell"
-        >{{ entryWhen(entry, locale) }}<template v-if="entry.edited_at"> · {{ $t('edit.edited') }}</template></span
+        >{{ entryWhen(entry, locale, 'withYear')
+        }}<template v-if="entry.edited_at"> · {{ $t('edit.edited') }}</template></span
       >
       <span class="min-w-0 pr-3" role="cell">
         <button

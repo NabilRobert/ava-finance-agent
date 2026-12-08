@@ -17,16 +17,21 @@ describe('periods on Home', () => {
     expect(addMonths('2026-01', -2)).toBe('2025-11')
   })
 
-  it('this month runs from the first to today', () => {
-    expect(periodRange('month', FIFTH_OF_DECEMBER)).toEqual({ date_from: '2026-12-01', date_to: '2026-12-05' })
+  it('this month is the whole month, so an entry dated later in it counts', () => {
+    expect(periodRange('month', FIFTH_OF_DECEMBER)).toEqual({ date_from: '2026-12-01', date_to: '2026-12-31' })
   })
 
   it('last month is the whole of it', () => {
     expect(periodRange('last', FIFTH_OF_DECEMBER)).toEqual({ date_from: '2026-11-01', date_to: '2026-11-30' })
   })
 
+  it('this month is the month on this device, not UTC', () => {
+    const justAfterMidnight = new Date(2026, 11, 1, 0, 30) // local time, on the 1st
+    expect(periodRange('month', justAfterMidnight).date_from).toBe('2026-12-01')
+  })
+
   it('three months start two months back', () => {
-    expect(periodRange('quarter', FIFTH_OF_DECEMBER)).toEqual({ date_from: '2026-10-01', date_to: '2026-12-05' })
+    expect(periodRange('quarter', FIFTH_OF_DECEMBER)).toEqual({ date_from: '2026-10-01', date_to: '2026-12-31' })
   })
 
   it('compares with the same days of last month, cut to a shorter month', () => {

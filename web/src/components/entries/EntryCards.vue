@@ -2,16 +2,18 @@
 // The phone ledger: a table card with date, the name over its category, the amount and a
 // receipt button, in 52px rows; sketched in scribbles while a month opens. The name opens
 // the edit drawer, the category its sheet, the receipt the viewer (D32).
+import { Pencil } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
-import { entryWhen } from '@/lib/month'
+import { entryTime, numericDate } from '@/lib/month'
 import type { Entry } from '@/lib/types'
 import ScribbleLines from '@/components/ScribbleLines.vue'
 import CategoryCell from './CategoryCell.vue'
 import ReceiptCell from './ReceiptCell.vue'
 
 const PLACEHOLDER_ROWS = 6
-const COLUMNS = 'grid grid-cols-[52px_minmax(0,1fr)_auto_44px] items-center gap-2 pr-1 pl-3'
+// The first column fits "08/12/26" in the 14 px text, clear of the name.
+const COLUMNS = 'grid grid-cols-[62px_minmax(0,1fr)_auto_44px] items-center gap-2 pr-1 pl-3'
 
 defineProps<{ entries: Entry[]; businessId: string | null; loading?: boolean; highlighted?: string }>()
 const emit = defineEmits<{ edit: [entry: Entry]; view: [entry: Entry]; changed: [entry?: Entry] }>()
@@ -47,10 +49,16 @@ const { locale } = useI18n()
       :class="COLUMNS"
       class="min-h-[52px] border-t border-line"
     >
-      <span class="text-sm text-muted"
-        >{{ entryWhen(entry, locale, true)
-        }}<template v-if="entry.edited_at"> · {{ $t('edit.edited') }}</template></span
-      >
+      <!-- Stacked: the day, then its time with a pencil if it was changed. On one line the
+           narrow column broke "10/12/26 · diubah" over three. -->
+      <span class="flex flex-col text-sm leading-tight text-muted">
+        <span>{{ numericDate(entry.occurred_on) }}</span>
+        <span v-if="entryTime(entry, locale) || entry.edited_at" class="flex items-center gap-1 text-[13px]">
+          {{ entryTime(entry, locale) }}
+          <Pencil v-if="entry.edited_at" class="size-3" aria-hidden="true" />
+          <span v-if="entry.edited_at" class="sr-only">{{ $t('edit.edited') }}</span>
+        </span>
+      </span>
       <span class="flex min-w-0 flex-col">
         <button
           type="button"

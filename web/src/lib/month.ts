@@ -2,8 +2,10 @@
 import { LOCALES, type Lang } from './preferences'
 import type { Entry } from './types'
 
+// "2026-12" on this device's clock: in Jakarta, UTC's month is still November until 07:00
+// on the 1st.
 export function currentMonth(today: Date = new Date()): string {
-  return today.toISOString().slice(0, 7)
+  return localIsoDate(today).slice(0, 7)
 }
 
 export function lastDayOf(yearMonth: string): string {
@@ -21,6 +23,18 @@ export function monthRange(yearMonth: string): { date_from: string | null; date_
 // room. The date is read as UTC, so it never shifts a day in the reader's time zone.
 export function shortDate(isoDate: string, lang: Lang = 'en'): string {
   const format = new Intl.DateTimeFormat(LOCALES[lang], { day: 'numeric', month: 'short', timeZone: 'UTC' })
+  return format.format(new Date(`${isoDate}T00:00:00Z`))
+}
+
+// "2026-12-05" → "5 Dec 2026", "5 Des 2026" or "2026年12月5日": the desktop ledger's date,
+// with the year, so a row from another year can't be mistaken for this one.
+export function dayWithYear(isoDate: string, lang: Lang = 'en'): string {
+  const format = new Intl.DateTimeFormat(LOCALES[lang], {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
   return format.format(new Date(`${isoDate}T00:00:00Z`))
 }
 
@@ -56,17 +70,35 @@ export function dayAndTime(iso: string, lang: Lang = 'en'): string {
 // An entry's date in a list, with its time: "6 Des, 19:30". An entry from before entries
 // had a time shows the time it was saved, when that was the same day; saved another day
 // (written in later), or before times were kept, it shows the date alone, so a time never
-// sits beside the wrong day. isNumeric: the phone's ledger writes the day as "05/12/26".
+// sits beside the wrong day. The day is written as the list has room for: "5 Dec" (short),
+// the phone's ledger's "05/12/26" (numeric), or the desktop ledger's "5 Dec 2026" (withYear).
+export type DateStyle = 'short' | 'numeric' | 'withYear'
+
+const DAY_WRITERS: Record<DateStyle, (isoDate: string, lang: Lang) => string> = {
+  short: shortDate,
+  numeric: numericDate,
+  withYear: dayWithYear,
+}
+
 export function entryWhen(
   entry: Pick<Entry, 'occurred_on' | 'occurred_time' | 'saved_at'>,
   lang: Lang = 'en',
-  isNumeric = false,
+  style: DateStyle = 'short',
 ): string {
-  const day = isNumeric ? numericDate(entry.occurred_on) : shortDate(entry.occurred_on, lang)
-  if (entry.occurred_time) return `${day}, ${entry.occurred_time}` // already on the person's clock
-  if (!entry.saved_at) return day
-  const savedDay = localIsoDate(new Date(entry.saved_at))
-  return savedDay === entry.occurred_on ? `${day}, ${clockTime(entry.saved_at, lang)}` : day
+  const day = DAY_WRITERS[style](entry.occurred_on, lang)
+  const time = entryTime(entry, lang)
+  return time ? `${day}, ${time}` : day
+}
+
+// The entry's time of day, or the time it was saved that same day; null for neither.
+export function entryTime(
+  entry: Pick<Entry, 'occurred_on' | 'occurred_time' | 'saved_at'>,
+  lang: Lang = 'en',
+): string | null {
+  if (entry.occurred_time) return entry.occurred_time // already on the person's clock
+  if (!entry.saved_at) return null
+  const isSavedThatDay = localIsoDate(new Date(entry.saved_at)) === entry.occurred_on
+  return isSavedThatDay ? clockTime(entry.saved_at, lang) : null
 }
 
 // "2026-01" and -2 → "2025-11".
@@ -83,13 +115,14 @@ export interface DateRange {
 
 export type Period = 'month' | 'last' | 'quarter'
 
-// Home's periods: this month so far, last month, or the last three months up to today.
+// Home's periods: this month, last month, or the last three months, each in whole months.
+// An entry dated later this month (a salary on the 10th, written on the 8th) counts this
+// month, as Catatan shows it; ending at today left it out and the card's "left" went wrong.
 export function periodRange(period: Period, today: Date = new Date()): DateRange {
   const now = currentMonth(today)
-  const day = today.toISOString().slice(0, 10)
   if (period === 'last') return { date_from: `${addMonths(now, -1)}-01`, date_to: lastDayOf(addMonths(now, -1)) }
-  if (period === 'quarter') return { date_from: `${addMonths(now, -2)}-01`, date_to: day }
-  return { date_from: `${now}-01`, date_to: day }
+  if (period === 'quarter') return { date_from: `${addMonths(now, -2)}-01`, date_to: lastDayOf(now) }
+  return { date_from: `${now}-01`, date_to: lastDayOf(now) }
 }
 
 // The same days of last month: 1–5 November when today is 5 December (fewer days in
@@ -97,7 +130,7 @@ export function periodRange(period: Period, today: Date = new Date()): DateRange
 export function sameDaysLastMonth(today: Date = new Date()): DateRange {
   const previous = addMonths(currentMonth(today), -1)
   const lastDay = lastDayOf(previous)
-  const day = Math.min(today.getUTCDate(), Number(lastDay.slice(8, 10)))
+  const day = Math.min(today.getDate(), Number(lastDay.slice(8, 10)))
   return { date_from: `${previous}-01`, date_to: `${previous}-${String(day).padStart(2, '0')}` }
 }
 
