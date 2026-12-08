@@ -89,7 +89,8 @@ async def activity(
     """What Ava did (D33), for the admin only, with where to open each request's trace."""
     admin_only(person)
     state = web_state(request)
-    params = activity_filter.model_dump(exclude_none=True)
+    # The admin's own id: Yosan shows the admin's own requests in full, everyone else's not.
+    params = {**activity_filter.model_dump(exclude_none=True), "viewer_user_id": person.user_id}
     headers = _admin_headers(state)
     response = await state.ava.call(
         "GET", "/v1/admin/activity", params=params, extra_headers=headers

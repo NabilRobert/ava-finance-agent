@@ -36,6 +36,32 @@ export interface ActivityRequest {
   for_business: boolean
   steps: ActivityStep[]
   grades: ActivityGrade[]
+  details?: ActivityDetails | null // only for requests that may show in full (agreement v3)
+}
+
+// An entry or draft as the details show it: what Yosan read, or what it is now.
+export interface EntryShape {
+  status?: string
+  transaction_name?: string
+  amount_minor?: number | null
+  amount_choices?: number[] | null
+  currency?: string
+  direction?: string
+  category?: string | null
+  occurred_on?: string
+  occurred_time?: string | null
+  why?: string
+}
+
+// A request in full (src/ava/activity_details.py): the message, what Yosan read or
+// answered, and the draft or entry it became.
+export interface ActivityDetails {
+  message?: string | null
+  read?: EntryShape
+  answer?: string
+  outcome?: string | null
+  draft?: EntryShape
+  entry?: EntryShape
 }
 
 export interface GraderRate {

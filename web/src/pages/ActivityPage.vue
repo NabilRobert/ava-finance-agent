@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // "Proses Ava", for the admin only (D33): what Ava did over the last day or week, as
 // numbers, each grader's pass rate, and the latest requests with their steps, grades and
-// trace links. Metadata only: never what anyone wrote.
+// trace links. Metadata only, except a request that may show in full: the admin's own, or
+// from someone who accepted agreement v3 (src/ava/activity_details.py, RequestDetails).
 import { RefreshCw } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
