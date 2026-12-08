@@ -43,6 +43,7 @@ const heading = computed(() =>
       <span class="text-[13px] tracking-[0.06em] text-on-brand-muted uppercase md:text-[15px]">
         {{ heading }}
       </span>
+      <!-- The picked option is brand on white: brand-ink turns light in dark mode. -->
       <span class="flex shrink-0 rounded-xs bg-white/10 p-0.5" role="radiogroup" :aria-label="$t('home.card.show')">
         <button
           v-for="option in FIGURES"
@@ -50,7 +51,7 @@ const heading = computed(() =>
           role="radio"
           :aria-checked="figure === option"
           class="rounded-xs px-2 py-1 text-[13px] transition duration-(--dur-ui) md:px-2.5 md:text-sm"
-          :class="figure === option ? 'bg-white font-semibold text-brand-ink' : 'text-on-brand-muted hover:text-white'"
+          :class="figure === option ? 'bg-white font-semibold text-brand' : 'text-on-brand-muted hover:text-white'"
           :data-test="`card-${option}`"
           @click="figure = option"
         >
