@@ -14,6 +14,12 @@ const pages: typeof pagesId = {
     periods: { month: 'This month', last: 'Last month', quarter: '3 months' },
     leftMonth: '{month} · left this month',
     leftShort: '{month} · left',
+    card: {
+      show: 'Show',
+      figures: { net: 'Total', spending: 'Spent', income: 'Income' },
+      spending: '{month} · spent',
+      income: '{month} · income',
+    },
     addEntry: 'Add entry',
     askAva: 'Ask Yosan',
     latest: 'Latest',

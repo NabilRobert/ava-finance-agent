@@ -14,6 +14,12 @@ const pages: typeof pagesId = {
     periods: { month: '今月', last: '先月', quarter: '3か月' },
     leftMonth: '{month}・今月の残り',
     leftShort: '{month}・残り',
+    card: {
+      show: '表示',
+      figures: { net: '合計', spending: '支出', income: '収入' },
+      spending: '{month}・支出',
+      income: '{month}・収入',
+    },
     addEntry: '記録を追加',
     askAva: 'Yosan に質問',
     latest: '最新',
