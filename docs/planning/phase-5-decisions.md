@@ -35,7 +35,7 @@ Every decision, with its status; add a row with each new one.
 | [D24](#d24-the-answer-cache-keys-on-a-data-version-kept-by-the-database-settled-in-design-2026-12-03-built-slice-6-2026-12-04) | The answer cache keys on a data version kept by the database | settled in design 2026-12-03; built slice 6, 2026-12-04 |
 | [D25](#d25-load-shedding-from-the-speed-bar-in-avas-process-built-slice-6-2026-12-04) | Load shedding from the speed bar, in Ava's process | built slice 6, 2026-12-04 |
 | [D26](#d26-ava-and-the-bot-are-watched-through-agent-observabilitys-traces-built-slice-6-2026-12-04) | Ava and the bot are watched through agent-observability's traces | built slice 6, 2026-12-04; addendum 2026-12-05 |
-| [D27](#d27-avas-production-postgres-runs-on-arthurs-server-settled-2026-12-04) | Ava's production Postgres runs on Arthur's server | settled 2026-12-04 |
+| [D27](#d27-avas-production-postgres-runs-on-arthurs-server-settled-2026-12-04) | Ava's production Postgres runs on Arthur's server | settled 2026-12-04; addendum 2026-12-08 |
 | [D28](#d28-the-failure-classifier-built-plainly-beside-the-rule-settled-2026-12-04-slice-7) | The failure classifier, built plainly beside the rule | settled 2026-12-04, slice 7 |
 | [D29](#d29-bigquery-gets-synthetic-data-only-by-load-jobs-settled-2026-12-05-slice-8) | BigQuery gets synthetic data only, by load jobs | settled 2026-12-05, slice 8 |
 | [D30](#d30-the-bot-can-send-a-one-time-sign-in-link-for-the-web-app-settled-2026-12-05) | The bot can send a one-time sign-in link for the web app | settled 2026-12-05 |
@@ -713,6 +713,16 @@ runbook in `docs/deploy.md`.
 - **Beat:** the hosted Postgres (help search cut, a third party holds the
   data, no read-only pipeline login).
 - **Cost:** about 256 MB of the shared server's memory, and backups to run.
+
+**Addendum (2026-12-08): the server pulls images CI built.** Building on the server took
+about 6 minutes a deploy and most of its CPU. CI now builds both images on every merge to
+main, after its checks, and publishes them to GitHub's registry (ghcr.io, free for a public
+repository); the server pulls and restarts. The Dockerfile also puts everything that doesn't
+depend on the code first, and compiles bytecode only with the dependencies, so a code-only
+build reuses almost every layer. Beat: building on the server with only the faster
+Dockerfile (still a build, and still the server's CPU); Docker Hub (a second account, and
+pull limits); building on the Mac and copying images over (a manual step, and the Mac is
+arm64).
 
 ## D28: The failure classifier, built plainly beside the rule (settled 2026-12-04, slice 7)
 

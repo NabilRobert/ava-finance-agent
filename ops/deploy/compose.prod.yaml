@@ -4,7 +4,12 @@
 # passwords and the owner's login live only in owner.env, read by the database, `migrate`
 # and `jobs`: the app containers never hold a login that can delete people or skip
 # row-level security (D38).
-#   docker compose -f compose.prod.yaml up -d --build
+#   docker compose -f compose.prod.yaml pull && docker compose -f compose.prod.yaml up -d
+#
+# The images are built by CI on every merge to main, after the checks pass, and published
+# to GitHub's registry (ghcr.io, public, D27 2026-12-08): the server pulls them instead of
+# building, so a deploy takes about a minute and little of the server's CPU. `build:` stays
+# beside each image as the fallback: `up -d --build` builds them here, under the same names.
 #
 # Nothing is published to the internet: the web back end listens on the
 # server's loopback, and the server's existing Caddy serves it over HTTPS
@@ -17,9 +22,10 @@ name: ava
 # service, and `up --build` skips `jobs` (its profile isn't started), so the backup scripts'
 # `run jobs` kept the code of whenever its image was first built: old code against a newer
 # schema, and on that first build the build log went into the backup's tar pipe. Shared,
-# `up -d --build` refreshes what `jobs` runs, and the scripts refuse to run without it.
+# a pull (or `up -d --build`) refreshes what `jobs` runs, and the scripts refuse to run
+# without it. ops/backup/settings.sh names the same image.
 x-app: &app
-  image: ava-app
+  image: ghcr.io/nabilrobert/ava-app:main
   build:
     context: ../..
     target: app
@@ -34,7 +40,7 @@ x-app: &app
 # in DAGSTER_HOME, which Dagster reads its settings from, so the file is copied in on start
 # as `make dagster` does on a laptop.
 x-pipeline: &pipeline
-  image: ava-pipeline
+  image: ghcr.io/nabilrobert/ava-pipeline:main
   build:
     context: ../..
     target: pipeline
@@ -71,7 +77,7 @@ services:
     mem_limit: 256m
 
   migrate:
-    image: ava-app
+    image: ghcr.io/nabilrobert/ava-app:main
     build:
       context: ../..
       target: app

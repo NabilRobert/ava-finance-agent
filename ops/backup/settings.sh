@@ -12,10 +12,11 @@ DEPLOY_DIR="$(cd "$(dirname "$0")/.." && pwd)/deploy"
 # The `jobs` service: the only app container with the owner's login (compose.prod.yaml).
 # --no-deps: the job needs only the database, which is already up; `migrate` stays put.
 AVA_RUN=(docker compose -f "$DEPLOY_DIR/compose.prod.yaml" run --rm --no-deps -T jobs)
-# The image `jobs` runs: the one `up -d --build` makes for every app service (x-app in
-# compose.prod.yaml). If it were missing, `run` would build it and print the build log to
-# stdout, straight into a backup's tar pipe, so require_app_image stops first.
-APP_IMAGE=ava-app
+# The image `jobs` runs: the one every app service runs (x-app in compose.prod.yaml), pulled
+# from CI's builds or made by `up -d --build`. If it were missing, `run` would build it and
+# print the build log to stdout, straight into a backup's tar pipe, so require_app_image
+# stops first. Keep it the same as compose.prod.yaml's.
+APP_IMAGE=ghcr.io/nabilrobert/ava-app:main
 # A local backup older than this goes (D44). Nightly, that keeps 7 nights, and each backup
 # is gone within 7 days of being made: the budget N8 gives backups (docs/backups.md).
 KEEP_MINUTES=$((6 * 24 * 60))
@@ -81,7 +82,7 @@ choose_destination() {
 # Stops the script unless the app image exists (see APP_IMAGE).
 require_app_image() {
   if ! docker image inspect "$APP_IMAGE" >/dev/null 2>&1; then
-    echo "$(basename "$0"): the $APP_IMAGE image is missing: run docker compose -f $DEPLOY_DIR/compose.prod.yaml up -d --build first" >&2
+    echo "$(basename "$0"): the $APP_IMAGE image is missing: run docker compose -f $DEPLOY_DIR/compose.prod.yaml pull first (or up -d --build)" >&2
     exit 1
   fi
 }

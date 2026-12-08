@@ -76,7 +76,8 @@ def test_a_missing_app_image_stops_the_backup_before_anything_runs(harness: Harn
     run = harness.run("backup_ava.sh", NO_APP_IMAGE="1")
 
     assert run.returncode != 0
-    assert "the ava-app image is missing" in run.stderr
+    assert "the ghcr.io/nabilrobert/ava-app:main image is missing" in run.stderr
+    assert "pull first" in run.stderr
     assert "pg_dump" not in run.calls and " run " not in run.calls
     assert "https://hc.example/backup/fail" in run.calls
 

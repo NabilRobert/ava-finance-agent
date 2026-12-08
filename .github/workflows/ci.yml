@@ -96,3 +96,39 @@ jobs:
       - run: terraform fmt -check
       - run: terraform init -backend=false -input=false
       - run: terraform validate
+
+  # The server's images (D27, 2026-12-08), built here so a deploy only pulls: on pushes to
+  # main, and only once `check` and `web` pass, so a published image is a tested one. Two
+  # tags each: `main`, which compose.prod.yaml runs, and the commit, to see what's live.
+  # GitHub's cache keeps each layer between runs, so a code-only change rebuilds little.
+  images:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, web]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        target: [app, pipeline]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: ${{ matrix.target }}
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/nabilrobert/ava-${{ matrix.target }}:main
+            ghcr.io/nabilrobert/ava-${{ matrix.target }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.target }}

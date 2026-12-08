@@ -30,10 +30,12 @@ server. `ava.example.com` stands for the web app's real name.
    aren't secrets but must be set: the agreement names them, and without them it
    can't be shown or accepted. Keep a copy of `AVA_MASTER_KEY` in a password
    manager: a restored backup can't be read without it (docs/backups.md).
-4. **Start it.**
+4. **Start it.** The images come from CI (see "Updating"); `uname -m` must say `x86_64`,
+   the platform CI builds for. On another platform, or before CI has published any, build
+   them here instead with `up -d --build`.
 
    ```bash
-   docker compose -f compose.prod.yaml up -d --build
+   docker compose -f compose.prod.yaml pull && docker compose -f compose.prod.yaml up -d
    ```
 
    ```bash
@@ -117,13 +119,29 @@ After restoring a backup, always run `ava deletions-reapply` the same way
 
 ## Updating
 
+CI builds the images on every merge to main, once its checks pass (the `images` job in
+`.github/workflows/ci.yml`), and publishes them to GitHub's registry:
+`ghcr.io/nabilrobert/ava-app` and `ava-pipeline`, each tagged `main` and with its commit.
+So the server only pulls. Wait for that merge's `images` job to finish (GitHub, Actions),
+then:
+
 ```bash
-git pull && docker compose -f compose.prod.yaml up -d --build
+git pull && docker compose -f compose.prod.yaml pull && docker compose -f compose.prod.yaml up -d
 ```
 
+(Add `-f compose.traces.yaml` to both compose commands where the server uses the traces
+overlay.) `git pull` still brings the compose file and the scripts in `ops/`. If CI hasn't
+published, or the server must run code that isn't on main, `up -d --build` builds the
+images here as before, under the same names.
+
+The packages must be public for the server to pull without signing in. A package a
+workflow publishes can start out private: after the first `images` run, open each one under
+the GitHub profile's Packages tab, then Package settings, Change visibility, Public. The
+code in them is the public repository's; secrets stay in the server's `.env`.
+
 `migrate` runs again first; the services start only when it succeeds. Every app
-service, `jobs` included, runs the one `ava-app` image this builds, so the nightly
-jobs always run the deployed code. (Before that change `jobs` had its own image,
+service, `jobs` included, runs the one `ava-app` image, so the nightly jobs always run the
+deployed code. (Before that change `jobs` had its own image,
 built once and never again; if an `ava-jobs` image is still there, `docker image rm
 ava-jobs` frees its space.)
 

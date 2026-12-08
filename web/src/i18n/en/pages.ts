@@ -159,7 +159,7 @@ const pages: typeof pagesId = {
   admin: {
     title: 'Admin',
     pending: 'Waiting',
-    pendingSummary: '{people} people · {businesses} businesses · {members} members',
+    pendingSummary: '{people} people, {businesses} businesses, {members} join requests',
     selfWaiting: 'Your own account is still waiting for approval. Meanwhile you can review the others.',
     emptyPeople: 'Nobody is waiting.',
     emptyBusinesses: 'No businesses are waiting.',
