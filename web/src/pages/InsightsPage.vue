@@ -1,60 +1,100 @@
 <script setup lang="ts">
-// Trends: money per month for six or twelve months (spending, income or both), and the
-// picked month by category, compared with the month before it. One currency at a time,
-// picked on the Rp / ¥ switch (D39).
+// Trends over any span: money per day, month or year (spending, income or both), and by
+// category for the whole span or the bar picked, compared with the span just before it.
+// The span, picked on RangePicker (quick ranges, or dragging across a calendar), lives in
+// the page's address. Yosan sums everything (GET /api/entries/totals). One currency at a
+// time, picked on the Rp / ¥ switch (D39).
 import type { Option } from '@/lib/options'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { INCOME_CATEGORIES, SPENDING_CATEGORIES, totalsByCategory } from '@/lib/categories'
-import { average, monthsFrom, seriesFor } from '@/lib/chart'
+import { useRouter } from 'vue-router'
+import { categoryTotals, INCOME_CATEGORIES, SPENDING_CATEGORIES } from '@/lib/categories'
+import { average, periodSeries } from '@/lib/chart'
 import { currenciesIn, shownCurrency } from '@/lib/currency'
-import { monthLabel, monthName, shortMonth } from '@/lib/dates'
-import { loadEntries, loadMonthly, type MonthlyTotals } from '@/lib/entries'
+import { rangeLabel } from '@/lib/dates'
+import {
+  periodBounds,
+  periodKey,
+  periodLabel,
+  periodsIn,
+  periodTitle,
+  presets,
+  previousPeriod,
+  previousRange,
+  rangeFromQuery,
+  rangeToQuery,
+  sameRange,
+  type DayRange,
+  type Grain,
+} from '@/lib/dateRange'
+import { loadTotals } from '@/lib/entries'
 import { formatCompact } from '@/lib/money'
-import { addMonths, currentMonth } from '@/lib/month'
+import { localIsoDate } from '@/lib/month'
+import type { Lang } from '@/lib/preferences'
 import { session } from '@/lib/session'
-import type { Entry } from '@/lib/types'
+import type { Entry, RangeTotals } from '@/lib/types'
 import CategoryDonut from '@/components/CategoryDonut.vue'
 import CurrencySwitch from '@/components/CurrencySwitch.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import CategoryTable from '@/components/insights/CategoryTable.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
-import MonthBars, { type BarSeries } from '@/components/MonthBars.vue'
+import PeriodBars, { type BarSeries } from '@/components/PeriodBars.vue'
 import CategoryChips from '@/components/insights/CategoryChips.vue'
+import RangePicker from '@/components/range/RangePicker.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 
 type Kind = Entry['direction'] | 'both'
-const MOST_MONTHS = 12
-const thisMonth = currentMonth()
+const today = localIsoDate()
+const DEFAULT_GRAIN: Grain = 'month'
+const defaultRange = (): DayRange => presets(today, null).find((preset) => preset.key === 'last12')!.range
 
 const { t, locale } = useI18n()
-const span = ref<6 | 12>(MOST_MONTHS)
+const router = useRouter() // absent in a bare mount: the span then lives only here
+const fromAddress = rangeFromQuery(router?.currentRoute.value.query ?? {})
+const range = ref<DayRange>(fromAddress?.range ?? defaultRange())
+const grain = ref<Grain>(fromAddress?.grain ?? DEFAULT_GRAIN)
 const kind = ref<Kind>('spending')
-const selected = ref(thisMonth)
+// The bar picked, or null for the whole span. It starts on today's period, as the
+// month cards did, when today is in view.
+const selected = ref<string | null>(null)
+// The chart's v-model: '' while the whole span is in focus, so every bar stays clickable.
+const picked = computed({
+  get: () => selected.value ?? '',
+  set: (period: string | undefined) => {
+    selected.value = period || null
+  },
+})
 const hidden = ref(new Set<string>())
-const monthly = ref<MonthlyTotals | null>(null)
-const picked = ref<Entry[]>([])
-const before = ref<Entry[]>([])
+const chart = ref<RangeTotals | null>(null)
+const focus = ref<RangeTotals | null>(null)
+const before = ref<RangeTotals | null>(null)
 const isBroken = ref(false)
-const isMonthLoading = ref(true)
-const hasMonth = ref(false) // a month has landed: later picks fade it instead of a placeholder
-let monthRequest = 0 // when picks overlap, only the newest one's answer is shown
+const isFocusLoading = ref(true)
+let focusRequest = 0 // when picks overlap, only the newest one's answer is shown
 
-const months = computed(() => monthsFrom(addMonths(thisMonth, 1 - span.value), span.value))
-const currencies = computed(() => currenciesIn({}, monthly.value?.months))
+const lang = computed(() => locale.value as Lang)
+const periods = computed(() => periodsIn(range.value, grain.value))
+const todayPeriod = computed(() => periodKey(today, grain.value))
+const currencies = computed(() => currenciesIn({}, chart.value?.periods))
 const currency = computed(() => shownCurrency(currencies.value))
 const directionShown = computed<Entry['direction']>(() => (kind.value === 'income' ? 'income' : 'spending'))
-// The design's colours: teal bars, the picked month in the chart colour (spending) or the
+// What the categories cover, and what they're compared with: the bar picked and the one
+// before it, or the whole span and the same number of days before it.
+const focusRange = computed(() => (selected.value ? periodBounds(selected.value, grain.value) : range.value))
+const beforeRange = computed(() =>
+  selected.value ? periodBounds(previousPeriod(selected.value, grain.value), grain.value) : previousRange(range.value),
+)
+// The design's colours: teal bars, the picked bar in the chart colour (spending) or the
 // positive colour (income); shown together, income is mint.
 const series = computed<BarSeries[]>(() => {
-  const totals = monthly.value?.months ?? []
+  const totals = chart.value?.periods ?? []
   const spending = {
-    values: seriesFor(totals, months.value, 'spending', currency.value),
+    values: periodSeries(totals, periods.value, 'spending', currency.value),
     color: 'var(--color-teal)',
     accent: 'var(--chart)',
   }
   const income = {
-    values: seriesFor(totals, months.value, 'income', currency.value),
+    values: periodSeries(totals, periods.value, 'income', currency.value),
     color: 'var(--color-teal)',
     accent: 'var(--pos)',
   }
@@ -71,26 +111,28 @@ const seriesTotal = computed(() =>
 const seriesAverage = computed(() => formatCompact(average(firstValues.value), currency.value))
 const kindLabel = computed(() => kinds.value.find((k) => k.value === kind.value)?.label ?? '')
 const chartTitle = computed(() =>
-  kind.value === 'both' ? t('insights.bothTitle') : t('insights.perMonth', { kind: kindLabel.value }),
+  kind.value === 'both'
+    ? t(`insights.bothTitle.${grain.value}`)
+    : t(`insights.perPeriod.${grain.value}`, { kind: kindLabel.value }),
 )
 const chipCategories = computed(() => (directionShown.value === 'income' ? INCOME_CATEGORIES : SPENDING_CATEGORIES))
-const totals = computed(() => totalsByCategory(picked.value, directionShown.value, currency.value))
-const previous = computed(() => totalsByCategory(before.value, directionShown.value, currency.value))
-const pickedName = computed(() => monthName(locale.value, selected.value))
-const pickedLabel = computed(() => monthLabel(locale.value, selected.value))
-const pickedShort = computed(() => shortMonth(locale.value, selected.value))
+const totals = computed(() => categoryTotals(focus.value?.categories ?? [], directionShown.value, currency.value))
+const previous = computed(() => categoryTotals(before.value?.categories ?? [], directionShown.value, currency.value))
+const focusName = computed(() =>
+  selected.value
+    ? periodTitle(selected.value, grain.value, lang.value)
+    : rangeLabel(lang.value, range.value.from, range.value.to),
+)
+const focusShort = computed(() =>
+  selected.value ? periodLabel(selected.value, grain.value, lang.value) : t('insights.wholeRange'),
+)
 const isFiltered = computed(
   () =>
-    span.value !== MOST_MONTHS || kind.value !== 'spending' || selected.value !== thisMonth || hidden.value.size > 0,
+    !sameRange(range.value, defaultRange()) ||
+    grain.value !== DEFAULT_GRAIN ||
+    kind.value !== 'spending' ||
+    hidden.value.size > 0,
 )
-const spans = computed(() => [
-  { value: 6 as const, label: t('insights.months6') },
-  { value: 12 as const, label: t('insights.months12') },
-])
-const spansShort = computed(() => [
-  { value: 6 as const, label: t('insights.months6Short') },
-  { value: 12 as const, label: t('insights.months12Short') },
-])
 const kindsShort = computed((): Option<Kind>[] => [
   { value: 'spending', label: t('common.out') },
   { value: 'income', label: t('common.in') },
@@ -102,31 +144,35 @@ const kinds = computed((): Option<Kind>[] => [
   { value: 'both', label: t('common.both') },
 ])
 
-async function loadMonth(): Promise<void> {
-  const request = ++monthRequest
-  isMonthLoading.value = true
+function startingPick(): string | null {
+  return periods.value.includes(todayPeriod.value) ? todayPeriod.value : null
+}
+
+async function loadFocus(): Promise<void> {
+  const request = ++focusRequest
+  isFocusLoading.value = true
   try {
+    // Only the categories are read here, so one bar for the span is enough.
     const [now, then] = await Promise.all([
-      loadEntries(session.businessId, selected.value, directionShown.value),
-      loadEntries(session.businessId, addMonths(selected.value, -1), directionShown.value),
+      loadTotals(session.businessId, focusRange.value, 'year'),
+      loadTotals(session.businessId, beforeRange.value, 'year'),
     ])
-    if (request !== monthRequest) return
-    picked.value = now.entries
-    before.value = then.entries
-    hasMonth.value = true
+    if (request !== focusRequest) return
+    focus.value = now
+    before.value = then
   } finally {
-    if (request === monthRequest) isMonthLoading.value = false
+    if (request === focusRequest) isFocusLoading.value = false
   }
 }
 
-// The chart and the picked month arrive together, so the page fills in one step; a new
-// scope starts again from the placeholders rather than showing the last one's figures.
+// The chart and the categories arrive together, so the page fills in one step; a new
+// span starts again from the placeholders rather than showing the last one's figures.
 async function load(): Promise<void> {
-  monthly.value = null
-  hasMonth.value = false
+  chart.value = null
+  focus.value = null
   try {
-    const [months] = await Promise.all([loadMonthly(session.businessId, MOST_MONTHS), loadMonth()])
-    monthly.value = months
+    const [totalsInRange] = await Promise.all([loadTotals(session.businessId, range.value, grain.value), loadFocus()])
+    chart.value = totalsInRange
     isBroken.value = false
   } catch {
     isBroken.value = true
@@ -134,28 +180,29 @@ async function load(): Promise<void> {
 }
 
 function reset(): void {
-  span.value = MOST_MONTHS
+  range.value = defaultRange()
+  grain.value = DEFAULT_GRAIN
   kind.value = 'spending'
-  selected.value = thisMonth
   hidden.value = new Set()
 }
 
-onMounted(load)
+onMounted(() => {
+  selected.value = startingPick()
+  void load()
+})
 watch(() => session.businessId, load)
-watch([selected, directionShown], () => loadMonth().catch(() => (isBroken.value = true)))
+// A new span or grain: the address follows, the whole span is in focus, and it all loads.
+watch([range, grain], () => {
+  router?.replace({ query: rangeToQuery(range.value, grain.value) })
+  selected.value = null
+  void load()
+})
+watch([selected, directionShown], () => loadFocus().catch(() => (isBroken.value = true)))
 </script>
 
 <template>
   <div class="flex flex-col gap-[18px]">
     <div class="flex flex-wrap items-center gap-3 max-md:flex-col max-md:items-stretch max-md:gap-2">
-      <SegmentedControl
-        v-model="span"
-        class="md:hidden"
-        :options="spansShort"
-        :label="$t('home.period')"
-        stretch
-        dense
-      />
       <SegmentedControl
         v-model="kind"
         class="md:hidden"
@@ -164,7 +211,7 @@ watch([selected, directionShown], () => loadMonth().catch(() => (isBroken.value 
         stretch
         dense
       />
-      <SegmentedControl v-model="span" class="max-md:hidden" :options="spans" :label="$t('home.period')" />
+      <RangePicker v-model:range="range" v-model:grain="grain" :today="today" :first-day="chart?.first_day ?? null" />
       <SegmentedControl v-model="kind" class="max-md:hidden" :options="kinds" :label="$t('entries.direction')" />
       <CurrencySwitch :available="currencies" />
       <button v-if="isFiltered" class="w-fit text-[15px] whitespace-nowrap text-plum-ink md:ml-auto" @click="reset">
@@ -172,7 +219,7 @@ watch([selected, directionShown], () => loadMonth().catch(() => (isBroken.value 
       </button>
     </div>
     <ErrorState v-if="isBroken" :title="$t('insights.error')" :note="$t('insights.errorNote')" ghost @retry="load" />
-    <template v-else-if="monthly">
+    <template v-else-if="chart">
       <CategoryChips v-model:hidden="hidden" class="max-md:hidden" :categories="chipCategories" />
       <section class="flex flex-col gap-2.5">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
@@ -188,29 +235,47 @@ watch([selected, directionShown], () => loadMonth().catch(() => (isBroken.value 
             <template #avg>{{ seriesAverage }}</template>
           </i18n-t>
         </div>
-        <MonthBars
-          v-model:selected="selected"
+        <PeriodBars
+          v-model:selected="picked"
           class="max-md:hidden"
-          :months="months"
+          :periods="periods"
+          :grain="grain"
+          :accent="todayPeriod"
           :series="series"
           :currency="currency"
           show-values
           tall
         />
-        <MonthBars v-model:selected="selected" class="md:hidden" :months="months" :series="series" compact />
+        <PeriodBars
+          v-model:selected="picked"
+          class="md:hidden"
+          :periods="periods"
+          :grain="grain"
+          :accent="todayPeriod"
+          :series="series"
+          compact
+        />
+        <button
+          v-if="selected"
+          class="w-fit text-[15px] text-plum-ink"
+          data-test="whole-range"
+          @click="selected = null"
+        >
+          {{ $t('insights.wholeRange') }}
+        </button>
       </section>
-      <LoadingBlock v-if="!hasMonth" kind="donut" size="lg" class="pt-1.5" />
+      <LoadingBlock v-if="!focus" kind="donut" size="lg" class="pt-1.5" />
       <section
         v-else
-        :aria-busy="isMonthLoading"
-        :class="isMonthLoading ? 'refreshing' : ''"
+        :aria-busy="isFocusLoading"
+        :class="isFocusLoading ? 'refreshing' : ''"
         class="grid items-start gap-6 pt-1.5 max-md:grid-cols-[110px_minmax(0,1fr)] max-md:items-center md:grid-cols-[200px_minmax(0,1fr)] md:gap-9"
       >
         <CategoryDonut
           v-model:hidden="hidden"
           class="justify-self-center max-md:hidden"
           :totals="totals"
-          :center-label="pickedLabel"
+          :center-label="focusName"
           :currency="currency"
           size="lg"
           bare
@@ -219,7 +284,7 @@ watch([selected, directionShown], () => loadMonth().catch(() => (isBroken.value 
           v-model:hidden="hidden"
           class="md:hidden"
           :totals="totals"
-          :center-label="pickedShort"
+          :center-label="focusShort"
           :currency="currency"
           compact
           bare
@@ -228,7 +293,7 @@ watch([selected, directionShown], () => loadMonth().catch(() => (isBroken.value 
           v-model:hidden="hidden"
           :totals="totals"
           :previous="previous"
-          :month-name="pickedName"
+          :period-name="focusName"
           :currency="currency"
         />
       </section>

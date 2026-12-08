@@ -8,7 +8,7 @@ import { formatMoney } from '@/lib/money'
 const props = defineProps<{
   totals: Map<string, number>
   previous: Map<string, number>
-  monthName: string
+  periodName: string // the day, month, year or span the categories cover
   currency?: string
 }>()
 const hidden = defineModel<Set<string>>('hidden', { required: true })
@@ -30,7 +30,7 @@ function change(label: string, total: number): { text: string; tone: string } {
     <div
       class="grid gap-3 pb-1.5 text-xs tracking-[0.07em] text-muted uppercase max-md:hidden md:grid-cols-[minmax(0,1fr)_120px_60px_96px]"
     >
-      <span class="truncate">{{ $t('common.category') }} · {{ monthName }}</span>
+      <span class="truncate">{{ $t('common.category') }} · {{ periodName }}</span>
       <span class="text-right">{{ $t('common.amount') }}</span>
       <span class="text-right">{{ $t('insights.share') }}</span>
       <span class="text-right">{{ $t('insights.vsLast') }}</span>

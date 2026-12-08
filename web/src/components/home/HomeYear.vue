@@ -9,7 +9,7 @@ import { monthName } from '@/lib/dates'
 import type { MonthlyTotals } from '@/lib/entries'
 import { formatCompact } from '@/lib/money'
 import { addMonths, currentMonth } from '@/lib/month'
-import MonthBars from '@/components/MonthBars.vue'
+import PeriodBars from '@/components/PeriodBars.vue'
 import SectionHead from '@/components/SectionHead.vue'
 
 const MONTHS_SHOWN = 12
@@ -41,7 +41,7 @@ const names = computed(() => {
     <SectionHead :title="$t('home.last12')">{{
       $t('home.average', { amount: formatCompact(averageSpent, currency) })
     }}</SectionHead>
-    <MonthBars :months="months" :series="series" :accent="thisMonth" :average="averageSpent" :currency="currency" />
+    <PeriodBars :periods="months" :series="series" :accent="thisMonth" :average="averageSpent" :currency="currency" />
     <i18n-t v-if="change !== null" keypath="home.compare" tag="p" class="m-0 text-[15px] leading-snug" scope="global">
       <template #month>{{ names.month }}</template>
       <template #prev>{{ names.prev }}</template>

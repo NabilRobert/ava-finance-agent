@@ -5,7 +5,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import * as entries from '@/lib/entries'
-import type { Entry, EntryList } from '@/lib/types'
+import type { Entry, EntryList, RangeTotals } from '@/lib/types'
 import AskPage from '@/pages/AskPage.vue'
 import HomePage from '@/pages/HomePage.vue'
 import InsightsPage from '@/pages/InsightsPage.vue'
@@ -19,6 +19,7 @@ vi.mock('@/lib/entries', async (original) => ({
   loadEntries: vi.fn(),
   loadMonthly: vi.fn(),
   loadRange: vi.fn(),
+  loadTotals: vi.fn(),
 }))
 
 const STUBS = { global: { stubs: { RouterLink: true } } }
@@ -27,6 +28,15 @@ function later<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   let resolve: (value: T) => void = () => undefined
   const promise = new Promise<T>((done) => (resolve = done))
   return { promise, resolve }
+}
+
+function totalsOf(category: string, amount: number): RangeTotals {
+  return {
+    grain: 'month',
+    periods: [{ period: '2026-12', direction: 'spending', currency: 'IDR', total_minor: amount }],
+    categories: [{ category, direction: 'spending', currency: 'IDR', total_minor: amount }],
+    first_day: '2026-01-01',
+  }
 }
 
 function listOf(name: string, amount: number): EntryList {
@@ -104,18 +114,18 @@ describe('Home when the period changes', () => {
   })
 })
 
-describe('Insights when another month is picked', () => {
-  it("keeps the shown month's categories, faded, instead of a placeholder", async () => {
-    vi.mocked(entries.loadEntries).mockResolvedValue(listOf('kopi', 35000))
+describe('Insights when another bar is picked', () => {
+  it('keeps the shown categories, faded, instead of a placeholder', async () => {
+    vi.mocked(entries.loadTotals).mockResolvedValue(totalsOf('Makan', 35000))
     const page = mount(InsightsPage, STUBS)
     await flushPromises()
-    const november = later<EntryList>()
-    vi.mocked(entries.loadEntries).mockReturnValue(november.promise)
-    page.findComponent({ name: 'MonthBars' }).vm.$emit('update:selected', '2026-11')
+    const november = later<RangeTotals>()
+    vi.mocked(entries.loadTotals).mockReturnValue(november.promise)
+    page.findComponent({ name: 'PeriodBars' }).vm.$emit('update:selected', '2026-11')
     await flushPromises()
     expect(page.find('[data-test=donut-placeholder]').exists()).toBe(false)
     expect(page.find('section.refreshing').exists()).toBe(true)
-    november.resolve(listOf('bakso', 20000))
+    november.resolve(totalsOf('Transport', 20000))
     await flushPromises()
     expect(page.find('section.refreshing').exists()).toBe(false)
     page.unmount()

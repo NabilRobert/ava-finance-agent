@@ -2,7 +2,8 @@
 // a saved one (D32).
 import { deleteJson, getJson, patchJson } from './api'
 import { monthRange, type DateRange } from './month'
-import type { Entry, EntryChanges, EntryList, MonthTotal } from './types'
+import type { DayRange, Grain } from './dateRange'
+import type { Entry, EntryChanges, EntryList, MonthTotal, RangeTotals } from './types'
 
 export interface MonthlyTotals {
   since: string
@@ -15,6 +16,15 @@ export function loadEntries(businessId: string | null, month: string, direction 
 
 export function loadMonthly(businessId: string | null, months: number): Promise<MonthlyTotals> {
   return getJson<MonthlyTotals>('/api/entries/monthly', { business_id: businessId, months })
+}
+
+export function loadTotals(businessId: string | null, range: DayRange, grain: Grain): Promise<RangeTotals> {
+  return getJson<RangeTotals>('/api/entries/totals', {
+    business_id: businessId,
+    date_from: range.from,
+    date_to: range.to,
+    grain,
+  })
 }
 
 export function loadRange(businessId: string | null, range: DateRange, direction = ''): Promise<EntryList> {

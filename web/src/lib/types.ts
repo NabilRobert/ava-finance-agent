@@ -98,6 +98,28 @@ export interface SavedEntry extends Entry {
   status: string
 }
 
+// Money summed over a range (GET /api/entries/totals): per period, and per category.
+export interface PeriodTotal {
+  period: string // "2026-12-08", "2026-12" or "2026", as the grain writes it
+  direction: string
+  currency: string
+  total_minor: number
+}
+
+export interface CategoryTotal {
+  category: string | null
+  direction: string
+  currency: string
+  total_minor: number
+}
+
+export interface RangeTotals {
+  grain: string
+  periods: PeriodTotal[]
+  categories: CategoryTotal[]
+  first_day: string | null // the oldest entry's day, where "all time" starts
+}
+
 export interface MonthTotal {
   month: string // YYYY-MM
   direction: string

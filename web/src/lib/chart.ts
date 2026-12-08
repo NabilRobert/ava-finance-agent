@@ -1,6 +1,6 @@
 // Numbers for the monthly charts: one value per month, months with nothing as 0.
 
-import type { Entry, MonthTotal } from './types'
+import type { Entry, MonthTotal, PeriodTotal } from './types'
 
 // "2026-01" and 3 → ["2026-01", "2026-02", "2026-03"].
 export function monthsFrom(first: string, count: number): string[] {
@@ -21,6 +21,15 @@ export function seriesFor(totals: MonthTotal[], months: string[], direction: str
     if (total.direction === direction && total.currency === currency) byMonth.set(total.month, total.total_minor)
   }
   return months.map((month) => byMonth.get(month) ?? 0)
+}
+
+// The same for any grain: each period's total, in the periods' order.
+export function periodSeries(totals: PeriodTotal[], periods: string[], direction: string, currency = 'IDR'): number[] {
+  const byPeriod = new Map<string, number>()
+  for (const total of totals) {
+    if (total.direction === direction && total.currency === currency) byPeriod.set(total.period, total.total_minor)
+  }
+  return periods.map((period) => byPeriod.get(period) ?? 0)
 }
 
 export function average(values: number[]): number {
