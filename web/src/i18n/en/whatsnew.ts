@@ -1,0 +1,36 @@
+// English, "What's new": the same keys as ../id/whatsnew.ts, checked by its type.
+import type whatsNewId from '../id/whatsnew'
+
+const whatsNew: typeof whatsNewId = {
+  whatsNew: {
+    title: "What's new",
+    open: "What's new",
+    gotIt: 'Got it',
+    releases: {
+      '2026-12-08': {
+        dates: {
+          title: 'Write the date and time',
+          note: '“nonton 90rb tgl 16 dec jam 19.30” is noted on 16 Dec at 19:30. Without a date or time, Yosan uses today and now.',
+        },
+        confirm: {
+          title: 'Every change is checked first',
+          note: "Changing a draft's name, amount, date, time or category no longer saves it: the draft shows again with Save.",
+        },
+        card: {
+          title: 'Total, spent or income',
+          note: 'The Home card shows what’s left, only spending, or only income. “This month” now covers the whole month.',
+        },
+        times: {
+          title: 'A time on every entry',
+          note: 'Entries show their time, and you can change it. On Add, the time starts at now, with a button to use the current time.',
+        },
+        theme: {
+          title: 'A new look: MOT',
+          note: 'Pick the classic look or MOT in Account, with a new logo and headings.',
+        },
+      },
+    },
+  },
+}
+
+export default whatsNew

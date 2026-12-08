@@ -1,15 +1,17 @@
 <script setup lang="ts">
 // The frame around every page: on a desktop the sidebar; on a phone the wordmark, the
 // language and the view at the top, and the bottom bar. Each page gets the day's date
-// and its title; Home greets instead.
-import { computed } from 'vue'
+// and its title; Home greets instead. After an update, "what's new" opens once (WhatsNew).
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { greetingKey, longDate } from '@/lib/dates'
 import { BOTTOM_BAR, MORE, SIDEBAR, pagesFor, type Viewer } from '@/lib/pages'
 import { firstName } from '@/lib/person'
 import { session, usableBusinesses } from '@/lib/session'
+import { LATEST, closeWhatsNew, showIfNew, whatsNew } from '@/lib/whatsNew'
 import AvaWordmark from '@/components/AvaWordmark.vue'
+import WhatsNew from '@/components/WhatsNew.vue'
 import BottomNav from './BottomNav.vue'
 import LangSwitch from './LangSwitch.vue'
 import NotebookCover from './NotebookCover.vue'
@@ -42,6 +44,8 @@ function greeting(): string {
   return name ? t('home.greetingNamed', { greeting: timeOfDay, name }) : timeOfDay
 }
 
+onMounted(showIfNew)
+
 const title = computed(() => {
   const name = String(route.name ?? '')
   if (name === 'home') return businessName.value ?? greeting()
@@ -72,6 +76,7 @@ const title = computed(() => {
       </main>
     </div>
     <BottomNav :pages="barPages" />
+    <WhatsNew v-if="whatsNew.isOpen" :release="LATEST" @close="closeWhatsNew" />
     <NotebookCover />
   </div>
 </template>

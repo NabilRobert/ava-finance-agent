@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // On a phone, the pages that don't fit the bottom bar, each with a line about it, then the
 // language and signing out. The admin sees how many are waiting, with a plum count.
-import { ChevronRight, Languages, LogOut } from 'lucide-vue-next'
+import { ChevronRight, Languages, LogOut, Sparkles } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getJson } from '@/lib/api'
 import { MORE, pagesFor } from '@/lib/pages'
 import { handle } from '@/lib/person'
 import { session, signOut } from '@/lib/session'
+import { openWhatsNew } from '@/lib/whatsNew'
 import type { Approvals } from '@/lib/types'
 import LangSwitch from '@/layout/LangSwitch.vue'
 
@@ -79,6 +80,16 @@ onMounted(async () => {
         >
         <ChevronRight class="size-4 text-muted" aria-hidden="true" />
       </RouterLink>
+      <button
+        type="button"
+        class="flex min-h-[58px] items-center gap-3.5 border-b border-line text-left text-[17px]"
+        data-test="open-whats-new"
+        @click="openWhatsNew"
+      >
+        <Sparkles class="size-5 text-brand-ink" aria-hidden="true" />
+        <span class="flex-1">{{ $t('whatsNew.open') }}</span>
+        <ChevronRight class="size-4 text-muted" aria-hidden="true" />
+      </button>
       <div class="flex min-h-[58px] items-center gap-3.5 border-b border-line">
         <Languages class="size-5 text-brand-ink" aria-hidden="true" />
         <span class="flex-1 text-[17px]">{{ $t('shell.language') }}</span>

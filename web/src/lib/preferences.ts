@@ -12,6 +12,7 @@ export type Style = 'ledger' | 'mot'
 const LANG_KEY = 'ava-lang'
 const THEME_KEY = 'ava-theme'
 const STYLE_KEY = 'ava-style'
+const SEEN_RELEASE_KEY = 'ava-seen-release' // the newest "what's new" this browser has shown
 // Each theme has its own logo, so the tab's icon follows the theme too.
 const FAVICONS: Record<Style, string> = { ledger: '/favicon.svg', mot: '/favicon-mot.svg' }
 
@@ -72,4 +73,13 @@ export function applyStyle(style: Style): void {
   if (style === 'ledger') document.documentElement.removeAttribute('data-style')
   else document.documentElement.setAttribute('data-style', style)
   document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.setAttribute('href', FAVICONS[style])
+}
+
+// The newest release whose "what's new" this browser has shown, or null for none yet.
+export function seenRelease(): string | null {
+  return read(SEEN_RELEASE_KEY)
+}
+
+export function saveSeenRelease(releaseId: string): void {
+  write(SEEN_RELEASE_KEY, releaseId)
 }
