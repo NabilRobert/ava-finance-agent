@@ -161,7 +161,7 @@ export default {
   admin: {
     title: 'Ruang admin',
     pending: 'Menunggu',
-    pendingSummary: '{people} orang · {businesses} usaha · {members} anggota',
+    pendingSummary: '{people} orang, {businesses} usaha, {members} permintaan bergabung',
     selfWaiting: 'Akunmu sendiri masih menunggu persetujuan. Sementara itu, kamu tetap bisa meninjau yang lain.',
     emptyPeople: 'Tidak ada yang menunggu.',
     emptyBusinesses: 'Tidak ada usaha yang menunggu.',

@@ -160,7 +160,7 @@ const pages: typeof pagesId = {
   admin: {
     title: '管理',
     pending: '承認待ち',
-    pendingSummary: '利用者 {people}・事業 {businesses}・メンバー {members}',
+    pendingSummary: '{people}人、事業{businesses}件、参加申請{members}件',
     selfWaiting: 'あなた自身のアカウントはまだ承認待ちです。その間、ほかの申請を確認できます。',
     emptyPeople: '承認待ちの人はいません。',
     emptyBusinesses: '承認待ちの事業はありません。',
