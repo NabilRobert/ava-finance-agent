@@ -8,39 +8,21 @@ import { useI18n } from 'vue-i18n'
 import { dayAndTime } from '@/lib/month'
 import { changeEntry, deleteEntry } from '@/lib/entries'
 import { failureMessage } from '@/lib/failure'
-import { amountFromInput, formatMoney } from '@/lib/money'
-import type { Entry, EntryChanges } from '@/lib/types'
+import { changesFrom, editedFrom, type EditedEntry } from '@/lib/entryForm'
+import { amountFromInput } from '@/lib/money'
+import type { Entry } from '@/lib/types'
 import BusyLabel from '@/components/BusyLabel.vue'
 import OverlayPanel from '@/components/OverlayPanel.vue'
 import ReceiptRows from '@/components/receipts/ReceiptRows.vue'
-import EntryFields, { type EditedEntry } from './EntryFields.vue'
+import EntryFields from './EntryFields.vue'
 
 const props = defineProps<{ entry: Entry; businessId: string | null }>()
 const emit = defineEmits<{ close: []; changed: [entry?: Entry]; deleted: []; view: [index: number] }>()
 const { t, locale } = useI18n()
-const edited = ref<EditedEntry>({
-  name: props.entry.transaction_name,
-  amount: formatMoney(props.entry.amount_minor, props.entry.currency).replace(/^(Rp|¥)\s?/, ''),
-  date: props.entry.occurred_on,
-  time: props.entry.occurred_time ?? '',
-  direction: props.entry.direction,
-  category: props.entry.category ?? '',
-})
+const edited = ref<EditedEntry>(editedFrom(props.entry))
 const isSaving = ref(false)
 const isConfirming = ref(false)
 const problem = ref('')
-
-function changesFrom(form: EditedEntry, amount: number): EntryChanges {
-  const changes: EntryChanges = {
-    transaction_name: form.name.trim(),
-    amount_minor: amount,
-    occurred_on: form.date,
-    direction: form.direction,
-  }
-  if (form.category) changes.category = form.category
-  if (form.time) changes.occurred_time = form.time
-  return changes
-}
 
 async function run(work: () => Promise<void>): Promise<void> {
   isSaving.value = true
@@ -99,7 +81,7 @@ async function remove(): Promise<void> {
           <X class="size-5" aria-hidden="true" />
         </button>
       </div>
-      <EntryFields v-model="edited" />
+      <EntryFields v-model="edited" :currency="entry.currency" />
       <ReceiptRows :entry="entry" :business-id="businessId" @view="emit('view', $event)" @changed="emit('changed')" />
       <p v-if="problem" class="m-0 text-sm text-neg" role="alert">{{ problem }}</p>
       <div

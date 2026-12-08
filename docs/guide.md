@@ -644,6 +644,24 @@ flowchart TD
     message, what Yosan read or answered, and the draft or entry it became
     (`src/ava/activity_details.py: shown_details`, shown by
     `web/src/components/admin/RequestDetails.vue`). Everyone else's stay metadata only.
+    The page reads as stories: a draft and the Save that kept it are one row
+    (`web/src/lib/activityStories.ts: buildStories`), joined by
+    `chat_messages.confirm_request_id` (migration 0029, set in
+    `src/ava/api_chat.py: record_saved_draft`), with what it came to in plain words
+    (`outcomeOf`) and what the person changed before saving (`changesBetween`). People
+    who may show come with their name, @username and user id
+    (`src/ava/activity_details.py: shown_people`); the side column counts each
+    person's requests, saves, refusals and failures (`src/ava/activity_people.py`).
+    The list can be cut to one person, to one category (`src/ava/activity_category.py`:
+    only among requests that may show in full), or to one request looked up by its id
+    at any age, which brings its save along (`src/ava/activity.py: _linked_saves`).
+    A story that ended in a saved entry of someone on agreement v4 has a "Fix entry"
+    button: `components/entries/EntryFormPanel.vue` (reusable: the caller gives the
+    entry, the words and what saving does) calls `PATCH /api/admin/entries/{id}`
+    (`src/web/routes_entry_fixes.py`), which forwards to
+    `src/ava/api_entry_fixes.py` and `src/ava/entry_fixes.py: fix_entry`. The fix is
+    recorded in `entry_fixes` (migration 0030), and the owner gets one Telegram line
+    (`src/bot/fix_notice.py`, sent through `WebState.tell_person`).
 14. **The offline suite** (D34, `make evals`): `src/evals/__main__.py: run`
     seeds the synthetic owners (`src/world/seed.py`), builds the cases
     (`src/evals/cases.py: build_cases`) and runs the Inspect task
@@ -658,9 +676,10 @@ flowchart TD
     screen reads whose link it is first (`POST /api/login/link/preview`, Yosan's
     `src/ava/web_signin.py: preview_signin_token`).
 16. **The user agreement** (D35): Yosan keeps nothing about a newcomer until they
-    accept. The texts are `src/ava/agreement/texts/v3.id.md` (binding),
-    `v3.en.md` and `v3.ja.md` (translations, D41; v3 adds that the admin page shows
-    messages and entries to fix problems), with the operator's name and contact filled in from
+    accept. The texts are `src/ava/agreement/texts/v4.id.md` (binding),
+    `v4.en.md` and `v4.ja.md` (translations, D41; v3 added that the admin page shows
+    messages and entries to fix problems, v4 that the admin may fix a saved entry and
+    the person is told), with the operator's name and contact filled in from
     `AVA_OPERATOR_NAME` and `AVA_OPERATOR_CONTACT`
     (`src/ava/agreement/__init__.py: agreement_text`, served by
     `src/ava/api_agreement.py`). After sign-in, `App.vue` shows
@@ -675,6 +694,16 @@ flowchart TD
     as a newcomer signs out; anyone else keeps their data and may delete it.
     `/terms` (`web/src/pages/TermsPage.vue`) shows the text to anyone; the
     Markdown is read into blocks by `web/src/lib/agreement.ts`, never set as HTML.
+17. **Wawasan's span** (D46): `web/src/pages/InsightsPage.vue` keeps a span and a
+    grain (one bar per day, month or year) in the address (`?from=…&to=…&grain=…`,
+    `web/src/lib/dateRange.ts: rangeFromQuery`). They're picked on
+    `components/range/RangePicker.vue`: quick ranges (`presets`), the grain, and
+    `RangeCalendar.vue`, which hands days, months or years to `RangeGrid.vue` to drag
+    across (or tap the start, then the end). The page asks
+    `GET /api/entries/totals` (`src/web/routes_entries.py`) → Yosan's
+    `src/ava/api_entry_totals.py`, which sums in SQL (`src/ava/entry_totals.py`):
+    per period for the bars (`components/PeriodBars.vue`), and per category for the
+    span or the bar picked, compared with the span just before it.
 
 ## The flow of a conversation: one Ask thread on Telegram and the web
 
@@ -817,6 +846,9 @@ flowchart LR
 | Channel | Where a message was written (`telegram` or `web`); a request without one stays one-shot | `src/ava/content/chat_tables.py: ChatChannel` |
 | Offline suite | Questions with known answers asked of a real Yosan before a release, graded like live requests, with a gate that fails when she gets worse | `src/evals/` |
 | Regression gate | The rule that says a new run is worse than a baseline by more than chance (a pooled z-test, or a case that broke completely) | `src/evals/gate.py: compare` |
+| Story | On Proses Yosan, one request with the Save that kept its draft, shown as one row with its outcome in plain words | `web/src/lib/activityStories.ts`, `src/ava/activity.py` |
+| Entry fix | The admin correcting a saved entry Yosan read wrong, from its story on Proses Yosan; only for people on agreement v4, recorded with before and after, and the owner is told on Telegram | `src/ava/entry_fixes.py`, `src/web/routes_entry_fixes.py`, `web/src/components/entries/EntryFormPanel.vue` |
+| Request lookup | Pasting a request's id on Proses Yosan to see that request, at any age and whatever the other filters say, with its save | `web/src/components/admin/RequestLookup.vue`, `src/ava/activity.py: _request_rows` |
 | Grade | One check's verdict on one request (passed or not, and the AI judge's 1-5 score), kept in the `grades` table, never with the text | `src/ava/graders.py`, `src/ava/judge.py` |
 | AI judge | A model that scores a sample of answers after they're sent, from what the answer model saw | `src/ava/judge.py` |
 | Step span | One step of a request (gate, generate, judge...) as a span in agent-observability's viewer, under the request's span | `src/ava/recording.py: Recorder.step` |
@@ -830,7 +862,7 @@ flowchart LR
 | dlt | The open-source loading library the ingest runs on (D45): it reads the source after a cursor, writes the lake and merges into the warehouse | `src/pipeline/ingest/run.py` |
 | Merge on the key | dlt's load into a raw table: a row with a known key replaces the stored one, the newest `updated_at` first when a load has two | `run.py: lake_files` |
 | Lake | Parquet files holding every row the ingest read, written before the warehouse loads; the warehouse is loaded from them | `run.py: LAKE_LAYOUT` |
-| Loading state | What a web page shows while its data is on the way. A first visit or a new scope shows placeholders the size of what's coming (`LoadingBlock`: card, donut, bars, rows, the Ask thread). A switch (Home's period, Insights' month) keeps what's shown, faded (the `refreshing` style), until the new figures land, and a late answer never replaces a newer one | `web/src/components/LoadingBlock.vue`, `web/src/pages/HomePage.vue: loadPeriod` |
+| Loading state | What a web page shows while its data is on the way. A first visit or a new scope shows placeholders the size of what's coming (`LoadingBlock`: card, donut, bars, rows, the Ask thread). A switch (Home's period, the bar picked on Insights) keeps what's shown, faded (the `refreshing` style), until the new figures land, and a late answer never replaces a newer one | `web/src/components/LoadingBlock.vue`, `web/src/pages/HomePage.vue: loadPeriod` |
 | Raw table | An exact copy of a source table in the warehouse (`raw_requests`, …) | `sources.py: raw_table_ddl` |
 | Backfill | Re-reading a fixed time range; it never moves the cursor | `run.py: backfill` |
 | Deletion row | Yosan's note that an owner's data was deleted; the ingest deletes its own copy from it | `writer.py: delete_owner_metadata`, `warehouse.py: apply_deletions` |
@@ -862,6 +894,8 @@ flowchart LR
 | Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction, so a salary never counts as spending. Yosan stores rupiah only for now; the rules already read yen (see Currency mark) | `ledger_entries.direction`, `entries.py` |
 | Currency mark | What in a message names its currency: `Rp`, `IDR`, `rupiah` or `perak` for rupiah; `¥`, `yen`, `円` or `JPY` for yen. Plain digits with no mark have currency `None`, filled in from the person's home currency | `src/ava/parsing/amount.py: find_amounts`, `Currency` |
 | Home currency | The currency a person's plain amounts are read in, rupiah or yen; set by the bot's question or the Account page; a business ledger is always rupiah | `users.home_currency`, `src/ava/owners.py`, `src/ava/api_currency.py` |
+| Grain | How much one bar on Wawasan counts: a day, a month or a year. A span of more than 366 days can't be shown by day | `web/src/lib/dateRange.ts`, `src/ava/entry_totals.py: Grain` |
+| Span picker | The button on Wawasan that names the span in view and opens quick ranges, the grain and a calendar to drag across; reusable on any page that shows a span | `web/src/components/range/RangePicker.vue`, `RangeCalendar.vue`, `RangeGrid.vue` |
 | Rp / ¥ switch | The control on Home, Entries and Insights that picks which currency's totals and charts to show; it appears only when there are entries in both | `web/src/components/CurrencySwitch.vue`, `web/src/lib/currency.ts` |
 | Implied rupiah | Rupiah read from Indonesian shorthand alone (`25rb`, `lima ribu`, `goceng`), with no mark; a person whose home is yen is asked to confirm it | `FoundAmount.is_currency_implied`, `ParsedEntry.is_currency_implied` |
 | Whole yen / whole rupiah | `amount_minor` holds whole units: neither currency has cents in use, so ¥1,200 is 1200 and Rp25.000 is 25000 | `parsing/message.py: ParsedEntry` |
@@ -931,6 +965,9 @@ flowchart LR
   `lines_id.py` and `lines_ja.py`, in the same order. That list feeds both
   `/help` and the menu Telegram shows on "/", which the bot sets each time it
   starts, once per language (`src/bot/app.py: publish_commands`).
+- **Add a quick range to the span picker:** a key and its range in `presets`
+  (`web/src/lib/dateRange.ts`), its name under `range.presets` in each of
+  `web/src/i18n/{id,en,ja}/range.ts`, and a case in `web/tests/dateRange.test.ts`.
 - **Announce a release in "What's new":** add it first in `RELEASES` in
   `web/src/lib/whatsNew.ts` (its date as the id, a key and an icon per change), and its
   words under `whatsNew.releases.<id>` in `web/src/i18n/{id,en,ja}/whatsnew.ts`. Every

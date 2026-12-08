@@ -4,6 +4,7 @@
 // Yosan read from it (or its answer), and the draft as it waits or the entry as saved.
 import { computed } from 'vue'
 import type { ActivityDetails, EntryShape } from '@/lib/activity'
+import { changesBetween } from '@/lib/activityStories'
 import { formatMoney } from '@/lib/money'
 
 const props = defineProps<{ details: ActivityDetails }>()
@@ -25,6 +26,8 @@ const rows = computed(() => {
   const shown: { label: string; text: string }[] = []
   if (props.details.read) shown.push({ label: 'activity.details.read', text: line(props.details.read) })
   if (props.details.draft) shown.push({ label: 'activity.details.draftNow', text: line(props.details.draft) })
+  const changed = changesBetween(props.details.read, props.details.entry)
+  if (changed.length) shown.push({ label: 'activity.details.changed', text: changed.join(' · ') })
   if (props.details.entry) shown.push({ label: 'activity.details.entryNow', text: line(props.details.entry) })
   return shown
 })

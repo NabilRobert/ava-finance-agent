@@ -1,8 +1,9 @@
 """Ava's activity route for the admin's dashboard (D33): what she did, never what was said,
 except on the admin's own requests, which show in full for finding bugs (activity_details.py).
 
-GET /v1/admin/activity   the window's summary and its latest requests, with their steps
-                         and grades
+GET /v1/admin/activity   the window's summary, its people, and its latest requests with
+                         their steps and grades; or one person's, one category's
+                         (among requests that may show in full), or one request by id
 
 Both keys, as on every admin route (src/ava/api_people.py: admin_only).
 """
@@ -15,12 +16,14 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
 from ava.activity import ActivityQuery, AdminViewer, recent, summary
+from ava.activity_people import people_summary
 from ava.api_people import admin_only
 from ava.api_shared import state_of
 from ava.metadata.vocabulary import RequestKind
 
 MAX_HOURS = 24 * 7  # a week: the dashboard looks back, the warehouse keeps history
 MAX_REQUESTS = 200
+MAX_CATEGORY_CHARS = 40  # the category columns' width (content/tables.py)
 
 router = APIRouter(prefix="/v1/admin/activity", dependencies=[Depends(admin_only)])
 
@@ -32,6 +35,9 @@ class ActivityFilter(BaseModel):
     only_problems: bool = False
     # The admin's own user id, from the web back end's session: their requests show in full.
     viewer_user_id: uuid.UUID | None = None
+    user_id: uuid.UUID | None = None  # one person's requests
+    request_id: uuid.UUID | None = None  # one request, looked up by its id at any age
+    category: str | None = Field(default=None, max_length=MAX_CATEGORY_CHARS)
 
 
 @router.get("")
@@ -45,6 +51,9 @@ async def activity(
         activity_filter.limit,
         activity_filter.kind.value if activity_filter.kind else None,
         activity_filter.only_problems,
+        activity_filter.user_id,
+        activity_filter.request_id,
+        activity_filter.category,
     )
     viewer = None
     if activity_filter.viewer_user_id is not None:
@@ -54,5 +63,6 @@ async def activity(
             "since": since,
             "spend_cap_usd": state.services.spend_cap_usd,
             "summary": await summary(connection, since),
+            "people": await people_summary(connection, since, activity_filter.viewer_user_id),
             "requests": await recent(connection, query, viewer),
         }

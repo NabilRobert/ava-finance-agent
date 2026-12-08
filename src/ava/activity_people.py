@@ -1,0 +1,53 @@
+"""Proses Yosan's people: for the window, each person's requests, how many entries they
+saved, and how many were refused or failed (D33, 2026-12-08). A person shows by name only
+where their requests may show in full (activity_details.py: shown_people); everyone else
+by the short tag from their id.
+"""
+
+import uuid
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from ava.activity import TAG_LENGTH
+from ava.activity_details import shown_people
+from ava.metadata.tables import requests
+
+MAX_PEOPLE = 50  # the most active first; enough for a test version open by invitation
+
+
+async def people_summary(
+    connection: AsyncConnection, since: Any, admin_id: uuid.UUID | None
+) -> list[dict[str, Any]]:
+    """Each person with requests since `since`: their counts, the most active first."""
+    saved = func.count().filter(requests.c.kind == "confirm", requests.c.status == "succeeded")
+    rows = (
+        await connection.execute(
+            select(
+                requests.c.user_id,
+                func.count().label("requests"),
+                saved.label("saved"),
+                func.count().filter(requests.c.status == "refused").label("refused"),
+                func.count().filter(requests.c.status == "failed").label("failed"),
+            )
+            .where(requests.c.started_at >= since, requests.c.user_id.is_not(None))
+            .group_by(requests.c.user_id)
+            .order_by(func.count().desc())
+            .limit(MAX_PEOPLE)
+        )
+    ).mappings()
+    counted = list(rows)
+    user_ids = {row["user_id"] for row in counted}
+    names = await shown_people(connection, admin_id, user_ids) if admin_id else {}
+    return [
+        {
+            "who": row["user_id"].hex[:TAG_LENGTH],
+            "person": names.get(row["user_id"]),
+            "requests": row["requests"],
+            "saved": row["saved"],
+            "refused": row["refused"],
+            "failed": row["failed"],
+        }
+        for row in counted
+    ]

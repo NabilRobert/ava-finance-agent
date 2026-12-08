@@ -1,0 +1,27 @@
+"""The admin's fixes to someone's saved entry (D33 addendum, agreement v4).
+
+One row per fix: who made it, when, and each changed field before and after. Content,
+like the entry it belongs to: row-level security keeps it in its owner's scope
+(migration 0030), and deleting the entry deletes its fixes.
+"""
+
+from sqlalchemy import Column, DateTime, ForeignKey, Index, Table, Uuid
+from sqlalchemy.dialects.postgresql import JSONB
+
+from ava.schema import metadata
+
+entry_fixes = Table(
+    "entry_fixes",
+    metadata,
+    Column("fix_id", Uuid, primary_key=True),
+    Column(
+        "entry_id", Uuid, ForeignKey("ledger_entries.entry_id", ondelete="CASCADE"), nullable=False
+    ),
+    Column("user_id", Uuid, nullable=False),  # the entry's owner, for the policy
+    Column("business_id", Uuid, nullable=True),
+    Column("admin_id", Uuid, nullable=False),
+    Column("fixed_at", DateTime(timezone=True), nullable=False),
+    # {"category": {"before": "Makan", "after": "Hiburan"}, ...}
+    Column("changes", JSONB, nullable=False),
+    Index("entry_fixes_entry", "entry_id", "fixed_at"),
+)

@@ -11,6 +11,18 @@ export function formatMoney(amountMinor: number, currency: string = 'IDR'): stri
   return `Rp${rupiah.format(amountMinor)}`
 }
 
+const SYMBOLS: Record<Currency, string> = { IDR: 'Rp', JPY: '¥' }
+export const CURRENCIES = Object.keys(SYMBOLS) as Currency[] // Yosan's currencies, in this order
+
+export function currencySymbol(currency: string): string {
+  return SYMBOLS[currency as Currency] ?? currency
+}
+
+// An amount as a form field holds it, without its symbol: "87.500", or "1,200" for yen.
+export function amountForInput(amountMinor: number, currency: string): string {
+  return formatMoney(amountMinor, currency).slice(currencySymbol(currency).length)
+}
+
 // "35.000", "35000" or "Rp 35.000" typed into the form → 35000; anything else → null.
 export function rupiahFromInput(text: string): number | null {
   return wholeAmount(text.replace(/^\s*rp\s*/i, '').replace(/[.\s]/g, ''))

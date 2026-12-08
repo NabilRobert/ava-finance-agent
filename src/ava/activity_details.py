@@ -19,13 +19,14 @@ import uuid
 from collections import defaultdict
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.agreement.acceptance import accepted_required_version
 from ava.chat import Thread, open_body, person_key, scope_to_thread
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.chat_tables import chat_messages
-from ava.content.tables import entry_drafts, ledger_entries
+from ava.content.tables import entry_drafts, ledger_entries, users
 from ava.draft_changes import shown_draft
 from ava.entries import ENTRY_COLUMNS
 
@@ -70,9 +71,13 @@ async def _from_thread(
     entries: dict[uuid.UUID, uuid.UUID] = {}
     for row in rows.mappings():
         body = open_body(key, row["message_id"], row["sealed_body"]) if row["sealed_body"] else {}
+        saved_by = row["confirm_request_id"]
         details[row["request_id"]] = {
             **_what_was_said(body),
             "outcome": str(row["outcome"]) if row["outcome"] else None,
+            "channel": str(row["channel"]),
+            # The save request of this draft (migration 0029): the story's last step.
+            "confirm_request_id": str(saved_by) if saved_by else None,
         }
         if row["entry_id"] is not None:
             entries[row["request_id"]] = row["entry_id"]
@@ -125,12 +130,42 @@ async def _who_agreed(connection: AsyncConnection, user_ids: set[uuid.UUID]) -> 
     return set(rows.scalars())
 
 
-async def shown_details(
-    connection: AsyncConnection, master_key: bytes, admin_id: uuid.UUID, rows: list[Any]
+async def shown_people(
+    connection: AsyncConnection, admin_id: uuid.UUID, user_ids: set[uuid.UUID]
 ) -> dict[uuid.UUID, dict[str, Any]]:
-    """The details of the requests in `rows` that may show in full, by request id."""
-    people = {row["user_id"] for row in rows if row["user_id"] is not None}
-    shown = await _who_agreed(connection, people) | {admin_id}
+    """Who among `user_ids` may show in full (the admin, and people on v3), with their
+    Telegram name and @username, by user id, and whether the admin may fix their entries:
+    the same gate as their own edits, so they must be on the newest agreement (v4, which
+    tells them about fixes; src/ava/entry_fixes.py)."""
+    shown = await _who_agreed(connection, user_ids) | ({admin_id} & user_ids)
+    if not shown:
+        return {}
+    rows = await connection.execute(
+        select(
+            users.c.user_id,
+            users.c.display_name,
+            users.c.username,
+            # As the gate (gates.py: check_people): a person without Telegram signs nothing.
+            or_(
+                users.c.telegram_user_id.is_(None), accepted_required_version(users.c.user_id)
+            ).label("can_fix"),
+        ).where(users.c.user_id.in_(shown))
+    )
+    return {
+        row.user_id: {
+            "user_id": str(row.user_id),
+            "display_name": row.display_name,
+            "username": row.username,
+            "can_fix": bool(row.can_fix),
+        }
+        for row in rows
+    }
+
+
+async def shown_details(
+    connection: AsyncConnection, master_key: bytes, shown: set[uuid.UUID], rows: list[Any]
+) -> dict[uuid.UUID, dict[str, Any]]:
+    """The details of the requests in `rows` made by people in `shown`, by request id."""
     by_thread: dict[Thread, list[uuid.UUID]] = defaultdict(list)
     for row in rows:
         if row["user_id"] in shown:

@@ -56,6 +56,8 @@ class Web:
     csrf_token: str = ""
     # (Telegram id, language) of each first setup sent on approval (D43).
     setups_sent: list[tuple[int, str | None]] = field(default_factory=list[tuple[int, str | None]])
+    # (Telegram id, text) of each line sent to one person, such as a fix notice.
+    told: list[tuple[int, str]] = field(default_factory=list[tuple[int, str]])
 
     async def sign_in(self, telegram_id: int, accept: bool = True) -> dict[str, Any]:
         """Signs in, and accepts the agreement as a newcomer would (D35) unless told not to."""
@@ -127,7 +129,12 @@ async def web_for(ava: httpx.AsyncClient) -> AsyncGenerator[Web]:
     async def record_setup(telegram_user_id: int, language: str | None) -> None:
         setups_sent.append((telegram_user_id, language))
 
-    app = create_web_app(settings, ava, record, record_setup)
+    told: list[tuple[int, str]] = []
+
+    async def record_told(telegram_user_id: int, text: str) -> None:
+        told.append((telegram_user_id, text))
+
+    app = create_web_app(settings, ava, record, record_setup, record_told)
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="https://web") as browser:
-        yield Web(browser, ava, notices, setups_sent=setups_sent)
+        yield Web(browser, ava, notices, setups_sent=setups_sent, told=told)

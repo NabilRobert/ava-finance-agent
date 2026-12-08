@@ -54,6 +54,7 @@ Every decision, with its status; add a row with each new one.
 | [D43](#d43-a-first-setup-after-approval-language-currency-summary-time-time-zone-settled-2026-12-07) | A first setup after approval: language, currency, summary time, time zone | settled 2026-12-07 |
 | [D44](#d44-backups-stay-on-the-server-and-the-mac-pulls-a-copy-each-day-settled-2026-12-07) | Backups stay on the server, and the Mac pulls a copy each day | settled 2026-12-07 |
 | [D45](#d45-the-ingest-runs-on-dlt-deletions-the-audit-and-the-compaction-stay-ours-settled-2026-12-07) | The ingest runs on dlt; deletions, the audit and the compaction stay ours | settled 2026-12-07 |
+| [D46](#d46-wawasan-shows-any-span-by-day-month-or-year-picked-by-dragging-across-a-calendar-settled-2026-12-08) | Wawasan shows any span by day, month or year, picked by dragging across a calendar | settled 2026-12-08 |
 
 ## D1: Ava is a separate service in this repo (settled 2026-12-03; replaced by D19, then D38)
 
@@ -939,6 +940,35 @@ can ask (it passes the admin's id). Beat: showing everyone's at once, which woul
 what v2 told people; and keeping it to the admin's own requests, which shows too little
 to fix other people's problems.
 
+**Addendum (2026-12-08): stories, people and finding one request.** The page now
+answers "who asked, and what did Yosan do about it". A draft and the Save that kept it
+show as one story: migration 0029 adds `chat_messages.confirm_request_id`, the save's
+request id, set when the draft is saved. Each story says what it came to in plain words
+and what the person changed before saving. People who may show in full (the admin, and
+people on v3) show by name, @username and user id; everyone else stays a six-character
+tag. A side column counts each person's requests, saves, refusals and failures. The list
+can be cut to one person, to one category, or to one request pasted by its id, at any age,
+which brings its save along. A category is content, so it finds only requests that may
+show in full: listing a hidden person's request under "Hiburan" would tell what they spent
+on. It reads up to 200 requests to fill a page, so a rare category in a busy week may show
+fewer than are there. Beat: searching the traces (they hold no content, by D26, so no
+names or categories); and a full-text search over messages (more than bug fixing needs,
+and it would read every sealed message).
+
+**Addendum (2026-12-08): the admin fixes an entry.** From a story on Proses Yosan the
+admin can fix the saved entry it ended in: its name, amount, category, date or time, the
+fields Yosan reads from a message. Not its kind, and never a delete. Only for people on
+agreement v4 (D35), which says so. Whose entry it is comes from the story's request row,
+never the browser; the owner passes the same gates as for their own edit, and the change
+runs through the same code (`src/ava/entry_fixes.py`). Each fix keeps who, when, and each
+field before and after in `entry_fixes` (migration 0030): content, row-locked to its
+owner, deleted with the entry. The web back end then sends the owner one Telegram line
+saying what changed, in their language (`src/bot/fix_notice.py`), unless the owner is the
+admin. Beat: "act as" the person (a support login sees and does everything they can, far
+more than fixing a misread entry); fixes with no record (nobody could tell later what the
+admin changed); and fixing drafts too (a draft waits for the person's own ✅, and they can
+already change it).
+
 ## D34: The offline suite asks a real Ava questions with known answers (settled 2026-12-06)
 
 **Context:** D33 grades live requests, but nothing checked Ava before a
@@ -1065,6 +1095,12 @@ person's messages to Yosan, its replies and the entries made from them, to find 
 problems, and never photos or files. It needs acceptance, so everyone is asked again, with
 a line in the bot's summary; until a person accepts, their requests stay metadata only
 (D33 addendum).
+
+**Addendum (2026-12-08): version 4.** A new clause, "Fixes by the operator": when Yosan
+read an entry wrong, the operator may fix that saved entry's name, amount, category, date
+or time; never delete it. Yosan tells the person on Telegram what changed and keeps a
+record of each fix with the entry. The right to correct now notes that a fixed entry can
+still be changed or deleted by its owner. It needs acceptance, like v3.
 
 ## D36: Ava keeps each person's Telegram name to show back to them (settled 2026-12-06)
 
@@ -1428,3 +1464,31 @@ every pass bar before the switch.
   - one guarantee is weaker: the deletions now run just after the load, not in the
     same transaction, so a run that stops between the two leaves a deleted owner's rows
     until the next run, which re-applies every deletion.
+
+## D46: Wawasan shows any span by day, month or year, picked by dragging across a calendar (settled 2026-12-08)
+
+**Context:** asked for Wawasan filters "by day, month, year", and to "drag so from this
+day on this month to that day on that month. and this month to that month". Wawasan
+offered only the last 6 or 12 months, by month, and added up a month's categories in the
+browser from the full entry list.
+
+**Decision:**
+- **A span and a grain.** Any span of days, and one bar per day, month or year. The span
+  and grain live in the address, so a reload or a shared link keeps them. Quick ranges:
+  this month, last month, the last 3, 6 or 12 months, this year, last year, all time
+  (from the oldest entry). A quick range brings the grain that reads best; more than 366
+  days can't be shown by day (Yosan refuses it, the picker moves to months).
+- **Dragging across a calendar.** Days show two months side by side; months a year; years
+  twelve at a time. Drag from start to end, or tap the start, page, and tap the end, so a
+  span can run as far as needed and works the same with a finger.
+- **The categories** cover the span, or the bar picked, and compare with the span (or the
+  period) just before it.
+- **Yosan sums it** (`GET /v1/entries/totals`): per period and per category in SQL, never
+  across currencies, so a year of entries never reaches the browser.
+- **Built, not a library:** the calendar is about 300 lines in three reusable parts
+  (`RangeGrid` knows only cells, `RangeCalendar` makes them days, months or years,
+  `RangePicker` adds the quick ranges). Beat: `@vuepic/vue-datepicker` (MIT, maintained,
+  fully themeable, with day, month and year ranges) because drag-to-select isn't built in
+  and adding it means working around its click handling; `v-calendar` for the same reason
+  and slower releases. Asked and settled: build our own.
+

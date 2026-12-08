@@ -1,4 +1,4 @@
-"""What the web back end's routes share: settings, the Ava client, and the admin notice."""
+"""What the web back end's routes share: settings, the Ava client, and Telegram notices."""
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -17,6 +17,15 @@ NotifyAdmin = Callable[[str], Awaitable[None]]
 StartSetup = Callable[[int, str | None], Awaitable[None]]
 
 
+# Sends one person one plain line on Telegram: their Telegram id and the text. Used to
+# tell someone the admin fixed their entry (agreement v4 promises it).
+TellPerson = Callable[[int, str], Awaitable[None]]
+
+
+async def _no_message(_telegram_user_id: int, _text: str) -> None:
+    return None
+
+
 async def _no_setup_message(_telegram_user_id: int, _language: str | None) -> None:
     return None
 
@@ -27,6 +36,7 @@ class WebState:
     ava: AvaClient
     notify_admin: NotifyAdmin
     start_setup: StartSetup = _no_setup_message
+    tell_person: TellPerson = _no_message
 
 
 def web_state(request: Request) -> WebState:

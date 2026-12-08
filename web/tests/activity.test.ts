@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import { dollars, duration, type Activity } from '@/lib/activity'
@@ -27,6 +27,7 @@ const ACTIVITY: Activity = {
     grades: [{ grader: 'numbers_from_tools', graded: 4, passed: 3, average_score: null }],
     feedback: { up: 2 },
   },
+  people: [],
   requests: [
     {
       request_id: 'r1',
@@ -65,7 +66,14 @@ describe('the activity dashboard', () => {
     vi.mocked(api.getJson).mockResolvedValue(ACTIVITY)
     const page = mount(ActivityPage, { global: { stubs: { RouterLink: true } } })
     await flushPromises()
-    expect(api.getJson).toHaveBeenCalledWith('/api/admin/activity', { hours: 24, kind: '', only_problems: '' })
+    expect(api.getJson).toHaveBeenCalledWith('/api/admin/activity', {
+      hours: 24,
+      kind: '',
+      only_problems: '',
+      user_id: '',
+      request_id: '',
+      category: '',
+    })
     expect(page.get('[data-test=activity-stats]').text()).toContain('1 failed')
     expect(page.get('[data-test=request-row]').text()).toContain('Figures from entries')
   })
@@ -86,7 +94,14 @@ describe('the activity dashboard', () => {
     await flushPromises()
     await page.get('[role=switch]').trigger('click')
     await flushPromises()
-    expect(api.getJson).toHaveBeenLastCalledWith('/api/admin/activity', { hours: 24, kind: '', only_problems: 'true' })
+    expect(api.getJson).toHaveBeenLastCalledWith('/api/admin/activity', {
+      hours: 24,
+      kind: '',
+      only_problems: 'true',
+      user_id: '',
+      request_id: '',
+      category: '',
+    })
   })
 })
 
@@ -97,4 +112,46 @@ describe('how the dashboard writes numbers', () => {
     expect(duration(2400, 'id')).toBe('2,4 dtk')
     expect(duration(380, 'en')).toBe('380 ms')
   })
+
+  it('asks for one person and one category when they are picked', async () => {
+    const sari = { user_id: 'a9617e34-5f54-4321-b38d-c55671e8d972', display_name: 'Sari', username: 'sari' }
+    const people = [
+      { who: 'a9617e', person: sari, requests: 2, saved: 1, refused: 0, failed: 0 },
+      { who: 'ffeedd', person: null, requests: 1, saved: 0, refused: 0, failed: 0 },
+    ]
+    vi.mocked(api.getJson).mockResolvedValue({ ...ACTIVITY, people })
+    const page = mount(ActivityPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    await pick(page, 'Person', 'Sari')
+    await pick(page, 'Category', 'Hiburan')
+    expect(api.getJson).toHaveBeenLastCalledWith('/api/admin/activity', {
+      hours: 24,
+      kind: '',
+      only_problems: '',
+      user_id: sari.user_id,
+      request_id: '',
+      category: 'Hiburan',
+    })
+  })
+
+  it('offers only people who show by name, since everyone else is a tag', async () => {
+    const people = [{ who: 'ffeedd', person: null, requests: 1, saved: 0, refused: 0, failed: 0 }]
+    vi.mocked(api.getJson).mockResolvedValue({ ...ACTIVITY, people })
+    const page = mount(ActivityPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    await page.get('button[aria-label=Person]').trigger('click')
+    expect(
+      page
+        .get('[role=listbox][aria-label=Person]')
+        .findAll('[role=option]')
+        .map((option) => option.text()),
+    ).toEqual(['Everyone'])
+  })
 })
+
+async function pick(page: VueWrapper, label: string, option: string): Promise<void> {
+  await page.get(`button[aria-label=${label}]`).trigger('click')
+  const options = page.get(`[role=listbox][aria-label=${label}]`).findAll('[role=option]')
+  await options.find((candidate) => candidate.text() === option)?.trigger('click')
+  await flushPromises()
+}

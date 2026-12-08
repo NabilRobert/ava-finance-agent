@@ -25,6 +25,7 @@ from ava.api_shared import AvaState, CallerKey, refusal_of, state_of
 from ava.ask import Recall
 from ava.chat import (
     Exchange,
+    Saved,
     Thread,
     draft_outcome,
     keep_exchange,
@@ -159,6 +160,8 @@ async def record_saved_draft(
     if result.get("status") != "saved":
         return
     entry_id = uuid.UUID(str(result["entry_id"]))
+    saved_by = uuid.UUID(str(result["request_id"])) if result.get("request_id") else None
     async with state.engine.begin() as connection:
         await scope_to_thread(connection, thread)
-        await mark_draft(connection, thread.user_id, draft_id, DraftOutcome.SAVED, entry_id)
+        saved = Saved(entry_id, saved_by)
+        await mark_draft(connection, thread.user_id, draft_id, DraftOutcome.SAVED, saved)

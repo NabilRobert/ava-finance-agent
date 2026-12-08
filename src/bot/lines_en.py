@@ -131,4 +131,12 @@ EN = Lines(
         "/summary on or /summary off: your day in numbers, every day at "
         "the time you pick on the Account page."
     ),
+    fix_heading='🛠 The admin fixed your entry "{name}":',
+    fix_fields=(
+        ("transaction_name", "name"),
+        ("amount_minor", "amount"),
+        ("category", "category"),
+        ("occurred_on", "date"),
+        ("occurred_time", "time"),
+    ),
 )

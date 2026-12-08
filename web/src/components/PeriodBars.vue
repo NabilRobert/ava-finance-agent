@@ -1,25 +1,30 @@
 <script setup lang="ts">
-// Months as bars, the design's way: teal bars with one month accented (this month, or
-// the one picked) in a stronger colour and an ink label. One or two series side by side,
-// an optional dashed average, and, when `selected` is bound, a month the person can pick.
-// compact: the phone's version, shorter, single-letter months and no values.
+// Periods as bars, the design's way: teal bars with one period accented (this month, or
+// the one picked) in a stronger colour and an ink label. A period is a day, a month or a
+// year (`grain`), labelled in the person's language. One or two series side by side, an
+// optional dashed average, and, when `selected` is bound, a period the person can pick.
+// compact: the phone's version, shorter, single-letter months and no values. With many
+// bars (a month of days) only every few are labelled, so the labels never overlap.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { shortMonth } from '@/lib/dates'
+import { periodLabel, periodTitle, type Grain } from '@/lib/dateRange'
 import { formatCompact } from '@/lib/money'
+import type { Lang } from '@/lib/preferences'
 
 const HEADROOM = 1.08 // the tallest bar stops short of the top, so its value fits above
+const MOST_LABELS = 12 // more and they'd touch on a phone
 
 export interface BarSeries {
   values: number[]
-  color: string // every month
-  accent: string // the accented month
+  color: string // every period
+  accent: string // the accented period
 }
 
 const props = defineProps<{
-  months: string[] // YYYY-MM
+  periods: string[] // "2026-12-08", "2026-12" or "2026", as the grain writes them
+  grain?: Grain
   series: BarSeries[]
-  accent?: string // the month to accent when none is picked
+  accent?: string // the period to accent when none is picked
   average?: number
   showValues?: boolean
   tall?: boolean
@@ -29,16 +34,20 @@ const props = defineProps<{
 const selected = defineModel<string>('selected')
 const { locale } = useI18n()
 
-const accented = computed(() => selected.value ?? props.accent)
+const grain = computed(() => props.grain ?? 'month')
+const lang = computed(() => locale.value as Lang)
+const accented = computed(() => selected.value || props.accent) // '' picks nothing
+const labelEvery = computed(() => Math.ceil(props.periods.length / MOST_LABELS))
 const top = computed(() => Math.max(1, ...props.series.flatMap((s) => s.values)) * HEADROOM)
 const percent = (value: number): string => `${((value / top.value) * 100).toFixed(1)}%`
 const heightClass = computed(() => {
   if (props.compact) return 'h-[110px] gap-[3px]'
   return props.tall ? 'h-[190px] gap-2.5 border-b border-line' : 'h-[120px] gap-1.5 md:gap-2.5'
 })
-function monthLetter(month: string): string {
-  const name = shortMonth(locale.value, month)
-  return props.compact ? name.charAt(0) : name
+function barLabel(period: string, index: number): string {
+  if (index % labelEvery.value !== 0 && accented.value !== period) return ''
+  const name = periodLabel(period, grain.value, lang.value)
+  return props.compact && grain.value === 'month' ? name.charAt(0) : name
 }
 </script>
 
@@ -51,13 +60,13 @@ function monthLetter(month: string): string {
         :style="{ bottom: percent(average) }"
       />
       <button
-        v-for="(month, index) in months"
+        v-for="(month, index) in periods"
         :key="month"
         class="flex h-full flex-1 flex-col items-center justify-end gap-1 rounded-t-xs transition-colors duration-(--dur-ui)"
         :class="selected !== undefined && selected === month ? 'bg-sunk' : ''"
         :disabled="selected === undefined"
         :aria-pressed="selected === month"
-        :aria-label="shortMonth(locale, month)"
+        :aria-label="periodTitle(month, grain, lang)"
         @click="selected = month"
       >
         <span v-if="showValues && !compact && selected === month" class="text-xs font-semibold whitespace-nowrap">
@@ -75,12 +84,12 @@ function monthLetter(month: string): string {
     </div>
     <div class="flex" :class="compact ? 'gap-[3px]' : 'gap-1.5 md:gap-2.5'" aria-hidden="true">
       <span
-        v-for="month in months"
+        v-for="(month, index) in periods"
         :key="month"
         class="flex-1 text-center text-xs"
         :class="accented === month ? 'font-semibold text-ink' : 'text-muted'"
       >
-        {{ monthLetter(month) }}
+        {{ barLabel(month, index) }}
       </span>
     </div>
   </div>

@@ -14,7 +14,10 @@ export function shownCurrency(available: Currency[]): Currency {
 }
 
 // The currencies the totals hold, so the switch shows only when there is a choice.
-export function currenciesIn(totals: Record<string, Record<string, number>>, months: MonthTotal[] = []): Currency[] {
+export function currenciesIn(
+  totals: Record<string, Record<string, number>>,
+  months: Pick<MonthTotal, 'currency'>[] = [],
+): Currency[] {
   const found = new Set<string>(months.map((month) => month.currency))
   for (const byCurrency of Object.values(totals)) {
     for (const currency of Object.keys(byCurrency)) found.add(currency)

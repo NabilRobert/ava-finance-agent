@@ -28,6 +28,7 @@ CONTENT_TABLES = (
     "category_words",
     "chat_messages",
     "entry_drafts",
+    "entry_fixes",
     "ledger_entries",
     "owner_data_versions",
     "owner_keys",

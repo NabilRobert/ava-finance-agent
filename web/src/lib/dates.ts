@@ -38,14 +38,18 @@ export function greetingKey(today: Date = new Date()): 'morning' | 'midday' | 'a
   return 'evening'
 }
 
-// A date range as the design writes it: "1–5 Desember 2026", or "1 Okt – 5 Des 2026"
-// across months. Dates are read as UTC, so a day never shifts.
+// A date range as the design writes it: "1–5 Desember 2026", "1 Okt – 5 Des 2026" across
+// months, or "1 Okt 2025 – 5 Des 2026" across years. Dates are read as UTC, so a day never
+// shifts.
 export function rangeLabel(lang: Lang, dateFrom: string, dateTo: string): string {
   const [fromMonth, toMonth] = [dateFrom.slice(0, 7), dateTo.slice(0, 7)]
   const [fromDay, toDay] = [Number(dateFrom.slice(8, 10)), Number(dateTo.slice(8, 10))]
   const year = dateTo.slice(0, 4)
   if (lang === 'ja') return japaneseRange(dateFrom, dateTo)
   if (fromMonth === toMonth) return `${fromDay}–${toDay} ${monthName(lang, toMonth)} ${year}`
+  if (dateFrom.slice(0, 4) !== year) {
+    return `${fromDay} ${shortMonth(lang, fromMonth)} ${dateFrom.slice(0, 4)} – ${toDay} ${shortMonth(lang, toMonth)} ${year}`
+  }
   return `${fromDay} ${shortMonth(lang, fromMonth)} – ${toDay} ${shortMonth(lang, toMonth)} ${year}`
 }
 
@@ -54,6 +58,8 @@ export function rangeLabel(lang: Lang, dateFrom: string, dateTo: string): string
 function japaneseRange(dateFrom: string, dateTo: string): string {
   const [fromYear, fromMonth, fromDay] = dateFrom.split('-').map(Number)
   const [, toMonth, toDay] = dateTo.split('-').map(Number)
+  const [toYear] = dateTo.split('-').map(Number)
+  if (toYear !== fromYear) return `${fromYear}年${fromMonth}月${fromDay}日～${toYear}年${toMonth}月${toDay}日`
   const end = fromMonth === toMonth ? `${toDay}日` : `${toMonth}月${toDay}日`
   return `${fromYear}年${fromMonth}月${fromDay}日～${end}`
 }

@@ -126,4 +126,12 @@ JA = Lines(
         "/summary on または /summary off："
         "アカウントページで選んだ時刻に、毎日1日のまとめを送ります。"
     ),
+    fix_heading="🛠 管理者があなたの記録「{name}」を修正しました：",
+    fix_fields=(
+        ("transaction_name", "名前"),
+        ("amount_minor", "金額"),
+        ("category", "カテゴリ"),
+        ("occurred_on", "日付"),
+        ("occurred_time", "時刻"),
+    ),
 )

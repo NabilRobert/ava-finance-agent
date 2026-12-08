@@ -1,6 +1,7 @@
 // What Ava did, for the admin's dashboard (D33): requests, their steps and their grades,
 // as /api/admin/activity returns them. Metadata only: no question, answer or entry.
-import { getJson } from './api'
+import { getJson, patchJson } from './api'
+import type { Entry, EntryChanges } from './types'
 import { LOCALES, type Lang } from './preferences'
 
 export interface ActivityStep {
@@ -37,6 +38,25 @@ export interface ActivityRequest {
   steps: ActivityStep[]
   grades: ActivityGrade[]
   details?: ActivityDetails | null // only for requests that may show in full (agreement v3)
+  person?: ActivityPerson | null // their name and id, only where it may show
+}
+
+// A person on Proses Yosan, where they may show by name (the admin, people on agreement v3).
+export interface ActivityPerson {
+  user_id: string
+  display_name: string | null
+  username: string | null
+  can_fix?: boolean // on the newest agreement (v4): the admin may fix their saved entries
+}
+
+// One person's counts for the window (src/ava/activity_people.py).
+export interface PersonCount {
+  who: string // the short tag from their id
+  person: ActivityPerson | null
+  requests: number
+  saved: number
+  refused: number
+  failed: number
 }
 
 // An entry or draft as the details show it: what Yosan read, or what it is now.
@@ -60,8 +80,10 @@ export interface ActivityDetails {
   read?: EntryShape
   answer?: string
   outcome?: string | null
+  channel?: string // telegram or web
+  confirm_request_id?: string | null // the save that kept this draft: the story's last step
   draft?: EntryShape
-  entry?: EntryShape
+  entry?: Entry // the saved entry as it is now
 }
 
 export interface GraderRate {
@@ -88,6 +110,7 @@ export interface Activity {
   spend_cap_usd: number
   summary: ActivitySummary
   requests: ActivityRequest[]
+  people: PersonCount[]
   traces_url: string | null
 }
 
@@ -95,6 +118,9 @@ export interface ActivityFilter {
   hours: number
   kind: string // '' for every kind
   onlyProblems: boolean
+  userId?: string // one person's requests
+  requestId?: string // one request by its id, whatever its age
+  category?: string // one category, among requests that may show in full
 }
 
 const MICROUSD_PER_USD = 1_000_000
@@ -106,6 +132,9 @@ export function loadActivity(filter: ActivityFilter): Promise<Activity> {
     hours: filter.hours,
     kind: filter.kind,
     only_problems: filter.onlyProblems ? 'true' : '',
+    user_id: filter.userId ?? '',
+    request_id: filter.requestId ?? '',
+    category: filter.category ?? '',
   })
 }
 
@@ -139,4 +168,23 @@ export function hasProblem(request: ActivityRequest): boolean {
 export function traceLink(tracesUrl: string | null, traceId: string | null): string | null {
   if (!tracesUrl || !traceId) return null
   return `${tracesUrl.replace(/\/$/, '')}/trace/${traceId}`
+}
+
+// A saved entry the admin may fix from a story: the story's request says whose it is.
+export interface FixTarget {
+  requestId: string
+  entry: Entry
+  owner: string // their name or tag, for the panel's words
+}
+
+export function fixTarget(request: ActivityRequest): FixTarget | null {
+  const entry = request.details?.entry
+  if (!entry?.entry_id || !request.person?.can_fix) return null
+  return { requestId: request.request_id, entry, owner: request.person.display_name ?? request.who ?? '' }
+}
+
+export async function fixEntry(target: FixTarget, changes: EntryChanges): Promise<Entry> {
+  const path = `/api/admin/entries/${target.entry.entry_id}`
+  const answer = await patchJson<{ entry: Entry }>(path, { ...changes, request_id: target.requestId })
+  return answer.entry
 }

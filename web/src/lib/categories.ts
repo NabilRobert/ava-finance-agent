@@ -2,7 +2,7 @@
 // past the slices as "Lainnya". Each slice also knows where its arc starts, as a share of
 // the whole circle, and its category's own colour from the design.
 
-import type { Entry } from './types'
+import type { CategoryTotal, Entry } from './types'
 
 const UNCATEGORISED = 'Lainnya' // Ava's own name for it (D31)
 const MAX_SLICES = 8 // Ava's spending categories all fit; more would fold into Lainnya
@@ -47,6 +47,21 @@ export function totalsByCategory(
     if (entry.direction !== direction || entry.currency !== currency) continue
     const label = entry.category ?? UNCATEGORISED
     totals.set(label, (totals.get(label) ?? 0) + entry.amount_minor)
+  }
+  return totals
+}
+
+// The same from totals Yosan already summed (GET /api/entries/totals).
+export function categoryTotals(
+  rows: CategoryTotal[],
+  direction: Entry['direction'],
+  currency = 'IDR',
+): Map<string, number> {
+  const totals = new Map<string, number>()
+  for (const row of rows) {
+    if (row.direction !== direction || row.currency !== currency) continue
+    const label = row.category ?? UNCATEGORISED
+    totals.set(label, (totals.get(label) ?? 0) + row.total_minor)
   }
   return totals
 }

@@ -46,7 +46,7 @@ class EntryProblemError(Exception):
         self.status = status
 
 
-async def _saved_entry(connection: AsyncConnection, owner: Owner, entry_id: uuid.UUID) -> Any:
+async def saved_entry(connection: AsyncConnection, owner: Owner, entry_id: uuid.UUID) -> Any:
     """The owner's entry, locked until the transaction ends; None if there's no such entry."""
     found = await connection.execute(
         select(*ENTRY_COLUMNS)
@@ -72,7 +72,7 @@ async def change_entry(
     connection: AsyncConnection, owner: Owner, entry_id: uuid.UUID, changes: EntryChanges
 ) -> dict[str, Any]:
     """Saves the changes; returns the entry as the list shows it."""
-    current = await _saved_entry(connection, owner, entry_id)
+    current = await saved_entry(connection, owner, entry_id)
     if current is None:
         raise EntryProblemError("entry_not_found")
     direction = changes.direction or EntryDirection(current.direction)
@@ -110,7 +110,7 @@ async def delete_entry(
     connection: AsyncConnection, owner: Owner, entry_id: uuid.UUID
 ) -> list[uuid.UUID]:
     """Deletes the entry and its receipts' rows; returns the files to remove after commit."""
-    if await _saved_entry(connection, owner, entry_id) is None:
+    if await saved_entry(connection, owner, entry_id) is None:
         raise EntryProblemError("entry_not_found")
     # Every file on the entry, whoever attached it: the rows would go with the entry
     # anyway (the foreign key cascades), and a file without a row is never found again.
