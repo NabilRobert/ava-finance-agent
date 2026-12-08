@@ -3,7 +3,7 @@ import type activityId from '../id/activity'
 
 const activity: typeof activityId = {
   activity: {
-    note: 'Yosan がしたこと：リクエストごとの手順と評価。メッセージや記録の本文は含みません。',
+    note: 'Yosan の処理：各リクエストとそのステップ、評価。メッセージと記録は、あなた自身のリクエストと、規約 v3 に同意した人のものだけ表示され、それ以外は表示されません。',
     hours: { day: '24時間', week: '7日間' },
     window: '期間',
     allKinds: 'すべての種類',
@@ -33,6 +33,15 @@ const activity: typeof activityId = {
     personal: '個人',
     cached: 'キャッシュ',
     trace: 'トレースを見る',
+    details: {
+      message: 'メッセージ',
+      read: 'Yosan の読み取り',
+      draftNow: '現在の下書き',
+      entryNow: '保存内容',
+      answer: '回答',
+      outcome: '結果',
+      outcomes: { saved: '保存済み', discarded: '保存されず' },
+    },
     steps: '手順',
     tokens: '入力 {input}・出力 {output}',
     kinds: { ask: '質問', draft: '下書き', confirm: '保存', attach: 'レシート' },
