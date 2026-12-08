@@ -35,6 +35,15 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 | `docs/` | The guide, the plan, the real runs, the benchmark and the labelling how-to |
 | `scripts/`, `.githooks/`, `.github/` | Commit checks, the pull request link helper, the real runs, the benchmark (`bench_*.py`), the Label Studio tasks, CI |
 
+## What it looks like
+
+Screenshots from synthetic data on localhost (made-up people and entries only); the full set
+and how they were taken are in [docs/images/README.md](docs/images/README.md).
+
+![Home: the month at a glance](docs/images/yosan-home.webp)
+
+![Ask: an answer built from cited entries](docs/images/yosan-ask-cited-answer.webp)
+
 ## Run it
 
 The whole pipeline, with a sample week of synthetic data, into
