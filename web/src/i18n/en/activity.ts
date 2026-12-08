@@ -45,6 +45,13 @@ const activity: typeof activityId = {
       empty: 'No one used Yosan in this window.',
       counts: '{requests} requests · {saved} saved · {refused} refused · {failed} failed',
     },
+    fix: {
+      button: 'Fix entry',
+      kicker: 'Fix an entry',
+      title: 'Fix “{name}”',
+      note: '{owner} will be told on Telegram what changed.',
+      save: 'Save fix',
+    },
     lookup: {
       placeholder: 'Request id, e.g. 3f2a6c1e-…',
       label: 'Look up a request by its id',

@@ -4,10 +4,19 @@
 // to in plain words, its message, grades, time and cost. Open: the story in full where it
 // may show (RequestDetails), each request's steps (RequestSteps), their ids for chasing a
 // bug, and a link to the trace.
-import { Check, ChevronDown, ExternalLink, X } from 'lucide-vue-next'
+import { Check, ChevronDown, ExternalLink, Wrench, X } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { dollars, duration, hasProblem, requestCost, traceLink, type ActivityRequest } from '@/lib/activity'
+import {
+  dollars,
+  duration,
+  hasProblem,
+  requestCost,
+  traceLink,
+  type ActivityRequest,
+  fixTarget,
+  type FixTarget,
+} from '@/lib/activity'
 import { outcomeOf } from '@/lib/activityStories'
 import { LOCALES } from '@/lib/preferences'
 import RequestDetails from './RequestDetails.vue'
@@ -21,10 +30,12 @@ const STATUS_TONES: Record<string, string> = {
 }
 
 const props = defineProps<{ request: ActivityRequest; save?: ActivityRequest | null; tracesUrl: string | null }>()
+const emit = defineEmits<{ fix: [target: FixTarget] }>()
 const { locale, te, t } = useI18n()
 const lang = computed(() => locale.value)
 const isOpen = ref(false)
 const link = computed(() => traceLink(props.tracesUrl, props.request.trace_id))
+const fixable = computed(() => fixTarget(props.request))
 const outcome = computed(() => outcomeOf({ request: props.request, save: props.save ?? null }))
 const who = computed(() => props.request.person?.display_name ?? props.request.who)
 const cost = computed(() => requestCost(props.request) + (props.save ? requestCost(props.save) : 0))
@@ -102,6 +113,15 @@ function word(group: string, key: string): string {
     </button>
     <div v-if="isOpen" class="flex flex-col gap-3 px-4 pb-4 animate-drop" data-test="request-steps">
       <RequestDetails v-if="request.details" :details="request.details" />
+      <button
+        v-if="fixable"
+        type="button"
+        class="btn btn-quiet w-fit"
+        data-test="fix-entry"
+        @click="emit('fix', fixable)"
+      >
+        <Wrench class="size-4" aria-hidden="true" />{{ $t('activity.fix.button') }}
+      </button>
       <RequestSteps :request="request" />
       <RequestSteps v-if="save" :request="save" :title="$t('activity.saveSteps')" />
       <p class="m-0 flex flex-col gap-0.5 font-mono text-xs break-all text-muted" data-test="request-ids">

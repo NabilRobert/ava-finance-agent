@@ -9,15 +9,17 @@
 import { RefreshCw } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { loadActivity, type Activity } from '@/lib/activity'
+import { fixEntry, loadActivity, type Activity, type FixTarget } from '@/lib/activity'
 import { buildStories } from '@/lib/activityStories'
 import { colorOf, INCOME_CATEGORIES, SPENDING_CATEGORIES } from '@/lib/categories'
 import { failureMessage } from '@/lib/failure'
+import type { EntryChanges } from '@/lib/types'
 import ActivityStats from '@/components/admin/ActivityStats.vue'
 import GraderRates from '@/components/admin/GraderRates.vue'
 import PeopleSummary from '@/components/admin/PeopleSummary.vue'
 import RequestLookup from '@/components/admin/RequestLookup.vue'
 import RequestRow from '@/components/admin/RequestRow.vue'
+import EntryFormPanel from '@/components/entries/EntryFormPanel.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
 import PickerMenu from '@/components/PickerMenu.vue'
@@ -36,6 +38,7 @@ const person = ref('') // one person's user id, or '' for everyone
 const category = ref('') // one category, or '' for every category
 const lookedUp = ref('') // a request id looked up, or '' for the list
 const activity = ref<Activity | null>(null)
+const fixing = ref<FixTarget | null>(null) // the saved entry the admin is fixing
 const isLoading = ref(true)
 const problem = ref('')
 
@@ -80,6 +83,13 @@ async function load(): Promise<void> {
   }
 }
 
+async function saveFix(changes: EntryChanges): Promise<void> {
+  if (!fixing.value) return
+  await fixEntry(fixing.value, changes)
+  fixing.value = null
+  await load()
+}
+
 onMounted(load)
 watch([hours, kind, onlyProblems, person, category, lookedUp], load)
 </script>
@@ -120,6 +130,7 @@ watch([hours, kind, onlyProblems, person, category, lookedUp], load)
               :request="story.request"
               :save="story.save"
               :traces-url="activity.traces_url"
+              @fix="fixing = $event"
             />
           </ul>
         </section>
@@ -129,5 +140,16 @@ watch([hours, kind, onlyProblems, person, category, lookedUp], load)
         </div>
       </div>
     </template>
+    <EntryFormPanel
+      v-if="fixing"
+      :entry="fixing.entry"
+      :kicker="$t('activity.fix.kicker')"
+      :title="$t('activity.fix.title', { name: fixing.entry.transaction_name })"
+      :note="$t('activity.fix.note', { owner: fixing.owner })"
+      :save-label="$t('activity.fix.save')"
+      :can-change-kind="false"
+      :save="saveFix"
+      @close="fixing = null"
+    />
   </div>
 </template>

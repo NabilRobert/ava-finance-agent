@@ -45,6 +45,13 @@ const activity: typeof activityId = {
       empty: 'この期間に Yosan を使った人はいません。',
       counts: 'リクエスト{requests}件・保存{saved}件・拒否{refused}件・失敗{failed}件',
     },
+    fix: {
+      button: '記録を修正',
+      kicker: '記録の修正',
+      title: '「{name}」を修正',
+      note: '{owner} さんに Telegram で変更内容が届きます。',
+      save: '修正を保存',
+    },
     lookup: {
       placeholder: 'リクエスト ID（例：3f2a6c1e-…）',
       label: 'ID でリクエストを探す',

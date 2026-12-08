@@ -1,6 +1,7 @@
 // What Ava did, for the admin's dashboard (D33): requests, their steps and their grades,
 // as /api/admin/activity returns them. Metadata only: no question, answer or entry.
-import { getJson } from './api'
+import { getJson, patchJson } from './api'
+import type { Entry, EntryChanges } from './types'
 import { LOCALES, type Lang } from './preferences'
 
 export interface ActivityStep {
@@ -45,6 +46,7 @@ export interface ActivityPerson {
   user_id: string
   display_name: string | null
   username: string | null
+  can_fix?: boolean // on the newest agreement (v4): the admin may fix their saved entries
 }
 
 // One person's counts for the window (src/ava/activity_people.py).
@@ -81,7 +83,7 @@ export interface ActivityDetails {
   channel?: string // telegram or web
   confirm_request_id?: string | null // the save that kept this draft: the story's last step
   draft?: EntryShape
-  entry?: EntryShape
+  entry?: Entry // the saved entry as it is now
 }
 
 export interface GraderRate {
@@ -166,4 +168,23 @@ export function hasProblem(request: ActivityRequest): boolean {
 export function traceLink(tracesUrl: string | null, traceId: string | null): string | null {
   if (!tracesUrl || !traceId) return null
   return `${tracesUrl.replace(/\/$/, '')}/trace/${traceId}`
+}
+
+// A saved entry the admin may fix from a story: the story's request says whose it is.
+export interface FixTarget {
+  requestId: string
+  entry: Entry
+  owner: string // their name or tag, for the panel's words
+}
+
+export function fixTarget(request: ActivityRequest): FixTarget | null {
+  const entry = request.details?.entry
+  if (!entry?.entry_id || !request.person?.can_fix) return null
+  return { requestId: request.request_id, entry, owner: request.person.display_name ?? request.who ?? '' }
+}
+
+export async function fixEntry(target: FixTarget, changes: EntryChanges): Promise<Entry> {
+  const path = `/api/admin/entries/${target.entry.entry_id}`
+  const answer = await patchJson<{ entry: Entry }>(path, { ...changes, request_id: target.requestId })
+  return answer.entry
 }

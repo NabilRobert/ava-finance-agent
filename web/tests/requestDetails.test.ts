@@ -29,7 +29,15 @@ const REQUEST: ActivityRequest = {
       occurred_time: '19:30',
       category: 'Hiburan',
     },
-    entry: { transaction_name: 'doomsday', amount_minor: 95000, currency: 'IDR', occurred_on: '2026-12-16' },
+    entry: {
+      entry_id: 'e1',
+      transaction_name: 'doomsday',
+      amount_minor: 95000,
+      currency: 'IDR',
+      occurred_on: '2026-12-16',
+      direction: 'spending',
+      category: 'Hiburan',
+    },
     outcome: 'saved',
   },
 }

@@ -43,6 +43,13 @@ export default {
       empty: 'Belum ada yang memakai Yosan di rentang ini.',
       counts: '{requests} permintaan · {saved} disimpan · {refused} ditolak · {failed} gagal',
     },
+    fix: {
+      button: 'Perbaiki catatan',
+      kicker: 'Perbaiki catatan',
+      title: 'Perbaiki “{name}”',
+      note: '{owner} akan diberi tahu di Telegram apa yang diubah.',
+      save: 'Simpan perbaikan',
+    },
     lookup: {
       placeholder: 'ID permintaan, mis. 3f2a6c1e-…',
       label: 'Cari permintaan dengan ID-nya',
