@@ -2,10 +2,11 @@
 // The desktop sidebar: the wordmark, whose entries are shown, the pages, and at its foot
 // the language, About, the person and signing out. It stays one window tall and in place
 // (sticky), so its foot sits at the window's bottom on every page, however long the page.
-import { BookOpen, Languages, LogOut } from 'lucide-vue-next'
+import { BookOpen, Languages, LogOut, Sparkles } from 'lucide-vue-next'
 import type { Page } from '@/lib/pages'
 import { handle } from '@/lib/person'
 import { session, signOut } from '@/lib/session'
+import { openWhatsNew } from '@/lib/whatsNew'
 import PersonAvatar from '@/components/PersonAvatar.vue'
 import AvaWordmark from '@/components/AvaWordmark.vue'
 import LangSwitch from './LangSwitch.vue'
@@ -56,6 +57,14 @@ async function leave(): Promise<void> {
       >
         <BookOpen class="size-4" aria-hidden="true" />{{ $t('nav.about') }}
       </RouterLink>
+      <button
+        type="button"
+        class="flex items-center gap-2 text-left text-[15px] text-muted hover:text-ink"
+        data-test="open-whats-new"
+        @click="openWhatsNew"
+      >
+        <Sparkles class="size-4" aria-hidden="true" />{{ $t('whatsNew.open') }}
+      </button>
       <RouterLink
         v-if="session.me?.display_name"
         to="/account"

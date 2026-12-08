@@ -1,4 +1,4 @@
-// English: every message, from its seven files.
+// English: every message, from its eight files.
 import activity from './activity'
 import agreement from './agreement'
 import app from './app'
@@ -6,5 +6,6 @@ import home from './home'
 import pages from './pages'
 import records from './records'
 import setup from './setup'
+import whatsNew from './whatsnew'
 
-export default { ...app, ...home, ...pages, ...records, ...activity, ...agreement, ...setup }
+export default { ...app, ...home, ...pages, ...records, ...activity, ...agreement, ...setup, ...whatsNew }
