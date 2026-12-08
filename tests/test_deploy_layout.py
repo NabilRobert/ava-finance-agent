@@ -46,3 +46,16 @@ def test_the_daemon_starts_only_once_the_code_server_answers() -> None:
     services = _compose_services()
     assert services["pipeline"]["depends_on"]["pipeline-code"]["condition"] == "service_healthy"
     assert "grpc-health-check" in " ".join(services["pipeline-code"]["healthcheck"]["test"])
+
+
+def test_the_server_runs_the_images_ci_publishes_and_backups_check_the_same_one() -> None:
+    """CI publishes ghcr.io/nabilrobert/ava-{app,pipeline}:main (ci.yml: images); the server
+    pulls them, and the backup scripts refuse to run without that same app image."""
+    services = _compose_services()
+    app_image = "ghcr.io/nabilrobert/ava-app:main"
+    for name in ("ava", "bot", "web", "jobs", "migrate"):
+        assert services[name]["image"] == app_image, name
+    for name in ("pipeline", "pipeline-code"):
+        assert services[name]["image"] == "ghcr.io/nabilrobert/ava-pipeline:main", name
+    settings = (DEPLOY / "backup" / "settings.sh").read_text()
+    assert f"APP_IMAGE={app_image}" in settings
