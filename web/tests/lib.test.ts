@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { average, monthsFrom, seriesFor } from '@/lib/chart'
 import { withoutCitations } from '@/lib/citations'
-import { clockTime, entryWhen, numericDate, shortDate } from '@/lib/month'
+import { clockTime, entryTime, entryWhen, numericDate, shortDate } from '@/lib/month'
 import { formatMoney, rupiahFromInput } from '@/lib/money'
 import { signinTokenFrom } from '@/lib/signin'
 
@@ -77,17 +77,25 @@ describe('when an entry was saved', () => {
   it('shows the date alone for an entry kept before times were', () => {
     expect(entryWhen({ occurred_on: sixDecember, saved_at: null }, 'en')).toBe(shortDate(sixDecember, 'en'))
   })
+  it('gives the time alone for the phone ledger, or none for a day with no time', () => {
+    expect(entryTime({ occurred_on: sixDecember, occurred_time: '07:05', saved_at: null })).toBe('07:05')
+    const savedLater = new Date(2026, 11, 8, 9, 0).toISOString()
+    expect(entryTime({ occurred_on: sixDecember, saved_at: savedLater })).toBeNull()
+  })
+
   it("shows the entry's own time when it has one, whenever it was saved", () => {
     const savedLater = new Date(2026, 11, 8, 9, 0).toISOString()
     const entry = { occurred_on: sixDecember, occurred_time: '19:30', saved_at: savedLater }
     expect(entryWhen(entry, 'en')).toBe(`${shortDate(sixDecember, 'en')}, 19:30`)
-    expect(entryWhen(entry, 'id', true)).toBe('06/12/26, 19:30')
+    expect(entryWhen(entry, 'id', 'numeric')).toBe('06/12/26, 19:30')
+    expect(entryWhen(entry, 'en', 'withYear')).toBe('6 Dec 2026, 19:30')
+    expect(entryWhen(entry, 'id', 'withYear')).toBe('6 Des 2026, 19:30')
   })
 
   it('writes the date as DD/MM/YY on the phone ledger, in every language', () => {
     expect(numericDate(sixDecember)).toBe('06/12/26')
-    expect(entryWhen({ occurred_on: sixDecember, saved_at: null }, 'ja', true)).toBe('06/12/26')
-    expect(entryWhen({ occurred_on: sixDecember, saved_at: savedThatDay }, 'id', true)).toBe(
+    expect(entryWhen({ occurred_on: sixDecember, saved_at: null }, 'ja', 'numeric')).toBe('06/12/26')
+    expect(entryWhen({ occurred_on: sixDecember, saved_at: savedThatDay }, 'id', 'numeric')).toBe(
       `06/12/26, ${clockTime(savedThatDay, 'id')}`,
     )
   })

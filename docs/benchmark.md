@@ -28,10 +28,10 @@ hour (N5, N6). D15 put the benchmark's local side on Ollama, at $0; the hosted s
 
 ## What the numbers say (run of 2026-12-07)
 
-| Bar | Local qwen3.5:4b | Hosted gpt-5-mini (real runs) | Verdict |
+| Bar | Local qwen3.5:4b | Hosted gpt-5-mini (real runs, as in [real-runs.md](real-runs.md)) | Verdict |
 |---|---|---|---|
 | Whole answer p95 under 15 s (N7) | 22.1 s | 12.5 s | Met on the hosted model Yosan uses; not on a laptop model |
-| First words p95 under 3 s | 15.3 s | 8.0 s | Missed on both: tool calls come before the first word |
+| First words p95 under 3 s | 15.3 s | 8.5 s | Missed on both: tool calls come before the first word |
 | Dashboard lag in the 10x hour under 1 hour | 60.1 min worst case | (same pipeline) | The burst adds nothing (about 5 s a run, like any hour); the hourly schedule itself makes the worst case 60 min plus the run |
 
 - **The cache works where it applies:** on the repeat pass 33 questions came from the cache,

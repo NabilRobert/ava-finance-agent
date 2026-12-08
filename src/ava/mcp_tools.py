@@ -22,6 +22,7 @@ from pydantic_ai.mcp import CallToolFunc, MCPToolset, ProcessToolCallback
 
 from ava.ask_tools import AskDeps
 from ava.delegation import META_KEY, mint
+from ava.entries import entry_ids_from
 from ava.metadata.vocabulary import ErrorType, StepKind
 from ava.pricing import estimate_tokens
 from ava.recording import ModelUsage, StepFailedError
@@ -40,11 +41,8 @@ STEP_OF_TOOL = {
 
 def _only_retrieved(deps: AskDeps, arguments: dict[str, Any]) -> dict[str, Any]:
     """Photos only for entries this answer has already retrieved, as in-process."""
-    entry_ids = [
-        entry_id
-        for entry_id in arguments.get("entry_ids", [])
-        if uuid.UUID(str(entry_id)) in deps.retrieved_entry_ids
-    ]
+    asked = entry_ids_from(arguments.get("entry_ids", []))
+    entry_ids = [str(entry_id) for entry_id in asked if entry_id in deps.retrieved_entry_ids]
     return {**arguments, "entry_ids": entry_ids}
 
 

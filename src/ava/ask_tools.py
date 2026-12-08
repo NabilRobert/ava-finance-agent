@@ -12,7 +12,7 @@ from datetime import date
 from pydantic_ai import FunctionToolset, RunContext
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava.entries import EntryQuery, EntrySearch, find_entries, photos_for
+from ava.entries import EntryQuery, EntrySearch, entry_ids_from, find_entries, photos_for
 from ava.help_index import Embedder, search_help
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ErrorType, StepKind
@@ -99,9 +99,7 @@ async def list_photos(ctx: RunContext[AskDeps], entry_ids: list[str]) -> list[di
     """Ids of the files attached to these entries. Ava sends the files to the user itself."""
     deps = ctx.deps
     wanted = [
-        uuid.UUID(entry_id)
-        for entry_id in entry_ids
-        if uuid.UUID(entry_id) in deps.retrieved_entry_ids
+        entry_id for entry_id in entry_ids_from(entry_ids) if entry_id in deps.retrieved_entry_ids
     ]
     with deps.recorder.step(StepKind.LIST_PHOTOS):
         async with deps.engine.connect() as connection:

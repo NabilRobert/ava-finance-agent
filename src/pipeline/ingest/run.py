@@ -48,6 +48,7 @@ PAGE_SIZE = 5000  # rows dlt reads and writes at a time
 INCREMENTAL = "ingest"
 BACKFILL = "backfill"
 LAKE_LAYOUT = "{table_name}/date={YYYY}-{MM}-{DD}/{load_id}.{file_id}.{ext}"
+DLT_LAKE_MARKER = "init"  # the file dlt writes when it creates a filesystem dataset
 # dlt's files start with their load id, a number; the compaction's start with "compacted-".
 DLT_FILES = "**/[0-9]*.parquet"
 # dlt's names for the raw tables' column types (sources.py).
@@ -158,9 +159,31 @@ def _row_counts(pipeline: Any) -> dict[str, int]:
     return dict(info.row_counts) if info is not None else {}
 
 
+class OldLakeError(RuntimeError):
+    """The lake folder holds files dlt didn't write: the hand-built ingest's lake."""
+
+
+def _ready_lake(lake_dir: Path) -> None:
+    """dlt creates the lake folder itself and refuses one it didn't make, with a bare
+    FileExistsError deep in its load step. An empty folder (a fresh volume) is removed so dlt
+    can make it; one holding files without dlt's marker is the lake from before D45, which
+    dlt must not mix with its own, so the run stops and says what to do."""
+    if not lake_dir.is_dir() or (lake_dir / DLT_LAKE_MARKER).exists():
+        return
+    if not any(lake_dir.iterdir()):
+        lake_dir.rmdir()
+        return
+    raise OldLakeError(
+        f"{lake_dir} holds a lake from before the ingest moved to dlt (D45). Move it aside "
+        f"(for example to {lake_dir.name}.old), then run `ava-pipeline backfill` to rebuild it "
+        "from Yosan's database."
+    )
+
+
 def _load(target: IngestTarget, window: _Window) -> tuple[str, dict[str, int], int]:
     """Lake, warehouse, deletions; returns the lake's load id, rows read and rows deleted."""
     credentials = _sync_url(target.source)
+    _ready_lake(target.lake_dir)
     lake = dlt.pipeline(
         pipeline_name="ava_lake",
         destination=dlt.destinations.filesystem(

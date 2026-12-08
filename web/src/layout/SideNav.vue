@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The desktop sidebar: the wordmark, whose entries are shown, the pages, and at its foot
-// the language, About, the person and signing out.
+// the language, About, the person and signing out. It stays one window tall and in place
+// (sticky), so its foot sits at the window's bottom on every page, however long the page.
 import { BookOpen, Languages, LogOut } from 'lucide-vue-next'
 import type { Page } from '@/lib/pages'
 import { handle } from '@/lib/person'
@@ -21,7 +22,7 @@ async function leave(): Promise<void> {
 
 <template>
   <aside
-    class="hidden w-60 shrink-0 flex-col gap-7 border-r border-line bg-page px-5 pt-8 pb-6 md:flex"
+    class="hidden w-60 shrink-0 flex-col gap-7 border-r border-line bg-page px-5 pt-8 pb-6 md:sticky md:top-0 md:flex md:h-dvh md:overflow-y-auto"
     aria-label="Yosan"
   >
     <RouterLink to="/" class="pl-3 text-brand-ink no-underline"><AvaWordmark size="lg" /></RouterLink>

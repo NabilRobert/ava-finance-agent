@@ -7,6 +7,12 @@ export default {
     periods: { month: 'Bulan ini', last: 'Bulan lalu', quarter: '3 bulan' },
     leftMonth: '{month} · sisa bulan ini',
     leftShort: '{month} · sisa',
+    card: {
+      show: 'Tampilkan',
+      figures: { net: 'Total', spending: 'Keluar', income: 'Masuk' },
+      spending: '{month} · keluar',
+      income: '{month} · masuk',
+    },
     addEntry: 'Tambah catatan',
     askAva: 'Tanya Yosan',
     latest: 'Terbaru',

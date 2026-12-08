@@ -24,7 +24,7 @@ import HomeEmpty from '@/components/home/HomeEmpty.vue'
 import HomeShortcuts from '@/components/home/HomeShortcuts.vue'
 import HomeYear from '@/components/home/HomeYear.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
-import MonthCard from '@/components/MonthCard.vue'
+import MonthCard, { type CardFigure } from '@/components/MonthCard.vue'
 import SectionHead from '@/components/SectionHead.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 
@@ -36,6 +36,7 @@ const { t, locale } = useI18n()
 const period = ref<Period>('month') // the period picked on the switch
 const shownPeriod = ref<Period>('month') // the period the card and lists show: the last one loaded
 const isPeriodLoading = ref(false)
+const cardFigure = ref<CardFigure>('net') // the card's switch: Total, spent or income
 const list = ref<EntryList | null>(null)
 const monthly = ref<MonthlyTotals | null>(null)
 const lastMonthSoFar = ref<Record<string, number>>({}) // spending per currency
@@ -53,11 +54,6 @@ const periodWords = computed(() => {
   if (shownPeriod.value === 'quarter') return monthSpan(lang.value, addMonths(now, -2), now)
   return monthName(lang.value, now)
 })
-const cardLabel = computed(() =>
-  shownPeriod.value === 'month'
-    ? t('home.leftMonth', { month: periodWords.value })
-    : t('home.leftShort', { month: periodWords.value }),
-)
 const isBusiness = computed(() => usableBusinesses().some((b) => b.business_id === session.businessId))
 // Last month's profit, for the business card's change; only this month compares.
 const lastProfit = computed(() => {
@@ -162,10 +158,10 @@ watch(() => session.businessId, loadAll)
         />
         <MonthCard
           v-else
+          v-model:figure="cardFigure"
           class="max-md:order-1"
           :class="fade"
-          :label="cardLabel"
-          :short-label="$t('home.leftShort', { month: periodWords })"
+          :month="periodWords"
           :spent="spent"
           :earned="earned"
           :currency="currency"
