@@ -122,7 +122,9 @@ watch(
         </span>
       </div>
     </div>
-    <aside class="flex flex-col gap-6 border-line max-lg:hidden lg:border-l lg:pl-7">
+    <!-- As tall as the chat column, so a long Riwayat scrolls inside it rather than
+         stretching the page (and the side menu with it). -->
+    <aside class="flex flex-col gap-6 border-line max-lg:hidden lg:h-[calc(100dvh-170px)] lg:border-l lg:pl-7">
       <button class="btn btn-quiet" :disabled="isBusy || !turns.length" @click="startTopic">
         <Plus class="size-4" aria-hidden="true" />{{ $t('ask.newChat') }}
       </button>
