@@ -655,6 +655,13 @@ flowchart TD
     The list can be cut to one person, to one category (`src/ava/activity_category.py`:
     only among requests that may show in full), or to one request looked up by its id
     at any age, which brings its save along (`src/ava/activity.py: _linked_saves`).
+    A story that ended in a saved entry of someone on agreement v4 has a "Fix entry"
+    button: `components/entries/EntryFormPanel.vue` (reusable: the caller gives the
+    entry, the words and what saving does) calls `PATCH /api/admin/entries/{id}`
+    (`src/web/routes_entry_fixes.py`), which forwards to
+    `src/ava/api_entry_fixes.py` and `src/ava/entry_fixes.py: fix_entry`. The fix is
+    recorded in `entry_fixes` (migration 0030), and the owner gets one Telegram line
+    (`src/bot/fix_notice.py`, sent through `WebState.tell_person`).
 14. **The offline suite** (D34, `make evals`): `src/evals/__main__.py: run`
     seeds the synthetic owners (`src/world/seed.py`), builds the cases
     (`src/evals/cases.py: build_cases`) and runs the Inspect task
@@ -669,9 +676,10 @@ flowchart TD
     screen reads whose link it is first (`POST /api/login/link/preview`, Yosan's
     `src/ava/web_signin.py: preview_signin_token`).
 16. **The user agreement** (D35): Yosan keeps nothing about a newcomer until they
-    accept. The texts are `src/ava/agreement/texts/v3.id.md` (binding),
-    `v3.en.md` and `v3.ja.md` (translations, D41; v3 adds that the admin page shows
-    messages and entries to fix problems), with the operator's name and contact filled in from
+    accept. The texts are `src/ava/agreement/texts/v4.id.md` (binding),
+    `v4.en.md` and `v4.ja.md` (translations, D41; v3 added that the admin page shows
+    messages and entries to fix problems, v4 that the admin may fix a saved entry and
+    the person is told), with the operator's name and contact filled in from
     `AVA_OPERATOR_NAME` and `AVA_OPERATOR_CONTACT`
     (`src/ava/agreement/__init__.py: agreement_text`, served by
     `src/ava/api_agreement.py`). After sign-in, `App.vue` shows
@@ -829,6 +837,7 @@ flowchart LR
 | Offline suite | Questions with known answers asked of a real Yosan before a release, graded like live requests, with a gate that fails when she gets worse | `src/evals/` |
 | Regression gate | The rule that says a new run is worse than a baseline by more than chance (a pooled z-test, or a case that broke completely) | `src/evals/gate.py: compare` |
 | Story | On Proses Yosan, one request with the Save that kept its draft, shown as one row with its outcome in plain words | `web/src/lib/activityStories.ts`, `src/ava/activity.py` |
+| Entry fix | The admin correcting a saved entry Yosan read wrong, from its story on Proses Yosan; only for people on agreement v4, recorded with before and after, and the owner is told on Telegram | `src/ava/entry_fixes.py`, `src/web/routes_entry_fixes.py`, `web/src/components/entries/EntryFormPanel.vue` |
 | Request lookup | Pasting a request's id on Proses Yosan to see that request, at any age and whatever the other filters say, with its save | `web/src/components/admin/RequestLookup.vue`, `src/ava/activity.py: _request_rows` |
 | Grade | One check's verdict on one request (passed or not, and the AI judge's 1-5 score), kept in the `grades` table, never with the text | `src/ava/graders.py`, `src/ava/judge.py` |
 | AI judge | A model that scores a sample of answers after they're sent, from what the answer model saw | `src/ava/judge.py` |

@@ -944,6 +944,20 @@ fewer than are there. Beat: searching the traces (they hold no content, by D26, 
 names or categories); and a full-text search over messages (more than bug fixing needs,
 and it would read every sealed message).
 
+**Addendum (2026-12-08): the admin fixes an entry.** From a story on Proses Yosan the
+admin can fix the saved entry it ended in: its name, amount, category, date or time, the
+fields Yosan reads from a message. Not its kind, and never a delete. Only for people on
+agreement v4 (D35), which says so. Whose entry it is comes from the story's request row,
+never the browser; the owner passes the same gates as for their own edit, and the change
+runs through the same code (`src/ava/entry_fixes.py`). Each fix keeps who, when, and each
+field before and after in `entry_fixes` (migration 0030): content, row-locked to its
+owner, deleted with the entry. The web back end then sends the owner one Telegram line
+saying what changed, in their language (`src/bot/fix_notice.py`), unless the owner is the
+admin. Beat: "act as" the person (a support login sees and does everything they can, far
+more than fixing a misread entry); fixes with no record (nobody could tell later what the
+admin changed); and fixing drafts too (a draft waits for the person's own ✅, and they can
+already change it).
+
 ## D34: The offline suite asks a real Ava questions with known answers (settled 2026-12-06)
 
 **Context:** D33 grades live requests, but nothing checked Ava before a
@@ -1070,6 +1084,12 @@ person's messages to Yosan, its replies and the entries made from them, to find 
 problems, and never photos or files. It needs acceptance, so everyone is asked again, with
 a line in the bot's summary; until a person accepts, their requests stay metadata only
 (D33 addendum).
+
+**Addendum (2026-12-08): version 4.** A new clause, "Fixes by the operator": when Yosan
+read an entry wrong, the operator may fix that saved entry's name, amount, category, date
+or time; never delete it. Yosan tells the person on Telegram what changed and keeps a
+record of each fix with the entry. The right to correct now notes that a fixed entry can
+still be changed or deleted by its owner. It needs acceptance, like v3.
 
 ## D36: Ava keeps each person's Telegram name to show back to them (settled 2026-12-06)
 
