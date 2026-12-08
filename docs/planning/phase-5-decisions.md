@@ -28,7 +28,7 @@ Every decision, with its status; add a row with each new one.
 | [D17](#d17-avas-own-postgres-and-ava-keeps-its-own-entries-settled-2026-12-04) | Ava's own Postgres, and Ava keeps its own entries | settled 2026-12-04 |
 | [D18](#d18-attachment-files-live-on-avas-server-encrypted-settled-2026-12-04) | Attachment files live on Ava's server, encrypted | settled 2026-12-04 |
 | [D19](#d19-ava-is-its-own-product-reached-on-telegram-and-the-web-settled-2026-12-04) | Ava is its own product, reached on Telegram and the web | settled 2026-12-04 |
-| [D20](#d20-entries-come-in-as-a-message-ava-drafts-and-the-person-confirms-settled-2026-12-04) | Entries come in as a message Ava drafts and the person confirms | settled 2026-12-04; addendum 2026-12-04 |
+| [D20](#d20-entries-come-in-as-a-message-ava-drafts-and-the-person-confirms-settled-2026-12-04) | Entries come in as a message Ava drafts and the person confirms | settled 2026-12-04; addendum 2026-12-04, 2026-12-08 |
 | [D21](#d21-a-telegram-account-is-an-ava-user-on-the-bot-and-the-web-settled-2026-12-04) | A Telegram account is an Ava user, on the bot and the web | settled 2026-12-04 |
 | [D22](#d22-aiogram-3-for-the-bot-vue-3-with-a-thin-web-back-end-settled-2026-12-04) | aiogram 3 for the bot; Vue 3 with a thin web back end | settled 2026-12-04; addendum 2026-12-04, 2026-12-07 |
 | [D23](#d23-businesses-by-invite-link-and-arthur-approves-every-newcomer-settled-2026-12-04) | Businesses by invite link, and Arthur approves every newcomer | settled 2026-12-04; addendum 2026-12-04, 2026-12-05, 2026-12-08 |
@@ -465,6 +465,22 @@ person confirms (a ✅ button), and they can correct it first (✏️).
 - **Settled by D31 (2026-12-05):** amounts and dates stay rules-only; for
   categories, a model guesses what the word lists can't place, and the person's
   changes are remembered.
+
+- **Addendum (2026-12-08): dates, times, and confirming every change.**
+  - **The day and time come from the message**, still by rules: "tgl 16 dec",
+    "16 desember", "tgl 16/12", "kemarin", "jam 19.30", "7 malam", "7pm"
+    (`src/ava/parsing/dates.py`, `times.py`). Only forms that can't be money are read,
+    so a bare "1/2" or "19.30" isn't. A message with neither is today, now, on the
+    person's clock. Entries get a time of day (migration 0028); older ones keep a date
+    alone.
+  - **A change comes back to be confirmed.** Changing a draft's name, amount, category,
+    day or time, on Telegram or the web, no longer saves it: the draft shows again with
+    ✅ (`src/ava/draft_changes.py`). The change waits beside what Yosan read, so the
+    grade (D33) still compares the reading with what was kept.
+  - **The name drops a leading beli, bayar or nonton** ("nonton doomsday" is
+    "doomsday"); the category is still chosen from the whole message.
+  - Beat: dateparser, whose search through free text reads a money message's other
+    numbers as dates, against the rule that a wrong value is worse than a question (P3).
 
 ## D21: A Telegram account is an Ava user, on the bot and the web (settled 2026-12-04)
 
