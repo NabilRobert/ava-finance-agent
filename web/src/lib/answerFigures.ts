@@ -5,6 +5,7 @@
 // lines are all like that becomes a table on the Ask page. The same rules as the Telegram
 // bot's src/bot/figures.py, so an answer reads the same way in both.
 
+import { numericDate } from './month'
 import { LOCALES, type Lang } from './preferences'
 
 const AMOUNT_CELL = /^[-+]?(?:Rp|¥)?\s?\d[\d.,]*$/
@@ -41,15 +42,30 @@ export function amountColumns(rows: string[][]): boolean[] {
   return (rows[0] ?? []).map((_, column) => rows.every((row) => AMOUNT_CELL.test(row[column] ?? '')))
 }
 
-// "3 Dec" from Yosan's table as the page's language writes a day: "3 Des", "12月3日";
-// with the year when Yosan gave one (a day in another year). Anything else stays as written.
-export function localDay(cell: string, lang: Lang, today: Date = new Date()): string {
-  const match = TABLE_DAY.exec(cell)
-  const month = MONTHS.indexOf(match?.groups?.month ?? '')
-  if (!match?.groups || month < 0) return cell
-  const year = match.groups.year ? Number(match.groups.year) : today.getFullYear()
-  const day = new Date(Date.UTC(year, month, Number(match.groups.day)))
+// How a table writes its days: in the page's language, or numerically on a phone.
+export interface DayStyle {
+  lang: Lang
+  isNumeric: boolean
+}
+
+// "3 Dec" from Yosan's table as the page's language writes a day: "3 Des", "12月3日",
+// with the year when Yosan gave one (a day in another year); or "03/12/26" on a phone,
+// in every language. Anything else stays as written.
+export function localDay(cell: string, style: DayStyle, today: Date = new Date()): string {
+  const day = tableDay(cell, today)
+  if (!day) return cell
+  if (style.isNumeric) return numericDate(day.isoDate)
   const format = { day: 'numeric', month: 'short', timeZone: 'UTC' } as const
-  const withYear = match.groups.year ? { ...format, year: 'numeric' as const } : format
-  return new Intl.DateTimeFormat(LOCALES[lang], withYear).format(day)
+  const withYear = day.hasYear ? { ...format, year: 'numeric' as const } : format
+  return new Intl.DateTimeFormat(LOCALES[style.lang], withYear).format(new Date(`${day.isoDate}T00:00:00Z`))
+}
+
+// "3 Dec 2025" → "2025-12-03"; a day without a year is this year's. Null if it isn't a day.
+function tableDay(cell: string, today: Date): { isoDate: string; hasYear: boolean } | null {
+  const groups = TABLE_DAY.exec(cell)?.groups
+  const month = MONTHS.indexOf(groups?.month ?? '')
+  if (!groups || month < 0) return null
+  const year = groups.year ?? String(today.getFullYear())
+  const isoDate = `${year}-${String(month + 1).padStart(2, '0')}-${(groups.day ?? '').padStart(2, '0')}`
+  return { isoDate, hasYear: groups.year !== undefined }
 }

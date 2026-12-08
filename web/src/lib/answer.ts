@@ -9,7 +9,7 @@
 
 import MarkdownIt, { type Token } from 'markdown-it'
 import cjkFriendly from 'markdown-it-cjk-friendly'
-import { amountColumns, figureRow, hasDays, localDay, withSameColumns } from './answerFigures'
+import { type DayStyle, amountColumns, figureRow, hasDays, localDay, withSameColumns } from './answerFigures'
 import { withoutCitations } from './citations'
 import type { Lang } from './preferences'
 
@@ -43,14 +43,22 @@ const PAIRED_MARKS = ['**', '~~', '`']
 // Japanese never has them.
 const markdown = new MarkdownIt('commonmark', { html: false }).enable(['table', 'strikethrough']).use(cjkFriendly)
 
-export function answerBlocks(answer: string, header: EntryHeader, lang: Lang, isDone = true): AnswerBlock[] {
+// isNumericDays: a phone's narrow table writes its days as "05/12/26" (DayStyle).
+export function answerBlocks(
+  answer: string,
+  header: EntryHeader,
+  lang: Lang,
+  isDone = true,
+  isNumericDays = false,
+): AnswerBlock[] {
+  const days: DayStyle = { lang, isNumeric: isNumericDays }
   const text = isDone ? withoutCitations(answer) : withoutUnfinished(answer)
   const tokens = markdown.parse(text, {})
   const blocks: AnswerBlock[] = []
   let index = 0
   while (index < tokens.length) {
     const end = closing(tokens, index)
-    const block = blockAt(tokens.slice(index, end + 1), header, lang)
+    const block = blockAt(tokens.slice(index, end + 1), header, days)
     if (block) blocks.push(block)
     index = end + 1
   }
@@ -79,34 +87,34 @@ function closing(tokens: Token[], start: number): number {
   return tokens.length - 1
 }
 
-function blockAt(tokens: Token[], header: EntryHeader, lang: Lang): AnswerBlock | null {
+function blockAt(tokens: Token[], header: EntryHeader, days: DayStyle): AnswerBlock | null {
   const first = tokens[0]
   if (!first) return null
   if (first.type === 'table_open') return markdownTable(tokens)
   if (first.type === 'bullet_list_open' || first.type === 'ordered_list_open')
-    return listOrFigures(tokens, header, lang)
+    return listOrFigures(tokens, header, days)
   if (first.type === 'fence' || first.type === 'code_block') return { kind: 'code', text: first.content.trimEnd() }
   const inline = tokens.find((token) => token.type === 'inline')
   return inline ? { kind: 'paragraph', parts: inlineParts(inline) } : null
 }
 
-function listOrFigures(tokens: Token[], header: EntryHeader, lang: Lang): AnswerBlock {
+function listOrFigures(tokens: Token[], header: EntryHeader, days: DayStyle): AnswerBlock {
   const isFlat = !tokens.slice(1).some((token) => token.type.endsWith('list_open'))
   const lines = tokens.filter((token) => token.type === 'inline').map((token) => plain(token))
   const rows = lines.map(figureRow)
   if (tokens[0]?.type === 'bullet_list_open' && isFlat && rows.every((row) => row !== null)) {
-    return figuresTable(rows as string[][], header, lang)
+    return figuresTable(rows as string[][], header, days)
   }
   return { kind: 'list', items: listItems(tokens) }
 }
 
-function figuresTable(rows: string[][], header: EntryHeader, lang: Lang): AnswerBlock {
+function figuresTable(rows: string[][], header: EntryHeader, days: DayStyle): AnswerBlock {
   const sameColumns = withSameColumns(rows)
-  const days = hasDays(rows)
-  const shown = days
-    ? sameColumns.map(([name = '', day = '', amount = '']) => [name, localDay(day, lang), amount])
+  const hasDayColumn = hasDays(rows)
+  const shown = hasDayColumn
+    ? sameColumns.map(([name = '', day = '', amount = '']) => [name, localDay(day, days), amount])
     : sameColumns
-  return { kind: 'table', header: days ? [...header] : null, rows: shown, isAmount: amountColumns(shown) }
+  return { kind: 'table', header: hasDayColumn ? [...header] : null, rows: shown, isAmount: amountColumns(shown) }
 }
 
 function markdownTable(tokens: Token[]): AnswerBlock {

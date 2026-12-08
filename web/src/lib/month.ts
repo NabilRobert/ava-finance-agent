@@ -24,6 +24,12 @@ export function shortDate(isoDate: string, lang: Lang = 'en'): string {
   return format.format(new Date(`${isoDate}T00:00:00Z`))
 }
 
+// "2026-12-05" → "05/12/26": a phone's narrow date, written the same in every language.
+export function numericDate(isoDate: string): string {
+  const [year = '', month = '', day = ''] = isoDate.slice(0, 10).split('-')
+  return `${day}/${month}/${year.slice(2)}`
+}
+
 // "14:32": a moment's time on this device's clock.
 export function clockTime(iso: string, lang: Lang = 'en'): string {
   return new Intl.DateTimeFormat(LOCALES[lang], { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
@@ -38,8 +44,13 @@ export function dayAndTime(iso: string, lang: Lang = 'en'): string {
 // An entry's date in a list, with the time it was saved when that was the same day:
 // "6 Des, 14:32". Saved another day (written in later), or saved before times were kept,
 // it shows the date alone, so a time never sits beside the wrong day.
-export function entryWhen(entry: Pick<Entry, 'occurred_on' | 'saved_at'>, lang: Lang = 'en'): string {
-  const day = shortDate(entry.occurred_on, lang)
+// isNumeric: the phone's ledger writes the day as "05/12/26".
+export function entryWhen(
+  entry: Pick<Entry, 'occurred_on' | 'saved_at'>,
+  lang: Lang = 'en',
+  isNumeric = false,
+): string {
+  const day = isNumeric ? numericDate(entry.occurred_on) : shortDate(entry.occurred_on, lang)
   if (!entry.saved_at) return day
   const saved = new Date(entry.saved_at)
   const savedDay = `${saved.getFullYear()}-${String(saved.getMonth() + 1).padStart(2, '0')}-${String(saved.getDate()).padStart(2, '0')}`
