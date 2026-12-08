@@ -29,6 +29,7 @@ HOURLY_CRON = "5 * * * *"
 NIGHTLY_CRON = "0 3 * * *"
 NIGHTLY_TIME_ZONE = "Asia/Jakarta"  # Arthur's night, when nothing else runs
 MAX_ERROR_TYPES = 3
+SCHEDULES_START = dg.DefaultScheduleStatus.RUNNING
 WATCH_SECONDS = 300  # cheap: a few queries; the beats themselves come every 15 minutes
 
 hourly_job = dg.define_asset_job(
@@ -92,10 +93,17 @@ def build_definitions(
     return dg.Definitions(
         assets=build_assets(retry_policy),
         jobs=[hourly_job, nightly_job],
+        # Running from the start: a fresh DAGSTER_HOME has no schedule state, and a schedule
+        # left at Dagster's default (stopped) never runs until someone starts it by hand.
         schedules=[
-            dg.ScheduleDefinition(job=hourly_job, cron_schedule=HOURLY_CRON),
             dg.ScheduleDefinition(
-                job=nightly_job, cron_schedule=NIGHTLY_CRON, execution_timezone=NIGHTLY_TIME_ZONE
+                job=hourly_job, cron_schedule=HOURLY_CRON, default_status=SCHEDULES_START
+            ),
+            dg.ScheduleDefinition(
+                job=nightly_job,
+                cron_schedule=NIGHTLY_CRON,
+                execution_timezone=NIGHTLY_TIME_ZONE,
+                default_status=SCHEDULES_START,
             ),
         ],
         sensors=[alert_on_failed_run, watch_services],

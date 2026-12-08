@@ -1,5 +1,5 @@
 # Ava on the server (slice 7, D27): Postgres, Ava's API, the bot, the web
-# back end, and the pipeline's scheduler (Dagster's daemon, D7). Run from this folder with
+# back end, and the pipeline (Dagster's code server and daemon, D7). Run from this folder with
 # the secrets in ./.env (env.example) and ./owner.env (owner.env.example). The database
 # passwords and the owner's login live only in owner.env, read by the database, `migrate`
 # and `jobs`: the app containers never hold a login that can delete people or skip
@@ -28,6 +28,29 @@ x-app: &app
   depends_on:
     migrate:
       condition: service_completed_successfully
+
+# The pipeline's two Dagster containers share one image, its settings and its data: the
+# code server's runs write the warehouse and the lake, and both keep Dagster's run history
+# in DAGSTER_HOME, which Dagster reads its settings from, so the file is copied in on start
+# as `make dagster` does on a laptop.
+x-pipeline: &pipeline
+  image: ava-pipeline
+  build:
+    context: ../..
+    target: pipeline
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DAGSTER_HOME: /app/data/dagster
+    AVA_WAREHOUSE_PATH: /app/data/warehouse.duckdb
+    AVA_LAKE_DIR: /app/data/lake
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+  volumes:
+    - ava-warehouse:/app/data
+    - ../dagster/dagster.yaml:/app/ops/dagster.yaml:ro
+    - ../dagster/workspace.yaml:/app/ops/workspace.yaml:ro
 
 services:
   db:
@@ -121,37 +144,45 @@ services:
     # Measured: 185 MB once loaded, 160 MB serving at rest; 160 MB was its limit.
     mem_limit: 320m
 
-  # Dagster's daemon runs the hourly and nightly jobs and the watcher (D7). It is the
-  # only writer of the warehouse: DuckDB takes one writer at a time. No web UI here;
-  # run `make dagster` on a laptop to look at runs.
-  pipeline:
-    build:
-      context: ../..
-      target: pipeline
-    restart: unless-stopped
-    env_file: .env
-    environment:
-      DAGSTER_HOME: /app/data/dagster
-      AVA_WAREHOUSE_PATH: /app/data/warehouse.duckdb
-      AVA_LAKE_DIR: /app/data/lake
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
-    # Dagster reads its settings from DAGSTER_HOME, where it also keeps its run history,
-    # so the file is copied in on start, as `make dagster` does on a laptop.
+  # Dagster in two containers (D7), the way Dagster deploys it. `pipeline-code` holds the
+  # pipeline's code and runs the jobs; `pipeline`, the daemon, keeps time and asks it what
+  # to run. Started as one container (`dagster-daemon run -m ...`), the daemon threw its
+  # ~400 MB code process away and started a fresh one every minute (Dagster's
+  # RELOAD_WORKSPACE_INTERVAL), two at once while the old one waited out its heartbeat,
+  # and kept a CPU busy. The warehouse has one writer, the runs in `pipeline-code`
+  # (DuckDB takes one writer at a time). No web UI here: `make dagster` on a laptop.
+  pipeline-code:
+    <<: *pipeline
     command:
       - sh
       - -c
       - >-
         mkdir -p "$$DAGSTER_HOME"
         && cp /app/ops/dagster.yaml "$$DAGSTER_HOME/dagster.yaml"
-        && exec dagster-daemon run -m pipeline.orchestration.definitions
-    volumes:
-      - ava-warehouse:/app/data
-      - ../dagster/dagster.yaml:/app/ops/dagster.yaml:ro
-    # 623 of 768 MB in use on the server (2026-12-07), and the ingest on dlt (D45) peaks
-    # about 145 MB higher per hourly run than the hand-built one did.
+        && exec dagster api grpc -m pipeline.orchestration.definitions -h 0.0.0.0 -p 4000
+    healthcheck:
+      test: ["CMD", "dagster", "api", "grpc-health-check", "-p", "4000"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    # The code server at rest plus one run: the run's own process and the ingest on dlt
+    # (D45), which peaks about 145 MB above the hand-built ingest. The daemon and the
+    # second, overlapping code server that shared this cap before are gone.
     mem_limit: 1g
+
+  pipeline:
+    <<: *pipeline
+    depends_on:
+      pipeline-code:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - >-
+        mkdir -p "$$DAGSTER_HOME"
+        && cp /app/ops/dagster.yaml "$$DAGSTER_HOME/dagster.yaml"
+        && exec dagster-daemon run -w /app/ops/workspace.yaml
+    mem_limit: 256m
 
 volumes:
   ava-db:

@@ -1,0 +1,9 @@
+# Where the server's Dagster daemon finds the pipeline's code (D7): the long-lived code
+# server in the `pipeline-code` container (ops/deploy/compose.prod.yaml). The location name
+# is the one the daemon gave the module before, so the schedules keep their state and
+# history. A laptop's `make dagster` loads the module directly and doesn't read this file.
+load_from:
+  - grpc_server:
+      host: pipeline-code
+      port: 4000
+      location_name: pipeline.orchestration.definitions

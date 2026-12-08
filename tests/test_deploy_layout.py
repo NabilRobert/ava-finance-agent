@@ -1,0 +1,48 @@
+"""The server's Dagster layout (ops/deploy/compose.prod.yaml, D7): a long-lived code server
+and a daemon that connects to it. A daemon that loads the module itself throws its code
+process away and starts a fresh one every minute (Dagster's RELOAD_WORKSPACE_INTERVAL),
+which kept a CPU busy and two ~400 MB processes alive at once on the server."""
+
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+DEPLOY = Path(__file__).resolve().parents[1] / "ops"
+DEFINITIONS_MODULE = "pipeline.orchestration.definitions"
+
+
+def _compose_services() -> dict[str, Any]:
+    compose: dict[str, Any] = yaml.safe_load((DEPLOY / "deploy" / "compose.prod.yaml").read_text())
+    return compose["services"]
+
+
+def _command(service: dict[str, Any]) -> str:
+    return " ".join(service["command"])
+
+
+def _workspace_server() -> dict[str, Any]:
+    workspace: dict[str, Any] = yaml.safe_load((DEPLOY / "dagster" / "workspace.yaml").read_text())
+    return workspace["load_from"][0]["grpc_server"]
+
+
+def test_the_daemon_reaches_the_code_server_instead_of_loading_the_module_itself() -> None:
+    daemon_command = _command(_compose_services()["pipeline"])
+    assert "dagster-daemon run -w /app/ops/workspace.yaml" in daemon_command
+    assert f"-m {DEFINITIONS_MODULE}" not in daemon_command
+
+
+def test_the_workspace_points_at_the_code_server_and_keeps_the_location_name() -> None:
+    services = _compose_services()
+    server = _workspace_server()
+    assert server["host"] == "pipeline-code"
+    assert f"-m {DEFINITIONS_MODULE}" in _command(services["pipeline-code"])
+    assert f"-p {server['port']}" in _command(services["pipeline-code"])
+    # The name the daemon gave the module before: the schedules keep their state and history.
+    assert server["location_name"] == DEFINITIONS_MODULE
+
+
+def test_the_daemon_starts_only_once_the_code_server_answers() -> None:
+    services = _compose_services()
+    assert services["pipeline"]["depends_on"]["pipeline-code"]["condition"] == "service_healthy"
+    assert "grpc-health-check" in " ".join(services["pipeline-code"]["healthcheck"]["test"])
