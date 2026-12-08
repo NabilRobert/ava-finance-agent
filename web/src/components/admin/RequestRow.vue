@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // One request on the dashboard: when, what kind, for whom (a short tag), how it ended, how
 // long and what it cost, its grades as ticks and crosses, and a link to its trace. Open,
-// it lists its steps with a bar for each step's share of the time.
+// it lists its steps with a bar for each step's share of the time, and the request in full
+// where it may show (RequestDetails); closed, such a request shows its message in a line.
 import { Check, ChevronDown, ExternalLink, X } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dollars, duration, hasProblem, requestCost, traceLink, type ActivityRequest } from '@/lib/activity'
 import { LOCALES } from '@/lib/preferences'
+import RequestDetails from './RequestDetails.vue'
 
 const STATUS_TONES: Record<string, string> = {
   succeeded: 'bg-mint text-[#0d2b38]',
@@ -62,6 +64,9 @@ function word(group: string, key: string): string {
             <template v-if="request.who">· {{ request.who }}</template></span
           >
         </span>
+        <span v-if="request.details?.message" class="truncate text-sm" data-test="request-message"
+          >“{{ request.details.message }}”</span
+        >
         <span v-if="request.grades.length" class="flex flex-wrap gap-1" :aria-label="$t('activity.gradersTitle')">
           <span
             v-for="grade in request.grades"
@@ -84,6 +89,7 @@ function word(group: string, key: string): string {
       />
     </button>
     <div v-if="isOpen" class="flex flex-col gap-1.5 px-4 pb-4 animate-drop" data-test="request-steps">
+      <RequestDetails v-if="request.details" class="mb-1.5" :details="request.details" />
       <div
         v-for="step in request.steps"
         :key="step.step_id"

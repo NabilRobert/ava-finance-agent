@@ -1,7 +1,7 @@
 // Indonesian, the admin's dashboard of Yosan's work (D33): requests, steps and grades.
 export default {
   activity: {
-    note: 'Yang Yosan kerjakan: tiap permintaan, langkahnya, dan penilaiannya. Tanpa isi pesan atau catatan.',
+    note: 'Yang dikerjakan Yosan: tiap permintaan, langkah, dan penilaiannya. Pesan dan transaksi tampil untuk permintaan Anda sendiri dan orang yang sudah menyetujui ketentuan v3; milik orang lain tidak pernah.',
     hours: { day: '24 jam', week: '7 hari' },
     window: 'Rentang',
     allKinds: 'Semua jenis',
@@ -31,6 +31,15 @@ export default {
     personal: 'pribadi',
     cached: 'dari cache',
     trace: 'Lihat jejak',
+    details: {
+      message: 'Pesan',
+      read: 'Dibaca Yosan',
+      draftNow: 'Draf sekarang',
+      entryNow: 'Disimpan sebagai',
+      answer: 'Jawaban',
+      outcome: 'Hasil',
+      outcomes: { saved: 'Disimpan', discarded: 'Tidak disimpan' },
+    },
     steps: 'Langkah',
     tokens: '{input} masuk · {output} keluar',
     kinds: { ask: 'Tanya', draft: 'Draf', confirm: 'Simpan', attach: 'Struk' },

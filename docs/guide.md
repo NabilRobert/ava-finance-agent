@@ -639,7 +639,11 @@ flowchart TD
     request step by step. The admin's "Proses Yosan" page
     (`web/src/pages/ActivityPage.vue`) reads `/api/admin/activity`
     (`src/web/routes_business.py`), which forwards to
-    `src/ava/api_activity.py` and `src/ava/activity.py`.
+    `src/ava/api_activity.py` and `src/ava/activity.py`. For the admin's own requests
+    and those of people who accepted agreement v3, a request also comes in full: its
+    message, what Yosan read or answered, and the draft or entry it became
+    (`src/ava/activity_details.py: shown_details`, shown by
+    `web/src/components/admin/RequestDetails.vue`). Everyone else's stay metadata only.
 14. **The offline suite** (D34, `make evals`): `src/evals/__main__.py: run`
     seeds the synthetic owners (`src/world/seed.py`), builds the cases
     (`src/evals/cases.py: build_cases`) and runs the Inspect task
@@ -654,8 +658,9 @@ flowchart TD
     screen reads whose link it is first (`POST /api/login/link/preview`, Yosan's
     `src/ava/web_signin.py: preview_signin_token`).
 16. **The user agreement** (D35): Yosan keeps nothing about a newcomer until they
-    accept. The texts are `src/ava/agreement/texts/v2.id.md` (binding),
-    `v2.en.md` and `v2.ja.md` (translations, D41), with the operator's name and contact filled in from
+    accept. The texts are `src/ava/agreement/texts/v3.id.md` (binding),
+    `v3.en.md` and `v3.ja.md` (translations, D41; v3 adds that the admin page shows
+    messages and entries to fix problems), with the operator's name and contact filled in from
     `AVA_OPERATOR_NAME` and `AVA_OPERATOR_CONTACT`
     (`src/ava/agreement/__init__.py: agreement_text`, served by
     `src/ava/api_agreement.py`). After sign-in, `App.vue` shows

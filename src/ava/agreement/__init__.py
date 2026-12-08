@@ -37,6 +37,8 @@ def required_version(versions: tuple[AgreementVersion, ...]) -> int:
 VERSIONS = (
     AgreementVersion(1, needs_acceptance=True),
     AgreementVersion(2, needs_acceptance=True),  # Ava renamed Yosan (D40)
+    # The admin page shows messages, replies and entries, to fix problems (D33, 2026-12-08).
+    AgreementVersion(3, needs_acceptance=True),
 )
 CURRENT_VERSION = VERSIONS[-1].number
 REQUIRED_VERSION = required_version(VERSIONS)

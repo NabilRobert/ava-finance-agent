@@ -3,7 +3,7 @@ import type activityId from '../id/activity'
 
 const activity: typeof activityId = {
   activity: {
-    note: 'What Yosan did: each request, its steps and its grades. No message or entry text.',
+    note: "What Yosan did: each request, its steps and its grades. Messages and entries show for your own requests and for people who accepted terms v3; everyone else's never.",
     hours: { day: '24 hours', week: '7 days' },
     window: 'Window',
     allKinds: 'Every kind',
@@ -33,6 +33,15 @@ const activity: typeof activityId = {
     personal: 'personal',
     cached: 'cached',
     trace: 'View trace',
+    details: {
+      message: 'Message',
+      read: 'Yosan read',
+      draftNow: 'Draft now',
+      entryNow: 'Saved as',
+      answer: 'Answer',
+      outcome: 'Outcome',
+      outcomes: { saved: 'Saved', discarded: 'Not saved' },
+    },
     steps: 'Steps',
     tokens: '{input} in · {output} out',
     kinds: { ask: 'Ask', draft: 'Draft', confirm: 'Save', attach: 'Receipt' },

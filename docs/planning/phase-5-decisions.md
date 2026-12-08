@@ -41,9 +41,9 @@ Every decision, with its status; add a row with each new one.
 | [D30](#d30-the-bot-can-send-a-one-time-sign-in-link-for-the-web-app-settled-2026-12-05) | The bot can send a one-time sign-in link for the web app | settled 2026-12-05 |
 | [D31](#d31-categories-taught-words-the-word-lists-then-a-models-guess-settled-2026-12-05) | Categories: taught words, the word lists, then a model's guess | settled 2026-12-05 |
 | [D32](#d32-saved-entries-can-be-changed-and-deleted-and-receipts-opened-settled-2026-12-06) | Saved entries can be changed and deleted, and receipts opened | settled 2026-12-06 |
-| [D33](#d33-every-request-is-graded-avas-steps-are-traced-and-the-admin-sees-both-settled-2026-12-06) | Every request is graded, Ava's steps are traced, and the admin sees both | settled 2026-12-06 |
+| [D33](#d33-every-request-is-graded-avas-steps-are-traced-and-the-admin-sees-both-settled-2026-12-06) | Every request is graded, Ava's steps are traced, and the admin sees both | settled 2026-12-06; addendum 2026-12-08 |
 | [D34](#d34-the-offline-suite-asks-a-real-ava-questions-with-known-answers-settled-2026-12-06) | The offline suite asks a real Ava questions with known answers | settled 2026-12-06 |
-| [D35](#d35-a-person-accepts-avas-terms-and-privacy-notice-before-anything-is-kept-settled-2026-12-06) | A person accepts Ava's terms and privacy notice before anything is kept | settled 2026-12-06; addendum 2026-12-06 |
+| [D35](#d35-a-person-accepts-avas-terms-and-privacy-notice-before-anything-is-kept-settled-2026-12-06) | A person accepts Ava's terms and privacy notice before anything is kept | settled 2026-12-06; addendum 2026-12-06, 2026-12-08 |
 | [D36](#d36-ava-keeps-each-persons-telegram-name-to-show-back-to-them-settled-2026-12-06) | Ava keeps each person's Telegram name to show back to them | settled 2026-12-06 |
 | [D37](#d37-ask-is-one-conversation-per-person-and-scope-shared-with-telegram-settled-2026-12-06) | Ask is one conversation per person and scope, shared with Telegram | settled 2026-12-06 |
 | [D38](#d38-ava-replaces-the-frozen-tracker-and-takes-over-its-17-rules-settled-2026-12-06) | Ava replaces the frozen tracker and takes over its 17 rules | settled 2026-12-06 |
@@ -918,6 +918,17 @@ one fixed check (grounding), and D26 traced requests only, not their steps.
   Jaeger's own UI as the dashboard (it shows spans, not grades or cost against
   the cap, and isn't public on the server).
 
+**Addendum (2026-12-08): requests in full, with agreement v3.** For finding and fixing
+bugs, Proses Yosan now shows a request in full (the message, what Yosan read from it or
+its answer, and the draft or entry it became) for the admin's own requests and for people
+who accepted agreement v3 (D35), which says so. Everyone else's stay metadata only, as v2
+promised; photos and files never show. The metadata tables still hold no content: the
+page opens the content tables request by request with that person's key
+(`src/ava/activity_details.py`), and only the web back end, which lets only the admin in,
+can ask (it passes the admin's id). Beat: showing everyone's at once, which would break
+what v2 told people; and keeping it to the admin's own requests, which shows too little
+to fix other people's problems.
+
 ## D34: The offline suite asks a real Ava questions with known answers (settled 2026-12-06)
 
 **Context:** D33 grades live requests, but nothing checked Ava before a
@@ -1038,6 +1049,12 @@ leaves the country. Settled phase by phase on 2026-12-06.
   - **Built on `feat/identity`** (both changed `find_person` and `/api/me`).
     The Ask thread (D37) merged first with migration 0017, so the agreement's
     is 0018.
+
+**Addendum (2026-12-08): version 3.** The operator clause now says the admin page shows a
+person's messages to Yosan, its replies and the entries made from them, to find and fix
+problems, and never photos or files. It needs acceptance, so everyone is asked again, with
+a line in the bot's summary; until a person accepts, their requests stay metadata only
+(D33 addendum).
 
 ## D36: Ava keeps each person's Telegram name to show back to them (settled 2026-12-06)
 
