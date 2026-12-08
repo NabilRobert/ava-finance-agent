@@ -76,7 +76,14 @@ agent-observability's viewer, and the pipeline's watcher alerts the admin on
 Telegram when one goes quiet or starts failing. Set both addresses in `.env`:
 `OTEL_EXPORTER_OTLP_ENDPOINT` (where spans go, the viewer's port 4318) and
 `AVA_TRACES_QUERY_URL` (where the watcher reads them back). Left empty, nothing
-is sent and the watcher skips. Also set `AVA_OWNER_PSEUDONYM_KEY`: it keys the
+is sent and the watcher skips.
+
+When those addresses name the viewer's container, every container that sends spans or
+reads them must also be on the viewer's Docker network, which the server attaches with
+its own overlay file (`-f compose.traces.yaml`, not in the repo). That means `ava`, `bot`,
+`web` and `pipeline-code`, where the watcher runs since the pipeline was split (D7,
+2026-12-08). A container missing from the overlay can't resolve the viewer's name, and the
+watcher alerts "the trace viewer can't be read (ConnectError)". Also set `AVA_OWNER_PSEUDONYM_KEY`: it keys the
 owner pseudonyms in the marts. It has no default: while it's unset or `CHANGE_ME` the
 hourly run fails (and alerts) rather than build the marts with a key anyone could know.
 
