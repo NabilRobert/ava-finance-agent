@@ -21,26 +21,30 @@ ENV UV_COMPILE_BYTECODE=1 \
     PATH=/opt/venv/bin:$PATH
 
 WORKDIR /app
-# Dependencies first, so a code change doesn't reinstall them.
+# Everything that doesn't depend on Yosan's code comes first, so a code-only change (most
+# deploys) reuses these layers and only the last few run: the user and the data folders,
+# the dependencies (compiled to bytecode once, here), and DuckDB's ICU extension.
+# Volumes mounted at /app/data (attachment files, the warehouse) start as copies of these
+# folders, owner included. Without them, a new volume is root's and the app can't write.
+RUN useradd --uid 1000 --create-home app \
+    && mkdir -p /app/data/files /app/data/deletion-list \
+    && chown -R app:app /app/data
 COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --locked --no-dev --no-install-project
+# DuckDB needs its ICU extension to pin the warehouse to UTC. Installed now, so a run
+# never downloads code (the Linux build fetches it on first use otherwise).
+USER app
+RUN python -c "import duckdb; duckdb.execute('INSTALL icu')"
+USER root
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY src ./src
 COPY transform ./transform
-RUN uv sync --locked --no-dev \
-    && useradd --uid 1000 --create-home app \
-    # dbt writes its target/ and logs/ inside the project.
-    && chown -R app:app /app/transform \
-    # Volumes mounted here (attachment files, the warehouse) start as copies of these
-    # folders, owner included. Without them, a new volume is root's and the app can't write.
-    && mkdir -p /app/data/files /app/data/deletion-list \
-    && chown -R app:app /app/data
-
+# Only Yosan's own package now; recompiling every dependency's bytecode here took minutes
+# on the server on each deploy. dbt writes its target/ and logs/ inside the project.
+RUN UV_COMPILE_BYTECODE=0 uv sync --locked --no-dev \
+    && chown -R app:app /app/transform
 USER app
-# DuckDB needs its ICU extension to pin the warehouse to UTC. Installed now, so a
-# run never downloads code (the Linux build fetches it on first use otherwise).
-RUN python -c "import duckdb; duckdb.execute('INSTALL icu')"
 
 FROM pipeline AS app
 COPY --from=web-build --chown=app:app /web/dist /app/web/dist
