@@ -1100,7 +1100,10 @@ a line in the bot's summary; until a person accepts, their requests stay metadat
 read an entry wrong, the operator may fix that saved entry's name, amount, category, date
 or time; never delete it. Yosan tells the person on Telegram what changed and keeps a
 record of each fix with the entry. The right to correct now notes that a fixed entry can
-still be changed or deleted by its owner. It needs acceptance, like v3.
+still be changed or deleted by its owner. It needs acceptance, like v3. The bot's summary
+gains a bullet on fixes, and someone already in Yosan who owes v4 is told first what
+changed, on Telegram (`src/bot/agreement.py: CHANGES`) and on the web
+(`agreement.changes.v4`), so they don't have to find it in the full text.
 
 ## D36: Ava keeps each person's Telegram name to show back to them (settled 2026-12-06)
 

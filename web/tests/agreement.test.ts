@@ -29,10 +29,10 @@ const TEXT = [
   '- Photos never go to a model.',
 ].join('\n')
 
-function serve(me: Partial<Me>): void {
+function serve(me: Partial<Me>, version = 1): void {
   vi.mocked(api.getJson).mockImplementation(async (path: string) => {
     if (path === '/api/me') return { bot_username: 'ava_bot', bot_id: '42', ...me }
-    if (path === '/api/agreement') return { version: 1, language: 'en', text: TEXT }
+    if (path === '/api/agreement') return { version, language: 'en', text: TEXT }
     return { businesses: [] }
   })
 }
@@ -48,8 +48,8 @@ async function openApp(me: Partial<Me>, path = '/') {
   return app
 }
 
-async function screen(isNewcomer: boolean) {
-  serve({})
+async function screen(isNewcomer: boolean, version = 1) {
+  serve({}, version)
   const router = createAvaRouter(createMemoryHistory())
   const view = mount(AgreementScreen, { props: { isNewcomer }, global: { plugins: [router] } })
   await flushPromises()
@@ -101,6 +101,16 @@ describe('the agreement before Yosan', () => {
     const app = await openApp({ signed_in: true, status: 'approved', needs_agreement: true })
     expect(app.text()).toContain('The terms have changed.')
     expect(app.find('nav').exists()).toBe(false)
+  })
+
+  it('someone already in Yosan is told what version 4 changed', async () => {
+    const view = await screen(false, 4)
+    expect(view.get('[data-test=agreement-change]').text()).toContain('New in version 4')
+  })
+
+  it('a newcomer reads the whole agreement without a "what changed" line', async () => {
+    const view = await screen(true, 4)
+    expect(view.find('[data-test=agreement-change]').exists()).toBe(false)
   })
 
   it('someone already in Yosan sees the new terms, not an error, though reads are refused', async () => {

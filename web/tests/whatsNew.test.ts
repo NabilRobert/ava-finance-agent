@@ -34,8 +34,15 @@ describe('the pop-up', () => {
     mount(WhatsNew, { props: { release: LATEST }, attachTo: document.body })
     const changes = document.querySelectorAll('[data-test=whats-new-change]')
     expect(changes).toHaveLength(LATEST.changes.length)
-    expect(document.body.textContent).toContain('Write the date and time')
-    expect(document.body.textContent).toContain('Total, spent or income')
+    expect(document.body.textContent).toContain('Wawasan for any span')
+    expect(document.body.textContent).toContain('Terms, version 4')
+  })
+
+  it('dates a second release of the day from its id', () => {
+    mount(WhatsNew, { props: { release: LATEST }, attachTo: document.body })
+    expect(LATEST.id).toBe('2026-12-08-2')
+    expect(document.body.textContent).toContain('2026')
+    expect(document.body.textContent).not.toContain('Invalid Date')
   })
 
   it('shows whichever release it is given', () => {

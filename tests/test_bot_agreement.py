@@ -81,10 +81,15 @@ async def test_accepting_an_agreement_that_changed_shows_the_new_one(talk: Conve
     assert await talk.count(users) == 0
 
 
+RENEWED_EN = agreement.summary_text(
+    "en", CURRENT_VERSION, "http://127.0.0.1:8080/terms", is_renewal=True
+)
+
+
 async def test_someone_from_before_must_accept_but_may_still_delete(talk: Conversation) -> None:
     await _from_before_the_agreement(talk)
     await talk.person.say("kopi 35rb")
-    assert talk.seen()[-1] == SUMMARY_EN
+    assert talk.seen()[-1] == RENEWED_EN
     await talk.person.tap("terms:no")
     assert talk.seen()[-1] == agreement.DECLINED_USER["en"]
     await talk.person.say("/delete")
@@ -115,6 +120,23 @@ async def test_a_forged_accept_button_is_ignored(talk: Conversation) -> None:
     await talk.person.tap("terms:yes:not-a-number")
     assert talk.seen() == [SUMMARY_EN]
     assert await talk.count(users) == 0
+
+
+async def test_someone_already_in_is_told_what_the_new_version_changed(
+    talk: Conversation,
+) -> None:
+    await _from_before_the_agreement(talk)
+    await talk.person.say("kopi 35rb")
+    shown = talk.seen()[-1]
+    assert shown.startswith(f"Yosan's terms have changed (version {CURRENT_VERSION})")
+    assert agreement.CHANGES[CURRENT_VERSION]["en"] in shown
+    assert "• Yosan keeps the entries you save" in shown  # the points still follow
+
+
+def test_every_language_s_summary_tells_of_the_operator_s_fixes() -> None:
+    for language, words in (("id", "memperbaikinya"), ("en", "may fix it"), ("ja", "修正")):
+        assert words in agreement.SUMMARY[language]
+        assert language in agreement.CHANGES[4]
 
 
 def test_the_bot_s_summary_and_welcome_say_not_to_send_secrets() -> None:

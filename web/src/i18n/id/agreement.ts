@@ -6,6 +6,10 @@ export default {
     head: 'Ketentuan & privasi',
     intro: 'Baca dulu, lalu setujui agar Yosan bisa menyimpan catatanmu. Sebelum itu, tidak ada yang disimpan.',
     renewed: 'Ketentuannya diperbarui. Setujui versi terbaru untuk lanjut memakai Yosan.',
+    // What each version changed, shown to someone already in Yosan who owes it.
+    changes: {
+      v4: 'Baru di versi 4: jika Yosan salah membaca transaksi, pengelola boleh memperbaikinya (tidak pernah menghapusnya), dan Anda diberi tahu di Telegram.',
+    },
     version: 'Versi {version}',
     accept: 'Saya setuju',
     decline: 'Tidak setuju',

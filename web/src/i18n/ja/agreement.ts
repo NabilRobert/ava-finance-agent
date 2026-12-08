@@ -7,6 +7,10 @@ const agreement: typeof agreementId = {
     head: '利用規約とプライバシー',
     intro: 'これを読んで同意すると、Yosan があなたの記録を保管できるようになります。それまでは何も保管されません。',
     renewed: '利用規約が変わりました。Yosan を使い続けるには、新しいバージョンに同意してください。',
+    // What each version changed, shown to someone already in Yosan who owes it.
+    changes: {
+      v4: 'バージョン4の新しい点：Yosan が記録を読み間違えたとき、運営者が修正することがあります（削除はしません）。修正は Telegram でお知らせします。',
+    },
     version: 'バージョン{version}',
     accept: '同意する',
     decline: '同意しない',

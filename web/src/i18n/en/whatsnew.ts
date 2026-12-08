@@ -7,6 +7,16 @@ const whatsNew: typeof whatsNewId = {
     open: "What's new",
     gotIt: 'Got it',
     releases: {
+      '2026-12-08-2': {
+        ranges: {
+          title: 'Wawasan for any span',
+          note: 'Pick days, months or years, and drag across the calendar from one date to another, across months too. Quick picks run from this month to all time.',
+        },
+        terms: {
+          title: 'Terms, version 4',
+          note: 'If Yosan read an entry wrong, the operator may fix it, and you’ll be told on Telegram. Accept the new version to continue.',
+        },
+      },
       '2026-12-08': {
         dates: {
           title: 'Write the date and time',
