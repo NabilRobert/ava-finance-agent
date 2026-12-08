@@ -77,5 +77,5 @@ async def test_the_export_has_the_times_beside_the_date(databases: Databases) ->
         export = await client.get("/v1/exports", params={"user_id": str(me)}, headers=CALLER)
     archive = zipfile.ZipFile(io.BytesIO(export.content))
     [row] = list(csv.DictReader(io.StringIO(archive.read("catatan.csv").decode())))
-    assert list(row)[:3] == ["date", "saved_at", "edited_at"]
-    assert row["saved_at"] and not row["edited_at"]
+    assert list(row)[:4] == ["date", "time", "saved_at", "edited_at"]
+    assert row["time"] and row["saved_at"] and not row["edited_at"]

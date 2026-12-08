@@ -7,7 +7,8 @@ draft; an ambiguous one
 becomes a draft with the amounts to choose from; no amount means it isn't an
 entry, and the front end asks it as a question instead. A card or account
 number is refused and nothing of the message is stored. `draft_from_form`
-drafts the web form's entry as typed, with no parsing. Either way the
+drafts the web form's entry as typed, with no parsing. A draft's day and time are the
+ones the message writes ("tgl 16 dec", "jam 19.30"), else the person's today and now. Either way the
 category comes from categories.py: the owner's remembered words, the word
 lists, and a model's guess only when those can't place it (D31).
 
@@ -17,24 +18,26 @@ request, so the pipeline sees how many drafts are confirmed or corrected.
 
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 from functools import partial
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.categories import Categorising, choices_for, choose_category
+from ava.categories import Categorising, choose_category
 from ava.categories import Entry as CategoryEntry
 from ava.content.tables import entry_drafts
+from ava.draft_changes import shown_draft
 from ava.gates import Admission
 from ava.metadata.vocabulary import EntryDirection, RequestKind, StepKind
-from ava.owners import owner_home_currency, owner_of, owner_today
+from ava.owners import owner_home_currency, owner_now, owner_of
 from ava.parsing.amount import AmbiguityReason, Currency
 from ava.parsing.home_currency import apply_home_currency
 from ava.parsing.message import (
     AmbiguousEntry,
     Direction,
     ParsedEntry,
+    name_from,
     parse_message,
     read_message,
 )
@@ -59,6 +62,7 @@ class FormDraftRequest:
     direction: EntryDirection
     occurred_on: date
     currency: Currency | None = None  # None: the owner's home currency (D39)
+    occurred_time: time | None = None  # None: now, on the person's clock
 
 
 def _direction_of(parsed: ParsedEntry | AmbiguousEntry) -> EntryDirection:
@@ -67,14 +71,26 @@ def _direction_of(parsed: ParsedEntry | AmbiguousEntry) -> EntryDirection:
     )
 
 
+def to_the_minute(moment: datetime) -> time:
+    return moment.time().replace(second=0, microsecond=0)
+
+
+def _when(parsed: ParsedEntry | AmbiguousEntry, now: datetime) -> tuple[date, time]:
+    """The day and time the message writes, resolved on the person's clock; else now."""
+    said_day = parsed.said_date.on(now.date()) if parsed.said_date else None
+    said_time = parsed.said_time.at if parsed.said_time else None
+    return said_day or now.date(), said_time or to_the_minute(now)
+
+
 def _draft_row(
-    parsed: ParsedEntry | AmbiguousEntry, admission: Admission, today: date, category: str
+    parsed: ParsedEntry | AmbiguousEntry, admission: Admission, now: datetime, category: str
 ) -> dict[str, Any]:
+    occurred_on, occurred_time = _when(parsed, now)
     return {
         "draft_id": uuid.uuid4(),
         "user_id": admission.user_id,
         "business_id": admission.business_id,
-        "transaction_name": parsed.description or parsed.category,
+        "transaction_name": name_from(parsed.description) or parsed.category,
         "amount_minor": parsed.amount_minor if isinstance(parsed, ParsedEntry) else None,
         "amount_choices": None
         if isinstance(parsed, ParsedEntry)
@@ -83,24 +99,8 @@ def _draft_row(
         "currency": parsed.currency or Currency.IDR,
         "direction": _direction_of(parsed),
         "category": category,
-        "occurred_on": today,
-    }
-
-
-def _shown(row: dict[str, Any]) -> dict[str, Any]:
-    """A draft as the front end shows it, for the ✅ / ✏️ buttons."""
-    return {
-        "status": "draft" if row["amount_minor"] is not None else "choose_amount",
-        "draft_id": str(row["draft_id"]),
-        "transaction_name": row["transaction_name"],
-        "amount_minor": row["amount_minor"],
-        "amount_choices": row["amount_choices"],
-        "currency": row["currency"],
-        "direction": str(row["direction"]),
-        "category": row["category"],
-        # What the person may change the category to, so the bot and the web offer the same list.
-        "category_choices": list(choices_for(row["direction"])),
-        "occurred_on": row["occurred_on"].isoformat(),
+        "occurred_on": occurred_on,
+        "occurred_time": occurred_time,
     }
 
 
@@ -133,13 +133,11 @@ async def _read_message(
             return {"status": "not_an_entry"}
         return {"status": "unreadable", "why": parsed.ambiguity.reason.value}
     await _count_entry(request.admission, categorising)
-    today = await owner_today(connection, request.admission.user_id)
+    now = await owner_now(connection, request.admission.user_id)
     name = parsed.description or parsed.category
     entry = CategoryEntry(owner_of(request.admission), name, _direction_of(parsed))
     category = await choose_category(connection, recorder, entry, categorising)
-    shown = await _store(
-        connection, recorder, _draft_row(parsed, request.admission, today, category)
-    )
+    shown = await _store(connection, recorder, _draft_row(parsed, request.admission, now, category))
     # "makan 25rb" from a person whose home is yen: the draft asks them to confirm rupiah (D39).
     needs_confirming = parsed.is_currency_implied and parsed.currency is not home
     return {**shown, "confirm_currency": needs_confirming}
@@ -161,7 +159,7 @@ async def _store(
                 **row, request_id=recorder.request_id, created_at=datetime.now(UTC)
             )
         )
-    return _shown(row)
+    return shown_draft(row)
 
 
 async def _store_form(
@@ -183,6 +181,8 @@ async def _store_form(
         "direction": request.direction,
         "category": await choose_category(connection, recorder, entry, categorising),
         "occurred_on": request.occurred_on,
+        "occurred_time": request.occurred_time
+        or to_the_minute(await owner_now(connection, request.admission.user_id)),
     }
     return await _store(connection, recorder, row)
 

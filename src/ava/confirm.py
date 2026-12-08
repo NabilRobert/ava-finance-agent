@@ -1,14 +1,15 @@
 """Saving or dropping a draft entry (D20): the person's ✅, ✏️ or ✖.
 
-`confirm_draft` saves the draft as an entry, with the person's corrections
-(✏️); `discard_draft` drops it. Confirming is a recorded request, so the
-pipeline sees how many drafts are confirmed or corrected. Either way the draft's own
+`confirm_draft` saves the draft as an entry, with the changes the person made to it
+before (draft_changes.py) and any sent with the ✅; `discard_draft` drops it.
+Confirming is a recorded request, so the pipeline sees how many drafts are confirmed or
+corrected. Either way the draft's own
 request is graded (D33): was it kept as Ava read it, with the category she chose?
 """
 
 import uuid
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, time
 from functools import partial
 from typing import Any, NamedTuple
 
@@ -17,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.categories import choices_for, remember_category
 from ava.content.tables import entry_drafts, ledger_entries
+from ava.draft_changes import DraftChange, owns_draft
 from ava.gates import Admission
 from ava.graders import Grade, grade_draft
 from ava.metadata.tables import requests
@@ -38,10 +40,31 @@ class Corrections:
     transaction_name: str | None = None
     occurred_on: date | None = None
     category: str | None = None  # remembered for the owner's next entries (D31)
+    occurred_time: time | None = None
 
     def any(self) -> bool:
-        values = (self.amount_minor, self.transaction_name, self.occurred_on, self.category)
+        values = (
+            self.amount_minor,
+            self.transaction_name,
+            self.occurred_on,
+            self.category,
+            self.occurred_time,
+        )
         return any(value is not None for value in values)
+
+    def over(self, waiting: DraftChange) -> "Corrections":
+        """These corrections on top of the draft's waiting changes."""
+
+        def first(given: Any, kept: Any) -> Any:
+            return given if given is not None else kept
+
+        return Corrections(
+            first(self.amount_minor, waiting.amount_minor),
+            first(self.transaction_name, waiting.transaction_name),
+            first(self.occurred_on, waiting.occurred_on),
+            first(self.category, waiting.category),
+            first(self.occurred_time, waiting.occurred_time),
+        )
 
 
 @dataclass(frozen=True)
@@ -57,14 +80,6 @@ class DraftProblemError(Exception):
     def __init__(self, status: str) -> None:
         super().__init__(status)
         self.status = status
-
-
-def _owns_draft(admission: Admission) -> Any:
-    business = entry_drafts.c.business_id
-    return (
-        entry_drafts.c.user_id == admission.user_id,
-        business.is_(None) if admission.business_id is None else business == admission.business_id,
-    )
 
 
 async def _final_category(
@@ -101,6 +116,7 @@ class FinalEntry(NamedTuple):
     amount_minor: int
     occurred_on: date
     category: str | None
+    occurred_time: time | None
 
 
 async def _claim_draft(connection: AsyncConnection, request: ConfirmRequest) -> Row[Any]:
@@ -109,7 +125,7 @@ async def _claim_draft(connection: AsyncConnection, request: ConfirmRequest) -> 
     draft = (
         await connection.execute(
             delete(entry_drafts)
-            .where(entry_drafts.c.draft_id == request.draft_id, *_owns_draft(request.admission))
+            .where(entry_drafts.c.draft_id == request.draft_id, *owns_draft(request.admission))
             .returning(*entry_drafts.c)
         )
     ).first()
@@ -141,8 +157,9 @@ async def _store_entry(
 async def _save_entry(
     connection: AsyncConnection, recorder: Recorder, request: ConfirmRequest
 ) -> dict[str, Any]:
-    admission, corrections = request.admission, request.corrections
+    admission = request.admission
     draft = await _claim_draft(connection, request)
+    corrections = request.corrections.over(DraftChange.from_json(draft.changes))
     if corrections.any():
         with recorder.step(StepKind.CORRECT):
             pass  # recorded so the pipeline can count corrected drafts
@@ -152,11 +169,18 @@ async def _save_entry(
         _final_amount(draft, corrections),
         corrections.occurred_on or draft.occurred_on,
         await _final_category(connection, admission, draft, name, corrections.category),
+        corrections.occurred_time or draft.occurred_time,
     )
     with recorder.step(StepKind.STORE):
         entry_id, saved_at = await _store_entry(connection, admission, draft, final)
     zone = await person_zone(connection, admission.user_id)
-    as_read = (draft.transaction_name, draft.amount_minor, draft.occurred_on, draft.category)
+    as_read = (
+        draft.transaction_name,
+        draft.amount_minor,
+        draft.occurred_on,
+        draft.category,
+        draft.occurred_time,
+    )
     grades = grade_draft(
         kept_as_read=final == as_read, kept_category=final.category == draft.category
     )
@@ -168,6 +192,7 @@ async def _save_entry(
         "amount_minor": final.amount_minor,
         "currency": draft.currency,
         "occurred_on": final.occurred_on.isoformat(),
+        "occurred_time": final.occurred_time.strftime("%H:%M") if final.occurred_time else None,
         "direction": str(draft.direction),
         "category": final.category,
         # In the person's own time zone, so the bot can show its time as it is.
@@ -207,7 +232,7 @@ async def discard_draft(
     await scope_to(connection, owner_of(admission), admission.user_id)
     dropped = await connection.execute(
         delete(entry_drafts)
-        .where(entry_drafts.c.draft_id == draft_id, *_owns_draft(admission))
+        .where(entry_drafts.c.draft_id == draft_id, *owns_draft(admission))
         .returning(entry_drafts.c.request_id)
     )
     request_id = dropped.scalar()

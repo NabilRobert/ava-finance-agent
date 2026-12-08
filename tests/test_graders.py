@@ -128,6 +128,18 @@ async def test_a_draft_moved_to_another_category_was_not_kept(databases: Databas
     assert await _grades_of(databases) == {"draft_kept": False, "category_kept": False}
 
 
+async def test_a_draft_changed_before_saving_was_not_kept_as_read(databases: Databases) -> None:
+    """The change waits beside the reading (draft_changes.py), so the grade still sees it."""
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        draft = await _draft(client, user_id)
+        body = {"user_id": str(user_id), "category": "Hiburan"}
+        await client.patch(f"/v1/entries/drafts/{draft['draft_id']}", json=body, headers=headers())
+        path = f"/v1/entries/drafts/{draft['draft_id']}/confirm"
+        await client.post(path, json={"user_id": str(user_id)}, headers=headers())
+    assert await _grades_of(databases) == {"draft_kept": False, "category_kept": False}
+
+
 async def test_a_draft_turned_down_was_not_kept(databases: Databases) -> None:
     user_id = await add_person(databases.app)
     async with ava_client(databases.app) as client:

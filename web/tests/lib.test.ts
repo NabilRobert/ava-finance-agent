@@ -77,6 +77,13 @@ describe('when an entry was saved', () => {
   it('shows the date alone for an entry kept before times were', () => {
     expect(entryWhen({ occurred_on: sixDecember, saved_at: null }, 'en')).toBe(shortDate(sixDecember, 'en'))
   })
+  it("shows the entry's own time when it has one, whenever it was saved", () => {
+    const savedLater = new Date(2026, 11, 8, 9, 0).toISOString()
+    const entry = { occurred_on: sixDecember, occurred_time: '19:30', saved_at: savedLater }
+    expect(entryWhen(entry, 'en')).toBe(`${shortDate(sixDecember, 'en')}, 19:30`)
+    expect(entryWhen(entry, 'id', true)).toBe('06/12/26, 19:30')
+  })
+
   it('writes the date as DD/MM/YY on the phone ledger, in every language', () => {
     expect(numericDate(sixDecember)).toBe('06/12/26')
     expect(entryWhen({ occurred_on: sixDecember, saved_at: null }, 'ja', true)).toBe('06/12/26')

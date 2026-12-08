@@ -68,6 +68,8 @@ async def test_the_amount_correction_on_a_yen_draft_reads_yen(talk: Conversation
     assert edit.endswith(":JPY")
     await talk.person.tap(edit)
     await talk.person.say("500")
+    assert "¥500" in talk.seen()[-1]  # the draft again, to confirm
+    await talk.person.tap(last_buttons(talk.session)[0])  # ✅
     async with talk.databases.owner.connect() as connection:
         saved = (
             await connection.execute(

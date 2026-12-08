@@ -12,7 +12,7 @@ import pytest
 from aiogram import Bot
 from aiogram.methods import SendMessage, SetMyCommands
 from aiogram.types import LinkPreviewOptions
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from ava.agreement import CURRENT_VERSION
 from ava.approvals import decide_business
@@ -125,11 +125,19 @@ async def test_a_photo_without_a_caption_is_asked_for_one(talk: Conversation) ->
     assert talk.seen()[-1] == EN.photo_needs_caption
 
 
-async def test_the_amount_can_be_corrected_before_saving(talk: Conversation) -> None:
+async def _saved_entries(talk: Conversation) -> int:
+    async with talk.databases.owner.connect() as connection:
+        return int(await connection.scalar(select(func.count()).select_from(ledger_entries)) or 0)
+
+
+async def test_a_corrected_amount_comes_back_to_be_confirmed(talk: Conversation) -> None:
     await _approved(talk)
     await talk.person.say("kopi 35rb")
     await talk.person.tap(last_buttons(talk.session)[1])  # ✏️
     await talk.person.say("40rb")
+    assert "Rp40.000" in talk.seen()[-1] and not is_saved_card(talk.seen()[-1], "Saved")
+    assert await _saved_entries(talk) == 0
+    await talk.person.tap(last_buttons(talk.session)[0])  # ✅ on the changed draft
     assert is_saved_card(talk.seen()[-1], "Saved", "kopi", "Rp40.000")
 
 
@@ -139,6 +147,8 @@ async def test_an_unclear_amount_offers_choices(talk: Conversation) -> None:
     choices = last_buttons(talk.session)
     await talk.person.tap(choices[1])
     assert [choice.rsplit(":", 1)[-1] for choice in choices[:2]] == ["25", "25000"]
+    assert "Rp25.000" in talk.seen()[-1] and await _saved_entries(talk) == 0  # asks again
+    await talk.person.tap(last_buttons(talk.session)[0])  # ✅
     assert is_saved_card(talk.seen()[-1], "Saved", "kopi", "Rp25.000")
 
 
@@ -230,13 +240,15 @@ async def test_web_gives_a_waiting_person_no_link(talk: Conversation) -> None:
     assert talk.seen()[-1] == EN.still_waiting
 
 
-async def test_a_draft_s_category_can_be_changed_and_saves_it(talk: Conversation) -> None:
+async def test_a_changed_category_is_confirmed_before_it_is_saved(talk: Conversation) -> None:
     await _approved(talk)
     await talk.person.say("nonton bareng 50rb")
     cats = next(data for data in last_buttons(talk.session) if data.startswith("cats:"))
     await talk.person.tap(cats)
     choices = last_buttons(talk.session)
     await talk.person.tap(next(data for data in choices if data.endswith(":Makan")))
+    assert "Makan" in talk.seen()[-1] and await _saved_entries(talk) == 0
+    await talk.person.tap(last_buttons(talk.session)[0])  # ✅
     async with talk.databases.owner.connect() as connection:
         saved = await connection.scalar(select(ledger_entries.c.category))
     assert saved == "Makan"  # the person's choice over the word lists' Hiburan

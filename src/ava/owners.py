@@ -28,6 +28,11 @@ async def owner_today(connection: AsyncConnection, user_id: uuid.UUID) -> date:
     return datetime.now(await person_zone(connection, user_id)).date()
 
 
+async def owner_now(connection: AsyncConnection, user_id: uuid.UUID) -> datetime:
+    """This moment on the person's own clock, so an entry's time is the one they saw."""
+    return datetime.now(await person_zone(connection, user_id))
+
+
 async def owner_home_currency(connection: AsyncConnection, admission: Admission) -> Currency:
     """The currency plain digits are read in. A business ledger stays rupiah for now (D39)."""
     if admission.business_id is not None:

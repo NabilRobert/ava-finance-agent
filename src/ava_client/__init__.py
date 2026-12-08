@@ -130,20 +130,28 @@ class AvaClient:
         response = await self._http.post("/v1/entries/drafts", json=body, headers=self._headers())
         return response.json()
 
-    async def confirm(
+    async def confirm(self, user_id: str, draft_id: str) -> dict[str, Any]:
+        """Saves the draft as it reads, with any changes made to it first."""
+        path = f"/v1/entries/drafts/{draft_id}/confirm"
+        response = await self._http.post(path, json={"user_id": user_id}, headers=self._headers())
+        return response.json()
+
+    async def change_draft(
         self,
         user_id: str,
         draft_id: str,
         amount_minor: int | None = None,
         category: str | None = None,
     ) -> dict[str, Any]:
+        """Changes a draft without saving it; the draft comes back to be confirmed again. A
+        category chosen is remembered for next time once the draft is saved (D31)."""
         body: dict[str, Any] = {"user_id": user_id}
         if amount_minor is not None:
             body["amount_minor"] = amount_minor
         if category is not None:
-            body["category"] = category  # Ava remembers it for next time (D31)
-        path = f"/v1/entries/drafts/{draft_id}/confirm"
-        response = await self._http.post(path, json=body, headers=self._headers())
+            body["category"] = category
+        path = f"/v1/entries/drafts/{draft_id}"
+        response = await self._http.patch(path, json=body, headers=self._headers(False))
         return response.json()
 
     async def discard(self, user_id: str, draft_id: str) -> dict[str, Any]:

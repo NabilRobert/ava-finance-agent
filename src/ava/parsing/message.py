@@ -5,8 +5,10 @@ whether the message as a whole is safe to write. Every doubt becomes an
 AmbiguousEntry, because asking costs one tap and a wrong amount costs the
 person's trust in every total after it (P3).
 
-Several lines in one message (P5) and dates (P6) are Should items and aren't
-built: several amounts ask, and an entry's date is left to the caller.
+Several lines in one message (P5) are a Should item and aren't built: several amounts
+ask. A date (P6, dates.py) and a time of day (times.py) are read and taken out before the
+amounts, so "tgl 16 dec" or "jam 19.30" is never read as money; the caller resolves them
+against the person's own today, and uses today and now when the message says neither.
 
 read_message knows yen: an amount marked ¥, yen, 円 or JPY is whole yen, and one
 marked Rp or IDR is rupiah. Rupiah shorthand with no mark (25rb, goceng) is
@@ -34,6 +36,7 @@ from ava.parsing.amount import (
     find_amounts,
     has_foreign_digits,
 )
+from ava.parsing.dates import SaidDate
 from ava.parsing.keywords import (
     COMMAND_WORDS,
     COUNTING_VERBS,
@@ -53,6 +56,8 @@ from ava.parsing.keywords import (
 )
 from ava.parsing.sensitive import hide_long_numbers
 from ava.parsing.spelled import SPELLED_WORDS
+from ava.parsing.times import SaidTime
+from ava.parsing.when import take_out_when
 
 MAX_DESCRIPTION_CHARS: Final = 80  # PR1: the entry keeps a short note, not the message.
 
@@ -64,6 +69,9 @@ _NOT_A_TRANSACTION: Final = re.compile(NOT_A_TRANSACTION_PATTERN)
 # Any yen mark in the message, glued to a word or not ("ramen¥1200"), to catch one no amount took.
 _YEN_MARK: Final = re.compile(rf"[{YEN_SIGNS}]|(?<![a-z])(?:{YEN_WORDS})(?![a-z])")
 _DESCRIPTION_EDGES: Final = string.punctuation + " "
+# Said before what was bought or paid, they add nothing to its name: "nonton doomsday" is
+# "doomsday", "bayar listrik" is "listrik". They still decide the category first.
+LEADING_VERBS: Final = frozenset("beli bayar nonton".split())
 
 
 class Direction(StrEnum):
@@ -84,6 +92,8 @@ class ParsedEntry:
     description: str
     currency: Currency | None = None  # None: the message names no currency.
     is_currency_implied: bool = False  # Rupiah only by its shorthand: see FoundAmount.
+    said_date: SaidDate | None = None  # None: the message names no day, so it's today
+    said_time: SaidTime | None = None  # None: no time of day, so it's now
 
     @property
     def amount_rupiah(self) -> int:
@@ -104,6 +114,8 @@ class AmbiguousEntry:
     description: str
     currency: Currency | None = None  # None: no mark, or the amounts disagree.
     is_currency_implied: bool = False
+    said_date: SaidDate | None = None
+    said_time: SaidTime | None = None
 
 
 def _word_next_to(amount: FoundAmount, cleaned: str) -> tuple[str, str]:
@@ -234,12 +246,19 @@ def _describe(cleaned: str, money: list[FoundAmount]) -> str:
     return hide_long_numbers(description)[:MAX_DESCRIPTION_CHARS]
 
 
+def name_from(description: str) -> str:
+    """The entry's name: the description without a leading verb, unless that's all of it.
+    The category is chosen from the whole description, verb included."""
+    first, _, rest = description.partition(" ")
+    return rest if first in LEADING_VERBS and rest else description
+
+
 def read_message(text: str) -> ParsedEntry | AmbiguousEntry | None:
     """Reads a message, rupiah or yen. None means the rules found nothing to log."""
     cleaned = clean_text(text)
     if not cleaned or len(cleaned) > MAX_TEXT_CHARS or cleaned.split()[0] in COMMAND_WORDS:
         return None
-    cleaned = _GLUED_TIMES_PATTERN.sub(" x ", cleaned)
+    cleaned, said_date, said_time = take_out_when(_GLUED_TIMES_PATTERN.sub(" x ", cleaned))
     money = _amounts_that_could_be_money(cleaned)
     if has_foreign_digits(cleaned):
         verdict = Ambiguous(AmbiguityReason.FOREIGN_DIGITS)
@@ -252,11 +271,10 @@ def read_message(text: str) -> ParsedEntry | AmbiguousEntry | None:
     direction = _read_direction(words, cleaned)
     category = read_category(words, direction)
     currency, is_currency_implied = _currency_of(money)
+    shared = (direction, category, description, currency, is_currency_implied)
     if isinstance(verdict, Ambiguous):
-        return AmbiguousEntry(
-            verdict, direction, category, description, currency, is_currency_implied
-        )
-    return ParsedEntry(verdict, direction, category, description, currency, is_currency_implied)
+        return AmbiguousEntry(verdict, *shared, said_date, said_time)
+    return ParsedEntry(verdict, *shared, said_date, said_time)
 
 
 def _is_about_yen(result: ParsedEntry | AmbiguousEntry) -> bool:

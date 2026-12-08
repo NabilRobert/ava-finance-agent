@@ -21,6 +21,7 @@ vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
   getJson: vi.fn(),
   postJson: vi.fn(),
+  patchJson: vi.fn(),
   deleteJson: vi.fn(),
   postForm: vi.fn(),
   previewLink: vi.fn(),
@@ -58,19 +59,6 @@ describe('a draft', () => {
     expect(card.emitted('saved')).toHaveLength(1)
   })
 
-  it('sends a changed category, which Yosan remembers', async () => {
-    vi.mocked(api.postJson).mockResolvedValue({ status: 'saved', transaction_name: 'kopi' })
-    const draft = { ...DRAFT, category_choices: ['Makan', 'Hiburan', 'Lainnya'] }
-    const card = mount(DraftCard, { props: { draft, businessId: null } })
-    await card.get('[data-test=category]').setValue('Hiburan')
-    await card.get('[data-test=save]').trigger('click')
-    expect(api.postJson).toHaveBeenCalledWith('/api/entries/drafts/d1/confirm', {
-      amount_minor: undefined,
-      category: 'Hiburan',
-      business_id: null,
-    })
-  })
-
   it('sends no category when it was left as drafted', async () => {
     vi.mocked(api.postJson).mockResolvedValue({ status: 'saved', transaction_name: 'kopi' })
     const draft = { ...DRAFT, category_choices: ['Makan', 'Hiburan'] }
@@ -80,17 +68,17 @@ describe('a draft', () => {
     expect(body.category).toBeUndefined()
   })
 
-  it('with an unclear amount offers each reading', async () => {
-    vi.mocked(api.postJson).mockResolvedValue({ status: 'saved' })
+  it('with an unclear amount offers each reading, then asks to save the one picked', async () => {
+    vi.mocked(api.patchJson).mockResolvedValue({ ...DRAFT, amount_minor: 25000, is_changed: true })
     const unclear = { ...DRAFT, status: 'choose_amount' as const, amount_minor: null, amount_choices: [25, 25000] }
     const card = mount(DraftCard, { props: { draft: unclear, businessId: 'b1' } })
     const choices = card.findAll('button').filter((button) => button.text().startsWith('Rp'))
     expect(choices.map((button) => button.text())).toEqual(['Rp25', 'Rp25.000'])
     await choices[1]?.trigger('click')
-    expect(api.postJson).toHaveBeenCalledWith('/api/entries/drafts/d1/confirm', {
-      amount_minor: 25000,
-      business_id: 'b1',
-    })
+    await flushPromises()
+    expect(api.patchJson).toHaveBeenCalledWith('/api/entries/drafts/d1', { amount_minor: 25000, business_id: 'b1' })
+    expect(api.postJson).not.toHaveBeenCalled()
+    expect(card.find('[data-test=save]').exists()).toBe(true)
   })
 
   it("is dropped with Don't save", async () => {

@@ -322,6 +322,8 @@ flowchart TD
     who -- pending --> wait[“waiting for approval”]
     who -- approved --> draft["POST /v1/entries/drafts (src/ava/drafts.py)"]
     draft -- draft --> buttons["draft card: Save / Change amount / Change category / Don't save"]
+    buttons -- a change --> change["PATCH /v1/entries/drafts/{id} (src/ava/draft_changes.py)<br/>nothing saved: the card again"]
+    change --> buttons
     buttons -- ✅ --> confirm["POST .../confirm (src/ava/confirm.py): the entry is saved"]
     confirm -- photo waiting --> attach["POST /v1/attachments"]
     draft -- not an entry --> ask["POST /v1/questions, streamed (src/bot/answers.py)"]
@@ -352,8 +354,11 @@ for it. A question Yosan won't answer because of its language gets
    the bot shows the draft as a card with buttons, or offers the amounts to
    choose from when one is unclear. `src/bot/layout.py: draft_card` lays it out:
    "Save it?" in bold, then the box (see step 4): the entry on one line, its
-   name, date and amount in the same columns as an answer's list of entries (a
-   long name carries on to the next line), then Spent or Income and the category.
+   name, date and time and amount in the same columns as an answer's list of entries
+   (a long name carries on to the next line), then Spent or Income and the category.
+   **The day and time** are the ones the message writes ("tgl 16 dec", "kemarin",
+   "jam 19.30"; see "Inside the rules" below), else the person's today and now
+   (`drafts.py: _when`, `owners.py: owner_now`).
    **The category** comes from `src/ava/categories.py: choose_category`, in
    this order: words the owner taught Yosan (`category_words`), the starter
    word lists (`parsing/keywords.py`), a model's guess from the entry's name
@@ -363,11 +368,18 @@ for it. A question Yosan won't answer because of its language gets
    `CallbackData` class per kind (`src/bot/button_data.py`), matched with
    `.filter()` in `buttons_router`; old buttons in chats still read. ✅ Save confirms and saves the entry;
    Change amount asks for the right amount first; Change category shows the
-   categories, and a tap saves the entry in one, which Yosan remembers for the
-   owner's next entries (`confirm.py: _final_category` →
+   categories; picking one of an unclear amount's readings is a change too. **A change
+   never saves** (`buttons.py: _changed`): it goes to `PATCH /v1/entries/drafts/{id}`,
+   which keeps it in the draft's `changes` beside the reading
+   (`src/ava/draft_changes.py: change_draft`), and the card comes back as it now reads,
+   with ✅ again. ✅ then saves the changes (`confirm.py: Corrections.over`); a category
+   chosen is remembered for the owner's next entries (`confirm.py: _final_category` →
    `categories.py: remember_category`); Don't save drops the draft. The card then
    keeps the same box under a new heading, "✅ Saved · 14:32" or "Not saved"
-   (`layout.py: saved_card`, `not_saved_card`). On the web the category is a picker on the draft. A photo sent with a
+   (`layout.py: saved_card`, `not_saved_card`). On the web the category is a picker on
+   the draft, and ✏️ Change opens its name, amount, date and time
+   (`web/src/components/DraftEditForm.vue`); each change comes back the same way. A
+   photo sent with a
    caption is fetched from Telegram only now and attached to the new entry.
 4. **A question** (anything that isn't an entry) is asked through
    `src/bot/answers.py: stream_answer`, which edits one message at most once a
@@ -423,7 +435,8 @@ corpus (`parsing/corpus/`) checks both.
 flowchart TD
     text[message text] --> sens["drafts.py calls sensitive.py: looks_sensitive<br/>a card or account number: refused, never stored"]
     sens --> read["message.py: read_message"]
-    read --> find["amount.py: find_amounts<br/>one pattern finds each amount and its marks"]
+    read --> when["when.py: take_out_when<br/>dates.py: find_date, times.py: find_time"]
+    when --> find["amount.py: find_amounts<br/>one pattern finds each amount and its marks"]
     find --> digits["numbers.py: number_readings<br/>what the dots and commas mean"]
     find --> words["spelled.py: number words and slang"]
     read --> judge["message.py: _judge_money<br/>one amount? a currency Yosan reads?"]
@@ -434,24 +447,34 @@ flowchart TD
 1. **The sensitive check** (`parsing/sensitive.py: looks_sensitive`) runs
    first, in `src/ava/drafts.py`, so a card number is refused whatever else the
    message says.
-2. **Finding amounts** (`amount.py: find_amounts`): one regular expression
+2. **The date and time come out first** (`parsing/when.py: take_out_when`, P6): a
+   day with a month's name ("16 dec", "16 desember"), digits after "tgl" ("tgl 16/12")
+   or with a year ("16/12/2026"), "tgl 16" alone, "kemarin" or "hari ini"
+   (`dates.py: find_date`); and a time after "jam"/"pukul", with a colon, or with am/pm,
+   pagi/siang/sore/malam saying which half of the day (`times.py: find_time`). Only
+   forms that can't be money are read: a bare "1/2" or "19.30" stays in the text. The
+   message has no year or month, so `SaidDate.on(today)` picks the nearest such day
+   to the person's today. The entry's name then drops a leading beli, bayar or nonton
+   ("nonton doomsday" is "doomsday", `message.py: name_from`); the category is still
+   chosen from the whole description.
+3. **Finding amounts** (`amount.py: find_amounts`): one regular expression
    finds each amount with its marks: `Rp`/`IDR`/`rupiah` before or after it, a
    yen mark (`¥`, `￥`, `yen`, `円`, `JPY`, any case, with or without a space),
    or rupiah shorthand (`rb`, `jt`, number words, slang). Each `FoundAmount`
    carries its `currency`: `JPY`, `IDR`, or `None` for plain digits. Shorthand
    with no mark is `IDR` with `is_currency_implied`, because the person never
    wrote the currency down.
-3. **Reading the number** (`amount.py: _read_digits`, `_read_yen`): rupiah
+4. **Reading the number** (`amount.py: _read_digits`, `_read_yen`): rupiah
    follows the Indonesian rules (`35rb`, `1,5jt`, a bare number under 1,000
    asks). A yen amount takes plain digits only, has no minimum, and stops at
    `MAX_ENTRY_YEN`; `35rb yen` asks, since `rb` is a rupiah word (D38, rule 2).
-4. **Judging the message** (`message.py: _judge_money`): another currency
+5. **Judging the message** (`message.py: _judge_money`): another currency
    (`$`, `usd`, …) is refused, and so is a yen mark that sits on no amount
    ("makan¥1200"); several amounts ask.
-5. **Two doors** (`message.py`): `read_message` returns the currency as read,
+6. **Two doors** (`message.py`): `read_message` returns the currency as read,
    and a person's own ledger uses it. `parse_message` is the rupiah-only reading
    a business ledger uses: it refuses anything about yen as a foreign currency.
-6. **The home currency** (`parsing/home_currency.py: apply_home_currency`, called
+7. **The home currency** (`parsing/home_currency.py: apply_home_currency`, called
    from `src/ava/drafts.py: _read_for_owner`, D39): plain digits take the person's
    home currency (`users.home_currency`, read by `src/ava/owners.py:
    owner_home_currency`). For a person whose home is yen, `kopi 500` becomes a
@@ -812,6 +835,8 @@ flowchart LR
 | Operator | Who the agreement names as responsible for the data (UU PDP), set in the server's `.env`, never the repo | `AVA_OPERATOR_NAME`, `AVA_OPERATOR_CONTACT` |
 | Approval | A newcomer from Telegram is a pending user until Arthur approves them; the gates refuse them (`awaiting_approval`) until then, and a decline clears the Telegram name and username kept on their user row (D36) | `src/ava/approvals.py`, `ava approvals` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `recorded.py`, `api_entries.py` |
+| Draft change | A change to a draft's name, amount, category, day or time before ✅. It waits in the draft's `changes` beside what Yosan read, the card comes back to be confirmed, and ✅ saves it; the grade still compares the reading with what was kept | `src/ava/draft_changes.py`, `confirm.py: Corrections.over` |
+| Entry time | The time of day an entry happened, on the person's clock: written in the message ("jam 19.30"), typed on the form (it starts at the moment the form opened; "Pakai waktu sekarang" sets it again), or the moment the message came in. Entries from before migration 0028 have none | `ledger_entries.occurred_time`, `parsing/times.py`, `drafts.py: _when` |
 | Taught word | A word of an entry's name that the owner filed in a category by changing a draft's category; it wins over the word lists and the model next time, for that owner only | `src/ava/categories.py`, `category_words` |
 | Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction, so a salary never counts as spending. Yosan stores rupiah only for now; the rules already read yen (see Currency mark) | `ledger_entries.direction`, `entries.py` |
 | Currency mark | What in a message names its currency: `Rp`, `IDR`, `rupiah` or `perak` for rupiah; `¥`, `yen`, `円` or `JPY` for yen. Plain digits with no mark have currency `None`, filled in from the person's home currency | `src/ava/parsing/amount.py: find_amounts`, `Currency` |
@@ -884,6 +909,13 @@ flowchart LR
   `lines_id.py` and `lines_ja.py`, in the same order. That list feeds both
   `/help` and the menu Telegram shows on "/", which the bot sets each time it
   starts, once per language (`src/bot/app.py: publish_commands`).
+- **Read another way of writing a date or time:** `src/ava/parsing/dates.py` or
+  `times.py`, with a case in `tests/test_message_when.py`. Keep to forms that can't be
+  money, and run `tests/test_corpus.py`, which holds the messages that must still read.
+- **Let the person change another field on a draft:** `DraftChange` in
+  `src/ava/draft_changes.py` (and `check_change` if saving could refuse it), the
+  `DraftChangeFields` in `src/ava/request_fields.py`, `Corrections` in `confirm.py`, and
+  the web's `DraftEditForm.vue`.
 - **Change what people not yet let in are told:** `waiting` and `still_waiting`
   in `src/bot/lines_*.py`. They're fixed lines: nothing reaches the model.
 

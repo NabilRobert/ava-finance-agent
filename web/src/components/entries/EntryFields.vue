@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The edit drawer's fields, laid out as the design: Nama across, Jumlah and Tanggal side
-// by side, Jenis, then Kategori. Switching the kind offers that kind's categories.
+// The edit drawer's fields, laid out as the design: Nama across, Jumlah, then Tanggal and
+// Waktu side by side, Jenis, then Kategori. Switching the kind offers that kind's categories.
 import { ChevronDown } from 'lucide-vue-next'
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -12,6 +12,7 @@ export interface EditedEntry {
   name: string
   amount: string // as typed: "87.500"
   date: string // YYYY-MM-DD
+  time: string // HH:MM; '' for an entry from before times were kept
   direction: Entry['direction']
   category: string // '' while none is picked
 }
@@ -38,7 +39,7 @@ watch(
       <span class="text-sm text-muted">{{ $t('common.name') }}</span>
       <input v-model="edited.name" class="field h-[46px]" data-test="edit-name" />
     </label>
-    <label class="flex flex-col gap-1.5">
+    <label class="col-span-2 flex flex-col gap-1.5">
       <span class="text-sm text-muted">{{ $t('common.amount') }}</span>
       <span class="field flex h-[46px] items-center gap-2 focus-within:border-2 focus-within:border-brand-ink">
         <span class="text-muted">Rp</span>
@@ -53,6 +54,10 @@ watch(
     <label class="flex flex-col gap-1.5">
       <span class="text-sm text-muted">{{ $t('common.date') }}</span>
       <input v-model="edited.date" type="date" class="field h-[46px]" />
+    </label>
+    <label class="flex flex-col gap-1.5">
+      <span class="text-sm text-muted">{{ $t('common.time') }}</span>
+      <input v-model="edited.time" type="time" class="field h-[46px]" data-test="edit-time" />
     </label>
     <div class="col-span-2 flex flex-col gap-1.5">
       <span class="text-sm text-muted">{{ $t('edit.kind') }}</span>

@@ -50,14 +50,28 @@ def _written_in_yen(entry: ParsedEntry) -> ReadEntry:
     if entry.amount_minor <= MAX_ENTRY_YEN:
         return replace(entry, currency=Currency.JPY)
     refusal = Ambiguous(AmbiguityReason.OVER_LIMIT)
-    return AmbiguousEntry(refusal, entry.direction, entry.category, entry.description, Currency.JPY)
+    return AmbiguousEntry(
+        refusal,
+        entry.direction,
+        entry.category,
+        entry.description,
+        Currency.JPY,
+        said_date=entry.said_date,
+        said_time=entry.said_time,
+    )
 
 
 def _asked_in_yen(entry: AmbiguousEntry) -> ReadEntry:
     literal = _literal_if_small(entry.ambiguity)
     if isinstance(literal, int):
         return ParsedEntry(
-            literal, entry.direction, entry.category, entry.description, Currency.JPY
+            literal,
+            entry.direction,
+            entry.category,
+            entry.description,
+            Currency.JPY,
+            said_date=entry.said_date,
+            said_time=entry.said_time,
         )
     within_limit = tuple(
         candidate for candidate in entry.ambiguity.candidates if candidate <= MAX_ENTRY_YEN

@@ -15,7 +15,7 @@ from aiogram import Bot, F, Router
 from aiogram.filters import StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 from aiogram.utils.formatting import Text
 
 from ava.parsing.amount import Currency
@@ -42,14 +42,6 @@ from bot.lines import Lines
 from bot.people import BotContext, approved_user, ask_to_join, known_user, tell_admin_of_newcomer
 
 
-@dataclass(frozen=True)
-class Change:
-    """What the person changed on the draft before saving it."""
-
-    amount: int | None = None
-    category: str | None = None
-
-
 class Editing(StatesGroup):
     amount = State()  # waiting for a draft's corrected amount (✏️)
 
@@ -67,15 +59,10 @@ def _saving(callback: CallbackQuery, tapped: Tapped, draft_id: uuid.UUID) -> Sav
     return Saving(tapped.user_id, str(draft_id), replies.lines_for(callback.from_user))
 
 
-async def _save(
-    bot: Bot, context: BotContext, saving: Saving, change: Change | None = None
-) -> Text:
+async def _save(bot: Bot, context: BotContext, saving: Saving) -> Text:
     """Confirms the draft and attaches its waiting photo; returns what to tell the person."""
-    change = change or Change()
     user_id, draft_id = saving.user_id, saving.draft_id
-    entry: dict[str, Any] = await context.client.confirm(
-        user_id, draft_id, change.amount, change.category
-    )
+    entry: dict[str, Any] = await context.client.confirm(user_id, draft_id)
     if entry.get("status") != "saved":
         return layout.gone_card(entry, saving.lines)
     file_id = context.photos.pop(draft_id, None)
@@ -84,6 +71,27 @@ async def _save(
         if downloaded is not None:
             await context.client.attach(user_id, entry, Upload(downloaded.read()))
     return layout.saved_card(entry, file_id is not None, saving.lines)
+
+
+@dataclass(frozen=True)
+class Shown:
+    """A message's text and buttons: a draft with its ✅ again, or why it's gone (no buttons)."""
+
+    text: Text
+    buttons: InlineKeyboardMarkup | None = None
+
+    def sendable(self) -> dict[str, Any]:
+        return {**sendable(self.text), "reply_markup": self.buttons}
+
+
+async def _changed(
+    context: BotContext, saving: Saving, amount: int | None = None, category: str | None = None
+) -> Shown:
+    """Changes the draft without saving it: every change comes back to be confirmed (✅)."""
+    draft = await context.client.change_draft(saving.user_id, saving.draft_id, amount, category)
+    if draft.get("status") not in ("draft", "choose_amount"):
+        return Shown(layout.gone_card(draft, saving.lines))
+    return Shown(layout.draft_card(draft, saving.lines), replies.draft_buttons(draft, saving.lines))
 
 
 async def on_save(
@@ -101,14 +109,13 @@ async def on_save(
 
 async def on_pick(
     callback: CallbackQuery,
-    bot: Bot,
     context: BotContext,
     callback_data: PickAmount,
     tapped: Tapped,
 ) -> None:
     saving = _saving(callback, tapped, callback_data.draft_id)
-    text = await _save(bot, context, saving, Change(amount=callback_data.amount))
-    await tapped.shown.edit_text(**sendable(text))
+    shown = await _changed(context, saving, amount=callback_data.amount)
+    await tapped.shown.edit_text(**shown.sendable())
     await callback.answer()
 
 
@@ -124,15 +131,14 @@ async def on_categories(
 
 async def on_category(
     callback: CallbackQuery,
-    bot: Bot,
     context: BotContext,
     callback_data: PickCategory,
     tapped: Tapped,
 ) -> None:
-    """A category tapped: saves the draft in it."""
+    """A category tapped: the draft in it, shown again to be confirmed."""
     saving = _saving(callback, tapped, callback_data.draft_id)
-    text = await _save(bot, context, saving, Change(category=callback_data.category))
-    await tapped.shown.edit_text(**sendable(text))
+    shown = await _changed(context, saving, category=callback_data.category)
+    await tapped.shown.edit_text(**shown.sendable())
     await callback.answer()
 
 
@@ -168,9 +174,7 @@ async def on_edit(
     await callback.answer()
 
 
-async def on_corrected_amount(
-    message: Message, bot: Bot, context: BotContext, state: FSMContext
-) -> None:
+async def on_corrected_amount(message: Message, context: BotContext, state: FSMContext) -> None:
     if message.from_user is None or message.text is None:
         return
     editing = await state.get_data()
@@ -186,8 +190,8 @@ async def on_corrected_amount(
     draft_id = str(editing["draft_id"])
     await state.clear()
     saving = Saving(user_id, draft_id, replies.lines_for(message.from_user))
-    saved = await _save(bot, context, saving, Change(amount=amount))
-    await message.answer(**sendable(saved))
+    shown = await _changed(context, saving, amount=amount)
+    await message.answer(**shown.sendable())
 
 
 async def on_delete_answer(

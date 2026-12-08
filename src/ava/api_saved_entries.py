@@ -44,6 +44,7 @@ async def change_saved(
         body.direction,
         body.category,
         body.remember_category,
+        body.occurred_time,
     )
     async with state.engine.begin() as connection:
         refusal = await refusal_of(connection, admission)

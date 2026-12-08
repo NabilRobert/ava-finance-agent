@@ -78,6 +78,8 @@ def _entry_box(entry: dict[str, Any], lines: Lines) -> Pre:
     """The entry as one row of name, date and amount, its kind and category under it. One
     entry needs no column headers."""
     day = short_day(str(entry["occurred_on"]), lines) if entry.get("occurred_on") else ""
+    if entry.get("occurred_time"):  # "16 Des 19:30"; older entries have a day only
+        day = f"{day} {entry['occurred_time']}"
     rows = laid_out([[str(entry["transaction_name"]), day, _amount(entry)]], None)
     kind = _kind_and_category(entry, lines)
     return Pre(box([rows + (hanging(kind) if kind else [])]))

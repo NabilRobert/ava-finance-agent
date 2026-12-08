@@ -124,7 +124,8 @@ CATEGORIES_PER_ROW = 3
 
 
 def category_buttons(draft_id: uuid.UUID, direction: str, lines: Lines) -> InlineKeyboardMarkup:
-    """One button per category; a tap saves the draft in it, and Yosan remembers (D31).
+    """One button per category; a tap shows the draft in it again, for ✅, and Yosan
+    remembers the choice once it's saved (D31).
 
     The categories keep Yosan's own Indonesian names in every language.
     """

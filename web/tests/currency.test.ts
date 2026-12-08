@@ -6,6 +6,7 @@ import { totalsByCategory } from '@/lib/categories'
 import { seriesFor } from '@/lib/chart'
 import { currenciesIn, shownCurrency } from '@/lib/currency'
 import { amountFromInput, formatCompact, formatMoney, yenFromInput } from '@/lib/money'
+import { localIsoDate } from '@/lib/month'
 import { session } from '@/lib/session'
 import type { Draft, Entry, MonthTotal } from '@/lib/types'
 import CurrencySwitch from '@/components/CurrencySwitch.vue'
@@ -16,6 +17,7 @@ import AccountPage from '@/pages/AccountPage.vue'
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
   postJson: vi.fn(),
+  patchJson: vi.fn(),
 }))
 
 const YEN_DRAFT: Draft = {
@@ -143,18 +145,15 @@ describe('a yen draft', () => {
   })
 
   it('reads a corrected amount in yen', async () => {
-    vi.mocked(api.postJson).mockResolvedValue({ status: 'saved', transaction_name: 'ramen' })
+    vi.mocked(api.patchJson).mockResolvedValue({ ...YEN_DRAFT, amount_minor: 1500, is_changed: true })
     const card = mount(DraftCard, { props: { draft: YEN_DRAFT, businessId: null } })
-    const changeAmount = card.findAll('button').find((button) => button.text().includes('amount'))!
-    await changeAmount.trigger('click')
+    const change = card.findAll('button').find((button) => button.text() === 'Change')!
+    await change.trigger('click')
     await card.get('[data-test=corrected-amount]').setValue('1,500')
     await card.get('form').trigger('submit')
     await flushPromises()
-    expect(api.postJson).toHaveBeenCalledWith('/api/entries/drafts/d1/confirm', {
-      amount_minor: 1500,
-      category: undefined,
-      business_id: null,
-    })
+    expect(api.patchJson).toHaveBeenCalledWith('/api/entries/drafts/d1', { amount_minor: 1500, business_id: null })
+    expect(api.postJson).not.toHaveBeenCalled()
   })
 })
 
@@ -172,6 +171,26 @@ describe('the entry form', () => {
     const form = mount(EntryForm, { props: { businessId: null } })
     await submit(form)
     expect(vi.mocked(api.postJson).mock.calls[0]![1]).toMatchObject({ amount_minor: 1200, currency: 'JPY' })
+  })
+
+  it("starts at this moment's date and time, and sends the time", async () => {
+    signedIn('JPY')
+    vi.mocked(api.postJson).mockResolvedValue(YEN_DRAFT)
+    const form = mount(EntryForm, { props: { businessId: null } })
+    expect(form.get<HTMLInputElement>('[data-test=add-date]').element.value).toBe(localIsoDate())
+    await form.get('[data-test=add-time]').setValue('08:15')
+    await submit(form)
+    expect(vi.mocked(api.postJson).mock.calls[0]![1]).toMatchObject({ occurred_time: '08:15' })
+  })
+
+  it('sets the date and time back to now with "Use current time"', async () => {
+    signedIn('IDR')
+    const form = mount(EntryForm, { props: { businessId: null } })
+    await form.get('[data-test=add-date]').setValue('2026-01-02')
+    await form.get('[data-test=add-time]').setValue('03:04')
+    await form.get('[data-test=use-now]').trigger('click')
+    expect(form.get<HTMLInputElement>('[data-test=add-date]').element.value).toBe(localIsoDate())
+    expect(form.get<HTMLInputElement>('[data-test=add-time]').element.value).not.toBe('03:04')
   })
 
   it('offers no yen in a business', () => {

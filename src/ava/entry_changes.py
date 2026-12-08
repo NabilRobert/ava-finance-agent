@@ -9,7 +9,7 @@ The answer cache notices both through the triggers on these tables (D24).
 
 import uuid
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, time
 from typing import Any
 
 from sqlalchemy import delete, func, select, update
@@ -35,6 +35,7 @@ class EntryChanges:
     category: str | None = None
     # "Ingat untuk …": file the entry's words under the new category for next time (D31).
     remember_category: bool = False
+    occurred_time: time | None = None
 
 
 class EntryProblemError(Exception):
@@ -86,6 +87,8 @@ async def change_entry(
         "category": _category_after(current, changes, direction),
         "edited_at": func.now(),  # shown as "edited" beside the entry
     }
+    if changes.occurred_time is not None:  # the listed time is text: only a new one is written
+        values["occurred_time"] = changes.occurred_time
     await connection.execute(
         update(ledger_entries).where(ledger_entries.c.entry_id == entry_id).values(**values)
     )

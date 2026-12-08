@@ -17,7 +17,7 @@ from collections import Counter
 from datetime import datetime
 from typing import IO, Final
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import attachments, ledger_entries
@@ -28,9 +28,11 @@ from ava.metadata.records import Owner
 from ava.receipts import EXTENSIONS, DamagedFileError, open_damaged_or_not
 
 # saved_at and edited_at are ISO 8601 with their UTC offset; empty for entries from before
-# they were kept (migration 0024) and for entries never edited.
+# they were kept (migration 0024) and for entries never edited. time is HH:MM on the
+# person's clock, empty for entries from before migration 0028.
 HEADER: Final = (
     "date",
+    "time",
     "saved_at",
     "edited_at",
     "direction",
@@ -58,6 +60,7 @@ async def entries_csv(connection: AsyncConnection, owner: Owner) -> str:
     rows = await connection.execute(
         select(
             ledger_entries.c.occurred_on,
+            func.to_char(ledger_entries.c.occurred_time, "HH24:MI"),
             ledger_entries.c.saved_at,
             ledger_entries.c.edited_at,
             ledger_entries.c.direction,
@@ -73,10 +76,12 @@ async def entries_csv(connection: AsyncConnection, owner: Owner) -> str:
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(HEADER)
-    for day, saved_at, edited_at, direction, category, amount, currency, name, entry_id in rows:
+    for row in rows:
+        day, clock, saved_at, edited_at, direction, category, amount, currency, name, entry_id = row
         writer.writerow(
             (
                 day,
+                clock or "",
                 _iso(saved_at),
                 _iso(edited_at),
                 direction,

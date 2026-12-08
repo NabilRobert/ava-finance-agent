@@ -8,7 +8,7 @@ value as Yosan would rather than passing it on.
 """
 
 import uuid
-from datetime import date
+from datetime import date, time
 from typing import Self
 
 from pydantic import BaseModel, Field, model_validator
@@ -39,6 +39,7 @@ class EntryFormFields(BaseModel):
     amount_minor: int = Field(gt=0, le=MAX_ENTRY_RUPIAH)
     direction: EntryDirection = EntryDirection.SPENDING
     occurred_on: date
+    occurred_time: time | None = None  # None: now, on the person's clock
     currency: Currency | None = None  # None: the person's home currency (D39)
 
     @model_validator(mode="after")
@@ -60,6 +61,18 @@ class ConfirmFields(BaseModel):
     category: CategoryName | None = None
     transaction_name: EntryName | None = None
     occurred_on: date | None = None
+    occurred_time: time | None = None
+
+
+class DraftChangeFields(BaseModel):
+    """A draft changed before ✅ (draft_changes.py); each one left out stays as it reads."""
+
+    business_id: uuid.UUID | None = None
+    transaction_name: EntryName | None = None
+    amount_minor: int | None = Field(default=None, gt=0, le=MAX_ENTRY_RUPIAH)
+    category: CategoryName | None = None
+    occurred_on: date | None = None
+    occurred_time: time | None = None
 
 
 class EntryChangeFields(BaseModel):
@@ -67,6 +80,7 @@ class EntryChangeFields(BaseModel):
     transaction_name: EntryName | None = None
     amount_minor: int | None = Field(default=None, gt=0, le=MAX_ENTRY_RUPIAH)
     occurred_on: date | None = None
+    occurred_time: time | None = None
     direction: EntryDirection | None = None
     category: CategoryName | None = None
     remember_category: bool = False  # "Ingat untuk …" (D31)

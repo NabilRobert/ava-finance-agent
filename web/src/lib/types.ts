@@ -37,6 +37,7 @@ export interface Entry {
   amount_minor: number
   currency: string
   occurred_on: string
+  occurred_time?: string | null // "19:30" on the person's clock; null on older entries
   direction: 'spending' | 'income'
   category: string | null
   saved_at?: string | null // ISO with offset; null for entries from before it was kept
@@ -49,9 +50,19 @@ export interface EntryChanges {
   transaction_name?: string
   amount_minor?: number
   occurred_on?: string
+  occurred_time?: string
   direction?: Entry['direction']
   category?: string
   remember_category?: boolean // "Ingat untuk …" (D31)
+}
+
+// A draft changed before it's saved: it comes back to be confirmed (draft_changes.py).
+export interface DraftChanges {
+  transaction_name?: string
+  amount_minor?: number
+  category?: string
+  occurred_on?: string
+  occurred_time?: string
 }
 
 export interface EntryList {
@@ -75,6 +86,8 @@ export interface Draft {
   // What the category may be changed to; the bot offers the same list (D31).
   category_choices?: string[]
   occurred_on?: string
+  occurred_time?: string | null
+  is_changed?: boolean // changed since Yosan read it: the card says so before Save
   reason?: string
   why?: string
   request_id?: string // links the draft to its exchange in the Ask thread (D37)
