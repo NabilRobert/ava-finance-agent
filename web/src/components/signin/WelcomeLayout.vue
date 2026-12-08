@@ -26,7 +26,7 @@ defineProps<{ kicker?: string; head?: string }>()
           ><Lock class="size-4" aria-hidden="true" />{{ $t('signin.onlyYou') }}</span
         >
         <span>{{ $t('signin.inviteOnly') }}</span>
-        <RouterLink to="/terms" class="underline-offset-4 hover:text-white hover:underline">{{
+        <RouterLink to="/terms" class="text-inherit underline-offset-4 hover:text-white hover:underline">{{
           $t('agreement.termsLink')
         }}</RouterLink>
       </div>
