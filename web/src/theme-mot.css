@@ -1,0 +1,85 @@
+/*
+  MOT, the second theme: a bold poster palette of five colours (navy #2d3a7a, cream
+  #fdf5c4, crimson #dc1e44, gold #f0b84c, teal #4dbdad), set lighter or deeper for
+  contrast. The Account page sets data-style="mot" on <html>; without it the classic
+  ledger in style.css applies. Light and dark work the same way as in the ledger.
+
+  Only token values change here, so every component follows without edits. Roles:
+  navy for the brand (buttons, the active page, the month card), crimson for the
+  accent (+, "Tambah catatan", links), teal for income and bars, crimson tints for
+  spending, gold for highlights (the current month's bar, the logo's sun, brand text
+  on dark). Every text pairing below is at least WCAG AA (4.5:1).
+*/
+:root[data-style='mot'] {
+  --color-brand: #2d3a7a;
+  --color-teal: #4dbdad;
+  --color-mint: #9fe3d7;
+  --color-blush: #f7b8c3;
+  --color-plum: #d41c41; /* crimson, a shade deeper so white text on it passes AA */
+  --color-ledge-brand: #19214d;
+  --color-ledge-plum: #8a0f2a;
+  --color-scrim: rgb(17 23 58 / 0.42);
+  --color-on-brand-muted: #e8dfae;
+  --brand-ink: #2d3a7a;
+  --plum-ink: #b8173d;
+  --pos: #11705f;
+  --neg: #a3122f;
+  --chart: #e8a93a;
+  --page: #fcf7df;
+  --card: #fffdf4;
+  --sunk: #f6eecb;
+  --ink: #1c2452;
+  --muted: #5a6084;
+  --line: #e9dfb4;
+  --other: #ddd3a6;
+  /* The logo (AvaKite.vue): a gold sun with crimson stripes, the bird navy inside it. */
+  --logo-sun: #f0b84c;
+  --logo-stripe: #dc1e44;
+  --logo-inner: #2d3a7a;
+  /* A halftone of navy dots, like print on a poster (pattern.css says how it's used). */
+  --pattern-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cg fill='%232d3a7a' fill-opacity='.08'%3E%3Ccircle cx='3.5' cy='3.5' r='1.3'/%3E%3Ccircle cx='10.5' cy='10.5' r='1.3'/%3E%3C/g%3E%3C/svg%3E");
+  --pattern-tile-cover: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cg fill='%23fdf5c4' fill-opacity='.13'%3E%3Ccircle cx='3.5' cy='3.5' r='1.5'/%3E%3Ccircle cx='10.5' cy='10.5' r='1.5'/%3E%3C/g%3E%3C/svg%3E");
+  /* Flat, like a printed poster: no vignette, so the solid backing behind each block of a
+     page (pattern.css) is exactly the page's colour and never shows as a lighter or darker box. */
+  --pattern-vignette: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-style='mot']:not([data-theme='light']) {
+    --color-brand: #3a4aa0;
+    --color-ledge-brand: #1f2862;
+    --brand-ink: #f0b84c;
+    --plum-ink: #ff8da0;
+    --pos: #6fd8c8;
+    --neg: #ff8c9e;
+    --chart: #f0b84c;
+    --page: #11173a;
+    --card: #1b2352;
+    --sunk: #161d46;
+    --ink: #fbf3d0;
+    --muted: #b3b6d3;
+    --line: #2e3870;
+    --other: #48507f;
+    --pattern-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cg fill='%23f0b84c' fill-opacity='.07'%3E%3Ccircle cx='3.5' cy='3.5' r='1.3'/%3E%3Ccircle cx='10.5' cy='10.5' r='1.3'/%3E%3C/g%3E%3C/svg%3E");
+    --pattern-vignette: none; /* the ledger's dark vignette would win otherwise */
+  }
+}
+
+:root[data-style='mot'][data-theme='dark'] {
+  --color-brand: #3a4aa0;
+  --color-ledge-brand: #1f2862;
+  --brand-ink: #f0b84c;
+  --plum-ink: #ff8da0;
+  --pos: #6fd8c8;
+  --neg: #ff8c9e;
+  --chart: #f0b84c;
+  --page: #11173a;
+  --card: #1b2352;
+  --sunk: #161d46;
+  --ink: #fbf3d0;
+  --muted: #b3b6d3;
+  --line: #2e3870;
+  --other: #48507f;
+  --pattern-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cg fill='%23f0b84c' fill-opacity='.07'%3E%3Ccircle cx='3.5' cy='3.5' r='1.3'/%3E%3Ccircle cx='10.5' cy='10.5' r='1.3'/%3E%3C/g%3E%3C/svg%3E");
+  --pattern-vignette: none;
+}
