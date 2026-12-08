@@ -31,7 +31,7 @@ Every decision, with its status; add a row with each new one.
 | [D20](#d20-entries-come-in-as-a-message-ava-drafts-and-the-person-confirms-settled-2026-12-04) | Entries come in as a message Ava drafts and the person confirms | settled 2026-12-04; addendum 2026-12-04 |
 | [D21](#d21-a-telegram-account-is-an-ava-user-on-the-bot-and-the-web-settled-2026-12-04) | A Telegram account is an Ava user, on the bot and the web | settled 2026-12-04 |
 | [D22](#d22-aiogram-3-for-the-bot-vue-3-with-a-thin-web-back-end-settled-2026-12-04) | aiogram 3 for the bot; Vue 3 with a thin web back end | settled 2026-12-04; addendum 2026-12-04, 2026-12-07 |
-| [D23](#d23-businesses-by-invite-link-and-arthur-approves-every-newcomer-settled-2026-12-04) | Businesses by invite link, and Arthur approves every newcomer | settled 2026-12-04; addendum 2026-12-04, 2026-12-05 |
+| [D23](#d23-businesses-by-invite-link-and-arthur-approves-every-newcomer-settled-2026-12-04) | Businesses by invite link, and Arthur approves every newcomer | settled 2026-12-04; addendum 2026-12-04, 2026-12-05, 2026-12-08 |
 | [D24](#d24-the-answer-cache-keys-on-a-data-version-kept-by-the-database-settled-in-design-2026-12-03-built-slice-6-2026-12-04) | The answer cache keys on a data version kept by the database | settled in design 2026-12-03; built slice 6, 2026-12-04 |
 | [D25](#d25-load-shedding-from-the-speed-bar-in-avas-process-built-slice-6-2026-12-04) | Load shedding from the speed bar, in Ava's process | built slice 6, 2026-12-04 |
 | [D26](#d26-ava-and-the-bot-are-watched-through-agent-observabilitys-traces-built-slice-6-2026-12-04) | Ava and the bot are watched through agent-observability's traces | built slice 6, 2026-12-04; addendum 2026-12-05 |
@@ -566,6 +566,11 @@ Telegram to check the console.
   device, by Arthur's choice: Telegram never gives them to bots, and a web
   sign-in's would be new personal data to protect and delete. The notice is
   plain text, since the name is whatever the newcomer typed.
+- **Addendum (2026-12-08): only the admin creates businesses, for now.** Others can't
+  make one yet: the web hides the form and the "Create a business" button from them,
+  and the web back end refuses them (403, `routes_business.py: new_business`). They can
+  still join a business through its owner's invite link. To open it up again, remove
+  that check and the two `is_admin` conditions in the web app.
 
 ## D24: The answer cache keys on a data version kept by the database (settled in design 2026-12-03; built slice 6, 2026-12-04)
 
