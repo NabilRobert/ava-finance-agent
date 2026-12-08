@@ -62,7 +62,7 @@ The rules they keep:
    ```
 
    Set `BACKUP_DIR=/home/ubuntu/backups/yosan` and `AGE_RECIPIENT`; the `S3_*` keys stay
-   empty. Both scripts run the `ava-app` image that `up -d --build` makes, and stop if
+   empty. Both scripts run the `ava-app` image that a pull (or `up -d --build`) puts on the server, and stop if
    it's missing rather than let compose build it into the backup. Add both jobs to the crontab of the account that runs Docker, then run
    `backup_ava.sh` once by hand:
 
