@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { average, monthsFrom, seriesFor } from '@/lib/chart'
 import { withoutCitations } from '@/lib/citations'
-import { clockTime, entryWhen, shortDate } from '@/lib/month'
+import { clockTime, entryWhen, numericDate, shortDate } from '@/lib/month'
 import { formatMoney, rupiahFromInput } from '@/lib/money'
 import { signinTokenFrom } from '@/lib/signin'
 
@@ -76,5 +76,12 @@ describe('when an entry was saved', () => {
 
   it('shows the date alone for an entry kept before times were', () => {
     expect(entryWhen({ occurred_on: sixDecember, saved_at: null }, 'en')).toBe(shortDate(sixDecember, 'en'))
+  })
+  it('writes the date as DD/MM/YY on the phone ledger, in every language', () => {
+    expect(numericDate(sixDecember)).toBe('06/12/26')
+    expect(entryWhen({ occurred_on: sixDecember, saved_at: null }, 'ja', true)).toBe('06/12/26')
+    expect(entryWhen({ occurred_on: sixDecember, saved_at: savedThatDay }, 'id', true)).toBe(
+      `06/12/26, ${clockTime(savedThatDay, 'id')}`,
+    )
   })
 })

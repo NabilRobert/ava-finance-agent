@@ -149,7 +149,9 @@ services:
     volumes:
       - ava-warehouse:/app/data
       - ../dagster/dagster.yaml:/app/ops/dagster.yaml:ro
-    mem_limit: 768m
+    # 623 of 768 MB in use on the server (2026-12-07), and the ingest on dlt (D45) peaks
+    # about 145 MB higher per hourly run than the hand-built one did.
+    mem_limit: 1g
 
 volumes:
   ava-db:

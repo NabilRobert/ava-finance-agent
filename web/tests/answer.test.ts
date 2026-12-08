@@ -3,7 +3,8 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import AnswerBody from '@/components/ask/AnswerBody.vue'
 import { type AnswerBlock, type EntryHeader, answerBlocks } from '@/lib/answer'
-import { localDay } from '@/lib/answerFigures'
+import { type DayStyle, localDay } from '@/lib/answerFigures'
+import type { Lang } from '@/lib/preferences'
 
 const HEADER: EntryHeader = ['Entry', 'Date', 'Amount']
 const CITATION = '[entry:2f3a4b5c-0000-4000-8000-000000000001]'
@@ -99,20 +100,30 @@ describe('answer blocks', () => {
   })
 })
 
+const inWords = (lang: Lang): DayStyle => ({ lang, isNumeric: false })
+
 describe('days in a table', () => {
+  it('are written as DD/MM/YY on a phone, in every language', () => {
+    for (const lang of ['en', 'id', 'ja'] as const) {
+      expect(localDay('3 Dec', { lang, isNumeric: true }, TODAY)).toBe('03/12/26')
+    }
+    expect(localDay('3 Dec 2025', { lang: 'id', isNumeric: true }, TODAY)).toBe('03/12/25')
+    expect(localDay('yesterday', { lang: 'id', isNumeric: true }, TODAY)).toBe('yesterday')
+  })
+
   it('read in the page language', () => {
-    expect(localDay('3 Dec', 'en', TODAY)).toBe('3 Dec')
-    expect(localDay('3 Dec', 'id', TODAY)).toBe('3 Des')
-    expect(localDay('3 Dec', 'ja', TODAY)).toBe('12月3日')
+    expect(localDay('3 Dec', inWords('en'), TODAY)).toBe('3 Dec')
+    expect(localDay('3 Dec', inWords('id'), TODAY)).toBe('3 Des')
+    expect(localDay('3 Dec', inWords('ja'), TODAY)).toBe('12月3日')
   })
 
   it('keep their year when Yosan gave one', () => {
-    expect(localDay('3 Dec 2025', 'en', TODAY)).toBe('3 Dec 2025')
-    expect(localDay('3 Dec 2025', 'ja', TODAY)).toBe('2025年12月3日')
+    expect(localDay('3 Dec 2025', inWords('en'), TODAY)).toBe('3 Dec 2025')
+    expect(localDay('3 Dec 2025', inWords('ja'), TODAY)).toBe('2025年12月3日')
   })
 
   it('leave anything else as written', () => {
-    expect(localDay('yesterday', 'en', TODAY)).toBe('yesterday')
+    expect(localDay('yesterday', inWords('en'), TODAY)).toBe('yesterday')
   })
 })
 

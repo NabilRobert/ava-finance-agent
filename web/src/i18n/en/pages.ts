@@ -176,6 +176,7 @@ const pages: typeof pagesId = {
     noData: 'No entries this month yet.',
   },
   businesses: {
+    adminOnly: 'Only the admin can create a business for now. You can join one with an invite link from its owner.',
     make: 'Create a business',
     namePlaceholder: 'Business name, e.g. Warung Bu Sari',
     namePlaceholderShort: 'New business name',
@@ -288,7 +289,7 @@ const pages: typeof pagesId = {
       yoursNote: 'Delete any time: it stops being used at once and is gone within 3 days.',
     },
     madeBy: 'Made by',
-    maker: 'Design, code & bot. Jakarta.',
+    maker: 'Fullstack AI Engineer', // a job title, the same in every language
     version: 'Yosan version 1.0 · December 2026 · Invite-only, for people and small businesses in Indonesia.',
   },
 }

@@ -21,7 +21,7 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 | `web/` | The web app (Vue 3, TypeScript, Tailwind, Vite, Vitest, vue-router, vue-i18n): one page each for Home, Entries, Add, Ask, Insights, Businesses, Activity, Admin, Account, More, About and Terms, in Indonesian, English or Japanese; a sidebar on desktop and a bottom bar on phones |
 | `src/world/` | The seeded synthetic world: metadata as Yosan would record it, and people with entries for Yosan's real runs |
 | `src/evals/` | The offline suite: questions with known answers, asked of a real Yosan and graded (Inspect AI, D34); `make evals` |
-| `src/pipeline/` | The pipeline: the ingest (bookmark, lake, upsert, deletions), the nightly lake rewrite and deletion audit, alerts, tracing, the BigQuery load and compare (`bigquery/`), and the `ava-pipeline` command |
+| `src/pipeline/` | The pipeline: the ingest on dlt (cursor, lake, merge) and its deletions, the nightly lake rewrite and deletion audit, alerts, tracing, the BigQuery load and compare (`bigquery/`), and the `ava-pipeline` command |
 | `src/pipeline/orchestration/` | Dagster's hourly and nightly jobs, retries, the health check and the failed-run alert |
 | `transform/` | The dbt project: staging with the block checks, intermediate, facts, dimensions and the 8 marts; one project for DuckDB and BigQuery |
 | `dashboard/` | The Evidence dashboard: one page per morning question, built from the marts |

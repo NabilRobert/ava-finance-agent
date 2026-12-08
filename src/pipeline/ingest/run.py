@@ -1,212 +1,222 @@
-"""One ingest run: for each metadata table, page by page, source to lake to warehouse.
+"""One ingest run, on dlt (D45): the metadata tables into the lake, then the warehouse,
+then the deletions.
 
-The loop (phase 4, section 3):
-  1. read the table's bookmark
-  2. fetch rows with updated_at after (bookmark - 15 minutes), in pages
-  3. write the page to the lake
-  4-6. upsert it, apply deletions, move the bookmark: one transaction
-  7. log the run
+  1. lake: each table after its cursor (updated_at) minus the 15-minute lookback, read
+     from Postgres through the read-only login (N4), written as Parquet files per table
+     and day (dlt's filesystem destination);
+  2. warehouse: the lake's new files, read back as Arrow batches, merged into DuckDB's
+     raw tables on each table's key, the newest updated_at first. Only files dlt wrote
+     (named after their numeric load id): the nightly compaction's rewritten files hold
+     older copies of rows, which must never be read back over newer ones;
+  3. deletions (ours, not dlt's): every deletion row is applied again, as Yosan's rule
+     says (a person's personal requests go, business ones stay with the id cleared).
 
-A backfill is the same loop over a fixed window that leaves the bookmark alone (P2).
+dlt keeps each pipeline's cursor in its own state, saved with the load it belongs to,
+so a cursor moves only when its load lands. A backfill reads a fixed window and leaves
+the cursors alone (P2). dlt reads each table in one ordered, streamed query, so rows
+sharing one updated_at are never skipped or read twice.
 """
 
-from collections.abc import Callable
+import asyncio
+import os
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import cast
+from typing import Any
 
 import duckdb
-from opentelemetry.trace import SpanKind
-from opentelemetry.util.types import AttributeValue
-from sqlalchemy import Table
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava.ids import uuid7
-from ava.metadata.tables import deletions
-from pipeline.ingest.extract import PAGE_SIZE, Position, Window, fetch_page
-from pipeline.ingest.lake import lake_file_path, write_page
-from pipeline.ingest.sources import INGEST_ORDER, key_column, raw_table_name
+# dlt reports anonymous usage to its makers unless told not to; nothing leaves this box.
+os.environ.setdefault("RUNTIME__DLTHUB_TELEMETRY", "false")
+
+import dlt
+from dlt.sources.filesystem import filesystem, read_parquet
+from dlt.sources.sql_database import sql_table
+from sqlalchemy import Table
+
+from pipeline.ingest.sources import INGEST_ORDER, key_column, raw_column_type, raw_table_name
 from pipeline.ingest.warehouse import (
-    RunLog,
-    apply_deletions,
-    log_run,
-    read_bookmark,
-    save_bookmark,
-    upsert_page,
+    EARLIEST_BOOKMARK,
+    apply_all_deletions,
+    create_raw_tables,
 )
 from pipeline.tracing import traced
 
-# Rows committed a moment late can carry an updated_at slightly older than the
-# bookmark; every run re-reads this much, and the upsert makes that harmless.
 LOOKBACK = timedelta(minutes=15)
+PAGE_SIZE = 5000  # rows dlt reads and writes at a time
 INCREMENTAL = "ingest"
 BACKFILL = "backfill"
+LAKE_LAYOUT = "{table_name}/date={YYYY}-{MM}-{DD}/{load_id}.{file_id}.{ext}"
+# dlt's files start with their load id, a number; the compaction's start with "compacted-".
+DLT_FILES = "**/[0-9]*.parquet"
+# dlt's names for the raw tables' column types (sources.py).
+DLT_TYPES = {"VARCHAR": "text", "BOOLEAN": "bool", "BIGINT": "bigint", "TIMESTAMPTZ": "timestamp"}
+# A new column in Yosan's tables is refused, not loaded silently (the schema check).
+FROZEN_COLUMNS: Any = {"tables": "evolve", "columns": "freeze", "data_type": "freeze"}
 
 
 @dataclass(frozen=True)
 class IngestTarget:
     """Where a run reads from and writes to."""
 
-    source: AsyncEngine
+    source: AsyncEngine  # the read-only login
     warehouse: duckdb.DuckDBPyConnection
     lake_dir: Path
     page_size: int = PAGE_SIZE
 
-
-@dataclass(frozen=True)
-class _PageResult:
-    inserted: int
-    updated: int
-    deleted: int
-
-    def as_attributes(self) -> dict[str, AttributeValue]:
-        return {
-            "ava_pipeline.rows_inserted": self.inserted,
-            "ava_pipeline.rows_updated": self.updated,
-            "ava_pipeline.rows_deleted": self.deleted,
-        }
-
-
-@dataclass
-class _Tally:
-    rows_read: int = 0
-    inserted: int = 0
-    updated: int = 0
-    deleted: int = 0
-
-    def as_attributes(self) -> dict[str, AttributeValue]:
-        return {
-            "ava_pipeline.rows_read": self.rows_read,
-            "ava_pipeline.rows_inserted": self.inserted,
-            "ava_pipeline.rows_updated": self.updated,
-            "ava_pipeline.rows_deleted": self.deleted,
-        }
-
-    def add(self, rows_read: int, page: _PageResult) -> None:
-        self.rows_read += rows_read
-        self.inserted += page.inserted
-        self.updated += page.updated
-        self.deleted += page.deleted
-
-
-def _position_of(row: dict[str, object], table: Table) -> Position:
-    updated_at = cast(datetime, row["updated_at"])
-    return Position(updated_at=updated_at, key=row[key_column(table).name])
-
-
-def _load_page(
-    target: IngestTarget, table: Table, lake_file: Path, new_bookmark: datetime | None
-) -> _PageResult:
-    """Steps 4-6 in one warehouse transaction: all of it lands, or none of it."""
-    connection = target.warehouse
-    database: dict[str, AttributeValue] = {
-        "db.system.name": "duckdb",
-        "db.collection.name": raw_table_name(table),
-    }
-    with traced("load_page", SpanKind.CLIENT, database) as span:
-        connection.begin()
-        try:
-            counts = upsert_page(connection, table, lake_file)
-            removed = apply_deletions(connection) if table is deletions else 0
-            if new_bookmark is not None:
-                save_bookmark(connection, table, new_bookmark)
-            connection.commit()
-        except Exception:
-            connection.rollback()
-            raise
-        result = _PageResult(inserted=counts.inserted, updated=counts.updated, deleted=removed)
-        span.set_attributes(result.as_attributes())
-    return result
-
-
-async def _fetch(
-    target: IngestTarget, table: Table, window: Window, after: Position | None
-) -> list[dict[str, object]]:
-    database: dict[str, AttributeValue] = {
-        "db.system.name": "postgresql",
-        "db.operation.name": "SELECT",
-        "db.collection.name": table.name,
-    }
-    with traced("fetch_page", SpanKind.CLIENT, database) as span:
-        async with target.source.connect() as connection:
-            rows = await fetch_page(connection, table, window, after, target.page_size)
-        span.set_attribute("db.response.returned_rows", len(rows))
-    return rows
+    @property
+    def state_dir(self) -> Path:
+        """dlt's working folder (cursors, load packages), beside the lake."""
+        return self.lake_dir.parent / "dlt"
 
 
 @dataclass(frozen=True)
-class _TableRun:
-    table: Table
-    window: Window
+class RunLog:
     run_id: str
-    moves_bookmark: bool
+    table_name: str
+    mode: str
     started_at: datetime
+    finished_at: datetime
+    rows_read: int
+    rows_deleted: int
 
 
-async def _copy_pages(target: IngestTarget, job: _TableRun) -> _Tally:
-    """Steps 2-6 for one table, page by page."""
-    tally = _Tally()
-    bookmark = read_bookmark(target.warehouse, job.table)
-    after: Position | None = None
-    page = 0
-    while rows := await _fetch(target, job.table, job.window, after):
-        after = _position_of(rows[-1], job.table)
-        bookmark = max(bookmark, after.updated_at)
-        lake_file = lake_file_path(target.lake_dir, job.table, job.started_at, job.run_id, page)
-        write_page(lake_file, job.table, rows)
-        new_bookmark = bookmark if job.moves_bookmark else None
-        tally.add(len(rows), _load_page(target, job.table, lake_file, new_bookmark))
-        page += 1
-        if len(rows) < target.page_size:
-            break
-    return tally
+@dataclass(frozen=True)
+class _Window:
+    since: datetime | None = None
+    until: datetime | None = None
 
 
-async def _ingest_table(target: IngestTarget, job: _TableRun) -> RunLog:
-    with traced(
-        f"ingest {job.table.name}", attributes={"ava_pipeline.table": job.table.name}
-    ) as span:
-        tally = await _copy_pages(target, job)
-        span.set_attributes(tally.as_attributes())
-    return RunLog(
-        run_id=job.run_id,
-        table_name=job.table.name,
-        mode=INCREMENTAL if job.moves_bookmark else BACKFILL,
-        started_at=job.started_at,
-        finished_at=datetime.now(UTC),
-        rows_read=tally.rows_read,
-        rows_inserted=tally.inserted,
-        rows_updated=tally.updated,
-        rows_deleted=tally.deleted,
+def _sync_url(source: AsyncEngine) -> str:
+    """dlt's SQL source is synchronous: the same login through psycopg, not asyncpg."""
+    url = source.url.render_as_string(hide_password=False)
+    return url.replace("postgresql+asyncpg://", "postgresql+psycopg://", 1)
+
+
+def _cursor(window: _Window) -> Any:
+    return dlt.sources.incremental(
+        "updated_at",
+        initial_value=window.since or EARLIEST_BOOKMARK,
+        end_value=window.until,
+        lag=LOOKBACK.total_seconds() if window.until is None else None,
+        range_start="open",
+        range_end="closed",
     )
 
 
-async def _run(
-    target: IngestTarget, mode: str, window_for: Callable[[Table], Window]
-) -> list[RunLog]:
-    run_id = str(uuid7())
-    logs: list[RunLog] = []
-    with traced(mode, attributes={"ava_pipeline.run_id": run_id}):
+@dlt.source(name="ava", max_table_nesting=0, schema_contract=FROZEN_COLUMNS)
+def metadata_tables(credentials: str, window: _Window, page_size: int) -> Any:
+    """Each metadata table after its cursor, for the lake."""
+    for table in INGEST_ORDER:
+        yield sql_table(
+            credentials=credentials,
+            table=table.name,
+            incremental=_cursor(window),
+            primary_key=key_column(table).name,
+            backend="pyarrow",
+            chunk_size=page_size,
+            # Read the table's layout at run time, not when the source is built.
+            defer_table_reflect=True,
+        ).with_name(table.name)
+
+
+def _column_hints(table: Table) -> dict[str, Any]:
+    """Every column's type, from Yosan's table definition: Parquet carries no type for a
+    column that is all null in a file, and dlt then never creates it (business_id,
+    before any business), which dbt's staging needs."""
+    hints: dict[str, Any] = {
+        column.name: {"data_type": DLT_TYPES[raw_column_type(column)], "nullable": True}
+        for column in table.columns
+    }
+    hints["updated_at"]["dedup_sort"] = "desc"
+    return hints
+
+
+def lake_files(lake_dir: Path) -> list[Any]:
+    """Each table's new lake files, as rows for the warehouse. Arrow batches straight
+    through: as Python dicts a week took 21 s and 2 GB (the spike, D45)."""
+    resources: list[Any] = []
+    for table in INGEST_ORDER:
+        files = filesystem(
+            bucket_url=(lake_dir / table.name).as_uri(),
+            file_glob=DLT_FILES,
+            incremental=dlt.sources.incremental("modification_date"),
+        )
+        rows = (files | read_parquet(use_pyarrow=True)).with_name(raw_table_name(table))
+        rows.apply_hints(
+            primary_key=key_column(table).name,
+            write_disposition={"disposition": "merge", "strategy": "delete-insert"},
+            columns=_column_hints(table),
+        )
+        resources.append(rows)
+    return resources
+
+
+def _row_counts(pipeline: Any) -> dict[str, int]:
+    info = pipeline.last_trace.last_normalize_info
+    return dict(info.row_counts) if info is not None else {}
+
+
+def _load(target: IngestTarget, window: _Window) -> tuple[str, dict[str, int], int]:
+    """Lake, warehouse, deletions; returns the lake's load id, rows read and rows deleted."""
+    credentials = _sync_url(target.source)
+    lake = dlt.pipeline(
+        pipeline_name="ava_lake",
+        destination=dlt.destinations.filesystem(
+            bucket_url=target.lake_dir.parent.as_uri(), layout=LAKE_LAYOUT
+        ),
+        dataset_name=target.lake_dir.name,
+        pipelines_dir=str(target.state_dir),
+    )
+    with traced("load lake"):
+        lake_info = lake.run(
+            metadata_tables(credentials, window, target.page_size),
+            loader_file_format="parquet",
+        )
+    warehouse = dlt.pipeline(
+        pipeline_name="ava_warehouse",
+        destination=dlt.destinations.duckdb(target.warehouse),
+        dataset_name="main",
+        pipelines_dir=str(target.state_dir),
+    )
+    with traced("load warehouse"):
+        warehouse.run(lake_files(target.lake_dir))
+    with traced("apply deletions") as span:
+        deleted = apply_all_deletions(target.warehouse)
+        span.set_attribute("ava_pipeline.rows_deleted", deleted)
+    run_id = lake_info.loads_ids[0] if lake_info.loads_ids else "nothing-new"
+    return run_id, _row_counts(lake), deleted
+
+
+def _run(target: IngestTarget, mode: str, window: _Window) -> list[RunLog]:
+    started_at = datetime.now(UTC)
+    create_raw_tables(target.warehouse)  # dlt makes a table only once rows arrive
+    with traced(mode) as span:
+        run_id, rows_read, deleted = _load(target, window)
+        span.set_attribute("ava_pipeline.run_id", run_id)
         for table in INGEST_ORDER:
-            job = _TableRun(
-                table, window_for(table), run_id, mode == INCREMENTAL, datetime.now(UTC)
-            )
-            logs.append(await _ingest_table(target, job))
-    for run_log in logs:
-        log_run(target.warehouse, run_log)
-    return logs
+            span.set_attribute(f"ava_pipeline.rows_read.{table.name}", rows_read.get(table.name, 0))
+    finished_at = datetime.now(UTC)
+    return [
+        RunLog(
+            run_id=run_id,
+            table_name=table.name,
+            mode=mode,
+            started_at=started_at,
+            finished_at=finished_at,
+            rows_read=rows_read.get(table.name, 0),
+            rows_deleted=deleted if table.name == "deletions" else 0,
+        )
+        for table in INGEST_ORDER
+    ]
 
 
 async def ingest(target: IngestTarget) -> list[RunLog]:
-    """The hourly run: every table from its bookmark, minus the lookback."""
-
-    def from_bookmark(table: Table) -> Window:
-        return Window(lower=read_bookmark(target.warehouse, table) - LOOKBACK)
-
-    return await _run(target, INCREMENTAL, from_bookmark)
+    """The hourly run: every table from its cursor, minus the lookback."""
+    return await asyncio.to_thread(_run, target, INCREMENTAL, _Window())
 
 
 async def backfill(target: IngestTarget, since: datetime, until: datetime) -> list[RunLog]:
     """Re-reads a fixed range; re-filling a loaded range changes nothing (P2)."""
-    return await _run(target, BACKFILL, lambda _table: Window(since, until))
+    return await asyncio.to_thread(_run, target, BACKFILL, _Window(since, until))

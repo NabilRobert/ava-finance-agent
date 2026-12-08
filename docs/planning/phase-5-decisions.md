@@ -22,7 +22,7 @@ Every decision, with its status; add a row with each new one.
 | [D11](#d11-mcp-for-avas-tools-and-for-reading-the-logs-settled-2026-12-04) | MCP for Ava's tools and for reading the logs | settled 2026-12-04 |
 | [D12](#d12-evidence-for-the-dashboard-settled-2026-12-04) | Evidence for the dashboard | settled 2026-12-04; addendum 2026-12-04 |
 | [D13](#d13-the-serving-benchmark-runs-on-local-ollama-settled-2026-12-04-changed-by-d15) | The serving benchmark runs on local Ollama | settled 2026-12-04; changed by D15 |
-| [D14](#d14-the-ingest-is-built-by-hand-on-pyarrow-and-duckdb-settled-2026-12-04-slice-1) | The ingest is built by hand, on pyarrow and DuckDB | settled 2026-12-04, slice 1 |
+| [D14](#d14-the-ingest-is-built-by-hand-on-pyarrow-and-duckdb-settled-2026-12-04-slice-1-replaced-by-d45) | The ingest is built by hand, on pyarrow and DuckDB | settled 2026-12-04, slice 1; replaced by D45 |
 | [D15](#d15-ava-answers-with-gpt-5-mini-through-sumopod-settled-2026-12-04) | Ava answers with gpt-5-mini through SumoPod | settled 2026-12-04 |
 | [D16](#d16-pydanticai-runs-avas-ask-loop-settled-2026-12-04-slice-3) | PydanticAI runs Ava's ask loop | settled 2026-12-04, slice 3; addendum 2026-12-07 |
 | [D17](#d17-avas-own-postgres-and-ava-keeps-its-own-entries-settled-2026-12-04) | Ava's own Postgres, and Ava keeps its own entries | settled 2026-12-04 |
@@ -31,7 +31,7 @@ Every decision, with its status; add a row with each new one.
 | [D20](#d20-entries-come-in-as-a-message-ava-drafts-and-the-person-confirms-settled-2026-12-04) | Entries come in as a message Ava drafts and the person confirms | settled 2026-12-04; addendum 2026-12-04 |
 | [D21](#d21-a-telegram-account-is-an-ava-user-on-the-bot-and-the-web-settled-2026-12-04) | A Telegram account is an Ava user, on the bot and the web | settled 2026-12-04 |
 | [D22](#d22-aiogram-3-for-the-bot-vue-3-with-a-thin-web-back-end-settled-2026-12-04) | aiogram 3 for the bot; Vue 3 with a thin web back end | settled 2026-12-04; addendum 2026-12-04, 2026-12-07 |
-| [D23](#d23-businesses-by-invite-link-and-arthur-approves-every-newcomer-settled-2026-12-04) | Businesses by invite link, and Arthur approves every newcomer | settled 2026-12-04; addendum 2026-12-04, 2026-12-05 |
+| [D23](#d23-businesses-by-invite-link-and-arthur-approves-every-newcomer-settled-2026-12-04) | Businesses by invite link, and Arthur approves every newcomer | settled 2026-12-04; addendum 2026-12-04, 2026-12-05, 2026-12-08 |
 | [D24](#d24-the-answer-cache-keys-on-a-data-version-kept-by-the-database-settled-in-design-2026-12-03-built-slice-6-2026-12-04) | The answer cache keys on a data version kept by the database | settled in design 2026-12-03; built slice 6, 2026-12-04 |
 | [D25](#d25-load-shedding-from-the-speed-bar-in-avas-process-built-slice-6-2026-12-04) | Load shedding from the speed bar, in Ava's process | built slice 6, 2026-12-04 |
 | [D26](#d26-ava-and-the-bot-are-watched-through-agent-observabilitys-traces-built-slice-6-2026-12-04) | Ava and the bot are watched through agent-observability's traces | built slice 6, 2026-12-04; addendum 2026-12-05 |
@@ -53,6 +53,7 @@ Every decision, with its status; add a row with each new one.
 | [D42](#d42-a-daily-summary-on-telegram-from-a-template-settled-2026-12-07) | A daily summary on Telegram, from a template | settled 2026-12-07 |
 | [D43](#d43-a-first-setup-after-approval-language-currency-summary-time-time-zone-settled-2026-12-07) | A first setup after approval: language, currency, summary time, time zone | settled 2026-12-07 |
 | [D44](#d44-backups-stay-on-the-server-and-the-mac-pulls-a-copy-each-day-settled-2026-12-07) | Backups stay on the server, and the Mac pulls a copy each day | settled 2026-12-07 |
+| [D45](#d45-the-ingest-runs-on-dlt-deletions-the-audit-and-the-compaction-stay-ours-settled-2026-12-07) | The ingest runs on dlt; deletions, the audit and the compaction stay ours | settled 2026-12-07 |
 
 ## D1: Ava is a separate service in this repo (settled 2026-12-03; replaced by D19, then D38)
 
@@ -289,7 +290,7 @@ measured on Arthur's Mac with Ollama, the setup they were written for.
   first.
 - **Cost:** $0.
 
-## D14: The ingest is built by hand, on pyarrow and DuckDB (settled 2026-12-04, slice 1)
+## D14: The ingest is built by hand, on pyarrow and DuckDB (settled 2026-12-04, slice 1; replaced by D45)
 
 **Decision:** the incremental ingest (bookmark, keyset pages, lake files,
 only-if-newer upsert, deletions) is written in this repo. Pages are read
@@ -565,6 +566,11 @@ Telegram to check the console.
   device, by Arthur's choice: Telegram never gives them to bots, and a web
   sign-in's would be new personal data to protect and delete. The notice is
   plain text, since the name is whatever the newcomer typed.
+- **Addendum (2026-12-08): only the admin creates businesses, for now.** Others can't
+  make one yet: the web hides the form and the "Create a business" button from them,
+  and the web back end refuses them (403, `routes_business.py: new_business`). They can
+  still join a business through its owner's invite link. To open it up again, remove
+  that check and the two `is_admin` conditions in the web app.
 
 ## D24: The answer cache keys on a data version kept by the database (settled in design 2026-12-03; built slice 6, 2026-12-04)
 
@@ -1314,3 +1320,45 @@ isn't an option. Yosan went live on 2026-12-07 with no backups.
   which breaks rule 10's intent).
 - **The cost:** the off-server copy is only as current as the Mac's last pull, and needs
   the Mac on at some point each day (docs/backups.md, "Known limits").
+
+## D45: The ingest runs on dlt; deletions, the audit and the compaction stay ours (settled 2026-12-07)
+
+**Context:** D14 built the ingest by hand to learn how one works, and named dlt "the
+likely choice in production". It grew to 521 code lines. A hand-written copy of a mature
+tool reads badly to a reviewer, and the learning it was for is done. A spike
+(`spike/dlt-ingest`, report in `docs/spikes/dlt-ingest.md` there) checked that dlt keeps
+every pass bar before the switch.
+
+**Decision:**
+- **Two dlt pipelines** (`src/pipeline/ingest/run.py`): the source tables, read after a
+  cursor minus the 15-minute lookback (`lag`) through the read-only login, into the
+  Parquet lake; then the lake's new files into DuckDB's raw tables, merged on each key.
+  The lake still comes first, and each pipeline's cursor is saved with its load.
+- **Ours, still:** the deletions (`apply_all_deletions`, Yosan's rule, re-applied in full
+  each run), the nightly compaction and the deletion audit (unchanged), and the raw
+  tables' DDL and column types.
+- **The warehouse reads only dlt's files** (named after their numeric load id). The
+  compaction's rewritten files hold older copies of rows, and reading one back would
+  replace a newer row; `tests/test_ingest.py` pins it.
+- **Dagster** keeps its own multi-asset with the `ava/raw_*` keys dbt depends on.
+  dagster-dlt gives the same keys (the spike), but would split the two pipelines and the
+  deletions into separate assets for no gain.
+- **Kept with comments in the code:** telemetry off before dlt loads; raw tables and
+  column types from Yosan's definitions (dlt makes neither until data arrives); Arrow
+  passed straight through the Parquet reader (2 GB as Python dicts); `defer_table_reflect`
+  (Dagster must load with the database down).
+- **Rejected:** keeping the hand-built ingest (proven and lighter, but a hand-written copy
+  of a mature tool); Airbyte (a server and many containers for four tables); dagster-dlt
+  (above); loading the warehouse straight from Postgres in a second dlt pipeline (no
+  compaction problem, but two SQL readers: about 345 MB a run).
+- **The cost:**
+  - 285 of the ingest's 521 code lines become 113;
+  - dlt (Apache-2.0) and psycopg (LGPL-3.0, unmodified; dlt's SQL source is
+    synchronous) and their small dependencies;
+  - on a synthetic week, a first load takes 3.4 s and about 500 MB (about 270 MB
+    before), and an hourly run 1.7 s and about 340 MB (1.1 s and 195 MB before), most
+    of it dlt's imports;
+  - the pipeline container's cap rises from 768 MB to 1 GB;
+  - one guarantee is weaker: the deletions now run just after the load, not in the
+    same transaction, so a run that stops between the two leaves a deleted owner's rows
+    until the next run, which re-applies every deletion.

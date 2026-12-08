@@ -52,10 +52,16 @@ async def _decide(web: Web, path: str) -> int:
     return response.status_code
 
 
-async def test_a_business_owner_gets_403_on_every_admin_route(web: Web, admin: Web) -> None:
+async def test_a_signed_in_person_gets_403_on_every_admin_route(web: Web, admin: Web) -> None:
     user_id = await _signed_in_and_approved(web, admin)
-    made = await web.browser.post(
-        "/api/businesses", json={"name": "Warung"}, headers=web.change_headers()
+    for admins_own_id in await _waiting_ids(admin):  # the admin's account waits too
+        await admin.browser.post(
+            f"/api/admin/approvals/users/{admins_own_id}",
+            json={"approve": True},
+            headers=admin.change_headers(),
+        )
+    made = await admin.browser.post(  # only the admin can create a business, for now
+        "/api/businesses", json={"name": "Warung"}, headers=admin.change_headers()
     )
     business_id = made.json()["business_id"]
     is_admin = (await web.browser.get("/api/me")).json()["is_admin"]

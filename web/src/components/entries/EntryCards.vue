@@ -48,7 +48,8 @@ const { locale } = useI18n()
       class="min-h-[52px] border-t border-line"
     >
       <span class="text-sm text-muted"
-        >{{ entryWhen(entry, locale) }}<template v-if="entry.edited_at"> · {{ $t('edit.edited') }}</template></span
+        >{{ entryWhen(entry, locale, true)
+        }}<template v-if="entry.edited_at"> · {{ $t('edit.edited') }}</template></span
       >
       <span class="flex min-w-0 flex-col">
         <button

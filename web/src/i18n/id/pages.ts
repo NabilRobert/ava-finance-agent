@@ -173,6 +173,8 @@ export default {
     noData: 'Belum ada catatan di bulan ini.',
   },
   businesses: {
+    adminOnly:
+      'Untuk sementara, hanya admin yang bisa membuat usaha. Kamu tetap bisa bergabung lewat tautan undangan dari pemilik usaha.',
     make: 'Buat usaha',
     namePlaceholder: 'Nama usaha, mis. Warung Bu Sari',
     namePlaceholderShort: 'Nama usaha baru',
@@ -286,7 +288,7 @@ export default {
       yoursNote: 'Hapus kapan saja: langsung berhenti dipakai, terhapus dalam 3 hari.',
     },
     madeBy: 'Dibuat oleh',
-    maker: 'Desain, kode & bot. Jakarta.',
+    maker: 'Fullstack AI Engineer', // a job title, the same in every language
     version: 'Yosan versi 1.0 · Desember 2026 · Khusus undangan, untuk pribadi dan usaha kecil di Indonesia.',
   },
 }

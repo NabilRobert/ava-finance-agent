@@ -21,8 +21,8 @@ from pipeline.classifier.labels import read_label_studio_export
 from pipeline.classifier.model import ClassifierSettings, Spend, build_agent, openai_model
 from pipeline.classifier.run_eval import evaluate, load_benchmark_runs, report
 from pipeline.dashboard_export import export_dashboard
-from pipeline.ingest.run import IngestTarget, backfill, ingest
-from pipeline.ingest.warehouse import RunLog, open_warehouse
+from pipeline.ingest.run import IngestTarget, RunLog, backfill, ingest
+from pipeline.ingest.warehouse import open_warehouse
 from pipeline.settings import Settings
 from pipeline.synthetic_owners import record_owner_ids
 from pipeline.tracing import configure_tracing, traced
@@ -53,10 +53,7 @@ def _utc(moment: datetime) -> datetime:
 
 def _print_logs(logs: list[RunLog]) -> None:
     for log in logs:
-        typer.echo(
-            f"{log.table_name:<10} read {log.rows_read:>7}  inserted {log.rows_inserted:>7}  "
-            f"updated {log.rows_updated:>6}  deleted {log.rows_deleted:>6}"
-        )
+        typer.echo(f"{log.table_name:<10} read {log.rows_read:>7}  deleted {log.rows_deleted:>6}")
 
 
 @app.command()

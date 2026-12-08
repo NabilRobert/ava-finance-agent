@@ -25,9 +25,8 @@ from ava.engines import make_engine
 from pipeline.alerts import AlertLog
 from pipeline.ingest.audit import count_leftovers
 from pipeline.ingest.compaction import rewrite_lake
-from pipeline.ingest.run import IngestTarget, ingest
+from pipeline.ingest.run import IngestTarget, RunLog, ingest
 from pipeline.ingest.sources import INGEST_ORDER, raw_table_name
-from pipeline.ingest.warehouse import RunLog
 from pipeline.orchestration.health import (
     Problem,
     failure_rate_spike,

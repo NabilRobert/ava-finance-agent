@@ -8,6 +8,9 @@ import { answerBlocks, type Inline } from '@/lib/answer'
 
 const props = defineProps<{ answer: string; isDone: boolean }>()
 const { t, locale } = useI18n()
+// A phone's table is narrow: its days are written "05/12/26" (lib/month.ts: numericDate).
+const DESKTOP = '(min-width: 768px)'
+const isPhone = window.matchMedia?.(DESKTOP).matches === false
 
 const blocks = computed(() =>
   answerBlocks(
@@ -15,6 +18,7 @@ const blocks = computed(() =>
     [t('ask.table.entry'), t('ask.table.date'), t('ask.table.amount')],
     locale.value,
     props.isDone,
+    isPhone,
   ),
 )
 
