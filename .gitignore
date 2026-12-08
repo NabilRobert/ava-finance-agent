@@ -12,6 +12,8 @@ service-account*.json
 # Private notes
 HANDOVER*.md
 backups/
+# Local-only tools (a login page for the local test database, ...): never committed or shipped.
+/local/
 private/
 
 # Data that never goes in a commit: real runs, dumps, local warehouses
