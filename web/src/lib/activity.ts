@@ -52,6 +52,7 @@ export interface ActivityPerson {
 // One person's counts for the window (src/ava/activity_people.py).
 export interface PersonCount {
   who: string // the short tag from their id
+  user_id: string // to pick them: their requests only
   person: ActivityPerson | null
   requests: number
   saved: number

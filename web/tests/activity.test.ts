@@ -116,8 +116,16 @@ describe('how the dashboard writes numbers', () => {
   it('asks for one person and one category when they are picked', async () => {
     const sari = { user_id: 'a9617e34-5f54-4321-b38d-c55671e8d972', display_name: 'Sari', username: 'sari' }
     const people = [
-      { who: 'a9617e', person: sari, requests: 2, saved: 1, refused: 0, failed: 0 },
-      { who: 'ffeedd', person: null, requests: 1, saved: 0, refused: 0, failed: 0 },
+      { who: 'a9617e', user_id: sari.user_id, person: sari, requests: 2, saved: 1, refused: 0, failed: 0 },
+      {
+        who: 'ffeedd',
+        user_id: 'ffeedd00-0000-0000-0000-000000000000',
+        person: null,
+        requests: 1,
+        saved: 0,
+        refused: 0,
+        failed: 0,
+      },
     ]
     vi.mocked(api.getJson).mockResolvedValue({ ...ACTIVITY, people })
     const page = mount(ActivityPage, { global: { stubs: { RouterLink: true } } })
@@ -134,8 +142,18 @@ describe('how the dashboard writes numbers', () => {
     })
   })
 
-  it('offers only people who show by name, since everyone else is a tag', async () => {
-    const people = [{ who: 'ffeedd', person: null, requests: 1, saved: 0, refused: 0, failed: 0 }]
+  it('offers everyone, by their tag where no name may show', async () => {
+    const people = [
+      {
+        who: 'ffeedd',
+        user_id: 'ffeedd00-0000-0000-0000-000000000000',
+        person: null,
+        requests: 1,
+        saved: 0,
+        refused: 0,
+        failed: 0,
+      },
+    ]
     vi.mocked(api.getJson).mockResolvedValue({ ...ACTIVITY, people })
     const page = mount(ActivityPage, { global: { stubs: { RouterLink: true } } })
     await flushPromises()
@@ -145,7 +163,7 @@ describe('how the dashboard writes numbers', () => {
         .get('[role=listbox][aria-label=Person]')
         .findAll('[role=option]')
         .map((option) => option.text()),
-    ).toEqual(['Everyone'])
+    ).toEqual(['Everyone', 'ffeedd'])
   })
 })
 

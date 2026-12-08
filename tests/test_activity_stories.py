@@ -110,6 +110,7 @@ async def test_each_person_is_counted_for_the_window(databases: Databases) -> No
     assert (counts[admin.hex[:6]]["requests"], counts[admin.hex[:6]]["saved"]) == (4, 2)
     assert counts[admin.hex[:6]]["person"]["display_name"] == "Arthur Admin"
     assert counts[someone.hex[:6]]["person"] is None
+    assert counts[someone.hex[:6]]["user_id"] == str(someone)  # anyone can be picked
     assert shown["people"][0]["who"] == admin.hex[:6]  # the most active first
 
 
@@ -161,3 +162,16 @@ async def test_a_category_follows_a_change_made_before_saving(databases: Databas
         as_hiburan = await _activity(client, admin, category="Hiburan")
     assert as_makan["requests"] == []
     assert draft["request_id"] in {request["request_id"] for request in as_hiburan["requests"]}
+
+
+async def test_someone_on_v3_shows_in_full_but_never_by_name(databases: Databases) -> None:
+    admin = await _named(databases, "Arthur Admin", "arthur")
+    on_v3 = await _named(databases, "Sari Sample", "sari")
+    await _accepted(databases, on_v3, 3)
+    async with ava_client(databases.app) as client:
+        await _saved_draft(client, on_v3, "kopi 25rb")
+        shown = await _activity(client, admin)
+    person = next(row["person"] for row in shown["requests"] if row["person"])
+    assert person["user_id"] == str(on_v3)
+    assert (person["display_name"], person["username"]) == (None, None)  # names stay theirs
+    assert "Sari" not in str(shown)

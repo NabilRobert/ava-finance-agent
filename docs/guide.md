@@ -648,9 +648,10 @@ flowchart TD
     (`web/src/lib/activityStories.ts: buildStories`), joined by
     `chat_messages.confirm_request_id` (migration 0029, set in
     `src/ava/api_chat.py: record_saved_draft`), with what it came to in plain words
-    (`outcomeOf`) and what the person changed before saving (`changesBetween`). People
-    who may show come with their name, @username and user id
-    (`src/ava/activity_details.py: shown_people`); the side column counts each
+    (`outcomeOf`) and what the person changed before saving (`changesBetween`). Everyone
+    comes with their tag and user id, and only the admin also with a name and @username
+    (`src/ava/activity_details.py: shown_people`): the privacy notice keeps a person's
+    name to them. The side column counts each
     person's requests, saves, refusals and failures (`src/ava/activity_people.py`).
     The list can be cut to one person, to one category (`src/ava/activity_category.py`:
     only among requests that may show in full), or to one request looked up by its id
