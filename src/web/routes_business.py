@@ -80,6 +80,9 @@ class ActivityFilter(BaseModel):
     limit: int = Field(default=50, ge=1, le=200)
     kind: str | None = None
     only_problems: bool = False
+    user_id: uuid.UUID | None = None  # one person's requests
+    request_id: uuid.UUID | None = None  # one request by its id, for chasing a bug
+    category: str | None = Field(default=None, max_length=40)  # Ava checks it again
 
 
 @router.get("/api/admin/activity")

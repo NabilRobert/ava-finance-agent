@@ -67,6 +67,8 @@ chat_messages = Table(
     Column("request_id", Uuid, nullable=True, unique=True),
     Column("draft_id", Uuid, nullable=True),
     Column("outcome", _vocabulary(DraftOutcome, "draft_outcome"), nullable=True),
+    # The request that saved this message's draft (migration 0029), for Proses Yosan's stories.
+    Column("confirm_request_id", Uuid, nullable=True),
     Column(
         "entry_id",
         Uuid,

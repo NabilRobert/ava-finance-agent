@@ -122,18 +122,31 @@ async def keep_exchange(
     )
 
 
+@dataclass(frozen=True)
+class Saved:
+    """What a saved draft became: its entry, and the request that saved it."""
+
+    entry_id: uuid.UUID
+    confirm_request_id: uuid.UUID | None = None
+
+
 async def mark_draft(
     connection: AsyncConnection,
     user_id: uuid.UUID,
     draft_id: uuid.UUID,
     outcome: DraftOutcome,
-    entry_id: uuid.UUID | None = None,
+    saved: Saved | None = None,
 ) -> None:
-    """Records what became of a draft shown in the thread: saved (with its entry) or not."""
+    """Records what became of a draft shown in the thread: saved (with its entry and the
+    request that saved it) or not."""
     await connection.execute(
         update(chat_messages)
         .where(chat_messages.c.user_id == user_id, chat_messages.c.draft_id == draft_id)
-        .values(outcome=outcome, entry_id=entry_id)
+        .values(
+            outcome=outcome,
+            entry_id=saved.entry_id if saved else None,
+            confirm_request_id=saved.confirm_request_id if saved else None,
+        )
     )
 
 
