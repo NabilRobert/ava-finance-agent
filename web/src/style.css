@@ -3,6 +3,7 @@
 @import './page-turn.css';
 @import './drawer.css';
 @import './pattern.css';
+@import './theme-mot.css';
 
 /*
   Ava's look ("a quiet ledger, set in type"): one serif, 2px corners, and the
@@ -11,6 +12,9 @@
 
   Light and dark follow the device, unless the person picks one on the Account
   page: that sets data-theme on <html>, which wins over the device setting.
+  The Account page can also pick the MOT theme (data-style="mot"), which gives
+  these tokens other values in theme-mot.css; its rules are more specific, so
+  they win over the ones below even though they're imported first.
 */
 @theme {
   --font-sans: 'Source Serif 4', ui-serif, Georgia, serif;

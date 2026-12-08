@@ -8,10 +8,12 @@
   - the sign-in page's brand panel, the notebook's cover, a little bolder.
 
   An SVG can't read CSS variables, so each theme names its own tile colour: the brand
-  colour on the light page, teal on the dark page, white on the brand panel.
+  colour on the light page, teal on the dark page, white on the brand panel. The MOT
+  theme (theme-mot.css) swaps all three for a halftone of dots.
 */
 :root {
   --pattern-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%230c5776' stroke-opacity='.07' stroke-width='1'%3E%3Cpath d='M18 0 36 18 18 36 0 18Z'/%3E%3Cellipse cx='18' cy='12' rx='2.8' ry='4.6'/%3E%3Cellipse cx='18' cy='24' rx='2.8' ry='4.6'/%3E%3Cellipse cx='12' cy='18' rx='4.6' ry='2.8'/%3E%3Cellipse cx='24' cy='18' rx='4.6' ry='2.8'/%3E%3C/g%3E%3Ccircle cx='18' cy='18' r='1.2' fill='%230c5776' fill-opacity='.09'/%3E%3C/svg%3E");
+  --pattern-tile-cover: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.09' stroke-width='1'%3E%3Cpath d='M18 0 36 18 18 36 0 18Z'/%3E%3Cellipse cx='18' cy='12' rx='2.8' ry='4.6'/%3E%3Cellipse cx='18' cy='24' rx='2.8' ry='4.6'/%3E%3Cellipse cx='12' cy='18' rx='4.6' ry='2.8'/%3E%3Cellipse cx='24' cy='18' rx='4.6' ry='2.8'/%3E%3C/g%3E%3Ccircle cx='18' cy='18' r='1.2' fill='%23ffffff' fill-opacity='.12'/%3E%3C/svg%3E");
   --pattern-vignette:
     radial-gradient(ellipse 90% 70% at 50% 0%, rgb(255 255 255 / 0.55), transparent 70%),
     radial-gradient(ellipse 120% 100% at 50% 40%, transparent 55%, rgb(13 43 56 / 0.06));
@@ -38,8 +40,7 @@
   background-color: var(--color-brand);
   background-image:
     radial-gradient(ellipse 90% 60% at 40% 0%, rgb(255 255 255 / 0.1), transparent 70%),
-    radial-gradient(ellipse 130% 100% at 50% 30%, transparent 45%, rgb(0 0 0 / 0.32)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.09' stroke-width='1'%3E%3Cpath d='M18 0 36 18 18 36 0 18Z'/%3E%3Cellipse cx='18' cy='12' rx='2.8' ry='4.6'/%3E%3Cellipse cx='18' cy='24' rx='2.8' ry='4.6'/%3E%3Cellipse cx='12' cy='18' rx='4.6' ry='2.8'/%3E%3Cellipse cx='24' cy='18' rx='4.6' ry='2.8'/%3E%3C/g%3E%3Ccircle cx='18' cy='18' r='1.2' fill='%23ffffff' fill-opacity='.12'/%3E%3C/svg%3E");
+    radial-gradient(ellipse 130% 100% at 50% 30%, transparent 45%, rgb(0 0 0 / 0.32)), var(--pattern-tile-cover);
 }
 
 /*

@@ -242,6 +242,8 @@ const pages: typeof pagesId = {
     languageNote: 'For the app itself. Entries are still written freely.',
     theme: 'Appearance',
     themeNote: 'Light or dark',
+    style: 'Theme',
+    styleNote: 'The quiet classic ledger, or bold MOT',
     export: 'Export data',
     exportNote: 'Every entry as CSV and every receipt as a file, in one ZIP',
     homeCurrency: 'Home currency',
@@ -256,6 +258,7 @@ const pages: typeof pagesId = {
     summaryPreviewHide: 'Hide preview',
     currencies: { IDR: 'Rupiah', JPY: 'Yen' },
     themes: { device: 'Follow device', light: 'Light', dark: 'Dark' },
+    styles: { ledger: 'Classic', mot: 'MOT' },
     privacy: 'Data & privacy',
     deleteTitle: 'Delete my data',
     deleteNote:

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The person's settings: language and light or dark for this browser, their home currency
+// The person's settings: language, light or dark, and the theme for this browser, their home currency
 // (D39), the daily summary (D42), signing out, and deleting everything Ava keeps about them
 // (with 3 days to undo).
 import type { Option } from '@/lib/options'
@@ -15,6 +15,7 @@ import { applyTheme, savedTheme, type Lang, type Theme } from '@/lib/preferences
 import { session, signOut } from '@/lib/session'
 import DailySummaryRow from '@/components/account/DailySummaryRow.vue'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
+import StyleRow from '@/components/account/StyleRow.vue'
 import PersonAvatar from '@/components/PersonAvatar.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 
@@ -115,6 +116,7 @@ async function leave(): Promise<void> {
             @update:model-value="pickTheme"
           />
         </div>
+        <StyleRow />
         <div
           class="flex flex-col gap-2.5 border-t border-line py-3.5 md:flex-row md:items-center md:gap-4"
           data-test="home-currency-row"
