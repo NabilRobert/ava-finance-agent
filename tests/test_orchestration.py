@@ -221,3 +221,15 @@ async def test_a_row_left_for_a_deleted_owner_fails_the_nightly_audit(
     assert not result.success
     failure = next(event for event in result.all_events if event.is_step_failure)
     assert "warehouse raw_requests" in str(failure.step_failure_data.error)
+
+
+def test_every_schedule_and_sensor_runs_on_a_fresh_deploy() -> None:
+    """A new DAGSTER_HOME holds no on/off state, so each one's default decides: a schedule
+    left stopped sat idle on the server for a day until it was started by hand."""
+    definitions = build_definitions()
+    repository = definitions.get_repository_def()
+    instigators = [*repository.schedule_defs, *repository.sensor_defs]
+    names = {instigator.name for instigator in instigators}
+    assert {"hourly_schedule", "nightly_schedule"} <= names
+    stopped = [one.name for one in instigators if one.default_status.value != "RUNNING"]
+    assert stopped == []
