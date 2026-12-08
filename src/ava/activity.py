@@ -14,6 +14,7 @@ from typing import Any
 from sqlalchemy import ColumnElement, Float, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.activity_details import shown_details
 from ava.budget import spent_microusd
 from ava.metadata.tables import feedback, grades, requests, steps
 
@@ -158,11 +159,24 @@ def _tag(user_id: uuid.UUID | None) -> str | None:
     return None if user_id is None else user_id.hex[:TAG_LENGTH]
 
 
-async def recent(connection: AsyncConnection, query: ActivityQuery) -> list[dict[str, Any]]:
+@dataclass(frozen=True)
+class AdminViewer:
+    """The admin looking: requests that may show in full do (activity_details.py)."""
+
+    user_id: uuid.UUID
+    master_key: bytes
+
+
+async def recent(
+    connection: AsyncConnection, query: ActivityQuery, viewer: AdminViewer | None = None
+) -> list[dict[str, Any]]:
     rows = await _request_rows(connection, query)
     request_ids = [row["request_id"] for row in rows]
     step_rows = await _children(connection, steps, request_ids)
     grade_rows = await _children(connection, grades, request_ids)
+    details = (
+        await shown_details(connection, viewer.master_key, viewer.user_id, rows) if viewer else {}
+    )
     return [
         {
             "request_id": row["request_id"],
@@ -177,6 +191,7 @@ async def recent(connection: AsyncConnection, query: ActivityQuery) -> list[dict
             "for_business": row["business_id"] is not None,
             "steps": step_rows.get(row["request_id"], []),
             "grades": grade_rows.get(row["request_id"], []),
+            "details": details.get(row["request_id"]),  # only where it may show (activity_details)
         }
         for row in rows
     ]
