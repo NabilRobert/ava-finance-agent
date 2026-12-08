@@ -929,6 +929,21 @@ can ask (it passes the admin's id). Beat: showing everyone's at once, which woul
 what v2 told people; and keeping it to the admin's own requests, which shows too little
 to fix other people's problems.
 
+**Addendum (2026-12-08): stories, people and finding one request.** The page now
+answers "who asked, and what did Yosan do about it". A draft and the Save that kept it
+show as one story: migration 0029 adds `chat_messages.confirm_request_id`, the save's
+request id, set when the draft is saved. Each story says what it came to in plain words
+and what the person changed before saving. People who may show in full (the admin, and
+people on v3) show by name, @username and user id; everyone else stays a six-character
+tag. A side column counts each person's requests, saves, refusals and failures. The list
+can be cut to one person, to one category, or to one request pasted by its id, at any age,
+which brings its save along. A category is content, so it finds only requests that may
+show in full: listing a hidden person's request under "Hiburan" would tell what they spent
+on. It reads up to 200 requests to fill a page, so a rare category in a busy week may show
+fewer than are there. Beat: searching the traces (they hold no content, by D26, so no
+names or categories); and a full-text search over messages (more than bug fixing needs,
+and it would read every sealed message).
+
 ## D34: The offline suite asks a real Ava questions with known answers (settled 2026-12-06)
 
 **Context:** D33 grades live requests, but nothing checked Ava before a

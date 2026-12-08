@@ -644,6 +644,17 @@ flowchart TD
     message, what Yosan read or answered, and the draft or entry it became
     (`src/ava/activity_details.py: shown_details`, shown by
     `web/src/components/admin/RequestDetails.vue`). Everyone else's stay metadata only.
+    The page reads as stories: a draft and the Save that kept it are one row
+    (`web/src/lib/activityStories.ts: buildStories`), joined by
+    `chat_messages.confirm_request_id` (migration 0029, set in
+    `src/ava/api_chat.py: record_saved_draft`), with what it came to in plain words
+    (`outcomeOf`) and what the person changed before saving (`changesBetween`). People
+    who may show come with their name, @username and user id
+    (`src/ava/activity_details.py: shown_people`); the side column counts each
+    person's requests, saves, refusals and failures (`src/ava/activity_people.py`).
+    The list can be cut to one person, to one category (`src/ava/activity_category.py`:
+    only among requests that may show in full), or to one request looked up by its id
+    at any age, which brings its save along (`src/ava/activity.py: _linked_saves`).
 14. **The offline suite** (D34, `make evals`): `src/evals/__main__.py: run`
     seeds the synthetic owners (`src/world/seed.py`), builds the cases
     (`src/evals/cases.py: build_cases`) and runs the Inspect task
@@ -817,6 +828,8 @@ flowchart LR
 | Channel | Where a message was written (`telegram` or `web`); a request without one stays one-shot | `src/ava/content/chat_tables.py: ChatChannel` |
 | Offline suite | Questions with known answers asked of a real Yosan before a release, graded like live requests, with a gate that fails when she gets worse | `src/evals/` |
 | Regression gate | The rule that says a new run is worse than a baseline by more than chance (a pooled z-test, or a case that broke completely) | `src/evals/gate.py: compare` |
+| Story | On Proses Yosan, one request with the Save that kept its draft, shown as one row with its outcome in plain words | `web/src/lib/activityStories.ts`, `src/ava/activity.py` |
+| Request lookup | Pasting a request's id on Proses Yosan to see that request, at any age and whatever the other filters say, with its save | `web/src/components/admin/RequestLookup.vue`, `src/ava/activity.py: _request_rows` |
 | Grade | One check's verdict on one request (passed or not, and the AI judge's 1-5 score), kept in the `grades` table, never with the text | `src/ava/graders.py`, `src/ava/judge.py` |
 | AI judge | A model that scores a sample of answers after they're sent, from what the answer model saw | `src/ava/judge.py` |
 | Step span | One step of a request (gate, generate, judge...) as a span in agent-observability's viewer, under the request's span | `src/ava/recording.py: Recorder.step` |
