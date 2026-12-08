@@ -6,6 +6,7 @@ approved member of it (G4).
 
 GET    /api/entries                       list, with filters and totals
 GET    /api/entries/monthly               sums per month, for the chart
+GET    /api/entries/totals                sums per day, month or year and per category, for Wawasan
 POST   /api/entries/drafts                a message → a draft
 POST   /api/entries/drafts/form           the form → a draft
 POST   /api/entries/drafts/{id}/confirm   save it (✅)
@@ -24,12 +25,13 @@ import json
 import logging
 import uuid
 from collections.abc import AsyncGenerator
+from datetime import date
 from typing import Annotated, Any
 
 import httpx
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ava.request_fields import (
     ConfirmFields,
@@ -77,6 +79,29 @@ async def entries_by_month(
 ) -> JSONResponse:
     params = owned_body(person.user_id, business_text(business_id), months=months)
     return forwarded(await web_state(request).ava.call("GET", "/v1/entries/monthly", params=params))
+
+
+class TotalsFilter(BaseModel):
+    """Wawasan's range; Yosan checks the grain and how long a range may be."""
+
+    date_from: date
+    date_to: date
+    grain: str = Field(default="month", max_length=5)
+    business_id: uuid.UUID | None = None
+
+
+@router.get("/api/entries/totals")
+async def totals_for_range(
+    request: Request, person: Person, totals_filter: Annotated[TotalsFilter, Query()]
+) -> JSONResponse:
+    params = owned_body(
+        person.user_id,
+        business_text(totals_filter.business_id),
+        date_from=totals_filter.date_from.isoformat(),
+        date_to=totals_filter.date_to.isoformat(),
+        grain=totals_filter.grain,
+    )
+    return forwarded(await web_state(request).ava.call("GET", "/v1/entries/totals", params=params))
 
 
 @router.post("/api/entries/drafts")

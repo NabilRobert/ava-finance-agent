@@ -41,6 +41,7 @@ from ava.api_chat import router as chat_router
 from ava.api_currency import router as currency_router
 from ava.api_entries import router as entries_router
 from ava.api_entry_fixes import router as entry_fixes_router
+from ava.api_entry_totals import router as entry_totals_router
 from ava.api_exports import router as exports_router
 from ava.api_health import router as health_router
 from ava.api_people import admin_router
@@ -205,6 +206,7 @@ async def find_person(
 ROUTERS = (
     router,
     entries_router,
+    entry_totals_router,
     saved_entries_router,
     receipts_router,
     exports_router,
