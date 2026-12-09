@@ -681,7 +681,10 @@ flowchart TD
     parser the bot uses) into paragraphs, lists and tables; the page draws
     them itself, so no HTML from an answer reaches it. A list of entries or
     totals becomes a table (Entry · Date · Amount, amounts on the right, days
-    in the page's language: `answerFigures.ts`), and Japanese bold works
+    in the page's language: `answerFigures.ts`), drawn by `AnswerTable.vue`:
+    a table wider than the card scrolls sideways as a whole, with a fade on
+    the right while there is more (`web/src/lib/sideScroll.ts`, shared with
+    Catatan's phone ledger). Japanese bold works
     without spaces (markdown-it-cjk-friendly). Receipts sent with it are
     attached once the entry is saved. The chat is the person's Ask thread, the
     same one Telegram shows: see the next section.
@@ -1168,7 +1171,8 @@ flowchart LR
   `publish_commands` (`app.py`).
 - **Change how answers look on the web:** `web/src/lib/answer.ts` (markdown to
   blocks), `web/src/lib/answerFigures.ts` (which lines are figures, and days),
-  `web/src/components/ask/AnswerBody.vue` (how blocks are drawn).
+  `web/src/components/ask/AnswerBody.vue` (how blocks are drawn),
+  `web/src/components/ask/AnswerTable.vue` (a table and its sideways scroll).
 - **Change how answers look on Telegram:** `src/bot/formatting.py` (markdown;
   Japanese bold in `src/bot/cjk_emphasis.py`),
   `src/bot/cell.py` (the box: its width is `BLOCK_WIDTH`, and the check every

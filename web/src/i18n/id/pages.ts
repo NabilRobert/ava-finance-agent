@@ -77,6 +77,7 @@ export default {
     sources: 'Dijawab dari {n} catatanmu',
     onlyYours: 'Hanya catatanmu',
     showSources: 'Tampilkan catatan yang dipakai',
+    answerTable: 'Tabel jawaban, geser ke kanan untuk kolom lain',
     sourcesTable: 'Catatan yang dipakai, geser ke kanan untuk kolom lain',
     record: 'Aku catat ini?',
     receiptKept: 'Fotonya kusimpan sebagai struk, isinya tidak kubaca.',
