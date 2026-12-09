@@ -13,7 +13,7 @@ const emit = defineEmits<{ pick: [userId: string] }>()
   <section class="flex flex-col gap-2.5" data-test="people-summary">
     <h2 class="m-0 text-xl font-semibold">{{ $t('activity.people.title') }}</h2>
     <p v-if="!people.length" class="m-0 text-sm text-muted">{{ $t('activity.people.empty') }}</p>
-    <ul v-else class="m-0 flex list-none flex-col overflow-hidden rounded-xs border border-line bg-card p-0">
+    <ul v-else class="m-0 flex list-none flex-col overflow-hidden rounded-xl border border-line bg-card p-0">
       <li v-for="row in people" :key="row.who" class="border-t border-line first:border-t-0">
         <button
           type="button"

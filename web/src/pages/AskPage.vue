@@ -97,13 +97,13 @@ watch(
           <button
             v-for="suggestion in suggestions"
             :key="suggestion"
-            class="h-9 shrink-0 rounded-xs border border-line bg-card px-3.5 text-[15px] transition duration-(--dur-ui) hover:-translate-y-px hover:border-plum hover:text-plum-ink md:bg-page"
+            class="h-9 shrink-0 rounded-xl border border-line bg-card px-3.5 text-[15px] transition duration-(--dur-ui) hover:-translate-y-px hover:border-plum hover:text-plum-ink md:bg-page"
             @click="send(suggestion, [])"
           >
             {{ suggestion }}
           </button>
           <button
-            class="h-9 shrink-0 rounded-xs border border-line bg-card px-3.5 text-[15px] transition duration-(--dur-ui) hover:-translate-y-px hover:border-plum hover:text-plum-ink md:bg-page"
+            class="h-9 shrink-0 rounded-xl border border-line bg-card px-3.5 text-[15px] transition duration-(--dur-ui) hover:-translate-y-px hover:border-plum hover:text-plum-ink md:bg-page"
             @click="composer?.focus()"
           >
             {{ $t('ask.suggestions.note') }}
@@ -137,7 +137,7 @@ watch(
           <button
             v-for="turn in group.turns"
             :key="turn.id"
-            class="-mx-2.5 flex flex-col gap-px rounded-xs px-2.5 py-2 text-left hover:bg-sunk"
+            class="-mx-2.5 flex flex-col gap-px rounded-xl px-2.5 py-2 text-left hover:bg-sunk"
             :class="turn === turns[turns.length - 1] ? 'bg-sunk' : ''"
             @click="showTurn(turn.id)"
           >

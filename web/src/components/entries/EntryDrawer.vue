@@ -74,7 +74,7 @@ async function remove(): Promise<void> {
         </div>
         <button
           type="button"
-          class="-mt-1.5 -mr-2.5 grid size-11 shrink-0 place-items-center rounded-xs text-muted hover:bg-sunk"
+          class="-mt-1.5 -mr-2.5 grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-sunk"
           :aria-label="$t('edit.close')"
           @click="emit('close')"
         >
@@ -86,7 +86,7 @@ async function remove(): Promise<void> {
       <p v-if="problem" class="m-0 text-sm text-neg" role="alert">{{ problem }}</p>
       <div
         v-if="isConfirming"
-        class="mt-auto flex flex-col gap-3 rounded-xs border-l-[3px] border-neg bg-sunk p-4"
+        class="mt-auto flex flex-col gap-3 rounded-xl border-l-[3px] border-neg bg-sunk p-4"
         role="alertdialog"
         :aria-label="$t('edit.delete')"
       >

@@ -14,7 +14,7 @@ const { locale } = useI18n()
 
 <template>
   <ul
-    class="m-0 flex list-none flex-col overflow-hidden rounded-xs border border-line bg-card p-0"
+    class="m-0 flex list-none flex-col overflow-hidden rounded-xl border border-line bg-card p-0"
     data-test="approved-people"
   >
     <li

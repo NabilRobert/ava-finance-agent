@@ -72,7 +72,7 @@ onMounted(loadKnown)
           <button
             v-if="entry.receipts?.length"
             type="button"
-            class="flex h-[30px] items-center gap-1.5 rounded-xs border border-line px-2 text-[13px] text-ink transition duration-(--dur-ui) hover:bg-sunk active:translate-y-px"
+            class="flex h-[30px] items-center gap-1.5 rounded-xl border border-line px-2 text-[13px] text-ink transition duration-(--dur-ui) hover:bg-sunk active:translate-y-px"
             data-test="cited-receipt"
             @click="viewingId = entry.entry_id"
           >

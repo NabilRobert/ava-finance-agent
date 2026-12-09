@@ -37,7 +37,7 @@ function partClass(part: Inline): Record<string, boolean> {
   return {
     'font-semibold text-ink': part.isBold,
     italic: part.isItalic,
-    'rounded-xs bg-line/40 px-1 font-mono text-[0.9em]': part.isCode,
+    'rounded-xl bg-line/40 px-1 font-mono text-[0.9em]': part.isCode,
   }
 }
 </script>
@@ -97,7 +97,7 @@ function partClass(part: Inline): Record<string, boolean> {
           </tr>
         </tbody>
       </table>
-      <pre v-else class="m-0 overflow-x-auto rounded-xs bg-line/30 p-2.5 text-sm">{{ block.text }}</pre>
+      <pre v-else class="m-0 overflow-x-auto rounded-xl bg-line/30 p-2.5 text-sm">{{ block.text }}</pre>
     </template>
   </div>
 </template>

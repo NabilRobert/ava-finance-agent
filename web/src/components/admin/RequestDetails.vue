@@ -35,7 +35,7 @@ const rows = computed(() => {
 
 <template>
   <dl
-    class="m-0 grid grid-cols-[110px_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-xs bg-sunk p-3 text-sm"
+    class="m-0 grid grid-cols-[110px_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-xl bg-sunk p-3 text-sm"
     data-test="request-details"
   >
     <template v-if="details.message">

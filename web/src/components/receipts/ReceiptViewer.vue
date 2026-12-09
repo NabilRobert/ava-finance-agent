@@ -111,7 +111,7 @@ function swiped(event: TouchEvent): void {
         </div>
         <button
           type="button"
-          class="-mt-1.5 -mr-2.5 grid size-11 shrink-0 place-items-center rounded-xs text-muted hover:bg-sunk max-md:hidden"
+          class="-mt-1.5 -mr-2.5 grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-sunk max-md:hidden"
           :aria-label="$t('edit.close')"
           @click="emit('close')"
         >
@@ -124,7 +124,7 @@ function swiped(event: TouchEvent): void {
           :key="receipt.attachment_id"
           type="button"
           role="tab"
-          class="flex h-10 items-center gap-2 rounded-xs px-3 text-sm whitespace-nowrap"
+          class="flex h-10 items-center gap-2 rounded-xl px-3 text-sm whitespace-nowrap"
           :class="at === index ? 'border-2 border-brand-ink' : 'border border-line text-muted hover:bg-sunk'"
           :aria-selected="at === index"
           @click="index = at"
@@ -135,7 +135,7 @@ function swiped(event: TouchEvent): void {
         <FilePick
           v-if="receipts.length < MAX_RECEIPTS"
           multiple
-          class="grid size-10 place-items-center rounded-xs border border-dashed border-line text-muted hover:bg-sunk"
+          class="grid size-10 place-items-center rounded-xl border border-dashed border-line text-muted hover:bg-sunk"
           :title="$t('receipt.add')"
           @picked="add"
         >
@@ -157,7 +157,7 @@ function swiped(event: TouchEvent): void {
           v-for="(receipt, at) in receipts"
           :key="receipt.attachment_id"
           type="button"
-          class="h-1 rounded-xs"
+          class="h-1 rounded-xl"
           :class="at === index ? 'w-[18px] bg-ink' : 'w-1.5 bg-line'"
           :aria-label="$t('receipt.name', { n: at + 1 })"
           @click="index = at"
@@ -169,7 +169,7 @@ function swiped(event: TouchEvent): void {
       <ReceiptSave :entry="entry" :receipt="shown" :business-id="businessId" @edit="emit('edit')">
         <div
           v-if="isConfirming"
-          class="flex flex-col gap-2.5 rounded-xs border-l-[3px] border-neg bg-sunk p-3"
+          class="flex flex-col gap-2.5 rounded-xl border-l-[3px] border-neg bg-sunk p-3"
           role="alertdialog"
         >
           <span class="text-sm">{{ $t('receipt.confirmDelete') }}</span>

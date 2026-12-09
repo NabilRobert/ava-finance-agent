@@ -11,7 +11,7 @@ defineEmits<{ retry: [] }>()
 
 <template>
   <div class="flex flex-col gap-6">
-    <section class="flex flex-wrap items-center gap-4 rounded-xs border border-neg bg-card px-5 py-4" role="alert">
+    <section class="flex flex-wrap items-center gap-4 rounded-xl border border-neg bg-card px-5 py-4" role="alert">
       <CircleAlert class="size-6 shrink-0 text-neg" aria-hidden="true" />
       <span class="flex min-w-0 flex-1 flex-col gap-0.5">
         <span class="text-[19px] font-semibold">{{ title }}</span>

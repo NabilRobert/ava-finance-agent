@@ -50,11 +50,11 @@ watch(() => props.businessId, load)
     <div class="flex h-[130px] items-end gap-[5px] border-b border-line" role="img" :aria-label="summary">
       <div v-for="day in days" :key="day.date" class="flex h-full flex-1 items-end gap-px">
         <span
-          class="flex-1 rounded-t-xs bg-teal transition-[height] duration-[400ms] ease-pen"
+          class="flex-1 rounded-t-lg bg-teal transition-[height] duration-[400ms] ease-pen"
           :style="{ height: height(day.income) }"
         />
         <span
-          class="flex-1 rounded-t-xs bg-blush transition-[height] duration-[400ms] ease-pen"
+          class="flex-1 rounded-t-lg bg-blush transition-[height] duration-[400ms] ease-pen"
           :style="{ height: height(day.spending) }"
         />
       </div>

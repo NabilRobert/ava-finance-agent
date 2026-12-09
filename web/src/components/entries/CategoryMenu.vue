@@ -24,7 +24,7 @@ async function choose(category: string): Promise<void> {
 <template>
   <div class="fixed inset-0 z-20" aria-hidden="true" @click="emit('close')" />
   <div
-    class="absolute top-10 -left-[11px] z-30 flex w-[280px] flex-col rounded-xs border border-line bg-card p-1.5 shadow-[0_18px_44px_rgb(6_24_32/0.2)] animate-drop"
+    class="absolute top-10 -left-[11px] z-30 flex w-[280px] flex-col rounded-xl border border-line bg-card p-1.5 shadow-[0_18px_44px_rgb(6_24_32/0.2)] animate-drop"
     role="menu"
     :aria-label="$t('move.title')"
     :aria-busy="isSaving"
@@ -35,13 +35,13 @@ async function choose(category: string): Promise<void> {
       :key="category"
       type="button"
       role="menuitemradio"
-      class="flex h-10 items-center gap-2.5 rounded-xs px-2.5 text-left text-base hover:bg-sunk disabled:opacity-60"
+      class="flex h-10 items-center gap-2.5 rounded-xl px-2.5 text-left text-base hover:bg-sunk disabled:opacity-60"
       :class="category === entry.category ? 'bg-sunk' : ''"
       :aria-checked="category === entry.category"
       :disabled="isSaving"
       @click="choose(category)"
     >
-      <span class="size-[9px] shrink-0 rounded-xs" :style="{ background: colorOf(category) }" />
+      <span class="size-[9px] shrink-0 rounded-xl" :style="{ background: colorOf(category) }" />
       {{ category }}
       <Check v-if="category === entry.category" class="ml-auto size-4 text-brand-ink" aria-hidden="true" />
     </button>

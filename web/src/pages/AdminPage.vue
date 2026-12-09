@@ -108,7 +108,7 @@ onMounted(load)
 <template>
   <div class="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:gap-11">
     <div class="flex flex-col gap-7">
-      <p v-if="isSelfWaiting" class="m-0 rounded-xs border border-plum bg-card px-4 py-3 text-base" role="status">
+      <p v-if="isSelfWaiting" class="m-0 rounded-xl border border-plum bg-card px-4 py-3 text-base" role="status">
         {{ $t('admin.selfWaiting') }}
       </p>
       <div v-if="waiting" class="flex flex-col gap-0.5">

@@ -92,7 +92,7 @@ function pick(event: Event): void {
           id="entry-text"
           v-model="message"
           rows="2"
-          class="min-w-0 flex-1 resize-none rounded-xs border-2 border-brand-ink bg-card text-ink caret-plum placeholder:text-muted focus:outline-none max-md:h-12 max-md:px-3.5 max-md:py-2.5 max-md:text-[17px] md:min-h-20 md:px-4 md:py-3.5 md:text-[22px]"
+          class="min-w-0 flex-1 resize-none rounded-xl border-2 border-brand-ink bg-card text-ink caret-plum placeholder:text-muted focus:outline-none max-md:h-12 max-md:px-3.5 max-md:py-2.5 max-md:text-[17px] md:min-h-20 md:px-4 md:py-3.5 md:text-[22px]"
           placeholder="kopi 35rb"
           @keydown.enter.exact.prevent="fromMessage"
         />

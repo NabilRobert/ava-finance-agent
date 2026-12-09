@@ -31,7 +31,7 @@ function chosen(event: Event): void {
 
 <template>
   <label
-    class="flex min-h-[60px] cursor-pointer items-center gap-3 rounded-xs border border-dashed border-line px-3.5 py-3 text-[15px] text-muted transition-colors duration-150"
+    class="flex min-h-[60px] cursor-pointer items-center gap-3 rounded-xl border border-dashed border-line px-3.5 py-3 text-[15px] text-muted transition-colors duration-150"
     :class="isOver ? 'bg-sunk' : 'hover:bg-sunk'"
     @dragover.prevent="isOver = true"
     @dragleave="isOver = false"

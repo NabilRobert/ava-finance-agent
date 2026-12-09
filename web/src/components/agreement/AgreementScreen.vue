@@ -82,7 +82,7 @@ async function leave(): Promise<void> {
       </p>
       <p v-if="note" class="m-0 text-[15px] text-plum-ink" role="status">{{ note }}</p>
       <article
-        class="max-h-[46dvh] overflow-y-auto rounded-xs bg-card p-5 shadow-[0_6px_20px_rgb(6_24_32/0.08)]"
+        class="max-h-[46dvh] overflow-y-auto rounded-xl bg-card p-5 shadow-[0_6px_20px_rgb(6_24_32/0.08)]"
         tabindex="0"
         :aria-label="$t('agreement.head')"
         data-test="agreement-text"

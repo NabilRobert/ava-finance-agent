@@ -72,7 +72,7 @@ function word(group: string, key: string): string {
       <span class="font-semibold max-md:justify-self-end">{{ word('kinds', request.kind) }}</span>
       <span class="flex min-w-0 flex-col gap-1.5 max-md:col-span-2">
         <span class="flex min-w-0 flex-wrap items-center gap-1.5 text-sm">
-          <span class="rounded-xs px-1.5 py-px text-[13px]" :class="STATUS_TONES[request.status]">{{
+          <span class="rounded-xl px-1.5 py-px text-[13px]" :class="STATUS_TONES[request.status]">{{
             word('statuses', request.status)
           }}</span>
           <span v-if="request.refusal_reason" class="text-muted">{{ request.refusal_reason }}</span>
@@ -97,7 +97,7 @@ function word(group: string, key: string): string {
           <span
             v-for="grade in request.grades"
             :key="grade.grader"
-            class="flex items-center gap-1 rounded-xs border px-1.5 py-px text-xs"
+            class="flex items-center gap-1 rounded-xl border px-1.5 py-px text-xs"
             :class="grade.passed ? 'border-line text-pos' : 'border-neg text-neg'"
             :title="word('graders', grade.grader)"
           >

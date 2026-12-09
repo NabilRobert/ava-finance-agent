@@ -24,9 +24,9 @@ function name(grader: string): string {
           ></span
         >
       </span>
-      <span class="h-2 rounded-xs bg-sunk">
+      <span class="h-2 rounded-xl bg-sunk">
         <span
-          class="block h-2 rounded-xs"
+          class="block h-2 rounded-xl"
           :class="rate.passed === rate.graded ? 'bg-teal' : 'bg-plum'"
           :style="{ width: `${rate.graded ? (rate.passed / rate.graded) * 100 : 0}%` }"
         />

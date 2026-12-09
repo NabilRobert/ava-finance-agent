@@ -116,7 +116,7 @@ async function submit(): Promise<void> {
       <span class="text-sm text-muted">{{ $t('common.category') }}</span>
       <span class="field relative flex items-center gap-2 focus-within:border-brand-ink max-md:h-12">
         <span
-          class="size-[9px] shrink-0 rounded-xs"
+          class="size-[9px] shrink-0 rounded-xl"
           :style="{ background: category ? colorOf(category) : 'var(--line)' }"
         />
         <select v-model="category" class="min-w-0 flex-1 appearance-none bg-transparent focus:outline-none">

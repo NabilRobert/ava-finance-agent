@@ -44,12 +44,12 @@ const hasReply = computed(() =>
   <div v-else class="flex flex-col gap-3">
     <div class="flex max-w-[88%] flex-col items-end gap-1 self-end">
       <div
-        class="flex flex-col gap-2 rounded-xs bg-brand p-2 text-on-brand shadow-[0_2px_0_var(--color-ledge-brand)] animate-drop"
+        class="flex flex-col gap-2 rounded-[20px_20px_6px_20px] bg-brand px-2 py-1 text-on-brand shadow-[0_3px_0_var(--color-ledge-brand)] animate-drop"
       >
         <span
           v-for="file in turn.files"
           :key="file.name"
-          class="flex items-center gap-2.5 rounded-xs bg-white/12 py-1.5 pr-2 pl-1.5 text-sm"
+          class="flex items-center gap-2.5 rounded-xl bg-on-brand/12 py-1.5 pr-2 pl-1.5 text-sm"
         >
           <FileText class="size-5" aria-hidden="true" />{{ file.name }}
         </span>
@@ -59,13 +59,13 @@ const hasReply = computed(() =>
           :href="receiptUrl(receipt, businessId)"
           target="_blank"
           rel="noopener"
-          class="flex items-center gap-2.5 rounded-xs bg-white/12 py-1.5 pr-2 pl-1.5 text-sm text-on-brand"
+          class="flex items-center gap-2.5 rounded-xl bg-on-brand/12 py-1.5 pr-2 pl-1.5 text-sm text-on-brand"
         >
           <FileText class="size-5" aria-hidden="true" />{{ $t('ask.receipt') }}
         </a>
-        <p class="m-0 px-2 py-[3px] text-base leading-snug md:text-lg">{{ turn.text }}</p>
+        <p class="m-0 px-2 py-2 text-[15px] leading-snug">{{ turn.text }}</p>
       </div>
-      <span class="text-[13px] text-muted"
+      <span class="text-xs text-muted"
         >{{ turn.askedAt }}<template v-if="turn.channel === 'telegram'"> · {{ $t('ask.viaTelegram') }}</template></span
       >
     </div>
@@ -94,7 +94,7 @@ const hasReply = computed(() =>
         <span class="text-sm text-muted"
           ><b class="font-semibold text-ink" lang="en">Yosan</b> · {{ turn.askedAt }}</span
         >
-        <div v-if="turn.answer" class="overflow-hidden rounded-xs border border-line bg-card" data-test="answer">
+        <div v-if="turn.answer" class="card overflow-hidden rounded-[6px_20px_20px_20px]" data-test="answer">
           <AnswerBody :answer="turn.answer" :is-done="turn.isDone" />
           <AnswerSources v-if="turn.isDone && sources.length" :ids="sources" :business-id="businessId" />
         </div>
@@ -108,7 +108,7 @@ const hasReply = computed(() =>
           <i class="text-muted">{{ $t('common.refusedLabel') }}</i> {{ turn.refusal }}
         </p>
         <template v-if="turn.draft">
-          <p class="m-0 rounded-xs border border-line bg-card px-[18px] py-2.5 text-[17px]">
+          <p class="m-0 rounded-xl border border-line bg-card px-[18px] py-2.5 text-[17px]">
             {{ $t('ask.record') }} <template v-if="turn.files.length">{{ $t('ask.receiptKept') }}</template>
           </p>
           <DraftCard

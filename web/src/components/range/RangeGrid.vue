@@ -43,7 +43,7 @@ function isEdge(cell: RangeCell): boolean {
 function cellClass(cell: RangeCell): string {
   // A neighbouring month's day only fills the week; its own month shows it beside.
   if (cell.isMuted) return 'invisible pointer-events-none'
-  if (isEdge(cell)) return 'rounded-xs bg-brand-ink font-semibold text-page'
+  if (isEdge(cell)) return 'rounded-xl bg-brand-ink font-semibold text-page'
   if (isInside(cell)) return 'bg-sunk'
   return 'hover:bg-sunk/60'
 }

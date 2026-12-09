@@ -79,7 +79,7 @@ onMounted(async () => {
         <input
           v-if="settings.is_enabled"
           type="time"
-          class="h-10 rounded-xs border border-line bg-card px-2.5 text-[15px]"
+          class="h-10 rounded-xl border border-line bg-card px-2.5 text-[15px]"
           :value="settings.at"
           :aria-label="$t('account.summaryTime')"
           data-test="summary-time"
@@ -95,7 +95,7 @@ onMounted(async () => {
     </div>
     <pre
       v-if="preview !== null"
-      class="overflow-x-auto rounded-xs border border-line bg-sunk p-3 font-mono text-[13px] leading-snug whitespace-pre"
+      class="overflow-x-auto rounded-xl border border-line bg-sunk p-3 font-mono text-[13px] leading-snug whitespace-pre"
       data-test="summary-preview"
       >{{ preview }}</pre>
   </div>

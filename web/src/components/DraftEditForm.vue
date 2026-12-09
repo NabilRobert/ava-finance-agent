@@ -45,7 +45,7 @@ function use(): void {
     </label>
     <label class="col-span-2 flex flex-col gap-1">
       <span class="text-sm text-muted">{{ $t('draft.rightAmount') }}</span>
-      <span class="flex h-[46px] items-center gap-2 rounded-xs border-2 border-brand-ink bg-card px-3 text-[17px]">
+      <span class="flex h-[46px] items-center gap-2 rounded-xl border-2 border-brand-ink bg-card px-3 text-[17px]">
         <span class="text-muted">{{ draft.currency === 'JPY' ? '¥' : 'Rp' }}</span>
         <input
           v-model="amount"

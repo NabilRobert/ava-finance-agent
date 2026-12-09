@@ -62,7 +62,7 @@ async function attach(picked: File[]): Promise<void> {
     <div
       v-for="(receipt, index) in entry.receipts ?? []"
       :key="receipt.attachment_id"
-      class="flex items-center gap-3 rounded-xs border border-line p-2.5"
+      class="flex items-center gap-3 rounded-xl border border-line p-2.5"
     >
       <img
         v-if="isPhoto(receipt)"
@@ -82,7 +82,7 @@ async function attach(picked: File[]): Promise<void> {
     </div>
     <FilePick
       v-if="(entry.receipts?.length ?? 0) < MAX_RECEIPTS"
-      class="flex h-11 items-center gap-2 rounded-xs border border-dashed border-line px-3 text-[15px] text-muted hover:bg-sunk"
+      class="flex h-11 items-center gap-2 rounded-xl border border-dashed border-line px-3 text-[15px] text-muted hover:bg-sunk"
       multiple
       @picked="attach"
     >

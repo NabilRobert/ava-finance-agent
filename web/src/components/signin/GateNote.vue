@@ -13,7 +13,7 @@ defineProps<{ kind: Kind; text: string; title?: string }>()
 <template>
   <section
     v-if="kind === 'waiting'"
-    class="flex gap-3.5 rounded-xs bg-card p-6 shadow-[0_6px_20px_rgb(6_24_32/0.08)]"
+    class="flex gap-3.5 rounded-xl bg-card p-6 shadow-[0_6px_20px_rgb(6_24_32/0.08)]"
     role="status"
   >
     <Hourglass class="size-6 shrink-0 text-plum-ink" aria-hidden="true" />

@@ -33,7 +33,7 @@ async function save(): Promise<void> {
 <template>
   <OverlayPanel kind="sheet" :label="$t('move.open', { name: entry.transaction_name })" @close="emit('close')">
     <div class="flex flex-col gap-4 px-5 pt-2.5 pb-[34px]">
-      <span class="h-[5px] w-10 self-center rounded-xs bg-line" aria-hidden="true" />
+      <span class="h-[5px] w-10 self-center rounded-xl bg-line" aria-hidden="true" />
       <div class="flex items-start justify-between">
         <div class="flex min-w-0 flex-col gap-0.5">
           <span class="truncate text-2xl font-semibold">{{ entry.transaction_name }}</span>
@@ -58,12 +58,12 @@ async function save(): Promise<void> {
           :key="category"
           type="button"
           role="radio"
-          class="flex h-12 items-center gap-2.5 rounded-xs px-3 text-base"
+          class="flex h-12 items-center gap-2.5 rounded-xl px-3 text-base"
           :class="category === chosen ? 'border-2 border-brand-ink bg-sunk font-semibold' : 'border border-line'"
           :aria-checked="category === chosen"
           @click="chosen = category"
         >
-          <span class="size-2.5 shrink-0 rounded-xs" :style="{ background: colorOf(category) }" />
+          <span class="size-2.5 shrink-0 rounded-xl" :style="{ background: colorOf(category) }" />
           <span class="truncate">{{ category }}</span>
           <Check v-if="category === chosen" class="ml-auto size-4 shrink-0 text-brand-ink" aria-hidden="true" />
         </button>

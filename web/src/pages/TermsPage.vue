@@ -23,7 +23,7 @@ const { agreement, problem } = useAgreement()
       </RouterLink>
       <GateNote v-if="problem" kind="unreachable" :text="problem" />
       <p v-else-if="!agreement" class="m-0 text-lg text-muted italic" role="status">{{ $t('agreement.loading') }}</p>
-      <article v-else class="rounded-xs bg-card p-6 shadow-[0_6px_20px_rgb(6_24_32/0.08)] md:p-10">
+      <article v-else class="rounded-xl bg-card p-6 shadow-[0_6px_20px_rgb(6_24_32/0.08)] md:p-10">
         <AgreementText :text="agreement.text" />
       </article>
     </main>

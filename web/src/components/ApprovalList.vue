@@ -26,12 +26,12 @@ const initials = (label: string): string =>
 <template>
   <!-- A card on a desktop; on a phone each request is its own card (the design). -->
   <ul
-    class="m-0 flex list-none flex-col p-0 max-md:gap-2.5 md:overflow-hidden md:rounded-xs md:border md:border-line md:bg-card"
+    class="m-0 flex list-none flex-col p-0 max-md:gap-2.5 md:overflow-hidden md:rounded-xl md:border md:border-line md:bg-card"
   >
     <li
       v-for="(item, index) in items"
       :key="item.key"
-      class="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-3.5 px-4 py-3 max-md:rounded-xs max-md:border max-md:border-line max-md:bg-card md:grid-cols-[40px_minmax(0,1fr)_auto]"
+      class="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-3.5 px-4 py-3 max-md:rounded-xl max-md:border max-md:border-line max-md:bg-card md:grid-cols-[40px_minmax(0,1fr)_auto]"
       :class="index ? 'md:border-t md:border-line' : ''"
     >
       <span class="grid size-10 place-items-center rounded-full bg-sunk text-[15px] font-semibold text-brand-ink">{{

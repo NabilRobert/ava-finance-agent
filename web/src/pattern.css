@@ -21,6 +21,6 @@
     /* The backing reaches 14px past its content, as a halo that moves nothing, so text
        never sits on the pattern's edge. A component's own shadow (a utility) wins. */
     box-shadow: 0 0 0 14px var(--page);
-    border-radius: 2px;
+    border-radius: 24px;
   }
 }

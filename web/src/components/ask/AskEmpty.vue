@@ -31,7 +31,7 @@ const examples = computed(() => [
       <button
         v-for="example in examples"
         :key="example.text"
-        class="flex flex-col gap-1 rounded-xs border border-line bg-card px-4 py-3.5 text-left transition duration-(--dur-ui) hover:-translate-y-px hover:border-plum"
+        class="flex flex-col gap-1 rounded-xl border border-line bg-card px-4 py-3.5 text-left transition duration-(--dur-ui) hover:-translate-y-px hover:border-plum"
         @click="$emit('pick', example.text)"
       >
         <span

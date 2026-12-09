@@ -43,7 +43,7 @@ watch(range, (span) => {
   <div class="relative">
     <button
       type="button"
-      class="flex h-11 items-center gap-2.5 rounded-xs border border-line bg-card px-3.5 text-base whitespace-nowrap hover:border-brand-ink"
+      class="flex h-11 items-center gap-2.5 rounded-xl border border-line bg-card px-3.5 text-base whitespace-nowrap hover:border-brand-ink"
       :aria-label="t('range.open')"
       :aria-expanded="isOpen"
       data-test="range-picker"
@@ -56,7 +56,7 @@ watch(range, (span) => {
     <div v-if="isOpen" class="fixed inset-0 z-20" @click="isOpen = false" />
     <div
       v-if="isOpen"
-      class="absolute top-12 left-0 z-30 flex w-[min(640px,calc(100vw-32px))] flex-col gap-4 rounded-xs border border-line bg-card p-4 shadow-[0_18px_44px_rgb(6_24_32/0.2)] animate-drop"
+      class="absolute top-12 left-0 z-30 flex w-[min(640px,calc(100vw-32px))] flex-col gap-4 rounded-xl border border-line bg-card p-4 shadow-[0_18px_44px_rgb(6_24_32/0.2)] animate-drop"
       role="dialog"
       :aria-label="t('range.open')"
     >
@@ -65,7 +65,7 @@ watch(range, (span) => {
           v-for="preset in quickRanges"
           :key="preset.key"
           type="button"
-          class="h-9 rounded-xs border px-3 text-sm"
+          class="h-9 rounded-xl border px-3 text-sm"
           :class="sameRange(preset.range, range) ? 'border-brand-ink bg-sunk font-semibold' : 'border-line'"
           :data-preset="preset.key"
           @click="pickPreset(preset.range)"

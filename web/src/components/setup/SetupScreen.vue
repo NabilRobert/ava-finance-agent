@@ -85,7 +85,7 @@ function save(): Promise<void> {
             v-if="summary === 'on'"
             v-model="at"
             type="time"
-            class="h-10 rounded-xs border border-line bg-card px-2.5 text-[15px]"
+            class="h-10 rounded-xl border border-line bg-card px-2.5 text-[15px]"
             :aria-label="$t('setup.summaryTime')"
             data-test="setup-time"
           />

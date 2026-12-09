@@ -22,7 +22,7 @@ const steps = computed(() => [
 <template>
   <div class="grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-11">
     <div class="flex flex-col gap-6">
-      <section class="flex flex-col gap-3.5 rounded-xs bg-brand px-[22px] py-6 text-on-brand md:px-[30px]">
+      <section class="flex flex-col gap-3.5 rounded-xl bg-brand px-[22px] py-6 text-on-brand md:px-[30px]">
         <span class="text-[13px] tracking-[0.06em] text-on-brand-muted uppercase md:text-[15px]">{{ kicker }}</span>
         <span class="text-[38px] leading-none font-semibold opacity-55 md:text-[56px]">Rp0</span>
         <span class="text-[17px] text-on-brand-muted">{{ $t('home.emptyNote') }}</span>
@@ -54,7 +54,7 @@ const steps = computed(() => [
         <span class="size-[140px] shrink-0 rounded-full border-[14px] border-dashed border-line" aria-hidden="true" />
         <span class="text-base leading-normal text-muted">{{ $t('home.emptyCategories') }}</span>
       </div>
-      <aside class="flex flex-col gap-2 rounded-xs border border-dashed border-line p-[18px]">
+      <aside class="flex flex-col gap-2 rounded-xl border border-dashed border-line p-[18px]">
         <span class="font-semibold">{{ $t('home.telegramTitle') }}</span>
         <span class="text-[15px] text-muted">{{ $t('home.telegramNote', { bot }) }}</span>
       </aside>

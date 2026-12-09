@@ -25,9 +25,9 @@ function stepName(key: string): string {
       <span :class="step.status === 'failed' ? 'text-neg' : ''"
         >{{ stepName(step.step_kind) }}<template v-if="step.attempt > 1"> ×{{ step.attempt }}</template></span
       >
-      <span class="h-2 rounded-xs bg-sunk">
+      <span class="h-2 rounded-xl bg-sunk">
         <span
-          class="block h-2 rounded-xs"
+          class="block h-2 rounded-xl"
           :class="step.status === 'failed' ? 'bg-neg' : 'bg-brand'"
           :style="{ width: `${Math.max(2, (step.latency_ms / longest) * 100)}%` }"
         />

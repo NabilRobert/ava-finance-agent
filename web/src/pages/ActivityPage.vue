@@ -121,7 +121,7 @@ watch([hours, kind, onlyProblems, person, category, lookedUp], load)
           <p v-if="!activity.requests.length" class="m-0 text-muted">
             {{ onlyProblems ? $t('activity.emptyProblems') : $t('activity.empty') }}
           </p>
-          <ul v-else class="m-0 list-none overflow-hidden rounded-xs border border-line bg-card p-0">
+          <ul v-else class="m-0 list-none overflow-hidden rounded-xl border border-line bg-card p-0">
             <RequestRow
               v-for="story in stories"
               :key="story.request.request_id"

@@ -28,7 +28,7 @@ const label = computed(() => {
     :class="isUnplaced ? 'text-plum-ink' : ''"
   >
     <span
-      class="size-[7px] shrink-0 rounded-[2px]"
+      class="size-[7px] shrink-0 rounded-xl"
       :style="{ background: isUnplaced ? 'var(--color-plum)' : look.swatch }"
     />
     <span class="truncate">{{ label }}</span>

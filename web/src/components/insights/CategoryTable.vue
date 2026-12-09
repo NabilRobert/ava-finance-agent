@@ -49,7 +49,7 @@ function change(label: string, total: number): { text: string; tone: string } {
       @click="hidden = toggled(hidden, row.label)"
     >
       <span class="flex min-w-0 items-center gap-2" :class="hidden.has(row.label) ? 'line-through' : ''">
-        <span class="size-2.5 shrink-0 rounded-xs" :style="{ background: row.color }" /><span class="truncate">{{
+        <span class="size-2.5 shrink-0 rounded-xl" :style="{ background: row.color }" /><span class="truncate">{{
           row.label
         }}</span>
       </span>

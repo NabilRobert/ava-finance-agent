@@ -113,7 +113,7 @@ function signIn(): void {
     <div class="flex flex-col gap-[18px]">
       <div
         v-if="whose?.display_name"
-        class="flex items-center gap-3.5 rounded-xs border border-line bg-card p-4"
+        class="flex items-center gap-3.5 rounded-xl border border-line bg-card p-4"
         data-test="link-person"
       >
         <PersonAvatar :name="whose.display_name" />

@@ -179,7 +179,7 @@
 
 /* A bar where a line will appear, breathing while it loads (1.4s); add its colour. */
 @utility loading-bar {
-  @apply rounded-xs animate-breathe;
+  @apply rounded-xl animate-breathe;
 }
 
 /* Content that stays on screen, faded, while its replacement loads (a new period or

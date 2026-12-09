@@ -62,7 +62,7 @@ onMounted(loadBusinesses)
       </section>
       <section class="flex flex-col gap-2.5">
         <SectionHead :title="$t('businesses.yours')" />
-        <ul class="m-0 list-none overflow-hidden rounded-xs border border-line bg-card p-0">
+        <ul class="m-0 list-none overflow-hidden rounded-xl border border-line bg-card p-0">
           <BusinessRow
             v-for="business in session.businesses"
             :key="business.business_id"

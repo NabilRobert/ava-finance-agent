@@ -41,10 +41,10 @@ onBeforeUnmount(() => {
 
 const PLACES = {
   drawer: 'inset-0 md:left-auto animate-sheet md:animate-drawer md:border-l md:border-line',
-  sheet: 'inset-x-0 bottom-0 max-h-[90dvh] rounded-t-xs animate-sheet',
+  sheet: 'inset-x-0 bottom-0 max-h-[90dvh] rounded-t-lg animate-sheet',
   // Centred with margins, not a transform: the opening animation moves it with a transform.
   dialog:
-    'inset-x-0 bottom-0 max-h-[90dvh] rounded-t-xs animate-sheet md:inset-0 md:m-auto md:h-fit md:max-h-[80dvh] md:w-full md:max-w-[520px] md:rounded-xs md:animate-drop',
+    'inset-x-0 bottom-0 max-h-[90dvh] rounded-t-lg animate-sheet md:inset-0 md:m-auto md:h-fit md:max-h-[80dvh] md:w-full md:max-w-[520px] md:rounded-xl md:animate-drop',
 }
 </script>
 

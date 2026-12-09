@@ -67,7 +67,7 @@ async function submit(): Promise<void> {
         </div>
         <button
           type="button"
-          class="-mt-1.5 -mr-2.5 grid size-11 shrink-0 place-items-center rounded-xs text-muted hover:bg-sunk"
+          class="-mt-1.5 -mr-2.5 grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-sunk"
           :aria-label="$t('edit.close')"
           @click="emit('close')"
         >

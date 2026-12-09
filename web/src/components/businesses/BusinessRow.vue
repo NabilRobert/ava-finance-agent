@@ -68,7 +68,7 @@ function open(): void {
         <span class="truncate text-[19px] font-semibold">{{ business.name }}</span>
         <span class="text-sm text-muted">{{ $t(`businesses.${business.role}`) }}</span>
       </span>
-      <span class="rounded-xs px-2 py-0.5 text-[13px] whitespace-nowrap" :class="pill.tone">
+      <span class="rounded-xl px-2 py-0.5 text-[13px] whitespace-nowrap" :class="pill.tone">
         <span class="md:hidden">{{ pill.short }}</span
         ><span class="max-md:hidden">{{ pill.long }}</span>
       </span>
@@ -77,12 +77,12 @@ function open(): void {
     <template v-if="isActive && business.role === 'owner'">
       <div
         v-if="isMaking"
-        class="flex h-11 items-center gap-2 rounded-xs bg-sunk px-3 text-sm text-muted"
+        class="flex h-11 items-center gap-2 rounded-xl bg-sunk px-3 text-sm text-muted"
         role="status"
       >
         <LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{{ $t('loading.inviting') }}
       </div>
-      <div v-else-if="link" class="flex flex-col gap-2 rounded-xs bg-sunk p-3.5">
+      <div v-else-if="link" class="flex flex-col gap-2 rounded-xl bg-sunk p-3.5">
         <span class="text-sm text-muted"
           ><span class="md:hidden">{{ $t('businesses.inviteShort') }}</span
           ><span class="max-md:hidden">{{ $t('businesses.inviteUntil', { date: validUntil }) }}</span></span

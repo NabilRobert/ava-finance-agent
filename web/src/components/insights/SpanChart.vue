@@ -86,12 +86,12 @@ const chartTitle = computed(() =>
     </div>
     <div v-if="lastYear" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted" data-test="year-legend">
       <span class="flex items-center gap-1.5"
-        ><span class="size-2.5 rounded-xs" :style="{ background: series[0]?.color }" />{{
+        ><span class="size-2.5 rounded-xl" :style="{ background: series[0]?.color }" />{{
           $t('highlights.legend.now')
         }}</span
       >
       <span class="flex items-center gap-1.5"
-        ><span class="size-2.5 rounded-xs bg-(--other)" />{{ $t('highlights.legend.yearAgo') }}</span
+        ><span class="size-2.5 rounded-xl bg-(--other)" />{{ $t('highlights.legend.yearAgo') }}</span
       >
       <span v-if="changeFromLastYear !== null" data-test="year-change">
         {{ changeFromLastYear >= 0 ? '▲' : '▼' }}

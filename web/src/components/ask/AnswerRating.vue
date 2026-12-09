@@ -18,7 +18,7 @@ const THUMBS = [
     <button
       v-for="thumb in THUMBS"
       :key="thumb.rating"
-      class="flex size-8 items-center justify-center rounded-xs transition-colors duration-(--dur-ui)"
+      class="flex size-8 items-center justify-center rounded-xl transition-colors duration-(--dur-ui)"
       :class="rating === thumb.rating ? 'bg-plum/15 text-plum-ink' : 'text-muted hover:bg-sunk hover:text-ink'"
       :aria-label="$t(thumb.label)"
       :aria-pressed="rating === thumb.rating"

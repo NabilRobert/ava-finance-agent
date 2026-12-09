@@ -61,7 +61,7 @@ watch(
       <span class="text-sm text-muted">{{ $t('common.category') }}</span>
       <span class="field relative flex h-[46px] items-center gap-2 focus-within:border-brand-ink">
         <span
-          class="size-[9px] shrink-0 rounded-xs"
+          class="size-[9px] shrink-0 rounded-xl"
           :style="{ background: edited.category ? colorOf(edited.category) : 'var(--color-plum)' }"
         />
         <select

@@ -76,7 +76,7 @@ async function saved(entry: SavedEntry): Promise<void> {
     <div ref="draftColumn" class="flex flex-col gap-4">
       <section
         v-if="isReading"
-        class="flex flex-col gap-3 rounded-xs border border-line bg-card p-[18px]"
+        class="flex flex-col gap-3 rounded-xl border border-line bg-card p-[18px]"
         role="status"
       >
         <span class="flex items-center gap-2 text-sm text-muted">
@@ -98,7 +98,7 @@ async function saved(entry: SavedEntry): Promise<void> {
       />
       <section v-else class="flex flex-col gap-3 max-lg:hidden" data-test="draft-empty">
         <span class="kicker">{{ $t('add.draftKicker') }}</span>
-        <p class="m-0 rounded-xs border border-dashed border-line px-[18px] py-5 text-[15px] leading-normal text-muted">
+        <p class="m-0 rounded-xl border border-dashed border-line px-[18px] py-5 text-[15px] leading-normal text-muted">
           {{ $t('add.draftEmpty') }}
         </p>
       </section>
