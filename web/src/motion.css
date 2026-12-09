@@ -494,7 +494,9 @@
   }
 }
 
-/* The odometer (OdometerAmount): each digit's column rolls up to its value, 70ms apart. */
+/* The odometer (OdometerAmount): each digit's column rolls up to its value, 70ms apart; when
+   the amount changes, each digit rolls from its old value to its new one. The arrival fills
+   backwards only, so the change can transition. */
 .odo-d {
   position: relative;
   display: inline-block;
@@ -517,8 +519,9 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .odo-d > b {
-    animation: odo 1.4s cubic-bezier(0.15, 0.85, 0.25, 1) both;
+    animation: odo 1.4s cubic-bezier(0.15, 0.85, 0.25, 1) backwards;
     animation-delay: calc(var(--n, 0) * 70ms);
+    transition: transform 0.7s cubic-bezier(0.15, 0.85, 0.25, 1);
   }
   @keyframes odo {
     from {
