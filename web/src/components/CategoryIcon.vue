@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A category's round icon (component sheet: EntryRow, EntryTable, Kategori): its icon in the
 // category's ink on its tint. 44px in lists, 32px in the desktop table, 40px in the picker.
-// The icon wiggles when its row is hovered (motion.css: .cat-ic).
+// The icon wiggles when its row is hovered (interaction.css: .cat-ic).
 import { computed } from 'vue'
 import { lookOf } from '@/lib/categories'
 

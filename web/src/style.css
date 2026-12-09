@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './motion.css';
 @import './chart-motion.css';
+@import './interaction.css';
 @import './drawer.css';
 @import './pattern.css';
 @import './theme-mot.css'; /* the others load when picked: lib/themes.ts */
@@ -130,7 +131,7 @@
     goes flat on the quiet "other" colour.
   - field: a 48px input with a 14px radius; field-label is the 13px label above it.
   - card: the rounded card colour block with its soft shadow; chip: a 34px tinted pill.
-  Press, hover and focus motion is in motion.css.
+  Press, ripple and hover motion is in interaction.css; focus and the rest in motion.css.
 */
 @utility btn {
   @apply inline-flex h-[52px] items-center justify-center gap-2 rounded-[18px] bg-none px-[22px] text-base whitespace-nowrap md:h-12 md:rounded-2xl md:text-[15px] aria-busy:opacity-85 [&:disabled:not([aria-busy=true])]:bg-(--other) [&:disabled:not([aria-busy=true])]:text-muted [&:disabled:not([aria-busy=true])]:shadow-none;
