@@ -511,6 +511,40 @@
   }
 }
 
+/* The category menu (CategoryMenu; board DesktopCategoryMenu): it drops in from its cell,
+   its items follow 22ms apart, the current one's check pops. */
+@media (prefers-reduced-motion: no-preference) {
+  .cm-menu {
+    transform-origin: 40px -8px;
+    animation: cm-drop 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .cm-menu [role='menuitemradio'] {
+    animation: cm-item 0.3s ease-out backwards;
+    animation-delay: calc(0.05s + var(--i, 0) * 22ms);
+  }
+  .cm-check {
+    animation: cm-pop 0.32s cubic-bezier(0.3, 0.7, 0.4, 1.5) 0.3s backwards;
+  }
+  @keyframes cm-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.96);
+    }
+  }
+  @keyframes cm-item {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+  }
+  @keyframes cm-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
+}
+
 /* The odometer (OdometerAmount): each digit's column rolls up to its value, 70ms apart; when
    the amount changes, each digit rolls from its old value to its new one. The arrival fills
    backwards only, so the change can transition. */
