@@ -19,6 +19,7 @@ import {
   withinLimits,
 } from '@/lib/receipts'
 import type { Entry, Receipt } from '@/lib/types'
+import ConfirmBox from '@/components/ConfirmBox.vue'
 import OverlayPanel from '@/components/OverlayPanel.vue'
 import FilePick from './FilePick.vue'
 import ReceiptPreview from './ReceiptPreview.vue'
@@ -168,28 +169,14 @@ function swiped(event: TouchEvent): void {
         }}</span>
       </div>
       <ReceiptSave :entry="entry" :receipt="shown" :business-id="businessId" @edit="emit('edit')">
-        <div
+        <ConfirmBox
           v-if="isConfirming"
-          class="flex flex-col gap-2.5 rounded-xl border-l-[3px] border-neg bg-sunk p-3"
-          role="alertdialog"
-        >
-          <span class="text-sm">{{ $t('receipt.confirmDelete') }}</span>
-          <div class="flex gap-2">
-            <button
-              type="button"
-              class="btn btn-danger h-10"
-              :disabled="isSending"
-              :aria-busy="isSending"
-              data-test="confirm-delete-receipt"
-              @click="remove(shown)"
-            >
-              {{ $t('receipt.delete') }}
-            </button>
-            <button type="button" class="btn btn-quiet h-10" @click="isConfirming = false">
-              {{ $t('edit.cancel') }}
-            </button>
-          </div>
-        </div>
+          :message="$t('receipt.confirmDelete')"
+          :confirm-label="$t('receipt.delete')"
+          :busy="isSending"
+          @confirm="remove(shown)"
+          @cancel="isConfirming = false"
+        />
         <div v-else class="flex items-center justify-between gap-3 text-sm text-muted">
           <span>{{
             $t('receipt.meta', {

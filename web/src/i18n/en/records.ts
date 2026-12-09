@@ -25,6 +25,7 @@ const records: typeof recordsId = {
     cancel: 'Cancel',
     close: 'Close',
     pickCategory: 'Pick a category',
+    categoryIs: 'Category: {name}',
     amountProblem: 'Give an amount more than zero.',
   },
   receipt: {

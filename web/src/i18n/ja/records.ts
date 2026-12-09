@@ -25,6 +25,7 @@ const records: typeof recordsId = {
     cancel: 'キャンセル',
     close: '閉じる',
     pickCategory: 'カテゴリーを選ぶ',
+    categoryIs: 'カテゴリー: {name}',
     amountProblem: '0より大きい金額を入れてください。',
   },
   receipt: {

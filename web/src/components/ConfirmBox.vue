@@ -24,7 +24,9 @@ onMounted(() => box.value?.focus())
       <button
         type="button"
         class="btn btn-sm flex-1 bg-neg font-bold text-card"
+        :disabled="busy"
         :aria-busy="busy"
+        data-test="confirm"
         @click="$emit('confirm')"
       >
         {{ confirmLabel }}

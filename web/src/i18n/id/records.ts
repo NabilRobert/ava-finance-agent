@@ -24,6 +24,7 @@ export default {
     cancel: 'Batal',
     close: 'Tutup',
     pickCategory: 'Pilih kategori',
+    categoryIs: 'Kategori: {name}',
     amountProblem: 'Isi jumlah lebih dari nol.',
   },
   receipt: {

@@ -15,30 +15,75 @@ export const INCOME_CATEGORIES = ['Gaji', 'Pemasukan Lain']
 
 // Each category's look, the same on every page and in every theme (component sheet: Warna
 // kategori): its swatch (donut, bars, the small square), a tint behind ink of the same
-// family (chips, the round icon), and its icon. The colours are theme tokens
+// family (chips, the round icon), the colour that reads on the swatch (the picker's chosen
+// icon), and its icon. The colours are theme tokens
 // (theme-<name>.css), so a theme changes them without touching this.
 export interface CategoryLook {
   swatch: string
   tint: string
   ink: string
+  onSwatch: string
   icon: Component
 }
 
 const LOOKS: Record<string, CategoryLook> = {
-  Makan: { swatch: 'var(--gold)', tint: 'var(--cat-gold-tint)', ink: 'var(--cat-gold-ink)', icon: Utensils },
-  Transport: { swatch: 'var(--color-teal)', tint: 'var(--cat-teal-tint)', ink: 'var(--cat-teal-ink)', icon: Bike },
-  Belanja: { swatch: 'var(--color-plum)', tint: 'var(--cat-red-tint)', ink: 'var(--cat-red-ink)', icon: ShoppingBag },
-  Tagihan: { swatch: 'var(--chart-brand)', tint: 'var(--cat-blue-tint)', ink: 'var(--cat-blue-ink)', icon: Receipt },
-  Hiburan: { swatch: 'var(--color-blush)', tint: 'var(--cat-pink-tint)', ink: 'var(--cat-pink-ink)', icon: Ticket },
-  Kesehatan: { swatch: 'var(--color-mint)', tint: 'var(--cat-mint-tint)', ink: 'var(--cat-mint-ink)', icon: Heart },
-  Gaji: { swatch: 'var(--color-teal)', tint: 'var(--cat-teal-tint)', ink: 'var(--cat-teal-ink)', icon: Wallet },
+  Makan: {
+    swatch: 'var(--gold)',
+    tint: 'var(--cat-gold-tint)',
+    ink: 'var(--cat-gold-ink)',
+    onSwatch: 'var(--on-gold)',
+    icon: Utensils,
+  },
+  Transport: {
+    swatch: 'var(--color-teal)',
+    tint: 'var(--cat-teal-tint)',
+    ink: 'var(--cat-teal-ink)',
+    onSwatch: 'var(--ink)',
+    icon: Bike,
+  },
+  Belanja: {
+    swatch: 'var(--color-plum)',
+    tint: 'var(--cat-red-tint)',
+    ink: 'var(--cat-red-ink)',
+    onSwatch: 'var(--on-accent)',
+    icon: ShoppingBag,
+  },
+  Tagihan: {
+    swatch: 'var(--chart-brand)',
+    tint: 'var(--cat-blue-tint)',
+    ink: 'var(--cat-blue-ink)',
+    onSwatch: 'var(--on-brand)',
+    icon: Receipt,
+  },
+  Hiburan: {
+    swatch: 'var(--color-blush)',
+    tint: 'var(--cat-pink-tint)',
+    ink: 'var(--cat-pink-ink)',
+    onSwatch: 'var(--ink)',
+    icon: Ticket,
+  },
+  Kesehatan: {
+    swatch: 'var(--color-mint)',
+    tint: 'var(--cat-mint-tint)',
+    ink: 'var(--cat-mint-ink)',
+    onSwatch: 'var(--ink)',
+    icon: Heart,
+  },
+  Gaji: {
+    swatch: 'var(--color-teal)',
+    tint: 'var(--cat-teal-tint)',
+    ink: 'var(--cat-teal-ink)',
+    onSwatch: 'var(--ink)',
+    icon: Wallet,
+  },
   'Pemasukan Lain': {
     swatch: 'var(--color-mint)',
     tint: 'var(--cat-mint-tint)',
     ink: 'var(--cat-mint-ink)',
+    onSwatch: 'var(--ink)',
     icon: Coins,
   },
-  Lainnya: { swatch: 'var(--other)', tint: 'var(--sunk)', ink: 'var(--muted)', icon: Tag },
+  Lainnya: { swatch: 'var(--other)', tint: 'var(--sunk)', ink: 'var(--muted)', onSwatch: 'var(--ink)', icon: Tag },
 }
 
 export function lookOf(category: string | null): CategoryLook {
