@@ -11,6 +11,20 @@ export function formatMoney(amountMinor: number, currency: string = 'IDR'): stri
   return `Rp${rupiah.format(amountMinor)}`
 }
 
+// The shape a total takes while it loads, which OdometerAmount shows as zeros
+// ("Rp0.000.000.000") before the real figure rolls in: ten digits, the size of a billion, so
+// every digit of any real total has a zero to roll up from.
+const LOADING_SHAPE = 1_000_000_000
+
+export function loadingAmount(currency: string = 'IDR'): string {
+  return formatMoney(LOADING_SHAPE, currency)
+}
+
+// An amount for OdometerAmount: the figure, or its loading shape while it loads.
+export function moneyText(amountMinor: number, currency: string = 'IDR', isLoading = false): string {
+  return isLoading ? loadingAmount(currency) : formatMoney(amountMinor, currency)
+}
+
 const SYMBOLS: Record<Currency, string> = { IDR: 'Rp', JPY: '¥' }
 export const CURRENCIES = Object.keys(SYMBOLS) as Currency[] // Yosan's currencies, in this order
 

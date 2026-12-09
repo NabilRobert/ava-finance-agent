@@ -149,7 +149,6 @@ watch(() => session.businessId, loadAll)
   <div v-else :aria-busy="isPeriodLoading" class="flex flex-col gap-5 md:gap-6">
     <template v-if="!isBusiness">
       <HomePhoneTop
-        v-if="list"
         class="md:hidden"
         :class="fade"
         :name="session.me?.display_name ?? null"
@@ -159,13 +158,12 @@ watch(() => session.businessId, loadAll)
         :earned="earned"
         :currency="currency"
         :change="soFarChange"
+        :is-loading="!list"
       />
-      <LoadingBlock v-else class="md:hidden" kind="card" />
     </template>
     <HomeHero v-else class="-mx-5 -mt-4 md:hidden" :name="session.me?.display_name ?? null" is-business>
       <SegmentedControl v-model="period" :options="periodOptions" :label="$t('home.period')" stretch dense on-brand />
       <BusinessCard
-        v-if="list"
         :class="fade"
         :label="$t('home.business.label', { month: periodWords })"
         :previous-name="names.previous"
@@ -173,6 +171,7 @@ watch(() => session.businessId, loadAll)
         :spending="spent"
         :last-profit="lastProfit"
         :currency="currency"
+        :is-loading="!list"
         bare
       />
     </HomeHero>
@@ -184,31 +183,30 @@ watch(() => session.businessId, loadAll)
     </div>
     <div class="grid items-start gap-5 md:gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-x-10">
       <div class="flex flex-col gap-5 md:gap-6">
-        <template v-if="list">
-          <BusinessCard
-            v-if="isBusiness"
-            class="max-md:hidden"
-            :class="fade"
-            :label="$t('home.business.label', { month: periodWords })"
-            :previous-name="names.previous"
-            :income="earned"
-            :spending="spent"
-            :last-profit="lastProfit"
-            :currency="currency"
-          />
-          <MonthCard
-            v-else
-            v-model:figure="cardFigure"
-            class="max-md:hidden"
-            :class="fade"
-            :month="periodWords"
-            :spent="spent"
-            :earned="earned"
-            :currency="currency"
-            large
-          />
-        </template>
-        <LoadingBlock v-else class="max-md:hidden" kind="card" />
+        <BusinessCard
+          v-if="isBusiness"
+          class="max-md:hidden"
+          :class="fade"
+          :label="$t('home.business.label', { month: periodWords })"
+          :previous-name="names.previous"
+          :income="earned"
+          :spending="spent"
+          :last-profit="lastProfit"
+          :currency="currency"
+          :is-loading="!list"
+        />
+        <MonthCard
+          v-else
+          v-model:figure="cardFigure"
+          class="max-md:hidden"
+          :class="fade"
+          :month="periodWords"
+          :spent="spent"
+          :earned="earned"
+          :currency="currency"
+          large
+          :is-loading="!list"
+        />
         <HomeShortcuts :class="isBusiness ? '' : 'max-md:hidden'" :is-business="isBusiness" />
         <BusinessDays v-if="isBusiness && session.businessId" :business-id="session.businessId" />
         <section class="flex flex-col md:card md:px-6 md:pt-5 md:pb-2">

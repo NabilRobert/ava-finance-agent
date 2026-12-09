@@ -25,6 +25,7 @@ const props = defineProps<{
   currency: string
   today: string
   isBusiness: boolean
+  isLoading?: boolean // before the span's totals arrive: the figures show as zeros
 }>()
 const { t } = useI18n()
 const figure = ref<CardFigure>('net')
@@ -79,6 +80,7 @@ const tiles = computed<StatTile[]>(() => {
       :spending="spent"
       :last-profit="previous.earned - previous.spent"
       :currency="currency"
+      :is-loading="isLoading"
     />
     <MonthCard
       v-else
@@ -89,7 +91,8 @@ const tiles = computed<StatTile[]>(() => {
       :currency="currency"
       :previous="previous"
       show-kept
+      :is-loading="isLoading"
     />
-    <StatTiles :tiles="tiles" />
+    <StatTiles :tiles="tiles" :is-loading="isLoading" />
   </div>
 </template>

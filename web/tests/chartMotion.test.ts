@@ -1,11 +1,14 @@
 // Charts move to a new state instead of jumping (chart-motion.css): a hidden category's slice
 // stays on the ring at no width, so it can shrink away and grow back; a changed amount keeps
-// its digits, so each rolls to its new value; the Batang/Garis thumb slides to the pick.
+// its digits, so each rolls to its new value; a total still loading shows as zeros and rolls
+// to the real figure; the Batang/Garis thumb slides to the pick.
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ChartShapeSwitch from '@/components/charts/ChartShapeSwitch.vue'
 import CategoryDonut from '@/components/CategoryDonut.vue'
+import MonthCard from '@/components/MonthCard.vue'
 import OdometerAmount from '@/components/OdometerAmount.vue'
+import { loadingAmount } from '@/lib/money'
 
 const TOTALS = new Map([
   ['Makan', 600],
@@ -50,6 +53,39 @@ describe('an amount that changes', () => {
     await shown.setProps({ text: 'Rp980' })
     expect(shown.find('.odo-d').element).toBe(firstDigit)
     expect((firstDigit as HTMLElement).style.getPropertyValue('--v')).toBe('9')
+  })
+})
+
+function shownDigits(shown: ReturnType<typeof mount>): string {
+  return shown
+    .findAll('.odo-d > i')
+    .map((digit) => digit.text())
+    .join('')
+}
+
+describe('a total still loading', () => {
+  it('shows ten zeros, the size of a billion', () => {
+    const shown = mount(OdometerAmount, { props: { text: loadingAmount('IDR'), isLoading: true } })
+    expect(shownDigits(shown)).toBe('0000000000')
+  })
+
+  it('tells a screen reader nothing until it has loaded', () => {
+    const shown = mount(OdometerAmount, { props: { text: loadingAmount('IDR'), isLoading: true } })
+    expect(shown.find('.sr-only').exists()).toBe(false)
+    expect(shown.attributes('aria-busy')).toBe('true')
+  })
+
+  it('rolls the same digits to the real figure, units with units', async () => {
+    const shown = mount(OdometerAmount, { props: { text: loadingAmount('IDR'), isLoading: true } })
+    const units = shown.findAll('.odo-d').at(-1)!.element
+    await shown.setProps({ text: 'Rp598.000', isLoading: false })
+    expect(shown.findAll('.odo-d').at(-1)!.element).toBe(units)
+    expect(shownDigits(shown)).toBe('598000')
+  })
+
+  it('shows Home’s card as zeros rather than a placeholder block', () => {
+    const shown = mount(MonthCard, { props: { month: 'Desember', spent: 0, earned: 0, isLoading: true } })
+    expect(shownDigits(shown.findComponent({ name: 'OdometerAmount' }))).toBe('0000000000')
   })
 })
 

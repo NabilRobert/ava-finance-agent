@@ -5,10 +5,11 @@
 // Wawasan also passes `previous`, the span it compares with, for the shown figure's change,
 // and `showKept`, for the share of income left over. `large` is Home's desktop card (board
 // Desktop): roomier, a 52px figure and the long heading ("Desember · sisa bulan ini").
+// isLoading: the figures show as zeros and roll in once the period has loaded.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { keptShare, percentChange } from '@/lib/highlights'
-import { formatCompact, formatMoney } from '@/lib/money'
+import { formatCompact, moneyText } from '@/lib/money'
 import OdometerAmount from '@/components/OdometerAmount.vue'
 
 export type CardFigure = 'net' | 'spending' | 'income'
@@ -28,15 +29,16 @@ const props = defineProps<{
   currency?: string
   previous?: ComparedSpan | null
   showKept?: boolean
+  isLoading?: boolean
   large?: boolean
 }>()
 const figure = defineModel<CardFigure>('figure', { default: 'net' })
 const { t } = useI18n()
 
 const shown = computed(() => {
-  if (figure.value === 'spending') return formatMoney(props.spent, props.currency)
-  if (figure.value === 'income') return `+${formatMoney(props.earned, props.currency)}`
-  return formatMoney(props.earned - props.spent, props.currency)
+  if (figure.value === 'spending') return moneyText(props.spent, props.currency, props.isLoading)
+  if (figure.value === 'income') return `+${moneyText(props.earned, props.currency, props.isLoading)}`
+  return moneyText(props.earned - props.spent, props.currency, props.isLoading)
 })
 const kept = computed(() => (props.showKept ? keptShare(props.earned, props.spent) : null))
 // The shown figure against the same figure in `previous`; spending going up is the bad way.
@@ -72,7 +74,7 @@ function choiceLook(isChosen: boolean): string {
 
 <template>
   <section
-    class="flex flex-col bg-pattern-brand text-on-brand"
+    class="@container flex flex-col bg-pattern-brand text-on-brand"
     :class="large ? 'gap-[18px] rounded-[28px] px-8 py-7' : 'gap-3.5 rounded-3xl px-6 py-[22px]'"
   >
     <div class="flex items-center justify-between gap-2">
@@ -108,6 +110,7 @@ function choiceLook(isChosen: boolean): string {
         { 'text-neg-on-brand': figure === 'spending', 'text-mint': figure === 'income' },
       ]"
       :text="shown"
+      :is-loading="isLoading"
       data-test="net"
     />
     <div class="flex font-semibold" :class="large ? 'gap-10 text-[17px]' : 'gap-7 text-[15px]'">
@@ -115,16 +118,24 @@ function choiceLook(isChosen: boolean): string {
         <span class="font-medium text-on-brand-muted" :class="large ? 'text-sm' : 'text-[13px]'">{{
           $t('common.spending')
         }}</span>
-        <span class="text-neg-on-brand">{{ formatMoney(spent, currency) }}</span>
+        <OdometerAmount
+          class="text-neg-on-brand"
+          :text="moneyText(spent, currency, isLoading)"
+          :is-loading="isLoading"
+        />
       </span>
       <span class="flex flex-col gap-0.5 text-mint">
         <span class="font-medium text-on-brand-muted" :class="large ? 'text-sm' : 'text-[13px]'">{{
           $t('common.income')
         }}</span>
-        +{{ formatMoney(earned, currency) }}
+        <OdometerAmount :text="`+${moneyText(earned, currency, isLoading)}`" :is-loading="isLoading" />
       </span>
     </div>
-    <div v-if="change || kept !== null" class="flex flex-wrap gap-x-5 gap-y-1 text-sm" data-test="card-notes">
+    <div
+      v-if="!isLoading && (change || kept !== null)"
+      class="flex flex-wrap gap-x-5 gap-y-1 text-sm"
+      data-test="card-notes"
+    >
       <span v-if="change" :class="change.isWorse ? 'text-neg-on-brand' : 'text-mint'">
         {{ change.isUp ? '▲' : '▼' }} {{ change.text }}
       </span>

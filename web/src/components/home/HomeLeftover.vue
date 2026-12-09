@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // What's left this month in Home's phone header (board Main): "Sisa Desember", the amount
-// rolling in, and how spending so far compares with the same days of last month.
+// rolling in, and how spending so far compares with the same days of last month. isLoading:
+// the amount shows as zeros and rolls in once the month has loaded.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatMoney } from '@/lib/money'
+import { moneyText } from '@/lib/money'
 import OdometerAmount from '@/components/OdometerAmount.vue'
 
 // change: spending so far against last month's same days, in percent; null with nothing to compare.
@@ -13,6 +14,7 @@ const props = defineProps<{
   leftover: number
   currency: string
   change: number | null
+  isLoading?: boolean
 }>()
 const { t } = useI18n()
 const changeText = computed(() => {
@@ -23,11 +25,12 @@ const changeText = computed(() => {
 </script>
 
 <template>
-  <div class="flex flex-col items-center gap-1.5 text-center">
+  <div class="@container flex flex-col items-center gap-1.5 text-center">
     <span class="kicker text-on-brand-muted!">{{ $t('home.leftOf', { month: monthName }) }}</span>
     <OdometerAmount
       class="font-display text-[42px] leading-[1.1] whitespace-nowrap"
-      :text="formatMoney(leftover, currency)"
+      :text="moneyText(leftover, currency, isLoading)"
+      :is-loading="isLoading"
     />
     <span v-if="changeText" class="mt-1 rounded-[14px] bg-gold/18 px-3 py-[5px] text-[13px] font-semibold text-gold">{{
       changeText

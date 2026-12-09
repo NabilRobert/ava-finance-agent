@@ -295,7 +295,19 @@ watch(compare, () => Promise.all([loadFocus(), loadYearAgoChart()]).catch(() => 
       <span class="text-[13px] text-muted max-md:hidden">{{ $t('insights.hint') }}</span>
     </template>
     <template v-else>
-      <LoadingBlock kind="card" />
+      <SpanSummary
+        :focus-name="focusName"
+        :focus-range="focusRange"
+        :categories="[]"
+        :before-name="beforeName"
+        :before-categories="[]"
+        :highlights="null"
+        :direction="directionShown"
+        :currency="currency"
+        :today="today"
+        :is-business="isBusiness"
+        is-loading
+      />
       <LoadingBlock kind="bars" />
       <LoadingBlock kind="donut" size="lg" />
     </template>

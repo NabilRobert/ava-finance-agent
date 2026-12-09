@@ -10,12 +10,13 @@ import { INCOME_CATEGORIES, SPENDING_CATEGORIES, colorOf } from '@/lib/categorie
 import type { Currency } from '@/lib/money'
 import { monthLabel, rangeLabel, shortMonthYear } from '@/lib/dates'
 import { periodBounds, presets, sameRange, type DayRange } from '@/lib/dateRange'
-import { formatMoney } from '@/lib/money'
+import { moneyText } from '@/lib/money'
 import { recentMonths } from '@/lib/month'
 import type { Option } from '@/lib/options'
 import type { Lang } from '@/lib/preferences'
 import type { Entry } from '@/lib/types'
 import CurrencySwitch from '@/components/CurrencySwitch.vue'
+import OdometerAmount from '@/components/OdometerAmount.vue'
 import PickerMenu from '@/components/PickerMenu.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import RangePicker from '@/components/range/RangePicker.vue'
@@ -81,7 +82,11 @@ const directions = computed((): (Option<Direction> & { short: string })[] => [
   { value: '', label: t('common.all'), short: t('common.all') },
 ])
 const shortDirections = computed(() => directions.value.map(({ value, short }) => ({ value, label: short })))
-const money = (amount: number): string => formatMoney(amount, props.currency)
+// Before the counts arrive the totals show as zeros and roll in (OdometerAmount).
+const isCounting = computed(() => props.counts === null)
+const money = (amount: number): string => moneyText(amount, props.currency, isCounting.value)
+const LOADING_COUNT = 10 // the count's shape while loading: two digits, "00 catatan"
+const countText = computed(() => t('common.entriesCount', { n: props.counts?.shown ?? LOADING_COUNT }))
 </script>
 
 <template>
@@ -111,14 +116,16 @@ const money = (amount: number): string => formatMoney(amount, props.currency)
       />
       <PickerMenu v-model="category" class="max-md:hidden" :options="categoryOptions" :label="$t('common.category')" />
       <CurrencySwitch :available="currencies" />
-      <div v-if="counts" class="flex gap-5 text-[15px] whitespace-nowrap max-md:hidden md:ml-auto" data-test="totals">
-        <span class="text-muted">{{ $t('common.entriesCount', { n: counts.shown }) }}</span>
+      <div class="flex gap-5 text-[15px] whitespace-nowrap max-md:hidden md:ml-auto" data-test="totals">
+        <OdometerAmount class="text-muted" :text="countText" :is-loading="isCounting" />
         <span
-          >{{ $t('common.out') }} <b class="text-neg">{{ money(counts.spending) }}</b></span
-        >
+          >{{ $t('common.out') }}
+          <OdometerAmount class="font-bold text-neg" :text="money(counts?.spending ?? 0)" :is-loading="isCounting"
+        /></span>
         <span
-          >{{ $t('common.in') }} <b class="text-pos">+{{ money(counts.income) }}</b></span
-        >
+          >{{ $t('common.in') }}
+          <OdometerAmount class="font-bold text-pos" :text="`+${money(counts?.income ?? 0)}`" :is-loading="isCounting"
+        /></span>
       </div>
     </div>
     <SegmentedControl
@@ -128,12 +135,17 @@ const money = (amount: number): string => formatMoney(amount, props.currency)
       :label="$t('entries.direction')"
       stretch
     />
-    <span v-if="counts" class="flex flex-wrap gap-x-3.5 text-sm whitespace-nowrap text-muted md:hidden">
-      <span>{{ $t('common.entriesCount', { n: counts.shown }) }}</span>
+    <span class="flex flex-wrap gap-x-3.5 text-sm whitespace-nowrap text-muted md:hidden">
+      <OdometerAmount :text="countText" :is-loading="isCounting" />
       <span
-        >{{ $t('common.out') }} <span class="font-semibold text-neg">{{ money(counts.spending) }}</span></span
-      >
-      <span class="font-semibold text-pos">+{{ money(counts.income) }}</span>
+        >{{ $t('common.out') }}
+        <OdometerAmount class="font-semibold text-neg" :text="money(counts?.spending ?? 0)" :is-loading="isCounting"
+      /></span>
+      <OdometerAmount
+        class="font-semibold text-pos"
+        :text="`+${money(counts?.income ?? 0)}`"
+        :is-loading="isCounting"
+      />
     </span>
   </div>
 </template>
