@@ -12,12 +12,33 @@ vi.mock('@/lib/api', async (original) => ({
   postJson: vi.fn(),
 }))
 
+// Proses Yosan with nothing in it: the Admin page reads the last 7 days on a desktop.
+const QUIET_WEEK = {
+  since: '2026-12-02T00:00:00Z',
+  spend_cap_usd: 5,
+  summary: {
+    requests: [],
+    refusals: {},
+    cost_microusd: 0,
+    spent_today_microusd: 0,
+    answer_median_ms: null,
+    cache_hits: 0,
+    asks: 0,
+    grades: [],
+    feedback: {},
+  },
+  requests: [],
+  people: [],
+  traces_url: null,
+}
+
 function signedIn(me: Partial<Me>): void {
   vi.mocked(api.getJson).mockImplementation(async (path: string) => {
     if (path === '/api/me') return { bot_username: 'ava_bot', bot_id: '42', ...me }
     if (path === '/api/businesses') return { businesses: [] }
     if (path === '/api/admin/approvals') return { users: [], businesses: [], members: [] }
     if (path === '/api/admin/people') return { people: [], newest_version: 4 }
+    if (path === '/api/admin/activity') return QUIET_WEEK
     return { entries: [], totals_minor_units: {}, is_truncated: false, since: '2026-01-01', months: [] }
   })
 }
