@@ -6,16 +6,18 @@
 // Look from the component sheet (DraftCard): the kicker in the link colour while it waits,
 // the amount in the display face; Save draws its check and stamps "Tersimpan"; a draft that
 // isn't saved is struck through and lifts off the page.
-import { Check, Pencil } from 'lucide-vue-next'
+import { ArrowDownLeft, ArrowUpRight, Check, Pencil, X } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { deleteJson, patchJson, postJson } from '@/lib/api'
 import { goneDraftOf, goneDraftText } from '@/lib/goneDraft'
-import { colorOf } from '@/lib/categories'
+import { lookOf } from '@/lib/categories'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
 import type { Draft, DraftChanges, SavedEntry } from '@/lib/types'
 import BusyLabel from './BusyLabel.vue'
+import CategoryIcon from './CategoryIcon.vue'
+import OdometerAmount from './OdometerAmount.vue'
 import DraftEditForm from './DraftEditForm.vue'
 
 const STAMP_MS = 260 // long enough to see the check drawn before the row moves on
@@ -111,40 +113,65 @@ function leftThePage(event: AnimationEvent): void {
     data-test="draft"
     @animationend="leftThePage"
   >
-    <span class="kicker" :class="isStamped ? '' : 'text-plum-ink!'">{{
-      isStamped ? $t('draft.justSaved') : $t('draft.kicker')
-    }}</span>
-    <div class="relative flex flex-col gap-0.5" :class="isStriking ? 'text-muted' : ''">
-      <span class="text-[13px] text-muted">
+    <div class="flex items-center justify-between gap-3">
+      <span class="kicker" :class="isStamped ? '' : 'text-plum-ink!'">{{
+        isStamped ? $t('draft.justSaved') : $t('draft.kicker')
+      }}</span>
+      <span class="flex items-center gap-1.5 text-[13px] font-semibold text-muted">
+        <span
+          class="grid size-[22px] place-items-center rounded-full text-ink"
+          :class="shown.direction === 'income' ? 'bg-mint' : 'bg-blush'"
+          aria-hidden="true"
+        >
+          <component :is="shown.direction === 'income' ? ArrowDownLeft : ArrowUpRight" class="size-3.5" />
+        </span>
         {{ shown.direction === 'income' ? $t('common.income') : $t('common.spending') }}
       </span>
-      <span class="text-xl font-bold">{{ shown.transaction_name }}</span>
-      <span
-        v-if="shown.amount_minor != null"
-        class="font-display text-[32px] leading-tight whitespace-nowrap"
-        :class="shown.direction === 'income' ? 'text-pos' : 'text-neg'"
-      >
-        {{ shown.direction === 'income' ? '+' : '' }}{{ formatMoney(shown.amount_minor, shown.currency) }}
-      </span>
+    </div>
+    <div class="relative flex flex-col gap-2.5" :class="isStriking ? 'text-muted' : ''">
+      <div class="flex items-center gap-3">
+        <CategoryIcon :category="category || shown.category || null" />
+        <div class="flex min-w-0 flex-col">
+          <span class="truncate text-xl font-bold">{{ shown.transaction_name }}</span>
+          <OdometerAmount
+            v-if="shown.amount_minor != null"
+            class="font-display text-[32px] leading-[1.15] whitespace-nowrap"
+            :class="shown.direction === 'income' ? 'text-pos' : 'text-neg'"
+            :text="`${shown.direction === 'income' ? '+' : ''}${formatMoney(shown.amount_minor, shown.currency)}`"
+            data-test="draft-amount"
+          />
+        </div>
+      </div>
       <span v-if="shown.confirm_currency" class="text-sm text-muted" data-test="implied-rupiah">{{
         $t('draft.impliedRupiah')
       }}</span>
-      <span class="flex flex-wrap items-center gap-1.5 text-sm text-muted">
-        <span class="size-2 rounded-[3px]" :style="{ background: colorOf(category || shown.category || null) }" />
-        <select
+      <div class="flex flex-wrap items-center gap-2 text-sm">
+        <label
           v-if="shown.category_choices?.length && !isStamped"
-          v-model="category"
-          class="bg-transparent text-ink underline decoration-dashed underline-offset-4"
-          :aria-label="$t('common.category')"
-          data-test="category"
-          @change="change({ category })"
+          class="flex h-8 items-center gap-1.5 rounded-xl px-2.5 font-bold"
+          :style="{ background: lookOf(category || null).tint, color: lookOf(category || null).ink }"
         >
-          <option v-for="choice in shown.category_choices" :key="choice" :value="choice">{{ choice }}</option>
-        </select>
-        <span v-else-if="shown.category">{{ shown.category }}</span>
-        · {{ shown.occurred_on ? shortDate(shown.occurred_on, locale) : '' }}
-        <span v-if="shown.occurred_time" data-test="draft-when-time">{{ shown.occurred_time }}</span>
-      </span>
+          <component :is="lookOf(category || null).icon" class="size-4" aria-hidden="true" />
+          <select
+            v-model="category"
+            class="bg-transparent underline decoration-dashed underline-offset-4 focus:outline-none"
+            :aria-label="$t('common.category')"
+            data-test="category"
+            @change="change({ category })"
+          >
+            <option v-for="choice in shown.category_choices" :key="choice" :value="choice">{{ choice }}</option>
+          </select>
+        </label>
+        <span v-else-if="shown.category" class="flex h-8 items-center rounded-xl bg-sunk px-2.5 font-semibold">{{
+          shown.category
+        }}</span>
+        <span class="flex h-8 items-center gap-1 rounded-xl bg-sunk px-2.5 font-semibold text-muted">
+          {{ shown.occurred_on ? shortDate(shown.occurred_on, locale) : '' }}
+          <template v-if="shown.occurred_time"
+            >· <span data-test="draft-when-time">{{ shown.occurred_time }}</span></template
+          >
+        </span>
+      </div>
       <span
         v-if="isStriking"
         class="absolute inset-x-0 top-[52%] h-[2.5px] origin-left -rotate-2 bg-ink motion-safe:animate-[strike_340ms_var(--ease-pen)_both]"
@@ -188,11 +215,11 @@ function leftThePage(event: AnimationEvent): void {
       <p v-if="shown.is_changed" class="m-0 text-sm text-plum-ink" role="status" data-test="changed">
         {{ $t('draft.changed') }}
       </p>
-      <span class="text-[15px] md:hidden">{{ $t('draft.question') }}</span>
-      <div class="flex flex-wrap items-center gap-2.5">
+      <span class="mt-0.5 text-base font-semibold">{{ $t('draft.question') }}</span>
+      <div class="grid grid-cols-2 gap-2">
         <button
           type="button"
-          class="btn btn-primary h-11 rounded-2xl px-[18px] md:h-11"
+          class="btn btn-primary col-span-2 mb-1"
           data-test="save"
           :disabled="isSaving"
           :aria-busy="isSaving"
@@ -202,16 +229,16 @@ function leftThePage(event: AnimationEvent): void {
             <Check class="size-[18px]" aria-hidden="true" />
           </BusyLabel>
         </button>
-        <button type="button" class="btn btn-quiet h-11 rounded-2xl px-4 md:h-11" @click="isEditing = !isEditing">
+        <button type="button" class="btn btn-quiet h-11 rounded-[14px] md:h-11" @click="isEditing = !isEditing">
           <Pencil class="size-4" aria-hidden="true" />{{ $t('common.change') }}
         </button>
         <button
           type="button"
-          class="h-11 px-1.5 text-sm font-medium text-muted hover:text-ink"
+          class="flex h-11 items-center justify-center gap-1.5 text-[15px] font-semibold text-muted hover:text-ink"
           data-test="discard"
           @click="discard"
         >
-          {{ $t('common.dontSave') }}
+          <X class="size-4" aria-hidden="true" />{{ $t('common.dontSave') }}
         </button>
       </div>
     </template>

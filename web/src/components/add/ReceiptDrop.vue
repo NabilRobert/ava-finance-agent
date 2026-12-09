@@ -31,7 +31,7 @@ function chosen(event: Event): void {
 
 <template>
   <label
-    class="flex min-h-[60px] cursor-pointer items-center gap-3 rounded-xl border border-dashed border-line px-3.5 py-3 text-[15px] text-muted transition-colors duration-150"
+    class="flex min-h-16 cursor-pointer items-center gap-3 rounded-[18px] border-2 border-dashed border-(--other) bg-page px-4 py-3 text-[15px] text-muted transition-colors duration-150"
     :class="isOver ? 'bg-sunk' : 'hover:bg-sunk'"
     @dragover.prevent="isOver = true"
     @dragleave="isOver = false"
@@ -42,7 +42,7 @@ function chosen(event: Event): void {
       <span v-if="files.length === 1" class="text-ink">{{ $t('add.fileReady', { name: files[0]?.name }) }}</span>
       <span v-else-if="files.length" class="text-ink">{{ $t('receipt.ready', { n: files.length }) }}</span>
       <span v-else
-        >{{ $t('add.dropHint') }} <span class="text-plum-ink">{{ $t('add.chooseFile') }}</span></span
+        >{{ $t('add.dropHint') }} <span class="font-semibold text-plum-ink">{{ $t('add.chooseFile') }}</span></span
       >
       <span v-if="problem" class="text-sm text-neg" role="alert">{{ $t(problem) }}</span>
     </span>
