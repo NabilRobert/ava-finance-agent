@@ -8,16 +8,19 @@ import { useRouter } from 'vue-router'
 import { BriefcaseBusiness, Check, ChevronDown, Plus, UserRound } from 'lucide-vue-next'
 import { session, usableBusinesses } from '@/lib/session'
 
-type Look = 'sidebar' | 'header' | 'onBrand'
+// onBrandTitle: a business's name as the title of Home's phone header (board BusinessHome).
+type Look = 'sidebar' | 'header' | 'onBrand' | 'onBrandTitle'
 const LOOKS: Record<Look, string> = {
   sidebar:
     'h-11 w-full justify-between rounded-[14px] border border-line bg-sunk px-3.5 text-[15px] font-semibold text-ink',
   header: 'h-10 rounded-[14px] border border-line bg-card px-3.5 text-sm font-semibold text-ink',
   onBrand: 'h-9 rounded-full border border-on-brand/35 bg-on-brand/10 px-3.5 text-[13px] font-semibold text-on-brand',
+  onBrandTitle: 'h-[30px] max-w-full rounded-[15px] bg-on-brand/10 px-2.5 text-base font-bold text-on-brand',
 }
 
 const props = withDefaults(defineProps<{ look?: Look }>(), { look: 'sidebar' })
-const isPill = computed(() => props.look !== 'sidebar')
+// Pills at a row's end open their menu leftwards; the others open from their left edge.
+const isPill = computed(() => props.look === 'header' || props.look === 'onBrand')
 const router = useRouter()
 const isOpen = ref(false)
 const waiting = computed(() => session.businesses.filter((b) => !usableBusinesses().includes(b)))
@@ -42,13 +45,14 @@ function create(): void {
       :aria-expanded="isOpen"
       @click="isOpen = !isOpen"
     >
+      <BriefcaseBusiness v-if="look === 'onBrandTitle'" class="size-4 shrink-0 text-gold" aria-hidden="true" />
       <span class="truncate">{{ current ?? $t('shell.personal') }}</span>
       <ChevronDown class="size-4 shrink-0 opacity-70" aria-hidden="true" />
     </button>
     <div v-if="isOpen" class="fixed inset-0 z-20" @click="isOpen = false" />
     <div
       v-if="isOpen"
-      class="absolute top-12 z-30 flex w-64 flex-col rounded-[18px] border border-line bg-card p-1.5 shadow-[0_18px_44px_rgb(17_23_58/0.2)]"
+      class="absolute top-12 z-30 flex w-64 flex-col rounded-[18px] border border-line bg-card p-1.5 text-ink shadow-(--shadow-pop)"
       :class="isPill ? 'right-0' : 'left-0'"
     >
       <button

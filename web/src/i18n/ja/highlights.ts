@@ -2,6 +2,15 @@
 import type highlightsId from '../id/highlights'
 
 const highlights: typeof highlightsId = {
+  charts: {
+    kind: 'グラフの種類',
+    bars: '棒',
+    line: '線',
+    pace: '今月のペース',
+    paceNote: '日付ごとの支出の累計',
+    paceSummary: '{day}日：{amount}。{prev}の同じ日は{prevSoFar}、月全体で{prevTotal}。',
+    paceAria: '支出の累計：{month}は{day}日までに{amount}、{prev}は同じ日に{prevSoFar}、月全体で{prevTotal}',
+  },
   highlights: {
     compare: '比べる相手',
     compareTo: { before: '前の期間', yearAgo: '前年比' },

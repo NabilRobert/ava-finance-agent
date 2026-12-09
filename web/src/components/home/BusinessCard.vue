@@ -1,10 +1,12 @@
 <script setup lang="ts">
 // A business's month on the brand card (the design's business home): net profit written
 // in, its change from last month (or, on Wawasan, the span it's compared with), then
-// turnover, costs and margin.
+// turnover, costs and margin. bare: inside Home's phone header (board BusinessHome), which
+// already gives the brand colour, so no card of its own and a smaller figure.
 import { computed } from 'vue'
 import { percentChange } from '@/lib/highlights'
 import { formatMoney } from '@/lib/money'
+import OdometerAmount from '@/components/OdometerAmount.vue'
 
 const props = defineProps<{
   label: string
@@ -13,6 +15,7 @@ const props = defineProps<{
   spending: number
   lastProfit: number | null
   currency?: string
+  bare?: boolean
 }>()
 const profit = computed(() => props.income - props.spending)
 const margin = computed(() => (props.income ? Math.round((profit.value / props.income) * 100) : 0))
@@ -21,7 +24,7 @@ const change = computed(() => (props.lastProfit === null ? null : percentChange(
 </script>
 
 <template>
-  <section class="flex flex-col gap-4 rounded-3xl bg-pattern-brand px-7 py-6 text-on-brand">
+  <section class="flex flex-col text-on-brand" :class="bare ? 'gap-2' : 'gap-4 rounded-3xl bg-pattern-brand px-7 py-6'">
     <span class="flex flex-wrap items-baseline justify-between gap-2">
       <span class="kicker text-on-brand-muted!">{{ label }}</span>
       <span
@@ -32,10 +35,15 @@ const change = computed(() => (props.lastProfit === null ? null : percentChange(
         {{ change >= 0 ? '▲' : '▼' }} {{ $t('home.business.change', { pct: Math.abs(change), month: previousName }) }}
       </span>
     </span>
-    <span class="font-display text-[clamp(32px,9vw,44px)] leading-[1.05] whitespace-nowrap">{{
-      formatMoney(profit, currency)
-    }}</span>
-    <div class="flex flex-wrap gap-x-10 gap-y-2 text-base font-semibold">
+    <OdometerAmount
+      class="font-display leading-[1.05] whitespace-nowrap"
+      :class="bare ? 'text-[34px]' : 'text-[clamp(32px,9vw,44px)]'"
+      :text="formatMoney(profit, currency)"
+    />
+    <div
+      class="flex flex-wrap gap-x-10 gap-y-2 font-semibold"
+      :class="bare ? 'mt-0.5 border-t border-on-brand/18 pt-2.5 text-[15px] [&>span]:flex-1' : 'text-base'"
+    >
       <span class="flex flex-col gap-0.5 text-mint">
         <span class="text-[13px] font-medium text-on-brand-muted">{{ $t('home.business.turnover') }}</span>
         +{{ formatMoney(income, currency) }}

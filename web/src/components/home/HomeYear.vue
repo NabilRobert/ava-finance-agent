@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Home's last twelve months of spending: teal bars with this month accented and the
-// average as a dashed line, then how this month so far compares with the same days of
-// last month, the change in bold.
+// Home's last twelve months of spending on a card (board Desktop): bars or a line (the
+// Batang/Garis switch) with this month accented and the average dashed, then how this month
+// so far compares with the same days of last month, the change in bold.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { average, monthsFrom, seriesFor } from '@/lib/chart'
@@ -9,8 +9,7 @@ import { monthName } from '@/lib/dates'
 import type { MonthlyTotals } from '@/lib/entries'
 import { formatCompact } from '@/lib/money'
 import { addMonths, currentMonth } from '@/lib/month'
-import PeriodBars from '@/components/PeriodBars.vue'
-import SectionHead from '@/components/SectionHead.vue'
+import TrendChart from '@/components/charts/TrendChart.vue'
 
 const MONTHS_SHOWN = 12
 
@@ -37,11 +36,22 @@ const names = computed(() => {
 </script>
 
 <template>
-  <section class="flex flex-col gap-3 border-t border-line pt-5">
-    <SectionHead :title="$t('home.last12')">{{
-      $t('home.average', { amount: formatCompact(averageSpent, currency) })
-    }}</SectionHead>
-    <PeriodBars :periods="months" :series="series" :accent="thisMonth" :average="averageSpent" :currency="currency" />
+  <TrendChart
+    class="card px-6 py-[22px]"
+    :periods="months"
+    :series="series"
+    :accent="thisMonth"
+    :average="averageSpent"
+    :currency="currency"
+  >
+    <template #title
+      ><h2 class="m-0 text-[22px]">{{ $t('home.last12') }}</h2></template
+    >
+    <template #note
+      ><span class="-mt-1 text-sm text-muted">{{
+        $t('home.average', { amount: formatCompact(averageSpent, currency) })
+      }}</span></template
+    >
     <i18n-t v-if="change !== null" keypath="home.compare" tag="p" class="m-0 text-[15px] leading-snug" scope="global">
       <template #month>{{ names.month }}</template>
       <template #prev>{{ names.prev }}</template>
@@ -49,5 +59,5 @@ const names = computed(() => {
         <b>{{ t(change <= 0 ? 'home.thriftier' : 'home.spendier', { pct: Math.abs(change) }) }}</b>
       </template>
     </i18n-t>
-  </section>
+  </TrendChart>
 </template>

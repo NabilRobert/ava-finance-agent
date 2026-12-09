@@ -1,0 +1,23 @@
+<script setup lang="ts">
+// The row that opens Home on a phone (boards Main, BusinessHome, StateEmpty): the person's
+// avatar, a greeting over their name, and whose entries are shown. onBrand is the row inside
+// the brand header; a business's name then stands as the title, in place of the person's.
+// The slot ends the row (the bell).
+import ScopeSwitch from '@/layout/ScopeSwitch.vue'
+import PersonAvatar from '@/components/PersonAvatar.vue'
+
+defineProps<{ name: string | null; greeting: string; onBrand?: boolean; isBusiness?: boolean }>()
+</script>
+
+<template>
+  <div class="flex items-center gap-3">
+    <PersonAvatar :name="name" />
+    <span class="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+      <span class="text-[13px]" :class="onBrand ? 'text-on-brand-muted' : 'text-muted'">{{ greeting }}</span>
+      <ScopeSwitch v-if="onBrand && isBusiness" class="-ml-2.5 max-w-[calc(100%+10px)]" look="onBrandTitle" />
+      <span v-else class="max-w-full truncate text-[17px] font-bold">{{ name }}</span>
+    </span>
+    <ScopeSwitch v-if="!(onBrand && isBusiness)" :look="onBrand ? 'onBrand' : 'header'" class="shrink-0" />
+    <slot />
+  </div>
+</template>

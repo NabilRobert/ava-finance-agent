@@ -1,12 +1,15 @@
 <script setup lang="ts">
 // A row of small figures, each a label, a value and an optional note under it: Wawasan's
 // quick stats for a span, two across (component sheet: StatTiles).
+import type { Component } from 'vue'
+
 export interface StatTile {
   key: string
   label: string
   value: string
   note?: string
   tone?: 'pos' | 'neg' // the value in the income or spending colour
+  icon?: Component // Home's tiles: a round icon on the tone's tint, and a bigger value
   isNoteAlert?: boolean // a note that needs doing ("1 tanpa kategori"), in the spending colour
 }
 
@@ -18,7 +21,8 @@ defineProps<{ tiles: StatTile[] }>()
     <div
       v-for="tile in tiles"
       :key="tile.key"
-      class="card flex min-w-0 flex-col gap-1.5 rounded-[20px] px-4 py-3.5"
+      class="card flex min-w-0 flex-col rounded-[20px]"
+      :class="tile.icon ? 'gap-2.5 p-4' : 'gap-1.5 px-4 py-3.5'"
       :data-test="`stat-${tile.key}`"
     >
       <dt class="text-[13px] text-muted">{{ tile.label }}</dt>

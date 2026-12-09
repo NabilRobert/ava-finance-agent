@@ -65,3 +65,20 @@ export function busiestWeekday(days: DayTotal[]): number | null {
   const most = Math.max(...byWeekday)
   return most > 0 ? byWeekday.indexOf(most) : null
 }
+
+// Spending added up day by day through a month ("2026-12"), for days 1 to lastDay: the pace
+// chart's line. totals are a range's per-day totals (grain "day").
+export function runningTotals(totals: PeriodTotal[], month: string, lastDay: number, currency = 'IDR'): number[] {
+  const byDay = new Map<string, number>()
+  for (const total of totals) {
+    if (total.direction !== 'spending' || total.currency !== currency) continue
+    byDay.set(total.period, (byDay.get(total.period) ?? 0) + total.total_minor)
+  }
+  const running: number[] = []
+  let sum = 0
+  for (let day = 1; day <= lastDay; day += 1) {
+    sum += byDay.get(`${month}-${String(day).padStart(2, '0')}`) ?? 0
+    running.push(sum)
+  }
+  return running
+}
