@@ -2,6 +2,8 @@
 // "Laju bulan ini" (board Desktop): spending added up day by day, this month as a dashed line
 // in the accent colour with its area, up to today, against last month's whole month as a dotted
 // line in the quiet colour; the totals at their ends, a millions axis on the left, days below.
+// A line hidden from HomePace's legend fades out; the axis stays put, so the other line
+// doesn't jump (an SVG path can't animate a rescale).
 import { computed } from 'vue'
 import { formatCompact, formatMoney } from '@/lib/money'
 
@@ -21,6 +23,8 @@ const props = defineProps<{
   daysInMonth: number
   currency: string
   label: string
+  isThisMonthHidden?: boolean
+  isLastMonthHidden?: boolean
 }>()
 
 const top = computed(() => Math.max(1, ...props.thisMonth, ...props.lastMonth))
@@ -58,28 +62,28 @@ function niceStep(raw: number): number {
       {{ day }}
     </text>
     <line :x1="x(today)" :x2="x(today)" :y1="TOP" :y2="BOTTOM" stroke="var(--line)" stroke-dasharray="3 3" />
-    <path
-      v-if="lastMonth.length"
-      :d="`M${path(lastMonth)}`"
-      fill="none"
-      stroke="var(--other)"
-      stroke-width="3"
-      stroke-dasharray="1 7"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    />
-    <text
-      v-if="lastMonth.length"
-      :x="WIDTH - RIGHT - 4"
-      :y="y(lastTotal) - 10"
-      text-anchor="end"
-      font-size="12"
-      font-weight="700"
-      fill="var(--neg)"
-    >
-      {{ formatMoney(lastTotal, currency) }}
-    </text>
-    <template v-if="thisMonth.length">
+    <g v-if="lastMonth.length" class="cs-line" :class="{ 'opacity-0': isLastMonthHidden }" data-test="pace-last">
+      <path
+        :d="`M${path(lastMonth)}`"
+        fill="none"
+        stroke="var(--other)"
+        stroke-width="3"
+        stroke-dasharray="1 7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <text
+        :x="WIDTH - RIGHT - 4"
+        :y="y(lastTotal) - 10"
+        text-anchor="end"
+        font-size="12"
+        font-weight="700"
+        fill="var(--neg)"
+      >
+        {{ formatMoney(lastTotal, currency) }}
+      </text>
+    </g>
+    <g v-if="thisMonth.length" class="cs-line" :class="{ 'opacity-0': isThisMonthHidden }" data-test="pace-this">
       <path
         class="cs-area"
         :d="`M${path(thisMonth)} L${x(today)},${BOTTOM} L${LEFT},${BOTTOM} Z`"
@@ -99,6 +103,6 @@ function niceStep(raw: number): number {
       <text :x="x(today) + 10" :y="y(nowValue) - 8" font-size="12" font-weight="700" fill="var(--neg)">
         {{ formatMoney(nowValue, currency) }}
       </text>
-    </template>
+    </g>
   </svg>
 </template>

@@ -1,15 +1,18 @@
 <script setup lang="ts">
 // Money per weekday over the span in focus, Monday first, with the day that has the most.
 // A business sees turnover against costs, with the average turnover per day, as its Home
-// shows for the last fourteen days; a person sees what the page's Out / In switch shows.
+// shows for the last fourteen days, with a legend whose items hide either; a person sees
+// what the page's Out / In switch shows.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { weekdayNames } from '@/lib/dateRange'
 import { busiestDay, perDay, WEEKDAYS, weekdaySeries } from '@/lib/highlights'
+import { BUSINESS_SERIES, useHiddenKeys, type LegendItem } from '@/lib/legend'
 import { formatCompact } from '@/lib/money'
 import type { Lang } from '@/lib/preferences'
 import type { Entry, WeekdayTotal } from '@/lib/types'
 import PeriodBars, { type BarSeries } from '@/components/PeriodBars.vue'
+import ChartLegend from '@/components/charts/ChartLegend.vue'
 import SectionHead from '@/components/SectionHead.vue'
 
 const BAR_KEYS = Array.from({ length: WEEKDAYS }, (_, index) => String(index + 1)) // ISO weekdays
@@ -26,13 +29,27 @@ const lang = computed(() => locale.value as Lang)
 
 const income = computed(() => weekdaySeries(props.weekdays, 'income', props.currency))
 const spending = computed(() => weekdaySeries(props.weekdays, 'spending', props.currency))
+const { hidden, toggle } = useHiddenKeys()
+const legend = computed<LegendItem[]>(() =>
+  props.isBusiness
+    ? BUSINESS_SERIES.map(({ key, color, labelKey }) => ({
+        key,
+        label: t(labelKey),
+        color,
+        mark: 'box',
+        isHidden: hidden.value.has(key),
+      }))
+    : [],
+)
 // The design's colours: turnover teal against costs blush on a business's chart, as Home's.
 const series = computed<BarSeries[]>(() => {
   if (props.isBusiness) {
-    return [
-      { values: income.value, color: 'var(--color-teal)', accent: 'var(--color-teal)' },
-      { values: spending.value, color: 'var(--color-blush)', accent: 'var(--color-blush)' },
-    ]
+    return BUSINESS_SERIES.map(({ key, color, direction }) => ({
+      values: direction === 'income' ? income.value : spending.value,
+      color,
+      accent: color,
+      isHidden: hidden.value.has(key),
+    }))
   }
   const values = props.direction === 'income' ? income.value : spending.value
   return [{ values, color: 'var(--color-teal)', accent: props.direction === 'income' ? 'var(--pos)' : 'var(--chart)' }]
@@ -51,6 +68,7 @@ const note = computed(() => {
 <template>
   <section class="flex flex-col gap-3" data-test="weekdays">
     <SectionHead :title="isBusiness ? $t('highlights.weekday.businessTitle') : $t('highlights.weekday.title')" />
+    <ChartLegend v-if="legend.length" class="-ml-2 -mt-1" :items="legend" @toggle="toggle" />
     <PeriodBars
       :periods="BAR_KEYS"
       :series="series"

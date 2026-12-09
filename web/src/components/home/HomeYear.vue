@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Home's last twelve months of spending on a card (board Desktop): bars or a line (the
 // Batang/Garis switch) with this month accented and the average dashed, then how this month
-// so far compares with the same days of last month, the change in bold.
+// so far compares with the same days of last month, the change in bold. Its legend names
+// the bars and the average (with its amount), and hides either when tapped.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { average, monthsFrom, seriesFor } from '@/lib/chart'
@@ -43,14 +44,11 @@ const names = computed(() => {
     :accent="thisMonth"
     :average="averageSpent"
     :currency="currency"
+    :series-labels="[$t('common.spending')]"
+    :average-label="$t('home.average', { amount: formatCompact(averageSpent, currency) })"
   >
     <template #title
       ><h2 class="m-0 text-[22px]">{{ $t('home.last12') }}</h2></template
-    >
-    <template #note
-      ><span class="-mt-1 text-sm text-muted">{{
-        $t('home.average', { amount: formatCompact(averageSpent, currency) })
-      }}</span></template
     >
     <i18n-t v-if="change !== null" keypath="home.compare" tag="p" class="m-0 text-[15px] leading-snug" scope="global">
       <template #month>{{ names.month }}</template>

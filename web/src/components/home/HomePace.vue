@@ -2,7 +2,7 @@
 // "Laju bulan ini" on Home's desktop (board Desktop): this month's spending added up day by
 // day against all of last month, with the two totals at today in a sentence under the chart.
 // It loads its own day totals, from last month's first day to today, so Home's other
-// requests stay as they are.
+// requests stay as they are. Its legend's items hide either line.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { runningTotals } from '@/lib/chart'
@@ -11,6 +11,8 @@ import { loadTotals } from '@/lib/entries'
 import { formatMoney } from '@/lib/money'
 import { addMonths, currentMonth, lastDayOf, localIsoDate } from '@/lib/month'
 import type { PeriodTotal } from '@/lib/types'
+import { useHiddenKeys, type LegendItem } from '@/lib/legend'
+import ChartLegend from '@/components/charts/ChartLegend.vue'
 import PaceChart from '@/components/charts/PaceChart.vue'
 
 const props = defineProps<{ businessId: string | null; currency: string }>()
@@ -48,6 +50,24 @@ async function load(): Promise<void> {
 
 onMounted(load)
 watch(() => props.businessId, load)
+
+const { hidden, toggle } = useHiddenKeys()
+const legend = computed<LegendItem[]>(() => [
+  {
+    key: 'thisMonth',
+    label: words.value.month,
+    color: 'var(--color-plum)',
+    mark: 'dash',
+    isHidden: hidden.value.has('thisMonth'),
+  },
+  {
+    key: 'lastMonth',
+    label: words.value.prev,
+    color: 'var(--other)',
+    mark: 'dots',
+    isHidden: hidden.value.has('lastMonth'),
+  },
+])
 </script>
 
 <template>
@@ -55,14 +75,7 @@ watch(() => props.businessId, load)
     <div class="flex flex-wrap items-baseline gap-x-6 gap-y-1">
       <h2 class="m-0 text-[22px]">{{ $t('charts.pace') }}</h2>
       <span class="text-sm text-muted">{{ $t('charts.paceNote') }}</span>
-      <span class="ml-auto flex gap-[18px] text-[13px] text-muted">
-        <span class="flex items-center gap-1.5"
-          ><span class="w-[18px] border-t-[3px] border-dashed border-plum" />{{ words.month }}</span
-        >
-        <span class="flex items-center gap-1.5"
-          ><span class="w-[18px] border-t-[3px] border-dotted border-(--other)" />{{ words.prev }}</span
-        >
-      </span>
+      <ChartLegend class="-mr-2 ml-auto" :items="legend" @toggle="toggle" />
     </div>
     <PaceChart
       :this-month="soFar"
@@ -70,6 +83,8 @@ watch(() => props.businessId, load)
       :days-in-month="daysInMonth"
       :currency="currency"
       :label="t('charts.paceAria', words)"
+      :is-this-month-hidden="hidden.has('thisMonth')"
+      :is-last-month-hidden="hidden.has('lastMonth')"
     />
     <i18n-t keypath="charts.paceSummary" tag="p" class="m-0 text-sm text-muted" scope="global">
       <template #day>{{ words.day }}</template>

@@ -66,7 +66,8 @@ describe('the chart a year on', () => {
 
   it('leaves last year out when both directions are shown', () => {
     const chart = mount(SpanChart, { props: { ...props, kind: 'both' } })
-    expect(chart.find('[data-test=year-legend]').exists()).toBe(false)
+    expect(chart.find('[data-test=legend-yearAgo]').exists()).toBe(false)
+    expect(chart.find('[data-test=year-change]').exists()).toBe(false)
   })
 })
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // A business's last fourteen days (the design's business home): turnover in teal against
-// costs in blush, day by day, with the busiest weekday and the average daily turnover.
+// costs in blush, day by day, with the busiest weekday and the average daily turnover. Its
+// legend's items hide either series; the other then fills the height (chart-motion.css).
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { average, busiestWeekday, dailyTotals, type DayTotal } from '@/lib/chart'
@@ -8,7 +9,9 @@ import { weekdayName } from '@/lib/dates'
 import { loadRange } from '@/lib/entries'
 import { formatCompact } from '@/lib/money'
 import { addDays } from '@/lib/dateRange'
+import { BUSINESS_SERIES, useHiddenKeys, type LegendItem } from '@/lib/legend'
 import { localIsoDate, shortDate } from '@/lib/month'
+import ChartLegend from '@/components/charts/ChartLegend.vue'
 
 const DAYS_SHOWN = 14
 const HEADROOM = 1.08
@@ -17,7 +20,20 @@ const props = defineProps<{ businessId: string }>()
 const { t, locale } = useI18n()
 const days = ref<DayTotal[]>([])
 const lang = computed(() => locale.value)
-const top = computed(() => Math.max(1, ...days.value.flatMap((d) => [d.income, d.spending])) * HEADROOM)
+const { hidden, toggle } = useHiddenKeys()
+const shownSeries = computed(() => BUSINESS_SERIES.filter(({ key }) => !hidden.value.has(key)))
+const legend = computed<LegendItem[]>(() =>
+  BUSINESS_SERIES.map(({ key, color, labelKey }) => ({
+    key,
+    label: t(labelKey),
+    color,
+    mark: 'box',
+    isHidden: hidden.value.has(key),
+  })),
+)
+const top = computed(
+  () => Math.max(1, ...days.value.flatMap((d) => shownSeries.value.map(({ direction }) => d[direction]))) * HEADROOM,
+)
 const height = (value: number): string => `${((value / top.value) * 100).toFixed(1)}%`
 const summary = computed(() => {
   const busiest = busiestWeekday(days.value)
@@ -46,14 +62,7 @@ watch(() => props.businessId, load)
       <h2 class="m-0 font-sans text-[15px] font-bold md:font-display md:text-[22px] md:font-normal">
         {{ $t('home.business.days') }}
       </h2>
-      <span class="flex gap-3 text-xs text-muted md:gap-3.5 md:text-sm">
-        <span class="flex items-center gap-[5px]"
-          ><span class="size-[9px] rounded-[3px] bg-teal" />{{ $t('home.business.turnover') }}</span
-        >
-        <span class="flex items-center gap-[5px]"
-          ><span class="size-[9px] rounded-[3px] bg-blush" />{{ $t('home.business.costs') }}</span
-        >
-      </span>
+      <ChartLegend class="-mr-2" :items="legend" @toggle="toggle" />
     </div>
     <div
       class="flex h-11 items-end gap-1 border-b border-line md:h-[130px] md:gap-[5px]"
@@ -62,12 +71,11 @@ watch(() => props.businessId, load)
     >
       <div v-for="day in days" :key="day.date" class="flex h-full flex-1 items-end gap-px">
         <span
-          class="flex-1 rounded-t-[3px] bg-teal transition-[height] duration-[400ms] ease-pen md:rounded-t-lg"
-          :style="{ height: height(day.income) }"
-        />
-        <span
-          class="flex-1 rounded-t-[3px] bg-blush transition-[height] duration-[400ms] ease-pen md:rounded-t-lg"
-          :style="{ height: height(day.spending) }"
+          v-for="{ key, color, direction } in BUSINESS_SERIES"
+          :key="key"
+          class="flex-1 rounded-t-[3px] transition-[height,flex-grow,opacity] duration-[400ms] ease-pen md:rounded-t-lg"
+          :class="{ 'grow-0 opacity-0': hidden.has(key) }"
+          :style="{ height: hidden.has(key) ? '0%' : height(day[direction]), background: color }"
         />
       </div>
     </div>

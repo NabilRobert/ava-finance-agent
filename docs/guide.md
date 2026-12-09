@@ -659,7 +659,10 @@ flowchart TD
     `drawer.css`): the redesign's boards. Every control answers a press (it sinks and a
     ripple spreads) and, with a mouse, a hover (`interaction.css`). Charts grow and draw
     in, and move to a new state rather than jumping: a hidden category's slice shrinks,
-    Batang/Garis replays, a picked bar recolours (`chart-motion.css`). Totals load as
+    Batang/Garis replays, a picked bar recolours (`chart-motion.css`). A chart with
+    more than one thing drawn has a legend (`charts/ChartLegend.vue`, `lib/legend.ts`)
+    naming each colour or line; tapping a name hides that series: its bars sink and the
+    rest widen and rescale, a line fades, and the name is struck through. Totals load as
     rolling zeros and roll to the real figure (`OdometerAmount.vue` `isLoading`,
     `lib/money.ts: loadingAmount`). A new filter or span loads quietly: what's shown
     stays, dimmed (`refreshing`), until the new figures arrive, so a page never looks
@@ -927,6 +930,7 @@ flowchart LR
 | Entries table (`[[entries]]`) | The line the model writes where a list of entries belongs; Yosan replaces it with the entries the searches found, one cited line each, so the model doesn't spend tokens on them | `src/ava/answer_tables.py` |
 | The box | The monospace block every message's body sits in, each line exactly `BLOCK_WIDTH` wide so all messages are the same width; checked by `sendable` before sending | `src/bot/cell.py` |
 | Entities | Telegram's way of formatting a message: the plain text plus a list of ranges (bold from character 10 to 18). The bot sends formatting this way rather than as HTML, so a name like `A&W` can't break a message | `src/bot/formatting.py` |
+| Legend | The key beside a chart naming each colour or line (a box for bars, a dash or dots for a line); each name is a button that hides or shows its series | `web/src/components/charts/ChartLegend.vue`, `web/src/lib/legend.ts` |
 | Ask thread | One person's conversation with Yosan in one scope (personal, or their own inside a business), the same on Telegram and the web; one row per exchange | `src/ava/chat.py`, `src/ava/content/chat_tables.py` |
 | Exchange | The person's message and Yosan's reply (an answer, a draft card or a note) kept as one row, or a topic marker | `src/ava/chat.py: Exchange` |
 | Topic marker ("Topik baru", `/new`) | A row that starts Yosan's memory of the thread afresh | `src/ava/api_chat.py: start_topic` |
@@ -1196,6 +1200,10 @@ flowchart LR
 - **Add an interface language:** a folder in `web/src/i18n/` typed against `id/`,
   its code in `Lang`, `LANGS` and `LOCALES` (`web/src/lib/preferences.ts`) and in
   `messages` (`web/src/i18n/index.ts`).
+- **Give a chart a legend:** build `LegendItem`s (`web/src/lib/legend.ts`; `legendMark`
+  picks box, dash or dots for the shape), keep the hidden keys with `useHiddenKeys`,
+  render `ChartLegend` and pass `isHidden` on each `BarSeries` to `PeriodBars`
+  (`TrendChart` does this itself given `seriesLabels` and `averageLabel`).
 - **Change a motion:** `web/src/motion.css` (page arrival, success, empty and
   error states), `chart-motion.css` (charts), `interaction.css` (press, ripple,
   hover) or `drawer.css` (sheets and drawers); durations are the `--dur-*`
