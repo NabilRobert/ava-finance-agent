@@ -22,6 +22,7 @@ from bot.button_data import (
     EditRupiahAmount,
     PickAmount,
     PickCategory,
+    RateAnswer,
     SaveDraft,
     SetupStep,
     ShowCategories,
@@ -61,6 +62,7 @@ LONGEST: list[CallbackData] = [
     AcceptTermsToJoin(answer="yes", version=LONGEST_VERSION, invite_token=LONGEST_INVITE),
     DeclineTerms(answer="no"),
     SetupStep(answers=_longest_setup_answers()),
+    RateAnswer(request_id=DRAFT, rating="down"),
 ]
 
 

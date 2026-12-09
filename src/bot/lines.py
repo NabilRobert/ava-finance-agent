@@ -40,6 +40,8 @@ class Lines:
     already_saved: str
     already_discarded: str
     answer_failed: str
+    answer_rated: str  # the toast after 👍 or 👎 (A7)
+    rating_failed: str
     delete_question: str  # bold, above delete_note
     delete_note: str
     delete_not_done: str
