@@ -1,12 +1,15 @@
 // Every theme, in light and in dark, keeps the text pairings the components draw readable:
 // WCAG AA, 4.5:1 for body text and 3:1 for large figures (the pending count, the bars'
-// gold). Read straight from the generated theme files (theme-*.css), so a change to a
-// theme's table that breaks a pairing fails here.
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+// gold). Read straight from the generated theme files (theme-*.css, as raw text), so a
+// change to a theme's table that breaks a pairing fails here.
 import { describe, expect, it } from 'vitest'
+import ddo from '@/theme-ddo.css?raw'
+import dun from '@/theme-dun.css?raw'
+import ff4 from '@/theme-ff4.css?raw'
+import mot from '@/theme-mot.css?raw'
 
-const THEMES = ['mot', 'dun', 'ddo', 'ff4'] as const
+const THEME_CSS = { mot, dun, ddo, ff4 }
+const THEMES = Object.keys(THEME_CSS) as (keyof typeof THEME_CSS)[]
 const BODY = 4.5
 const LARGE = 3
 
@@ -33,9 +36,11 @@ const PAIRINGS: [string, string, number][] = [
   ['on-gold', 'color-blush', BODY],
   ['on-gold', 'color-teal', LARGE],
   ['card', 'cat-teal-ink', BODY],
-  ...(['gold', 'teal', 'red', 'blue', 'pink', 'mint'] as const).map(
-    (cat): [string, string, number] => [`cat-${cat}-ink`, `cat-${cat}-tint`, BODY],
-  ),
+  ...(['gold', 'teal', 'red', 'blue', 'pink', 'mint'] as const).map((cat): [string, string, number] => [
+    `cat-${cat}-ink`,
+    `cat-${cat}-tint`,
+    BODY,
+  ]),
 ]
 
 type Tokens = Map<string, string>
@@ -47,8 +52,8 @@ function tokensIn(block: string): Tokens {
 }
 
 // The light tokens, and the dark ones laid over them (the [data-theme='dark'] block).
-function themeTokens(name: string): { light: Tokens; dark: Tokens } {
-  const css = readFileSync(resolve(__dirname, `../src/theme-${name}.css`), 'utf8')
+function themeTokens(name: keyof typeof THEME_CSS): { light: Tokens; dark: Tokens } {
+  const css = THEME_CSS[name]
   const lightBlock = css.slice(css.indexOf(`:root[data-style='${name}'] {`), css.indexOf('@media'))
   const darkBlock = css.slice(css.indexOf(`:root[data-style='${name}'][data-theme='dark'] {`))
   const light = tokensIn(lightBlock)
