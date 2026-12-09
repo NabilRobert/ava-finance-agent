@@ -36,6 +36,8 @@ class Lines:
     choose_category: str
     ask_amount: str
     amount_not_read: str
+    ask_name: str
+    name_not_read: str  # {max_chars}
     draft_gone: str
     already_saved: str
     already_discarded: str
@@ -100,6 +102,7 @@ class Lines:
     save_button: str
     amount_button: str
     category_button: str
+    name_button: str
     discard_button: str
     delete_button: str
     keep_button: str

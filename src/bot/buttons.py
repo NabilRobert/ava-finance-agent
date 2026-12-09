@@ -29,6 +29,7 @@ from bot.button_data import (
     PickAmount,
     PickCategory,
     RateAnswer,
+    RenameDraft,
     SaveDraft,
     SetupStep,
     ShowCategories,
@@ -41,7 +42,9 @@ from bot.draft_edits import (
     on_category,
     on_corrected_amount,
     on_edit,
+    on_new_name,
     on_pick,
+    on_rename,
     saving_of,
 )
 from bot.people import BotContext, ask_to_join, known_user, tell_admin_of_newcomer
@@ -166,6 +169,8 @@ def buttons_router() -> Router:
     """A fresh router each time: aiogram attaches a router to one dispatcher only."""
     router = Router()
     router.message(StateFilter(Editing.amount), F.text)(on_corrected_amount)
+    # A command while naming goes to its own handler; the next plain text is the name.
+    router.message(StateFilter(Editing.name), F.text, ~F.text.startswith("/"))(on_new_name)
     router.callback_query(DeleteAnswer.filter())(on_delete_answer)
     router.callback_query(AcceptTerms.filter())(on_accept)
     router.callback_query(AcceptTermsToJoin.filter())(on_accept)
@@ -180,6 +185,7 @@ def buttons_router() -> Router:
     approved.callback_query(PickCategory.filter())(on_category)
     approved.callback_query(EditAmount.filter())(on_edit)
     approved.callback_query(EditRupiahAmount.filter())(on_edit)
+    approved.callback_query(RenameDraft.filter())(on_rename)
     approved.callback_query(RateAnswer.filter())(answers.on_rate)
     router.include_router(approved)
     return router

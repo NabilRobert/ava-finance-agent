@@ -12,6 +12,7 @@ from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints
 
 BIGINT_MAX = 2**63 - 1  # Postgres bigint, the type of every id and amount column
 MAX_IDEMPOTENCY_KEY_CHARS = 200  # idempotency_keys.idempotency_key is String(200)
+MAX_ENTRY_NAME_CHARS = 200  # also what the bot checks before sending a new name
 
 
 def _refuse_nul(text: str) -> str:
@@ -29,7 +30,7 @@ def _trimmed(max_length: int) -> StringConstraints:
 
 
 # A name kept as typed: an entry's, a category's, a person's or a business's.
-EntryName = Annotated[str, _trimmed(200), AfterValidator(_refuse_nul)]
+EntryName = Annotated[str, _trimmed(MAX_ENTRY_NAME_CHARS), AfterValidator(_refuse_nul)]
 CategoryName = Annotated[str, _trimmed(40), AfterValidator(_refuse_nul)]
 PersonName = Annotated[str, _trimmed(200), AfterValidator(_refuse_nul)]
 BusinessName = Annotated[str, _trimmed(100), AfterValidator(_refuse_nul)]

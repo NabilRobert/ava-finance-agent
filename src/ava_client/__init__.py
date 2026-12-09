@@ -10,7 +10,7 @@ import json
 import uuid
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, TypedDict
 
 import httpx
 
@@ -40,6 +40,14 @@ class Upload:
     content: bytes
     filename: str = "photo.jpg"
     content_type: str = "image/jpeg"
+
+
+class DraftChanges(TypedDict, total=False):
+    """What to change on a draft before ✅; anything left out stays as Yosan read it."""
+
+    amount_minor: int
+    category: str
+    transaction_name: str
 
 
 def owned_body(user_id: str, business_id: str | None, **fields: Any) -> dict[str, Any]:
@@ -137,19 +145,11 @@ class AvaClient:
         return response.json()
 
     async def change_draft(
-        self,
-        user_id: str,
-        draft_id: str,
-        amount_minor: int | None = None,
-        category: str | None = None,
+        self, user_id: str, draft_id: str, changes: DraftChanges
     ) -> dict[str, Any]:
         """Changes a draft without saving it; the draft comes back to be confirmed again. A
         category chosen is remembered for next time once the draft is saved (D31)."""
-        body: dict[str, Any] = {"user_id": user_id}
-        if amount_minor is not None:
-            body["amount_minor"] = amount_minor
-        if category is not None:
-            body["category"] = category
+        body = {"user_id": user_id, **changes}
         path = f"/v1/entries/drafts/{draft_id}"
         response = await self._http.patch(path, json=body, headers=self._headers(False))
         return response.json()

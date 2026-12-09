@@ -40,6 +40,12 @@ class EditRupiahAmount(CallbackData, prefix="edit"):
     draft_id: uuid.UUID
 
 
+class RenameDraft(CallbackData, prefix="name"):
+    """Change the draft's name: the bot then waits for the new one, as ✏️ does for an amount."""
+
+    draft_id: uuid.UUID
+
+
 class ShowCategories(CallbackData, prefix="cats"):
     draft_id: uuid.UUID
     direction: str  # spending or income: which categories to offer

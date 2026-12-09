@@ -21,6 +21,7 @@ from bot.button_data import (
     EditAmount,
     PickAmount,
     PickCategory,
+    RenameDraft,
     SaveDraft,
     ShowCategories,
 )
@@ -117,7 +118,8 @@ def draft_buttons(draft: dict[str, Any], lines: Lines) -> InlineKeyboardMarkup:
             lines.category_button, ShowCategories(draft_id=draft_id, direction=draft["direction"])
         ),
     ]
-    return InlineKeyboardMarkup(inline_keyboard=[row, [discard]])
+    rename = _button(lines.name_button, RenameDraft(draft_id=draft_id))
+    return InlineKeyboardMarkup(inline_keyboard=[row, [rename, discard]])
 
 
 CATEGORIES_PER_ROW = 3
