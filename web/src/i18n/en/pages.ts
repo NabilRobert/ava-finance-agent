@@ -198,7 +198,7 @@ const pages: typeof pagesId = {
     theme: 'Appearance',
     themeNote: 'Light or dark',
     style: 'Theme',
-    styleNote: 'The quiet classic ledger, or bold MOT',
+    styleNote: 'The quiet classic ledger, bold MOT, or spice-and-sand DUN',
     export: 'Export data',
     exportNote: 'Every entry as CSV and every receipt as a file, in one ZIP',
     homeCurrency: 'Home currency',
@@ -213,7 +213,7 @@ const pages: typeof pagesId = {
     summaryPreviewHide: 'Hide preview',
     currencies: { IDR: 'Rupiah', JPY: 'Yen' },
     themes: { device: 'Follow device', light: 'Light', dark: 'Dark' },
-    styles: { ledger: 'Classic', mot: 'MOT' },
+    styles: { ledger: 'Classic', mot: 'MOT', dun: 'DUN' },
     privacy: 'Data & privacy',
     deleteTitle: 'Delete my data',
     deleteNote:
