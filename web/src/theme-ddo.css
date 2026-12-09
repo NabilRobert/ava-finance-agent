@@ -41,7 +41,8 @@
   --pos: #2e6b34; /* income */
   --color-teal: #5c9a62; /* chart bars */
   --color-mint: #a6dca0; /* income on the brand card */
-  --color-blush: #f3a9d2; /* spending on the brand card */
+  --color-blush: #f3a9d2; /* Hiburan; soft spending markers */
+  --neg-on-brand: #f3a9d2; /* spending figures on the brand card */
   --gold: #c79a35; /* the sun, avatars, focus */
   --brand-ink: #22401f;
   --chart: #c79a35; /* the picked or current bar */
@@ -87,7 +88,8 @@
     --pos: #93df8f; /* income */
     --color-teal: #5fbf6a; /* chart bars */
     --color-mint: #aee7ab; /* income on the brand card */
-    --color-blush: #ffced6; /* spending on the brand card */
+    --color-blush: #ffced6; /* Hiburan; soft spending markers */
+    --neg-on-brand: #ffced6; /* spending figures on the brand card */
     --gold: #d9b65c; /* the sun, avatars, focus */
     --brand-ink: #d9b65c;
     --chart: #d9b65c; /* the picked or current bar */
@@ -133,7 +135,8 @@
   --pos: #93df8f; /* income */
   --color-teal: #5fbf6a; /* chart bars */
   --color-mint: #aee7ab; /* income on the brand card */
-  --color-blush: #ffced6; /* spending on the brand card */
+  --color-blush: #ffced6; /* Hiburan; soft spending markers */
+  --neg-on-brand: #ffced6; /* spending figures on the brand card */
   --gold: #d9b65c; /* the sun, avatars, focus */
   --brand-ink: #d9b65c;
   --chart: #d9b65c; /* the picked or current bar */

@@ -58,6 +58,7 @@
   --color-on-brand: var(--on-brand); /* text on the brand colour */
   --color-on-accent: var(--on-accent); /* text on the accent (dark ink in FF4) */
   --color-on-gold: var(--on-gold); /* text on gold: avatars */
+  --color-neg-on-brand: var(--neg-on-brand); /* spending figures on the brand card */
 }
 
 /* In the base layer, so a utility on an element (a link styled as a button) wins. */

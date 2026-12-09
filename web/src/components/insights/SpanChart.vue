@@ -29,13 +29,13 @@ const props = defineProps<{
 const selected = defineModel<string>('selected', { required: true })
 const { t } = useI18n()
 
-// The design's colours: teal bars, the picked bar in the chart colour (spending) or the
-// positive colour (income); shown together, income is mint.
+// The design's colours (board DesktopWawasan): teal bars, the picked bar in the accent
+// colour (spending) or the income colour; shown together, income is mint.
 const series = computed<BarSeries[]>(() => {
   const spending = {
     values: periodSeries(props.totals, props.periods, 'spending', props.currency),
     color: 'var(--color-teal)',
-    accent: 'var(--chart)',
+    accent: 'var(--color-plum)',
   }
   const income = {
     values: periodSeries(props.totals, props.periods, 'income', props.currency),

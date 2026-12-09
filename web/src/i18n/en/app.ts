@@ -72,6 +72,9 @@ const app: typeof appId = {
   },
   draft: {
     kicker: 'Draft · not saved yet',
+    justSaved: 'Just saved',
+    stamp: 'Saved',
+    savedAs: 'Saved: {name}.',
     choose: 'Which amount did you mean?',
     question: 'Save it?',
     use: 'Use',

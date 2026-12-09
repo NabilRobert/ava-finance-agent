@@ -8,7 +8,7 @@ function amountFontPx(total: number, currency: string, compact: boolean): number
   const donut = mount(CategoryDonut, {
     props: { totals: new Map([['Makan', total]]), centerLabel: 'Pengeluaran', currency, compact },
   })
-  const amount = donut.find('span.font-semibold')
+  const amount = donut.find('[data-test=donut-amount]')
   return Number.parseFloat((amount.element as HTMLElement).style.fontSize)
 }
 
@@ -19,7 +19,7 @@ describe('the donut on a phone', () => {
   })
 
   it('keeps a short amount at its full size', () => {
-    expect(amountFontPx(500, 'IDR', true)).toBe(16) // "Rp500"
+    expect(amountFontPx(500, 'IDR', true)).toBe(14) // "Rp500"
   })
 })
 

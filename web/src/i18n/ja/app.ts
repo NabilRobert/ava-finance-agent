@@ -73,6 +73,9 @@ const app: typeof appId = {
   },
   draft: {
     kicker: '下書き・まだ保存されていません',
+    justSaved: '記録しました',
+    stamp: '保存済み',
+    savedAs: '保存しました：{name}',
     choose: 'どの金額ですか？',
     question: '保存しますか？',
     use: 'これにする',

@@ -30,7 +30,7 @@ describe('the summary card on Wawasan', () => {
     await card.get('[data-test=card-spending]').trigger('click')
     const notes = card.get('[data-test=card-notes] span')
     expect(notes.text()).toBe('▲ 50% on November')
-    expect(notes.classes()).toContain('text-blush')
+    expect(notes.classes()).toContain('text-neg-on-brand')
   })
 
   it('says how much the money left over changed, not a percent across zero', () => {

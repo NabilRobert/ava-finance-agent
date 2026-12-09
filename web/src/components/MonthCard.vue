@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// The period at a glance on the brand card: what's left (income minus spending), or only
-// what went out, or only what came in, picked on the card's own switch (Total by default).
-// The figure is written in with a pen nib, then spent and earned under it. On a phone the
-// design puts both on one line, income in compact form. The big figure scales with the
-// card's width (13cqi, at most the design's size): a figure takes about 0.5em a character,
-// so up to 15 characters (Rp1.000.000.000) stay inside.
-//
+// The period at a glance on the brand card (component sheet: MonthCard): what's left (income
+// minus spending), or only what went out or came in, picked on the card's own switch (Total
+// by default). The figure is in the theme's display face, spending and income under it.
 // Wawasan also passes `previous`, the span it compares with, for the shown figure's change,
 // and `showKept`, for the share of income left over.
 import { computed } from 'vue'
@@ -67,22 +63,24 @@ const heading = computed(() =>
 </script>
 
 <template>
-  <section
-    class="@container flex flex-col gap-3 rounded-xs bg-brand px-[22px] py-5 text-on-brand md:gap-[18px] md:px-8 md:py-7"
-  >
-    <div class="flex items-center justify-between gap-3">
-      <span class="text-[13px] tracking-[0.06em] text-on-brand-muted uppercase md:text-[15px]">
-        {{ heading }}
-      </span>
-      <!-- The picked option is brand on white: brand-ink turns light in dark mode. -->
-      <span class="flex shrink-0 rounded-xs bg-white/10 p-0.5" role="radiogroup" :aria-label="$t('home.card.show')">
+  <section class="flex flex-col gap-3.5 rounded-3xl bg-pattern-brand px-6 py-[22px] text-on-brand">
+    <div class="flex items-center justify-between gap-2">
+      <span class="kicker text-on-brand-muted!">{{ heading }}</span>
+      <span
+        class="flex shrink-0 rounded-xl bg-on-brand/12 p-[3px]"
+        role="radiogroup"
+        :aria-label="$t('home.card.show')"
+      >
         <button
           v-for="option in FIGURES"
           :key="option"
+          type="button"
           role="radio"
           :aria-checked="figure === option"
-          class="rounded-xs px-2 py-1 text-[13px] transition duration-(--dur-ui) md:px-2.5 md:text-sm"
-          :class="figure === option ? 'bg-white font-semibold text-brand' : 'text-on-brand-muted hover:text-on-brand'"
+          class="rounded-[9px] px-[9px] py-1 text-xs transition-colors duration-(--dur-ui)"
+          :class="
+            figure === option ? 'bg-gold font-bold text-on-gold' : 'font-medium text-on-brand-muted hover:text-on-brand'
+          "
           :data-test="`card-${option}`"
           @click="figure = option"
         >
@@ -90,35 +88,25 @@ const heading = computed(() =>
         </button>
       </span>
     </div>
-    <span class="relative w-fit">
-      <span
-        :key="figure"
-        class="block animate-ink text-[clamp(24px,13cqi,38px)] leading-none font-semibold whitespace-nowrap tracking-[-0.02em] md:text-[clamp(28px,13cqi,56px)]"
-        :class="figure === 'income' ? 'text-mint' : ''"
-        data-test="net"
-      >
-        {{ shown }}
-      </span>
-      <span class="pen-nib" />
-    </span>
-    <div class="flex gap-3 text-[15px] md:hidden">
-      <span
-        ><span class="text-on-brand-muted">{{ $t('common.out') }}</span> {{ formatMoney(spent, currency) }}</span
-      >
-      <span class="text-mint">+{{ formatCompact(earned, currency) }}</span>
-    </div>
-    <div class="flex gap-10 text-[17px] max-md:hidden">
+    <span
+      :key="figure"
+      class="font-display text-[clamp(28px,11cqi,36px)] leading-[1.1] whitespace-nowrap @container"
+      :class="{ 'text-neg-on-brand': figure === 'spending', 'text-mint': figure === 'income' }"
+      data-test="net"
+      >{{ shown }}</span
+    >
+    <div class="flex gap-7 text-[15px] font-semibold">
       <span class="flex flex-col gap-0.5">
-        <span class="text-sm text-on-brand-muted">{{ $t('common.spending') }}</span
-        >{{ formatMoney(spent, currency) }}
+        <span class="text-[13px] font-medium text-on-brand-muted">{{ $t('common.spending') }}</span>
+        <span class="text-neg-on-brand">{{ formatMoney(spent, currency) }}</span>
       </span>
-      <span class="flex flex-col gap-0.5">
-        <span class="text-sm text-on-brand-muted">{{ $t('common.income') }}</span>
-        <span class="text-mint">+{{ formatMoney(earned, currency) }}</span>
+      <span class="flex flex-col gap-0.5 text-mint">
+        <span class="text-[13px] font-medium text-on-brand-muted">{{ $t('common.income') }}</span>
+        +{{ formatMoney(earned, currency) }}
       </span>
     </div>
     <div v-if="change || kept !== null" class="flex flex-wrap gap-x-5 gap-y-1 text-sm" data-test="card-notes">
-      <span v-if="change" :class="change.isWorse ? 'text-blush' : 'text-mint'">
+      <span v-if="change" :class="change.isWorse ? 'text-neg-on-brand' : 'text-mint'">
         {{ change.isUp ? '▲' : '▼' }} {{ change.text }}
       </span>
       <span v-if="kept !== null" class="text-on-brand-muted">{{ $t('highlights.kept', { pct: kept }) }}</span>

@@ -22,7 +22,7 @@ const thisMonth = currentMonth()
 const months = monthsFrom(addMonths(thisMonth, 1 - MONTHS_SHOWN), MONTHS_SHOWN)
 const spending = computed(() => seriesFor(props.monthly.months, months, 'spending', props.currency))
 const averageSpent = computed(() => average(spending.value))
-const series = computed(() => [{ values: spending.value, color: 'var(--color-teal)', accent: 'var(--chart)' }])
+const series = computed(() => [{ values: spending.value, color: 'var(--color-teal)', accent: 'var(--chart-brand)' }])
 
 // null when there's nothing to compare: no spending yet, or none on last month's same days.
 const change = computed(() => {

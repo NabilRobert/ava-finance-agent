@@ -1,13 +1,16 @@
 <script setup lang="ts">
-// Money by category as a donut, with the total in its middle and a legend beside it.
-// Clicking a category hides it, and the rest fill the circle; plain SVG, one circle per
-// slice, each drawn as a dash of its share of the ring.
+// Money by category as a donut (component sheet: CategoryDonut), with the total in its
+// middle and a legend beside it. Each slice is a rounded dash of its share of the ring, a
+// little shorter so the round ends don't touch; no track under them. Clicking a category
+// hides it and the rest fill the circle. It turns in and draws on arrival (motion.css: .dn).
 import { computed } from 'vue'
 import { slicesOf, toggled } from '@/lib/categories'
 import { formatCompact, formatMoney } from '@/lib/money'
 
 const RADIUS = 15.915 // a circumference of 100, so a share is its dash length
-const RING_WIDTH = 7
+const RING_WIDTH = 6.5
+const SLICE_GAP = 3.25 // of the ring's 100: room for the two round ends between slices
+const MIN_DASH = 0.01 // a tiny slice still shows as a dot
 const VIEW_BOX = 42
 // The circle's width in pixels, by size; the template's size-[...] classes match.
 const CIRCLE_PX = { compact: 128, md: 150, lg: 200 } as const
@@ -30,12 +33,18 @@ const props = defineProps<{
   bare?: boolean
   compact?: boolean
   currency?: string
+  tone?: 'neg' | 'pos' // the centre amount in the spending or income colour
 }>()
 const hidden = defineModel<Set<string>>('hidden', { default: () => new Set<string>() })
 const slices = computed(() => slicesOf(props.totals, hidden.value))
 const all = computed(() => slicesOf(props.totals))
 const total = computed(() => slices.value.reduce((sum, slice) => sum + slice.total, 0))
 const amount = computed(() => formatCompact(total.value, props.currency))
+function dash(share: number): string {
+  const length = Math.max(share * 100 - SLICE_GAP, MIN_DASH)
+  return `${length} ${100 - length}`
+}
+
 const circlePx = computed(() => CIRCLE_PX[props.compact ? 'compact' : (props.size ?? 'md')])
 
 // The largest font up to `largest` at which `text` fits across the hole.
@@ -48,7 +57,7 @@ function fittedFont(text: string, glyph: number, largest: number): string {
 
 <template>
   <div
-    class="grid items-center gap-5"
+    class="grid items-center gap-[18px]"
     :class="
       bare
         ? ''
@@ -56,52 +65,58 @@ function fittedFont(text: string, glyph: number, largest: number): string {
           ? 'grid-cols-[128px_1fr]'
           : size === 'lg'
             ? 'sm:grid-cols-[200px_1fr]'
-            : 'grid-cols-[150px_1fr]'
+            : 'grid-cols-[140px_1fr]'
     "
   >
-    <div class="relative" :class="compact ? 'size-[128px]' : size === 'lg' ? 'size-[200px]' : 'size-[150px]'">
-      <svg viewBox="0 0 42 42" class="size-full -rotate-90" role="img" :aria-label="centerLabel">
-        <circle cx="21" cy="21" :r="RADIUS" fill="none" stroke="var(--sunk)" :stroke-width="RING_WIDTH" />
-        <circle
-          v-for="slice in slices"
-          :key="slice.label"
-          cx="21"
-          cy="21"
-          :r="RADIUS"
-          fill="none"
-          :stroke="slice.color"
-          :stroke-width="RING_WIDTH"
-          :stroke-dasharray="`${slice.share * 100} ${100 - slice.share * 100}`"
-          :stroke-dashoffset="-slice.startsAt * 100"
-          class="transition-all duration-300"
-        />
+    <div class="relative" :class="compact ? 'size-[128px]' : size === 'lg' ? 'size-[200px]' : 'size-[140px]'">
+      <svg viewBox="0 0 42 42" class="dn size-full" role="img" :aria-label="`${centerLabel} ${amount}`">
+        <g transform="rotate(-90 21 21)" fill="none" :stroke-width="RING_WIDTH" stroke-linecap="round">
+          <circle v-if="!slices.length" cx="21" cy="21" :r="RADIUS" stroke="var(--line)" stroke-dasharray="2 2" />
+          <circle
+            v-for="(slice, index) in slices"
+            :key="slice.label"
+            class="dn-seg"
+            :style="{ '--i': index + 1 }"
+            cx="21"
+            cy="21"
+            :r="RADIUS"
+            :stroke="slice.color"
+            :stroke-dasharray="dash(slice.share)"
+            :stroke-dashoffset="-(slice.startsAt * 100 + SLICE_GAP / 2)"
+          />
+        </g>
       </svg>
-      <div class="absolute inset-0 flex flex-col items-center justify-center leading-tight whitespace-nowrap">
-        <span class="text-muted" :style="{ fontSize: fittedFont(centerLabel, LABEL_GLYPH, compact ? 12 : 13) }">{{
+      <div class="dn-label absolute inset-0 flex flex-col items-center justify-center leading-tight whitespace-nowrap">
+        <span class="text-muted" :style="{ fontSize: fittedFont(centerLabel, LABEL_GLYPH, 12) }">{{
           centerLabel
         }}</span>
-        <span class="font-semibold" :style="{ fontSize: fittedFont(amount, AMOUNT_GLYPH, compact ? 16 : 18) }">{{
-          amount
-        }}</span>
+        <span
+          class="font-bold"
+          :class="{ 'text-neg': tone === 'neg', 'text-pos': tone === 'pos' }"
+          :style="{ fontSize: fittedFont(amount, AMOUNT_GLYPH, size === 'lg' ? 18 : 14) }"
+          data-test="donut-amount"
+          >{{ amount }}</span
+        >
       </div>
     </div>
-    <ul v-if="!bare" class="m-0 flex list-none flex-col p-0">
+    <ul v-if="!bare" class="m-0 flex list-none flex-col gap-[5px] p-0">
       <li v-for="slice in all" :key="slice.label">
         <button
-          class="-mx-1.5 grid w-[calc(100%+12px)] items-center gap-2.5 rounded-xs px-1.5 text-left transition-opacity duration-200 hover:bg-sunk"
+          type="button"
+          class="-mx-1.5 grid w-[calc(100%+12px)] items-center gap-2 rounded-lg px-1.5 text-left transition-opacity duration-200 hover:bg-sunk"
           :class="[
             compact
-              ? 'h-[26px] grid-cols-[10px_minmax(0,1fr)_34px] text-sm'
-              : 'grid-cols-[10px_minmax(0,1fr)_auto_34px] py-1 text-[15px]',
+              ? 'h-[26px] grid-cols-[10px_minmax(0,1fr)_32px] text-[13px]'
+              : 'grid-cols-[10px_minmax(0,1fr)_auto_36px] py-1 text-sm',
             hidden.has(slice.label) ? 'line-through opacity-40' : '',
           ]"
           :title="$t('home.toggleHint')"
           :aria-pressed="!hidden.has(slice.label)"
           @click="hidden = toggled(hidden, slice.label)"
         >
-          <span class="size-2.5 rounded-xs" :style="{ background: slice.color }" />
+          <span class="size-2.5 rounded-[3px]" :style="{ background: slice.color }" />
           <span class="truncate">{{ slice.label }}</span>
-          <span v-if="!compact">{{ formatMoney(slice.total, currency) }}</span>
+          <span v-if="!compact" class="font-semibold">{{ formatMoney(slice.total, currency) }}</span>
           <span class="text-right text-muted">{{
             hidden.has(slice.label) ? '—' : `${Math.round((slice.total / Math.max(total, 1)) * 100)}%`
           }}</span>

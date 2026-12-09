@@ -71,6 +71,9 @@ export default {
   },
   draft: {
     kicker: 'Draf · belum disimpan',
+    justSaved: 'Baru dicatat',
+    stamp: 'Tersimpan',
+    savedAs: 'Tersimpan: {name}.',
     choose: 'Jumlah mana yang kamu maksud?',
     question: 'Simpan?',
     use: 'Pakai',

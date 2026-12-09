@@ -34,6 +34,7 @@ const previous = computed(() => categoryTotals(props.beforeCategories, props.dir
     class="grid items-start gap-6 pt-1.5 max-md:grid-cols-[110px_minmax(0,1fr)] max-md:items-center md:grid-cols-[200px_minmax(0,1fr)] md:gap-9"
   >
     <CategoryDonut
+      :tone="direction === 'income' ? 'pos' : 'neg'"
       v-model:hidden="hidden"
       class="justify-self-center max-md:hidden"
       :totals="totals"
@@ -43,6 +44,7 @@ const previous = computed(() => categoryTotals(props.beforeCategories, props.dir
       bare
     />
     <CategoryDonut
+      :tone="direction === 'income' ? 'pos' : 'neg'"
       v-model:hidden="hidden"
       class="md:hidden"
       :totals="totals"

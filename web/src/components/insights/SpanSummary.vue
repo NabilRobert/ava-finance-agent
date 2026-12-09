@@ -56,6 +56,7 @@ const tiles = computed<StatTile[]>(() => {
       label: t('highlights.stats.entries'),
       value: props.highlights ? String(entriesIn(counts, props.currency)) : '…',
       note: missing ? t('highlights.stats.noCategory', { n: missing }) : undefined,
+      isNoteAlert: missing > 0,
     },
     { key: 'top-category', label: t('highlights.stats.topCategory'), value: top ?? '—' },
     {

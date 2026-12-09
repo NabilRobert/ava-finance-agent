@@ -21,31 +21,32 @@ const change = computed(() => (props.lastProfit === null ? null : percentChange(
 </script>
 
 <template>
-  <section class="flex flex-col gap-3 rounded-xs bg-brand px-[22px] py-5 text-on-brand md:gap-[18px] md:px-8 md:py-7">
+  <section class="flex flex-col gap-4 rounded-3xl bg-pattern-brand px-7 py-6 text-on-brand">
     <span class="flex flex-wrap items-baseline justify-between gap-2">
-      <span class="text-[13px] tracking-[0.06em] text-on-brand-muted uppercase md:text-[15px]">{{ label }}</span>
-      <span v-if="change !== null" class="text-sm" :class="change >= 0 ? 'text-mint' : 'text-blush'">
+      <span class="kicker text-on-brand-muted!">{{ label }}</span>
+      <span
+        v-if="change !== null"
+        class="rounded-xl px-2.5 py-1 text-[13px] font-semibold"
+        :class="change >= 0 ? 'bg-mint/16 text-mint' : 'bg-neg-on-brand/16 text-neg-on-brand'"
+      >
         {{ change >= 0 ? '▲' : '▼' }} {{ $t('home.business.change', { pct: Math.abs(change), month: previousName }) }}
       </span>
     </span>
-    <span class="relative w-fit">
-      <span class="block animate-ink text-[38px] leading-none font-semibold tracking-[-0.02em] md:text-[56px]">
-        {{ formatMoney(profit, currency) }}
-      </span>
-      <span class="pen-nib" />
-    </span>
-    <div class="flex flex-wrap gap-x-10 gap-y-2 text-[15px] md:text-[17px]">
-      <span class="flex flex-col gap-0.5">
-        <span class="text-sm text-on-brand-muted">{{ $t('home.business.turnover') }}</span>
-        <span class="text-mint">+{{ formatMoney(income, currency) }}</span>
+    <span class="font-display text-[clamp(32px,9vw,44px)] leading-[1.05] whitespace-nowrap">{{
+      formatMoney(profit, currency)
+    }}</span>
+    <div class="flex flex-wrap gap-x-10 gap-y-2 text-base font-semibold">
+      <span class="flex flex-col gap-0.5 text-mint">
+        <span class="text-[13px] font-medium text-on-brand-muted">{{ $t('home.business.turnover') }}</span>
+        +{{ formatMoney(income, currency) }}
       </span>
       <span class="flex flex-col gap-0.5">
-        <span class="text-sm text-on-brand-muted">{{ $t('home.business.costs') }}</span
-        >{{ formatMoney(spending, currency) }}
+        <span class="text-[13px] font-medium text-on-brand-muted">{{ $t('home.business.costs') }}</span>
+        <span class="text-neg-on-brand">{{ formatMoney(spending, currency) }}</span>
       </span>
       <span class="flex flex-col gap-0.5">
-        <span class="text-sm text-on-brand-muted">{{ $t('home.business.margin') }}</span
-        >{{ margin }}%
+        <span class="text-[13px] font-medium text-on-brand-muted">{{ $t('home.business.margin') }}</span>
+        {{ margin }}%
       </span>
     </div>
   </section>

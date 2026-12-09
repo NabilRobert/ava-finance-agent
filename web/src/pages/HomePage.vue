@@ -189,6 +189,7 @@ watch(() => session.businessId, loadAll)
         </SectionHead>
         <template v-if="list">
           <CategoryDonut
+            tone="neg"
             v-model:hidden="hidden"
             class="max-md:hidden"
             :class="fade"
@@ -197,6 +198,7 @@ watch(() => session.businessId, loadAll)
             :currency="currency"
           />
           <CategoryDonut
+            tone="neg"
             v-model:hidden="hidden"
             class="md:hidden"
             :class="fade"
