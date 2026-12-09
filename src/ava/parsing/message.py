@@ -1,6 +1,7 @@
 """Turns one message into a sure entry, a question, or nothing.
 
-amount.py reads the numbers. This module decides which number is the money and
+amount.py reads the numbers, and money_numbers.py sets aside the ones that only
+label or count something. This module decides which number is the money and
 whether the message as a whole is safe to write. Every doubt becomes an
 AmbiguousEntry, because asking costs one tap and a wrong amount costs the
 person's trust in every total after it (P3).
@@ -33,18 +34,14 @@ from ava.parsing.amount import (
     Currency,
     FoundAmount,
     clean_text,
-    find_amounts,
     has_foreign_digits,
 )
 from ava.parsing.dates import SaidDate
 from ava.parsing.keywords import (
     COMMAND_WORDS,
-    COUNTING_VERBS,
     DEFAULT_SPENDING_CATEGORY,
     FOREIGN_CURRENCY_PATTERN,
-    MEASURE_WORDS,
     NOT_A_TRANSACTION_PATTERN,
-    NUMBER_LABEL_WORDS,
     NUMBER_WORDS,
     OTHER_INCOME_CATEGORY,
     OTHER_INCOME_WORDS,
@@ -54,8 +51,8 @@ from ava.parsing.keywords import (
     SPENDING_KEYWORDS,
     SPENDING_VERBS,
 )
+from ava.parsing.money_numbers import amounts_that_could_be_money, word_next_to
 from ava.parsing.sensitive import hide_long_numbers
-from ava.parsing.spelled import SPELLED_WORDS
 from ava.parsing.times import SaidTime
 from ava.parsing.when import take_out_when
 
@@ -118,50 +115,6 @@ class AmbiguousEntry:
     said_time: SaidTime | None = None
 
 
-def _word_next_to(amount: FoundAmount, cleaned: str) -> tuple[str, str]:
-    """The tokens either side of an amount, without punctuation; empty at the text's edge."""
-    words_before = cleaned[: amount.start].split()
-    words_after = cleaned[amount.end :].split()
-    word_before = words_before[-1].strip(string.punctuation) if words_before else ""
-    word_after = words_after[0].strip(string.punctuation) if words_after else ""
-    return word_before, word_after
-
-
-def _is_clear_amount(amount: FoundAmount) -> bool:
-    return not amount.is_bare or isinstance(amount.value, int)
-
-
-def _is_item_count(amount: FoundAmount, cleaned: str) -> bool:
-    """True for the 2 in "beli 2 kopi 50rb": small, leading, and followed by the item."""
-    if isinstance(amount.value, int):
-        return False
-    is_small_number = amount.value.reason is AmbiguityReason.BELOW_MIN_UNITLESS
-    word_before, word_after = _word_next_to(amount, cleaned)
-    is_leading = not word_before or word_before in COUNTING_VERBS
-    is_before_item = word_after.isalpha() and word_after not in SPELLED_WORDS
-    return is_small_number and is_leading and is_before_item
-
-
-def _is_labelled_number(amount: FoundAmount, cleaned: str) -> bool:
-    """True for numbers that say what they count: "tgl 25", "5 kg"."""
-    word_before, word_after = _word_next_to(amount, cleaned)
-    return word_before in NUMBER_LABEL_WORDS or word_after in MEASURE_WORDS
-
-
-def _amounts_that_could_be_money(cleaned: str) -> list[FoundAmount]:
-    found = find_amounts(cleaned)
-    has_clear_amount = any(_is_clear_amount(amount) for amount in found)
-    money: list[FoundAmount] = []
-    for amount in found:
-        is_not_money = amount.is_bare and (
-            _is_labelled_number(amount, cleaned)
-            or (has_clear_amount and _is_item_count(amount, cleaned))
-        )
-        if not is_not_money:
-            money.append(amount)
-    return money
-
-
 def _candidates_of(amounts: list[FoundAmount]) -> tuple[int, ...]:
     candidates: list[int] = []
     for amount in amounts:
@@ -172,7 +125,7 @@ def _candidates_of(amounts: list[FoundAmount]) -> tuple[int, ...]:
 
 def _touches_number_word(amount: FoundAmount, cleaned: str) -> bool:
     """True for "seribu lima ratus": the amount is only part of a spelled-out number."""
-    word_before, word_after = _word_next_to(amount, cleaned)
+    word_before, word_after = word_next_to(amount, cleaned)
     return word_before in NUMBER_WORDS or word_after in NUMBER_WORDS
 
 
@@ -259,7 +212,7 @@ def read_message(text: str) -> ParsedEntry | AmbiguousEntry | None:
     if not cleaned or len(cleaned) > MAX_TEXT_CHARS or cleaned.split()[0] in COMMAND_WORDS:
         return None
     cleaned, said_date, said_time = take_out_when(_GLUED_TIMES_PATTERN.sub(" x ", cleaned))
-    money = _amounts_that_could_be_money(cleaned)
+    money = amounts_that_could_be_money(cleaned)
     if has_foreign_digits(cleaned):
         verdict = Ambiguous(AmbiguityReason.FOREIGN_DIGITS)
     elif money:

@@ -1,0 +1,58 @@
+"""Which numbers in a message could be the money, and which only label or count something.
+
+amount.py finds every number that reads as an amount; message.py judges what is left
+after this module sets aside the ones a careful reader wouldn't take as money: "tgl 25",
+"5 kg", the 2 in "beli 2 kopi 50rb". Anything still in doubt stays, so the person is
+asked rather than given a guess (P3).
+"""
+
+import string
+
+from ava.parsing.amount import AmbiguityReason, FoundAmount, find_amounts
+from ava.parsing.keywords import COUNTING_VERBS, MEASURE_WORDS, NUMBER_LABEL_WORDS
+from ava.parsing.spelled import SPELLED_WORDS
+
+
+def word_next_to(amount: FoundAmount, cleaned: str) -> tuple[str, str]:
+    """The tokens either side of an amount, without punctuation; empty at the text's edge."""
+    words_before = cleaned[: amount.start].split()
+    words_after = cleaned[amount.end :].split()
+    word_before = words_before[-1].strip(string.punctuation) if words_before else ""
+    word_after = words_after[0].strip(string.punctuation) if words_after else ""
+    return word_before, word_after
+
+
+def _is_clear_amount(amount: FoundAmount) -> bool:
+    return not amount.is_bare or isinstance(amount.value, int)
+
+
+def _is_item_count(amount: FoundAmount, cleaned: str) -> bool:
+    """True for the 2 in "beli 2 kopi 50rb": small, leading, and followed by the item."""
+    if isinstance(amount.value, int):
+        return False
+    is_small_number = amount.value.reason is AmbiguityReason.BELOW_MIN_UNITLESS
+    word_before, word_after = word_next_to(amount, cleaned)
+    is_leading = not word_before or word_before in COUNTING_VERBS
+    is_before_item = word_after.isalpha() and word_after not in SPELLED_WORDS
+    return is_small_number and is_leading and is_before_item
+
+
+def _is_labelled_number(amount: FoundAmount, cleaned: str) -> bool:
+    """True for numbers that say what they count: "tgl 25", "5 kg"."""
+    word_before, word_after = word_next_to(amount, cleaned)
+    return word_before in NUMBER_LABEL_WORDS or word_after in MEASURE_WORDS
+
+
+def amounts_that_could_be_money(cleaned: str) -> list[FoundAmount]:
+    """The amounts in a cleaned message that a reader could take as its money."""
+    found = find_amounts(cleaned)
+    has_clear_amount = any(_is_clear_amount(amount) for amount in found)
+    money: list[FoundAmount] = []
+    for amount in found:
+        is_not_money = amount.is_bare and (
+            _is_labelled_number(amount, cleaned)
+            or (has_clear_amount and _is_item_count(amount, cleaned))
+        )
+        if not is_not_money:
+            money.append(amount)
+    return money
