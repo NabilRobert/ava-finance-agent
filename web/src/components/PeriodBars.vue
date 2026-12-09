@@ -69,8 +69,11 @@ function barLabel(period: string, index: number): string {
 
 <template>
   <div class="flex flex-col gap-1.5">
+    <!-- Keyed by its periods, so a new span or grain draws the line again (chart-motion.css);
+         the bars grow in again on their own, keyed by period. -->
     <div
       v-if="shape === 'line'"
+      :key="periods.join()"
       class="cs-reveal relative border-b border-line"
       :class="heightClass"
       role="img"

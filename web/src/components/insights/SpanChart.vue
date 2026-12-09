@@ -3,17 +3,20 @@
 // with its total and average, and a bar the person can pick to focus the rest of the page
 // on (`selected`, '' for the whole span). Given `yearAgo` (the same span a year earlier),
 // each bar gets last year's beside it in grey, and the total its change from last year;
-// with Both shown, the chart keeps its two directions and leaves last year out.
+// with Both shown, the chart keeps its two directions and leaves last year out. Beside the
+// Batang/Garis switch, Hari/Bulan/Tahun asks the page for another grain (pick-grain): by
+// year, the years side by side.
 import type { Option } from '@/lib/options'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { average, periodSeries } from '@/lib/chart'
-import { periodYearEarlier, type Grain } from '@/lib/dateRange'
+import { GRAINS, periodYearEarlier, type Grain } from '@/lib/dateRange'
 import { percentChange } from '@/lib/highlights'
 import { formatCompact } from '@/lib/money'
 import type { PeriodTotal } from '@/lib/types'
 import PeriodBars, { type BarSeries } from '@/components/PeriodBars.vue'
 import ChartShapeSwitch, { type ChartShape } from '@/components/charts/ChartShapeSwitch.vue'
+import SegmentedControl from '@/components/SegmentedControl.vue'
 
 export type Kind = 'spending' | 'income' | 'both'
 
@@ -26,8 +29,11 @@ const props = defineProps<{
   currency: string
   todayPeriod: string
   yearAgo?: PeriodTotal[] | null
+  grainAsked?: Grain // the grain picked, shown on the switch while its bars load
 }>()
 const selected = defineModel<string>('selected', { required: true })
+const emit = defineEmits<{ 'pick-grain': [grain: Grain] }>()
+const grains = computed(() => GRAINS.map((value) => ({ value, label: t(`range.grains.${value}`) })))
 const shape = ref<ChartShape>('bars') // the Batang/Garis switch
 const { t } = useI18n()
 
@@ -78,7 +84,17 @@ const chartTitle = computed(() =>
         <span class="md:hidden">{{ kind === 'both' ? $t('common.both') : kindLabel }}</span
         ><span class="max-md:hidden">{{ chartTitle }}</span>
       </h2>
-      <ChartShapeSwitch v-model="shape" class="ml-auto md:order-last md:ml-3" />
+      <span class="ml-auto flex items-center gap-2 md:order-last md:ml-3">
+        <SegmentedControl
+          :model-value="grainAsked ?? grain"
+          :options="grains"
+          :label="$t('range.grain')"
+          dense
+          data-test="chart-grain"
+          @update:model-value="emit('pick-grain', $event)"
+        />
+        <ChartShapeSwitch v-model="shape" />
+      </span>
       <span class="text-sm text-muted max-md:w-full md:hidden">{{
         $t('home.average', { amount: seriesAverage })
       }}</span>
