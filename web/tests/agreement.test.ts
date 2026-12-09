@@ -108,6 +108,11 @@ describe('the agreement before Yosan', () => {
     expect(view.get('[data-test=agreement-change]').text()).toContain('New in version 4')
   })
 
+  it('someone already in Yosan is told version 5 shows their @username to the operator', async () => {
+    const view = await screen(false, 5)
+    expect(view.get('[data-test=agreement-change]').text()).toContain('@username')
+  })
+
   it('a newcomer reads the whole agreement without a "what changed" line', async () => {
     const view = await screen(true, 4)
     expect(view.find('[data-test=agreement-change]').exists()).toBe(false)

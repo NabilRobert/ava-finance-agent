@@ -18,6 +18,7 @@ import {
   type FixTarget,
 } from '@/lib/activity'
 import { outcomeOf } from '@/lib/activityStories'
+import { handle } from '@/lib/person'
 import { LOCALES } from '@/lib/preferences'
 import RequestDetails from './RequestDetails.vue'
 import RequestSteps from './RequestSteps.vue'
@@ -38,6 +39,7 @@ const link = computed(() => traceLink(props.tracesUrl, props.request.trace_id))
 const fixable = computed(() => fixTarget(props.request))
 const outcome = computed(() => outcomeOf({ request: props.request, save: props.save ?? null }))
 const who = computed(() => props.request.person?.display_name ?? props.request.who)
+const whoHandle = computed(() => handle(props.request.person?.username))
 const cost = computed(() => requestCost(props.request) + (props.save ? requestCost(props.save) : 0))
 const time = computed(() =>
   new Date(props.request.started_at).toLocaleString(LOCALES[lang.value], {
@@ -76,6 +78,7 @@ function word(group: string, key: string): string {
           <span v-if="request.refusal_reason" class="text-muted">{{ request.refusal_reason }}</span>
           <span v-if="request.cache_hit" class="text-muted">{{ $t('activity.cached') }}</span>
           <span class="font-semibold" data-test="request-who">{{ who }}</span>
+          <span v-if="whoHandle" class="text-muted" data-test="request-handle">{{ whoHandle }}</span>
           <span class="text-muted"
             >{{ request.for_business ? $t('activity.business') : $t('activity.personal') }}
             <template v-if="request.details?.channel">

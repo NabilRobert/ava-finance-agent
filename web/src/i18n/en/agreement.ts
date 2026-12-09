@@ -9,6 +9,7 @@ const agreement: typeof agreementId = {
     renewed: 'The terms have changed. Accept the new version to keep using Yosan.',
     // What each version changed, shown to someone already in Yosan who owes it.
     changes: {
+      v5: "New in version 5: the operator sees your Telegram name and {'@'}username, to know who uses Yosan. Other people never see them.",
       v4: "New in version 4: if Yosan read an entry wrong, the operator may fix it (never delete it), and you'll be told on Telegram.",
     },
     version: 'Version {version}',
