@@ -59,6 +59,8 @@ EN = Lines(
     amount_not_read=(
         'I couldn\'t read that as one amount. Try again, for example "35rb", or "1200" for yen.'
     ),
+    ask_name="What should this entry be called?",
+    name_not_read="Send the name as text, up to {max_chars} characters.",
     draft_gone="That draft is gone. Write the entry again?",
     already_saved="That entry is already saved.",
     already_discarded="That draft was already turned down, so nothing was saved.",
@@ -116,6 +118,7 @@ EN = Lines(
     save_button="✅ Save",
     amount_button="Change amount",
     category_button="Change category",
+    name_button="Change name",
     discard_button="Don't save",
     delete_button="Delete my data",
     keep_button="Keep it",

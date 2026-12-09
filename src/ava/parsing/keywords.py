@@ -48,9 +48,10 @@ SPENDING_VERBS: Final = frozenset("bayar beli".split())
 # can't turn "budget makan 2jt" into a Rp2,000,000 entry.
 COMMAND_WORDS: Final = frozenset("rekap budget kategori hapus ekspor bantuan".split())
 
-# A number right after one of these isn't money: "tgl 25", "jam 7".
+# A number right after one of these isn't money: "tgl 25", "jam 7", "part 2", "season 3".
 NUMBER_LABEL_WORDS: Final = frozenset(
-    "tgl tanggal jam pukul tahun thn no nomor kode lantai kamar meja".split()
+    "tgl tanggal jam pukul tahun thn no nomor kode lantai kamar meja "
+    "part season eps episode chapter vol volume jilid".split()
 )
 # A number right before one of these counts something else: "5 kg", "2 orang".
 MEASURE_WORDS: Final = frozenset(

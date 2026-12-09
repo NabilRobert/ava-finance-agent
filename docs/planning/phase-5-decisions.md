@@ -506,6 +506,19 @@ person confirms (a ✅ button), and they can correct it first (✏️).
   - Beat: dateparser, whose search through free text reads a money message's other
     numbers as dates, against the rule that a wrong value is worse than a question (P3).
 
+- **Addendum (2026-12-09): title numbers, and the name on Telegram.**
+  - **A number in a title isn't the amount.** "nonton dune part 2 86400" asked between
+    Rp2, Rp2.000 and Rp86.400. A number after a title word (part, season, eps, chapter,
+    vol, jilid) is a label, like "kamar 3"; a small bare number right before a last
+    amount written in full (86400, 86.400, Rp86.400) belongs to the name
+    (`src/ava/parsing/money_numbers.py`). Next to shorthand ("iphone 15 10jt") it still
+    asks, as the tracker's tests pin: the 15 may be shorthand too. The held-out
+    corpus scores the same as before.
+  - **The bot can change a draft's name** ("Change name", `src/bot/draft_edits.py`),
+    which the addendum above promised; like every change, it comes back with ✅.
+  - Beat: offering the title number among the choices, as before, which asks a
+    question whose answer is plain to any reader.
+
 ## D21: A Telegram account is an Ava user, on the bot and the web (settled 2026-12-04)
 
 **Decision:** the bot knows people by their Telegram account, and the web

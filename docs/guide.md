@@ -325,7 +325,7 @@ flowchart TD
     terms -- Accept, new account --> admin[notice to Arthur only]
     who -- pending --> wait[“waiting for approval”]
     who -- approved --> draft["POST /v1/entries/drafts (src/ava/drafts.py)"]
-    draft -- draft --> buttons["draft card: Save / Change amount / Change category / Don't save"]
+    draft -- draft --> buttons["draft card: Save / Change amount / Change category / Change name / Don't save"]
     buttons -- a change --> change["PATCH /v1/entries/drafts/{id} (src/ava/draft_changes.py)<br/>nothing saved: the card again"]
     change --> buttons
     buttons -- ✅ --> confirm["POST .../confirm (src/ava/confirm.py): the entry is saved"]
@@ -371,9 +371,12 @@ for it. A question Yosan won't answer because of its language gets
 3. **A button** (`src/bot/buttons.py`) carries typed data, one aiogram
    `CallbackData` class per kind (`src/bot/button_data.py`), matched with
    `.filter()` in `buttons_router`; old buttons in chats still read. ✅ Save confirms and saves the entry;
-   Change amount asks for the right amount first; Change category shows the
-   categories; picking one of an unclear amount's readings is a change too. **A change
-   never saves** (`buttons.py: _changed`): it goes to `PATCH /v1/entries/drafts/{id}`,
+   the changes before it are in `src/bot/draft_edits.py`. Change amount asks for the
+   right amount first; Change name asks for the new name (`on_rename`, then
+   `on_new_name`, which asks again for one over 200 characters and lets a command such
+   as `/help` through); Change category shows the categories; picking one of an unclear
+   amount's readings is a change too. **A change
+   never saves** (`draft_edits.py: _changed`): it goes to `PATCH /v1/entries/drafts/{id}`,
    which keeps it in the draft's `changes` beside the reading
    (`src/ava/draft_changes.py: change_draft`), and the card comes back as it now reads,
    with ✅ again. ✅ then saves the changes (`confirm.py: Corrections.over`); a category
@@ -450,6 +453,7 @@ flowchart TD
     when --> find["amount.py: find_amounts<br/>one pattern finds each amount and its marks"]
     find --> digits["numbers.py: number_readings<br/>what the dots and commas mean"]
     find --> words["spelled.py: number words and slang"]
+    read --> labels["money_numbers.py: amounts_that_could_be_money<br/>drops dates, counts, title numbers"]
     read --> judge["message.py: _judge_money<br/>one amount? a currency Yosan reads?"]
     judge --> result["ParsedEntry (sure) or AmbiguousEntry (ask)<br/>amount_minor + currency"]
     result --> facade["message.py: parse_message<br/>today's callers: refuses yen"]
@@ -479,13 +483,20 @@ flowchart TD
    follows the Indonesian rules (`35rb`, `1,5jt`, a bare number under 1,000
    asks). A yen amount takes plain digits only, has no minimum, and stops at
    `MAX_ENTRY_YEN`; `35rb yen` asks, since `rb` is a rupiah word (D38, rule 2).
-5. **Judging the message** (`message.py: _judge_money`): another currency
+5. **Which numbers are money** (`money_numbers.py: amounts_that_could_be_money`):
+   numbers that only label or count something are set aside first: after a label word
+   ("tgl 25", "kamar 3", "part 2", "season 3"), before a measure ("5 kg"), an item
+   count ("beli 2 kopi 50rb"), and a small number right before a last amount written
+   in full ("dune part 2 86400", "iphone 15 rp12.000.000"), which belongs to the name.
+   Next to shorthand ("iphone 15 10jt") the small number might be shorthand too, so
+   that still asks.
+6. **Judging the message** (`message.py: _judge_money`): another currency
    (`$`, `usd`, …) is refused, and so is a yen mark that sits on no amount
    ("makan¥1200"); several amounts ask.
-6. **Two doors** (`message.py`): `read_message` returns the currency as read,
+7. **Two doors** (`message.py`): `read_message` returns the currency as read,
    and a person's own ledger uses it. `parse_message` is the rupiah-only reading
    a business ledger uses: it refuses anything about yen as a foreign currency.
-7. **The home currency** (`parsing/home_currency.py: apply_home_currency`, called
+8. **The home currency** (`parsing/home_currency.py: apply_home_currency`, called
    from `src/ava/drafts.py: _read_for_owner`, D39): plain digits take the person's
    home currency (`users.home_currency`, read by `src/ava/owners.py:
    owner_home_currency`). For a person whose home is yen, `kopi 500` becomes a
@@ -976,6 +987,7 @@ flowchart LR
 | Implied rupiah | Rupiah read from Indonesian shorthand alone (`25rb`, `lima ribu`, `goceng`), with no mark; a person whose home is yen is asked to confirm it | `FoundAmount.is_currency_implied`, `ParsedEntry.is_currency_implied` |
 | Whole yen / whole rupiah | `amount_minor` holds whole units: neither currency has cents in use, so ¥1,200 is 1200 and Rp25.000 is 25000 | `parsing/message.py: ParsedEntry` |
 | Unclear currency | A message the rules won't guess the currency of: rupiah shorthand on a yen amount (`35rb yen`), two marks on one amount, or a yen mark on no amount; it asks | `AmbiguityReason.UNCLEAR_CURRENCY` |
+| Title number | A small number that is part of an entry's name, not its money: "part 2", or the 15 in "iphone 15 12.000.000". The rules leave it in the name | `src/ava/parsing/money_numbers.py: _is_title_number`, `NUMBER_LABEL_WORDS` in `keywords.py` |
 | Parser corpus | Hand-labelled messages with the answer a careful reader gives: `dev.jsonl` pins behaviour, `holdout.jsonl` is only scored as a whole and never tuned on | `src/ava/parsing/corpus/`, `tests/test_corpus.py` |
 | Fake Telegram | The tests' stand-in for Telegram's Bot API: it records what the bot sends and answers like Telegram, so whole conversations run with no network | `tests/fake_telegram.py` |
 | Business | Entries kept together for a shop or team. It waits for Arthur's approval, and so does each member who joins | `src/ava/businesses.py`, `api_people.py` |
@@ -1147,7 +1159,8 @@ flowchart LR
   Lines` first, so a missing translation fails the type check); where the words
   go and what is bold (cards, welcome, help), in `src/bot/layout.py`; the
   buttons, in `src/bot/replies.py`; what the bot does with a message in
-  `handlers.py`, with a button in `buttons.py`. A new kind of button gets a class in
+  `handlers.py`, with a button in `buttons.py` (a change to a draft in
+  `draft_edits.py`). A new kind of button gets a class in
   `src/bot/button_data.py` (Telegram allows 64 bytes; `tests/test_button_data.py`
   packs each with its longest values).
 - **Add a bot language:** a `lines_<code>.py`, its code in `Language` and

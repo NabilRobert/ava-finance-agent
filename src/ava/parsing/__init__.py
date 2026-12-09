@@ -6,5 +6,6 @@ possible because the two projects pin different versions of shared packages.
 Keep changes here small and note them, so the copies can be compared.
 
 Changed since the copy: yen amounts (amount.py, message.py's read_message), and
-numbers.py and the slang tables in spelled.py split out of amount.py.
+numbers.py and the slang tables in spelled.py split out of amount.py, and
+money_numbers.py split out of message.py.
 """
