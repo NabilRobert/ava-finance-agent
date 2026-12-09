@@ -704,7 +704,20 @@ flowchart TD
     `GET /api/entries/totals` (`src/web/routes_entries.py`) → Yosan's
     `src/ava/api_entry_totals.py`, which sums in SQL (`src/ava/entry_totals.py`):
     per period for the bars (`components/PeriodBars.vue`), and per category for the
-    span or the bar picked, compared with the span just before it.
+    span or the bar picked.
+18. **Wawasan's highlights:** the span or bar in focus also gets
+    `GET /api/entries/highlights` → `src/ava/api_entry_totals.py: highlights_for_range`,
+    which counts in SQL (`src/ava/entry_highlights.py`): entries and those with no
+    category (`entry_counts`), the five biggest per direction and currency
+    (`biggest_entries`), and money per weekday (`weekday_totals`). The page lays it out
+    in `components/insights/`: `SpanSummary.vue` (Home's card, `MonthCard`, with its
+    change and the share kept, and `StatTiles`), `SpanChart.vue`, `SpanCategories.vue`,
+    `SpanWeekdays.vue`, the biggest entries (`EntryRows`) and `UncategorisedNote`. The
+    figures are worked out in `web/src/lib/highlights.ts`. The "Sebelumnya / Tahun ke
+    tahun" switch picks what the focus is compared with: the span before it, or the same
+    span a year earlier (`dateRange.ts: yearEarlier`), cut at today so 1–9 December
+    meets 1–9 December (`cutAtToday`, `sameLengthAs`). Year by year, the chart also
+    loads its span a year earlier and puts last year's bar beside each bar.
 
 ## The flow of a conversation: one Ask thread on Telegram and the web
 
@@ -896,6 +909,8 @@ flowchart LR
 | Currency mark | What in a message names its currency: `Rp`, `IDR`, `rupiah` or `perak` for rupiah; `¥`, `yen`, `円` or `JPY` for yen. Plain digits with no mark have currency `None`, filled in from the person's home currency | `src/ava/parsing/amount.py: find_amounts`, `Currency` |
 | Home currency | The currency a person's plain amounts are read in, rupiah or yen; set by the bot's question or the Account page; a business ledger is always rupiah | `users.home_currency`, `src/ava/owners.py`, `src/ava/api_currency.py` |
 | Grain | How much one bar on Wawasan counts: a day, a month or a year. A span of more than 366 days can't be shown by day | `web/src/lib/dateRange.ts`, `src/ava/entry_totals.py: Grain` |
+| Year by year | Wawasan's comparison with the same span a year earlier ("Tahun ke tahun"), instead of the span just before. The card and categories compare with it, cut at today, and the chart puts last year's bar beside each bar | `web/src/lib/dateRange.ts: yearEarlier, cutAtToday`, `web/src/components/insights/SpanChart.vue` |
+| Highlights | Wawasan's counts for a span, summed by Yosan in SQL: how many entries and how many have no category, the five biggest, and money per weekday | `src/ava/entry_highlights.py`, `web/src/lib/highlights.ts` |
 | Span picker | The button on Wawasan that names the span in view and opens quick ranges, the grain and a calendar to drag across; reusable on any page that shows a span | `web/src/components/range/RangePicker.vue`, `RangeCalendar.vue`, `RangeGrid.vue` |
 | Rp / ¥ switch | The control on Home, Entries and Insights that picks which currency's totals and charts to show; it appears only when there are entries in both | `web/src/components/CurrencySwitch.vue`, `web/src/lib/currency.ts` |
 | Implied rupiah | Rupiah read from Indonesian shorthand alone (`25rb`, `lima ribu`, `goceng`), with no mark; a person whose home is yen is asked to confirm it | `FoundAmount.is_currency_implied`, `ParsedEntry.is_currency_implied` |
@@ -966,6 +981,11 @@ flowchart LR
   `lines_id.py` and `lines_ja.py`, in the same order. That list feeds both
   `/help` and the menu Telegram shows on "/", which the bot sets each time it
   starts, once per language (`src/bot/app.py: publish_commands`).
+- **Add a stat to Wawasan's summary:** a tile in `tiles` in
+  `web/src/components/insights/SpanSummary.vue` (its figure from
+  `web/src/lib/highlights.ts`, or a new count in `src/ava/entry_highlights.py` if
+  Yosan must count it), its label under `highlights.stats` in each of
+  `web/src/i18n/{id,en,ja}/highlights.ts`, and a case in `web/tests/highlights.test.ts`.
 - **Add a quick range to the span picker:** a key and its range in `presets`
   (`web/src/lib/dateRange.ts`), its name under `range.presets` in each of
   `web/src/i18n/{id,en,ja}/range.ts`, and a case in `web/tests/dateRange.test.ts`.

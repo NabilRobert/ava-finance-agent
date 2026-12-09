@@ -1502,3 +1502,32 @@ browser from the full entry list.
   and adding it means working around its click handling; `v-calendar` for the same reason
   and slower releases. Asked and settled: build our own.
 
+
+## D47: Wawasan shows the span at a glance, and compares year by year (settled 2026-12-09)
+
+**Context:** feedback that Wawasan "needs more info like the overview page". It had the
+chart and the categories; Home also has the summary card, the newest entries and a year
+chart. Picked from a list (no AI in it): the summary card, quick stats, the biggest
+entries, a business's days, money by weekday, the share of income kept, entries with no
+category, and a year-to-year comparison.
+
+**Decision:**
+- **The focus** (the whole span, or the bar picked) gets Home's card (left over, out and
+  in, or a business's profit) with its change and the share of income kept; four stats
+  (money per day so far, entries and those with no category, the biggest category, the
+  biggest entry); the five biggest entries; money per weekday, Monday first (turnover
+  against costs for a business, with the busiest day and the average turnover per day);
+  and the "sort them" nudge for entries with no category, for everyone.
+- **Year by year.** A "Sebelumnya / Tahun ke tahun" switch picks what the focus is
+  compared with: the span just before, or the same span a year earlier (29 February
+  becomes the 28th). A focus running into the future is compared only up to today's day,
+  so 1–9 December meets 1–9 December. Year by year, the chart puts last year's bar beside
+  each bar, with the change in the total; with Both shown it keeps its two directions.
+- **What's left changes by money, not a percent:** it can cross zero, where a percent
+  says little ("▼ 296%").
+- **Yosan counts it** (`GET /v1/entries/highlights`): counts, the biggest entries and the
+  weekday sums in SQL, per currency, so the browser never gets the full list (the entry
+  list stops at 200).
+- **Reused, not copied:** `MonthCard`, `BusinessCard`, `PeriodBars` (weekday labels by
+  prop), `EntryRows` and the totals route. New: `StatTiles` and `UncategorisedNote`, which
+  Home now uses too. Nothing outside fits: the figures are sums over Yosan's own tables.
