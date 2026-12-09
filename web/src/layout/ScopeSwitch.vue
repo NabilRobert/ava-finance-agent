@@ -1,12 +1,23 @@
 <script setup lang="ts">
 // Whose entries every page shows: Pribadi (the person's own) or a business. Businesses
 // still waiting for approval are listed, greyed; "Buat usaha" leads to Businesses.
+// Three looks from the design: the sidebar's field, a page header's pill on a phone, and a
+// pill on the brand colour (Home's header on a phone).
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { BriefcaseBusiness, Check, ChevronDown, Plus, UserRound } from 'lucide-vue-next'
 import { session, usableBusinesses } from '@/lib/session'
 
-defineProps<{ compact?: boolean }>()
+type Look = 'sidebar' | 'header' | 'onBrand'
+const LOOKS: Record<Look, string> = {
+  sidebar:
+    'h-11 w-full justify-between rounded-[14px] border border-line bg-sunk px-3.5 text-[15px] font-semibold text-ink',
+  header: 'h-10 rounded-[14px] border border-line bg-card px-3.5 text-sm font-semibold text-ink',
+  onBrand: 'h-9 rounded-full border border-on-brand/35 bg-on-brand/10 px-3.5 text-[13px] font-semibold text-on-brand',
+}
+
+const props = withDefaults(defineProps<{ look?: Look }>(), { look: 'sidebar' })
+const isPill = computed(() => props.look !== 'sidebar')
 const router = useRouter()
 const isOpen = ref(false)
 const waiting = computed(() => session.businesses.filter((b) => !usableBusinesses().includes(b)))
@@ -26,22 +37,22 @@ function create(): void {
 <template>
   <div class="relative">
     <button
-      class="flex w-full items-center justify-between gap-2.5 rounded-xs border border-line bg-card px-3 text-base whitespace-nowrap"
-      :class="compact ? 'h-11' : 'h-10'"
+      class="flex items-center gap-1.5 whitespace-nowrap"
+      :class="LOOKS[look]"
       :aria-expanded="isOpen"
       @click="isOpen = !isOpen"
     >
       <span class="truncate">{{ current ?? $t('shell.personal') }}</span>
-      <ChevronDown class="size-4 shrink-0 text-muted" aria-hidden="true" />
+      <ChevronDown class="size-4 shrink-0 opacity-70" aria-hidden="true" />
     </button>
     <div v-if="isOpen" class="fixed inset-0 z-20" @click="isOpen = false" />
     <div
       v-if="isOpen"
-      class="absolute top-12 z-30 flex w-64 flex-col rounded-xs border border-line bg-card p-1.5 shadow-[0_18px_44px_rgb(6_24_32/0.2)]"
-      :class="compact ? 'right-0' : 'left-0'"
+      class="absolute top-12 z-30 flex w-64 flex-col rounded-[18px] border border-line bg-card p-1.5 shadow-[0_18px_44px_rgb(17_23_58/0.2)]"
+      :class="isPill ? 'right-0' : 'left-0'"
     >
       <button
-        class="flex h-[42px] items-center gap-2.5 rounded-xs px-2.5 text-left hover:bg-sunk"
+        class="flex h-[42px] items-center gap-2.5 rounded-[12px] px-2.5 text-left hover:bg-sunk"
         :class="!session.businessId ? 'bg-sunk' : ''"
         @click="choose(null)"
       >
@@ -51,7 +62,7 @@ function create(): void {
       <button
         v-for="b in usableBusinesses()"
         :key="b.business_id"
-        class="flex h-[42px] items-center gap-2.5 rounded-xs px-2.5 text-left hover:bg-sunk"
+        class="flex h-[42px] items-center gap-2.5 rounded-[12px] px-2.5 text-left hover:bg-sunk"
         :class="session.businessId === b.business_id ? 'bg-sunk' : ''"
         @click="choose(b.business_id)"
       >
@@ -67,7 +78,7 @@ function create(): void {
       <template v-if="session.me?.is_admin">
         <span class="m-1 h-px bg-line" />
         <button
-          class="flex h-[42px] items-center gap-2.5 rounded-xs px-2.5 text-[15px] text-plum-ink hover:bg-sunk"
+          class="flex h-[42px] items-center gap-2.5 rounded-[12px] px-2.5 text-[15px] text-plum-ink hover:bg-sunk"
           @click="create"
         >
           <Plus class="size-4" aria-hidden="true" />{{ $t('shell.createBusiness') }}

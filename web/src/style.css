@@ -57,6 +57,7 @@
   --color-gold: var(--gold); /* the sun, avatars, the focus ring */
   --color-on-brand: var(--on-brand); /* text on the brand colour */
   --color-on-accent: var(--on-accent); /* text on the accent (dark ink in FF4) */
+  --color-on-gold: var(--on-gold); /* text on gold: avatars */
 }
 
 /* In the base layer, so a utility on an element (a link styled as a button) wins. */

@@ -1,14 +1,13 @@
 <script setup lang="ts">
-// The kite beside "Ava" in the serif's italic, the way the design sets it: a printer's
-// mark beside a masthead. Sizes from the design: phone header, sidebar, sign-in panel
-// (which grows from the phone size to the desktop size).
+// The kite beside "Yosan" in the theme's wordmark face (style.css: wordmark). Sizes from
+// the design: a page header, the sidebar, the sign-in panel (phone size up to desktop).
 import AvaKite from './AvaKite.vue'
 
 type Size = 'md' | 'lg' | 'hero'
 const SIZES: Record<Size, { row: string; kite: string; text: string }> = {
-  md: { row: 'gap-2', kite: 'w-11', text: 'text-[26px]' },
-  lg: { row: 'gap-2.5', kite: 'w-[52px]', text: 'text-[32px]' },
-  hero: { row: 'gap-2.5 md:gap-3.5', kite: 'w-[52px] md:w-[72px]', text: 'text-[28px] md:text-4xl' },
+  md: { row: 'gap-1.5', kite: 'w-[60px]', text: 'text-[22px]' },
+  lg: { row: 'gap-2', kite: 'w-[72px]', text: 'text-[26px]' },
+  hero: { row: 'gap-2 md:gap-3', kite: 'w-[72px] md:w-24', text: 'text-[26px] md:text-[34px]' },
 }
 
 const props = withDefaults(defineProps<{ size?: Size }>(), { size: 'lg' })
@@ -18,6 +17,6 @@ const look = SIZES[props.size]
 <template>
   <span class="inline-flex items-center" :class="look.row">
     <AvaKite :class="look.kite" />
-    <span lang="en" class="font-semibold tracking-[-0.01em] italic" :class="look.text">Yosan</span>
+    <span lang="en" class="wordmark leading-none" :class="look.text">Yosan</span>
   </span>
 </template>

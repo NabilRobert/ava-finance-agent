@@ -23,43 +23,43 @@ async function leave(): Promise<void> {
 
 <template>
   <aside
-    class="hidden w-60 shrink-0 flex-col gap-7 border-r border-line bg-page px-5 pt-8 pb-6 md:sticky md:top-0 md:flex md:h-dvh md:overflow-y-auto"
+    class="hidden w-[280px] shrink-0 flex-col gap-[26px] border-r border-line bg-card px-5 py-7 md:sticky md:top-0 md:flex md:h-dvh md:overflow-y-auto"
     aria-label="Yosan"
   >
-    <RouterLink to="/" class="pl-3 text-brand-ink no-underline"><AvaWordmark size="lg" /></RouterLink>
-    <div v-if="showScope" class="flex flex-col gap-1.5 px-3">
-      <span class="text-[13px] tracking-[0.06em] text-muted uppercase">{{ $t('shell.showing') }}</span>
+    <RouterLink to="/" class="pl-1.5 text-brand-ink no-underline"><AvaWordmark size="lg" /></RouterLink>
+    <div v-if="showScope" class="flex flex-col gap-2 px-1.5">
+      <span class="kicker">{{ $t('shell.showing') }}</span>
       <ScopeSwitch />
     </div>
-    <nav class="flex flex-col gap-0.5" aria-label="Pages">
+    <nav class="flex flex-col gap-1" aria-label="Pages">
       <RouterLink
         v-for="item in pages"
         :key="item.name"
         :to="item.path"
-        class="flex h-[42px] items-center gap-3 rounded-xs px-3 text-[17px] text-ink no-underline hover:bg-sunk"
-        :exact-active-class="'!bg-brand !text-on-brand font-semibold'"
+        class="side-link flex h-11 items-center gap-3 rounded-[14px] px-3.5 text-[15px] font-medium text-ink no-underline hover:bg-sunk"
+        :exact-active-class="'!bg-brand !text-on-brand !font-bold shadow-[0_3px_0_var(--color-ledge-brand)]'"
       >
         <component :is="item.icon" class="size-5" aria-hidden="true" />
         {{ $t(item.label) }}
       </RouterLink>
     </nav>
-    <div class="mt-auto flex flex-col gap-3.5 px-3">
+    <div class="mt-auto flex flex-col gap-3.5 px-1.5 text-sm text-muted">
       <div class="flex items-center justify-between">
-        <span class="flex items-center gap-2 text-[15px] text-muted">
+        <span class="flex items-center gap-2">
           <Languages class="size-4" aria-hidden="true" />{{ $t('shell.language') }}
         </span>
         <LangSwitch />
       </div>
       <RouterLink
         to="/about"
-        class="flex items-center gap-2 text-[15px] text-muted no-underline hover:text-ink"
+        class="flex items-center gap-2 text-muted no-underline hover:text-ink"
         exact-active-class="!text-brand-ink font-semibold"
       >
         <BookOpen class="size-4" aria-hidden="true" />{{ $t('nav.about') }}
       </RouterLink>
       <button
         type="button"
-        class="flex items-center gap-2 text-left text-[15px] text-muted hover:text-ink"
+        class="flex items-center gap-2 text-left font-medium text-muted hover:text-ink"
         data-test="open-whats-new"
         @click="openWhatsNew"
       >
@@ -68,17 +68,19 @@ async function leave(): Promise<void> {
       <RouterLink
         v-if="session.me?.display_name"
         to="/account"
-        class="-mx-1 flex items-center gap-2.5 rounded-xs px-1 py-1 text-ink no-underline hover:bg-sunk"
+        class="-mx-2 flex items-center gap-2.5 rounded-[14px] bg-sunk p-2 text-ink no-underline"
         data-test="sidebar-person"
       >
         <PersonAvatar :name="session.me.display_name" size="sm" />
         <span class="flex min-w-0 flex-col">
-          <span class="truncate text-base font-semibold">{{ session.me.display_name }}</span>
-          <span v-if="session.me.username" class="truncate text-sm text-muted">{{ handle(session.me.username) }}</span>
+          <span class="truncate text-[15px] font-bold">{{ session.me.display_name }}</span>
+          <span v-if="session.me.username" class="truncate text-[13px] text-muted">{{
+            handle(session.me.username)
+          }}</span>
         </span>
       </RouterLink>
       <button
-        class="flex items-center gap-2 text-left text-[15px] text-muted hover:text-neg"
+        class="flex items-center gap-2 text-left font-medium text-muted hover:text-neg"
         data-test="sidebar-sign-out"
         @click="leave"
       >

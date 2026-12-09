@@ -246,3 +246,24 @@
     display: none;
   }
 }
+
+/* The frame (redesign hand-over, section 6): the phone's + presses to .86 and turns a
+   quarter; a sidebar link nudges 3px right on hover. */
+@media (prefers-reduced-motion: no-preference) {
+  .add-tab {
+    transition: transform 0.16s cubic-bezier(0.3, 0.7, 0.4, 1.4);
+  }
+  .add-tab:active {
+    transform: scale(0.86) rotate(90deg);
+  }
+  .side-link {
+    transition:
+      transform 0.2s cubic-bezier(0.3, 0.7, 0.4, 1.4),
+      background-color 0.16s;
+  }
+  @media (hover: hover) {
+    .side-link:hover {
+      transform: translateX(3px);
+    }
+  }
+}
