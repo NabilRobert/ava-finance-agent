@@ -41,6 +41,7 @@ from ava.parsing.keywords import (
     COMMAND_WORDS,
     DEFAULT_SPENDING_CATEGORY,
     FOREIGN_CURRENCY_PATTERN,
+    MONEY_IN_PATTERN,
     NOT_A_TRANSACTION_PATTERN,
     NUMBER_WORDS,
     OTHER_INCOME_CATEGORY,
@@ -63,6 +64,7 @@ _GLUED_TIMES_PATTERN: Final = re.compile(r"(?<=[0-9])[x\u00d7](?=[0-9])")
 _FOREIGN_CURRENCY: Final = re.compile(FOREIGN_CURRENCY_PATTERN)
 _PER_ITEM: Final = re.compile(PER_ITEM_PATTERN)
 _NOT_A_TRANSACTION: Final = re.compile(NOT_A_TRANSACTION_PATTERN)
+_MONEY_IN: Final = re.compile(MONEY_IN_PATTERN)
 # Any yen mark in the message, glued to a word or not ("ramen¥1200"), to catch one no amount took.
 _YEN_MARK: Final = re.compile(rf"[{YEN_SIGNS}]|(?<![a-z])(?:{YEN_WORDS})(?![a-z])")
 _DESCRIPTION_EDGES: Final = string.punctuation + " "
@@ -170,7 +172,10 @@ def _judge_money(cleaned: str, money: list[FoundAmount]) -> int | Ambiguous:
 def _read_direction(words: list[str], cleaned: str) -> Direction:
     """P4: income by keyword, spending otherwise. The reply always says which it was."""
     has_spending_verb = not SPENDING_VERBS.isdisjoint(words)
-    has_income_word = not (SALARY_WORDS.isdisjoint(words) and OTHER_INCOME_WORDS.isdisjoint(words))
+    has_income_word = (
+        not (SALARY_WORDS.isdisjoint(words) and OTHER_INCOME_WORDS.isdisjoint(words))
+        or _MONEY_IN.search(cleaned) is not None
+    )
     if has_income_word and not has_spending_verb and "terima kasih" not in cleaned:
         return Direction.INCOME
     return Direction.SPENDING

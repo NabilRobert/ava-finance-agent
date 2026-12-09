@@ -243,3 +243,8 @@
 {"text": "nonton dune part 2 86400", "outcome": "entry", "amount": 86400, "direction": "spending", "category": "Hiburan", "note": "the 2 is part of the title: the price is written in full"}
 {"text": "netflix season 3 54rb", "outcome": "entry", "amount": 54000, "direction": "spending", "category": "Hiburan", "note": "a number after season, part or eps labels the title"}
 {"text": "kopi 25 roti 10000", "outcome": "ask", "note": "an item sits between the 25 and the price, so the 25 may be a price too"}
+{"text": "jual kopi 850rb masuk", "outcome": "entry", "amount": 850000, "direction": "income", "category": "Pemasukan Lain"}
+{"text": "850rb masuk", "outcome": "entry", "amount": 850000, "direction": "income", "category": "Pemasukan Lain"}
+{"text": "jual 3 kue 45rb", "outcome": "entry", "amount": 45000, "direction": "income", "category": "Pemasukan Lain"}
+{"text": "tiket masuk museum 50rb", "outcome": "entry", "amount": 50000, "direction": "spending", "category": "Lainnya"}
+{"text": "obat masuk angin 15rb", "outcome": "entry", "amount": 15000, "direction": "spending", "category": "Kesehatan"}

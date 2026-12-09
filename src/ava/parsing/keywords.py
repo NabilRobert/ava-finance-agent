@@ -38,9 +38,14 @@ SPENDING_CATEGORIES: Final[tuple[str, ...]] = (*SPENDING_KEYWORDS, DEFAULT_SPEND
 INCOME_CATEGORIES: Final[tuple[str, ...]] = (SALARY_CATEGORY, OTHER_INCOME_CATEGORY)
 
 SALARY_WORDS: Final = frozenset("gaji gajian thr bonus upah honor lembur".split())
+# Selling counts as money in ("jual kopi 850rb"), but not "dijual": that's for sale, not sold.
 OTHER_INCOME_WORDS: Final = frozenset(
-    "terima nerima diterima dapat dapet mendapat pemasukan pendapatan angpao cashback refund".split()
+    "terima nerima diterima dapat dapet mendapat pemasukan pendapatan angpao cashback refund "
+    "jual jualan terjual penjualan laku omzet omset".split()
 )
+# "masuk" (came in) is money in: "850rb masuk", "uang masuk". Not when it's an entrance or a
+# cold: "tiket masuk", "biaya masuk", "karcis masuk", "ongkos masuk", "masuk angin".
+MONEY_IN_PATTERN: Final = r"(?<!tiket )(?<!biaya )(?<!karcis )(?<!ongkos )\bmasuk\b(?! angin)"
 # "bayar gaji art" is money leaving, whatever the word "gaji" suggests.
 SPENDING_VERBS: Final = frozenset("bayar beli".split())
 
@@ -58,8 +63,8 @@ MEASURE_WORDS: Final = frozenset(
     "kg kilo gram gr ons liter l km meter ml pcs buah biji butir bungkus botol gelas porsi kotak lembar ekor "
     "orang kali hari minggu bulan tahun jam menit".split()
 )
-# What may come right before an item count: "beli 2 kopi 50rb".
-COUNTING_VERBS: Final = frozenset("beli".split())
+# What may come right before an item count: "beli 2 kopi 50rb", "jual 3 kue 45rb".
+COUNTING_VERBS: Final = frozenset("beli jual terjual".split())
 
 NUMBER_WORDS: Final = frozenset(
     "satu dua tiga empat lima enam tujuh delapan sembilan sepuluh sebelas belas puluh ratus ribu juta "
