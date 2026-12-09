@@ -20,6 +20,7 @@ from sqlalchemy import ColumnElement, delete, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.answer_feedback import ratings_for
 from ava.content.chat_tables import ChatChannel, ChatKind, DraftOutcome, chat_messages
 from ava.content.tables import ledger_entries
 from ava.crypto import NONCE_BYTES, Sealed, open_sealed, owner_data_key, seal
@@ -223,11 +224,16 @@ async def read_thread(
     key = await person_key(connection, master_key, thread.user_id)
     entry_ids = [row["entry_id"] for row in rows if row["entry_id"] is not None]
     receipts = await receipts_for(connection, thread.entries_owner(), entry_ids)
-    return [_shown(row, key, receipts) for row in rows]
+    asked = [row["request_id"] for row in rows if row["kind"] == ChatKind.QUESTION]
+    ratings = await ratings_for(connection, [request_id for request_id in asked if request_id])
+    return [_shown(row, key, receipts, ratings) for row in rows]
 
 
 def _shown(
-    row: Any, key: bytes, receipts: dict[uuid.UUID, list[dict[str, object]]]
+    row: Any,
+    key: bytes,
+    receipts: dict[uuid.UUID, list[dict[str, object]]],
+    ratings: dict[uuid.UUID, str],
 ) -> dict[str, Any]:
     body = open_body(key, row["message_id"], row["sealed_body"]) if row["sealed_body"] else {}
     entry_id = row["entry_id"]
@@ -242,6 +248,7 @@ def _shown(
         "outcome": str(row["outcome"]) if row["outcome"] else None,
         "entry_id": str(entry_id) if entry_id else None,
         "receipts": receipts.get(entry_id, []) if entry_id else [],
+        "rating": ratings.get(row["request_id"]),  # the person's thumb on an answer, if any
     }
 
 
