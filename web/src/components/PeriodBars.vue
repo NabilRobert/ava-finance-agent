@@ -5,6 +5,8 @@
 // optional dashed average, and, when `selected` is bound, a period the person can pick.
 // compact: the phone's version, shorter, single-letter months and no values. With many
 // bars (a month of days) only every few are labelled, so the labels never overlap.
+// labels and titles: names for bars that aren't dates, such as weekdays, shown under the
+// bars and read out by screen readers.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { periodLabel, periodTitle, type Grain } from '@/lib/dateRange'
@@ -30,6 +32,8 @@ const props = defineProps<{
   tall?: boolean
   compact?: boolean
   currency?: string
+  labels?: string[]
+  titles?: string[]
 }>()
 const selected = defineModel<string>('selected')
 const { locale } = useI18n()
@@ -45,6 +49,7 @@ const heightClass = computed(() => {
   return props.tall ? 'h-[190px] gap-2.5 border-b border-line' : 'h-[120px] gap-1.5 md:gap-2.5'
 })
 function barLabel(period: string, index: number): string {
+  if (props.labels) return props.labels[index] ?? ''
   if (index % labelEvery.value !== 0 && accented.value !== period) return ''
   const name = periodLabel(period, grain.value, lang.value)
   return props.compact && grain.value === 'month' ? name.charAt(0) : name
@@ -66,7 +71,7 @@ function barLabel(period: string, index: number): string {
         :class="selected !== undefined && selected === month ? 'bg-sunk' : ''"
         :disabled="selected === undefined"
         :aria-pressed="selected === month"
-        :aria-label="periodTitle(month, grain, lang)"
+        :aria-label="titles?.[index] ?? periodTitle(month, grain, lang)"
         @click="selected = month"
       >
         <span v-if="showValues && !compact && selected === month" class="text-xs font-semibold whitespace-nowrap">

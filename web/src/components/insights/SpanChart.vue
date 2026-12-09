@@ -1,0 +1,125 @@
+<script setup lang="ts">
+// Wawasan's chart: money per day, month or year over the span (spending, income or both),
+// with its total and average, and a bar the person can pick to focus the rest of the page
+// on (`selected`, '' for the whole span). Given `yearAgo` (the same span a year earlier),
+// each bar gets last year's beside it in grey, and the total its change from last year;
+// with Both shown, the chart keeps its two directions and leaves last year out.
+import type { Option } from '@/lib/options'
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { average, periodSeries } from '@/lib/chart'
+import { periodYearEarlier, type Grain } from '@/lib/dateRange'
+import { percentChange } from '@/lib/highlights'
+import { formatCompact } from '@/lib/money'
+import type { PeriodTotal } from '@/lib/types'
+import PeriodBars, { type BarSeries } from '@/components/PeriodBars.vue'
+
+export type Kind = 'spending' | 'income' | 'both'
+
+const props = defineProps<{
+  totals: PeriodTotal[]
+  periods: string[]
+  grain: Grain
+  kind: Kind
+  kinds: Option<Kind>[] // the page's Out / In / Both names, for the heading
+  currency: string
+  todayPeriod: string
+  yearAgo?: PeriodTotal[] | null
+}>()
+const selected = defineModel<string>('selected', { required: true })
+const { t } = useI18n()
+
+// The design's colours: teal bars, the picked bar in the chart colour (spending) or the
+// positive colour (income); shown together, income is mint.
+const series = computed<BarSeries[]>(() => {
+  const spending = {
+    values: periodSeries(props.totals, props.periods, 'spending', props.currency),
+    color: 'var(--color-teal)',
+    accent: 'var(--chart)',
+  }
+  const income = {
+    values: periodSeries(props.totals, props.periods, 'income', props.currency),
+    color: 'var(--color-teal)',
+    accent: 'var(--pos)',
+  }
+  if (props.kind === 'both') return [spending, { ...income, color: 'var(--color-mint)' }]
+  return [props.kind === 'income' ? income : spending]
+})
+// Last year's value for each bar, read at the same period a year earlier.
+const lastYear = computed<BarSeries | null>(() => {
+  if (!props.yearAgo || props.kind === 'both') return null
+  const earlier = props.periods.map((period) => periodYearEarlier(period, props.grain))
+  const values = periodSeries(props.yearAgo, earlier, props.kind, props.currency)
+  return { values, color: 'var(--other)', accent: 'var(--other)' }
+})
+// This span's bars stay first, so the value over a picked bar is this year's.
+const shownSeries = computed(() => (lastYear.value ? [...series.value, lastYear.value] : series.value))
+const firstValues = computed(() => series.value[0]?.values ?? [])
+const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0)
+const seriesTotal = computed(() => formatCompact(sum(firstValues.value), props.currency))
+const changeFromLastYear = computed(() =>
+  lastYear.value ? percentChange(sum(firstValues.value), sum(lastYear.value.values)) : null,
+)
+const seriesAverage = computed(() => formatCompact(average(firstValues.value), props.currency))
+const kindLabel = computed(() => props.kinds.find((k) => k.value === props.kind)?.label ?? '')
+const chartTitle = computed(() =>
+  props.kind === 'both'
+    ? t(`insights.bothTitle.${props.grain}`)
+    : t(`insights.perPeriod.${props.grain}`, { kind: kindLabel.value }),
+)
+</script>
+
+<template>
+  <section class="flex flex-col gap-2.5">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="m-0 text-xl font-semibold md:text-2xl">
+        <span class="md:hidden">{{ kind === 'both' ? $t('common.both') : kindLabel }}</span
+        ><span class="max-md:hidden">{{ chartTitle }}</span>
+      </h2>
+      <span class="text-[15px] text-muted md:hidden">{{ $t('home.average', { amount: seriesAverage }) }}</span>
+      <i18n-t keypath="insights.total" tag="span" class="text-[15px] text-muted max-md:hidden" scope="global">
+        <template #amount
+          ><b class="text-ink">{{ seriesTotal }}</b></template
+        >
+        <template #avg>{{ seriesAverage }}</template>
+      </i18n-t>
+    </div>
+    <div v-if="lastYear" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted" data-test="year-legend">
+      <span class="flex items-center gap-1.5"
+        ><span class="size-2.5 rounded-xs" :style="{ background: series[0]?.color }" />{{
+          $t('highlights.legend.now')
+        }}</span
+      >
+      <span class="flex items-center gap-1.5"
+        ><span class="size-2.5 rounded-xs bg-(--other)" />{{ $t('highlights.legend.yearAgo') }}</span
+      >
+      <span v-if="changeFromLastYear !== null" data-test="year-change">
+        {{ changeFromLastYear >= 0 ? '▲' : '▼' }}
+        {{ $t('highlights.totalVsYearAgo', { pct: Math.abs(changeFromLastYear) }) }}
+      </span>
+    </div>
+    <PeriodBars
+      v-model:selected="selected"
+      class="max-md:hidden"
+      :periods="periods"
+      :grain="grain"
+      :accent="todayPeriod"
+      :series="shownSeries"
+      :currency="currency"
+      show-values
+      tall
+    />
+    <PeriodBars
+      v-model:selected="selected"
+      class="md:hidden"
+      :periods="periods"
+      :grain="grain"
+      :accent="todayPeriod"
+      :series="shownSeries"
+      compact
+    />
+    <button v-if="selected" class="w-fit text-[15px] text-plum-ink" data-test="whole-range" @click="selected = ''">
+      {{ $t('insights.wholeRange') }}
+    </button>
+  </section>
+</template>

@@ -7,6 +7,12 @@ const whatsNew: typeof whatsNewId = {
     open: '新着情報',
     gotIt: 'OK',
     releases: {
+      '2026-12-09': {
+        insights: {
+          title: '分析がもっと詳しく',
+          note: 'ホームのようなまとめ、すぐわかる数字、大きな支出、よく使う曜日。前の期間か前年と比べられ、グラフには前年の棒が並びます。',
+        },
+      },
       '2026-12-08-2': {
         ranges: {
           title: '好きな期間で分析',

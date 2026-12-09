@@ -27,6 +27,7 @@ import LoadingBlock from '@/components/LoadingBlock.vue'
 import MonthCard, { type CardFigure } from '@/components/MonthCard.vue'
 import SectionHead from '@/components/SectionHead.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
+import UncategorisedNote from '@/components/UncategorisedNote.vue'
 
 const RECENT_COUNT = 3
 const MONTHS_SHOWN = 12
@@ -60,7 +61,9 @@ const lastProfit = computed(() => {
   if (shownPeriod.value !== 'month' || !monthly.value) return null
   const previous = addMonths(currentMonth(), -1)
   const totalOf = (direction: string): number =>
-    monthly.value?.months.find((m) => m.month === previous && m.direction === direction)?.total_minor ?? 0
+    monthly.value?.months.find(
+      (m) => m.month === previous && m.direction === direction && m.currency === currency.value,
+    )?.total_minor ?? 0
   return totalOf('income') - totalOf('spending')
 })
 const uncategorised = computed(
@@ -155,6 +158,7 @@ watch(() => session.businessId, loadAll)
           :income="earned"
           :spending="spent"
           :last-profit="lastProfit"
+          :currency="currency"
         />
         <MonthCard
           v-else
@@ -176,16 +180,7 @@ watch(() => session.businessId, loadAll)
         <EntryRows v-if="list" :class="fade" :entries="list.entries.slice(0, RECENT_COUNT)" />
         <LoadingBlock v-else kind="rows" :rows="RECENT_COUNT" />
       </section>
-      <section v-if="isBusiness && uncategorised" class="flex flex-col gap-2 max-md:order-5">
-        <SectionHead :title="$t('home.business.check')" />
-        <RouterLink
-          to="/entries"
-          class="flex items-center justify-between border-b border-line py-2.5 text-ink no-underline"
-        >
-          {{ $t('home.business.uncategorised', { n: uncategorised }) }}
-          <span class="text-[15px] text-plum-ink">{{ $t('home.business.look') }}</span>
-        </RouterLink>
-      </section>
+      <UncategorisedNote v-if="isBusiness" class="max-md:order-5" :count="uncategorised" />
     </div>
     <div class="flex flex-col gap-7 max-md:contents">
       <section class="flex flex-col gap-3.5 max-md:order-3">

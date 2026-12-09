@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // A business's month on the brand card (the design's business home): net profit written
-// in, its change from last month, then turnover, costs and margin.
+// in, its change from last month (or, on Wawasan, the span it's compared with), then
+// turnover, costs and margin.
 import { computed } from 'vue'
+import { percentChange } from '@/lib/highlights'
 import { formatMoney } from '@/lib/money'
 
 const props = defineProps<{
@@ -10,14 +12,12 @@ const props = defineProps<{
   income: number
   spending: number
   lastProfit: number | null
+  currency?: string
 }>()
 const profit = computed(() => props.income - props.spending)
 const margin = computed(() => (props.income ? Math.round((profit.value / props.income) * 100) : 0))
 // The change from last month's profit; none when last month made nothing to compare with.
-const change = computed(() => {
-  if (!props.lastProfit) return null
-  return Math.round(((profit.value - props.lastProfit) / Math.abs(props.lastProfit)) * 100)
-})
+const change = computed(() => (props.lastProfit === null ? null : percentChange(profit.value, props.lastProfit)))
 </script>
 
 <template>
@@ -30,18 +30,18 @@ const change = computed(() => {
     </span>
     <span class="relative w-fit">
       <span class="block animate-ink text-[38px] leading-none font-semibold tracking-[-0.02em] md:text-[56px]">
-        {{ formatMoney(profit) }}
+        {{ formatMoney(profit, currency) }}
       </span>
       <span class="pen-nib" />
     </span>
     <div class="flex flex-wrap gap-x-10 gap-y-2 text-[15px] md:text-[17px]">
       <span class="flex flex-col gap-0.5">
         <span class="text-sm text-on-brand-muted">{{ $t('home.business.turnover') }}</span>
-        <span class="text-mint">+{{ formatMoney(income) }}</span>
+        <span class="text-mint">+{{ formatMoney(income, currency) }}</span>
       </span>
       <span class="flex flex-col gap-0.5">
         <span class="text-sm text-on-brand-muted">{{ $t('home.business.costs') }}</span
-        >{{ formatMoney(spending) }}
+        >{{ formatMoney(spending, currency) }}
       </span>
       <span class="flex flex-col gap-0.5">
         <span class="text-sm text-on-brand-muted">{{ $t('home.business.margin') }}</span

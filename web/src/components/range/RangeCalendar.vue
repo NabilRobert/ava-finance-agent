@@ -12,7 +12,7 @@ import {
   periodKey,
   periodTitle,
   shiftMonth,
-  weekdayInitials,
+  weekdayNames,
   yearCells,
   yearMonthCells,
   type DayRange,
@@ -57,7 +57,7 @@ function shifted(page: string, steps: number): string {
 const blocks = computed<CellBlock[]>(() => {
   if (props.grain === 'year') return [{ cells: yearCells(view.value, YEARS_SHOWN) }]
   if (props.grain === 'month') return [{ title: view.value, cells: yearMonthCells(view.value, lang.value) }]
-  const header = weekdayInitials(lang.value)
+  const header = weekdayNames(lang.value)
   return [shifted(view.value, -1), view.value].map((month) => ({
     title: periodTitle(month, 'month', lang.value),
     cells: monthCells(month, lang.value),
