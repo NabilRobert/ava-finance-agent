@@ -3,6 +3,7 @@
 // icon, date, name, amount, category and receipt, in a rounded card, with placeholder rows
 // while a span opens. The name opens the edit drawer, the category its menu, and the receipt
 // column the viewer (D32). An edited entry carries a pencil before its name.
+import { computed } from 'vue'
 import { Pencil } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
@@ -12,15 +13,22 @@ import CategoryIcon from '@/components/CategoryIcon.vue'
 import ScribbleLines from '@/components/ScribbleLines.vue'
 import CategoryCell from './CategoryCell.vue'
 import ReceiptCell from './ReceiptCell.vue'
+import type { Lang } from '@/lib/preferences'
 
 const PLACEHOLDER_ROWS = 6
-// The board's columns: icon 44, date 140 ("07/12/26 · 19:30"), name, amount 140, category,
-// receipt 56. Amounts line up because spending keeps the room a "+" takes.
-const COLUMNS = 'grid grid-cols-[44px_140px_minmax(0,1.5fr)_140px_minmax(0,1fr)_56px] items-center gap-x-4 px-6'
+// The board's columns: icon 44, date 140 ("07/12/26 · 19:30"; 168 in Japanese, board
+// DesktopEntriesJa), name, amount 140, category, receipt 56. Amounts line up because
+// spending keeps the room a "+" takes. Whole class names, so Tailwind finds them.
+const COLUMNS_BY_LANG: Record<Lang, string> = {
+  id: 'grid-cols-[44px_140px_minmax(0,1.5fr)_140px_minmax(0,1fr)_56px]',
+  en: 'grid-cols-[44px_140px_minmax(0,1.5fr)_140px_minmax(0,1fr)_56px]',
+  ja: 'grid-cols-[44px_168px_minmax(0,1.5fr)_140px_minmax(0,1fr)_56px]',
+}
 
 defineProps<{ entries: Entry[]; businessId: string | null; loading?: boolean; highlighted?: string; label?: string }>()
 const emit = defineEmits<{ edit: [entry: Entry]; view: [entry: Entry]; changed: [entry?: Entry] }>()
 const { locale } = useI18n()
+const columns = computed(() => `grid ${COLUMNS_BY_LANG[locale.value as Lang]} items-center gap-x-4 px-6`)
 
 function when(entry: Entry): string {
   const time = entryTime(entry, locale.value as never)
@@ -30,7 +38,7 @@ function when(entry: Entry): string {
 
 <template>
   <div class="card overflow-hidden text-[15px]" role="table" :aria-label="label">
-    <div :class="COLUMNS" class="kicker h-11 bg-sunk" role="row">
+    <div :class="columns" class="kicker h-11 bg-sunk" role="row">
       <span />
       <span role="columnheader">{{ $t('common.date') }}</span>
       <span role="columnheader">{{ $t('common.name') }}</span>
@@ -42,7 +50,7 @@ function when(entry: Entry): string {
       <div
         v-for="row in PLACEHOLDER_ROWS"
         :key="row"
-        :class="COLUMNS"
+        :class="columns"
         class="h-[52px] border-t border-line"
         aria-hidden="true"
       >
@@ -59,7 +67,7 @@ function when(entry: Entry): string {
       <div
         v-for="entry in entries"
         :key="entry.entry_id"
-        :class="COLUMNS"
+        :class="columns"
         class="h-[52px] border-t border-line"
         role="row"
       >

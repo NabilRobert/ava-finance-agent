@@ -5,7 +5,7 @@
 // see. Placeholder rows while a month opens. The name opens the edit drawer, the category
 // its picker, the receipt the viewer (D32). Ask's sources reuse it without the receipt.
 import { Pencil } from 'lucide-vue-next'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
 import { entryTime, numericDate } from '@/lib/month'
@@ -13,16 +13,25 @@ import type { Entry } from '@/lib/types'
 import ScribbleLines from '@/components/ScribbleLines.vue'
 import CategoryCell from './CategoryCell.vue'
 import ReceiptCell from './ReceiptCell.vue'
+import type { Lang } from '@/lib/preferences'
 
 const PLACEHOLDER_ROWS = 6
-// The board's columns: date 76 (pinned), name 150, amount 104, category 132, receipt 52.
-const COLUMNS = 'grid grid-cols-[76px_150px_104px_132px_52px] items-center'
+// The board's columns: date 76 (pinned), name 150, amount 104, category 132, receipt 52 (64
+// in English, where the header reads "Receipt": board EntriesEn). Whole class names, so
+// Tailwind finds them; the table's least width is their sum.
+const COLUMNS_BY_LANG: Record<Lang, { grid: string; width: string }> = {
+  id: { grid: 'grid-cols-[76px_150px_104px_132px_52px]', width: 'min-w-[514px]' },
+  en: { grid: 'grid-cols-[76px_150px_104px_132px_64px]', width: 'min-w-[526px]' },
+  ja: { grid: 'grid-cols-[76px_150px_104px_132px_52px]', width: 'min-w-[514px]' },
+}
 const PINNED = 'sticky left-0 z-[1] flex flex-col justify-center self-stretch pl-3.5 shadow-[1px_0_0_var(--line)]'
 const EDGE_SLACK_PX = 2 // a scroll this close to the end counts as at the end
 
 defineProps<{ entries: Entry[]; businessId: string | null; loading?: boolean; highlighted?: string; label: string }>()
 const emit = defineEmits<{ edit: [entry: Entry]; view: [entry: Entry]; changed: [entry?: Entry] }>()
 const { locale } = useI18n()
+const layout = computed(() => COLUMNS_BY_LANG[locale.value as Lang])
+const columns = computed(() => `grid ${layout.value.grid} items-center`)
 const scroller = ref<HTMLElement | null>(null)
 const hasMoreRight = ref(true)
 
@@ -45,8 +54,8 @@ onMounted(measure)
       tabindex="0"
       @scroll="measure"
     >
-      <div class="min-w-[514px]" role="table">
-        <div :class="COLUMNS" class="kicker h-[34px] bg-sunk text-[11px]" role="row">
+      <div :class="layout.width" role="table">
+        <div :class="columns" class="kicker h-[34px] bg-sunk text-[11px]" role="row">
           <span :class="PINNED" class="bg-sunk" role="columnheader">{{ $t('entries.dateShort') }}</span>
           <span class="pl-3" role="columnheader">{{ $t('entries.entry') }}</span>
           <span class="pl-[23px]" role="columnheader">{{ $t('common.amount') }}</span>
@@ -57,7 +66,7 @@ onMounted(measure)
           <div
             v-for="row in PLACEHOLDER_ROWS"
             :key="row"
-            :class="COLUMNS"
+            :class="columns"
             class="min-h-[52px] border-t border-line"
             aria-hidden="true"
           >
@@ -73,7 +82,7 @@ onMounted(measure)
           <div
             v-for="entry in entries"
             :key="entry.entry_id"
-            :class="COLUMNS"
+            :class="columns"
             class="min-h-[52px] border-t border-line"
             role="row"
           >
