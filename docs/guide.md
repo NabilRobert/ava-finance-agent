@@ -574,34 +574,28 @@ flowchart TD
    so reloading `/entries` works. The browser asks for `index.html` again on
    every visit (`no-cache`), so it never runs an old build after a deploy;
    the built files in `assets/` are named by their content and kept for good.
-8. **The look** (`web/src/style.css`, from the Claude Design proposal):
-   "a quiet ledger, set in type". One serif (Source Serif 4, bundled with
-   `@fontsource`), 2px corners, the palette's five colours and the tokens the
-   design adds (`page`, `card`, `sunk`, `ink`, `muted`, `line`, `other`).
-   Light and dark follow the device unless Account sets `data-theme` on
-   `<html>` (`web/src/lib/preferences.ts`). Buttons are stamps: `btn` with
-   `btn-primary`, `btn-plum`, `btn-quiet` or `btn-danger`; `field` and
-   `kicker` too. The base rules sit in `@layer base`, so a utility on an
-   element always wins. Components use these names, never a colour of their
-   own; each category has one colour (`web/src/lib/categories.ts`).
-   A second theme, **MOT** (`web/src/theme-mot.css`), is picked on Account
-   (`web/src/components/account/StyleRow.vue`): it sets `data-style="mot"`
-   on `<html>` (`web/src/lib/preferences.ts: applyStyle`) and gives the same
-   tokens a poster palette (navy, cream, crimson, gold, teal), with its own
-   light and dark, a flat halftone background, headings in a heavy poster
-   slab (Alfa Slab One, via `@fontsource`; Japanese keeps the Mincho) and its
-   own favicon. Its logo
-   is the same kite in front of a gold sun with crimson stripes
-   (`web/src/components/AvaKite.vue`); the classic theme leaves the sun's
-   colours unset, so its kite looks as before. Content sits straight on the
-   page's pattern, as the boards draw it (`web/src/pattern.css`); the phone's More page is solid throughout, like
-   the sidebar it stands in for (`SOLID_PAGES` in `AppShell.vue`).
-   A third theme, **DUN** (`web/src/theme-dun.css`, `data-style="dun"`), gives
-   the tokens a desert palette of spice and sand: dark brown for the brand,
-   spice orange for the accent, blue for income, sand and bone by day and
-   cocoa at night, a background of wind ripples, and the kite in front of a
-   spice sun with rust stripes (`web/public/favicon-dun.svg`). The themes
-   the Account page offers, in order, are `STYLES` in `preferences.ts`.
+8. **The look** (the redesign's boards, D50): four themes in one set of components.
+   Every component reads token names (`--page`, `--card`, `--sunk`, `--ink`,
+   `--muted`, `--line`, `--color-brand`, `--color-plum` for the accent, the six
+   `--cat-*-tint` and `--cat-*-ink` pairs, `--shadow-card` and so on), never a
+   colour of its own. Each theme gives them values, light and dark:
+   **MOT** (navy, crimson and gold on cream; the default), **DUN** (spice and
+   sand, wind ripples that drift), **DDO** (cloak greens, plum and gold) and
+   **FF4** (sky blue, deep blue and orange, stars that sparkle). The theme
+   files `web/src/theme-<name>.css` are generated from one table,
+   `web/scripts/make_themes.py`; `web/tests/contrast.test.ts` checks every
+   text pairing in every theme and mode against WCAG AA. MOT is bundled; the
+   others load when picked (`web/src/lib/themes.ts: loadStyle`), as do English
+   and Japanese (`web/src/i18n/index.ts: loadLanguage`), so a first visit loads
+   less. Account picks the theme (`components/account/StyleRow.vue`, which
+   sets `data-style` on `<html>`) and light or dark (`data-theme`;
+   `web/src/lib/preferences.ts`). Each theme has its fonts (display, label,
+   wordmark) and its tile, drawn as inline SVG: the page sits on the tile and
+   the brand card (`bg-pattern-brand`, `web/src/pattern.css`) on a stronger
+   copy. Buttons are `btn` with `btn-primary`, `btn-plum`, `btn-quiet` or
+   `btn-danger`; `card`, `field`, `chip` and `kicker` are the other shared
+   shapes (`style.css`). Each category has one colour and icon
+   (`web/src/lib/categories.ts: lookOf`).
    **Home** (`web/src/pages/HomePage.vue`) follows the boards Main,
    BusinessHome and Desktop. On a phone the brand header leads
    (`components/home/HomeHero.vue`, its row `GreetingRow.vue`, the bell opening
@@ -620,6 +614,26 @@ flowchart TD
    page reads `GET /api/entries` for that span (`lib/entries.ts: loadRange`).
    "Every month" starts at the oldest entry's day. An empty span shows
    `EmptyState.vue`; a failed load shows `ErrorState.vue` over a greyed table.
+   **Wawasan** (`web/src/pages/InsightsPage.vue`) shows any span: the chart
+   (`components/insights/SpanChart.vue`) has its own Hari/Bulan/Tahun switch,
+   which moves the span so the bars read at that grain
+   (`lib/dateRange.ts: rangeForGrain`; by year, everything since the first
+   entry). Its data loads through `lib/spanChart.ts: useSpanChart`.
+   **Usaha** (`pages/BusinessesPage.vue`): the admin makes a business on the
+   brand card (`components/businesses/BusinessCreate.vue`), the rows show each
+   business with the person's place in it (`BusinessRow.vue`,
+   `lib/businessLook.ts`) and an owner's invite link (`InviteLink.vue`).
+   **Admin** (`pages/AdminPage.vue`, state in `lib/approvals.ts`): the pending
+   count (`components/admin/PendingHero.vue`), the queue (`ApprovalList.vue`,
+   where a decision Ava refused keeps its row with "Coba lagi"), the people
+   approved, and on a desktop the graders and Proses Yosan's last 7 days.
+   **Proses Yosan** (`pages/ActivityPage.vue`): the filters
+   (`components/admin/ActivityFilters.vue`), people as cards, the stories
+   (`RequestRow.vue`), and a story in full (`RequestStory.vue`), opened in its
+   card on a phone and in a panel beside the list on a desktop
+   (`RequestPanel.vue`); what a story says about itself is
+   `lib/requestFacts.ts`. Anything Yosan couldn't do is said on the boards'
+   alert note (`components/ProblemNote.vue`).
 9. **The words** (`web/src/i18n/`): Indonesian first, then English and
    Japanese as the switch (vue-i18n, D41). Each language has three files: `id/app.ts` (navigation, the
    frame, buttons, drafts, sign-in), `id/pages.ts` (each page's words) and
@@ -630,7 +644,16 @@ flowchart TD
    `web/src/lib/preferences.ts`. Japanese is set by the `:lang(ja)` rules in
    `style.css`: a Mincho serif, phrase line breaks, no italics. A failed call is worded by
    `web/src/lib/failure.ts: failureMessage`.
-10. **The motion** (`web/src/motion.css`, `drawer.css`): the redesign's boards. Arriving on
+10. **The motion** (`web/src/motion.css`, `chart-motion.css`, `interaction.css`,
+    `drawer.css`): the redesign's boards. Every control answers a press (it sinks and a
+    ripple spreads) and, with a mouse, a hover (`interaction.css`). Charts grow and draw
+    in, and move to a new state rather than jumping: a hidden category's slice shrinks,
+    Batang/Garis replays, a picked bar recolours (`chart-motion.css`). Totals load as
+    rolling zeros and roll to the real figure (`OdometerAmount.vue` `isLoading`,
+    `lib/money.ts: loadingAmount`). A new filter or span loads quietly: what's shown
+    stays, dimmed (`refreshing`), until the new figures arrive, so a page never looks
+    reloaded; Catatan's rows then fade in or slide into place (Vue's `TransitionGroup`,
+    `close-gap-*`). Arriving on
     a page, each block rises in 50ms after the one before (`pg-rise`); on a phone a page
     reached from More slides in from the right (`pg-push`, `main[data-push]` in
     `AppShell.vue`), and Ask, whose text box is fixed inside, only fades (`data-still`).
@@ -1005,7 +1028,11 @@ flowchart LR
 | Target | One of the dbt profile's warehouses: `local` (DuckDB) or `bigquery` | `transform/profiles.yml` |
 | Terraform | Files that describe cloud resources; `terraform apply` makes the cloud match them | `ops/terraform/` |
 | Design token | A named colour or size (`brand`, `card`, `muted`…) that every component uses instead of a raw value, so the look changes in one file | `web/src/style.css` |
-| Theme (style) | A whole set of token values: the classic ledger, MOT or DUN. Separate from light or dark; each theme has both | `web/src/theme-mot.css`, `web/src/theme-dun.css`, `web/src/lib/preferences.ts` |
+| Theme (style) | A whole set of token values: MOT, DUN, DDO or FF4. Separate from light or dark; each theme has both. Generated from one table | `web/scripts/make_themes.py`, `web/src/theme-*.css`, `web/src/lib/themes.ts` |
+| Board | One screen of the redesign, as drawn on the design canvas ("board SetupSuccess"); components name the boards they follow | the canvas; each component's header |
+| Loading zeros | A total still loading shows as ten rolling zeros, then rolls to its real figure | `web/src/components/OdometerAmount.vue`, `web/src/lib/money.ts: loadingAmount` |
+| Quiet load | Loading a new filter or span while the old figures stay on screen, dimmed, so the page never looks reloaded | `web/src/lib/spanChart.ts`, `web/src/pages/EntriesPage.vue: load` |
+| Contrast check | The test that every text pairing in every theme and mode meets WCAG AA | `web/tests/contrast.test.ts` |
 | i18n | Internationalisation: every word on screen comes from a message file, one per language, so switching language swaps the file | `web/src/i18n/` |
 | Answer languages | English, Indonesian and Japanese, the only languages Yosan answers in; a question clearly in another is refused as `unsupported_language` before the model runs (D41) | `src/ava/languages.py` |
 | Lines | One record of everything the bot says to a person, per language; picked from Telegram's language for the person (D41) | `src/bot/lines.py`, `src/bot/replies.py: lines_for` |
@@ -1152,8 +1179,10 @@ flowchart LR
 - **Add an interface language:** a folder in `web/src/i18n/` typed against `id/`,
   its code in `Lang`, `LANGS` and `LOCALES` (`web/src/lib/preferences.ts`) and in
   `messages` (`web/src/i18n/index.ts`).
-- **Change a motion:** `web/src/motion.css` (durations are the `--dur-*`
-  tokens in `style.css`); the page turn is in `page-turn.css`.
+- **Change a motion:** `web/src/motion.css` (page arrival, success, empty and
+  error states), `chart-motion.css` (charts), `interaction.css` (press, ripple,
+  hover) or `drawer.css` (sheets and drawers); durations are the `--dur-*`
+  tokens in `style.css`. Each keeps a still version for reduced motion.
 - **Change what can be edited on a saved entry:** `EntryChanges` in
   `src/ava/entry_changes.py`, `EntryChangeBody` in `src/ava/api_entries.py` and
   `src/web/routes_entries.py`, and the fields in
@@ -1205,14 +1234,18 @@ flowchart LR
   `web/src/lib/receipts.ts` (`MAX_RECEIPTS`, `MAX_RECEIPT_BYTES`).
 - **Change how an opened receipt is sent** (headers, inline or download):
   `SAFE_FILE_HEADERS` and `open_file` in `src/ava/api_receipts.py`.
-- **Change a colour:** only in `web/src/style.css` (light, then both dark
-  blocks), or in `web/src/theme-mot.css` or `theme-dun.css` for the MOT or DUN
-  theme (the same three blocks); a category's colour is in `web/src/lib/categories.ts`.
-- **Add a theme:** a `theme-<name>.css` beside `theme-mot.css`, imported in
-  `style.css`, giving the tokens new values under `:root[data-style='<name>']`;
-  then its name in `Style`, `STYLES` and `FAVICONS` (`web/src/lib/preferences.ts`),
-  a `web/public/favicon-<name>.svg`, and its label in `account.styles` in each
-  language.
+- **Change a colour:** in the theme's table in `web/scripts/make_themes.py`
+  (`THEMES` for the roles, `CATS` for the category chips), then
+  `python3 web/scripts/make_themes.py web/src` and
+  `npx prettier --write web/src/theme-*.css`; `web/tests/contrast.test.ts`
+  fails if a text pairing drops below WCAG AA. Which colour each category takes is
+  in `web/src/lib/categories.ts`.
+- **Add a theme:** its row in each table of `web/scripts/make_themes.py`
+  (`THEMES`, `CATS`, `FONTS`, `TILES`, `HEADERS`) and its name in the list it
+  writes; its name in `Style`, `STYLES` and `FAVICONS`
+  (`web/src/lib/preferences.ts`) and in `web/src/lib/themes.ts` (loaded when
+  picked), a `web/public/favicon-<name>.svg`, its label in `account.styles` in
+  each language, and the theme in `THEME_CSS` in `web/tests/contrast.test.ts`.
 - **Change how long a sign-in or a session lasts:** `MAX_LOGIN_AGE` in
   `src/web/login.py`, `SESSION_MAX_AGE_SECONDS` in `src/web/app.py`; invite
   links: `INVITE_LIFETIME` in `src/ava/businesses.py`.
