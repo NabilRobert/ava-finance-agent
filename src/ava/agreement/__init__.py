@@ -1,9 +1,11 @@
 """Ava's user agreement (D35): its versions, and its text with the operator filled in.
 
 A person accepts the agreement before Ava keeps anything about them. Each version
-has a number and says whether it needs fresh acceptance: a change to how data is
-used does, a typo fix doesn't. A person is let in when they accepted the newest
-version that needs acceptance, or a later one.
+has a number and says whether it needs fresh acceptance. From v5 the text itself says
+when (D49): a new kind of data, a new recipient, a new operator or country does; any
+other change is announced once (What's new, a bot message) and marked
+`needs_acceptance=False`; a feature that uses data in a new way ships switched off. A
+person is let in when they accepted the newest version that needs acceptance, or a later one.
 
 The texts live beside this file, one Markdown file per version and language
 (`texts/v1.id.md`). Indonesian is binding; English and Japanese (from version 2, D41)
@@ -41,7 +43,9 @@ VERSIONS = (
     AgreementVersion(3, needs_acceptance=True),
     # The admin may fix a saved entry's fields, and the person is told each time (D33).
     AgreementVersion(4, needs_acceptance=True),
-    # The operator sees each person's Telegram name and @username, not only while they wait (D48).
+    # The operator sees each person's Telegram name and @username, not only while they wait
+    # (D48); the model's category guess is stated; and the change rules (D49): only a new kind
+    # of data, a new recipient, operator or country needs acceptance again.
     AgreementVersion(5, needs_acceptance=True),
 )
 CURRENT_VERSION = VERSIONS[-1].number

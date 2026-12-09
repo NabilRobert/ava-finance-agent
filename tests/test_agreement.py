@@ -246,3 +246,38 @@ def test_each_text_states_its_own_version() -> None:
         stated = STATED_VERSION.search(text_file.read_text(encoding="utf-8"))
         assert stated is not None, text_file.name
         assert int(stated[1]) == file_version, text_file.name
+
+
+# What v5 must say in every language (D49): the model's category guess, the switched-off
+# optional features, and when people are asked to accept again.
+STATED_IN_EACH_LANGUAGE = {
+    "id": ("menebak kategorinya", "### Fitur pilihan", "Membaca struk", "Google Sheets"),
+    "en": ("to guess it", "### Optional features", "Reading receipts", "Google Sheets"),
+    "ja": (
+        "カテゴリを推測する",
+        "### オプション機能",
+        "レシートの読み取り",
+        "Google スプレッドシート",
+    ),
+}
+# Each language's heading for the change rules, and a word only the new rules use.
+CHANGE_RULES = {
+    "id": ("### Perubahan perjanjian ini", "negara"),
+    "en": ("### Changes to this agreement", "country"),
+    "ja": ("### この規約の変更", "国"),
+}
+
+
+def test_the_agreement_states_the_category_guess_and_the_optional_features() -> None:
+    for language, phrases in STATED_IN_EACH_LANGUAGE.items():
+        text = (TEXTS_DIR / f"v{CURRENT_VERSION}.{language}.md").read_text(encoding="utf-8")
+        missing = [phrase for phrase in phrases if phrase not in text]
+        assert missing == [], f"v{CURRENT_VERSION}.{language}.md lacks {missing}"
+
+
+def test_the_agreement_says_when_people_are_asked_to_accept_again() -> None:
+    for language, (heading, word) in CHANGE_RULES.items():
+        text = (TEXTS_DIR / f"v{CURRENT_VERSION}.{language}.md").read_text(encoding="utf-8")
+        _before, _heading, after = text.partition(heading)
+        section, _next, _rest = after.partition("###")
+        assert word in section, language

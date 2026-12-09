@@ -35,7 +35,8 @@ SUMMARY = {
         "• Yosan menyimpan transaksi yang Anda simpan, foto struk (terenkripsi, hanya untuk "
         "Anda), serta ID dan nama Telegram Anda.\n"
         "• Pertanyaan Anda dan transaksi yang dipakai untuk menjawabnya dikirim ke SumoPod "
-        "(model AI), mungkin di luar Indonesia. Foto tidak pernah.\n"
+        "(model AI), mungkin di luar Indonesia, begitu juga nama transaksi yang kategorinya "
+        "perlu ditebak. Foto tidak, kecuali Anda menyalakan pembacaan struk.\n"
         "• Pengelola melihat nama Telegram dan @username Anda, agar tahu siapa yang memakai "
         "Yosan. Untuk memperbaiki masalah, pengelola bisa melihat pesan Anda, balasan Yosan, "
         "dan transaksi Anda di halaman admin. Foto dan berkas tidak.\n"
@@ -53,7 +54,8 @@ SUMMARY = {
         "• Yosan keeps the entries you save, receipt photos (encrypted, only for you) and "
         "your Telegram id and name.\n"
         "• Your questions and the entries used to answer them go to SumoPod (an AI model), "
-        "possibly outside Indonesia. Photos never do.\n"
+        "possibly outside Indonesia, and so does an entry's name when its category needs "
+        "guessing. Photos don't, unless you switch on receipt reading.\n"
         "• The operator sees your Telegram name and @username, to know who uses Yosan. To "
         "fix problems, they can see your messages, Yosan's replies and your entries on the "
         "admin page. Not your photos or files.\n"
@@ -72,7 +74,8 @@ SUMMARY = {
         "• Yosan は、あなたが保存した記録、レシートの写真（暗号化され、あなたにだけ表示）、"
         "Telegram の ID と名前を保管します。\n"
         "• 質問と、その回答に使う記録は SumoPod（AI モデル）に送られ、インドネシア国外で"
-        "処理されることがあります。写真が送られることはありません。\n"
+        "処理されることがあります。カテゴリを推測する必要がある記録の名前も送られます。"
+        "写真は、レシートの読み取りをオンにしない限り送られません。\n"
         "• 誰が使っているかを知るため、運営者にはあなたの Telegram の名前と @ユーザー名が"
         "表示されます。問題を直すため、運営者は管理画面であなたのメッセージ、Yosan の返信、"
         "記録を見ることがあります。写真とファイルは含まれません。\n"
@@ -96,12 +99,15 @@ RENEWED = {
 }
 CHANGES: dict[int, dict[Language, str]] = {
     5: {
-        "id": "Baru: pengelola melihat nama Telegram dan @username Anda, agar tahu siapa yang "
-        "memakai Yosan. Pengguna lain tidak.",
-        "en": "New: the operator sees your Telegram name and @username, to know who uses "
-        "Yosan. Other people don't.",
-        "ja": "新しい点：誰が使っているかを知るため、運営者にあなたの Telegram の名前と"
-        "@ユーザー名が表示されます。ほかの利用者には表示されません。",
+        "id": "Baru: pengelola melihat nama Telegram dan @username Anda. Ke depan, Yosan "
+        "hanya meminta persetujuan lagi untuk perubahan besar; fitur baru yang memakai data "
+        "dengan cara baru mati sampai Anda menyalakannya.",
+        "en": "New: the operator sees your Telegram name and @username. From now on, Yosan "
+        "asks again only for big changes; a new feature that uses data in a new way stays "
+        "off until you switch it on.",
+        "ja": "新しい点：運営者にあなたの Telegram の名前と @ユーザー名が表示されます。今後、"
+        "もう一度同意をお願いするのは大きな変更のときだけです。データを新しい方法で使う"
+        "新機能は、オンにするまでオフのままです。",
     },
     4: {
         "id": "Baru: jika Yosan salah membaca transaksi, pengelola boleh memperbaikinya, dan "
