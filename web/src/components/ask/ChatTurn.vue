@@ -8,11 +8,13 @@ import { FileText } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { citedEntryIds } from '@/lib/citations'
 import type { ChatTurn } from '@/lib/chat'
+import type { Rating } from '@/lib/chatThread'
 import { receiptUrl } from '@/lib/receipts'
 import type { SavedEntry } from '@/lib/types'
 import DraftCard from '@/components/DraftCard.vue'
 import NoteBox from '@/components/NoteBox.vue'
 import AnswerBody from './AnswerBody.vue'
+import AnswerRating from './AnswerRating.vue'
 import AnswerSources from './AnswerSources.vue'
 import AvaMark from './AvaMark.vue'
 
@@ -20,7 +22,7 @@ const DOT_DELAYS = ['0s', '0.2s', '0.4s']
 
 // waiting: Ava is on it but nothing has come back yet.
 const props = defineProps<{ turn: ChatTurn; waiting?: boolean; businessId: string | null }>()
-defineEmits<{ saved: [entry: SavedEntry]; discarded: [] }>()
+defineEmits<{ saved: [entry: SavedEntry]; discarded: []; rate: [rating: Rating] }>()
 const sources = computed(() => citedEntryIds(props.turn.answer))
 const hasReply = computed(() =>
   Boolean(
@@ -96,6 +98,12 @@ const hasReply = computed(() =>
           <AnswerBody :answer="turn.answer" :is-done="turn.isDone" />
           <AnswerSources v-if="turn.isDone && sources.length" :ids="sources" :business-id="businessId" />
         </div>
+        <AnswerRating
+          v-if="turn.answer && turn.isDone && turn.requestId"
+          :rating="turn.rating"
+          :is-failed="turn.isRatingFailed"
+          @rate="$emit('rate', $event)"
+        />
         <p v-if="turn.refusal" class="m-0 text-[17px] leading-normal">
           <i class="text-muted">{{ $t('common.refusedLabel') }}</i> {{ turn.refusal }}
         </p>
