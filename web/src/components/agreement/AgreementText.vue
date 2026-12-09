@@ -1,24 +1,26 @@
 <script setup lang="ts">
 // The agreement's text as elements (D35): headings, paragraphs and lists, with bold spans.
-// Read from Markdown by lib/agreement.ts; nothing is set as HTML.
+// Read from Markdown by lib/agreement.ts; nothing is set as HTML. Headings carry anchors, so
+// the Terms page's table of contents can link to them.
 import { computed } from 'vue'
-import { readAgreement, spansOf } from '@/lib/agreement'
+import { headingId, readAgreement, spansOf } from '@/lib/agreement'
 
 const props = defineProps<{ text: string }>()
 const blocks = computed(() => readAgreement(props.text))
 const HEADING_CLASS: Record<number, string> = {
-  1: 'text-[26px] font-semibold tracking-[-0.01em]',
-  2: 'mt-3 text-xl font-semibold text-brand-ink',
-  3: 'mt-1 text-base font-semibold',
+  1: 'font-display text-[28px] leading-tight md:text-[34px]',
+  2: 'mt-4 scroll-mt-6 font-display text-[22px] leading-tight text-brand-ink',
+  3: 'mt-1 scroll-mt-6 text-base font-bold',
 }
 </script>
 
 <template>
-  <div class="flex flex-col gap-3 text-[15px] leading-relaxed">
+  <div class="flex flex-col gap-3 text-[15px] leading-[1.65]">
     <template v-for="(block, index) in blocks" :key="index">
       <component
         :is="`h${block.level + 1}`"
         v-if="block.kind === 'heading'"
+        :id="block.level > 1 ? headingId(block.text) : undefined"
         :class="['m-0', HEADING_CLASS[block.level]]"
       >
         {{ block.text }}
