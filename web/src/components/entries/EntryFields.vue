@@ -5,14 +5,16 @@
 // the kind offers that kind's categories. Shared by the person's edit drawer and the admin's
 // fix drawer, which can't change the kind.
 import { ChevronDown, ChevronRight } from 'lucide-vue-next'
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { categoriesFor } from '@/lib/categories'
 import type { EditedEntry } from '@/lib/entryForm'
 import { currencySymbol } from '@/lib/money'
 import CategoryIcon from '@/components/CategoryIcon.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
-import CategoryPickerSheet from './CategoryPickerSheet.vue'
+
+// Loaded when first shown (opened on demand), so the page itself loads less.
+const CategoryPickerSheet = defineAsyncComponent(() => import('./CategoryPickerSheet.vue'))
 
 const { currency, canChangeKind = true } = defineProps<{ currency: string; canChangeKind?: boolean }>()
 const edited = defineModel<EditedEntry>({ required: true })

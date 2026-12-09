@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // An entry's category as a button: on a desktop it opens the menu under the chip, on a
 // phone the sheet from the bottom. Either one reports the moved entry.
-import { ref } from 'vue'
+import { defineAsyncComponent, ref } from 'vue'
 import type { Entry } from '@/lib/types'
 import CategoryChip from './CategoryChip.vue'
 import CategoryMenu from './CategoryMenu.vue'
-import CategorySheet from './CategorySheet.vue'
+
+// Loaded when first shown (opened on demand), so the page itself loads less.
+const CategorySheet = defineAsyncComponent(() => import('./CategorySheet.vue'))
 
 const DESKTOP = '(min-width: 768px)'
 

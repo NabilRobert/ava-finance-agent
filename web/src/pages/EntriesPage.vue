@@ -5,7 +5,7 @@
 // moved to another category, and its receipts viewed (D32). Each row shows its own
 // currency; the totals show one, picked on the Rp / ¥ switch (D39).
 import { ChevronsRight, Plus } from 'lucide-vue-next'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { currenciesIn, shownCurrency } from '@/lib/currency'
 import { monthName, rangeLabel } from '@/lib/dates'
@@ -18,11 +18,14 @@ import { session } from '@/lib/session'
 import type { Entry, EntryList } from '@/lib/types'
 import EmptyState from '@/components/EmptyState.vue'
 import EntryCards from '@/components/entries/EntryCards.vue'
-import EntryDrawer from '@/components/entries/EntryDrawer.vue'
 import EntryFilters, { type Direction, type EntryCounts } from '@/components/entries/EntryFilters.vue'
 import EntryTable from '@/components/entries/EntryTable.vue'
 import ErrorState from '@/components/ErrorState.vue'
-import ReceiptViewer from '@/components/receipts/ReceiptViewer.vue'
+
+// Loaded when first shown (opened on demand), so the page itself loads less.
+const EntryDrawer = defineAsyncComponent(() => import('@/components/entries/EntryDrawer.vue'))
+// Loaded when first shown (opened on demand), so the page itself loads less.
+const ReceiptViewer = defineAsyncComponent(() => import('@/components/receipts/ReceiptViewer.vue'))
 
 const UNPLACED = 'Lainnya' // where entries without a category are counted (D31)
 

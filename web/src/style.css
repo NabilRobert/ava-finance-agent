@@ -2,10 +2,7 @@
 @import './motion.css';
 @import './drawer.css';
 @import './pattern.css';
-@import './theme-mot.css';
-@import './theme-dun.css';
-@import './theme-ddo.css';
-@import './theme-ff4.css';
+@import './theme-mot.css'; /* the others load when picked: lib/themes.ts */
 
 /*
   Yosan's look: four themes (MOT, DUN, DDO, FF4), each with light and dark, set by one switch.

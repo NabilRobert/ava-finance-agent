@@ -1,6 +1,6 @@
 // The themes (MOT, DUN, DDO, FF4): the Account page's theme row, what it remembers, and the logo.
-import { mount } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import AvaKite from '@/components/AvaKite.vue'
 import StyleRow from '@/components/account/StyleRow.vue'
@@ -36,9 +36,11 @@ describe('the theme', () => {
     expect(names).toEqual(['MOT', 'DUN', 'DDO', 'FF4'])
   })
 
-  it('picking a theme marks the page, swaps the icon and is remembered', async () => {
+  it('picking a theme loads it, then marks the page, swaps the icon and is remembered', async () => {
     for (const [index, style] of ['dun', 'ddo', 'ff4', 'mot'].entries()) {
       await mount(StyleRow).findAll('[role=radio]')[(index + 1) % 4]!.trigger('click')
+      await flushPromises() // the theme's tokens load first (lib/themes.ts)
+      await vi.dynamicImportSettled()
       expect(document.documentElement.dataset.style).toBe(style)
       expect(favicon().getAttribute('href')).toBe(`/favicon-${style}.svg`)
       expect(savedStyle()).toBe(style)

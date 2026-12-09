@@ -5,7 +5,7 @@
 // from More starts with a round back button to it (boards Wawasan, Businesses, Activity…).
 // After an update, "what's new" opens once (WhatsNew).
 import { ArrowLeft } from 'lucide-vue-next'
-import { computed, onMounted } from 'vue'
+import { computed, defineAsyncComponent, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { greetingKey, longDate } from '@/lib/dates'
@@ -13,10 +13,12 @@ import { BOTTOM_BAR, MORE, SIDEBAR, pagesFor, type Viewer } from '@/lib/pages'
 import { firstName } from '@/lib/person'
 import { session, usableBusinesses } from '@/lib/session'
 import { LATEST, closeWhatsNew, showIfNew, whatsNew } from '@/lib/whatsNew'
-import WhatsNew from '@/components/WhatsNew.vue'
 import BottomNav from './BottomNav.vue'
 import ScopeSwitch from './ScopeSwitch.vue'
 import SideNav from './SideNav.vue'
+
+// Loaded when first shown (shown only after an update or when asked for), so the page itself loads less.
+const WhatsNew = defineAsyncComponent(() => import('@/components/WhatsNew.vue'))
 
 const TITLE_KEYS: Record<string, string> = { admin: 'admin.title' }
 // Pages whose phone design has no page title (Home and Ask draw their own).

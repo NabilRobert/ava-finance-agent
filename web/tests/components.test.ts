@@ -266,6 +266,8 @@ describe('deleting my data', () => {
     vi.mocked(api.postJson).mockResolvedValue({ delete_after: '2026-12-08T05:00:00Z' })
     const card = mount(DeleteMyData, IN_PLACE)
     await card.get('[data-test=delete-my-data]').trigger('click')
+    await vi.dynamicImportSettled() // the dialog loads when first opened
+    await flushPromises()
     expect(api.postJson).not.toHaveBeenCalled()
     expect(card.text()).toContain('Delete your data?')
     await card.get('[data-test=confirm-delete]').trigger('click')

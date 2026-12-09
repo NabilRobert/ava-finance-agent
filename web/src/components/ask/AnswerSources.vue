@@ -5,7 +5,7 @@
 // (board Ask), so its category and receipt work as they do there. The rows are found among
 // the newest entries; an older one is still counted (D32).
 import { ChevronDown, FileSearch, Lock } from 'lucide-vue-next'
-import { computed, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { getJson } from '@/lib/api'
@@ -13,7 +13,9 @@ import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
 import type { Entry, EntryList } from '@/lib/types'
 import EntryCards from '@/components/entries/EntryCards.vue'
-import ReceiptViewer from '@/components/receipts/ReceiptViewer.vue'
+
+// Loaded when first shown (opened on demand), so the page itself loads less.
+const ReceiptViewer = defineAsyncComponent(() => import('@/components/receipts/ReceiptViewer.vue'))
 
 const props = defineProps<{ ids: string[]; businessId: string | null }>()
 const { locale } = useI18n()

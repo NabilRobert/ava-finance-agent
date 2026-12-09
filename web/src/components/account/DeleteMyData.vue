@@ -4,11 +4,13 @@
 // that place on a desktop; a phone shows it at the top of Account instead. After an undo,
 // "Dibatalkan: datamu tetap ada." shows here.
 import { ChevronRight, FileText, Trash2 } from 'lucide-vue-next'
-import { ref } from 'vue'
+import { defineAsyncComponent, ref } from 'vue'
 import { useDeletion } from '@/lib/deletion'
 import StatusToast from '@/components/StatusToast.vue'
-import DeleteMyDataDialog from './DeleteMyDataDialog.vue'
 import DeletionPending from './DeletionPending.vue'
+
+// Loaded when first shown (opened on demand), so the page itself loads less.
+const DeleteMyDataDialog = defineAsyncComponent(() => import('./DeleteMyDataDialog.vue'))
 
 const { deleteAfter, isJustUndone } = useDeletion()
 const isAsking = ref(false)

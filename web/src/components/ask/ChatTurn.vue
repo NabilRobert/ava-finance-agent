@@ -5,7 +5,7 @@
 // ("Aku catat ini?") and what became of it, or a quiet note. A "Topik baru" marker is a
 // line across the thread instead (D37).
 import { FileText } from 'lucide-vue-next'
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { citedEntryIds } from '@/lib/citations'
 import type { ChatTurn } from '@/lib/chat'
 import type { Rating } from '@/lib/chatThread'
@@ -13,10 +13,12 @@ import { receiptUrl } from '@/lib/receipts'
 import type { SavedEntry } from '@/lib/types'
 import DraftCard from '@/components/DraftCard.vue'
 import NoteBox from '@/components/NoteBox.vue'
-import AnswerBody from './AnswerBody.vue'
 import AnswerRating from './AnswerRating.vue'
 import AnswerSources from './AnswerSources.vue'
 import AvaMark from './AvaMark.vue'
+
+// Loaded when first shown (the answer's reader brings markdown-it (about 100 kB): loaded with the first answer), so the page itself loads less.
+const AnswerBody = defineAsyncComponent(() => import('./AnswerBody.vue'))
 
 const DOT_DELAYS = ['0s', '0.2s', '0.4s']
 

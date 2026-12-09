@@ -1,0 +1,15 @@
+// The themes' token files (theme-<name>.css). MOT is built into the main stylesheet: it is
+// the default and the fallback. DUN, DDO and FF4 load when first picked (FF4's sparkling
+// stars alone are about 100 kB), so a browser downloads only the theme it shows. main.ts
+// loads the saved one before the app appears, so it never flashes MOT first.
+import type { Style } from './preferences'
+
+const LOADERS: Record<Exclude<Style, 'mot'>, () => Promise<unknown>> = {
+  dun: () => import('../theme-dun.css'),
+  ddo: () => import('../theme-ddo.css'),
+  ff4: () => import('../theme-ff4.css'),
+}
+
+export async function loadStyle(style: Style): Promise<void> {
+  if (style !== 'mot') await LOADERS[style]()
+}

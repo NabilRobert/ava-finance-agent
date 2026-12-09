@@ -4,6 +4,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { applyStyle, savedStyle, STYLES, type Style } from '@/lib/preferences'
+import { loadStyle } from '@/lib/themes'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import SettingRow from './SettingRow.vue'
 
@@ -11,8 +12,9 @@ const { t } = useI18n()
 const style = ref<Style>(savedStyle())
 const styles = computed(() => STYLES.map((value) => ({ value, label: t(`account.styles.${value}`) })))
 
-function pickStyle(value: Style): void {
+async function pickStyle(value: Style): Promise<void> {
   style.value = value
+  await loadStyle(value) // its tokens first, so the page doesn't show it half-styled
   applyStyle(value)
 }
 </script>
