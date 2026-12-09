@@ -1,5 +1,6 @@
-"""Changing a draft's name on Telegram (D20 addendum): like a corrected amount, the new
-name comes back on the card to be confirmed, and nothing is saved before ✅."""
+"""Changing a draft's name or amount on Telegram (D20 addendum): the change comes back on
+the card to be confirmed, nothing is saved before ✅, and a command typed while the bot
+waits for the name or the amount runs as the command."""
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -58,3 +59,21 @@ async def test_a_command_while_naming_is_not_taken_as_the_name(talk: Conversatio
     assert talk.seen()[-1].startswith(EN.help_intro)  # the help, not a draft named "/help"
     await talk.person.say("kopi susu")
     assert "kopi susu" in talk.seen()[-1]
+
+
+async def test_a_corrected_amount_comes_back_to_be_confirmed(talk: Conversation) -> None:
+    await talk.person.say("kopi 35rb")
+    await talk.person.tap(_button(talk, "edit:"))
+    assert talk.seen()[-1] == EN.ask_amount
+    await talk.person.say("38rb")
+    assert "Rp38.000" in talk.seen()[-1]
+    assert await talk.count(ledger_entries) == 0  # nothing before the ✅
+
+
+async def test_a_command_while_correcting_an_amount_runs_as_the_command(talk: Conversation) -> None:
+    await talk.person.say("kopi 35rb")
+    await talk.person.tap(_button(talk, "edit:"))
+    await talk.person.say("/help")
+    assert talk.seen()[-1].startswith(EN.help_intro)  # the help, not "that isn't an amount"
+    await talk.person.say("38rb")
+    assert "Rp38.000" in talk.seen()[-1]
