@@ -28,6 +28,7 @@ export default {
   common: {
     nothingLost: 'Catatanmu aman, tidak ada yang hilang.',
     exampleEntry: 'kopi 35rb', // an entry as people write it; the same in every language
+    exampleIncome: 'gaji 12,5jt masuk', // income as people write it; the same in every language
     quoted: '“{text}”',
     cancel: 'Batal',
     save: 'Simpan',

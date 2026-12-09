@@ -19,6 +19,10 @@ const setup: typeof setupId = {
     save: '保存',
     saving: '保存中…',
     later: 'あとで',
+    doneHead: 'ようこそ',
+    doneNote: 'すべてあとでアカウントのページで変更できます。',
+    summaryAt: '{state}・{time}',
+    open: 'Yosan を開く',
   },
 }
 

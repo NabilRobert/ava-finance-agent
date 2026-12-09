@@ -17,5 +17,9 @@ export default {
     save: 'Simpan',
     saving: 'Menyimpan…',
     later: 'Nanti saja',
+    doneHead: 'Selamat datang',
+    doneNote: 'Semuanya bisa diubah nanti di halaman Akun.',
+    summaryAt: '{state} · {time}',
+    open: 'Buka Yosan',
   },
 }

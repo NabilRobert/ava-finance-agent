@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // The first setup after approval (D43): language, the currency spent in, the daily summary
 // and the time zone. Every fixed choice is a button, so nobody types a value Yosan could
-// misread; only the summary's time is a time field. "Later" keeps the defaults. Answered
-// on Telegram first, it never shows here; either way the Account page changes it later.
+// misread; only the summary's time is a time field. "Later" keeps the defaults and goes in.
+// Saved, the answers show checked off (SetupDone) before going in. Answered on Telegram
+// first, it never shows here; either way the Account page changes it later.
 import { ArrowRight } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -14,6 +15,8 @@ import { LANGS, type Lang } from '@/lib/preferences'
 import { session } from '@/lib/session'
 import BusyLabel from '@/components/BusyLabel.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
+import ConfettiBurst from '@/components/ConfettiBurst.vue'
+import SetupDone, { type SetupAnswer } from './SetupDone.vue'
 import SetupSteps from './SetupSteps.vue'
 import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
 
@@ -31,6 +34,7 @@ const at = ref('00:01')
 const zone = ref<Zone>('WIB')
 const problem = ref('')
 const isSaving = ref(false)
+const isSaved = ref(false)
 
 const languages = LANGS.map((value) => ({ value, label: LANGUAGE_NAMES[value] }))
 const currencies = computed(() =>
@@ -41,22 +45,37 @@ const summaryStates = computed(() =>
 )
 const zones = computed(() => ZONES.map((value) => ({ value, label: t(`setup.zones.${value}`) })))
 
-async function send(answers: Record<string, unknown>): Promise<void> {
+// The saved answers as the success card reads them, in the form's order.
+const answersShown = computed<SetupAnswer[]>(() => [
+  { label: t('setup.language'), value: LANGUAGE_NAMES[language.value] },
+  { label: t('setup.currency'), value: t(`setup.currencies.${currency.value}`) },
+  { label: t('setup.summary'), value: summaryShown() },
+  { label: t('setup.timeZone'), value: t(`setup.zones.${zone.value}`) },
+])
+
+function summaryShown(): string {
+  const state = t(`setup.summaryStates.${summary.value}`)
+  return summary.value === 'on' && at.value ? t('setup.summaryAt', { state, time: at.value }) : state
+}
+
+// True once Ava has the answers.
+async function send(answers: Record<string, unknown>): Promise<boolean> {
   problem.value = ''
   isSaving.value = true
   try {
     await postJson('/api/setup', answers)
-    emit('done')
+    return true
   } catch (error) {
     problem.value = failureMessage(error)
+    return false
   } finally {
     isSaving.value = false
   }
 }
 
-function save(): Promise<void> {
+async function save(): Promise<void> {
   const isOn = summary.value === 'on'
-  return send({
+  isSaved.value = await send({
     language: language.value,
     home_currency: currency.value,
     is_summary_enabled: isOn,
@@ -64,10 +83,20 @@ function save(): Promise<void> {
     time_zone: zone.value,
   })
 }
+
+async function skip(): Promise<void> {
+  if (await send({})) emit('done')
+}
 </script>
 
 <template>
-  <WelcomeLayout :kicker="$t('setup.kicker')" :head="$t('setup.head')" compact>
+  <WelcomeLayout v-if="isSaved" :kicker="$t('setup.kicker')" :head="$t('setup.doneHead')" compact>
+    <template #steps><SetupSteps is-done /></template>
+    <template #head-after><ConfettiBurst class="top-1/2 -right-6" /></template>
+    <p class="sr-only" role="status">{{ $t('setup.doneHead') }}</p>
+    <SetupDone :answers="answersShown" @open="emit('done')" />
+  </WelcomeLayout>
+  <WelcomeLayout v-else :kicker="$t('setup.kicker')" :head="$t('setup.head')" compact>
     <template #steps><SetupSteps /></template>
     <p class="m-0 text-sm leading-normal text-muted">{{ $t('setup.intro') }}</p>
     <div class="card flex flex-col rounded-[22px] px-4 py-3.5 md:shadow-none md:p-0" data-test="setup">
@@ -107,7 +136,7 @@ function save(): Promise<void> {
         <BusyLabel :busy="isSaving" :label="$t('setup.save')" :busy-label="$t('setup.saving')" />
         <ArrowRight v-if="!isSaving" class="size-[18px]" aria-hidden="true" />
       </button>
-      <button class="btn btn-quiet flex-1" :disabled="isSaving" data-test="setup-later" @click="send({})">
+      <button class="btn btn-quiet flex-1" :disabled="isSaving" data-test="setup-later" @click="skip">
         {{ $t('setup.later') }}
       </button>
     </div>

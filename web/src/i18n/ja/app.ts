@@ -29,6 +29,7 @@ const app: typeof appId = {
   common: {
     nothingLost: '記録は安全です。何も失われていません。',
     exampleEntry: 'kopi 35rb', // an entry as people write it; the same in every language
+    exampleIncome: 'gaji 12,5jt masuk', // income as people write it; the same in every language
     quoted: '「{text}」',
     cancel: 'キャンセル',
     save: '保存',

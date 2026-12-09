@@ -29,6 +29,7 @@ const app: typeof appId = {
   common: {
     nothingLost: 'Your entries are safe; nothing is lost.',
     exampleEntry: 'kopi 35rb', // an entry as people write it; the same in every language
+    exampleIncome: 'gaji 12,5jt masuk', // income as people write it; the same in every language
     quoted: '“{text}”',
     cancel: 'Cancel',
     save: 'Save',

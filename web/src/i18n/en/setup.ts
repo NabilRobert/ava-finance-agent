@@ -19,6 +19,10 @@ const setup: typeof setupId = {
     save: 'Save',
     saving: 'Saving…',
     later: 'Later',
+    doneHead: 'Welcome',
+    doneNote: 'You can change all of this later on the Account page.',
+    summaryAt: '{state} · {time}',
+    open: 'Open Yosan',
   },
 }
 

@@ -1,5 +1,6 @@
 // The first setup after approval (D43): shown once to an approved person who hasn't answered
-// it, every fixed choice a button, saved or skipped with one request.
+// it, every fixed choice a button, saved or skipped with one request. Saved, the answers show
+// checked off (board SetupSuccess) before going in.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
@@ -82,7 +83,6 @@ describe('the first setup', () => {
       summary_at: '21:30',
       time_zone: 'JST',
     })
-    expect(screen.emitted('done')).toHaveLength(1)
   })
 
   it('switches the page to a language picked there at once', async () => {
@@ -99,6 +99,7 @@ describe('the first setup', () => {
     await screen.get('[data-test=setup-later]').trigger('click')
     await flushPromises()
     expect(api.postJson).toHaveBeenCalledWith('/api/setup', {})
+    expect(screen.emitted('done')).toHaveLength(1)
   })
 
   it('a language chosen on Telegram is used here unless this browser has its own', async () => {
@@ -109,6 +110,63 @@ describe('the first setup', () => {
     answering({ ...APPROVED, language: 'ja' })
     await loadMe()
     expect(savedLang()).toBe('id')
+  })
+})
+
+async function savedSetup() {
+  session.me = WAITING_FOR_SETUP
+  vi.mocked(api.postJson).mockResolvedValue({ status: 'set_up' })
+  const router = createAvaRouter(createMemoryHistory())
+  await router.push('/')
+  const screen = mount(SetupScreen, { global: { plugins: [router] } })
+  await pick(screen, 'setup-currency', 'Yen (¥)')
+  await screen.get('[data-test=setup-time]').setValue('21:30')
+  await screen.get('[data-test=setup-save]').trigger('click')
+  await flushPromises()
+  return { screen, router }
+}
+
+describe('setup, saved', () => {
+  it('shows each answer checked off, as saved', async () => {
+    const { screen } = await savedSetup()
+    const rows = screen.get('[data-test=setup-done]').findAll('li')
+    expect(rows.map((row) => row.text())).toEqual([
+      'LanguageEnglish',
+      'Currency you spend inYen (¥)',
+      'Daily summaryOn · 21:30',
+      'Time zoneWIB',
+    ])
+  })
+
+  it('stays until the person opens Yosan', async () => {
+    const { screen } = await savedSetup()
+    expect(screen.emitted('done')).toBeUndefined()
+    await screen.get('[data-test=setup-open]').trigger('click')
+    expect(screen.emitted('done')).toHaveLength(1)
+  })
+
+  it('goes in at the page of a first step picked there', async () => {
+    const { screen, router } = await savedSetup()
+    await screen.get('[data-test=setup-step-3]').trigger('click')
+    await vi.dynamicImportSettled() // the page loads on demand before the route changes
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/ask')
+    expect(screen.emitted('done')).toHaveLength(1)
+  })
+
+  it('checks off Atur Yosan in the steps', async () => {
+    const { screen } = await savedSetup()
+    expect(screen.findComponent(SetupSteps).find('[data-test=setup-step-done]').exists()).toBe(true)
+  })
+
+  it('stays on the form when the answers were not saved', async () => {
+    session.me = WAITING_FOR_SETUP
+    vi.mocked(api.postJson).mockRejectedValue(new Error('offline'))
+    const screen = mount(SetupScreen)
+    await screen.get('[data-test=setup-save]').trigger('click')
+    await flushPromises()
+    expect(screen.find('[data-test=setup]').exists()).toBe(true)
+    expect(screen.find('[role=alert]').exists()).toBe(true)
   })
 })
 

@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n'
 import { monthsFrom } from '@/lib/chart'
 import { periodLabel } from '@/lib/dateRange'
 import { monthName } from '@/lib/dates'
+import { firstSteps } from '@/lib/firstSteps'
 import { formatMoney } from '@/lib/money'
 import { addMonths, currentMonth } from '@/lib/month'
 import type { Lang } from '@/lib/preferences'
@@ -30,17 +31,7 @@ const months = computed(() =>
     periodLabel(month, 'month', locale.value as Lang),
   ),
 )
-// Each step with an example in the person's own words and where it leads.
-const steps = computed(() => [
-  {
-    title: t('home.steps.first'),
-    example: t('common.quoted', { text: t('common.exampleEntry') }),
-    action: t('nav.add'),
-    to: '/add',
-  },
-  { title: t('home.steps.income'), example: '“gaji 12,5jt masuk”', action: t('nav.add'), to: '/add' },
-  { title: t('home.steps.ask'), example: t('home.steps.askExample'), action: t('nav.ask'), to: '/ask' },
-])
+const steps = computed(() => firstSteps())
 </script>
 
 <template>

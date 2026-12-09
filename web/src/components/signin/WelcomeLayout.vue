@@ -4,7 +4,8 @@
 // header opens the page: the wordmark and the language, then the headline over a short demo,
 // or with `compact` the step's kicker and title (Agreement, Setup). On a desktop the page
 // sits on the pattern: the headline, three chips and the step on a card on the left, the bot
-// chatting in a brand panel on the right. The `steps` slot holds Setup's step indicator.
+// chatting in a brand panel on the right. The `steps` slot holds Setup's step indicator;
+// `head-after` sits at the end of a compact title (SetupSuccess's burst).
 // Both feet link to the agreement (D35), which anyone may read before signing in.
 import { Lock, Ticket } from 'lucide-vue-next'
 import AvaKite from '@/components/AvaKite.vue'
@@ -29,7 +30,7 @@ defineProps<{ kicker?: string; head?: string; compact?: boolean }>()
         <slot name="steps" />
         <div v-if="compact" class="flex flex-col gap-1">
           <span class="kicker text-gold!">{{ kicker }}</span>
-          <h1 class="m-0 text-[28px] leading-[1.15]">{{ head }}</h1>
+          <h1 class="relative m-0 w-fit text-[28px] leading-[1.15]">{{ head }}<slot name="head-after" /></h1>
         </div>
         <template v-else>
           <i18n-t keypath="signin.headline" tag="h1" class="m-0 text-[27px] leading-[1.14]" scope="global">
@@ -73,7 +74,7 @@ defineProps<{ kicker?: string; head?: string; compact?: boolean }>()
           </div>
           <div v-if="compact" class="flex flex-col gap-1 max-md:hidden">
             <span class="kicker">{{ kicker }}</span>
-            <h2 class="m-0 text-[34px] leading-[1.1]">{{ head }}</h2>
+            <h2 class="relative m-0 w-fit text-[34px] leading-[1.1]">{{ head }}<slot name="head-after" /></h2>
           </div>
           <slot />
         </div>
