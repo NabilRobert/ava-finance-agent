@@ -8,9 +8,14 @@ export type Currency = 'IDR' | 'JPY'
 const rupiah = new Intl.NumberFormat('id-ID')
 const yen = new Intl.NumberFormat('en-US') // ¥1,200: commas, as yen is written
 
+// Below zero, a true minus goes before the symbol: "−Rp1.216.000", not "Rp-1.216.000".
+const MINUS = '\u2212'
+const signOf = (amountMinor: number): string => (amountMinor < 0 ? MINUS : '')
+
 export function formatMoney(amountMinor: number, currency: string = 'IDR'): string {
-  if (currency === 'JPY') return `¥${yen.format(amountMinor)}`
-  return `Rp${rupiah.format(amountMinor)}`
+  const whole = Math.abs(amountMinor)
+  if (currency === 'JPY') return `${signOf(amountMinor)}¥${yen.format(whole)}`
+  return `${signOf(amountMinor)}Rp${rupiah.format(whole)}`
 }
 
 // The shape a total takes while it loads, which OdometerAmount shows as zeros
@@ -85,6 +90,7 @@ export function formatCompact(amountMinor: number, currency: string = 'IDR'): st
   const step = COMPACT_STEPS[lang].find((candidate) => Math.abs(amountMinor) >= candidate.from)
   if (!step) return formatMoney(amountMinor)
   const number = new Intl.NumberFormat(LOCALES[lang], { maximumFractionDigits: MOST_DECIMALS })
-  const scaled = step === THOUSAND ? Math.round(amountMinor / step.size) : amountMinor / step.size
-  return `Rp${number.format(scaled)}${i18n.global.t(`money.units.${step.unit}`)}`
+  const whole = Math.abs(amountMinor)
+  const scaled = step === THOUSAND ? Math.round(whole / step.size) : whole / step.size
+  return `${signOf(amountMinor)}Rp${number.format(scaled)}${i18n.global.t(`money.units.${step.unit}`)}`
 }

@@ -168,8 +168,11 @@ async def on_decline(callback: CallbackQuery, context: BotContext) -> None:
 def buttons_router() -> Router:
     """A fresh router each time: aiogram attaches a router to one dispatcher only."""
     router = Router()
-    router.message(StateFilter(Editing.amount), F.text)(on_corrected_amount)
-    # A command while naming goes to its own handler; the next plain text is the name.
+    # A command while the bot waits for an amount or a name goes to its own handler; the
+    # next plain text is the amount or the name.
+    router.message(StateFilter(Editing.amount), F.text, ~F.text.startswith("/"))(
+        on_corrected_amount
+    )
     router.message(StateFilter(Editing.name), F.text, ~F.text.startswith("/"))(on_new_name)
     router.callback_query(DeleteAnswer.filter())(on_delete_answer)
     router.callback_query(AcceptTerms.filter())(on_accept)

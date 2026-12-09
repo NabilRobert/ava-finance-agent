@@ -236,14 +236,35 @@ def test_a_command_is_never_an_entry(text: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "text", ["gaji 8jt", "terima 500rb", "dapat 100rb", "thr 5jt", "cashback 5rb"]
+    "text",
+    [
+        "gaji 8jt",
+        "terima 500rb",
+        "dapat 100rb",
+        "thr 5jt",
+        "cashback 5rb",
+        "jual kopi 850rb masuk",
+        "850rb masuk",
+        "uang masuk 2jt",
+        "terjual 3 kue 45rb",
+        "jual 3 kue 45rb",
+    ],
 )
 def test_income_keywords_set_the_direction(text: str) -> None:
     assert written(text).direction is Direction.INCOME
 
 
 @pytest.mark.parametrize(
-    "text", ["makan 25rb", "bayar gaji art 2jt", "beli hadiah terima 5rb", "terima kasih 50rb"]
+    "text",
+    [
+        "makan 25rb",
+        "bayar gaji art 2jt",
+        "beli hadiah terima 5rb",
+        "terima kasih 50rb",
+        "tiket masuk museum 50rb",
+        "biaya masuk 20rb",
+        "obat masuk angin 15rb",
+    ],
 )
 def test_spending_is_the_default_and_beats_a_misleading_keyword(text: str) -> None:
     assert written(text).direction is Direction.SPENDING
