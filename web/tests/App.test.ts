@@ -137,3 +137,24 @@ describe('while a deletion is pending', () => {
     expect(vi.mocked(api.getJson).mock.calls.map(([path]) => path)).not.toContain('/api/businesses')
   })
 })
+
+describe('when Yosan cannot be reached', () => {
+  it('says so, and "Coba lagi" tries again', async () => {
+    signedIn({ signed_in: false })
+    const answer = vi.mocked(api.getJson).getMockImplementation()!
+    let isFirstLook = true
+    vi.mocked(api.getJson).mockImplementation(async (path: string) => {
+      if (path !== '/api/me' || !isFirstLook) return answer(path)
+      isFirstLook = false
+      throw new TypeError('Failed to fetch')
+    })
+    const router = createAvaRouter(createMemoryHistory())
+    await router.push('/')
+    const app = mount(App, { global: { plugins: [router] } })
+    await flushPromises()
+    expect(app.text()).toContain("can't be reached")
+    await app.get('[role=alert] button').trigger('click')
+    await flushPromises()
+    expect(app.text()).toContain('Sign in with Telegram')
+  })
+})

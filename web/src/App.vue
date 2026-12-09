@@ -66,7 +66,9 @@ watch([() => route.name, viewer, () => session.me?.delete_after], keepToAllowedP
 
 <template>
   <TermsPage v-if="route.name === TERMS" />
-  <WelcomeLayout v-else-if="loadFailed"><GateNote kind="unreachable" :text="$t('common.unreachable')" /></WelcomeLayout>
+  <WelcomeLayout v-else-if="loadFailed"
+    ><GateNote kind="unreachable" :text="$t('common.unreachable')" can-retry @retry="refresh"
+  /></WelcomeLayout>
   <WelcomeLayout v-else-if="!session.me"
     ><p class="m-0 text-lg text-muted italic" role="status">{{ $t('signin.loading') }}</p></WelcomeLayout
   >
