@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // The entries an answer came from, slid in like a bookmark tab once the answer ends: the
-// count, then the rows themselves (open on a desktop, behind a chevron on a phone). The
-// rows are found among the newest entries; an older one is still counted. A row with a
-// receipt has a "Struk" button that opens it in the viewer (D32).
-import { ChevronDown, Lock } from 'lucide-vue-next'
+// count, then the rows themselves, open until folded away. A desktop lists them with a
+// "Struk" button where there is a receipt; a phone shows Catatan's sideways-scrolling table
+// (board Ask), so its category and receipt work as they do there. The rows are found among
+// the newest entries; an older one is still counted (D32).
+import { ChevronDown, FileSearch, Lock } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -11,9 +12,8 @@ import { getJson } from '@/lib/api'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
 import type { Entry, EntryList } from '@/lib/types'
+import EntryCards from '@/components/entries/EntryCards.vue'
 import ReceiptViewer from '@/components/receipts/ReceiptViewer.vue'
-
-const DESKTOP = '(min-width: 768px)'
 
 const props = defineProps<{ ids: string[]; businessId: string | null }>()
 const { locale } = useI18n()
@@ -21,7 +21,7 @@ const router = useRouter()
 const known = ref<Entry[]>([])
 const viewingId = ref('')
 const viewed = computed(() => known.value.find((entry) => entry.entry_id === viewingId.value))
-const isOpen = ref(window.matchMedia?.(DESKTOP).matches ?? true)
+const isOpen = ref(true)
 const rows = computed(() =>
   props.ids.map((id) => known.value.find((entry) => entry.entry_id === id)).filter((e): e is Entry => Boolean(e)),
 )
@@ -45,6 +45,7 @@ onMounted(loadKnown)
       :aria-label="$t('ask.showSources')"
       @click="isOpen = !isOpen"
     >
+      <FileSearch class="size-4 shrink-0 text-ink" aria-hidden="true" />
       <span class="whitespace-nowrap text-ink">{{ $t('ask.sources', { n: ids.length }) }}</span>
       <span class="ml-auto flex items-center gap-1.5 whitespace-nowrap max-sm:hidden"
         ><Lock class="size-3.5" aria-hidden="true" />{{ $t('ask.onlyYours') }}</span
@@ -56,7 +57,17 @@ onMounted(loadKnown)
         aria-hidden="true"
       />
     </button>
-    <ul v-if="isOpen && rows.length" class="m-0 list-none bg-card p-0">
+    <EntryCards
+      v-if="isOpen && rows.length"
+      class="rounded-none! shadow-none! md:hidden"
+      :label="$t('ask.sourcesTable')"
+      :entries="rows"
+      :business-id="businessId"
+      @edit="router.push('/entries')"
+      @view="viewingId = $event.entry_id"
+      @changed="loadKnown"
+    />
+    <ul v-if="isOpen && rows.length" class="m-0 list-none bg-card p-0 max-md:hidden">
       <li
         v-for="entry in rows"
         :key="entry.entry_id"

@@ -113,7 +113,7 @@ function leftThePage(event: AnimationEvent): void {
     data-test="draft"
     @animationend="leftThePage"
   >
-    <div class="flex items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
       <span class="kicker" :class="isStamped ? '' : 'text-plum-ink!'">{{
         isStamped ? $t('draft.justSaved') : $t('draft.kicker')
       }}</span>
@@ -234,7 +234,7 @@ function leftThePage(event: AnimationEvent): void {
         </button>
         <button
           type="button"
-          class="flex h-11 items-center justify-center gap-1.5 text-[15px] font-semibold text-muted hover:text-ink"
+          class="flex h-11 items-center justify-center gap-1.5 text-[15px] font-semibold whitespace-nowrap text-muted hover:text-ink"
           data-test="discard"
           @click="discard"
         >

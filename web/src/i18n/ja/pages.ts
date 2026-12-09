@@ -78,6 +78,7 @@ const pages: typeof pagesId = {
     sources: 'あなたの記録{n}件から回答しました',
     onlyYours: 'あなたの記録だけ',
     showSources: '使った記録を見る',
+    sourcesTable: '使った記録。横にスクロールすると他の列が見えます',
     record: 'これを記録しますか？',
     receiptKept: '写真はレシートとして保管します。中身は読みません。',
     recorded: '記録しました：{name}。',

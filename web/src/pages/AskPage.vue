@@ -39,7 +39,8 @@ function showTurn(id: number): void {
 
 // Keep the newest message in view as answers stream in. A thread that has just arrived
 // jumps straight to its end: scrolling smoothly through all of it looked like the page
-// loading a second time.
+// loading a second time. On a desktop the thread scrolls in its own box; on a phone it
+// scrolls with the page, under the composer and the bottom bar.
 let hasJustArrived = true
 watch(
   () => [isLoading.value, ...turns.value.map((turn) => turn.answer.length + Number(turn.isDone))].join(),
@@ -49,7 +50,10 @@ watch(
       return
     }
     await nextTick()
-    log.value?.scrollTo?.({ top: log.value.scrollHeight, behavior: hasJustArrived ? 'auto' : 'smooth' })
+    const behavior = hasJustArrived ? 'auto' : 'smooth'
+    const box = log.value
+    if (box && box.scrollHeight > box.clientHeight) box.scrollTo?.({ top: box.scrollHeight, behavior })
+    else window.scrollTo?.({ top: document.documentElement.scrollHeight, behavior })
     hasJustArrived = false
   },
 )
@@ -60,12 +64,21 @@ watch(
     <div class="flex min-w-0 flex-col gap-3 md:h-[calc(100dvh-170px)]">
       <header v-if="turns.length" class="flex items-center gap-3 md:hidden">
         <AvaMark size="header" />
-        <span class="flex flex-col">
-          <span class="text-xl font-semibold">{{ $t('ask.title') }}</span>
+        <span class="flex flex-1 flex-col">
+          <h1 class="m-0 text-[22px] leading-tight">{{ $t('ask.title') }}</h1>
           <span class="flex items-center gap-1.5 text-[13px] text-muted"
             ><Lock class="size-3" aria-hidden="true" />{{ $t('ask.onlyFromYours') }}</span
           >
         </span>
+        <button
+          type="button"
+          class="flex h-[38px] shrink-0 items-center gap-1.5 rounded-[14px] border border-line bg-card px-3 text-[13px] font-bold"
+          :disabled="isBusy"
+          data-test="new-topic"
+          @click="startTopic"
+        >
+          <Plus class="size-4" aria-hidden="true" />{{ $t('ask.newChat') }}
+        </button>
       </header>
       <div v-if="isLoading" class="flex-1">
         <LoadingBlock kind="chat" />
