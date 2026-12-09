@@ -14,3 +14,36 @@
     background-image: var(--pattern-tile-cover-animated, var(--pattern-tile-cover));
   }
 }
+
+/* DUN's wind ripples drift sideways (boards *Dun, "sand"): the page's tile slowly (9s), the
+   brand card's faster (5.5s), one tile's width (40px) a loop so it never jumps. A brand
+   card that is a block of the page also rises in (motion.css: pg-rise, pg-push, pg-fade);
+   one animation would replace the other, so those cards list both. Still with reduced
+   motion. */
+@keyframes sand-drift {
+  to {
+    background-position: 40px 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-style='dun'] body {
+    animation: sand-drift 9s linear infinite;
+  }
+  :root[data-style='dun'] .bg-pattern-brand {
+    animation: sand-drift 5.5s linear infinite;
+  }
+  :root[data-style='dun'] main > * > .bg-pattern-brand {
+    animation:
+      pg-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards,
+      sand-drift 5.5s linear infinite;
+    animation-delay: calc(var(--k, 1) * 50ms), 0s;
+  }
+  :root[data-style='dun'] main > [data-still] > .bg-pattern-brand {
+    animation-name: pg-fade, sand-drift;
+  }
+  @media (max-width: 767px) {
+    :root[data-style='dun'] main[data-push] > * > .bg-pattern-brand {
+      animation-name: pg-push, sand-drift;
+    }
+  }
+}
