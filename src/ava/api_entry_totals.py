@@ -1,7 +1,9 @@
-"""Ava's route for Wawasan's range filters: money per day, month or year over any range,
-and per category for that range (src/ava/entry_totals.py).
+"""Ava's routes for Wawasan's range filters: money per day, month or year over any range,
+and per category for that range (src/ava/entry_totals.py), and the range's highlights
+(src/ava/entry_highlights.py).
 
-GET /v1/entries/totals   periods, categories and the first entry's day
+GET /v1/entries/totals       periods, categories and the first entry's day
+GET /v1/entries/highlights   counts, the biggest entries and money per weekday
 """
 
 import uuid
@@ -13,6 +15,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, model_validator
 
 from ava.api_shared import CallerKey, refusal_of, state_of
+from ava.entry_highlights import biggest_entries, entry_counts, weekday_totals
 from ava.entry_totals import DayRange, Grain, category_totals, first_entry_day, period_totals
 from ava.gates import Admission
 from ava.owners import owner_of
@@ -23,17 +26,31 @@ MAX_DAYS_BY_DAY = 366
 router = APIRouter()
 
 
-class TotalsFilter(BaseModel):
+class RangeFilter(BaseModel):
     user_id: uuid.UUID
     business_id: uuid.UUID | None = None
     date_from: date
     date_to: date
+
+    @model_validator(mode="after")
+    def _in_order(self) -> "RangeFilter":
+        if self.date_to < self.date_from:
+            raise ValueError("date_to is before date_from: swap them")
+        return self
+
+    @property
+    def days(self) -> DayRange:
+        return DayRange(self.date_from, self.date_to)
+
+    def admission(self, caller_key: str | None) -> Admission:
+        return Admission(caller_key, None, self.user_id, self.business_id)
+
+
+class TotalsFilter(RangeFilter):
     grain: Grain = Grain.MONTH
 
     @model_validator(mode="after")
     def _fits(self) -> "TotalsFilter":
-        if self.date_to < self.date_from:
-            raise ValueError("date_to is before date_from: swap them")
         span = (self.date_to - self.date_from).days
         if self.grain == Grain.DAY and span >= MAX_DAYS_BY_DAY:
             raise ValueError(
@@ -46,8 +63,8 @@ class TotalsFilter(BaseModel):
 async def totals_for_range(
     request: Request, totals_filter: Annotated[TotalsFilter, Query()], caller_key: CallerKey = None
 ) -> dict[str, Any] | JSONResponse:
-    days = DayRange(totals_filter.date_from, totals_filter.date_to)
-    admission = Admission(caller_key, None, totals_filter.user_id, totals_filter.business_id)
+    days = totals_filter.days
+    admission = totals_filter.admission(caller_key)
     async with state_of(request).engine.connect() as connection:
         refusal = await refusal_of(connection, admission)
         if refusal is not None:
@@ -59,4 +76,22 @@ async def totals_for_range(
             "periods": await period_totals(connection, owner, days, totals_filter.grain),
             "categories": await category_totals(connection, owner, days),
             "first_day": first_day.isoformat() if first_day else None,
+        }
+
+
+@router.get("/v1/entries/highlights", response_model=None)
+async def highlights_for_range(
+    request: Request, range_filter: Annotated[RangeFilter, Query()], caller_key: CallerKey = None
+) -> dict[str, Any] | JSONResponse:
+    days = range_filter.days
+    admission = range_filter.admission(caller_key)
+    async with state_of(request).engine.connect() as connection:
+        refusal = await refusal_of(connection, admission)
+        if refusal is not None:
+            return refusal
+        owner = owner_of(admission)
+        return {
+            "counts": await entry_counts(connection, owner, days),
+            "biggest": await biggest_entries(connection, owner, days),
+            "weekdays": await weekday_totals(connection, owner, days),
         }

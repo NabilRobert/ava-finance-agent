@@ -36,7 +36,7 @@ class DayRange:
     last: date
 
 
-def _in_range(days: DayRange) -> tuple[ColumnElement[bool], ColumnElement[bool]]:
+def in_range(days: DayRange) -> tuple[ColumnElement[bool], ColumnElement[bool]]:
     return (
         ledger_entries.c.occurred_on >= days.first,
         ledger_entries.c.occurred_on <= days.last,
@@ -55,7 +55,7 @@ async def period_totals(
             ledger_entries.c.currency,
             func.sum(ledger_entries.c.amount_minor),
         )
-        .where(owned_by(owner), *_in_range(days))
+        .where(owned_by(owner), *in_range(days))
         .group_by(period, ledger_entries.c.direction, ledger_entries.c.currency)
         .order_by(period, ledger_entries.c.direction, ledger_entries.c.currency)
     )
@@ -81,7 +81,7 @@ async def category_totals(
             ledger_entries.c.currency,
             func.sum(ledger_entries.c.amount_minor),
         )
-        .where(owned_by(owner), *_in_range(days))
+        .where(owned_by(owner), *in_range(days))
         .group_by(ledger_entries.c.category, ledger_entries.c.direction, ledger_entries.c.currency)
     )
     return [
