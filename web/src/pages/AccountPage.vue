@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// The person's settings: language, light or dark, and the theme for this browser, their home currency
-// (D39), the daily summary (D42), signing out, and deleting everything Ava keeps about them
-// (with 3 days to undo).
+// The person's settings (boards Account, DesktopAccount): who they are on a brand card, then
+// one card of settings rows: language, light or dark, and the theme for this browser, their
+// home currency (D39), the daily summary (D42) and the export; signing out, and deleting
+// everything Yosan keeps about them (with 3 days to undo).
 import type { Option } from '@/lib/options'
 import { Download, LogOut } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
@@ -15,9 +16,11 @@ import { applyTheme, savedTheme, type Lang, type Theme } from '@/lib/preferences
 import { session, signOut } from '@/lib/session'
 import DailySummaryRow from '@/components/account/DailySummaryRow.vue'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
+import DeletionPending from '@/components/account/DeletionPending.vue'
 import StyleRow from '@/components/account/StyleRow.vue'
 import PersonAvatar from '@/components/PersonAvatar.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
+import SettingRow from '@/components/account/SettingRow.vue'
 
 const emit = defineEmits<{ 'signed-out': [] }>()
 const { t, locale } = useI18n()
@@ -66,46 +69,39 @@ async function leave(): Promise<void> {
 </script>
 
 <template>
-  <div class="grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-11">
-    <div class="flex flex-col gap-5">
-      <div class="flex items-center gap-3 md:gap-4" data-test="account-person">
-        <PersonAvatar :name="session.me?.display_name" size="lg" />
-        <span class="flex min-w-0 flex-col">
-          <span class="truncate text-xl font-semibold md:text-2xl">{{
+  <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-10">
+    <div class="flex flex-col gap-3.5 md:gap-4">
+      <div
+        class="flex items-center gap-3.5 rounded-3xl bg-pattern-brand p-[18px] text-on-brand md:gap-4 md:px-6 md:py-[22px]"
+        data-test="account-person"
+      >
+        <PersonAvatar :name="session.me?.display_name" size="lg" class="md:size-16 md:text-[22px]" />
+        <span class="flex min-w-0 flex-col gap-0.5">
+          <span class="truncate text-lg font-bold md:font-display md:text-2xl md:font-normal">{{
             session.me?.display_name ?? $t('nav.account')
           }}</span>
-          <span class="text-[15px] text-muted md:hidden"
+          <span class="text-[13px] text-on-brand-muted md:hidden"
             >{{ handle(session.me?.username) ?? '' }}<template v-if="session.me?.username"> · </template
             >{{ $t('shell.viaTelegram') }}</span
           >
-          <span v-if="session.me?.username" class="text-[15px] text-muted max-md:hidden">{{
+          <span v-if="session.me?.username" class="text-[15px] text-on-brand-muted max-md:hidden">{{
             handle(session.me.username)
           }}</span>
-          <span class="text-sm text-muted max-md:hidden">{{ $t('shell.telegram') }}</span>
+          <span class="text-[13px] text-gold max-md:hidden">{{ $t('shell.telegram') }}</span>
         </span>
       </div>
-      <div class="flex flex-col">
-        <div
-          class="flex flex-col gap-2.5 border-t border-line py-3.5 md:flex-row md:items-center md:gap-4"
-          data-test="language-row"
-        >
-          <span class="flex flex-1 flex-col">
-            <span class="text-[17px]">{{ $t('account.language') }}</span>
-            <span class="text-sm text-muted max-md:hidden">{{ $t('account.languageNote') }}</span>
-          </span>
-          <SegmentedControl v-model="lang" class="md:w-auto" :options="langs" :label="$t('account.language')" stretch />
-        </div>
-        <div class="flex flex-col gap-2.5 border-t border-line py-3.5 md:flex-row md:items-center md:gap-4">
-          <span class="flex flex-1 flex-col">
-            <span class="text-[17px]">{{ $t('account.theme') }}</span>
-            <span class="text-sm text-muted max-md:hidden">{{ $t('account.themeNote') }}</span>
-          </span>
+      <DeletionPending v-if="session.me?.delete_after" class="md:hidden" />
+      <div class="card rounded-3xl px-4 py-1 md:px-6">
+        <SettingRow :label="$t('account.language')" :note="$t('account.languageNote')" data-test="language-row">
+          <SegmentedControl v-model="lang" :options="langs" :label="$t('account.language')" dense />
+        </SettingRow>
+        <SettingRow :label="$t('account.theme')" :note="$t('account.themeNote')">
           <SegmentedControl
             :model-value="theme"
             class="md:hidden"
             :options="themesShort"
             :label="$t('account.theme')"
-            stretch
+            dense
             @update:model-value="pickTheme"
           />
           <SegmentedControl
@@ -113,43 +109,44 @@ async function leave(): Promise<void> {
             class="max-md:hidden"
             :options="themes"
             :label="$t('account.theme')"
+            dense
             @update:model-value="pickTheme"
           />
-        </div>
+        </SettingRow>
         <StyleRow />
-        <div
-          class="flex flex-col gap-2.5 border-t border-line py-3.5 md:flex-row md:items-center md:gap-4"
+        <SettingRow
+          :label="$t('account.homeCurrency')"
+          :note="$t('account.homeCurrencyNote')"
+          phone-note
           data-test="home-currency-row"
         >
-          <span class="flex flex-1 flex-col">
-            <span class="text-[17px]">{{ $t('account.homeCurrency') }}</span>
-            <span class="text-sm text-muted">{{ $t('account.homeCurrencyNote') }}</span>
-            <span v-if="currencyProblem" class="text-sm text-neg" role="alert">{{ currencyProblem }}</span>
-          </span>
           <SegmentedControl
             :model-value="homeCurrency"
-            class="md:w-auto"
             :options="currencies"
             :label="$t('account.homeCurrency')"
-            stretch
+            dense
             @update:model-value="pickCurrency"
           />
-        </div>
+          <template #below>
+            <span v-if="currencyProblem" class="text-sm text-neg" role="alert">{{ currencyProblem }}</span>
+          </template>
+        </SettingRow>
         <DailySummaryRow />
-        <div
-          class="flex flex-col gap-2.5 border-t border-line py-3.5 md:flex-row md:items-center md:gap-4"
-          data-test="export-row"
-        >
-          <span class="flex flex-1 flex-col">
-            <span class="text-[17px]">{{ $t('account.export') }}</span>
-            <span class="text-sm text-muted">{{ $t('account.exportNote') }}</span>
-          </span>
-          <a href="/api/export" download class="btn btn-quiet h-10 no-underline max-md:h-12 max-md:w-full">
+        <SettingRow :label="$t('account.export')" data-test="export-row">
+          <template #aside>
+            <span class="text-[12.5px] leading-[1.45] text-muted md:text-[13px]">{{ $t('account.exportNote') }}</span>
+          </template>
+          <a
+            href="/api/export"
+            download
+            class="flex h-10 shrink-0 items-center gap-1.5 rounded-[14px] border border-line bg-card px-3.5 text-[13px] font-bold text-ink no-underline"
+          >
             <Download class="size-4" aria-hidden="true" />{{ $t('receipt.download') }}
           </a>
-        </div>
+        </SettingRow>
       </div>
-      <button class="btn btn-quiet max-md:h-12 max-md:w-full md:w-fit" @click="leave">
+      <!-- A phone signs out from More (board More); Account's board has it only on a desktop. -->
+      <button type="button" class="btn btn-quiet h-11 w-fit rounded-[14px] max-md:hidden" @click="leave">
         <LogOut class="size-4" aria-hidden="true" />{{ $t('common.signOut') }}
       </button>
     </div>

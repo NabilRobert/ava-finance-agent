@@ -3,6 +3,8 @@
 // first setup once approved (D43), or Ava's pages; /terms shows the agreement to anyone.
 // The admin also gets the Admin page, even while their own account waits, so they
 // can approve themselves (D23). A page someone may not open sends them to their landing.
+// While their deletion is pending, Yosan uses none of their data, so every page but
+// Account (with the undo) and the terms sends them to Account.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { PAGES, landingFor, mayOpen, type Viewer } from '@/lib/pages'
@@ -46,14 +48,20 @@ async function dropSigninLinkIfSignedIn(): Promise<void> {
   if (session.me?.signed_in && signinTokenFrom(route.hash)) await router.replace({ hash: '' })
 }
 
+const PAGES_WHILE_DELETING = ['account', TERMS]
+
 function keepToAllowedPages(): void {
   if (!session.me?.signed_in || !hasPages.value) return
+  if (session.me.delete_after && !PAGES_WHILE_DELETING.includes(String(route.name))) {
+    void router.replace('/account')
+    return
+  }
   const page = PAGES.find((candidate) => candidate.name === route.name)
   if (page && !mayOpen(page, viewer.value)) void router.replace(landingFor(viewer.value))
 }
 
 onMounted(refresh)
-watch([() => route.name, viewer], keepToAllowedPages)
+watch([() => route.name, viewer, () => session.me?.delete_after], keepToAllowedPages)
 </script>
 
 <template>

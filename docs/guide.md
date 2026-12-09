@@ -226,6 +226,10 @@ flowchart TD
    deletion list (`src/ava/deletion_list.py: export_deleted`), which is kept out
    of the backups and copied beside them, from where the Mac pulls it (D44); after a restore,
    `ava deletions-reapply` deletes them again (`reapply_deleted`).
+   Whether a deletion is pending, and until when, is `GET /v1/deletions/{kind}/{id}`
+   (`pending_deadline`); the web puts it on `/api/me` as `delete_after`, so Account shows
+   the undo after a reload, and every other page sends the person there meanwhile
+   (`web/src/App.vue: keepToAllowedPages`, `web/src/lib/deletion.ts`).
 
 ## The flow on a schedule: Dagster's hourly and nightly jobs
 

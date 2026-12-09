@@ -17,6 +17,7 @@ export interface Me {
   home_currency?: Currency // what plain amounts are read in (D39)
   needs_setup?: boolean // approved, and the first setup not yet answered or skipped (D43)
   language?: Lang | null // the language chosen in that setup, on Telegram or here
+  delete_after?: string | null // when an asked-for deletion takes effect (ISO); null when none
   csrf_token?: string
   bot_username: string | null
   bot_id: string | null

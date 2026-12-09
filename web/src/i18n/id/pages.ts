@@ -217,6 +217,7 @@ export default {
     summaryTime: 'Jam',
     summaryStates: { on: 'Nyala', off: 'Mati' },
     summaryPreview: 'Lihat contoh hari ini',
+    summaryIs: 'Ringkasan harian: {state}',
     summaryPreviewHide: 'Tutup contoh',
     currencies: { IDR: 'Rupiah', JPY: 'Yen' },
     themes: { device: 'Ikuti perangkat', light: 'Terang', dark: 'Gelap' },
@@ -230,6 +231,14 @@ export default {
     undo: 'Batalkan penghapusan',
     undone: 'Dibatalkan: datamu tetap ada.',
     nothingToUndo: 'Tidak ada penghapusan untuk dibatalkan.',
+    deleteSteps: {
+      today: 'Hari ini',
+      todayNote: 'Yosan berhenti memakai catatan, struk dan riwayat tanyamu.',
+      grace: 'Selama 3 hari',
+      graceNote: 'Kamu bisa membatalkan dengan "Batalkan penghapusan".',
+      after: 'Setelah {date}',
+      afterNote: 'Data dihapus.',
+    },
   },
   about: {
     lead: 'Yosan adalah buku catatan uang yang kamu isi lewat chat. Tulis seperti cerita ke teman, {example}, dan Yosan mencatatnya. Tanya kapan saja, Yosan menjawab dari catatanmu sendiri.',

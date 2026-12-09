@@ -28,7 +28,7 @@ describe('the daily summary on Account', () => {
   it('turning it off saves that and hides the time', async () => {
     vi.mocked(api.postJson).mockResolvedValue({ is_enabled: false, at: '00:01' })
     const view = await row({ is_enabled: true, at: '00:01' })
-    await view.get('[role=radio][aria-checked=false]').trigger('click')
+    await view.get('[role=switch]').trigger('click')
     await flushPromises()
     expect(api.postJson).toHaveBeenCalledWith('/api/daily-summary', { is_enabled: false })
     expect(view.find('[data-test=summary-time]').exists()).toBe(false)

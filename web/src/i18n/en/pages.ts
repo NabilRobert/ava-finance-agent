@@ -214,6 +214,7 @@ const pages: typeof pagesId = {
     summaryTime: 'Time',
     summaryStates: { on: 'On', off: 'Off' },
     summaryPreview: 'Preview today',
+    summaryIs: 'Daily summary: {state}',
     summaryPreviewHide: 'Hide preview',
     currencies: { IDR: 'Rupiah', JPY: 'Yen' },
     themes: { device: 'Follow device', light: 'Light', dark: 'Dark' },
@@ -227,6 +228,14 @@ const pages: typeof pagesId = {
     undo: 'Undo deletion',
     undone: 'Undone: your data stays.',
     nothingToUndo: "There's no deletion to undo.",
+    deleteSteps: {
+      today: 'Today',
+      todayNote: 'Yosan stops using your entries, receipts and Ask history.',
+      grace: 'For 3 days',
+      graceNote: 'You can undo it with "Undo deletion".',
+      after: 'After {date}',
+      afterNote: 'Your data is deleted.',
+    },
   },
   about: {
     lead: 'Yosan is a money notebook you fill in by chat. Write it the way you’d tell a friend, {example}, and Yosan notes it. Ask any time, and Yosan answers from your own entries.',

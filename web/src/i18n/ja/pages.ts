@@ -211,6 +211,7 @@ const pages: typeof pagesId = {
     summaryTime: '時刻',
     summaryStates: { on: 'オン', off: 'オフ' },
     summaryPreview: '今日のプレビュー',
+    summaryIs: '毎日のまとめ: {state}',
     summaryPreviewHide: 'プレビューを閉じる',
     currencies: { IDR: 'ルピア', JPY: '円' },
     themes: { device: '端末に合わせる', light: 'ライト', dark: 'ダーク' },
@@ -223,6 +224,14 @@ const pages: typeof pagesId = {
     undo: '削除を取り消す',
     undone: '取り消しました。データはそのまま残ります。',
     nothingToUndo: '取り消す削除はありません。',
+    deleteSteps: {
+      today: '今日',
+      todayNote: 'Yosanは記録・レシート・質問の履歴を使うのをやめます。',
+      grace: '3日間',
+      graceNote: '「削除を取り消す」で元に戻せます。',
+      after: '{date}以降',
+      afterNote: 'データが削除されます。',
+    },
   },
   about: {
     lead: 'Yosan は、チャットで書けるお金のノートです。友だちに話すように {example} と書けば、Yosan が記録します。いつでも質問すれば、あなた自身の記録から答えます。',

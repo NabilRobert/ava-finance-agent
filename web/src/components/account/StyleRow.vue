@@ -5,6 +5,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { applyStyle, savedStyle, STYLES, type Style } from '@/lib/preferences'
 import SegmentedControl from '@/components/SegmentedControl.vue'
+import SettingRow from './SettingRow.vue'
 
 const { t } = useI18n()
 const style = ref<Style>(savedStyle())
@@ -17,21 +18,13 @@ function pickStyle(value: Style): void {
 </script>
 
 <template>
-  <div
-    class="flex flex-col gap-2.5 border-t border-line py-3.5 md:flex-row md:items-center md:gap-4"
-    data-test="style-row"
-  >
-    <span class="flex flex-1 flex-col">
-      <span class="text-[17px]">{{ $t('account.style') }}</span>
-      <span class="text-sm text-muted max-md:hidden">{{ $t('account.styleNote') }}</span>
-    </span>
+  <SettingRow :label="$t('account.style')" :note="$t('account.styleNote')" data-test="style-row">
     <SegmentedControl
       :model-value="style"
-      class="md:w-auto"
       :options="styles"
       :label="$t('account.style')"
-      stretch
+      dense
       @update:model-value="pickStyle"
     />
-  </div>
+  </SettingRow>
 </template>

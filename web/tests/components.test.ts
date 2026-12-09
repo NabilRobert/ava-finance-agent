@@ -14,6 +14,7 @@ import ChatTurn from '@/components/ask/ChatTurn.vue'
 import DraftCard from '@/components/DraftCard.vue'
 import type { ChatTurn as ChatTurnData } from '@/lib/chat'
 import { newTurn } from '@/lib/chatThread'
+import { session } from '@/lib/session'
 import type { Draft } from '@/lib/types'
 
 vi.mock('@/lib/api', async (original) => ({
@@ -254,19 +255,34 @@ describe('Ask', () => {
 })
 
 describe('deleting my data', () => {
-  it('asks on the page first and sends nothing until confirmed', async () => {
-    vi.mocked(api.postJson).mockResolvedValue({ delete_after: '2026-12-08T00:00:00Z' })
-    const card = mount(DeleteMyData)
-    await card
-      .findAll('button')
-      .find((button) => button.text() === 'Delete my data…')
-      ?.trigger('click')
+  // The question opens in a panel teleported to the page's body; here it stays in place.
+  const IN_PLACE = { global: { stubs: { teleport: true, RouterLink: true } } }
+
+  beforeEach(() => {
+    session.me = { signed_in: true, bot_username: null, bot_id: null, delete_after: null }
+  })
+
+  it('asks in a dialog first and sends nothing until confirmed', async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ delete_after: '2026-12-08T05:00:00Z' })
+    const card = mount(DeleteMyData, IN_PLACE)
+    await card.get('[data-test=delete-my-data]').trigger('click')
     expect(api.postJson).not.toHaveBeenCalled()
     expect(card.text()).toContain('Delete your data?')
     await card.get('[data-test=confirm-delete]').trigger('click')
     await flushPromises()
     expect(api.postJson).toHaveBeenCalledWith('/api/deletion')
-    expect(card.text()).toContain('2026-12-08')
+    expect(session.me?.delete_after).toBe('2026-12-08T05:00:00Z')
+    expect(card.find('[data-test=deletion-pending]').text()).toContain('08/12/26')
+  })
+
+  it('undoes a pending deletion and says the data stays', async () => {
+    session.me!.delete_after = '2026-12-08T05:00:00Z'
+    vi.mocked(api.deleteJson).mockResolvedValue({ status: 'cancelled' })
+    const card = mount(DeleteMyData, IN_PLACE)
+    await card.get('[data-test=undo-deletion]').trigger('click')
+    await flushPromises()
+    expect(api.deleteJson).toHaveBeenCalledWith('/api/deletion')
+    expect(card.get('[data-test=status-toast]').text()).toBe('Undone: your data stays.')
   })
 })
 

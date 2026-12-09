@@ -46,6 +46,9 @@ function greeting(): string {
 onMounted(showIfNew)
 
 const isUnderMore = computed(() => MORE.includes(String(route.name)))
+// Pages about the person, not about whose entries are shown, carry no scope pill (board Account).
+const UNSCOPED_PAGES = ['account', 'about']
+const showsScope = computed(() => props.viewer.isApproved && !UNSCOPED_PAGES.includes(String(route.name)))
 const title = computed(() => {
   const name = String(route.name ?? '')
   if (name === 'home') return businessName.value ?? greeting()
@@ -74,7 +77,7 @@ const title = computed(() => {
           <ArrowLeft class="size-5" aria-hidden="true" />
         </RouterLink>
         <h1 class="m-0 min-w-0 flex-1 text-[28px] leading-tight md:text-[34px]">{{ title }}</h1>
-        <ScopeSwitch v-if="viewer.isApproved" look="header" class="shrink-0 md:hidden" />
+        <ScopeSwitch v-if="showsScope" look="header" class="shrink-0 md:hidden" />
       </header>
       <main class="mx-auto w-full max-w-[1196px] flex-1 px-5 pt-4 pb-32 md:px-12 md:pt-6 md:pb-10">
         <slot />
