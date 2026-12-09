@@ -17,6 +17,7 @@ const app: typeof appId = {
     about: 'About Yosan',
   },
   shell: {
+    backToMore: 'Back to More',
     showing: 'Showing',
     personal: 'Personal',
     createBusiness: 'Create a business',

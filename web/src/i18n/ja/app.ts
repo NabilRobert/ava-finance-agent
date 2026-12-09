@@ -17,6 +17,7 @@ const app: typeof appId = {
     about: 'Yosan について',
   },
   shell: {
+    backToMore: 'その他に戻る',
     showing: '表示中',
     personal: '個人',
     createBusiness: '事業を作成',

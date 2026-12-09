@@ -14,9 +14,11 @@ const props = defineProps<{
   compareLabel: string // the change column's heading: "vs the one before", "vs a year ago"
   direction: Entry['direction']
   currency?: string
+  colors?: Record<string, string> // for labels that aren't categories
+  directions?: Record<string, Entry['direction']> // a row's own kind, when the rows mix them
 }>()
 const hidden = defineModel<Set<string>>('hidden', { required: true })
-const rows = computed(() => slicesOf(props.totals))
+const rows = computed(() => slicesOf(props.totals, undefined, undefined, props.colors))
 const shownTotal = computed(() =>
   rows.value.filter((row) => !hidden.value.has(row.label)).reduce((sum, row) => sum + row.total, 0),
 )
@@ -25,7 +27,8 @@ function change(label: string, total: number): { text: string; tone: string } {
   const before = props.previous.get(label) ?? 0
   if (!before) return { text: '—', tone: 'text-muted' }
   const percent = Math.round(((total - before) / before) * 100)
-  const isWorse = props.direction === 'income' ? percent < 0 : percent > 0
+  const rowDirection = props.directions?.[label] ?? props.direction
+  const isWorse = rowDirection === 'income' ? percent < 0 : percent > 0
   return { text: `${percent > 0 ? '▲' : '▼'} ${Math.abs(percent)}%`, tone: isWorse ? 'text-neg' : 'text-pos' }
 }
 </script>

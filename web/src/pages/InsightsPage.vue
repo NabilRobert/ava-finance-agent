@@ -265,6 +265,7 @@ watch(compare, () => Promise.all([loadFocus(), loadYearAgoChart()]).catch(() => 
         :categories="focus.categories"
         :before-categories="before.categories"
         :direction="directionShown"
+        :kind="kind"
         :currency="currency"
         :focus-name="focusName"
         :focus-short="focusShort"

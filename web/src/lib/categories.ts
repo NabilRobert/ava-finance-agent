@@ -144,10 +144,12 @@ function keptAndRest(totals: Map<string, number>, maxSlices: number): [[string, 
 }
 
 // Slices from category totals; hidden categories are left out, so the rest fill the circle.
+// colors: for labels that aren't categories (Wawasan's "Keduanya": income against spending).
 export function slicesOf(
   totals: Map<string, number>,
   hidden: Set<string> = new Set(),
   maxSlices = MAX_SLICES,
+  colors: Record<string, string> = {},
 ): Slice[] {
   const shown = new Map([...totals].filter(([label]) => !hidden.has(label)))
   const [kept, rest] = keptAndRest(shown, maxSlices)
@@ -156,7 +158,7 @@ export function slicesOf(
   let startsAt = 0
   return slices.map(([label, total]) => {
     const share = whole ? total / whole : 0
-    const slice = { label, total, share, startsAt, color: colorOf(label) }
+    const slice = { label, total, share, startsAt, color: colors[label] ?? colorOf(label) }
     startsAt += share
     return slice
   })

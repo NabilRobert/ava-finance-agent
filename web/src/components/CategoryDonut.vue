@@ -34,10 +34,11 @@ const props = defineProps<{
   compact?: boolean
   currency?: string
   tone?: 'neg' | 'pos' // the centre amount in the spending or income colour
+  colors?: Record<string, string> // for labels that aren't categories
 }>()
 const hidden = defineModel<Set<string>>('hidden', { default: () => new Set<string>() })
-const slices = computed(() => slicesOf(props.totals, hidden.value))
-const all = computed(() => slicesOf(props.totals))
+const slices = computed(() => slicesOf(props.totals, hidden.value, undefined, props.colors))
+const all = computed(() => slicesOf(props.totals, undefined, undefined, props.colors))
 const total = computed(() => slices.value.reduce((sum, slice) => sum + slice.total, 0))
 const amount = computed(() => formatCompact(total.value, props.currency))
 function dash(share: number): string {

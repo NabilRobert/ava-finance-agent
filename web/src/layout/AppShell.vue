@@ -1,7 +1,10 @@
 <script setup lang="ts">
 // The frame around every page: on a desktop the sidebar; on a phone the bottom bar, and
 // each page's title with whose entries it shows (the scope pill) beside it. Each page gets
-// the day's date (desktop) and its title; Home greets instead. After an update, "what's new" opens once (WhatsNew).
+// the day's date (desktop) and its title; Home greets instead. On a phone, a page reached
+// from More starts with a round back button to it (boards Wawasan, Businesses, Activity…).
+// After an update, "what's new" opens once (WhatsNew).
+import { ArrowLeft } from 'lucide-vue-next'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -44,6 +47,7 @@ function greeting(): string {
 
 onMounted(showIfNew)
 
+const isUnderMore = computed(() => MORE.includes(String(route.name)))
 const title = computed(() => {
   const name = String(route.name ?? '')
   if (name === 'home') return businessName.value ?? greeting()
@@ -62,6 +66,15 @@ const title = computed(() => {
         :class="PHONE_UNTITLED.includes(String(route.name)) ? 'max-md:sr-only' : ''"
       >
         <span class="text-[15px] text-muted max-md:hidden">{{ today }}</span>
+        <RouterLink
+          v-if="isUnderMore"
+          to="/more"
+          class="grid size-11 shrink-0 place-items-center rounded-full bg-card text-ink no-underline shadow-[0_2px_8px_rgb(0_0_0/0.08)] md:hidden"
+          :aria-label="$t('shell.backToMore')"
+          data-test="back-to-more"
+        >
+          <ArrowLeft class="size-5" aria-hidden="true" />
+        </RouterLink>
         <h1 class="m-0 min-w-0 flex-1 text-[28px] leading-tight md:text-[34px]">{{ title }}</h1>
         <ScopeSwitch v-if="viewer.isApproved" look="header" class="shrink-0 md:hidden" />
       </header>

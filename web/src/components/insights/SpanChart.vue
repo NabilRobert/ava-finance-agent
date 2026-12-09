@@ -5,7 +5,7 @@
 // each bar gets last year's beside it in grey, and the total its change from last year;
 // with Both shown, the chart keeps its two directions and leaves last year out.
 import type { Option } from '@/lib/options'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { average, periodSeries } from '@/lib/chart'
 import { periodYearEarlier, type Grain } from '@/lib/dateRange'
@@ -13,6 +13,7 @@ import { percentChange } from '@/lib/highlights'
 import { formatCompact } from '@/lib/money'
 import type { PeriodTotal } from '@/lib/types'
 import PeriodBars, { type BarSeries } from '@/components/PeriodBars.vue'
+import ChartShapeSwitch, { type ChartShape } from '@/components/charts/ChartShapeSwitch.vue'
 
 export type Kind = 'spending' | 'income' | 'both'
 
@@ -27,6 +28,7 @@ const props = defineProps<{
   yearAgo?: PeriodTotal[] | null
 }>()
 const selected = defineModel<string>('selected', { required: true })
+const shape = ref<ChartShape>('bars') // the Batang/Garis switch
 const { t } = useI18n()
 
 // The design's colours (board DesktopWawasan): teal bars, the picked bar in the accent
@@ -71,13 +73,21 @@ const chartTitle = computed(() =>
 
 <template>
   <section class="flex flex-col gap-2.5">
-    <div class="flex flex-wrap items-baseline justify-between gap-2">
-      <h2 class="m-0 text-xl font-semibold md:text-2xl">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <h2 class="m-0 text-xl md:text-[22px]">
         <span class="md:hidden">{{ kind === 'both' ? $t('common.both') : kindLabel }}</span
         ><span class="max-md:hidden">{{ chartTitle }}</span>
       </h2>
-      <span class="text-[15px] text-muted md:hidden">{{ $t('home.average', { amount: seriesAverage }) }}</span>
-      <i18n-t keypath="insights.total" tag="span" class="text-[15px] text-muted max-md:hidden" scope="global">
+      <ChartShapeSwitch v-model="shape" class="ml-auto md:order-last md:ml-3" />
+      <span class="text-sm text-muted max-md:w-full md:hidden">{{
+        $t('home.average', { amount: seriesAverage })
+      }}</span>
+      <i18n-t
+        keypath="insights.total"
+        tag="span"
+        class="text-[15px] text-muted max-md:hidden md:ml-auto"
+        scope="global"
+      >
         <template #amount
           ><b class="text-ink">{{ seriesTotal }}</b></template
         >
@@ -106,6 +116,7 @@ const chartTitle = computed(() =>
       :accent="todayPeriod"
       :series="shownSeries"
       :currency="currency"
+      :shape="shape"
       show-values
       tall
     />
@@ -116,6 +127,7 @@ const chartTitle = computed(() =>
       :grain="grain"
       :accent="todayPeriod"
       :series="shownSeries"
+      :shape="shape"
       compact
     />
     <button v-if="selected" class="w-fit text-[15px] text-plum-ink" data-test="whole-range" @click="selected = ''">

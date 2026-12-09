@@ -16,6 +16,7 @@ export default {
     about: 'Tentang Yosan',
   },
   shell: {
+    backToMore: 'Kembali ke Lainnya',
     showing: 'Tampilkan',
     personal: 'Pribadi',
     createBusiness: 'Buat usaha',
