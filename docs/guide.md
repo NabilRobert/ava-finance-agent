@@ -649,9 +649,10 @@ flowchart TD
     `chat_messages.confirm_request_id` (migration 0029, set in
     `src/ava/api_chat.py: record_saved_draft`), with what it came to in plain words
     (`outcomeOf`) and what the person changed before saving (`changesBetween`). Everyone
-    comes with their tag and user id, and only the admin also with a name and @username
-    (`src/ava/activity_details.py: shown_people`): the privacy notice keeps a person's
-    name to them. The side column counts each
+    comes with their tag and user id, and with a Telegram name and @username when the
+    privacy notice they accepted allows it: the admin's own, and anyone on agreement v5
+    (D48; `src/ava/activity_details.py: shown_people`, and the approved list's
+    `src/ava/people_list.py`). Anyone still on v4 stays a tag. The side column counts each
     person's requests, saves, refusals and failures (`src/ava/activity_people.py`).
     The list can be cut to one person, to one category (`src/ava/activity_category.py`:
     only among requests that may show in full), or to one request looked up by its id

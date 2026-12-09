@@ -1531,3 +1531,21 @@ category, and a year-to-year comparison.
 - **Reused, not copied:** `MonthCard`, `BusinessCard`, `PeriodBars` (weekday labels by
   prop), `EntryRows` and the totals route. New: `StatTiles` and `UncategorisedNote`, which
   Home now uses too. Nothing outside fits: the figures are sums over Yosan's own tables.
+
+## D48: The operator sees each person's Telegram name and @username (settled 2026-12-09)
+
+**Context:** the Admin page and Proses Yosan showed everyone but the admin as a tag and a
+user id, because agreements v1 to v4 said a person's Telegram name and @username show only
+to them (and to the operator while they wait for approval). The operator asked to see the
+@username, since an id says nothing about who is using Yosan.
+
+**Decision:**
+- **Agreement v5**, which needs acceptance: the name and @username show to the person and
+  to the operator, before and after approval, and never to other people. The bot's
+  summary says so, and a renewal says what changed (in id, en and ja).
+- **Shown only under v5:** Proses Yosan (`shown_people`) and the approved list
+  (`people_list.py`) send a name and @username for the admin and for anyone who accepted
+  v5 (`NAMES_SHOWN_FROM_VERSION`). Anyone still on v4 stays a tag until they accept, as
+  v5 is required; nothing is shown that someone didn't agree to.
+- **Rejected:** showing names without a new version (breaks what people agreed to), and
+  making v5 optional (the operator would still not know most people).
