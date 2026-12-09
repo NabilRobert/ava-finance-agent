@@ -12,7 +12,7 @@ export default {
         },
         terms: {
           title: 'Ketentuan versi 5',
-          note: "Pengelola kini melihat nama Telegram dan {'@'}username Anda, agar tahu siapa yang memakai Yosan. Pengguna lain tidak. Setujui versi baru untuk lanjut.",
+          note: "Pengelola kini melihat nama Telegram dan {'@'}username Anda. Setelah ini, Anda hanya diminta setuju lagi untuk perubahan besar. Setujui versi baru untuk lanjut.",
         },
       },
       '2026-12-08-2': {

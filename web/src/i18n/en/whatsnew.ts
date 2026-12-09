@@ -14,7 +14,7 @@ const whatsNew: typeof whatsNewId = {
         },
         terms: {
           title: 'Terms, version 5',
-          note: "The operator now sees your Telegram name and {'@'}username, to know who uses Yosan. Other people don’t. Accept the new version to continue.",
+          note: "The operator now sees your Telegram name and {'@'}username. After this, you’ll be asked to accept again only for big changes. Accept the new version to continue.",
         },
       },
       '2026-12-08-2': {
