@@ -1,6 +1,6 @@
 /*
   FF4 (Fantastic Four, retro sixties): sky blue, deep blue and orange on cream, atomic stars.
-  Text on its orange accent is dark ink, not white: white on #c9581f is only 4.29:1.
+  Its orange accent is a shade deeper than the hand-over's, so white text on it reaches 4.5:1.
 
   Token values only (redesign hand-over, sections 3 to 5): every component reads these
   names, so one set of components serves all four themes in light and dark. Generated from
@@ -34,17 +34,17 @@
   --color-ledge-brand: #023859;
   --on-brand: #fdf3dc;
   --color-on-brand-muted: #bfe8f9;
-  --color-plum: #c9581f; /* the accent: +, "Tambah catatan" */
+  --color-plum: #c1541f; /* the accent: +, "Tambah catatan" */
   --color-ledge-plum: #8a3a12;
-  --on-accent: #023859;
+  --on-accent: #ffffff;
   --plum-ink: #b04512; /* links */
   --neg: #b04512; /* spending, errors */
   --pos: #075897; /* income */
   --color-teal: #2ea3dc; /* chart bars */
-  --color-mint: #76d5f9; /* income on the brand card */
+  --color-mint: #7cd8f9; /* income on the brand card */
   --color-blush: #ffb27d; /* Hiburan; soft spending markers */
-  --neg-on-brand: #ffb27d; /* spending figures on the brand card */
-  --gold: #e59135; /* the sun, avatars, focus */
+  --neg-on-brand: #ffbf92; /* spending figures on the brand card */
+  --gold: #e5963f; /* the sun, avatars, focus */
   --brand-ink: #075897;
   --chart: #e59135; /* the picked or current bar */
   --other: #dcbf86; /* Lainnya */
@@ -60,7 +60,7 @@
   --cat-mint-tint: #d4f0fc;
   --cat-gold-ink: #8c4a0e;
   --cat-teal-ink: #075897;
-  --cat-red-ink: #b04512;
+  --cat-red-ink: #a64012;
   --cat-blue-ink: #075897;
   --cat-pink-ink: #b04512;
   --cat-mint-ink: #023859;
@@ -83,17 +83,17 @@
     --color-ledge-brand: #02304d;
     --on-brand: #fdf3dc;
     --color-on-brand-muted: #bfe8f9;
-    --color-plum: #d6662a; /* the accent: +, "Tambah catatan" */
+    --color-plum: #bb5829; /* the accent: +, "Tambah catatan" */
     --color-ledge-plum: #8f4214;
-    --on-accent: #023859;
+    --on-accent: #ffffff;
     --plum-ink: #ffb27d; /* links */
     --neg: #ffb27d; /* spending, errors */
     --pos: #76d5f9; /* income */
     --color-teal: #2ea3dc; /* chart bars */
-    --color-mint: #76d5f9; /* income on the brand card */
+    --color-mint: #7cd8f9; /* income on the brand card */
     --color-blush: #ffc9a3; /* Hiburan; soft spending markers */
     --neg-on-brand: #ffc9a3; /* spending figures on the brand card */
-    --gold: #e59135; /* the sun, avatars, focus */
+    --gold: #e5963f; /* the sun, avatars, focus */
     --brand-ink: #76d5f9;
     --chart: #e59135; /* the picked or current bar */
     --other: #2c5b7f; /* Lainnya */
@@ -107,7 +107,7 @@
     --cat-blue-tint: #0d4166;
     --cat-pink-tint: #4f2f1f;
     --cat-mint-tint: #12455f;
-    --cat-gold-ink: #e59135;
+    --cat-gold-ink: #e59843;
     --cat-teal-ink: #76d5f9;
     --cat-red-ink: #ffb27d;
     --cat-blue-ink: #b7dcf3;
@@ -132,17 +132,17 @@
   --color-ledge-brand: #02304d;
   --on-brand: #fdf3dc;
   --color-on-brand-muted: #bfe8f9;
-  --color-plum: #d6662a; /* the accent: +, "Tambah catatan" */
+  --color-plum: #bb5829; /* the accent: +, "Tambah catatan" */
   --color-ledge-plum: #8f4214;
-  --on-accent: #023859;
+  --on-accent: #ffffff;
   --plum-ink: #ffb27d; /* links */
   --neg: #ffb27d; /* spending, errors */
   --pos: #76d5f9; /* income */
   --color-teal: #2ea3dc; /* chart bars */
-  --color-mint: #76d5f9; /* income on the brand card */
+  --color-mint: #7cd8f9; /* income on the brand card */
   --color-blush: #ffc9a3; /* Hiburan; soft spending markers */
   --neg-on-brand: #ffc9a3; /* spending figures on the brand card */
-  --gold: #e59135; /* the sun, avatars, focus */
+  --gold: #e5963f; /* the sun, avatars, focus */
   --brand-ink: #76d5f9;
   --chart: #e59135; /* the picked or current bar */
   --other: #2c5b7f; /* Lainnya */
@@ -156,7 +156,7 @@
   --cat-blue-tint: #0d4166;
   --cat-pink-tint: #4f2f1f;
   --cat-mint-tint: #12455f;
-  --cat-gold-ink: #e59135;
+  --cat-gold-ink: #e59843;
   --cat-teal-ink: #76d5f9;
   --cat-red-ink: #ffb27d;
   --cat-blue-ink: #b7dcf3;
