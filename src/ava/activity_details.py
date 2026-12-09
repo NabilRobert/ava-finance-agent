@@ -22,7 +22,7 @@ from typing import Any
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.agreement.acceptance import accepted_required_version
+from ava.agreement.acceptance import accepted_required_version, agreed_names_shown
 from ava.chat import Thread, open_body, person_key, scope_to_thread
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.chat_tables import chat_messages
@@ -137,9 +137,9 @@ async def shown_people(
     whether the admin may fix their entries: the same gate as their own edits, so they
     must be on the newest agreement (v4, which tells them about fixes; entry_fixes.py).
 
-    Only the admin's own Telegram name and @username come back. The privacy notice says a
-    person's name is shown only to them (and to the admin while they wait for approval),
-    so everyone else is their user id and tag here."""
+    Telegram names and @usernames come back for the admin and for people on v5, whose
+    privacy notice says the operator sees them (D48). Up to v4 it said a name shows only to
+    the person, so anyone still on v4 stays their user id and tag here."""
     shown = await _who_agreed(connection, user_ids) | ({admin_id} & user_ids)
     if not shown:
         return {}
@@ -152,17 +152,19 @@ async def shown_people(
             or_(
                 users.c.telegram_user_id.is_(None), accepted_required_version(users.c.user_id)
             ).label("can_fix"),
+            agreed_names_shown(users.c.user_id).label("names_agreed"),
         ).where(users.c.user_id.in_(shown))
     )
-    return {
-        row.user_id: {
+    people: dict[uuid.UUID, dict[str, Any]] = {}
+    for row in rows:
+        is_named = row.user_id == admin_id or bool(row.names_agreed)
+        people[row.user_id] = {
             "user_id": str(row.user_id),
-            "display_name": row.display_name if row.user_id == admin_id else None,
-            "username": row.username if row.user_id == admin_id else None,
+            "display_name": row.display_name if is_named else None,
+            "username": row.username if is_named else None,
             "can_fix": bool(row.can_fix),
         }
-        for row in rows
-    }
+    return people
 
 
 async def shown_details(

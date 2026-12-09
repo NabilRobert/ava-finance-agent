@@ -2,8 +2,8 @@
 
 Each person's user id, the short tag Proses Yosan shows, when they joined, the newest
 agreement version they accepted, and whether they use Telegram. Names follow the privacy
-notice: a person's Telegram name and @username are shown only to them, so only the
-viewer's own come back here.
+notice: from v5 it says the operator sees a person's Telegram name and @username (D48), so
+they come back for people on v5 and for the viewer; anyone still on v4 stays a tag.
 """
 
 import uuid
@@ -13,6 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.activity import TAG_LENGTH
+from ava.agreement import NAMES_SHOWN_FROM_VERSION
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus
@@ -47,6 +48,7 @@ async def approved_people(
 
 def _shown(row: Any, viewer_id: uuid.UUID | None) -> dict[str, Any]:
     is_viewer = row.user_id == viewer_id
+    is_named = is_viewer or (row.agreement_version or 0) >= NAMES_SHOWN_FROM_VERSION
     return {
         "user_id": str(row.user_id),
         "who": row.user_id.hex[:TAG_LENGTH],
@@ -54,6 +56,6 @@ def _shown(row: Any, viewer_id: uuid.UUID | None) -> dict[str, Any]:
         "agreement_version": row.agreement_version,
         "has_telegram": bool(row.has_telegram),
         "is_you": is_viewer,
-        "display_name": row.display_name if is_viewer else None,
-        "username": row.username if is_viewer else None,
+        "display_name": row.display_name if is_named else None,
+        "username": row.username if is_named else None,
     }

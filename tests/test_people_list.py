@@ -1,12 +1,13 @@
 """The people the admin approved (src/ava/people_list.py): everyone approved, the newest
-agreement version each accepted, and a name only for the admin looking."""
+agreement version each accepted, and a name for the admin looking and for people on v5,
+whose privacy notice says the operator sees it (D48)."""
 
 import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import update
 
-from ava.agreement import CURRENT_VERSION
+from ava.agreement import CURRENT_VERSION, NAMES_SHOWN_FROM_VERSION
 from ava.agreement.acceptance import record_acceptance
 from ava.content.tables import users
 from ava.metadata.vocabulary import AgreementChannel
@@ -55,3 +56,17 @@ async def test_only_the_admin_can_list_people(databases: Databases) -> None:
     async with ava_client(databases.app) as client:
         response = await client.get("/v1/admin/people", headers=admin_headers(admin_key=None))
     assert response.status_code in (401, 403)
+
+
+async def test_names_show_from_the_agreement_that_says_so(databases: Databases) -> None:
+    admin = await _named(databases, "Arthur Admin", CURRENT_VERSION)
+    on_v4 = await _named(databases, "Still Four", NAMES_SHOWN_FROM_VERSION - 1)
+    on_v5 = await _named(databases, "Now Five", NAMES_SHOWN_FROM_VERSION)
+    async with ava_client(databases.app) as client:
+        response = await client.get(
+            "/v1/admin/people", params={"viewer_user_id": str(admin)}, headers=admin_headers()
+        )
+    by_id = {person["user_id"]: person for person in response.json()["people"]}
+    assert by_id[str(on_v5)]["display_name"] == "Now Five"
+    assert by_id[str(on_v4)]["display_name"] is None
+    assert "Still Four" not in response.text

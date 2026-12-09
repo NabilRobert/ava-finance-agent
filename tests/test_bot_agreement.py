@@ -139,6 +139,12 @@ def test_every_language_s_summary_tells_of_the_operator_s_fixes() -> None:
         assert language in agreement.CHANGES[4]
 
 
+def test_every_language_says_the_operator_sees_the_username() -> None:
+    for language in ("id", "en", "ja"):
+        assert "@" in agreement.SUMMARY[language]
+        assert "@" in agreement.CHANGES[5][language]
+
+
 def test_the_bot_s_summary_and_welcome_say_not_to_send_secrets() -> None:
     assert "PIN" in agreement.SUMMARY["id"] and "PIN" in agreement.SUMMARY["en"]
     assert "PINs" in EN.welcome
