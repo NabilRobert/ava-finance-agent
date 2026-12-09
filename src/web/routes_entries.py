@@ -16,6 +16,7 @@ DELETE /api/entries/drafts/{id}           drop it
 PATCH  /api/entries/{id}                  change a saved entry (D32)
 DELETE /api/entries/{id}                  delete it and its receipts
 POST   /api/questions                     ask; the answer streams as JSON lines
+POST   /api/questions/{id}/feedback       a thumbs up or down on an answer (A7)
 
 Receipts (attaching, opening, deleting) are in routes_receipts.py, and the Ask thread in
 routes_chat.py. A message and a question sent from Ask join that thread: they reach Ava
@@ -34,6 +35,7 @@ from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
+from ava.metadata.vocabulary import Rating
 from ava.request_fields import (
     ConfirmFields,
     DraftChangeFields,
@@ -194,3 +196,18 @@ async def ask(request: Request, person: Change, body: QuestionFields) -> Streami
             yield json.dumps({"type": "error", "detail": YOSAN_FAILED}) + "\n"
 
     return StreamingResponse(json_lines(), media_type="application/x-ndjson")
+
+
+class FeedbackFields(BaseModel):
+    rating: Rating
+    business_id: uuid.UUID | None = None
+
+
+@router.post("/api/questions/{request_id}/feedback")
+async def rate_answer(
+    request: Request, person: Change, request_id: uuid.UUID, body: FeedbackFields
+) -> JSONResponse:
+    """The thumb for the person's own answer; Yosan checks it is theirs."""
+    ava_body = owned_body(person.user_id, business_text(body.business_id), rating=body.rating)
+    path = f"/v1/questions/{request_id}/feedback"
+    return forwarded(await web_state(request).ava.call("POST", path, body=ava_body))

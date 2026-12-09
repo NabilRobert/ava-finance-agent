@@ -3,21 +3,31 @@
 Telegram allows about one edit a second per chat, so the message is edited
 at most once a second; the last edit shows the whole answer. Each edit is the
 model's markdown rebuilt as Telegram formatting (formatting.py), without the
-citations: they are for Yosan's grounding check, not for people.
+citations: they are for Yosan's grounding check, not for people. A finished answer gets
+👍 and 👎 under it (A7); a tap keeps the thumb in Yosan and marks the one chosen.
 """
 
 import time
+import uuid
+from typing import Literal
 
-from aiogram.types import Message
+from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 from aiogram.utils.formatting import Text
 
 from ava_client import AvaClient
 from bot import replies
+from bot.approval import Tapped
+from bot.button_data import RateAnswer
 from bot.cell import sendable
 from bot.formatting import answer_text
 from bot.lines import Lines
+from bot.people import BotContext
 
 EDIT_INTERVAL_SECONDS = 1.0
+Thumb = Literal["up", "down"]
+THUMBS: dict[Thumb, str] = {"up": "👍", "down": "👎"}
+CHOSEN_MARK = "✓ "  # before the thumb a person picked
+HTTP_OK = 200
 CHANNEL = "telegram"  # where Yosan's Ask thread says these messages came from (D37)
 
 
@@ -38,6 +48,26 @@ class _Streamed:
             await self.message.edit_text(**sendable(content))
             self.shown, self.last_edit = shown, time.monotonic()
 
+    async def finish(self, content: Text, buttons: InlineKeyboardMarkup | None) -> None:
+        """The last edit, always sent when there are buttons to add, even if the text is
+        already all there."""
+        if buttons is None:
+            await self.show(content, force=True)
+            return
+        await self.message.edit_text(**sendable(content), reply_markup=buttons)
+
+
+def rating_buttons(request_id: uuid.UUID, chosen: Thumb | None = None) -> InlineKeyboardMarkup:
+    """👍 and 👎 for an answer; the one chosen, if any, carries a tick."""
+    row = [
+        InlineKeyboardButton(
+            text=(CHOSEN_MARK if rating == chosen else "") + thumb,
+            callback_data=RateAnswer(request_id=request_id, rating=rating).pack(),
+        )
+        for rating, thumb in THUMBS.items()
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=[row])
+
 
 def _final_text(streamed: _Streamed, event: dict[str, object], lines: Lines) -> Text:
     if event.get("type") == "done":
@@ -56,6 +86,7 @@ async def stream_answer(message: Message, client: AvaClient, user_id: str, quest
     placeholder = await message.answer(replies.THINKING)
     streamed = _Streamed(placeholder)
     final = Text(lines.answer_failed)
+    buttons: InlineKeyboardMarkup | None = None
     async for event in client.ask(user_id, question, channel=CHANNEL):
         if event.get("type") == "text":
             streamed.pieces.append(str(event["text"]))
@@ -63,4 +94,22 @@ async def stream_answer(message: Message, client: AvaClient, user_id: str, quest
             await streamed.show(partial)
             continue
         final = _final_text(streamed, event, lines)
-    await streamed.show(final, force=True)
+        if event.get("type") == "done" and event.get("request_id"):
+            buttons = rating_buttons(uuid.UUID(str(event["request_id"])))
+    await streamed.finish(final, buttons)
+
+
+async def on_rate(
+    callback: CallbackQuery, context: BotContext, callback_data: RateAnswer, tapped: Tapped
+) -> None:
+    """Keeps the thumb in Yosan, then ticks it under the answer."""
+    lines = replies.lines_for(callback.from_user)
+    path = f"/v1/questions/{callback_data.request_id}/feedback"
+    body = {"user_id": tapped.user_id, "rating": callback_data.rating}
+    response = await context.client.call("POST", path, body=body)
+    if response.status_code != HTTP_OK:
+        await callback.answer(lines.rating_failed)
+        return
+    chosen = rating_buttons(callback_data.request_id, callback_data.rating)
+    await tapped.shown.edit_reply_markup(reply_markup=chosen)
+    await callback.answer(lines.answer_rated)

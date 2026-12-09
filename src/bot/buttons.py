@@ -21,7 +21,7 @@ from aiogram.utils.formatting import Text
 from ava.parsing.amount import Currency
 from ava.parsing.home_currency import parse_amount_in
 from ava_client import Accepting, Upload
-from bot import agreement, layout, replies, setup
+from bot import agreement, answers, layout, replies, setup
 from bot.approval import Tapped, approved_router
 from bot.button_data import (
     AcceptTerms,
@@ -33,6 +33,7 @@ from bot.button_data import (
     EditRupiahAmount,
     PickAmount,
     PickCategory,
+    RateAnswer,
     SaveDraft,
     SetupStep,
     ShowCategories,
@@ -282,5 +283,6 @@ def buttons_router() -> Router:
     approved.callback_query(PickCategory.filter())(on_category)
     approved.callback_query(EditAmount.filter())(on_edit)
     approved.callback_query(EditRupiahAmount.filter())(on_edit)
+    approved.callback_query(RateAnswer.filter())(answers.on_rate)
     router.include_router(approved)
     return router

@@ -43,6 +43,10 @@ const pages: typeof pagesId = {
     unreadable: "Yosan wasn't sure of the amount. Try “kopi 35rb”.",
   },
   ask: {
+    rateUp: 'This answer helped',
+    rateDown: 'This answer didn’t help',
+    rated: 'Thanks for the feedback',
+    rateFailed: 'The feedback wasn’t saved. Try again.',
     title: 'Ask Yosan',
     onlyFromYours: 'Only from your entries',
     placeholder: 'Ask, or note: “kopi 35rb”',

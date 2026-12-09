@@ -17,7 +17,7 @@ import ChatTurn from '@/components/ask/ChatTurn.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
 
 const { t } = useI18n()
-const { turns, isBusy, isLoading, problem, load, send, saved, discarded, startTopic, follow } = useChat(
+const { turns, isBusy, isLoading, problem, load, send, saved, discarded, rate, startTopic, follow } = useChat(
   () => session.businessId,
 )
 const log = ref<HTMLElement | null>(null)
@@ -87,6 +87,7 @@ watch(
           :waiting="isBusy && index === turns.length - 1"
           @saved="saved(turn, $event)"
           @discarded="discarded(turn)"
+          @rate="rate(turn, $event)"
         />
       </div>
       <div

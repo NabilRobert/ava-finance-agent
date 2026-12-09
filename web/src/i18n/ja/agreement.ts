@@ -9,7 +9,7 @@ const agreement: typeof agreementId = {
     renewed: '利用規約が変わりました。Yosan を使い続けるには、新しいバージョンに同意してください。',
     // What each version changed, shown to someone already in Yosan who owes it.
     changes: {
-      v5: "バージョン5の新しい点：誰が使っているかを知るため、運営者にあなたの Telegram の名前と {'@'}ユーザー名が表示されます。ほかの利用者には表示されません。",
+      v5: "バージョン5の新しい点：運営者にあなたの Telegram の名前と {'@'}ユーザー名が表示されます。今後、もう一度同意をお願いするのは大きな変更のときだけで、データを新しい方法で使う新機能（レシートの読み取りなど）は、オンにするまでオフのままです。",
       v4: 'バージョン4の新しい点：Yosan が記録を読み間違えたとき、運営者が修正することがあります（削除はしません）。修正は Telegram でお知らせします。',
     },
     version: 'バージョン{version}',

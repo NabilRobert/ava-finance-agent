@@ -8,6 +8,7 @@ import type { Draft, Receipt } from './types'
 
 export type ChatKind = 'question' | 'entry' | 'topic'
 export type DraftOutcome = 'pending' | 'saved' | 'discarded'
+export type Rating = 'up' | 'down' // a thumb on an answer (A7)
 
 // One exchange as Ava keeps it: the person's message and her reply, or a topic marker.
 export interface ChatMessage {
@@ -23,6 +24,7 @@ export interface ChatMessage {
   text?: string
   answer?: string // a question's answer, as the person saw it
   reply?: Draft // an entry's draft, or the note saying why there's none
+  rating?: Rating | null // the person's thumb on a question's answer
 }
 
 export interface ChatTurn {
@@ -45,6 +47,8 @@ export interface ChatTurn {
   requestId: string | null
   draftId: string | null
   isDone: boolean
+  rating: Rating | null
+  isRatingFailed: boolean // the last thumb didn't reach Yosan
 }
 
 export interface HistoryDay {
@@ -95,6 +99,8 @@ export function newTurn(id: number, text: string, files: File[], kind: ChatKind 
     requestId: null,
     draftId: null,
     isDone: false,
+    rating: null,
+    isRatingFailed: false,
   }
 }
 
@@ -124,6 +130,7 @@ export function turnFromMessage(id: number, message: ChatMessage): ChatTurn {
     requestId: message.request_id,
     draftId: message.draft_id,
     isDone: true,
+    rating: message.rating ?? null,
   }
   if (message.kind === 'entry') withEntryReply(turn, message)
   return turn

@@ -42,6 +42,10 @@ export default {
     unreadable: 'Yosan tidak yakin dengan jumlahnya. Coba “kopi 35rb”.',
   },
   ask: {
+    rateUp: 'Jawaban ini membantu',
+    rateDown: 'Jawaban ini kurang membantu',
+    rated: 'Terima kasih atas masukanmu',
+    rateFailed: 'Masukan belum tersimpan. Coba lagi.',
     title: 'Tanya Yosan',
     onlyFromYours: 'Hanya dari catatanmu',
     placeholder: 'Tanya, atau catat: “kopi 35rb”',

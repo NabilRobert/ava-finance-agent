@@ -7,7 +7,15 @@
 import { type Ref, reactive, ref } from 'vue'
 import { i18n } from '@/i18n'
 import { ask, getJson, postJson } from './api'
-import { type ChatMessage, type ChatTurn, isSameExchange, newTurn, noteFor, turnFromMessage } from './chatThread'
+import {
+  type ChatMessage,
+  type ChatTurn,
+  isSameExchange,
+  newTurn,
+  noteFor,
+  type Rating,
+  turnFromMessage,
+} from './chatThread'
 import { failureMessage } from './failure'
 import { attachReceipts } from './receipts'
 import type { Draft, SavedEntry } from './types'
@@ -127,6 +135,20 @@ function discarded(turn: ChatTurn): void {
   turn.isDiscarded = true
 }
 
+// A thumb on an answer (A7): shown at once, and taken back if Yosan didn't keep it.
+async function rate(chat: Chat, turn: ChatTurn, rating: Rating): Promise<void> {
+  if (!turn.requestId) return
+  const before = turn.rating
+  turn.rating = rating
+  turn.isRatingFailed = false
+  try {
+    await postJson(`/api/questions/${turn.requestId}/feedback`, { rating, business_id: chat.businessId() })
+  } catch {
+    turn.rating = before
+    turn.isRatingFailed = true
+  }
+}
+
 // "Topik baru": a marker in the thread; Ava remembers nothing from before it.
 async function startTopic(chat: Chat): Promise<void> {
   try {
@@ -171,6 +193,7 @@ export function useChat(businessId: () => string | null) {
     send: (text: string, files: File[]) => send(chat, text, files),
     saved: (turn: ChatTurn, entry: SavedEntry) => saved(chat, turn, entry),
     discarded,
+    rate: (turn: ChatTurn, rating: Rating) => rate(chat, turn, rating),
     startTopic: () => startTopic(chat),
     follow: () => follow(chat),
   }

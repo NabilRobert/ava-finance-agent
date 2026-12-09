@@ -54,6 +54,13 @@ class DropDraft(CallbackData, prefix="drop"):
     draft_id: uuid.UUID
 
 
+class RateAnswer(CallbackData, prefix="rate"):
+    """A thumbs up or down under an answer (A7); the request id is the answer's."""
+
+    request_id: uuid.UUID
+    rating: Literal["up", "down"]
+
+
 class DeleteAnswer(CallbackData, prefix="delete"):
     answer: Literal["yes", "no"]
 
