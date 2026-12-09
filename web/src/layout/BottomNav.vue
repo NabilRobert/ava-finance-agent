@@ -24,7 +24,7 @@ function isCurrent(item: Page): boolean {
         <RouterLink
           :to="item.path"
           :aria-label="$t(item.label)"
-          class="-mt-[22px] grid size-14 place-items-center rounded-full bg-plum text-white shadow-[0_3px_0_var(--color-ledge-plum)] transition-all duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:rotate-90 active:translate-y-0.5 active:rotate-90 active:shadow-none"
+          class="-mt-[22px] grid size-14 place-items-center rounded-full bg-plum text-on-accent shadow-[0_3px_0_var(--color-ledge-plum)] transition-all duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:rotate-90 active:translate-y-0.5 active:rotate-90 active:shadow-none"
         >
           <component :is="item.icon" class="size-7" aria-hidden="true" />
         </RouterLink>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The theme row on the Account page: the classic ledger, MOT or DUN, for this browser. Light
+// The theme row on the Account page: MOT, DUN, DDO or FF4, for this browser. Light
 // or dark is the row above it; the two combine (each theme has its own light and dark).
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'

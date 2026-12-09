@@ -1,4 +1,4 @@
-// The themes (MOT, DUN): the Account page's theme row, what it remembers, and the logo.
+// The themes (MOT, DUN, DDO, FF4): the Account page's theme row, what it remembers, and the logo.
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
@@ -13,7 +13,7 @@ function favicon(): HTMLLinkElement {
 beforeEach(() => {
   const icon = document.createElement('link')
   icon.rel = 'icon'
-  icon.href = '/favicon.svg'
+  icon.href = '/favicon-mot.svg'
   document.head.replaceChildren(icon)
 })
 
@@ -23,37 +23,26 @@ afterEach(() => {
 })
 
 describe('the theme', () => {
-  it('is the classic ledger until one is picked', () => {
-    expect(savedStyle()).toBe('ledger')
-    localStorage.setItem('ava-style', 'neon')
-    expect(savedStyle()).toBe('ledger')
-  })
-
-  it('picking MOT marks the page, swaps the icon and is remembered', async () => {
-    const mot = mount(StyleRow).findAll('[role=radio]')[1]!
-    expect(mot.text()).toBe('MOT')
-    await mot.trigger('click')
-    expect(document.documentElement.dataset.style).toBe('mot')
-    expect(favicon().getAttribute('href')).toBe('/favicon-mot.svg')
+  it('is MOT until one is picked, and a browser that had the classic ledger gets MOT', () => {
+    expect(savedStyle()).toBe('mot')
+    localStorage.setItem('ava-style', 'ledger')
     expect(savedStyle()).toBe('mot')
   })
 
-  it('picking DUN marks the page with its own name and icon', async () => {
-    const dun = mount(StyleRow).findAll('[role=radio]')[2]!
-    expect(dun.text()).toBe('DUN')
-    await dun.trigger('click')
-    expect(document.documentElement.dataset.style).toBe('dun')
-    expect(favicon().getAttribute('href')).toBe('/favicon-dun.svg')
-    expect(savedStyle()).toBe('dun')
+  it('offers the four themes, MOT first', () => {
+    const names = mount(StyleRow)
+      .findAll('[role=radio]')
+      .map((option) => option.text())
+    expect(names).toEqual(['MOT', 'DUN', 'DDO', 'FF4'])
   })
 
-  it('picking Classic again takes the mark off', async () => {
-    localStorage.setItem('ava-style', 'mot')
-    document.documentElement.setAttribute('data-style', 'mot')
-    const classic = mount(StyleRow).findAll('[role=radio]')[0]!
-    await classic.trigger('click')
-    expect(document.documentElement.hasAttribute('data-style')).toBe(false)
-    expect(favicon().getAttribute('href')).toBe('/favicon.svg')
+  it('picking a theme marks the page, swaps the icon and is remembered', async () => {
+    for (const [index, style] of ['dun', 'ddo', 'ff4', 'mot'].entries()) {
+      await mount(StyleRow).findAll('[role=radio]')[(index + 1) % 4]!.trigger('click')
+      expect(document.documentElement.dataset.style).toBe(style)
+      expect(favicon().getAttribute('href')).toBe(`/favicon-${style}.svg`)
+      expect(savedStyle()).toBe(style)
+    }
   })
 })
 

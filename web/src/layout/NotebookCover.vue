@@ -30,7 +30,7 @@ onMounted(() => {
 <template>
   <div v-if="isShown" class="pointer-events-none fixed inset-0 z-50 [perspective:1800px]" aria-hidden="true">
     <div
-      class="animate-cover grid size-full place-items-center bg-brand text-white shadow-[inset_-16px_0_0_rgb(0_0_0/0.16)]"
+      class="animate-cover grid size-full place-items-center bg-brand text-on-brand shadow-[inset_-16px_0_0_rgb(0_0_0/0.16)]"
       @animationend="isShown = false"
     >
       <AvaWordmark size="hero" />

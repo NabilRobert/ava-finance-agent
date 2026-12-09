@@ -13,7 +13,7 @@ const { agreement, problem } = useAgreement()
 
 <template>
   <div class="min-h-dvh">
-    <header class="flex items-center justify-between bg-brand px-6 py-4 text-white md:px-14">
+    <header class="flex items-center justify-between bg-brand px-6 py-4 text-on-brand md:px-14">
       <AvaWordmark size="hero" />
       <LangSwitch />
     </header>

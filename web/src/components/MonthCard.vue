@@ -68,7 +68,7 @@ const heading = computed(() =>
 
 <template>
   <section
-    class="@container flex flex-col gap-3 rounded-xs bg-brand px-[22px] py-5 text-white md:gap-[18px] md:px-8 md:py-7"
+    class="@container flex flex-col gap-3 rounded-xs bg-brand px-[22px] py-5 text-on-brand md:gap-[18px] md:px-8 md:py-7"
   >
     <div class="flex items-center justify-between gap-3">
       <span class="text-[13px] tracking-[0.06em] text-on-brand-muted uppercase md:text-[15px]">
@@ -82,7 +82,7 @@ const heading = computed(() =>
           role="radio"
           :aria-checked="figure === option"
           class="rounded-xs px-2 py-1 text-[13px] transition duration-(--dur-ui) md:px-2.5 md:text-sm"
-          :class="figure === option ? 'bg-white font-semibold text-brand' : 'text-on-brand-muted hover:text-white'"
+          :class="figure === option ? 'bg-white font-semibold text-brand' : 'text-on-brand-muted hover:text-on-brand'"
           :data-test="`card-${option}`"
           @click="figure = option"
         >

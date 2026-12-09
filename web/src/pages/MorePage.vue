@@ -75,7 +75,7 @@ onMounted(async () => {
         </span>
         <span
           v-if="page.name === 'admin' && waitingCount"
-          class="grid h-6 min-w-6 place-items-center rounded-full bg-plum px-1.5 text-xs font-semibold text-white"
+          class="grid h-6 min-w-6 place-items-center rounded-full bg-plum px-1.5 text-xs font-semibold text-on-accent"
           >{{ waitingCount }}</span
         >
         <ChevronRight class="size-4 text-muted" aria-hidden="true" />

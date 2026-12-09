@@ -56,7 +56,7 @@ async function undo(): Promise<void> {
       <span class="text-xl font-semibold">{{ $t('account.confirmTitle') }}</span>
       <span class="text-[15px] leading-normal text-muted">{{ $t('account.confirmNote') }}</span>
       <div class="flex flex-wrap gap-2">
-        <button class="btn bg-neg font-semibold text-white" data-test="confirm-delete" @click="deleteMyData">
+        <button class="btn bg-neg font-semibold text-card" data-test="confirm-delete" @click="deleteMyData">
           {{ $t('account.confirmButton') }}
         </button>
         <button class="btn btn-quiet" @click="step = 'idle'">{{ $t('account.cancel') }}</button>

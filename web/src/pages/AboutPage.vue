@@ -70,7 +70,7 @@ const promises = computed(() => [
       class="flex items-center gap-3.5 rounded-xs border border-line bg-card px-6 py-[22px] max-md:flex-col max-md:items-start"
     >
       <span
-        class="grid size-14 shrink-0 place-items-center rounded-full bg-plum text-xl font-semibold text-white italic"
+        class="grid size-14 shrink-0 place-items-center rounded-full bg-plum text-xl font-semibold text-on-accent italic"
         >NR</span
       >
       <span class="flex flex-col">

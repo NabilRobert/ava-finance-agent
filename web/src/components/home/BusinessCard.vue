@@ -21,7 +21,7 @@ const change = computed(() => (props.lastProfit === null ? null : percentChange(
 </script>
 
 <template>
-  <section class="flex flex-col gap-3 rounded-xs bg-brand px-[22px] py-5 text-white md:gap-[18px] md:px-8 md:py-7">
+  <section class="flex flex-col gap-3 rounded-xs bg-brand px-[22px] py-5 text-on-brand md:gap-[18px] md:px-8 md:py-7">
     <span class="flex flex-wrap items-baseline justify-between gap-2">
       <span class="text-[13px] tracking-[0.06em] text-on-brand-muted uppercase md:text-[15px]">{{ label }}</span>
       <span v-if="change !== null" class="text-sm" :class="change >= 0 ? 'text-mint' : 'text-blush'">

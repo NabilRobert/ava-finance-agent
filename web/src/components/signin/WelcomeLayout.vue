@@ -15,7 +15,7 @@ defineProps<{ kicker?: string; head?: string }>()
   <div class="grid min-h-dvh md:grid-cols-[minmax(360px,540px)_minmax(0,1fr)] xl:grid-cols-2">
     <!-- The brand panel is the notebook's cover, with a spine shadow along its inner edge. -->
     <section
-      class="flex flex-col gap-3.5 bg-pattern-brand px-6 pt-10 pb-6 text-white shadow-[inset_0_-10px_0_rgb(0_0_0/0.16)] md:gap-7 md:px-14 md:pt-12 md:pb-11 xl:gap-9 xl:px-20 xl:pt-16 md:shadow-[inset_-16px_0_0_rgb(0_0_0/0.16),inset_-17px_0_0_rgb(255_255_255/0.08)]"
+      class="flex flex-col gap-3.5 bg-pattern-brand px-6 pt-10 pb-6 text-on-brand shadow-[inset_0_-10px_0_rgb(0_0_0/0.16)] md:gap-7 md:px-14 md:pt-12 md:pb-11 xl:gap-9 xl:px-20 xl:pt-16 md:shadow-[inset_-16px_0_0_rgb(0_0_0/0.16),inset_-17px_0_0_rgb(255_255_255/0.08)]"
     >
       <div class="flex items-center justify-between"><AvaWordmark size="hero" /><LangSwitch class="md:hidden" /></div>
       <h1
@@ -29,7 +29,7 @@ defineProps<{ kicker?: string; head?: string }>()
           ><Lock class="size-4" aria-hidden="true" />{{ $t('signin.onlyYou') }}</span
         >
         <span>{{ $t('signin.inviteOnly') }}</span>
-        <RouterLink to="/terms" class="text-inherit underline-offset-4 hover:text-white hover:underline">{{
+        <RouterLink to="/terms" class="text-inherit underline-offset-4 hover:text-on-brand hover:underline">{{
           $t('agreement.termsLink')
         }}</RouterLink>
       </div>

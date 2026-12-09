@@ -37,7 +37,7 @@ async function leave(): Promise<void> {
         :key="item.name"
         :to="item.path"
         class="flex h-[42px] items-center gap-3 rounded-xs px-3 text-[17px] text-ink no-underline hover:bg-sunk"
-        :exact-active-class="'!bg-brand !text-white font-semibold'"
+        :exact-active-class="'!bg-brand !text-on-brand font-semibold'"
       >
         <component :is="item.icon" class="size-5" aria-hidden="true" />
         {{ $t(item.label) }}

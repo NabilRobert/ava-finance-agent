@@ -1,88 +1,114 @@
 /*
-  DUN, the third theme: a desert palette of spice and sand. From a fifteen-colour board:
-  sand #d9a066, copper #b87640, brown #8c5a2e, pale sand #f0d2a8, dark brown #4a2e21, spice
-  #e07b3c, rust #a54a2b, peach #f3b983, cocoa #5c3a2f, near-black #2b1d1a, blue #3a7bd5,
-  khaki #c9b89c, taupe #6e5a48 and bone #e8dcc8, each set lighter or deeper for contrast.
-  The Account page sets data-style="dun" on <html>; without it the classic ledger in
-  style.css applies. Light and dark work the same way as in the ledger.
+  DUN (Dune): a desert of spice and sand, wind ripples that drift (motion.css).
 
-  Only token values change here, so every component follows without edits. Roles: dark
-  brown for the brand (buttons, the active page, the month card), spice for the accent
-  (+, "Tambah catatan") and rust for links, copper for bars, the one cold colour, blue, for
-  income, peach for spending markers. Light is sand and bone by day; dark is the desert at
-  night, cocoa almost black with bone and peach type. Every text pairing below is at least
-  WCAG AA (4.5:1).
+  Token values only (redesign hand-over, sections 3 to 5): every component reads these
+  names, so one set of components serves all four themes in light and dark. Generated from
+  one table so each theme sets the same tokens; every text pairing meets WCAG AA.
 */
 :root[data-style='dun'] {
-  --color-brand: #4a2e21;
-  --color-teal: #b87640;
-  --color-mint: #a9c8f5;
-  --color-blush: #f3b983;
-  --color-plum: #b5521f; /* spice, a shade deeper so white text on it passes AA */
-  --color-ledge-brand: #2b1d1a;
-  --color-ledge-plum: #7a3412;
-  --color-scrim: rgb(43 29 26 / 0.42);
-  --color-on-brand-muted: #e8dcc8;
-  --brand-ink: #6b3f22;
-  --plum-ink: #974224;
-  --pos: #2858a3;
-  --neg: #9c2f1c;
-  --chart: #c8662c;
-  --page: #f4ead8;
-  --card: #fbf5ea;
-  --sunk: #ecdfc8;
-  --ink: #2b1d1a;
-  --muted: #6e5a48;
-  --line: #e3d3b8;
-  --other: #c9b89c;
-  /* The logo (AvaKite.vue): a spice sun with rust stripes, the bird near-black inside it. */
+  --font-display: 'Michroma', var(--font-sans);
+  --display-weight: 400;
+  --display-adjust: 0.42;
+  --display-tracking: 0.03em;
+  --display-shadow: none;
+  --font-label: 'Syncopate', var(--font-sans);
+  --label-size: 11.5px;
+  --label-tracking: 0.16em;
+  --font-mark: 'Michroma', var(--font-sans);
+  --mark-style: normal;
+  --mark-size: 1em;
+  --mark-tracking: 0.14em;
+  --mark-case: uppercase;
   --logo-sun: #e07b3c;
   --logo-stripe: #a54a2b;
   --logo-inner: #2b1d1a;
-  /* Wind ripples, like sand on a dune (pattern.css says how it's used). */
-  --pattern-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='14' viewBox='0 0 40 14'%3E%3Cpath d='M0 9 Q10 3 20 9 T40 9' fill='none' stroke='%236e5a48' stroke-opacity='.1' stroke-width='1.2'/%3E%3C/svg%3E");
-  --pattern-tile-cover: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='14' viewBox='0 0 40 14'%3E%3Cpath d='M0 9 Q10 3 20 9 T40 9' fill='none' stroke='%23f3b983' stroke-opacity='.14' stroke-width='1.2'/%3E%3C/svg%3E");
-  /* Flat, as in MOT: the solid backing behind each block of a page (pattern.css) is then
-     exactly the page's colour and never shows as a lighter or darker box. */
-  --pattern-vignette: none;
+  --page: #f4ead8;
+  --card: #fbf5ea;
+  --sunk: #ecdfc8;
+  --line: #e3d3b8;
+  --ink: #2b1d1a;
+  --muted: #6e5a48;
+  --color-brand: #4a2e21;
+  --color-ledge-brand: #2b1d1a;
+  --on-brand: #fbf5ea;
+  --color-on-brand-muted: #e8dcc8;
+  --color-plum: #b5521f; /* the accent: +, "Tambah catatan" */
+  --color-ledge-plum: #7a3412;
+  --on-accent: #ffffff;
+  --plum-ink: #974224; /* links */
+  --neg: #9c2f1c; /* spending, errors */
+  --pos: #2858a3; /* income */
+  --color-teal: #b87640; /* chart bars */
+  --color-mint: #a9c8f5; /* income on the brand card */
+  --color-blush: #f3b983; /* spending on the brand card */
+  --gold: #e07b3c; /* the sun, avatars, focus */
+  --brand-ink: #6b3f22;
+  --chart: #c8662c; /* the picked or current bar */
+  --other: #c9b89c; /* Lainnya */
+  --color-scrim: rgb(43 29 26 / 0.42);
+  --pattern-tile: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2714%27%20viewBox=%270%200%2040%2014%27%3E%3Cpath%20d=%27M0%209%20Q10%203%2020%209%20T40%209%27%20fill=%27none%27%20stroke=%27%236e5a48%27%20stroke-opacity=%27.1%27%20stroke-width=%271.2%27/%3E%3C/svg%3E');
+  --pattern-tile-cover: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2714%27%20viewBox=%270%200%2040%2014%27%3E%3Cpath%20d=%27M0%209%20Q10%203%2020%209%20T40%209%27%20fill=%27none%27%20stroke=%27%23f3b983%27%20stroke-opacity=%27.14%27%20stroke-width=%271.2%27/%3E%3C/svg%3E');
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root[data-style='dun']:not([data-theme='light']) {
-    --color-brand: #5c3a2f;
-    --color-ledge-brand: #2b1d1a;
-    --brand-ink: #f3b983;
-    --plum-ink: #f29a5c;
-    --pos: #8ab8f5;
-    --neg: #f28f73;
-    --chart: #e07b3c;
     --page: #1f1714;
     --card: #2b1f1b;
     --sunk: #251b17;
+    --line: #6e5a48;
     --ink: #e8dcc8;
     --muted: #c9b89c;
-    --line: #3d2c25;
-    --other: #6e5a48;
-    --pattern-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='14' viewBox='0 0 40 14'%3E%3Cpath d='M0 9 Q10 3 20 9 T40 9' fill='none' stroke='%23f3b983' stroke-opacity='.06' stroke-width='1.2'/%3E%3C/svg%3E");
-    --pattern-vignette: none; /* the ledger's dark vignette would win otherwise */
+    --color-brand: #5c3a2f;
+    --color-ledge-brand: #2b1d1a;
+    --on-brand: #f0e4d0;
+    --color-on-brand-muted: #e8d2b4;
+    --color-plum: #b5521f; /* the accent: +, "Tambah catatan" */
+    --color-ledge-plum: #7a3412;
+    --on-accent: #ffffff;
+    --plum-ink: #f28f73; /* links */
+    --neg: #f28f73; /* spending, errors */
+    --pos: #8ab8f5; /* income */
+    --color-teal: #b87640; /* chart bars */
+    --color-mint: #a9c8f5; /* income on the brand card */
+    --color-blush: #f3b983; /* spending on the brand card */
+    --gold: #e07b3c; /* the sun, avatars, focus */
+    --brand-ink: #f3b983;
+    --chart: #e07b3c; /* the picked or current bar */
+    --other: #6e5a48; /* Lainnya */
+    --color-scrim: rgb(10 6 5 / 0.55);
+    --pattern-tile: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2714%27%20viewBox=%270%200%2040%2014%27%3E%3Cpath%20d=%27M0%209%20Q10%203%2020%209%20T40%209%27%20fill=%27none%27%20stroke=%27%23f3b983%27%20stroke-opacity=%27.07%27%20stroke-width=%271.2%27/%3E%3C/svg%3E');
+    --pattern-tile-cover: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2714%27%20viewBox=%270%200%2040%2014%27%3E%3Cpath%20d=%27M0%209%20Q10%203%2020%209%20T40%209%27%20fill=%27none%27%20stroke=%27%23e07b3c%27%20stroke-opacity=%27.22%27%20stroke-width=%271.2%27/%3E%3C/svg%3E');
+    color-scheme: dark;
   }
 }
 
 :root[data-style='dun'][data-theme='dark'] {
-  --color-brand: #5c3a2f;
-  --color-ledge-brand: #2b1d1a;
-  --brand-ink: #f3b983;
-  --plum-ink: #f29a5c;
-  --pos: #8ab8f5;
-  --neg: #f28f73;
-  --chart: #e07b3c;
   --page: #1f1714;
   --card: #2b1f1b;
   --sunk: #251b17;
+  --line: #6e5a48;
   --ink: #e8dcc8;
   --muted: #c9b89c;
-  --line: #3d2c25;
-  --other: #6e5a48;
-  --pattern-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='14' viewBox='0 0 40 14'%3E%3Cpath d='M0 9 Q10 3 20 9 T40 9' fill='none' stroke='%23f3b983' stroke-opacity='.06' stroke-width='1.2'/%3E%3C/svg%3E");
-  --pattern-vignette: none;
+  --color-brand: #5c3a2f;
+  --color-ledge-brand: #2b1d1a;
+  --on-brand: #f0e4d0;
+  --color-on-brand-muted: #e8d2b4;
+  --color-plum: #b5521f; /* the accent: +, "Tambah catatan" */
+  --color-ledge-plum: #7a3412;
+  --on-accent: #ffffff;
+  --plum-ink: #f28f73; /* links */
+  --neg: #f28f73; /* spending, errors */
+  --pos: #8ab8f5; /* income */
+  --color-teal: #b87640; /* chart bars */
+  --color-mint: #a9c8f5; /* income on the brand card */
+  --color-blush: #f3b983; /* spending on the brand card */
+  --gold: #e07b3c; /* the sun, avatars, focus */
+  --brand-ink: #f3b983;
+  --chart: #e07b3c; /* the picked or current bar */
+  --other: #6e5a48; /* Lainnya */
+  --color-scrim: rgb(10 6 5 / 0.55);
+  --pattern-tile: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2714%27%20viewBox=%270%200%2040%2014%27%3E%3Cpath%20d=%27M0%209%20Q10%203%2020%209%20T40%209%27%20fill=%27none%27%20stroke=%27%23f3b983%27%20stroke-opacity=%27.07%27%20stroke-width=%271.2%27/%3E%3C/svg%3E');
+  --pattern-tile-cover: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2714%27%20viewBox=%270%200%2040%2014%27%3E%3Cpath%20d=%27M0%209%20Q10%203%2020%209%20T40%209%27%20fill=%27none%27%20stroke=%27%23e07b3c%27%20stroke-opacity=%27.22%27%20stroke-width=%271.2%27/%3E%3C/svg%3E');
+  color-scheme: dark;
 }

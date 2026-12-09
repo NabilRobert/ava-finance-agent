@@ -22,7 +22,7 @@ const steps = computed(() => [
 <template>
   <div class="grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-11">
     <div class="flex flex-col gap-6">
-      <section class="flex flex-col gap-3.5 rounded-xs bg-brand px-[22px] py-6 text-white md:px-[30px]">
+      <section class="flex flex-col gap-3.5 rounded-xs bg-brand px-[22px] py-6 text-on-brand md:px-[30px]">
         <span class="text-[13px] tracking-[0.06em] text-on-brand-muted uppercase md:text-[15px]">{{ kicker }}</span>
         <span class="text-[38px] leading-none font-semibold opacity-55 md:text-[56px]">Rp0</span>
         <span class="text-[17px] text-on-brand-muted">{{ $t('home.emptyNote') }}</span>

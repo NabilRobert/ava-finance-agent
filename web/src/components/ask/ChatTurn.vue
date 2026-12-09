@@ -44,7 +44,7 @@ const hasReply = computed(() =>
   <div v-else class="flex flex-col gap-3">
     <div class="flex max-w-[88%] flex-col items-end gap-1 self-end">
       <div
-        class="flex flex-col gap-2 rounded-xs bg-brand p-2 text-white shadow-[0_2px_0_var(--color-ledge-brand)] animate-drop"
+        class="flex flex-col gap-2 rounded-xs bg-brand p-2 text-on-brand shadow-[0_2px_0_var(--color-ledge-brand)] animate-drop"
       >
         <span
           v-for="file in turn.files"
@@ -59,7 +59,7 @@ const hasReply = computed(() =>
           :href="receiptUrl(receipt, businessId)"
           target="_blank"
           rel="noopener"
-          class="flex items-center gap-2.5 rounded-xs bg-white/12 py-1.5 pr-2 pl-1.5 text-sm text-white"
+          class="flex items-center gap-2.5 rounded-xs bg-white/12 py-1.5 pr-2 pl-1.5 text-sm text-on-brand"
         >
           <FileText class="size-5" aria-hidden="true" />{{ $t('ask.receipt') }}
         </a>

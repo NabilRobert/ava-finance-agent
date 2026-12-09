@@ -21,7 +21,7 @@ const model = defineModel<T>({ required: true })
       class="flex items-center justify-center rounded-xs whitespace-nowrap transition-colors duration-(--dur-ui)"
       :class="[
         dense ? 'h-[38px] px-2.5' : 'h-[34px] px-3.5',
-        model === option.value ? 'bg-brand font-semibold text-white' : 'text-ink hover:bg-sunk',
+        model === option.value ? 'bg-brand font-semibold text-on-brand' : 'text-ink hover:bg-sunk',
         stretch ? 'flex-1' : '',
       ]"
       @click="model = option.value"
