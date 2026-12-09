@@ -34,8 +34,10 @@ function zoomBy(step: number): void {
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
-    <div class="grid min-h-[280px] flex-1 place-items-center overflow-auto rounded-xl bg-sunk p-4 md:min-h-0">
-      <div :key="receipt.attachment_id" class="animate-pull">
+    <div
+      class="grid min-h-[280px] flex-1 place-items-center overflow-auto rounded-[20px] bg-sunk p-4 md:min-h-0 md:rounded-xl"
+    >
+      <div :key="receipt.attachment_id" class="animate-pull max-md:max-w-[70%]">
         <img
           v-if="photo"
           :src="url"
