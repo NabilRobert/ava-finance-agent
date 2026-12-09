@@ -102,7 +102,8 @@ const app: typeof appId = {
     aboutNote: 'How it works & who made it',
   },
   signin: {
-    headline: 'Your money notebook, just by chat.',
+    headline: 'Your money notebook, just by {chat}', // {chat} is drawn in the accent colour
+    headlineChat: 'chat.',
     demo: {
       saved: 'Noted:',
       askCoffee: 'Rp142,000, from 5 entries.',

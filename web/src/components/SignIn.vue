@@ -111,11 +111,7 @@ function signIn(): void {
 <template>
   <WelcomeLayout v-if="linkToken" :kicker="$t('signin.linkKicker')" :head="$t('signin.linkHead')">
     <div class="flex flex-col gap-[18px]">
-      <div
-        v-if="whose?.display_name"
-        class="flex items-center gap-3.5 rounded-xl border border-line bg-card p-4"
-        data-test="link-person"
-      >
+      <div v-if="whose?.display_name" class="card flex items-center gap-3.5 rounded-[18px] p-4" data-test="link-person">
         <PersonAvatar :name="whose.display_name" />
         <span class="flex min-w-0 flex-col">
           <span class="text-sm text-muted">{{ $t('signin.signingInAs') }}</span>
@@ -123,7 +119,7 @@ function signIn(): void {
           <span v-if="whose.username" class="text-sm text-muted">{{ handle(whose.username) }}</span>
         </span>
       </div>
-      <button class="btn btn-primary h-[54px] text-[17px]" :disabled="isSigningIn" @click="signInWithLink">
+      <button class="btn btn-primary" :disabled="isSigningIn" @click="signInWithLink">
         <BusyLabel :busy="isSigningIn" :label="$t('signin.linkButton')" :busy-label="$t('loading.signingIn')" />
         <ArrowRight v-if="!isSigningIn" class="size-5" aria-hidden="true" />
       </button>
@@ -139,18 +135,18 @@ function signIn(): void {
   </WelcomeLayout>
   <WelcomeLayout v-else :kicker="$t('signin.kicker')" :head="$t('signin.head')">
     <div class="flex flex-col gap-[22px]">
-      <button class="btn btn-primary h-[54px] text-[17px]" :disabled="!isReady || !botId" @click="signIn">
+      <button class="btn btn-primary" :disabled="!isReady || !botId" @click="signIn">
         <Send class="size-5" aria-hidden="true" />{{ $t('signin.telegram') }}
       </button>
       <p v-if="!botId" class="m-0 text-sm text-muted">{{ $t('signin.notSetUp') }}</p>
       <div class="flex items-center gap-3 text-sm text-muted">
         <span class="h-px flex-1 bg-line" />{{ $t('signin.orBot') }}<span class="h-px flex-1 bg-line" />
       </div>
-      <StepList :steps="botSteps" />
+      <StepList :steps="botSteps" quiet />
       <a
         v-if="botUsername"
         :href="`https://t.me/${botUsername}`"
-        class="btn btn-quiet h-12 no-underline"
+        class="btn btn-quiet no-underline"
         target="_blank"
         rel="noopener"
       >

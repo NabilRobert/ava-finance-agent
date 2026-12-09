@@ -103,7 +103,8 @@ const app: typeof appId = {
     aboutNote: 'しくみと作った人',
   },
   signin: {
-    headline: 'チャットで書ける、お金のノート。',
+    headline: '{chat}で書ける、お金のノート。', // {chat} is drawn in the accent colour
+    headlineChat: 'チャット',
     demo: {
       saved: '記録しました：',
       askCoffee: '5件の記録から ¥2,350 です。',

@@ -3,6 +3,7 @@
 // and the time zone. Every fixed choice is a button, so nobody types a value Yosan could
 // misread; only the summary's time is a time field. "Later" keeps the defaults. Answered
 // on Telegram first, it never shows here; either way the Account page changes it later.
+import { ArrowRight } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { switchLang } from '@/i18n'
@@ -13,6 +14,7 @@ import { LANGS, type Lang } from '@/lib/preferences'
 import { session } from '@/lib/session'
 import BusyLabel from '@/components/BusyLabel.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
+import SetupSteps from './SetupSteps.vue'
 import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
 
 type Zone = 'WIB' | 'WITA' | 'WIT' | 'JST'
@@ -65,45 +67,70 @@ function save(): Promise<void> {
 </script>
 
 <template>
-  <WelcomeLayout :kicker="$t('setup.kicker')" :head="$t('setup.head')">
-    <p class="m-0 text-[17px] leading-normal">{{ $t('setup.intro') }}</p>
-    <div class="flex flex-col gap-4" data-test="setup">
-      <div class="flex flex-col gap-1.5" data-test="setup-language">
-        <span class="text-[15px] font-semibold">{{ $t('setup.language') }}</span>
+  <WelcomeLayout :kicker="$t('setup.kicker')" :head="$t('setup.head')" compact>
+    <template #steps><SetupSteps /></template>
+    <p class="m-0 text-sm leading-normal text-muted">{{ $t('setup.intro') }}</p>
+    <div class="card flex flex-col rounded-[22px] px-4 py-3.5 md:shadow-none md:p-0" data-test="setup">
+      <div class="flex flex-col gap-[7px] border-b border-line pb-3" data-test="setup-language">
+        <span class="setup-title"><span class="setup-number">1</span>{{ $t('setup.language') }}</span>
         <SegmentedControl v-model="language" :options="languages" :label="$t('setup.language')" stretch />
       </div>
-      <div class="flex flex-col gap-1.5" data-test="setup-currency">
-        <span class="text-[15px] font-semibold">{{ $t('setup.currency') }}</span>
-        <span class="text-sm text-muted">{{ $t('setup.currencyNote') }}</span>
+      <div class="flex flex-col gap-[7px] border-b border-line py-3" data-test="setup-currency">
+        <span class="setup-title"><span class="setup-number">2</span>{{ $t('setup.currency') }}</span>
+        <span class="text-[13px] leading-[1.45] text-muted">{{ $t('setup.currencyNote') }}</span>
         <SegmentedControl v-model="currency" :options="currencies" :label="$t('setup.currency')" stretch />
       </div>
-      <div class="flex flex-col gap-1.5" data-test="setup-summary">
-        <span class="text-[15px] font-semibold">{{ $t('setup.summary') }}</span>
+      <div class="flex flex-col gap-[7px] border-b border-line py-3" data-test="setup-summary">
+        <span class="setup-title"><span class="setup-number">3</span>{{ $t('setup.summary') }}</span>
         <div class="flex items-center gap-2.5">
           <SegmentedControl v-model="summary" :options="summaryStates" :label="$t('setup.summary')" />
-          <input
-            v-if="summary === 'on'"
-            v-model="at"
-            type="time"
-            class="h-10 rounded-xl border border-line bg-card px-2.5 text-[15px]"
-            :aria-label="$t('setup.summaryTime')"
-            data-test="setup-time"
-          />
+          <template v-if="summary === 'on'">
+            <label for="setup-time" class="text-[13px] font-semibold text-muted">{{ $t('setup.summaryTime') }}</label>
+            <input
+              id="setup-time"
+              v-model="at"
+              type="time"
+              class="h-[42px] min-w-0 flex-1 rounded-xl border border-line bg-page px-2.5 text-[15px]"
+              data-test="setup-time"
+            />
+          </template>
         </div>
       </div>
-      <div class="flex flex-col gap-1.5" data-test="setup-zone">
-        <span class="text-[15px] font-semibold">{{ $t('setup.timeZone') }}</span>
+      <div class="flex flex-col gap-[7px] pt-3" data-test="setup-zone">
+        <span class="setup-title"><span class="setup-number">4</span>{{ $t('setup.timeZone') }}</span>
         <SegmentedControl v-model="zone" :options="zones" :label="$t('setup.timeZone')" stretch />
       </div>
     </div>
     <p v-if="problem" class="m-0 text-sm text-neg" role="alert">{{ problem }}</p>
-    <div class="flex flex-wrap gap-2">
-      <button class="btn btn-primary" :disabled="isSaving" data-test="setup-save" @click="save">
+    <div class="flex gap-2.5">
+      <button class="btn btn-primary flex-[1.5]" :disabled="isSaving" data-test="setup-save" @click="save">
         <BusyLabel :busy="isSaving" :label="$t('setup.save')" :busy-label="$t('setup.saving')" />
+        <ArrowRight v-if="!isSaving" class="size-[18px]" aria-hidden="true" />
       </button>
-      <button class="btn btn-quiet" :disabled="isSaving" data-test="setup-later" @click="send({})">
+      <button class="btn btn-quiet flex-1" :disabled="isSaving" data-test="setup-later" @click="send({})">
         {{ $t('setup.later') }}
       </button>
     </div>
   </WelcomeLayout>
 </template>
+
+<style scoped>
+/* Each choice's numbered title (board Setup). */
+.setup-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.setup-number {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--sunk);
+  color: var(--brand-ink);
+  font-size: 11px;
+}
+</style>

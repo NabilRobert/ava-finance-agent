@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import App from '@/App.vue'
 import SetupScreen from '@/components/setup/SetupScreen.vue'
+import SetupSteps from '@/components/setup/SetupSteps.vue'
 import { switchLang } from '@/i18n'
 import * as api from '@/lib/api'
 import { savedLang } from '@/lib/preferences'
@@ -108,5 +109,13 @@ describe('the first setup', () => {
     answering({ ...APPROVED, language: 'ja' })
     await loadMe()
     expect(savedLang()).toBe('id')
+  })
+})
+
+describe('the way in', () => {
+  it('marks Atur Yosan as the step at hand, after sign-in and the terms', () => {
+    const steps = mount(SetupSteps).findAll('li:not([aria-hidden])')
+    expect(steps.map((step) => step.text())).toEqual(['Sign in', 'Terms', '3Set up Yosan'])
+    expect(steps[2]!.attributes('aria-current')).toBe('step')
   })
 })

@@ -3,6 +3,7 @@ import type setupId from '../id/setup'
 
 const setup: typeof setupId = {
   setup: {
+    steps: { label: 'Steps', signIn: 'Sign in', terms: 'Terms', setup: 'Set up Yosan' },
     kicker: 'You are in',
     head: 'Set Yosan up',
     intro: 'Four quick choices. You can change any of them later on the Account page.',

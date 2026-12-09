@@ -57,13 +57,13 @@ onBeforeUnmount(() => clearInterval(timer))
     <template v-for="{ key, line } in shown" :key="key">
       <span
         v-if="line.who === 'you'"
-        class="max-w-[85%] shrink-0 self-end rounded-[18px_18px_6px_18px] bg-white/14 px-3.5 py-2 text-[15px] leading-snug motion-safe:animate-[drop-in_380ms_var(--ease-drop)_both] md:text-[17px]"
+        class="max-w-[85%] shrink-0 self-end rounded-[18px_4px_18px_18px] bg-on-brand/14 px-3.5 py-2 text-[15px] leading-snug motion-safe:animate-[drop-in_380ms_var(--ease-drop)_both] md:text-[17px]"
       >
         {{ line.text }}
       </span>
       <span
         v-else-if="line.who === 'typing'"
-        class="flex shrink-0 gap-[5px] self-start rounded-[6px_18px_18px_18px] bg-white px-3.5 py-3 motion-safe:animate-[drop-in_380ms_var(--ease-drop)_both]"
+        class="flex shrink-0 gap-[5px] self-start rounded-[4px_18px_18px_18px] bg-card px-3.5 py-3 motion-safe:animate-[drop-in_380ms_var(--ease-drop)_both]"
       >
         <span
           v-for="dot in 3"
@@ -74,10 +74,10 @@ onBeforeUnmount(() => clearInterval(timer))
       </span>
       <span
         v-else
-        class="flex max-w-[85%] shrink-0 items-center gap-2 self-start rounded-[6px_18px_18px_18px] bg-white px-3.5 py-2 text-[15px] leading-snug text-[#0d2b38] motion-safe:animate-[drop-in_380ms_var(--ease-drop)_both] md:text-[17px]"
+        class="flex max-w-[85%] shrink-0 items-center gap-2 self-start rounded-[4px_18px_18px_18px] bg-card px-3.5 py-2 text-[15px] leading-snug text-ink motion-safe:animate-[drop-in_380ms_var(--ease-drop)_both] md:text-[17px]"
       >
         <template v-if="line.isSaved"
-          ><Check class="size-[15px] shrink-0 text-[#2b7472]" :stroke-width="2.4" />{{ t('signin.demo.saved') }}
+          ><Check class="size-[15px] shrink-0 text-pos" :stroke-width="2.4" />{{ t('signin.demo.saved') }}
           <b>{{ line.text }}</b></template
         >
         <template v-else>{{ line.text }}</template>

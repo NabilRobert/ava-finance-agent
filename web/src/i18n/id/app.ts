@@ -101,7 +101,8 @@ export default {
     aboutNote: 'Cara kerja & pembuat',
   },
   signin: {
-    headline: 'Buku catatan uangmu, cukup lewat chat.',
+    headline: 'Buku catatan uangmu, cukup lewat {chat}', // {chat} is drawn in the accent colour
+    headlineChat: 'chat.',
     demo: {
       saved: 'Tercatat:',
       askCoffee: 'Rp142.000, dari 5 catatan.',
