@@ -139,6 +139,7 @@ async def me(request: Request) -> dict[str, Any]:
         "display_name": person.get("display_name"),
         "username": person.get("username"),
         "home_currency": await _home_currency(request, person),
+        "delete_after": await _pending_deletion(request, person),
         "is_admin": settings.admin_telegram_id == telegram_user_id,
         "csrf_token": request.session["csrf_token"],
         **bot,
@@ -152,6 +153,15 @@ async def _home_currency(request: Request, person: dict[str, Any]) -> str:
         return DEFAULT_CURRENCY
     response = await web_state(request).ava.call("GET", f"/v1/people/{user_id}/home-currency")
     return response.json()["home_currency"] if response.is_success else DEFAULT_CURRENCY
+
+
+async def _pending_deletion(request: Request, person: dict[str, Any]) -> str | None:
+    """When the person's asked-for deletion takes effect, so Account can offer the undo."""
+    user_id = person.get("user_id")
+    if user_id is None:
+        return None
+    response = await web_state(request).ava.call("GET", f"/v1/deletions/user/{user_id}")
+    return response.json()["delete_after"] if response.is_success else None
 
 
 class SetupBody(BaseModel):

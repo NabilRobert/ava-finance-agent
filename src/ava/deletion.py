@@ -87,6 +87,13 @@ async def request_deletion(connection: AsyncConnection, owner: Owner, now: datet
     return deadline
 
 
+async def pending_deadline(connection: AsyncConnection, owner: Owner) -> datetime | None:
+    """When a pending deletion takes effect, or None when none is pending."""
+    return await connection.scalar(
+        select(pending_deletions.c.delete_after).where(_is_owner(pending_deletions, owner))
+    )
+
+
 async def cancel_deletion(connection: AsyncConnection, owner: Owner) -> bool:
     """Undoes a deletion during its grace period; False if there was none."""
     result = await connection.execute(

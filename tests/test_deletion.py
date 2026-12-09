@@ -52,6 +52,17 @@ async def test_a_deletion_can_be_undone_during_the_grace_period(databases: Datab
     assert await _attach(databases, user_id) == 200
 
 
+async def test_a_pending_deletion_says_until_when(databases: Databases) -> None:
+    user_id = await add_person(databases.app)
+    path = f"/v1/deletions/user/{user_id}"
+    async with ava_client(databases.app) as client:
+        before = await client.get(path, headers={"X-Caller-Key": CALLER_KEY})
+        await _ask_to_delete(databases, user_id)
+        during = await client.get(path, headers={"X-Caller-Key": CALLER_KEY})
+    assert before.json() == {"delete_after": None}
+    assert during.json()["delete_after"] is not None
+
+
 async def test_nothing_is_deleted_before_the_grace_period_ends(
     databases: Databases, tmp_path: Path
 ) -> None:

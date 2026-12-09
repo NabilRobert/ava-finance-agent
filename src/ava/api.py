@@ -3,6 +3,7 @@
     POST   /v1/questions                           ask; the answer streams as JSON lines
                                                    (with a `channel`, in the Ask thread, D37)
     POST   /v1/deletions                           an owner asks to be deleted
+    GET    /v1/deletions/{owner_kind}/{owner_id}   whether one is pending, and until when
     DELETE /v1/deletions/{owner_kind}/{owner_id}   undo it during the grace period
     POST   /v1/people/telegram                     the user for a Telegram account (D21)
     GET    /v1/people/telegram/{telegram_user_id}  the same, without registering anyone
@@ -67,7 +68,7 @@ from ava.ask import AskServices, Question, answer_stream, prepare
 from ava.attach import AttachKeys
 from ava.chat import Thread
 from ava.content.chat_tables import ChatChannel
-from ava.deletion import cancel_deletion, owner_exists, request_deletion
+from ava.deletion import cancel_deletion, owner_exists, pending_deadline, request_deletion
 from ava.engines import make_engine
 from ava.fields import BIGINT_MAX, PersonName, TelegramUserId, Username
 from ava.file_store import FileStore
@@ -150,6 +151,17 @@ async def ask_for_deletion(request: Request, body: DeletionRequest) -> dict[str,
             raise HTTPException(status_code=404, detail="no such owner to delete")
         deadline = await request_deletion(connection, owner, datetime.now(UTC))
     return {"status": "pending", "delete_after": deadline.isoformat()}
+
+
+@router.get("/v1/deletions/{owner_kind}/{owner_id}")
+async def pending_deletion(
+    request: Request, owner_kind: OwnerKind, owner_id: uuid.UUID
+) -> dict[str, str | None]:
+    """The deadline of a pending deletion, or null: the web shows it on Account."""
+    state = state_of(request)
+    async with state.engine.connect() as connection:
+        deadline = await pending_deadline(connection, Owner(kind=owner_kind, owner_id=owner_id))
+    return {"delete_after": deadline.isoformat() if deadline else None}
 
 
 @router.delete("/v1/deletions/{owner_kind}/{owner_id}")

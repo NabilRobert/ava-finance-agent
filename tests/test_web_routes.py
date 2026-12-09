@@ -234,6 +234,18 @@ async def test_deleting_from_the_web_can_be_undone(web: Web, admin: Web) -> None
     assert undone.json()["status"] == "cancelled"
 
 
+async def test_me_says_when_a_pending_deletion_takes_effect(web: Web, admin: Web) -> None:
+    await _signed_in_and_approved(web, admin)
+    before = (await web.browser.get("/api/me")).json()
+    deleted = (await web.browser.post("/api/deletion", headers=web.change_headers())).json()
+    during = (await web.browser.get("/api/me")).json()
+    await web.browser.delete("/api/deletion", headers=web.change_headers())
+    after = (await web.browser.get("/api/me")).json()
+    assert before["delete_after"] is None
+    assert (during["signed_in"], during["delete_after"]) == (True, deleted["delete_after"])
+    assert after["delete_after"] is None
+
+
 async def test_a_category_chosen_on_the_web_is_saved(web: Web, admin: Web) -> None:
     await _signed_in_and_approved(web, admin)
     draft = await web.browser.post(
