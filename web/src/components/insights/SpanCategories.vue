@@ -2,7 +2,8 @@
 // Where the money in focus went: the category chips, the circle and the table with each
 // category's share and its change against the span compared with. Clicking a chip, slice
 // or row hides that category (`hidden`, shared with the page so Reset can clear it). With
-// "Keduanya" (board DesktopWawasan) the circle and table set income against spending.
+// "Keduanya" (board DesktopWawasan) the circle and table set income against spending, and
+// the circle's middle is what's left: income less spending, of the kinds shown.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { categoryTotals, INCOME_CATEGORIES, SPENDING_CATEGORIES } from '@/lib/categories'
@@ -50,6 +51,17 @@ const previous = computed(() =>
 const kindDirections = computed((): Record<string, Entry['direction']> =>
   isBoth.value ? { [t('common.income')]: 'income', [t('common.spending')]: 'spending' } : {},
 )
+// Keduanya's middle: what came in less what went out, leaving out a kind that's hidden.
+const net = computed(() => {
+  const shown = (label: string): number => (hidden.value.has(label) ? 0 : (totals.value.get(label) ?? 0))
+  return shown(t('common.income')) - shown(t('common.spending'))
+})
+// The middle's colour: spending's or income's for one kind; for Keduanya, ink, or
+// spending's colour when more went out than came in.
+const centerTone = computed(() => {
+  if (isBoth.value) return net.value < 0 ? 'neg' : undefined
+  return props.direction === 'income' ? 'pos' : 'neg'
+})
 const kindColors = computed(() =>
   isBoth.value ? { [t('common.income')]: 'var(--color-teal)', [t('common.spending')]: 'var(--color-plum)' } : {},
 )
@@ -64,7 +76,8 @@ const kindColors = computed(() =>
   >
     <CategoryDonut
       v-model:hidden="hidden"
-      :tone="direction === 'income' || isBoth ? 'pos' : 'neg'"
+      :tone="centerTone"
+      :center-amount="isBoth ? net : undefined"
       class="justify-self-center max-md:hidden"
       :totals="totals"
       :center-label="focusName"
@@ -75,7 +88,8 @@ const kindColors = computed(() =>
     />
     <CategoryDonut
       v-model:hidden="hidden"
-      :tone="direction === 'income' || isBoth ? 'pos' : 'neg'"
+      :tone="centerTone"
+      :center-amount="isBoth ? net : undefined"
       class="md:hidden"
       :totals="totals"
       :center-label="focusShort"

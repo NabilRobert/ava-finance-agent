@@ -16,7 +16,7 @@ function total(category: string, direction: string, amount: number): CategoryTot
 const NOW = [total('Makan', 'spending', 300), total('Belanja', 'spending', 100), total('Gaji', 'income', 1600)]
 const BEFORE = [total('Makan', 'spending', 800), total('Gaji', 'income', 2000)]
 
-function categories(kind: 'spending' | 'both') {
+function categories(kind: 'spending' | 'both', hidden = new Set<string>()) {
   return mount(SpanCategories, {
     props: {
       categories: NOW,
@@ -28,7 +28,7 @@ function categories(kind: 'spending' | 'both') {
       focusShort: 'Des',
       compareLabel: 'vs before',
       isBusy: false,
-      hidden: new Set<string>(),
+      hidden,
     },
   })
 }
@@ -40,6 +40,18 @@ describe('Keduanya', () => {
       ['Income', 1600],
       ['Spending', 400],
     ])
+  })
+
+  it('shows what is left in the middle: income less spending, in ink', () => {
+    const donut = categories('both').findComponent(CategoryDonut)
+    expect(donut.props('centerAmount')).toBe(1200)
+    expect(donut.props('tone')).toBeUndefined()
+  })
+
+  it('leaves a hidden kind out of what is left', () => {
+    const donut = categories('both', new Set(['Income'])).findComponent(CategoryDonut)
+    expect(donut.props('centerAmount')).toBe(-400)
+    expect(donut.props('tone')).toBe('neg')
   })
 
   it('judges each row by its own kind: spending down is good, in green', () => {

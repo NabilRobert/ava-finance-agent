@@ -37,12 +37,13 @@ const props = defineProps<{
   currency?: string
   tone?: 'neg' | 'pos' // the centre amount in the spending or income colour
   colors?: Record<string, string> // for labels that aren't categories
+  centerAmount?: number // the middle's figure when it isn't the slices' sum (Keduanya: the net)
 }>()
 const hidden = defineModel<Set<string>>('hidden', { default: () => new Set<string>() })
 const slices = computed(() => slicesOf(props.totals, hidden.value, undefined, props.colors))
 const all = computed(() => slicesOf(props.totals, undefined, undefined, props.colors))
 const total = computed(() => slices.value.reduce((sum, slice) => sum + slice.total, 0))
-const amount = computed(() => formatCompact(total.value, props.currency))
+const amount = computed(() => formatCompact(props.centerAmount ?? total.value, props.currency))
 // Every slice on the ring, hidden ones kept at no width, so hiding a category shrinks its
 // slice in place and showing it grows it back, instead of the ring being redrawn.
 const ring = computed(() => {
