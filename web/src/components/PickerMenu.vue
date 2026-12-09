@@ -1,7 +1,8 @@
 <script setup lang="ts" generic="T extends string">
 // A button showing the current choice with a chevron, opening a short menu: the
 // design's month and category filters. The current row is checked on sunk paper. icon
-// leads the button (the calendar on Catatan's phone month button).
+// leads the button (the calendar on Catatan's phone month button); chipOnPhone makes it a
+// filter chip on a phone, full size on a desktop (board Activity).
 import { Check, ChevronDown } from 'lucide-vue-next'
 import { computed, ref, type Component } from 'vue'
 
@@ -11,7 +12,13 @@ export interface PickerOption<V> {
   color?: string // a category's colour square
 }
 
-const props = defineProps<{ options: PickerOption<T>[]; label: string; short?: string; icon?: Component }>()
+const props = defineProps<{
+  options: PickerOption<T>[]
+  label: string
+  short?: string
+  icon?: Component
+  chipOnPhone?: boolean
+}>()
 const model = defineModel<T>({ required: true })
 const isOpen = ref(false)
 const current = computed(() => props.options.find((option) => option.value === model.value))
@@ -26,8 +33,12 @@ function choose(value: T): void {
   <div class="relative">
     <button
       type="button"
-      class="flex h-11 w-full items-center justify-between gap-4 rounded-[14px] border bg-card px-3.5 text-[15px] font-semibold whitespace-nowrap"
-      :class="isOpen ? 'border-brand' : 'border-line'"
+      class="flex w-full items-center justify-between border bg-card font-semibold whitespace-nowrap"
+      :class="[
+        isOpen ? 'border-brand' : 'border-line',
+        'h-11 gap-4 rounded-[14px] px-3.5 text-[15px]',
+        chipOnPhone ? 'max-md:h-[34px] max-md:gap-1.5 max-md:rounded-xl max-md:px-3 max-md:text-[13px]' : '',
+      ]"
       :aria-label="label"
       :aria-expanded="isOpen"
       @click="isOpen = !isOpen"

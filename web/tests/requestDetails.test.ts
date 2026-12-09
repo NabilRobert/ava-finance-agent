@@ -44,14 +44,13 @@ const REQUEST: ActivityRequest = {
 
 describe('a request in full', () => {
   it('shows its message in the closed row', () => {
-    const row = mount(RequestRow, { props: { request: REQUEST, tracesUrl: null } })
+    const row = mount(RequestRow, { props: { request: REQUEST, tracesUrl: null, isOpen: false } })
     expect(row.get('[data-test=request-message]').text()).toContain('nonton doomsday 90rb')
     expect(row.find('[data-test=request-details]').exists()).toBe(false)
   })
 
   it('opened, shows what Yosan read, what it was saved as and the outcome', async () => {
-    const row = mount(RequestRow, { props: { request: REQUEST, tracesUrl: null } })
-    await row.get('[data-test=request-row]').trigger('click')
+    const row = mount(RequestRow, { props: { request: REQUEST, tracesUrl: null, isOpen: true } })
     const details = row.get('[data-test=request-details]').text()
     expect(details).toContain('doomsday · Rp90.000 · 2026-12-16 19:30 · Hiburan')
     expect(details).toContain('Saved as')
@@ -59,8 +58,19 @@ describe('a request in full', () => {
     expect(details).toContain('Saved')
   })
 
+  it('writes each amount in its kind’s colour', () => {
+    const row = mount(RequestRow, { props: { request: REQUEST, tracesUrl: null, isOpen: true } })
+    expect(row.get('[data-test=request-details] .text-neg').text()).toBe('Rp90.000')
+  })
+
+  it('asks the page to open it when tapped', async () => {
+    const row = mount(RequestRow, { props: { request: REQUEST, tracesUrl: null, isOpen: false } })
+    await row.get('[data-test=request-row]').trigger('click')
+    expect(row.emitted('toggle')).toHaveLength(1)
+  })
+
   it('shows nothing extra for a request without details', () => {
-    const row = mount(RequestRow, { props: { request: { ...REQUEST, details: null }, tracesUrl: null } })
+    const row = mount(RequestRow, { props: { request: { ...REQUEST, details: null }, tracesUrl: null, isOpen: false } })
     expect(row.find('[data-test=request-message]').exists()).toBe(false)
   })
 })

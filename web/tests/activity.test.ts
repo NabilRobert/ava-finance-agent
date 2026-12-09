@@ -62,7 +62,7 @@ const ACTIVITY: Activity = {
 beforeEach(() => vi.clearAllMocks())
 
 describe('the activity dashboard', () => {
-  it('shows the window in numbers and each request with its grades', async () => {
+  it('lists each request with its grades, leaving the week in numbers to the admin page', async () => {
     vi.mocked(api.getJson).mockResolvedValue(ACTIVITY)
     const page = mount(ActivityPage, { global: { stubs: { RouterLink: true } } })
     await flushPromises()
@@ -74,16 +74,15 @@ describe('the activity dashboard', () => {
       request_id: '',
       category: '',
     })
-    expect(page.get('[data-test=activity-stats]').text()).toContain('1 failed')
+    expect(page.find('[data-test=activity-stats]').exists()).toBe(false)
     expect(page.get('[data-test=request-row]').text()).toContain('Figures from entries')
   })
 
-  it('opens a request into its steps and a link to its trace', async () => {
+  it('shows the first request in full, with its steps and a link to its trace', async () => {
     vi.mocked(api.getJson).mockResolvedValue(ACTIVITY)
     const page = mount(ActivityPage, { global: { stubs: { RouterLink: true } } })
     await flushPromises()
-    await page.get('[data-test=request-row]').trigger('click')
-    const steps = page.get('[data-test=request-steps]')
+    const steps = page.get('[data-test=request-panel] [data-test=request-steps]')
     expect(steps.text()).toContain('gpt-5-mini')
     expect(steps.get('a').attributes('href')).toBe(`http://viewer:16686/trace/${'a'.repeat(32)}`)
   })
@@ -182,3 +181,31 @@ async function pick(page: VueWrapper, label: string, option: string): Promise<vo
   await options.find((candidate) => candidate.text() === option)?.trigger('click')
   await flushPromises()
 }
+
+describe('Proses Yosan on a phone', () => {
+  async function page() {
+    vi.mocked(api.getJson).mockResolvedValue(ACTIVITY)
+    const shown = mount(ActivityPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    return shown
+  }
+
+  it('opens the first request in its card', async () => {
+    const shown = await page()
+    expect(shown.get('[data-test=request-row]').attributes('aria-expanded')).toBe('true')
+  })
+
+  it('closes the open card when it is tapped again', async () => {
+    const shown = await page()
+    await shown.get('[data-test=request-row]').trigger('click')
+    expect(shown.get('[data-test=request-row]').attributes('aria-expanded')).toBe('false')
+  })
+
+  it('shows the request lookup once the header’s search is tapped', async () => {
+    const shown = await page()
+    const lookup = shown.get('[data-test=request-lookup]')
+    expect(lookup.classes()).toContain('max-md:hidden')
+    await shown.get('[data-test=lookup-open]').trigger('click')
+    expect(lookup.classes()).not.toContain('max-md:hidden')
+  })
+})

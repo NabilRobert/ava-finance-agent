@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Look up one request by its id, from a trace, a bug report or a row, whatever its age:
-// the page then shows that request's whole story. Clearing it goes back to the list.
+// the page then shows that request's whole story. Clearing it goes back to the list. Its
+// label sits beside the field on a desktop (board DesktopActivity), above it on a phone.
 import { Search, X } from 'lucide-vue-next'
 import { ref } from 'vue'
 
@@ -25,19 +26,22 @@ function clear(): void {
 
 <template>
   <form class="flex flex-col gap-1" data-test="request-lookup" @submit.prevent="lookUp">
-    <span class="flex items-center gap-2">
+    <span class="flex flex-wrap items-center gap-2 md:gap-2.5">
+      <label for="request-id" class="w-full font-semibold text-muted md:w-auto">{{
+        $t('activity.lookup.label')
+      }}</label>
       <input
+        id="request-id"
         v-model="typed"
-        class="field h-10 min-w-0 flex-1 font-mono text-sm md:w-[340px] md:flex-none"
+        class="field h-10 min-w-0 flex-1 bg-sunk font-mono text-[13px] md:w-[340px] md:flex-none"
         :placeholder="$t('activity.lookup.placeholder')"
-        :aria-label="$t('activity.lookup.label')"
         data-test="request-id"
       />
-      <button class="btn btn-quiet h-10">
-        <Search class="size-4" aria-hidden="true" />{{ $t('activity.lookup.go') }}
+      <button class="btn btn-sm btn-quiet h-10">
+        <Search class="size-[15px]" aria-hidden="true" />{{ $t('activity.lookup.go') }}
       </button>
-      <button v-if="looking" type="button" class="btn btn-quiet h-10" data-test="lookup-clear" @click="clear">
-        <X class="size-4" aria-hidden="true" />{{ $t('activity.lookup.clear') }}
+      <button v-if="looking" type="button" class="btn btn-sm btn-quiet h-10" data-test="lookup-clear" @click="clear">
+        <X class="size-[15px]" aria-hidden="true" />{{ $t('activity.lookup.clear') }}
       </button>
     </span>
     <span v-if="isBad" class="text-sm text-neg" role="alert">{{ $t('activity.lookup.bad') }}</span>

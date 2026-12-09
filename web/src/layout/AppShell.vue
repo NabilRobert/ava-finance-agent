@@ -24,11 +24,11 @@ const WhatsNew = defineAsyncComponent(() => import('@/components/WhatsNew.vue'))
 
 const TITLE_KEYS: Record<string, string> = { admin: 'admin.title' }
 // The line over a desktop title: the date, or what the page belongs to ("ADMIN").
-const KICKER_KEYS: Record<string, string> = { admin: 'nav.admin' }
+const KICKER_KEYS: Record<string, string> = { admin: 'nav.admin', activity: 'nav.admin' }
 // A page's link to a related page, at its desktop header's right (Admin → Proses Yosan).
 const HEADER_LINKS: Record<string, string> = { admin: 'activity' }
-// Pages whose phone design has no page title (Home and Ask draw their own).
-const PHONE_UNTITLED = ['home', 'ask']
+// Pages whose phone design has no page title (Home, Ask and Proses Yosan draw their own).
+const PHONE_UNTITLED = ['home', 'ask', 'activity']
 
 const props = defineProps<{ viewer: Viewer }>()
 const emit = defineEmits<{ 'signed-out': [] }>()

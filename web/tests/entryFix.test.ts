@@ -93,8 +93,7 @@ describe('the reusable entry pieces', () => {
 describe('fixing an entry from a story', () => {
   it('offers the fix only for someone on the newest agreement', async () => {
     const onV3 = { ...STORY, person: { ...SARI, can_fix: false } }
-    const row = mount(RequestRow, { props: { request: onV3, tracesUrl: null } })
-    await row.get('[data-test=request-row]').trigger('click')
+    const row = mount(RequestRow, { props: { request: onV3, tracesUrl: null, isOpen: true } })
     expect(row.find('[data-test=fix-entry]').exists()).toBe(false)
   })
 
