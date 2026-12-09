@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// A panel over the page, on a scrim: the design's drawer (from the right on a desktop,
-// the whole screen on a phone), its bottom sheet, or a dialog (a bottom sheet on a phone, a
-// card in the middle of a desktop's screen). Escape or the scrim closes it, focus
+// A panel over the page, on the theme's scrim (boards EntryDrawer, DesktopEntries, RangePicker,
+// ScopeSwitch, ReceiptViewer): the drawer (a 440px panel from the right on a desktop, a sheet
+// with a 28px top radius on a phone, starting `top` from the top), a bottom sheet, or a dialog
+// (a bottom sheet on a phone, a card in the middle of a desktop's screen). Escape or the scrim closes it, focus
 // moves into it on opening and back to where it was on closing, and the page behind
 // stops scrolling meanwhile.
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -12,8 +13,9 @@ const props = withDefaults(
     kind?: 'drawer' | 'sheet' | 'dialog'
     width?: string // the drawer's width on a desktop, a Tailwind class
     tone?: string // the phone's page colour behind the content
+    top?: string // where the phone's drawer sheet starts, a Tailwind class
   }>(),
-  { kind: 'drawer', width: 'md:w-[460px]', tone: 'bg-card' },
+  { kind: 'drawer', width: 'md:w-[440px]', tone: 'bg-card', top: 'top-[94px]' },
 )
 const emit = defineEmits<{ close: [] }>()
 const panel = ref<HTMLElement | null>(null)
@@ -40,27 +42,27 @@ onBeforeUnmount(() => {
 })
 
 const PLACES = {
-  drawer: 'inset-0 md:left-auto animate-sheet md:animate-drawer md:border-l md:border-line',
-  sheet: 'inset-x-0 bottom-0 max-h-[90dvh] rounded-t-lg animate-sheet',
+  drawer:
+    'inset-x-0 bottom-0 rounded-t-[28px] animate-sheet md:inset-y-0 md:right-0 md:left-auto md:top-0! md:rounded-none md:animate-drawer md:border-l md:border-line',
+  sheet: 'inset-x-0 bottom-0 max-h-[90dvh] rounded-t-[28px] animate-sheet',
   // Centred with margins, not a transform: the opening animation moves it with a transform.
   dialog:
-    'inset-x-0 bottom-0 max-h-[90dvh] rounded-t-lg animate-sheet md:inset-0 md:m-auto md:h-fit md:max-h-[80dvh] md:w-full md:max-w-[520px] md:rounded-xl md:animate-drop',
+    'inset-x-0 bottom-0 max-h-[90dvh] rounded-t-[28px] animate-sheet md:inset-0 md:m-auto md:h-fit md:max-h-[80dvh] md:w-full md:max-w-[520px] md:rounded-3xl md:animate-drop',
 }
 </script>
 
 <template>
   <Teleport to="body">
     <div
-      class="fixed inset-0 z-40 animate-scrim"
-      :class="props.kind === 'drawer' ? 'bg-[rgb(6_24_32/0.38)]' : 'bg-[rgb(6_24_32/0.5)]'"
+      class="fixed inset-0 z-40 animate-scrim bg-scrim"
       aria-hidden="true"
       data-test="scrim"
       @click="emit('close')"
     />
     <section
       ref="panel"
-      class="fixed z-50 flex flex-col overflow-y-auto text-ink shadow-[-20px_0_50px_rgb(6_24_32/0.18)] outline-none md:bg-card"
-      :class="[PLACES[props.kind], props.width, props.tone]"
+      class="fixed z-50 flex flex-col overflow-y-auto text-ink shadow-(--shadow-pop) outline-none md:bg-card"
+      :class="[PLACES[props.kind], props.width, props.tone, props.kind === 'drawer' ? props.top : '']"
       role="dialog"
       aria-modal="true"
       :aria-label="label"

@@ -26,6 +26,7 @@ const app: typeof appId = {
     viaTelegram: 'through Telegram',
   },
   common: {
+    cancel: 'Cancel',
     save: 'Save',
     dontSave: "Don't save",
     change: 'Change',

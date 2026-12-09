@@ -22,12 +22,15 @@ withDefaults(defineProps<{ kind: 'card' | 'donut' | 'bars' | 'rows' | 'chat'; ro
 
 <template>
   <div aria-hidden="true">
-    <div v-if="kind === 'card'" class="flex flex-col gap-3.5 rounded-xl bg-brand px-[22px] py-5 md:px-8 md:py-7">
-      <span class="loading-bar h-2.5 w-[45%] bg-white/22" />
-      <span class="loading-bar h-[30px] w-4/5 bg-white/30 md:h-12" />
-      <span class="flex gap-4">
-        <span class="loading-bar h-2.5 w-[30%] bg-white/22" />
-        <span class="loading-bar h-2.5 w-[30%] bg-white/22" />
+    <div
+      v-if="kind === 'card'"
+      class="flex flex-col gap-3 rounded-[20px] bg-brand p-[18px] md:rounded-3xl md:px-6 md:py-[22px]"
+    >
+      <span class="loading-bar h-2.5 w-[45%] rounded-[5px] bg-on-brand/22" />
+      <span class="loading-bar h-[30px] w-4/5 rounded-lg bg-on-brand/30 md:h-10" />
+      <span class="flex gap-3">
+        <span class="loading-bar h-2.5 w-[30%] rounded-[5px] bg-on-brand/22" />
+        <span class="loading-bar h-2.5 w-[30%] rounded-[5px] bg-gold/35" />
       </span>
     </div>
     <div v-else-if="kind === 'donut'" class="flex items-center gap-4" data-test="donut-placeholder">
@@ -55,7 +58,7 @@ withDefaults(defineProps<{ kind: 'card' | 'donut' | 'bars' | 'rows' | 'chat'; ro
       <span
         v-for="(height, index) in BAR_HEIGHTS"
         :key="index"
-        class="loading-bar bg-line flex-1"
+        class="loading-bar flex-1 rounded-t-md rounded-b-none bg-line"
         :style="{ height, animationDelay: `${index * STAGGER_S}s` }"
       />
     </div>
@@ -71,9 +74,9 @@ withDefaults(defineProps<{ kind: 'card' | 'donut' | 'bars' | 'rows' | 'chat'; ro
       <li
         v-for="row in rows"
         :key="row"
-        class="grid h-[50px] grid-cols-[28px_minmax(0,1fr)_64px] items-center gap-3.5 border-b border-line"
+        class="grid h-16 grid-cols-[44px_minmax(0,1fr)_64px] items-center gap-3 border-b border-line last:border-b-0"
       >
-        <span class="size-7 rounded-full border border-dashed border-muted/60" />
+        <span class="size-11 rounded-full bg-line" />
         <ScribbleLines :widths="[0.45 + (row % 3) * 0.15]" />
         <ScribbleLines :widths="[0.9]" />
       </li>

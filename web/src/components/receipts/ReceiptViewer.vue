@@ -89,6 +89,7 @@ function swiped(event: TouchEvent): void {
     :label="$t('receipt.kicker', { n: receipts.length })"
     width="md:w-[480px]"
     tone="bg-sunk"
+    top="top-10"
     @close="emit('close')"
   >
     <div v-if="shown" class="flex min-h-full flex-col">

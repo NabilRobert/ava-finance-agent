@@ -25,6 +25,7 @@ export default {
     viaTelegram: 'lewat Telegram',
   },
   common: {
+    cancel: 'Batal',
     save: 'Simpan',
     dontSave: 'Jangan simpan',
     change: 'Ubah',

@@ -58,7 +58,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <OverlayPanel :label="title" @close="emit('close')">
+  <OverlayPanel :label="title" width="md:w-[460px]" @close="emit('close')">
     <form class="flex min-h-full flex-col gap-4 p-5 md:p-6" data-test="entry-form-panel" @submit.prevent="submit">
       <div class="flex items-start gap-3">
         <div class="flex min-w-0 flex-1 flex-col gap-0.5">

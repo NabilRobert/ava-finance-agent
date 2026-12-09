@@ -267,3 +267,162 @@
     }
   }
 }
+
+/* Empty and error states (boards *Empty, *Error): Yosan's badge bobs, its sun glows, coins
+   drift up; the call to action breathes; an error card rises in, its icon sways and its
+   retry breathes with the brand ledge. */
+@media (prefers-reduced-motion: no-preference) {
+  .dc-bob {
+    animation: dc-bob 4.5s ease-in-out infinite;
+  }
+  .dc-glow {
+    animation: dc-glow 3.6s ease-in-out infinite;
+  }
+  .dc-drift {
+    animation: dc-drift 5s ease-in-out infinite;
+  }
+  .dc-breathe {
+    animation: dc-breathe 3.2s ease-in-out infinite;
+  }
+  .dc-breathe-navy {
+    animation: dc-breathe-navy 3.2s ease-in-out infinite;
+  }
+  .yb-in {
+    animation: yb-in 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+  .yb-sway {
+    animation: yb-sway 3.6s ease-in-out infinite;
+  }
+  .yb-breathe {
+    animation: yb-breathe 2.8s ease-in-out infinite;
+  }
+  @keyframes dc-bob {
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+  @keyframes dc-glow {
+    0%,
+    100% {
+      filter: drop-shadow(0 0 0 transparent);
+    }
+    50% {
+      filter: drop-shadow(0 0 5px var(--gold));
+    }
+  }
+  @keyframes dc-drift {
+    0% {
+      transform: translateY(8px);
+      opacity: 0;
+    }
+    35% {
+      opacity: 0.9;
+    }
+    100% {
+      transform: translateY(-22px);
+      opacity: 0;
+    }
+  }
+  @keyframes dc-breathe {
+    0%,
+    100% {
+      transform: scale(1);
+      filter: drop-shadow(0 0 0 transparent);
+    }
+    50% {
+      transform: scale(1.035);
+      filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--color-plum) 35%, transparent));
+    }
+  }
+  @keyframes dc-breathe-navy {
+    0%,
+    100% {
+      transform: scale(1);
+      filter: drop-shadow(0 0 0 transparent);
+    }
+    50% {
+      transform: scale(1.035);
+      filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--color-brand) 30%, transparent));
+    }
+  }
+  @keyframes yb-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes yb-sway {
+    0%,
+    100% {
+      transform: rotate(-7deg);
+    }
+    50% {
+      transform: rotate(7deg);
+    }
+  }
+  @keyframes yb-breathe {
+    0%,
+    100% {
+      box-shadow:
+        0 4px 0 var(--color-ledge-brand),
+        0 0 0 0 transparent;
+    }
+    50% {
+      box-shadow:
+        0 4px 0 var(--color-ledge-brand),
+        0 0 16px 3px color-mix(in srgb, var(--color-brand) 24%, transparent);
+    }
+  }
+}
+
+/* Success (boards *Success): a toast rises in, a check is drawn, a new row drops in, a row's
+   neighbours close the gap a deleted one left, a chip pops. The canvas loops each for review;
+   here each plays once per event, with the board's easing and the length of its moving part. */
+@media (prefers-reduced-motion: no-preference) {
+  .ok-rise {
+    animation: ok-rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  }
+  .ok-draw :is(path, polyline) {
+    stroke-dasharray: 30;
+    animation: ok-draw 0.7s ease-out 0.15s both;
+  }
+  .ok-drop {
+    animation: ok-drop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+  .ok-up {
+    animation: ok-up 0.6s cubic-bezier(0.3, 0.8, 0.3, 1) both;
+  }
+  .ok-pop {
+    animation: ok-pin 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+  @keyframes ok-rise {
+    from {
+      transform: translateY(22px);
+      opacity: 0;
+    }
+  }
+  @keyframes ok-draw {
+    from {
+      stroke-dashoffset: 30;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes ok-drop {
+    from {
+      transform: translateY(-14px);
+      opacity: 0;
+    }
+  }
+  @keyframes ok-up {
+    from {
+      transform: translateY(var(--gap, 53px));
+    }
+  }
+  @keyframes ok-pin {
+    from {
+      transform: scale(0);
+    }
+  }
+}

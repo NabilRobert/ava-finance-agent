@@ -26,6 +26,7 @@ const app: typeof appId = {
     viaTelegram: 'Telegram 経由',
   },
   common: {
+    cancel: 'キャンセル',
     save: '保存',
     dontSave: '保存しない',
     change: '変更',
