@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// On a phone, the pages that don't fit the bottom bar, each with a line about it, then the
-// language and signing out. The admin sees how many are waiting, with a plum count.
+// On a phone, the pages that don't fit the bottom bar (board More): a card of rows, each with
+// its round icon and a line about it (Akun shows the avatar and @handle), then What's new;
+// the language in its own card; signing out below. The admin sees how many are waiting.
 import { ChevronRight, Languages, LogOut, Sparkles } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -11,6 +12,7 @@ import { session, signOut } from '@/lib/session'
 import { openWhatsNew } from '@/lib/whatsNew'
 import type { Approvals } from '@/lib/types'
 import LangSwitch from '@/layout/LangSwitch.vue'
+import PersonAvatar from '@/components/PersonAvatar.vue'
 
 const emit = defineEmits<{ 'signed-out': [] }>()
 const { t } = useI18n()
@@ -52,48 +54,68 @@ async function leave(): Promise<void> {
 
 onMounted(async () => {
   if (!viewer.value.isAdmin) return
-  const waiting = await getJson<Approvals>('/api/admin/approvals')
-  waitingCount.value = waiting.users.length + waiting.businesses.length + waiting.members.length
+  try {
+    const waiting = await getJson<Approvals>('/api/admin/approvals')
+    waitingCount.value = waiting.users.length + waiting.businesses.length + waiting.members.length
+  } catch {
+    waitingCount.value = 0 // only the count is missing; the Admin row still opens
+  }
 })
 </script>
 
 <template>
-  <div class="flex flex-col">
-    <RouterLink
-      v-for="page in pages"
-      :key="page.name"
-      :to="page.path"
-      class="flex min-h-[58px] items-center gap-3.5 border-b border-line bg-none py-2 text-ink no-underline"
-    >
-      <component :is="page.icon" class="size-5 text-brand-ink" aria-hidden="true" />
-      <span class="flex min-w-0 flex-1 flex-col">
-        <span class="text-[17px]">{{ $t(page.label) }}</span>
-        <span v-if="noteFor(page.name)" class="truncate text-sm text-muted">{{ noteFor(page.name) }}</span>
-      </span>
-      <span
-        v-if="page.name === 'admin' && waitingCount"
-        class="grid h-6 min-w-6 place-items-center rounded-full bg-plum px-1.5 text-xs font-semibold text-on-accent"
-        >{{ waitingCount }}</span
+  <div class="flex flex-col gap-3.5">
+    <div class="card flex flex-col rounded-[22px] px-4 py-1">
+      <RouterLink
+        v-for="page in pages"
+        :key="page.name"
+        :to="page.path"
+        class="flex min-h-16 items-center gap-3.5 border-b border-line text-ink no-underline"
       >
-      <ChevronRight class="size-4 text-muted" aria-hidden="true" />
-    </RouterLink>
+        <PersonAvatar v-if="page.name === 'account'" size="row" :name="session.me?.display_name ?? null" />
+        <span v-else class="grid size-10 shrink-0 place-items-center rounded-full bg-sunk text-brand-ink">
+          <component :is="page.icon" class="size-5" aria-hidden="true" />
+        </span>
+        <span class="flex min-w-0 flex-1 flex-col">
+          <span class="text-base font-semibold">{{ $t(page.label) }}</span>
+          <span v-if="noteFor(page.name)" class="truncate text-[13px] text-muted">{{ noteFor(page.name) }}</span>
+        </span>
+        <span
+          v-if="page.name === 'admin' && waitingCount"
+          class="grid h-6 min-w-6 place-items-center rounded-full bg-plum px-1.5 text-xs font-semibold text-on-accent"
+          >{{ waitingCount }}</span
+        >
+        <ChevronRight class="size-[18px] text-muted" aria-hidden="true" />
+      </RouterLink>
+      <button
+        type="button"
+        class="flex min-h-16 items-center gap-3.5 text-left"
+        data-test="open-whats-new"
+        @click="openWhatsNew"
+      >
+        <span class="grid size-10 shrink-0 place-items-center rounded-full bg-(--cat-gold-tint) text-(--cat-gold-ink)">
+          <Sparkles class="size-5" aria-hidden="true" />
+        </span>
+        <span class="flex-1 text-base font-semibold">{{ $t('whatsNew.open') }}</span>
+        <ChevronRight class="size-[18px] text-muted" aria-hidden="true" />
+      </button>
+    </div>
+    <div class="card flex min-h-16 items-center gap-3.5 rounded-[22px] px-4 py-1">
+      <span class="grid size-10 shrink-0 place-items-center rounded-full bg-sunk text-brand-ink">
+        <Languages class="size-5" aria-hidden="true" />
+      </span>
+      <span class="flex-1 text-base font-semibold">{{ $t('shell.language') }}</span>
+      <LangSwitch roomy />
+    </div>
     <button
       type="button"
-      class="flex min-h-[58px] items-center gap-3.5 border-b border-line text-left text-[17px]"
-      data-test="open-whats-new"
-      @click="openWhatsNew"
+      class="flex min-h-14 items-center gap-3.5 rounded-[22px] border border-line px-4 text-base font-semibold text-neg"
+      @click="leave"
     >
-      <Sparkles class="size-5 text-brand-ink" aria-hidden="true" />
-      <span class="flex-1">{{ $t('whatsNew.open') }}</span>
-      <ChevronRight class="size-4 text-muted" aria-hidden="true" />
-    </button>
-    <div class="flex min-h-[58px] items-center gap-3.5 border-b border-line">
-      <Languages class="size-5 text-brand-ink" aria-hidden="true" />
-      <span class="flex-1 text-[17px]">{{ $t('shell.language') }}</span>
-      <LangSwitch />
-    </div>
-    <button class="flex min-h-[58px] items-center gap-3.5 text-left text-[17px] text-neg" @click="leave">
-      <LogOut class="size-5" aria-hidden="true" />{{ $t('common.signOut') }}
+      <span class="grid size-10 shrink-0 place-items-center rounded-full bg-(--cat-red-tint)">
+        <LogOut class="size-5" aria-hidden="true" />
+      </span>
+      {{ $t('common.signOut') }}
     </button>
   </div>
 </template>

@@ -6,6 +6,7 @@ import { initials } from '@/lib/person'
 
 const SIZES = {
   sm: 'size-9 text-[13px]',
+  row: 'size-10 text-sm', // a list row's icon size (More)
   md: 'size-11 text-[15px]',
   lg: 'size-14 text-[19px]',
 }

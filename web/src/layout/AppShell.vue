@@ -22,8 +22,6 @@ import SideNav from './SideNav.vue'
 const TITLE_KEYS: Record<string, string> = { admin: 'admin.title' }
 // Pages whose phone design has no page title (Ask and About draw their own).
 const PHONE_UNTITLED = ['home', 'ask', 'about']
-// The phone's More page stands in for the sidebar, so it is solid like the sidebar: no pattern.
-const SOLID_PAGES = ['more']
 
 const props = defineProps<{ viewer: Viewer }>()
 const emit = defineEmits<{ 'signed-out': [] }>()
@@ -59,7 +57,7 @@ const title = computed(() => {
 <template>
   <div class="flex min-h-dvh">
     <SideNav :pages="sidebarPages" :show-scope="viewer.isApproved" @signed-out="emit('signed-out')" />
-    <div class="flex min-w-0 flex-1 flex-col" :class="SOLID_PAGES.includes(String(route.name)) ? 'bg-page' : ''">
+    <div class="flex min-w-0 flex-1 flex-col">
       <!-- On a phone the design drops the date line; Home and Ask have no page title. -->
       <header
         class="mx-auto flex w-full max-w-[1196px] items-center gap-3 px-5 pt-5 md:flex-col md:items-start md:gap-1 md:px-12 md:pt-10"
