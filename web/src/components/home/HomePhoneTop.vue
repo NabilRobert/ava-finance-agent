@@ -42,10 +42,8 @@ const tiles = computed<StatTile[]>(() => [
 </script>
 
 <template>
-  <!-- No page backing: the header, tiles and nudge carry their own colours, and the
-       pattern shows round the header's rounded corners, as drawn. -->
-  <div class="flex flex-col bg-transparent shadow-none">
-    <HomeHero class="-mx-5 -mt-4 shadow-none" :name="name" overlapped>
+  <div class="flex flex-col">
+    <HomeHero class="-mx-5 -mt-4" :name="name" overlapped>
       <HomeLeftover
         :month-name="monthName"
         :previous-name="previousName"

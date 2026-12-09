@@ -589,10 +589,8 @@ flowchart TD
    own favicon. Its logo
    is the same kite in front of a gold sun with crimson stripes
    (`web/src/components/AvaKite.vue`); the classic theme leaves the sun's
-   colours unset, so its kite looks as before. Behind each top-level block of
-   a page sits a solid page-coloured backing (`web/src/pattern.css`), so the
-   pattern shows only between blocks (only top-level ones: a nested list's
-   halo would cover the heading above it); the phone's More page is solid throughout, like
+   colours unset, so its kite looks as before. Content sits straight on the
+   page's pattern, as the boards draw it (`web/src/pattern.css`); the phone's More page is solid throughout, like
    the sidebar it stands in for (`SOLID_PAGES` in `AppShell.vue`).
    A third theme, **DUN** (`web/src/theme-dun.css`, `data-style="dun"`), gives
    the tokens a desert palette of spice and sand: dark brown for the brand,

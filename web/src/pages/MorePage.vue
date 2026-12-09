@@ -58,46 +58,42 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div>
-    <!-- One block for every row: as direct children of the page, each row got its own page-coloured
-         backing (pattern.css), whose halo covered the bottom of the row above it. -->
-    <div class="flex flex-col">
-      <RouterLink
-        v-for="page in pages"
-        :key="page.name"
-        :to="page.path"
-        class="flex min-h-[58px] items-center gap-3.5 border-b border-line bg-none py-2 text-ink no-underline"
+  <div class="flex flex-col">
+    <RouterLink
+      v-for="page in pages"
+      :key="page.name"
+      :to="page.path"
+      class="flex min-h-[58px] items-center gap-3.5 border-b border-line bg-none py-2 text-ink no-underline"
+    >
+      <component :is="page.icon" class="size-5 text-brand-ink" aria-hidden="true" />
+      <span class="flex min-w-0 flex-1 flex-col">
+        <span class="text-[17px]">{{ $t(page.label) }}</span>
+        <span v-if="noteFor(page.name)" class="truncate text-sm text-muted">{{ noteFor(page.name) }}</span>
+      </span>
+      <span
+        v-if="page.name === 'admin' && waitingCount"
+        class="grid h-6 min-w-6 place-items-center rounded-full bg-plum px-1.5 text-xs font-semibold text-on-accent"
+        >{{ waitingCount }}</span
       >
-        <component :is="page.icon" class="size-5 text-brand-ink" aria-hidden="true" />
-        <span class="flex min-w-0 flex-1 flex-col">
-          <span class="text-[17px]">{{ $t(page.label) }}</span>
-          <span v-if="noteFor(page.name)" class="truncate text-sm text-muted">{{ noteFor(page.name) }}</span>
-        </span>
-        <span
-          v-if="page.name === 'admin' && waitingCount"
-          class="grid h-6 min-w-6 place-items-center rounded-full bg-plum px-1.5 text-xs font-semibold text-on-accent"
-          >{{ waitingCount }}</span
-        >
-        <ChevronRight class="size-4 text-muted" aria-hidden="true" />
-      </RouterLink>
-      <button
-        type="button"
-        class="flex min-h-[58px] items-center gap-3.5 border-b border-line text-left text-[17px]"
-        data-test="open-whats-new"
-        @click="openWhatsNew"
-      >
-        <Sparkles class="size-5 text-brand-ink" aria-hidden="true" />
-        <span class="flex-1">{{ $t('whatsNew.open') }}</span>
-        <ChevronRight class="size-4 text-muted" aria-hidden="true" />
-      </button>
-      <div class="flex min-h-[58px] items-center gap-3.5 border-b border-line">
-        <Languages class="size-5 text-brand-ink" aria-hidden="true" />
-        <span class="flex-1 text-[17px]">{{ $t('shell.language') }}</span>
-        <LangSwitch />
-      </div>
-      <button class="flex min-h-[58px] items-center gap-3.5 text-left text-[17px] text-neg" @click="leave">
-        <LogOut class="size-5" aria-hidden="true" />{{ $t('common.signOut') }}
-      </button>
+      <ChevronRight class="size-4 text-muted" aria-hidden="true" />
+    </RouterLink>
+    <button
+      type="button"
+      class="flex min-h-[58px] items-center gap-3.5 border-b border-line text-left text-[17px]"
+      data-test="open-whats-new"
+      @click="openWhatsNew"
+    >
+      <Sparkles class="size-5 text-brand-ink" aria-hidden="true" />
+      <span class="flex-1">{{ $t('whatsNew.open') }}</span>
+      <ChevronRight class="size-4 text-muted" aria-hidden="true" />
+    </button>
+    <div class="flex min-h-[58px] items-center gap-3.5 border-b border-line">
+      <Languages class="size-5 text-brand-ink" aria-hidden="true" />
+      <span class="flex-1 text-[17px]">{{ $t('shell.language') }}</span>
+      <LangSwitch />
     </div>
+    <button class="flex min-h-[58px] items-center gap-3.5 text-left text-[17px] text-neg" @click="leave">
+      <LogOut class="size-5" aria-hidden="true" />{{ $t('common.signOut') }}
+    </button>
   </div>
 </template>
