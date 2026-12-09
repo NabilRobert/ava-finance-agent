@@ -31,7 +31,7 @@ async function leave(): Promise<void> {
       <span class="kicker">{{ $t('shell.showing') }}</span>
       <ScopeSwitch />
     </div>
-    <nav class="flex flex-col gap-1" aria-label="Pages">
+    <nav class="flex flex-col gap-1" :aria-label="$t('shell.pages')">
       <RouterLink
         v-for="item in pages"
         :key="item.name"

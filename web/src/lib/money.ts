@@ -1,5 +1,7 @@
 // Money as people read it, in rupiah or yen (D39). Amounts arrive as whole units, never
 // floats, and the two currencies are never added together or converted.
+import { i18n } from '@/i18n'
+import { LOCALES, type Lang } from './preferences'
 
 export type Currency = 'IDR' | 'JPY'
 
@@ -57,15 +59,32 @@ function wholeAmount(digits: string): number | null {
   return amount > 0 ? amount : null
 }
 
-const MILLION = 1_000_000
-const THOUSAND = 1_000
-const compact = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 })
+// How each language shortens big round rupiah, biggest step first: the step's size, the
+// smallest amount it applies to, and its unit word (i18n money.units.big or .small).
+// Indonesian says "Rp4,25 jt" and "Rp850 rb", English "Rp4.25m" and "Rp850k"; Japanese
+// counts in 万 (ten thousands) alone: "Rp425万", "Rp85万". Smaller amounts are in full.
+interface CompactStep {
+  unit: string
+  size: number
+  from: number
+}
+const MILLION: CompactStep = { unit: 'big', size: 1_000_000, from: 1_000_000 }
+const THOUSAND: CompactStep = { unit: 'small', size: 1_000, from: 100_000 }
+const COMPACT_STEPS: Record<Lang, CompactStep[]> = {
+  id: [MILLION, THOUSAND],
+  en: [MILLION, THOUSAND],
+  ja: [{ unit: 'big', size: 10_000, from: 100_000 }],
+}
+const MOST_DECIMALS = 2
 
-// Big round rupiah as people say them: "Rp4,25 jt", "Rp850 rb"; small ones in full. Yen is
-// always in full: "jt" and "rb" are rupiah words.
+// Big round rupiah as people say them, in the reader's language (COMPACT_STEPS). Yen is
+// always in full: the short words are for rupiah.
 export function formatCompact(amountMinor: number, currency: string = 'IDR'): string {
   if (currency === 'JPY') return formatMoney(amountMinor, currency)
-  if (Math.abs(amountMinor) >= MILLION) return `Rp${compact.format(amountMinor / MILLION)} jt`
-  if (Math.abs(amountMinor) >= 100 * THOUSAND) return `Rp${compact.format(Math.round(amountMinor / THOUSAND))} rb`
-  return formatMoney(amountMinor)
+  const lang = i18n.global.locale.value as Lang
+  const step = COMPACT_STEPS[lang].find((candidate) => Math.abs(amountMinor) >= candidate.from)
+  if (!step) return formatMoney(amountMinor)
+  const number = new Intl.NumberFormat(LOCALES[lang], { maximumFractionDigits: MOST_DECIMALS })
+  const scaled = step === THOUSAND ? Math.round(amountMinor / step.size) : amountMinor / step.size
+  return `Rp${number.format(scaled)}${i18n.global.t(`money.units.${step.unit}`)}`
 }

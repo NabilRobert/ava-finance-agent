@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { switchLang } from '@/i18n'
 import { ApiError } from '@/lib/api'
 import { busiestWeekday, dailyTotals } from '@/lib/chart'
 import { citedEntryIds } from '@/lib/citations'
@@ -56,10 +57,24 @@ describe('words for dates', () => {
 })
 
 describe('compact money', () => {
-  it('says big figures in jt and rb, small ones in full', () => {
+  afterEach(() => switchLang('en')) // the other tests read English (setup.ts)
+
+  it('says big figures in jt and rb in Indonesian, small ones in full', () => {
+    switchLang('id')
     expect(formatCompact(4_250_000)).toBe('Rp4,25 jt')
     expect(formatCompact(850_000)).toBe('Rp850 rb')
     expect(formatCompact(35_000)).toBe('Rp35.000')
+  })
+
+  it('says them in m and k in English', () => {
+    expect(formatCompact(4_250_000)).toBe('Rp4.25m')
+    expect(formatCompact(850_000)).toBe('Rp850k')
+  })
+
+  it('counts them in 万 in Japanese', () => {
+    switchLang('ja')
+    expect(formatCompact(4_250_000)).toBe('Rp425万')
+    expect(formatCompact(850_000)).toBe('Rp85万')
   })
 })
 

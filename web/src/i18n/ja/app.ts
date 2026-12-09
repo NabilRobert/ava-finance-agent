@@ -17,6 +17,7 @@ const app: typeof appId = {
     about: 'Yosan について',
   },
   shell: {
+    pages: 'ページ', // the navigation's name for screen readers
     backToMore: 'その他に戻る',
     showing: '表示中',
     personal: '個人',
@@ -26,6 +27,7 @@ const app: typeof appId = {
     telegram: 'Telegram で連携中',
     viaTelegram: 'Telegram 経由',
   },
+  money: { units: { big: '万', small: '千' } }, // short rupiah words (lib/money.ts formatCompact)
   common: {
     nothingLost: '記録は安全です。何も失われていません。',
     exampleEntry: 'kopi 35rb', // an entry as people write it; the same in every language

@@ -16,6 +16,7 @@ export default {
     about: 'Tentang Yosan',
   },
   shell: {
+    pages: 'Halaman', // the navigation's name for screen readers
     backToMore: 'Kembali ke Lainnya',
     showing: 'Tampilkan',
     personal: 'Pribadi',
@@ -25,6 +26,7 @@ export default {
     telegram: 'Terhubung lewat Telegram',
     viaTelegram: 'lewat Telegram',
   },
+  money: { units: { big: ' jt', small: ' rb' } }, // short rupiah words (lib/money.ts formatCompact)
   common: {
     nothingLost: 'Catatanmu aman, tidak ada yang hilang.',
     exampleEntry: 'kopi 35rb', // an entry as people write it; the same in every language

@@ -17,6 +17,7 @@ const app: typeof appId = {
     about: 'About Yosan',
   },
   shell: {
+    pages: 'Pages', // the navigation's name for screen readers
     backToMore: 'Back to More',
     showing: 'Showing',
     personal: 'Personal',
@@ -26,6 +27,7 @@ const app: typeof appId = {
     telegram: 'Connected through Telegram',
     viaTelegram: 'through Telegram',
   },
+  money: { units: { big: 'm', small: 'k' } }, // short rupiah words (lib/money.ts formatCompact)
   common: {
     nothingLost: 'Your entries are safe; nothing is lost.',
     exampleEntry: 'kopi 35rb', // an entry as people write it; the same in every language

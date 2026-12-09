@@ -17,7 +17,7 @@ function isCurrent(item: Page): boolean {
 <template>
   <nav
     class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 items-start rounded-t-[28px] bg-card px-1 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-6px_24px_rgb(17_23_58/0.08)] md:hidden"
-    aria-label="Pages"
+    :aria-label="$t('shell.pages')"
   >
     <template v-for="item in pages" :key="item.name">
       <div v-if="item.name === 'add'" class="flex justify-center">
