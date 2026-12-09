@@ -1549,3 +1549,32 @@ to them (and to the operator while they wait for approval). The operator asked t
   v5 is required; nothing is shown that someone didn't agree to.
 - **Rejected:** showing names without a new version (breaks what people agreed to), and
   making v5 optional (the operator would still not know most people).
+
+## D49: Ask people to accept again only for big changes (settled 2026-12-09)
+
+**Context:** four new agreement versions in a week (v2 to v5), each blocking everyone
+until they accepted again. The operator asked for an agreement that stops this. Writing
+v5 also showed a gap: the model's category guess (D31) sends an entry's name to SumoPod,
+and no agreement said so.
+
+**Decision:**
+- **v5 is widened before it ships** (nobody in production had accepted it): people
+  accept once more, then rarely.
+- **The change rules, in the text:** acceptance again only for a new kind of data kept,
+  a new recipient of data, or a new operator or country. Anything else (wording, screens,
+  features that use data as already described, fixes) is told once, in What's new or by a
+  bot message, and its version has `needs_acceptance=False`.
+- **New uses of data ship switched off.** v5 already describes two optional features,
+  each off until the person switches it on and off again whenever they like: reading
+  receipt photos with the model, and a spreadsheet in a service they connect (such as
+  Google Sheets; a downloaded file needs nothing). When one is built, it gets its own
+  switch and a record of the choice, not a new agreement.
+- **The category guess is stated** as part of how Yosan works: the entry's name only, no
+  amount or other entries. It stays on (the operator's choice).
+- **Not legal advice:** UU PDP asks for consent per purpose, so no text can pre-approve
+  unknown uses. If Yosan grows past an invitation-only test, the change rules should be
+  checked by someone qualified.
+- **Rejected:** a blanket "we may change anything" clause (not valid consent); making
+  the category guess opt-in (most names would land in Lainnya).
+- **Left for when it's first needed:** the bot's one-time notice for a
+  `needs_acceptance=False` version (the web's What's new already covers the web).
