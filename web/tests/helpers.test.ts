@@ -5,7 +5,7 @@ import { busiestWeekday, dailyTotals } from '@/lib/chart'
 import { citedEntryIds } from '@/lib/citations'
 import { greetingKey, monthName } from '@/lib/dates'
 import { failureMessage } from '@/lib/failure'
-import { formatCompact } from '@/lib/money'
+import { formatCompact, formatMoney } from '@/lib/money'
 import { addMonths, periodRange, sameDaysLastMonth } from '@/lib/month'
 import type { Entry } from '@/lib/types'
 
@@ -69,6 +69,12 @@ describe('compact money', () => {
   it('says them in m and k in English', () => {
     expect(formatCompact(4_250_000)).toBe('Rp4.25m')
     expect(formatCompact(850_000)).toBe('Rp850k')
+  })
+
+  it('puts a minus before the symbol below zero', () => {
+    expect(formatMoney(-1_216_000)).toBe('\u2212Rp1.216.000')
+    expect(formatMoney(-1_200, 'JPY')).toBe('\u2212¥1,200')
+    expect(formatCompact(-1_216_000)).toBe('\u2212Rp1.22m')
   })
 
   it('counts them in 万 in Japanese', () => {
