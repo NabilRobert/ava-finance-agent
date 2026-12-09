@@ -1,4 +1,4 @@
-// The MOT theme: the Account page's theme row, what it remembers, and the logo it brings.
+// The themes (MOT, DUN): the Account page's theme row, what it remembers, and the logo.
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
@@ -36,6 +36,15 @@ describe('the theme', () => {
     expect(document.documentElement.dataset.style).toBe('mot')
     expect(favicon().getAttribute('href')).toBe('/favicon-mot.svg')
     expect(savedStyle()).toBe('mot')
+  })
+
+  it('picking DUN marks the page with its own name and icon', async () => {
+    const dun = mount(StyleRow).findAll('[role=radio]')[2]!
+    expect(dun.text()).toBe('DUN')
+    await dun.trigger('click')
+    expect(document.documentElement.dataset.style).toBe('dun')
+    expect(favicon().getAttribute('href')).toBe('/favicon-dun.svg')
+    expect(savedStyle()).toBe('dun')
   })
 
   it('picking Classic again takes the mark off', async () => {

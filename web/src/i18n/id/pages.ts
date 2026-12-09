@@ -197,7 +197,7 @@ export default {
     theme: 'Tampilan',
     themeNote: 'Terang atau gelap',
     style: 'Tema',
-    styleNote: 'Buku kas klasik yang tenang, atau MOT yang berani',
+    styleNote: 'Buku kas klasik yang tenang, MOT yang berani, atau DUN sewarna pasir',
     export: 'Ekspor data',
     exportNote: 'Semua catatan sebagai CSV, struk sebagai file, dalam satu ZIP',
     homeCurrency: 'Mata uang utama',
@@ -212,7 +212,7 @@ export default {
     summaryPreviewHide: 'Tutup contoh',
     currencies: { IDR: 'Rupiah', JPY: 'Yen' },
     themes: { device: 'Ikuti perangkat', light: 'Terang', dark: 'Gelap' },
-    styles: { ledger: 'Klasik', mot: 'MOT' },
+    styles: { ledger: 'Klasik', mot: 'MOT', dun: 'DUN' },
     privacy: 'Data & privasi',
     deleteTitle: 'Hapus dataku',
     deleteNote:
