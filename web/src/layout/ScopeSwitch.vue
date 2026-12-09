@@ -1,12 +1,20 @@
 <script setup lang="ts">
 // Whose entries every page shows: Pribadi (the person's own) or a business. Businesses
-// still waiting for approval are listed, greyed; "Buat usaha" leads to Businesses.
-// Three looks from the design: the sidebar's field, a page header's pill on a phone, and a
-// pill on the brand colour (Home's header on a phone).
-import { computed, ref } from 'vue'
+// still waiting for approval are listed, greyed; "Buat usaha" leads to Businesses. The
+// choices (ScopeChoices) open as the board's bottom sheet on a phone (ScopeSwitch) and as a
+// menu under the button on a desktop. Three looks for the button from the design: the
+// sidebar's field, a page header's pill on a phone, and a pill on the brand colour (Home's
+// header on a phone).
+import { computed, defineAsyncComponent, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { BriefcaseBusiness, Check, ChevronDown, Plus, UserRound } from 'lucide-vue-next'
+import { BriefcaseBusiness, ChevronDown } from 'lucide-vue-next'
+import { isPhoneScreen } from '@/lib/screen'
 import { session, usableBusinesses } from '@/lib/session'
+import SheetHead from '@/components/SheetHead.vue'
+import ScopeChoices from './ScopeChoices.vue'
+
+// Loaded when first opened as a sheet, so the page itself loads less.
+const OverlayPanel = defineAsyncComponent(() => import('@/components/OverlayPanel.vue'))
 
 // onBrandTitle: a business's name as the title of Home's phone header (board BusinessHome).
 type Look = 'sidebar' | 'header' | 'onBrand' | 'onBrandTitle'
@@ -19,12 +27,20 @@ const LOOKS: Record<Look, string> = {
 }
 
 const props = withDefaults(defineProps<{ look?: Look }>(), { look: 'sidebar' })
-// Pills at a row's end open their menu leftwards; the others open from their left edge.
+// Pills at a row's end open their menu leftwards; the others open from their left edge. In
+// the sidebar the menu is the field's width, so the sidebar's edge never cuts it.
 const isPill = computed(() => props.look === 'header' || props.look === 'onBrand')
 const router = useRouter()
 const isOpen = ref(false)
-const waiting = computed(() => session.businesses.filter((b) => !usableBusinesses().includes(b)))
-const current = computed(() => usableBusinesses().find((b) => b.business_id === session.businessId)?.name)
+const isSheet = ref(false) // opened as the phone's sheet: decided when it opens
+const usable = computed(() => usableBusinesses())
+const waiting = computed(() => session.businesses.filter((b) => !usable.value.includes(b)))
+const current = computed(() => usable.value.find((b) => b.business_id === session.businessId) ?? null)
+
+function toggle(): void {
+  isSheet.value = isPhoneScreen()
+  isOpen.value = !isOpen.value
+}
 
 function choose(businessId: string | null): void {
   session.businessId = businessId
@@ -43,51 +59,45 @@ function create(): void {
       class="flex items-center gap-1.5 whitespace-nowrap"
       :class="LOOKS[look]"
       :aria-expanded="isOpen"
-      @click="isOpen = !isOpen"
+      :aria-label="`${$t('shell.showing')}: ${current?.name ?? $t('shell.personal')}`"
+      data-test="scope-switch"
+      @click="toggle"
     >
       <BriefcaseBusiness v-if="look === 'onBrandTitle'" class="size-4 shrink-0 text-gold" aria-hidden="true" />
-      <span class="truncate">{{ current ?? $t('shell.personal') }}</span>
+      <span class="truncate">{{ current?.name ?? $t('shell.personal') }}</span>
       <ChevronDown class="size-4 shrink-0 opacity-70" aria-hidden="true" />
     </button>
-    <div v-if="isOpen" class="fixed inset-0 z-20" @click="isOpen = false" />
-    <div
-      v-if="isOpen"
-      class="absolute top-12 z-30 flex w-64 flex-col rounded-[18px] border border-line bg-card p-1.5 text-ink shadow-(--shadow-pop)"
-      :class="isPill ? 'right-0' : 'left-0'"
-    >
-      <button
-        class="flex h-[42px] items-center gap-2.5 rounded-[12px] px-2.5 text-left hover:bg-sunk"
-        :class="!session.businessId ? 'bg-sunk' : ''"
-        @click="choose(null)"
+    <OverlayPanel v-if="isOpen && isSheet" kind="sheet" :label="$t('shell.showing')" @close="isOpen = false">
+      <div class="flex flex-col gap-1.5 px-5 pt-2.5 pb-[30px] text-ink">
+        <SheetHead class="mb-1.5" :title="$t('shell.showing')" @close="isOpen = false" />
+        <ScopeChoices
+          :current="current?.business_id ?? null"
+          :usable="usable"
+          :waiting="waiting"
+          :can-create="session.me?.is_admin === true"
+          @choose="choose"
+          @create="create"
+        />
+      </div>
+    </OverlayPanel>
+    <template v-else-if="isOpen">
+      <div class="fixed inset-0 z-20" @click="isOpen = false" />
+      <div
+        class="absolute top-12 z-30 rounded-[22px] border border-line bg-card p-2 text-ink shadow-(--shadow-pop) animate-drop"
+        :class="look === 'sidebar' ? 'inset-x-0' : isPill ? 'right-0 w-72' : 'left-0 w-72'"
+        role="dialog"
+        :aria-label="$t('shell.showing')"
+        @keydown.esc="isOpen = false"
       >
-        <UserRound class="size-4" aria-hidden="true" />{{ $t('shell.personal') }}
-        <Check v-if="!session.businessId" class="ml-auto size-4 text-brand-ink" aria-hidden="true" />
-      </button>
-      <button
-        v-for="b in usableBusinesses()"
-        :key="b.business_id"
-        class="flex h-[42px] items-center gap-2.5 rounded-[12px] px-2.5 text-left hover:bg-sunk"
-        :class="session.businessId === b.business_id ? 'bg-sunk' : ''"
-        @click="choose(b.business_id)"
-      >
-        <BriefcaseBusiness class="size-4" aria-hidden="true" />{{ b.name }}
-        <Check v-if="session.businessId === b.business_id" class="ml-auto size-4 text-brand-ink" aria-hidden="true" />
-      </button>
-      <span v-for="b in waiting" :key="b.business_id" class="flex min-h-[46px] items-center gap-2.5 px-2.5 text-muted">
-        <BriefcaseBusiness class="size-4" aria-hidden="true" />
-        <span class="flex flex-col leading-tight"
-          >{{ b.name }}<small>{{ $t('shell.waitingApproval') }}</small></span
-        >
-      </span>
-      <template v-if="session.me?.is_admin">
-        <span class="m-1 h-px bg-line" />
-        <button
-          class="flex h-[42px] items-center gap-2.5 rounded-[12px] px-2.5 text-[15px] text-plum-ink hover:bg-sunk"
-          @click="create"
-        >
-          <Plus class="size-4" aria-hidden="true" />{{ $t('shell.createBusiness') }}
-        </button>
-      </template>
-    </div>
+        <ScopeChoices
+          :current="current?.business_id ?? null"
+          :usable="usable"
+          :waiting="waiting"
+          :can-create="session.me?.is_admin === true"
+          @choose="choose"
+          @create="create"
+        />
+      </div>
+    </template>
   </div>
 </template>

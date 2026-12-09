@@ -5,10 +5,11 @@
 // admin or the owner), Buka to switch to its view, and an owner's invite link under it.
 // On a phone the pill sits beside the role; on a desktop it sits at the end of the row.
 // isNew: just made here, so it drops in on the income tint with its name marked and a burst.
-import { Briefcase, Clock, Store } from 'lucide-vue-next'
+import { Clock } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { businessLook } from '@/lib/businessLook'
 import { session } from '@/lib/session'
 import type { Business } from '@/lib/types'
 import ConfettiBurst from '@/components/ConfettiBurst.vue'
@@ -22,11 +23,9 @@ const isActive = computed(
   () => props.business.business_status === 'approved' && props.business.membership_status === 'approved',
 )
 const isOwner = computed(() => props.business.role === 'owner')
-const look = computed(() => {
-  if (!isActive.value) return { icon: Clock, swatch: 'bg-sunk text-muted' }
-  if (isOwner.value) return { icon: Store, swatch: 'bg-(--cat-gold-tint) text-(--cat-gold-ink)' }
-  return { icon: Briefcase, swatch: 'bg-(--cat-teal-tint) text-(--cat-teal-ink)' }
-})
+const look = computed(() =>
+  isActive.value ? businessLook(props.business.role) : { icon: Clock, swatch: 'bg-sunk text-muted' },
+)
 const pill = computed(() => {
   if (isActive.value) {
     const active = t('businesses.active')
