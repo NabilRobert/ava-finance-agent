@@ -56,3 +56,25 @@ describe('the logo', () => {
     expect(ids[0]).not.toBe(ids[1])
   })
 })
+
+describe('the sparkling stars', () => {
+  // The theme files as written; Vite's ?raw import reads them as text.
+  const themes = import.meta.glob<string>('../src/theme-*.css', { query: '?raw', import: 'default', eager: true })
+  const fileOf = (style: string): string => themes[`../src/theme-${style}.css`]!
+
+  it('are FF4 only: its page and cover each get an animated tile, in light and dark', () => {
+    expect(fileOf('ff4').match(/--pattern-tile-animated:/g)).toHaveLength(3)
+    expect(fileOf('ff4').match(/--pattern-tile-cover-animated:/g)).toHaveLength(3)
+    for (const style of ['mot', 'dun', 'ddo']) expect(fileOf(style)).not.toContain('-animated:')
+  })
+
+  it('give each of the 36 stars its own slow beat, 6 to 12 seconds', () => {
+    const tile = /--pattern-tile-animated: (url\([^;]+\));/.exec(fileOf('ff4'))![1]!
+    const durations = [...decodeURIComponent(tile).matchAll(/animation-duration:([\d.]+)s/g)].map((match) =>
+      Number(match[1]),
+    )
+    expect(durations).toHaveLength(36)
+    expect(Math.min(...durations)).toBeGreaterThanOrEqual(6)
+    expect(Math.max(...durations)).toBeLessThanOrEqual(12)
+  })
+})

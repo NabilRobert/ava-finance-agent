@@ -1,12 +1,18 @@
 /*
   The theme's pattern: a small tile (each theme-<name>.css sets --pattern-tile for the page and
   --pattern-tile-cover for the brand card), drawn as an inline SVG, so nothing is downloaded.
+  FF4 also sets --pattern-tile-animated and --pattern-tile-cover-animated (288px, stars that
+  sparkle at random), used only when motion is allowed.
   The page shows it behind everything; the brand card (month card, sign-in panel, notebook
   cover) shows a stronger copy.
 */
 @utility bg-pattern-brand {
   background-color: var(--color-brand);
   background-image: var(--pattern-tile-cover);
+  /* FF4's cover stars sparkle too, when motion is allowed (see style.css). */
+  @media (prefers-reduced-motion: no-preference) {
+    background-image: var(--pattern-tile-cover-animated, var(--pattern-tile-cover));
+  }
 }
 
 /*

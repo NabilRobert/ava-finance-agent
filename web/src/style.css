@@ -97,6 +97,14 @@
     font-variant-numeric: tabular-nums lining-nums;
   }
 
+  /* A theme may animate its tile (FF4's stars sparkle at random, section 6 of the hand-over);
+     only when motion is allowed. Other themes, and reduced motion, keep the still tile. */
+  @media (prefers-reduced-motion: no-preference) {
+    body {
+      background-image: var(--pattern-tile-animated, var(--pattern-tile));
+    }
+  }
+
   /* Links get a pen underline that grows on hover (220ms). */
   a {
     color: var(--plum-ink);
