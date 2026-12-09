@@ -226,3 +226,23 @@ describe("the terms' table of contents", () => {
     expect(headingId('第1部：利用規約')).toBe('第1部-利用規約')
   })
 })
+
+describe('the agreement in short', () => {
+  it('shows the six parts for the version they were written for', async () => {
+    const view = await screen(true, 5)
+    expect(view.findAll('[data-test=agreement-summary] h2')).toHaveLength(6)
+    expect(view.get('[data-test=agreement-text]').text()).not.toContain('Photos never go to a model.')
+  })
+
+  it('keeps the full text a tap away', async () => {
+    const view = await screen(true, 5)
+    await view.get('[data-test=full-text]').trigger('click')
+    expect(view.get('[data-test=agreement-text]').text()).toContain('Photos never go to a model.')
+  })
+
+  it('shows only the full text for another version, which the parts do not read', async () => {
+    const view = await screen(true, 6)
+    expect(view.find('[data-test=agreement-summary]').exists()).toBe(false)
+    expect(view.find('[data-test=full-text]').exists()).toBe(false)
+  })
+})
