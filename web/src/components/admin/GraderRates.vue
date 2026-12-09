@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Each grader's pass rate over the window, as a bar, with the AI judge's average score.
+// Each grader's pass rate over the window, as a bar, with the AI judge's average score, in
+// a card (board DesktopAdmin: "Penilai"): teal when every answer passed, gold when some failed.
 import { useI18n } from 'vue-i18n'
 import type { GraderRate } from '@/lib/activity'
 
@@ -12,11 +13,11 @@ function name(grader: string): string {
 </script>
 
 <template>
-  <section class="flex flex-col gap-3">
-    <h2 class="m-0 text-xl font-semibold">{{ $t('activity.gradersTitle') }}</h2>
-    <div v-for="rate in rates" :key="rate.grader" class="flex flex-col gap-1" data-test="grader-rate">
-      <span class="flex justify-between gap-3 text-[15px]">
-        <span>{{ name(rate.grader) }}</span>
+  <section class="card flex flex-col gap-3.5 rounded-[22px] px-6 py-[22px] text-sm">
+    <h2 class="m-0 mb-0.5 text-[22px]">{{ $t('activity.gradersTitle') }}</h2>
+    <div v-for="rate in rates" :key="rate.grader" class="flex flex-col gap-1.5" data-test="grader-rate">
+      <span class="flex justify-between gap-3">
+        <span class="font-semibold">{{ name(rate.grader) }}</span>
         <span class="text-muted"
           >{{ $t('activity.graderNote', { passed: rate.passed, graded: rate.graded }) }}
           <template v-if="rate.average_score !== null">
@@ -27,7 +28,7 @@ function name(grader: string): string {
       <span class="h-2 rounded-xl bg-sunk">
         <span
           class="block h-2 rounded-xl"
-          :class="rate.passed === rate.graded ? 'bg-teal' : 'bg-plum'"
+          :class="rate.passed === rate.graded ? 'bg-(--color-teal)' : 'bg-gold'"
           :style="{ width: `${rate.graded ? (rate.passed / rate.graded) * 100 : 0}%` }"
         />
       </span>

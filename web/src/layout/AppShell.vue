@@ -3,13 +3,15 @@
 // each page's title with whose entries it shows (the scope pill) beside it. Each page gets
 // the day's date (desktop) and its title; Home greets instead. On a phone, a page reached
 // from More starts with a round back button to it (boards Wawasan, Businesses, Activity…).
-// After an update, "what's new" opens once (WhatsNew).
+// A page may put a kicker over its desktop title in place of the date, and a link to a
+// related page at the header's right (board DesktopAdmin). After an update, "what's new"
+// opens once (WhatsNew).
 import { ArrowLeft } from 'lucide-vue-next'
 import { computed, defineAsyncComponent, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { greetingKey, longDate } from '@/lib/dates'
-import { BOTTOM_BAR, MORE, SIDEBAR, pagesFor, type Viewer } from '@/lib/pages'
+import { BOTTOM_BAR, MORE, SIDEBAR, pagesFor, type Page, type Viewer } from '@/lib/pages'
 import { firstName } from '@/lib/person'
 import { session, usableBusinesses } from '@/lib/session'
 import { LATEST, closeWhatsNew, showIfNew, whatsNew } from '@/lib/whatsNew'
@@ -21,6 +23,10 @@ import SideNav from './SideNav.vue'
 const WhatsNew = defineAsyncComponent(() => import('@/components/WhatsNew.vue'))
 
 const TITLE_KEYS: Record<string, string> = { admin: 'admin.title' }
+// The line over a desktop title: the date, or what the page belongs to ("ADMIN").
+const KICKER_KEYS: Record<string, string> = { admin: 'nav.admin' }
+// A page's link to a related page, at its desktop header's right (Admin → Proses Yosan).
+const HEADER_LINKS: Record<string, string> = { admin: 'activity' }
 // Pages whose phone design has no page title (Home and Ask draw their own).
 const PHONE_UNTITLED = ['home', 'ask']
 
@@ -50,6 +56,12 @@ const isUnderMore = computed(() => MORE.includes(String(route.name)))
 // Pages about the person, not about whose entries are shown, carry no scope pill (board Account).
 const UNSCOPED_PAGES = ['account', 'about']
 const showsScope = computed(() => props.viewer.isApproved && !UNSCOPED_PAGES.includes(String(route.name)))
+const routeName = computed(() => String(route.name ?? ''))
+const kicker = computed(() => KICKER_KEYS[routeName.value])
+const headerLink = computed<Page | undefined>(() => {
+  const target = HEADER_LINKS[routeName.value]
+  return target ? pagesFor(props.viewer, [target])[0] : undefined
+})
 const title = computed(() => {
   const name = String(route.name ?? '')
   if (name === 'home') return businessName.value ?? greeting()
@@ -64,10 +76,9 @@ const title = computed(() => {
     <div class="flex min-w-0 flex-1 flex-col">
       <!-- On a phone the design drops the date line; Home and Ask have no page title. -->
       <header
-        class="mx-auto flex w-full max-w-[1196px] items-center gap-3 px-5 pt-5 md:flex-col md:items-start md:gap-1 md:px-12 md:pt-10"
+        class="mx-auto flex w-full max-w-[1196px] items-center gap-3 px-5 pt-5 md:items-end md:gap-4 md:px-12 md:pt-10"
         :class="PHONE_UNTITLED.includes(String(route.name)) ? 'max-md:sr-only' : ''"
       >
-        <span class="text-[15px] text-muted max-md:hidden">{{ today }}</span>
         <RouterLink
           v-if="isUnderMore"
           to="/more"
@@ -77,8 +88,20 @@ const title = computed(() => {
         >
           <ArrowLeft class="size-5" aria-hidden="true" />
         </RouterLink>
-        <h1 class="m-0 min-w-0 flex-1 text-[28px] leading-tight md:text-[34px]">{{ title }}</h1>
+        <div class="flex min-w-0 flex-1 flex-col md:gap-1">
+          <span v-if="kicker" class="kicker max-md:hidden">{{ $t(kicker) }}</span>
+          <span v-else class="text-[15px] text-muted max-md:hidden">{{ today }}</span>
+          <h1 class="m-0 text-[28px] leading-tight max-md:truncate md:text-[34px]">{{ title }}</h1>
+        </div>
         <ScopeSwitch v-if="showsScope" look="header" class="shrink-0 md:hidden" />
+        <RouterLink
+          v-if="headerLink"
+          :to="headerLink.path"
+          class="btn btn-quiet h-11 shrink-0 rounded-[14px] px-[18px] text-[15px] no-underline max-md:hidden"
+          data-test="header-link"
+        >
+          <component :is="headerLink.icon" class="size-[18px]" aria-hidden="true" />{{ $t(headerLink.label) }}
+        </RouterLink>
       </header>
       <main
         class="mx-auto w-full max-w-[1196px] flex-1 px-5 pt-4 pb-32 md:px-12 md:pt-6 md:pb-10"

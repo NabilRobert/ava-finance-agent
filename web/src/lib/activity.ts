@@ -125,6 +125,10 @@ export interface ActivityFilter {
   category?: string // one category, among requests that may show in full
 }
 
+// The windows Proses Yosan looks back over, in hours: the last day, the last week.
+export const DAY_HOURS = 24
+export const WEEK_HOURS = 24 * 7
+
 const MICROUSD_PER_USD = 1_000_000
 const MS_PER_SECOND = 1000
 const SECONDS_UNIT: Record<Lang, string> = { id: 'dtk', en: 's', ja: '秒' }

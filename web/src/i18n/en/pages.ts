@@ -167,6 +167,10 @@ const pages: typeof pagesId = {
   },
   admin: {
     title: 'Admin',
+    error: 'The admin room couldn’t load.',
+    week: 'Proses Yosan · 7 days',
+    weekLink: 'Requests, steps and grades',
+    approvedLoading: 'Approved',
     pending: 'Waiting',
     pendingSummary: '{people} people, {businesses} businesses, {members} join requests',
     selfWaiting: 'Your own account is still waiting for approval. Meanwhile you can review the others.',

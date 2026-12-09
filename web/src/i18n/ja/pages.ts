@@ -164,6 +164,10 @@ const pages: typeof pagesId = {
   },
   admin: {
     title: '管理',
+    error: '管理画面を読み込めませんでした。',
+    week: 'Yosan の稼働状況 · 7日間',
+    weekLink: 'リクエスト、手順、評価',
+    approvedLoading: '承認済み',
     pending: '承認待ち',
     pendingSummary: '{people}人、事業{businesses}件、参加申請{members}件',
     selfWaiting: 'あなた自身のアカウントはまだ承認待ちです。その間、ほかの申請を確認できます。',

@@ -1,14 +1,21 @@
 <script setup lang="ts">
 // Yosan's badge for the empty states (boards *Empty): the sun and the bird on a brand-coloured
 // circle with the theme's pattern, bobbing, the sun glowing, and gold coins drifting up beside
-// it (motion.css: dc-bob, dc-glow, dc-drift; still when motion is reduced). large is the
-// desktop empty states' 88px badge.
+// it (motion.css: dc-bob, dc-glow, dc-drift; still when motion is reduced). size is the
+// badge's width in pixels: 64 on a phone's empty page, 88 on a desktop's, 52 and 72 for the
+// admin's empty queue (boards AdminEmpty, DesktopAdminEmpty).
+import { computed } from 'vue'
+
 const COINS = [
   { right: -16, bottom: 6, size: 9, delay: 0 },
   { right: -2, bottom: 30, size: 7, delay: 1.6 },
   { right: -26, bottom: 34, size: 6, delay: 3.2 },
 ]
-defineProps<{ large?: boolean }>()
+const LOGO_SHARE = 0.72 // the logo's width as a share of the badge's, from the boards (46 of 64)
+const LOGO_ASPECT = 0.4 // the logo's height to its width (its 120×48 view box)
+
+const props = withDefaults(defineProps<{ size?: number }>(), { size: 64 })
+const logoWidth = computed(() => Math.round(props.size * LOGO_SHARE))
 </script>
 
 <template>
@@ -17,9 +24,9 @@ defineProps<{ large?: boolean }>()
       role="img"
       aria-label="Yosan"
       class="dc-bob grid place-items-center rounded-full bg-pattern-brand bg-size-[10px_10px] shadow-[0_0_0_3px_var(--page),0_0_0_4px_var(--line)]"
-      :class="large ? 'size-[88px]' : 'size-16'"
+      :style="{ width: `${size}px`, height: `${size}px` }"
     >
-      <svg :width="large ? 63 : 46" :height="large ? 25 : 18" viewBox="0 0 120 48" aria-hidden="true">
+      <svg :width="logoWidth" :height="Math.round(logoWidth * LOGO_ASPECT)" viewBox="0 0 120 48" aria-hidden="true">
         <circle class="dc-glow" cx="60" cy="25" r="21" fill="var(--logo-sun)" />
         <path
           fill-rule="evenodd"

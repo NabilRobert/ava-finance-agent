@@ -9,7 +9,7 @@
 import { RefreshCw } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { fixEntry, loadActivity, type Activity, type FixTarget } from '@/lib/activity'
+import { DAY_HOURS, WEEK_HOURS, fixEntry, loadActivity, type Activity, type FixTarget } from '@/lib/activity'
 import { buildStories } from '@/lib/activityStories'
 import { colorOf, INCOME_CATEGORIES, SPENDING_CATEGORIES } from '@/lib/categories'
 import { failureMessage } from '@/lib/failure'
@@ -26,8 +26,8 @@ import PickerMenu from '@/components/PickerMenu.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
 
-const DAY = 24
-const WEEK = 24 * 7
+const DAY = DAY_HOURS
+const WEEK = WEEK_HOURS
 const KINDS = ['ask', 'draft', 'confirm', 'attach']
 
 const { t } = useI18n()

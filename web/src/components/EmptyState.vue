@@ -14,7 +14,7 @@ defineProps<{ title: string }>()
     data-test="empty-state"
   >
     <YosanMascot class="md:hidden" />
-    <YosanMascot class="max-md:hidden" large />
+    <YosanMascot class="max-md:hidden" :size="88" />
     <div class="flex flex-col items-start gap-3.5 md:gap-2">
       <div class="flex flex-col gap-1.5 md:gap-2">
         <h2 class="m-0 text-[21px] leading-tight md:text-[26px]">{{ title }}</h2>

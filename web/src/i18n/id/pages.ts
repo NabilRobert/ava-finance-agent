@@ -169,6 +169,10 @@ export default {
   },
   admin: {
     title: 'Ruang admin',
+    error: 'Ruang admin belum bisa dimuat.',
+    week: 'Proses Yosan · 7 hari',
+    weekLink: 'Permintaan, langkah dan penilaian',
+    approvedLoading: 'Sudah disetujui',
     pending: 'Menunggu',
     pendingSummary: '{people} orang, {businesses} usaha, {members} permintaan bergabung',
     selfWaiting: 'Akunmu sendiri masih menunggu persetujuan. Sementara itu, kamu tetap bisa meninjau yang lain.',
