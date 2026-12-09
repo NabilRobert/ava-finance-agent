@@ -37,6 +37,7 @@ const category = ref('') // '' for every category
 const firstDay = ref<string | null>(null) // the oldest entry's day, where "every month" starts
 const list = ref<EntryList | null>(null)
 const isLoading = ref(true)
+const isRefreshing = ref(false) // a quiet load: the rows shown stay, dimmed
 const problem = ref('')
 const lang = computed(() => locale.value as Lang)
 const editingId = ref('') // the entry in the edit drawer
@@ -73,9 +74,11 @@ const emptyTitle = computed(() =>
   isWholeMonth.value ? t('entries.emptyTitle', { month: spanWords.value }) : t('entries.emptyRange'),
 )
 
-// quietly: after a change, the rows stay in place instead of turning to scribbles.
+// quietly: after a change or a new filter, the rows stay in place, dimmed, instead of
+// turning to scribbles; the new ones then fade in and the rest slide into place.
 async function load(quietly = false): Promise<void> {
   isLoading.value = !quietly
+  isRefreshing.value = quietly
   try {
     const span = { date_from: range.value.from, date_to: range.value.to }
     list.value = await loadRange(session.businessId, span, direction.value)
@@ -84,6 +87,7 @@ async function load(quietly = false): Promise<void> {
     problem.value = failureMessage(error)
   } finally {
     isLoading.value = false
+    isRefreshing.value = false
   }
 }
 
@@ -127,7 +131,7 @@ watch(
   () => session.businessId,
   () => Promise.all([load(), loadFirstDay()]),
 )
-watch([range, direction], () => load())
+watch([range, direction], () => load(true))
 </script>
 
 <template>
@@ -161,6 +165,7 @@ watch([range, direction], () => load())
       </p>
       <EntryTable
         class="max-md:hidden"
+        :class="isRefreshing ? 'refreshing' : ''"
         :label="$t('entries.tableLabel', { month: spanWords })"
         :entries="shown"
         :business-id="session.businessId"
@@ -172,6 +177,7 @@ watch([range, direction], () => load())
       />
       <EntryCards
         class="md:hidden"
+        :class="isRefreshing ? 'refreshing' : ''"
         :label="$t('entries.tableLabel', { month: spanWords })"
         :entries="shown"
         :business-id="session.businessId"
