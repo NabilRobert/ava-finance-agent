@@ -57,6 +57,8 @@ JA = Lines(
     amount_not_read=(
         "1つの金額として読み取れませんでした。もう一度どうぞ。例：「35rb」、円なら「1200」"
     ),
+    ask_name="この記録の名前は何にしますか？",
+    name_not_read="名前を{max_chars}文字以内のテキストで送ってください。",
     draft_gone="その下書きはもうありません。もう一度書きますか？",
     already_saved="その記録はすでに保存されています。",
     already_discarded="その下書きはすでに取り消されたので、何も保存されていません。",
@@ -113,6 +115,7 @@ JA = Lines(
     save_button="✅ 保存",
     amount_button="金額を変更",
     category_button="カテゴリーを変更",
+    name_button="名前を変更",
     discard_button="保存しない",
     delete_button="データを削除",
     keep_button="残す",

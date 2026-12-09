@@ -66,6 +66,33 @@ def test_a_small_number_after_a_word_could_be_a_price_so_it_asks(text: str) -> N
 
 
 @pytest.mark.parametrize(
+    ("text", "amount", "description"),
+    [
+        ("nonton Dune Part 2 86400", 86_400, "nonton dune part 2"),
+        ("beli iphone 15 12.000.000", 12_000_000, "beli iphone 15"),
+        ("avengers 4 rp50.000", 50_000, "avengers 4"),
+    ],
+)
+def test_a_small_number_right_before_a_full_amount_is_part_of_the_name(
+    text: str, amount: int, description: str
+) -> None:
+    entry = written(text)
+    assert (entry.amount_rupiah, entry.description) == (amount, description)
+
+
+@pytest.mark.parametrize(
+    ("text", "amount"),
+    [("nonton dune part 2 86rb", 86_000), ("netflix season 3 eps 4 54rb", 54_000)],
+)
+def test_a_number_after_a_title_word_is_not_an_amount(text: str, amount: int) -> None:
+    assert written(text).amount_rupiah == amount
+
+
+def test_a_small_number_with_an_item_between_it_and_the_amount_still_asks() -> None:
+    assert asked("kopi 25 roti 10000").ambiguity.reason is AmbiguityReason.SEVERAL_AMOUNTS
+
+
+@pytest.mark.parametrize(
     "text",
     [
         "tgl 25 makan 50rb",
@@ -209,14 +236,35 @@ def test_a_command_is_never_an_entry(text: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "text", ["gaji 8jt", "terima 500rb", "dapat 100rb", "thr 5jt", "cashback 5rb"]
+    "text",
+    [
+        "gaji 8jt",
+        "terima 500rb",
+        "dapat 100rb",
+        "thr 5jt",
+        "cashback 5rb",
+        "jual kopi 850rb masuk",
+        "850rb masuk",
+        "uang masuk 2jt",
+        "terjual 3 kue 45rb",
+        "jual 3 kue 45rb",
+    ],
 )
 def test_income_keywords_set_the_direction(text: str) -> None:
     assert written(text).direction is Direction.INCOME
 
 
 @pytest.mark.parametrize(
-    "text", ["makan 25rb", "bayar gaji art 2jt", "beli hadiah terima 5rb", "terima kasih 50rb"]
+    "text",
+    [
+        "makan 25rb",
+        "bayar gaji art 2jt",
+        "beli hadiah terima 5rb",
+        "terima kasih 50rb",
+        "tiket masuk museum 50rb",
+        "biaya masuk 20rb",
+        "obat masuk angin 15rb",
+    ],
 )
 def test_spending_is_the_default_and_beats_a_misleading_keyword(text: str) -> None:
     assert written(text).direction is Direction.SPENDING

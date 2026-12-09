@@ -63,6 +63,8 @@ ID = Lines(
         'Aku tidak bisa membacanya sebagai satu jumlah. Coba lagi, misalnya "35rb", '
         'atau "1200" untuk yen.'
     ),
+    ask_name="Catatan ini mau dinamai apa?",
+    name_not_read="Kirim namanya sebagai teks, paling banyak {max_chars} karakter.",
     draft_gone="Draf itu sudah tidak ada. Tulis catatannya lagi?",
     already_saved="Catatan itu sudah tersimpan.",
     already_discarded="Draf itu sudah ditolak, jadi tidak ada yang disimpan.",
@@ -121,6 +123,7 @@ ID = Lines(
     save_button="✅ Simpan",
     amount_button="Ubah jumlah",
     category_button="Ubah kategori",
+    name_button="Ubah nama",
     discard_button="Jangan simpan",
     delete_button="Hapus dataku",
     keep_button="Simpan saja",
