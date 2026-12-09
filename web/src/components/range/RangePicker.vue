@@ -13,8 +13,7 @@ import type { DayRange, Grain } from '@/lib/dateRange'
 import type { Lang } from '@/lib/preferences'
 import OverlayPanel from '@/components/OverlayPanel.vue'
 import RangeChoices from './RangeChoices.vue'
-
-const PHONE = '(max-width: 767px)'
+import { isPhoneScreen } from '@/lib/screen'
 
 defineProps<{ today: string; firstDay: string | null; grainless?: boolean }>()
 const range = defineModel<DayRange>('range', { required: true })
@@ -25,7 +24,7 @@ const isSheet = ref(false) // opened as the phone's sheet: decided when it opens
 const label = computed(() => rangeLabel(locale.value as Lang, range.value.from, range.value.to))
 
 function toggle(): void {
-  isSheet.value = window.matchMedia?.(PHONE).matches ?? false
+  isSheet.value = isPhoneScreen()
   isOpen.value = !isOpen.value
 }
 </script>

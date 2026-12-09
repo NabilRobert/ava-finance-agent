@@ -6,6 +6,7 @@ import { ArrowUp, Camera, FileText, Image, Paperclip, X } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { MAX_RECEIPT_BYTES, MAX_RECEIPTS } from '@/lib/receipts'
+import { isPhoneScreen } from '@/lib/screen'
 
 defineProps<{ busy: boolean }>()
 const emit = defineEmits<{ send: [text: string, files: File[]] }>()
@@ -16,8 +17,7 @@ const note = ref('')
 const isMenuOpen = ref(false)
 const input = ref<HTMLInputElement | null>(null)
 // The phone's narrower box takes the short placeholder.
-const placeholder =
-  window.matchMedia?.('(min-width: 768px)').matches === false ? t('ask.placeholderShort') : t('ask.placeholder')
+const placeholder = isPhoneScreen() ? t('ask.placeholderShort') : t('ask.placeholder')
 
 const menu = [
   {

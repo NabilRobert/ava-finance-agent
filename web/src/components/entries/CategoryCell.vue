@@ -5,11 +5,10 @@ import { defineAsyncComponent, ref } from 'vue'
 import type { Entry } from '@/lib/types'
 import CategoryChip from './CategoryChip.vue'
 import CategoryMenu from './CategoryMenu.vue'
+import { isPhoneScreen } from '@/lib/screen'
 
 // Loaded when first shown (opened on demand), so the page itself loads less.
 const CategorySheet = defineAsyncComponent(() => import('./CategorySheet.vue'))
-
-const DESKTOP = '(min-width: 768px)'
 
 defineProps<{ entry: Entry; businessId: string | null; small?: boolean; cell?: 'desktop' | 'phone' }>()
 const emit = defineEmits<{ changed: [entry: Entry] }>()
@@ -20,7 +19,7 @@ function toggle(): void {
     open.value = null
     return
   }
-  open.value = (window.matchMedia?.(DESKTOP).matches ?? true) ? 'menu' : 'sheet'
+  open.value = isPhoneScreen() ? 'sheet' : 'menu'
 }
 
 function changed(entry: Entry): void {

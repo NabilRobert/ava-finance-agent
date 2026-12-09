@@ -5,12 +5,12 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { answerBlocks, type Inline } from '@/lib/answer'
+import { isPhoneScreen } from '@/lib/screen'
 
 const props = defineProps<{ answer: string; isDone: boolean }>()
 const { t, locale } = useI18n()
 // A phone's table is narrow: its days are written "05/12/26" (lib/month.ts: numericDate).
-const DESKTOP = '(min-width: 768px)'
-const isPhone = window.matchMedia?.(DESKTOP).matches === false
+const isPhone = isPhoneScreen()
 
 const blocks = computed(() =>
   answerBlocks(
