@@ -123,3 +123,17 @@ describe('what a visitor sees', () => {
     expect(router.currentRoute.value.path).toBe('/')
   })
 })
+
+describe('while a deletion is pending', () => {
+  const PENDING: Partial<Me> = { signed_in: true, status: 'approved', delete_after: '2026-12-12T05:00:00Z' }
+
+  it('sends every page to Account, where the undo is', async () => {
+    const { router } = await open(PENDING, '/entries')
+    expect(router.currentRoute.value.name).toBe('account')
+  })
+
+  it('does not ask for the businesses, which Yosan refuses meanwhile', async () => {
+    await open(PENDING)
+    expect(vi.mocked(api.getJson).mock.calls.map(([path]) => path)).not.toContain('/api/businesses')
+  })
+})
