@@ -78,6 +78,16 @@ the slice plan for the bot and web").
     DuckDB's. A one-day query on `fct_requests` reads 64 KB of its 175 KB,
     so the partitions work. Cost: $0.
 
+- **Update (2026-12-09):** slices 4 to 8 and the tracker rules are merged and
+  Yosan runs on the server behind HTTPS (D27); the real sign-in, the alerts and the
+  monitoring work there. Thumbs up or down on answers (A7) came last, in the bot and
+  on the web. Still open for v1:
+  - Arthur's labels for the failed runs, then the classifier against the rule
+    baseline (slices 6 and 7);
+  - the first backup pull and restore drill (Arthur's, `docs/backups.md`);
+  - the chunker comparison (first on the cut line);
+  - Arthur's sign-off of the real-data gate on the deployed commit (phase 3).
+
 ## Cut line
 
 If a slice slips, these go first, in this order, and each cut waits for

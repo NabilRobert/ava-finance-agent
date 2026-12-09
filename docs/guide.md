@@ -403,7 +403,14 @@ for it. A question Yosan won't answer because of its language gets
    Totals by category come as `- Makan: Rp185.000` lines and get the same block
    without a header. A long name wraps inside its column, never cut; a markdown
    table gets the same look. While the answer is still arriving, a half-written
-   citation, list line, table row or `**` is held back.
+   citation, list line, table row or `**` is held back. The finished answer gets 👍
+   and 👎 under it (`answers.py: rating_buttons`); a tap (`on_rate`) sends the thumb to
+   `POST /v1/questions/{id}/feedback` (`src/ava/api_feedback.py`), which keeps it only
+   for the person's own answered question in that scope
+   (`src/ava/answer_feedback.py: rate_answer`), and the chosen thumb gets a tick. On the
+   web, `components/ask/AnswerRating.vue` does the same under each answer through
+   `/api/questions/{id}/feedback` (`web/src/lib/chat.ts: rate`), and the Ask thread
+   brings the thumb back on reload (`src/ava/chat.py: read_thread`, `ratings_for`).
 5. **The check before sending** (`src/bot/cell.py: sendable`): every message
    the bot sends or edits goes through it. `box_problems` lists any box line
    that isn't exactly `BLOCK_WIDTH` wide or whose Japanese isn't padded to
@@ -943,6 +950,7 @@ flowchart LR
 | Owner token | A signed, 60-second token in an MCP call's `_meta` naming whose data the tool may touch | `src/ava/delegation.py`, minted in `mcp_tools.py` |
 | mcp-gateway | Arthur's security gateway in front of MCP servers: caller keys, allowed tools, an audit log and an injection check on every result | `ops/gateway/ava-routes.example.yaml` |
 | Spending cap | The hard $3 limit on paid model calls (answers, question embeddings, `ava index-help`); each is refused once it is reached | `src/ava/budget.py` |
+| Thumb (feedback) | A person's 👍 or 👎 on one of Yosan's answers (A7), kept in the `feedback` metadata table; the newest one counts, and it goes when the request does. The dashboard's thumbs-up share comes from it | `src/ava/answer_feedback.py`, `src/bot/answers.py`, `web/src/components/ask/AnswerRating.vue` |
 | Answer cache | A grounded answer kept for an hour and sent again, without the model, when the same owner asks the same question on unchanged data | `src/ava/answer_cache.py` |
 | Data version | A counter per owner that a database trigger raises on any change to their entries or attachments; part of the cache key, so a changed answer never matches | `owner_data_versions`, migration 0010 |
 | Load shedding | Refusing a question at once (`overloaded`) when its answer would land after the 15 s bar, instead of slowing everyone down | `src/ava/load_shedding.py` |
