@@ -54,43 +54,50 @@ function when(entry: Entry): string {
         <span />
       </div>
     </template>
-    <div
-      v-for="entry in entries"
-      v-else
-      :key="entry.entry_id"
-      :class="COLUMNS"
-      class="h-[52px] border-t border-line"
-      role="row"
-    >
-      <CategoryIcon :category="entry.category ?? (entry.direction === 'income' ? 'Gaji' : null)" size="sm" />
-      <span class="text-muted" role="cell">{{ when(entry) }}</span>
-      <span class="flex min-w-0 items-center gap-1.5 pr-3" role="cell">
-        <Pencil v-if="entry.edited_at" class="size-3.5 shrink-0 text-muted" :aria-label="$t('edit.edited')" />
-        <button
-          type="button"
-          class="max-w-full truncate text-left font-semibold hover:text-brand-ink"
-          :aria-label="$t('edit.open', { name: entry.transaction_name })"
-          data-test="edit-entry"
-          @click="emit('edit', entry)"
-        >
-          <span :class="entry.entry_id === highlighted ? 'highlighter' : ''">{{ entry.transaction_name }}</span>
-        </button>
-      </span>
-      <span
-        class="font-bold whitespace-nowrap tabular-nums"
-        :class="entry.direction === 'income' ? 'text-pos' : 'text-neg'"
-        role="cell"
+    <!-- The rows close the gap a deleted one leaves (board EntryDeletedSuccess; motion.css). -->
+    <TransitionGroup v-else name="close-gap" tag="div" role="rowgroup">
+      <div
+        v-for="entry in entries"
+        :key="entry.entry_id"
+        :class="COLUMNS"
+        class="h-[52px] border-t border-line"
+        role="row"
       >
-        <span v-if="entry.direction === 'income'">+</span><span v-else class="inline-block w-[11px]" />{{
-          formatMoney(entry.amount_minor, entry.currency)
-        }}
-      </span>
-      <span class="flex min-w-0 pl-4" role="cell">
-        <CategoryCell :entry="entry" :business-id="businessId" cell="desktop" @changed="emit('changed', $event)" />
-      </span>
-      <span class="flex justify-end" role="cell">
-        <ReceiptCell :entry="entry" :business-id="businessId" @view="emit('view', entry)" @attached="emit('changed')" />
-      </span>
-    </div>
+        <CategoryIcon :category="entry.category ?? (entry.direction === 'income' ? 'Gaji' : null)" size="sm" />
+        <span class="text-muted" role="cell">{{ when(entry) }}</span>
+        <span class="flex min-w-0 items-center gap-1.5 pr-3" role="cell">
+          <Pencil v-if="entry.edited_at" class="size-3.5 shrink-0 text-muted" :aria-label="$t('edit.edited')" />
+          <button
+            type="button"
+            class="max-w-full truncate text-left font-semibold hover:text-brand-ink"
+            :aria-label="$t('edit.open', { name: entry.transaction_name })"
+            data-test="edit-entry"
+            @click="emit('edit', entry)"
+          >
+            <span :class="entry.entry_id === highlighted ? 'highlighter' : ''">{{ entry.transaction_name }}</span>
+          </button>
+        </span>
+        <span
+          class="font-bold whitespace-nowrap tabular-nums"
+          :class="entry.direction === 'income' ? 'text-pos' : 'text-neg'"
+          role="cell"
+        >
+          <span v-if="entry.direction === 'income'">+</span><span v-else class="inline-block w-[11px]" />{{
+            formatMoney(entry.amount_minor, entry.currency)
+          }}
+        </span>
+        <span class="flex min-w-0 pl-4" role="cell">
+          <CategoryCell :entry="entry" :business-id="businessId" cell="desktop" @changed="emit('changed', $event)" />
+        </span>
+        <span class="flex justify-end" role="cell">
+          <ReceiptCell
+            :entry="entry"
+            :business-id="businessId"
+            @view="emit('view', entry)"
+            @attached="emit('changed')"
+          />
+        </span>
+      </div>
+    </TransitionGroup>
   </div>
 </template>

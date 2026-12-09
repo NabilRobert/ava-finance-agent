@@ -68,52 +68,54 @@ onMounted(measure)
             <span />
           </div>
         </template>
-        <div
-          v-for="entry in entries"
-          v-else
-          :key="entry.entry_id"
-          :class="COLUMNS"
-          class="min-h-[52px] border-t border-line"
-          role="row"
-        >
-          <span :class="PINNED" class="bg-card text-[13px] leading-tight text-muted" role="cell">
-            <span>{{ numericDate(entry.occurred_on) }}</span>
-            <span v-if="entryTime(entry, locale as never)" class="text-xs">{{
-              entryTime(entry, locale as never)
-            }}</span>
-          </span>
-          <span class="flex min-w-0 items-center gap-1 pl-3" role="cell">
-            <Pencil v-if="entry.edited_at" class="size-3 shrink-0 text-muted" :aria-label="$t('edit.edited')" />
-            <button
-              type="button"
-              class="truncate text-left text-[15px] font-semibold text-ink"
-              :aria-label="$t('edit.open', { name: entry.transaction_name })"
-              @click="emit('edit', entry)"
-            >
-              <span :class="entry.entry_id === highlighted ? 'highlighter' : ''">{{ entry.transaction_name }}</span>
-            </button>
-          </span>
-          <span
-            class="pl-3 text-[15px] font-bold whitespace-nowrap tabular-nums"
-            :class="entry.direction === 'income' ? 'text-pos' : 'text-neg'"
-            role="cell"
+        <!-- The rows close the gap a deleted one leaves (board EntryDeletedSuccess; motion.css). -->
+        <TransitionGroup v-else name="close-gap" tag="div" role="rowgroup">
+          <div
+            v-for="entry in entries"
+            :key="entry.entry_id"
+            :class="COLUMNS"
+            class="min-h-[52px] border-t border-line"
+            role="row"
           >
-            <span v-if="entry.direction === 'income'">+</span><span v-else class="inline-block w-[11px]" />{{
-              formatMoney(entry.amount_minor, entry.currency)
-            }}
-          </span>
-          <span class="pl-3.5" role="cell">
-            <CategoryCell :entry="entry" :business-id="businessId" cell="phone" @changed="emit('changed', $event)" />
-          </span>
-          <span class="grid justify-items-center" role="cell">
-            <ReceiptCell
-              :entry="entry"
-              :business-id="businessId"
-              @view="emit('view', entry)"
-              @attached="emit('changed')"
-            />
-          </span>
-        </div>
+            <span :class="PINNED" class="bg-card text-[13px] leading-tight text-muted" role="cell">
+              <span>{{ numericDate(entry.occurred_on) }}</span>
+              <span v-if="entryTime(entry, locale as never)" class="text-xs">{{
+                entryTime(entry, locale as never)
+              }}</span>
+            </span>
+            <span class="flex min-w-0 items-center gap-1 pl-3" role="cell">
+              <Pencil v-if="entry.edited_at" class="size-3 shrink-0 text-muted" :aria-label="$t('edit.edited')" />
+              <button
+                type="button"
+                class="truncate text-left text-[15px] font-semibold text-ink"
+                :aria-label="$t('edit.open', { name: entry.transaction_name })"
+                @click="emit('edit', entry)"
+              >
+                <span :class="entry.entry_id === highlighted ? 'highlighter' : ''">{{ entry.transaction_name }}</span>
+              </button>
+            </span>
+            <span
+              class="pl-3 text-[15px] font-bold whitespace-nowrap tabular-nums"
+              :class="entry.direction === 'income' ? 'text-pos' : 'text-neg'"
+              role="cell"
+            >
+              <span v-if="entry.direction === 'income'">+</span><span v-else class="inline-block w-[11px]" />{{
+                formatMoney(entry.amount_minor, entry.currency)
+              }}
+            </span>
+            <span class="pl-3.5" role="cell">
+              <CategoryCell :entry="entry" :business-id="businessId" cell="phone" @changed="emit('changed', $event)" />
+            </span>
+            <span class="grid justify-items-center" role="cell">
+              <ReceiptCell
+                :entry="entry"
+                :business-id="businessId"
+                @view="emit('view', entry)"
+                @attached="emit('changed')"
+              />
+            </span>
+          </div>
+        </TransitionGroup>
       </div>
     </div>
     <span
