@@ -1,10 +1,13 @@
 // Indonesian, each page's words: Entries, Add, Ask, Insights, Businesses, Admin…
 export default {
   entries: {
+    monthIs: 'Bulan: {month}',
+    emptyRange: 'Belum ada catatan di rentang ini.',
+    tableLabel: 'Catatan {month}, geser ke kanan untuk kolom lain',
+    swipeHint: 'Geser untuk kategori & struk',
     loading: 'Membuka halaman {month}…',
     empty: 'Belum ada catatan.',
     direction: 'Arah',
-    month: 'Bulan',
     pickCategory: 'Pilih kategori',
     dateShort: 'Tgl',
     entry: 'Catatan',
@@ -74,6 +77,7 @@ export default {
     sources: 'Dijawab dari {n} catatanmu',
     onlyYours: 'Hanya catatanmu',
     showSources: 'Tampilkan catatan yang dipakai',
+    sourcesTable: 'Catatan yang dipakai, geser ke kanan untuk kolom lain',
     record: 'Aku catat ini?',
     receiptKept: 'Fotonya kusimpan sebagai struk, isinya tidak kubaca.',
     recorded: 'Tercatat: {name}.',
@@ -165,6 +169,10 @@ export default {
   },
   admin: {
     title: 'Ruang admin',
+    error: 'Ruang admin belum bisa dimuat.',
+    week: 'Proses Yosan · 7 hari',
+    weekLink: 'Permintaan, langkah dan penilaian',
+    approvedLoading: 'Sudah disetujui',
     pending: 'Menunggu',
     pendingSummary: '{people} orang, {businesses} usaha, {members} permintaan bergabung',
     selfWaiting: 'Akunmu sendiri masih menunggu persetujuan. Sementara itu, kamu tetap bisa meninjau yang lain.',
@@ -201,7 +209,7 @@ export default {
     theme: 'Tampilan',
     themeNote: 'Terang atau gelap',
     style: 'Tema',
-    styleNote: 'Buku kas klasik yang tenang, atau MOT yang berani',
+    styleNote: 'MOT ala poster komik, DUN gurun, DDO berbaju zirah, atau FF4 tahun 60-an',
     export: 'Ekspor data',
     exportNote: 'Semua catatan sebagai CSV, struk sebagai file, dalam satu ZIP',
     homeCurrency: 'Mata uang utama',
@@ -213,10 +221,11 @@ export default {
     summaryTime: 'Jam',
     summaryStates: { on: 'Nyala', off: 'Mati' },
     summaryPreview: 'Lihat contoh hari ini',
+    summaryIs: 'Ringkasan harian: {state}',
     summaryPreviewHide: 'Tutup contoh',
     currencies: { IDR: 'Rupiah', JPY: 'Yen' },
     themes: { device: 'Ikuti perangkat', light: 'Terang', dark: 'Gelap' },
-    styles: { ledger: 'Klasik', mot: 'MOT' },
+    styles: { mot: 'MOT', dun: 'DUN', ddo: 'DDO', ff4: 'FF4' },
     privacy: 'Data & privasi',
     deleteTitle: 'Hapus dataku',
     deleteNote:
@@ -226,6 +235,14 @@ export default {
     undo: 'Batalkan penghapusan',
     undone: 'Dibatalkan: datamu tetap ada.',
     nothingToUndo: 'Tidak ada penghapusan untuk dibatalkan.',
+    deleteSteps: {
+      today: 'Hari ini',
+      todayNote: 'Yosan berhenti memakai catatan, struk dan riwayat tanyamu.',
+      grace: 'Selama 3 hari',
+      graceNote: 'Kamu bisa membatalkan dengan "Batalkan penghapusan".',
+      after: 'Setelah {date}',
+      afterNote: 'Data dihapus.',
+    },
   },
   about: {
     lead: 'Yosan adalah buku catatan uang yang kamu isi lewat chat. Tulis seperti cerita ke teman, {example}, dan Yosan mencatatnya. Tanya kapan saja, Yosan menjawab dari catatanmu sendiri.',
@@ -251,6 +268,5 @@ export default {
     },
     madeBy: 'Dibuat oleh',
     maker: 'Fullstack AI Engineer', // a job title, the same in every language
-    version: 'Yosan versi 1.0 · Desember 2026 · Khusus undangan, untuk pribadi dan usaha kecil di Indonesia.',
   },
 }

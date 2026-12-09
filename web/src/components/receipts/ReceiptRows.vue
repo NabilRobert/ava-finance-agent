@@ -17,6 +17,7 @@ import {
 } from '@/lib/receipts'
 import type { Entry, Receipt } from '@/lib/types'
 import FilePick from './FilePick.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 const props = defineProps<{ entry: Entry; businessId: string | null }>()
 const emit = defineEmits<{ view: [index: number]; changed: [] }>()
@@ -58,31 +59,42 @@ async function attach(picked: File[]): Promise<void> {
 
 <template>
   <div class="flex flex-col gap-1.5" :aria-busy="isSending">
-    <span class="text-sm text-muted">{{ $t('receipt.label') }}</span>
+    <span class="field-label">{{ $t('receipt.label') }}</span>
     <div
       v-for="(receipt, index) in entry.receipts ?? []"
       :key="receipt.attachment_id"
-      class="flex items-center gap-3 rounded-xs border border-line p-2.5"
+      class="flex items-center gap-3 rounded-2xl border border-line py-2 pr-3 pl-2"
     >
       <img
         v-if="isPhoto(receipt)"
         :src="receiptUrl(receipt, businessId)"
         alt=""
-        class="h-11 w-[34px] shrink-0 border border-line object-cover"
+        class="h-[46px] w-9 shrink-0 rounded-lg object-cover shadow-[inset_0_2px_4px_rgb(0_0_0/0.12)]"
       />
-      <span v-else class="grid h-11 w-[34px] shrink-0 place-items-center border border-line bg-[#fbfaf7] text-muted">
+      <span
+        v-else
+        class="grid h-[46px] w-9 shrink-0 place-items-center rounded-lg bg-sunk text-muted shadow-[inset_0_2px_4px_rgb(0_0_0/0.12)]"
+      >
         <FileText class="size-4" aria-hidden="true" />
       </span>
-      <span class="flex min-w-0 flex-1 flex-col text-sm">
-        <span>{{ $t('receipt.name', { n: index + 1 }) }}</span>
-        <span class="text-muted">{{ kindOf(receipt) }} · {{ fileSize(receipt.size_bytes, locale) }}</span>
+      <span class="flex min-w-0 flex-1 flex-col">
+        <span class="text-sm font-semibold">{{ $t('receipt.name', { n: index + 1 }) }}</span>
+        <span class="text-[13px] text-muted">{{ kindOf(receipt) }} · {{ fileSize(receipt.size_bytes, locale) }}</span>
       </span>
-      <button type="button" class="text-sm text-plum-ink" @click="emit('view', index)">{{ $t('receipt.view') }}</button>
-      <FilePick class="text-sm text-plum-ink" @picked="replace(receipt, $event)">{{ $t('receipt.replace') }}</FilePick>
+      <button
+        type="button"
+        class="h-[34px] rounded-xl bg-sunk px-3 text-sm font-semibold text-plum-ink"
+        @click="emit('view', index)"
+      >
+        {{ $t('receipt.view') }}
+      </button>
+      <FilePick class="px-2.5 text-sm font-semibold text-plum-ink" @picked="replace(receipt, $event)">{{
+        $t('receipt.replace')
+      }}</FilePick>
     </div>
     <FilePick
       v-if="(entry.receipts?.length ?? 0) < MAX_RECEIPTS"
-      class="flex h-11 items-center gap-2 rounded-xs border border-dashed border-line px-3 text-[15px] text-muted hover:bg-sunk"
+      class="flex h-11 items-center gap-2 rounded-[14px] border border-dashed border-(--other) px-3 text-[15px] font-semibold text-muted hover:bg-sunk"
       multiple
       @picked="attach"
     >
@@ -90,6 +102,6 @@ async function attach(picked: File[]): Promise<void> {
       <Paperclip v-else class="size-4" aria-hidden="true" />
       {{ isSending ? $t('receipt.working') : entry.receipts?.length ? $t('receipt.add') : $t('receipt.attach') }}
     </FilePick>
-    <p v-if="problem" class="m-0 text-sm text-neg" role="alert">{{ problem }}</p>
+    <ProblemNote v-if="problem" :text="problem" />
   </div>
 </template>

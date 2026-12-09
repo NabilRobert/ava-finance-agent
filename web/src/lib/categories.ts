@@ -2,6 +2,8 @@
 // past the slices as "Lainnya". Each slice also knows where its arc starts, as a share of
 // the whole circle, and its category's own colour from the design.
 
+import type { Component } from 'vue'
+import { Bike, Coins, Heart, Receipt, ShoppingBag, Tag, Ticket, Utensils, Wallet } from 'lucide-vue-next'
 import type { CategoryTotal, Entry } from './types'
 
 const UNCATEGORISED = 'Lainnya' // Ava's own name for it (D31)
@@ -11,21 +13,85 @@ const MAX_SLICES = 8 // Ava's spending categories all fit; more would fold into 
 export const SPENDING_CATEGORIES = ['Makan', 'Transport', 'Belanja', 'Tagihan', 'Hiburan', 'Kesehatan', 'Lainnya']
 export const INCOME_CATEGORIES = ['Gaji', 'Pemasukan Lain']
 
-// One colour per category, the same on every page (style.css tokens).
-const CATEGORY_COLORS: Record<string, string> = {
-  Makan: 'var(--chart)',
-  Transport: 'var(--color-teal)',
-  Belanja: 'var(--color-plum)',
-  Tagihan: 'var(--color-blush)',
-  Hiburan: 'var(--color-mint)',
-  Kesehatan: 'var(--muted)',
-  Gaji: 'var(--color-teal)',
-  'Pemasukan Lain': 'var(--color-mint)',
-  Lainnya: 'var(--other)',
+// Each category's look, the same on every page and in every theme (component sheet: Warna
+// kategori): its swatch (donut, bars, the small square), a tint behind ink of the same
+// family (chips, the round icon), the colour that reads on the swatch (the picker's chosen
+// icon), and its icon. The colours are theme tokens
+// (theme-<name>.css), so a theme changes them without touching this.
+export interface CategoryLook {
+  swatch: string
+  tint: string
+  ink: string
+  onSwatch: string
+  icon: Component
+}
+
+const LOOKS: Record<string, CategoryLook> = {
+  Makan: {
+    swatch: 'var(--gold)',
+    tint: 'var(--cat-gold-tint)',
+    ink: 'var(--cat-gold-ink)',
+    onSwatch: 'var(--on-gold)',
+    icon: Utensils,
+  },
+  Transport: {
+    swatch: 'var(--color-teal)',
+    tint: 'var(--cat-teal-tint)',
+    ink: 'var(--cat-teal-ink)',
+    onSwatch: 'var(--ink)',
+    icon: Bike,
+  },
+  Belanja: {
+    swatch: 'var(--color-plum)',
+    tint: 'var(--cat-red-tint)',
+    ink: 'var(--cat-red-ink)',
+    onSwatch: 'var(--on-accent)',
+    icon: ShoppingBag,
+  },
+  Tagihan: {
+    swatch: 'var(--chart-brand)',
+    tint: 'var(--cat-blue-tint)',
+    ink: 'var(--cat-blue-ink)',
+    onSwatch: 'var(--on-brand)',
+    icon: Receipt,
+  },
+  Hiburan: {
+    swatch: 'var(--color-blush)',
+    tint: 'var(--cat-pink-tint)',
+    ink: 'var(--cat-pink-ink)',
+    onSwatch: 'var(--ink)',
+    icon: Ticket,
+  },
+  Kesehatan: {
+    swatch: 'var(--color-mint)',
+    tint: 'var(--cat-mint-tint)',
+    ink: 'var(--cat-mint-ink)',
+    onSwatch: 'var(--ink)',
+    icon: Heart,
+  },
+  Gaji: {
+    swatch: 'var(--color-teal)',
+    tint: 'var(--cat-teal-tint)',
+    ink: 'var(--cat-teal-ink)',
+    onSwatch: 'var(--ink)',
+    icon: Wallet,
+  },
+  'Pemasukan Lain': {
+    swatch: 'var(--color-mint)',
+    tint: 'var(--cat-mint-tint)',
+    ink: 'var(--cat-mint-ink)',
+    onSwatch: 'var(--ink)',
+    icon: Coins,
+  },
+  Lainnya: { swatch: 'var(--other)', tint: 'var(--sunk)', ink: 'var(--muted)', onSwatch: 'var(--ink)', icon: Tag },
+}
+
+export function lookOf(category: string | null): CategoryLook {
+  return LOOKS[category ?? UNCATEGORISED] ?? LOOKS.Lainnya!
 }
 
 export function colorOf(category: string | null): string {
-  return CATEGORY_COLORS[category ?? UNCATEGORISED] ?? CATEGORY_COLORS.Lainnya ?? ''
+  return lookOf(category).swatch
 }
 
 export interface Slice {
@@ -78,10 +144,12 @@ function keptAndRest(totals: Map<string, number>, maxSlices: number): [[string, 
 }
 
 // Slices from category totals; hidden categories are left out, so the rest fill the circle.
+// colors: for labels that aren't categories (Wawasan's "Keduanya": income against spending).
 export function slicesOf(
   totals: Map<string, number>,
   hidden: Set<string> = new Set(),
   maxSlices = MAX_SLICES,
+  colors: Record<string, string> = {},
 ): Slice[] {
   const shown = new Map([...totals].filter(([label]) => !hidden.has(label)))
   const [kept, rest] = keptAndRest(shown, maxSlices)
@@ -90,7 +158,7 @@ export function slicesOf(
   let startsAt = 0
   return slices.map(([label, total]) => {
     const share = whole ? total / whole : 0
-    const slice = { label, total, share, startsAt, color: colorOf(label) }
+    const slice = { label, total, share, startsAt, color: colors[label] ?? colorOf(label) }
     startsAt += share
     return slice
   })

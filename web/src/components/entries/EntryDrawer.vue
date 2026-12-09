@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // "Ubah catatan": a saved entry's name, amount, date, kind and category, its receipts, and
-// deleting it (asked once more, since it can't be undone). From the right on a desktop,
-// the whole screen on a phone (D32).
+// deleting it (asked once more in the inline confirm box, since it can't be undone). A
+// 440px panel from the right on a desktop, a sheet from 94px down on a phone (D32; board
+// EntryDrawer).
 import { Check, Trash2, X } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -12,9 +13,11 @@ import { changesFrom, editedFrom, type EditedEntry } from '@/lib/entryForm'
 import { amountFromInput } from '@/lib/money'
 import type { Entry } from '@/lib/types'
 import BusyLabel from '@/components/BusyLabel.vue'
+import ConfirmBox from '@/components/ConfirmBox.vue'
 import OverlayPanel from '@/components/OverlayPanel.vue'
 import ReceiptRows from '@/components/receipts/ReceiptRows.vue'
 import EntryFields from './EntryFields.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 const props = defineProps<{ entry: Entry; businessId: string | null }>()
 const emit = defineEmits<{ close: []; changed: [entry?: Entry]; deleted: []; view: [index: number] }>()
@@ -57,12 +60,16 @@ async function remove(): Promise<void> {
 
 <template>
   <OverlayPanel :label="$t('edit.open', { name: entry.transaction_name })" @close="emit('close')">
-    <form class="flex min-h-full flex-col gap-4 p-5 md:p-6" @submit.prevent="save">
+    <form class="relative flex min-h-full flex-col gap-4 p-5 md:p-6" @submit.prevent="save">
+      <span
+        class="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-sm bg-(--other) md:hidden"
+        aria-hidden="true"
+      />
       <div class="flex items-start gap-3">
         <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span class="kicker">{{ $t('edit.kicker') }}</span>
-          <span class="truncate text-[26px] font-semibold">{{ entry.transaction_name }}</span>
-          <span v-if="entry.saved_at || entry.edited_at" class="text-sm text-muted" data-test="entry-times">
+          <span class="kicker text-plum-ink!">{{ $t('edit.kicker') }}</span>
+          <h2 class="m-0 truncate text-2xl leading-tight">{{ entry.transaction_name }}</h2>
+          <span v-if="entry.saved_at || entry.edited_at" class="text-[13px] text-muted" data-test="entry-times">
             <template v-if="entry.saved_at">{{
               $t('edit.savedAt', { when: dayAndTime(entry.saved_at, locale) })
             }}</template>
@@ -74,7 +81,7 @@ async function remove(): Promise<void> {
         </div>
         <button
           type="button"
-          class="-mt-1.5 -mr-2.5 grid size-11 shrink-0 place-items-center rounded-xs text-muted hover:bg-sunk"
+          class="grid size-11 shrink-0 place-items-center rounded-full bg-sunk text-ink"
           :aria-label="$t('edit.close')"
           @click="emit('close')"
         >
@@ -83,43 +90,33 @@ async function remove(): Promise<void> {
       </div>
       <EntryFields v-model="edited" :currency="entry.currency" />
       <ReceiptRows :entry="entry" :business-id="businessId" @view="emit('view', $event)" @changed="emit('changed')" />
-      <p v-if="problem" class="m-0 text-sm text-neg" role="alert">{{ problem }}</p>
-      <div
+      <ProblemNote v-if="problem" :text="problem" />
+      <ConfirmBox
         v-if="isConfirming"
-        class="mt-auto flex flex-col gap-3 rounded-xs border-l-[3px] border-neg bg-sunk p-4"
-        role="alertdialog"
-        :aria-label="$t('edit.delete')"
-      >
-        <span class="text-[15px] leading-normal">{{ $t('edit.confirmDelete') }}</span>
-        <div class="flex gap-2">
-          <button
-            type="button"
-            class="btn btn-danger"
-            :disabled="isSaving"
-            :aria-busy="isSaving"
-            data-test="confirm-delete"
-            @click="remove"
-          >
-            <BusyLabel :busy="isSaving" :label="$t('edit.confirmDeleteButton')" :busy-label="$t('edit.saving')" />
-          </button>
-          <button type="button" class="btn btn-quiet" @click="isConfirming = false">{{ $t('edit.cancel') }}</button>
-        </div>
-      </div>
+        class="mt-auto"
+        :message="$t('edit.confirmDelete')"
+        :confirm-label="isSaving ? $t('edit.saving') : $t('edit.confirmDeleteButton')"
+        :busy="isSaving"
+        @confirm="remove"
+        @cancel="isConfirming = false"
+      />
       <div v-else class="mt-auto flex flex-col gap-2.5">
-        <button class="btn btn-primary h-12" :disabled="isSaving" :aria-busy="isSaving" data-test="save-changes">
+        <button class="btn btn-primary" :disabled="isSaving" :aria-busy="isSaving" data-test="save-changes">
           <Check class="size-[17px]" aria-hidden="true" />
           <BusyLabel :busy="isSaving" :label="$t('edit.save')" :busy-label="$t('edit.saving')" />
         </button>
-        <div class="flex items-center justify-between">
+        <div class="mt-1 flex items-center justify-between">
           <button
             type="button"
-            class="btn btn-quiet -ml-2.5 h-10 border-transparent bg-transparent px-2.5 text-[15px] text-neg"
+            class="-ml-1 flex h-10 items-center gap-2 px-1 text-[15px] font-semibold text-neg"
             data-test="delete-entry"
             @click="isConfirming = true"
           >
-            <Trash2 class="size-[15px]" aria-hidden="true" />{{ $t('edit.delete') }}
+            <Trash2 class="size-4" aria-hidden="true" />{{ $t('edit.delete') }}
           </button>
-          <button type="button" class="text-sm text-muted" @click="emit('close')">{{ $t('edit.cancel') }}</button>
+          <button type="button" class="text-sm font-semibold text-muted" @click="emit('close')">
+            {{ $t('edit.cancel') }}
+          </button>
         </div>
       </div>
     </form>

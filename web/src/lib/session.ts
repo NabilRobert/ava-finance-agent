@@ -23,8 +23,9 @@ export async function loadMe(): Promise<void> {
   // A language chosen in the setup on Telegram (D43) is used here too, unless this browser
   // already has one of its own.
   if (me.language && !hasSavedLang()) switchLang(me.language)
-  // Until the current terms are accepted Yosan refuses every read, businesses included (D35).
-  if (me.signed_in && me.status === 'approved' && !me.needs_agreement) await loadBusinesses()
+  // Until the current terms are accepted, and while a deletion is pending, Yosan refuses
+  // every read, businesses included (D35).
+  if (me.signed_in && me.status === 'approved' && !me.needs_agreement && !me.delete_after) await loadBusinesses()
 }
 
 export async function loadBusinesses(): Promise<void> {

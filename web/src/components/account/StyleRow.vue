@@ -1,39 +1,32 @@
 <script setup lang="ts">
-// The theme row on the Account page: the classic ledger or MOT, for this browser. Light or
-// dark is the row above it; the two combine (MOT has its own light and its own dark).
+// The theme row on the Account page: MOT, DUN, DDO or FF4, for this browser. Light
+// or dark is the row above it; the two combine (each theme has its own light and dark).
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { applyStyle, savedStyle, type Style } from '@/lib/preferences'
+import { applyStyle, savedStyle, STYLES, type Style } from '@/lib/preferences'
+import { loadStyle } from '@/lib/themes'
 import SegmentedControl from '@/components/SegmentedControl.vue'
+import SettingRow from './SettingRow.vue'
 
 const { t } = useI18n()
 const style = ref<Style>(savedStyle())
-const styles = computed(() =>
-  (['ledger', 'mot'] as Style[]).map((value) => ({ value, label: t(`account.styles.${value}`) })),
-)
+const styles = computed(() => STYLES.map((value) => ({ value, label: t(`account.styles.${value}`) })))
 
-function pickStyle(value: Style): void {
+async function pickStyle(value: Style): Promise<void> {
   style.value = value
+  await loadStyle(value) // its tokens first, so the page doesn't show it half-styled
   applyStyle(value)
 }
 </script>
 
 <template>
-  <div
-    class="flex flex-col gap-2.5 border-t border-line py-3.5 md:flex-row md:items-center md:gap-4"
-    data-test="style-row"
-  >
-    <span class="flex flex-1 flex-col">
-      <span class="text-[17px]">{{ $t('account.style') }}</span>
-      <span class="text-sm text-muted max-md:hidden">{{ $t('account.styleNote') }}</span>
-    </span>
+  <SettingRow :label="$t('account.style')" :note="$t('account.styleNote')" data-test="style-row">
     <SegmentedControl
       :model-value="style"
-      class="md:w-auto"
       :options="styles"
       :label="$t('account.style')"
-      stretch
+      dense
       @update:model-value="pickStyle"
     />
-  </div>
+  </SettingRow>
 </template>

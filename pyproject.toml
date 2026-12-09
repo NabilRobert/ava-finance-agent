@@ -97,6 +97,9 @@ max-complexity = 10
 # Made-up token and session secret for the in-process web; never real values.
 "tests/web_harness.py" = ["S105"]
 "src/world/**" = ["S311"]
+# The theme generator: a table of colours and SVG tiles, clearer one role per line than wrapped,
+# and the FF4 stars' seeded, repeatable randomness.
+"web/scripts/make_themes.py" = ["E501", "S311"]
 # The offline suite builds its cases from the same seeded synthetic world.
 "src/evals/**" = ["S311"]
 # Inspect's solver and scorer protocols name `generate` and `target`; this suite needs neither.

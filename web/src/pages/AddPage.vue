@@ -13,6 +13,7 @@ import { session } from '@/lib/session'
 import type { Draft, Entry, EntryList, SavedEntry } from '@/lib/types'
 import AddEntry from '@/components/AddEntry.vue'
 import DraftCard from '@/components/DraftCard.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 const RECENT_SHOWN = 5 // the design's "Baru dicatat" list
 
@@ -74,17 +75,13 @@ async function saved(entry: SavedEntry): Promise<void> {
   <div class="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10">
     <AddEntry v-model:files="receipts" :business-id="session.businessId" @draft="show" @reading="isReading = $event" />
     <div ref="draftColumn" class="flex flex-col gap-4">
-      <section
-        v-if="isReading"
-        class="flex flex-col gap-3 rounded-xs border border-line bg-card p-[18px]"
-        role="status"
-      >
+      <section v-if="isReading" class="card flex flex-col gap-3 rounded-[22px] p-5" role="status">
         <span class="flex items-center gap-2 text-sm text-muted">
           <LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{{ $t('loading.reading') }}
         </span>
-        <span class="loading-bar h-2.5 w-[55%] bg-line" />
-        <span class="loading-bar h-[22px] w-[35%] bg-line" />
-        <span class="loading-bar h-2.5 w-[45%] bg-line" />
+        <span class="loading-bar h-2.5 w-[55%] rounded-[5px] bg-line" />
+        <span class="loading-bar h-[22px] w-[35%] rounded-lg bg-line" />
+        <span class="loading-bar h-2.5 w-[45%] rounded-[5px] bg-line" />
       </section>
       <DraftCard
         v-else-if="draft"
@@ -98,31 +95,37 @@ async function saved(entry: SavedEntry): Promise<void> {
       />
       <section v-else class="flex flex-col gap-3 max-lg:hidden" data-test="draft-empty">
         <span class="kicker">{{ $t('add.draftKicker') }}</span>
-        <p class="m-0 rounded-xs border border-dashed border-line px-[18px] py-5 text-[15px] leading-normal text-muted">
+        <p
+          class="m-0 rounded-[22px] border border-dashed border-(--other) px-[18px] py-5 text-[15px] leading-normal text-muted"
+        >
           {{ $t('add.draftEmpty') }}
         </p>
       </section>
-      <p v-if="problem" class="m-0 text-neg" role="alert">{{ $t(problem) }}</p>
-      <section class="flex flex-col gap-1 pt-2" data-test="just-saved">
-        <span class="kicker">{{ $t('add.justSaved') }}</span>
+      <ProblemNote v-if="problem" :text="$t(problem)" />
+      <section class="flex flex-col gap-0.5 pt-2" data-test="just-saved">
+        <div class="flex items-baseline justify-between gap-3">
+          <span class="kicker">{{ $t('add.justSaved') }}</span>
+          <RouterLink v-if="recent.length" to="/entries" class="text-sm font-semibold">{{
+            $t('common.viewAll')
+          }}</RouterLink>
+        </div>
         <span v-if="!recent.length" class="py-2 text-[15px] text-muted">{{ $t('add.nothingYet') }}</span>
         <div
           v-for="entry in recent"
           :key="entry.entry_id"
-          class="grid grid-cols-[minmax(0,1fr)_auto] gap-2.5 border-b border-line py-2 text-base"
+          class="grid grid-cols-[minmax(0,1fr)_auto] gap-2.5 border-b border-line py-2.5 text-[15px] last-of-type:border-b-0"
           :class="justSaved[0]?.entry_id === entry.entry_id ? 'animate-drop' : ''"
         >
-          <span class="truncate"
+          <span class="truncate font-semibold"
             ><span :class="justSaved[0]?.entry_id === entry.entry_id ? 'highlighter' : ''">{{
               entry.transaction_name
             }}</span>
-            <span class="text-sm text-muted">· {{ shortDate(entry.occurred_on, locale) }}</span></span
+            <span class="text-[13px] font-medium text-muted">· {{ shortDate(entry.occurred_on, locale) }}</span></span
           >
-          <span :class="entry.direction === 'income' ? 'text-pos' : ''"
+          <span class="font-bold" :class="entry.direction === 'income' ? 'text-pos' : 'text-neg'"
             >{{ entry.direction === 'income' ? '+' : '' }}{{ formatMoney(entry.amount_minor, entry.currency) }}</span
           >
         </div>
-        <RouterLink v-if="recent.length" to="/entries" class="pt-2 text-[15px]">{{ $t('common.viewAll') }}</RouterLink>
       </section>
     </div>
   </div>

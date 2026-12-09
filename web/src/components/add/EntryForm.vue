@@ -7,12 +7,13 @@ import { ChevronDown } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { postJson } from '@/lib/api'
-import { INCOME_CATEGORIES, SPENDING_CATEGORIES, colorOf } from '@/lib/categories'
+import { INCOME_CATEGORIES, SPENDING_CATEGORIES } from '@/lib/categories'
 import { failureMessage } from '@/lib/failure'
 import { amountFromInput, CURRENCIES, currencySymbol, type Currency } from '@/lib/money'
 import { localClock, localIsoDate } from '@/lib/month'
 import { session } from '@/lib/session'
 import type { Draft, Entry } from '@/lib/types'
+import CategoryIcon from '@/components/CategoryIcon.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import ReceiptDrop from './ReceiptDrop.vue'
 
@@ -72,13 +73,16 @@ async function submit(): Promise<void> {
 
 <template>
   <form class="grid grid-cols-2 gap-3" @submit.prevent="submit">
+    <div class="col-span-2">
+      <SegmentedControl v-model="direction" :options="directions" :label="$t('entries.direction')" stretch />
+    </div>
     <label class="col-span-2 flex flex-col gap-1.5 md:col-span-1">
-      <span class="text-sm text-muted">{{ $t('common.name') }}</span>
-      <input v-model="name" class="field max-md:h-12" />
+      <span class="field-label">{{ $t('common.name') }}</span>
+      <input v-model="name" class="field h-[46px] bg-page max-md:h-12" />
     </label>
     <label class="flex flex-col gap-1.5">
-      <span class="text-sm text-muted">{{ $t('common.amount') }}</span>
-      <span class="field flex items-center gap-2 focus-within:border-brand-ink max-md:h-12">
+      <span class="field-label">{{ $t('common.amount') }}</span>
+      <span class="field flex h-[46px] items-center gap-2 bg-page focus-within:border-brand max-md:h-12">
         <select
           v-if="!businessId"
           v-model="currency"
@@ -100,25 +104,29 @@ async function submit(): Promise<void> {
     <div class="col-span-2 flex flex-col gap-1.5 md:col-span-1">
       <span class="grid grid-cols-[minmax(0,1fr)_minmax(0,0.7fr)] gap-2">
         <label class="flex flex-col gap-1.5">
-          <span class="text-sm text-muted">{{ $t('common.date') }}</span>
-          <input v-model="date" type="date" class="field max-md:h-12" data-test="add-date" />
+          <span class="field-label">{{ $t('common.date') }}</span>
+          <input v-model="date" type="date" class="field h-[46px] min-w-0 bg-page max-md:h-12" data-test="add-date" />
         </label>
         <label class="flex flex-col gap-1.5">
-          <span class="text-sm text-muted">{{ $t('common.time') }}</span>
-          <input v-model="time" type="time" class="field max-md:h-12" data-test="add-time" />
+          <span class="field-label">{{ $t('common.time') }}</span>
+          <input v-model="time" type="time" class="field h-[46px] bg-page max-md:h-12" data-test="add-time" />
         </label>
       </span>
-      <button type="button" class="w-fit text-sm text-plum-ink hover:text-ink" data-test="use-now" @click="useNow">
+      <button
+        type="button"
+        class="w-fit text-sm font-semibold text-plum-ink hover:text-ink"
+        data-test="use-now"
+        @click="useNow"
+      >
         {{ $t('common.useNow') }}
       </button>
     </div>
     <label class="col-span-2 flex flex-col gap-1.5 max-md:order-2 md:col-span-1">
-      <span class="text-sm text-muted">{{ $t('common.category') }}</span>
-      <span class="field relative flex items-center gap-2 focus-within:border-brand-ink max-md:h-12">
-        <span
-          class="size-[9px] shrink-0 rounded-xs"
-          :style="{ background: category ? colorOf(category) : 'var(--line)' }"
-        />
+      <span class="field-label">{{ $t('common.category') }}</span>
+      <span
+        class="field relative flex h-[46px] items-center gap-2.5 bg-page pl-2 focus-within:border-brand max-md:h-12"
+      >
+        <CategoryIcon :category="category || null" size="sm" />
         <select v-model="category" class="min-w-0 flex-1 appearance-none bg-transparent focus:outline-none">
           <option value="">{{ $t('add.letAvaPick') }}</option>
           <option v-for="choice in categories" :key="choice" :value="choice">{{ choice }}</option>
@@ -126,9 +134,6 @@ async function submit(): Promise<void> {
         <ChevronDown class="pointer-events-none size-4 text-muted" aria-hidden="true" />
       </span>
     </label>
-    <div class="col-span-2 max-md:order-1">
-      <SegmentedControl v-model="direction" :options="directions" :label="$t('entries.direction')" stretch />
-    </div>
     <div class="col-span-2 grid gap-3 max-md:order-3 md:grid-cols-[minmax(0,1fr)_auto]">
       <ReceiptDrop v-model="files" />
       <button class="btn max-md:btn-primary max-md:h-[50px] md:btn-quiet md:h-[60px]">{{ $t('add.makeDraft') }}</button>

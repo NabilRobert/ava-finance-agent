@@ -14,5 +14,10 @@ export default defineConfig({
     // The web back end (`uv run ava-web run`) listens on 8080.
     proxy: { '/api': 'http://127.0.0.1:8080' },
   },
-  test: { environment: 'jsdom', setupFiles: ['tests/setup.ts'] },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['tests/setup.ts'],
+    // Vitest blanks CSS by default; the theme files are read as text by tests/theme.test.ts.
+    css: { include: [/theme-\w+\.css/] },
+  },
 })

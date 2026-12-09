@@ -250,3 +250,15 @@ export function rangeFromQuery(query: Record<string, unknown>): { range: DayRang
 export function rangeToQuery(range: DayRange, grain: Grain): Record<string, string> {
   return { from: range.from, to: range.to, grain }
 }
+
+// The span Wawasan's chart moves to when its Hari/Bulan/Tahun switch is used, so the bars
+// read at that grain: by day, the span if it's two months or less, else this month; by
+// month, the span if it's three years or less, else the last 12 months; by year, the span
+// if it already covers more than one calendar year, else everything since the first entry.
+export function rangeForGrain(range: DayRange, grain: Grain, today: string, firstDay: string | null): DayRange {
+  const quick = (key: PresetKey): DayRange => presets(today, firstDay).find((preset) => preset.key === key)!.range
+  const days = daysIn(range)
+  if (grain === 'day') return days <= DAYS_FOR_DAY_BARS ? range : quick('thisMonth')
+  if (grain === 'month') return days <= DAYS_FOR_MONTH_BARS ? range : quick('last12')
+  return periodsIn(range, 'year').length > 1 ? range : quick('allTime')
+}

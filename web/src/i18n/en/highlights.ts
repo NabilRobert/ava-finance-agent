@@ -2,6 +2,16 @@
 import type highlightsId from '../id/highlights'
 
 const highlights: typeof highlightsId = {
+  charts: {
+    kind: 'Chart type',
+    bars: 'Bars',
+    line: 'Line',
+    pace: 'This month’s pace',
+    paceNote: 'Spending added up by date',
+    paceSummary: 'Day {day}: {amount}. {prev} on the same day {prevSoFar}, the whole month {prevTotal}.',
+    paceAria:
+      'Spending added up: {month} {amount} to day {day}, {prev} {prevSoFar} on the same day and {prevTotal} for the whole month',
+  },
   highlights: {
     compare: 'Compare with',
     compareTo: { before: 'The one before', yearAgo: 'Year by year' },

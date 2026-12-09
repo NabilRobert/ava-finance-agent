@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// The agreement before Ava's pages (D35): the full text on a card, "Saya setuju" and
-// "Tidak setuju". A newcomer's acceptance registers them; until then nothing is kept.
+// The agreement before Yosan's pages (D35; board Agreement): six short parts on a card,
+// with the full text a tap away, then "Saya setuju" and "Tidak setuju". The parts are
+// written for one version; another version shows only the full text. A newcomer's acceptance registers them; until then nothing is kept.
 // Declining as a newcomer signs out, so the cookie, all there was, goes too; someone
 // already in Ava keeps their data and can read the text again or delete it.
 import { Check } from 'lucide-vue-next'
@@ -13,9 +14,11 @@ import BusyLabel from '@/components/BusyLabel.vue'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
 import GateNote from '@/components/signin/GateNote.vue'
 import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
+import AgreementSummary from './AgreementSummary.vue'
 import AgreementText from './AgreementText.vue'
 
-const CHANGED = 409 // Ava's answer when the agreement changed after it was shown
+const CHANGED = 409 // Yosan's answer when the agreement changed after it was shown
+const SUMMARY_VERSION = 5 // the version agreement.summary in the message files reads
 
 const props = defineProps<{ isNewcomer: boolean }>()
 const emit = defineEmits<{ done: [] }>()
@@ -28,6 +31,8 @@ const changeNote = computed(() => {
   return !props.isNewcomer && te(key) ? t(key) : ''
 })
 const isAccepting = ref(false)
+const isFullText = ref(false)
+const hasSummary = computed(() => agreement.value?.version === SUMMARY_VERSION)
 const hasDeclined = ref(false)
 
 async function accept(): Promise<void> {
@@ -57,7 +62,7 @@ async function leave(): Promise<void> {
 </script>
 
 <template>
-  <WelcomeLayout :kicker="$t('agreement.kicker')" :head="$t('agreement.head')">
+  <WelcomeLayout :kicker="$t('agreement.kicker')" :head="$t('agreement.head')" compact>
     <template v-if="hasDeclined">
       <GateNote kind="declined" :text="$t(isNewcomer ? 'agreement.declinedNewcomer' : 'agreement.declinedUser')" />
       <button v-if="isNewcomer" class="btn btn-primary w-fit" @click="emit('done')">
@@ -74,7 +79,7 @@ async function leave(): Promise<void> {
     <GateNote v-else-if="problem" kind="unreachable" :text="problem" />
     <p v-else-if="!agreement" class="m-0 text-lg text-muted italic" role="status">{{ $t('agreement.loading') }}</p>
     <template v-else>
-      <p class="m-0 text-[17px] leading-normal">
+      <p class="m-0 text-[15px] leading-normal">
         {{ $t(isNewcomer ? 'agreement.intro' : 'agreement.renewed') }}
       </p>
       <p v-if="changeNote" class="m-0 text-[15px] leading-normal font-semibold" data-test="agreement-change">
@@ -82,21 +87,32 @@ async function leave(): Promise<void> {
       </p>
       <p v-if="note" class="m-0 text-[15px] text-plum-ink" role="status">{{ note }}</p>
       <article
-        class="max-h-[46dvh] overflow-y-auto rounded-xs bg-card p-5 shadow-[0_6px_20px_rgb(6_24_32/0.08)]"
+        class="card max-h-[46dvh] overflow-y-auto rounded-[22px] px-[22px] py-[18px]"
         tabindex="0"
         :aria-label="$t('agreement.head')"
         data-test="agreement-text"
       >
-        <AgreementText :text="agreement.text" />
+        <AgreementSummary v-if="hasSummary && !isFullText" />
+        <AgreementText v-else :text="agreement.text" />
       </article>
+      <button
+        v-if="hasSummary"
+        type="button"
+        class="w-fit text-sm font-semibold text-plum-ink"
+        :aria-expanded="isFullText"
+        data-test="full-text"
+        @click="isFullText = !isFullText"
+      >
+        {{ isFullText ? $t('agreement.readSummary') : $t('agreement.readFull') }}
+      </button>
       <span class="kicker">{{ $t('agreement.version', { version: agreement.version }) }}</span>
-      <div class="flex flex-wrap gap-2">
-        <button class="btn btn-primary" :disabled="isAccepting" data-test="accept" @click="accept">
+      <div class="flex gap-2.5">
+        <button class="btn btn-primary flex-[1.5]" :disabled="isAccepting" data-test="accept" @click="accept">
           <BusyLabel :busy="isAccepting" :label="$t('agreement.accept')" :busy-label="$t('agreement.accepting')">
             <Check class="size-4" aria-hidden="true" />
           </BusyLabel>
         </button>
-        <button class="btn btn-quiet" :disabled="isAccepting" data-test="decline" @click="decline">
+        <button class="btn btn-quiet flex-1" :disabled="isAccepting" data-test="decline" @click="decline">
           {{ $t('agreement.decline') }}
         </button>
       </div>

@@ -1,5 +1,5 @@
 // Per-browser choices: the interface language, light, dark or the device's look, and the
-// theme (the classic ledger or MOT).
+// theme (MOT, DUN, DDO or FF4).
 // Kept in localStorage, which can be missing or blocked; then the defaults apply.
 
 export type Lang = 'id' | 'en' | 'ja'
@@ -7,14 +7,21 @@ export const LANGS: readonly Lang[] = ['id', 'en', 'ja']
 // The Intl locale each interface language formats dates and numbers with.
 export const LOCALES: Record<Lang, string> = { id: 'id-ID', en: 'en-GB', ja: 'ja-JP' }
 export type Theme = 'device' | 'light' | 'dark'
-export type Style = 'ledger' | 'mot'
+export type Style = 'mot' | 'dun' | 'ddo' | 'ff4'
+// The themes in the order the Account page offers them; the first is the default.
+export const STYLES: readonly Style[] = ['mot', 'dun', 'ddo', 'ff4']
 
 const LANG_KEY = 'ava-lang'
 const THEME_KEY = 'ava-theme'
 const STYLE_KEY = 'ava-style'
 const SEEN_RELEASE_KEY = 'ava-seen-release' // the newest "what's new" this browser has shown
 // Each theme has its own logo, so the tab's icon follows the theme too.
-const FAVICONS: Record<Style, string> = { ledger: '/favicon.svg', mot: '/favicon-mot.svg' }
+const FAVICONS: Record<Style, string> = {
+  mot: '/favicon-mot.svg',
+  dun: '/favicon-dun.svg',
+  ddo: '/favicon-ddo.svg',
+  ff4: '/favicon-ff4.svg',
+}
 
 function read(key: string): string | null {
   try {
@@ -64,14 +71,15 @@ export function applyTheme(theme: Theme): void {
 }
 
 export function savedStyle(): Style {
-  return read(STYLE_KEY) === 'mot' ? 'mot' : 'ledger'
+  const saved = read(STYLE_KEY)
+  // The classic ledger is gone: a browser that had it, or anything unknown, gets MOT.
+  return STYLES.find((style) => style === saved) ?? STYLES[0]!
 }
 
-// "ledger" removes the attribute, so style.css's own tokens apply; "mot" lets theme-mot.css win.
+// Each theme's theme-<name>.css sets its token values under this attribute.
 export function applyStyle(style: Style): void {
   write(STYLE_KEY, style)
-  if (style === 'ledger') document.documentElement.removeAttribute('data-style')
-  else document.documentElement.setAttribute('data-style', style)
+  document.documentElement.setAttribute('data-style', style)
   document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.setAttribute('href', FAVICONS[style])
 }
 

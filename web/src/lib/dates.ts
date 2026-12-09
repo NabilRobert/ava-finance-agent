@@ -11,6 +11,13 @@ export function longDate(lang: Lang, today: Date = new Date()): string {
   return new Intl.DateTimeFormat(LOCALES[lang], format).format(today)
 }
 
+// "Senin, 7 Desember": a day's heading in a list grouped by day (boards Main, Desktop).
+export function dayHeading(lang: Lang, isoDate: string): string {
+  const [year = 0, month = 1, day = 1] = isoDate.split('-').map(Number)
+  const format = { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' } as const
+  return new Intl.DateTimeFormat(LOCALES[lang], format).format(new Date(Date.UTC(year, month - 1, day)))
+}
+
 export function monthLabel(lang: Lang, yearMonth: string): string {
   const [year = 0, month = 1] = yearMonth.split('-').map(Number)
   const date = new Date(Date.UTC(year, month - 1, 1))
@@ -21,6 +28,13 @@ export function monthName(lang: Lang, yearMonth: string): string {
   const [year = 0, month = 1] = yearMonth.split('-').map(Number)
   const date = new Date(Date.UTC(year, month - 1, 1))
   return new Intl.DateTimeFormat(LOCALES[lang], { month: 'long', timeZone: 'UTC' }).format(date)
+}
+
+// "Des 2026", "Dec 2026", "2026年12月": a month in short, in each language's own order.
+export function shortMonthYear(lang: Lang, yearMonth: string): string {
+  const [year = 0, month = 1] = yearMonth.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 1, 1))
+  return new Intl.DateTimeFormat(LOCALES[lang], { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(date)
 }
 
 export function shortMonth(lang: Lang, yearMonth: string): string {

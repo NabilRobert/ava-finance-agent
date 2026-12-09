@@ -3,10 +3,13 @@ import type pagesId from '../id/pages'
 
 const pages: typeof pagesId = {
   entries: {
+    monthIs: 'Month: {month}',
+    emptyRange: 'No entries in this span yet.',
+    tableLabel: 'Entries for {month}, scroll right for more columns',
+    swipeHint: 'Swipe for category & receipt',
     loading: 'Opening {month}…',
     empty: 'No entries yet.',
     direction: 'Direction',
-    month: 'Month',
     pickCategory: 'Pick a category',
     dateShort: 'Date',
     entry: 'Entry',
@@ -74,6 +77,7 @@ const pages: typeof pagesId = {
     sources: 'Answered from {n} of your entries',
     onlyYours: 'Only your entries',
     showSources: 'Show the entries used',
+    sourcesTable: 'Entries used, scroll right for more columns',
     record: 'Shall I note this?',
     receiptKept: "I'll keep the photo as a receipt; I don't read it.",
     recorded: 'Noted: {name}.',
@@ -163,6 +167,10 @@ const pages: typeof pagesId = {
   },
   admin: {
     title: 'Admin',
+    error: 'The admin room couldn’t load.',
+    week: 'Proses Yosan · 7 days',
+    weekLink: 'Requests, steps and grades',
+    approvedLoading: 'Approved',
     pending: 'Waiting',
     pendingSummary: '{people} people, {businesses} businesses, {members} join requests',
     selfWaiting: 'Your own account is still waiting for approval. Meanwhile you can review the others.',
@@ -198,7 +206,7 @@ const pages: typeof pagesId = {
     theme: 'Appearance',
     themeNote: 'Light or dark',
     style: 'Theme',
-    styleNote: 'The quiet classic ledger, or bold MOT',
+    styleNote: 'Comic-poster MOT, desert DUN, armoured DDO or sixties FF4',
     export: 'Export data',
     exportNote: 'Every entry as CSV and every receipt as a file, in one ZIP',
     homeCurrency: 'Home currency',
@@ -210,10 +218,11 @@ const pages: typeof pagesId = {
     summaryTime: 'Time',
     summaryStates: { on: 'On', off: 'Off' },
     summaryPreview: 'Preview today',
+    summaryIs: 'Daily summary: {state}',
     summaryPreviewHide: 'Hide preview',
     currencies: { IDR: 'Rupiah', JPY: 'Yen' },
     themes: { device: 'Follow device', light: 'Light', dark: 'Dark' },
-    styles: { ledger: 'Classic', mot: 'MOT' },
+    styles: { mot: 'MOT', dun: 'DUN', ddo: 'DDO', ff4: 'FF4' },
     privacy: 'Data & privacy',
     deleteTitle: 'Delete my data',
     deleteNote:
@@ -223,6 +232,14 @@ const pages: typeof pagesId = {
     undo: 'Undo deletion',
     undone: 'Undone: your data stays.',
     nothingToUndo: "There's no deletion to undo.",
+    deleteSteps: {
+      today: 'Today',
+      todayNote: 'Yosan stops using your entries, receipts and Ask history.',
+      grace: 'For 3 days',
+      graceNote: 'You can undo it with "Undo deletion".',
+      after: 'After {date}',
+      afterNote: 'Your data is deleted.',
+    },
   },
   about: {
     lead: 'Yosan is a money notebook you fill in by chat. Write it the way you’d tell a friend, {example}, and Yosan notes it. Ask any time, and Yosan answers from your own entries.',
@@ -248,7 +265,6 @@ const pages: typeof pagesId = {
     },
     madeBy: 'Made by',
     maker: 'Fullstack AI Engineer', // a job title, the same in every language
-    version: 'Yosan version 1.0 · December 2026 · Invite-only, for people and small businesses in Indonesia.',
   },
 }
 

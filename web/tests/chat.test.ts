@@ -176,3 +176,18 @@ describe('Riwayat', () => {
     expect([dayLabel('2026-12-06', today), dayLabel('2026-12-05', today)]).toEqual(['Today', 'Yesterday'])
   })
 })
+
+describe('a question Yosan could not answer', () => {
+  it('asks it again on "Coba lagi", leaving one turn with the answer', async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'not_an_entry' })
+    vi.mocked(api.ask).mockRejectedValueOnce(new Error('offline'))
+    const chat = useChat(() => null)
+    await chat.send('sisa uangku berapa?', [])
+    expect(chat.turns.value[0]?.problem).not.toBe('')
+    vi.mocked(api.ask).mockResolvedValue(streamOf({ text: 'Sisa Rp1.000.000' }))
+    await chat.retry(chat.turns.value[0]!)
+    expect(chat.turns.value).toHaveLength(1)
+    expect(chat.turns.value[0]?.text).toBe('sisa uangku berapa?')
+    expect(chat.turns.value[0]?.answer).toContain('Sisa Rp1.000.000')
+  })
+})

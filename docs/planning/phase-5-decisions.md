@@ -1578,3 +1578,37 @@ and no agreement said so.
   the category guess opt-in (most names would land in Lainnya).
 - **Left for when it's first needed:** the bot's one-time notice for a
   `needs_acceptance=False` version (the web's What's new already covers the web).
+
+## D50: The web app follows the redesign's boards, in four themes with motion (settled 2026-12-09)
+
+**Context:** the redesign (a design canvas of boards: every screen in its loading,
+empty, error and success states, plus the component sheets and four themes) replaced the
+"quiet ledger" look. The operator asked for the whole design, not parts of it: every
+board, its states and its motion, with reusable components and nothing hardcoded.
+
+**Decision:**
+- **Four themes from one table.** MOT (the default), DUN, DDO and FF4, each in light
+  and dark, as token values every component reads. `web/scripts/make_themes.py` writes
+  the theme files; a test checks every text pairing against WCAG AA in every theme and
+  mode. Where the boards' colours fell short (FF4's accent buttons, a few figures on the
+  brand card, two chips) the colour moved the least lightness that passes, keeping its
+  hue.
+- **Load less up front.** MOT and Indonesian are bundled; the other themes, English and
+  Japanese, the overlays and the answer reader load when first needed.
+- **Every interaction answers.** A press sinks with a ripple, a hover lifts; charts move
+  to a new state instead of jumping; totals load as rolling zeros and roll to their
+  figures; a new filter or span loads quietly, the old figures staying dimmed, so a page
+  never looks reloaded.
+- **Where the design moved things, they moved.** The week's numbers and the graders left
+  Proses Yosan for the Admin page; Proses Yosan shows a picked story in a panel on a
+  desktop.
+- **Added after the boards, at the operator's request:** Wawasan's chart switches day,
+  month or year in place.
+- **Options considered:** Vue's built-in `Transition` and `TransitionGroup` for list and
+  chart motion, chosen over `@formkit/auto-animate` (one more dependency for what the
+  built-ins do; the operator can still ask for it); the app's own SVG and CSS charts kept
+  over a chart library (the boards' charts are simple, and a library would fight their
+  look and motion); the theme files generated rather than hand-written (four themes times
+  two modes drift apart by hand).
+- **Kept as a button, not as drawn:** an owner's invite link is made when asked, since
+  each one is a request that creates an invite.

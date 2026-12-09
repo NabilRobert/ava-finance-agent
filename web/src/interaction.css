@@ -1,0 +1,108 @@
+/* Every control answers when touched (boards: the "press" and "hover" blocks, on every board):
+   - pressed, a button, a choice or a filled link sinks to .94 and dims, and a soft ripple
+     spreads from its middle;
+   - hovered (with a mouse), a button lifts 2px, a quiet button gains a shadow, a card's shadow
+     deepens, a table row warms to the gold tint, a field's border turns the accent colour,
+     a nav icon rises and a category's icon wiggles in its row.
+   The press is a direct answer to a touch, so it stays even with reduced motion; the ripple,
+   lifts and wiggles don't. Selectors use :where() so any component's own rule wins, and the
+   moves use the separate scale and translate properties, so they add to a transform a
+   component sets (a sliding thumb, a turned donut) instead of replacing it. The transition
+   list carries the colours too: outside the layers, it replaces a component's
+   transition-colors, so it has to keep doing that job. */
+
+:where(button, a, summary, label, [role='radio'], [role='tab']) {
+  transition:
+    scale 0.16s cubic-bezier(0.3, 0.7, 0.4, 1.4),
+    translate 0.16s cubic-bezier(0.3, 0.7, 0.4, 1.4),
+    filter 0.16s,
+    box-shadow 0.16s,
+    color var(--dur-ui),
+    background-color var(--dur-ui),
+    border-color var(--dur-ui),
+    opacity var(--dur-ui),
+    background-size 220ms var(--ease-pen);
+}
+:where(button, [role='radio'], [role='tab'], a.btn):active:not(:disabled) {
+  scale: 0.94;
+  filter: brightness(0.93);
+}
+:where(button, a.btn):hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+/* The ripple is drawn by each control's ::after, the size of the control, so it never spills
+   out; the control must be the positioned box it fills. In the base layer, so a component
+   that places a button absolutely or fixed (the + tab, a close button) keeps doing so. */
+@layer base {
+  button,
+  a.btn {
+    position: relative;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(button, a.btn)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(circle, rgb(255 255 255 / 0.5) 0 8%, transparent 9%) center / 0% 0% no-repeat;
+    opacity: 0;
+    transition:
+      background-size 0.5s ease-out,
+      opacity 0.6s;
+  }
+  :where(button, a.btn):active:not(:disabled)::after {
+    background-size: 900% 900%;
+    opacity: 1;
+    transition: 0s;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  /* Bars, rows and nav links have their own answer below, not the lift. */
+  :where(button, a.btn):hover:not(:active, :disabled, .cs-bars > *, [aria-pressed], nav *) {
+    translate: 0 -2px;
+  }
+  /* The primary and accent buttons already stand on a ledge; the quiet ones gain a shadow. */
+  :where(.btn-quiet, .btn-danger):hover:not(:active, :disabled) {
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--ink) 16%, transparent);
+  }
+  .card {
+    transition: box-shadow 0.25s;
+  }
+  .card:hover {
+    box-shadow: 0 14px 34px color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+  :where([role='row']:not(:first-child)) {
+    transition: background-color 0.2s;
+  }
+  :where([role='row']:not(:first-child)):hover {
+    background-color: color-mix(in srgb, var(--gold) 14%, transparent);
+  }
+  :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), select, textarea):hover:not(
+      :focus-visible,
+      :disabled
+    ) {
+    border-color: var(--color-plum);
+  }
+  nav a svg {
+    transition: transform 0.2s cubic-bezier(0.3, 0.7, 0.4, 1.4);
+  }
+  nav a:hover svg {
+    transform: translateY(-2px) scale(1.1);
+  }
+  :is(button, a, [role='row']):hover .cat-ic {
+    animation: cat-wiggle 0.5s ease-in-out;
+  }
+  @keyframes cat-wiggle {
+    30% {
+      transform: rotate(-14deg);
+    }
+    60% {
+      transform: rotate(10deg);
+    }
+  }
+}

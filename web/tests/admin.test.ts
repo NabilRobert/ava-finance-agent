@@ -1,5 +1,7 @@
-// The admin console: who is waiting, deciding them, and the people already approved with
-// the agreement version each accepted.
+// The admin console (boards AdminPhone, DesktopAdmin and their states): who is waiting,
+// deciding them, and the people already approved with the agreement version each accepted;
+// a decision Ava couldn't take keeps its row with why and a retry; someone just approved is
+// marked in the approved list; nothing shows a count before it has loaded.
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
@@ -25,10 +27,18 @@ const APPROVED: ApprovedPerson = {
   username: null,
 }
 
+// The 7-day activity is the dashboard's extra; these tests serve none, as when it fails.
 function serveAdmin(waiting: unknown, people: ApprovedPerson[] = []): void {
-  vi.mocked(api.getJson).mockImplementation(async (path: string) =>
-    path === '/api/admin/people' ? { people, newest_version: 4 } : waiting,
-  )
+  vi.mocked(api.getJson).mockImplementation(async (path: string) => {
+    if (path === '/api/admin/activity') throw new Error('no activity here')
+    return path === '/api/admin/people' ? { people, newest_version: 4 } : waiting
+  })
+}
+
+const BUDI_WAITING = {
+  users: [{ user_id: 'u1', display_name: 'Budi', username: 'budi', requested_at: '2026-12-04T10:00:00Z' }],
+  businesses: [],
+  members: [],
 }
 
 describe('the admin console', () => {
@@ -71,5 +81,41 @@ describe('the admin console', () => {
     const console = mount(AdminView)
     await flushPromises()
     expect(console.get('[data-test=approved-username]').text()).toBe('@budi')
+  })
+})
+
+describe('a decision Ava could not take', () => {
+  it('keeps the row, says why, and offers to try again', async () => {
+    serveAdmin(BUDI_WAITING)
+    vi.mocked(api.postJson).mockRejectedValue(new api.ApiError(503, 'overloaded'))
+    const console = mount(AdminView)
+    await flushPromises()
+    await console.get('[data-test=approve]').trigger('click')
+    await flushPromises()
+    const row = console.get('[data-test=approval-failed]')
+    expect(row.get('[role=alert]').text()).toContain('overloaded')
+    expect(row.get('[data-test=approve]').text()).toBe('Try again')
+  })
+})
+
+describe('someone just approved', () => {
+  it('is marked in the approved list', async () => {
+    serveAdmin(BUDI_WAITING)
+    vi.mocked(api.postJson).mockResolvedValue({ status: 'decided' })
+    const console = mount(AdminView)
+    await flushPromises()
+    serveAdmin({ users: [], businesses: [], members: [] }, [{ ...APPROVED, user_id: 'u1', who: 'u1u1u1' }])
+    await console.get('[data-test=approve]').trigger('click')
+    await flushPromises()
+    expect(console.find('[data-test=approved-people] .ok-mark').exists()).toBe(true)
+  })
+})
+
+describe('before the lists arrive', () => {
+  it('shows no count of approved people', () => {
+    vi.mocked(api.getJson).mockReturnValue(new Promise(() => {}))
+    const console = mount(AdminView)
+    expect(console.text()).toContain('Approved')
+    expect(console.text()).not.toContain('Approved (0)')
   })
 })

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // Home's shortcuts. Personal: add an entry (plum), ask Ava, insights. In a business's
 // view: note a sale, note a cost, invite members. On a phone, three equal columns with
-// the short labels.
+// the short labels. isFirstRun (Home before the first entry, board DesktopEmpty): only add,
+// breathing to draw the eye, and ask; there are no insights yet.
 import { ChartColumn, MessageSquare, Minus, Plus, UserPlus } from 'lucide-vue-next'
 import { computed } from 'vue'
 
-const props = defineProps<{ isBusiness: boolean }>()
+const props = defineProps<{ isBusiness: boolean; isFirstRun?: boolean }>()
 const shortcuts = computed(() =>
   props.isBusiness
     ? [
@@ -23,7 +24,7 @@ const shortcuts = computed(() =>
         { to: '/add', label: 'home.addEntry', short: 'nav.add', icon: Plus, isMain: true },
         { to: '/ask', label: 'home.askAva', short: 'nav.ask', icon: MessageSquare, isMain: false },
         { to: '/insights', label: 'nav.insights', short: 'nav.insights', icon: ChartColumn, isMain: false },
-      ],
+      ].slice(0, props.isFirstRun ? 2 : undefined),
 )
 </script>
 
@@ -33,8 +34,8 @@ const shortcuts = computed(() =>
       v-for="shortcut in shortcuts"
       :key="shortcut.label"
       :to="shortcut.to"
-      class="btn no-underline max-sm:h-12 max-sm:px-2"
-      :class="shortcut.isMain ? 'btn-plum' : 'btn-quiet'"
+      class="btn no-underline max-sm:h-[42px] max-sm:rounded-[14px] max-sm:px-2 max-sm:text-sm"
+      :class="shortcut.isMain ? ['btn-plum', { 'dc-breathe': isFirstRun }] : 'btn-quiet'"
     >
       <component :is="shortcut.icon" class="size-[18px] shrink-0" aria-hidden="true" />
       <span class="sm:hidden">{{ $t(shortcut.short) }}</span

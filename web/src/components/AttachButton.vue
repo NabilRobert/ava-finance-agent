@@ -11,8 +11,8 @@ type State = 'idle' | 'sending' | 'attached' | 'refused'
 const LOOKS: Record<State, { icon: typeof Paperclip; tone: string }> = {
   idle: { icon: Paperclip, tone: 'text-muted' },
   sending: { icon: LoaderCircle, tone: 'text-brand-ink' },
-  attached: { icon: Check, tone: 'text-pos animate-clip' },
-  refused: { icon: Ban, tone: 'text-neg' },
+  attached: { icon: Check, tone: 'bg-(--cat-teal-tint) text-(--cat-teal-ink) animate-clip' },
+  refused: { icon: Ban, tone: 'bg-(--cat-red-tint) text-neg' },
 }
 
 // compact: 36px in the desktop ledger; otherwise the design's 44px square.
@@ -42,8 +42,8 @@ async function upload(event: Event): Promise<void> {
 
 <template>
   <label
-    class="grid shrink-0 cursor-pointer place-items-center rounded-xs border border-line bg-card transition-colors duration-(--dur-ui) hover:bg-sunk"
-    :class="[compact ? 'size-9' : 'size-11', look.tone]"
+    class="grid shrink-0 cursor-pointer place-items-center border border-line bg-card transition-colors duration-(--dur-ui) hover:bg-sunk"
+    :class="[compact ? 'size-9 rounded-xl' : 'size-11 rounded-[14px]', look.tone]"
     :title="state === 'refused' ? $t('attach.refusedNote') : $t(`attach.${state}`)"
   >
     <component :is="look.icon" class="size-4" :class="state === 'sending' ? 'animate-spin' : ''" aria-hidden="true" />

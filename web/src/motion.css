@@ -1,7 +1,8 @@
 /*
-  Ava's motion, from the design's board "Like opening a notebook": every movement is
-  something you could do with paper (write, stamp, strike through, clip, highlight,
-  turn a page). Ink takes its time (about 500ms); paper is quick (90–320ms).
+  Yosan's motion (the redesign's boards): a page's blocks rise in one after another, a page
+  reached from More slides in from the right on a phone, sheets rise and drawers slide in
+  (drawer.css). Drafts are written in, saved rows highlighted, figures roll like an
+  odometer. Ink takes its time (about 500ms); controls are quick (90–320ms).
 
   Reveals are utilities (animate-ink, animate-drop…), so reduced motion can swap
   each one for a 120ms fade at the bottom of this file.
@@ -152,16 +153,6 @@
     opacity: 0.45;
   }
 }
-/* The notebook's cover swinging open on its spine, once per session. */
-@keyframes cover-open {
-  from {
-    transform: rotateY(0);
-  }
-  to {
-    transform: rotateY(-168deg);
-    opacity: 0;
-  }
-}
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -185,10 +176,6 @@
 }
 @utility animate-lift-off {
   animation: lift-off 360ms var(--ease-page) 340ms forwards;
-}
-@utility animate-cover {
-  transform-origin: left center;
-  animation: cover-open var(--dur-cover) var(--ease-page) 120ms forwards;
 }
 @utility animate-breathe {
   animation: pulse-dot 1.4s ease-in-out infinite;
@@ -232,8 +219,7 @@
     animation: fade-in 120ms ease both !important;
     clip-path: none;
   }
-  .animate-lift-off,
-  .animate-cover {
+  .animate-lift-off {
     animation: highlight-out 120ms ease forwards !important;
   }
   *,
@@ -244,5 +230,419 @@
   }
   .pen-nib {
     display: none;
+  }
+}
+
+/* The frame (redesign hand-over, section 6): the phone's + presses to .86 and turns a
+   quarter; a sidebar link nudges 3px right on hover. */
+@media (prefers-reduced-motion: no-preference) {
+  .add-tab {
+    transition: transform 0.16s cubic-bezier(0.3, 0.7, 0.4, 1.4);
+  }
+  .add-tab:active {
+    transform: scale(0.86) rotate(90deg);
+  }
+  .side-link {
+    transition:
+      transform 0.2s cubic-bezier(0.3, 0.7, 0.4, 1.4),
+      background-color 0.16s;
+  }
+  @media (hover: hover) {
+    .side-link:hover {
+      transform: translateX(3px);
+    }
+  }
+}
+
+/* Empty and error states (boards *Empty, *Error): Yosan's badge bobs, its sun glows, coins
+   drift up; the call to action breathes; an empty ring turns slowly and empty bars shimmer; an error card rises in, its icon sways and its
+   retry breathes with the brand ledge. */
+@media (prefers-reduced-motion: no-preference) {
+  .dc-bob {
+    animation: dc-bob 4.5s ease-in-out infinite;
+  }
+  .dc-glow {
+    animation: dc-glow 3.6s ease-in-out infinite;
+  }
+  .dc-drift {
+    animation: dc-drift 5s ease-in-out infinite;
+  }
+  .dc-breathe {
+    animation: dc-breathe 3.2s ease-in-out infinite;
+  }
+  .dc-breathe-navy {
+    animation: dc-breathe-navy 3.2s ease-in-out infinite;
+  }
+  /* The sign-in gate's alert card (board SignInUnreachable): it rises in, then its icon
+     settles and sends out one ring. */
+  .gt-card {
+    animation: gt-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s both;
+  }
+  .gt-ic {
+    animation: gt-settle 0.7s cubic-bezier(0.3, 0.7, 0.4, 1.3) 0.55s both;
+  }
+  .gt-ic::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    animation: gt-ring 1.6s ease-out 1.1s both;
+  }
+  @keyframes gt-rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+  @keyframes gt-settle {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.85);
+    }
+  }
+  @keyframes gt-ring {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-plum) 28%, transparent);
+    }
+    100% {
+      box-shadow: 0 0 0 18px transparent;
+    }
+  }
+  .dc-shimmer {
+    animation: dc-shimmer 3s ease-in-out infinite;
+  }
+  .dc-spin {
+    animation: dc-spin 36s linear infinite;
+  }
+  @keyframes dc-shimmer {
+    0%,
+    100% {
+      opacity: 0.4;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @keyframes dc-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .yb-in {
+    animation: yb-in 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+  .yb-sway {
+    animation: yb-sway 3.6s ease-in-out infinite;
+  }
+  .yb-breathe {
+    animation: yb-breathe 2.8s ease-in-out infinite;
+  }
+  @keyframes dc-bob {
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+  @keyframes dc-glow {
+    0%,
+    100% {
+      filter: drop-shadow(0 0 0 transparent);
+    }
+    50% {
+      filter: drop-shadow(0 0 5px var(--gold));
+    }
+  }
+  @keyframes dc-drift {
+    0% {
+      transform: translateY(8px);
+      opacity: 0;
+    }
+    35% {
+      opacity: 0.9;
+    }
+    100% {
+      transform: translateY(-22px);
+      opacity: 0;
+    }
+  }
+  @keyframes dc-breathe {
+    0%,
+    100% {
+      transform: scale(1);
+      filter: drop-shadow(0 0 0 transparent);
+    }
+    50% {
+      transform: scale(1.035);
+      filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--color-plum) 35%, transparent));
+    }
+  }
+  @keyframes dc-breathe-navy {
+    0%,
+    100% {
+      transform: scale(1);
+      filter: drop-shadow(0 0 0 transparent);
+    }
+    50% {
+      transform: scale(1.035);
+      filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--color-brand) 30%, transparent));
+    }
+  }
+  @keyframes yb-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes yb-sway {
+    0%,
+    100% {
+      transform: rotate(-7deg);
+    }
+    50% {
+      transform: rotate(7deg);
+    }
+  }
+  @keyframes yb-breathe {
+    0%,
+    100% {
+      box-shadow:
+        0 4px 0 var(--color-ledge-brand),
+        0 0 0 0 transparent;
+    }
+    50% {
+      box-shadow:
+        0 4px 0 var(--color-ledge-brand),
+        0 0 16px 3px color-mix(in srgb, var(--color-brand) 24%, transparent);
+    }
+  }
+}
+
+/* Success (boards *Success): a toast rises in, a check is drawn, a new row drops in, a row's
+   neighbours close the gap a deleted one left, a chip pops, dots burst off a heading, a new name is marked as with a highlighter. The canvas loops each for review;
+   here each plays once per event, with the board's easing and the length of its moving part. */
+@media (prefers-reduced-motion: no-preference) {
+  .ok-rise {
+    animation: ok-rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  }
+  .ok-draw :is(path, polyline) {
+    stroke-dasharray: 30;
+    animation: ok-draw 0.7s ease-out 0.15s both;
+  }
+  .ok-drop {
+    animation: ok-drop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+  .ok-up {
+    animation: ok-up 0.6s cubic-bezier(0.3, 0.8, 0.3, 1) both;
+  }
+  .ok-pop {
+    animation: ok-pin 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+  .ok-dot {
+    animation: ok-burst 1.1s ease-out 0.3s both;
+  }
+  /* Vue's TransitionGroup (EntryTable, EntryCards): a leaving row goes at once and the rows
+     under it slide up into its place, as ok-up does on the board; new rows fade in. */
+  .close-gap-move {
+    transition: transform 0.6s cubic-bezier(0.3, 0.8, 0.3, 1);
+  }
+  .close-gap-leave-active {
+    display: none;
+  }
+  /* Rows a new filter brings fade in from just above their place. */
+  .close-gap-enter-active {
+    transition:
+      opacity 0.35s ease-out,
+      transform 0.35s ease-out;
+  }
+  .close-gap-enter-from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  .ok-mark {
+    transform-origin: left;
+    animation: ok-sweep 0.5s ease-out 0.25s both;
+  }
+  @keyframes ok-rise {
+    from {
+      transform: translateY(22px);
+      opacity: 0;
+    }
+  }
+  @keyframes ok-draw {
+    from {
+      stroke-dashoffset: 30;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes ok-drop {
+    from {
+      transform: translateY(-14px);
+      opacity: 0;
+    }
+  }
+  @keyframes ok-up {
+    from {
+      transform: translateY(var(--gap, 53px));
+    }
+  }
+  @keyframes ok-pin {
+    from {
+      transform: scale(0);
+    }
+  }
+  @keyframes ok-sweep {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes ok-burst {
+    from {
+      transform: scale(0.2);
+      opacity: 0;
+    }
+    10% {
+      opacity: 1;
+    }
+    55% {
+      transform: translate(var(--dx), var(--dy)) scale(1);
+      opacity: 1;
+    }
+    to {
+      transform: translate(var(--dx), var(--dy)) scale(0.5);
+      opacity: 0;
+    }
+  }
+}
+/* Without motion the burst isn't shown at all; it says nothing the heading doesn't. */
+@media (prefers-reduced-motion: reduce) {
+  .ok-dot {
+    display: none;
+  }
+}
+
+/* The category menu (CategoryMenu; board DesktopCategoryMenu): it drops in from its cell,
+   its items follow 22ms apart, the current one's check pops. */
+@media (prefers-reduced-motion: no-preference) {
+  .cm-menu {
+    transform-origin: 40px -8px;
+    animation: cm-drop 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .cm-menu [role='menuitemradio'] {
+    animation: cm-item 0.3s ease-out backwards;
+    animation-delay: calc(0.05s + var(--i, 0) * 22ms);
+  }
+  .cm-check {
+    animation: cm-pop 0.32s cubic-bezier(0.3, 0.7, 0.4, 1.5) 0.3s backwards;
+  }
+  @keyframes cm-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.96);
+    }
+  }
+  @keyframes cm-item {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+  }
+  @keyframes cm-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
+}
+
+/* The odometer (OdometerAmount): each digit's column rolls up to its value, 70ms apart; when
+   the amount changes, each digit rolls from its old value to its new one. The arrival fills
+   backwards only, so the change can transition. */
+.odo-d {
+  position: relative;
+  display: inline-block;
+  clip-path: inset(0 -0.4em);
+}
+.odo-d > i {
+  visibility: hidden;
+  font-style: normal;
+}
+.odo-d > b {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-weight: inherit;
+  line-height: inherit;
+  transform: translate(-50%, calc(var(--v) * -1lh));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .odo-d > b {
+    animation: odo 1.4s cubic-bezier(0.15, 0.85, 0.25, 1) backwards;
+    animation-delay: calc(var(--n, 0) * 70ms);
+    transition: transform 0.7s cubic-bezier(0.15, 0.85, 0.25, 1);
+  }
+  @keyframes odo {
+    from {
+      transform: translate(-50%, 0);
+    }
+  }
+}
+
+/* Arriving on a page (boards' "pg-rise"): each block of the page rises 14px into place, 50ms
+   after the one before; on a phone a page reached from More slides in from the right
+   instead ("pg-push", AppShell marks it). A block added later, once its data loads, rises
+   the same way. It fills backwards only: a transform left on a block would make it the box
+   its fixed children are placed in. A page with a fixed part inside (Ask's text box on a
+   phone) marks its root data-still, and its blocks only fade. */
+@media (prefers-reduced-motion: no-preference) {
+  main > * > * {
+    animation: pg-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--k, 1) * 50ms);
+  }
+  @media (max-width: 767px) {
+    main[data-push] > * > * {
+      animation-name: pg-push;
+    }
+  }
+  main > [data-still] > * {
+    animation-name: pg-fade;
+  }
+  main > * > :nth-child(2) {
+    --k: 2;
+  }
+  main > * > :nth-child(3) {
+    --k: 3;
+  }
+  main > * > :nth-child(4) {
+    --k: 4;
+  }
+  main > * > :nth-child(5) {
+    --k: 5;
+  }
+  main > * > :nth-child(6) {
+    --k: 6;
+  }
+  main > * > :nth-child(n + 7) {
+    --k: 7;
+  }
+  @keyframes pg-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+  @keyframes pg-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pg-push {
+    from {
+      opacity: 0;
+      transform: translateX(32px);
+    }
   }
 }

@@ -1,9 +1,13 @@
 <script setup lang="ts">
-// The dashboard's top row, in the design's stat style: requests, today's spend against
-// the cap, the median answer time, the share of grades passed, and the thumbs.
+// Proses Yosan over the window, on the admin's dashboard (board DesktopAdmin: "Proses Yosan ·
+// 7 hari"): requests, today's spend against the cap, the median answer time, the share of
+// grades passed and the thumbs, three across in a card, each figure in the display face and
+// in the accent colour when it needs a look. The `default` slot is the grid's last cell
+// (the board's link to Proses Yosan).
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { countWhere, dollars, duration, type Activity } from '@/lib/activity'
+import OdometerAmount from '@/components/OdometerAmount.vue'
 
 const MICROUSD_PER_USD = 1_000_000
 const NEAR_THE_CAP = 0.8 // today's spend turns plum past 80% of the cap
@@ -67,15 +71,19 @@ const tiles = computed<Tile[]>(() => {
 </script>
 
 <template>
-  <div class="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-5" data-test="activity-stats">
-    <div v-for="tile in tiles" :key="tile.key" class="flex flex-col gap-0.5">
-      <span class="text-sm text-muted">{{ $t(`activity.stats.${tile.key}`) }}</span>
-      <span
-        class="text-[30px] font-semibold tracking-[-0.01em] md:text-4xl"
+  <div
+    class="card grid grid-cols-2 gap-x-5 gap-y-[22px] rounded-[22px] px-6 py-[22px] text-[13px] text-muted lg:grid-cols-3"
+    data-test="activity-stats"
+  >
+    <div v-for="tile in tiles" :key="tile.key" class="@container flex min-w-0 flex-col gap-0.5">
+      <span>{{ $t(`activity.stats.${tile.key}`) }}</span>
+      <OdometerAmount
+        class="font-display text-[30px] leading-tight whitespace-nowrap"
         :class="tile.isWarning ? 'text-plum-ink' : 'text-ink'"
-        >{{ tile.value }}</span
-      >
-      <span class="text-sm text-muted">{{ tile.note }}</span>
+        :text="tile.value"
+      />
+      <span>{{ tile.note }}</span>
     </div>
+    <slot />
   </div>
 </template>

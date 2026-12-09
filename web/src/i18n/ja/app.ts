@@ -17,6 +17,8 @@ const app: typeof appId = {
     about: 'Yosan について',
   },
   shell: {
+    pages: 'ページ', // the navigation's name for screen readers
+    backToMore: 'その他に戻る',
     showing: '表示中',
     personal: '個人',
     createBusiness: '事業を作成',
@@ -25,7 +27,13 @@ const app: typeof appId = {
     telegram: 'Telegram で連携中',
     viaTelegram: 'Telegram 経由',
   },
+  money: { units: { big: '万', small: '千' } }, // short rupiah words (lib/money.ts formatCompact)
   common: {
+    nothingLost: '記録は安全です。何も失われていません。',
+    exampleEntry: 'kopi 35rb', // an entry as people write it; the same in every language
+    exampleIncome: 'gaji 12,5jt masuk', // income as people write it; the same in every language
+    quoted: '「{text}」',
+    cancel: 'キャンセル',
     save: '保存',
     dontSave: '保存しない',
     change: '変更',
@@ -73,6 +81,9 @@ const app: typeof appId = {
   },
   draft: {
     kicker: '下書き・まだ保存されていません',
+    justSaved: '記録しました',
+    stamp: '保存済み',
+    savedAs: '保存しました：{name}',
     choose: 'どの金額ですか？',
     question: '保存しますか？',
     use: 'これにする',
@@ -95,7 +106,8 @@ const app: typeof appId = {
     aboutNote: 'しくみと作った人',
   },
   signin: {
-    headline: 'チャットで書ける、お金のノート。',
+    headline: '{chat}で書ける、お金のノート。', // {chat} is drawn in the accent colour
+    headlineChat: 'チャット',
     demo: {
       saved: '記録しました：',
       askCoffee: '5件の記録から ¥2,350 です。',

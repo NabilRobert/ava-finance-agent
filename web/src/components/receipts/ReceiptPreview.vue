@@ -34,8 +34,10 @@ function zoomBy(step: number): void {
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
-    <div class="grid min-h-[280px] flex-1 place-items-center overflow-auto rounded-xs bg-sunk p-4 md:min-h-0">
-      <div :key="receipt.attachment_id" class="animate-pull">
+    <div
+      class="grid min-h-[280px] flex-1 place-items-center overflow-auto rounded-[20px] bg-sunk p-4 md:min-h-0 md:rounded-xl"
+    >
+      <div :key="receipt.attachment_id" class="animate-pull max-md:max-w-[70%]">
         <img
           v-if="photo"
           :src="url"
@@ -59,7 +61,7 @@ function zoomBy(step: number): void {
     <div v-if="photo" class="flex items-center gap-0.5 pt-2.5 max-md:hidden">
       <button
         type="button"
-        class="grid size-10 place-items-center rounded-xs hover:bg-sunk"
+        class="grid size-10 place-items-center rounded-xl hover:bg-sunk"
         :title="$t('receipt.zoomOut')"
         :aria-label="$t('receipt.zoomOut')"
         @click="zoomBy(-ZOOM_STEP)"
@@ -69,7 +71,7 @@ function zoomBy(step: number): void {
       <span class="w-11 text-center text-sm text-muted">{{ Math.round(zoom * 100) }}%</span>
       <button
         type="button"
-        class="grid size-10 place-items-center rounded-xs hover:bg-sunk"
+        class="grid size-10 place-items-center rounded-xl hover:bg-sunk"
         :title="$t('receipt.zoomIn')"
         :aria-label="$t('receipt.zoomIn')"
         @click="zoomBy(ZOOM_STEP)"
@@ -78,7 +80,7 @@ function zoomBy(step: number): void {
       </button>
       <button
         type="button"
-        class="grid size-10 place-items-center rounded-xs hover:bg-sunk"
+        class="grid size-10 place-items-center rounded-xl hover:bg-sunk"
         :title="$t('receipt.rotate')"
         :aria-label="$t('receipt.rotate')"
         @click="turn += QUARTER_TURN"
@@ -90,7 +92,7 @@ function zoomBy(step: number): void {
         :href="url"
         target="_blank"
         rel="noopener"
-        class="grid size-10 place-items-center rounded-xs text-ink bg-none hover:bg-sunk"
+        class="grid size-10 place-items-center rounded-xl text-ink bg-none hover:bg-sunk"
         :title="$t('receipt.newTab')"
         :aria-label="$t('receipt.newTab')"
       >

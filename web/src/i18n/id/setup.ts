@@ -1,6 +1,7 @@
 // Pengaturan pertama setelah disetujui (D43): satu layar, setiap pilihan tetap berupa tombol.
 export default {
   setup: {
+    steps: { label: 'Langkah', signIn: 'Masuk', terms: 'Ketentuan', setup: 'Atur Yosan' },
     kicker: 'Kamu sudah masuk',
     head: 'Atur Yosan',
     intro: 'Empat pilihan singkat. Semuanya bisa diubah nanti di halaman Akun.',
@@ -16,5 +17,9 @@ export default {
     save: 'Simpan',
     saving: 'Menyimpan…',
     later: 'Nanti saja',
+    doneHead: 'Selamat datang',
+    doneNote: 'Semuanya bisa diubah nanti di halaman Akun.',
+    summaryAt: '{state} · {time}',
+    open: 'Buka Yosan',
   },
 }

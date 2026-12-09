@@ -3,16 +3,20 @@
 // with its total and average, and a bar the person can pick to focus the rest of the page
 // on (`selected`, '' for the whole span). Given `yearAgo` (the same span a year earlier),
 // each bar gets last year's beside it in grey, and the total its change from last year;
-// with Both shown, the chart keeps its two directions and leaves last year out.
+// with Both shown, the chart keeps its two directions and leaves last year out. Beside the
+// Batang/Garis switch, Hari/Bulan/Tahun asks the page for another grain (pick-grain): by
+// year, the years side by side.
 import type { Option } from '@/lib/options'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { average, periodSeries } from '@/lib/chart'
-import { periodYearEarlier, type Grain } from '@/lib/dateRange'
+import { GRAINS, periodYearEarlier, type Grain } from '@/lib/dateRange'
 import { percentChange } from '@/lib/highlights'
 import { formatCompact } from '@/lib/money'
 import type { PeriodTotal } from '@/lib/types'
 import PeriodBars, { type BarSeries } from '@/components/PeriodBars.vue'
+import ChartShapeSwitch, { type ChartShape } from '@/components/charts/ChartShapeSwitch.vue'
+import SegmentedControl from '@/components/SegmentedControl.vue'
 
 export type Kind = 'spending' | 'income' | 'both'
 
@@ -25,17 +29,21 @@ const props = defineProps<{
   currency: string
   todayPeriod: string
   yearAgo?: PeriodTotal[] | null
+  grainAsked?: Grain // the grain picked, shown on the switch while its bars load
 }>()
 const selected = defineModel<string>('selected', { required: true })
+const emit = defineEmits<{ 'pick-grain': [grain: Grain] }>()
+const grains = computed(() => GRAINS.map((value) => ({ value, label: t(`range.grains.${value}`) })))
+const shape = ref<ChartShape>('bars') // the Batang/Garis switch
 const { t } = useI18n()
 
-// The design's colours: teal bars, the picked bar in the chart colour (spending) or the
-// positive colour (income); shown together, income is mint.
+// The design's colours (board DesktopWawasan): teal bars, the picked bar in the accent
+// colour (spending) or the income colour; shown together, income is mint.
 const series = computed<BarSeries[]>(() => {
   const spending = {
     values: periodSeries(props.totals, props.periods, 'spending', props.currency),
     color: 'var(--color-teal)',
-    accent: 'var(--chart)',
+    accent: 'var(--color-plum)',
   }
   const income = {
     values: periodSeries(props.totals, props.periods, 'income', props.currency),
@@ -71,13 +79,31 @@ const chartTitle = computed(() =>
 
 <template>
   <section class="flex flex-col gap-2.5">
-    <div class="flex flex-wrap items-baseline justify-between gap-2">
-      <h2 class="m-0 text-xl font-semibold md:text-2xl">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <h2 class="m-0 text-xl md:text-[22px]">
         <span class="md:hidden">{{ kind === 'both' ? $t('common.both') : kindLabel }}</span
         ><span class="max-md:hidden">{{ chartTitle }}</span>
       </h2>
-      <span class="text-[15px] text-muted md:hidden">{{ $t('home.average', { amount: seriesAverage }) }}</span>
-      <i18n-t keypath="insights.total" tag="span" class="text-[15px] text-muted max-md:hidden" scope="global">
+      <span class="ml-auto flex items-center gap-2 md:order-last md:ml-3">
+        <SegmentedControl
+          :model-value="grainAsked ?? grain"
+          :options="grains"
+          :label="$t('range.grain')"
+          dense
+          data-test="chart-grain"
+          @update:model-value="emit('pick-grain', $event)"
+        />
+        <ChartShapeSwitch v-model="shape" />
+      </span>
+      <span class="text-sm text-muted max-md:w-full md:hidden">{{
+        $t('home.average', { amount: seriesAverage })
+      }}</span>
+      <i18n-t
+        keypath="insights.total"
+        tag="span"
+        class="text-[15px] text-muted max-md:hidden md:ml-auto"
+        scope="global"
+      >
         <template #amount
           ><b class="text-ink">{{ seriesTotal }}</b></template
         >
@@ -86,12 +112,12 @@ const chartTitle = computed(() =>
     </div>
     <div v-if="lastYear" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted" data-test="year-legend">
       <span class="flex items-center gap-1.5"
-        ><span class="size-2.5 rounded-xs" :style="{ background: series[0]?.color }" />{{
+        ><span class="size-2.5 rounded-xl" :style="{ background: series[0]?.color }" />{{
           $t('highlights.legend.now')
         }}</span
       >
       <span class="flex items-center gap-1.5"
-        ><span class="size-2.5 rounded-xs bg-(--other)" />{{ $t('highlights.legend.yearAgo') }}</span
+        ><span class="size-2.5 rounded-xl bg-(--other)" />{{ $t('highlights.legend.yearAgo') }}</span
       >
       <span v-if="changeFromLastYear !== null" data-test="year-change">
         {{ changeFromLastYear >= 0 ? '▲' : '▼' }}
@@ -106,6 +132,7 @@ const chartTitle = computed(() =>
       :accent="todayPeriod"
       :series="shownSeries"
       :currency="currency"
+      :shape="shape"
       show-values
       tall
     />
@@ -116,6 +143,7 @@ const chartTitle = computed(() =>
       :grain="grain"
       :accent="todayPeriod"
       :series="shownSeries"
+      :shape="shape"
       compact
     />
     <button v-if="selected" class="w-fit text-[15px] text-plum-ink" data-test="whole-range" @click="selected = ''">

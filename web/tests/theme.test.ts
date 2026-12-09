@@ -1,6 +1,6 @@
-// The MOT theme: the Account page's theme row, what it remembers, and the logo it brings.
-import { mount } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+// The themes (MOT, DUN, DDO, FF4): the Account page's theme row, what it remembers, and the logo.
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import AvaKite from '@/components/AvaKite.vue'
 import StyleRow from '@/components/account/StyleRow.vue'
@@ -13,7 +13,7 @@ function favicon(): HTMLLinkElement {
 beforeEach(() => {
   const icon = document.createElement('link')
   icon.rel = 'icon'
-  icon.href = '/favicon.svg'
+  icon.href = '/favicon-mot.svg'
   document.head.replaceChildren(icon)
 })
 
@@ -23,28 +23,28 @@ afterEach(() => {
 })
 
 describe('the theme', () => {
-  it('is the classic ledger until one is picked', () => {
-    expect(savedStyle()).toBe('ledger')
-    localStorage.setItem('ava-style', 'neon')
-    expect(savedStyle()).toBe('ledger')
-  })
-
-  it('picking MOT marks the page, swaps the icon and is remembered', async () => {
-    const mot = mount(StyleRow).findAll('[role=radio]')[1]!
-    expect(mot.text()).toBe('MOT')
-    await mot.trigger('click')
-    expect(document.documentElement.dataset.style).toBe('mot')
-    expect(favicon().getAttribute('href')).toBe('/favicon-mot.svg')
+  it('is MOT until one is picked, and a browser that had the classic ledger gets MOT', () => {
+    expect(savedStyle()).toBe('mot')
+    localStorage.setItem('ava-style', 'ledger')
     expect(savedStyle()).toBe('mot')
   })
 
-  it('picking Classic again takes the mark off', async () => {
-    localStorage.setItem('ava-style', 'mot')
-    document.documentElement.setAttribute('data-style', 'mot')
-    const classic = mount(StyleRow).findAll('[role=radio]')[0]!
-    await classic.trigger('click')
-    expect(document.documentElement.hasAttribute('data-style')).toBe(false)
-    expect(favicon().getAttribute('href')).toBe('/favicon.svg')
+  it('offers the four themes, MOT first', () => {
+    const names = mount(StyleRow)
+      .findAll('[role=radio]')
+      .map((option) => option.text())
+    expect(names).toEqual(['MOT', 'DUN', 'DDO', 'FF4'])
+  })
+
+  it('picking a theme loads it, then marks the page, swaps the icon and is remembered', async () => {
+    for (const [index, style] of ['dun', 'ddo', 'ff4', 'mot'].entries()) {
+      await mount(StyleRow).findAll('[role=radio]')[(index + 1) % 4]!.trigger('click')
+      await flushPromises() // the theme's tokens load first (lib/themes.ts)
+      await vi.dynamicImportSettled()
+      expect(document.documentElement.dataset.style).toBe(style)
+      expect(favicon().getAttribute('href')).toBe(`/favicon-${style}.svg`)
+      expect(savedStyle()).toBe(style)
+    }
   })
 })
 
@@ -56,5 +56,27 @@ describe('the logo', () => {
       .map((clip) => clip.attributes('id'))
     expect(ids).toHaveLength(2)
     expect(ids[0]).not.toBe(ids[1])
+  })
+})
+
+describe('the sparkling stars', () => {
+  // The theme files as written; Vite's ?raw import reads them as text.
+  const themes = import.meta.glob<string>('../src/theme-*.css', { query: '?raw', import: 'default', eager: true })
+  const fileOf = (style: string): string => themes[`../src/theme-${style}.css`]!
+
+  it('are FF4 only: its page and cover each get an animated tile, in light and dark', () => {
+    expect(fileOf('ff4').match(/--pattern-tile-animated:/g)).toHaveLength(3)
+    expect(fileOf('ff4').match(/--pattern-tile-cover-animated:/g)).toHaveLength(3)
+    for (const style of ['mot', 'dun', 'ddo']) expect(fileOf(style)).not.toContain('-animated:')
+  })
+
+  it('give each of the 36 stars its own slow beat, 6 to 12 seconds', () => {
+    const tile = /--pattern-tile-animated: (url\([^;]+\));/.exec(fileOf('ff4'))![1]!
+    const durations = [...decodeURIComponent(tile).matchAll(/animation-duration:([\d.]+)s/g)].map((match) =>
+      Number(match[1]),
+    )
+    expect(durations).toHaveLength(36)
+    expect(Math.min(...durations)).toBeGreaterThanOrEqual(6)
+    expect(Math.max(...durations)).toBeLessThanOrEqual(12)
   })
 })

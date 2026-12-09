@@ -20,6 +20,7 @@ export interface BarSeries {
   values: number[]
   color: string // every period
   accent: string // the accented period
+  lineColor?: string // the line's colour when drawn as a line (defaults to `color`)
 }
 
 const props = defineProps<{
@@ -34,6 +35,8 @@ const props = defineProps<{
   currency?: string
   labels?: string[]
   titles?: string[]
+  valueTone?: 'neg' | 'pos' // the picked bar's value label: spending or income colour
+  shape?: 'bars' | 'line' // the line: the first series as a dashed line with dots (TrendChart)
 }>()
 const selected = defineModel<string>('selected')
 const { locale } = useI18n()
@@ -48,6 +51,14 @@ const heightClass = computed(() => {
   if (props.compact) return 'h-[110px] gap-[3px]'
   return props.tall ? 'h-[190px] gap-2.5 border-b border-line' : 'h-[120px] gap-1.5 md:gap-2.5'
 })
+// The line's points in a 100-high box, one period 100 wide, centred in its slot.
+const linePoints = computed(() =>
+  (props.series[0]?.values ?? []).map(
+    (value, index) => `${index * 100 + 50},${(100 - (value / top.value) * 100).toFixed(1)}`,
+  ),
+)
+const lineColor = computed(() => props.series[0]?.lineColor ?? props.series[0]?.color ?? 'var(--color-teal)')
+
 function barLabel(period: string, index: number): string {
   if (props.labels) return props.labels[index] ?? ''
   if (index % labelEvery.value !== 0 && accented.value !== period) return ''
@@ -58,30 +69,86 @@ function barLabel(period: string, index: number): string {
 
 <template>
   <div class="flex flex-col gap-1.5">
-    <div class="relative flex items-end" :class="heightClass">
+    <!-- Keyed by its periods, so a new span or grain draws the line again (chart-motion.css);
+         the bars grow in again on their own, keyed by period. -->
+    <div
+      v-if="shape === 'line'"
+      :key="periods.join()"
+      class="cs-reveal relative border-b border-line"
+      :class="heightClass"
+      role="img"
+      :aria-label="titles?.join(', ')"
+    >
+      <svg
+        :viewBox="`0 0 ${periods.length * 100} 100`"
+        preserveAspectRatio="none"
+        class="absolute inset-0 size-full overflow-visible"
+        aria-hidden="true"
+      >
+        <path
+          class="cs-area"
+          :d="`M${linePoints.join(' L')} L${periods.length * 100 - 50},100 L50,100 Z`"
+          :fill="lineColor"
+          fill-opacity="0.12"
+        />
+        <path
+          :d="`M${linePoints.join(' L')}`"
+          fill="none"
+          :stroke="lineColor"
+          stroke-width="3.5"
+          vector-effect="non-scaling-stroke"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-dasharray="9 8"
+        />
+      </svg>
       <span
         v-if="average"
-        class="absolute inset-x-0 border-t border-dashed border-muted opacity-60"
+        class="absolute inset-x-0 border-t-2 border-dashed border-plum"
+        :style="{ bottom: percent(average) }"
+      />
+      <span
+        v-for="(value, index) in series[0]?.values ?? []"
+        :key="index"
+        class="absolute size-[7px] -translate-x-1/2 translate-y-1/2 rounded-full shadow-[0_0_0_2px_var(--card)]"
+        :style="{
+          left: `${((index + 0.5) / periods.length) * 100}%`,
+          bottom: percent(value),
+          background: accented === periods[index] ? (series[0]?.accent ?? lineColor) : lineColor,
+        }"
+      />
+    </div>
+    <div v-else class="cs-bars relative flex items-end" :class="heightClass">
+      <span
+        v-if="average"
+        class="absolute inset-x-0 border-t-[1.5px] border-dashed border-muted opacity-50"
         :style="{ bottom: percent(average) }"
       />
       <button
         v-for="(month, index) in periods"
         :key="month"
-        class="flex h-full flex-1 flex-col items-center justify-end gap-1 rounded-t-xs transition-colors duration-(--dur-ui)"
+        type="button"
+        class="flex h-full flex-1 flex-col items-center justify-end gap-1 rounded-t-xl transition-colors duration-(--dur-ui)"
         :class="selected !== undefined && selected === month ? 'bg-sunk' : ''"
+        :style="{ '--i': index + 1 }"
         :disabled="selected === undefined"
         :aria-pressed="selected === month"
         :aria-label="titles?.[index] ?? periodTitle(month, grain, lang)"
         @click="selected = month"
       >
-        <span v-if="showValues && !compact && selected === month" class="text-xs font-semibold whitespace-nowrap">
+        <b
+          v-if="showValues && !compact && selected === month"
+          class="text-xs whitespace-nowrap"
+          :class="valueTone === 'pos' ? 'text-pos' : 'text-neg'"
+        >
           {{ formatCompact(series[0]?.values[index] ?? 0, currency) }}
-        </span>
-        <span class="flex h-full items-end gap-0.5" :class="compact ? 'w-full' : 'w-[72%]'">
+        </b>
+        <span class="flex h-full items-end gap-[3px]" :class="compact ? 'w-full' : 'w-[72%]'">
           <span
             v-for="(s, k) in series"
             :key="k"
-            class="flex-1 rounded-t-xs transition-[height,background-color] duration-[400ms] ease-pen"
+            class="cs-bar flex-1 transition-[height,background-color] duration-[400ms] ease-pen"
+            :class="series.length > 1 ? 'rounded-t-[5px]' : compact ? 'rounded-t-md' : 'rounded-t-lg'"
             :style="{ height: percent(s.values[index] ?? 0), background: accented === month ? s.accent : s.color }"
           />
         </span>
@@ -92,7 +159,7 @@ function barLabel(period: string, index: number): string {
         v-for="(month, index) in periods"
         :key="month"
         class="flex-1 text-center text-xs"
-        :class="accented === month ? 'font-semibold text-ink' : 'text-muted'"
+        :class="accented === month ? 'font-bold text-ink' : 'text-muted'"
       >
         {{ barLabel(month, index) }}
       </span>

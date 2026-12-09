@@ -84,7 +84,7 @@ const picked = computed<DayRange | null>({
     <div class="flex items-center justify-between">
       <button
         type="button"
-        class="grid size-10 place-items-center rounded-xs hover:bg-sunk"
+        class="grid size-10 place-items-center rounded-xl hover:bg-sunk"
         :aria-label="t('range.previous')"
         @click="view = shifted(view, -1)"
       >
@@ -93,7 +93,7 @@ const picked = computed<DayRange | null>({
       <span v-if="anchor" class="text-sm text-muted" role="status">{{ t('range.pickEnd') }}</span>
       <button
         type="button"
-        class="grid size-10 place-items-center rounded-xs hover:bg-sunk"
+        class="grid size-10 place-items-center rounded-xl hover:bg-sunk"
         :aria-label="t('range.next')"
         @click="view = shifted(view, 1)"
       >

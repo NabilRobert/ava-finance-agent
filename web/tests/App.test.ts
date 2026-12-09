@@ -12,12 +12,33 @@ vi.mock('@/lib/api', async (original) => ({
   postJson: vi.fn(),
 }))
 
+// Proses Yosan with nothing in it: the Admin page reads the last 7 days on a desktop.
+const QUIET_WEEK = {
+  since: '2026-12-02T00:00:00Z',
+  spend_cap_usd: 5,
+  summary: {
+    requests: [],
+    refusals: {},
+    cost_microusd: 0,
+    spent_today_microusd: 0,
+    answer_median_ms: null,
+    cache_hits: 0,
+    asks: 0,
+    grades: [],
+    feedback: {},
+  },
+  requests: [],
+  people: [],
+  traces_url: null,
+}
+
 function signedIn(me: Partial<Me>): void {
   vi.mocked(api.getJson).mockImplementation(async (path: string) => {
     if (path === '/api/me') return { bot_username: 'ava_bot', bot_id: '42', ...me }
     if (path === '/api/businesses') return { businesses: [] }
     if (path === '/api/admin/approvals') return { users: [], businesses: [], members: [] }
     if (path === '/api/admin/people') return { people: [], newest_version: 4 }
+    if (path === '/api/admin/activity') return QUIET_WEEK
     return { entries: [], totals_minor_units: {}, is_truncated: false, since: '2026-01-01', months: [] }
   })
 }
@@ -121,5 +142,40 @@ describe('what a visitor sees', () => {
   it('a non-admin who opens the console is sent home', async () => {
     const { router } = await open({ signed_in: true, status: 'approved', is_admin: false }, '/admin')
     expect(router.currentRoute.value.path).toBe('/')
+  })
+})
+
+describe('while a deletion is pending', () => {
+  const PENDING: Partial<Me> = { signed_in: true, status: 'approved', delete_after: '2026-12-12T05:00:00Z' }
+
+  it('sends every page to Account, where the undo is', async () => {
+    const { router } = await open(PENDING, '/entries')
+    expect(router.currentRoute.value.name).toBe('account')
+  })
+
+  it('does not ask for the businesses, which Yosan refuses meanwhile', async () => {
+    await open(PENDING)
+    expect(vi.mocked(api.getJson).mock.calls.map(([path]) => path)).not.toContain('/api/businesses')
+  })
+})
+
+describe('when Yosan cannot be reached', () => {
+  it('says so, and "Coba lagi" tries again', async () => {
+    signedIn({ signed_in: false })
+    const answer = vi.mocked(api.getJson).getMockImplementation()!
+    let isFirstLook = true
+    vi.mocked(api.getJson).mockImplementation(async (path: string) => {
+      if (path !== '/api/me' || !isFirstLook) return answer(path)
+      isFirstLook = false
+      throw new TypeError('Failed to fetch')
+    })
+    const router = createAvaRouter(createMemoryHistory())
+    await router.push('/')
+    const app = mount(App, { global: { plugins: [router] } })
+    await flushPromises()
+    expect(app.text()).toContain("can't be reached")
+    await app.get('[role=alert] button').trigger('click')
+    await flushPromises()
+    expect(app.text()).toContain('Sign in with Telegram')
   })
 })

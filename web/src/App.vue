@@ -3,10 +3,11 @@
 // first setup once approved (D43), or Ava's pages; /terms shows the agreement to anyone.
 // The admin also gets the Admin page, even while their own account waits, so they
 // can approve themselves (D23). A page someone may not open sends them to their landing.
+// While their deletion is pending, Yosan uses none of their data, so every page but
+// Account (with the undo) and the terms sends them to Account.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { PAGES, landingFor, mayOpen, type Viewer } from '@/lib/pages'
-import { usePageTurn } from '@/lib/pageTurn'
 import { loadMe, session } from '@/lib/session'
 import { signinTokenFrom } from '@/lib/signin'
 import AppShell from '@/layout/AppShell.vue'
@@ -21,7 +22,6 @@ import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
 const route = useRoute()
 const router = useRouter()
 const loadFailed = ref(false)
-const turn = usePageTurn(router)
 
 const viewer = computed<Viewer>(() => ({
   isApproved: session.me?.status === 'approved',
@@ -46,19 +46,27 @@ async function dropSigninLinkIfSignedIn(): Promise<void> {
   if (session.me?.signed_in && signinTokenFrom(route.hash)) await router.replace({ hash: '' })
 }
 
+const PAGES_WHILE_DELETING = ['account', TERMS]
+
 function keepToAllowedPages(): void {
   if (!session.me?.signed_in || !hasPages.value) return
+  if (session.me.delete_after && !PAGES_WHILE_DELETING.includes(String(route.name))) {
+    void router.replace('/account')
+    return
+  }
   const page = PAGES.find((candidate) => candidate.name === route.name)
   if (page && !mayOpen(page, viewer.value)) void router.replace(landingFor(viewer.value))
 }
 
 onMounted(refresh)
-watch([() => route.name, viewer], keepToAllowedPages)
+watch([() => route.name, viewer, () => session.me?.delete_after], keepToAllowedPages)
 </script>
 
 <template>
   <TermsPage v-if="route.name === TERMS" />
-  <WelcomeLayout v-else-if="loadFailed"><GateNote kind="unreachable" :text="$t('common.unreachable')" /></WelcomeLayout>
+  <WelcomeLayout v-else-if="loadFailed"
+    ><GateNote kind="unreachable" :text="$t('common.unreachable')" can-retry @retry="refresh"
+  /></WelcomeLayout>
   <WelcomeLayout v-else-if="!session.me"
     ><p class="m-0 text-lg text-muted italic" role="status">{{ $t('signin.loading') }}</p></WelcomeLayout
   >
@@ -80,9 +88,7 @@ watch([() => route.name, viewer], keepToAllowedPages)
   <WelcomeLayout v-else-if="!hasPages"><GateNote kind="declined" :text="$t('signin.declined')" /></WelcomeLayout>
   <AppShell v-else :viewer="viewer" @signed-out="refresh">
     <RouterView v-slot="{ Component, route: shown }">
-      <Transition :name="turn" mode="out-in">
-        <component :is="Component" :key="shown.path" @signed-out="refresh" @decided="refresh" />
-      </Transition>
+      <component :is="Component" :key="shown.path" @signed-out="refresh" @decided="refresh" />
     </RouterView>
   </AppShell>
 </template>

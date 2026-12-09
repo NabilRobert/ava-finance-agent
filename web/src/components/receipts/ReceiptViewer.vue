@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // An entry's receipts, one at a time: a drawer on a desktop (tabs, zoom, Unduh, Ganti,
-// Hapus), the whole screen on a phone (swipe or the dots, Unduh, Bagikan, Lihat catatan).
+// Hapus), the whole screen on a phone (board ReceiptViewer: the entry's category icon and a
+// count pill up top, the photo in an inset frame, swipe or the dots, Unduh, Bagikan, Lihat
+// catatan).
 // Only the owner opens them, and Ava never reads them (D18, D32).
 import { ArrowLeft, FileText, Image, Lock, Plus, X } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
@@ -19,10 +21,13 @@ import {
   withinLimits,
 } from '@/lib/receipts'
 import type { Entry, Receipt } from '@/lib/types'
+import CategoryIcon from '@/components/CategoryIcon.vue'
+import ConfirmBox from '@/components/ConfirmBox.vue'
 import OverlayPanel from '@/components/OverlayPanel.vue'
 import FilePick from './FilePick.vue'
 import ReceiptPreview from './ReceiptPreview.vue'
 import ReceiptSave from './ReceiptSave.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 const SWIPE_PIXELS = 40
 
@@ -88,11 +93,12 @@ function swiped(event: TouchEvent): void {
   <OverlayPanel
     :label="$t('receipt.kicker', { n: receipts.length })"
     width="md:w-[480px]"
-    tone="bg-sunk"
+    tone="bg-card"
+    top="top-10"
     @close="emit('close')"
   >
     <div v-if="shown" class="flex min-h-full flex-col">
-      <header class="flex items-start gap-2 px-2 pt-2 md:gap-3 md:px-6 md:pt-6 md:pb-4">
+      <header class="flex items-center gap-2 pt-2.5 pr-4 pb-3 pl-2 md:items-start md:gap-3 md:px-6 md:pt-6 md:pb-4">
         <button
           type="button"
           class="grid size-11 shrink-0 place-items-center md:hidden"
@@ -101,17 +107,21 @@ function swiped(event: TouchEvent): void {
         >
           <ArrowLeft class="size-5" aria-hidden="true" />
         </button>
-        <div class="flex min-w-0 flex-1 flex-col gap-0.5 max-md:pt-1">
+        <CategoryIcon class="md:hidden" :category="entry.category" size="picker" />
+        <div class="flex min-w-0 flex-1 flex-col md:gap-0.5">
           <span class="kicker max-md:hidden">{{ $t('receipt.kicker', { n: receipts.length }) }}</span>
-          <span class="truncate text-lg font-semibold md:text-[26px]">{{ entry.transaction_name }}</span>
+          <span class="truncate text-lg font-bold md:text-[26px] md:font-semibold">{{ entry.transaction_name }}</span>
           <span class="text-[13px] text-muted md:text-[15px]"
             >{{ entry.category ?? t('move.noCategory') }} · {{ shortDate(entry.occurred_on, lang) }} ·
             {{ formatMoney(entry.amount_minor, entry.currency) }}</span
           >
         </div>
+        <span class="shrink-0 rounded-xl bg-sunk px-2.5 py-[5px] text-xs font-bold text-muted md:hidden">{{
+          $t('receipt.kicker', { n: receipts.length })
+        }}</span>
         <button
           type="button"
-          class="-mt-1.5 -mr-2.5 grid size-11 shrink-0 place-items-center rounded-xs text-muted hover:bg-sunk max-md:hidden"
+          class="-mt-1.5 -mr-2.5 grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-sunk max-md:hidden"
           :aria-label="$t('edit.close')"
           @click="emit('close')"
         >
@@ -124,7 +134,7 @@ function swiped(event: TouchEvent): void {
           :key="receipt.attachment_id"
           type="button"
           role="tab"
-          class="flex h-10 items-center gap-2 rounded-xs px-3 text-sm whitespace-nowrap"
+          class="flex h-10 items-center gap-2 rounded-xl px-3 text-sm whitespace-nowrap"
           :class="at === index ? 'border-2 border-brand-ink' : 'border border-line text-muted hover:bg-sunk'"
           :aria-selected="at === index"
           @click="index = at"
@@ -135,7 +145,7 @@ function swiped(event: TouchEvent): void {
         <FilePick
           v-if="receipts.length < MAX_RECEIPTS"
           multiple
-          class="grid size-10 place-items-center rounded-xs border border-dashed border-line text-muted hover:bg-sunk"
+          class="grid size-10 place-items-center rounded-xl border border-dashed border-line text-muted hover:bg-sunk"
           :title="$t('receipt.add')"
           @picked="add"
         >
@@ -143,7 +153,7 @@ function swiped(event: TouchEvent): void {
         </FilePick>
       </div>
       <div
-        class="flex min-h-0 flex-1 flex-col md:px-6"
+        class="flex min-h-0 flex-1 flex-col px-4 md:px-6"
         @touchstart.passive="touchStartX = $event.touches[0]?.clientX ?? 0"
         @touchend="swiped"
       >
@@ -157,7 +167,7 @@ function swiped(event: TouchEvent): void {
           v-for="(receipt, at) in receipts"
           :key="receipt.attachment_id"
           type="button"
-          class="h-1 rounded-xs"
+          class="h-1 rounded-xl"
           :class="at === index ? 'w-[18px] bg-ink' : 'w-1.5 bg-line'"
           :aria-label="$t('receipt.name', { n: at + 1 })"
           @click="index = at"
@@ -167,28 +177,14 @@ function swiped(event: TouchEvent): void {
         }}</span>
       </div>
       <ReceiptSave :entry="entry" :receipt="shown" :business-id="businessId" @edit="emit('edit')">
-        <div
+        <ConfirmBox
           v-if="isConfirming"
-          class="flex flex-col gap-2.5 rounded-xs border-l-[3px] border-neg bg-sunk p-3"
-          role="alertdialog"
-        >
-          <span class="text-sm">{{ $t('receipt.confirmDelete') }}</span>
-          <div class="flex gap-2">
-            <button
-              type="button"
-              class="btn btn-danger h-10"
-              :disabled="isSending"
-              :aria-busy="isSending"
-              data-test="confirm-delete-receipt"
-              @click="remove(shown)"
-            >
-              {{ $t('receipt.delete') }}
-            </button>
-            <button type="button" class="btn btn-quiet h-10" @click="isConfirming = false">
-              {{ $t('edit.cancel') }}
-            </button>
-          </div>
-        </div>
+          :message="$t('receipt.confirmDelete')"
+          :confirm-label="$t('receipt.delete')"
+          :busy="isSending"
+          @confirm="remove(shown)"
+          @cancel="isConfirming = false"
+        />
         <div v-else class="flex items-center justify-between gap-3 text-sm text-muted">
           <span>{{
             $t('receipt.meta', {
@@ -204,7 +200,7 @@ function swiped(event: TouchEvent): void {
             </button>
           </span>
         </div>
-        <p v-if="problem" class="m-0 text-sm text-neg" role="alert">{{ problem }}</p>
+        <ProblemNote v-if="problem" :text="problem" />
         <span class="flex items-center gap-2 text-[13px] text-muted">
           <Lock class="size-3.5 shrink-0" aria-hidden="true" />{{
             businessId ? $t('receipt.onlyMembers') : $t('receipt.onlyYou')

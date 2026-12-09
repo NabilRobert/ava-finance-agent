@@ -1,16 +1,36 @@
 <script setup lang="ts">
-// A short list of entries; each row can carry an extra button (attaching a receipt).
+// A short list of entries (component sheet: EntryRow); each row can carry an extra button
+// (attaching a receipt). byDay groups them under the day's heading ("Senin, 7 Desember"),
+// and each row then shows only its time.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { dayHeading } from '@/lib/dates'
+import type { Lang } from '@/lib/preferences'
 import type { Entry } from '@/lib/types'
 import EntryRow from './EntryRow.vue'
 
-defineProps<{ entries: Entry[] }>()
+const props = defineProps<{ entries: Entry[]; byDay?: boolean }>()
+const { locale } = useI18n()
+// The entries in their order, with a heading before the first of each day when grouped.
+const rows = computed(() =>
+  props.entries.map((entry, index) => ({
+    entry,
+    heading:
+      props.byDay && entry.occurred_on !== props.entries[index - 1]?.occurred_on
+        ? dayHeading(locale.value as Lang, entry.occurred_on)
+        : '',
+  })),
+)
 </script>
 
 <template>
   <ul class="m-0 list-none p-0">
-    <EntryRow v-for="entry in entries" :key="entry.entry_id" :entry="entry">
-      <slot :entry="entry" />
-    </EntryRow>
+    <template v-for="row in rows" :key="row.entry.entry_id">
+      <li v-if="row.heading" class="mt-2 mb-0.5 text-xs font-semibold text-muted first:mt-1.5">{{ row.heading }}</li>
+      <EntryRow :entry="row.entry" :time-only="byDay">
+        <slot :entry="row.entry" />
+      </EntryRow>
+    </template>
     <li v-if="!entries.length" class="py-6 text-muted">{{ $t('entries.empty') }}</li>
   </ul>
 </template>

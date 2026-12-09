@@ -4,7 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import * as api from '@/lib/api'
-import { readAgreement, spansOf } from '@/lib/agreement'
+import { headingId, outlineOf, readAgreement, spansOf } from '@/lib/agreement'
 import App from '@/App.vue'
 import AgreementScreen from '@/components/agreement/AgreementScreen.vue'
 import { createAvaRouter } from '@/router'
@@ -190,5 +190,59 @@ describe('accepting and declining', () => {
     expect(api.postJson).not.toHaveBeenCalled()
     expect(view.text()).toContain('your data stays as it is')
     expect(view.text()).toContain('Delete my data')
+  })
+})
+
+describe("the terms' table of contents", () => {
+  const TERMS = [
+    '# Ketentuan Yosan',
+    '## Bagian 1: Ketentuan penggunaan',
+    '### Apa itu Yosan',
+    'Teks.',
+    '### Hukum',
+    '## Bagian 2: Pemberitahuan privasi',
+    '### Hak Anda',
+  ].join('\n')
+
+  it('lists each part with its sections, leaving out the title', () => {
+    expect(outlineOf(TERMS)).toEqual([
+      {
+        id: 'bagian-1-ketentuan-penggunaan',
+        text: 'Bagian 1: Ketentuan penggunaan',
+        sections: [
+          { id: 'apa-itu-yosan', text: 'Apa itu Yosan' },
+          { id: 'hukum', text: 'Hukum' },
+        ],
+      },
+      {
+        id: 'bagian-2-pemberitahuan-privasi',
+        text: 'Bagian 2: Pemberitahuan privasi',
+        sections: [{ id: 'hak-anda', text: 'Hak Anda' }],
+      },
+    ])
+  })
+
+  it('makes anchors from Japanese headings too', () => {
+    expect(headingId('第1部：利用規約')).toBe('第1部-利用規約')
+  })
+})
+
+describe('the agreement in short', () => {
+  it('shows the six parts for the version they were written for', async () => {
+    const view = await screen(true, 5)
+    expect(view.findAll('[data-test=agreement-summary] h2')).toHaveLength(6)
+    expect(view.get('[data-test=agreement-text]').text()).not.toContain('Photos never go to a model.')
+  })
+
+  it('keeps the full text a tap away', async () => {
+    const view = await screen(true, 5)
+    await view.get('[data-test=full-text]').trigger('click')
+    expect(view.get('[data-test=agreement-text]').text()).toContain('Photos never go to a model.')
+  })
+
+  it('shows only the full text for another version, which the parts do not read', async () => {
+    const view = await screen(true, 6)
+    expect(view.find('[data-test=agreement-summary]').exists()).toBe(false)
+    expect(view.find('[data-test=full-text]').exists()).toBe(false)
   })
 })

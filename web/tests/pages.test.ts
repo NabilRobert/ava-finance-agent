@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { slicesOf, toggled, totalsByCategory } from '@/lib/categories'
-import { lastDayOf, monthRange, shortDate } from '@/lib/month'
+import { lastDayOf, shortDate } from '@/lib/month'
 import { PAGES, landingFor, pagesFor } from '@/lib/pages'
 import type { Entry } from '@/lib/types'
 
@@ -70,11 +70,6 @@ describe('spending by category', () => {
 describe('months', () => {
   it('knows the last day, leap years included', () => {
     expect(lastDayOf('2028-02')).toBe('2028-02-29')
-  })
-
-  it('turns a month into date filters, and no month into none', () => {
-    expect(monthRange('2026-12')).toEqual({ date_from: '2026-12-01', date_to: '2026-12-31' })
-    expect(monthRange('')).toEqual({ date_from: null, date_to: null })
   })
 })
 

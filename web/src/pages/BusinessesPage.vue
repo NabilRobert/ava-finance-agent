@@ -1,81 +1,73 @@
 <script setup lang="ts">
-// Businesses (D23): make one (it waits for the admin), the person's businesses with
-// their status and invite links, and how businesses work.
+// Businesses (D23; boards Businesses, BusinessesAdmin, BusinessesEmpty, BusinessesSuccess,
+// DesktopBusinesses, DesktopBusinessesUser, DesktopBusinessesError): the admin makes one on
+// the brand card (it waits for approval), everyone else reads why they can't yet; then the
+// person's businesses in one card, the one just made dropping in at the top. On a desktop,
+// how businesses work sits in a card beside them.
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { postJson } from '@/lib/api'
-import { failureMessage } from '@/lib/failure'
 import { loadBusinesses, session } from '@/lib/session'
+import type { Business } from '@/lib/types'
+import BusinessCreate from '@/components/businesses/BusinessCreate.vue'
 import BusinessRow from '@/components/businesses/BusinessRow.vue'
-import SectionHead from '@/components/SectionHead.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import NoteBox from '@/components/NoteBox.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 import StepList from '@/components/StepList.vue'
 
 const { t } = useI18n()
-const name = ref('')
 // Making a business is the admin's alone for now; the server refuses anyone else too.
 const isAdmin = computed(() => session.me?.is_admin === true)
-const note = ref('')
+const problem = ref('')
+const newId = ref('')
 const steps = computed(() =>
   (['make', 'invite', 'switch'] as const).map((step) => ({
     title: t(`businesses.steps.${step}`),
     note: t(`businesses.steps.${step}Note`),
   })),
 )
+// The business just made first, so it lands where the person is looking.
+const businesses = computed<Business[]>(() => {
+  const made = session.businesses.filter((business) => business.business_id === newId.value)
+  return [...made, ...session.businesses.filter((business) => business.business_id !== newId.value)]
+})
 
-async function create(): Promise<void> {
-  try {
-    await postJson('/api/businesses', { name: name.value })
-    name.value = ''
-    note.value = t('businesses.made')
-    await loadBusinesses()
-  } catch (error) {
-    note.value = failureMessage(error, 'businesses.failed')
-  }
+async function created(businessId: string): Promise<void> {
+  newId.value = businessId
+  await loadBusinesses()
 }
 
 onMounted(loadBusinesses)
 </script>
 
 <template>
-  <div class="grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-11">
-    <div class="flex flex-col gap-7">
-      <p v-if="!isAdmin" class="m-0 text-sm text-muted">{{ $t('businesses.adminOnly') }}</p>
-      <section v-else class="flex flex-col gap-2.5">
-        <span class="kicker max-md:hidden">{{ $t('businesses.make') }}</span>
-        <form class="flex gap-2" @submit.prevent="create">
-          <input
-            v-model="name"
-            class="field min-w-0 flex-1 max-md:hidden"
-            :placeholder="$t('businesses.namePlaceholder')"
-            :aria-label="$t('businesses.make')"
-          />
-          <input
-            v-model="name"
-            class="field min-w-0 flex-1 md:hidden"
-            :placeholder="$t('businesses.namePlaceholderShort')"
-            :aria-label="$t('businesses.make')"
-          />
-          <button class="btn btn-primary" :disabled="!name.trim()">{{ $t('businesses.makeIt') }}</button>
-        </form>
-        <span class="text-sm text-muted max-md:hidden">{{ note || $t('businesses.approvalNote') }}</span>
-        <span v-if="note" class="text-sm md:hidden" role="status">{{ note }}</span>
-      </section>
-      <section class="flex flex-col gap-2.5">
-        <SectionHead :title="$t('businesses.yours')" />
-        <ul class="m-0 list-none overflow-hidden rounded-xs border border-line bg-card p-0">
+  <div class="grid items-start gap-[22px] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-10">
+    <div class="flex flex-col gap-[22px] md:gap-7">
+      <BusinessCreate v-if="isAdmin" @created="created" />
+      <NoteBox
+        v-else
+        kind="info"
+        :text="$t('businesses.adminOnly')"
+        class="rounded-[20px] text-muted md:rounded-3xl md:px-[22px] md:py-[18px] md:text-[15px]"
+      />
+      <section class="flex flex-col gap-2.5 md:gap-3">
+        <h2 class="m-0 text-[21px] md:text-[22px]">{{ $t('businesses.yours') }}</h2>
+        <ProblemNote v-if="problem" :text="problem" />
+        <ul v-if="businesses.length" class="card m-0 list-none overflow-hidden rounded-[22px] p-0 md:rounded-3xl">
           <BusinessRow
-            v-for="business in session.businesses"
+            v-for="business in businesses"
             :key="business.business_id"
             :business="business"
-            @problem="note = $event"
+            :is-new="business.business_id === newId"
+            @problem="problem = $event"
           />
-          <li v-if="!session.businesses.length" class="px-[18px] py-4 text-muted">{{ $t('businesses.none') }}</li>
         </ul>
+        <EmptyState v-else :title="$t('businesses.none')" />
       </section>
     </div>
-    <section class="flex flex-col gap-4 self-start max-md:hidden">
-      <span class="kicker">{{ $t('businesses.how') }}</span>
-      <StepList :steps="steps" />
+    <section class="card flex flex-col gap-[18px] p-6 max-md:hidden">
+      <h2 class="kicker m-0">{{ $t('businesses.how') }}</h2>
+      <StepList :steps="steps" roomy />
     </section>
   </div>
 </template>

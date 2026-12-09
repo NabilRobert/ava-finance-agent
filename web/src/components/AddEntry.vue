@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // Adding an entry: written the way you'd say it ("kopi 35rb", read by Ava's rules) or
 // typed into the form. Either way the answer is a draft, which the page shows (D20).
-// On a phone only one of the two shows at a time, as in the design.
+// On a phone only one of the two shows at a time, as in the design. The written form is a
+// brand card on a phone (board Add) and a bordered card on a desktop (board DesktopAdd).
 import type { Option } from '@/lib/options'
-import { Paperclip } from 'lucide-vue-next'
+import { ArrowRight, Paperclip } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { postJson } from '@/lib/api'
@@ -14,6 +15,7 @@ import BusyLabel from './BusyLabel.vue'
 import NoteBox, { type NoteKind } from './NoteBox.vue'
 import SegmentedControl from './SegmentedControl.vue'
 import EntryForm from './add/EntryForm.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 const WHY_NOT_A_DRAFT: Record<string, { kind: NoteKind; key: string }> = {
   not_an_entry: { kind: 'question', key: 'add.notEntry' },
@@ -85,42 +87,55 @@ function pick(event: Event): void {
       :label="$t('add.write')"
       stretch
     />
-    <form class="flex flex-col gap-2.5" :class="mode === 'form' ? 'max-md:hidden' : ''" @submit.prevent="fromMessage">
-      <label for="entry-text" class="kicker max-md:sr-only">{{ $t('add.write') }}</label>
-      <div class="flex gap-2 md:flex-col md:gap-2.5">
+    <form
+      class="flex flex-col gap-2.5 max-md:rounded-3xl max-md:bg-pattern-brand max-md:p-4 max-md:text-on-brand"
+      :class="mode === 'form' ? 'max-md:hidden' : ''"
+      @submit.prevent="fromMessage"
+    >
+      <label for="entry-text" class="kicker max-md:text-on-brand-muted!">{{ $t('add.write') }}</label>
+      <div class="flex flex-col gap-2.5 md:card md:gap-3 md:border-2 md:border-brand md:px-4 md:pt-4 md:pb-3">
         <textarea
           id="entry-text"
           v-model="message"
           rows="2"
-          class="min-w-0 flex-1 resize-none rounded-xs border-2 border-brand-ink bg-card text-ink caret-plum placeholder:text-muted focus:outline-none max-md:h-12 max-md:px-3.5 max-md:py-2.5 max-md:text-[17px] md:min-h-20 md:px-4 md:py-3.5 md:text-[22px]"
-          placeholder="kopi 35rb"
+          class="min-w-0 resize-none text-ink caret-plum placeholder:text-muted focus:outline-none max-md:h-16 max-md:rounded-2xl max-md:border-2 max-md:border-gold max-md:bg-card max-md:px-3.5 max-md:py-3 max-md:text-[17px] md:min-h-16 md:bg-transparent md:px-1 md:py-0.5 md:text-[22px]"
+          :placeholder="$t('common.exampleEntry')"
           @keydown.enter.exact.prevent="fromMessage"
         />
-        <div class="flex items-center gap-2">
-          <label class="btn btn-quiet h-[46px] cursor-pointer max-md:hidden">
-            <Paperclip class="size-[18px]" aria-hidden="true" />{{
+        <div class="flex items-center gap-2.5">
+          <label
+            class="flex shrink-0 cursor-pointer items-center gap-2 rounded-2xl border px-3.5 text-sm font-semibold max-md:h-[46px] max-md:border-on-brand/35 max-md:bg-on-brand/10 md:h-[42px] md:rounded-[14px] md:border-line md:bg-page"
+          >
+            <Paperclip class="size-[18px]" aria-hidden="true" />
+            <span class="max-w-40 truncate">{{
               files.length === 1
                 ? files[0]?.name
                 : files.length
                   ? $t('receipt.ready', { n: files.length })
                   : $t('add.pickFile')
-            }}
+            }}</span>
             <input type="file" accept="image/*,application/pdf" multiple class="sr-only" @change="pick" />
           </label>
-          <span class="flex-1 text-sm text-muted italic max-md:hidden">{{ $t('add.example') }}</span>
-          <button class="btn btn-primary max-md:h-12 md:h-[46px]" :disabled="isReading" :aria-busy="isReading">
+          <span class="flex-1 text-[13px] text-muted italic max-md:hidden">{{ $t('add.example') }}</span>
+          <button
+            class="btn max-md:btn-plum max-md:flex-1 md:btn-primary md:h-11 md:rounded-[14px] md:px-5"
+            :disabled="isReading"
+            :aria-busy="isReading"
+          >
             <BusyLabel :busy="isReading" :label="$t('add.add')" :busy-label="$t('loading.reading')" />
+            <ArrowRight class="size-[18px] max-md:hidden" aria-hidden="true" />
           </button>
         </div>
       </div>
-      <button type="button" class="w-fit text-[15px] text-plum-ink md:hidden" @click="mode = 'form'">
-        {{ $t('add.orForm') }}
-      </button>
+      <div class="flex items-center justify-between gap-3 text-[13px] md:hidden">
+        <button type="button" class="font-bold text-gold" @click="mode = 'form'">{{ $t('add.orForm') }}</button>
+        <span class="truncate text-on-brand-muted italic">{{ $t('add.example') }}</span>
+      </div>
     </form>
-    <p v-if="fileProblem" class="m-0 text-sm text-neg" role="alert">{{ $t(fileProblem) }}</p>
+    <ProblemNote v-if="fileProblem" :text="$t(fileProblem)" />
     <NoteBox v-if="note" :kind="note.kind" :text="note.text" data-test="note" />
     <section
-      class="flex flex-col gap-3 md:border-t md:border-line md:pt-[18px]"
+      class="flex flex-col gap-3.5 md:card md:px-6 md:py-[22px]"
       :class="mode === 'write' ? 'max-md:hidden' : ''"
     >
       <span class="kicker max-md:hidden">{{ $t('add.orForm') }}</span>

@@ -1,124 +1,105 @@
 @import 'tailwindcss';
 @import './motion.css';
-@import './page-turn.css';
+@import './chart-motion.css';
+@import './interaction.css';
 @import './drawer.css';
 @import './pattern.css';
-@import './theme-mot.css';
+@import './theme-mot.css'; /* the others load when picked: lib/themes.ts */
 
 /*
-  Ava's look ("a quiet ledger, set in type"): one serif, 2px corners, and the
-  palette's five colours with the tokens the design adds. Components use these
-  names only (bg-brand, text-ink, border-line…), never a colour of their own.
-
-  Light and dark follow the device, unless the person picks one on the Account
-  page: that sets data-theme on <html>, which wins over the device setting.
-  The Account page can also pick the MOT theme (data-style="mot"), which gives
-  these tokens other values in theme-mot.css; its rules are more specific, so
-  they win over the ones below even though they're imported first.
+  Yosan's look: four themes (MOT, DUN, DDO, FF4), each with light and dark, set by one switch.
+  The Account page sets data-style on <html> (MOT when there is none) and data-theme for light
+  or dark (none follows the device). Each theme-<name>.css sets only token values: colours,
+  the display, label and wordmark fonts, and the pattern tile. Components use these names
+  only (bg-brand, text-ink, font-display…), never a colour or a font of their own.
+  Body text is Plus Jakarta Sans in every theme.
 */
 @theme {
-  --font-sans: 'Source Serif 4', ui-serif, Georgia, serif;
-  --color-brand: #0c5776; /* primary buttons, the active page, the month card */
-  --color-teal: #59a19f; /* bars, chart fills */
-  --color-mint: #a7f6d8; /* income markers, income on the month card */
-  --color-blush: #f9cbcb; /* spending markers */
-  --color-plum: #776e9a; /* the accent: the + button, "Tambah catatan" */
-  --color-ledge-brand: #07384d; /* the stamp ledge under brand buttons */
-  --color-ledge-plum: #4e4770;
+  /* Plus Jakarta Sans has no Japanese: a Japanese sans follows it (D41). */
+  --font-sans: 'Plus Jakarta Sans', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Alfa Slab One', var(--font-sans); /* headings, big amounts */
+  --font-label: 'Oswald', var(--font-sans); /* the small capitals */
+  --font-mark: 'Bangers', var(--font-sans); /* the "Yosan" wordmark */
+  --color-brand: #2d3a7a; /* primary buttons, the active page, the month card */
+  --color-teal: #4dbdad; /* bars, chart fills */
+  --color-mint: #9fe3d7; /* income on the brand card */
+  --color-blush: #f7b8c3; /* spending on the brand card */
+  --color-plum: #d41c41; /* the accent: the + button, "Tambah catatan" */
+  --color-ledge-brand: #19214d; /* the ledge under brand buttons */
+  --color-ledge-plum: #8a0f2a;
   --color-paper: #fbfaf7; /* receipt previews, always light */
-  --color-scrim: rgb(6 24 32 / 0.38); /* behind menus and sheets */
-  --color-on-brand-muted: #cfe3ea; /* quiet text on the brand colour */
+  --color-scrim: rgb(17 23 58 / 0.42); /* behind menus and sheets */
+  --color-on-brand-muted: #e8dfae; /* quiet text on the brand colour */
   --ease-pen: cubic-bezier(0.3, 0.6, 0.4, 1); /* writing reveals */
   --ease-page: cubic-bezier(0.6, 0.05, 0.3, 1); /* page turns, drawers */
   --ease-drop: cubic-bezier(0.2, 0.7, 0.2, 1); /* rows and bubbles settling */
-  /* Paper is quick, ink takes its time (the design's motion board). */
   --dur-press: 90ms;
   --dur-ui: 160ms;
   --dur-page: 320ms;
   --dur-ink: 520ms;
-  --dur-cover: 600ms;
 }
 
 @theme inline {
   --color-brand-ink: var(--brand-ink); /* brand as text on the page */
   --color-plum-ink: var(--plum-ink); /* links */
   --color-pos: var(--pos); /* income text */
-  --color-neg: var(--neg); /* errors, refusals, danger */
-  --color-chart: var(--chart); /* the first chart series */
+  --color-neg: var(--neg); /* spending, errors, danger */
+  --color-chart: var(--chart); /* the picked or current bar */
   --color-page: var(--page);
   --color-card: var(--card);
-  --color-sunk: var(--sunk); /* table heads, notes */
+  --color-sunk: var(--sunk); /* wells, tracks, table heads */
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
-}
-
-:root {
-  --brand-ink: #0c5776;
-  --plum-ink: #655c88;
-  --pos: #2b7472;
-  --neg: #a8414a;
-  --chart: #0c5776;
-  --page: #eef5f5;
-  --card: #ffffff;
-  --sunk: #e4eeee;
-  --ink: #0d2b38;
-  --muted: #5d7681;
-  --line: #d8e6e8;
-  --other: #c4d6d9; /* Lainnya in charts: quiet, but visible on a card */
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --brand-ink: #86c6e0;
-    --plum-ink: #bcb3e0;
-    --pos: #86d0cc;
-    --neg: #f3a6ad;
-    --chart: #4a9cc0;
-    --page: #061820;
-    --card: #0d2a36;
-    --sunk: #0a2230;
-    --ink: #e4f3f2;
-    --muted: #8fadb5;
-    --line: #1b3e4b;
-    --other: #3f6370;
-    color-scheme: dark;
-  }
-}
-
-:root[data-theme='dark'] {
-  --brand-ink: #86c6e0;
-  --plum-ink: #bcb3e0;
-  --pos: #86d0cc;
-  --neg: #f3a6ad;
-  --chart: #4a9cc0;
-  --page: #061820;
-  --card: #0d2a36;
-  --sunk: #0a2230;
-  --ink: #e4f3f2;
-  --muted: #8fadb5;
-  --line: #1b3e4b;
-  --other: #3f6370;
-  color-scheme: dark;
+  --color-gold: var(--gold); /* the sun, avatars, the focus ring */
+  --color-on-brand: var(--on-brand); /* text on the brand colour */
+  --color-on-accent: var(--on-accent); /* text on the accent (dark ink in FF4) */
+  --color-on-gold: var(--on-gold); /* text on gold: avatars */
+  --color-neg-on-brand: var(--neg-on-brand); /* spending figures on the brand card */
 }
 
 /* In the base layer, so a utility on an element (a link styled as a button) wins. */
 @layer base {
-  /* Japanese (D41): Source Serif has no Japanese, so a Mincho serif sets it after the Latin,
-     and lines break between phrases, never inside a word or before small kana. */
+  /* Japanese (D41): lines break between phrases, never inside a word or before small kana,
+     and a set line height, as the Japanese face would make every screen taller. */
   html:lang(ja) {
-    --font-sans: 'Source Serif 4', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', ui-serif, serif;
     line-break: strict;
     word-break: auto-phrase;
+    line-height: 1.6;
+  }
+
+  /* Headings and big amounts in the theme's display face. It has one weight, so the browser
+     must not fake a bold. The display faces have no Japanese: Japanese keeps the body face. */
+  :is(h1, h2, h3, .font-display) {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight, 400);
+    font-size-adjust: var(--display-adjust, none);
+    letter-spacing: var(--display-tracking, 0);
+    font-synthesis-weight: none;
+  }
+  :is(h1, h2) {
+    text-shadow: var(--display-shadow, none);
+  }
+  :lang(ja) :is(h1, h2, h3, .font-display) {
+    font-family: var(--font-sans);
+    font-size-adjust: none;
+    text-shadow: none;
   }
 
   body {
     background-color: var(--page);
-    background-image: var(--pattern-vignette), var(--pattern-tile); /* pattern.css */
+    background-image: var(--pattern-tile); /* each theme's tile */
     background-attachment: fixed;
     color: var(--ink);
     font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* A theme may animate its tile (FF4's stars sparkle at random, section 6 of the hand-over);
+     only when motion is allowed. Other themes, and reduced motion, keep the still tile. */
+  @media (prefers-reduced-motion: no-preference) {
+    body {
+      background-image: var(--pattern-tile-animated, var(--pattern-tile));
+    }
   }
 
   /* Links get a pen underline that grows on hover (220ms). */
@@ -132,42 +113,78 @@
     background-size: 100% 1px;
   }
 
+  /* A gold ring, with a gap in the page's colour so it reads in dark too (motion.css
+     animates it in). */
   :focus-visible {
-    outline: 2px solid var(--brand-ink);
-    outline-offset: 2px;
+    outline: none;
+    box-shadow:
+      0 0 0 2px var(--page),
+      0 0 0 5px var(--gold);
   }
 }
 
 /*
-  Buttons are rubber stamps: a 2px ledge underneath that lifts on hover and flattens
-  when pressed (90ms). A busy button (aria-busy) stays at 85%; a disabled one fades.
+  The component sheet's controls (canvas page Komponen), shared by every page:
+  - buttons: 52px tall with an 18px radius on a phone, 48px and 16px from a tablet up,
+    15-16px bold; filled ones stand on a ledge in their darker colour. btn-sm is the
+    compact size (40px, radius 14). A busy button (aria-busy) stays at 85%; a disabled one
+    goes flat on the quiet "other" colour.
+  - field: a 48px input with a 14px radius; field-label is the 13px label above it.
+  - card: the rounded card colour block with its soft shadow; chip: a 34px tinted pill.
+  Press, ripple and hover motion is in interaction.css; focus and the rest in motion.css.
 */
 @utility btn {
-  @apply inline-flex h-11 items-center justify-center gap-2 rounded-xs bg-none px-4 text-base whitespace-nowrap transition duration-(--dur-press) aria-busy:opacity-85 [&:disabled:not([aria-busy=true])]:opacity-45;
+  @apply inline-flex h-[52px] items-center justify-center gap-2 rounded-[18px] bg-none px-[22px] text-base whitespace-nowrap md:h-12 md:rounded-2xl md:text-[15px] aria-busy:opacity-85 [&:disabled:not([aria-busy=true])]:bg-(--other) [&:disabled:not([aria-busy=true])]:text-muted [&:disabled:not([aria-busy=true])]:shadow-none;
+}
+@utility btn-sm {
+  @apply h-10 rounded-[14px] px-3.5 text-sm md:h-10 md:rounded-[14px] md:text-sm;
 }
 @utility btn-primary {
-  @apply bg-brand font-semibold text-white shadow-[0_2px_0_var(--color-ledge-brand)] not-disabled:hover:-translate-y-px not-disabled:hover:shadow-[0_3px_0_var(--color-ledge-brand)] not-disabled:active:translate-y-0.5 not-disabled:active:shadow-none;
+  @apply bg-brand font-bold text-on-brand shadow-[0_4px_0_var(--color-ledge-brand)];
 }
 @utility btn-plum {
-  @apply bg-plum font-semibold text-white shadow-[0_2px_0_var(--color-ledge-plum)] hover:-translate-y-px hover:shadow-[0_3px_0_var(--color-ledge-plum)] active:translate-y-0.5 active:shadow-none;
+  @apply bg-plum font-bold text-on-accent shadow-[0_4px_0_var(--color-ledge-plum)];
 }
 @utility btn-quiet {
-  @apply border border-line bg-card text-ink not-disabled:hover:shadow-[0_2px_0_var(--line)] not-disabled:active:translate-y-px not-disabled:active:shadow-none;
+  @apply border border-line bg-card font-semibold text-ink;
 }
 @utility btn-danger {
-  @apply border border-neg font-semibold text-neg not-disabled:hover:shadow-[0_2px_0_var(--neg)] not-disabled:active:translate-y-px not-disabled:active:shadow-none;
+  @apply border border-neg bg-transparent font-semibold text-neg;
 }
 @utility field {
-  @apply h-11 rounded-xs border border-line bg-card px-3 text-base text-ink placeholder:text-muted focus:border-brand-ink focus:outline-none;
+  @apply h-12 rounded-[14px] border border-line bg-card px-3.5 text-[15px] font-medium text-ink placeholder:text-muted focus:outline-none;
+}
+@utility field-label {
+  @apply text-[13px] font-semibold text-muted;
+}
+@utility card {
+  @apply rounded-3xl bg-card shadow-(--shadow-card);
+}
+@utility chip {
+  @apply inline-flex h-[34px] items-center gap-2 rounded-xl px-3 text-sm font-bold;
 }
 /* The small caps label over a section: "TULIS SEPERTI BIASA". */
 @utility kicker {
-  @apply text-[13px] tracking-[0.08em] text-muted uppercase;
+  font-family: var(--font-label);
+  font-size: var(--label-size, 13px);
+  font-weight: 700;
+  letter-spacing: var(--label-tracking, 0.08em);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+/* The "Yosan" wordmark beside the logo, in the theme's own face. */
+@utility wordmark {
+  font-family: var(--font-mark);
+  font-style: var(--mark-style, normal);
+  font-size: var(--mark-size, 1em);
+  letter-spacing: var(--mark-tracking, 0);
+  text-transform: var(--mark-case, none);
+  text-shadow: none;
 }
 
 /* A bar where a line will appear, breathing while it loads (1.4s); add its colour. */
 @utility loading-bar {
-  @apply rounded-xs animate-breathe;
+  @apply rounded-xl animate-breathe;
 }
 
 /* Content that stays on screen, faded, while its replacement loads (a new period or

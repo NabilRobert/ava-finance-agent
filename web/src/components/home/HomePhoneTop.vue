@@ -1,0 +1,61 @@
+<script setup lang="ts">
+// The top of Home on a phone, personal view (board Main): the brand header with what's left
+// this month, the income and spending tiles overlapping its bottom edge, and the nudge to
+// Wawasan when this month has something to compare with last month. isLoading: the figures
+// show as zeros and roll in once the month has loaded.
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-vue-next'
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { moneyText } from '@/lib/money'
+import StatTiles, { type StatTile } from '@/components/StatTiles.vue'
+import HomeHero from './HomeHero.vue'
+import HomeLeftover from './HomeLeftover.vue'
+import InsightNudge from './InsightNudge.vue'
+
+// change: spending so far against the same days of last month, in percent; null when there's
+// nothing to compare, which also hides the nudge.
+const props = defineProps<{
+  name: string | null
+  monthName: string
+  previousName: string
+  spent: number
+  earned: number
+  currency: string
+  change: number | null
+  isLoading?: boolean
+}>()
+const { t } = useI18n()
+const tiles = computed<StatTile[]>(() => [
+  {
+    key: 'income',
+    label: t('common.income'),
+    value: `+${moneyText(props.earned, props.currency, props.isLoading)}`,
+    tone: 'pos',
+    icon: ArrowDownLeft,
+  },
+  {
+    key: 'spending',
+    label: t('common.spending'),
+    value: moneyText(props.spent, props.currency, props.isLoading),
+    tone: 'neg',
+    icon: ArrowUpRight,
+  },
+])
+</script>
+
+<template>
+  <div class="flex flex-col">
+    <HomeHero class="-mx-5 -mt-4" :name="name" overlapped>
+      <HomeLeftover
+        :month-name="monthName"
+        :previous-name="previousName"
+        :leftover="earned - spent"
+        :currency="currency"
+        :change="change"
+        :is-loading="isLoading"
+      />
+    </HomeHero>
+    <StatTiles class="relative -mt-14" :tiles="tiles" :is-loading="isLoading" />
+    <InsightNudge v-if="change !== null" class="mt-4" />
+  </div>
+</template>

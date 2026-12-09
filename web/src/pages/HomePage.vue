@@ -1,15 +1,19 @@
 <script setup lang="ts">
-// Home: the chosen period on the month card, shortcuts, the newest entries, where the
-// money went, and the last twelve months. Before the first entry, a welcome instead.
-// In a business's view the card shows profit, turnover, costs and margin. On a phone the
-// design's order is period, card, shortcuts, donut, newest, with no year chart. Totals and
-// charts show one currency at a time, rupiah or yen, picked on the Rp / ¥ switch (D39).
+// Home: the chosen period on the month card, shortcuts, the newest entries by day, where the
+// money went, the last twelve months and this month's pace (board Desktop). Before the first
+// entry, a welcome instead. In a business's view the card shows profit, turnover, costs and
+// margin. On a phone (boards Main, BusinessHome) the brand header leads: personal shows
+// what's left this month with the income and spending tiles and the nudge to Wawasan, then
+// the newest entries; a business shows the period switch and its card in the header, then
+// the shortcuts and the newest entries. Totals and charts show one currency at a time,
+// rupiah or yen, picked on the Rp / ¥ switch (D39).
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { totalsByCategory } from '@/lib/categories'
 import { currenciesIn, shownCurrency } from '@/lib/currency'
 import { loadMonthly, loadRange, type MonthlyTotals } from '@/lib/entries'
 import { failureMessage } from '@/lib/failure'
+import { percentChange } from '@/lib/highlights'
 import { monthName, monthSpan, rangeLabel } from '@/lib/dates'
 import { addMonths, currentMonth, periodRange, sameDaysLastMonth, type Period } from '@/lib/month'
 import { session, usableBusinesses } from '@/lib/session'
@@ -21,6 +25,9 @@ import ErrorState from '@/components/ErrorState.vue'
 import BusinessCard from '@/components/home/BusinessCard.vue'
 import BusinessDays from '@/components/home/BusinessDays.vue'
 import HomeEmpty from '@/components/home/HomeEmpty.vue'
+import HomeHero from '@/components/home/HomeHero.vue'
+import HomePace from '@/components/home/HomePace.vue'
+import HomePhoneTop from '@/components/home/HomePhoneTop.vue'
 import HomeShortcuts from '@/components/home/HomeShortcuts.vue'
 import HomeYear from '@/components/home/HomeYear.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
@@ -29,7 +36,7 @@ import SectionHead from '@/components/SectionHead.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import UncategorisedNote from '@/components/UncategorisedNote.vue'
 
-const RECENT_COUNT = 3
+const RECENT_COUNT = 3 // the newest entries shown; the boards show three
 const MONTHS_SHOWN = 12
 const PERIODS: Period[] = ['month', 'last', 'quarter']
 
@@ -73,9 +80,19 @@ const periodOptions = computed(() => PERIODS.map((value) => ({ value, label: t(`
 const totals = computed(() => list.value?.totals_minor_units ?? {})
 const currencies = computed(() => currenciesIn(totals.value, monthly.value?.months))
 const currency = computed(() => shownCurrency(currencies.value))
+const hasCurrencyChoice = computed(() => !isBusiness.value && currencies.value.length > 1)
 const spent = computed(() => totals.value.spending?.[currency.value] ?? 0)
 const earned = computed(() => totals.value.income?.[currency.value] ?? 0)
 const byCategory = computed(() => totalsByCategory(list.value?.entries ?? [], 'spending', currency.value))
+// This month's spending so far against the same days of last month, for the phone header.
+const soFarChange = computed(() => {
+  if (shownPeriod.value !== 'month' || !spent.value) return null
+  return percentChange(spent.value, lastMonthSoFar.value[currency.value] ?? 0)
+})
+const names = computed(() => ({
+  month: monthName(lang.value, currentMonth()),
+  previous: monthName(lang.value, addMonths(currentMonth(), -1)),
+}))
 const donutLabel = computed(() => (hidden.value.size ? t('home.selected') : t('common.out')))
 const isNew = computed(() => list.value !== null && !list.value.entries.length && shownPeriod.value === 'month')
 // While another period loads, the shown one stays, faded, rather than dropping to
@@ -129,102 +146,113 @@ watch(() => session.businessId, loadAll)
 <template>
   <ErrorState v-if="problem && !list" :title="$t('home.error')" :note="problem" @retry="loadAll" />
   <HomeEmpty v-else-if="isNew" />
-  <div
-    v-else
-    :aria-busy="isPeriodLoading"
-    class="grid gap-5 md:gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-x-11 lg:gap-y-5"
-  >
-    <div class="flex flex-wrap items-center gap-3.5 lg:col-span-2">
-      <SegmentedControl
-        v-model="period"
+  <div v-else :aria-busy="isPeriodLoading" class="flex flex-col gap-5 md:gap-6">
+    <template v-if="!isBusiness">
+      <HomePhoneTop
         class="md:hidden"
-        :options="periodOptions"
-        :label="$t('home.period')"
-        stretch
-        dense
+        :class="fade"
+        :name="session.me?.display_name ?? null"
+        :month-name="names.month"
+        :previous-name="names.previous"
+        :spent="spent"
+        :earned="earned"
+        :currency="currency"
+        :change="soFarChange"
+        :is-loading="!list"
       />
+    </template>
+    <HomeHero v-else class="-mx-5 -mt-4 md:hidden" :name="session.me?.display_name ?? null" is-business>
+      <SegmentedControl v-model="period" :options="periodOptions" :label="$t('home.period')" stretch dense on-brand />
+      <BusinessCard
+        :class="fade"
+        :label="$t('home.business.label', { month: periodWords })"
+        :previous-name="names.previous"
+        :income="earned"
+        :spending="spent"
+        :last-profit="lastProfit"
+        :currency="currency"
+        :is-loading="!list"
+        bare
+      />
+    </HomeHero>
+    <!-- On a phone only the Rp / ¥ switch is left here, and only someone with both has it. -->
+    <div class="flex flex-wrap items-center gap-3.5" :class="hasCurrencyChoice ? '' : 'max-md:hidden'">
       <SegmentedControl v-model="period" class="max-md:hidden" :options="periodOptions" :label="$t('home.period')" />
       <span class="text-[15px] text-muted max-md:hidden">{{ rangeText }}</span>
       <CurrencySwitch class="md:ml-auto" :available="currencies" />
     </div>
-    <div class="flex flex-col gap-8 max-md:contents">
-      <template v-if="list">
+    <div class="grid items-start gap-5 md:gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-x-10">
+      <div class="flex flex-col gap-5 md:gap-6">
         <BusinessCard
           v-if="isBusiness"
-          class="max-md:order-1"
+          class="max-md:hidden"
           :class="fade"
           :label="$t('home.business.label', { month: periodWords })"
-          :previous-name="monthName(lang, addMonths(currentMonth(), -1))"
+          :previous-name="names.previous"
           :income="earned"
           :spending="spent"
           :last-profit="lastProfit"
           :currency="currency"
+          :is-loading="!list"
         />
         <MonthCard
           v-else
           v-model:figure="cardFigure"
-          class="max-md:order-1"
+          class="max-md:hidden"
           :class="fade"
           :month="periodWords"
           :spent="spent"
           :earned="earned"
           :currency="currency"
+          large
+          :is-loading="!list"
         />
-      </template>
-      <LoadingBlock v-else class="max-md:order-1" kind="card" />
-      <HomeShortcuts class="max-md:order-2" :is-business="isBusiness" />
-      <section class="flex flex-col gap-2 max-md:order-4">
-        <SectionHead :title="$t('home.latest')"
-          ><RouterLink to="/entries">{{ $t('common.viewAll') }}</RouterLink></SectionHead
-        >
-        <EntryRows v-if="list" :class="fade" :entries="list.entries.slice(0, RECENT_COUNT)" />
-        <LoadingBlock v-else kind="rows" :rows="RECENT_COUNT" />
-      </section>
-      <UncategorisedNote v-if="isBusiness" class="max-md:order-5" :count="uncategorised" />
-    </div>
-    <div class="flex flex-col gap-7 max-md:contents">
-      <section class="flex flex-col gap-3.5 max-md:order-3">
-        <SectionHead class="max-md:hidden" :title="$t('home.whereMoney')">
-          <button v-if="hidden.size" class="text-plum-ink" @click="hidden = new Set()">{{ $t('home.showAll') }}</button>
-        </SectionHead>
-        <template v-if="list">
+        <HomeShortcuts :class="isBusiness ? '' : 'max-md:hidden'" :is-business="isBusiness" />
+        <BusinessDays v-if="isBusiness && session.businessId" :business-id="session.businessId" />
+        <section class="flex flex-col md:card md:px-6 md:pt-5 md:pb-2">
+          <SectionHead :title="$t('home.latest')"
+            ><RouterLink to="/entries">{{ $t('common.viewAll') }}</RouterLink></SectionHead
+          >
+          <EntryRows v-if="list" :class="fade" :entries="list.entries.slice(0, RECENT_COUNT)" by-day />
+          <LoadingBlock v-else kind="rows" :rows="RECENT_COUNT" />
+        </section>
+        <UncategorisedNote v-if="isBusiness" class="md:hidden" :count="uncategorised" band />
+        <UncategorisedNote v-if="isBusiness" class="max-md:hidden" :count="uncategorised" />
+      </div>
+      <div class="flex flex-col gap-6 max-md:hidden">
+        <section class="card flex flex-col gap-4 px-6 py-[22px]">
+          <SectionHead :title="$t('home.whereMoney')">
+            <button v-if="hidden.size" class="text-plum-ink" @click="hidden = new Set()">
+              {{ $t('home.showAll') }}
+            </button>
+          </SectionHead>
           <CategoryDonut
+            v-if="list"
             v-model:hidden="hidden"
-            class="max-md:hidden"
+            tone="neg"
             :class="fade"
             :totals="byCategory"
             :center-label="donutLabel"
             :currency="currency"
           />
-          <CategoryDonut
-            v-model:hidden="hidden"
-            class="md:hidden"
-            :class="fade"
-            :totals="byCategory"
-            :center-label="donutLabel"
-            :currency="currency"
-            compact
-          />
-          <RouterLink to="/insights" class="w-fit text-[15px] md:hidden">{{ $t('home.allCategories') }}</RouterLink>
-        </template>
-        <LoadingBlock v-else kind="donut" />
-      </section>
-      <BusinessDays v-if="isBusiness && session.businessId" class="max-md:hidden" :business-id="session.businessId" />
-      <HomeYear
-        v-if="monthly"
-        class="max-md:hidden"
-        :monthly="monthly"
-        :last-month-so-far="lastMonthSoFar[currency] ?? 0"
-        :currency="currency"
-      />
-      <section v-else class="flex flex-col gap-3 border-t border-line pt-5 max-md:hidden">
-        <SectionHead :title="$t('home.last12')" />
-        <p v-if="isHistoryBroken" class="m-0 text-[15px] text-muted" role="alert">
-          {{ $t('common.unreachable') }}
-          <button class="text-plum-ink" @click="loadHistory">{{ $t('common.retry') }}</button>
-        </p>
-        <LoadingBlock v-else kind="bars" />
-      </section>
+          <LoadingBlock v-else kind="donut" />
+        </section>
+        <HomeYear
+          v-if="monthly"
+          :monthly="monthly"
+          :last-month-so-far="lastMonthSoFar[currency] ?? 0"
+          :currency="currency"
+        />
+        <section v-else class="card flex flex-col gap-3 px-6 py-[22px]">
+          <SectionHead :title="$t('home.last12')" />
+          <p v-if="isHistoryBroken" class="m-0 text-[15px] text-muted" role="alert">
+            {{ $t('common.unreachable') }}
+            <button class="text-plum-ink" @click="loadHistory">{{ $t('common.retry') }}</button>
+          </p>
+          <LoadingBlock v-else kind="bars" />
+        </section>
+      </div>
     </div>
+    <HomePace class="max-md:hidden" :business-id="session.businessId" :currency="currency" />
   </div>
 </template>

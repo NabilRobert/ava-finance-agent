@@ -1,18 +1,22 @@
 <script setup lang="ts">
 // Where the money in focus went: the category chips, the circle and the table with each
 // category's share and its change against the span compared with. Clicking a chip, slice
-// or row hides that category (`hidden`, shared with the page so Reset can clear it).
+// or row hides that category (`hidden`, shared with the page so Reset can clear it). With
+// "Keduanya" (board DesktopWawasan) the circle and table set income against spending.
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { categoryTotals, INCOME_CATEGORIES, SPENDING_CATEGORIES } from '@/lib/categories'
 import type { CategoryTotal, Entry } from '@/lib/types'
 import CategoryDonut from '@/components/CategoryDonut.vue'
 import CategoryChips from '@/components/insights/CategoryChips.vue'
 import CategoryTable from '@/components/insights/CategoryTable.vue'
+import type { Kind } from '@/components/insights/SpanChart.vue'
 
 const props = defineProps<{
   categories: CategoryTotal[]
   beforeCategories: CategoryTotal[]
   direction: Entry['direction']
+  kind: Kind
   currency: string
   focusName: string // "Desember 2026", in the circle on a wide screen
   focusShort: string // "Des", in the phone's smaller circle
@@ -21,13 +25,38 @@ const props = defineProps<{
 }>()
 const hidden = defineModel<Set<string>>('hidden', { required: true })
 
+const { t } = useI18n()
+const isBoth = computed(() => props.kind === 'both')
 const chipCategories = computed(() => (props.direction === 'income' ? INCOME_CATEGORIES : SPENDING_CATEGORIES))
-const totals = computed(() => categoryTotals(props.categories, props.direction, props.currency))
-const previous = computed(() => categoryTotals(props.beforeCategories, props.direction, props.currency))
+
+// One slice per kind: everything that came in against everything that went out.
+function byKind(categories: CategoryTotal[]): Map<string, number> {
+  const sum = (direction: Entry['direction']): number =>
+    [...categoryTotals(categories, direction, props.currency).values()].reduce((total, each) => total + each, 0)
+  return new Map([
+    [t('common.income'), sum('income')],
+    [t('common.spending'), sum('spending')],
+  ])
+}
+
+const totals = computed(() =>
+  isBoth.value ? byKind(props.categories) : categoryTotals(props.categories, props.direction, props.currency),
+)
+const previous = computed(() =>
+  isBoth.value
+    ? byKind(props.beforeCategories)
+    : categoryTotals(props.beforeCategories, props.direction, props.currency),
+)
+const kindDirections = computed((): Record<string, Entry['direction']> =>
+  isBoth.value ? { [t('common.income')]: 'income', [t('common.spending')]: 'spending' } : {},
+)
+const kindColors = computed(() =>
+  isBoth.value ? { [t('common.income')]: 'var(--color-teal)', [t('common.spending')]: 'var(--color-plum)' } : {},
+)
 </script>
 
 <template>
-  <CategoryChips v-model:hidden="hidden" class="max-md:hidden" :categories="chipCategories" />
+  <CategoryChips v-if="!isBoth" v-model:hidden="hidden" class="max-md:hidden" :categories="chipCategories" />
   <section
     :aria-busy="isBusy"
     :class="isBusy ? 'refreshing' : ''"
@@ -35,19 +64,23 @@ const previous = computed(() => categoryTotals(props.beforeCategories, props.dir
   >
     <CategoryDonut
       v-model:hidden="hidden"
+      :tone="direction === 'income' || isBoth ? 'pos' : 'neg'"
       class="justify-self-center max-md:hidden"
       :totals="totals"
       :center-label="focusName"
       :currency="currency"
+      :colors="kindColors"
       size="lg"
       bare
     />
     <CategoryDonut
       v-model:hidden="hidden"
+      :tone="direction === 'income' || isBoth ? 'pos' : 'neg'"
       class="md:hidden"
       :totals="totals"
       :center-label="focusShort"
       :currency="currency"
+      :colors="kindColors"
       compact
       bare
     />
@@ -59,6 +92,8 @@ const previous = computed(() => categoryTotals(props.beforeCategories, props.dir
       :compare-label="compareLabel"
       :direction="direction"
       :currency="currency"
+      :colors="kindColors"
+      :directions="kindDirections"
     />
   </section>
 </template>

@@ -1,7 +1,7 @@
 /*
-  Drawers, sheets and a receipt pulled into view, from the design's motion board: a
-  drawer slides in from the right over a scrim (ease-page, 320ms), a phone sheet rises
-  from the bottom, and a receipt is drawn out with a small tilt and overshoot.
+  Drawers, sheets and a receipt pulled into view (redesign hand-over, section 6): the scrim
+  fades in over .35s, a phone sheet rises in .55s and a desktop panel slides in from the
+  right in .5s, both on cubic-bezier(.2,.9,.25,1); a receipt is drawn out with a small tilt.
 */
 
 @keyframes scrim-in {
@@ -12,8 +12,7 @@
 
 @keyframes drawer-in {
   from {
-    transform: translateX(48px);
-    opacity: 0;
+    transform: translateX(100%);
   }
 }
 
@@ -39,13 +38,13 @@
 }
 
 @utility animate-scrim {
-  animation: scrim-in 240ms ease both;
+  animation: scrim-in 0.35s ease-out both;
 }
 @utility animate-drawer {
-  animation: drawer-in var(--dur-page) var(--ease-page) both;
+  animation: drawer-in 0.5s cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
 @utility animate-sheet {
-  animation: sheet-up 360ms var(--ease-page) both;
+  animation: sheet-up 0.55s cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
 @utility animate-pull {
   animation: receipt-pull 560ms var(--ease-drop) 200ms both;

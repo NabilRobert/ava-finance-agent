@@ -17,6 +17,8 @@ const app: typeof appId = {
     about: 'About Yosan',
   },
   shell: {
+    pages: 'Pages', // the navigation's name for screen readers
+    backToMore: 'Back to More',
     showing: 'Showing',
     personal: 'Personal',
     createBusiness: 'Create a business',
@@ -25,7 +27,13 @@ const app: typeof appId = {
     telegram: 'Connected through Telegram',
     viaTelegram: 'through Telegram',
   },
+  money: { units: { big: 'm', small: 'k' } }, // short rupiah words (lib/money.ts formatCompact)
   common: {
+    nothingLost: 'Your entries are safe; nothing is lost.',
+    exampleEntry: 'kopi 35rb', // an entry as people write it; the same in every language
+    exampleIncome: 'gaji 12,5jt masuk', // income as people write it; the same in every language
+    quoted: '“{text}”',
+    cancel: 'Cancel',
     save: 'Save',
     dontSave: "Don't save",
     change: 'Change',
@@ -72,6 +80,9 @@ const app: typeof appId = {
   },
   draft: {
     kicker: 'Draft · not saved yet',
+    justSaved: 'Just saved',
+    stamp: 'Saved',
+    savedAs: 'Saved: {name}.',
     choose: 'Which amount did you mean?',
     question: 'Save it?',
     use: 'Use',
@@ -94,7 +105,8 @@ const app: typeof appId = {
     aboutNote: 'How it works & who made it',
   },
   signin: {
-    headline: 'Your money notebook, just by chat.',
+    headline: 'Your money notebook, just by {chat}', // {chat} is drawn in the accent colour
+    headlineChat: 'chat.',
     demo: {
       saved: 'Noted:',
       askCoffee: 'Rp142,000, from 5 entries.',

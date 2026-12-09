@@ -15,9 +15,10 @@ import AskEmpty from '@/components/ask/AskEmpty.vue'
 import AvaMark from '@/components/ask/AvaMark.vue'
 import ChatTurn from '@/components/ask/ChatTurn.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 const { t } = useI18n()
-const { turns, isBusy, isLoading, problem, load, send, saved, discarded, rate, startTopic, follow } = useChat(
+const { turns, isBusy, isLoading, problem, load, send, retry, saved, discarded, rate, startTopic, follow } = useChat(
   () => session.businessId,
 )
 const log = ref<HTMLElement | null>(null)
@@ -39,7 +40,8 @@ function showTurn(id: number): void {
 
 // Keep the newest message in view as answers stream in. A thread that has just arrived
 // jumps straight to its end: scrolling smoothly through all of it looked like the page
-// loading a second time.
+// loading a second time. On a desktop the thread scrolls in its own box; on a phone it
+// scrolls with the page, under the composer and the bottom bar.
 let hasJustArrived = true
 watch(
   () => [isLoading.value, ...turns.value.map((turn) => turn.answer.length + Number(turn.isDone))].join(),
@@ -49,23 +51,36 @@ watch(
       return
     }
     await nextTick()
-    log.value?.scrollTo?.({ top: log.value.scrollHeight, behavior: hasJustArrived ? 'auto' : 'smooth' })
+    const behavior = hasJustArrived ? 'auto' : 'smooth'
+    const box = log.value
+    if (box && box.scrollHeight > box.clientHeight) box.scrollTo?.({ top: box.scrollHeight, behavior })
+    else window.scrollTo?.({ top: document.documentElement.scrollHeight, behavior })
     hasJustArrived = false
   },
 )
 </script>
 
 <template>
-  <div class="grid gap-9 lg:grid-cols-[minmax(0,1fr)_250px]">
+  <!-- data-still: the phone's text box is fixed inside, so the page fades in without moving. -->
+  <div class="grid gap-9 lg:grid-cols-[minmax(0,1fr)_250px]" data-still>
     <div class="flex min-w-0 flex-col gap-3 md:h-[calc(100dvh-170px)]">
       <header v-if="turns.length" class="flex items-center gap-3 md:hidden">
         <AvaMark size="header" />
-        <span class="flex flex-col">
-          <span class="text-xl font-semibold">{{ $t('ask.title') }}</span>
+        <span class="flex flex-1 flex-col">
+          <h1 class="m-0 text-[22px] leading-tight">{{ $t('ask.title') }}</h1>
           <span class="flex items-center gap-1.5 text-[13px] text-muted"
             ><Lock class="size-3" aria-hidden="true" />{{ $t('ask.onlyFromYours') }}</span
           >
         </span>
+        <button
+          type="button"
+          class="flex h-[38px] shrink-0 items-center gap-1.5 rounded-[14px] border border-line bg-card px-3 text-[13px] font-bold"
+          :disabled="isBusy"
+          data-test="new-topic"
+          @click="startTopic"
+        >
+          <Plus class="size-4" aria-hidden="true" />{{ $t('ask.newChat') }}
+        </button>
       </header>
       <div v-if="isLoading" class="flex-1">
         <LoadingBlock kind="chat" />
@@ -88,6 +103,7 @@ watch(
           @saved="saved(turn, $event)"
           @discarded="discarded(turn)"
           @rate="rate(turn, $event)"
+          @retry="retry(turn)"
         />
       </div>
       <div
@@ -97,19 +113,19 @@ watch(
           <button
             v-for="suggestion in suggestions"
             :key="suggestion"
-            class="h-9 shrink-0 rounded-xs border border-line bg-card px-3.5 text-[15px] transition duration-(--dur-ui) hover:-translate-y-px hover:border-plum hover:text-plum-ink md:bg-page"
+            class="h-9 shrink-0 rounded-xl border border-line bg-card px-3.5 text-[15px] transition duration-(--dur-ui) hover:-translate-y-px hover:border-plum hover:text-plum-ink md:bg-page"
             @click="send(suggestion, [])"
           >
             {{ suggestion }}
           </button>
           <button
-            class="h-9 shrink-0 rounded-xs border border-line bg-card px-3.5 text-[15px] transition duration-(--dur-ui) hover:-translate-y-px hover:border-plum hover:text-plum-ink md:bg-page"
+            class="h-9 shrink-0 rounded-xl border border-line bg-card px-3.5 text-[15px] transition duration-(--dur-ui) hover:-translate-y-px hover:border-plum hover:text-plum-ink md:bg-page"
             @click="composer?.focus()"
           >
             {{ $t('ask.suggestions.note') }}
           </button>
         </div>
-        <p v-if="problem" class="m-0 text-[15px] text-neg" role="alert">{{ problem }}</p>
+        <ProblemNote v-if="problem" :text="problem" />
         <AskComposer ref="composer" :busy="isBusy" @send="send" />
         <span class="flex items-center gap-2 text-sm text-muted max-md:hidden">
           <ShieldCheck class="size-4 shrink-0" aria-hidden="true" />{{
@@ -137,7 +153,7 @@ watch(
           <button
             v-for="turn in group.turns"
             :key="turn.id"
-            class="-mx-2.5 flex flex-col gap-px rounded-xs px-2.5 py-2 text-left hover:bg-sunk"
+            class="-mx-2.5 flex flex-col gap-px rounded-xl px-2.5 py-2 text-left hover:bg-sunk"
             :class="turn === turns[turns.length - 1] ? 'bg-sunk' : ''"
             @click="showTurn(turn.id)"
           >

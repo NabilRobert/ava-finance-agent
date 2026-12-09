@@ -16,6 +16,8 @@ export default {
     about: 'Tentang Yosan',
   },
   shell: {
+    pages: 'Halaman', // the navigation's name for screen readers
+    backToMore: 'Kembali ke Lainnya',
     showing: 'Tampilkan',
     personal: 'Pribadi',
     createBusiness: 'Buat usaha',
@@ -24,7 +26,13 @@ export default {
     telegram: 'Terhubung lewat Telegram',
     viaTelegram: 'lewat Telegram',
   },
+  money: { units: { big: ' jt', small: ' rb' } }, // short rupiah words (lib/money.ts formatCompact)
   common: {
+    nothingLost: 'Catatanmu aman, tidak ada yang hilang.',
+    exampleEntry: 'kopi 35rb', // an entry as people write it; the same in every language
+    exampleIncome: 'gaji 12,5jt masuk', // income as people write it; the same in every language
+    quoted: '“{text}”',
+    cancel: 'Batal',
     save: 'Simpan',
     dontSave: 'Jangan simpan',
     change: 'Ubah',
@@ -71,6 +79,9 @@ export default {
   },
   draft: {
     kicker: 'Draf · belum disimpan',
+    justSaved: 'Baru dicatat',
+    stamp: 'Tersimpan',
+    savedAs: 'Tersimpan: {name}.',
     choose: 'Jumlah mana yang kamu maksud?',
     question: 'Simpan?',
     use: 'Pakai',
@@ -93,7 +104,8 @@ export default {
     aboutNote: 'Cara kerja & pembuat',
   },
   signin: {
-    headline: 'Buku catatan uangmu, cukup lewat chat.',
+    headline: 'Buku catatan uangmu, cukup lewat {chat}', // {chat} is drawn in the accent colour
+    headlineChat: 'chat.',
     demo: {
       saved: 'Tercatat:',
       askCoffee: 'Rp142.000, dari 5 catatan.',

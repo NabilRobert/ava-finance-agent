@@ -12,6 +12,7 @@ import type { EntryChanges } from '@/lib/types'
 import BusyLabel from '@/components/BusyLabel.vue'
 import OverlayPanel from '@/components/OverlayPanel.vue'
 import EntryFields from './EntryFields.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -58,7 +59,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <OverlayPanel :label="title" @close="emit('close')">
+  <OverlayPanel :label="title" width="md:w-[460px]" @close="emit('close')">
     <form class="flex min-h-full flex-col gap-4 p-5 md:p-6" data-test="entry-form-panel" @submit.prevent="submit">
       <div class="flex items-start gap-3">
         <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -67,7 +68,7 @@ async function submit(): Promise<void> {
         </div>
         <button
           type="button"
-          class="-mt-1.5 -mr-2.5 grid size-11 shrink-0 place-items-center rounded-xs text-muted hover:bg-sunk"
+          class="-mt-1.5 -mr-2.5 grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-sunk"
           :aria-label="$t('edit.close')"
           @click="emit('close')"
         >
@@ -75,7 +76,7 @@ async function submit(): Promise<void> {
         </button>
       </div>
       <EntryFields v-model="edited" :currency="entry.currency" :can-change-kind="canChangeKind" />
-      <p v-if="problem" class="m-0 text-sm text-neg" role="alert">{{ problem }}</p>
+      <ProblemNote v-if="problem" :text="problem" />
       <div class="mt-auto flex flex-col gap-2.5">
         <p v-if="note" class="m-0 text-sm text-muted">{{ note }}</p>
         <button class="btn btn-primary h-12" :disabled="isSaving" :aria-busy="isSaving" data-test="save-entry-form">

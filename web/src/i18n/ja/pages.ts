@@ -3,10 +3,13 @@ import type pagesId from '../id/pages'
 
 const pages: typeof pagesId = {
   entries: {
+    monthIs: '月: {month}',
+    emptyRange: 'この期間の記録はまだありません。',
+    tableLabel: '{month}の記録。右にスクロールすると他の列があります',
+    swipeHint: 'スワイプでカテゴリーとレシート',
     loading: '{month}を開いています…',
     empty: 'まだ記録がありません。',
     direction: '種類',
-    month: '月',
     pickCategory: 'カテゴリーを選ぶ',
     dateShort: '日付',
     entry: '記録',
@@ -75,6 +78,7 @@ const pages: typeof pagesId = {
     sources: 'あなたの記録{n}件から回答しました',
     onlyYours: 'あなたの記録だけ',
     showSources: '使った記録を見る',
+    sourcesTable: '使った記録。横にスクロールすると他の列が見えます',
     record: 'これを記録しますか？',
     receiptKept: '写真はレシートとして保管します。中身は読みません。',
     recorded: '記録しました：{name}。',
@@ -160,6 +164,10 @@ const pages: typeof pagesId = {
   },
   admin: {
     title: '管理',
+    error: '管理画面を読み込めませんでした。',
+    week: 'Yosan の稼働状況 · 7日間',
+    weekLink: 'リクエスト、手順、評価',
+    approvedLoading: '承認済み',
     pending: '承認待ち',
     pendingSummary: '{people}人、事業{businesses}件、参加申請{members}件',
     selfWaiting: 'あなた自身のアカウントはまだ承認待ちです。その間、ほかの申請を確認できます。',
@@ -195,7 +203,7 @@ const pages: typeof pagesId = {
     theme: '外観',
     themeNote: 'ライトかダーク',
     style: 'テーマ',
-    styleNote: '静かなクラシックの帳簿か、大胆なMOT',
+    styleNote: 'コミックポスターのMOT、砂漠のDUN、鎧のDDO、60年代のFF4',
     export: 'データを書き出す',
     exportNote: 'すべての記録を CSV に、すべてのレシートをファイルにして、1つの ZIP にまとめます',
     homeCurrency: '普段の通貨',
@@ -207,10 +215,11 @@ const pages: typeof pagesId = {
     summaryTime: '時刻',
     summaryStates: { on: 'オン', off: 'オフ' },
     summaryPreview: '今日のプレビュー',
+    summaryIs: '毎日のまとめ: {state}',
     summaryPreviewHide: 'プレビューを閉じる',
     currencies: { IDR: 'ルピア', JPY: '円' },
     themes: { device: '端末に合わせる', light: 'ライト', dark: 'ダーク' },
-    styles: { ledger: 'クラシック', mot: 'MOT' },
+    styles: { mot: 'MOT', dun: 'DUN', ddo: 'DDO', ff4: 'FF4' },
     privacy: 'データとプライバシー',
     deleteTitle: 'データを削除',
     deleteNote: 'Yosan はあなたの記録、レシート、質問をすぐに使うのをやめ、3日後に削除します。それまでは取り消せます。',
@@ -219,6 +228,14 @@ const pages: typeof pagesId = {
     undo: '削除を取り消す',
     undone: '取り消しました。データはそのまま残ります。',
     nothingToUndo: '取り消す削除はありません。',
+    deleteSteps: {
+      today: '今日',
+      todayNote: 'Yosanは記録・レシート・質問の履歴を使うのをやめます。',
+      grace: '3日間',
+      graceNote: '「削除を取り消す」で元に戻せます。',
+      after: '{date}以降',
+      afterNote: 'データが削除されます。',
+    },
   },
   about: {
     lead: 'Yosan は、チャットで書けるお金のノートです。友だちに話すように {example} と書けば、Yosan が記録します。いつでも質問すれば、あなた自身の記録から答えます。',
@@ -244,7 +261,6 @@ const pages: typeof pagesId = {
     },
     madeBy: '作った人',
     maker: 'Fullstack AI Engineer', // a job title, the same in every language
-    version: 'Yosan バージョン 1.0・2026年12月・招待制。インドネシアの個人と小さな事業のために。',
   },
 }
 

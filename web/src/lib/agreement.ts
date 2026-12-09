@@ -111,3 +111,30 @@ export function spansOf(text: string): Span[] {
   if (shown < text.length) spans.push({ text: text.slice(shown), isBold: false })
   return spans
 }
+
+export interface OutlinePart {
+  id: string
+  text: string
+  sections: { id: string; text: string }[]
+}
+
+// "Bagian 1: Ketentuan penggunaan" → "bagian-1-ketentuan-penggunaan": an anchor for a heading.
+export function headingId(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-|-$/g, '')
+}
+
+// The terms' table of contents (board Terms): each part (## heading) with its sections (###).
+export function outlineOf(markdown: string): OutlinePart[] {
+  const parts: OutlinePart[] = []
+  for (const block of readAgreement(markdown)) {
+    if (block.kind !== 'heading') continue
+    const entry = { id: headingId(block.text), text: block.text }
+    if (block.level === 2) parts.push({ ...entry, sections: [] })
+    else if (block.level === 3) parts.at(-1)?.sections.push(entry)
+  }
+  return parts
+}

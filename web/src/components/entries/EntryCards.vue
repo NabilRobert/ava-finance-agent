@@ -1,8 +1,11 @@
 <script setup lang="ts">
-// The phone ledger: a table card with date, the name over its category, the amount and a
-// receipt button, in 52px rows; sketched in scribbles while a month opens. The name opens
-// the edit drawer, the category its sheet, the receipt the viewer (D32).
+// The phone ledger (component sheet: EntryCards; board Entries): a five-column table in a
+// rounded card that scrolls sideways (date, name, amount, category, receipt), the date
+// column pinned while the rest moves. A fade on the right shows only while there is more to
+// see. Placeholder rows while a month opens. The name opens the edit drawer, the category
+// its picker, the receipt the viewer (D32). Ask's sources reuse it without the receipt.
 import { Pencil } from 'lucide-vue-next'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
 import { entryTime, numericDate } from '@/lib/month'
@@ -10,76 +13,124 @@ import type { Entry } from '@/lib/types'
 import ScribbleLines from '@/components/ScribbleLines.vue'
 import CategoryCell from './CategoryCell.vue'
 import ReceiptCell from './ReceiptCell.vue'
+import type { Lang } from '@/lib/preferences'
 
 const PLACEHOLDER_ROWS = 6
-// The first column fits "08/12/26" in the 14 px text, clear of the name.
-const COLUMNS = 'grid grid-cols-[62px_minmax(0,1fr)_auto_44px] items-center gap-2 pr-1 pl-3'
+// The board's columns: date 76 (pinned), name 150, amount 104, category 132, receipt 52 (64
+// in English, where the header reads "Receipt": board EntriesEn). Whole class names, so
+// Tailwind finds them; the table's least width is their sum.
+const COLUMNS_BY_LANG: Record<Lang, { grid: string; width: string }> = {
+  id: { grid: 'grid-cols-[76px_150px_104px_132px_52px]', width: 'min-w-[514px]' },
+  en: { grid: 'grid-cols-[76px_150px_104px_132px_64px]', width: 'min-w-[526px]' },
+  ja: { grid: 'grid-cols-[76px_150px_104px_132px_52px]', width: 'min-w-[514px]' },
+}
+const PINNED = 'sticky left-0 z-[1] flex flex-col justify-center self-stretch pl-3.5 shadow-[1px_0_0_var(--line)]'
+const EDGE_SLACK_PX = 2 // a scroll this close to the end counts as at the end
 
-defineProps<{ entries: Entry[]; businessId: string | null; loading?: boolean; highlighted?: string }>()
+defineProps<{ entries: Entry[]; businessId: string | null; loading?: boolean; highlighted?: string; label: string }>()
 const emit = defineEmits<{ edit: [entry: Entry]; view: [entry: Entry]; changed: [entry?: Entry] }>()
 const { locale } = useI18n()
+const layout = computed(() => COLUMNS_BY_LANG[locale.value as Lang])
+const columns = computed(() => `grid ${layout.value.grid} items-center`)
+const scroller = ref<HTMLElement | null>(null)
+const hasMoreRight = ref(true)
+
+function measure(): void {
+  const el = scroller.value
+  if (!el) return
+  hasMoreRight.value = el.scrollLeft + el.clientWidth < el.scrollWidth - EDGE_SLACK_PX
+}
+
+onMounted(measure)
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-xs border border-line bg-card">
-    <div :class="COLUMNS" class="h-[34px] bg-sunk text-xs tracking-[0.07em] text-muted uppercase" aria-hidden="true">
-      <span>{{ $t('entries.dateShort') }}</span>
-      <span>{{ $t('entries.entry') }}</span>
-      <span class="text-right">{{ $t('common.amount') }}</span>
-      <span />
-    </div>
-    <template v-if="loading">
-      <div
-        v-for="row in PLACEHOLDER_ROWS"
-        :key="row"
-        :class="COLUMNS"
-        class="min-h-[52px] border-t border-line"
-        aria-hidden="true"
-      >
-        <ScribbleLines :widths="[0.6]" />
-        <ScribbleLines :widths="[0.5 + (row % 3) * 0.15]" />
-        <span class="w-14"><ScribbleLines :widths="[0.9]" /></span>
-        <span />
-      </div>
-    </template>
+  <div class="card relative overflow-hidden">
     <div
-      v-for="entry in entries"
-      v-else
-      :key="entry.entry_id"
-      :class="COLUMNS"
-      class="min-h-[52px] border-t border-line"
+      ref="scroller"
+      class="overflow-x-auto [scrollbar-width:thin]"
+      role="region"
+      :aria-label="label"
+      tabindex="0"
+      @scroll="measure"
     >
-      <!-- Stacked: the day, then its time with a pencil if it was changed. On one line the
-           narrow column broke "10/12/26 · diubah" over three. -->
-      <span class="flex flex-col text-sm leading-tight text-muted">
-        <span>{{ numericDate(entry.occurred_on) }}</span>
-        <span v-if="entryTime(entry, locale) || entry.edited_at" class="flex items-center gap-1 text-[13px]">
-          {{ entryTime(entry, locale) }}
-          <Pencil v-if="entry.edited_at" class="size-3" aria-hidden="true" />
-          <span v-if="entry.edited_at" class="sr-only">{{ $t('edit.edited') }}</span>
-        </span>
-      </span>
-      <span class="flex min-w-0 flex-col">
-        <button
-          type="button"
-          class="truncate text-left text-base"
-          :aria-label="$t('edit.open', { name: entry.transaction_name })"
-          @click="emit('edit', entry)"
-        >
-          <span :class="entry.entry_id === highlighted ? 'highlighter' : ''">{{ entry.transaction_name }}</span>
-        </button>
-        <CategoryCell :entry="entry" :business-id="businessId" small @changed="emit('changed', $event)" />
-      </span>
-      <span class="text-right text-[15px]" :class="entry.direction === 'income' ? 'text-pos' : ''">
-        {{ entry.direction === 'income' ? '+' : '' }}{{ formatMoney(entry.amount_minor, entry.currency) }}
-      </span>
-      <ReceiptCell
-        class="justify-self-center"
-        :entry="entry"
-        :business-id="businessId"
-        @view="emit('view', entry)"
-        @attached="emit('changed')"
-      />
+      <div :class="layout.width" role="table">
+        <div :class="columns" class="kicker h-[34px] bg-sunk text-[11px]" role="row">
+          <span :class="PINNED" class="bg-sunk" role="columnheader">{{ $t('entries.dateShort') }}</span>
+          <span class="pl-3" role="columnheader">{{ $t('entries.entry') }}</span>
+          <span class="pl-[23px]" role="columnheader">{{ $t('common.amount') }}</span>
+          <span class="pl-3.5" role="columnheader">{{ $t('common.category') }}</span>
+          <span class="text-center" role="columnheader">{{ $t('common.receipt') }}</span>
+        </div>
+        <template v-if="loading">
+          <div
+            v-for="row in PLACEHOLDER_ROWS"
+            :key="row"
+            :class="columns"
+            class="min-h-[52px] border-t border-line"
+            aria-hidden="true"
+          >
+            <span :class="PINNED" class="bg-card pr-3"><ScribbleLines :widths="[0.8]" /></span>
+            <span class="pl-3"><ScribbleLines :widths="[0.5 + (row % 3) * 0.15]" /></span>
+            <span class="pl-3"><ScribbleLines :widths="[0.8]" /></span>
+            <span class="pl-3.5"><ScribbleLines :widths="[0.7]" /></span>
+            <span />
+          </div>
+        </template>
+        <!-- The rows close the gap a deleted one leaves (board EntryDeletedSuccess; motion.css). -->
+        <TransitionGroup v-else name="close-gap" tag="div" role="rowgroup">
+          <div
+            v-for="entry in entries"
+            :key="entry.entry_id"
+            :class="columns"
+            class="min-h-[52px] border-t border-line"
+            role="row"
+          >
+            <span :class="PINNED" class="bg-card text-[13px] leading-tight text-muted" role="cell">
+              <span>{{ numericDate(entry.occurred_on) }}</span>
+              <span v-if="entryTime(entry, locale as never)" class="text-xs">{{
+                entryTime(entry, locale as never)
+              }}</span>
+            </span>
+            <span class="flex min-w-0 items-center gap-1 pl-3" role="cell">
+              <Pencil v-if="entry.edited_at" class="size-3 shrink-0 text-muted" :aria-label="$t('edit.edited')" />
+              <button
+                type="button"
+                class="truncate text-left text-[15px] font-semibold text-ink"
+                :aria-label="$t('edit.open', { name: entry.transaction_name })"
+                @click="emit('edit', entry)"
+              >
+                <span :class="entry.entry_id === highlighted ? 'highlighter' : ''">{{ entry.transaction_name }}</span>
+              </button>
+            </span>
+            <span
+              class="pl-3 text-[15px] font-bold whitespace-nowrap tabular-nums"
+              :class="entry.direction === 'income' ? 'text-pos' : 'text-neg'"
+              role="cell"
+            >
+              <span v-if="entry.direction === 'income'">+</span><span v-else class="inline-block w-[11px]" />{{
+                formatMoney(entry.amount_minor, entry.currency)
+              }}
+            </span>
+            <span class="pl-3.5" role="cell">
+              <CategoryCell :entry="entry" :business-id="businessId" cell="phone" @changed="emit('changed', $event)" />
+            </span>
+            <span class="grid justify-items-center" role="cell">
+              <ReceiptCell
+                :entry="entry"
+                :business-id="businessId"
+                @view="emit('view', entry)"
+                @attached="emit('changed')"
+              />
+            </span>
+          </div>
+        </TransitionGroup>
+      </div>
     </div>
+    <span
+      v-if="hasMoreRight"
+      class="pointer-events-none absolute inset-y-0 right-0 w-8 bg-linear-to-r from-transparent to-card"
+      aria-hidden="true"
+    />
   </div>
 </template>

@@ -1,60 +1,49 @@
 /*
-  Yosan's patterned backgrounds: a fine diamond lattice with a four-petal kawung motif
-  (from Indonesian batik) in each diamond, tone-on-tone, under a soft vignette. One
-  original tile, drawn here as an inline SVG, so nothing is downloaded. Two uses:
-
-  - the page behind every card (body, in style.css's base layer), quiet enough that
-    text and cards keep their contrast;
-  - the sign-in page's brand panel, the notebook's cover, a little bolder.
-
-  An SVG can't read CSS variables, so each theme names its own tile colour: the brand
-  colour on the light page, teal on the dark page, white on the brand panel. The MOT
-  theme (theme-mot.css) swaps all three for a halftone of dots.
+  The theme's pattern: a small tile (each theme-<name>.css sets --pattern-tile for the page and
+  --pattern-tile-cover for the brand card), drawn as an inline SVG, so nothing is downloaded.
+  FF4 also sets --pattern-tile-animated and --pattern-tile-cover-animated (288px, stars that
+  sparkle at random), used only when motion is allowed.
+  The page shows it behind everything, content sitting straight on it as the boards draw it;
+  the brand card (month card, sign-in panel, headers) shows a stronger copy.
 */
-:root {
-  --pattern-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%230c5776' stroke-opacity='.07' stroke-width='1'%3E%3Cpath d='M18 0 36 18 18 36 0 18Z'/%3E%3Cellipse cx='18' cy='12' rx='2.8' ry='4.6'/%3E%3Cellipse cx='18' cy='24' rx='2.8' ry='4.6'/%3E%3Cellipse cx='12' cy='18' rx='4.6' ry='2.8'/%3E%3Cellipse cx='24' cy='18' rx='4.6' ry='2.8'/%3E%3C/g%3E%3Ccircle cx='18' cy='18' r='1.2' fill='%230c5776' fill-opacity='.09'/%3E%3C/svg%3E");
-  --pattern-tile-cover: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.09' stroke-width='1'%3E%3Cpath d='M18 0 36 18 18 36 0 18Z'/%3E%3Cellipse cx='18' cy='12' rx='2.8' ry='4.6'/%3E%3Cellipse cx='18' cy='24' rx='2.8' ry='4.6'/%3E%3Cellipse cx='12' cy='18' rx='4.6' ry='2.8'/%3E%3Cellipse cx='24' cy='18' rx='4.6' ry='2.8'/%3E%3C/g%3E%3Ccircle cx='18' cy='18' r='1.2' fill='%23ffffff' fill-opacity='.12'/%3E%3C/svg%3E");
-  --pattern-vignette:
-    radial-gradient(ellipse 90% 70% at 50% 0%, rgb(255 255 255 / 0.55), transparent 70%),
-    radial-gradient(ellipse 120% 100% at 50% 40%, transparent 55%, rgb(13 43 56 / 0.06));
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --pattern-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%2359a19f' stroke-opacity='.11' stroke-width='1'%3E%3Cpath d='M18 0 36 18 18 36 0 18Z'/%3E%3Cellipse cx='18' cy='12' rx='2.8' ry='4.6'/%3E%3Cellipse cx='18' cy='24' rx='2.8' ry='4.6'/%3E%3Cellipse cx='12' cy='18' rx='4.6' ry='2.8'/%3E%3Cellipse cx='24' cy='18' rx='4.6' ry='2.8'/%3E%3C/g%3E%3Ccircle cx='18' cy='18' r='1.2' fill='%2359a19f' fill-opacity='.14'/%3E%3C/svg%3E");
-    --pattern-vignette:
-      radial-gradient(ellipse 90% 70% at 50% 0%, rgb(89 161 159 / 0.12), transparent 70%),
-      radial-gradient(ellipse 120% 100% at 50% 40%, transparent 50%, rgb(0 0 0 / 0.45));
+@utility bg-pattern-brand {
+  background-color: var(--color-brand);
+  background-image: var(--pattern-tile-cover);
+  /* FF4's cover stars sparkle too, when motion is allowed (see style.css). */
+  @media (prefers-reduced-motion: no-preference) {
+    background-image: var(--pattern-tile-cover-animated, var(--pattern-tile-cover));
   }
 }
 
-:root[data-theme='dark'] {
-  --pattern-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%2359a19f' stroke-opacity='.11' stroke-width='1'%3E%3Cpath d='M18 0 36 18 18 36 0 18Z'/%3E%3Cellipse cx='18' cy='12' rx='2.8' ry='4.6'/%3E%3Cellipse cx='18' cy='24' rx='2.8' ry='4.6'/%3E%3Cellipse cx='12' cy='18' rx='4.6' ry='2.8'/%3E%3Cellipse cx='24' cy='18' rx='4.6' ry='2.8'/%3E%3C/g%3E%3Ccircle cx='18' cy='18' r='1.2' fill='%2359a19f' fill-opacity='.14'/%3E%3C/svg%3E");
-  --pattern-vignette:
-    radial-gradient(ellipse 90% 70% at 50% 0%, rgb(89 161 159 / 0.12), transparent 70%),
-    radial-gradient(ellipse 120% 100% at 50% 40%, transparent 50%, rgb(0 0 0 / 0.45));
+/* DUN's wind ripples drift sideways (boards *Dun, "sand"): the page's tile slowly (9s), the
+   brand card's faster (5.5s), one tile's width (40px) a loop so it never jumps. A brand
+   card that is a block of the page also rises in (motion.css: pg-rise, pg-push, pg-fade);
+   one animation would replace the other, so those cards list both. Still with reduced
+   motion. */
+@keyframes sand-drift {
+  to {
+    background-position: 40px 0;
+  }
 }
-
-/* The cover: the same tile in white on the brand colour, lighter at the top. */
-@utility bg-pattern-brand {
-  background-color: var(--color-brand);
-  background-image:
-    radial-gradient(ellipse 90% 60% at 40% 0%, rgb(255 255 255 / 0.1), transparent 70%),
-    radial-gradient(ellipse 130% 100% at 50% 30%, transparent 45%, rgb(0 0 0 / 0.32)), var(--pattern-tile-cover);
-}
-
-/*
-  The pattern shows only in the empty space between things. Each block of a page (the
-  children of its root), and every section, list, form and table, sits on the solid page
-  colour, so nothing is read over the motif.
-  :where keeps this at zero specificity: a component's own background (bg-card) wins.
-*/
-@layer base {
-  :where(main > div > *, main section, main article, main form, main ul, main ol, main table) {
-    background-color: var(--page);
-    /* The backing reaches 14px past its content, as a halo that moves nothing, so text
-       never sits on the pattern's edge. A component's own shadow (a utility) wins. */
-    box-shadow: 0 0 0 14px var(--page);
-    border-radius: 2px;
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-style='dun'] body {
+    animation: sand-drift 9s linear infinite;
+  }
+  :root[data-style='dun'] .bg-pattern-brand {
+    animation: sand-drift 5.5s linear infinite;
+  }
+  :root[data-style='dun'] main > * > .bg-pattern-brand {
+    animation:
+      pg-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards,
+      sand-drift 5.5s linear infinite;
+    animation-delay: calc(var(--k, 1) * 50ms), 0s;
+  }
+  :root[data-style='dun'] main > [data-still] > .bg-pattern-brand {
+    animation-name: pg-fade, sand-drift;
+  }
+  @media (max-width: 767px) {
+    :root[data-style='dun'] main[data-push] > * > .bg-pattern-brand {
+      animation-name: pg-push, sand-drift;
+    }
   }
 }

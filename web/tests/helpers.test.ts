@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { switchLang } from '@/i18n'
 import { ApiError } from '@/lib/api'
 import { busiestWeekday, dailyTotals } from '@/lib/chart'
 import { citedEntryIds } from '@/lib/citations'
@@ -6,8 +7,6 @@ import { greetingKey, monthName } from '@/lib/dates'
 import { failureMessage } from '@/lib/failure'
 import { formatCompact } from '@/lib/money'
 import { addMonths, periodRange, sameDaysLastMonth } from '@/lib/month'
-import { usePageTurn } from '@/lib/pageTurn'
-import type { Router } from 'vue-router'
 import type { Entry } from '@/lib/types'
 
 const FIFTH_OF_DECEMBER = new Date('2026-12-05T09:00:00Z')
@@ -58,10 +57,24 @@ describe('words for dates', () => {
 })
 
 describe('compact money', () => {
-  it('says big figures in jt and rb, small ones in full', () => {
+  afterEach(() => switchLang('en')) // the other tests read English (setup.ts)
+
+  it('says big figures in jt and rb in Indonesian, small ones in full', () => {
+    switchLang('id')
     expect(formatCompact(4_250_000)).toBe('Rp4,25 jt')
     expect(formatCompact(850_000)).toBe('Rp850 rb')
     expect(formatCompact(35_000)).toBe('Rp35.000')
+  })
+
+  it('says them in m and k in English', () => {
+    expect(formatCompact(4_250_000)).toBe('Rp4.25m')
+    expect(formatCompact(850_000)).toBe('Rp850k')
+  })
+
+  it('counts them in 万 in Japanese', () => {
+    switchLang('ja')
+    expect(formatCompact(4_250_000)).toBe('Rp425万')
+    expect(formatCompact(850_000)).toBe('Rp85万')
   })
 })
 
@@ -81,23 +94,6 @@ describe('a failed call', () => {
     expect(failureMessage(new ApiError(429, 'rate_limited'))).toBe(
       'That’s a lot at once. Give it a few minutes and try again.',
     )
-  })
-})
-
-describe('the page turn', () => {
-  it('turns forward on a new page and back when going back', () => {
-    const hooks: (() => void)[] = []
-    const router = { afterEach: (hook: () => void) => hooks.push(hook) } as unknown as Router
-    window.history.replaceState({ position: 3 }, '')
-    const turn = usePageTurn(router)
-    const moveTo = (position: number): void => {
-      window.history.replaceState({ position }, '')
-      hooks.forEach((hook) => hook())
-    }
-    moveTo(4)
-    expect(turn.value).toBe('page-turn')
-    moveTo(3)
-    expect(turn.value).toBe('page-turn-back')
   })
 })
 

@@ -1,28 +1,34 @@
 <script setup lang="ts">
-// The frame around every page: on a desktop the sidebar; on a phone the wordmark, the
-// language and the view at the top, and the bottom bar. Each page gets the day's date
-// and its title; Home greets instead. After an update, "what's new" opens once (WhatsNew).
-import { computed, onMounted } from 'vue'
+// The frame around every page: on a desktop the sidebar; on a phone the bottom bar, and
+// each page's title with whose entries it shows (the scope pill) beside it. Each page gets
+// the day's date (desktop) and its title; Home greets instead. On a phone, a page reached
+// from More starts with a round back button to it (boards Wawasan, Businesses, Activity…).
+// A page may put a kicker over its desktop title in place of the date, and a link to a
+// related page at the header's right (board DesktopAdmin). After an update, "what's new"
+// opens once (WhatsNew).
+import { ArrowLeft } from 'lucide-vue-next'
+import { computed, defineAsyncComponent, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { greetingKey, longDate } from '@/lib/dates'
-import { BOTTOM_BAR, MORE, SIDEBAR, pagesFor, type Viewer } from '@/lib/pages'
+import { BOTTOM_BAR, MORE, SIDEBAR, pagesFor, type Page, type Viewer } from '@/lib/pages'
 import { firstName } from '@/lib/person'
 import { session, usableBusinesses } from '@/lib/session'
 import { LATEST, closeWhatsNew, showIfNew, whatsNew } from '@/lib/whatsNew'
-import AvaWordmark from '@/components/AvaWordmark.vue'
-import WhatsNew from '@/components/WhatsNew.vue'
 import BottomNav from './BottomNav.vue'
-import LangSwitch from './LangSwitch.vue'
-import NotebookCover from './NotebookCover.vue'
 import ScopeSwitch from './ScopeSwitch.vue'
 import SideNav from './SideNav.vue'
 
+// Loaded when first shown (shown only after an update or when asked for), so the page itself loads less.
+const WhatsNew = defineAsyncComponent(() => import('@/components/WhatsNew.vue'))
+
 const TITLE_KEYS: Record<string, string> = { admin: 'admin.title' }
-// Pages whose phone design has no page title (Ask and About draw their own).
-const PHONE_UNTITLED = ['home', 'ask', 'about']
-// The phone's More page stands in for the sidebar, so it is solid like the sidebar: no pattern.
-const SOLID_PAGES = ['more']
+// The line over a desktop title: the date, or what the page belongs to ("ADMIN").
+const KICKER_KEYS: Record<string, string> = { admin: 'nav.admin', activity: 'nav.admin' }
+// A page's link to a related page, at its desktop header's right (Admin → Proses Yosan).
+const HEADER_LINKS: Record<string, string> = { admin: 'activity' }
+// Pages whose phone design has no page title (Home, Ask and Proses Yosan draw their own).
+const PHONE_UNTITLED = ['home', 'ask', 'activity']
 
 const props = defineProps<{ viewer: Viewer }>()
 const emit = defineEmits<{ 'signed-out': [] }>()
@@ -46,6 +52,16 @@ function greeting(): string {
 
 onMounted(showIfNew)
 
+const isUnderMore = computed(() => MORE.includes(String(route.name)))
+// Pages about the person, not about whose entries are shown, carry no scope pill (board Account).
+const UNSCOPED_PAGES = ['account', 'about']
+const showsScope = computed(() => props.viewer.isApproved && !UNSCOPED_PAGES.includes(String(route.name)))
+const routeName = computed(() => String(route.name ?? ''))
+const kicker = computed(() => KICKER_KEYS[routeName.value])
+const headerLink = computed<Page | undefined>(() => {
+  const target = HEADER_LINKS[routeName.value]
+  return target ? pagesFor(props.viewer, [target])[0] : undefined
+})
 const title = computed(() => {
   const name = String(route.name ?? '')
   if (name === 'home') return businessName.value ?? greeting()
@@ -57,26 +73,44 @@ const title = computed(() => {
 <template>
   <div class="flex min-h-dvh">
     <SideNav :pages="sidebarPages" :show-scope="viewer.isApproved" @signed-out="emit('signed-out')" />
-    <div class="flex min-w-0 flex-1 flex-col" :class="SOLID_PAGES.includes(String(route.name)) ? 'bg-page' : ''">
-      <div class="flex items-center gap-2 px-5 pt-4 md:hidden">
-        <RouterLink to="/" class="text-brand-ink no-underline"><AvaWordmark size="md" /></RouterLink>
-        <span class="ml-auto"><LangSwitch /></span>
-        <ScopeSwitch v-if="viewer.isApproved" compact class="max-w-44 min-w-0" />
-      </div>
+    <div class="flex min-w-0 flex-1 flex-col">
       <!-- On a phone the design drops the date line; Home and Ask have no page title. -->
       <header
-        class="flex flex-col gap-1 px-5 pt-4 pb-2 md:px-11 md:pt-8"
+        class="mx-auto flex w-full max-w-[1196px] items-center gap-3 px-5 pt-5 md:items-end md:gap-4 md:px-12 md:pt-10"
         :class="PHONE_UNTITLED.includes(String(route.name)) ? 'max-md:sr-only' : ''"
       >
-        <span class="text-[15px] text-muted max-md:hidden">{{ today }}</span>
-        <h1 class="m-0 text-[32px] leading-tight font-semibold tracking-[-0.015em] md:text-[42px]">{{ title }}</h1>
+        <RouterLink
+          v-if="isUnderMore"
+          to="/more"
+          class="grid size-11 shrink-0 place-items-center rounded-full bg-card text-ink no-underline shadow-[0_2px_8px_rgb(0_0_0/0.08)] md:hidden"
+          :aria-label="$t('shell.backToMore')"
+          data-test="back-to-more"
+        >
+          <ArrowLeft class="size-5" aria-hidden="true" />
+        </RouterLink>
+        <div class="flex min-w-0 flex-1 flex-col md:gap-1">
+          <span v-if="kicker" class="kicker max-md:hidden">{{ $t(kicker) }}</span>
+          <span v-else class="text-[15px] text-muted max-md:hidden">{{ today }}</span>
+          <h1 class="m-0 text-[28px] leading-tight max-md:truncate md:text-[34px]">{{ title }}</h1>
+        </div>
+        <ScopeSwitch v-if="showsScope" look="header" class="shrink-0 md:hidden" />
+        <RouterLink
+          v-if="headerLink"
+          :to="headerLink.path"
+          class="btn btn-quiet h-11 shrink-0 rounded-[14px] px-[18px] text-[15px] no-underline max-md:hidden"
+          data-test="header-link"
+        >
+          <component :is="headerLink.icon" class="size-[18px]" aria-hidden="true" />{{ $t(headerLink.label) }}
+        </RouterLink>
       </header>
-      <main class="w-full flex-1 px-5 pt-3 pb-32 md:px-11 md:pb-10">
+      <main
+        class="mx-auto w-full max-w-[1196px] flex-1 px-5 pt-4 pb-32 md:px-12 md:pt-6 md:pb-10"
+        :data-push="isUnderMore ? '' : undefined"
+      >
         <slot />
       </main>
     </div>
     <BottomNav :pages="barPages" />
     <WhatsNew v-if="whatsNew.isOpen" :release="LATEST" @close="closeWhatsNew" />
-    <NotebookCover />
   </div>
 </template>

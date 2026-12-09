@@ -21,6 +21,7 @@ import {
   presets,
   previousPeriod,
   previousRange,
+  rangeForGrain,
   rangeFromQuery,
   rangeToQuery,
   sameLengthAs,
@@ -30,6 +31,7 @@ import {
   type Grain,
 } from '@/lib/dateRange'
 import { loadHighlights, loadTotals } from '@/lib/entries'
+import { useSpanChart } from '@/lib/spanChart'
 import { biggestOf, daysSoFar, uncategorisedIn } from '@/lib/highlights'
 import { localIsoDate } from '@/lib/month'
 import type { Lang } from '@/lib/preferences'
@@ -71,12 +73,19 @@ const picked = computed({
   },
 })
 const hidden = ref(new Set<string>())
-const chart = ref<RangeTotals | null>(null)
 const focus = ref<RangeTotals | null>(null)
 const before = ref<RangeTotals | null>(null)
 const highlights = ref<RangeHighlights | null>(null)
-const yearAgoChart = ref<RangeTotals | null>(null) // the chart's span a year earlier, for "Tahun lalu"
 const isBroken = ref(false)
+const spanChart = useSpanChart({
+  range,
+  grain,
+  isYearAgo: () => compare.value === 'yearAgo',
+  businessId: () => session.businessId,
+})
+const { totals: chart, yearAgo: yearAgoChart } = spanChart
+// The chart's own grain: the one its bars were loaded for, until the next arrives.
+const chartTodayPeriod = computed(() => periodKey(today, spanChart.grain.value))
 const isFocusLoading = ref(true)
 let focusRequest = 0 // when picks overlap, only the newest one's answer is shown
 
@@ -159,31 +168,27 @@ async function loadFocus(): Promise<void> {
   }
 }
 
-// Last year's bars, beside this year's while the comparison is "a year ago".
-async function loadYearAgoChart(): Promise<void> {
-  if (compare.value !== 'yearAgo') {
-    yearAgoChart.value = null
-    return
+// The chart and the focus arrive together, so the page fills in one step. A new span or
+// grain loads quietly: what's shown stays, dimmed, and changes once the new figures are in
+// (useSpanChart); only a new business starts again from the placeholders.
+async function load(quietly = false): Promise<void> {
+  if (!quietly) {
+    spanChart.forget()
+    focus.value = null
   }
-  yearAgoChart.value = await loadTotals(session.businessId, yearEarlier(range.value), grain.value)
-}
-
-// The chart and the focus arrive together, so the page fills in one step; a new span
-// starts again from the placeholders rather than showing the last one's figures.
-async function load(): Promise<void> {
-  chart.value = null
-  focus.value = null
   try {
-    const [totalsInRange] = await Promise.all([
-      loadTotals(session.businessId, range.value, grain.value),
-      loadFocus(),
-      loadYearAgoChart(),
-    ])
-    chart.value = totalsInRange
+    await Promise.all([spanChart.load(), loadFocus()])
     isBroken.value = false
   } catch {
     isBroken.value = true
   }
+}
+
+// The chart's Hari/Bulan/Tahun: the grain, with a span that reads at it (rangeForGrain);
+// the watch below reloads.
+function pickGrain(next: Grain): void {
+  range.value = rangeForGrain(range.value, next, today, chart.value?.first_day ?? null)
+  grain.value = next
 }
 
 function reset(): void {
@@ -198,15 +203,18 @@ onMounted(() => {
   selected.value = startingPick()
   void load()
 })
-watch(() => session.businessId, load)
+watch(
+  () => session.businessId,
+  () => load(),
+)
 // A new span or grain: the address follows, the whole span is in focus, and it all loads.
 watch([range, grain], () => {
   router?.replace({ query: rangeToQuery(range.value, grain.value) })
   selected.value = null
-  void load()
+  void load(true)
 })
 watch(selected, () => loadFocus().catch(() => (isBroken.value = true)))
-watch(compare, () => Promise.all([loadFocus(), loadYearAgoChart()]).catch(() => (isBroken.value = true)))
+watch(compare, () => Promise.all([loadFocus(), spanChart.loadYearAgo()]).catch(() => (isBroken.value = true)))
 </script>
 
 <template>
@@ -228,7 +236,13 @@ watch(compare, () => Promise.all([loadFocus(), loadYearAgoChart()]).catch(() => 
         {{ $t('insights.reset') }}
       </button>
     </div>
-    <ErrorState v-if="isBroken" :title="$t('insights.error')" :note="$t('insights.errorNote')" ghost @retry="load" />
+    <ErrorState
+      v-if="isBroken"
+      :title="$t('insights.error')"
+      :note="$t('insights.errorNote')"
+      ghost="charts"
+      @retry="load"
+    />
     <template v-else-if="chart && focus && before">
       <SpanSummary
         :class="isFocusLoading ? 'refreshing' : ''"
@@ -246,19 +260,23 @@ watch(compare, () => Promise.all([loadFocus(), loadYearAgoChart()]).catch(() => 
       <SpanChart
         v-model:selected="picked"
         :totals="chart.periods"
-        :periods="periods"
-        :grain="grain"
+        :class="spanChart.isLoading.value ? 'refreshing' : ''"
+        :periods="spanChart.periods.value"
+        :grain="spanChart.grain.value"
+        :grain-asked="grain"
         :kind="kind"
         :kinds="kinds"
         :currency="currency"
-        :today-period="todayPeriod"
+        :today-period="chartTodayPeriod"
         :year-ago="yearAgoChart?.periods"
+        @pick-grain="pickGrain"
       />
       <SpanCategories
         v-model:hidden="hidden"
         :categories="focus.categories"
         :before-categories="before.categories"
         :direction="directionShown"
+        :kind="kind"
         :currency="currency"
         :focus-name="focusName"
         :focus-short="focusShort"
@@ -288,7 +306,19 @@ watch(compare, () => Promise.all([loadFocus(), loadYearAgoChart()]).catch(() => 
       <span class="text-[13px] text-muted max-md:hidden">{{ $t('insights.hint') }}</span>
     </template>
     <template v-else>
-      <LoadingBlock kind="card" />
+      <SpanSummary
+        :focus-name="focusName"
+        :focus-range="focusRange"
+        :categories="[]"
+        :before-name="beforeName"
+        :before-categories="[]"
+        :highlights="null"
+        :direction="directionShown"
+        :currency="currency"
+        :today="today"
+        :is-business="isBusiness"
+        is-loading
+      />
       <LoadingBlock kind="bars" />
       <LoadingBlock kind="donut" size="lg" />
     </template>

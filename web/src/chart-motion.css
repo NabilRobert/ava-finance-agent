@@ -1,0 +1,106 @@
+/* Charts in motion (boards Desktop, ComponentsData: the "motion" block), for every chart:
+   - arriving, bars grow up one after another, a line draws left to right and its area fades
+     in, a donut turns in while its slices draw and its middle rises;
+   - when the person changes something, the chart moves to the new state rather than jumping:
+     a category hidden on the donut shrinks away and the others widen to close the ring,
+     a bar picked changes colour and height, Batang/Garis replays the arrival of the shape
+     picked, and the switch's thumb slides across.
+   Arrival animations fill backwards only, so once played they let go of the property and a
+   later change can transition (an animation that holds its end value would block it). */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Bars (PeriodBars): each grows from the baseline, 45ms after the one before (--i). */
+  .cs-bar {
+    transform-origin: bottom;
+    animation: cs-grow 0.75s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
+    animation-delay: calc(var(--i, 1) * 45ms);
+  }
+  .cs-bars > button:hover:not(:disabled) .cs-bar {
+    filter: brightness(1.12) saturate(1.1);
+  }
+
+  /* The line (PeriodBars shape="line"): drawn left to right, then its area fades in. */
+  .cs-reveal {
+    animation: cs-reveal 1.2s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+  }
+  .cs-area {
+    animation: cs-fade 1s 0.5s backwards;
+  }
+
+  /* The donut (CategoryDonut): it turns in, each slice draws 90ms after the one before. */
+  .dn {
+    animation: dn-turn 1.1s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+  .dn-seg {
+    animation: dn-draw 0.9s cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
+    animation-delay: calc(var(--i, 1) * 90ms);
+    transition:
+      stroke-dasharray 0.55s var(--ease-pen),
+      stroke-dashoffset 0.55s var(--ease-pen),
+      opacity 0.3s ease-out,
+      stroke-width 0.2s;
+  }
+  .dn-seg:hover {
+    stroke-width: 7.6;
+  }
+  .dn-label {
+    animation: cs-rise 0.6s 0.45s backwards;
+  }
+
+  /* The legend's swatch shrinks when its category is hidden and pops back when shown. */
+  .dn-swatch {
+    transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  [aria-pressed='false'] > .dn-swatch {
+    transform: scale(0.6);
+  }
+
+  /* The Batang/Garis switch (ChartShapeSwitch): the thumb slides, the picked icon pops. */
+  .cs-thumb {
+    transition: transform 0.32s cubic-bezier(0.3, 1.3, 0.5, 1);
+  }
+  .cs-switch [aria-checked='true'] > svg {
+    animation: cs-pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+
+  @keyframes cs-grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes cs-reveal {
+    from {
+      clip-path: inset(-14px 100% -14px -14px);
+    }
+    to {
+      clip-path: inset(-14px -14px -14px -14px);
+    }
+  }
+  @keyframes cs-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes dn-turn {
+    from {
+      transform: rotate(-70deg) scale(0.85);
+      opacity: 0.3;
+    }
+  }
+  @keyframes dn-draw {
+    from {
+      stroke-dasharray: 0 100;
+    }
+  }
+  @keyframes cs-rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes cs-pop {
+    40% {
+      transform: scale(1.3);
+    }
+  }
+}

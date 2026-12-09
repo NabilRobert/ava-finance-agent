@@ -1,59 +1,48 @@
 <script setup lang="ts">
-// One business in "Usahamu": its name and the person's role, a status pill (Aktif, or
-// waiting for the admin or the owner), Buka to switch to its view, and for an owner the
-// invite link inline, with Salin to copy it. Links last 7 days (INVITE_LIFETIME).
-import { Copy, LoaderCircle } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+// One business in "Usahamu" (boards Businesses, DesktopBusinesses, BusinessesSuccess): a
+// round icon for the person's place in it (a shop for an owner, a briefcase for a member, a
+// clock while it waits), its name, the role and a status pill (Aktif, or waiting for the
+// admin or the owner), Buka to switch to its view, and an owner's invite link under it.
+// On a phone the pill sits beside the role; on a desktop it sits at the end of the row.
+// isNew: just made here, so it drops in on the income tint with its name marked and a burst.
+import { Clock } from 'lucide-vue-next'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { postJson } from '@/lib/api'
-import { shortDate } from '@/lib/month'
+import { businessLook } from '@/lib/businessLook'
 import { session } from '@/lib/session'
 import type { Business } from '@/lib/types'
+import ConfettiBurst from '@/components/ConfettiBurst.vue'
+import InviteLink from './InviteLink.vue'
 
-const INVITE_DAYS = 7 // src/ava/businesses.py: INVITE_LIFETIME
-const DAY_MS = 86_400_000
-
-const props = defineProps<{ business: Business }>()
+const props = defineProps<{ business: Business; isNew?: boolean }>()
 const emit = defineEmits<{ problem: [message: string] }>()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const router = useRouter()
-const link = ref('')
-const isMaking = ref(false)
-const isCopied = ref(false)
 const isActive = computed(
   () => props.business.business_status === 'approved' && props.business.membership_status === 'approved',
 )
+const isOwner = computed(() => props.business.role === 'owner')
+const look = computed(() =>
+  isActive.value ? businessLook(props.business.role) : { icon: Clock, swatch: 'bg-sunk text-muted' },
+)
 const pill = computed(() => {
-  if (isActive.value)
-    return { tone: 'bg-mint text-[#0d2b38]', long: t('businesses.active'), short: t('businesses.active') }
+  if (isActive.value) {
+    const active = t('businesses.active')
+    return { tone: 'bg-(--cat-teal-tint) text-(--cat-teal-ink)', long: active, short: active }
+  }
   if (props.business.business_status !== 'approved')
     return {
-      tone: 'bg-blush text-[#0d2b38]',
+      tone: 'bg-(--cat-red-tint) text-(--cat-red-ink)',
       long: t('businesses.waitingAdmin'),
       short: t('businesses.waitingAdminShort'),
     }
-  return { tone: 'bg-sunk text-muted', long: t('businesses.waitingOwner'), short: t('businesses.waitingOwnerShort') }
-})
-const validUntil = computed(() =>
-  shortDate(new Date(Date.now() + INVITE_DAYS * DAY_MS).toISOString().slice(0, 10), locale.value),
-)
-
-async function makeLink(): Promise<void> {
-  isMaking.value = true
-  try {
-    link.value = (await postJson<{ link: string }>(`/api/businesses/${props.business.business_id}/invites`)).link
-  } catch {
-    emit('problem', t('common.unreachable'))
-  } finally {
-    isMaking.value = false
+  return {
+    tone: 'border border-line bg-sunk text-muted',
+    long: t('businesses.waitingOwner'),
+    short: t('businesses.waitingOwnerShort'),
   }
-}
-
-async function copy(): Promise<void> {
-  await navigator.clipboard?.writeText(link.value)
-  isCopied.value = true
-}
+})
 
 function open(): void {
   session.businessId = props.business.business_id
@@ -62,46 +51,47 @@ function open(): void {
 </script>
 
 <template>
-  <li class="flex flex-col gap-3 border-t border-line px-[18px] py-4 first:border-t-0">
-    <div class="flex flex-wrap items-center gap-3">
-      <span class="flex min-w-0 flex-1 flex-col">
-        <span class="truncate text-[19px] font-semibold">{{ business.name }}</span>
-        <span class="text-sm text-muted">{{ $t(`businesses.${business.role}`) }}</span>
-      </span>
-      <span class="rounded-xs px-2 py-0.5 text-[13px] whitespace-nowrap" :class="pill.tone">
-        <span class="md:hidden">{{ pill.short }}</span
-        ><span class="max-md:hidden">{{ pill.long }}</span>
-      </span>
-      <button v-if="isActive" class="btn btn-quiet h-10" @click="open">{{ $t('businesses.open') }}</button>
-    </div>
-    <template v-if="isActive && business.role === 'owner'">
-      <div
-        v-if="isMaking"
-        class="flex h-11 items-center gap-2 rounded-xs bg-sunk px-3 text-sm text-muted"
-        role="status"
+  <li
+    class="relative flex flex-col gap-3 border-t border-line px-4 py-3.5 first:border-t-0 md:gap-3.5 md:px-[22px] md:py-4"
+    :class="isNew ? 'ok-drop bg-(--cat-teal-tint)/50 shadow-[inset_4px_0_0_var(--color-teal)]' : ''"
+    :data-test="isNew ? 'business-new' : undefined"
+  >
+    <ConfettiBurst v-if="isNew" class="top-[30px] left-[150px]" />
+    <div class="flex items-center gap-3 md:gap-3.5">
+      <span
+        class="grid size-11 shrink-0 place-items-center rounded-full md:size-12"
+        :class="look.swatch"
+        aria-hidden="true"
       >
-        <LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{{ $t('loading.inviting') }}
-      </div>
-      <div v-else-if="link" class="flex flex-col gap-2 rounded-xs bg-sunk p-3.5">
-        <span class="text-sm text-muted"
-          ><span class="md:hidden">{{ $t('businesses.inviteShort') }}</span
-          ><span class="max-md:hidden">{{ $t('businesses.inviteUntil', { date: validUntil }) }}</span></span
-        >
-        <div class="flex gap-2">
-          <input
-            class="field min-w-0 flex-1"
-            :value="link"
-            readonly
-            data-test="invite-link"
-            :aria-label="$t('businesses.invite')"
-          />
-          <button class="btn btn-primary" @click="copy">
-            <Copy class="size-4" aria-hidden="true" />{{ isCopied ? $t('businesses.copied') : $t('businesses.copy') }}
-          </button>
-        </div>
-        <span class="text-sm leading-snug text-muted max-md:hidden">{{ $t('businesses.inviteNote') }}</span>
-      </div>
-      <button v-else class="w-fit text-[15px] text-plum-ink" @click="makeLink">{{ $t('businesses.makeLink') }}</button>
-    </template>
+        <component :is="look.icon" class="size-5 md:size-[22px]" />
+      </span>
+      <span class="flex min-w-0 flex-1 flex-col">
+        <span class="truncate text-base font-bold md:text-lg" :class="isActive ? '' : 'text-muted'">
+          <span v-if="isNew" class="relative isolate"
+            >{{ business.name
+            }}<span
+              class="ok-mark absolute -inset-x-1 top-[42%] bottom-0 -z-10 rounded-[3px] bg-(--color-mint)/85"
+              aria-hidden="true"
+          /></span>
+          <template v-else>{{ business.name }}</template>
+        </span>
+        <span class="mt-0.5 flex items-center gap-2 text-[13px] text-muted md:mt-0 md:text-sm">
+          {{ $t(`businesses.${business.role}`) }}
+          <span class="rounded-xl px-[9px] py-0.5 text-xs font-bold whitespace-nowrap md:hidden" :class="pill.tone">{{
+            pill.short
+          }}</span>
+        </span>
+      </span>
+      <span
+        class="rounded-xl px-3 py-[5px] text-[13px] font-bold whitespace-nowrap max-md:hidden"
+        :class="pill.tone"
+        data-test="business-status"
+        >{{ pill.long }}</span
+      >
+      <button v-if="isActive" class="btn btn-sm btn-quiet h-9 px-3.5 md:h-10 md:px-[18px]" @click="open">
+        {{ $t('businesses.open') }}
+      </button>
+    </div>
+    <InviteLink v-if="isActive && isOwner" :business-id="business.business_id" @problem="emit('problem', $event)" />
   </li>
 </template>

@@ -1,17 +1,16 @@
 <script setup lang="ts">
-// The period at a glance on the brand card: what's left (income minus spending), or only
-// what went out, or only what came in, picked on the card's own switch (Total by default).
-// The figure is written in with a pen nib, then spent and earned under it. On a phone the
-// design puts both on one line, income in compact form. The big figure scales with the
-// card's width (13cqi, at most the design's size): a figure takes about 0.5em a character,
-// so up to 15 characters (Rp1.000.000.000) stay inside.
-//
+// The period at a glance on the brand card (component sheet: MonthCard): what's left (income
+// minus spending), or only what went out or came in, picked on the card's own switch (Total
+// by default). The figure is in the theme's display face, spending and income under it.
 // Wawasan also passes `previous`, the span it compares with, for the shown figure's change,
-// and `showKept`, for the share of income left over.
+// and `showKept`, for the share of income left over. `large` is Home's desktop card (board
+// Desktop): roomier, a 52px figure and the long heading ("Desember · sisa bulan ini").
+// isLoading: the figures show as zeros and roll in once the period has loaded.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { keptShare, percentChange } from '@/lib/highlights'
-import { formatCompact, formatMoney } from '@/lib/money'
+import { formatCompact, moneyText } from '@/lib/money'
+import OdometerAmount from '@/components/OdometerAmount.vue'
 
 export type CardFigure = 'net' | 'spending' | 'income'
 export interface ComparedSpan {
@@ -30,14 +29,16 @@ const props = defineProps<{
   currency?: string
   previous?: ComparedSpan | null
   showKept?: boolean
+  isLoading?: boolean
+  large?: boolean
 }>()
 const figure = defineModel<CardFigure>('figure', { default: 'net' })
 const { t } = useI18n()
 
 const shown = computed(() => {
-  if (figure.value === 'spending') return formatMoney(props.spent, props.currency)
-  if (figure.value === 'income') return `+${formatMoney(props.earned, props.currency)}`
-  return formatMoney(props.earned - props.spent, props.currency)
+  if (figure.value === 'spending') return moneyText(props.spent, props.currency, props.isLoading)
+  if (figure.value === 'income') return `+${moneyText(props.earned, props.currency, props.isLoading)}`
+  return moneyText(props.earned - props.spent, props.currency, props.isLoading)
 })
 const kept = computed(() => (props.showKept ? keptShare(props.earned, props.spent) : null))
 // The shown figure against the same figure in `previous`; spending going up is the bad way.
@@ -61,28 +62,39 @@ const change = computed(() => {
 })
 const heading = computed(() =>
   figure.value === 'net'
-    ? t('home.leftShort', { month: props.month })
+    ? t(props.large ? 'home.leftMonth' : 'home.leftShort', { month: props.month })
     : t(`home.card.${figure.value}`, { month: props.month }),
 )
+// The switch's chosen figure: gold on the card; on Home's large card the light ink, as drawn.
+function choiceLook(isChosen: boolean): string {
+  if (!isChosen) return 'font-medium text-on-brand-muted hover:text-on-brand'
+  return props.large ? 'bg-on-brand font-bold text-brand' : 'bg-gold font-bold text-on-gold'
+}
 </script>
 
 <template>
   <section
-    class="@container flex flex-col gap-3 rounded-xs bg-brand px-[22px] py-5 text-white md:gap-[18px] md:px-8 md:py-7"
+    class="@container flex flex-col bg-pattern-brand text-on-brand"
+    :class="large ? 'gap-[18px] rounded-[28px] px-8 py-7' : 'gap-3.5 rounded-3xl px-6 py-[22px]'"
   >
-    <div class="flex items-center justify-between gap-3">
-      <span class="text-[13px] tracking-[0.06em] text-on-brand-muted uppercase md:text-[15px]">
-        {{ heading }}
-      </span>
-      <!-- The picked option is brand on white: brand-ink turns light in dark mode. -->
-      <span class="flex shrink-0 rounded-xs bg-white/10 p-0.5" role="radiogroup" :aria-label="$t('home.card.show')">
+    <div class="flex items-center justify-between gap-2">
+      <span class="kicker text-on-brand-muted!">{{ heading }}</span>
+      <span
+        class="flex shrink-0 rounded-xl bg-on-brand/12 p-[3px]"
+        role="radiogroup"
+        :aria-label="$t('home.card.show')"
+      >
         <button
           v-for="option in FIGURES"
           :key="option"
+          type="button"
           role="radio"
           :aria-checked="figure === option"
-          class="rounded-xs px-2 py-1 text-[13px] transition duration-(--dur-ui) md:px-2.5 md:text-sm"
-          :class="figure === option ? 'bg-white font-semibold text-brand' : 'text-on-brand-muted hover:text-white'"
+          class="transition-colors duration-(--dur-ui)"
+          :class="[
+            large ? 'h-[30px] rounded-[10px] px-3 text-[13px]' : 'rounded-[9px] px-[9px] py-1 text-xs',
+            choiceLook(figure === option),
+          ]"
           :data-test="`card-${option}`"
           @click="figure = option"
         >
@@ -90,35 +102,41 @@ const heading = computed(() =>
         </button>
       </span>
     </div>
-    <span class="relative w-fit">
-      <span
-        :key="figure"
-        class="block animate-ink text-[clamp(24px,13cqi,38px)] leading-none font-semibold whitespace-nowrap tracking-[-0.02em] md:text-[clamp(28px,13cqi,56px)]"
-        :class="figure === 'income' ? 'text-mint' : ''"
-        data-test="net"
-      >
-        {{ shown }}
-      </span>
-      <span class="pen-nib" />
-    </span>
-    <div class="flex gap-3 text-[15px] md:hidden">
-      <span
-        ><span class="text-on-brand-muted">{{ $t('common.out') }}</span> {{ formatMoney(spent, currency) }}</span
-      >
-      <span class="text-mint">+{{ formatCompact(earned, currency) }}</span>
-    </div>
-    <div class="flex gap-10 text-[17px] max-md:hidden">
+    <OdometerAmount
+      :key="figure"
+      class="font-display whitespace-nowrap"
+      :class="[
+        large ? 'text-[52px] leading-[1.05]' : 'text-[clamp(28px,11cqi,36px)] leading-[1.1] @container',
+        { 'text-neg-on-brand': figure === 'spending', 'text-mint': figure === 'income' },
+      ]"
+      :text="shown"
+      :is-loading="isLoading"
+      data-test="net"
+    />
+    <div class="flex font-semibold" :class="large ? 'gap-10 text-[17px]' : 'gap-7 text-[15px]'">
       <span class="flex flex-col gap-0.5">
-        <span class="text-sm text-on-brand-muted">{{ $t('common.spending') }}</span
-        >{{ formatMoney(spent, currency) }}
+        <span class="font-medium text-on-brand-muted" :class="large ? 'text-sm' : 'text-[13px]'">{{
+          $t('common.spending')
+        }}</span>
+        <OdometerAmount
+          class="text-neg-on-brand"
+          :text="moneyText(spent, currency, isLoading)"
+          :is-loading="isLoading"
+        />
       </span>
-      <span class="flex flex-col gap-0.5">
-        <span class="text-sm text-on-brand-muted">{{ $t('common.income') }}</span>
-        <span class="text-mint">+{{ formatMoney(earned, currency) }}</span>
+      <span class="flex flex-col gap-0.5 text-mint">
+        <span class="font-medium text-on-brand-muted" :class="large ? 'text-sm' : 'text-[13px]'">{{
+          $t('common.income')
+        }}</span>
+        <OdometerAmount :text="`+${moneyText(earned, currency, isLoading)}`" :is-loading="isLoading" />
       </span>
     </div>
-    <div v-if="change || kept !== null" class="flex flex-wrap gap-x-5 gap-y-1 text-sm" data-test="card-notes">
-      <span v-if="change" :class="change.isWorse ? 'text-blush' : 'text-mint'">
+    <div
+      v-if="!isLoading && (change || kept !== null)"
+      class="flex flex-wrap gap-x-5 gap-y-1 text-sm"
+      data-test="card-notes"
+    >
+      <span v-if="change" :class="change.isWorse ? 'text-neg-on-brand' : 'text-mint'">
         {{ change.isUp ? '▲' : '▼' }} {{ change.text }}
       </span>
       <span v-if="kept !== null" class="text-on-brand-muted">{{ $t('highlights.kept', { pct: kept }) }}</span>

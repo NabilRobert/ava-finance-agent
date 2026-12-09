@@ -1,161 +1,147 @@
 <script setup lang="ts">
-// The admin console (D23), across the whole page: on the left everyone and everything
-// waiting for approval, by kind, with Approve all; on the right the people already
-// approved and the agreement version each accepted. Side by side on a wide screen,
-// stacked on a phone. Only the admin's Telegram account can open it; the server checks
-// that, not this page.
+// The admin console (D23; boards AdminPhone, DesktopAdmin and their states): how much is
+// waiting on the brand card, the approval queue by kind with "approve all", and the people
+// already approved with the agreement version each accepted. On a desktop the left column
+// adds the graders and the right one Proses Yosan's last 7 days, linking to it. Only the
+// admin's Telegram account can open it; the server checks that, not this page.
+import { Activity as ActivityIcon, Check, Clock } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getJson, postJson } from '@/lib/api'
-import { timeAgo } from '@/lib/dates'
+import { WEEK_HOURS, loadActivity, type Activity } from '@/lib/activity'
+import { APPROVAL_KINDS, useApprovals, type ApprovalKind } from '@/lib/approvals'
+import { failureMessage } from '@/lib/failure'
+import { isPhoneScreen } from '@/lib/screen'
 import { session } from '@/lib/session'
-import type { ApprovedPerson, Approvals } from '@/lib/types'
-import ApprovalList, { type Waiting } from '@/components/ApprovalList.vue'
+import ActivityStats from '@/components/admin/ActivityStats.vue'
 import ApprovedPeople from '@/components/admin/ApprovedPeople.vue'
+import GraderRates from '@/components/admin/GraderRates.vue'
+import PendingHero from '@/components/admin/PendingHero.vue'
+import ApprovalList from '@/components/ApprovalList.vue'
 import BusyLabel from '@/components/BusyLabel.vue'
+import ErrorState from '@/components/ErrorState.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
-import SectionHead from '@/components/SectionHead.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 
-type Kind = 'people' | 'businesses' | 'members'
-
-const emit = defineEmits<{ decided: [] }>()
-const { t, locale } = useI18n()
-const waiting = ref<Approvals | null>(null)
-const approved = ref<{ people: ApprovedPerson[]; newest_version: number } | null>(null)
-const kind = ref<Kind>('people')
-const busyPath = ref('') // a decision on its way: an item's path, or 'all'
-
-function when(requestedAt: string): string {
-  const ago = timeAgo(locale.value, requestedAt)
-  return ago.unit === 'date' ? ago.date : t(`admin.ago.${ago.unit}`, { n: ago.n })
-}
-const lists = computed<Record<Kind, Waiting[]>>(() => ({
-  people: (waiting.value?.users ?? []).map((user) => ({
-    key: user.user_id,
-    label: user.display_name,
-    detail: [user.username ? `@${user.username}` : '', t('admin.signedUp', { when: when(user.requested_at) })]
-      .filter(Boolean)
-      .join(' · '),
-    path: `users/${user.user_id}`,
-  })),
-  businesses: (waiting.value?.businesses ?? []).map((business) => ({
-    key: business.business_id,
-    label: business.name,
-    detail: when(business.requested_at),
-    path: `businesses/${business.business_id}`,
-  })),
-  members: (waiting.value?.members ?? []).map((member) => ({
-    key: `${member.business_id}/${member.user_id}`,
-    label: member.display_name,
-    detail: `→ ${member.business_name} · ${when(member.requested_at)}`,
-    path: `members/${member.business_id}/${member.user_id}`,
-  })),
-}))
-const kinds = computed(() =>
-  (['people', 'businesses', 'members'] as Kind[]).map((value) => ({
-    value,
-    label: `${t(`admin.${value}`)} ${lists.value[value].length}`,
-  })),
-)
-const shown = computed(() => lists.value[kind.value])
-const EMPTY_KEYS: Record<Kind, string> = {
+const EMPTY_KEYS: Record<ApprovalKind, string> = {
   people: 'admin.emptyPeople',
   businesses: 'admin.emptyBusinesses',
   members: 'admin.emptyMembers',
 }
-const pendingCount = computed(
-  () => lists.value.people.length + lists.value.businesses.length + lists.value.members.length,
+
+const emit = defineEmits<{ decided: [] }>()
+const { t } = useI18n()
+const approvals = useApprovals(() => emit('decided'))
+const { waiting, approved, lists, pendingCount, busyPath, failed, newId, celebrateKey } = approvals
+const kind = ref<ApprovalKind>('people')
+const problem = ref('')
+const activity = ref<Activity | null>(null) // the last 7 days, shown on a desktop only
+const kinds = computed(() =>
+  APPROVAL_KINDS.map((value) => ({
+    value,
+    label: waiting.value ? `${t(`admin.${value}`)} ${lists.value[value].length}` : t(`admin.${value}`),
+  })),
+)
+const shown = computed(() => lists.value[kind.value])
+const summary = computed(() =>
+  t('admin.pendingSummary', {
+    people: lists.value.people.length,
+    businesses: lists.value.businesses.length,
+    members: lists.value.members.length,
+  }),
 )
 // The admin's own account can be waiting too: they still review everyone else (D23).
 const isSelfWaiting = computed(() => session.me?.status === 'pending')
 
 async function load(): Promise<void> {
-  const [queue, people] = await Promise.all([
-    getJson<Approvals>('/api/admin/approvals'),
-    getJson<{ people: ApprovedPerson[]; newest_version: number }>('/api/admin/people'),
-  ])
-  waiting.value = queue
-  approved.value = people
-}
-
-async function decide(path: string, approve: boolean): Promise<void> {
-  busyPath.value = path
+  problem.value = ''
   try {
-    await postJson(`/api/admin/approvals/${path}`, { approve })
-    await load()
-    emit('decided')
-  } finally {
-    busyPath.value = ''
+    await approvals.load()
+  } catch (error) {
+    problem.value = failureMessage(error)
   }
 }
 
-// One at a time, so a refusal stops the rest and the list shows what's left.
-async function approveAll(): Promise<void> {
-  busyPath.value = 'all'
+// Proses Yosan's week only where it shows: a phone's design leaves it to its own page.
+async function loadWeek(): Promise<void> {
+  if (isPhoneScreen()) return
   try {
-    for (const item of shown.value) await postJson(`/api/admin/approvals/${item.path}`, { approve: true })
-    await load()
-    emit('decided')
-  } finally {
-    busyPath.value = ''
+    activity.value = await loadActivity({ hours: WEEK_HOURS, kind: '', onlyProblems: false })
+  } catch {
+    activity.value = null // the dashboard's week is extra; the queue still works without it
   }
 }
 
-onMounted(load)
+onMounted(() => Promise.all([load(), loadWeek()]))
 </script>
 
 <template>
-  <div class="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:gap-11">
-    <div class="flex flex-col gap-7">
-      <p v-if="isSelfWaiting" class="m-0 rounded-xs border border-plum bg-card px-4 py-3 text-base" role="status">
-        {{ $t('admin.selfWaiting') }}
+  <ErrorState v-if="problem && !waiting" :title="$t('admin.error')" :note="problem" @retry="load" />
+  <div v-else class="grid items-start gap-[18px] md:gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:gap-8">
+    <div class="flex flex-col gap-[18px] md:gap-7">
+      <p
+        v-if="isSelfWaiting"
+        class="card m-0 flex items-start gap-2.5 rounded-[18px] border-[1.5px] border-plum px-3.5 py-3 text-sm leading-[1.45]"
+        role="status"
+      >
+        <Clock class="mt-px size-5 shrink-0 text-plum" aria-hidden="true" />{{ $t('admin.selfWaiting') }}
       </p>
-      <div v-if="waiting" class="flex flex-col gap-0.5">
-        <span class="text-sm text-muted">{{ $t('admin.pending') }}</span>
-        <span class="text-4xl font-semibold tracking-[-0.01em] text-plum-ink">{{ pendingCount }}</span>
-        <span class="text-sm text-muted">
-          {{
-            $t('admin.pendingSummary', {
-              people: lists.people.length,
-              businesses: lists.businesses.length,
-              members: lists.members.length,
-            })
-          }}
-        </span>
-      </div>
-      <section class="flex flex-col gap-3.5">
-        <SectionHead :title="$t('admin.queue')" />
+      <PendingHero :count="pendingCount" :summary="summary" :celebrate-key="celebrateKey" />
+      <section class="flex flex-col gap-2.5 md:gap-3.5">
+        <h2 class="m-0 text-[21px] md:text-[22px]">{{ $t('admin.queue') }}</h2>
         <LoadingBlock v-if="!waiting" kind="rows" :rows="3" />
-        <div v-else class="flex flex-wrap items-center gap-3">
-          <SegmentedControl v-model="kind" class="max-md:w-full" :options="kinds" :label="$t('admin.queue')" stretch />
-          <button
-            v-if="shown.length"
-            class="flex items-center gap-1.5 text-[15px] whitespace-nowrap text-plum-ink sm:ml-auto"
-            :disabled="Boolean(busyPath)"
-            @click="approveAll"
-          >
-            <BusyLabel
-              :busy="busyPath === 'all'"
-              :label="$t('admin.approveAll', { n: shown.length })"
-              :busy-label="$t('loading.approving')"
-            />
-          </button>
-        </div>
         <ApprovalList
-          v-if="waiting"
+          v-else
           :items="shown"
           :busy-path="busyPath"
+          :failed="failed"
           :empty-text="$t(EMPTY_KEYS[kind])"
-          @decide="decide"
-        />
+          @decide="approvals.decide"
+        >
+          <template #head>
+            <SegmentedControl v-model="kind" class="md:w-auto" :options="kinds" :label="$t('admin.queue')" stretch />
+            <button
+              v-if="shown.length"
+              class="flex items-center gap-1.5 text-[15px] font-bold whitespace-nowrap text-plum-ink md:ml-auto md:text-sm"
+              :disabled="Boolean(busyPath)"
+              data-test="approve-all"
+              @click="approvals.approveAll(shown)"
+            >
+              <BusyLabel
+                :busy="busyPath === 'all'"
+                :label="$t('admin.approveAll', { n: shown.length })"
+                :busy-label="$t('loading.approving')"
+              >
+                <Check class="size-4" aria-hidden="true" />
+              </BusyLabel>
+            </button>
+          </template>
+        </ApprovalList>
+      </section>
+      <GraderRates v-if="activity" class="max-md:hidden" :rates="activity.summary.grades" />
+    </div>
+    <div class="flex flex-col gap-[18px] md:gap-7">
+      <section v-if="activity" class="flex flex-col gap-3.5 max-md:hidden" data-test="admin-week">
+        <div class="flex items-baseline justify-between gap-3">
+          <h2 class="m-0 text-[22px]">{{ $t('admin.week') }}</h2>
+          <RouterLink to="/admin/activity" class="text-sm font-semibold">{{ $t('common.viewAll') }}</RouterLink>
+        </div>
+        <ActivityStats :activity="activity" :window-label="$t('activity.hours.week')">
+          <RouterLink
+            to="/admin/activity"
+            class="flex flex-col justify-between gap-3 rounded-[18px] bg-brand p-3.5 text-sm font-bold text-on-brand no-underline"
+          >
+            <ActivityIcon class="size-5 text-gold" aria-hidden="true" />{{ $t('admin.weekLink') }}
+          </RouterLink>
+        </ActivityStats>
+      </section>
+      <section class="flex flex-col gap-2.5 md:gap-3.5">
+        <h2 class="m-0 text-[21px] md:text-[22px]">
+          {{ approved ? $t('admin.approved', { n: approved.people.length }) : $t('admin.approvedLoading') }}
+        </h2>
+        <LoadingBlock v-if="!approved" kind="rows" :rows="4" />
+        <p v-else-if="!approved.people.length" class="m-0 text-muted">{{ $t('admin.noneApproved') }}</p>
+        <ApprovedPeople v-else :people="approved.people" :newest-version="approved.newest_version" :new-id="newId" />
       </section>
     </div>
-    <section class="flex flex-col gap-3.5">
-      <SectionHead :title="$t('admin.approved', { n: approved?.people.length ?? 0 })" />
-      <LoadingBlock v-if="!approved" kind="rows" :rows="4" />
-      <p v-else-if="!approved.people.length" class="m-0 text-muted">{{ $t('admin.noneApproved') }}</p>
-      <ApprovedPeople v-else :people="approved.people" :newest-version="approved.newest_version" />
-    </section>
   </div>
 </template>

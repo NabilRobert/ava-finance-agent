@@ -2,10 +2,11 @@
 // One message and Ava's reply. The message is the person's bubble (a stamp, with any
 // receipts sent). The reply is one of: Ava reading (typing dots), an answer (AnswerBody:
 // its words settle in one by one, figures as a table) with its sources tab at the end, a refusal, a draft to save
-// ("Aku catat ini?") and what became of it, or a quiet note. A "Topik baru" marker is a
-// line across the thread instead (D37).
-import { FileText } from 'lucide-vue-next'
-import { computed } from 'vue'
+// ("Aku catat ini?") and what became of it, a quiet note, or what went wrong on the alert
+// card (board AskError) with "Coba lagi" for a question left unanswered. A "Topik baru"
+// marker is a line across the thread instead (D37).
+import { CircleAlert, FileText, RotateCw } from 'lucide-vue-next'
+import { computed, defineAsyncComponent } from 'vue'
 import { citedEntryIds } from '@/lib/citations'
 import type { ChatTurn } from '@/lib/chat'
 import type { Rating } from '@/lib/chatThread'
@@ -13,16 +14,18 @@ import { receiptUrl } from '@/lib/receipts'
 import type { SavedEntry } from '@/lib/types'
 import DraftCard from '@/components/DraftCard.vue'
 import NoteBox from '@/components/NoteBox.vue'
-import AnswerBody from './AnswerBody.vue'
 import AnswerRating from './AnswerRating.vue'
 import AnswerSources from './AnswerSources.vue'
 import AvaMark from './AvaMark.vue'
+
+// Loaded when first shown (the answer's reader brings markdown-it (about 100 kB): loaded with the first answer), so the page itself loads less.
+const AnswerBody = defineAsyncComponent(() => import('./AnswerBody.vue'))
 
 const DOT_DELAYS = ['0s', '0.2s', '0.4s']
 
 // waiting: Ava is on it but nothing has come back yet.
 const props = defineProps<{ turn: ChatTurn; waiting?: boolean; businessId: string | null }>()
-defineEmits<{ saved: [entry: SavedEntry]; discarded: []; rate: [rating: Rating] }>()
+defineEmits<{ saved: [entry: SavedEntry]; discarded: []; rate: [rating: Rating]; retry: [] }>()
 const sources = computed(() => citedEntryIds(props.turn.answer))
 const hasReply = computed(() =>
   Boolean(
@@ -44,12 +47,12 @@ const hasReply = computed(() =>
   <div v-else class="flex flex-col gap-3">
     <div class="flex max-w-[88%] flex-col items-end gap-1 self-end">
       <div
-        class="flex flex-col gap-2 rounded-xs bg-brand p-2 text-white shadow-[0_2px_0_var(--color-ledge-brand)] animate-drop"
+        class="flex flex-col gap-2 rounded-[20px_20px_6px_20px] bg-brand px-2 py-1 text-on-brand shadow-[0_3px_0_var(--color-ledge-brand)] animate-drop"
       >
         <span
           v-for="file in turn.files"
           :key="file.name"
-          class="flex items-center gap-2.5 rounded-xs bg-white/12 py-1.5 pr-2 pl-1.5 text-sm"
+          class="flex items-center gap-2.5 rounded-xl bg-on-brand/12 py-1.5 pr-2 pl-1.5 text-sm"
         >
           <FileText class="size-5" aria-hidden="true" />{{ file.name }}
         </span>
@@ -59,13 +62,13 @@ const hasReply = computed(() =>
           :href="receiptUrl(receipt, businessId)"
           target="_blank"
           rel="noopener"
-          class="flex items-center gap-2.5 rounded-xs bg-white/12 py-1.5 pr-2 pl-1.5 text-sm text-white"
+          class="flex items-center gap-2.5 rounded-xl bg-on-brand/12 py-1.5 pr-2 pl-1.5 text-sm text-on-brand"
         >
           <FileText class="size-5" aria-hidden="true" />{{ $t('ask.receipt') }}
         </a>
-        <p class="m-0 px-2 py-[3px] text-base leading-snug md:text-lg">{{ turn.text }}</p>
+        <p class="m-0 px-2 py-2 text-[15px] leading-snug">{{ turn.text }}</p>
       </div>
-      <span class="text-[13px] text-muted"
+      <span class="text-xs text-muted"
         >{{ turn.askedAt }}<template v-if="turn.channel === 'telegram'"> · {{ $t('ask.viaTelegram') }}</template></span
       >
     </div>
@@ -94,7 +97,7 @@ const hasReply = computed(() =>
         <span class="text-sm text-muted"
           ><b class="font-semibold text-ink" lang="en">Yosan</b> · {{ turn.askedAt }}</span
         >
-        <div v-if="turn.answer" class="overflow-hidden rounded-xs border border-line bg-card" data-test="answer">
+        <div v-if="turn.answer" class="card overflow-hidden rounded-[6px_20px_20px_20px]" data-test="answer">
           <AnswerBody :answer="turn.answer" :is-done="turn.isDone" />
           <AnswerSources v-if="turn.isDone && sources.length" :ids="sources" :business-id="businessId" />
         </div>
@@ -108,7 +111,7 @@ const hasReply = computed(() =>
           <i class="text-muted">{{ $t('common.refusedLabel') }}</i> {{ turn.refusal }}
         </p>
         <template v-if="turn.draft">
-          <p class="m-0 rounded-xs border border-line bg-card px-[18px] py-2.5 text-[17px]">
+          <p class="m-0 rounded-xl border border-line bg-card px-[18px] py-2.5 text-[17px]">
             {{ $t('ask.record') }} <template v-if="turn.files.length">{{ $t('ask.receiptKept') }}</template>
           </p>
           <DraftCard
@@ -125,7 +128,28 @@ const hasReply = computed(() =>
         </p>
         <p v-if="turn.isDiscarded" class="m-0 text-[17px] text-muted">{{ $t('ask.discarded') }}</p>
         <NoteBox v-if="turn.note" :kind="turn.note.kind" :text="turn.note.text" />
-        <p v-if="turn.problem" class="m-0 text-[17px] text-neg" role="alert">{{ turn.problem }}</p>
+        <div
+          v-if="turn.problem"
+          class="yb-in card flex flex-col gap-3 rounded-[20px] border-[1.5px] border-l-[6px] border-(--cat-red-ink) px-4 py-3.5"
+          role="alert"
+          data-test="turn-problem"
+        >
+          <p class="m-0 flex items-start gap-2.5 text-[15px] leading-[1.45]">
+            <span class="yb-sway mt-px grid shrink-0 text-(--cat-red-ink)"
+              ><CircleAlert class="size-5" aria-hidden="true"
+            /></span>
+            {{ turn.problem }}
+          </p>
+          <button
+            v-if="!turn.answer && !turn.savedName"
+            type="button"
+            class="yb-breathe btn btn-sm btn-primary h-10 w-fit shadow-[0_3px_0_var(--color-ledge-brand)]"
+            data-test="turn-retry"
+            @click="$emit('retry')"
+          >
+            <RotateCw class="size-4" aria-hidden="true" />{{ $t('common.retry') }}
+          </button>
+        </div>
       </div>
     </div>
   </div>

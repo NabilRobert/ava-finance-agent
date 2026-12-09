@@ -30,12 +30,12 @@ describe('the summary card on Wawasan', () => {
     await card.get('[data-test=card-spending]').trigger('click')
     const notes = card.get('[data-test=card-notes] span')
     expect(notes.text()).toBe('▲ 50% on November')
-    expect(notes.classes()).toContain('text-blush')
+    expect(notes.classes()).toContain('text-neg-on-brand')
   })
 
   it('says how much the money left over changed, not a percent across zero', () => {
     const card = mount(MonthCard, { props: { month: 'December', spent: 150_000, earned: 0, previous: NOVEMBER } })
-    expect(card.get('[data-test=card-notes]').text()).toContain('▼ Rp1,05 jt vs November')
+    expect(card.get('[data-test=card-notes]').text()).toContain('▼ Rp1.05m vs November')
   })
 
   it('shows the share of income kept only when asked', () => {
@@ -102,7 +102,7 @@ describe('money per weekday', () => {
       props: { weekdays, direction: 'spending', currency: 'IDR', days: 7, isBusiness: true },
     })
     expect(shown.text()).toContain('Tuesday')
-    expect(shown.text()).toContain('Rp100 rb')
+    expect(shown.text()).toContain('Rp100k')
   })
 })
 

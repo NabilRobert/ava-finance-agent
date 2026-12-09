@@ -1,97 +1,165 @@
 /*
-  MOT, the second theme: a bold poster palette of five colours (navy #2d3a7a, cream
-  #fdf5c4, crimson #dc1e44, gold #f0b84c, teal #4dbdad), set lighter or deeper for
-  contrast. The Account page sets data-style="mot" on <html>; without it the classic
-  ledger in style.css applies. Light and dark work the same way as in the ledger.
+  MOT (Man of Tomorrow): navy, crimson and gold on cream, with a comic halftone of dots.
+  The default theme: these values also apply when <html> has no data-style.
 
-  Only token values change here, so every component follows without edits. Roles:
-  navy for the brand (buttons, the active page, the month card), crimson for the
-  accent (+, "Tambah catatan", links), teal for income and bars, crimson tints for
-  spending, gold for highlights (the current month's bar, the logo's sun, brand text
-  on dark). Every text pairing below is at least WCAG AA (4.5:1).
-
-  Headings are set in Alfa Slab One, a heavy slab like a poster's headline; the body stays
-  in the serif. The slab has one weight, so the browser must not fake a bold of it. It has
-  no Japanese, and a heavy slab "Sari" or "12" beside light Mincho kana looks uneven, so in
-  Japanese the headings keep the serif and Mincho (--font-sans) as in the classic theme.
-  The rule is outside the layers, so it wins over a heading's own utilities.
+  Token values only (redesign hand-over, sections 3 to 5): every component reads these
+  names, so one set of components serves all four themes in light and dark. Generated from
+  one table so each theme sets the same tokens; every text pairing meets WCAG AA.
 */
-:root[data-style='mot']:not(:lang(ja)) :is(h1, h2, h3) {
-  font-family: 'Alfa Slab One', var(--font-sans);
-  font-synthesis-weight: none;
-  letter-spacing: 0;
-}
-
+:root,
 :root[data-style='mot'] {
-  --color-brand: #2d3a7a;
-  --color-teal: #4dbdad;
-  --color-mint: #9fe3d7;
-  --color-blush: #f7b8c3;
-  --color-plum: #d41c41; /* crimson, a shade deeper so white text on it passes AA */
-  --color-ledge-brand: #19214d;
-  --color-ledge-plum: #8a0f2a;
-  --color-scrim: rgb(17 23 58 / 0.42);
-  --color-on-brand-muted: #e8dfae;
-  --brand-ink: #2d3a7a;
-  --plum-ink: #b8173d;
-  --pos: #11705f;
-  --neg: #a3122f;
-  --chart: #e8a93a;
-  --page: #fcf7df;
-  --card: #fffdf4;
-  --sunk: #f6eecb;
-  --ink: #1c2452;
-  --muted: #5a6084;
-  --line: #e9dfb4;
-  --other: #ddd3a6;
-  /* The logo (AvaKite.vue): a gold sun with crimson stripes, the bird navy inside it. */
+  --font-display: 'Alfa Slab One', var(--font-sans);
+  --display-weight: 400;
+  --display-adjust: none;
+  --display-tracking: 0;
+  --display-shadow: none;
+  --font-label: 'Oswald', var(--font-sans);
+  --label-size: 13px;
+  --label-tracking: 0.09em;
+  --font-mark: 'Bangers', var(--font-sans);
+  --mark-style: italic;
+  --mark-size: 1.2em;
+  --mark-tracking: 0.03em;
+  --mark-case: none;
   --logo-sun: #f0b84c;
   --logo-stripe: #dc1e44;
   --logo-inner: #2d3a7a;
-  /* A halftone of navy dots, like print on a poster (pattern.css says how it's used). */
-  --pattern-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cg fill='%232d3a7a' fill-opacity='.08'%3E%3Ccircle cx='3.5' cy='3.5' r='1.3'/%3E%3Ccircle cx='10.5' cy='10.5' r='1.3'/%3E%3C/g%3E%3C/svg%3E");
-  --pattern-tile-cover: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cg fill='%23fdf5c4' fill-opacity='.13'%3E%3Ccircle cx='3.5' cy='3.5' r='1.5'/%3E%3Ccircle cx='10.5' cy='10.5' r='1.5'/%3E%3C/g%3E%3C/svg%3E");
-  /* Flat, like a printed poster: no vignette, so the solid backing behind each block of a
-     page (pattern.css) is exactly the page's colour and never shows as a lighter or darker box. */
-  --pattern-vignette: none;
+  --on-gold: #2d3a7a; /* the theme's dark ink, on gold in light and dark */
+  --page: #fcf7df;
+  --card: #fffdf4;
+  --sunk: #f6eecb;
+  --line: #e9dfb4;
+  --ink: #1c2452;
+  --muted: #5a6084;
+  --color-brand: #2d3a7a;
+  --color-ledge-brand: #19214d;
+  --on-brand: #fdf5c4;
+  --color-on-brand-muted: #e8dfae;
+  --color-plum: #d41c41; /* the accent: +, "Tambah catatan" */
+  --color-ledge-plum: #8a0f2a;
+  --on-accent: #ffffff;
+  --plum-ink: #b8173d; /* links */
+  --neg: #a3122f; /* spending, errors */
+  --pos: #11705f; /* income */
+  --color-teal: #4dbdad; /* chart bars */
+  --color-mint: #9fe3d7; /* income on the brand card */
+  --color-blush: #f7b8c3; /* Hiburan; soft spending markers */
+  --neg-on-brand: #ff8c9e; /* spending figures on the brand card */
+  --gold: #f0b84c; /* the sun, avatars, focus */
+  --brand-ink: #2d3a7a;
+  --chart: #e8a93a; /* the picked or current bar */
+  --other: #ddd3a6; /* Lainnya */
+  --chart-brand: #2d3a7b; /* the brand as a chart colour (Tagihan) */
+  --color-scrim: rgb(17 23 58 / 0.42);
+  --shadow-card: 0 8px 24px rgb(28 36 82 / 0.08);
+  --shadow-pop: 0 18px 44px rgb(28 36 82 / 0.18);
+  --cat-gold-tint: #fbe6b5;
+  --cat-teal-tint: #d3f0eb;
+  --cat-red-tint: #fbd5dc;
+  --cat-blue-tint: #dde1f3;
+  --cat-pink-tint: #fde4ea;
+  --cat-mint-tint: #dcf5f0;
+  --cat-gold-ink: #8a5a00;
+  --cat-teal-ink: #11705f;
+  --cat-red-ink: #a3122f;
+  --cat-blue-ink: #2d3a7a;
+  --cat-pink-ink: #b8173d;
+  --cat-mint-ink: #0e5f51;
+  --pattern-tile: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2714%27%20height=%2714%27%20viewBox=%270%200%2014%2014%27%3E%3Cg%20fill=%27%232d3a7a%27%20fill-opacity=%27.11%27%3E%3Ccircle%20cx=%273.5%27%20cy=%273.5%27%20r=%271.3%27/%3E%3Ccircle%20cx=%2710.5%27%20cy=%2710.5%27%20r=%271.3%27/%3E%3C/g%3E%3C/svg%3E');
+  --pattern-tile-cover: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2714%27%20height=%2714%27%20viewBox=%270%200%2014%2014%27%3E%3Cg%20fill=%27%23f0b84c%27%20fill-opacity=%27.16%27%3E%3Ccircle%20cx=%273.5%27%20cy=%273.5%27%20r=%271.3%27/%3E%3Ccircle%20cx=%2710.5%27%20cy=%2710.5%27%20r=%271.3%27/%3E%3C/g%3E%3C/svg%3E');
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root[data-style='mot']:not([data-theme='light']) {
-    --color-brand: #3a4aa0;
-    --color-ledge-brand: #1f2862;
-    --brand-ink: #f0b84c;
-    --plum-ink: #ff8da0;
-    --pos: #6fd8c8;
-    --neg: #ff8c9e;
-    --chart: #f0b84c;
+  :root:not([data-theme='light']) {
     --page: #11173a;
     --card: #1b2352;
     --sunk: #161d46;
+    --line: #2e3870;
     --ink: #fbf3d0;
     --muted: #b3b6d3;
-    --line: #2e3870;
-    --other: #48507f;
-    --pattern-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cg fill='%23f0b84c' fill-opacity='.07'%3E%3Ccircle cx='3.5' cy='3.5' r='1.3'/%3E%3Ccircle cx='10.5' cy='10.5' r='1.3'/%3E%3C/g%3E%3C/svg%3E");
-    --pattern-vignette: none; /* the ledger's dark vignette would win otherwise */
+    --color-brand: #3a4aa0;
+    --color-ledge-brand: #19214d;
+    --on-brand: #fdf5c4;
+    --color-on-brand-muted: #e8dfae;
+    --color-plum: #d41c41; /* the accent: +, "Tambah catatan" */
+    --color-ledge-plum: #8a0f2a;
+    --on-accent: #ffffff;
+    --plum-ink: #ff8c9e; /* links */
+    --neg: #ff8c9e; /* spending, errors */
+    --pos: #6fd8c8; /* income */
+    --color-teal: #4dbdad; /* chart bars */
+    --color-mint: #9fe3d7; /* income on the brand card */
+    --color-blush: #f7b8c3; /* Hiburan; soft spending markers */
+    --neg-on-brand: #ff8c9e; /* spending figures on the brand card */
+    --gold: #f0b84c; /* the sun, avatars, focus */
+    --brand-ink: #f0b84c;
+    --chart: #f0b84c; /* the picked or current bar */
+    --other: #48507f; /* Lainnya */
+    --chart-brand: #5566c4; /* the brand as a chart colour (Tagihan) */
+    --color-scrim: rgb(8 11 30 / 0.55);
+    --shadow-card: 0 8px 24px rgb(0 0 0 / 0.32);
+    --shadow-pop: 0 18px 44px rgb(0 0 0 / 0.45);
+    --cat-gold-tint: #4a3f2a;
+    --cat-teal-tint: #1d4a52;
+    --cat-red-tint: #4f2342;
+    --cat-blue-tint: #2f3a78;
+    --cat-pink-tint: #4a2a4c;
+    --cat-mint-tint: #22495a;
+    --cat-gold-ink: #f0b84c;
+    --cat-teal-ink: #6fd8c8;
+    --cat-red-ink: #ff8c9e;
+    --cat-blue-ink: #b9c2f2;
+    --cat-pink-ink: #ff8da0;
+    --cat-mint-ink: #9fe3d7;
+    --pattern-tile: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2714%27%20height=%2714%27%20viewBox=%270%200%2014%2014%27%3E%3Cg%20fill=%27%23f0b84c%27%20fill-opacity=%27.07%27%3E%3Ccircle%20cx=%273.5%27%20cy=%273.5%27%20r=%271.3%27/%3E%3Ccircle%20cx=%2710.5%27%20cy=%2710.5%27%20r=%271.3%27/%3E%3C/g%3E%3C/svg%3E');
+    --pattern-tile-cover: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2714%27%20height=%2714%27%20viewBox=%270%200%2014%2014%27%3E%3Cg%20fill=%27%23f0b84c%27%20fill-opacity=%27.16%27%3E%3Ccircle%20cx=%273.5%27%20cy=%273.5%27%20r=%271.3%27/%3E%3Ccircle%20cx=%2710.5%27%20cy=%2710.5%27%20r=%271.3%27/%3E%3C/g%3E%3C/svg%3E');
+    color-scheme: dark;
   }
 }
 
-:root[data-style='mot'][data-theme='dark'] {
-  --color-brand: #3a4aa0;
-  --color-ledge-brand: #1f2862;
-  --brand-ink: #f0b84c;
-  --plum-ink: #ff8da0;
-  --pos: #6fd8c8;
-  --neg: #ff8c9e;
-  --chart: #f0b84c;
+:root[data-theme='dark'] {
   --page: #11173a;
   --card: #1b2352;
   --sunk: #161d46;
+  --line: #2e3870;
   --ink: #fbf3d0;
   --muted: #b3b6d3;
-  --line: #2e3870;
-  --other: #48507f;
-  --pattern-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cg fill='%23f0b84c' fill-opacity='.07'%3E%3Ccircle cx='3.5' cy='3.5' r='1.3'/%3E%3Ccircle cx='10.5' cy='10.5' r='1.3'/%3E%3C/g%3E%3C/svg%3E");
-  --pattern-vignette: none;
+  --color-brand: #3a4aa0;
+  --color-ledge-brand: #19214d;
+  --on-brand: #fdf5c4;
+  --color-on-brand-muted: #e8dfae;
+  --color-plum: #d41c41; /* the accent: +, "Tambah catatan" */
+  --color-ledge-plum: #8a0f2a;
+  --on-accent: #ffffff;
+  --plum-ink: #ff8c9e; /* links */
+  --neg: #ff8c9e; /* spending, errors */
+  --pos: #6fd8c8; /* income */
+  --color-teal: #4dbdad; /* chart bars */
+  --color-mint: #9fe3d7; /* income on the brand card */
+  --color-blush: #f7b8c3; /* Hiburan; soft spending markers */
+  --neg-on-brand: #ff8c9e; /* spending figures on the brand card */
+  --gold: #f0b84c; /* the sun, avatars, focus */
+  --brand-ink: #f0b84c;
+  --chart: #f0b84c; /* the picked or current bar */
+  --other: #48507f; /* Lainnya */
+  --chart-brand: #5566c4; /* the brand as a chart colour (Tagihan) */
+  --color-scrim: rgb(8 11 30 / 0.55);
+  --shadow-card: 0 8px 24px rgb(0 0 0 / 0.32);
+  --shadow-pop: 0 18px 44px rgb(0 0 0 / 0.45);
+  --cat-gold-tint: #4a3f2a;
+  --cat-teal-tint: #1d4a52;
+  --cat-red-tint: #4f2342;
+  --cat-blue-tint: #2f3a78;
+  --cat-pink-tint: #4a2a4c;
+  --cat-mint-tint: #22495a;
+  --cat-gold-ink: #f0b84c;
+  --cat-teal-ink: #6fd8c8;
+  --cat-red-ink: #ff8c9e;
+  --cat-blue-ink: #b9c2f2;
+  --cat-pink-ink: #ff8da0;
+  --cat-mint-ink: #9fe3d7;
+  --pattern-tile: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2714%27%20height=%2714%27%20viewBox=%270%200%2014%2014%27%3E%3Cg%20fill=%27%23f0b84c%27%20fill-opacity=%27.07%27%3E%3Ccircle%20cx=%273.5%27%20cy=%273.5%27%20r=%271.3%27/%3E%3Ccircle%20cx=%2710.5%27%20cy=%2710.5%27%20r=%271.3%27/%3E%3C/g%3E%3C/svg%3E');
+  --pattern-tile-cover: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2714%27%20height=%2714%27%20viewBox=%270%200%2014%2014%27%3E%3Cg%20fill=%27%23f0b84c%27%20fill-opacity=%27.16%27%3E%3Ccircle%20cx=%273.5%27%20cy=%273.5%27%20r=%271.3%27/%3E%3Ccircle%20cx=%2710.5%27%20cy=%2710.5%27%20r=%271.3%27/%3E%3C/g%3E%3C/svg%3E');
+  color-scheme: dark;
 }

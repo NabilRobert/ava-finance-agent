@@ -16,7 +16,6 @@ vi.mock('@/lib/api', async (original) => ({
 }))
 vi.mock('@/lib/entries', async (original) => ({
   ...(await original<typeof import('@/lib/entries')>()),
-  loadEntries: vi.fn(),
   loadMonthly: vi.fn(),
   loadRange: vi.fn(),
   loadTotals: vi.fn(),

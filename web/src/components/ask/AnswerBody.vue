@@ -5,12 +5,12 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { answerBlocks, type Inline } from '@/lib/answer'
+import { isPhoneScreen } from '@/lib/screen'
 
 const props = defineProps<{ answer: string; isDone: boolean }>()
 const { t, locale } = useI18n()
 // A phone's table is narrow: its days are written "05/12/26" (lib/month.ts: numericDate).
-const DESKTOP = '(min-width: 768px)'
-const isPhone = window.matchMedia?.(DESKTOP).matches === false
+const isPhone = isPhoneScreen()
 
 const blocks = computed(() =>
   answerBlocks(
@@ -37,7 +37,7 @@ function partClass(part: Inline): Record<string, boolean> {
   return {
     'font-semibold text-ink': part.isBold,
     italic: part.isItalic,
-    'rounded-xs bg-line/40 px-1 font-mono text-[0.9em]': part.isCode,
+    'rounded-xl bg-line/40 px-1 font-mono text-[0.9em]': part.isCode,
   }
 }
 </script>
@@ -97,7 +97,7 @@ function partClass(part: Inline): Record<string, boolean> {
           </tr>
         </tbody>
       </table>
-      <pre v-else class="m-0 overflow-x-auto rounded-xs bg-line/30 p-2.5 text-sm">{{ block.text }}</pre>
+      <pre v-else class="m-0 overflow-x-auto rounded-xl bg-line/30 p-2.5 text-sm">{{ block.text }}</pre>
     </template>
   </div>
 </template>
