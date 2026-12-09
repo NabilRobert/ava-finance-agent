@@ -261,7 +261,6 @@ const pages: typeof pagesId = {
     },
     madeBy: 'Made by',
     maker: 'Fullstack AI Engineer', // a job title, the same in every language
-    version: 'Yosan version 1.0 · December 2026 · Invite-only, for people and small businesses in Indonesia.',
   },
 }
 

@@ -257,7 +257,6 @@ const pages: typeof pagesId = {
     },
     madeBy: '作った人',
     maker: 'Fullstack AI Engineer', // a job title, the same in every language
-    version: 'Yosan バージョン 1.0・2026年12月・招待制。インドネシアの個人と小さな事業のために。',
   },
 }
 
