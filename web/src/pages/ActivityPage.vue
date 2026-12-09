@@ -129,6 +129,7 @@ watch([hours, kind, onlyProblems, person, category, lookedUp], load)
     <div
       v-else-if="activity"
       class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:gap-7"
+      :class="isLoading ? 'refreshing' : ''"
     >
       <div class="flex min-w-0 flex-col gap-6">
         <PeopleSummary :people="activity.people" :picked="person" @pick="person = $event" />
