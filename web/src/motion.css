@@ -417,7 +417,7 @@
 }
 
 /* Success (boards *Success): a toast rises in, a check is drawn, a new row drops in, a row's
-   neighbours close the gap a deleted one left, a chip pops, dots burst off a heading. The canvas loops each for review;
+   neighbours close the gap a deleted one left, a chip pops, dots burst off a heading, a new name is marked as with a highlighter. The canvas loops each for review;
    here each plays once per event, with the board's easing and the length of its moving part. */
 @media (prefers-reduced-motion: no-preference) {
   .ok-rise {
@@ -438,6 +438,10 @@
   }
   .ok-dot {
     animation: ok-burst 1.1s ease-out 0.3s both;
+  }
+  .ok-mark {
+    transform-origin: left;
+    animation: ok-sweep 0.5s ease-out 0.25s both;
   }
   @keyframes ok-rise {
     from {
@@ -467,6 +471,11 @@
   @keyframes ok-pin {
     from {
       transform: scale(0);
+    }
+  }
+  @keyframes ok-sweep {
+    from {
+      transform: scaleX(0);
     }
   }
   @keyframes ok-burst {

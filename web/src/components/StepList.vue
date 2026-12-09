@@ -1,30 +1,38 @@
 <script setup lang="ts">
 // Numbered steps (component sheet: StepList): each number in the display face, gold on a
 // brand circle; how Yosan works, how to start. quiet is sign-in's plainer list (board SignIn):
-// the number on a sunk circle, one line each.
-defineProps<{ steps: { title: string; note?: string }[]; quiet?: boolean }>()
+// the number on a sunk circle, one line each. roomy is a card's own list (board
+// DesktopBusinesses, "Cara kerja usaha"): larger numbers, more room between the steps.
+defineProps<{ steps: { title: string; note?: string }[]; quiet?: boolean; roomy?: boolean }>()
 </script>
 
 <template>
-  <ol class="m-0 flex list-none flex-col p-0" :class="quiet ? 'gap-2.5' : 'gap-3.5'">
+  <ol class="m-0 flex list-none flex-col p-0" :class="quiet ? 'gap-2.5' : roomy ? 'gap-[18px]' : 'gap-3.5'">
     <li
       v-for="(step, index) in steps"
       :key="step.title"
-      class="grid grid-cols-[30px_minmax(0,1fr)] gap-3"
-      :class="quiet ? 'items-center' : 'items-baseline'"
+      class="grid gap-3"
+      :class="[
+        quiet ? 'items-center' : roomy ? 'items-start' : 'items-baseline',
+        roomy ? 'grid-cols-[36px_minmax(0,1fr)] gap-3.5' : 'grid-cols-[30px_minmax(0,1fr)]',
+      ]"
     >
       <span
         class="grid place-items-center rounded-full"
         :class="
           quiet
             ? 'size-[26px] bg-sunk text-[13px] font-bold text-brand-ink'
-            : 'font-display size-7 bg-brand text-sm text-gold'
+            : roomy
+              ? 'font-display size-9 bg-brand text-base text-gold'
+              : 'font-display size-7 bg-brand text-sm text-gold'
         "
         >{{ index + 1 }}</span
       >
-      <span class="flex flex-col gap-0.5">
-        <span class="text-[15px]" :class="quiet ? '' : 'font-bold'">{{ step.title }}</span>
-        <span v-if="step.note" class="text-[13px] leading-snug text-muted">{{ step.note }}</span>
+      <span class="flex flex-col gap-0.5" :class="roomy ? 'gap-[3px]' : ''">
+        <span :class="[quiet ? '' : 'font-bold', roomy ? 'text-base' : 'text-[15px]']">{{ step.title }}</span>
+        <span v-if="step.note" class="leading-snug text-muted" :class="roomy ? 'text-sm' : 'text-[13px]'">{{
+          step.note
+        }}</span>
       </span>
     </li>
   </ol>

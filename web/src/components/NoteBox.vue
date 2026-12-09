@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // A quiet note on the sunk colour with an icon for its kind (component sheet: NoteBox): not
-// an entry (a question bubble), a card number left out (a lock), or anything Yosan couldn't
-// do (an alert).
-import { CircleAlert, Lock, MessageCircleQuestion } from 'lucide-vue-next'
+// an entry (a question bubble), a card number left out (a lock), anything Yosan couldn't
+// do (an alert), or how something works for now (info: Businesses' admin-only note).
+import { CircleAlert, Info, Lock, MessageCircleQuestion } from 'lucide-vue-next'
 
-export type NoteKind = 'question' | 'lock' | 'alert'
-const ICONS = { question: MessageCircleQuestion, lock: Lock, alert: CircleAlert }
+export type NoteKind = 'question' | 'lock' | 'alert' | 'info'
+const ICONS = { question: MessageCircleQuestion, lock: Lock, alert: CircleAlert, info: Info }
 
 defineProps<{ kind: NoteKind; text: string }>()
 </script>
