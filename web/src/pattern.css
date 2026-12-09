@@ -11,12 +11,14 @@
 
 /*
   The pattern shows only in the empty space between things. Each block of a page (the
-  children of its root), and every section, list, form and table, sits on the solid page
-  colour, so nothing is read over the motif.
+  children of its root, or a root that is itself a section or form) sits on the solid page
+  colour, so nothing is read over the motif. Only those top-level blocks: a nested list's
+  halo would cover the heading right above it, and their gaps (20px and up) are wider
+  than the halo.
   :where keeps this at zero specificity: a component's own background (bg-card) wins.
 */
 @layer base {
-  :where(main > div > *, main section, main article, main form, main ul, main ol, main table) {
+  :where(main > * > *, main > section, main > form) {
     background-color: var(--page);
     /* The backing reaches 14px past its content, as a halo that moves nothing, so text
        never sits on the pattern's edge. A component's own shadow (a utility) wins. */
