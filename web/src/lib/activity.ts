@@ -41,12 +41,13 @@ export interface ActivityRequest {
   person?: ActivityPerson | null // their name and id, only where it may show
 }
 
-// A person on Proses Yosan, where they may show by name (the admin, people on agreement v3).
+// A person on Proses Yosan who may show in full (agreement v3 on); their Telegram name and
+// @username come only for the admin and people on v5 (D48), else null.
 export interface ActivityPerson {
   user_id: string
   display_name: string | null
   username: string | null
-  can_fix?: boolean // on the newest agreement (v4): the admin may fix their saved entries
+  can_fix?: boolean // on the required agreement: the admin may fix their saved entries
 }
 
 // One person's counts for the window (src/ava/activity_people.py).

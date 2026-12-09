@@ -7,6 +7,7 @@ approved member of it (G4).
 GET    /api/entries                       list, with filters and totals
 GET    /api/entries/monthly               sums per month, for the chart
 GET    /api/entries/totals                sums per day, month or year and per category, for Wawasan
+GET    /api/entries/highlights            counts, biggest entries, sums per weekday, for Wawasan
 POST   /api/entries/drafts                a message → a draft
 POST   /api/entries/drafts/form           the form → a draft
 POST   /api/entries/drafts/{id}/confirm   save it (✅)
@@ -81,13 +82,18 @@ async def entries_by_month(
     return forwarded(await web_state(request).ava.call("GET", "/v1/entries/monthly", params=params))
 
 
-class TotalsFilter(BaseModel):
-    """Wawasan's range; Yosan checks the grain and how long a range may be."""
+class RangeFields(BaseModel):
+    """Wawasan's range; Yosan checks that it runs forwards."""
 
     date_from: date
     date_to: date
-    grain: str = Field(default="month", max_length=5)
     business_id: uuid.UUID | None = None
+
+
+class TotalsFilter(RangeFields):
+    """The range and a grain; Yosan checks the grain and how long a range may be."""
+
+    grain: str = Field(default="month", max_length=5)
 
 
 @router.get("/api/entries/totals")
@@ -102,6 +108,15 @@ async def totals_for_range(
         grain=totals_filter.grain,
     )
     return forwarded(await web_state(request).ava.call("GET", "/v1/entries/totals", params=params))
+
+
+@router.get("/api/entries/highlights")
+async def highlights_for_range(
+    request: Request, person: Person, range_fields: Annotated[RangeFields, Query()]
+) -> JSONResponse:
+    params = _body(person.user_id, range_fields)
+    path = "/v1/entries/highlights"
+    return forwarded(await web_state(request).ava.call("GET", path, params=params))
 
 
 @router.post("/api/entries/drafts")

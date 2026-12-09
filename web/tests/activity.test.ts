@@ -113,6 +113,15 @@ describe('how the dashboard writes numbers', () => {
     expect(duration(380, 'en')).toBe('380 ms')
   })
 
+  it("shows a person's @username beside their name in the list", async () => {
+    const person = { user_id: 'u5', display_name: 'Sari', username: 'sari', can_fix: true }
+    const requests = ACTIVITY.requests.map((request) => ({ ...request, person }))
+    vi.mocked(api.getJson).mockResolvedValue({ ...ACTIVITY, requests })
+    const page = mount(ActivityPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    expect(page.get('[data-test=request-handle]').text()).toBe('@sari')
+  })
+
   it('asks for one person and one category when they are picked', async () => {
     const sari = { user_id: 'a9617e34-5f54-4321-b38d-c55671e8d972', display_name: 'Sari', username: 'sari' }
     const people = [

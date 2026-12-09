@@ -41,9 +41,12 @@ VERSIONS = (
     AgreementVersion(3, needs_acceptance=True),
     # The admin may fix a saved entry's fields, and the person is told each time (D33).
     AgreementVersion(4, needs_acceptance=True),
+    # The operator sees each person's Telegram name and @username, not only while they wait (D48).
+    AgreementVersion(5, needs_acceptance=True),
 )
 CURRENT_VERSION = VERSIONS[-1].number
 REQUIRED_VERSION = required_version(VERSIONS)
+NAMES_SHOWN_FROM_VERSION = 5  # from here a person's name may show to the admin (D48)
 
 
 class OperatorNotSetError(RuntimeError):

@@ -1,0 +1,135 @@
+// Wawasan's span at a glance: the card's change and share kept, the chart's year-ago bars,
+// the categories' change colours, the weekdays, and the page loading last year's figures
+// when "A year ago" is picked.
+import { flushPromises, mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as entries from '@/lib/entries'
+import type { PeriodTotal, RangeTotals } from '@/lib/types'
+import CategoryTable from '@/components/insights/CategoryTable.vue'
+import SpanChart from '@/components/insights/SpanChart.vue'
+import SpanWeekdays from '@/components/insights/SpanWeekdays.vue'
+import MonthCard from '@/components/MonthCard.vue'
+import InsightsPage from '@/pages/InsightsPage.vue'
+
+vi.mock('@/lib/entries', async (original) => ({
+  ...(await original<typeof import('@/lib/entries')>()),
+  loadTotals: vi.fn(),
+  loadHighlights: vi.fn(),
+}))
+
+const KINDS = [{ value: 'spending' as const, label: 'Spending' }]
+const NOVEMBER = { name: 'November', spent: 100_000, earned: 1_000_000 }
+
+function spending(period: string, total: number): PeriodTotal {
+  return { period, direction: 'spending', currency: 'IDR', total_minor: total }
+}
+
+describe('the summary card on Wawasan', () => {
+  it('shows spending going up as the bad way, with the span it compares with', async () => {
+    const card = mount(MonthCard, { props: { month: 'December', spent: 150_000, earned: 0, previous: NOVEMBER } })
+    await card.get('[data-test=card-spending]').trigger('click')
+    const notes = card.get('[data-test=card-notes] span')
+    expect(notes.text()).toBe('▲ 50% on November')
+    expect(notes.classes()).toContain('text-blush')
+  })
+
+  it('says how much the money left over changed, not a percent across zero', () => {
+    const card = mount(MonthCard, { props: { month: 'December', spent: 150_000, earned: 0, previous: NOVEMBER } })
+    expect(card.get('[data-test=card-notes]').text()).toContain('▼ Rp1,05 jt vs November')
+  })
+
+  it('shows the share of income kept only when asked', () => {
+    const props = { month: 'December', spent: 770_000, earned: 1_000_000 }
+    expect(mount(MonthCard, { props: { ...props, showKept: true } }).text()).toContain('Kept 23% of income')
+    expect(mount(MonthCard, { props }).find('[data-test=card-notes]').exists()).toBe(false)
+  })
+})
+
+describe('the chart a year on', () => {
+  const props = {
+    totals: [spending('2026-11', 120_000)],
+    periods: ['2026-11'],
+    grain: 'month' as const,
+    kinds: KINDS,
+    currency: 'IDR',
+    todayPeriod: '2026-11',
+    selected: '',
+    yearAgo: [spending('2025-11', 100_000)],
+  }
+
+  it("puts last year's bar beside each bar, and the total's change", () => {
+    const chart = mount(SpanChart, { props: { ...props, kind: 'spending' } })
+    expect(chart.get('[data-test=year-change]').text()).toBe('▲ 20% vs a year ago')
+    const bars = chart.findComponent({ name: 'PeriodBars' }).props('series') as { values: number[] }[]
+    expect(bars.map((bar) => bar.values)).toEqual([[120_000], [100_000]])
+  })
+
+  it('leaves last year out when both directions are shown', () => {
+    const chart = mount(SpanChart, { props: { ...props, kind: 'both' } })
+    expect(chart.find('[data-test=year-legend]').exists()).toBe(false)
+  })
+})
+
+describe('the categories against another span', () => {
+  it('colours more income green and more spending red', () => {
+    const shared = { periodName: 'December', compareLabel: 'vs a year ago', hidden: new Set<string>() }
+    const totals = new Map([['Gaji', 120]])
+    const previous = new Map([['Gaji', 100]])
+    const income = mount(CategoryTable, { props: { ...shared, totals, previous, direction: 'income' } })
+    const costs = mount(CategoryTable, { props: { ...shared, totals, previous, direction: 'spending' } })
+    expect(income.find('.text-pos').text()).toBe('▲ 20%')
+    expect(costs.find('.text-neg').text()).toBe('▲ 20%')
+    expect(income.text()).toContain('vs a year ago')
+  })
+})
+
+describe('money per weekday', () => {
+  const weekdays = [
+    { weekday: 2, direction: 'income', currency: 'IDR', total_minor: 700_000 },
+    { weekday: 2, direction: 'spending', currency: 'IDR', total_minor: 50_000 },
+    { weekday: 5, direction: 'spending', currency: 'IDR', total_minor: 90_000 },
+  ]
+
+  it('names the day a person spends most on', () => {
+    const shown = mount(SpanWeekdays, {
+      props: { weekdays, direction: 'spending', currency: 'IDR', days: 7, isBusiness: false },
+    })
+    expect(shown.text()).toContain('You spend most on Friday')
+  })
+
+  it("names a business's busiest day by turnover, with the average per day", () => {
+    const shown = mount(SpanWeekdays, {
+      props: { weekdays, direction: 'spending', currency: 'IDR', days: 7, isBusiness: true },
+    })
+    expect(shown.text()).toContain('Tuesday')
+    expect(shown.text()).toContain('Rp100 rb')
+  })
+})
+
+describe('Wawasan compared with a year ago', () => {
+  const empty: RangeTotals = { grain: 'month', periods: [], categories: [], first_day: null }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(entries.loadTotals).mockResolvedValue(empty)
+    vi.mocked(entries.loadHighlights).mockResolvedValue({ counts: [], biggest: [], weekdays: [] })
+  })
+
+  it("loads the chart's span a year earlier once the switch is on", async () => {
+    const page = mount(InsightsPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    const before = vi.mocked(entries.loadTotals).mock.calls.length
+    const yearAgo = page.findAll('[role=radio]').find((option) => option.text() === 'Year by year')
+    await yearAgo!.trigger('click')
+    await flushPromises()
+    const asked = vi
+      .mocked(entries.loadTotals)
+      .mock.calls.slice(before)
+      .map((call) => call[1])
+    const chartRange = vi.mocked(entries.loadTotals).mock.calls[0]![1]
+    expect(asked).toContainEqual({
+      from: `${Number(chartRange.from.slice(0, 4)) - 1}${chartRange.from.slice(4)}`,
+      to: `${Number(chartRange.to.slice(0, 4)) - 1}${chartRange.to.slice(4)}`,
+    })
+  })
+})

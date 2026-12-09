@@ -13,7 +13,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 from sqlalchemy.sql.elements import ColumnElement
 
-from ava.agreement import REQUIRED_VERSION
+from ava.agreement import NAMES_SHOWN_FROM_VERSION, REQUIRED_VERSION
 from ava.content.agreement_tables import agreement_acceptances
 from ava.metadata.vocabulary import AgreementChannel
 
@@ -23,6 +23,15 @@ def accepted_required_version(user_id: object) -> ColumnElement[bool]:
     return exists().where(
         agreement_acceptances.c.user_id == user_id,
         agreement_acceptances.c.version >= REQUIRED_VERSION,
+    )
+
+
+def agreed_names_shown(user_id: object) -> ColumnElement[bool]:
+    """True when this user accepted a version whose privacy notice lets the operator see
+    their Telegram name and @username (D48)."""
+    return exists().where(
+        agreement_acceptances.c.user_id == user_id,
+        agreement_acceptances.c.version >= NAMES_SHOWN_FROM_VERSION,
     )
 
 

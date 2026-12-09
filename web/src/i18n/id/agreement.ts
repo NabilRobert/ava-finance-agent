@@ -8,6 +8,7 @@ export default {
     renewed: 'Ketentuannya diperbarui. Setujui versi terbaru untuk lanjut memakai Yosan.',
     // What each version changed, shown to someone already in Yosan who owes it.
     changes: {
+      v5: "Baru di versi 5: pengelola melihat nama Telegram dan {'@'}username Anda, agar tahu siapa yang memakai Yosan. Pengguna lain tidak pernah melihatnya.",
       v4: 'Baru di versi 4: jika Yosan salah membaca transaksi, pengelola boleh memperbaikinya (tidak pernah menghapusnya), dan Anda diberi tahu di Telegram.',
     },
     version: 'Versi {version}',

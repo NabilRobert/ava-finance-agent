@@ -7,6 +7,16 @@ const whatsNew: typeof whatsNewId = {
     open: "What's new",
     gotIt: 'Got it',
     releases: {
+      '2026-12-09': {
+        insights: {
+          title: 'A fuller Wawasan',
+          note: 'A summary like Home’s, quick stats, the biggest expenses and your busiest weekday. Compare with the span before, or year by year: the chart shows last year beside each bar.',
+        },
+        terms: {
+          title: 'Terms, version 5',
+          note: "The operator now sees your Telegram name and {'@'}username, to know who uses Yosan. Other people don’t. Accept the new version to continue.",
+        },
+      },
       '2026-12-08-2': {
         ranges: {
           title: 'Wawasan for any span',

@@ -1,14 +1,18 @@
 <script setup lang="ts">
-// The picked month's categories: amount, share of the month, and the change from the
-// month before (▲ costs more, ▼ less). On a phone, the name and the change only. Clicking a row hides that category from the circle.
+// The picked span's categories: amount, share of the span, and the change from the
+// span it's compared with (spending: ▲ in red costs more; income: ▲ in green brings more).
+// On a phone, the name and the change only. Clicking a row hides that category from the circle.
 import { computed } from 'vue'
 import { slicesOf, toggled } from '@/lib/categories'
 import { formatMoney } from '@/lib/money'
+import type { Entry } from '@/lib/types'
 
 const props = defineProps<{
   totals: Map<string, number>
   previous: Map<string, number>
   periodName: string // the day, month, year or span the categories cover
+  compareLabel: string // the change column's heading: "vs the one before", "vs a year ago"
+  direction: Entry['direction']
   currency?: string
 }>()
 const hidden = defineModel<Set<string>>('hidden', { required: true })
@@ -21,7 +25,8 @@ function change(label: string, total: number): { text: string; tone: string } {
   const before = props.previous.get(label) ?? 0
   if (!before) return { text: '—', tone: 'text-muted' }
   const percent = Math.round(((total - before) / before) * 100)
-  return { text: `${percent > 0 ? '▲' : '▼'} ${Math.abs(percent)}%`, tone: percent > 0 ? 'text-neg' : 'text-pos' }
+  const isWorse = props.direction === 'income' ? percent < 0 : percent > 0
+  return { text: `${percent > 0 ? '▲' : '▼'} ${Math.abs(percent)}%`, tone: isWorse ? 'text-neg' : 'text-pos' }
 }
 </script>
 
@@ -33,7 +38,7 @@ function change(label: string, total: number): { text: string; tone: string } {
       <span class="truncate">{{ $t('common.category') }} · {{ periodName }}</span>
       <span class="text-right">{{ $t('common.amount') }}</span>
       <span class="text-right">{{ $t('insights.share') }}</span>
-      <span class="text-right">{{ $t('insights.vsLast') }}</span>
+      <span class="text-right">{{ compareLabel }}</span>
     </div>
     <button
       v-for="row in rows"

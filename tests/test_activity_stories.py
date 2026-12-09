@@ -175,3 +175,14 @@ async def test_someone_on_v3_shows_in_full_but_never_by_name(databases: Database
     assert person["user_id"] == str(on_v3)
     assert (person["display_name"], person["username"]) == (None, None)  # names stay theirs
     assert "Sari" not in str(shown)
+
+
+async def test_someone_on_v5_shows_by_name_and_username(databases: Databases) -> None:
+    admin = await _named(databases, "Arthur Admin", "arthur")
+    on_v5 = await _named(databases, "Budi Sample", "budi")
+    await _accepted(databases, on_v5, 5)  # its notice says the operator sees names (D48)
+    async with ava_client(databases.app) as client:
+        await _saved_draft(client, on_v5, "kopi 25rb")
+        shown = await _activity(client, admin)
+    person = next(row["person"] for row in shown["requests"] if row["person"])
+    assert (person["display_name"], person["username"]) == ("Budi Sample", "budi")

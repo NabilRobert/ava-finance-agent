@@ -132,6 +132,27 @@ export interface RangeTotals {
   first_day: string | null // the oldest entry's day, where "all time" starts
 }
 
+// A span's highlights (GET /api/entries/highlights), per direction and currency.
+export interface EntryCount {
+  direction: string
+  currency: string
+  entries: number
+  uncategorised: number
+}
+
+export interface WeekdayTotal {
+  weekday: number // 1 is Monday, 7 is Sunday
+  direction: string
+  currency: string
+  total_minor: number
+}
+
+export interface RangeHighlights {
+  counts: EntryCount[]
+  biggest: Entry[] // the five biggest per direction and currency, biggest first
+  weekdays: WeekdayTotal[]
+}
+
 export interface MonthTotal {
   month: string // YYYY-MM
   direction: string

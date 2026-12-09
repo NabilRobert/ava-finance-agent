@@ -63,4 +63,13 @@ describe('the admin console', () => {
     expect(list.text()).toContain('Agreed to v2')
     expect(console.text()).toContain('Approved (2)')
   })
+
+  it('shows the @username of someone whose agreement lets the admin see it', async () => {
+    serveAdmin({ users: [], businesses: [], members: [] }, [
+      { ...APPROVED, user_id: 'b2', who: 'b2b2b2', display_name: 'Budi', username: 'budi', agreement_version: 5 },
+    ])
+    const console = mount(AdminView)
+    await flushPromises()
+    expect(console.get('[data-test=approved-username]').text()).toBe('@budi')
+  })
 })

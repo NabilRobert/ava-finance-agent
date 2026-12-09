@@ -4,6 +4,7 @@
 // owes the newest one. Names stay with their owner, as the privacy notice says.
 import { useI18n } from 'vue-i18n'
 import { dayWithYear } from '@/lib/month'
+import { handle } from '@/lib/person'
 import type { Lang } from '@/lib/preferences'
 import type { ApprovedPerson } from '@/lib/types'
 
@@ -23,6 +24,9 @@ const { locale } = useI18n()
     >
       <span class="flex flex-wrap items-baseline gap-x-2">
         <span class="font-semibold">{{ person.display_name ?? person.who }}</span>
+        <span v-if="person.username" class="text-sm text-muted" data-test="approved-username">{{
+          handle(person.username)
+        }}</span>
         <span v-if="person.is_you" class="text-sm text-muted">{{ $t('admin.you') }}</span>
         <span
           class="ml-auto text-sm"

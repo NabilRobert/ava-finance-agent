@@ -5,6 +5,16 @@ export default {
     open: 'Yang baru',
     gotIt: 'Mengerti',
     releases: {
+      '2026-12-09': {
+        insights: {
+          title: 'Wawasan lebih lengkap',
+          note: 'Ringkasan seperti di Beranda, angka cepat, pengeluaran terbesar, dan hari paling boros. Bandingkan dengan sebelumnya atau tahun ke tahun: grafiknya menampilkan tahun lalu di samping.',
+        },
+        terms: {
+          title: 'Ketentuan versi 5',
+          note: "Pengelola kini melihat nama Telegram dan {'@'}username Anda, agar tahu siapa yang memakai Yosan. Pengguna lain tidak. Setujui versi baru untuk lanjut.",
+        },
+      },
       '2026-12-08-2': {
         ranges: {
           title: 'Wawasan untuk rentang apa pun',

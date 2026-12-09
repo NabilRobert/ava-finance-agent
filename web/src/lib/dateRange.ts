@@ -85,6 +85,37 @@ export function previousRange(range: DayRange): DayRange {
   return { from: addDays(to, 1 - daysIn(range)), to }
 }
 
+// A span cut at today: what's been lived of it, so a comparison runs to the same day (9
+// days of December against 9 days of November, not all of it). A span wholly ahead stays.
+export function cutAtToday(range: DayRange, today: string): DayRange {
+  if (range.from > today || range.to <= today) return range
+  return { from: range.from, to: today }
+}
+
+// The first days of `range`, as many as `like` has: November's first 9 days for 1–9 December.
+export function sameLengthAs(range: DayRange, like: DayRange): DayRange {
+  const to = addDays(range.from, daysIn(like) - 1)
+  return { from: range.from, to: to < range.to ? to : range.to }
+}
+
+// The same days a year earlier: what "vs a year ago" compares with. 29 February becomes
+// the 28th, the last day February had that year.
+export function yearEarlier(range: DayRange): DayRange {
+  return { from: oneYearBack(range.from), to: oneYearBack(range.to) }
+}
+
+// The same period a year earlier: "2026-12-08" → "2025-12-08", "2026-12" → "2025-12".
+export function periodYearEarlier(key: string, grain: Grain): string {
+  if (grain === 'day') return oneYearBack(key)
+  return `${Number(key.slice(0, 4)) - 1}${key.slice(4)}`
+}
+
+function oneYearBack(iso: string): string {
+  const [year = 0, month = 1, day = 1] = iso.split('-').map(Number)
+  const lastDay = new Date(Date.UTC(year - 1, month, 0)).getUTCDate()
+  return isoOf(new Date(Date.UTC(year - 1, month - 1, Math.min(day, lastDay))))
+}
+
 export function ordered(first: string, second: string): DayRange {
   return first <= second ? { from: first, to: second } : { from: second, to: first }
 }
@@ -195,11 +226,12 @@ export function yearCells(lastYear: string, count: number): RangeCell[] {
   }))
 }
 
-// Monday to Sunday, short, in the person's language: the calendar's header.
-export function weekdayInitials(lang: Lang): string[] {
+// Monday to Sunday in the person's language: narrow for the calendar's header ("M"),
+// short under the weekday chart ("Sen"), long for screen readers ("Senin").
+export function weekdayNames(lang: Lang, width: 'narrow' | 'short' | 'long' = 'narrow'): string[] {
   const monday = '2024-01-01' // a Monday
   return Array.from({ length: 7 }, (_, offset) =>
-    utc(addDays(monday, offset)).toLocaleDateString(LOCALES[lang], { weekday: 'narrow', timeZone: 'UTC' }),
+    utc(addDays(monday, offset)).toLocaleDateString(LOCALES[lang], { weekday: width, timeZone: 'UTC' }),
   )
 }
 

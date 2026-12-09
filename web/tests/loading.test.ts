@@ -20,6 +20,7 @@ vi.mock('@/lib/entries', async (original) => ({
   loadMonthly: vi.fn(),
   loadRange: vi.fn(),
   loadTotals: vi.fn(),
+  loadHighlights: vi.fn(),
 }))
 
 const STUBS = { global: { stubs: { RouterLink: true } } }
@@ -55,6 +56,7 @@ function listOf(name: string, amount: number): EntryList {
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(entries.loadMonthly).mockResolvedValue({ since: '2026-01', months: [] })
+  vi.mocked(entries.loadHighlights).mockResolvedValue({ counts: [], biggest: [], weekdays: [] })
 })
 
 describe('Ask while its thread loads', () => {
