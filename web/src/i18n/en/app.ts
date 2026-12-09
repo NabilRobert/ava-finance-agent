@@ -26,6 +26,9 @@ const app: typeof appId = {
     viaTelegram: 'through Telegram',
   },
   common: {
+    nothingLost: 'Your entries are safe; nothing is lost.',
+    exampleEntry: 'kopi 35rb', // an entry as people write it; the same in every language
+    quoted: '“{text}”',
     cancel: 'Cancel',
     save: 'Save',
     dontSave: "Don't save",

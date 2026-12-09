@@ -228,7 +228,13 @@ watch(compare, () => Promise.all([loadFocus(), loadYearAgoChart()]).catch(() => 
         {{ $t('insights.reset') }}
       </button>
     </div>
-    <ErrorState v-if="isBroken" :title="$t('insights.error')" :note="$t('insights.errorNote')" ghost @retry="load" />
+    <ErrorState
+      v-if="isBroken"
+      :title="$t('insights.error')"
+      :note="$t('insights.errorNote')"
+      ghost="charts"
+      @retry="load"
+    />
     <template v-else-if="chart && focus && before">
       <SpanSummary
         :class="isFocusLoading ? 'refreshing' : ''"

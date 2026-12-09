@@ -1,17 +1,13 @@
 // Loading entries for a page, the person's own or a business's, and changing or deleting
 // a saved one (D32).
 import { deleteJson, getJson, patchJson } from './api'
-import { monthRange, type DateRange } from './month'
+import type { DateRange } from './month'
 import type { DayRange, Grain } from './dateRange'
 import type { Entry, EntryChanges, EntryList, MonthTotal, RangeHighlights, RangeTotals } from './types'
 
 export interface MonthlyTotals {
   since: string
   months: MonthTotal[]
-}
-
-export function loadEntries(businessId: string | null, month: string, direction = ''): Promise<EntryList> {
-  return getJson<EntryList>('/api/entries', { business_id: businessId, direction, ...monthRange(month) })
 }
 
 export function loadMonthly(businessId: string | null, months: number): Promise<MonthlyTotals> {

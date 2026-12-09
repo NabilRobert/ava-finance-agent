@@ -3,12 +3,13 @@ import type pagesId from '../id/pages'
 
 const pages: typeof pagesId = {
   entries: {
+    monthIs: '月: {month}',
+    emptyRange: 'この期間の記録はまだありません。',
     tableLabel: '{month}の記録。右にスクロールすると他の列があります',
     swipeHint: 'スワイプでカテゴリーとレシート',
     loading: '{month}を開いています…',
     empty: 'まだ記録がありません。',
     direction: '種類',
-    month: '月',
     pickCategory: 'カテゴリーを選ぶ',
     dateShort: '日付',
     entry: '記録',

@@ -2,7 +2,8 @@
 // A button that says the span in view ("1 Okt – 8 Des 2026") and opens the ways to change
 // it: quick ranges, how much one bar counts (a day, a month, a year) and a calendar to drag
 // across. The caller owns the range and grain (v-model); presets come from today and the
-// oldest entry's day, so nothing here is fixed. Any page that shows a span can use it.
+// oldest entry's day, so nothing here is fixed. Any page that shows a span can use it;
+// grainless leaves out the bar choice, for a page with no chart (Catatan).
 import { CalendarRange, ChevronDown } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -12,7 +13,7 @@ import type { Lang } from '@/lib/preferences'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import RangeCalendar from './RangeCalendar.vue'
 
-const props = defineProps<{ today: string; firstDay: string | null }>()
+const props = defineProps<{ today: string; firstDay: string | null; grainless?: boolean }>()
 const range = defineModel<DayRange>('range', { required: true })
 const grain = defineModel<Grain>('grain', { required: true })
 const { locale, t } = useI18n()
@@ -73,7 +74,7 @@ watch(range, (span) => {
           {{ t(`range.presets.${preset.key}`) }}
         </button>
       </div>
-      <div class="flex flex-wrap items-center gap-3">
+      <div v-if="!grainless" class="flex flex-wrap items-center gap-3">
         <span class="text-sm text-muted">{{ t('range.grain') }}</span>
         <SegmentedControl
           :model-value="grain"

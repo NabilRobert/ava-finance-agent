@@ -32,7 +32,12 @@ const months = computed(() =>
 )
 // Each step with an example in the person's own words and where it leads.
 const steps = computed(() => [
-  { title: t('home.steps.first'), example: '“kopi 35rb”', action: t('nav.add'), to: '/add' },
+  {
+    title: t('home.steps.first'),
+    example: t('common.quoted', { text: t('common.exampleEntry') }),
+    action: t('nav.add'),
+    to: '/add',
+  },
   { title: t('home.steps.income'), example: '“gaji 12,5jt masuk”', action: t('nav.add'), to: '/add' },
   { title: t('home.steps.ask'), example: t('home.steps.askExample'), action: t('nav.ask'), to: '/ask' },
 ])

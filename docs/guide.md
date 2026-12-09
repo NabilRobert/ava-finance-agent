@@ -610,6 +610,12 @@ flowchart TD
    `charts/TrendChart.vue`) and this month's pace against last month
    (`HomePace.vue`, `charts/PaceChart.vue`, from `lib/chart.ts: runningTotals`
    over `GET /api/entries/totals` by day).
+   **Catatan** (`web/src/pages/EntriesPage.vue`) lists any span: the filters
+   (`components/entries/EntryFilters.vue`) give a desktop the range button
+   (`range/RangePicker.vue`, no bar choice) and a phone a month button, and the
+   page reads `GET /api/entries` for that span (`lib/entries.ts: loadRange`).
+   "Every month" starts at the oldest entry's day. An empty span shows
+   `EmptyState.vue`; a failed load shows `ErrorState.vue` over a greyed table.
 9. **The words** (`web/src/i18n/`): Indonesian first, then English and
    Japanese as the switch (vue-i18n, D41). Each language has three files: `id/app.ts` (navigation, the
    frame, buttons, drafts, sign-in), `id/pages.ts` (each page's words) and

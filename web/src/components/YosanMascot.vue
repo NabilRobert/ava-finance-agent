@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // Yosan's badge for the empty states (boards *Empty): the sun and the bird on a brand-coloured
 // circle with the theme's pattern, bobbing, the sun glowing, and gold coins drifting up beside
-// it (motion.css: dc-bob, dc-glow, dc-drift; still when motion is reduced).
+// it (motion.css: dc-bob, dc-glow, dc-drift; still when motion is reduced). large is the
+// desktop empty states' 88px badge.
 const COINS = [
   { right: -16, bottom: 6, size: 9, delay: 0 },
   { right: -2, bottom: 30, size: 7, delay: 1.6 },
   { right: -26, bottom: 34, size: 6, delay: 3.2 },
 ]
+defineProps<{ large?: boolean }>()
 </script>
 
 <template>
@@ -14,9 +16,10 @@ const COINS = [
     <span
       role="img"
       aria-label="Yosan"
-      class="dc-bob grid size-16 place-items-center rounded-full bg-pattern-brand bg-size-[10px_10px] shadow-[0_0_0_3px_var(--page),0_0_0_4px_var(--line)]"
+      class="dc-bob grid place-items-center rounded-full bg-pattern-brand bg-size-[10px_10px] shadow-[0_0_0_3px_var(--page),0_0_0_4px_var(--line)]"
+      :class="large ? 'size-[88px]' : 'size-16'"
     >
-      <svg width="46" height="18" viewBox="0 0 120 48" aria-hidden="true">
+      <svg :width="large ? 63 : 46" :height="large ? 25 : 18" viewBox="0 0 120 48" aria-hidden="true">
         <circle class="dc-glow" cx="60" cy="25" r="21" fill="var(--logo-sun)" />
         <path
           fill-rule="evenodd"

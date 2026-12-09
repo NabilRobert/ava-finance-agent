@@ -25,6 +25,9 @@ export default {
     viaTelegram: 'lewat Telegram',
   },
   common: {
+    nothingLost: 'Catatanmu aman, tidak ada yang hilang.',
+    exampleEntry: 'kopi 35rb', // an entry as people write it; the same in every language
+    quoted: '“{text}”',
     cancel: 'Batal',
     save: 'Simpan',
     dontSave: 'Jangan simpan',

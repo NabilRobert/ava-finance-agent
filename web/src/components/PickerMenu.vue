@@ -1,8 +1,9 @@
 <script setup lang="ts" generic="T extends string">
 // A button showing the current choice with a chevron, opening a short menu: the
-// design's month and category filters. The current row is checked on sunk paper.
+// design's month and category filters. The current row is checked on sunk paper. icon
+// leads the button (the calendar on Catatan's phone month button).
 import { Check, ChevronDown } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import { computed, ref, type Component } from 'vue'
 
 export interface PickerOption<V> {
   value: V
@@ -10,7 +11,7 @@ export interface PickerOption<V> {
   color?: string // a category's colour square
 }
 
-const props = defineProps<{ options: PickerOption<T>[]; label: string; short?: string }>()
+const props = defineProps<{ options: PickerOption<T>[]; label: string; short?: string; icon?: Component }>()
 const model = defineModel<T>({ required: true })
 const isOpen = ref(false)
 const current = computed(() => props.options.find((option) => option.value === model.value))
@@ -32,6 +33,7 @@ function choose(value: T): void {
       @click="isOpen = !isOpen"
     >
       <span class="flex min-w-0 items-center gap-2">
+        <component :is="icon" v-if="icon" class="size-4 shrink-0 text-muted" aria-hidden="true" />
         <span v-if="current?.color" class="size-2.5 shrink-0 rounded-[3px]" :style="{ background: current.color }" />
         <span class="truncate">{{ short ?? current?.label }}</span>
       </span>
