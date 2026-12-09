@@ -4,6 +4,7 @@
 // the edit drawer, moved to another category, and its receipts viewed (D32). Each row shows
 // its own currency; the totals show one, picked on the Rp / ¥ switch (D39).
 import type { Option } from '@/lib/options'
+import { ChevronsRight } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { SPENDING_CATEGORIES, INCOME_CATEGORIES, colorOf } from '@/lib/categories'
@@ -179,6 +180,7 @@ watch([() => session.businessId, month, direction], () => load())
     <template v-else>
       <EntryTable
         class="max-md:hidden"
+        :label="$t('entries.tableLabel', { month: monthWords })"
         :entries="shown"
         :business-id="session.businessId"
         :loading="isLoading"
@@ -187,8 +189,12 @@ watch([() => session.businessId, month, direction], () => load())
         @view="viewing = { id: $event.entry_id, start: 0 }"
         @changed="changed"
       />
+      <p class="m-0 flex items-center justify-end gap-1 text-xs font-semibold text-muted md:hidden">
+        {{ $t('entries.swipeHint') }} <ChevronsRight class="size-3.5" aria-hidden="true" />
+      </p>
       <EntryCards
         class="md:hidden"
+        :label="$t('entries.tableLabel', { month: monthWords })"
         :entries="shown"
         :business-id="session.businessId"
         :loading="isLoading"

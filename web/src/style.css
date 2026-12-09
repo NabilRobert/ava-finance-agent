@@ -118,26 +118,44 @@
 }
 
 /*
-  Buttons are rubber stamps: a 2px ledge underneath that lifts on hover and flattens
-  when pressed (90ms). A busy button (aria-busy) stays at 85%; a disabled one fades.
+  The component sheet's controls (canvas page Komponen), shared by every page:
+  - buttons: 52px tall with an 18px radius on a phone, 48px and 16px from a tablet up,
+    15-16px bold; filled ones stand on a ledge in their darker colour. btn-sm is the
+    compact size (40px, radius 14). A busy button (aria-busy) stays at 85%; a disabled one
+    goes flat on the quiet "other" colour.
+  - field: a 48px input with a 14px radius; field-label is the 13px label above it.
+  - card: the rounded card colour block with its soft shadow; chip: a 34px tinted pill.
+  Press, hover and focus motion is in motion.css.
 */
 @utility btn {
-  @apply inline-flex h-11 items-center justify-center gap-2 rounded-xs bg-none px-4 text-base whitespace-nowrap transition duration-(--dur-press) aria-busy:opacity-85 [&:disabled:not([aria-busy=true])]:opacity-45;
+  @apply inline-flex h-[52px] items-center justify-center gap-2 rounded-[18px] bg-none px-[22px] text-base whitespace-nowrap md:h-12 md:rounded-2xl md:text-[15px] aria-busy:opacity-85 [&:disabled:not([aria-busy=true])]:bg-(--other) [&:disabled:not([aria-busy=true])]:text-muted [&:disabled:not([aria-busy=true])]:shadow-none;
+}
+@utility btn-sm {
+  @apply h-10 rounded-[14px] px-3.5 text-sm md:h-10 md:rounded-[14px] md:text-sm;
 }
 @utility btn-primary {
-  @apply bg-brand font-semibold text-on-brand shadow-[0_2px_0_var(--color-ledge-brand)] not-disabled:hover:-translate-y-px not-disabled:hover:shadow-[0_3px_0_var(--color-ledge-brand)] not-disabled:active:translate-y-0.5 not-disabled:active:shadow-none;
+  @apply bg-brand font-bold text-on-brand shadow-[0_4px_0_var(--color-ledge-brand)];
 }
 @utility btn-plum {
-  @apply bg-plum font-semibold text-on-accent shadow-[0_2px_0_var(--color-ledge-plum)] hover:-translate-y-px hover:shadow-[0_3px_0_var(--color-ledge-plum)] active:translate-y-0.5 active:shadow-none;
+  @apply bg-plum font-bold text-on-accent shadow-[0_4px_0_var(--color-ledge-plum)];
 }
 @utility btn-quiet {
-  @apply border border-line bg-card text-ink not-disabled:hover:shadow-[0_2px_0_var(--line)] not-disabled:active:translate-y-px not-disabled:active:shadow-none;
+  @apply border border-line bg-card font-semibold text-ink;
 }
 @utility btn-danger {
-  @apply border border-neg font-semibold text-neg not-disabled:hover:shadow-[0_2px_0_var(--neg)] not-disabled:active:translate-y-px not-disabled:active:shadow-none;
+  @apply border border-neg bg-transparent font-semibold text-neg;
 }
 @utility field {
-  @apply h-11 rounded-xs border border-line bg-card px-3 text-base text-ink placeholder:text-muted focus:border-brand-ink focus:outline-none;
+  @apply h-12 rounded-[14px] border border-line bg-card px-3.5 text-[15px] font-medium text-ink placeholder:text-muted focus:outline-none;
+}
+@utility field-label {
+  @apply text-[13px] font-semibold text-muted;
+}
+@utility card {
+  @apply rounded-3xl bg-card shadow-(--shadow-card);
+}
+@utility chip {
+  @apply inline-flex h-[34px] items-center gap-2 rounded-xl px-3 text-sm font-bold;
 }
 /* The small caps label over a section: "TULIS SEPERTI BIASA". */
 @utility kicker {

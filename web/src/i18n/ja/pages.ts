@@ -3,6 +3,8 @@ import type pagesId from '../id/pages'
 
 const pages: typeof pagesId = {
   entries: {
+    tableLabel: '{month}の記録。右にスクロールすると他の列があります',
+    swipeHint: 'スワイプでカテゴリーとレシート',
     loading: '{month}を開いています…',
     empty: 'まだ記録がありません。',
     direction: '種類',

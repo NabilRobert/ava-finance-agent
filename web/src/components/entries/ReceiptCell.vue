@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// The ledger's receipt column: "Lihat struk" (a picture, in green) when the entry has one,
-// otherwise the paperclip that attaches one.
+// The ledger's receipt column (component sheet: EntryTable): "Lihat struk", a picture on the
+// teal tint, when the entry has one; otherwise the paperclip that attaches one. Both are
+// 36px squares with a 12px radius; the labels name the entry.
 import { Image } from 'lucide-vue-next'
 import type { Entry } from '@/lib/types'
 import AttachButton from '@/components/AttachButton.vue'
@@ -13,9 +14,9 @@ const emit = defineEmits<{ view: []; attached: [] }>()
   <button
     v-if="entry.receipts?.length"
     type="button"
-    class="grid size-11 shrink-0 place-items-center rounded-xs text-pos transition-colors duration-(--dur-ui) hover:bg-sunk md:size-9"
+    class="grid size-9 shrink-0 place-items-center rounded-xl bg-(--cat-teal-tint) text-(--cat-teal-ink)"
     :title="$t('receipt.open')"
-    :aria-label="$t('receipt.open')"
+    :aria-label="$t('receipt.openFor', { name: entry.transaction_name })"
     data-test="view-receipt"
     @click="emit('view')"
   >
@@ -26,7 +27,7 @@ const emit = defineEmits<{ view: []; attached: [] }>()
     :entry="entry"
     :business-id="businessId"
     compact
-    class="max-md:size-11 max-md:border-transparent max-md:bg-transparent"
+    class="max-md:border-transparent max-md:bg-transparent"
     @attached="emit('attached')"
   />
 </template>

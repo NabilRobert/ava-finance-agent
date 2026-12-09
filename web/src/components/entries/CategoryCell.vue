@@ -9,7 +9,7 @@ import CategorySheet from './CategorySheet.vue'
 
 const DESKTOP = '(min-width: 768px)'
 
-defineProps<{ entry: Entry; businessId: string | null; small?: boolean }>()
+defineProps<{ entry: Entry; businessId: string | null; small?: boolean; cell?: 'desktop' | 'phone' }>()
 const emit = defineEmits<{ changed: [entry: Entry] }>()
 const open = ref<'menu' | 'sheet' | null>(null)
 
@@ -31,14 +31,13 @@ function changed(entry: Entry): void {
   <span class="relative flex w-full min-w-0">
     <button
       type="button"
-      class="flex max-w-full min-w-0 rounded-xs text-left transition-colors duration-(--dur-ui) md:hover:bg-sunk"
-      :class="small ? '' : 'md:-ml-[11px]'"
+      class="flex max-w-full min-w-0 rounded-xl text-left"
       :aria-label="$t('move.open', { name: entry.transaction_name })"
       :aria-expanded="open !== null"
       data-test="category-cell"
       @click="toggle"
     >
-      <CategoryChip :entry="entry" :small="small" />
+      <CategoryChip :entry="entry" :small="small" :cell="cell" />
     </button>
     <CategoryMenu
       v-if="open === 'menu'"

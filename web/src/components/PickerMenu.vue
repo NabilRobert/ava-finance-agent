@@ -25,13 +25,14 @@ function choose(value: T): void {
   <div class="relative">
     <button
       type="button"
-      class="flex h-11 w-full items-center justify-between gap-4 rounded-xs border border-line bg-card px-3.5 text-base whitespace-nowrap hover:border-brand-ink"
+      class="flex h-11 w-full items-center justify-between gap-4 rounded-[14px] border bg-card px-3.5 text-[15px] font-semibold whitespace-nowrap"
+      :class="isOpen ? 'border-brand' : 'border-line'"
       :aria-label="label"
       :aria-expanded="isOpen"
       @click="isOpen = !isOpen"
     >
       <span class="flex min-w-0 items-center gap-2">
-        <span v-if="current?.color" class="size-[9px] shrink-0 rounded-xs" :style="{ background: current.color }" />
+        <span v-if="current?.color" class="size-2.5 shrink-0 rounded-[3px]" :style="{ background: current.color }" />
         <span class="truncate">{{ short ?? current?.label }}</span>
       </span>
       <ChevronDown class="size-4 shrink-0 text-muted" aria-hidden="true" />
@@ -39,20 +40,20 @@ function choose(value: T): void {
     <div v-if="isOpen" class="fixed inset-0 z-20" @click="isOpen = false" />
     <ul
       v-if="isOpen"
-      class="absolute top-12 left-0 z-30 m-0 flex max-h-80 w-full min-w-56 list-none flex-col overflow-y-auto rounded-xs border border-line bg-card p-1.5 shadow-[0_18px_44px_rgb(6_24_32/0.2)] animate-drop"
+      class="absolute top-12 left-0 z-30 m-0 flex max-h-80 w-full min-w-56 list-none flex-col overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-(--shadow-pop) animate-drop"
       role="listbox"
       :aria-label="label"
     >
       <li v-for="option in options" :key="option.value">
         <button
           type="button"
-          class="flex h-10 w-full items-center gap-2.5 rounded-xs px-2.5 text-left text-base hover:bg-sunk"
-          :class="option.value === model ? 'bg-sunk' : ''"
+          class="flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[15px] hover:bg-sunk"
+          :class="option.value === model ? 'bg-sunk font-semibold' : ''"
           role="option"
           :aria-selected="option.value === model"
           @click="choose(option.value)"
         >
-          <span v-if="option.color" class="size-[9px] shrink-0 rounded-xs" :style="{ background: option.color }" />
+          <span v-if="option.color" class="size-2.5 shrink-0 rounded-[3px]" :style="{ background: option.color }" />
           {{ option.label }}
           <Check v-if="option.value === model" class="ml-auto size-4 text-brand-ink" aria-hidden="true" />
         </button>

@@ -45,8 +45,23 @@
   --gold: #c79a35; /* the sun, avatars, focus */
   --brand-ink: #22401f;
   --chart: #c79a35; /* the picked or current bar */
-  --other: #c5cfb6; /* Lainnya */
+  --other: #bccab0; /* Lainnya */
+  --chart-brand: #22401f; /* the brand as a chart colour (Tagihan) */
   --color-scrim: rgb(19 36 26 / 0.42);
+  --shadow-card: 0 8px 24px rgb(19 36 26 / 0.08);
+  --shadow-pop: 0 18px 44px rgb(19 36 26 / 0.18);
+  --cat-gold-tint: #f1e5bf;
+  --cat-teal-tint: #dcebd8;
+  --cat-red-tint: #f1d9e6;
+  --cat-blue-tint: #dfe6e2;
+  --cat-pink-tint: #f6e4ee;
+  --cat-mint-tint: #dcebd8;
+  --cat-gold-ink: #6b5414;
+  --cat-teal-ink: #2e6b34;
+  --cat-red-ink: #7e2f5d;
+  --cat-blue-ink: #22401f;
+  --cat-pink-ink: #7e2f5d;
+  --cat-mint-ink: #22501f;
   --pattern-tile: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2744%27%20height=%2744%27%20viewBox=%270%200%2044%2044%27%3E%3Cg%20fill=%27none%27%20stroke=%27%2322401f%27%20stroke-opacity=%27.07%27%20stroke-width=%271%27%3E%3Cpath%20d=%27M0%20.5H44M.5%200V44%27/%3E%3C/g%3E%3Cg%20fill=%27%2322401f%27%20fill-opacity=%27.07%27%3E%3Ccircle%20cx=%276%27%20cy=%276%27%20r=%271.7%27/%3E%3Ccircle%20cx=%2738%27%20cy=%276%27%20r=%271.7%27/%3E%3Ccircle%20cx=%276%27%20cy=%2738%27%20r=%271.7%27/%3E%3Ccircle%20cx=%2738%27%20cy=%2738%27%20r=%271.7%27/%3E%3C/g%3E%3C/svg%3E');
   --pattern-tile-cover: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2744%27%20height=%2744%27%20viewBox=%270%200%2044%2044%27%3E%3Cg%20fill=%27none%27%20stroke=%27%23c79a35%27%20stroke-opacity=%27.22%27%20stroke-width=%271%27%3E%3Cpath%20d=%27M0%20.5H44M.5%200V44%27/%3E%3C/g%3E%3Cg%20fill=%27%23c79a35%27%20fill-opacity=%27.22%27%3E%3Ccircle%20cx=%276%27%20cy=%276%27%20r=%271.7%27/%3E%3Ccircle%20cx=%2738%27%20cy=%276%27%20r=%271.7%27/%3E%3Ccircle%20cx=%276%27%20cy=%2738%27%20r=%271.7%27/%3E%3Ccircle%20cx=%2738%27%20cy=%2738%27%20r=%271.7%27/%3E%3C/g%3E%3C/svg%3E');
   color-scheme: light;
@@ -76,8 +91,23 @@
     --gold: #d9b65c; /* the sun, avatars, focus */
     --brand-ink: #d9b65c;
     --chart: #d9b65c; /* the picked or current bar */
-    --other: #3f624c; /* Lainnya */
+    --other: #53785f; /* Lainnya */
+    --chart-brand: #6fae6c; /* the brand as a chart colour (Tagihan) */
     --color-scrim: rgb(6 14 9 / 0.55);
+    --shadow-card: 0 8px 24px rgb(0 0 0 / 0.32);
+    --shadow-pop: 0 18px 44px rgb(0 0 0 / 0.45);
+    --cat-gold-tint: #4d4526;
+    --cat-teal-tint: #22513a;
+    --cat-red-tint: #57284a;
+    --cat-blue-tint: #2f4a5a;
+    --cat-pink-tint: #57284a;
+    --cat-mint-tint: #22513a;
+    --cat-gold-ink: #e8cd7c;
+    --cat-teal-ink: #93df8f;
+    --cat-red-ink: #f39ccb;
+    --cat-blue-ink: #b7d3e0;
+    --cat-pink-ink: #f39ccb;
+    --cat-mint-ink: #b4e8c0;
     --pattern-tile: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2744%27%20height=%2744%27%20viewBox=%270%200%2044%2044%27%3E%3Cg%20fill=%27none%27%20stroke=%27%23d9b65c%27%20stroke-opacity=%27.09%27%20stroke-width=%271%27%3E%3Cpath%20d=%27M0%20.5H44M.5%200V44%27/%3E%3C/g%3E%3Cg%20fill=%27%23d9b65c%27%20fill-opacity=%27.09%27%3E%3Ccircle%20cx=%276%27%20cy=%276%27%20r=%271.7%27/%3E%3Ccircle%20cx=%2738%27%20cy=%276%27%20r=%271.7%27/%3E%3Ccircle%20cx=%276%27%20cy=%2738%27%20r=%271.7%27/%3E%3Ccircle%20cx=%2738%27%20cy=%2738%27%20r=%271.7%27/%3E%3C/g%3E%3C/svg%3E');
     --pattern-tile-cover: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2744%27%20height=%2744%27%20viewBox=%270%200%2044%2044%27%3E%3Cg%20fill=%27none%27%20stroke=%27%23e8cd7c%27%20stroke-opacity=%27.16%27%20stroke-width=%271%27%3E%3Cpath%20d=%27M0%20.5H44M.5%200V44%27/%3E%3C/g%3E%3Cg%20fill=%27%23e8cd7c%27%20fill-opacity=%27.16%27%3E%3Ccircle%20cx=%276%27%20cy=%276%27%20r=%271.7%27/%3E%3Ccircle%20cx=%2738%27%20cy=%276%27%20r=%271.7%27/%3E%3Ccircle%20cx=%276%27%20cy=%2738%27%20r=%271.7%27/%3E%3Ccircle%20cx=%2738%27%20cy=%2738%27%20r=%271.7%27/%3E%3C/g%3E%3C/svg%3E');
     color-scheme: dark;
@@ -107,8 +137,23 @@
   --gold: #d9b65c; /* the sun, avatars, focus */
   --brand-ink: #d9b65c;
   --chart: #d9b65c; /* the picked or current bar */
-  --other: #3f624c; /* Lainnya */
+  --other: #53785f; /* Lainnya */
+  --chart-brand: #6fae6c; /* the brand as a chart colour (Tagihan) */
   --color-scrim: rgb(6 14 9 / 0.55);
+  --shadow-card: 0 8px 24px rgb(0 0 0 / 0.32);
+  --shadow-pop: 0 18px 44px rgb(0 0 0 / 0.45);
+  --cat-gold-tint: #4d4526;
+  --cat-teal-tint: #22513a;
+  --cat-red-tint: #57284a;
+  --cat-blue-tint: #2f4a5a;
+  --cat-pink-tint: #57284a;
+  --cat-mint-tint: #22513a;
+  --cat-gold-ink: #e8cd7c;
+  --cat-teal-ink: #93df8f;
+  --cat-red-ink: #f39ccb;
+  --cat-blue-ink: #b7d3e0;
+  --cat-pink-ink: #f39ccb;
+  --cat-mint-ink: #b4e8c0;
   --pattern-tile: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2744%27%20height=%2744%27%20viewBox=%270%200%2044%2044%27%3E%3Cg%20fill=%27none%27%20stroke=%27%23d9b65c%27%20stroke-opacity=%27.09%27%20stroke-width=%271%27%3E%3Cpath%20d=%27M0%20.5H44M.5%200V44%27/%3E%3C/g%3E%3Cg%20fill=%27%23d9b65c%27%20fill-opacity=%27.09%27%3E%3Ccircle%20cx=%276%27%20cy=%276%27%20r=%271.7%27/%3E%3Ccircle%20cx=%2738%27%20cy=%276%27%20r=%271.7%27/%3E%3Ccircle%20cx=%276%27%20cy=%2738%27%20r=%271.7%27/%3E%3Ccircle%20cx=%2738%27%20cy=%2738%27%20r=%271.7%27/%3E%3C/g%3E%3C/svg%3E');
   --pattern-tile-cover: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2744%27%20height=%2744%27%20viewBox=%270%200%2044%2044%27%3E%3Cg%20fill=%27none%27%20stroke=%27%23e8cd7c%27%20stroke-opacity=%27.16%27%20stroke-width=%271%27%3E%3Cpath%20d=%27M0%20.5H44M.5%200V44%27/%3E%3C/g%3E%3Cg%20fill=%27%23e8cd7c%27%20fill-opacity=%27.16%27%3E%3Ccircle%20cx=%276%27%20cy=%276%27%20r=%271.7%27/%3E%3Ccircle%20cx=%2738%27%20cy=%276%27%20r=%271.7%27/%3E%3Ccircle%20cx=%276%27%20cy=%2738%27%20r=%271.7%27/%3E%3Ccircle%20cx=%2738%27%20cy=%2738%27%20r=%271.7%27/%3E%3C/g%3E%3C/svg%3E');
   color-scheme: dark;

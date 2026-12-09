@@ -3,6 +3,8 @@ import type pagesId from '../id/pages'
 
 const pages: typeof pagesId = {
   entries: {
+    tableLabel: 'Entries for {month}, scroll right for more columns',
+    swipeHint: 'Swipe for category & receipt',
     loading: 'Opening {month}…',
     empty: 'No entries yet.',
     direction: 'Direction',

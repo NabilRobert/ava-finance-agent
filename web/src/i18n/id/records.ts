@@ -30,6 +30,7 @@ export default {
     label: 'Struk',
     kicker: 'Lampiran · {n}',
     open: 'Lihat struk',
+    openFor: 'Lihat struk {name}',
     view: 'Lihat',
     replace: 'Ganti',
     delete: 'Hapus',

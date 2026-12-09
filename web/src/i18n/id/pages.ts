@@ -1,6 +1,8 @@
 // Indonesian, each page's words: Entries, Add, Ask, Insights, Businesses, Admin…
 export default {
   entries: {
+    tableLabel: 'Catatan {month}, geser ke kanan untuk kolom lain',
+    swipeHint: 'Geser untuk kategori & struk',
     loading: 'Membuka halaman {month}…',
     empty: 'Belum ada catatan.',
     direction: 'Arah',

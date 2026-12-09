@@ -70,7 +70,7 @@ async function save(): Promise<void> {
       </div>
       <div class="flex min-h-12 items-center gap-3 text-base">
         <span class="flex-1 leading-snug">{{ $t('move.rememberLong', { word }) }}</span>
-        <ToggleSwitch v-model="remember" large :label="$t('move.rememberLong', { word })" />
+        <ToggleSwitch v-model="remember" :label="$t('move.rememberLong', { word })" />
       </div>
       <p v-if="problem" class="m-0 text-sm text-neg" role="alert">{{ problem }}</p>
       <button class="btn btn-primary h-[50px]" :disabled="isSaving || !chosen" :aria-busy="isSaving" @click="save">

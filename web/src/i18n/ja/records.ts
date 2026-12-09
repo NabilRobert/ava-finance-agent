@@ -31,6 +31,7 @@ const records: typeof recordsId = {
     label: 'レシート',
     kicker: '添付ファイル・{n}',
     open: 'レシートを見る',
+    openFor: '{name}のレシートを見る',
     view: '見る',
     replace: '差し替え',
     delete: '削除',

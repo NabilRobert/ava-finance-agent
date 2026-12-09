@@ -46,8 +46,23 @@
   --gold: #e59135; /* the sun, avatars, focus */
   --brand-ink: #075897;
   --chart: #e59135; /* the picked or current bar */
-  --other: #e0c995; /* Lainnya */
+  --other: #dcbf86; /* Lainnya */
+  --chart-brand: #075897; /* the brand as a chart colour (Tagihan) */
   --color-scrim: rgb(2 56 89 / 0.42);
+  --shadow-card: 0 8px 24px rgb(2 56 89 / 0.08);
+  --shadow-pop: 0 18px 44px rgb(2 56 89 / 0.18);
+  --cat-gold-tint: #fbe2c2;
+  --cat-teal-tint: #d4f0fc;
+  --cat-red-tint: #f9d6c1;
+  --cat-blue-tint: #d9e6f2;
+  --cat-pink-tint: #fbe0d2;
+  --cat-mint-tint: #d4f0fc;
+  --cat-gold-ink: #8c4a0e;
+  --cat-teal-ink: #075897;
+  --cat-red-ink: #b04512;
+  --cat-blue-ink: #075897;
+  --cat-pink-ink: #b04512;
+  --cat-mint-ink: #023859;
   --pattern-tile: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2748%27%20height=%2748%27%20viewBox=%270%200%2048%2048%27%3E%3Cg%20fill=%27%23075897%27%20fill-opacity=%27.13%27%3E%3Cpath%20d=%27M12%205Q13%2011%2019%2012Q13%2013%2012%2019Q11%2013%205%2012Q11%2011%2012%205Z%27/%3E%3Ccircle%20cx=%2736%27%20cy=%2735%27%20r=%271.6%27/%3E%3Ccircle%20cx=%2734%27%20cy=%2714%27%20r=%27.9%27/%3E%3Ccircle%20cx=%2715%27%20cy=%2738%27%20r=%27.9%27/%3E%3C/g%3E%3C/svg%3E');
   --pattern-tile-cover: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2748%27%20height=%2748%27%20viewBox=%270%200%2048%2048%27%3E%3Cg%20fill=%27%23e59135%27%20fill-opacity=%27.22%27%3E%3Cpath%20d=%27M12%205Q13%2011%2019%2012Q13%2013%2012%2019Q11%2013%205%2012Q11%2011%2012%205Z%27/%3E%3Ccircle%20cx=%2736%27%20cy=%2735%27%20r=%271.6%27/%3E%3Ccircle%20cx=%2734%27%20cy=%2714%27%20r=%27.9%27/%3E%3Ccircle%20cx=%2715%27%20cy=%2738%27%20r=%27.9%27/%3E%3C/g%3E%3C/svg%3E');
   color-scheme: light;
@@ -55,10 +70,10 @@
 
 @media (prefers-color-scheme: dark) {
   :root[data-style='ff4']:not([data-theme='light']) {
-    --page: #04263f;
-    --card: #0a3a5c;
+    --page: #021a2e;
+    --card: #04263f;
     --sunk: #03203a;
-    --line: #2c5b7f;
+    --line: #0a3a5c;
     --ink: #fdf3dc;
     --muted: #a9c3d6;
     --color-brand: #075897;
@@ -78,7 +93,22 @@
     --brand-ink: #76d5f9;
     --chart: #e59135; /* the picked or current bar */
     --other: #2c5b7f; /* Lainnya */
+    --chart-brand: #2e86c4; /* the brand as a chart colour (Tagihan) */
     --color-scrim: rgb(1 16 28 / 0.6);
+    --shadow-card: 0 8px 24px rgb(0 0 0 / 0.32);
+    --shadow-pop: 0 18px 44px rgb(0 0 0 / 0.45);
+    --cat-gold-tint: #4f3a1c;
+    --cat-teal-tint: #0f4a6a;
+    --cat-red-tint: #5a2e1c;
+    --cat-blue-tint: #0d4166;
+    --cat-pink-tint: #4f2f1f;
+    --cat-mint-tint: #12455f;
+    --cat-gold-ink: #e59135;
+    --cat-teal-ink: #76d5f9;
+    --cat-red-ink: #ffb27d;
+    --cat-blue-ink: #b7dcf3;
+    --cat-pink-ink: #ffb27d;
+    --cat-mint-ink: #76d5f9;
     --pattern-tile: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2748%27%20height=%2748%27%20viewBox=%270%200%2048%2048%27%3E%3Cg%20fill=%27%2376d5f9%27%20fill-opacity=%27.1%27%3E%3Cpath%20d=%27M12%205Q13%2011%2019%2012Q13%2013%2012%2019Q11%2013%205%2012Q11%2011%2012%205Z%27/%3E%3Ccircle%20cx=%2736%27%20cy=%2735%27%20r=%271.6%27/%3E%3Ccircle%20cx=%2734%27%20cy=%2714%27%20r=%27.9%27/%3E%3Ccircle%20cx=%2715%27%20cy=%2738%27%20r=%27.9%27/%3E%3C/g%3E%3C/svg%3E');
     --pattern-tile-cover: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2748%27%20height=%2748%27%20viewBox=%270%200%2048%2048%27%3E%3Cg%20fill=%27%23e59135%27%20fill-opacity=%27.22%27%3E%3Cpath%20d=%27M12%205Q13%2011%2019%2012Q13%2013%2012%2019Q11%2013%205%2012Q11%2011%2012%205Z%27/%3E%3Ccircle%20cx=%2736%27%20cy=%2735%27%20r=%271.6%27/%3E%3Ccircle%20cx=%2734%27%20cy=%2714%27%20r=%27.9%27/%3E%3Ccircle%20cx=%2715%27%20cy=%2738%27%20r=%27.9%27/%3E%3C/g%3E%3C/svg%3E');
     color-scheme: dark;
@@ -86,10 +116,10 @@
 }
 
 :root[data-style='ff4'][data-theme='dark'] {
-  --page: #04263f;
-  --card: #0a3a5c;
+  --page: #021a2e;
+  --card: #04263f;
   --sunk: #03203a;
-  --line: #2c5b7f;
+  --line: #0a3a5c;
   --ink: #fdf3dc;
   --muted: #a9c3d6;
   --color-brand: #075897;
@@ -109,7 +139,22 @@
   --brand-ink: #76d5f9;
   --chart: #e59135; /* the picked or current bar */
   --other: #2c5b7f; /* Lainnya */
+  --chart-brand: #2e86c4; /* the brand as a chart colour (Tagihan) */
   --color-scrim: rgb(1 16 28 / 0.6);
+  --shadow-card: 0 8px 24px rgb(0 0 0 / 0.32);
+  --shadow-pop: 0 18px 44px rgb(0 0 0 / 0.45);
+  --cat-gold-tint: #4f3a1c;
+  --cat-teal-tint: #0f4a6a;
+  --cat-red-tint: #5a2e1c;
+  --cat-blue-tint: #0d4166;
+  --cat-pink-tint: #4f2f1f;
+  --cat-mint-tint: #12455f;
+  --cat-gold-ink: #e59135;
+  --cat-teal-ink: #76d5f9;
+  --cat-red-ink: #ffb27d;
+  --cat-blue-ink: #b7dcf3;
+  --cat-pink-ink: #ffb27d;
+  --cat-mint-ink: #76d5f9;
   --pattern-tile: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2748%27%20height=%2748%27%20viewBox=%270%200%2048%2048%27%3E%3Cg%20fill=%27%2376d5f9%27%20fill-opacity=%27.1%27%3E%3Cpath%20d=%27M12%205Q13%2011%2019%2012Q13%2013%2012%2019Q11%2013%205%2012Q11%2011%2012%205Z%27/%3E%3Ccircle%20cx=%2736%27%20cy=%2735%27%20r=%271.6%27/%3E%3Ccircle%20cx=%2734%27%20cy=%2714%27%20r=%27.9%27/%3E%3Ccircle%20cx=%2715%27%20cy=%2738%27%20r=%27.9%27/%3E%3C/g%3E%3C/svg%3E');
   --pattern-tile-cover: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2748%27%20height=%2748%27%20viewBox=%270%200%2048%2048%27%3E%3Cg%20fill=%27%23e59135%27%20fill-opacity=%27.22%27%3E%3Cpath%20d=%27M12%205Q13%2011%2019%2012Q13%2013%2012%2019Q11%2013%205%2012Q11%2011%2012%205Z%27/%3E%3Ccircle%20cx=%2736%27%20cy=%2735%27%20r=%271.6%27/%3E%3Ccircle%20cx=%2734%27%20cy=%2714%27%20r=%27.9%27/%3E%3Ccircle%20cx=%2715%27%20cy=%2738%27%20r=%27.9%27/%3E%3C/g%3E%3C/svg%3E');
   color-scheme: dark;

@@ -31,6 +31,7 @@ const records: typeof recordsId = {
     label: 'Receipt',
     kicker: 'Attachments · {n}',
     open: 'View receipt',
+    openFor: 'View the receipt for {name}',
     view: 'View',
     replace: 'Replace',
     delete: 'Delete',

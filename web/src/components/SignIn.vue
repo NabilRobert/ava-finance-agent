@@ -146,7 +146,7 @@ function signIn(): void {
       <div class="flex items-center gap-3 text-sm text-muted">
         <span class="h-px flex-1 bg-line" />{{ $t('signin.orBot') }}<span class="h-px flex-1 bg-line" />
       </div>
-      <StepList :steps="botSteps" small />
+      <StepList :steps="botSteps" />
       <a
         v-if="botUsername"
         :href="`https://t.me/${botUsername}`"

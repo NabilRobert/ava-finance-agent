@@ -1,30 +1,48 @@
 <script setup lang="ts" generic="T extends string | number">
-// A row of choices where one is on: periods, spending or income, light or dark.
-// dense: the phone's tighter version (38px tall, 14px text).
+// A row of choices where one is on (component sheet: SegmentedControl): a sunk track with
+// the chosen option on the brand colour. dense is the small track (currency, language,
+// Account rows: 32px options); stretch fills the width with equal options. Arrow keys
+// move the choice, as a radio group should.
 import type { Option } from '@/lib/options'
-defineProps<{ options: Option<T>[]; label: string; stretch?: boolean; dense?: boolean }>()
+
+const props = defineProps<{ options: Option<T>[]; label: string; stretch?: boolean; dense?: boolean }>()
 const model = defineModel<T>({ required: true })
+
+function step(offset: number, event: KeyboardEvent): void {
+  const index = props.options.findIndex((option) => option.value === model.value)
+  const next = props.options[(index + offset + props.options.length) % props.options.length]
+  if (!next) return
+  model.value = next.value
+  const group = (event.currentTarget as HTMLElement).closest('[role=radiogroup]')
+  group?.querySelectorAll<HTMLElement>('[role=radio]')[props.options.indexOf(next)]?.focus()
+}
 </script>
 
 <template>
   <div
-    class="flex shrink-0 rounded-xs border border-line bg-card"
-    :class="[stretch ? 'w-full' : '', dense ? 'p-0.5 text-sm' : 'p-[3px] text-[15px]']"
+    class="flex shrink-0 gap-0.5 bg-sunk"
+    :class="[stretch ? 'w-full' : '', dense ? 'rounded-[14px] p-[3px]' : 'rounded-2xl p-1']"
     role="radiogroup"
     :aria-label="label"
   >
     <button
       v-for="option in options"
       :key="String(option.value)"
+      type="button"
       role="radio"
       :aria-checked="model === option.value"
-      class="flex items-center justify-center rounded-xs whitespace-nowrap transition-colors duration-(--dur-ui)"
+      :tabindex="model === option.value ? 0 : -1"
+      class="flex items-center justify-center whitespace-nowrap transition-colors duration-(--dur-ui)"
       :class="[
-        dense ? 'h-[38px] px-2.5' : 'h-[34px] px-3.5',
-        model === option.value ? 'bg-brand font-semibold text-on-brand' : 'text-ink hover:bg-sunk',
+        dense ? 'h-8 rounded-[11px] px-2.5 text-[13px]' : 'h-9 rounded-xl px-4 text-sm',
+        model === option.value ? 'bg-brand font-bold text-on-brand' : 'font-medium text-ink hover:bg-card',
         stretch ? 'flex-1' : '',
       ]"
       @click="model = option.value"
+      @keydown.right.prevent="step(1, $event)"
+      @keydown.down.prevent="step(1, $event)"
+      @keydown.left.prevent="step(-1, $event)"
+      @keydown.up.prevent="step(-1, $event)"
     >
       {{ option.label }}
     </button>

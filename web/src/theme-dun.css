@@ -46,7 +46,22 @@
   --brand-ink: #6b3f22;
   --chart: #c8662c; /* the picked or current bar */
   --other: #c9b89c; /* Lainnya */
+  --chart-brand: #4a2e21; /* the brand as a chart colour (Tagihan) */
   --color-scrim: rgb(43 29 26 / 0.42);
+  --shadow-card: 0 8px 24px rgb(43 29 26 / 0.08);
+  --shadow-pop: 0 18px 44px rgb(43 29 26 / 0.18);
+  --cat-gold-tint: #f5dcb8;
+  --cat-teal-tint: #dbe6f7;
+  --cat-red-tint: #f6d3c3;
+  --cat-blue-tint: #e3d9cc;
+  --cat-pink-tint: #f6dccf;
+  --cat-mint-tint: #dbe6f7;
+  --cat-gold-ink: #7a4a1c;
+  --cat-teal-ink: #2858a3;
+  --cat-red-ink: #9c2f1c;
+  --cat-blue-ink: #4a2e21;
+  --cat-pink-ink: #974224;
+  --cat-mint-ink: #1e4f8f;
   --pattern-tile: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2714%27%20viewBox=%270%200%2040%2014%27%3E%3Cpath%20d=%27M0%209%20Q10%203%2020%209%20T40%209%27%20fill=%27none%27%20stroke=%27%236e5a48%27%20stroke-opacity=%27.1%27%20stroke-width=%271.2%27/%3E%3C/svg%3E');
   --pattern-tile-cover: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2714%27%20viewBox=%270%200%2040%2014%27%3E%3Cpath%20d=%27M0%209%20Q10%203%2020%209%20T40%209%27%20fill=%27none%27%20stroke=%27%23f3b983%27%20stroke-opacity=%27.14%27%20stroke-width=%271.2%27/%3E%3C/svg%3E');
   color-scheme: light;
@@ -54,10 +69,10 @@
 
 @media (prefers-color-scheme: dark) {
   :root[data-style='dun']:not([data-theme='light']) {
-    --page: #1f1714;
-    --card: #2b1f1b;
+    --page: #1a1310;
+    --card: #1f1714;
     --sunk: #251b17;
-    --line: #6e5a48;
+    --line: #2b1f1b;
     --ink: #e8dcc8;
     --muted: #c9b89c;
     --color-brand: #5c3a2f;
@@ -77,7 +92,22 @@
     --brand-ink: #f3b983;
     --chart: #e07b3c; /* the picked or current bar */
     --other: #6e5a48; /* Lainnya */
+    --chart-brand: #8c5a2e; /* the brand as a chart colour (Tagihan) */
     --color-scrim: rgb(10 6 5 / 0.55);
+    --shadow-card: 0 8px 24px rgb(0 0 0 / 0.32);
+    --shadow-pop: 0 18px 44px rgb(0 0 0 / 0.45);
+    --cat-gold-tint: #4a3420;
+    --cat-teal-tint: #23344f;
+    --cat-red-tint: #4f2a1f;
+    --cat-blue-tint: #3d2c25;
+    --cat-pink-tint: #4a2a22;
+    --cat-mint-tint: #2a3a52;
+    --cat-gold-ink: #e07b3c;
+    --cat-teal-ink: #8ab8f5;
+    --cat-red-ink: #f28f73;
+    --cat-blue-ink: #e3c9a6;
+    --cat-pink-ink: #f28f73;
+    --cat-mint-ink: #a9c8f5;
     --pattern-tile: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2714%27%20viewBox=%270%200%2040%2014%27%3E%3Cpath%20d=%27M0%209%20Q10%203%2020%209%20T40%209%27%20fill=%27none%27%20stroke=%27%23f3b983%27%20stroke-opacity=%27.07%27%20stroke-width=%271.2%27/%3E%3C/svg%3E');
     --pattern-tile-cover: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2714%27%20viewBox=%270%200%2040%2014%27%3E%3Cpath%20d=%27M0%209%20Q10%203%2020%209%20T40%209%27%20fill=%27none%27%20stroke=%27%23e07b3c%27%20stroke-opacity=%27.22%27%20stroke-width=%271.2%27/%3E%3C/svg%3E');
     color-scheme: dark;
@@ -85,10 +115,10 @@
 }
 
 :root[data-style='dun'][data-theme='dark'] {
-  --page: #1f1714;
-  --card: #2b1f1b;
+  --page: #1a1310;
+  --card: #1f1714;
   --sunk: #251b17;
-  --line: #6e5a48;
+  --line: #2b1f1b;
   --ink: #e8dcc8;
   --muted: #c9b89c;
   --color-brand: #5c3a2f;
@@ -108,7 +138,22 @@
   --brand-ink: #f3b983;
   --chart: #e07b3c; /* the picked or current bar */
   --other: #6e5a48; /* Lainnya */
+  --chart-brand: #8c5a2e; /* the brand as a chart colour (Tagihan) */
   --color-scrim: rgb(10 6 5 / 0.55);
+  --shadow-card: 0 8px 24px rgb(0 0 0 / 0.32);
+  --shadow-pop: 0 18px 44px rgb(0 0 0 / 0.45);
+  --cat-gold-tint: #4a3420;
+  --cat-teal-tint: #23344f;
+  --cat-red-tint: #4f2a1f;
+  --cat-blue-tint: #3d2c25;
+  --cat-pink-tint: #4a2a22;
+  --cat-mint-tint: #2a3a52;
+  --cat-gold-ink: #e07b3c;
+  --cat-teal-ink: #8ab8f5;
+  --cat-red-ink: #f28f73;
+  --cat-blue-ink: #e3c9a6;
+  --cat-pink-ink: #f28f73;
+  --cat-mint-ink: #a9c8f5;
   --pattern-tile: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2714%27%20viewBox=%270%200%2040%2014%27%3E%3Cpath%20d=%27M0%209%20Q10%203%2020%209%20T40%209%27%20fill=%27none%27%20stroke=%27%23f3b983%27%20stroke-opacity=%27.07%27%20stroke-width=%271.2%27/%3E%3C/svg%3E');
   --pattern-tile-cover: url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2714%27%20viewBox=%270%200%2040%2014%27%3E%3Cpath%20d=%27M0%209%20Q10%203%2020%209%20T40%209%27%20fill=%27none%27%20stroke=%27%23e07b3c%27%20stroke-opacity=%27.22%27%20stroke-width=%271.2%27/%3E%3C/svg%3E');
   color-scheme: dark;
