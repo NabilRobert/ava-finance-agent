@@ -2,8 +2,8 @@
 
 amount.py finds every number that reads as an amount; message.py judges what is left
 after this module sets aside the ones a careful reader wouldn't take as money: "tgl 25",
-"5 kg", the 2 in "beli 2 kopi 50rb". Anything still in doubt stays, so the person is
-asked rather than given a guess (P3).
+"5 kg", the 2 in "beli 2 kopi 50rb", the 2 in "dune part 2 86400". Anything still in
+doubt stays, so the person is asked rather than given a guess (P3).
 """
 
 import string
@@ -43,14 +43,34 @@ def _is_labelled_number(amount: FoundAmount, cleaned: str) -> bool:
     return word_before in NUMBER_LABEL_WORDS or word_after in MEASURE_WORDS
 
 
+def _is_written_in_full(amount: FoundAmount) -> bool:
+    """True for 86400, 86.400 or Rp86.400: sure, and in no shorthand such as 86rb."""
+    return isinstance(amount.value, int) and not amount.is_currency_implied
+
+
+def _is_title_number(amount: FoundAmount, last_amount: FoundAmount, cleaned: str) -> bool:
+    """True for the 2 in "nonton dune part 2 86400": a small number right before the last
+    amount, which is written in full. Someone who writes 86400 out would have written
+    2000, not 2, so the 2 belongs to the name. Next to shorthand ("iphone 15 10jt") the
+    15 might be shorthand too, so that still asks."""
+    if isinstance(amount.value, int) or amount is last_amount:
+        return False
+    is_small_number = amount.value.reason is AmbiguityReason.BELOW_MIN_UNITLESS
+    is_right_before = not cleaned[amount.end : last_amount.start].strip()
+    return is_small_number and is_right_before and _is_written_in_full(last_amount)
+
+
 def amounts_that_could_be_money(cleaned: str) -> list[FoundAmount]:
     """The amounts in a cleaned message that a reader could take as its money."""
     found = find_amounts(cleaned)
+    if not found:
+        return []
     has_clear_amount = any(_is_clear_amount(amount) for amount in found)
     money: list[FoundAmount] = []
     for amount in found:
         is_not_money = amount.is_bare and (
             _is_labelled_number(amount, cleaned)
+            or _is_title_number(amount, found[-1], cleaned)
             or (has_clear_amount and _is_item_count(amount, cleaned))
         )
         if not is_not_money:

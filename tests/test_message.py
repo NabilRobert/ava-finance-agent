@@ -66,6 +66,33 @@ def test_a_small_number_after_a_word_could_be_a_price_so_it_asks(text: str) -> N
 
 
 @pytest.mark.parametrize(
+    ("text", "amount", "description"),
+    [
+        ("nonton Dune Part 2 86400", 86_400, "nonton dune part 2"),
+        ("beli iphone 15 12.000.000", 12_000_000, "beli iphone 15"),
+        ("avengers 4 rp50.000", 50_000, "avengers 4"),
+    ],
+)
+def test_a_small_number_right_before_a_full_amount_is_part_of_the_name(
+    text: str, amount: int, description: str
+) -> None:
+    entry = written(text)
+    assert (entry.amount_rupiah, entry.description) == (amount, description)
+
+
+@pytest.mark.parametrize(
+    ("text", "amount"),
+    [("nonton dune part 2 86rb", 86_000), ("netflix season 3 eps 4 54rb", 54_000)],
+)
+def test_a_number_after_a_title_word_is_not_an_amount(text: str, amount: int) -> None:
+    assert written(text).amount_rupiah == amount
+
+
+def test_a_small_number_with_an_item_between_it_and_the_amount_still_asks() -> None:
+    assert asked("kopi 25 roti 10000").ambiguity.reason is AmbiguityReason.SEVERAL_AMOUNTS
+
+
+@pytest.mark.parametrize(
     "text",
     [
         "tgl 25 makan 50rb",
