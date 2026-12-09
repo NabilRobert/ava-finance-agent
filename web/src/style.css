@@ -1,6 +1,5 @@
 @import 'tailwindcss';
 @import './motion.css';
-@import './page-turn.css';
 @import './drawer.css';
 @import './pattern.css';
 @import './theme-mot.css';
@@ -39,7 +38,6 @@
   --dur-ui: 160ms;
   --dur-page: 320ms;
   --dur-ink: 520ms;
-  --dur-cover: 600ms;
 }
 
 @theme inline {

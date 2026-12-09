@@ -4,7 +4,7 @@
   FF4 also sets --pattern-tile-animated and --pattern-tile-cover-animated (288px, stars that
   sparkle at random), used only when motion is allowed.
   The page shows it behind everything, content sitting straight on it as the boards draw it;
-  the brand card (month card, sign-in panel, notebook cover) shows a stronger copy.
+  the brand card (month card, sign-in panel, headers) shows a stronger copy.
 */
 @utility bg-pattern-brand {
   background-color: var(--color-brand);

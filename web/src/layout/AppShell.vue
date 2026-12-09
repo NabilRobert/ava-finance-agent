@@ -15,7 +15,6 @@ import { session, usableBusinesses } from '@/lib/session'
 import { LATEST, closeWhatsNew, showIfNew, whatsNew } from '@/lib/whatsNew'
 import WhatsNew from '@/components/WhatsNew.vue'
 import BottomNav from './BottomNav.vue'
-import NotebookCover from './NotebookCover.vue'
 import ScopeSwitch from './ScopeSwitch.vue'
 import SideNav from './SideNav.vue'
 
@@ -79,12 +78,14 @@ const title = computed(() => {
         <h1 class="m-0 min-w-0 flex-1 text-[28px] leading-tight md:text-[34px]">{{ title }}</h1>
         <ScopeSwitch v-if="showsScope" look="header" class="shrink-0 md:hidden" />
       </header>
-      <main class="mx-auto w-full max-w-[1196px] flex-1 px-5 pt-4 pb-32 md:px-12 md:pt-6 md:pb-10">
+      <main
+        class="mx-auto w-full max-w-[1196px] flex-1 px-5 pt-4 pb-32 md:px-12 md:pt-6 md:pb-10"
+        :data-push="isUnderMore ? '' : undefined"
+      >
         <slot />
       </main>
     </div>
     <BottomNav :pages="barPages" />
     <WhatsNew v-if="whatsNew.isOpen" :release="LATEST" @close="closeWhatsNew" />
-    <NotebookCover />
   </div>
 </template>

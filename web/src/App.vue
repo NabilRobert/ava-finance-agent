@@ -8,7 +8,6 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { PAGES, landingFor, mayOpen, type Viewer } from '@/lib/pages'
-import { usePageTurn } from '@/lib/pageTurn'
 import { loadMe, session } from '@/lib/session'
 import { signinTokenFrom } from '@/lib/signin'
 import AppShell from '@/layout/AppShell.vue'
@@ -23,7 +22,6 @@ import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
 const route = useRoute()
 const router = useRouter()
 const loadFailed = ref(false)
-const turn = usePageTurn(router)
 
 const viewer = computed<Viewer>(() => ({
   isApproved: session.me?.status === 'approved',
@@ -90,9 +88,7 @@ watch([() => route.name, viewer, () => session.me?.delete_after], keepToAllowedP
   <WelcomeLayout v-else-if="!hasPages"><GateNote kind="declined" :text="$t('signin.declined')" /></WelcomeLayout>
   <AppShell v-else :viewer="viewer" @signed-out="refresh">
     <RouterView v-slot="{ Component, route: shown }">
-      <Transition :name="turn" mode="out-in">
-        <component :is="Component" :key="shown.path" @signed-out="refresh" @decided="refresh" />
-      </Transition>
+      <component :is="Component" :key="shown.path" @signed-out="refresh" @decided="refresh" />
     </RouterView>
   </AppShell>
 </template>

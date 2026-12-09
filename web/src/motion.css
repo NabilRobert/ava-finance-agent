@@ -1,7 +1,8 @@
 /*
-  Ava's motion, from the design's board "Like opening a notebook": every movement is
-  something you could do with paper (write, stamp, strike through, clip, highlight,
-  turn a page). Ink takes its time (about 500ms); paper is quick (90–320ms).
+  Yosan's motion (the redesign's boards): a page's blocks rise in one after another, a page
+  reached from More slides in from the right on a phone, sheets rise and drawers slide in
+  (drawer.css). Drafts are written in, saved rows highlighted, figures roll like an
+  odometer. Ink takes its time (about 500ms); controls are quick (90–320ms).
 
   Reveals are utilities (animate-ink, animate-drop…), so reduced motion can swap
   each one for a 120ms fade at the bottom of this file.
@@ -152,16 +153,6 @@
     opacity: 0.45;
   }
 }
-/* The notebook's cover swinging open on its spine, once per session. */
-@keyframes cover-open {
-  from {
-    transform: rotateY(0);
-  }
-  to {
-    transform: rotateY(-168deg);
-    opacity: 0;
-  }
-}
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -185,10 +176,6 @@
 }
 @utility animate-lift-off {
   animation: lift-off 360ms var(--ease-page) 340ms forwards;
-}
-@utility animate-cover {
-  transform-origin: left center;
-  animation: cover-open var(--dur-cover) var(--ease-page) 120ms forwards;
 }
 @utility animate-breathe {
   animation: pulse-dot 1.4s ease-in-out infinite;
@@ -232,8 +219,7 @@
     animation: fade-in 120ms ease both !important;
     clip-path: none;
   }
-  .animate-lift-off,
-  .animate-cover {
+  .animate-lift-off {
     animation: highlight-out 120ms ease forwards !important;
   }
   *,
@@ -511,6 +497,62 @@
   @keyframes odo {
     from {
       transform: translate(-50%, 0);
+    }
+  }
+}
+
+/* Arriving on a page (boards' "pg-rise"): each block of the page rises 14px into place, 50ms
+   after the one before; on a phone a page reached from More slides in from the right
+   instead ("pg-push", AppShell marks it). A block added later, once its data loads, rises
+   the same way. It fills backwards only: a transform left on a block would make it the box
+   its fixed children are placed in. A page with a fixed part inside (Ask's text box on a
+   phone) marks its root data-still, and its blocks only fade. */
+@media (prefers-reduced-motion: no-preference) {
+  main > * > * {
+    animation: pg-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--k, 1) * 50ms);
+  }
+  @media (max-width: 767px) {
+    main[data-push] > * > * {
+      animation-name: pg-push;
+    }
+  }
+  main > [data-still] > * {
+    animation-name: pg-fade;
+  }
+  main > * > :nth-child(2) {
+    --k: 2;
+  }
+  main > * > :nth-child(3) {
+    --k: 3;
+  }
+  main > * > :nth-child(4) {
+    --k: 4;
+  }
+  main > * > :nth-child(5) {
+    --k: 5;
+  }
+  main > * > :nth-child(6) {
+    --k: 6;
+  }
+  main > * > :nth-child(n + 7) {
+    --k: 7;
+  }
+  @keyframes pg-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+  @keyframes pg-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pg-push {
+    from {
+      opacity: 0;
+      transform: translateX(32px);
     }
   }
 }

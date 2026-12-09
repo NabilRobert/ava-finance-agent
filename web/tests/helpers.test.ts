@@ -6,8 +6,6 @@ import { greetingKey, monthName } from '@/lib/dates'
 import { failureMessage } from '@/lib/failure'
 import { formatCompact } from '@/lib/money'
 import { addMonths, periodRange, sameDaysLastMonth } from '@/lib/month'
-import { usePageTurn } from '@/lib/pageTurn'
-import type { Router } from 'vue-router'
 import type { Entry } from '@/lib/types'
 
 const FIFTH_OF_DECEMBER = new Date('2026-12-05T09:00:00Z')
@@ -81,23 +79,6 @@ describe('a failed call', () => {
     expect(failureMessage(new ApiError(429, 'rate_limited'))).toBe(
       'That’s a lot at once. Give it a few minutes and try again.',
     )
-  })
-})
-
-describe('the page turn', () => {
-  it('turns forward on a new page and back when going back', () => {
-    const hooks: (() => void)[] = []
-    const router = { afterEach: (hook: () => void) => hooks.push(hook) } as unknown as Router
-    window.history.replaceState({ position: 3 }, '')
-    const turn = usePageTurn(router)
-    const moveTo = (position: number): void => {
-      window.history.replaceState({ position }, '')
-      hooks.forEach((hook) => hook())
-    }
-    moveTo(4)
-    expect(turn.value).toBe('page-turn')
-    moveTo(3)
-    expect(turn.value).toBe('page-turn-back')
   })
 })
 

@@ -630,15 +630,14 @@ flowchart TD
    `web/src/lib/preferences.ts`. Japanese is set by the `:lang(ja)` rules in
    `style.css`: a Mincho serif, phrase line breaks, no italics. A failed call is worded by
    `web/src/lib/failure.ts: failureMessage`.
-10. **The motion** (`web/src/motion.css`, `page-turn.css`): the design's
-    board "Like opening a notebook". Reveals are utilities: `animate-ink`
-    with a `pen-nib` (drafts, the month total), `animate-drop` and
-    `highlighter` (a saved row), `animate-lift-off` (a draft not saved,
-    after its strike), `animate-word` and `animate-tab` (Ask's answer and
-    its sources), and pencil scribbles (`ScribbleLines.vue`) where rows
-    load. Pages turn between routes (`lib/pageTurn.ts`), and the cover
-    opens once per session (`layout/NotebookCover.vue`). With reduced
-    motion each reveal is a 120ms fade.
+10. **The motion** (`web/src/motion.css`, `drawer.css`): the redesign's boards. Arriving on
+    a page, each block rises in 50ms after the one before (`pg-rise`); on a phone a page
+    reached from More slides in from the right (`pg-push`, `main[data-push]` in
+    `AppShell.vue`), and Ask, whose text box is fixed inside, only fades (`data-still`).
+    Sheets rise and drawers slide in (`drawer.css`). Big figures roll like an odometer
+    (`OdometerAmount.vue`), drafts are written in and saved rows highlighted, empty and
+    error states breathe (`dc-*`, `yb-*`), and the sign-in gate's card rises with a ring
+    (`gt-*`). With reduced motion each reveal is a 120ms fade.
 11. **Ask, question or entry** (`web/src/lib/chat.ts: useChat`): a message
     is first read as an entry by Yosan's rules (`POST /api/entries/drafts`,
     no model). A draft shows in the chat to save; anything else is asked
