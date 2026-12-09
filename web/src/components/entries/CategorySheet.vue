@@ -13,6 +13,7 @@ import BusyLabel from '@/components/BusyLabel.vue'
 import OverlayPanel from '@/components/OverlayPanel.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
 import CategoryGrid from './CategoryGrid.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 const props = defineProps<{ entry: Entry; businessId: string | null }>()
 const emit = defineEmits<{ changed: [entry: Entry]; close: [] }>()
@@ -58,7 +59,7 @@ async function save(): Promise<void> {
         <span class="flex-1 leading-snug">{{ $t('move.rememberLong', { word }) }}</span>
         <ToggleSwitch v-model="remember" :label="$t('move.rememberLong', { word })" />
       </div>
-      <p v-if="problem" class="m-0 text-sm text-neg" role="alert">{{ problem }}</p>
+      <ProblemNote v-if="problem" :text="problem" />
       <button class="btn btn-primary h-[50px]" :disabled="isSaving || !chosen" :aria-busy="isSaving" @click="save">
         <BusyLabel
           :busy="isSaving"

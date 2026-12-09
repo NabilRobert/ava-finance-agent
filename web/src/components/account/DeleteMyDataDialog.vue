@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n'
 import { useDeletion } from '@/lib/deletion'
 import BusyLabel from '@/components/BusyLabel.vue'
 import OverlayPanel from '@/components/OverlayPanel.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
@@ -53,7 +54,7 @@ async function confirm(): Promise<void> {
           </span>
         </li>
       </ol>
-      <p v-if="problem" class="m-0 text-sm text-neg" role="alert">{{ problem }}</p>
+      <ProblemNote v-if="problem" :text="problem" />
       <div class="mt-1 flex flex-col gap-2.5">
         <button
           type="button"

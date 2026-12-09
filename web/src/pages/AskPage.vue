@@ -15,6 +15,7 @@ import AskEmpty from '@/components/ask/AskEmpty.vue'
 import AvaMark from '@/components/ask/AvaMark.vue'
 import ChatTurn from '@/components/ask/ChatTurn.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 const { t } = useI18n()
 const { turns, isBusy, isLoading, problem, load, send, saved, discarded, rate, startTopic, follow } = useChat(
@@ -123,7 +124,7 @@ watch(
             {{ $t('ask.suggestions.note') }}
           </button>
         </div>
-        <p v-if="problem" class="m-0 text-[15px] text-neg" role="alert">{{ problem }}</p>
+        <ProblemNote v-if="problem" :text="problem" />
         <AskComposer ref="composer" :busy="isBusy" @send="send" />
         <span class="flex items-center gap-2 text-sm text-muted max-md:hidden">
           <ShieldCheck class="size-4 shrink-0" aria-hidden="true" />{{

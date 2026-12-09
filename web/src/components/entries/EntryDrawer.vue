@@ -17,6 +17,7 @@ import ConfirmBox from '@/components/ConfirmBox.vue'
 import OverlayPanel from '@/components/OverlayPanel.vue'
 import ReceiptRows from '@/components/receipts/ReceiptRows.vue'
 import EntryFields from './EntryFields.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 const props = defineProps<{ entry: Entry; businessId: string | null }>()
 const emit = defineEmits<{ close: []; changed: [entry?: Entry]; deleted: []; view: [index: number] }>()
@@ -89,7 +90,7 @@ async function remove(): Promise<void> {
       </div>
       <EntryFields v-model="edited" :currency="entry.currency" />
       <ReceiptRows :entry="entry" :business-id="businessId" @view="emit('view', $event)" @changed="emit('changed')" />
-      <p v-if="problem" class="m-0 text-sm text-neg" role="alert">{{ problem }}</p>
+      <ProblemNote v-if="problem" :text="problem" />
       <ConfirmBox
         v-if="isConfirming"
         class="mt-auto"

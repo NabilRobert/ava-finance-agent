@@ -17,6 +17,7 @@ import {
 } from '@/lib/receipts'
 import type { Entry, Receipt } from '@/lib/types'
 import FilePick from './FilePick.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 const props = defineProps<{ entry: Entry; businessId: string | null }>()
 const emit = defineEmits<{ view: [index: number]; changed: [] }>()
@@ -101,6 +102,6 @@ async function attach(picked: File[]): Promise<void> {
       <Paperclip v-else class="size-4" aria-hidden="true" />
       {{ isSending ? $t('receipt.working') : entry.receipts?.length ? $t('receipt.add') : $t('receipt.attach') }}
     </FilePick>
-    <p v-if="problem" class="m-0 text-sm text-neg" role="alert">{{ problem }}</p>
+    <ProblemNote v-if="problem" :text="problem" />
   </div>
 </template>

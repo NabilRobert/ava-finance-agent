@@ -19,6 +19,7 @@ import ConfettiBurst from '@/components/ConfettiBurst.vue'
 import SetupDone, { type SetupAnswer } from './SetupDone.vue'
 import SetupSteps from './SetupSteps.vue'
 import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 type Zone = 'WIB' | 'WITA' | 'WIT' | 'JST'
 type SummaryState = 'on' | 'off'
@@ -130,7 +131,7 @@ async function skip(): Promise<void> {
         <SegmentedControl v-model="zone" :options="zones" :label="$t('setup.timeZone')" stretch />
       </div>
     </div>
-    <p v-if="problem" class="m-0 text-sm text-neg" role="alert">{{ problem }}</p>
+    <ProblemNote v-if="problem" :text="problem" />
     <div class="flex gap-2.5">
       <button class="btn btn-primary flex-[1.5]" :disabled="isSaving" data-test="setup-save" @click="save">
         <BusyLabel :busy="isSaving" :label="$t('setup.save')" :busy-label="$t('setup.saving')" />

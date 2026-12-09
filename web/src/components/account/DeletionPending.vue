@@ -6,6 +6,7 @@
 import { Trash2, Undo2 } from 'lucide-vue-next'
 import { useDeletion } from '@/lib/deletion'
 import BusyLabel from '@/components/BusyLabel.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 defineProps<{ inset?: boolean }>()
 const { deadlineText, isBusy, problem, undo } = useDeletion()
@@ -42,6 +43,6 @@ const { deadlineText, isBusy, problem, undo } = useDeletion()
       <Undo2 class="size-[18px]" aria-hidden="true" />
       <BusyLabel :busy="isBusy" :label="$t('account.undo')" :busy-label="$t('edit.saving')" />
     </button>
-    <p v-if="problem" class="m-0 text-sm text-neg" role="alert">{{ problem }}</p>
+    <ProblemNote v-if="problem" :text="problem" />
   </section>
 </template>

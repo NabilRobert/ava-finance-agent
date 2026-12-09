@@ -12,6 +12,7 @@ import type { EntryChanges } from '@/lib/types'
 import BusyLabel from '@/components/BusyLabel.vue'
 import OverlayPanel from '@/components/OverlayPanel.vue'
 import EntryFields from './EntryFields.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -75,7 +76,7 @@ async function submit(): Promise<void> {
         </button>
       </div>
       <EntryFields v-model="edited" :currency="entry.currency" :can-change-kind="canChangeKind" />
-      <p v-if="problem" class="m-0 text-sm text-neg" role="alert">{{ problem }}</p>
+      <ProblemNote v-if="problem" :text="problem" />
       <div class="mt-auto flex flex-col gap-2.5">
         <p v-if="note" class="m-0 text-sm text-muted">{{ note }}</p>
         <button class="btn btn-primary h-12" :disabled="isSaving" :aria-busy="isSaving" data-test="save-entry-form">

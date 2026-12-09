@@ -15,6 +15,7 @@ import BusyLabel from './BusyLabel.vue'
 import NoteBox, { type NoteKind } from './NoteBox.vue'
 import SegmentedControl from './SegmentedControl.vue'
 import EntryForm from './add/EntryForm.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 const WHY_NOT_A_DRAFT: Record<string, { kind: NoteKind; key: string }> = {
   not_an_entry: { kind: 'question', key: 'add.notEntry' },
@@ -131,7 +132,7 @@ function pick(event: Event): void {
         <span class="truncate text-on-brand-muted italic">{{ $t('add.example') }}</span>
       </div>
     </form>
-    <p v-if="fileProblem" class="m-0 text-sm text-neg" role="alert">{{ $t(fileProblem) }}</p>
+    <ProblemNote v-if="fileProblem" :text="$t(fileProblem)" />
     <NoteBox v-if="note" :kind="note.kind" :text="note.text" data-test="note" />
     <section
       class="flex flex-col gap-3.5 md:card md:px-6 md:py-[22px]"

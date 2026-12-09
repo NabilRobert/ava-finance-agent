@@ -19,6 +19,7 @@ import BusyLabel from './BusyLabel.vue'
 import CategoryIcon from './CategoryIcon.vue'
 import OdometerAmount from './OdometerAmount.vue'
 import DraftEditForm from './DraftEditForm.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 const STAMP_MS = 260 // long enough to see the check drawn before the row moves on
 // Strike (340ms) then lift-off (360ms); a background tab pauses animations, so the card
@@ -220,6 +221,7 @@ function leftThePage(event: AnimationEvent): void {
         <button
           type="button"
           class="btn btn-primary col-span-2 mb-1"
+          :class="problem ? 'yb-breathe' : ''"
           data-test="save"
           :disabled="isSaving"
           :aria-busy="isSaving"
@@ -251,6 +253,6 @@ function leftThePage(event: AnimationEvent): void {
     </p>
 
     <DraftEditForm v-if="isEditing && !settled" :draft="shown" @change="change" @problem="problem = $event" />
-    <p v-if="problem" class="m-0 text-sm font-semibold text-neg" role="alert">{{ problem }}</p>
+    <ProblemNote v-if="problem" :text="problem" />
   </section>
 </template>

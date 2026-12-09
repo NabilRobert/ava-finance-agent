@@ -7,6 +7,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { MAX_RECEIPT_BYTES, MAX_RECEIPTS } from '@/lib/receipts'
 import { isPhoneScreen } from '@/lib/screen'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 defineProps<{ busy: boolean }>()
 const emit = defineEmits<{ send: [text: string, files: File[]] }>()
@@ -128,6 +129,6 @@ defineExpose({ focus: () => input.value?.focus() })
         </button>
       </div>
     </form>
-    <p v-if="note" class="m-0 text-sm text-neg" role="alert">{{ note }}</p>
+    <ProblemNote v-if="note" :text="note" />
   </div>
 </template>

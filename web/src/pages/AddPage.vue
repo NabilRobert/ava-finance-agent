@@ -13,6 +13,7 @@ import { session } from '@/lib/session'
 import type { Draft, Entry, EntryList, SavedEntry } from '@/lib/types'
 import AddEntry from '@/components/AddEntry.vue'
 import DraftCard from '@/components/DraftCard.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 const RECENT_SHOWN = 5 // the design's "Baru dicatat" list
 
@@ -100,7 +101,7 @@ async function saved(entry: SavedEntry): Promise<void> {
           {{ $t('add.draftEmpty') }}
         </p>
       </section>
-      <p v-if="problem" class="m-0 text-neg" role="alert">{{ $t(problem) }}</p>
+      <ProblemNote v-if="problem" :text="$t(problem)" />
       <section class="flex flex-col gap-0.5 pt-2" data-test="just-saved">
         <div class="flex items-baseline justify-between gap-3">
           <span class="kicker">{{ $t('add.justSaved') }}</span>

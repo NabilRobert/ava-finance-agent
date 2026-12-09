@@ -27,6 +27,7 @@ import OverlayPanel from '@/components/OverlayPanel.vue'
 import FilePick from './FilePick.vue'
 import ReceiptPreview from './ReceiptPreview.vue'
 import ReceiptSave from './ReceiptSave.vue'
+import ProblemNote from '@/components/ProblemNote.vue'
 
 const SWIPE_PIXELS = 40
 
@@ -199,7 +200,7 @@ function swiped(event: TouchEvent): void {
             </button>
           </span>
         </div>
-        <p v-if="problem" class="m-0 text-sm text-neg" role="alert">{{ problem }}</p>
+        <ProblemNote v-if="problem" :text="problem" />
         <span class="flex items-center gap-2 text-[13px] text-muted">
           <Lock class="size-3.5 shrink-0" aria-hidden="true" />{{
             businessId ? $t('receipt.onlyMembers') : $t('receipt.onlyYou')
