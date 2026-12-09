@@ -2,9 +2,10 @@
 // One message and Ava's reply. The message is the person's bubble (a stamp, with any
 // receipts sent). The reply is one of: Ava reading (typing dots), an answer (AnswerBody:
 // its words settle in one by one, figures as a table) with its sources tab at the end, a refusal, a draft to save
-// ("Aku catat ini?") and what became of it, or a quiet note. A "Topik baru" marker is a
-// line across the thread instead (D37).
-import { FileText } from 'lucide-vue-next'
+// ("Aku catat ini?") and what became of it, a quiet note, or what went wrong on the alert
+// card (board AskError) with "Coba lagi" for a question left unanswered. A "Topik baru"
+// marker is a line across the thread instead (D37).
+import { CircleAlert, FileText, RotateCw } from 'lucide-vue-next'
 import { computed, defineAsyncComponent } from 'vue'
 import { citedEntryIds } from '@/lib/citations'
 import type { ChatTurn } from '@/lib/chat'
@@ -24,7 +25,7 @@ const DOT_DELAYS = ['0s', '0.2s', '0.4s']
 
 // waiting: Ava is on it but nothing has come back yet.
 const props = defineProps<{ turn: ChatTurn; waiting?: boolean; businessId: string | null }>()
-defineEmits<{ saved: [entry: SavedEntry]; discarded: []; rate: [rating: Rating] }>()
+defineEmits<{ saved: [entry: SavedEntry]; discarded: []; rate: [rating: Rating]; retry: [] }>()
 const sources = computed(() => citedEntryIds(props.turn.answer))
 const hasReply = computed(() =>
   Boolean(
@@ -127,7 +128,28 @@ const hasReply = computed(() =>
         </p>
         <p v-if="turn.isDiscarded" class="m-0 text-[17px] text-muted">{{ $t('ask.discarded') }}</p>
         <NoteBox v-if="turn.note" :kind="turn.note.kind" :text="turn.note.text" />
-        <p v-if="turn.problem" class="m-0 text-[17px] text-neg" role="alert">{{ turn.problem }}</p>
+        <div
+          v-if="turn.problem"
+          class="yb-in card flex flex-col gap-3 rounded-[20px] border-[1.5px] border-l-[6px] border-(--cat-red-ink) px-4 py-3.5"
+          role="alert"
+          data-test="turn-problem"
+        >
+          <p class="m-0 flex items-start gap-2.5 text-[15px] leading-[1.45]">
+            <span class="yb-sway mt-px grid shrink-0 text-(--cat-red-ink)"
+              ><CircleAlert class="size-5" aria-hidden="true"
+            /></span>
+            {{ turn.problem }}
+          </p>
+          <button
+            v-if="!turn.answer && !turn.savedName"
+            type="button"
+            class="yb-breathe btn btn-sm btn-primary h-10 w-fit shadow-[0_3px_0_var(--color-ledge-brand)]"
+            data-test="turn-retry"
+            @click="$emit('retry')"
+          >
+            <RotateCw class="size-4" aria-hidden="true" />{{ $t('common.retry') }}
+          </button>
+        </div>
       </div>
     </div>
   </div>

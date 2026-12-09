@@ -18,7 +18,7 @@ import LoadingBlock from '@/components/LoadingBlock.vue'
 import ProblemNote from '@/components/ProblemNote.vue'
 
 const { t } = useI18n()
-const { turns, isBusy, isLoading, problem, load, send, saved, discarded, rate, startTopic, follow } = useChat(
+const { turns, isBusy, isLoading, problem, load, send, retry, saved, discarded, rate, startTopic, follow } = useChat(
   () => session.businessId,
 )
 const log = ref<HTMLElement | null>(null)
@@ -103,6 +103,7 @@ watch(
           @saved="saved(turn, $event)"
           @discarded="discarded(turn)"
           @rate="rate(turn, $event)"
+          @retry="retry(turn)"
         />
       </div>
       <div

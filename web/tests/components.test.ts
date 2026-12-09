@@ -221,6 +221,24 @@ describe('while waiting', () => {
   })
 })
 
+describe("a question Ask couldn't answer", () => {
+  function failed(fields: Partial<ChatTurnData> = {}) {
+    const turn: ChatTurnData = { ...newTurn(1, 'sisa uangku berapa?', []), problem: 'Yosan is unreachable.', ...fields }
+    return mount(ChatTurn, { props: { turn, businessId: null } })
+  }
+
+  it('says why on the alert card and offers to try again', async () => {
+    const shown = failed()
+    expect(shown.get('[data-test=turn-problem]').text()).toContain('Yosan is unreachable.')
+    await shown.get('[data-test=turn-retry]').trigger('click')
+    expect(shown.emitted('retry')).toHaveLength(1)
+  })
+
+  it('offers no retry once the entry was saved and only its receipt failed', () => {
+    expect(failed({ savedName: 'kopi' }).find('[data-test=turn-retry]').exists()).toBe(false)
+  })
+})
+
 describe('Ask', () => {
   it("shows the thread kept by Yosan, with Telegram's messages and Riwayat by day", async () => {
     const at = new Date().toISOString()

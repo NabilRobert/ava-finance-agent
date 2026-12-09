@@ -120,6 +120,13 @@ async function send(chat: Chat, text: string, files: File[]): Promise<void> {
   await catchUp(chat).catch(() => undefined) // the next poll tries again
 }
 
+// "Coba lagi" on a turn Yosan couldn't answer: the failed turn goes and the same question,
+// with its files, is asked again as a new turn.
+function retry(chat: Chat, turn: ChatTurn): Promise<void> {
+  chat.turns.value = chat.turns.value.filter((shown) => shown.id !== turn.id)
+  return send(chat, turn.text, turn.files)
+}
+
 async function saved(chat: Chat, turn: ChatTurn, entry: SavedEntry): Promise<void> {
   turn.draft = null
   turn.savedName = entry.transaction_name
@@ -191,6 +198,7 @@ export function useChat(businessId: () => string | null) {
     load: () => load(chat),
     catchUp: () => catchUp(chat),
     send: (text: string, files: File[]) => send(chat, text, files),
+    retry: (turn: ChatTurn) => retry(chat, turn),
     saved: (turn: ChatTurn, entry: SavedEntry) => saved(chat, turn, entry),
     discarded,
     rate: (turn: ChatTurn, rating: Rating) => rate(chat, turn, rating),
