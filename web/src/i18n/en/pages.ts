@@ -77,6 +77,7 @@ const pages: typeof pagesId = {
     sources: 'Answered from {n} of your entries',
     onlyYours: 'Only your entries',
     showSources: 'Show the entries used',
+    answerTable: 'Answer table, scroll right for more columns',
     sourcesTable: 'Entries used, scroll right for more columns',
     record: 'Shall I note this?',
     receiptKept: "I'll keep the photo as a receipt; I don't read it.",

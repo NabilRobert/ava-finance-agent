@@ -5,16 +5,19 @@
 // each bar gets last year's beside it in grey, and the total its change from last year;
 // with Both shown, the chart keeps its two directions and leaves last year out. Beside the
 // Batang/Garis switch, Hari/Bulan/Tahun asks the page for another grain (pick-grain): by
-// year, the years side by side.
+// year, the years side by side. With two things drawn (Both, or last year beside this
+// span), a legend names each colour; tapping one hides it (lib/legend.ts).
 import type { Option } from '@/lib/options'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { average, periodSeries } from '@/lib/chart'
 import { GRAINS, periodYearEarlier, type Grain } from '@/lib/dateRange'
 import { percentChange } from '@/lib/highlights'
+import { legendMark, useHiddenKeys, type LegendItem } from '@/lib/legend'
 import { formatCompact } from '@/lib/money'
 import type { PeriodTotal } from '@/lib/types'
 import PeriodBars, { type BarSeries } from '@/components/PeriodBars.vue'
+import ChartLegend from '@/components/charts/ChartLegend.vue'
 import ChartShapeSwitch, { type ChartShape } from '@/components/charts/ChartShapeSwitch.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 
@@ -61,7 +64,34 @@ const lastYear = computed<BarSeries | null>(() => {
   return { values, color: 'var(--other)', accent: 'var(--other)' }
 })
 // This span's bars stay first, so the value over a picked bar is this year's.
-const shownSeries = computed(() => (lastYear.value ? [...series.value, lastYear.value] : series.value))
+const drawnSeries = computed(() => (lastYear.value ? [...series.value, lastYear.value] : series.value))
+// Each drawn series' legend key and name: Out and In for Both, else this span and last year.
+const seriesNames = computed<[key: string, label: string][]>(() => {
+  if (props.kind === 'both')
+    return props.kinds.filter((k) => k.value !== 'both').map((k): [string, string] => [k.value, k.label])
+  return [
+    ['now', t('highlights.legend.now')],
+    ['yearAgo', t('highlights.legend.yearAgo')],
+  ]
+})
+const { hidden, toggle, showAll } = useHiddenKeys()
+watch(() => props.kind, showAll) // a new kind draws new series, all shown
+const shownSeries = computed(() =>
+  drawnSeries.value.map((s, index) => ({ ...s, isHidden: hidden.value.has(seriesNames.value[index]?.[0] ?? '') })),
+)
+const legend = computed<LegendItem[]>(() => {
+  if (drawnSeries.value.length < 2) return []
+  return drawnSeries.value.map((s, index) => {
+    const [key, label] = seriesNames.value[index] ?? ['', '']
+    return {
+      key,
+      label,
+      color: s.lineColor ?? s.color,
+      mark: legendMark(shape.value, index),
+      isHidden: hidden.value.has(key),
+    }
+  })
+})
 const firstValues = computed(() => series.value[0]?.values ?? [])
 const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0)
 const seriesTotal = computed(() => formatCompact(sum(firstValues.value), props.currency))
@@ -110,15 +140,8 @@ const chartTitle = computed(() =>
         <template #avg>{{ seriesAverage }}</template>
       </i18n-t>
     </div>
-    <div v-if="lastYear" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted" data-test="year-legend">
-      <span class="flex items-center gap-1.5"
-        ><span class="size-2.5 rounded-xl" :style="{ background: series[0]?.color }" />{{
-          $t('highlights.legend.now')
-        }}</span
-      >
-      <span class="flex items-center gap-1.5"
-        ><span class="size-2.5 rounded-xl bg-(--other)" />{{ $t('highlights.legend.yearAgo') }}</span
-      >
+    <div v-if="legend.length" class="-ml-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+      <ChartLegend :items="legend" @toggle="toggle" />
       <span v-if="changeFromLastYear !== null" data-test="year-change">
         {{ changeFromLastYear >= 0 ? '▲' : '▼' }}
         {{ $t('highlights.totalVsYearAgo', { pct: Math.abs(changeFromLastYear) }) }}

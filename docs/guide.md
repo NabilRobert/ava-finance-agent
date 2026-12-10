@@ -590,16 +590,19 @@ flowchart TD
    `--muted`, `--line`, `--color-brand`, `--color-plum` for the accent, the six
    `--cat-*-tint` and `--cat-*-ink` pairs, `--shadow-card` and so on), never a
    colour of its own. Each theme gives them values, light and dark:
-   **MOT** (navy, crimson and gold on cream; the default), **DUN** (spice and
+   **MOT** (navy, crimson and gold on cream), **DUN** (spice and
    sand, wind ripples that drift), **DDO** (cloak greens, plum and gold) and
-   **FF4** (sky blue, deep blue and orange, stars that sparkle). The theme
+   **FF4** (sky blue, deep blue and orange, stars that sparkle; the default,
+   `preferences.ts: DEFAULT_STYLE`). The theme
    files `web/src/theme-<name>.css` are generated from one table,
    `web/scripts/make_themes.py`; `web/tests/contrast.test.ts` checks every
-   text pairing in every theme and mode against WCAG AA. MOT is bundled; the
-   others load when picked (`web/src/lib/themes.ts: loadStyle`), as do English
+   text pairing in every theme and mode against WCAG AA. MOT is bundled as the
+   fallback; the others load when shown (`web/src/lib/themes.ts: loadStyle`), as do English
    and Japanese (`web/src/i18n/index.ts: loadLanguage`), so a first visit loads
    less. Account picks the theme (`components/account/StyleRow.vue`, which
-   sets `data-style` on `<html>`) and light or dark (`data-theme`;
+   sets `data-style` on `<html>` and remembers it; opening the app only shows
+   the saved theme or the default, so a browser nobody picked for follows a new
+   default) and light or dark (`data-theme`;
    `web/src/lib/preferences.ts`). Each theme has its fonts (display, label,
    wordmark) and its tile, drawn as inline SVG: the page sits on the tile and
    the brand card (`bg-pattern-brand`, `web/src/pattern.css`) on a stronger
@@ -612,8 +615,11 @@ flowchart TD
    (`components/home/HomeHero.vue`, its row `GreetingRow.vue`, the bell opening
    What's new): personal shows what's left this month rolling in
    (`HomeLeftover.vue`, `OdometerAmount.vue`), the income and spending tiles and
-   the nudge to Wawasan (`HomePhoneTop.vue`, `InsightNudge.vue`); a business
-   shows the period switch and its card inside the header. The newest entries
+   the band to Wawasan (`HomePhoneTop.vue`, `InsightNudge.vue`); a business
+   shows the period switch and its card inside the header, and the same band
+   under its shortcuts. Wawasan sits under More on a phone, so the band always
+   shows: "new insights" when the month compares with the last, else a plain
+   invitation (`hasNews`). The newest entries
    are grouped by day (`EntryRows` `byDay`, `lib/dates.ts: dayHeading`). The
    desktop adds the twelve months as bars or a line (`HomeYear.vue`,
    `charts/TrendChart.vue`) and this month's pace against last month
@@ -659,7 +665,10 @@ flowchart TD
     `drawer.css`): the redesign's boards. Every control answers a press (it sinks and a
     ripple spreads) and, with a mouse, a hover (`interaction.css`). Charts grow and draw
     in, and move to a new state rather than jumping: a hidden category's slice shrinks,
-    Batang/Garis replays, a picked bar recolours (`chart-motion.css`). Totals load as
+    Batang/Garis replays, a picked bar recolours (`chart-motion.css`). A chart with
+    more than one thing drawn has a legend (`charts/ChartLegend.vue`, `lib/legend.ts`)
+    naming each colour or line; tapping a name hides that series: its bars sink and the
+    rest widen and rescale, a line fades, and the name is struck through. Totals load as
     rolling zeros and roll to the real figure (`OdometerAmount.vue` `isLoading`,
     `lib/money.ts: loadingAmount`). A new filter or span loads quietly: what's shown
     stays, dimmed (`refreshing`), until the new figures arrive, so a page never looks
@@ -681,7 +690,10 @@ flowchart TD
     parser the bot uses) into paragraphs, lists and tables; the page draws
     them itself, so no HTML from an answer reaches it. A list of entries or
     totals becomes a table (Entry · Date · Amount, amounts on the right, days
-    in the page's language: `answerFigures.ts`), and Japanese bold works
+    in the page's language: `answerFigures.ts`), drawn by `AnswerTable.vue`:
+    a table wider than the card scrolls sideways as a whole, with a fade on
+    the right while there is more (`web/src/lib/sideScroll.ts`, shared with
+    Catatan's phone ledger). Japanese bold works
     without spaces (markdown-it-cjk-friendly). Receipts sent with it are
     attached once the entry is saved. The chat is the person's Ask thread, the
     same one Telegram shows: see the next section.
@@ -924,6 +936,7 @@ flowchart LR
 | Entries table (`[[entries]]`) | The line the model writes where a list of entries belongs; Yosan replaces it with the entries the searches found, one cited line each, so the model doesn't spend tokens on them | `src/ava/answer_tables.py` |
 | The box | The monospace block every message's body sits in, each line exactly `BLOCK_WIDTH` wide so all messages are the same width; checked by `sendable` before sending | `src/bot/cell.py` |
 | Entities | Telegram's way of formatting a message: the plain text plus a list of ranges (bold from character 10 to 18). The bot sends formatting this way rather than as HTML, so a name like `A&W` can't break a message | `src/bot/formatting.py` |
+| Legend | The key beside a chart naming each colour or line (a box for bars, a dash or dots for a line); each name is a button that hides or shows its series | `web/src/components/charts/ChartLegend.vue`, `web/src/lib/legend.ts` |
 | Ask thread | One person's conversation with Yosan in one scope (personal, or their own inside a business), the same on Telegram and the web; one row per exchange | `src/ava/chat.py`, `src/ava/content/chat_tables.py` |
 | Exchange | The person's message and Yosan's reply (an answer, a draft card or a note) kept as one row, or a topic marker | `src/ava/chat.py: Exchange` |
 | Topic marker ("Topik baru", `/new`) | A row that starts Yosan's memory of the thread afresh | `src/ava/api_chat.py: start_topic` |
@@ -1168,7 +1181,8 @@ flowchart LR
   `publish_commands` (`app.py`).
 - **Change how answers look on the web:** `web/src/lib/answer.ts` (markdown to
   blocks), `web/src/lib/answerFigures.ts` (which lines are figures, and days),
-  `web/src/components/ask/AnswerBody.vue` (how blocks are drawn).
+  `web/src/components/ask/AnswerBody.vue` (how blocks are drawn),
+  `web/src/components/ask/AnswerTable.vue` (a table and its sideways scroll).
 - **Change how answers look on Telegram:** `src/bot/formatting.py` (markdown;
   Japanese bold in `src/bot/cjk_emphasis.py`),
   `src/bot/cell.py` (the box: its width is `BLOCK_WIDTH`, and the check every
@@ -1192,6 +1206,10 @@ flowchart LR
 - **Add an interface language:** a folder in `web/src/i18n/` typed against `id/`,
   its code in `Lang`, `LANGS` and `LOCALES` (`web/src/lib/preferences.ts`) and in
   `messages` (`web/src/i18n/index.ts`).
+- **Give a chart a legend:** build `LegendItem`s (`web/src/lib/legend.ts`; `legendMark`
+  picks box, dash or dots for the shape), keep the hidden keys with `useHiddenKeys`,
+  render `ChartLegend` and pass `isHidden` on each `BarSeries` to `PeriodBars`
+  (`TrendChart` does this itself given `seriesLabels` and `averageLabel`).
 - **Change a motion:** `web/src/motion.css` (page arrival, success, empty and
   error states), `chart-motion.css` (charts), `interaction.css` (press, ripple,
   hover) or `drawer.css` (sheets and drawers); durations are the `--dur-*`

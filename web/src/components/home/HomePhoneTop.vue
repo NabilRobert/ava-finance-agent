@@ -56,6 +56,6 @@ const tiles = computed<StatTile[]>(() => [
       />
     </HomeHero>
     <StatTiles class="relative -mt-14" :tiles="tiles" :is-loading="isLoading" />
-    <InsightNudge v-if="change !== null" class="mt-4" />
+    <InsightNudge class="mt-4" :has-news="change !== null" />
   </div>
 </template>

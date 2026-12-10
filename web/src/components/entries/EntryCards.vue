@@ -5,10 +5,11 @@
 // see. Placeholder rows while a month opens. The name opens the edit drawer, the category
 // its picker, the receipt the viewer (D32). Ask's sources reuse it without the receipt.
 import { Pencil } from 'lucide-vue-next'
-import { computed, onMounted, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
 import { entryTime, numericDate } from '@/lib/month'
+import { useSideScroll } from '@/lib/sideScroll'
 import type { Entry } from '@/lib/types'
 import ScribbleLines from '@/components/ScribbleLines.vue'
 import CategoryCell from './CategoryCell.vue'
@@ -25,23 +26,13 @@ const COLUMNS_BY_LANG: Record<Lang, { grid: string; width: string }> = {
   ja: { grid: 'grid-cols-[76px_150px_104px_132px_52px]', width: 'min-w-[514px]' },
 }
 const PINNED = 'sticky left-0 z-[1] flex flex-col justify-center self-stretch pl-3.5 shadow-[1px_0_0_var(--line)]'
-const EDGE_SLACK_PX = 2 // a scroll this close to the end counts as at the end
 
 defineProps<{ entries: Entry[]; businessId: string | null; loading?: boolean; highlighted?: string; label: string }>()
 const emit = defineEmits<{ edit: [entry: Entry]; view: [entry: Entry]; changed: [entry?: Entry] }>()
 const { locale } = useI18n()
 const layout = computed(() => COLUMNS_BY_LANG[locale.value as Lang])
 const columns = computed(() => `grid ${layout.value.grid} items-center`)
-const scroller = ref<HTMLElement | null>(null)
-const hasMoreRight = ref(true)
-
-function measure(): void {
-  const el = scroller.value
-  if (!el) return
-  hasMoreRight.value = el.scrollLeft + el.clientWidth < el.scrollWidth - EDGE_SLACK_PX
-}
-
-onMounted(measure)
+const { hasMoreRight, measure } = useSideScroll()
 </script>
 
 <template>

@@ -12,6 +12,7 @@ export default {
     paceLess: 'Keluar {pct}% lebih sedikit dari {month}',
     bell: 'Pemberitahuan',
     nudge: 'Yosan punya wawasan baru',
+    nudgeQuiet: 'Lihat tren uangmu di Wawasan',
     card: {
       show: 'Tampilkan',
       figures: { net: 'Total', spending: 'Keluar', income: 'Masuk' },

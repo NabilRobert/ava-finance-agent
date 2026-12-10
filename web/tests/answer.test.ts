@@ -1,6 +1,7 @@
 // How Yosan's answers read on the Ask page: markdown as formatting, figures as a table.
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 import AnswerBody from '@/components/ask/AnswerBody.vue'
 import { type AnswerBlock, type EntryHeader, answerBlocks } from '@/lib/answer'
 import { type DayStyle, localDay } from '@/lib/answerFigures'
@@ -147,5 +148,52 @@ describe('the answer on the page', () => {
     expect(page.find('img').exists()).toBe(false)
     expect(page.find('p b').exists()).toBe(false)
     expect(page.text()).toContain('<b>bold</b>')
+  })
+})
+
+describe('a table wider than the answer card', () => {
+  const TABLE = '- Kopi susu gula aren dua gelas | 3 Dec | Rp38.000\n- Kenangan | 5 Dec | Rp32.000'
+
+  // jsdom lays nothing out, so the scrolling box is given its sizes by hand.
+  function boxSized(scrollWidth: number, clientWidth: number, scrollLeft = 0): void {
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, value: scrollWidth })
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, value: clientWidth })
+    Object.defineProperty(HTMLElement.prototype, 'scrollLeft', {
+      configurable: true,
+      writable: true,
+      value: scrollLeft,
+    })
+  }
+
+  afterEach(() => boxSized(0, 0))
+
+  it('scrolls sideways as a whole, in a labelled box keyboard users can reach', () => {
+    const page = mount(AnswerBody, { props: { answer: TABLE, isDone: true } })
+    const scroller = page.get('[data-test=answer-table-scroller]')
+    expect(scroller.classes()).toContain('overflow-x-auto')
+    expect(scroller.attributes('role')).toBe('region')
+    expect(scroller.attributes('tabindex')).toBe('0')
+    expect(scroller.find('[data-test=answer-table]').exists()).toBe(true)
+  })
+
+  it('shows a fade on the right while there is more to see', async () => {
+    boxSized(420, 260)
+    const page = mount(AnswerBody, { props: { answer: TABLE, isDone: true } })
+    await nextTick()
+    expect(page.find('[data-test=answer-table-fade]').exists()).toBe(true)
+  })
+
+  it('drops the fade once scrolled to the end', async () => {
+    boxSized(420, 260)
+    const page = mount(AnswerBody, { props: { answer: TABLE, isDone: true } })
+    boxSized(420, 260, 160)
+    await page.get('[data-test=answer-table-scroller]').trigger('scroll')
+    expect(page.find('[data-test=answer-table-fade]').exists()).toBe(false)
+  })
+
+  it('shows no fade when the table fits', () => {
+    boxSized(260, 260)
+    const page = mount(AnswerBody, { props: { answer: TABLE, isDone: true } })
+    expect(page.find('[data-test=answer-table-fade]').exists()).toBe(false)
   })
 })

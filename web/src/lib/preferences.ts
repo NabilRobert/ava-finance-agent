@@ -8,8 +8,10 @@ export const LANGS: readonly Lang[] = ['id', 'en', 'ja']
 export const LOCALES: Record<Lang, string> = { id: 'id-ID', en: 'en-GB', ja: 'ja-JP' }
 export type Theme = 'device' | 'light' | 'dark'
 export type Style = 'mot' | 'dun' | 'ddo' | 'ff4'
-// The themes in the order the Account page offers them; the first is the default.
+// The themes in the order the Account page offers them.
 export const STYLES: readonly Style[] = ['mot', 'dun', 'ddo', 'ff4']
+// What a browser shows until someone picks a theme on Account.
+export const DEFAULT_STYLE: Style = 'ff4'
 
 const LANG_KEY = 'ava-lang'
 const THEME_KEY = 'ava-theme'
@@ -72,13 +74,20 @@ export function applyTheme(theme: Theme): void {
 
 export function savedStyle(): Style {
   const saved = read(STYLE_KEY)
-  // The classic ledger is gone: a browser that had it, or anything unknown, gets MOT.
-  return STYLES.find((style) => style === saved) ?? STYLES[0]!
+  // The classic ledger is gone: a browser that had it, or anything unknown, gets the default.
+  return STYLES.find((style) => style === saved) ?? DEFAULT_STYLE
 }
 
-// Each theme's theme-<name>.css sets its token values under this attribute.
+// A theme picked on Account: remembered, then shown.
 export function applyStyle(style: Style): void {
   write(STYLE_KEY, style)
+  showStyle(style)
+}
+
+// Shows a theme without remembering it, as the app does when it opens: only a pick is saved,
+// so a browser nobody picked for follows DEFAULT_STYLE when it changes. Each theme's
+// theme-<name>.css sets its token values under this attribute.
+export function showStyle(style: Style): void {
   document.documentElement.setAttribute('data-style', style)
   document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.setAttribute('href', FAVICONS[style])
 }

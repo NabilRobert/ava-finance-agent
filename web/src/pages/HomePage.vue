@@ -29,6 +29,7 @@ import HomeHero from '@/components/home/HomeHero.vue'
 import HomePace from '@/components/home/HomePace.vue'
 import HomePhoneTop from '@/components/home/HomePhoneTop.vue'
 import HomeShortcuts from '@/components/home/HomeShortcuts.vue'
+import InsightNudge from '@/components/home/InsightNudge.vue'
 import HomeYear from '@/components/home/HomeYear.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
 import MonthCard, { type CardFigure } from '@/components/MonthCard.vue'
@@ -208,6 +209,7 @@ watch(() => session.businessId, loadAll)
           :is-loading="!list"
         />
         <HomeShortcuts :class="isBusiness ? '' : 'max-md:hidden'" :is-business="isBusiness" />
+        <InsightNudge v-if="isBusiness" class="md:hidden" :has-news="soFarChange !== null" />
         <BusinessDays v-if="isBusiness && session.businessId" :business-id="session.businessId" />
         <section class="flex flex-col md:card md:px-6 md:pt-5 md:pb-2">
           <SectionHead :title="$t('home.latest')"

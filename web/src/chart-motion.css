@@ -4,7 +4,10 @@
    - when the person changes something, the chart moves to the new state rather than jumping:
      a category hidden on the donut shrinks away and the others widen to close the ring,
      a bar picked changes colour and height, Batang/Garis replays the arrival of the shape
-     picked, and the switch's thumb slides across.
+     picked, and the switch's thumb slides across;
+   - a series hidden from a chart's legend (ChartLegend) shrinks away: its bars sink to the
+     baseline and give their width to the others, which rescale; its line fades out; the
+     legend's swatch shrinks and its name is struck through.
    Arrival animations fill backwards only, so once played they let go of the property and a
    later change can transition (an animation that holds its end value would block it). */
 
@@ -55,6 +58,21 @@
     transform: scale(0.6);
   }
 
+  /* Hiding a series from the legend (ChartLegend, PeriodBars). */
+  .cs-line {
+    transition: opacity 0.35s ease-out;
+  }
+  .lg-swatch {
+    transition:
+      scale 0.3s cubic-bezier(0.3, 1.6, 0.5, 1),
+      opacity 0.3s;
+  }
+  .lg-name {
+    transition:
+      opacity 0.3s,
+      text-decoration-color 0.3s;
+  }
+
   /* The Batang/Garis switch (ChartShapeSwitch): the thumb slides, the picked icon pops. */
   .cs-thumb {
     transition: transform 0.32s cubic-bezier(0.3, 1.3, 0.5, 1);
@@ -103,4 +121,19 @@
       transform: scale(1.3);
     }
   }
+}
+
+/* A hidden legend item, with or without motion: the swatch smaller and paler, the name faded
+   and struck through (the line's colour fades in, so the strike can transition). */
+.lg-name {
+  text-decoration: line-through;
+  text-decoration-color: transparent;
+}
+[aria-pressed='false'] > .lg-swatch {
+  scale: 0.6;
+  opacity: 0.45;
+}
+[aria-pressed='false'] > .lg-name {
+  opacity: 0.55;
+  text-decoration-color: currentColor;
 }

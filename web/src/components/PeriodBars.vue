@@ -6,7 +6,9 @@
 // compact: the phone's version, shorter, single-letter months and no values. With many
 // bars (a month of days) only every few are labelled, so the labels never overlap.
 // labels and titles: names for bars that aren't dates, such as weekdays, shown under the
-// bars and read out by screen readers.
+// bars and read out by screen readers. As a line, the first series is dashed with its area
+// and dots, any others dotted. A series hidden from the legend (isHidden) sinks away and
+// the rest rescale to fill the height (chart-motion.css).
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { periodLabel, periodTitle, type Grain } from '@/lib/dateRange'
@@ -21,6 +23,7 @@ export interface BarSeries {
   color: string // every period
   accent: string // the accented period
   lineColor?: string // the line's colour when drawn as a line (defaults to `color`)
+  isHidden?: boolean // switched off in the chart's legend
 }
 
 const props = defineProps<{
@@ -29,6 +32,7 @@ const props = defineProps<{
   series: BarSeries[]
   accent?: string // the period to accent when none is picked
   average?: number
+  isAverageHidden?: boolean // switched off in the chart's legend
   showValues?: boolean
   tall?: boolean
   compact?: boolean
@@ -45,19 +49,21 @@ const grain = computed(() => props.grain ?? 'month')
 const lang = computed(() => locale.value as Lang)
 const accented = computed(() => selected.value || props.accent) // '' picks nothing
 const labelEvery = computed(() => Math.ceil(props.periods.length / MOST_LABELS))
-const top = computed(() => Math.max(1, ...props.series.flatMap((s) => s.values)) * HEADROOM)
+const shownSeries = computed(() => props.series.filter((s) => !s.isHidden))
+const top = computed(() => Math.max(1, ...shownSeries.value.flatMap((s) => s.values)) * HEADROOM)
 const percent = (value: number): string => `${((value / top.value) * 100).toFixed(1)}%`
 const heightClass = computed(() => {
   if (props.compact) return 'h-[110px] gap-[3px]'
   return props.tall ? 'h-[190px] gap-2.5 border-b border-line' : 'h-[120px] gap-1.5 md:gap-2.5'
 })
-// The line's points in a 100-high box, one period 100 wide, centred in its slot.
-const linePoints = computed(() =>
-  (props.series[0]?.values ?? []).map(
-    (value, index) => `${index * 100 + 50},${(100 - (value / top.value) * 100).toFixed(1)}`,
-  ),
+// A series' points in a 100-high box, one period 100 wide, centred in its slot.
+function pointsOf(values: number[]): string {
+  return values.map((value, index) => `${index * 100 + 50},${(100 - (value / top.value) * 100).toFixed(1)}`).join(' L')
+}
+const lines = computed(() =>
+  props.series.map((s) => ({ points: pointsOf(s.values), color: s.lineColor ?? s.color, isHidden: s.isHidden })),
 )
-const lineColor = computed(() => props.series[0]?.lineColor ?? props.series[0]?.color ?? 'var(--color-teal)')
+const lineColor = computed(() => lines.value[0]?.color ?? 'var(--color-teal)')
 
 function barLabel(period: string, index: number): string {
   if (props.labels) return props.labels[index] ?? ''
@@ -86,31 +92,38 @@ function barLabel(period: string, index: number): string {
         aria-hidden="true"
       >
         <path
-          class="cs-area"
-          :d="`M${linePoints.join(' L')} L${periods.length * 100 - 50},100 L50,100 Z`"
+          class="cs-area cs-line"
+          :class="{ 'opacity-0': lines[0]?.isHidden }"
+          :d="`M${lines[0]?.points} L${periods.length * 100 - 50},100 L50,100 Z`"
           :fill="lineColor"
           fill-opacity="0.12"
         />
         <path
-          :d="`M${linePoints.join(' L')}`"
+          v-for="(line, index) in lines"
+          :key="index"
+          class="cs-line"
+          :class="{ 'opacity-0': line.isHidden }"
+          :d="`M${line.points}`"
           fill="none"
-          :stroke="lineColor"
-          stroke-width="3.5"
+          :stroke="line.color"
+          :stroke-width="index === 0 ? 3.5 : 3"
           vector-effect="non-scaling-stroke"
           stroke-linecap="round"
           stroke-linejoin="round"
-          stroke-dasharray="9 8"
+          :stroke-dasharray="index === 0 ? '9 8' : '1 7'"
         />
       </svg>
       <span
         v-if="average"
-        class="absolute inset-x-0 border-t-2 border-dashed border-plum"
+        class="cs-line absolute inset-x-0 border-t-2 border-dashed border-plum"
+        :class="{ 'opacity-0': isAverageHidden }"
         :style="{ bottom: percent(average) }"
       />
       <span
         v-for="(value, index) in series[0]?.values ?? []"
         :key="index"
-        class="absolute size-[7px] -translate-x-1/2 translate-y-1/2 rounded-full shadow-[0_0_0_2px_var(--card)]"
+        class="cs-line absolute size-[7px] -translate-x-1/2 translate-y-1/2 rounded-full shadow-[0_0_0_2px_var(--card)]"
+        :class="{ 'opacity-0': series[0]?.isHidden }"
         :style="{
           left: `${((index + 0.5) / periods.length) * 100}%`,
           bottom: percent(value),
@@ -121,7 +134,8 @@ function barLabel(period: string, index: number): string {
     <div v-else class="cs-bars relative flex items-end" :class="heightClass">
       <span
         v-if="average"
-        class="absolute inset-x-0 border-t-[1.5px] border-dashed border-muted opacity-50"
+        class="cs-line absolute inset-x-0 border-t-[1.5px] border-dashed border-muted"
+        :class="isAverageHidden ? 'opacity-0' : 'opacity-50'"
         :style="{ bottom: percent(average) }"
       />
       <button
@@ -147,9 +161,15 @@ function barLabel(period: string, index: number): string {
           <span
             v-for="(s, k) in series"
             :key="k"
-            class="cs-bar flex-1 transition-[height,background-color] duration-[400ms] ease-pen"
-            :class="series.length > 1 ? 'rounded-t-[5px]' : compact ? 'rounded-t-md' : 'rounded-t-lg'"
-            :style="{ height: percent(s.values[index] ?? 0), background: accented === month ? s.accent : s.color }"
+            class="cs-bar flex-1 transition-[height,flex-grow,opacity,background-color] duration-[400ms] ease-pen"
+            :class="[
+              series.length > 1 ? 'rounded-t-[5px]' : compact ? 'rounded-t-md' : 'rounded-t-lg',
+              { 'grow-0 opacity-0': s.isHidden },
+            ]"
+            :style="{
+              height: s.isHidden ? '0%' : percent(s.values[index] ?? 0),
+              background: accented === month ? s.accent : s.color,
+            }"
           />
         </span>
       </button>

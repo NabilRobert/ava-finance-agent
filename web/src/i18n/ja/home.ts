@@ -19,6 +19,7 @@ const home: typeof homeId = {
     paceLess: '{month}より支出が{pct}%少ない',
     bell: 'お知らせ',
     nudge: 'Yosanから新しい気づきがあります',
+    nudgeQuiet: '分析でお金の流れを見る',
     card: {
       show: '表示',
       figures: { net: '合計', spending: '支出', income: '収入' },
