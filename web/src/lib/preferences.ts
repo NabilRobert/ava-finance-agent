@@ -15,7 +15,10 @@ export const DEFAULT_STYLE: Style = 'ff4'
 
 const LANG_KEY = 'ava-lang'
 const THEME_KEY = 'ava-theme'
-const STYLE_KEY = 'ava-style'
+// Until FF4 became the default, opening the app saved the theme it showed under 'ava-style',
+// so every browser had MOT saved whether or not anyone picked it. Picks now live under a new
+// key: everyone starts on FF4 once, and only a pick made since is kept.
+const STYLE_KEY = 'ava-style-picked'
 const SEEN_RELEASE_KEY = 'ava-seen-release' // the newest "what's new" this browser has shown
 // Each theme has its own logo, so the tab's icon follows the theme too.
 const FAVICONS: Record<Style, string> = {

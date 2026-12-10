@@ -182,7 +182,8 @@ watch(() => session.businessId, loadAll)
       <span class="text-[15px] text-muted max-md:hidden">{{ rangeText }}</span>
       <CurrencySwitch class="md:ml-auto" :available="currencies" />
     </div>
-    <div class="grid items-start gap-5 md:gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-x-10">
+    <!-- grid-cols-1: a phone's single column stays the screen's width (as in HomeEmpty). -->
+    <div class="grid grid-cols-1 items-start gap-5 md:gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-x-10">
       <div class="flex flex-col gap-5 md:gap-6">
         <BusinessCard
           v-if="isBusiness"
