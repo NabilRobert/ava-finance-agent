@@ -615,8 +615,11 @@ flowchart TD
    (`components/home/HomeHero.vue`, its row `GreetingRow.vue`, the bell opening
    What's new): personal shows what's left this month rolling in
    (`HomeLeftover.vue`, `OdometerAmount.vue`), the income and spending tiles and
-   the nudge to Wawasan (`HomePhoneTop.vue`, `InsightNudge.vue`); a business
-   shows the period switch and its card inside the header. The newest entries
+   the band to Wawasan (`HomePhoneTop.vue`, `InsightNudge.vue`); a business
+   shows the period switch and its card inside the header, and the same band
+   under its shortcuts. Wawasan sits under More on a phone, so the band always
+   shows: "new insights" when the month compares with the last, else a plain
+   invitation (`hasNews`). The newest entries
    are grouped by day (`EntryRows` `byDay`, `lib/dates.ts: dayHeading`). The
    desktop adds the twelve months as bars or a line (`HomeYear.vue`,
    `charts/TrendChart.vue`) and this month's pace against last month
