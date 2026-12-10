@@ -590,16 +590,19 @@ flowchart TD
    `--muted`, `--line`, `--color-brand`, `--color-plum` for the accent, the six
    `--cat-*-tint` and `--cat-*-ink` pairs, `--shadow-card` and so on), never a
    colour of its own. Each theme gives them values, light and dark:
-   **MOT** (navy, crimson and gold on cream; the default), **DUN** (spice and
+   **MOT** (navy, crimson and gold on cream), **DUN** (spice and
    sand, wind ripples that drift), **DDO** (cloak greens, plum and gold) and
-   **FF4** (sky blue, deep blue and orange, stars that sparkle). The theme
+   **FF4** (sky blue, deep blue and orange, stars that sparkle; the default,
+   `preferences.ts: DEFAULT_STYLE`). The theme
    files `web/src/theme-<name>.css` are generated from one table,
    `web/scripts/make_themes.py`; `web/tests/contrast.test.ts` checks every
-   text pairing in every theme and mode against WCAG AA. MOT is bundled; the
-   others load when picked (`web/src/lib/themes.ts: loadStyle`), as do English
+   text pairing in every theme and mode against WCAG AA. MOT is bundled as the
+   fallback; the others load when shown (`web/src/lib/themes.ts: loadStyle`), as do English
    and Japanese (`web/src/i18n/index.ts: loadLanguage`), so a first visit loads
    less. Account picks the theme (`components/account/StyleRow.vue`, which
-   sets `data-style` on `<html>`) and light or dark (`data-theme`;
+   sets `data-style` on `<html>` and remembers it; opening the app only shows
+   the saved theme or the default, so a browser nobody picked for follows a new
+   default) and light or dark (`data-theme`;
    `web/src/lib/preferences.ts`). Each theme has its fonts (display, label,
    wordmark) and its tile, drawn as inline SVG: the page sits on the tile and
    the brand card (`bg-pattern-brand`, `web/src/pattern.css`) on a stronger

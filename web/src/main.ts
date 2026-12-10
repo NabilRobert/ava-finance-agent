@@ -4,13 +4,13 @@ import { createApp } from 'vue'
 import './fonts'
 import App from './App.vue'
 import { i18n, showSavedLanguage } from './i18n'
-import { applyStyle, applyTheme, savedLang, savedStyle, savedTheme } from './lib/preferences'
+import { applyTheme, savedLang, savedStyle, savedTheme, showStyle } from './lib/preferences'
 import { loadStyle } from './lib/themes'
 import { createAvaRouter } from './router'
 import './style.css'
 
 applyTheme(savedTheme())
 await Promise.all([loadStyle(savedStyle()), showSavedLanguage()])
-applyStyle(savedStyle())
+showStyle(savedStyle())
 document.documentElement.lang = savedLang()
 createApp(App).use(i18n).use(createAvaRouter()).mount('#app')

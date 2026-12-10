@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import AvaKite from '@/components/AvaKite.vue'
 import StyleRow from '@/components/account/StyleRow.vue'
-import { savedStyle } from '@/lib/preferences'
+import { savedStyle, showStyle } from '@/lib/preferences'
 
 function favicon(): HTMLLinkElement {
   return document.head.querySelector<HTMLLinkElement>('link[rel="icon"]')!
@@ -23,10 +23,16 @@ afterEach(() => {
 })
 
 describe('the theme', () => {
-  it('is MOT until one is picked, and a browser that had the classic ledger gets MOT', () => {
-    expect(savedStyle()).toBe('mot')
+  it('is FF4 until one is picked, and a browser that had the classic ledger gets FF4', () => {
+    expect(savedStyle()).toBe('ff4')
     localStorage.setItem('ava-style', 'ledger')
-    expect(savedStyle()).toBe('mot')
+    expect(savedStyle()).toBe('ff4')
+  })
+
+  it('is not remembered just by opening the app, so a new default reaches that browser', () => {
+    showStyle(savedStyle())
+    expect(document.documentElement.dataset.style).toBe('ff4')
+    expect(localStorage.getItem('ava-style')).toBeNull()
   })
 
   it('offers the four themes, MOT first', () => {
