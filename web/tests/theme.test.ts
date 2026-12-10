@@ -25,14 +25,19 @@ afterEach(() => {
 describe('the theme', () => {
   it('is FF4 until one is picked, and a browser that had the classic ledger gets FF4', () => {
     expect(savedStyle()).toBe('ff4')
-    localStorage.setItem('ava-style', 'ledger')
+    localStorage.setItem('ava-style-picked', 'ledger')
+    expect(savedStyle()).toBe('ff4')
+  })
+
+  it('moves every browser to FF4 once, whatever it had saved before FF4 was the default', () => {
+    localStorage.setItem('ava-style', 'mot')
     expect(savedStyle()).toBe('ff4')
   })
 
   it('is not remembered just by opening the app, so a new default reaches that browser', () => {
     showStyle(savedStyle())
     expect(document.documentElement.dataset.style).toBe('ff4')
-    expect(localStorage.getItem('ava-style')).toBeNull()
+    expect(localStorage.getItem('ava-style-picked')).toBeNull()
   })
 
   it('offers the four themes, MOT first', () => {
