@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import EntryRows from '@/components/EntryRows.vue'
 import HomeHero from '@/components/home/HomeHero.vue'
 import HomeLeftover from '@/components/home/HomeLeftover.vue'
+import HomePhoneTop from '@/components/home/HomePhoneTop.vue'
 import HomeShortcuts from '@/components/home/HomeShortcuts.vue'
 import UncategorisedNote from '@/components/UncategorisedNote.vue'
 import { runningTotals } from '@/lib/chart'
@@ -94,6 +95,28 @@ describe('the phone header', () => {
     const hero = mount(HomeHero, { props: { name: 'Sari Demo', isBusiness: true }, ...STUB_LINKS })
     expect(hero.text()).toContain(', Sari')
     expect(hero.text()).not.toContain('Sari Demo')
+  })
+})
+
+describe('the way into Insights on a phone', () => {
+  // Insights sits under More on a phone, so Home always leads there.
+  const top = {
+    name: 'Sari Demo',
+    monthName: 'December',
+    previousName: 'November',
+    spent: 0,
+    earned: 0,
+    currency: 'IDR',
+  }
+
+  it('says there is news when the month can be compared with the last', () => {
+    const home = mount(HomePhoneTop, { props: { ...top, change: 12 }, ...STUB_LINKS })
+    expect(home.get('[data-test=insight-nudge]').text()).toContain('Yosan has new insights')
+  })
+
+  it('still leads there before there is anything to compare', () => {
+    const home = mount(HomePhoneTop, { props: { ...top, change: null }, ...STUB_LINKS })
+    expect(home.get('[data-test=insight-nudge]').text()).toContain('See your money’s trends in Insights')
   })
 })
 

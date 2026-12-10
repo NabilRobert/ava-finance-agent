@@ -19,6 +19,7 @@ const home: typeof homeId = {
     paceLess: 'Spent {pct}% less than in {month}',
     bell: 'Notifications',
     nudge: 'Yosan has new insights',
+    nudgeQuiet: 'See your money’s trends in Insights',
     card: {
       show: 'Show',
       figures: { net: 'Total', spending: 'Spent', income: 'Income' },
