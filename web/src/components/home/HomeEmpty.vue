@@ -35,7 +35,9 @@ const steps = computed(() => firstSteps())
 </script>
 
 <template>
-  <div class="grid items-start gap-5 md:gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-x-10">
+  <!-- grid-cols-1 holds a phone's single column to the screen; left to size itself, it grew to
+       its widest content and pushed the steps' buttons past the right edge. -->
+  <div class="grid grid-cols-1 items-start gap-5 md:gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-x-10">
     <GreetingRow class="md:hidden" :name="session.me?.display_name ?? null" :greeting="$t('home.welcome')" />
     <div class="flex flex-col gap-5 md:gap-6">
       <section
