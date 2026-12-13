@@ -73,6 +73,21 @@ describe('spans of time', () => {
     expect(rangeLabel('en', '2025-10-01', '2026-12-05')).toBe('1 Oct 2025 – 5 Dec 2026')
   })
 
+  it('names a whole calendar year by the year alone', () => {
+    expect(rangeLabel('id', '2026-01-01', '2026-12-31')).toBe('2026')
+    expect(rangeLabel('ja', '2026-01-01', '2026-12-31')).toBe('2026年')
+  })
+
+  it('names a whole month by the month and year', () => {
+    expect(rangeLabel('id', '2026-02-01', '2026-02-28')).toBe('Februari 2026')
+    expect(rangeLabel('ja', '2026-12-01', '2026-12-31')).toBe('2026年12月')
+  })
+
+  it('keeps the days when a year or month is not whole', () => {
+    expect(rangeLabel('en', '2026-01-01', '2026-12-30')).toBe('1 Jan – 30 Dec 2026')
+    expect(rangeLabel('en', '2026-12-01', '2026-12-30')).toBe('1–30 December 2026')
+  })
+
   it('lays out a month in whole weeks from Monday', () => {
     const cells = monthCells('2026-12', 'en') // 1 December 2026 is a Tuesday
     expect(cells[0]).toMatchObject({ key: '2026-11-30', isMuted: true })
