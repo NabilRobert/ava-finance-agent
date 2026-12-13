@@ -55,7 +55,9 @@ def verify(secret: bytes, token: object, now: datetime | None = None) -> Owner:
     if not isinstance(token, str) or len(token.split(".")) != TOKEN_PARTS:
         raise TokenError("missing or malformed owner token")
     version, payload, signature = token.split(".")
-    if version != TOKEN_VERSION or not hmac.compare_digest(signature, _signature(secret, payload)):
+    # Bytes, not str: compare_digest raises TypeError on a str with non-ASCII characters.
+    expected = _signature(secret, payload).encode()
+    if version != TOKEN_VERSION or not hmac.compare_digest(signature.encode(), expected):
         raise TokenError("the owner token's signature doesn't match")
     claims = json.loads(_decode(payload))
     if claims["exp"] < (now or datetime.now(UTC)).timestamp():
