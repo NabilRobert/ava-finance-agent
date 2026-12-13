@@ -95,7 +95,14 @@ async def test_garbled_tokens_are_refused_and_the_server_keeps_working(
     await _add_entry(databases, me, "mine")
     valid = mint(SECRET, me)
     _, payload, signature = valid.split(".")
-    garbled: list[object] = ["", "v1..", "v1.x.é", f"v2.{payload}.{signature}", {"owner": "x"}, [valid]]
+    garbled: list[object] = [
+        "",
+        "v1..",
+        "v1.x.é",
+        f"v2.{payload}.{signature}",
+        {"owner": "x"},
+        [valid],
+    ]
     async with mcp_session(databases, SECRET) as session:
         for token in garbled:
             result = await session.call_tool("find_my_entries", {}, meta={META_KEY: token})
