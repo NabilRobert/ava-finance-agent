@@ -620,8 +620,9 @@ flowchart TD
    under its shortcuts. Wawasan sits under More on a phone, so the band always
    shows: "new insights" when the month compares with the last, else a plain
    invitation (`hasNews`). The newest entries
-   are grouped by day (`EntryRows` `byDay`, `lib/dates.ts: dayHeading`). The
-   desktop adds the twelve months as bars or a line (`HomeYear.vue`,
+   are grouped by day (`EntryRows` `byDay`, `lib/dates.ts: dayHeading`). Below
+   them, on a phone as on a desktop, come the charts: where the money went
+   (`CategoryDonut.vue`), the twelve months as bars or a line (`HomeYear.vue`,
    `charts/TrendChart.vue`) and this month's pace against last month
    (`HomePace.vue`, `charts/PaceChart.vue`, from `lib/chart.ts: runningTotals`
    over `GET /api/entries/totals` by day).
@@ -794,9 +795,12 @@ flowchart TD
     category (`entry_counts`), the five biggest per direction and currency
     (`biggest_entries`), and money per weekday (`weekday_totals`). The page lays it out
     in `components/insights/`: `SpanSummary.vue` (Home's card, `MonthCard`, with its
-    change and the share kept, and `StatTiles`), `SpanChart.vue`, `SpanCategories.vue`,
+    change and the share kept, and `StatTiles`), `SpanChart.vue` (with the span's
+    total), `SpanCategories.vue`,
     `SpanWeekdays.vue`, the biggest entries (`EntryRows`) and `UncategorisedNote`. The
-    figures are worked out in `web/src/lib/highlights.ts`. The "Sebelumnya / Tahun ke
+    figures are worked out in `web/src/lib/highlights.ts`. A span that is a whole year
+    or month is named "2026" or "Desember 2026" (`lib/dates.ts: rangeLabel`), on Home
+    and Catatan too. The "Sebelumnya / Tahun ke
     tahun" switch picks what the focus is compared with: the span before it, or the same
     span a year earlier (`dateRange.ts: yearEarlier`), cut at today so 1–9 December
     meets 1–9 December (`cutAtToday`, `sameLengthAs`). Year by year, the chart also
