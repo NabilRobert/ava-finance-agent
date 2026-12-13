@@ -11,6 +11,7 @@ server. `ava.example.com` stands for the web app's real name.
 |---|---|---|
 | Web app | the internet, HTTPS only | the server's Caddy → `AVA_WEB_PUBLISH` (`127.0.0.1:8080`, or the Docker bridge's address when Caddy runs in a container) |
 | Bot | nowhere | it connects out to Telegram (polling) |
+| SSH | the internet | the server's own `sshd`, outside compose; the backup pull's key may only read the backup folder ([backups](backups.md)) |
 | Yosan's API | the compose network only | `http://ava:8000` |
 | Postgres | the compose network only | `db:5432`, one login per job |
 | Pipeline | nowhere | Dagster in two containers, no web UI: `pipeline-code` holds the code and runs the jobs, reading Yosan's metadata with the read-only login; `pipeline`, the daemon, reaches it on the compose network |
