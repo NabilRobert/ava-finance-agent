@@ -53,6 +53,7 @@
   --color-scrim: rgb(11 29 17 / 0.42);
   --shadow-card: 0 8px 24px rgb(11 29 17 / 0.08);
   --shadow-pop: 0 18px 44px rgb(11 29 17 / 0.18);
+  --shadow-accent: 0 8px 20px rgb(11 29 17 / 0.16); /* under the raised + button */
   --cat-gold-tint: #f1e6c8;
   --cat-teal-tint: #dcefdf;
   --cat-red-tint: #f6d7d2;
@@ -102,6 +103,7 @@
     --color-scrim: rgb(4 16 10 / 0.6);
     --shadow-card: 0 8px 24px rgb(0 0 0 / 0.32);
     --shadow-pop: 0 18px 44px rgb(0 0 0 / 0.45);
+    --shadow-accent: 0 8px 20px color-mix(in srgb, var(--color-plum) 40%, transparent); /* under the raised + button */
     --cat-gold-tint: #3d3520;
     --cat-teal-tint: #173d25;
     --cat-red-tint: #4d2220;
@@ -151,6 +153,7 @@
   --color-scrim: rgb(4 16 10 / 0.6);
   --shadow-card: 0 8px 24px rgb(0 0 0 / 0.32);
   --shadow-pop: 0 18px 44px rgb(0 0 0 / 0.45);
+  --shadow-accent: 0 8px 20px color-mix(in srgb, var(--color-plum) 40%, transparent); /* under the raised + button */
   --cat-gold-tint: #3d3520;
   --cat-teal-tint: #173d25;
   --cat-red-tint: #4d2220;

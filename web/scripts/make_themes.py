@@ -486,6 +486,13 @@ def shadow(t, i, geometry, alpha):
     return f"{geometry} rgb({r} {g} {b} / {alpha})"
 
 
+def accent_shadow(t, i):
+    """A glow in the accent's colour in dark mode; in light mode a plain shadow, no glow."""
+    if i:
+        return "0 8px 20px color-mix(in srgb, var(--color-plum) 40%, transparent)"
+    return shadow(t, i, "0 8px 20px", 0.16)
+
+
 def colours(t, i):
     p = THEMES[t]
 
@@ -524,6 +531,7 @@ def colours(t, i):
             f"--color-scrim: {g('scrim')};",
             f"--shadow-card: {shadow(t, i, '0 8px 24px', 0.08)};",
             f"--shadow-pop: {shadow(t, i, '0 18px 44px', 0.18)};",
+            f"--shadow-accent: {accent_shadow(t, i)}; /* under the raised + button */",
         ]
         + [
             f"--cat-{hue}-tint: {CATS[t]['tint'][i][hue]};"

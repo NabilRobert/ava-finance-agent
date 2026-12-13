@@ -26,7 +26,7 @@ function isCurrent(item: Page): boolean {
           :aria-label="$t(item.label)"
           :aria-current="isCurrent(item) ? 'page' : undefined"
           :data-test="`raised-${item.name}`"
-          class="raised-tab -mt-[30px] grid size-[60px] place-items-center rounded-full border-4 border-page bg-plum text-on-accent shadow-[0_8px_20px_color-mix(in_srgb,var(--color-plum)_40%,transparent)]"
+          class="raised-tab -mt-[30px] grid size-[60px] place-items-center rounded-full border-4 border-page bg-plum text-on-accent shadow-(--shadow-accent)"
         >
           <component :is="item.icon" class="size-[26px]" aria-hidden="true" />
         </RouterLink>
