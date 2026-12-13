@@ -8,7 +8,7 @@ from pathlib import Path
 
 from sqlalchemy import func, insert, select, update
 
-from ava.content.asset_tables import holding_amounts, holding_deletions, holdings
+from ava.content.asset_tables import holding_amounts, holdings
 from ava.content.tables import ledger_entries, users
 from ava.deletion_list import export_deleted, plan_reapply, reapply_deleted
 from ava.file_store import FileStore
@@ -17,10 +17,9 @@ from ava.metadata.tables import deletions
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_jobs import run_deletions
 from ava.owner_scope import scope_to
-from ava.settings import AvaSettings
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.holding_fixtures import add_gold
+from tests.holding_fixtures import add_gold, deletion_due_in, owner_settings
 
 ON = {"is_on": True, "notice_version": 1, "channel": "bot"}
 
@@ -53,22 +52,6 @@ async def _ask(databases: Databases, user_id: uuid.UUID) -> None:
         await client.post(f"/v1/people/{user_id}/holdings/deletion", headers=headers())
 
 
-async def _make_due(databases: Databases, user_id: uuid.UUID) -> None:
-    async with databases.owner.begin() as connection:
-        await connection.execute(
-            update(holding_deletions)
-            .where(holding_deletions.c.user_id == user_id)
-            .values(delete_after=datetime.now(UTC) - timedelta(minutes=1))
-        )
-
-
-def _settings(databases: Databases, tmp_path: Path) -> AvaSettings:
-    owner_url = databases.owner.url.render_as_string(hide_password=False)
-    return AvaSettings(
-        owner_database_url=owner_url, files_dir=tmp_path, deletion_list=tmp_path / "deleted.txt"
-    )
-
-
 async def test_asking_switches_assets_off_and_undo_keeps_everything(databases: Databases) -> None:
     user_id = await _person_with_gold(databases)
     await _ask(databases, user_id)
@@ -95,9 +78,9 @@ async def test_the_owner_job_deletes_the_holdings_but_not_the_person(
 ) -> None:
     user_id = await _person_with_gold(databases)
     await _ask(databases, user_id)
-    await _make_due(databases, user_id)
+    await deletion_due_in(databases.owner, user_id, -timedelta(minutes=1))
     alerts = CollectedAlerts()
-    run = await run_deletions(_settings(databases, tmp_path), alerts)
+    run = await run_deletions(owner_settings(databases.owner, tmp_path), alerts)
     assert run.holdings_deleted == 1
     assert (
         await _count(databases, holdings, user_id),
@@ -114,7 +97,7 @@ async def test_holdings_wait_when_the_day_s_cap_is_used(
 ) -> None:
     user_id = await _person_with_gold(databases)
     await _ask(databases, user_id)
-    await _make_due(databases, user_id)
+    await deletion_due_in(databases.owner, user_id, -timedelta(minutes=1))
     async with databases.owner.begin() as connection:  # two people already deleted today
         for _ in range(2):
             await connection.execute(
@@ -123,7 +106,7 @@ async def test_holdings_wait_when_the_day_s_cap_is_used(
                     deleted_at=datetime.now(UTC), schema_version=1, updated_at=datetime.now(UTC),
                 )
             )  # fmt: skip
-    run = await run_deletions(_settings(databases, tmp_path), CollectedAlerts())
+    run = await run_deletions(owner_settings(databases.owner, tmp_path), CollectedAlerts())
     assert run.holdings_deleted == 0
     assert await _count(databases, holdings, user_id) == 1
 
@@ -133,8 +116,8 @@ async def test_a_restore_brings_back_no_deleted_holding_but_keeps_new_ones(
 ) -> None:
     user_id = await _person_with_gold(databases)
     await _ask(databases, user_id)
-    await _make_due(databases, user_id)
-    settings = _settings(databases, tmp_path)
+    await deletion_due_in(databases.owner, user_id, -timedelta(minutes=1))
+    settings = owner_settings(databases.owner, tmp_path)
     await run_deletions(settings, CollectedAlerts())
     list_line = settings.deletion_list.read_text()
     async with databases.owner.begin() as connection:  # as if a backup from before came back
@@ -163,20 +146,17 @@ async def test_a_restore_brings_back_no_deleted_holding_but_keeps_new_ones(
 async def test_a_reminder_is_due_the_day_before_and_only_once(databases: Databases) -> None:
     user_id = await _person_with_gold(databases)
     await _ask(databases, user_id)
-    async with databases.owner.begin() as connection:  # on Telegram, deletion due in 20 hours
+    async with databases.owner.begin() as connection:  # on Telegram
         await connection.execute(
             update(users).where(users.c.user_id == user_id).values(telegram_user_id=4242)
         )
-        await connection.execute(
-            update(holding_deletions)
-            .where(holding_deletions.c.user_id == user_id)
-            .values(delete_after=datetime.now(UTC) + timedelta(hours=20))
-        )
+    await deletion_due_in(databases.owner, user_id, timedelta(hours=20))
     async with ava_client(databases.app) as client:
         due = (await client.get("/v1/holdings/deletion-reminders", headers=headers())).json()
         await client.post(f"/v1/holdings/deletion-reminders/{user_id}", headers=headers())
         again = (await client.get("/v1/holdings/deletion-reminders", headers=headers())).json()
     assert [(row["user_id"], row["telegram_user_id"]) for row in due] == [(str(user_id), 4242)]
+    assert due[0]["delete_on"] == (datetime.now(UTC) + timedelta(hours=20)).date().isoformat()
     assert again == []
     assert await _count(databases, ledger_entries, user_id) == 0  # nothing else touched
 

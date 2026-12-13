@@ -4,6 +4,7 @@
 """
 
 import uuid
+from enum import StrEnum
 
 from aiogram.filters.callback_data import CallbackData
 
@@ -44,3 +45,18 @@ class SpendOrHold(CallbackData, prefix="soh"):
 
     token: str
     is_holding: bool
+
+
+class OffStep(StrEnum):
+    """Where someone is in switching assets off (D57's five steps)."""
+
+    ASK = "ask"  # /aset's switch-off button: keep or delete?
+    KEEP = "keep"  # off, holdings kept; also the safe default at every step
+    DELETE = "delete"  # step 1: the explanation with their own numbers
+    CONTINUE = "continue"  # step 2: the warning
+    SURE = "sure"  # step 3: type the word
+    UNDO = "undo"  # steps 4 and 5
+
+
+class SwitchOff(CallbackData, prefix="hoff"):
+    step: OffStep

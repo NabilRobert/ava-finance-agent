@@ -2,12 +2,21 @@
 asset tests. The caller scopes the connection (row-level security) or uses the owner's."""
 
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 
-from sqlalchemy.ext.asyncio import AsyncConnection
+from sqlalchemy import update
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.content.asset_tables import feature_choices, holding_amounts, holdings, prices
+from ava.content.asset_tables import (
+    feature_choices,
+    holding_amounts,
+    holding_deletions,
+    holdings,
+    prices,
+)
+from ava.settings import AvaSettings
 
 NOW = datetime(2026, 12, 13, tzinfo=UTC)
 
@@ -70,4 +79,22 @@ async def add_price(
             source="goldprice_dev",
             fetched_at=at,
         )
+    )
+
+
+async def deletion_due_in(owner: AsyncEngine, user_id: uuid.UUID, wait: timedelta) -> None:
+    """Moves an asked-for holdings deletion so it falls due `wait` from now (past if negative)."""
+    async with owner.begin() as connection:
+        await connection.execute(
+            update(holding_deletions)
+            .where(holding_deletions.c.user_id == user_id)
+            .values(delete_after=datetime.now(UTC) + wait)
+        )
+
+
+def owner_settings(owner: AsyncEngine, files_dir: Path) -> AvaSettings:
+    """What the owner jobs need: the owner's login, the files and the deletion list."""
+    owner_url = owner.url.render_as_string(hide_password=False)
+    return AvaSettings(
+        owner_database_url=owner_url, files_dir=files_dir, deletion_list=files_dir / "deleted.txt"
     )

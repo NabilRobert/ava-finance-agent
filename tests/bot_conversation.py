@@ -25,7 +25,7 @@ from bot.app import build_dispatcher
 from bot.people import BotContext
 from tests.ava_client import CALLER_KEY, MASTER_KEY, OPERATOR_CONTACT, OPERATOR_NAME
 from tests.conftest import Databases
-from tests.fake_telegram import FAKE_TOKEN, FakeSession, Person, texts_to
+from tests.fake_telegram import FAKE_TOKEN, FakeSession, Person, last_buttons, texts_to
 from tests.scripted_model import scripted_model, services_with
 
 ADMIN_ID = 9000
@@ -56,6 +56,7 @@ class Conversation:
     person: Person
     session: FakeSession
     databases: Databases
+    client: AvaClient  # the bot's own client, for loops that run beside polling
 
     def seen(self) -> list[str]:
         return texts_to(self.session, PERSON_ID)
@@ -83,6 +84,12 @@ class Conversation:
             await decide(connection, user_id, approve=True)
             if is_set_up:
                 await finish_setup(connection, user_id, SetupChoices(), datetime.now(UTC))
+
+    async def agree_and_approve(self) -> None:
+        """/start, "I agree", then approved and set up: a person ready to use the bot."""
+        await self.person.say("/start")
+        await self.person.tap(last_buttons(self.session)[0])
+        await self.approve()
 
     async def count(self, table: Any) -> int:
         async with self.databases.owner.connect() as connection:
@@ -113,4 +120,4 @@ async def talk_to_bot(
         session = FakeSession()
         bot = Bot(FAKE_TOKEN, session=session)
         person = Person(build_dispatcher(context), bot, PERSON_ID, "Tester")
-        yield Conversation(person, session, databases)
+        yield Conversation(person, session, databases, context.client)

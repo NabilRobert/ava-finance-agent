@@ -42,6 +42,8 @@ from bot.asset_cards import (
 )
 from bot.asset_lines import AssetLines, asset_lines_for
 from bot.cell import sendable
+from bot.holding_deletion import holding_deletion_router, switch_off_buttons
+from bot.holding_deletion_lines import deletion_lines_for
 from bot.language import language_of
 from bot.people import BotContext
 
@@ -59,7 +61,9 @@ async def on_aset(message: Message, context: BotContext, user_id: str) -> None:
         buttons = switch_buttons(int(notice["version"]), lines)
         await message.answer(reply_markup=buttons, **sendable(notice_message(str(notice["text"]))))
         return
-    await message.answer(**sendable(worth_message(await holdings.worth(user_id), lines)))
+    worth = worth_message(await holdings.worth(user_id), lines)
+    off = switch_off_buttons(deletion_lines_for(message.from_user))
+    await message.answer(reply_markup=off, **sendable(worth))
 
 
 async def on_switch(
@@ -225,4 +229,5 @@ def assets_router() -> Router:
     approved.callback_query(PickHolding.filter())(on_pick_holding)
     approved.callback_query(DropHolding.filter())(on_drop)
     router.include_router(approved)
+    router.include_router(holding_deletion_router())
     return router

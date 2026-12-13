@@ -16,10 +16,12 @@ from typing import Any
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api_shared import CallerKey, refusal_of, state_of
 from ava.assets_notice import NOTICE_VERSION
 from ava.content.asset_tables import feature_choices
+from ava.deletion import GRACE_PERIOD
 from ava.gates import Admission
 from ava.holding_deletion import (
     cancel_deletion,
@@ -30,12 +32,18 @@ from ava.holding_deletion import (
     what_goes,
 )
 from ava.metadata.vocabulary import AgreementChannel, Feature
+from ava.owners import person_zone
 
 router = APIRouter()
 
 
 def _when(moment: datetime | None) -> str | None:
     return None if moment is None else moment.astimezone(UTC).isoformat()
+
+
+async def _day_of(connection: AsyncConnection, user_id: uuid.UUID, moment: datetime) -> str:
+    """The day `moment` falls on where the person is: the date they are shown."""
+    return moment.astimezone(await person_zone(connection, user_id)).date().isoformat()
 
 
 @router.get("/v1/people/{user_id}/holdings/deletion", response_model=None)
@@ -49,8 +57,13 @@ async def read_deletion(
             return refusal
         goes = await what_goes(connection, user_id)
         deadline = await pending_until(connection, user_id)
-    since = None if goes.since is None else goes.since.isoformat()
-    return {"count": goes.count, "since": since, "delete_after": _when(deadline)}
+        would_delete_on = await _day_of(connection, user_id, datetime.now(UTC) + GRACE_PERIOD)
+    return {
+        "count": goes.count,
+        "since": None if goes.since is None else goes.since.isoformat(),
+        "delete_after": _when(deadline),
+        "would_delete_on": would_delete_on,  # if asked now: the explanation's date (step 1)
+    }
 
 
 @router.post("/v1/people/{user_id}/holdings/deletion", response_model=None)
@@ -76,7 +89,8 @@ async def ask_deletion(
             )
         )
         deadline = await request_deletion(connection, user_id, now)
-    return {"delete_after": _when(deadline)}
+        delete_on = await _day_of(connection, user_id, deadline)
+    return {"delete_after": _when(deadline), "delete_on": delete_on}
 
 
 @router.delete("/v1/people/{user_id}/holdings/deletion", response_model=None)
@@ -97,8 +111,13 @@ async def reminders(request: Request) -> list[dict[str, Any]]:
     async with state_of(request).engine.connect() as connection:
         due = await due_reminders(connection, datetime.now(UTC))
     return [
-        {"user_id": str(user_id), "telegram_user_id": telegram_id, "delete_after": _when(deadline)}
-        for user_id, telegram_id, deadline in due
+        {
+            "user_id": str(reminder.user_id),
+            "telegram_user_id": reminder.telegram_user_id,
+            "language": reminder.language,
+            "delete_on": reminder.delete_on.isoformat(),
+        }
+        for reminder in due
     ]
 
 

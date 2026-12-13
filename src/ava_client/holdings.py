@@ -52,3 +52,28 @@ class Holdings:
 
     async def worth(self, user_id: str) -> dict[str, Any]:
         return await self._json("GET", f"/v1/people/{user_id}/worth")
+
+    async def switch_off(self, user_id: str) -> dict[str, Any]:
+        """Off, keeping the holdings; recorded under the notice version the person is on."""
+        state = await self._json("GET", f"/v1/people/{user_id}/assets")
+        return await self.switch(user_id, False, int(state["notice_version"]))
+
+    async def deletion(self, user_id: str) -> dict[str, Any]:
+        """What deleting would take (count, since, the day) and any deletion already asked."""
+        return await self._json("GET", f"/v1/people/{user_id}/holdings/deletion")
+
+    async def ask_deletion(self, user_id: str) -> dict[str, Any]:
+        """Assets off now, the holdings deleted after the grace; gives `delete_on`."""
+        return await self._json("POST", f"/v1/people/{user_id}/holdings/deletion")
+
+    async def undo_deletion(self, user_id: str) -> bool:
+        """True when a waiting deletion was cancelled; False when it already ran."""
+        undone = await self._json("DELETE", f"/v1/people/{user_id}/holdings/deletion")
+        return bool(undone.get("cancelled"))
+
+    async def due_reminders(self) -> list[dict[str, Any]]:
+        response = await self._client.call("GET", "/v1/holdings/deletion-reminders")
+        return response.json()
+
+    async def reminded(self, user_id: str) -> None:
+        await self._client.call("POST", f"/v1/holdings/deletion-reminders/{user_id}")

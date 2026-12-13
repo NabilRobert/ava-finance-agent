@@ -14,6 +14,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -137,13 +138,23 @@ async def purge_due_holdings(
     return due[:room]
 
 
-async def due_reminders(
-    connection: AsyncConnection, now: datetime
-) -> list[tuple[uuid.UUID, int, datetime]]:
-    """(person, Telegram id, deletion time) for each deletion due within a day, not yet reminded."""
+@dataclass(frozen=True)
+class DueReminder:
+    user_id: uuid.UUID
+    telegram_user_id: int
+    language: str | None  # Telegram's language for them, kept for messages they didn't start
+    delete_on: date  # on their own clock
+
+
+async def due_reminders(connection: AsyncConnection, now: datetime) -> list[DueReminder]:
+    """Each deletion due within a day and not yet reminded, for someone on Telegram."""
     rows = await connection.execute(
         select(
-            holding_deletions.c.user_id, users.c.telegram_user_id, holding_deletions.c.delete_after
+            holding_deletions.c.user_id,
+            users.c.telegram_user_id,
+            users.c.language,
+            users.c.time_zone,
+            holding_deletions.c.delete_after,
         )
         .join(users, users.c.user_id == holding_deletions.c.user_id)
         .where(
@@ -154,8 +165,13 @@ async def due_reminders(
         )
     )
     return [
-        (user_id, int(telegram_id), delete_after)
-        for user_id, telegram_id, delete_after in rows.all()
+        DueReminder(
+            row.user_id,
+            int(row.telegram_user_id),
+            row.language,
+            row.delete_after.astimezone(ZoneInfo(row.time_zone or "UTC")).date(),
+        )
+        for row in rows.all()
     ]
 
 

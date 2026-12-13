@@ -20,9 +20,7 @@ from tests.holding_fixtures import add_price
 @pytest.fixture
 async def talk(databases: Databases, tmp_path: Path) -> AsyncGenerator[Conversation]:
     async with talk_to_bot(databases, tmp_path, assets_open=True) as conversation:
-        await conversation.person.say("/start")
-        await conversation.person.tap(last_buttons(conversation.session)[0])  # "I agree"
-        await conversation.approve()
+        await conversation.agree_and_approve()
         yield conversation
 
 
@@ -81,9 +79,7 @@ async def test_with_assets_off_a_holding_word_is_an_entry_or_a_question_as_befor
 
 async def test_aset_says_nothing_until_assets_open(databases: Databases, tmp_path: Path) -> None:
     async with talk_to_bot(databases, tmp_path) as closed:
-        await closed.person.say("/start")
-        await closed.person.tap(last_buttons(closed.session)[0])
-        await closed.approve()
+        await closed.agree_and_approve()
         before = len(closed.seen())
         await closed.person.say("/aset")
         assert len(closed.seen()) == before
