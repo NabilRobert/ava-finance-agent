@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// The phone's bottom bar: four pages, and in the middle the raised round + in the accent
-// colour to add an entry. More stays lit on the pages it lists. The + presses to .86 and
-// turns a quarter (motion.css).
+// The phone's bottom bar: four pages, and in the middle the raised round button in the
+// accent colour for Ask (BOTTOM_BAR_RAISED). More stays lit on the pages it lists. The round
+// button presses to .86 (motion.css).
 import { useRoute } from 'vue-router'
-import { MORE, type Page } from '@/lib/pages'
+import { BOTTOM_BAR_RAISED, MORE, type Page } from '@/lib/pages'
 
 defineProps<{ pages: Page[] }>()
 const route = useRoute()
@@ -20,11 +20,13 @@ function isCurrent(item: Page): boolean {
     :aria-label="$t('shell.pages')"
   >
     <template v-for="item in pages" :key="item.name">
-      <div v-if="item.name === 'add'" class="flex justify-center">
+      <div v-if="item.name === BOTTOM_BAR_RAISED" class="flex justify-center">
         <RouterLink
           :to="item.path"
           :aria-label="$t(item.label)"
-          class="add-tab -mt-[30px] grid size-[60px] place-items-center rounded-full border-4 border-page bg-plum text-on-accent shadow-[0_8px_20px_color-mix(in_srgb,var(--color-plum)_40%,transparent)]"
+          :aria-current="isCurrent(item) ? 'page' : undefined"
+          :data-test="`raised-${item.name}`"
+          class="raised-tab -mt-[30px] grid size-[60px] place-items-center rounded-full border-4 border-page bg-plum text-on-accent shadow-[0_8px_20px_color-mix(in_srgb,var(--color-plum)_40%,transparent)]"
         >
           <component :is="item.icon" class="size-[26px]" aria-hidden="true" />
         </RouterLink>

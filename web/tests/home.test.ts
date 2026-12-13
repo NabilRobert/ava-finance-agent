@@ -1,7 +1,7 @@
 // Home's redesigned pieces (boards Main, BusinessHome, Desktop): the newest entries by day,
 // the phone header's bell and change line, the pace chart's running totals, and the slim
 // "Perlu dicek" band.
-import { mount } from '@vue/test-utils'
+import { mount, RouterLinkStub } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import EntryRows from '@/components/EntryRows.vue'
 import HomeHero from '@/components/home/HomeHero.vue'
@@ -112,6 +112,15 @@ describe('the way into Insights on a phone', () => {
   it('says there is news when the month can be compared with the last', () => {
     const home = mount(HomePhoneTop, { props: { ...top, change: 12 }, ...STUB_LINKS })
     expect(home.get('[data-test=insight-nudge]').text()).toContain('Yosan has new insights')
+  })
+
+  it('has the button to add an entry, which the bottom bar no longer has', () => {
+    const home = mount(HomePhoneTop, {
+      props: { ...top, change: null },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+    const add = home.findAllComponents(RouterLinkStub).find((link) => link.attributes('data-test') === 'phone-add')
+    expect(add?.props('to')).toBe('/add')
   })
 
   it('still leads there before there is anything to compare', () => {
