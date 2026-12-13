@@ -31,6 +31,8 @@ REFUSAL_STATUS = {
     RefusalReason.AGREEMENT_NEEDED: 403,
     RefusalReason.UNSUPPORTED_LANGUAGE: 422,
     RefusalReason.ENTRY_NOT_FOUND: 404,
+    RefusalReason.ASSETS_OFF: 403,
+    RefusalReason.TOO_MANY_HOLDINGS: 409,
 }
 SERVICE_UNAVAILABLE = 503
 CallerKey = Annotated[str | None, Header(alias="X-Caller-Key")]

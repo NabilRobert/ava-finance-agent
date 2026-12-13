@@ -13,6 +13,8 @@ class RequestKind(StrEnum):
     ATTACH = "attach"
     DRAFT = "draft"  # a message read into a draft entry (D20)
     CONFIRM = "confirm"  # the person's ✅ that saves a draft, corrected or not
+    HOLDING_DRAFT = "holding_draft"  # a message read into a holding draft (D55)
+    HOLDING_CONFIRM = "holding_confirm"  # the ✅ that saves a holding or its new amount
 
 
 class DocumentType(StrEnum):
@@ -50,6 +52,8 @@ class RefusalReason(StrEnum):
     # An attach naming an entry that exists but isn't the caller's: refused, so its owner can
     # still delete it (migration 0026).
     ENTRY_NOT_FOUND = "entry_not_found"
+    ASSETS_OFF = "assets_off"  # a holding request from someone with assets switched off (D51)
+    TOO_MANY_HOLDINGS = "too_many_holdings"  # past 100 holdings (AS26)
 
 
 class StepKind(StrEnum):
