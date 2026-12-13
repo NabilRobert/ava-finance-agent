@@ -23,7 +23,7 @@ from ava.draft_changes import DraftChange, owns_draft
 from ava.gates import Admission
 from ava.graders import Grade, grade_draft
 from ava.metadata.tables import requests
-from ava.metadata.vocabulary import Grader, RequestKind, StepKind
+from ava.metadata.vocabulary import EntryDirection, Grader, RequestKind, StepKind
 from ava.metadata.writer import record_grades
 from ava.owner_scope import scope_to
 from ava.owners import owner_of, person_zone
@@ -42,6 +42,7 @@ class Corrections:
     occurred_on: date | None = None
     category: str | None = None  # remembered for the owner's next entries (D31)
     occurred_time: time | None = None
+    direction: EntryDirection | None = None  # only ever a waiting change (the card's flip)
 
     def any(self) -> bool:
         values = (
@@ -50,6 +51,7 @@ class Corrections:
             self.occurred_on,
             self.category,
             self.occurred_time,
+            self.direction,
         )
         return any(value is not None for value in values)
 
@@ -65,6 +67,7 @@ class Corrections:
             first(self.occurred_on, waiting.occurred_on),
             first(self.category, waiting.category),
             first(self.occurred_time, waiting.occurred_time),
+            first(self.direction, waiting.direction),
         )
 
 
@@ -83,20 +86,27 @@ class DraftProblemError(Exception):
         self.status = status
 
 
+@dataclass(frozen=True)
+class Choosing:
+    """What the category is chosen for: the entry's name, the category picked (None keeps
+    the draft's) and the direction it's saved in."""
+
+    name: str
+    chosen: str | None
+    direction: EntryDirection
+
+
 async def _final_category(
-    connection: AsyncConnection,
-    admission: Admission,
-    draft: Any,
-    request_name: str,
-    chosen: str | None,
+    connection: AsyncConnection, admission: Admission, draft: Any, choosing: Choosing
 ) -> str | None:
     """The draft's category, or the person's choice, which Ava remembers for next time."""
+    chosen = choosing.chosen
     if chosen is None or chosen == draft.category:
         return draft.category
     owner = owner_of(admission)
-    if chosen not in await choices_for(connection, owner, draft.direction):
+    if chosen not in await choices_for(connection, owner, choosing.direction):
         raise DraftProblemError("unknown_category")
-    await remember_category(connection, owner, request_name, chosen)
+    await remember_category(connection, owner, choosing.name, chosen)
     return chosen
 
 
@@ -137,7 +147,10 @@ async def _claim_draft(connection: AsyncConnection, request: ConfirmRequest) -> 
 
 
 async def _store_entry(
-    connection: AsyncConnection, admission: Admission, draft: Row[Any], final: FinalEntry
+    connection: AsyncConnection,
+    admission: Admission,
+    draft: Row[Any],
+    final: tuple[FinalEntry, EntryDirection],
 ) -> tuple[uuid.UUID, datetime]:
     """The new entry's id and when it was saved (the column's default, now())."""
     entry_id = uuid.uuid4()
@@ -148,8 +161,8 @@ async def _store_entry(
             user_id=None if admission.business_id else admission.user_id,
             business_id=admission.business_id,
             currency=draft.currency,
-            direction=draft.direction,
-            **final._asdict(),
+            direction=final[1],
+            **final[0]._asdict(),
         )
         .returning(ledger_entries.c.saved_at)
     )
@@ -166,15 +179,18 @@ async def _save_entry(
         with recorder.step(StepKind.CORRECT):
             pass  # recorded so the pipeline can count corrected drafts
     name: str = corrections.transaction_name or draft.transaction_name
+    direction = corrections.direction or EntryDirection(draft.direction)
     final = FinalEntry(
         name,
         _final_amount(draft, corrections),
         corrections.occurred_on or draft.occurred_on,
-        await _final_category(connection, admission, draft, name, corrections.category),
+        await _final_category(
+            connection, admission, draft, Choosing(name, corrections.category, direction)
+        ),
         corrections.occurred_time or draft.occurred_time,
     )
     with recorder.step(StepKind.STORE):
-        entry_id, saved_at = await _store_entry(connection, admission, draft, final)
+        entry_id, saved_at = await _store_entry(connection, admission, draft, (final, direction))
     zone = await person_zone(connection, admission.user_id)
     as_read = (
         draft.transaction_name,
@@ -195,7 +211,7 @@ async def _save_entry(
         "currency": draft.currency,
         "occurred_on": final.occurred_on.isoformat(),
         "occurred_time": final.occurred_time.strftime("%H:%M") if final.occurred_time else None,
-        "direction": str(draft.direction),
+        "direction": str(direction),
         "category": final.category,
         # In the person's own time zone, so the bot can show its time as it is.
         "saved_at": saved_at.astimezone(zone).isoformat(timespec="minutes"),

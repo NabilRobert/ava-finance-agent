@@ -229,6 +229,7 @@ async def change(
         body.category,
         body.occurred_on,
         body.occurred_time,
+        body.direction,
     )
     try:
         async with state.engine.begin() as connection:

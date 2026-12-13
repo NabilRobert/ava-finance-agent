@@ -75,6 +75,7 @@ class DraftChangeFields(BaseModel):
     category: CategoryName | None = None
     occurred_on: date | None = None
     occurred_time: time | None = None
+    direction: EntryDirection | None = None  # flipped on the card; the category follows
 
 
 class EntryChangeFields(BaseModel):

@@ -76,6 +76,7 @@ export interface DraftChanges {
   category?: string
   occurred_on?: string
   occurred_time?: string
+  direction?: Entry['direction'] // flipped on the card; Yosan picks a category of that side
 }
 
 export interface EntryList {

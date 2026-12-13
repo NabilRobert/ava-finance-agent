@@ -78,6 +78,7 @@ export default {
     refusedNote: 'Ditolak: hanya foto atau PDF, dan tidak terlalu besar.',
   },
   draft: {
+    switchTo: 'Ubah ke {direction}',
     kicker: 'Draf · belum disimpan',
     justSaved: 'Baru dicatat',
     stamp: 'Tersimpan',

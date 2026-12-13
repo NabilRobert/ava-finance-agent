@@ -692,3 +692,20 @@
     transform: translateY(12px) scale(0.98);
   }
 }
+
+/* A draft's spending-or-income switch (DraftCard): the arrow turns half round, ↗ to ↙, and
+   its circle eases from blush to mint. With reduced motion it simply changes. */
+.direction-flip svg {
+  transform: rotate(0deg);
+}
+.direction-flip.is-income svg {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .direction-flip {
+    transition: background-color 0.35s ease;
+  }
+  .direction-flip svg {
+    transition: transform 0.35s cubic-bezier(0.3, 0.7, 0.4, 1.4);
+  }
+}

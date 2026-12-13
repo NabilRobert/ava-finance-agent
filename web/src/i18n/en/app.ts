@@ -79,6 +79,7 @@ const app: typeof appId = {
     refusedNote: 'Refused: only photos or PDFs, and not too large.',
   },
   draft: {
+    switchTo: 'Switch to {direction}',
     kicker: 'Draft · not saved yet',
     justSaved: 'Just saved',
     stamp: 'Saved',
