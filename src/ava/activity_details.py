@@ -27,8 +27,10 @@ from ava.chat import Thread, open_body, person_key, scope_to_thread
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.chat_tables import chat_messages
 from ava.content.tables import entry_drafts, ledger_entries, users
+from ava.custom_categories import built_in_for
 from ava.draft_changes import shown_draft
 from ava.entries import ENTRY_COLUMNS
+from ava.metadata.vocabulary import EntryDirection
 
 SHOWN_FROM_VERSION = 3  # the agreement that tells people the admin page shows their text
 MAX_ANSWER_CHARS = 600  # enough to see what went wrong; the thread has the rest
@@ -99,7 +101,12 @@ async def _waiting_drafts(
     rows = await connection.execute(
         select(entry_drafts).where(entry_drafts.c.request_id.in_(request_ids))
     )
-    return {row["request_id"]: shown_draft(row) for row in rows.mappings()}
+    # Read across owners for the operator: their own categories stay theirs (row-level
+    # security), so the choices shown here are the built-ins.
+    return {
+        row["request_id"]: shown_draft(row, built_in_for(EntryDirection(row["direction"])))
+        for row in rows.mappings()
+    }
 
 
 async def _thread_details(

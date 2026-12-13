@@ -15,6 +15,7 @@ import { handle } from '@/lib/person'
 import { applyTheme, savedTheme, type Lang, type Theme } from '@/lib/preferences'
 import { session, signOut } from '@/lib/session'
 import DailySummaryRow from '@/components/account/DailySummaryRow.vue'
+import CategoryManager from '@/components/categories/CategoryManager.vue'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
 import DeletionPending from '@/components/account/DeletionPending.vue'
 import StyleRow from '@/components/account/StyleRow.vue'
@@ -145,6 +146,7 @@ async function leave(): Promise<void> {
           </a>
         </SettingRow>
       </div>
+      <CategoryManager :business-id="session.businessId" />
       <!-- A phone signs out from More (board More); Account's board has it only on a desktop. -->
       <button type="button" class="btn btn-quiet h-11 w-fit rounded-[14px] max-md:hidden" @click="leave">
         <LogOut class="size-4" aria-hidden="true" />{{ $t('common.signOut') }}

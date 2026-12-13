@@ -10,9 +10,11 @@ from zoneinfo import ZoneInfo
 import pytest
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from sqlalchemy import update
 
 from ava.ask_prompts import RULES, SYSTEM_PROMPTS
 from ava.categoriser import INSTRUCTIONS, ModelCategoriser
+from ava.content.tables import users
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
 from tests.scripted_model import services_with
@@ -33,6 +35,12 @@ async def _instructions_for_a_question(
 ) -> str | None:
     seen: list[str | None] = []
     user_id = await add_person(databases.app, business_id=business_id)
+    # As setup leaves someone who never picked a zone (D43); the bare test person is UTC,
+    # which made "today" differ from midnight to 7am Jakarta time.
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(users).where(users.c.user_id == user_id).values(time_zone=DEFAULT_ZONE.key)
+        )
     question: dict[str, str] = {"user_id": str(user_id), "question": "How much this month?"}
     if business_id is not None:
         question["business_id"] = str(business_id)

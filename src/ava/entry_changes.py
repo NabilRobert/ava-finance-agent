@@ -15,8 +15,9 @@ from typing import Any
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.categories import choices_for, remember_category
+from ava.categories import remember_category
 from ava.content.tables import attachments, ledger_entries
+from ava.custom_categories import choices_for
 from ava.entries import ENTRY_COLUMNS, owned_by
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection
@@ -56,14 +57,15 @@ async def saved_entry(connection: AsyncConnection, owner: Owner, entry_id: uuid.
     return found.first()
 
 
-def _category_after(current: Any, changes: EntryChanges, direction: EntryDirection) -> str | None:
-    """The category the entry ends with. One that no longer fits a changed direction is
-    dropped, so the list asks for a new one ("Pilih kategori")."""
+def _category_after(current: Any, changes: EntryChanges, choices: tuple[str, ...]) -> str | None:
+    """The category the entry ends with, from the categories its direction allows (the
+    built-ins and the owner's own). One that no longer fits a changed direction is dropped,
+    so the list asks for a new one ("Pilih kategori")."""
     if changes.category is not None:
-        if changes.category not in choices_for(direction):
+        if changes.category not in choices:
             raise EntryProblemError("unknown_category")
         return changes.category
-    if current.category in choices_for(direction):
+    if current.category in choices:
         return current.category
     return None
 
@@ -76,6 +78,7 @@ async def change_entry(
     if current is None:
         raise EntryProblemError("entry_not_found")
     direction = changes.direction or EntryDirection(current.direction)
+    choices = await choices_for(connection, owner, direction)
     amount = changes.amount_minor or current.amount_minor
     if amount > MAX_ENTRY_BY_CURRENCY[Currency(current.currency)]:
         raise EntryProblemError("amount_out_of_range")  # ¥10,000,000 for yen (D39)
@@ -84,7 +87,7 @@ async def change_entry(
         "amount_minor": amount,
         "occurred_on": changes.occurred_on or current.occurred_on,
         "direction": direction,
-        "category": _category_after(current, changes, direction),
+        "category": _category_after(current, changes, choices),
         "edited_at": func.now(),  # shown as "edited" beside the entry
     }
     if changes.occurred_time is not None:  # the listed time is text: only a new one is written

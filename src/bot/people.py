@@ -31,6 +31,8 @@ class BotContext:
     waiting_texts: dict[str, str] = field(default_factory=dict[str, str])
     assets_open: bool = False  # /aset switches assets on only once they open (BOT_ASSETS_OPEN)
     holding_choices: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
+    # A draft's own categories as its 🏷️ buttons list them, by draft id (D60).
+    category_choices: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
     # Where /web's sign-in link and the agreement's full text point (D30, D35).
     web_url: str = "http://127.0.0.1:8080"
     newcomers: NewcomerLimit = field(default_factory=NewcomerLimit)

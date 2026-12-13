@@ -16,8 +16,9 @@ from typing import Any, NamedTuple
 from sqlalchemy import Row, delete, exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.categories import choices_for, remember_category
+from ava.categories import remember_category
 from ava.content.tables import entry_drafts, ledger_entries
+from ava.custom_categories import choices_for
 from ava.draft_changes import DraftChange, owns_draft
 from ava.gates import Admission
 from ava.graders import Grade, grade_draft
@@ -92,9 +93,10 @@ async def _final_category(
     """The draft's category, or the person's choice, which Ava remembers for next time."""
     if chosen is None or chosen == draft.category:
         return draft.category
-    if chosen not in choices_for(draft.direction):
+    owner = owner_of(admission)
+    if chosen not in await choices_for(connection, owner, draft.direction):
         raise DraftProblemError("unknown_category")
-    await remember_category(connection, owner_of(admission), request_name, chosen)
+    await remember_category(connection, owner, request_name, chosen)
     return chosen
 
 

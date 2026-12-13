@@ -56,6 +56,21 @@ class PickCategory(CallbackData, prefix="cat"):
     category: str
 
 
+class PickOwnCategory(CallbackData, prefix="ocat"):
+    """One of the person's own categories (D60). Its name can be longer than a button
+    carries, so it's the place in the list the bot kept for this draft (BotContext)."""
+
+    draft_id: uuid.UUID
+    index: int
+
+
+class NewCategory(CallbackData, prefix="ncat"):
+    """➕ Kategori baru: the bot then waits for the new category's name."""
+
+    draft_id: uuid.UUID
+    direction: str
+
+
 class DropDraft(CallbackData, prefix="drop"):
     draft_id: uuid.UUID
 

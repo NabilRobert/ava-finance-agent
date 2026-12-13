@@ -73,7 +73,7 @@ def _direction() -> Enum:
     )
 
 
-def _owner_kind() -> Enum:
+def owner_kind_column() -> Enum:
     return Enum(
         OwnerKind,
         name="content_owner_kind",
@@ -192,7 +192,7 @@ web_signin_tokens = Table(
 category_words = Table(
     "category_words",
     metadata,
-    Column("owner_kind", _owner_kind(), primary_key=True),
+    Column("owner_kind", owner_kind_column(), primary_key=True),
     Column("owner_id", Uuid, primary_key=True),
     Column("word", String(40), primary_key=True),
     Column("category", String(40), nullable=False),
@@ -281,7 +281,7 @@ entry_drafts = Table(
 owner_keys = Table(
     "owner_keys",
     metadata,
-    Column("owner_kind", _owner_kind(), nullable=False),
+    Column("owner_kind", owner_kind_column(), nullable=False),
     Column("owner_id", Uuid, nullable=False),
     Column("wrapped_key", LargeBinary, nullable=False),
     PrimaryKeyConstraint("owner_kind", "owner_id"),
@@ -295,7 +295,7 @@ attachments = Table(
     Column(
         "entry_id", Uuid, ForeignKey("ledger_entries.entry_id", ondelete="CASCADE"), nullable=False
     ),
-    Column("owner_kind", _owner_kind(), nullable=False),
+    Column("owner_kind", owner_kind_column(), nullable=False),
     Column("owner_id", Uuid, nullable=False),
     Column(
         "document_type",
@@ -327,7 +327,7 @@ idempotency_keys = Table(
 pending_deletions = Table(
     "pending_deletions",
     metadata,
-    Column("owner_kind", _owner_kind(), nullable=False),
+    Column("owner_kind", owner_kind_column(), nullable=False),
     Column("owner_id", Uuid, nullable=False),
     Column("requested_at", DateTime(timezone=True), nullable=False),
     Column("delete_after", DateTime(timezone=True), nullable=False),

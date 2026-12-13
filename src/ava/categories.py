@@ -2,7 +2,8 @@
 
 1. words the owner taught Ava by changing a draft's category ("avengers" -> Hiburan);
 2. the starter word lists (src/ava/parsing/keywords.py);
-3. for spending the lists can't place, a model's guess from the entry's name (categoriser.py);
+3. for spending the lists can't place, a model's guess from the entry's name (categoriser.py),
+   choosing from the built-ins and the owner's own categories (D60);
 4. otherwise Lainnya.
 
 The person can always change it on the draft; a change is remembered for next time.
@@ -20,15 +21,14 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.budget import add_spend, ensure_budget
 from ava.categoriser import Categoriser
 from ava.content.tables import category_words
+from ava.custom_categories import choices_for
 from ava.gates import RefusedError
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, StepKind
 from ava.parsing.keywords import (
     DEFAULT_SPENDING_CATEGORY,
-    INCOME_CATEGORIES,
     MEASURE_WORDS,
     NUMBER_WORDS,
-    SPENDING_CATEGORIES,
 )
 from ava.parsing.message import Direction, read_category
 from ava.recording import Recorder, StepFailedError
@@ -41,10 +41,6 @@ MAX_WORDS = 5  # an entry's name is short; a long one is remembered by its first
 MAX_WORD_LENGTH = 40  # the column's size
 WORD_PATTERN = re.compile(r"[a-z]+")
 IGNORED_WORDS = MEASURE_WORDS | NUMBER_WORDS | frozenset("bayar beli dan untuk buat yang".split())
-
-
-def choices_for(direction: EntryDirection) -> tuple[str, ...]:
-    return INCOME_CATEGORIES if direction == EntryDirection.INCOME else SPENDING_CATEGORIES
 
 
 def words_of(name: str) -> list[str]:
@@ -70,8 +66,9 @@ async def remembered_category(
         )
     )
     taught = {word: category for word, category in rows.all()}
+    choices = await choices_for(connection, owner, direction)
     for word in words:
-        if taught.get(word) in choices_for(direction):
+        if taught.get(word) in choices:
             return taught[word]
     return None
 
@@ -124,12 +121,22 @@ async def choose_category(
     rules = read_category(words, Direction(entry.direction.value))
     if rules != DEFAULT_SPENDING_CATEGORY or categorising.categoriser is None:
         return rules
-    guess = await _guess(connection, recorder, entry.name, categorising)
+    choices = await choices_for(connection, entry.owner, EntryDirection.SPENDING)
+    guess = await _guess(connection, recorder, Guessing(entry.name, choices), categorising)
     return guess or DEFAULT_SPENDING_CATEGORY
 
 
+@dataclass(frozen=True)
+class Guessing:
+    """What the model is asked: the entry's name, and the categories it may answer with
+    (the built-ins and the owner's own, D60)."""
+
+    name: str
+    choices: tuple[str, ...]
+
+
 async def _guess(
-    connection: AsyncConnection, recorder: Recorder, name: str, categorising: Categorising
+    connection: AsyncConnection, recorder: Recorder, guessing: Guessing, categorising: Categorising
 ) -> str | None:
     """The model's category, or None if it failed, timed out or the cap is reached.
 
@@ -143,7 +150,7 @@ async def _guess(
         return None
     try:
         with recorder.step(StepKind.CATEGORISE) as usage:
-            guess = await categorising.categoriser.guess(name, SPENDING_CATEGORIES)
+            guess = await categorising.categoriser.guess(guessing.name, guessing.choices)
             usage.append(guess.usage)
     except StepFailedError:
         return None

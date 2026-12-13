@@ -1871,3 +1871,45 @@ The help index is two pages, `src/ava/help/personal.md` and `business.md`, of 28
   difference), or a smaller plain cut such as 100 tokens to force several chunks (no
   longer the comparison phase 3 named, and still on a corpus too small to mean much).
 
+
+## D60: People add their own categories beside the built-in ones (settled 2026-12-13)
+
+**Context:** people asked for categories of their own; every entry so far is filed
+under the fixed list (D31), which the parser, the model's guess, the bot's buttons,
+the web and the summary all share.
+
+**Decision:**
+- **Beside the built-ins, never instead.** Makan, Transport and the rest stay
+  fixed and can't be renamed or hidden. A person (or a business) adds their own,
+  each for spending or for income, with a colour and an icon from the app's set,
+  up to 20. Ask, the summary and the pipeline read a custom one as they read any
+  category name.
+- **Names are capitalised.** Each word of a new or renamed category starts with a
+  capital ("kopi susu" becomes "Kopi Susu"), spaces are tidied, and names are
+  compared ignoring case, so the same category is reused instead of made twice. A
+  name a built-in already has can't be taken.
+- **Made on the web, or while filing.** The web's Account page has a Categories
+  section to add, rename, recolour and delete. The category pickers on the web and
+  Telegram end with "+ New category", so one can be made while filing an entry.
+- **Deleting asks where the entries go.** Deleting a custom category that has
+  entries asks which category they move to, Lainnya (or Pemasukan Lain) picked
+  first, and moves them in the same change. Nothing is left under a name that no
+  longer exists.
+- **Guessing includes them.** The model's guess (D31 step 3) chooses from the
+  built-ins and the person's own categories; only the names go with the entry
+  name, as now. Filing a draft into a custom category teaches its words, as it
+  does for a built-in.
+- **Owned like entries.** Custom categories belong to their owner, behind
+  row-level security, and go when the owner is deleted. A business's are the
+  business's, not its members'.
+
+**Considered:**
+- managing them on the web only, or also through a Telegram command (the first
+  makes filing slower; the second adds a command for something done rarely);
+- moving a deleted category's entries to Lainnya without asking, or hiding the
+  category but keeping its name on old entries (quietly changes totals, or leaves
+  orphan names in filters and charts);
+- letting the guess use taught words only (sends nothing new to the model, but a
+  new category starts empty until corrected by hand);
+- making the built-ins editable too (Ask, the summary and the pipeline would lose
+  their fixed reference points).
