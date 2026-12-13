@@ -47,6 +47,7 @@ from ava.api_entry_totals import router as entry_totals_router
 from ava.api_exports import router as exports_router
 from ava.api_feedback import router as feedback_router
 from ava.api_health import router as health_router
+from ava.api_holding_deletion import router as holding_deletion_router
 from ava.api_holdings import router as holdings_router
 from ava.api_people import admin_router
 from ava.api_people import router as people_router
@@ -240,6 +241,7 @@ ROUTERS = (
     feedback_router,
     assets_router,
     holdings_router,
+    holding_deletion_router,
 )
 
 

@@ -149,3 +149,16 @@ prices = Table(
     Column("fetched_at", DateTime(timezone=True), nullable=False),
 )
 Index("prices_latest", prices.c.unit, prices.c.currency, prices.c.fetched_at)
+
+# A person's request to delete their holdings (D57): the 3-day grace, the reminder the day
+# before, and when the owner job deleted them. One row per person; asking again starts it
+# over. No names or values: the row is also what the 2-a-day cap counts.
+holding_deletions = Table(
+    "holding_deletions",
+    metadata,
+    Column("user_id", Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), primary_key=True),
+    Column("requested_at", DateTime(timezone=True), nullable=False),
+    Column("delete_after", DateTime(timezone=True), nullable=False),
+    Column("reminded_at", DateTime(timezone=True), nullable=True),
+    Column("deleted_at", DateTime(timezone=True), nullable=True),
+)
