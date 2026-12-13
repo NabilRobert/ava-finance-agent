@@ -1,5 +1,5 @@
 /*
-  DDO (Doctor Doom): cloak green, glow green and clasp gold, red only for spending; Doom's masks drift (pattern.css).
+  DDO (Doctor Doom): cloak green and clasp gold, glow green for Belanja, red only for spending; Doom's masks drift (pattern.css).
 
   Token values only (redesign hand-over, sections 3 to 5): every component reads these
   names, so one set of components serves all four themes in light and dark. Generated from
@@ -33,8 +33,9 @@
   --color-ledge-brand: #052410;
   --on-brand: #e9f7ec;
   --color-on-brand-muted: #b5eec1;
-  --color-plum: #35ca54; /* the accent: +, "Tambah catatan" */
-  --color-ledge-plum: #1d6e35;
+  --color-plum: #c09854; /* the accent: +, "Tambah catatan" */
+  --color-ledge-plum: #7d5f2a;
+  --cat-red: #35ca54; /* Belanja's swatch: the accent, or its own */
   --on-accent: #0b1d11;
   --plum-ink: #146b34; /* links */
   --neg: #b3261e; /* spending, errors */
@@ -81,8 +82,9 @@
     --color-ledge-brand: #0a3a1a;
     --on-brand: #e6f4e8;
     --color-on-brand-muted: #b5eec1;
-    --color-plum: #35ca54; /* the accent: +, "Tambah catatan" */
-    --color-ledge-plum: #1f8f3c;
+    --color-plum: #caa95b; /* the accent: +, "Tambah catatan" */
+    --color-ledge-plum: #8a6d35;
+    --cat-red: #35ca54; /* Belanja's swatch: the accent, or its own */
     --on-accent: #0b1d11;
     --plum-ink: #8be8a0; /* links */
     --neg: #ff8f80; /* spending, errors */
@@ -129,8 +131,9 @@
   --color-ledge-brand: #0a3a1a;
   --on-brand: #e6f4e8;
   --color-on-brand-muted: #b5eec1;
-  --color-plum: #35ca54; /* the accent: +, "Tambah catatan" */
-  --color-ledge-plum: #1f8f3c;
+  --color-plum: #caa95b; /* the accent: +, "Tambah catatan" */
+  --color-ledge-plum: #8a6d35;
+  --cat-red: #35ca54; /* Belanja's swatch: the accent, or its own */
   --on-accent: #0b1d11;
   --plum-ink: #8be8a0; /* links */
   --neg: #ff8f80; /* spending, errors */

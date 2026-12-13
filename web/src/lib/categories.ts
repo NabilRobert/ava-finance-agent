@@ -65,7 +65,7 @@ const FAMILIES: Record<string, Family> = {
     onSwatch: 'var(--ink)',
   },
   red: {
-    swatch: 'var(--color-plum)',
+    swatch: 'var(--cat-red)',
     tint: 'var(--cat-red-tint)',
     ink: 'var(--cat-red-ink)',
     onSwatch: 'var(--on-accent)',
