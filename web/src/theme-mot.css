@@ -42,6 +42,7 @@
   --neg: #a3122f; /* spending, errors */
   --pos: #11705f; /* income */
   --color-teal: #4dbdad; /* chart bars */
+  --transport: #4dbdad; /* Transport's swatch: the bars' colour, or its own */
   --color-mint: #9fe3d7; /* income on the brand card */
   --color-blush: #f7b8c3; /* Hiburan; soft spending markers */
   --neg-on-brand: #ff8c9e; /* spending figures on the brand card */
@@ -89,6 +90,7 @@
     --neg: #ff8c9e; /* spending, errors */
     --pos: #6fd8c8; /* income */
     --color-teal: #4dbdad; /* chart bars */
+    --transport: #4dbdad; /* Transport's swatch: the bars' colour, or its own */
     --color-mint: #9fe3d7; /* income on the brand card */
     --color-blush: #f7b8c3; /* Hiburan; soft spending markers */
     --neg-on-brand: #ff8c9e; /* spending figures on the brand card */
@@ -136,6 +138,7 @@
   --neg: #ff8c9e; /* spending, errors */
   --pos: #6fd8c8; /* income */
   --color-teal: #4dbdad; /* chart bars */
+  --transport: #4dbdad; /* Transport's swatch: the bars' colour, or its own */
   --color-mint: #9fe3d7; /* income on the brand card */
   --color-blush: #f7b8c3; /* Hiburan; soft spending markers */
   --neg-on-brand: #ff8c9e; /* spending figures on the brand card */

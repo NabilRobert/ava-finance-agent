@@ -93,7 +93,7 @@ const OTHER: Family = { swatch: 'var(--other)', tint: 'var(--sunk)', ink: 'var(-
 
 const LOOKS: Record<string, CategoryLook> = {
   Makan: { ...FAMILIES.gold!, icon: Utensils },
-  Transport: { ...FAMILIES.teal!, icon: Bike },
+  Transport: { ...FAMILIES.teal!, swatch: 'var(--transport)', icon: Bike }, // its own swatch: DDO's is steel
   Belanja: { ...FAMILIES.red!, icon: ShoppingBag },
   Tagihan: { ...FAMILIES.blue!, icon: Receipt },
   Hiburan: { ...FAMILIES.pink!, icon: Ticket },
