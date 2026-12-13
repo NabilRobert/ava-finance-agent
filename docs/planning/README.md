@@ -15,6 +15,7 @@ pipeline that watches it. The plan is written with Arthur one step at a time.
 | [phase-4-design.md](phase-4-design.md) | The system diagram and each piece's design |
 | [phase-5-decisions.md](phase-5-decisions.md) | Each decision with the options it beat |
 | [slice-plan.md](slice-plan.md) | The build order, dates, checks and the cut line |
+| [assets-slice-plan.md](assets-slice-plan.md) | Yosan v2's assets: the slices A1–A6, with their phases 1–4 in `assets-phase-*.md`, the decisions as D51–D58, the Google Sheet notes and the research |
 
 ## Status (2026-12-04)
 

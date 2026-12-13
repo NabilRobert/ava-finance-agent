@@ -1266,6 +1266,8 @@ stood alone; this ends the idea of a contract between them for good.
 
 ## D39: Each person keeps a home currency, rupiah or yen, and totals never mix them (settled 2026-12-06)
 
+*Amended by D52 (2026-12-13): exchange rates are used for holdings and net worth only; every other total stays as below.*
+
 **Context:** Ava was rupiah only (G2). Someone living in Japan needs to log yen
 the same way. The parser half is merged (#23, #24): it reads `¥`, `yen`, `円` and
 `JPY`, says when rupiah is only implied by shorthand (`25rb`), and leaves plain
@@ -1626,6 +1628,229 @@ board, its states and its motion, with reusable components and nothing hardcoded
   two modes drift apart by hand).
 - **Kept as a button, not as drawn:** an owner's invite link is made when asked, since
   each one is a request that creates an invite.
+
+## D51: Assets are an opt-in feature, and every opt-in is recorded in one table (settled 2026-12-13)
+
+**Context:** people asked to see what they own and owe next to their spending. A list
+of what someone owns is a new kind of data. D49 ships new uses of data switched off,
+each with its own switch and a record of the choice.
+
+**Decision:**
+- **What:**
+  - Holdings that are owned or owed, for people only.
+  - One net worth total in the home currency, with a breakdown of where each number
+    comes from (AS1–AS15).
+  - Business ledgers and depreciation come later than v2.
+- **Off until switched on:**
+  - On Telegram (`/aset`) or the web (More, Account), after a short versioned notice
+    in id, en and ja.
+  - The notice says what's kept, who sees it, and that Ask sends the holdings it uses
+    to SumoPod.
+  - One choice counts for both channels.
+- **`feature_choices`** keeps every switch, on or off, with the notice version, the
+  channel and the time. The newest row is the setting. It also serves the Google
+  Sheet and receipt reading (D49) when they're built.
+- **Switching off** asks once: keep the holdings hidden, or delete them (D57).
+- **The admin sees only on or off**, never names, values or counts (AS17).
+
+**Considered:**
+- Agreement v6, which everyone accepts again: it blocks people who'll never use
+  assets.
+- A column per feature on `users`: it loses the history of choices, which D49 asks
+  for.
+
+## D52: Exchange rates are used for holdings and net worth only (amends D39) (settled 2026-12-13)
+
+**Context:** D39 kept every total per currency, with no exchange rate anywhere.
+Valuing $500 or 10 g of gold in rupiah needs a rate, and people asked for one net
+worth total.
+
+**Decision:**
+- **Net worth is one total in the home currency.**
+  - Foreign currencies, gold and silver are valued at the latest fetched price.
+  - A typed value in another listed currency is converted at the latest rate.
+  - The breakdown shows each holding's own amount, the rate or price used with its
+    time and source, and the converted value.
+- **D39 stands for everything else:** entries, budgets, spending totals and Wawasan
+  are never converted. A stored amount is still what was paid.
+- **The listed currencies:** IDR, JPY, USD, SGD, EUR, AUD, CNY, MYR and SAR. More are
+  added when asked.
+- **Gold and silver** are counted in grams only.
+- **Crypto and stocks are out**, with no plans for them.
+
+**Considered:**
+- One block per currency with no conversion, as in D39: no single net worth, which is
+  what people asked for.
+- Converting entries too: totals would move by themselves, which D39 rejected.
+
+## D53: Prices come from free APIs every 6 hours, with a backup (settled 2026-12-13)
+
+**Decision:**
+- **Sources** (all free, no card, no key):
+
+  | What | Main | Backup |
+  |---|---|---|
+  | Currencies to IDR and JPY | **Frankfurter** (MIT; "including in paid products"; storing allowed; no credit needed) | **fawazahmed0 exchange-api** (CC0) |
+  | Gold and silver | **goldprice.dev** (free, commercial use with a visible link; 15-minute delay; keyless 100 an hour) | **fawazahmed0 exchange-api** (`xau`, `xag`) |
+
+- **Frankfurter has no SAR** (it serves the ECB's list, found while building A1), so the
+  riyal always comes from the backup; any listed currency the main source lacks is filled
+  from the backup the same way.
+- **goldprice.dev's link** shows wherever its prices do: "Prices: goldprice.dev" on
+  the Assets page and in `/aset`.
+- **Running it:**
+  - The server's cron runs `ava fetch-prices` in the jobs container about every 6
+    hours, as the backup and purge do. Nothing new stays running.
+  - Requests carry nothing about anyone, so the sources aren't new recipients under
+    D49.
+  - Gold and silver per gram = USD per troy ounce ÷ 31.1034768 × the USD rate, in
+    exact decimals, unless the source gives grams directly.
+  - Every fetch is kept forever (about 50 rows a day) in a shared `prices` table with
+    no owner.
+- **When a source fails:**
+  - The backup is tried.
+  - If both fail, the last prices stay, a price over 3 days old is marked stale, and
+    the admin gets one alert per failure.
+  - Each fetch writes a metadata row for the pipeline's freshness mart.
+
+**Considered:**
+- ExchangeRate-API's open endpoint: credit required, and its terms forbid use in
+  "any product or service that offers programmatic or automatic access to exchange
+  rate data".
+- Standard Bullion: USD only, credit required, no passing the feed on.
+- xaus.com: silver in USD only, and unclear terms.
+- AlyawmGold: Gulf currencies only.
+- Shop prices from Antam or Tanaka: there's no API, so it would mean scraping.
+- A loop in Yosan's API process, or a Dagster schedule: the API loop is tied to
+  restarts, and Dagster's login sees metadata only.
+- Fetching once a day: gold and silver move during the day.
+
+## D54: Worth is worked out when read, in one function (settled 2026-12-13)
+
+**Decision:**
+- **Nothing is stored as a total.** One function in Yosan works out each line, and
+  the Assets page, `/aset`, Ask's `holdings_worth` tool and the Google Sheet all use
+  it, so they can't disagree.
+- **A line:**
+  - A priced holding is its quantity (cents or milligrams) × the last price on or
+    before the day.
+  - A typed holding is its value, × the rate if it's in another currency.
+  - Everything is in `Decimal`, never floats.
+  - Each line is rounded once, half up, to whole home-currency units, and the lines
+    are added up.
+- **The person's own yearly rate** (AS21, from −50% to +50%) compounds once a month,
+  ((1 + r)^(1/12)), from the last typed value. The line is marked "estimate (your
+  r%/yr)". A typed value always wins. Yosan never picks or suggests a rate.
+- **No price at all:** the line says "no price yet", and the total says "excluding
+  N holdings".
+- **History:** the same function at each month end since the first holding was
+  added, plus today. There's no back-dating.
+- **Optional purchase price and date** show the change since buying (AS20).
+
+**Considered:**
+- Storing a monthly snapshot: it can fall out of step with fixes to old amounts.
+- Letting the model read holdings through the SQL tool: the model would do sums, and
+  phase 3's bar is 0 difference.
+- A daily estimate step: the total would move every day for no real event.
+- Yosan picking rates for land or vehicles: there's no free official source, and it
+  would be Yosan valuing people's property.
+
+## D55: Holdings come in as drafts, from holding words or a question (settled 2026-12-13)
+
+**Decision:**
+- **Drafts confirmed with ✅,** as for entries (D20), for people with assets on.
+- **Telegram:**
+  - Holding words (emas, perak, gram, dolar, hutang, piutang, tanah, punya and their
+    en and ja forms) make a holding draft.
+  - A message that looks like a purchase ("beli emas 2jt") asks Spending or Holding.
+  - A message starting with "aset" is always a holding.
+- **Updates:**
+  - A name matching one holding gives an update card showing old → new.
+  - A name matching several asks which one.
+  - A name matching none makes a new holding.
+- **Rules only for amounts:**
+  - Grams and the listed currencies are read by the parser.
+  - When the words don't give the kind, the person picks it from buttons. No model is
+    used, and the name never leaves the server.
+- **Purchase price, purchase date and yearly rate are set with ✏️ or on the web
+  form,** never read from the message.
+- **History is never overwritten:** an update adds a dated row. A mistake can be
+  edited or deleted in the drawer (D32's way).
+- **Limits:** at most 100 holdings (`too_many_holdings`). Drafts share the
+  30-entries-per-10-minutes limit.
+
+**Considered:**
+- Only with "aset" or `/aset`: fewer surprises, but an extra word on every message.
+- A model guessing the kind, as in D31: it would send names to SumoPod, which the
+  notice would then have to say.
+- Reading purchase details from the message: much more for the parser to learn.
+
+## D56: Yosan never advises; a rule, a grader and a bait set check it (settled 2026-12-13)
+
+**Decision:**
+- **Yosan never** tells anyone to buy, sell or hold, predicts prices, or says it's "a
+  good time". It may state facts about the person's own holdings ("worth Rp1.2jt more
+  than last month").
+- **The model's instructions** have the rule and a fixed reply line in id, en and ja.
+- **A grader** flags any answer that advises.
+- **The offline suite** asks about 30 bait questions. One advised answer fails the
+  release (phase 3).
+
+**Considered:** a word check before the model, which saves tokens but risks refusing
+innocent questions.
+
+**Why it matters:** investment advice needs a licence (OJK in Indonesia, registration
+under Japan's FIEA).
+
+## D57: Deleting holdings takes five steps, the owner job and a line in the deletion list (settled 2026-12-13)
+
+**Context:** asked that people "truly understand what this means" before deleting.
+
+**Decision:**
+- **Five steps, on Telegram and the web:**
+  1. **An explanation** with their own numbers: what goes, what stays, the date, and
+     that it can't be brought back and leaves the backups within 7 days. It comes
+     with "Download a copy first".
+  2. **A warning**, with "Keep my holdings" as the safe default.
+  3. **Typing a word to confirm:** HAPUS, DELETE or 削除.
+  4. **A message with the date and Undo.**
+  5. **A Telegram reminder the day before**, with Undo.
+- **The owner job deletes** after the 3-day grace: only the owner login, at most two
+  people a day, with an admin alert each time (rule 8).
+- **It survives a restore (rule 9):** the deletion list gets a `holdings:<user_id>`
+  line, and `ava deletions-reapply` removes holdings a restore brought back. The
+  restore drill tests it.
+- **"Delete my data"** removes holdings, amounts, drafts and choices with everything
+  else.
+- **The export** adds holdings and history, with the price each value used.
+
+**Considered:**
+- A second button instead of a typed word: easier to tap through without reading.
+- Deleting straight after the grace, without the owner job: no guard against a mass
+  deletion.
+
+## D58: The Assets page is drawn as boards first (settled 2026-12-13)
+
+**Decision:**
+- **Boards before code:**
+  - The Assets page, the Add form, the drawer, the opt-in screen and the delete steps
+    are drawn in the redesign canvas, in loading, empty, error and success states,
+    in four themes.
+  - Then they're built to the boards with the existing components: the net worth card
+    with rolling digits, rows, the app's own SVG line chart and the drawer.
+- **Navigation:**
+  - Its own item in the desktop sidebar, and under More on phones.
+  - It shows once assets are on. Before that, More offers to switch them on.
+- **Telegram's `/aset`:**
+  - The total, owned and owed, and the lines by kind, in the bot's box, split when
+    long.
+  - A button to open the page (D30).
+- **The daily summary is unchanged** (D42). Net worth isn't in it.
+
+**Considered:**
+- Building from components with no boards: faster, but less checked than every other
+  page (D50).
+- A bottom-bar tab on phones: one of today's tabs would move to More.
 
 ## D59: Cut the chunker comparison; cuts by heading ship (settled 2026-12-13)
 
