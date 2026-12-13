@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Every entry in a span (a month by default), filtered by spending or income and by
-// category (boards Entries, DesktopEntries). A ledger table on a desktop, a sideways-
+// Every entry in a span (a month by default), filtered by spending or income, and by
+// category and receipt in those columns' headers (boards Entries, DesktopEntries). A ledger table on a desktop, a sideways-
 // scrolling table card on a phone. Any entry can be changed or deleted in the edit drawer,
 // moved to another category, and its receipts viewed (D32). Each row shows its own
 // currency; the totals show one, picked on the Rp / ¥ switch (D39).
@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n'
 import { currenciesIn, shownCurrency } from '@/lib/currency'
 import { monthName, rangeLabel } from '@/lib/dates'
 import { periodBounds, periodKey, sameRange, type DayRange } from '@/lib/dateRange'
+import { NO_FILTERS, categoryOptions, isFiltering, passes, type ColumnFilters } from '@/lib/columnFilters'
 import { loadRange, loadTotals } from '@/lib/entries'
 import { failureMessage } from '@/lib/failure'
 import { currentMonth, localIsoDate } from '@/lib/month'
@@ -27,13 +28,11 @@ const EntryDrawer = defineAsyncComponent(() => import('@/components/entries/Entr
 // Loaded when first shown (opened on demand), so the page itself loads less.
 const ReceiptViewer = defineAsyncComponent(() => import('@/components/receipts/ReceiptViewer.vue'))
 
-const UNPLACED = 'Lainnya' // where entries without a category are counted (D31)
-
 const { t, locale } = useI18n()
 const today = localIsoDate()
 const range = ref<DayRange>(periodBounds(currentMonth(), 'month'))
 const direction = ref<Direction>('')
-const category = ref('') // '' for every category
+const filters = ref<ColumnFilters>(NO_FILTERS) // the Category and Receipt headers' ticks
 const firstDay = ref<string | null>(null) // the oldest entry's day, where "every month" starts
 const list = ref<EntryList | null>(null)
 const isLoading = ref(true)
@@ -46,15 +45,20 @@ const highlighted = ref('') // the entry just changed, marked as a new one is
 const editing = computed(() => list.value?.entries.find((entry) => entry.entry_id === editingId.value))
 const viewed = computed(() => list.value?.entries.find((entry) => entry.entry_id === viewing.value.id))
 
-const shown = computed(() => {
-  const entries = list.value?.entries ?? []
-  return category.value ? entries.filter((entry) => (entry.category ?? UNPLACED) === category.value) : entries
-})
+const shown = computed(() => (list.value?.entries ?? []).filter((entry) => passes(entry, filters.value)))
+const filterOptions = computed(() => ({
+  categories: categoryOptions(list.value?.entries ?? [], filters.value.categories),
+  receipts: [
+    { value: 'with' as const, label: t('entries.withReceipt') },
+    { value: 'without' as const, label: t('entries.withoutReceipt') },
+  ],
+}))
+const isFiltered = computed(() => isFiltering(filters.value))
 const currencies = computed(() => currenciesIn(list.value?.totals_minor_units ?? {}))
 const currency = computed(() => shownCurrency(currencies.value))
-// The server's totals cover every entry, even past the 200 shown; a category filter is ours.
+// The server's totals cover every entry, even past the 200 shown; the column filters are ours.
 function totalOf(kind: Entry['direction']): number {
-  if (!category.value) return list.value?.totals_minor_units[kind]?.[currency.value] ?? 0
+  if (!isFiltered.value) return list.value?.totals_minor_units[kind]?.[currency.value] ?? 0
   const matching = shown.value.filter((entry) => entry.direction === kind && entry.currency === currency.value)
   return matching.reduce((sum, entry) => sum + entry.amount_minor, 0)
 }
@@ -139,7 +143,6 @@ watch([range, direction], () => load(true))
     <EntryFilters
       v-model:range="range"
       v-model:direction="direction"
-      v-model:category="category"
       :today="today"
       :first-day="firstDay"
       :currencies="currencies"
@@ -149,6 +152,14 @@ watch([range, direction], () => load(true))
     />
     <span v-if="isLoading" class="sr-only" role="status">{{ $t('entries.loading', { month: spanWords }) }}</span>
     <ErrorState v-if="problem" :title="problem" :note="$t('common.nothingLost')" ghost="table" @retry="load()" />
+    <EmptyState v-else-if="!isLoading && isFiltered && !shown.length" :title="$t('entries.noMatch')">
+      {{ $t('entries.noMatchNote') }}
+      <template #action>
+        <button type="button" class="btn btn-plum md:h-12" @click="filters = NO_FILTERS">
+          {{ $t('entries.clearFilters') }}
+        </button>
+      </template>
+    </EmptyState>
     <EmptyState v-else-if="!isLoading && list && !shown.length" :title="emptyTitle">
       {{ $t('entries.emptyNote') }}
       <i class="text-ink">{{ $t('common.quoted', { text: $t('common.exampleEntry') }) }}</i
@@ -164,6 +175,8 @@ watch([range, direction], () => load(true))
         {{ $t('entries.swipeHint') }} <ChevronsRight class="size-3.5" aria-hidden="true" />
       </p>
       <EntryTable
+        v-model:filters="filters"
+        :filter-options="filterOptions"
         class="max-md:hidden"
         :class="isRefreshing ? 'refreshing' : ''"
         :label="$t('entries.tableLabel', { month: spanWords })"
@@ -176,6 +189,8 @@ watch([range, direction], () => load(true))
         @changed="changed"
       />
       <EntryCards
+        v-model:filters="filters"
+        :filter-options="filterOptions"
         class="md:hidden"
         :class="isRefreshing ? 'refreshing' : ''"
         :label="$t('entries.tableLabel', { month: spanWords })"

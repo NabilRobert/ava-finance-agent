@@ -16,6 +16,13 @@ export default {
     showing: 'Menampilkan {n} catatan',
     capped: 'Daftar dibatasi 200 catatan terbaru.',
     allMonths: 'Semua bulan',
+    filterBy: 'Saring menurut {column}',
+    withReceipt: 'Ada struk',
+    withoutReceipt: 'Tanpa struk',
+    clearFilter: 'Tampilkan semua',
+    clearFilters: 'Hapus saringan',
+    noMatch: 'Tidak ada catatan yang cocok dengan saringan ini.',
+    noMatchNote: 'Hapus saringan untuk melihat semua catatan di rentang ini.',
   },
   add: {
     write: 'Tulis seperti biasa',

@@ -18,6 +18,13 @@ const pages: typeof pagesId = {
     showing: '{n}件の記録を表示中',
     capped: '一覧には新しい順に200件まで表示されます。',
     allMonths: 'すべての月',
+    filterBy: '{column}で絞り込む',
+    withReceipt: 'レシートあり',
+    withoutReceipt: 'レシートなし',
+    clearFilter: 'すべて表示',
+    clearFilters: '絞り込みを解除',
+    noMatch: 'この条件に合う記録はありません。',
+    noMatchNote: '絞り込みを解除すると、この期間の記録がすべて表示されます。',
   },
   add: {
     write: 'ふだんの言葉で書く',

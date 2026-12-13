@@ -15,7 +15,6 @@ function filters(range = DECEMBER, firstDay: string | null = '2022-03-14') {
     props: {
       range,
       direction: '' as const,
-      category: '',
       today: '2026-12-09',
       firstDay,
       currencies: [],
@@ -26,7 +25,7 @@ function filters(range = DECEMBER, firstDay: string | null = '2022-03-14') {
   })
 }
 
-// The phone's month menu is the first picker; the category menu comes after it.
+// The phone's month menu is the first picker.
 function monthMenu(shown: ReturnType<typeof filters>) {
   return shown.findAllComponents(PickerMenu)[0]!
 }

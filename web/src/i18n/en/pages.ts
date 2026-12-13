@@ -18,6 +18,13 @@ const pages: typeof pagesId = {
     showing: 'Showing {n} entries',
     capped: 'The list holds the newest 200 entries.',
     allMonths: 'Every month',
+    filterBy: 'Filter by {column}',
+    withReceipt: 'With receipt',
+    withoutReceipt: 'Without receipt',
+    clearFilter: 'Show all',
+    clearFilters: 'Clear filters',
+    noMatch: 'No entries match these filters.',
+    noMatchNote: 'Clear them to see every entry in this span.',
   },
   add: {
     write: 'Write it as you would',

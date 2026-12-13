@@ -6,7 +6,7 @@ import type { Component } from 'vue'
 import { Bike, Coins, Heart, Receipt, ShoppingBag, Tag, Ticket, Utensils, Wallet } from 'lucide-vue-next'
 import type { CategoryTotal, Entry } from './types'
 
-const UNCATEGORISED = 'Lainnya' // Ava's own name for it (D31)
+export const UNCATEGORISED = 'Lainnya' // Ava's own name for it (D31)
 const MAX_SLICES = 8 // Ava's spending categories all fit; more would fold into Lainnya
 
 // The categories an entry can be in, in Ava's order (src/ava/parsing/keywords.py).
