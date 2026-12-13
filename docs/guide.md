@@ -632,8 +632,14 @@ flowchart TD
    (`components/entries/EntryFilters.vue`) give a desktop the range button
    (`range/RangePicker.vue`, no bar choice) and a phone a month button, and the
    page reads `GET /api/entries` for that span (`lib/entries.ts: loadRange`).
-   "Every month" starts at the oldest entry's day. An empty span shows
-   `EmptyState.vue`; a failed load shows `ErrorState.vue` over a greyed table.
+   "Every month" starts at the oldest entry's day. The search box
+   (`components/SearchBox.vue`) narrows the rows loaded to those whose name or
+   category holds every typed word (`lib/entrySearch.ts: matchesSearch`).
+   The Category and Receipt column headers filter the rows loaded (`components/ColumnFilter.vue`, a
+   checklist; several can be ticked), through `entries/FilterableHeader.vue`
+   in both tables; which rows pass is `lib/columnFilters.ts: passes`. An empty
+   span shows `EmptyState.vue`, and so does a filter that matches nothing, with
+   "Clear filters"; a failed load shows `ErrorState.vue` over a greyed table.
    **Wawasan** (`web/src/pages/InsightsPage.vue`) shows any span: the chart
    (`components/insights/SpanChart.vue`) has its own Hari/Bulan/Tahun switch,
    which moves the span so the bars read at that grain
@@ -1122,6 +1128,10 @@ flowchart LR
   `lines_id.py` and `lines_ja.py`, in the same order. That list feeds both
   `/help` and the menu Telegram shows on "/", which the bot sets each time it
   starts, once per language (`src/bot/app.py: publish_commands`).
+- **Filter Catatan by another column:** add the column to `ColumnFilters` and
+  `passes` in `web/src/lib/columnFilters.ts`, its options in `filterOptions` in
+  `web/src/pages/EntriesPage.vue`, and a `FilterableHeader` in that column's
+  header in `EntryTable.vue` and `EntryCards.vue`.
 - **Add a stat to Wawasan's summary:** a tile in `tiles` in
   `web/src/components/insights/SpanSummary.vue` (its figure from
   `web/src/lib/highlights.ts`, or a new count in `src/ava/entry_highlights.py` if
