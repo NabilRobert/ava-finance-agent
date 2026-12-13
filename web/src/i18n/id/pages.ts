@@ -120,7 +120,7 @@ export default {
     },
     perPeriod: { day: '{kind} per hari', month: '{kind} per bulan', year: '{kind} per tahun' },
     reset: 'Atur ulang filter',
-    total: 'Total {amount} · rata-rata {avg}',
+    total: 'Total {amount}',
     share: 'Porsi',
     vsLast: 'vs sebelumnya',
     hint: 'Klik batang untuk memilihnya. Klik kategori untuk menyembunyikannya dari lingkaran.',

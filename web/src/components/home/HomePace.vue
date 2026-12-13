@@ -78,6 +78,10 @@ const legend = computed<LegendItem[]>(() => [
       <ChartLegend class="-mr-2 ml-auto" :items="legend" @toggle="toggle" />
     </div>
     <PaceChart
+      v-for="isCompact in [false, true]"
+      :key="String(isCompact)"
+      :class="isCompact ? 'md:hidden' : 'max-md:hidden'"
+      :compact="isCompact"
       :this-month="soFar"
       :last-month="last"
       :days-in-month="daysInMonth"

@@ -15,7 +15,6 @@ import {
   periodBounds,
   periodKey,
   periodLabel,
-  periodsIn,
   periodTitle,
   cutAtToday,
   presets,
@@ -27,12 +26,13 @@ import {
   sameLengthAs,
   sameRange,
   yearEarlier,
+  wholePeriodOf,
   type DayRange,
   type Grain,
 } from '@/lib/dateRange'
 import { loadHighlights, loadTotals } from '@/lib/entries'
 import { useSpanChart } from '@/lib/spanChart'
-import { biggestOf, daysSoFar, uncategorisedIn } from '@/lib/highlights'
+import { biggestOf, uncategorisedIn } from '@/lib/highlights'
 import { localIsoDate } from '@/lib/month'
 import type { Lang } from '@/lib/preferences'
 import { session, usableBusinesses } from '@/lib/session'
@@ -62,8 +62,8 @@ const range = ref<DayRange>(fromAddress?.range ?? defaultRange())
 const grain = ref<Grain>(fromAddress?.grain ?? DEFAULT_GRAIN)
 const kind = ref<Kind>('spending')
 const compare = ref<Compare>('before')
-// The bar picked, or null for the whole span. It starts on today's period, as the
-// month cards did, when today is in view.
+// The bar picked, or null for the whole span. It starts on the whole span, so the card, tiles
+// and categories cover what the range button says; tapping a bar focuses them on it.
 const selected = ref<string | null>(null)
 // The chart's v-model: '' while the whole span is in focus, so every bar stays clickable.
 const picked = computed({
@@ -90,21 +90,21 @@ const isFocusLoading = ref(true)
 let focusRequest = 0 // when picks overlap, only the newest one's answer is shown
 
 const lang = computed(() => locale.value as Lang)
-const periods = computed(() => periodsIn(range.value, grain.value))
-const todayPeriod = computed(() => periodKey(today, grain.value))
 const currencies = computed(() => currenciesIn({}, chart.value?.periods))
 const currency = computed(() => shownCurrency(currencies.value))
 const isBusiness = computed(() => usableBusinesses().some((b) => b.business_id === session.businessId))
 const directionShown = computed<Entry['direction']>(() => (kind.value === 'income' ? 'income' : 'spending'))
-// What the page focuses on, and what it's compared with: the bar picked and the one before
-// it, or the whole span and the same number of days before it; or either a year earlier.
-// A focus running into the future is compared only up to today's day.
+// What the page focuses on, and what it's compared with: the bar picked, or a span that is
+// one whole year or month, against the one before it; any other span against the same
+// number of days before it; or either a year earlier. A focus running into the future is
+// compared only up to today's day.
 const focusRange = computed(() => (selected.value ? periodBounds(selected.value, grain.value) : range.value))
 const beforeRange = computed(() => {
   const lived = cutAtToday(focusRange.value, today)
   if (compare.value === 'yearAgo') return yearEarlier(lived)
-  if (!selected.value) return previousRange(lived)
-  return sameLengthAs(periodBounds(previousPeriod(selected.value, grain.value), grain.value), lived)
+  const whole = selected.value ? { key: selected.value, grain: grain.value } : wholePeriodOf(focusRange.value)
+  if (!whole) return previousRange(lived)
+  return sameLengthAs(periodBounds(previousPeriod(whole.key, whole.grain), whole.grain), lived)
 })
 // A bar's name ("Desember 2026") when the span is one whole bar, else its days.
 function spanName(span: DayRange, period: string | null): string {
@@ -144,10 +144,6 @@ const compares = computed((): Option<Compare>[] => [
   { value: 'before', label: t('highlights.compareTo.before') },
   { value: 'yearAgo', label: t('highlights.compareTo.yearAgo') },
 ])
-
-function startingPick(): string | null {
-  return periods.value.includes(todayPeriod.value) ? todayPeriod.value : null
-}
 
 async function loadFocus(): Promise<void> {
   const request = ++focusRequest
@@ -199,10 +195,7 @@ function reset(): void {
   hidden.value = new Set()
 }
 
-onMounted(() => {
-  selected.value = startingPick()
-  void load()
-})
+onMounted(() => void load())
 watch(
   () => session.businessId,
   () => load(),
@@ -247,14 +240,12 @@ watch(compare, () => Promise.all([loadFocus(), spanChart.loadYearAgo()]).catch((
       <SpanSummary
         :class="isFocusLoading ? 'refreshing' : ''"
         :focus-name="focusName"
-        :focus-range="focusRange"
         :categories="focus.categories"
         :before-name="beforeName"
         :before-categories="before.categories"
         :highlights="highlights"
         :direction="directionShown"
         :currency="currency"
-        :today="today"
         :is-business="isBusiness"
       />
       <SpanChart
@@ -298,7 +289,6 @@ watch(compare, () => Promise.all([loadFocus(), spanChart.loadYearAgo()]).catch((
           :weekdays="highlights.weekdays"
           :direction="directionShown"
           :currency="currency"
-          :days="daysSoFar(focusRange, today)"
           :is-business="isBusiness"
         />
       </div>
@@ -308,14 +298,12 @@ watch(compare, () => Promise.all([loadFocus(), spanChart.loadYearAgo()]).catch((
     <template v-else>
       <SpanSummary
         :focus-name="focusName"
-        :focus-range="focusRange"
         :categories="[]"
         :before-name="beforeName"
         :before-categories="[]"
         :highlights="null"
         :direction="directionShown"
         :currency="currency"
-        :today="today"
         :is-business="isBusiness"
         is-loading
       />

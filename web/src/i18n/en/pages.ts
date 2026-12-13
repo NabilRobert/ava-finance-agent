@@ -119,7 +119,7 @@ const pages: typeof pagesId = {
     },
     perPeriod: { day: '{kind} per day', month: '{kind} per month', year: '{kind} per year' },
     reset: 'Reset filters',
-    total: 'Total {amount} · average {avg}',
+    total: 'Total {amount}',
     share: 'Share',
     vsLast: 'vs the one before',
     hint: 'Click a bar to pick it. Click a category to hide it from the circle.',

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// "Yosan punya wawasan baru · Lihat" (board Main): a dark band leading to Wawasan. On a phone
-// Wawasan sits under More, so Home always shows this band as the way in: with news when the
-// month has enough to compare with last month (hasNews), else a plain invitation. The ink
+// "Yosan punya wawasan baru · Lihat" (board Main): a dark band leading to Wawasan, on a
+// phone's Home: with news when the month has enough to compare with last month (hasNews),
+// else a plain invitation. The ink
 // colour is the band, the page colour its text, so it stands out in light and in dark.
 import { Sparkles } from 'lucide-vue-next'
 

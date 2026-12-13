@@ -113,16 +113,17 @@ describe('what a visitor sees', () => {
     expect(app.text()).toContain('Start here')
   })
 
-  it('approved, on a phone: four pages and the + in the bottom bar', async () => {
+  it('approved, on a phone: Ask as the big middle button, and Insights in the bottom bar', async () => {
     const { app } = await open({ signed_in: true, status: 'approved', is_admin: false })
     const bar = app.findAll('nav[aria-label="Pages"]')[1]
     expect(bar?.findAll('a').map((link) => link.attributes('aria-label'))).toEqual([
       'Home',
       'Entries',
-      'Add',
       'Ask',
+      'Insights',
       'More',
     ])
+    expect(bar?.get('[data-test=raised-ask]').attributes('href')).toBe('/ask')
   })
 
   it('the admin, even while waiting: the console and Yosan at work, to approve themselves', async () => {

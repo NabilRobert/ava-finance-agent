@@ -84,10 +84,13 @@ function fittedFont(text: string, glyph: number, largest: number): string {
           ? 'grid-cols-[128px_1fr]'
           : size === 'lg'
             ? 'sm:grid-cols-[200px_1fr]'
-            : 'grid-cols-[140px_1fr]'
+            : 'sm:grid-cols-[140px_1fr]'
     "
   >
-    <div class="relative" :class="compact ? 'size-[128px]' : size === 'lg' ? 'size-[200px]' : 'size-[140px]'">
+    <div
+      class="relative max-sm:justify-self-center"
+      :class="compact ? 'size-[128px]' : size === 'lg' ? 'size-[200px]' : 'size-[140px]'"
+    >
       <svg viewBox="0 0 42 42" class="dn size-full" role="img" :aria-label="`${centerLabel} ${amount}`">
         <g transform="rotate(-90 21 21)" fill="none" :stroke-width="RING_WIDTH" stroke-linecap="round">
           <circle v-if="!slices.length" cx="21" cy="21" :r="RADIUS" stroke="var(--line)" stroke-dasharray="2 2" />

@@ -1,5 +1,6 @@
 // Dates as the pages say them, in the interface language: "Jumat, 5 Desember 2026".
 
+import { wholePeriodOf } from './dateRange'
 import { LOCALES, type Lang } from './preferences'
 
 const MORNING_ENDS = 11 // the hours Indonesians greet with pagi, siang, sore and malam
@@ -59,12 +60,21 @@ export function rangeLabel(lang: Lang, dateFrom: string, dateTo: string): string
   const [fromMonth, toMonth] = [dateFrom.slice(0, 7), dateTo.slice(0, 7)]
   const [fromDay, toDay] = [Number(dateFrom.slice(8, 10)), Number(dateTo.slice(8, 10))]
   const year = dateTo.slice(0, 4)
+  // A whole calendar year or month goes by its name: "2026", not "1 Jan – 31 Des 2026".
+  const whole = wholePeriodOf({ from: dateFrom, to: dateTo })
+  if (whole) return whole.grain === 'year' ? yearLabel(lang, whole.key) : monthLabel(lang, whole.key)
   if (lang === 'ja') return japaneseRange(dateFrom, dateTo)
   if (fromMonth === toMonth) return `${fromDay}–${toDay} ${monthName(lang, toMonth)} ${year}`
   if (dateFrom.slice(0, 4) !== year) {
     return `${fromDay} ${shortMonth(lang, fromMonth)} ${dateFrom.slice(0, 4)} – ${toDay} ${shortMonth(lang, toMonth)} ${year}`
   }
   return `${fromDay} ${shortMonth(lang, fromMonth)} – ${toDay} ${shortMonth(lang, toMonth)} ${year}`
+}
+
+// "2026", or "2026年" in Japanese.
+function yearLabel(lang: Lang, year: string): string {
+  const date = new Date(Date.UTC(Number(year), 0, 1))
+  return new Intl.DateTimeFormat(LOCALES[lang], { year: 'numeric', timeZone: 'UTC' }).format(date)
 }
 
 // Japanese writes the year first and joins with a wave dash: "2026年12月1日～5日", or

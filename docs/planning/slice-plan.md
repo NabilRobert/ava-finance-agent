@@ -88,6 +88,25 @@ the slice plan for the bot and web").
   - the chunker comparison (first on the cut line);
   - Arthur's sign-off of the real-data gate on the deployed commit (phase 3).
 
+- **Update (2026-12-13):** the web app was redesigned to the design boards (D50: four
+  themes, FF4 the default) and reworked from feedback: legends on every chart with more
+  than one series, Home's charts on a phone, Ask as the phone's middle button with
+  Insights beside it, and a clearer Wawasan (it opens on its whole span, a whole year or
+  month is compared with the one before, no averages, the category that changed most).
+  Main at 161963d runs on the server; `feat/phone-charts-insights` comes next. None of
+  it was on the slice plan, and none of it closes a v1 item. Still open for v1, three
+  weeks before Jan 3, all but the last needing Arthur:
+  - the real-data gate's sign-off on the deployed commit, first: phase 3 allows only
+    made-up data until every line is signed (`docs/real-data-gate.md`, on
+    `test/real-data-gate`, lists what proves each line and what's left to check);
+  - the labels for the failed runs, then the classifier against the rule baseline.
+
+  The chunker comparison is cut (D59, on `test/real-data-gate`): each help page is under
+  500 tokens, so there was nothing to compare.
+
+  The first backup pull and restore drill, listed as open on Dec 9, passed on Dec 7
+  (`docs/backups.md`), and the Mac has pulled each night since.
+
 ## Cut line
 
 If a slice slips, these go first, in this order, and each cut waits for

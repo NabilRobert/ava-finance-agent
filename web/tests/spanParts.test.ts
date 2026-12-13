@@ -4,9 +4,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as entries from '@/lib/entries'
-import type { PeriodTotal, RangeTotals } from '@/lib/types'
+import type { CategoryTotal, PeriodTotal, RangeTotals } from '@/lib/types'
 import CategoryTable from '@/components/insights/CategoryTable.vue'
 import SpanChart from '@/components/insights/SpanChart.vue'
+import SpanSummary from '@/components/insights/SpanSummary.vue'
 import SpanWeekdays from '@/components/insights/SpanWeekdays.vue'
 import MonthCard from '@/components/MonthCard.vue'
 import InsightsPage from '@/pages/InsightsPage.vue'
@@ -38,6 +39,30 @@ describe('the summary card on Wawasan', () => {
     expect(card.get('[data-test=card-notes]').text()).toContain('▼ Rp1.05m vs November')
   })
 
+  it('names the category that changed most instead of an average per day', () => {
+    const row = (category: string, total: number): CategoryTotal => ({
+      category,
+      direction: 'spending',
+      currency: 'IDR',
+      total_minor: total,
+    })
+    const summary = mount(SpanSummary, {
+      props: {
+        focusName: 'December',
+        categories: [row('Makan', 500_000)],
+        beforeName: 'November',
+        beforeCategories: [row('Makan', 200_000)],
+        highlights: null,
+        direction: 'spending',
+        currency: 'IDR',
+        isBusiness: false,
+      },
+    })
+    const tile = summary.get('[data-test=stat-biggest-change]')
+    expect(tile.text()).toContain('+Rp300k')
+    expect(tile.text()).toContain('Makan')
+  })
+
   it('shows the share of income kept only when asked', () => {
     const props = { month: 'December', spent: 770_000, earned: 1_000_000 }
     expect(mount(MonthCard, { props: { ...props, showKept: true } }).text()).toContain('Kept 23% of income')
@@ -62,6 +87,12 @@ describe('the chart a year on', () => {
     expect(chart.get('[data-test=year-change]').text()).toBe('▲ 20% vs a year ago')
     const bars = chart.findComponent({ name: 'PeriodBars' }).props('series') as { values: number[] }[]
     expect(bars.map((bar) => bar.values)).toEqual([[120_000], [100_000]])
+  })
+
+  it('gives the span its total without an average', () => {
+    const chart = mount(SpanChart, { props: { ...props, kind: 'spending' } })
+    expect(chart.get('[data-test=span-total]').text()).toMatch(/^Total /)
+    expect(chart.text()).not.toMatch(/average/i)
   })
 
   it('leaves last year out when both directions are shown', () => {
@@ -93,17 +124,17 @@ describe('money per weekday', () => {
 
   it('names the day a person spends most on', () => {
     const shown = mount(SpanWeekdays, {
-      props: { weekdays, direction: 'spending', currency: 'IDR', days: 7, isBusiness: false },
+      props: { weekdays, direction: 'spending', currency: 'IDR', isBusiness: false },
     })
     expect(shown.text()).toContain('You spend most on Friday')
   })
 
-  it("names a business's busiest day by turnover, with the average per day", () => {
+  it("names a business's busiest day by turnover, with its share of the turnover", () => {
     const shown = mount(SpanWeekdays, {
-      props: { weekdays, direction: 'spending', currency: 'IDR', days: 7, isBusiness: true },
+      props: { weekdays, direction: 'spending', currency: 'IDR', isBusiness: true },
     })
     expect(shown.text()).toContain('Tuesday')
-    expect(shown.text()).toContain('Rp100k')
+    expect(shown.text()).toContain('100% of turnover') // all the income came on Tuesday
   })
 })
 
@@ -114,6 +145,27 @@ describe('Wawasan compared with a year ago', () => {
     vi.clearAllMocks()
     vi.mocked(entries.loadTotals).mockResolvedValue(empty)
     vi.mocked(entries.loadHighlights).mockResolvedValue({ counts: [], biggest: [], weekdays: [] })
+  })
+
+  it('opens on the whole range, not on the current month', async () => {
+    const page = mount(InsightsPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    expect(page.find('[data-test=whole-range]').exists()).toBe(false)
+    const calls = vi.mocked(entries.loadTotals).mock.calls
+    const chartRange = calls.find((call) => call[2] === 'month')![1]
+    const focusRange = calls.find((call) => call[2] === 'year')![1] // the card's: the first of focus and before
+    expect(focusRange).toEqual(chartRange)
+  })
+
+  it('compares a whole year with the same days of the year before', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-13T12:00:00'))
+    const page = mount(InsightsPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    vi.useRealTimers()
+    const [, before] = vi.mocked(entries.loadTotals).mock.calls.filter((call) => call[2] === 'year')
+    expect(before![1]).toEqual({ from: '2025-01-01', to: '2025-12-13' }) // not the 347 days before
+    page.unmount()
   })
 
   it("loads the chart's span a year earlier once the switch is on", async () => {

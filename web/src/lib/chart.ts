@@ -32,10 +32,6 @@ export function periodSeries(totals: PeriodTotal[], periods: string[], direction
   return periods.map((period) => byPeriod.get(period) ?? 0)
 }
 
-export function average(values: number[]): number {
-  return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0
-}
-
 const DAY_MS = 86_400_000
 
 export interface DayTotal {
@@ -58,12 +54,11 @@ export function dailyTotals(entries: Entry[], lastDay: string, count: number): D
   return days
 }
 
-// The day of the week with the most income over these days (0 = Sunday), or null if none.
-export function busiestWeekday(days: DayTotal[]): number | null {
+// Income per day of the week over these days, Sunday first (0 = Sunday).
+export function incomeByWeekday(days: DayTotal[]): number[] {
   const byWeekday = new Array<number>(7).fill(0)
   for (const day of days) byWeekday[new Date(`${day.date}T00:00:00Z`).getUTCDay()]! += day.income
-  const most = Math.max(...byWeekday)
-  return most > 0 ? byWeekday.indexOf(most) : null
+  return byWeekday
 }
 
 // Spending added up day by day through a month ("2026-12"), for days 1 to lastDay: the pace

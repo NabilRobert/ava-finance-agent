@@ -49,10 +49,12 @@ export const PAGES: Page[] = [
 
 // The desktop sidebar, in the design's order; About sits at its foot instead.
 export const SIDEBAR = ['home', 'entries', 'add', 'ask', 'insights', 'businesses', 'admin', 'activity', 'account']
-// The phone's bottom bar: Add is the big round button in the middle.
-export const BOTTOM_BAR = ['home', 'entries', 'add', 'ask', 'more']
+// The phone's bottom bar. Ask is the big round button in the middle (BOTTOM_BAR_RAISED);
+// adding an entry is a button on a phone's Home instead.
+export const BOTTOM_BAR = ['home', 'entries', 'ask', 'insights', 'more']
+export const BOTTOM_BAR_RAISED = 'ask'
 // What More lists on a phone.
-export const MORE = ['insights', 'businesses', 'admin', 'activity', 'account', 'about']
+export const MORE = ['businesses', 'admin', 'activity', 'account', 'about']
 
 export interface Viewer {
   isApproved: boolean

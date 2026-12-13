@@ -1,14 +1,12 @@
 <script setup lang="ts">
 // Home's last twelve months of spending on a card (board Desktop): bars or a line (the
-// Batang/Garis switch) with this month accented and the average dashed, then how this month
-// so far compares with the same days of last month, the change in bold. Its legend names
-// the bars and the average (with its amount), and hides either when tapped.
+// Batang/Garis switch) with this month accented, then how this month so far compares with
+// the same days of last month, the change in bold.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { average, monthsFrom, seriesFor } from '@/lib/chart'
+import { monthsFrom, seriesFor } from '@/lib/chart'
 import { monthName } from '@/lib/dates'
 import type { MonthlyTotals } from '@/lib/entries'
-import { formatCompact } from '@/lib/money'
 import { addMonths, currentMonth } from '@/lib/month'
 import TrendChart from '@/components/charts/TrendChart.vue'
 
@@ -21,7 +19,6 @@ const { t, locale } = useI18n()
 const thisMonth = currentMonth()
 const months = monthsFrom(addMonths(thisMonth, 1 - MONTHS_SHOWN), MONTHS_SHOWN)
 const spending = computed(() => seriesFor(props.monthly.months, months, 'spending', props.currency))
-const averageSpent = computed(() => average(spending.value))
 const series = computed(() => [{ values: spending.value, color: 'var(--color-teal)', accent: 'var(--chart-brand)' }])
 
 // null when there's nothing to compare: no spending yet, or none on last month's same days.
@@ -37,16 +34,7 @@ const names = computed(() => {
 </script>
 
 <template>
-  <TrendChart
-    class="card px-6 py-[22px]"
-    :periods="months"
-    :series="series"
-    :accent="thisMonth"
-    :average="averageSpent"
-    :currency="currency"
-    :series-labels="[$t('common.spending')]"
-    :average-label="$t('home.average', { amount: formatCompact(averageSpent, currency) })"
-  >
+  <TrendChart class="card px-6 py-[22px]" :periods="months" :series="series" :accent="thisMonth" :currency="currency">
     <template #title
       ><h2 class="m-0 text-[22px]">{{ $t('home.last12') }}</h2></template
     >

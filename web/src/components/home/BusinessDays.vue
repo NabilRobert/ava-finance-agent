@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // A business's last fourteen days (the design's business home): turnover in teal against
-// costs in blush, day by day, with the busiest weekday and the average daily turnover. Its
+// costs in blush, day by day, with the busiest weekday and its share of the turnover. Its
 // legend's items hide either series; the other then fills the height (chart-motion.css).
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { average, busiestWeekday, dailyTotals, type DayTotal } from '@/lib/chart'
+import { dailyTotals, incomeByWeekday, type DayTotal } from '@/lib/chart'
 import { weekdayName } from '@/lib/dates'
 import { loadRange } from '@/lib/entries'
-import { formatCompact } from '@/lib/money'
+import { busiestDay, shareOf } from '@/lib/highlights'
 import { addDays } from '@/lib/dateRange'
 import { BUSINESS_SERIES, useHiddenKeys, type LegendItem } from '@/lib/legend'
 import { localIsoDate, shortDate } from '@/lib/month'
@@ -36,10 +36,10 @@ const top = computed(
 )
 const height = (value: number): string => `${((value / top.value) * 100).toFixed(1)}%`
 const summary = computed(() => {
-  const busiest = busiestWeekday(days.value)
+  const byWeekday = incomeByWeekday(days.value)
+  const busiest = busiestDay(byWeekday)
   if (busiest === null) return ''
-  const avg = formatCompact(average(days.value.map((d) => d.income)))
-  return t('home.business.busiest', { day: weekdayName(lang.value, busiest), avg })
+  return t('home.business.busiest', { day: weekdayName(lang.value, busiest), pct: shareOf(byWeekday, busiest) })
 })
 
 async function load(): Promise<void> {

@@ -3,11 +3,11 @@
 import { describe, expect, it } from 'vitest'
 import { cutAtToday, periodYearEarlier, sameLengthAs, yearEarlier } from '@/lib/dateRange'
 import {
+  biggestChange,
   busiestDay,
-  daysSoFar,
   keptShare,
   percentChange,
-  perDay,
+  shareOf,
   topCategory,
   uncategorisedIn,
   weekdaySeries,
@@ -48,17 +48,12 @@ describe('comparing only the days lived so far', () => {
     })
     expect(sameLengthAs(november, { from: '2026-12-01', to: '2026-12-31' }).to).toBe('2026-11-30')
   })
-
-  it('counts a span ahead of today as no days, so its average is zero', () => {
-    expect(daysSoFar({ from: '2026-12-01', to: '2026-12-31' }, '2026-12-09')).toBe(9)
-    expect(daysSoFar({ from: '2027-01-01', to: '2027-01-31' }, '2026-12-09')).toBe(0)
-    expect(perDay(1_000, 0)).toBe(0)
-  })
 })
 
 describe('the summary figures', () => {
-  it('rounds money per day to a whole rupiah', () => {
-    expect(perDay(668_500, 9)).toBe(74_278)
+  it("gives a weekday's share of the turnover in whole percent, and 0 with none", () => {
+    expect(shareOf([0, 200, 600, 200], 2)).toBe(60)
+    expect(shareOf([0, 0], 1)).toBe(0)
   })
 
   it('has no share kept, and no change, with nothing to divide by', () => {
@@ -86,6 +81,30 @@ describe('the summary figures', () => {
       ),
     ).toBe('Belanja')
     expect(topCategory(new Map())).toBeNull()
+  })
+})
+
+describe('the category that changed most', () => {
+  const before = new Map([
+    ['Makan', 300_000],
+    ['Transport', 200_000],
+  ])
+
+  it('is the biggest move either way, with its sign', () => {
+    const now = new Map([
+      ['Makan', 350_000],
+      ['Transport', 50_000],
+    ])
+    expect(biggestChange(now, before)).toEqual({ category: 'Transport', change: -150_000 })
+  })
+
+  it('counts a category new to this span, or gone from it', () => {
+    expect(biggestChange(new Map([['Sewa', 900_000]]), before)).toEqual({ category: 'Sewa', change: 900_000 })
+    expect(biggestChange(new Map([['Makan', 300_000]]), before)).toEqual({ category: 'Transport', change: -200_000 })
+  })
+
+  it('is nothing when no category moved', () => {
+    expect(biggestChange(before, before)).toBeNull()
   })
 })
 

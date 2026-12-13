@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { average, monthsFrom, seriesFor } from '@/lib/chart'
+import { monthsFrom, seriesFor } from '@/lib/chart'
 import { withoutCitations } from '@/lib/citations'
 import { clockTime, entryTime, entryWhen, numericDate, shortDate } from '@/lib/month'
 import { formatMoney, rupiahFromInput } from '@/lib/money'
@@ -39,11 +39,6 @@ describe('the chart', () => {
     const months = monthsFrom('2026-01', 3)
     expect(seriesFor(totals, months, 'spending')).toEqual([200, 0, 100]) // income left out, gaps as 0
     expect(seriesFor(totals, months, 'income')).toEqual([0, 0, 999])
-  })
-
-  it('averages months, and an empty list as 0', () => {
-    expect(average([200, 0, 100])).toBe(100)
-    expect(average([])).toBe(0)
   })
 })
 

@@ -79,6 +79,16 @@ export function previousPeriod(key: string, grain: Grain): string {
   return periodKey(addDays(periodBounds(key, grain).from, -1), grain)
 }
 
+// A range that is exactly one calendar year or month, as that period ("2026" or "2026-12"),
+// else null: such a range is named and compared like a bar of that grain.
+export function wholePeriodOf(range: DayRange): { key: string; grain: Grain } | null {
+  for (const grain of ['year', 'month'] as const) {
+    const key = periodKey(range.from, grain)
+    if (sameRange(range, periodBounds(key, grain))) return { key, grain }
+  }
+  return null
+}
+
 // The same number of days, ending the day before: what a range is compared with.
 export function previousRange(range: DayRange): DayRange {
   const to = addDays(range.from, -1)
@@ -123,6 +133,7 @@ export function ordered(first: string, second: string): DayRange {
 // A grain that keeps the bars readable: days up to two months, months up to three years.
 const DAYS_FOR_DAY_BARS = 62
 const DAYS_FOR_MONTH_BARS = 3 * 366
+const MONTHS_IN_YEAR = 12 // by month, the chart shows at least a year's bars, empty ones too
 export function fittingGrain(range: DayRange): Grain {
   const days = daysIn(range)
   if (days <= DAYS_FOR_DAY_BARS) return 'day'
@@ -253,12 +264,16 @@ export function rangeToQuery(range: DayRange, grain: Grain): Record<string, stri
 
 // The span Wawasan's chart moves to when its Hari/Bulan/Tahun switch is used, so the bars
 // read at that grain: by day, the span if it's two months or less, else this month; by
-// month, the span if it's three years or less, else the last 12 months; by year, the span
+// month, the span if it's a year to three years, else the last 12 months (so a short span
+// still shows every month, empty ones too); by year, the span
 // if it already covers more than one calendar year, else everything since the first entry.
 export function rangeForGrain(range: DayRange, grain: Grain, today: string, firstDay: string | null): DayRange {
   const quick = (key: PresetKey): DayRange => presets(today, firstDay).find((preset) => preset.key === key)!.range
   const days = daysIn(range)
   if (grain === 'day') return days <= DAYS_FOR_DAY_BARS ? range : quick('thisMonth')
-  if (grain === 'month') return days <= DAYS_FOR_MONTH_BARS ? range : quick('last12')
+  if (grain === 'month') {
+    const isYearOrMore = periodsIn(range, 'month').length >= MONTHS_IN_YEAR
+    return isYearOrMore && days <= DAYS_FOR_MONTH_BARS ? range : quick('last12')
+  }
   return periodsIn(range, 'year').length > 1 ? range : quick('allTime')
 }

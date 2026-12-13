@@ -578,8 +578,8 @@ flowchart TD
 7. **The pages** (`web/src/lib/pages.ts`): one list of every page, its
    address, icon and who may open it. `web/src/router.ts` builds the routes
    from it; `web/src/layout/AppShell.vue` draws the desktop sidebar
-   (`SideNav.vue`) and the phone's bottom bar (`BottomNav.vue`, with the round
-   + in the middle) from it; `App.vue` sends anyone who opens a page they
+   (`SideNav.vue`) and the phone's bottom bar (`BottomNav.vue`: Home, Catatan,
+   Ask as the round button in the middle, Wawasan, More) from it; `App.vue` sends anyone who opens a page they
    may not to Home, or a waiting admin to Admin. The web back end answers
    any page address with the app's `index.html` (`src/web/app.py: PageFiles`),
    so reloading `/entries` works. The browser asks for `index.html` again on
@@ -615,15 +615,17 @@ flowchart TD
    (`components/home/HomeHero.vue`, its row `GreetingRow.vue`, the bell opening
    What's new): personal shows what's left this month rolling in
    (`HomeLeftover.vue`, `OdometerAmount.vue`), the income and spending tiles and
-   the band to Wawasan (`HomePhoneTop.vue`, `InsightNudge.vue`); a business
-   shows the period switch and its card inside the header, and the same band
-   under its shortcuts. Wawasan sits under More on a phone, so the band always
-   shows: "new insights" when the month compares with the last, else a plain
-   invitation (`hasNews`). The newest entries
-   are grouped by day (`EntryRows` `byDay`, `lib/dates.ts: dayHeading`). The
-   desktop adds the twelve months as bars or a line (`HomeYear.vue`,
+   the band to Wawasan (`HomePhoneTop.vue`, `InsightNudge.vue`), then the button
+   to add an entry (the bottom bar has none); a business shows the period switch
+   and its card inside the header, and the same band under its shortcuts. The
+   band reads "new insights" when the month compares with the last, else a
+   plain invitation (`hasNews`). The newest entries
+   are grouped by day (`EntryRows` `byDay`, `lib/dates.ts: dayHeading`). Below
+   them, on a phone as on a desktop, come the charts: where the money went
+   (`CategoryDonut.vue`), the twelve months as bars or a line (`HomeYear.vue`,
    `charts/TrendChart.vue`) and this month's pace against last month
-   (`HomePace.vue`, `charts/PaceChart.vue`, from `lib/chart.ts: runningTotals`
+   (`HomePace.vue`, `charts/PaceChart.vue`, whose `compact` shape fits a phone,
+   from `lib/chart.ts: runningTotals`
    over `GET /api/entries/totals` by day).
    **Catatan** (`web/src/pages/EntriesPage.vue`) lists any span: the filters
    (`components/entries/EntryFilters.vue`) give a desktop the range button
@@ -786,19 +788,26 @@ flowchart TD
     across (or tap the start, then the end). The page asks
     `GET /api/entries/totals` (`src/web/routes_entries.py`) → Yosan's
     `src/ava/api_entry_totals.py`, which sums in SQL (`src/ava/entry_totals.py`):
-    per period for the bars (`components/PeriodBars.vue`), and per category for the
-    span or the bar picked.
+    per period for the bars (`components/PeriodBars.vue`, every period of the span, empty
+    ones too), and per category for the span or the bar picked. The page opens on the
+    whole span; tapping a bar focuses it. The chart's Hari/Bulan/Tahun switch moves the
+    span to suit the grain (`dateRange.ts: rangeForGrain`): Bulan shows at least a year.
 18. **Wawasan's highlights:** the span or bar in focus also gets
     `GET /api/entries/highlights` → `src/ava/api_entry_totals.py: highlights_for_range`,
     which counts in SQL (`src/ava/entry_highlights.py`): entries and those with no
     category (`entry_counts`), the five biggest per direction and currency
     (`biggest_entries`), and money per weekday (`weekday_totals`). The page lays it out
     in `components/insights/`: `SpanSummary.vue` (Home's card, `MonthCard`, with its
-    change and the share kept, and `StatTiles`), `SpanChart.vue`, `SpanCategories.vue`,
+    change and the share kept, and `StatTiles`, led by the category that changed most,
+    `highlights.ts: biggestChange`), `SpanChart.vue` (with the span's
+    total), `SpanCategories.vue`,
     `SpanWeekdays.vue`, the biggest entries (`EntryRows`) and `UncategorisedNote`. The
-    figures are worked out in `web/src/lib/highlights.ts`. The "Sebelumnya / Tahun ke
-    tahun" switch picks what the focus is compared with: the span before it, or the same
-    span a year earlier (`dateRange.ts: yearEarlier`), cut at today so 1–9 December
+    figures are worked out in `web/src/lib/highlights.ts`. A span that is a whole year
+    or month is named "2026" or "Desember 2026" (`lib/dates.ts: rangeLabel`), on Home
+    and Catatan too. The "Sebelumnya / Tahun ke
+    tahun" switch picks what the focus is compared with: the span before it (for a bar, or
+    a span that is one whole year or month, `dateRange.ts: wholePeriodOf`, the same days
+    of the year or month before), or the same span a year earlier (`dateRange.ts: yearEarlier`), cut at today so 1–9 December
     meets 1–9 December (`cutAtToday`, `sameLengthAs`). Year by year, the chart also
     loads its span a year earlier and puts last year's bar beside each bar.
 
@@ -1208,8 +1217,8 @@ flowchart LR
   `messages` (`web/src/i18n/index.ts`).
 - **Give a chart a legend:** build `LegendItem`s (`web/src/lib/legend.ts`; `legendMark`
   picks box, dash or dots for the shape), keep the hidden keys with `useHiddenKeys`,
-  render `ChartLegend` and pass `isHidden` on each `BarSeries` to `PeriodBars`
-  (`TrendChart` does this itself given `seriesLabels` and `averageLabel`).
+  render `ChartLegend` and pass `isHidden` on each `BarSeries` to `PeriodBars`.
+  A chart with one series needs none.
 - **Change a motion:** `web/src/motion.css` (page arrival, success, empty and
   error states), `chart-motion.css` (charts), `interaction.css` (press, ripple,
   hover) or `drawer.css` (sheets and drawers); durations are the `--dur-*`
