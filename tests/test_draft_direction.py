@@ -72,3 +72,15 @@ async def test_flipping_back_finds_the_spending_category_again(databases: Databa
         await _flip(client, user_id, draft["draft_id"], "income")
         back = await _flip(client, user_id, draft["draft_id"], "spending")
     assert (back["direction"], back["category"]) == ("spending", "Makan")
+
+
+async def test_a_flipped_draft_offers_the_person_s_own_categories_of_that_side(
+    databases: Databases,
+) -> None:
+    user_id = await add_person(databases.app)
+    bonus = {"user_id": str(user_id), "name": "bonus", "direction": "income"}
+    async with ava_client(databases.app) as client:
+        await client.post("/v1/categories", json=bonus, headers=headers())
+        draft = await _draft(client, user_id, "kopi 35rb")
+        flipped = await _flip(client, user_id, draft["draft_id"], "income")
+    assert flipped["category_choices"] == ["Gaji", "Bonus", "Pemasukan Lain"]

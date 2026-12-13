@@ -27,7 +27,6 @@ from bot.button_data import (
     PickAmount,
     PickCategory,
     RenameDraft,
-    ShowCategories,
 )
 from bot.cell import sendable
 from bot.lines import Lines
@@ -63,7 +62,7 @@ class Shown:
         return {**sendable(self.text), "reply_markup": self.buttons}
 
 
-async def _changed(context: BotContext, saving: Saving, changes: DraftChanges) -> Shown:
+async def changed_draft(context: BotContext, saving: Saving, changes: DraftChanges) -> Shown:
     """Changes the draft without saving it: every change comes back to be confirmed (✅)."""
     draft = await context.client.change_draft(saving.user_id, saving.draft_id, changes)
     if draft.get("status") not in ("draft", "choose_amount"):
@@ -78,19 +77,9 @@ async def on_pick(
     tapped: Tapped,
 ) -> None:
     saving = saving_of(callback, tapped, callback_data.draft_id)
-    shown = await _changed(context, saving, {"amount_minor": callback_data.amount})
+    shown = await changed_draft(context, saving, {"amount_minor": callback_data.amount})
     await tapped.shown.edit_text(**shown.sendable())
     await callback.answer()
-
-
-async def on_categories(
-    callback: CallbackQuery, callback_data: ShowCategories, tapped: Tapped
-) -> None:
-    """🏷️: swaps the draft's buttons for the categories to choose from."""
-    lines = replies.lines_for(callback.from_user)
-    buttons = replies.category_buttons(callback_data.draft_id, callback_data.direction, lines)
-    await tapped.shown.edit_reply_markup(reply_markup=buttons)
-    await callback.answer(lines.choose_category)
 
 
 async def on_category(
@@ -101,7 +90,7 @@ async def on_category(
 ) -> None:
     """A category tapped: the draft in it, shown again to be confirmed."""
     saving = saving_of(callback, tapped, callback_data.draft_id)
-    shown = await _changed(context, saving, {"category": callback_data.category})
+    shown = await changed_draft(context, saving, {"category": callback_data.category})
     await tapped.shown.edit_text(**shown.sendable())
     await callback.answer()
 
@@ -136,7 +125,7 @@ async def on_corrected_amount(message: Message, context: BotContext, state: FSMC
     draft_id = str(editing["draft_id"])
     await state.clear()
     saving = Saving(user_id, draft_id, replies.lines_for(message.from_user))
-    shown = await _changed(context, saving, {"amount_minor": amount})
+    shown = await changed_draft(context, saving, {"amount_minor": amount})
     await message.answer(**shown.sendable())
 
 
@@ -164,5 +153,7 @@ async def on_new_name(message: Message, context: BotContext, state: FSMContext) 
         return
     draft_id = str((await state.get_data())["draft_id"])
     await state.clear()
-    shown = await _changed(context, Saving(user_id, draft_id, lines), {"transaction_name": name})
+    shown = await changed_draft(
+        context, Saving(user_id, draft_id, lines), {"transaction_name": name}
+    )
     await message.answer(**shown.sendable())

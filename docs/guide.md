@@ -370,6 +370,9 @@ for it. A question Yosan won't answer because of its language gets
    word lists (`parsing/keywords.py`), a model's guess from the entry's name
    when the lists can't place a spending entry (`src/ava/categoriser.py`, its own
    `categorise` step, under the $3 cap, 6-second limit), then Lainnya (D31).
+   Every step chooses from the built-ins plus the owner's own categories (D60,
+   `src/ava/custom_categories.py: choices_for`), with Lainnya kept last because the
+   model's guess falls back to the last choice.
 3. **A button** (`src/bot/buttons.py`) carries typed data, one aiogram
    `CallbackData` class per kind (`src/bot/button_data.py`), matched with
    `.filter()` in `buttons_router`; old buttons in chats still read. ✅ Save confirms and saves the entry;
@@ -377,7 +380,10 @@ for it. A question Yosan won't answer because of its language gets
    right amount first; Change name asks for the new name (`on_rename`, then
    `on_new_name`, which asks again for one over 200 characters and lets a command such
    as `/help` through); Change category shows the categories; picking one of an unclear
-   amount's readings is a change too. **A change
+   amount's readings is a change too. Change category (`src/bot/own_categories.py`)
+   lists the built-ins, the person's own (a button carries its place in a list kept per
+   draft, as a long name won't fit Telegram's 64 bytes) and ➕ Kategori baru, which takes
+   the next message as a new category's name (`on_category_name`). **A change
    never saves** (`draft_edits.py: _changed`): it goes to `PATCH /v1/entries/drafts/{id}`,
    which keeps it in the draft's `changes` beside the reading
    (`src/ava/draft_changes.py: change_draft`), and the card comes back as it now reads,
@@ -1115,6 +1121,7 @@ flowchart LR
 | Home card figure | The brand card's switch: Total (income minus spending, the default), only spent, or only income | `web/src/components/MonthCard.vue` |
 | What's new | The pop-up listing a release's changes: shown once per browser after an update, and any time from the side menu or More. A bottom sheet on a phone, a card on a desktop (`OverlayPanel` kind `dialog`) | `web/src/lib/whatsNew.ts`, `web/src/components/WhatsNew.vue` |
 | Taught word | A word of an entry's name that the owner filed in a category by changing a draft's category; it wins over the word lists and the model next time, for that owner only | `src/ava/categories.py`, `category_words` |
+| Own category | A category a person or business made beside the built-ins (D60): up to 20, capitalised, each for spending or income with a colour family and an icon; renaming or deleting one moves what was filed under it | `src/ava/custom_categories.py`, `src/ava/api_categories.py`, `web/src/lib/customCategories.ts`, `src/bot/own_categories.py` |
 | Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction, so a salary never counts as spending. Yosan stores rupiah only for now; the rules already read yen (see Currency mark) | `ledger_entries.direction`, `entries.py` |
 | Currency mark | What in a message names its currency: `Rp`, `IDR`, `rupiah` or `perak` for rupiah; `¥`, `yen`, `円` or `JPY` for yen. Plain digits with no mark have currency `None`, filled in from the person's home currency | `src/ava/parsing/amount.py: find_amounts`, `Currency` |
 | Home currency | The currency a person's plain amounts are read in, rupiah or yen; set by the bot's question or the Account page; a business ledger is always rupiah | `users.home_currency`, `src/ava/owners.py`, `src/ava/api_currency.py` |
@@ -1201,6 +1208,12 @@ flowchart LR
 
 ## Where to change things
 
+- **Change the limit, colours or icons of people's own categories:** `MAX_CUSTOM_CATEGORIES`,
+  `COLOURS` and `ICONS` in `src/ava/custom_categories.py`; the web reads them from
+  `GET /api/categories`, and a new icon also needs its component in `CUSTOM_ICONS`
+  (`web/src/lib/categories.ts`). Account's section is
+  `web/src/components/categories/CategoryManager.vue`; a picker's quick add is
+  `QuickAddCategory.vue`.
 - **Teach the holding parser a word:** add it to the right list in
   `src/ava/parsing/holding_words.py`, add a labelled line to
   `src/ava/parsing/holdings_corpus/dev.jsonl`, and keep the holdout at 90% or more

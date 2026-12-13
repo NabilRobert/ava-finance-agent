@@ -1,0 +1,118 @@
+"""People's own categories over Yosan's API (D60): capitalised names, compared ignoring
+case, never a built-in's; at most 20; colours and icons from the web's set; and one
+person's never reach another."""
+
+import uuid
+from typing import Any
+
+import httpx
+
+from ava.custom_categories import MAX_CUSTOM_CATEGORIES
+from tests.ava_client import add_person, ava_client, headers
+from tests.conftest import Databases
+
+KOPI = {"name": "kopi  SUSU", "direction": "spending", "colour": "gold", "icon": "coffee"}
+
+
+async def add(client: httpx.AsyncClient, user_id: uuid.UUID, **fields: str) -> httpx.Response:
+    body = {"user_id": str(user_id), **KOPI, **fields}
+    return await client.post("/v1/categories", json=body, headers=headers())
+
+
+async def listed(client: httpx.AsyncClient, user_id: uuid.UUID) -> dict[str, Any]:
+    params = {"user_id": str(user_id)}
+    return (await client.get("/v1/categories", params=params, headers=headers())).json()
+
+
+async def test_a_new_category_is_capitalised_and_listed_with_the_choices(
+    databases: Databases,
+) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        added = (await add(client, user_id)).json()
+        shown = await listed(client, user_id)
+    assert added["category"]["name"] == "Kopi Susu"
+    assert [each["name"] for each in shown["custom"]] == ["Kopi Susu"]
+    assert shown["built_in"]["spending"][-1] == "Lainnya"
+    assert "gold" in shown["colours"] and "coffee" in shown["icons"]
+
+
+async def test_a_name_is_taken_whatever_its_case_and_built_ins_are_kept(
+    databases: Databases,
+) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        await add(client, user_id)
+        again = await add(client, user_id, name="KOPI susu")
+        built_in = await add(client, user_id, name="makan")
+    assert (again.status_code, again.json()["status"]) == (409, "name_taken")
+    assert (built_in.status_code, built_in.json()["status"]) == (409, "built_in_name")
+
+
+async def test_a_look_outside_the_set_is_refused(databases: Databases) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        colour = await add(client, user_id, colour="#ff0000")
+        icon = await add(client, user_id, icon="skull")
+    assert (colour.status_code, icon.status_code) == (422, 422)
+
+
+async def test_the_twenty_first_category_is_refused(databases: Databases) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        for number in range(MAX_CUSTOM_CATEGORIES):
+            assert (await add(client, user_id, name=f"tabungan {number}")).status_code == 200
+        one_more = await add(client, user_id, name="satu lagi")
+    assert (one_more.status_code, one_more.json()["status"]) == (409, "too_many_categories")
+
+
+async def test_a_rename_is_capitalised_and_keeps_the_rule_on_taken_names(
+    databases: Databases,
+) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        kopi = (await add(client, user_id)).json()["category"]
+        await add(client, user_id, name="teh")
+        url = f"/v1/categories/{kopi['category_id']}"
+        renamed = await client.patch(
+            url, json={"user_id": str(user_id), "name": "ngopi"}, headers=headers()
+        )
+        clash = await client.patch(
+            url, json={"user_id": str(user_id), "name": "TEH"}, headers=headers()
+        )
+    assert renamed.json()["category"]["name"] == "Ngopi"
+    assert (clash.status_code, clash.json()["status"]) == (409, "name_taken")
+
+
+async def test_one_person_s_categories_never_reach_another(databases: Databases) -> None:
+    owner, stranger = await add_person(databases.app), await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        kopi = (await add(client, owner)).json()["category"]
+        theirs = await listed(client, stranger)
+        url = f"/v1/categories/{kopi['category_id']}"
+        changed = await client.patch(
+            url, json={"user_id": str(stranger), "name": "x"}, headers=headers()
+        )
+        params = {"user_id": str(stranger), "move_to": "Lainnya"}
+        deleted = await client.delete(url, params=params, headers=headers())
+    assert theirs["custom"] == []
+    assert (changed.status_code, deleted.status_code) == (404, 404)
+
+
+async def test_one_added_without_a_look_takes_the_next_colour_and_the_tag(
+    databases: Databases,
+) -> None:
+    user_id = await add_person(databases.app)
+    body = {"user_id": str(user_id), "direction": "spending"}
+    async with ava_client(databases.app) as client:
+        first = await client.post(
+            "/v1/categories", json={**body, "name": "satu"}, headers=headers()
+        )
+        second = await client.post(
+            "/v1/categories", json={**body, "name": "dua"}, headers=headers()
+        )
+    looks = [
+        (made.json()["category"]["colour"], made.json()["category"]["icon"])
+        for made in (first, second)
+    ]
+    assert looks == [("gold", "tag"), ("teal", "tag")]

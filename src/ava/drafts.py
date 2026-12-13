@@ -27,9 +27,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.categories import Categorising, choose_category
 from ava.categories import Entry as CategoryEntry
 from ava.content.tables import entry_drafts
-from ava.draft_changes import shown_draft
+from ava.draft_changes import draft_as_shown
 from ava.gates import Admission
 from ava.metadata.vocabulary import EntryDirection, RequestKind, StepKind
+from ava.owner_scope import owner_for
 from ava.owners import owner_home_currency, owner_now, owner_of
 from ava.parsing.amount import AmbiguityReason, Currency
 from ava.parsing.home_currency import apply_home_currency
@@ -169,7 +170,7 @@ async def _store(
                 **row, request_id=recorder.request_id, created_at=datetime.now(UTC)
             )
         )
-    return shown_draft(row)
+    return await draft_as_shown(connection, owner_for(row["user_id"], row["business_id"]), row)
 
 
 async def _store_form(

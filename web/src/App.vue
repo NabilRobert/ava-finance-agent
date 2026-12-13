@@ -8,6 +8,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { PAGES, landingFor, mayOpen, type Viewer } from '@/lib/pages'
+import { loadCustomCategories } from '@/lib/customCategories'
 import { loadMe, session } from '@/lib/session'
 import { signinTokenFrom } from '@/lib/signin'
 import AppShell from '@/layout/AppShell.vue'
@@ -60,6 +61,14 @@ function keepToAllowedPages(): void {
 
 onMounted(refresh)
 watch([() => route.name, viewer, () => session.me?.delete_after], keepToAllowedPages)
+// People's own categories (D60), for whoever the session shows: again on a scope switch.
+watch(
+  [() => viewer.value.isApproved, () => session.businessId],
+  ([isApproved, businessId]) => {
+    if (isApproved) void loadCustomCategories(businessId).catch(() => undefined) // the built-ins still work
+  },
+  { immediate: true },
+)
 </script>
 
 <template>

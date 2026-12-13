@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The phone's category sheet: the entry, every category for its kind as the round-icon
 // grid (board Kategori), "Pakai juga untuk …", and one button that saves the choice.
+import QuickAddCategory from '@/components/categories/QuickAddCategory.vue'
 import { X } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -55,6 +56,7 @@ async function save(): Promise<void> {
       </div>
       <span class="kicker">{{ $t('common.category') }}</span>
       <CategoryGrid v-model="chosen" :categories="categoriesFor(entry.direction)" :label="$t('common.category')" />
+      <QuickAddCategory :direction="entry.direction" :business-id="businessId" @added="chosen = $event" />
       <div class="flex min-h-12 items-center gap-3 text-base">
         <span class="flex-1 leading-snug">{{ $t('move.rememberLong', { word }) }}</span>
         <ToggleSwitch v-model="remember" :label="$t('move.rememberLong', { word })" />

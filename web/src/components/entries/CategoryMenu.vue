@@ -4,6 +4,7 @@
 // Picking one saves it at once and closes the menu. It drops in, its items following one
 // after another (motion.css: cm-*). From the keyboard: focus starts on the current
 // category, arrow keys, Home and End move it, Escape closes.
+import QuickAddCategory from '@/components/categories/QuickAddCategory.vue'
 import { Check, LoaderCircle } from 'lucide-vue-next'
 import { onMounted, ref } from 'vue'
 import { categoriesFor, lookOf } from '@/lib/categories'
@@ -77,6 +78,7 @@ onMounted(() => (items().find((item) => item.ariaChecked === 'true') ?? items()[
       {{ category }}
       <Check v-if="category === entry.category" class="cm-check ml-auto size-4 text-brand-ink" aria-hidden="true" />
     </button>
+    <QuickAddCategory class="px-1.5" :direction="entry.direction" :business-id="businessId" @added="choose" />
     <span class="mx-1 my-1.5 h-px bg-line" aria-hidden="true" />
     <div class="flex min-h-11 items-center gap-2.5 px-2.5 text-sm font-semibold">
       <span class="flex-1 leading-[1.3]">{{
