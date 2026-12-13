@@ -223,7 +223,7 @@ const pages: typeof pagesId = {
     style: 'Theme',
     styleNote: 'Comic-poster MOT, desert DUN, armoured DDO or sixties FF4',
     export: 'Export data',
-    exportNote: 'Every entry as CSV and every receipt as a file, in one ZIP',
+    exportNote: 'Every entry and any holdings as CSV, and every receipt as a file, in one ZIP',
     homeCurrency: 'Home currency',
     homeCurrencyNote:
       'Plain amounts are read in it. Changing it changes new entries only: past entries keep their currency, nothing is converted, and your totals show rupiah and yen separately.',

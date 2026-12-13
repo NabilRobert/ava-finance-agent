@@ -1,0 +1,175 @@
+"""Holdings from a message (D55, AS7): the rules draft it, the person confirms it with ✅.
+
+`draft_holding` is a recorded request (`holding_draft`), like an entry's draft: the gates
+admit it, and then, for a person with assets switched on, the holding reader
+(src/ava/parsing/holdings.py) reads the message in their home currency. A name matching
+one open holding makes an update draft (old → new); matching several, the person picks
+which; matching none, a new holding (at most 100, AS26). A card or account number is
+refused and nothing is stored. Drafts share the entries' limit of 30 per 10 minutes.
+
+Confirming, changing and discarding a draft are in src/ava/holding_confirm.py.
+"""
+
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
+from functools import partial
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
+
+from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
+from ava.gates import Admission, RefusedError
+from ava.metadata.vocabulary import Feature, RefusalReason, RequestKind, StepKind
+from ava.owners import owner_home_currency, owner_now
+from ava.parsing.holdings import ASK_KIND, HoldingRead, read_holding
+from ava.parsing.sensitive import looks_sensitive
+from ava.rate_limits import PersonLimits
+from ava.recorded import Gate, recorded_request
+from ava.recording import Recorder
+from ava.worth_store import is_switched_on
+
+MAX_HOLDINGS = 100  # open holdings per person (AS26)
+
+
+@dataclass(frozen=True)
+class HoldingDraftRequest:
+    admission: Admission
+    text: str
+
+
+async def assets_on_or_refuse(connection: AsyncConnection, admission: Admission) -> None:
+    """Holdings are a person's own (no business ledgers yet) and need the switch on (AS16)."""
+    is_personal = admission.business_id is None
+    if not is_personal or not await is_switched_on(connection, admission.user_id, Feature.ASSETS):
+        raise RefusedError(RefusalReason.ASSETS_OFF)
+
+
+async def open_holdings(connection: AsyncConnection, user_id: uuid.UUID) -> list[dict[str, Any]]:
+    rows = await connection.execute(
+        select(holdings.c.holding_id, holdings.c.name, holdings.c.kind, holdings.c.unit).where(
+            holdings.c.user_id == user_id, holdings.c.closed_on.is_(None)
+        )
+    )
+    return [dict(row) for row in rows.mappings()]
+
+
+def _same_name(first: str, second: str) -> bool:
+    return " ".join(first.lower().split()) == " ".join(second.lower().split())
+
+
+async def latest_amount(connection: AsyncConnection, holding_id: uuid.UUID) -> int | None:
+    return await connection.scalar(
+        select(holding_amounts.c.amount_minor)
+        .where(holding_amounts.c.holding_id == holding_id)
+        .order_by(holding_amounts.c.on_day.desc(), holding_amounts.c.created_at.desc())
+        .limit(1)
+    )
+
+
+def _draft_row(
+    read: HoldingRead, admission: Admission, today: date, holding_id: object
+) -> dict[str, Any]:
+    has_letters = any(character.isalpha() for character in read.name)
+    return {
+        "draft_id": uuid.uuid4(),
+        "user_id": admission.user_id,
+        "holding_id": holding_id,
+        "side": read.side,
+        "kind": read.kind,
+        "name": read.name if has_letters else read.unit,  # "$300" is named by its currency
+        "unit": read.unit,
+        "amount_minor": read.amount_minor,
+        "amount_choices": None,
+        "on_day": today,
+    }
+
+
+async def shown_holding_draft(connection: AsyncConnection, row: dict[str, Any]) -> dict[str, Any]:
+    """The card's content: the draft with the person's changes, and what it still needs."""
+    changes: dict[str, Any] = row.get("changes") or {}
+    merged: dict[str, Any] = {**row, **changes}
+    holding_id = merged.get("holding_id")
+    previous = await latest_amount(connection, uuid.UUID(str(holding_id))) if holding_id else None
+    needs = [field for field in ("kind", "amount_minor") if merged.get(field) is None]
+    return {
+        "status": "draft",
+        "draft_id": str(merged["draft_id"]),
+        "holding_id": str(holding_id) if holding_id else None,
+        "side": str(merged["side"]),
+        "kind": str(merged["kind"]) if merged.get("kind") else None,
+        "name": merged["name"],
+        "unit": merged["unit"],
+        "amount_minor": merged.get("amount_minor"),
+        "previous_amount_minor": previous,
+        "on_day": str(merged["on_day"]),
+        "needs": needs,
+    }
+
+
+async def _store(
+    connection: AsyncConnection, recorder: Recorder, row: dict[str, Any]
+) -> dict[str, Any]:
+    with recorder.step(StepKind.STORE):
+        await connection.execute(
+            holding_drafts.insert().values(
+                **row, request_id=recorder.request_id, created_at=datetime.now(UTC)
+            )
+        )
+    return await shown_holding_draft(connection, row)
+
+
+async def _matching(
+    connection: AsyncConnection, user_id: uuid.UUID, name: str
+) -> tuple[list[dict[str, Any]], int]:
+    """The open holdings with this name, and how many are open in all."""
+    owned = await open_holdings(connection, user_id)
+    return [holding for holding in owned if _same_name(holding["name"], name)], len(owned)
+
+
+async def _read(
+    connection: AsyncConnection,
+    recorder: Recorder,
+    request: HoldingDraftRequest,
+    limits: PersonLimits | None,
+) -> dict[str, Any]:
+    await assets_on_or_refuse(connection, request.admission)
+    with recorder.step(StepKind.PARSE):
+        if looks_sensitive(request.text):
+            return {"status": "sensitive_number"}  # never stored, not even as a draft
+        home = await owner_home_currency(connection, request.admission)
+        read = read_holding(request.text, home.value)
+    if read is None or read == ASK_KIND:
+        return {"status": "not_a_holding" if read is None else "ask_kind"}
+    if limits is not None:
+        await limits.admit_entry(request.admission.user_id)
+    matches, open_count = await _matching(connection, request.admission.user_id, read.name)
+    if not matches and open_count >= MAX_HOLDINGS:
+        raise RefusedError(RefusalReason.TOO_MANY_HOLDINGS)
+    today = (await owner_now(connection, request.admission.user_id)).date()
+    holding_id = matches[0]["holding_id"] if len(matches) == 1 else None
+    shown = await _store(
+        connection, recorder, _draft_row(read, request.admission, today, holding_id)
+    )
+    choices = [{"holding_id": str(match["holding_id"]), "name": match["name"]} for match in matches]
+    return {**shown, "which_holding": choices if len(matches) > 1 else []}
+
+
+async def draft_holding(
+    engine: AsyncEngine, request: HoldingDraftRequest, caller_key: str, limits: PersonLimits | None
+) -> dict[str, Any]:
+    recorder = Recorder(request.admission.user_id, None, RequestKind.HOLDING_DRAFT)
+    work = partial(_read, request=request, limits=limits)
+    return await recorded_request(engine, Gate(request.admission, caller_key), recorder, work)
+
+
+async def count_open(connection: AsyncConnection, user_id: uuid.UUID) -> int:
+    return (
+        await connection.scalar(
+            select(func.count())
+            .select_from(holdings)
+            .where(holdings.c.user_id == user_id, holdings.c.closed_on.is_(None))
+        )
+        or 0
+    )

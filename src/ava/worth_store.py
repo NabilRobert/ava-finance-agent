@@ -56,6 +56,9 @@ async def load_holdings(connection: AsyncConnection, user_id: uuid.UUID) -> list
             closed_on=row["closed_on"],
             yearly_rate_bps=row["yearly_rate_bps"],
             amounts=amounts.get(row["holding_id"], []),
+            purchase_price_minor=row["purchase_price_minor"],
+            purchase_currency=row["purchase_currency"],
+            purchase_on=row["purchase_on"],
         )
         for row in rows
     ]

@@ -11,12 +11,15 @@ they were. Without TELEGRAM_BOT_TOKEN and AVA_ADMIN_TELEGRAM_ID the alert is log
 """
 
 import math
+import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from ava.deletion import MAX_DELETIONS_PER_DAY, DeletionRun, purge_due_deletions
 from ava.deletion_list import ReapplyPlan, export_deleted, plan_reapply, reapply_deleted
 from ava.engines import make_engine
 from ava.file_store import FileStore
+from ava.holding_deletion import purge_due_holdings
 from ava.metadata.records import Owner
 from ava.retention import PurgeResult, purge_expired
 from ava.settings import AvaSettings
@@ -44,16 +47,32 @@ def _owner_url(settings: AvaSettings) -> str:
     return settings.require(settings.owner_database_url, "AVA_MIGRATOR_DATABASE_URL")
 
 
+def holdings_alert(user_id: uuid.UUID, still_due: int) -> str:
+    """Deleting someone's holdings (D57), without saying whose: the same tag as people get."""
+    tag = user_id.hex[:TAG_LENGTH]
+    text = f"🗑 Yosan deleted the holdings of a person ({tag}), as they asked."
+    if still_due:
+        text += f" {still_due} more wait for tomorrow (at most {MAX_DELETIONS_PER_DAY} a day)."
+    return text
+
+
 async def run_deletions(settings: AvaSettings, alerts: Alerts | None = None) -> DeletionRun:
+    """People past their grace first, then holdings (D57), within one cap of 2 a day."""
     sender = alerts or alerts_from(PipelineSettings())
 
     def alert(owner: Owner, still_due: int) -> None:
         sender.send(deletion_alert(owner, still_due))
 
+    def alert_holdings(user_id: uuid.UUID, still_due: int) -> None:
+        sender.send(holdings_alert(user_id, still_due))
+
     engine = make_engine(_owner_url(settings))
     try:
         files = FileStore(settings.files_dir)
-        return await purge_due_deletions(engine, datetime.now(UTC), files, alert)
+        now = datetime.now(UTC)
+        run = await purge_due_deletions(engine, now, files, alert)
+        holdings_deleted = await purge_due_holdings(engine, now, alert_holdings)
+        return replace(run, holdings_deleted=len(holdings_deleted))
     finally:
         # Even after a failure: every deletion that committed goes on the list.
         await export_deleted(engine, settings.deletion_list)

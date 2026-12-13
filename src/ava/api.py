@@ -37,6 +37,7 @@ from ava.agreement.registration import Acceptance, StaleAgreementError, person_w
 from ava.api_activity import router as activity_router
 from ava.api_agreement import router as agreement_router
 from ava.api_agreement import stale_agreement
+from ava.api_assets import router as assets_router
 from ava.api_chat import kept_answer, recall_for
 from ava.api_chat import router as chat_router
 from ava.api_currency import router as currency_router
@@ -46,6 +47,8 @@ from ava.api_entry_totals import router as entry_totals_router
 from ava.api_exports import router as exports_router
 from ava.api_feedback import router as feedback_router
 from ava.api_health import router as health_router
+from ava.api_holding_deletion import router as holding_deletion_router
+from ava.api_holdings import router as holdings_router
 from ava.api_people import admin_router
 from ava.api_people import router as people_router
 from ava.api_people_list import router as people_list_router
@@ -236,6 +239,9 @@ ROUTERS = (
     summaries_router,
     setup_router,
     feedback_router,
+    assets_router,
+    holdings_router,
+    holding_deletion_router,
 )
 
 

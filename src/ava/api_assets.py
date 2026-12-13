@@ -1,0 +1,83 @@
+"""Switching assets on and off (D51, AS16), for the bot and the web.
+
+GET  /v1/assets/notice?language=id    the current notice's version and its text
+GET  /v1/people/{user_id}/assets      whether the person has assets switched on
+POST /v1/people/{user_id}/assets      their choice: on (having seen the current notice), or off
+
+Each choice is a new feature_choices row with the notice's version, the channel and the
+time; the newest row is the setting. These are reads and settings, not requests: the
+people gates (G3, G4) apply, and nothing is recorded in the metadata. Switching off keeps
+the holdings hidden; deleting them is its own five steps (D57).
+"""
+
+import uuid
+from datetime import UTC, datetime
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from ava.agreement import Language
+from ava.api_shared import CallerKey, refusal_of, state_of
+from ava.assets_notice import NOTICE_VERSION, notice_text
+from ava.content.asset_tables import feature_choices
+from ava.gates import Admission
+from ava.metadata.vocabulary import AgreementChannel, Feature
+from ava.worth_store import is_switched_on
+
+router = APIRouter()
+STALE_NOTICE = 409
+
+
+class ChoiceBody(BaseModel):
+    is_on: bool
+    notice_version: int = Field(gt=0)
+    channel: AgreementChannel
+
+
+@router.get("/v1/assets/notice")
+async def current_notice(language: Annotated[Language, Query()] = "id") -> dict[str, object]:
+    return {"version": NOTICE_VERSION, "language": language, "text": notice_text(language)}
+
+
+@router.get("/v1/people/{user_id}/assets", response_model=None)
+async def read_choice(
+    request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
+) -> dict[str, object] | JSONResponse:
+    state = state_of(request)
+    async with state.engine.begin() as connection:
+        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
+        if refusal is not None:
+            return refusal
+        is_on = await is_switched_on(connection, user_id, Feature.ASSETS)
+    return {"is_on": is_on, "notice_version": NOTICE_VERSION}
+
+
+@router.post("/v1/people/{user_id}/assets", response_model=None)
+async def record_choice(
+    request: Request, user_id: uuid.UUID, body: ChoiceBody, caller_key: CallerKey = None
+) -> dict[str, object] | JSONResponse:
+    """Nobody switches on under a notice they weren't shown: a stale version is refused."""
+    if body.is_on and body.notice_version != NOTICE_VERSION:
+        raise HTTPException(
+            status_code=STALE_NOTICE,
+            detail=f"the assets notice is now version {NOTICE_VERSION}: show it again",
+        )
+    state = state_of(request)
+    async with state.engine.begin() as connection:
+        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
+        if refusal is not None:
+            return refusal
+        await connection.execute(
+            feature_choices.insert().values(
+                choice_id=uuid.uuid4(),
+                user_id=user_id,
+                feature=Feature.ASSETS,
+                is_on=body.is_on,
+                notice_version=body.notice_version,
+                channel=body.channel,
+                chosen_at=datetime.now(UTC),
+            )
+        )
+    return {"is_on": body.is_on, "notice_version": NOTICE_VERSION}

@@ -7,8 +7,9 @@
 #    backup was overwritten).
 # 2. The newest database dump and files archive are decrypted into a temporary folder.
 # 3. The dump is loaded into a throwaway Postgres on loopback, the files unpacked beside it.
-# 4. `ava deletions-reapply --yes` deletes whoever the backup still holds; a second look
-#    must find nobody back, or the drill fails.
+# 4. `ava deletions-reapply --yes` deletes whoever the backup still holds, and any deleted
+#    holdings it brought back; a second look, which exits 1 if anything is back, must find
+#    nothing, or the drill fails.
 # Everything is removed at the end, container and decrypted copies included.
 #
 # The backups come from a bucket, or from a folder: the Mac's pulled copies (D44), given as
@@ -96,9 +97,11 @@ reapply() {
     uv run --frozen ava deletions-reapply "$@")
 }
 reapply --yes  # a throwaway copy: nobody to check with
-second="$(reapply)"
-echo "$second"
-case "$second" in
-  *"0 came back"*) echo "restore_drill: passed" ;;
-  *) echo "restore_drill: the second re-apply still deleted someone: look at the list" >&2; exit 1 ;;
-esac
+if second="$(reapply)"; then
+  echo "$second"
+  echo "restore_drill: passed"
+else
+  echo "$second"
+  echo "restore_drill: someone, or someone's deleted holdings, came back: look at the list" >&2
+  exit 1
+fi

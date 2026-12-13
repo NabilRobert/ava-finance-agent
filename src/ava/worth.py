@@ -42,6 +42,10 @@ class Holding:
     closed_on: date | None
     yearly_rate_bps: int | None
     amounts: list[tuple[date, int]]  # (on_day, amount in minor units)
+    # What was paid, for the export only; the worth never uses it (D54).
+    purchase_price_minor: int | None = None
+    purchase_currency: str | None = None
+    purchase_on: date | None = None
 
 
 @dataclass(frozen=True)

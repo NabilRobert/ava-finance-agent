@@ -25,7 +25,7 @@ from bot.app import build_dispatcher
 from bot.people import BotContext
 from tests.ava_client import CALLER_KEY, MASTER_KEY, OPERATOR_CONTACT, OPERATOR_NAME
 from tests.conftest import Databases
-from tests.fake_telegram import FAKE_TOKEN, FakeSession, Person, texts_to
+from tests.fake_telegram import FAKE_TOKEN, FakeSession, Person, last_buttons, texts_to
 from tests.scripted_model import scripted_model, services_with
 
 ADMIN_ID = 9000
@@ -56,6 +56,7 @@ class Conversation:
     person: Person
     session: FakeSession
     databases: Databases
+    client: AvaClient  # the bot's own client, for loops that run beside polling
 
     def seen(self) -> list[str]:
         return texts_to(self.session, PERSON_ID)
@@ -84,6 +85,12 @@ class Conversation:
             if is_set_up:
                 await finish_setup(connection, user_id, SetupChoices(), datetime.now(UTC))
 
+    async def agree_and_approve(self) -> None:
+        """/start, "I agree", then approved and set up: a person ready to use the bot."""
+        await self.person.say("/start")
+        await self.person.tap(last_buttons(self.session)[0])
+        await self.approve()
+
     async def count(self, table: Any) -> int:
         async with self.databases.owner.connect() as connection:
             return await connection.scalar(select(func.count()).select_from(table)) or 0
@@ -94,6 +101,7 @@ async def talk_to_bot(
     databases: Databases,
     files_dir: Path,
     operator: tuple[str | None, str | None] = (OPERATOR_NAME, OPERATOR_CONTACT),
+    assets_open: bool = False,
 ) -> AsyncGenerator[Conversation]:
     settings = AvaSettings(
         caller_key=CALLER_KEY,
@@ -106,8 +114,10 @@ async def talk_to_bot(
     ava = create_app(settings, databases.app, services)
     transport = httpx.ASGITransport(app=ava)
     async with httpx.AsyncClient(transport=transport, base_url="http://ava") as http:
-        context = BotContext(AvaClient(http, CALLER_KEY), admin_telegram_id=ADMIN_ID)
+        context = BotContext(
+            AvaClient(http, CALLER_KEY), admin_telegram_id=ADMIN_ID, assets_open=assets_open
+        )
         session = FakeSession()
         bot = Bot(FAKE_TOKEN, session=session)
         person = Person(build_dispatcher(context), bot, PERSON_ID, "Tester")
-        yield Conversation(person, session, databases)
+        yield Conversation(person, session, databases, context.client)

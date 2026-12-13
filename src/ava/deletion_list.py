@@ -7,7 +7,9 @@ never heard of their deletion. So the ids are also copied to a file the backups 
 touch, and from there to the backup bucket (ops/backup/export_deletions.sh), since losing
 the server is the likeliest reason to restore. After any restore, `ava deletions-reapply`
 shows who on the list came back, and deletes them again once confirmed with `--yes`.
-The file holds owner kinds and ids, nothing else.
+The file holds owner kinds and ids, nothing else. Deleting someone's holdings but not them
+(D57) adds a `holdings:<user id>:<when>` line: a restore brings back holdings made before
+that time, which `deletions-reapply` deletes again; ones added since stay.
 
 A deletion made after the last copy and before a restore is the one gap: copy often.
 """
@@ -15,14 +17,15 @@ A deletion made after the last copy and before a restore is the one gap: copy of
 import os
 import re
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Final
 
-from sqlalchemy import exists, select
+from sqlalchemy import delete, exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
+from ava.content.asset_tables import holding_deletions, holdings
 from ava.content.tables import businesses, pending_deletions, users
 from ava.deletion import delete_owner_now
 from ava.file_store import FileStore
@@ -31,9 +34,9 @@ from ava.metadata.tables import deletions
 from ava.metadata.vocabulary import OwnerKind
 
 LIST_FILE_MODE: Final = 0o640  # the owner account copies it off through the folder's group
-LINE = re.compile(
-    r"^(user|business):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
-)
+_UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+LINE = re.compile(rf"^(user|business):({_UUID})$")
+HOLDINGS_LINE = re.compile(rf"^holdings:({_UUID}):(\d{{4}}-\d\d-\d\dT[0-9:.]+\+00:00)$")
 
 
 class DeletionListError(Exception):
@@ -48,7 +51,7 @@ def _listed_lines(path: Path) -> set[str]:
         entry = line.strip()
         if not entry:
             continue
-        if LINE.match(entry) is None:
+        if LINE.match(entry) is None and HOLDINGS_LINE.match(entry) is None:
             raise DeletionListError(f"{path} line {number} isn't an owner: fix or remove it")
         lines.add(entry)
     return lines
@@ -57,7 +60,7 @@ def _listed_lines(path: Path) -> set[str]:
 def read_deleted(path: Path) -> list[Owner]:
     """The listed owners, sorted, each once; none when there's no list yet."""
     owners: list[Owner] = []
-    for entry in sorted(_listed_lines(path)):
+    for entry in sorted(line for line in _listed_lines(path) if LINE.match(line)):
         kind, owner_id = entry.split(":", 1)
         owners.append(Owner(kind=OwnerKind(kind), owner_id=uuid.UUID(owner_id)))
     return owners
@@ -74,11 +77,31 @@ def _write(path: Path, lines: set[str]) -> None:
     partial.replace(path)
 
 
+def read_holding_deletions(path: Path) -> list[tuple[uuid.UUID, datetime]]:
+    """Each person whose holdings were deleted, and when, from the `holdings:` lines."""
+    found: list[tuple[uuid.UUID, datetime]] = []
+    for entry in sorted(_listed_lines(path)):
+        match = HOLDINGS_LINE.match(entry)
+        if match is not None:
+            found.append((uuid.UUID(match[1]), datetime.fromisoformat(match[2])))
+    return found
+
+
 async def export_deleted(owner_engine: AsyncEngine, path: Path) -> int:
-    """Adds the database's deleted owners to the file, keeping any already there."""
+    """Adds the database's deleted owners and deleted holdings to the file, keeping any
+    already there."""
     async with owner_engine.connect() as connection:
         rows = await connection.execute(select(deletions.c.owner_kind, deletions.c.owner_id))
         in_database = {f"{kind}:{owner_id}" for kind, owner_id in rows.all()}
+        holdings_rows = await connection.execute(
+            select(holding_deletions.c.user_id, holding_deletions.c.deleted_at).where(
+                holding_deletions.c.deleted_at.is_not(None)
+            )
+        )
+        in_database |= {
+            f"holdings:{user_id}:{deleted_at.astimezone(UTC).isoformat()}"
+            for user_id, deleted_at in holdings_rows.all()
+        }
     lines = _listed_lines(path) | in_database
     _write(path, lines)
     return len(lines)
@@ -92,6 +115,15 @@ class ReapplyPlan:
     # pending there. A genuine one whose request came after the backup looks like this;
     # so does an id planted in the list by whoever took over the server. Check first.
     unexpected: list[Owner]
+    # People whose holdings were deleted and are back: (person, deleted at) (D57).
+    restored_holdings: list[tuple[uuid.UUID, datetime]] = field(
+        default_factory=list[tuple[uuid.UUID, datetime]]
+    )
+
+    @property
+    def is_anything_back(self) -> bool:
+        """Someone, or someone's deleted holdings: what a restore must not keep."""
+        return bool(self.restored or self.restored_holdings)
 
 
 def _principal_exists(owner: Owner) -> Any:
@@ -132,7 +164,12 @@ async def plan_reapply(owner_engine: AsyncEngine, path: Path) -> ReapplyPlan:
             restored.append(owner)
             if await _is_unexpected(connection, owner):
                 unexpected.append(owner)
-    return ReapplyPlan(len(owners), restored, unexpected)
+        restored_holdings = [
+            (user_id, deleted_at)
+            for user_id, deleted_at in read_holding_deletions(path)
+            if await connection.scalar(select(exists().where(*_made_before(user_id, deleted_at))))
+        ]
+    return ReapplyPlan(len(owners), restored, unexpected, restored_holdings)
 
 
 async def reapply_deleted(owner_engine: AsyncEngine, plan: ReapplyPlan, files: FileStore) -> int:
@@ -141,4 +178,12 @@ async def reapply_deleted(owner_engine: AsyncEngine, plan: ReapplyPlan, files: F
     it confirmed the plan (`ava deletions-reapply --yes`)."""
     for owner in plan.restored:
         await delete_owner_now(owner_engine, owner, datetime.now(UTC), files)
-    return len(plan.restored)
+    for user_id, deleted_at in plan.restored_holdings:  # amounts go with their holdings
+        async with owner_engine.begin() as connection:
+            await connection.execute(delete(holdings).where(*_made_before(user_id, deleted_at)))
+    return len(plan.restored) + len(plan.restored_holdings)
+
+
+def _made_before(user_id: uuid.UUID, deleted_at: datetime) -> list[Any]:
+    """A person's holdings made before their holdings were deleted: back from a restore."""
+    return [holdings.c.user_id == user_id, holdings.c.created_at <= deleted_at]

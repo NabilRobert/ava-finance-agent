@@ -1,0 +1,233 @@
+"""Assets on Telegram (D51, D55, D58): `/aset`, the switch, and holding drafts.
+
+- `/aset` with assets off shows the notice and the switch; with them on, the total and its
+  lines, worked out by Yosan.
+- A message that reads as a holding (the same rules Yosan uses, src/ava/parsing/holdings.py)
+  becomes a holding draft, for people with assets on: `offer_holding` is asked first by
+  bot/handlers.py's on_text, and says False for everything else, which goes on as an entry
+  or a question as before. "beli emas 2jt" asks: spending, or a holding?
+- The card's buttons: ✅ saves, 🏷️ picks the kind, ❌ drops it; several holdings with the
+  name ask which one.
+"""
+
+import uuid
+from typing import Any
+
+from aiogram import Router
+from aiogram.filters import Command
+from aiogram.types import CallbackQuery, Message
+
+from ava.parsing.holdings import ASK_KIND, read_holding
+from ava_client.holdings import Holdings
+from bot import replies
+from bot.approval import Tapped, approved_router
+from bot.asset_button_data import (
+    DropHolding,
+    PickHolding,
+    PickKind,
+    SaveHolding,
+    ShowKinds,
+    SpendOrHold,
+    SwitchAssets,
+)
+from bot.asset_cards import (
+    card_buttons,
+    holding_card,
+    kind_buttons,
+    notice_message,
+    spend_or_hold_buttons,
+    switch_buttons,
+    which_buttons,
+    worth_message,
+)
+from bot.asset_lines import AssetLines, asset_lines_for
+from bot.cell import sendable
+from bot.holding_deletion import holding_deletion_router, switch_off_buttons
+from bot.holding_deletion_lines import deletion_lines_for
+from bot.language import language_of
+from bot.people import BotContext
+
+MAX_WAITING = 200  # messages kept for "spending or holding?"; the oldest go first
+
+
+async def on_aset(message: Message, context: BotContext, user_id: str) -> None:
+    """Silent, like an unknown command, until assets open (BOT_ASSETS_OPEN)."""
+    if not context.assets_open:
+        return
+    holdings = Holdings(context.client)
+    lines = asset_lines_for(message.from_user)
+    if not await holdings.is_on(user_id):
+        notice = await holdings.notice(language_of(message.from_user))
+        buttons = switch_buttons(int(notice["version"]), lines)
+        await message.answer(reply_markup=buttons, **sendable(notice_message(str(notice["text"]))))
+        return
+    worth = worth_message(await holdings.worth(user_id), lines)
+    off = switch_off_buttons(deletion_lines_for(message.from_user))
+    await message.answer(reply_markup=off, **sendable(worth))
+
+
+async def on_switch(
+    callback: CallbackQuery, context: BotContext, callback_data: SwitchAssets, tapped: Tapped
+) -> None:
+    lines = asset_lines_for(callback.from_user)
+    if callback_data.is_on:
+        await Holdings(context.client).switch(tapped.user_id, True, callback_data.notice_version)
+    await tapped.shown.edit_text(lines.switched_on if callback_data.is_on else lines.not_now_reply)
+    await callback.answer()
+
+
+async def _show_draft(
+    message: Message, context: BotContext, draft: dict[str, Any], lines: AssetLines
+) -> None:
+    choices: list[dict[str, str]] = draft.get("which_holding") or []
+    draft_id = uuid.UUID(str(draft["draft_id"]))
+    if choices:
+        context.holding_choices[str(draft_id)] = [choice["holding_id"] for choice in choices]
+        names = [choice["name"] for choice in choices]
+        await message.answer(lines.which_holding, reply_markup=which_buttons(draft_id, names))
+        return
+    await message.answer(
+        reply_markup=card_buttons(draft, lines), **sendable(holding_card(draft, lines))
+    )
+
+
+async def _reply(message: Message, context: BotContext, draft: dict[str, Any]) -> bool:
+    """Shows the draft, or says why there is none; False when it's no holding after all."""
+    lines = asset_lines_for(message.from_user)
+    status, reason = draft.get("status"), draft.get("reason")
+    if status == "draft":
+        await _show_draft(message, context, draft, lines)
+    elif status == "sensitive_number":
+        await message.answer(replies.lines_for(message.from_user).sensitive)
+    elif reason == "too_many_holdings":
+        await message.answer(lines.too_many)
+    elif reason == "rate_limited":
+        await message.answer(replies.lines_for(message.from_user).slow_down)
+    else:
+        return False  # not a holding, or assets off: an entry or a question, as before
+    return True
+
+
+def _keep_waiting(context: BotContext, text: str) -> str:
+    token = uuid.uuid4().hex[:12]
+    context.waiting_texts[token] = text
+    while len(context.waiting_texts) > MAX_WAITING:
+        context.waiting_texts.pop(next(iter(context.waiting_texts)))
+    return token
+
+
+async def offer_holding(message: Message, context: BotContext, user_id: str, text: str) -> bool:
+    """True when the message became a holding draft (or the spending-or-holding question)."""
+    read = read_holding(text)
+    if read is None or not await Holdings(context.client).is_on(user_id):
+        return False
+    if read == ASK_KIND:
+        lines = asset_lines_for(message.from_user)
+        buttons = spend_or_hold_buttons(_keep_waiting(context, text), lines)
+        await message.answer(lines.spend_or_hold, reply_markup=buttons)
+        return True
+    return await _reply(message, context, await Holdings(context.client).draft(user_id, text))
+
+
+async def on_spend_or_hold(
+    callback: CallbackQuery, context: BotContext, callback_data: SpendOrHold, tapped: Tapped
+) -> None:
+    from bot.handlers import entry_from_text  # here, not at the top: handlers imports this module
+
+    text = context.waiting_texts.pop(callback_data.token, None)
+    await callback.answer()
+    if text is None:
+        await tapped.shown.edit_text(asset_lines_for(callback.from_user).gone)
+        return
+    await tapped.shown.delete()
+    if callback_data.is_holding:  # "aset" first: always a holding (D55)
+        await _reply(
+            tapped.shown,
+            context,
+            await Holdings(context.client).draft(tapped.user_id, f"aset {text}"),
+        )
+    else:
+        await entry_from_text(tapped.shown, context, tapped.user_id, text)
+
+
+async def _edit_card(tapped: Tapped, draft: dict[str, Any], lines: AssetLines) -> None:
+    if draft.get("status") != "draft":
+        await tapped.shown.edit_text(lines.gone)
+        return
+    await tapped.shown.edit_text(
+        reply_markup=card_buttons(draft, lines), **sendable(holding_card(draft, lines))
+    )
+
+
+async def on_save(
+    callback: CallbackQuery, context: BotContext, callback_data: SaveHolding, tapped: Tapped
+) -> None:
+    lines = asset_lines_for(callback.from_user)
+    saved = await Holdings(context.client).confirm(tapped.user_id, str(callback_data.draft_id))
+    if saved.get("status") == "saved":
+        await tapped.shown.edit_text(f"{lines.saved}\n{tapped.shown.text or ''}")
+    elif saved.get("reason") == "too_many_holdings":
+        await tapped.shown.edit_text(lines.too_many)
+    else:
+        await tapped.shown.edit_text(lines.gone)
+    await callback.answer()
+
+
+async def on_show_kinds(callback: CallbackQuery, callback_data: ShowKinds, tapped: Tapped) -> None:
+    lines = asset_lines_for(callback.from_user)
+    await tapped.shown.edit_reply_markup(reply_markup=kind_buttons(callback_data.draft_id, lines))
+    await callback.answer()
+
+
+async def on_pick_kind(
+    callback: CallbackQuery, context: BotContext, callback_data: PickKind, tapped: Tapped
+) -> None:
+    draft_id = str(callback_data.draft_id)
+    draft = await Holdings(context.client).change(tapped.user_id, draft_id, kind=callback_data.kind)
+    await _edit_card(tapped, {"status": "draft", **draft}, asset_lines_for(callback.from_user))
+    await callback.answer()
+
+
+async def on_pick_holding(
+    callback: CallbackQuery, context: BotContext, callback_data: PickHolding, tapped: Tapped
+) -> None:
+    draft_id = str(callback_data.draft_id)
+    choices = context.holding_choices.pop(draft_id, [])
+    lines = asset_lines_for(callback.from_user)
+    if callback_data.index >= len(choices):
+        await tapped.shown.edit_text(lines.gone)
+    else:
+        holding_id = choices[callback_data.index]
+        draft = await Holdings(context.client).change(
+            tapped.user_id, draft_id, holding_id=holding_id
+        )
+        await _edit_card(tapped, {"status": "draft", **draft}, lines)
+    await callback.answer()
+
+
+async def on_drop(
+    callback: CallbackQuery, context: BotContext, callback_data: DropHolding, tapped: Tapped
+) -> None:
+    lines = asset_lines_for(callback.from_user)
+    dropped = await Holdings(context.client).discard(tapped.user_id, str(callback_data.draft_id))
+    await tapped.shown.edit_text(
+        lines.dropped if dropped.get("status") == "discarded" else lines.gone
+    )
+    await callback.answer()
+
+
+def assets_router() -> Router:
+    """A fresh router each time: aiogram attaches a router to one dispatcher only."""
+    router = Router()
+    approved = approved_router("approved assets")
+    approved.message(Command("aset"))(on_aset)
+    approved.callback_query(SwitchAssets.filter())(on_switch)
+    approved.callback_query(SpendOrHold.filter())(on_spend_or_hold)
+    approved.callback_query(SaveHolding.filter())(on_save)
+    approved.callback_query(ShowKinds.filter())(on_show_kinds)
+    approved.callback_query(PickKind.filter())(on_pick_kind)
+    approved.callback_query(PickHolding.filter())(on_pick_holding)
+    approved.callback_query(DropHolding.filter())(on_drop)
+    router.include_router(approved)
+    router.include_router(holding_deletion_router())
+    return router

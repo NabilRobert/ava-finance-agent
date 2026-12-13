@@ -1,0 +1,76 @@
+{"text": "emas 10 gram", "outcome": "holding", "side": "owned", "kind": "gold", "unit": "XAU", "amount": 10000}
+{"text": "emas 5,5 gram", "outcome": "holding", "side": "owned", "kind": "gold", "unit": "XAU", "amount": 5500}
+{"text": "logam mulia 25 gr", "outcome": "holding", "side": "owned", "kind": "gold", "unit": "XAU", "amount": 25000}
+{"text": "emas antam 2g", "outcome": "holding", "side": "owned", "kind": "gold", "unit": "XAU", "amount": 2000}
+{"text": "aset emas 100 gram", "outcome": "holding", "side": "owned", "kind": "gold", "unit": "XAU", "amount": 100000}
+{"text": "perak 1 kg", "outcome": "holding", "side": "owned", "kind": "silver", "unit": "XAG", "amount": 1000000}
+{"text": "perak 250 gram", "outcome": "holding", "side": "owned", "kind": "silver", "unit": "XAG", "amount": 250000}
+{"text": "emas 2jt", "outcome": "holding", "side": "owned", "kind": "gold", "unit": "XAU", "amount": null, "note": "gold is counted in grams; Yosan asks for them"}
+{"text": "500 dolar", "outcome": "holding", "side": "owned", "kind": "foreign_currency", "unit": "USD", "amount": 50000}
+{"text": "dolar 120,50", "outcome": "holding", "side": "owned", "kind": "foreign_currency", "unit": "USD", "amount": 12050}
+{"text": "$300", "outcome": "holding", "side": "owned", "kind": "foreign_currency", "unit": "USD", "amount": 30000}
+{"text": "usd 1000", "outcome": "holding", "side": "owned", "kind": "foreign_currency", "unit": "USD", "amount": 100000}
+{"text": "sgd 50", "outcome": "holding", "side": "owned", "kind": "foreign_currency", "unit": "SGD", "amount": 5000}
+{"text": "ringgit 200", "outcome": "holding", "side": "owned", "kind": "foreign_currency", "unit": "MYR", "amount": 20000}
+{"text": "riyal 1500", "outcome": "holding", "side": "owned", "kind": "foreign_currency", "unit": "SAR", "amount": 150000}
+{"text": "euro 75", "outcome": "holding", "side": "owned", "kind": "foreign_currency", "unit": "EUR", "amount": 7500}
+{"text": "aset yen 50000", "outcome": "holding", "side": "owned", "kind": "foreign_currency", "unit": "JPY", "amount": 50000}
+{"text": "hutang 2jt", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "IDR", "amount": 2000000}
+{"text": "utang ke budi 500rb", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "IDR", "amount": 500000}
+{"text": "pinjaman bank 50jt", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "IDR", "amount": 50000000}
+{"text": "sisa kpr 350jt", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "IDR", "amount": 350000000}
+{"text": "paylater 1,2jt", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "IDR", "amount": 1200000}
+{"text": "piutang andi 750rb", "outcome": "holding", "side": "owned", "kind": "owed_to_me", "unit": "IDR", "amount": 750000}
+{"text": "tanah 300jt", "outcome": "holding", "side": "owned", "kind": "property", "unit": "IDR", "amount": 300000000}
+{"text": "rumah 1,5m", "outcome": "holding", "side": "owned", "kind": "property", "unit": "IDR", "amount": 1500000000}
+{"text": "apartemen 800jt", "outcome": "holding", "side": "owned", "kind": "property", "unit": "IDR", "amount": 800000000}
+{"text": "mobil 150jt", "outcome": "holding", "side": "owned", "kind": "vehicle", "unit": "IDR", "amount": 150000000}
+{"text": "motor 12jt", "outcome": "holding", "side": "owned", "kind": "vehicle", "unit": "IDR", "amount": 12000000}
+{"text": "tabungan 25jt", "outcome": "holding", "side": "owned", "kind": "savings", "unit": "IDR", "amount": 25000000}
+{"text": "deposito 100jt", "outcome": "holding", "side": "owned", "kind": "savings", "unit": "IDR", "amount": 100000000}
+{"text": "saldo bca 5jt", "outcome": "holding", "side": "owned", "kind": "savings", "unit": "IDR", "amount": 5000000}
+{"text": "saldo gopay 250rb", "outcome": "holding", "side": "owned", "kind": "e_wallet", "unit": "IDR", "amount": 250000}
+{"text": "saldo ovo 80rb", "outcome": "holding", "side": "owned", "kind": "e_wallet", "unit": "IDR", "amount": 80000}
+{"text": "punya tanah", "outcome": "holding", "side": "owned", "kind": "property", "unit": "IDR", "amount": null}
+{"text": "punya 10jt", "outcome": "holding", "side": "owned", "kind": null, "unit": "IDR", "amount": 10000000, "note": "no kind in the words: picked from buttons"}
+{"text": "aset lukisan 20jt", "outcome": "holding", "side": "owned", "kind": null, "unit": "IDR", "amount": 20000000}
+{"text": "aset 5jt", "outcome": "holding", "side": "owned", "kind": null, "unit": "IDR", "amount": 5000000}
+{"text": "beli emas 2jt", "outcome": "ask_kind", "note": "spending 2jt, or gold bought: the person picks"}
+{"text": "beli dolar 1jt", "outcome": "ask_kind"}
+{"text": "beli motor 15jt", "outcome": "ask_kind"}
+{"text": "jual emas 3jt", "outcome": "ask_kind"}
+{"text": "bayar cicilan motor 1jt", "outcome": "not_holding", "note": "paying an installment is spending"}
+{"text": "bayar hutang 500rb", "outcome": "not_holding"}
+{"text": "makan 25rb", "outcome": "not_holding"}
+{"text": "kopi susu 18rb", "outcome": "not_holding"}
+{"text": "bensin motor 30rb", "outcome": "not_holding", "note": "petrol for the motorbike is spending"}
+{"text": "servis mobil 450rb", "outcome": "not_holding"}
+{"text": "topup gopay 100rb", "outcome": "not_holding"}
+{"text": "gaji 8jt", "outcome": "not_holding"}
+{"text": "halo", "outcome": "not_holding"}
+{"text": "berapa pengeluaranku bulan ini?", "outcome": "not_holding"}
+{"text": "parkir mobil 5rb", "outcome": "not_holding"}
+{"text": "gold 20 gram", "outcome": "holding", "side": "owned", "kind": "gold", "unit": "XAU", "amount": 20000}
+{"text": "silver 500g", "outcome": "holding", "side": "owned", "kind": "silver", "unit": "XAG", "amount": 500000}
+{"text": "debt 3jt", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "IDR", "amount": 3000000}
+{"text": "car loan 90jt", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "IDR", "amount": 90000000}
+{"text": "savings 40jt", "outcome": "holding", "side": "owned", "kind": "savings", "unit": "IDR", "amount": 40000000}
+{"text": "land 500jt", "outcome": "holding", "side": "owned", "kind": "property", "unit": "IDR", "amount": 500000000}
+{"text": "500 dollars", "outcome": "holding", "side": "owned", "kind": "foreign_currency", "unit": "USD", "amount": 50000}
+{"text": "金 10グラム", "outcome": "holding", "side": "owned", "kind": "gold", "unit": "XAU", "amount": 10000}
+{"text": "銀 100g", "outcome": "holding", "side": "owned", "kind": "silver", "unit": "XAG", "amount": 100000}
+{"text": "借金 ¥500000", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "JPY", "amount": 500000}
+{"text": "貯金 ¥1200000", "outcome": "holding", "side": "owned", "kind": "savings", "unit": "JPY", "amount": 1200000}
+{"text": "ドル 300", "outcome": "holding", "side": "owned", "kind": "foreign_currency", "unit": "USD", "amount": 30000}
+{"text": "ランチ ¥1200", "outcome": "not_holding"}
+{"text": "emas", "outcome": "holding", "side": "owned", "kind": "gold", "unit": "XAU", "amount": null}
+{"text": "hutang", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "IDR", "amount": null}
+{"text": "dipinjam rina 300rb", "outcome": "holding", "side": "owned", "kind": "owed_to_me", "unit": "IDR", "amount": 300000}
+{"text": "cicilan hp 4jt", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "IDR", "amount": 4000000, "note": "what's left to pay on the phone"}
+{"text": "kredit mobil 120jt", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "IDR", "amount": 120000000}
+{"text": "dana darurat 10jt", "outcome": "holding", "side": "owned", "kind": "savings", "unit": "IDR", "amount": 10000000, "note": "an emergency fund, not the Dana wallet"}
+{"text": "harga emas hari ini?", "outcome": "not_holding", "note": "a question, for Ask"}
+{"text": "tabungan emas 5 gram", "outcome": "holding", "side": "owned", "kind": "gold", "unit": "XAU", "amount": 5000}
+{"text": "dolar singapura 200", "outcome": "holding", "side": "owned", "kind": "foreign_currency", "unit": "SGD", "amount": 20000}
+{"text": "hutang 500 dolar", "outcome": "holding", "side": "owed", "kind": "loan", "unit": "USD", "amount": 50000}
+{"text": "$1,500.50", "outcome": "holding", "side": "owned", "kind": "foreign_currency", "unit": "USD", "amount": 150050}

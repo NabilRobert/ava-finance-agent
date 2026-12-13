@@ -71,6 +71,7 @@ def purge_deletions() -> None:
     """Deletes owners past their grace period, at most 2 a day, alerting on each (owner login)."""
     run = asyncio.run(run_deletions(AvaSettings()))
     typer.echo(f"deleted {len(run.deleted)} owners; {run.still_due} wait for the next day")
+    typer.echo(f"deleted the holdings of {run.holdings_deleted} people (D57)")
 
 
 @app.command()
@@ -92,10 +93,11 @@ def deletions_reapply(
     """After restoring a backup: deletes again every owner on the deletion list (owner login)."""
     plan, deleted = asyncio.run(run_reapply(AvaSettings(), is_confirmed=yes))
     typer.echo(f"{plan.listed} owners on the list; {len(plan.restored)} came back")
+    typer.echo(f"{len(plan.restored_holdings)} people's deleted holdings came back")
     for owner in plan.unexpected:
         tag = owner.owner_id.hex[:TAG_LENGTH]
         typer.echo(f"  check {owner.kind} {tag}: alive, with no deletion pending")
-    if plan.restored and not yes:
+    if plan.is_anything_back and not yes:
         typer.echo("nothing deleted: check the list, then run again with --yes", err=True)
         raise typer.Exit(code=1)
     typer.echo(f"{deleted} deleted again")

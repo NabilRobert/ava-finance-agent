@@ -1,0 +1,174 @@
+"""How assets look on Telegram (D58): `/aset`'s total and lines, the notice, and a holding
+draft's card with its buttons. The numbers come worked out from Yosan (the worth function,
+D54); nothing here adds anything up.
+"""
+
+import uuid
+from decimal import Decimal
+from typing import Any
+
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.utils.formatting import Bold, Italic, Pre, Text
+
+from ava.asset_units import CURRENCY_DIGITS, METALS, MILLIGRAMS_PER_GRAM
+from bot.asset_button_data import (
+    DropHolding,
+    PickHolding,
+    PickKind,
+    SaveHolding,
+    ShowKinds,
+    SpendOrHold,
+    SwitchAssets,
+)
+from bot.asset_lines import AssetLines
+from bot.cell import box
+from bot.figures import laid_out
+from bot.replies import money
+
+KINDS_PER_ROW = 2
+BASIS_POINTS_PER_PERCENT = 100
+
+
+def own_amount(amount_minor: int, unit: str) -> str:
+    """A holding's own amount: "10 g", "USD 500.50", "Rp300.000.000"."""
+    if unit in METALS:
+        grams = (Decimal(amount_minor) / MILLIGRAMS_PER_GRAM).normalize()
+        return f"{grams:f} g"
+    if CURRENCY_DIGITS.get(unit, 0) == 0:
+        return money(amount_minor, unit)
+    return f"{unit} {Decimal(amount_minor).scaleb(-CURRENCY_DIGITS[unit]):,.2f}"
+
+
+def _line_marks(line: dict[str, Any], lines: AssetLines) -> str:
+    marks: list[str] = []
+    if line["value"] is None:
+        marks.append(lines.no_price)
+    if line["is_estimate"] and line["yearly_rate_bps"] is not None:
+        rate = Decimal(line["yearly_rate_bps"]) / BASIS_POINTS_PER_PERCENT
+        marks.append(lines.estimate.format(rate=f"{rate:+g}"))
+    if line["is_stale"] and line["price_at"]:
+        marks.append(lines.stale.format(days="3+"))
+    return f" ({'; '.join(marks)})" if marks else ""
+
+
+def worth_message(worth: dict[str, Any], lines: AssetLines) -> Text:
+    home = str(worth["home_currency"])
+    if not worth["lines"]:
+        return Text(lines.nothing_yet)
+    totals = [
+        [lines.owned, money(int(worth["owned"]), home)],
+        [lines.owed, money(int(worth["owed"]), home)],
+        [lines.net, money(int(worth["net"]), home)],
+    ]
+    rows = [
+        [str(line["name"]), own_amount(int(line["amount_minor"]), str(line["unit"])),
+         money(int(line["value"]), home) if line["value"] is not None else "—"]
+        for line in worth["lines"]
+    ]  # fmt: skip
+    marked = [
+        f"{line['name']}{_line_marks(line, lines)}"
+        for line in worth["lines"]
+        if _line_marks(line, lines)
+    ]
+    parts: list[Text | str] = [Bold(lines.title), "\n", Pre(box([laid_out(totals, None)])), "\n"]
+    parts += [Pre(box([laid_out(rows, None)]))]
+    if marked:
+        parts += ["\n", Italic("\n".join(marked))]
+    if worth["excluded"]:
+        parts += ["\n", lines.excluded.format(count=worth["excluded"])]
+    return Text(*parts, "\n", lines.price_credit)
+
+
+def notice_message(markdown: str) -> Text:
+    """The notice's Markdown as Telegram text: headings bold, paragraphs as written."""
+    parts: list[Text | str] = []
+    for paragraph in markdown.strip().split("\n\n"):
+        heading = paragraph.lstrip("#").strip()
+        parts += [Bold(heading) if paragraph.startswith("#") else paragraph, "\n\n"]
+    return Text(*parts[:-1])
+
+
+def switch_buttons(notice_version: int, lines: AssetLines) -> InlineKeyboardMarkup:
+    on = SwitchAssets(is_on=True, notice_version=notice_version).pack()
+    off = SwitchAssets(is_on=False, notice_version=notice_version).pack()
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[
+            InlineKeyboardButton(text=lines.switch_on, callback_data=on),
+            InlineKeyboardButton(text=lines.not_now, callback_data=off),
+        ]]
+    )  # fmt: skip
+
+
+def holding_card(draft: dict[str, Any], lines: AssetLines) -> Text:
+    """The draft as it would be saved: an update shows old → new."""
+    if "amount_minor" in draft["needs"]:
+        return Text(lines.needs_amount)
+    unit = str(draft["unit"])
+    amount = own_amount(int(draft["amount_minor"]), unit)
+    previous = draft.get("previous_amount_minor")
+    if previous is not None:
+        amount = f"{own_amount(int(previous), unit)} → {amount}"
+        question = lines.update_question.format(name=draft["name"])
+    else:
+        question = lines.save_question
+    kind = lines.kinds.get(str(draft["kind"]), "?") if draft["kind"] else "?"
+    row = [[str(draft["name"]), amount]]
+    return Text(Bold(question), "\n", Pre(box([[*laid_out(row, None), kind]])))
+
+
+def card_buttons(draft: dict[str, Any], lines: AssetLines) -> InlineKeyboardMarkup:
+    draft_id = uuid.UUID(str(draft["draft_id"]))
+    row = [
+        InlineKeyboardButton(
+            text=lines.kind_button, callback_data=ShowKinds(draft_id=draft_id).pack()
+        )
+    ]
+    if not draft["needs"]:
+        row.insert(
+            0,
+            InlineKeyboardButton(
+                text=lines.save_button, callback_data=SaveHolding(draft_id=draft_id).pack()
+            ),
+        )
+    row.append(
+        InlineKeyboardButton(
+            text=lines.drop_button, callback_data=DropHolding(draft_id=draft_id).pack()
+        )
+    )
+    return InlineKeyboardMarkup(inline_keyboard=[row])
+
+
+def kind_buttons(draft_id: uuid.UUID, lines: AssetLines) -> InlineKeyboardMarkup:
+    buttons = [
+        InlineKeyboardButton(
+            text=label, callback_data=PickKind(draft_id=draft_id, kind=kind).pack()
+        )
+        for kind, label in lines.kinds.items()
+    ]
+    rows = [
+        buttons[start : start + KINDS_PER_ROW] for start in range(0, len(buttons), KINDS_PER_ROW)
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def which_buttons(draft_id: uuid.UUID, names: list[str]) -> InlineKeyboardMarkup:
+    rows = [
+        [
+            InlineKeyboardButton(
+                text=name, callback_data=PickHolding(draft_id=draft_id, index=index).pack()
+            )
+        ]  # type: ignore[arg-type]
+        for index, name in enumerate(names)
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def spend_or_hold_buttons(token: str, lines: AssetLines) -> InlineKeyboardMarkup:
+    spend = SpendOrHold(token=token, is_holding=False).pack()
+    hold = SpendOrHold(token=token, is_holding=True).pack()
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[
+            InlineKeyboardButton(text=lines.spending_button, callback_data=spend),
+            InlineKeyboardButton(text=lines.holding_button, callback_data=hold),
+        ]]
+    )  # fmt: skip

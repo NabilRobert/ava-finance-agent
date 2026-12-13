@@ -203,6 +203,7 @@ def test_the_bot_holds_no_model_or_database_keys() -> None:
         "ava_url",
         "caller_key",
         "web_url",  # an address for /web's link, not a secret
+        "assets_open",  # the release switch for /aset (BOT_ASSETS_OPEN), not a secret
     }
 
 

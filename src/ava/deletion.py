@@ -146,6 +146,7 @@ async def _delete_content(connection: AsyncConnection, owner: Owner) -> list[uui
 class DeletionRun:
     deleted: list[Owner]
     still_due: int  # owners past their grace period, left for the next day by the cap
+    holdings_deleted: int = 0  # people whose holdings alone went the same run (D57)
 
 
 async def _deleted_today(connection: AsyncConnection, now: datetime) -> int:

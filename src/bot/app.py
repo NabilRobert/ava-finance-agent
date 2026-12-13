@@ -15,8 +15,9 @@ from aiogram.fsm.storage.memory import MemoryStorage
 
 from ava.telemetry import configure_tracing, inject_trace_context
 from ava_client import AvaClient
-from bot import buttons, handlers, replies
+from bot import assets, buttons, handlers, replies
 from bot.daily_summary import run_daily_summaries
+from bot.holding_deletion import run_holding_reminders
 from bot.people import BotContext
 from bot.reply_limit import ReplyLimit
 from bot.settings import BotSettings
@@ -46,7 +47,9 @@ async def publish_commands(bot: Bot) -> None:
 def build_dispatcher(context: BotContext) -> Dispatcher:
     """Buttons first: a corrected amount must reach its handler before the plain-text one."""
     dispatcher = Dispatcher(storage=MemoryStorage())
-    dispatcher.include_routers(buttons.buttons_router(), handlers.messages_router())
+    dispatcher.include_routers(
+        buttons.buttons_router(), assets.assets_router(), handlers.messages_router()
+    )
     dispatcher["context"] = context
     instrument_dispatcher(dispatcher)
     return dispatcher
@@ -67,17 +70,22 @@ async def _run(settings: BotSettings) -> None:
         event_hooks={"request": [inject_trace_context]},
     ) as http:
         context = BotContext(
-            AvaClient(http, caller_key), settings.admin_telegram_id, web_url=settings.web_url
+            AvaClient(http, caller_key),
+            settings.admin_telegram_id,
+            web_url=settings.web_url,
+            assets_open=settings.assets_open,
         )
         bot = Bot(token)
         bot.session.middleware(ReplyLimit())  # at most 20 new messages a minute (D38)
         summaries = asyncio.create_task(run_daily_summaries(bot, context.client))  # D42
+        reminders = asyncio.create_task(run_holding_reminders(bot, context.client))  # D57
         try:
             dispatcher = build_dispatcher(context)
             await publish_commands(bot)
             await dispatcher.start_polling(bot)  # pyright: ignore[reportUnknownMemberType] -- aiogram types its **kwargs loosely
         finally:
             summaries.cancel()
+            reminders.cancel()
             await bot.session.close()
 
 

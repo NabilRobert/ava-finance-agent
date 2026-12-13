@@ -1,0 +1,178 @@
+"""Holdings over the API (D55, D54, slice A2), for the bot (and the web from A3).
+
+POST   /v1/holdings/drafts                    a message read into a holding draft
+PATCH  /v1/holdings/drafts/{draft_id}         ✏️ or a button: change it before ✅
+POST   /v1/holdings/drafts/{draft_id}/confirm ✅: save it
+DELETE /v1/holdings/drafts/{draft_id}         ❌: drop it
+GET    /v1/people/{user_id}/worth             the total and its lines, as /aset shows them
+
+Every route needs assets switched on (D51): otherwise `assets_off`. Drafting and saving
+are recorded requests; reading the worth records nothing.
+"""
+
+import uuid
+from datetime import date
+from typing import Annotated, Any
+
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
+
+from ava.api_shared import (
+    CallerKey,
+    IdempotencyKey,
+    refusal_of,
+    refused_read,
+    result_response,
+    state_of,
+)
+from ava.gates import Admission, RefusedError
+from ava.holding_confirm import (
+    ChangeProblemError,
+    ConfirmRequest,
+    HoldingDraftChange,
+    change_holding_draft,
+    confirm_holding_draft,
+    discard_holding_draft,
+)
+from ava.holding_drafts import HoldingDraftRequest, draft_holding
+from ava.metadata.vocabulary import RefusalReason
+from ava.owners import home_currency_of, owner_now
+from ava.request_fields import MessageFields
+from ava.worth import Line, Worth
+from ava.worth_store import worth_for
+
+router = APIRouter()
+NOT_FOUND = 404
+UNPROCESSABLE = 422
+CONFLICT = 409
+PRICE_CREDIT = "goldprice.dev"  # its link must show wherever its prices do (D53)
+
+
+class HoldingDraftBody(MessageFields):
+    user_id: uuid.UUID
+
+
+class HoldingChangeBody(HoldingDraftChange):
+    user_id: uuid.UUID
+
+
+@router.post("/v1/holdings/drafts")
+async def draft_from_message(
+    request: Request,
+    body: HoldingDraftBody,
+    caller_key: CallerKey = None,
+    idempotency_key: IdempotencyKey = None,
+) -> JSONResponse:
+    state = state_of(request)
+    admission = Admission(caller_key, idempotency_key, body.user_id, body.business_id)
+    result = await draft_holding(
+        state.engine,
+        HoldingDraftRequest(admission, body.text),
+        state.keys.caller_key,
+        state.services.limits,
+    )
+    return result_response(result)
+
+
+@router.patch("/v1/holdings/drafts/{draft_id}", response_model=None)
+async def change(
+    request: Request, draft_id: uuid.UUID, body: HoldingChangeBody, caller_key: CallerKey = None
+) -> dict[str, Any] | JSONResponse:
+    state = state_of(request)
+    async with state.engine.begin() as connection:
+        refusal = await refusal_of(connection, Admission(caller_key, None, body.user_id, None))
+    if refusal is not None:
+        return refusal
+    change_only = HoldingDraftChange(**body.model_dump(exclude={"user_id"}))
+    try:
+        shown = await change_holding_draft(state.engine, body.user_id, draft_id, change_only)
+    except ChangeProblemError as problem:
+        raise HTTPException(status_code=UNPROCESSABLE, detail=problem.reason) from None
+    if shown is None:
+        raise HTTPException(status_code=NOT_FOUND, detail="no such holding draft of this person's")
+    return shown
+
+
+@router.post("/v1/holdings/drafts/{draft_id}/confirm")
+async def confirm(
+    request: Request,
+    draft_id: uuid.UUID,
+    user_id: Annotated[uuid.UUID, Query()],
+    caller_key: CallerKey = None,
+    idempotency_key: IdempotencyKey = None,
+) -> JSONResponse:
+    state = state_of(request)
+    admission = Admission(caller_key, idempotency_key, user_id, None)
+    result = await confirm_holding_draft(
+        state.engine, ConfirmRequest(admission, draft_id), state.keys.caller_key
+    )
+    if result.get("status") == "problem":
+        return JSONResponse(result, status_code=CONFLICT)
+    return result_response(result)
+
+
+@router.delete("/v1/holdings/drafts/{draft_id}", response_model=None)
+async def discard(
+    request: Request,
+    draft_id: uuid.UUID,
+    user_id: Annotated[uuid.UUID, Query()],
+    caller_key: CallerKey = None,
+) -> dict[str, str] | JSONResponse:
+    state = state_of(request)
+    async with state.engine.begin() as connection:
+        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
+    if refusal is not None:
+        return refusal
+    if not await discard_holding_draft(state.engine, user_id, draft_id):
+        raise HTTPException(status_code=NOT_FOUND, detail="no such holding draft of this person's")
+    return {"status": "discarded"}
+
+
+def _line_json(line: Line) -> dict[str, Any]:
+    holding = line.holding
+    price = line.price
+    return {
+        "holding_id": str(holding.holding_id),
+        "side": str(holding.side),
+        "kind": str(holding.kind),
+        "name": holding.name,
+        "unit": holding.unit,
+        "amount_minor": line.amount_minor,
+        "value": line.value,
+        "price": None if price is None else str(price.price),
+        "price_at": None if price is None else price.fetched_at.isoformat(),
+        "price_source": None if price is None else price.source,
+        "is_estimate": line.is_estimate,
+        "yearly_rate_bps": holding.yearly_rate_bps,
+        "is_stale": line.is_stale,
+    }
+
+
+def _worth_json(worth: Worth) -> dict[str, Any]:
+    return {
+        "day": str(worth.day),
+        "home_currency": worth.home,
+        "owned": worth.owned,
+        "owed": worth.owed,
+        "net": worth.net,
+        "excluded": worth.excluded,
+        "lines": [_line_json(line) for line in worth.lines],
+        "price_credit": PRICE_CREDIT,
+    }
+
+
+@router.get("/v1/people/{user_id}/worth", response_model=None)
+async def read_worth(
+    request: Request, user_id: uuid.UUID, day: date | None = None, caller_key: CallerKey = None
+) -> dict[str, Any] | JSONResponse:
+    state = state_of(request)
+    async with state.engine.begin() as connection:
+        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
+        if refusal is not None:
+            return refusal
+        home = (await home_currency_of(connection, user_id)) or "IDR"
+        today = (await owner_now(connection, user_id)).date()  # the person's own today
+        worth = await worth_for(connection, user_id, str(home), day or today)
+    if worth is None:
+        return refused_read(RefusedError(RefusalReason.ASSETS_OFF))
+    return _worth_json(worth)

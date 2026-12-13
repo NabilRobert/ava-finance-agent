@@ -1,0 +1,188 @@
+"""Reading a message as a holding (D55, AS7): rules only, no model, so the name never leaves
+the server. Only for people with assets switched on; everyone else's messages never reach it.
+
+A message is a holding when it starts with "aset", or has a holding word (src/ava/parsing/
+holding_words.py): a kind ("emas", "hutang", "tanah"), a foreign currency ("dolar") or
+"punya" (I have). Money going out for one ("bensin motor", "bayar cicilan") stays an entry.
+Buying or selling one ("beli emas 2jt") could be either, so the person picks (ASK_KIND).
+
+What it reads:
+- gold and silver: grams ("10 gram", "2g", "1 kg"), as milligrams; nothing else will do;
+- a foreign currency: its amount with cents ("120,50 dolar" is 12050);
+- anything else: a typed value, read as entries are ("300jt"), in its marked currency or
+  the person's home one. "1,5m" is 1.5 miliar for property, where nobody means juta.
+A missing amount or kind is left None: the draft asks for it (amount) or the person picks
+it from buttons (kind).
+"""
+
+import re
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+from typing import Literal
+
+from ava.asset_units import CURRENCY_DIGITS, GOLD, MILLIGRAMS_PER_GRAM, SILVER
+from ava.metadata.vocabulary import HoldingKind, HoldingSide
+from ava.parsing.amount import AmbiguityReason, Ambiguous, clean_text, find_amounts
+from ava.parsing.holding_words import (
+    ALWAYS_A_HOLDING,
+    BALANCE_WORDS,
+    CURRENCY_WORDS,
+    HAVE_WORDS,
+    HOLDING_KINDS,
+    QUESTION_WORDS,
+    SPENDING_WORDS,
+    TRADE_WORDS,
+    YEN_WORDS,
+)
+
+ASK_KIND: Literal["ask_kind"] = "ask_kind"
+MILLIGRAMS_PER_KILOGRAM = 1_000_000
+JUTA_TO_MILIAR = 1000
+MAX_NAME_CHARS = 200  # the holdings.name column
+METAL_OF_KIND = {HoldingKind.GOLD: GOLD, HoldingKind.SILVER: SILVER}
+_GRAMS = re.compile(r"(\d+(?:[.,]\d+)?)\s*(kg|kilo|gram|gr|g|グラム)(?![a-z])")
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+@dataclass(frozen=True)
+class HoldingRead:
+    side: HoldingSide
+    kind: HoldingKind | None  # None: the person picks it from buttons
+    unit: str
+    amount_minor: int | None  # None: the draft asks for it
+    name: str
+
+
+def _has(cleaned: str, word: str) -> bool:
+    if any(ord(character) > 0x3000 for character in word):  # Japanese: no spaces between words
+        return word in cleaned
+    # A mark ($, €) is written right before its digits: only a word needs an end boundary.
+    after = "" if not word[-1].isalnum() else r"(?!\w)"
+    return re.search(rf"(?<![\w$]){re.escape(word)}{after}", cleaned) is not None
+
+
+def _has_any(cleaned: str, words: tuple[str, ...]) -> bool:
+    return any(_has(cleaned, word) for word in words)
+
+
+def _kind_of(cleaned: str) -> tuple[HoldingKind, HoldingSide] | None:
+    """The kind of the longest holding word in the text; the list's order breaks a tie."""
+    found = [
+        (len(word), -order, kind, side)
+        for order, (kind, side, words) in enumerate(HOLDING_KINDS)
+        for word in words
+        if _has(cleaned, word)
+    ]
+    if found:
+        _, _, kind, side = max(found)
+        return kind, side
+    return (HoldingKind.SAVINGS, HoldingSide.OWNED) if _has_any(cleaned, BALANCE_WORDS) else None
+
+
+def _currency_of(cleaned: str, is_plainly_a_holding: bool) -> str | None:
+    """The foreign currency a message names, longest word first ("dolar singapura")."""
+    named = [(word, unit) for unit, words in CURRENCY_WORDS.items() for word in words]
+    if is_plainly_a_holding:
+        named += [(word, "JPY") for word in YEN_WORDS]
+    for word, unit in sorted(named, key=lambda pair: len(pair[0]), reverse=True):
+        if _has(cleaned, word):
+            return unit
+    return None
+
+
+def _decimal(token: str) -> Decimal | None:
+    """ "120,50" and "120.50" are cents; "1.500" and "1,500" are thousands."""
+    cents = re.search(r"[.,](\d{1,2})$", token)
+    whole = token[: cents.start()] if cents else token
+    digits = re.sub(r"[.,]", "", whole)
+    try:
+        return Decimal(f"{digits}.{cents[1]}") if cents else Decimal(digits)
+    except InvalidOperation:
+        return None
+
+
+def _grams(cleaned: str) -> int | None:
+    match = _GRAMS.search(cleaned)
+    if match is None:
+        return None
+    number = Decimal(match[1].replace(",", "."))
+    per_unit = MILLIGRAMS_PER_KILOGRAM if match[2] in {"kg", "kilo"} else MILLIGRAMS_PER_GRAM
+    return int(number * per_unit)
+
+
+def _foreign_amount(cleaned: str, unit: str) -> int | None:
+    match = _NUMBER.search(cleaned)
+    number = _decimal(match[0]) if match else None
+    return None if number is None else int(number.scaleb(CURRENCY_DIGITS[unit]))
+
+
+def _typed_amount(cleaned: str, home: str, kind: HoldingKind | None) -> tuple[str, int | None]:
+    found = find_amounts(cleaned)
+    if not found:
+        return home, None
+    first = found[0]
+    unit = first.currency.value if first.currency else home
+    if isinstance(first.value, int):
+        return unit, first.value
+    if _is_miliar(first.value, kind):
+        return unit, first.value.candidates[0] * JUTA_TO_MILIAR
+    return unit, None
+
+
+def _is_miliar(value: Ambiguous, kind: HoldingKind | None) -> bool:
+    """ "1,5m" for property: the entry reader offers 1.5 juta, but a house is 1.5 miliar."""
+    is_unclear_unit = value.reason == AmbiguityReason.UNCLEAR_UNIT
+    return is_unclear_unit and kind == HoldingKind.PROPERTY and bool(value.candidates)
+
+
+def _amount(
+    cleaned: str, kind: HoldingKind | None, currency: str | None, home: str
+) -> tuple[str, int | None]:
+    metal = METAL_OF_KIND.get(kind) if kind is not None else None
+    if metal is not None:
+        return metal, _grams(cleaned)
+    if currency is not None:
+        return currency, _foreign_amount(cleaned, currency)
+    return _typed_amount(cleaned, home, kind)
+
+
+# Words that are part of an amount, not of the name: "10 gram", "2 jt", "$ 300".
+AMOUNT_WORDS = {"gram", "gr", "g", "kg", "kilo", "グラム", "jt", "juta", "rb", "ribu", "k", "m",
+                "miliar", "$", "€", "¥"}  # fmt: skip
+
+
+def _is_amount_word(word: str) -> bool:
+    lowered = word.lower()
+    return bool(re.search(r"\d", word)) or lowered in AMOUNT_WORDS or lowered in HAVE_WORDS
+
+
+def _name(text: str) -> str:
+    """The message as written, less a leading "aset" and the amount: what the card shows."""
+    words = text.strip().split()
+    if words and words[0].lower() in ALWAYS_A_HOLDING:
+        words = words[1:]
+    kept = [word for word in words if not _is_amount_word(word)]
+    return (" ".join(kept) or text.strip())[:MAX_NAME_CHARS]
+
+
+def read_holding(text: str, home: str = "IDR") -> HoldingRead | Literal["ask_kind"] | None:
+    """The holding a message describes, ASK_KIND when it could be spending too, or None."""
+    cleaned = clean_text(text)
+    words = cleaned.split()
+    is_plain = bool(words) and words[0] in ALWAYS_A_HOLDING
+    body = " ".join(words[1:]) if is_plain else cleaned
+    is_question = "?" in body or (bool(words) and words[0] in QUESTION_WORDS)
+    if not is_plain and (is_question or _has_any(body, SPENDING_WORDS)):
+        return None
+    has_have = _has_any(body, HAVE_WORDS)
+    kind_side = _kind_of(body)
+    currency = _currency_of(body, is_plain or has_have)
+    if not (is_plain or has_have or kind_side or currency):
+        return None
+    if not is_plain and _has_any(body, TRADE_WORDS):
+        return ASK_KIND
+    kind, side = kind_side or (None, HoldingSide.OWNED)
+    if kind is None and currency is not None:
+        kind = HoldingKind.FOREIGN_CURRENCY
+    unit, amount = _amount(body, kind, currency, home)
+    return HoldingRead(side, kind, unit, amount, _name(text))
