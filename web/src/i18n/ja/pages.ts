@@ -116,7 +116,7 @@ const pages: typeof pagesId = {
     bothTitle: { day: '日ごとの支出と収入', month: '月ごとの支出と収入', year: '年ごとの支出と収入' },
     perPeriod: { day: '日ごとの{kind}', month: '月ごとの{kind}', year: '年ごとの{kind}' },
     reset: '絞り込みを解除',
-    total: '合計 {amount}・平均 {avg}',
+    total: '合計 {amount}',
     share: '割合',
     vsLast: '前の期間比',
     hint: '棒をクリックすると選べます。カテゴリーをクリックすると円グラフから外せます。',

@@ -64,6 +64,12 @@ describe('the chart a year on', () => {
     expect(bars.map((bar) => bar.values)).toEqual([[120_000], [100_000]])
   })
 
+  it('gives the span its total without an average', () => {
+    const chart = mount(SpanChart, { props: { ...props, kind: 'spending' } })
+    expect(chart.get('[data-test=span-total]').text()).toMatch(/^Total /)
+    expect(chart.text()).not.toMatch(/average/i)
+  })
+
   it('leaves last year out when both directions are shown', () => {
     const chart = mount(SpanChart, { props: { ...props, kind: 'both' } })
     expect(chart.find('[data-test=legend-yearAgo]').exists()).toBe(false)

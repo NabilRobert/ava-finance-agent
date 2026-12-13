@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Wawasan's chart: money per day, month or year over the span (spending, income or both),
-// with its total and average, and a bar the person can pick to focus the rest of the page
+// with its total, and a bar the person can pick to focus the rest of the page
 // on (`selected`, '' for the whole span). Given `yearAgo` (the same span a year earlier),
 // each bar gets last year's beside it in grey, and the total its change from last year;
 // with Both shown, the chart keeps its two directions and leaves last year out. Beside the
@@ -10,7 +10,7 @@
 import type { Option } from '@/lib/options'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { average, periodSeries } from '@/lib/chart'
+import { periodSeries } from '@/lib/chart'
 import { GRAINS, periodYearEarlier, type Grain } from '@/lib/dateRange'
 import { percentChange } from '@/lib/highlights'
 import { legendMark, useHiddenKeys, type LegendItem } from '@/lib/legend'
@@ -98,7 +98,6 @@ const seriesTotal = computed(() => formatCompact(sum(firstValues.value), props.c
 const changeFromLastYear = computed(() =>
   lastYear.value ? percentChange(sum(firstValues.value), sum(lastYear.value.values)) : null,
 )
-const seriesAverage = computed(() => formatCompact(average(firstValues.value), props.currency))
 const kindLabel = computed(() => props.kinds.find((k) => k.value === props.kind)?.label ?? '')
 const chartTitle = computed(() =>
   props.kind === 'both'
@@ -125,19 +124,18 @@ const chartTitle = computed(() =>
         />
         <ChartShapeSwitch v-model="shape" />
       </span>
-      <span class="text-sm text-muted max-md:w-full md:hidden">{{
-        $t('home.average', { amount: seriesAverage })
-      }}</span>
+      <!-- The span's total, the same on a phone and a desktop (an average beside it was dropped:
+           people found it noise). -->
       <i18n-t
         keypath="insights.total"
         tag="span"
-        class="text-[15px] text-muted max-md:hidden md:ml-auto"
+        class="text-sm text-muted max-md:w-full md:ml-auto md:text-[15px]"
         scope="global"
+        data-test="span-total"
       >
         <template #amount
           ><b class="text-ink">{{ seriesTotal }}</b></template
         >
-        <template #avg>{{ seriesAverage }}</template>
       </i18n-t>
     </div>
     <div v-if="legend.length" class="-ml-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
