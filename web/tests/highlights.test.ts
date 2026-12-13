@@ -5,10 +5,9 @@ import { cutAtToday, periodYearEarlier, sameLengthAs, yearEarlier } from '@/lib/
 import {
   biggestChange,
   busiestDay,
-  daysSoFar,
   keptShare,
   percentChange,
-  perDay,
+  shareOf,
   topCategory,
   uncategorisedIn,
   weekdaySeries,
@@ -49,17 +48,12 @@ describe('comparing only the days lived so far', () => {
     })
     expect(sameLengthAs(november, { from: '2026-12-01', to: '2026-12-31' }).to).toBe('2026-11-30')
   })
-
-  it('counts a span ahead of today as no days, so its average is zero', () => {
-    expect(daysSoFar({ from: '2026-12-01', to: '2026-12-31' }, '2026-12-09')).toBe(9)
-    expect(daysSoFar({ from: '2027-01-01', to: '2027-01-31' }, '2026-12-09')).toBe(0)
-    expect(perDay(1_000, 0)).toBe(0)
-  })
 })
 
 describe('the summary figures', () => {
-  it('rounds money per day to a whole rupiah', () => {
-    expect(perDay(668_500, 9)).toBe(74_278)
+  it("gives a weekday's share of the turnover in whole percent, and 0 with none", () => {
+    expect(shareOf([0, 200, 600, 200], 2)).toBe(60)
+    expect(shareOf([0, 0], 1)).toBe(0)
   })
 
   it('has no share kept, and no change, with nothing to divide by', () => {

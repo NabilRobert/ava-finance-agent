@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest'
 import type { PeriodTotal } from '@/lib/types'
 import ChartLegend from '@/components/charts/ChartLegend.vue'
 import PaceChart from '@/components/charts/PaceChart.vue'
-import TrendChart from '@/components/charts/TrendChart.vue'
 import SpanChart from '@/components/insights/SpanChart.vue'
 import SpanWeekdays from '@/components/insights/SpanWeekdays.vue'
 import PeriodBars, { type BarSeries } from '@/components/PeriodBars.vue'
@@ -111,28 +110,11 @@ describe('a business’s weekdays', () => {
       { weekday: 1, direction: 'spending', currency: 'IDR', total_minor: 200 },
     ]
     const chart = mount(SpanWeekdays, {
-      props: { weekdays, direction: 'spending', currency: 'IDR', days: 7, isBusiness: true },
+      props: { weekdays, direction: 'spending', currency: 'IDR', isBusiness: true },
     })
     expect(legendNames(chart)).toEqual(['Turnover', 'Costs'])
     await chart.get('[data-test=legend-costs]').trigger('click')
     expect(seriesShown(chart).map((s) => s.isHidden)).toEqual([false, true])
-  })
-})
-
-describe('the twelve months on Home', () => {
-  it('names the bars and the average, and hides the average when tapped', async () => {
-    const chart = mount(TrendChart, {
-      props: {
-        periods: ['2026-10', '2026-11'],
-        series: [{ values: [100, 300], color: 'teal', accent: 'plum' }],
-        average: 200,
-        seriesLabels: ['Spending'],
-        averageLabel: 'average Rp200',
-      },
-    })
-    expect(legendNames(chart)).toEqual(['Spending', 'average Rp200'])
-    await chart.get('[data-test=legend-average]').trigger('click')
-    expect(chart.findComponent(PeriodBars).props('isAverageHidden')).toBe(true)
   })
 })
 

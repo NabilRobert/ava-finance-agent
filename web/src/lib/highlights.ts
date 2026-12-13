@@ -1,7 +1,6 @@
 // Wawasan's figures for a span, from what Yosan already summed (GET /api/entries/totals
 // and /api/entries/highlights): totals per direction, the share of income kept, money per
 // day and per weekday, and changes against another span. One currency at a time (D39).
-import { daysIn, type DayRange } from './dateRange'
 import type { CategoryTotal, Entry, EntryCount, WeekdayTotal } from './types'
 
 export const WEEKDAYS = 7
@@ -25,18 +24,6 @@ export function keptShare(income: number, spending: number): number | null {
 export function percentChange(now: number, before: number): number | null {
   if (!before) return null
   return Math.round(((now - before) / Math.abs(before)) * 100)
-}
-
-// The span's days up to today, for a per-day average: a span running into the future
-// counts only the days lived so far, and one wholly ahead counts none.
-export function daysSoFar(range: DayRange, today: string): number {
-  if (range.from > today) return 0
-  return daysIn({ from: range.from, to: range.to < today ? range.to : today })
-}
-
-// Rounded to a whole minor unit: rupiah and yen have no smaller coin to show.
-export function perDay(total: number, days: number): number {
-  return days > 0 ? Math.round(total / days) : 0
 }
 
 // Entries in the currency shown, both directions together.
@@ -81,6 +68,13 @@ export function biggestChange(
     if (change !== 0 && Math.abs(change) > Math.abs(biggest?.change ?? 0)) biggest = { category, change }
   }
   return biggest
+}
+
+// One entry's share of all of them, in whole percent: the busiest weekday's share of the
+// turnover. 0 when there is nothing at all.
+export function shareOf(values: number[], index: number): number {
+  const total = values.reduce((sum, value) => sum + value, 0)
+  return total > 0 ? Math.round(((values[index] ?? 0) / total) * 100) : 0
 }
 
 // The biggest category in a set of totals, or null when there are none.

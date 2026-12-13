@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { switchLang } from '@/i18n'
 import { ApiError } from '@/lib/api'
-import { busiestWeekday, dailyTotals } from '@/lib/chart'
+import { dailyTotals, incomeByWeekday } from '@/lib/chart'
 import { citedEntryIds } from '@/lib/citations'
 import { greetingKey, monthName } from '@/lib/dates'
 import { failureMessage } from '@/lib/failure'
@@ -118,9 +118,8 @@ describe('a business by day', () => {
     ])
   })
 
-  it('finds the busiest weekday, and none without sales', () => {
+  it('adds the income up per weekday, Sunday first', () => {
     const days = dailyTotals([sale('2026-12-05', 900), sale('2026-12-04', 100)], '2026-12-05', 7)
-    expect(busiestWeekday(days)).toBe(6) // 5 Dec 2026 is a Saturday
-    expect(busiestWeekday(dailyTotals([], '2026-12-05', 7))).toBeNull()
+    expect(incomeByWeekday(days)).toEqual([0, 0, 0, 0, 0, 100, 900]) // 4 and 5 Dec 2026: Friday, Saturday
   })
 })

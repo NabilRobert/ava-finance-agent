@@ -102,14 +102,7 @@ const steps = computed(() => firstSteps())
         </div>
       </section>
       <section class="card flex flex-col gap-3.5 px-6 py-[22px] max-md:hidden">
-        <div class="flex items-baseline justify-between">
-          <h2 class="m-0 text-[22px]">{{ $t('home.last12') }}</h2>
-          <i18n-t keypath="home.average" tag="span" class="text-sm text-muted" scope="global">
-            <template #amount
-              ><span class="opacity-55">{{ zero }}</span></template
-            >
-          </i18n-t>
-        </div>
+        <h2 class="m-0 text-[22px]">{{ $t('home.last12') }}</h2>
         <div
           class="flex h-[70px] items-end gap-2 border-b border-line pb-[3px]"
           role="img"

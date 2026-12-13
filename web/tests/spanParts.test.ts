@@ -124,17 +124,17 @@ describe('money per weekday', () => {
 
   it('names the day a person spends most on', () => {
     const shown = mount(SpanWeekdays, {
-      props: { weekdays, direction: 'spending', currency: 'IDR', days: 7, isBusiness: false },
+      props: { weekdays, direction: 'spending', currency: 'IDR', isBusiness: false },
     })
     expect(shown.text()).toContain('You spend most on Friday')
   })
 
-  it("names a business's busiest day by turnover, with the average per day", () => {
+  it("names a business's busiest day by turnover, with its share of the turnover", () => {
     const shown = mount(SpanWeekdays, {
-      props: { weekdays, direction: 'spending', currency: 'IDR', days: 7, isBusiness: true },
+      props: { weekdays, direction: 'spending', currency: 'IDR', isBusiness: true },
     })
     expect(shown.text()).toContain('Tuesday')
-    expect(shown.text()).toContain('Rp100k')
+    expect(shown.text()).toContain('100% of turnover') // all the income came on Tuesday
   })
 })
 
@@ -145,6 +145,27 @@ describe('Wawasan compared with a year ago', () => {
     vi.clearAllMocks()
     vi.mocked(entries.loadTotals).mockResolvedValue(empty)
     vi.mocked(entries.loadHighlights).mockResolvedValue({ counts: [], biggest: [], weekdays: [] })
+  })
+
+  it('opens on the whole range, not on the current month', async () => {
+    const page = mount(InsightsPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    expect(page.find('[data-test=whole-range]').exists()).toBe(false)
+    const calls = vi.mocked(entries.loadTotals).mock.calls
+    const chartRange = calls.find((call) => call[2] === 'month')![1]
+    const focusRange = calls.find((call) => call[2] === 'year')![1] // the card's: the first of focus and before
+    expect(focusRange).toEqual(chartRange)
+  })
+
+  it('compares a whole year with the same days of the year before', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-13T12:00:00'))
+    const page = mount(InsightsPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    vi.useRealTimers()
+    const [, before] = vi.mocked(entries.loadTotals).mock.calls.filter((call) => call[2] === 'year')
+    expect(before![1]).toEqual({ from: '2025-01-01', to: '2025-12-13' }) // not the 347 days before
+    page.unmount()
   })
 
   it("loads the chart's span a year earlier once the switch is on", async () => {

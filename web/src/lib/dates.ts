@@ -1,6 +1,6 @@
 // Dates as the pages say them, in the interface language: "Jumat, 5 Desember 2026".
 
-import { lastDayOf } from './month'
+import { wholePeriodOf } from './dateRange'
 import { LOCALES, type Lang } from './preferences'
 
 const MORNING_ENDS = 11 // the hours Indonesians greet with pagi, siang, sore and malam
@@ -61,8 +61,8 @@ export function rangeLabel(lang: Lang, dateFrom: string, dateTo: string): string
   const [fromDay, toDay] = [Number(dateFrom.slice(8, 10)), Number(dateTo.slice(8, 10))]
   const year = dateTo.slice(0, 4)
   // A whole calendar year or month goes by its name: "2026", not "1 Jan – 31 Des 2026".
-  if (dateFrom === `${year}-01-01` && dateTo === `${year}-12-31`) return yearLabel(lang, year)
-  if (fromMonth === toMonth && fromDay === 1 && dateTo === lastDayOf(toMonth)) return monthLabel(lang, toMonth)
+  const whole = wholePeriodOf({ from: dateFrom, to: dateTo })
+  if (whole) return whole.grain === 'year' ? yearLabel(lang, whole.key) : monthLabel(lang, whole.key)
   if (lang === 'ja') return japaneseRange(dateFrom, dateTo)
   if (fromMonth === toMonth) return `${fromDay}–${toDay} ${monthName(lang, toMonth)} ${year}`
   if (dateFrom.slice(0, 4) !== year) {

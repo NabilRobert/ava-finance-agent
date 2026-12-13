@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Periods as bars, the design's way: teal bars with one period accented (this month, or
 // the one picked) in a stronger colour and an ink label. A period is a day, a month or a
-// year (`grain`), labelled in the person's language. One or two series side by side, an
-// optional dashed average, and, when `selected` is bound, a period the person can pick.
+// year (`grain`), labelled in the person's language. One or two series side by side, and,
+// when `selected` is bound, a period the person can pick.
 // compact: the phone's version, shorter, single-letter months and no values. With many
 // bars (a month of days) only every few are labelled, so the labels never overlap.
 // labels and titles: names for bars that aren't dates, such as weekdays, shown under the
@@ -31,8 +31,6 @@ const props = defineProps<{
   grain?: Grain
   series: BarSeries[]
   accent?: string // the period to accent when none is picked
-  average?: number
-  isAverageHidden?: boolean // switched off in the chart's legend
   showValues?: boolean
   tall?: boolean
   compact?: boolean
@@ -114,12 +112,6 @@ function barLabel(period: string, index: number): string {
         />
       </svg>
       <span
-        v-if="average"
-        class="cs-line absolute inset-x-0 border-t-2 border-dashed border-plum"
-        :class="{ 'opacity-0': isAverageHidden }"
-        :style="{ bottom: percent(average) }"
-      />
-      <span
         v-for="(value, index) in series[0]?.values ?? []"
         :key="index"
         class="cs-line absolute size-[7px] -translate-x-1/2 translate-y-1/2 rounded-full shadow-[0_0_0_2px_var(--card)]"
@@ -132,12 +124,6 @@ function barLabel(period: string, index: number): string {
       />
     </div>
     <div v-else class="cs-bars relative flex items-end" :class="heightClass">
-      <span
-        v-if="average"
-        class="cs-line absolute inset-x-0 border-t-[1.5px] border-dashed border-muted"
-        :class="isAverageHidden ? 'opacity-0' : 'opacity-50'"
-        :style="{ bottom: percent(average) }"
-      />
       <button
         v-for="(month, index) in periods"
         :key="month"
