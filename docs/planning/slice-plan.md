@@ -97,9 +97,12 @@ the slice plan for the bot and web").
   it was on the slice plan, and none of it closes a v1 item. Still open for v1, three
   weeks before Jan 3, all but the last needing Arthur:
   - the real-data gate's sign-off on the deployed commit, first: phase 3 allows only
-    made-up data until every line is signed;
-  - the labels for the failed runs, then the classifier against the rule baseline;
-  - the chunker comparison, which can be cut (first on the cut line) with Arthur's OK.
+    made-up data until every line is signed (`docs/real-data-gate.md`, on
+    `test/real-data-gate`, lists what proves each line and what's left to check);
+  - the labels for the failed runs, then the classifier against the rule baseline.
+
+  The chunker comparison is cut (D51, on `test/real-data-gate`): each help page is under
+  500 tokens, so there was nothing to compare.
 
   The first backup pull and restore drill, listed as open on Dec 9, passed on Dec 7
   (`docs/backups.md`), and the Mac has pulled each night since.
