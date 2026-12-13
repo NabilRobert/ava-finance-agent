@@ -40,6 +40,15 @@ def test_an_alert_fired_on_purpose_reaches_the_admin_as_plain_text() -> None:
     assert (message.chat_id, message.text, message.parse_mode) == (ADMIN_ID, "test alert <b>", None)
 
 
+async def test_an_alert_sent_from_async_code_still_goes(  # the owner jobs and the price fetch
+) -> None:
+    session = FakeSession()
+    TelegramAlerts(FAKE_TOKEN, ADMIN_ID, session=session).send("a deletion happened")
+    [message] = session.sent
+    assert isinstance(message, SendMessage)
+    assert message.text == "a deletion happened"
+
+
 def test_alerts_go_to_telegram_only_with_both_the_token_and_the_admin_id() -> None:
     with_both = Settings(
         _env_file=None,  # pyright: ignore[reportCallIssue]

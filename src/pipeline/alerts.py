@@ -12,6 +12,7 @@ systems-monitoring's Alertmanager does with its 4-hour repeat.
 
 import asyncio
 import logging
+import threading
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Protocol
@@ -42,7 +43,16 @@ class TelegramAlerts:
     session: BaseSession | None = None
 
     def send(self, text: str) -> None:
-        asyncio.run(self._send(text))
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:  # called from plain code: the usual case
+            asyncio.run(self._send(text))
+            return
+        # Called from async code (the owner jobs, the price fetch), where asyncio.run would
+        # raise: a worker thread has no loop of its own. The job waits for the send.
+        sender = threading.Thread(target=asyncio.run, args=(self._send(text),))
+        sender.start()
+        sender.join()
 
     async def _send(self, text: str) -> None:
         bot = Bot(self.token, session=self.session) if self.session else Bot(self.token)
