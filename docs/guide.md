@@ -635,9 +635,13 @@ flowchart TD
    "Every month" starts at the oldest entry's day. The search box
    (`components/SearchBox.vue`) narrows the rows loaded to those whose name or
    category holds every typed word (`lib/entrySearch.ts: matchesSearch`).
-   The Category and Receipt column headers filter the rows loaded (`components/ColumnFilter.vue`, a
-   checklist; several can be ticked), through `entries/FilterableHeader.vue`
-   in both tables; which rows pass is `lib/columnFilters.ts: passes`. An empty
+   The column headers narrow and order the rows loaded, through
+   `entries/FilterableHeader.vue` in both tables: Category and Receipt open a
+   checklist (`components/ColumnFilter.vue`; several can be ticked), Amount a
+   range and an order (`entries/AmountFilter.vue`; the range is in the currency
+   on the Rp / ¥ switch). Each opens its panel through
+   `components/HeaderPopover.vue`. Which rows pass and in what order is
+   `lib/columnFilters.ts: passes, inOrder`. An empty
    span shows `EmptyState.vue`, and so does a filter that matches nothing, with
    "Clear filters"; a failed load shows `ErrorState.vue` over a greyed table.
    **Wawasan** (`web/src/pages/InsightsPage.vue`) shows any span: the chart

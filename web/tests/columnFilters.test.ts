@@ -3,7 +3,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
-import { NO_FILTERS, categoryOptions, passes } from '@/lib/columnFilters'
+import { NO_FILTERS, categoryOptions, passes, type ColumnFilters } from '@/lib/columnFilters'
 import type { Entry, EntryList } from '@/lib/types'
 import EntriesPage from '@/pages/EntriesPage.vue'
 
@@ -26,8 +26,9 @@ const PARKIR = entry('parkir', null, 0)
 const GAJI = entry('gaji', 'Gaji', 1)
 const ALL = [KOPI, OJEK, PARKIR, GAJI]
 
-function names(filters = NO_FILTERS): string[] {
-  return ALL.filter((each) => passes(each, filters)).map((each) => each.transaction_name)
+function names(filters: Partial<ColumnFilters> = {}): string[] {
+  const all = { ...NO_FILTERS, ...filters }
+  return ALL.filter((each) => passes(each, all, 'IDR')).map((each) => each.transaction_name)
 }
 
 describe('which entries the column filters let through', () => {
@@ -36,12 +37,12 @@ describe('which entries the column filters let through', () => {
   })
 
   it('shows any of the ticked categories, counting no category as Lainnya', () => {
-    expect(names({ categories: ['Makan', 'Lainnya'], receipts: [] })).toEqual(['kopi', 'parkir'])
+    expect(names({ categories: ['Makan', 'Lainnya'] })).toEqual(['kopi', 'parkir'])
   })
 
   it('shows entries with or without a receipt', () => {
-    expect(names({ categories: [], receipts: ['with'] })).toEqual(['ojek', 'gaji'])
-    expect(names({ categories: [], receipts: ['without'] })).toEqual(['kopi', 'parkir'])
+    expect(names({ receipts: ['with'] })).toEqual(['ojek', 'gaji'])
+    expect(names({ receipts: ['without'] })).toEqual(['kopi', 'parkir'])
   })
 
   it('needs both columns to match when both are filtered', () => {
@@ -67,25 +68,25 @@ describe('Catatan, filtered by its columns', () => {
     return shown
   }
 
-  async function tick(shown: Awaited<ReturnType<typeof page>>, header: number, label: string) {
+  async function tick(shown: Awaited<ReturnType<typeof page>>, column: string, label: string) {
     const table = shown.get('[role=table]')
-    await table.findAll('[data-test=column-filter]')[header]!.trigger('click')
+    await table.get(`[aria-label='Filter by ${column}']`).trigger('click')
     const option = shown.findAll('[role=option]').find((each) => each.text() === label)!
     await option.trigger('click')
   }
 
   it('shows only the ticked category in the table', async () => {
     const shown = await page()
-    await tick(shown, 0, 'Makan')
+    await tick(shown, 'Category', 'Makan')
     const table = shown.get('[role=table]').text()
     expect(table).toContain('kopi')
     expect(table).not.toContain('ojek')
-    expect(shown.get('[data-test=column-filter]').text()).toContain('1')
+    expect(shown.get("[aria-label='Filter by Category']").text()).toContain('1')
   })
 
   it('ticks several categories at once', async () => {
     const shown = await page()
-    await tick(shown, 0, 'Makan')
+    await tick(shown, 'Category', 'Makan')
     const transport = shown.findAll('[role=option]').find((each) => each.text() === 'Transport')!
     await transport.trigger('click')
     const table = shown.get('[role=table]').text()
@@ -96,8 +97,8 @@ describe('Catatan, filtered by its columns', () => {
 
   it('says when nothing matches, and clearing shows every entry again', async () => {
     const shown = await page()
-    await tick(shown, 0, 'Makan')
-    await tick(shown, 1, 'With receipt')
+    await tick(shown, 'Category', 'Makan')
+    await tick(shown, 'Receipt', 'With receipt')
     expect(shown.get('[data-test=empty-state]').text()).toContain('No entries match your search or filters.')
     await shown.get('[data-test=empty-state] button').trigger('click')
     expect(shown.get('[role=table]').text()).toContain('gaji')

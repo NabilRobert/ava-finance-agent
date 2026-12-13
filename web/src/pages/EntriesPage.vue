@@ -11,7 +11,7 @@ import { useI18n } from 'vue-i18n'
 import { currenciesIn, shownCurrency } from '@/lib/currency'
 import { monthName, rangeLabel } from '@/lib/dates'
 import { periodBounds, periodKey, sameRange, type DayRange } from '@/lib/dateRange'
-import { NO_FILTERS, categoryOptions, isFiltering, passes, type ColumnFilters } from '@/lib/columnFilters'
+import { NO_FILTERS, categoryOptions, inOrder, isFiltering, passes, type ColumnFilters } from '@/lib/columnFilters'
 import { loadRange, loadTotals } from '@/lib/entries'
 import { isSearching, matchesSearch } from '@/lib/entrySearch'
 import { failureMessage } from '@/lib/failure'
@@ -34,7 +34,7 @@ const { t, locale } = useI18n()
 const today = localIsoDate()
 const range = ref<DayRange>(periodBounds(currentMonth(), 'month'))
 const direction = ref<Direction>('')
-const filters = ref<ColumnFilters>(NO_FILTERS) // the Category and Receipt headers' ticks
+const filters = ref<ColumnFilters>(NO_FILTERS) // the Category, Receipt and Amount headers' choices
 const search = ref('') // what's typed in the search box
 const firstDay = ref<string | null>(null) // the oldest entry's day, where "every month" starts
 const list = ref<EntryList | null>(null)
@@ -48,15 +48,20 @@ const highlighted = ref('') // the entry just changed, marked as a new one is
 const editing = computed(() => list.value?.entries.find((entry) => entry.entry_id === editingId.value))
 const viewed = computed(() => list.value?.entries.find((entry) => entry.entry_id === viewing.value.id))
 
-const shown = computed(() =>
-  (list.value?.entries ?? []).filter((entry) => passes(entry, filters.value) && matchesSearch(entry, search.value)),
-)
+const shown = computed(() => {
+  const entries = list.value?.entries ?? []
+  const matching = entries.filter(
+    (entry) => passes(entry, filters.value, currency.value) && matchesSearch(entry, search.value),
+  )
+  return inOrder(matching, filters.value.order, currency.value)
+})
 const filterOptions = computed(() => ({
   categories: categoryOptions(list.value?.entries ?? [], filters.value.categories),
   receipts: [
     { value: 'with' as const, label: t('entries.withReceipt') },
     { value: 'without' as const, label: t('entries.withoutReceipt') },
   ],
+  currency: currency.value,
 }))
 const isFiltered = computed(() => isFiltering(filters.value) || isSearching(search.value))
 const currencies = computed(() => currenciesIn(list.value?.totals_minor_units ?? {}))

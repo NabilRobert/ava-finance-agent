@@ -60,7 +60,9 @@ const { hasMoreRight, measure } = useSideScroll()
         <div :class="columns" class="kicker h-[34px] bg-sunk text-[11px]" role="row">
           <span :class="PINNED" class="bg-sunk" role="columnheader">{{ $t('entries.dateShort') }}</span>
           <span class="pl-3" role="columnheader">{{ $t('entries.entry') }}</span>
-          <span class="pl-[23px]" role="columnheader">{{ $t('common.amount') }}</span>
+          <span class="pl-[23px]" role="columnheader">
+            <FilterableHeader v-model:filters="filters" column="amount" :options="filterOptions" />
+          </span>
           <span class="pl-3.5" role="columnheader">
             <FilterableHeader v-model:filters="filters" column="categories" :options="filterOptions" />
           </span>

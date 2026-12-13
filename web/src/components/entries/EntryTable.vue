@@ -53,7 +53,9 @@ function when(entry: Entry): string {
       <span />
       <span role="columnheader">{{ $t('common.date') }}</span>
       <span role="columnheader">{{ $t('common.name') }}</span>
-      <span class="pl-[11px]" role="columnheader">{{ $t('common.amount') }}</span>
+      <span class="pl-[11px]" role="columnheader">
+        <FilterableHeader v-model:filters="filters" column="amount" :options="filterOptions" />
+      </span>
       <span class="pl-4" role="columnheader">
         <FilterableHeader v-model:filters="filters" column="categories" :options="filterOptions" />
       </span>
