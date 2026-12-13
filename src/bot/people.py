@@ -26,6 +26,11 @@ class BotContext:
     admin_telegram_id: int | None
     # Photos waiting for their draft's ✅, by draft id: Telegram's file id, not the photo.
     photos: dict[str, str] = field(default_factory=dict[str, str])
+    # Assets (bot/assets.py): a message waiting for "spending or holding?", by a short token,
+    # and the holdings a draft may update when several share its name, by draft id.
+    waiting_texts: dict[str, str] = field(default_factory=dict[str, str])
+    assets_open: bool = False  # /aset switches assets on only once they open (BOT_ASSETS_OPEN)
+    holding_choices: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
     # Where /web's sign-in link and the agreement's full text point (D30, D35).
     web_url: str = "http://127.0.0.1:8080"
     newcomers: NewcomerLimit = field(default_factory=NewcomerLimit)

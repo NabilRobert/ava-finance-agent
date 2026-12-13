@@ -1,0 +1,89 @@
+"""Assets on Telegram (D51, D55, D58), as a scripted conversation against a fake Telegram:
+the notice and switch, a holding saved with ✅, /aset's total with the price credit, the
+spending-or-holding question, and nothing changed for someone with assets off."""
+
+from collections.abc import AsyncGenerator
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+
+from ava.content.asset_tables import holding_amounts, holdings
+from ava.content.tables import ledger_entries
+from bot.asset_lines import EN as ASSETS_EN
+from tests.bot_conversation import Conversation, talk_to_bot
+from tests.conftest import Databases
+from tests.fake_telegram import last_buttons
+from tests.holding_fixtures import add_price
+
+
+@pytest.fixture
+async def talk(databases: Databases, tmp_path: Path) -> AsyncGenerator[Conversation]:
+    async with talk_to_bot(databases, tmp_path, assets_open=True) as conversation:
+        await conversation.person.say("/start")
+        await conversation.person.tap(last_buttons(conversation.session)[0])  # "I agree"
+        await conversation.approve()
+        yield conversation
+
+
+def _button(talk: Conversation, prefix: str) -> str:
+    return next(data for data in last_buttons(talk.session) if data.startswith(prefix))
+
+
+async def _switch_on(talk: Conversation) -> None:
+    await talk.person.say("/aset")
+    await talk.person.tap(_button(talk, "aon:1:"))  # "Switch assets on"
+
+
+async def test_aset_shows_the_notice_and_switching_on_says_what_to_write(
+    talk: Conversation,
+) -> None:
+    await talk.person.say("/aset")
+    notice = talk.seen()[-1]
+    await talk.person.tap(_button(talk, "aon:1:"))
+    assert "SumoPod" in notice
+    assert talk.seen()[-1] == ASSETS_EN.switched_on
+
+
+async def test_a_holding_is_saved_on_its_tick_and_aset_shows_its_worth(talk: Conversation) -> None:
+    async with talk.databases.app.begin() as connection:
+        await add_price(connection, "XAU", "IDR", Decimal("1600050"))
+    await _switch_on(talk)
+    await talk.person.say("emas 10 gram")
+    card = talk.seen()[-1]
+    assert await talk.count(holdings) == 0  # nothing before the ✅
+    await talk.person.tap(_button(talk, "hsave:"))
+    await talk.person.say("/aset")
+    worth = talk.seen()[-1]
+    assert ASSETS_EN.save_question in card and "10 g" in card
+    assert (await talk.count(holdings), await talk.count(holding_amounts)) == (1, 1)
+    assert "Rp16.000.500" in worth and ASSETS_EN.price_credit in worth
+
+
+async def test_buying_gold_asks_spending_or_holding_and_spending_makes_an_entry(
+    talk: Conversation,
+) -> None:
+    await _switch_on(talk)
+    await talk.person.say("beli emas 2jt")
+    assert talk.seen()[-1] == ASSETS_EN.spend_or_hold
+    await talk.person.tap(next(data for data in last_buttons(talk.session) if data.endswith(":0")))
+    await talk.person.tap(_button(talk, "save:"))  # the entry's own ✅
+    assert (await talk.count(ledger_entries), await talk.count(holdings)) == (1, 0)
+
+
+async def test_with_assets_off_a_holding_word_is_an_entry_or_a_question_as_before(
+    talk: Conversation,
+) -> None:
+    await talk.person.say("tabungan 25jt")
+    assert not [data for data in last_buttons(talk.session) if data.startswith("hsave:")]
+    assert await talk.count(holdings) == 0
+
+
+async def test_aset_says_nothing_until_assets_open(databases: Databases, tmp_path: Path) -> None:
+    async with talk_to_bot(databases, tmp_path) as closed:
+        await closed.person.say("/start")
+        await closed.person.tap(last_buttons(closed.session)[0])
+        await closed.approve()
+        before = len(closed.seen())
+        await closed.person.say("/aset")
+        assert len(closed.seen()) == before

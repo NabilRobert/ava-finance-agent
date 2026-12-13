@@ -94,6 +94,7 @@ async def talk_to_bot(
     databases: Databases,
     files_dir: Path,
     operator: tuple[str | None, str | None] = (OPERATOR_NAME, OPERATOR_CONTACT),
+    assets_open: bool = False,
 ) -> AsyncGenerator[Conversation]:
     settings = AvaSettings(
         caller_key=CALLER_KEY,
@@ -106,7 +107,9 @@ async def talk_to_bot(
     ava = create_app(settings, databases.app, services)
     transport = httpx.ASGITransport(app=ava)
     async with httpx.AsyncClient(transport=transport, base_url="http://ava") as http:
-        context = BotContext(AvaClient(http, CALLER_KEY), admin_telegram_id=ADMIN_ID)
+        context = BotContext(
+            AvaClient(http, CALLER_KEY), admin_telegram_id=ADMIN_ID, assets_open=assets_open
+        )
         session = FakeSession()
         bot = Bot(FAKE_TOKEN, session=session)
         person = Person(build_dispatcher(context), bot, PERSON_ID, "Tester")

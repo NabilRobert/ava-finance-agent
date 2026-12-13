@@ -15,3 +15,6 @@ class BotSettings(BaseSettings):
     caller_key: str | None = Field(default=None, validation_alias="AVA_CALLER_KEY")
     # The web app's address, for /web's sign-in link (D30): https://<domain> on the server.
     web_url: str = Field(default="http://127.0.0.1:8080", validation_alias="AVA_WEB_URL")
+    # Whether /aset lets people switch assets on (D51). Off until slice A3 ships the web
+    # side, so assets open on Telegram and the web together (the assets slice plan).
+    assets_open: bool = Field(default=False, validation_alias="BOT_ASSETS_OPEN")

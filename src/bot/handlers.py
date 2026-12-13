@@ -21,6 +21,7 @@ from bot import layout, replies
 from bot.agreement import AgreementPrompt, show_agreement
 from bot.answers import CHANNEL, stream_answer
 from bot.approval import approved_router
+from bot.assets import offer_holding
 from bot.cell import sendable
 from bot.daily_summary import on_summary
 from bot.people import BotContext, approved_user, ask_to_join, known_user
@@ -69,14 +70,22 @@ async def _reply_to_draft(message: Message, draft: dict[str, object]) -> bool:
     return False
 
 
+async def entry_from_text(message: Message, context: BotContext, user_id: str, text: str) -> None:
+    """The text as an entry's draft, or as a question when it isn't one."""
+    draft = await context.client.draft(user_id, text, CHANNEL)
+    if draft.get("status") == "not_an_entry":
+        await stream_answer(message, context.client, user_id, text)
+        return
+    await _reply_to_draft(message, draft)
+
+
 async def on_text(message: Message, context: BotContext, user_id: str) -> None:
     if message.text is None:
         return
-    draft = await context.client.draft(user_id, message.text, CHANNEL)
-    if draft.get("status") == "not_an_entry":
-        await stream_answer(message, context.client, user_id, message.text)
+    # With assets on, "emas 10 gram" is a holding (D55); anything else goes on as before.
+    if await offer_holding(message, context, user_id, message.text):
         return
-    await _reply_to_draft(message, draft)
+    await entry_from_text(message, context, user_id, message.text)
 
 
 async def on_photo(message: Message, context: BotContext, user_id: str) -> None:
