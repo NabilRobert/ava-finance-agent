@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // The span in focus at a glance, as Home shows a month: the brand card (left over, out and
 // in, or a business's profit) with its change against the span compared with, then quick
-// stats: money per day, how many entries, the biggest category and the biggest entry.
+// stats: the category that changed most, how many entries, the biggest category and the
+// biggest entry.
 // Everything comes in through props; the page loads it (GET /api/entries/totals, /highlights).
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { categoryTotals } from '@/lib/categories'
-import { biggestOf, daysSoFar, directionTotal, entriesIn, perDay, topCategory, uncategorisedIn } from '@/lib/highlights'
-import type { DayRange } from '@/lib/dateRange'
+import { biggestChange, biggestOf, directionTotal, entriesIn, topCategory, uncategorisedIn } from '@/lib/highlights'
 import { formatCompact, formatMoney } from '@/lib/money'
 import type { CategoryTotal, Entry, RangeHighlights } from '@/lib/types'
 import BusinessCard from '@/components/home/BusinessCard.vue'
@@ -16,14 +16,12 @@ import StatTiles, { type StatTile } from '@/components/StatTiles.vue'
 
 const props = defineProps<{
   focusName: string // the span or bar in focus: "Desember 2026", "1 Okt – 8 Des"
-  focusRange: DayRange
   categories: CategoryTotal[] // the focus's totals per category
   beforeName: string // what it's compared with: "November 2026", "Desember 2025"
   beforeCategories: CategoryTotal[]
   highlights: RangeHighlights | null // null while it loads
   direction: Entry['direction'] // the stats follow the page's Out / In switch
   currency: string
-  today: string
   isBusiness: boolean
   isLoading?: boolean // before the span's totals arrive: the figures show as zeros
 }>()
@@ -37,8 +35,19 @@ const previous = computed(() => ({
   spent: directionTotal(props.beforeCategories, 'spending', props.currency),
   earned: directionTotal(props.beforeCategories, 'income', props.currency),
 }))
-const days = computed(() => daysSoFar(props.focusRange, props.today))
-const shownTotal = computed(() => (props.direction === 'income' ? earned.value : spent.value))
+
+// The category that moved most against the span compared with: "+Rp300 rb · Makan".
+function changeTile(): StatTile {
+  const now = categoryTotals(props.categories, props.direction, props.currency)
+  const change = biggestChange(now, categoryTotals(props.beforeCategories, props.direction, props.currency))
+  const sign = change && change.change > 0 ? '+' : ''
+  return {
+    key: 'biggest-change',
+    label: t('highlights.stats.biggestChange'),
+    value: change ? `${sign}${formatCompact(change.change, props.currency)}` : '—',
+    note: change?.category,
+  }
+}
 
 const tiles = computed<StatTile[]>(() => {
   const counts = props.highlights?.counts ?? []
@@ -46,12 +55,7 @@ const tiles = computed<StatTile[]>(() => {
   const top = topCategory(categoryTotals(props.categories, props.direction, props.currency))
   const missing = uncategorisedIn(counts)
   return [
-    {
-      key: 'per-day',
-      label: t(`highlights.stats.perDay.${props.direction}`),
-      value: formatCompact(perDay(shownTotal.value, days.value), props.currency),
-      note: t('highlights.stats.days', { n: days.value }),
-    },
+    changeTile(),
     {
       key: 'entries',
       label: t('highlights.stats.entries'),

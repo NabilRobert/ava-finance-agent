@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { cutAtToday, periodYearEarlier, sameLengthAs, yearEarlier } from '@/lib/dateRange'
 import {
+  biggestChange,
   busiestDay,
   daysSoFar,
   keptShare,
@@ -86,6 +87,30 @@ describe('the summary figures', () => {
       ),
     ).toBe('Belanja')
     expect(topCategory(new Map())).toBeNull()
+  })
+})
+
+describe('the category that changed most', () => {
+  const before = new Map([
+    ['Makan', 300_000],
+    ['Transport', 200_000],
+  ])
+
+  it('is the biggest move either way, with its sign', () => {
+    const now = new Map([
+      ['Makan', 350_000],
+      ['Transport', 50_000],
+    ])
+    expect(biggestChange(now, before)).toEqual({ category: 'Transport', change: -150_000 })
+  })
+
+  it('counts a category new to this span, or gone from it', () => {
+    expect(biggestChange(new Map([['Sewa', 900_000]]), before)).toEqual({ category: 'Sewa', change: 900_000 })
+    expect(biggestChange(new Map([['Makan', 300_000]]), before)).toEqual({ category: 'Transport', change: -200_000 })
+  })
+
+  it('is nothing when no category moved', () => {
+    expect(biggestChange(before, before)).toBeNull()
   })
 })
 

@@ -4,9 +4,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as entries from '@/lib/entries'
-import type { PeriodTotal, RangeTotals } from '@/lib/types'
+import type { CategoryTotal, PeriodTotal, RangeTotals } from '@/lib/types'
 import CategoryTable from '@/components/insights/CategoryTable.vue'
 import SpanChart from '@/components/insights/SpanChart.vue'
+import SpanSummary from '@/components/insights/SpanSummary.vue'
 import SpanWeekdays from '@/components/insights/SpanWeekdays.vue'
 import MonthCard from '@/components/MonthCard.vue'
 import InsightsPage from '@/pages/InsightsPage.vue'
@@ -36,6 +37,30 @@ describe('the summary card on Wawasan', () => {
   it('says how much the money left over changed, not a percent across zero', () => {
     const card = mount(MonthCard, { props: { month: 'December', spent: 150_000, earned: 0, previous: NOVEMBER } })
     expect(card.get('[data-test=card-notes]').text()).toContain('▼ Rp1.05m vs November')
+  })
+
+  it('names the category that changed most instead of an average per day', () => {
+    const row = (category: string, total: number): CategoryTotal => ({
+      category,
+      direction: 'spending',
+      currency: 'IDR',
+      total_minor: total,
+    })
+    const summary = mount(SpanSummary, {
+      props: {
+        focusName: 'December',
+        categories: [row('Makan', 500_000)],
+        beforeName: 'November',
+        beforeCategories: [row('Makan', 200_000)],
+        highlights: null,
+        direction: 'spending',
+        currency: 'IDR',
+        isBusiness: false,
+      },
+    })
+    const tile = summary.get('[data-test=stat-biggest-change]')
+    expect(tile.text()).toContain('+Rp300k')
+    expect(tile.text()).toContain('Makan')
   })
 
   it('shows the share of income kept only when asked', () => {

@@ -20,8 +20,7 @@ const highlights = {
     totalVsYearAgo: '{pct}% vs tahun lalu',
     kept: 'Tersisa {pct}% dari pemasukan',
     stats: {
-      perDay: { spending: 'Keluar per hari', income: 'Masuk per hari' },
-      days: '{n} hari',
+      biggestChange: 'Berubah paling banyak',
       entries: 'Catatan',
       noCategory: '{n} tanpa kategori',
       topCategory: 'Kategori terbesar',

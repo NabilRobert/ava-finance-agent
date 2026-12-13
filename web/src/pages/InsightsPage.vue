@@ -247,14 +247,12 @@ watch(compare, () => Promise.all([loadFocus(), spanChart.loadYearAgo()]).catch((
       <SpanSummary
         :class="isFocusLoading ? 'refreshing' : ''"
         :focus-name="focusName"
-        :focus-range="focusRange"
         :categories="focus.categories"
         :before-name="beforeName"
         :before-categories="before.categories"
         :highlights="highlights"
         :direction="directionShown"
         :currency="currency"
-        :today="today"
         :is-business="isBusiness"
       />
       <SpanChart
@@ -308,14 +306,12 @@ watch(compare, () => Promise.all([loadFocus(), spanChart.loadYearAgo()]).catch((
     <template v-else>
       <SpanSummary
         :focus-name="focusName"
-        :focus-range="focusRange"
         :categories="[]"
         :before-name="beforeName"
         :before-categories="[]"
         :highlights="null"
         :direction="directionShown"
         :currency="currency"
-        :today="today"
         :is-business="isBusiness"
         is-loading
       />

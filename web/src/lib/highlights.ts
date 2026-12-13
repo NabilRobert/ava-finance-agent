@@ -68,6 +68,21 @@ export function busiestDay(series: number[]): number | null {
   return most > 0 ? series.indexOf(most) : null
 }
 
+// The category whose money moved most against the span compared with, and by how much
+// (below zero when it fell); null when nothing moved. It says what drove the difference,
+// where a per-day average only restated the total.
+export function biggestChange(
+  now: Map<string, number>,
+  before: Map<string, number>,
+): { category: string; change: number } | null {
+  let biggest: { category: string; change: number } | null = null
+  for (const category of new Set([...now.keys(), ...before.keys()])) {
+    const change = (now.get(category) ?? 0) - (before.get(category) ?? 0)
+    if (change !== 0 && Math.abs(change) > Math.abs(biggest?.change ?? 0)) biggest = { category, change }
+  }
+  return biggest
+}
+
 // The biggest category in a set of totals, or null when there are none.
 export function topCategory(totals: Map<string, number>): string | null {
   let top: string | null = null
