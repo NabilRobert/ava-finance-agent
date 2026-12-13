@@ -2,7 +2,7 @@
   The theme's pattern: a small tile (each theme-<name>.css sets --pattern-tile for the page and
   --pattern-tile-cover for the brand card), drawn as an inline SVG, so nothing is downloaded.
   FF4 also sets --pattern-tile-animated and --pattern-tile-cover-animated (288px, stars that
-  sparkle at random), used only when motion is allowed.
+  sparkle at random), used only when motion is allowed. DUN's sand and DDO's masks drift.
   The page shows it behind everything, content sitting straight on it as the boards draw it;
   the brand card (month card, sign-in panel, headers) shows a stronger copy.
 */
@@ -12,6 +12,17 @@
   /* FF4's cover stars sparkle too, when motion is allowed (see style.css). */
   @media (prefers-reduced-motion: no-preference) {
     background-image: var(--pattern-tile-cover-animated, var(--pattern-tile-cover));
+  }
+}
+
+/* A card that carries the theme's pattern too (the Catatan tables, Ask's draft card): the
+   page's faint tile on the card colour, sparkling or drifting with the page's speed where
+   the theme moves. */
+@utility bg-pattern-card {
+  background-color: var(--card);
+  background-image: var(--pattern-tile);
+  @media (prefers-reduced-motion: no-preference) {
+    background-image: var(--pattern-tile-animated, var(--pattern-tile));
   }
 }
 
@@ -26,7 +37,8 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-style='dun'] body {
+  :root[data-style='dun'] body,
+  :root[data-style='dun'] .bg-pattern-card {
     animation: sand-drift 9s linear infinite;
   }
   :root[data-style='dun'] .bg-pattern-brand {
@@ -44,6 +56,39 @@
   @media (max-width: 767px) {
     :root[data-style='dun'] main[data-push] > * > .bg-pattern-brand {
       animation-name: pg-push, sand-drift;
+    }
+  }
+}
+
+/* DDO's masks drift diagonally, top left to bottom right (boards *Ddo, "mask drift"): the
+   page's tile every 16s, the brand card's every 9s (different on purpose, so they read as
+   layers), one tile (60px, 66px) a loop so it never jumps. Built like the sand above,
+   brand cards that rise in listing both animations. Still with reduced motion. */
+@keyframes mask-drift {
+  to {
+    background-position: 60px 66px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-style='ddo'] body,
+  :root[data-style='ddo'] .bg-pattern-card {
+    animation: mask-drift 16s linear infinite;
+  }
+  :root[data-style='ddo'] .bg-pattern-brand {
+    animation: mask-drift 9s linear infinite;
+  }
+  :root[data-style='ddo'] main > * > .bg-pattern-brand {
+    animation:
+      pg-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards,
+      mask-drift 9s linear infinite;
+    animation-delay: calc(var(--k, 1) * 50ms), 0s;
+  }
+  :root[data-style='ddo'] main > [data-still] > .bg-pattern-brand {
+    animation-name: pg-fade, mask-drift;
+  }
+  @media (max-width: 767px) {
+    :root[data-style='ddo'] main[data-push] > * > .bg-pattern-brand {
+      animation-name: pg-push, mask-drift;
     }
   }
 }

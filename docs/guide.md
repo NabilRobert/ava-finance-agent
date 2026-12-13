@@ -599,7 +599,8 @@ flowchart TD
    `--cat-*-tint` and `--cat-*-ink` pairs, `--shadow-card` and so on), never a
    colour of its own. Each theme gives them values, light and dark:
    **MOT** (navy, crimson and gold on cream), **DUN** (spice and
-   sand, wind ripples that drift), **DDO** (cloak greens, plum and gold) and
+   sand, wind ripples that drift), **DDO** (cloak green, glow green and clasp
+   gold, red only for spending; Doom's masks drift, from `web/scripts/ddo_mask.py`) and
    **FF4** (sky blue, deep blue and orange, stars that sparkle; the default,
    `preferences.ts: DEFAULT_STYLE`). The theme
    files `web/src/theme-<name>.css` are generated from one table,
