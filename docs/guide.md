@@ -624,7 +624,8 @@ flowchart TD
    them, on a phone as on a desktop, come the charts: where the money went
    (`CategoryDonut.vue`), the twelve months as bars or a line (`HomeYear.vue`,
    `charts/TrendChart.vue`) and this month's pace against last month
-   (`HomePace.vue`, `charts/PaceChart.vue`, from `lib/chart.ts: runningTotals`
+   (`HomePace.vue`, `charts/PaceChart.vue`, whose `compact` shape fits a phone,
+   from `lib/chart.ts: runningTotals`
    over `GET /api/entries/totals` by day).
    **Catatan** (`web/src/pages/EntriesPage.vue`) lists any span: the filters
    (`components/entries/EntryFilters.vue`) give a desktop the range button
@@ -795,7 +796,8 @@ flowchart TD
     category (`entry_counts`), the five biggest per direction and currency
     (`biggest_entries`), and money per weekday (`weekday_totals`). The page lays it out
     in `components/insights/`: `SpanSummary.vue` (Home's card, `MonthCard`, with its
-    change and the share kept, and `StatTiles`), `SpanChart.vue` (with the span's
+    change and the share kept, and `StatTiles`, led by the category that changed most,
+    `highlights.ts: biggestChange`), `SpanChart.vue` (with the span's
     total), `SpanCategories.vue`,
     `SpanWeekdays.vue`, the biggest entries (`EntryRows`) and `UncategorisedNote`. The
     figures are worked out in `web/src/lib/highlights.ts`. A span that is a whole year
