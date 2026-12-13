@@ -13,7 +13,7 @@ const agreement: typeof agreementId = {
       v4: "New in version 4: if Yosan read an entry wrong, the operator may fix it (never delete it), and you'll be told on Telegram.",
     },
     version: 'Version {version}',
-    // A short reading of the agreement (board Agreement), written for its version 5: the full
+    // A short reading of the agreement (board Agreement), written for its version 5 (true of 6): the full
     // text stays one tap away and is what's agreed to. Update both together.
     summary: {
       about: {

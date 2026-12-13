@@ -13,7 +13,7 @@ const agreement: typeof agreementId = {
       v4: 'バージョン4の新しい点：Yosan が記録を読み間違えたとき、運営者が修正することがあります（削除はしません）。修正は Telegram でお知らせします。',
     },
     version: 'バージョン{version}',
-    // A short reading of the agreement (board Agreement), written for its version 5: the full
+    // A short reading of the agreement (board Agreement), written for its version 5 (true of 6): the full
     // text stays one tap away and is what's agreed to. Update both together.
     summary: {
       about: {

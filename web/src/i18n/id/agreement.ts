@@ -12,7 +12,7 @@ export default {
       v4: 'Baru di versi 4: jika Yosan salah membaca transaksi, pengelola boleh memperbaikinya (tidak pernah menghapusnya), dan Anda diberi tahu di Telegram.',
     },
     version: 'Versi {version}',
-    // A short reading of the agreement (board Agreement), written for its version 5: the full
+    // A short reading of the agreement (board Agreement), written for its version 5 (true of 6): the full
     // text stays one tap away and is what's agreed to. Update both together.
     summary: {
       about: {

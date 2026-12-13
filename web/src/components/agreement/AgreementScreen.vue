@@ -18,7 +18,7 @@ import AgreementSummary from './AgreementSummary.vue'
 import AgreementText from './AgreementText.vue'
 
 const CHANGED = 409 // Yosan's answer when the agreement changed after it was shown
-const SUMMARY_VERSION = 5 // the version agreement.summary in the message files reads
+const SUMMARY_VERSION = 6 // the version agreement.summary in the message files reads
 
 const props = defineProps<{ isNewcomer: boolean }>()
 const emit = defineEmits<{ done: [] }>()
