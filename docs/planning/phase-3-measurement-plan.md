@@ -25,7 +25,7 @@ point to phase 2.
 |---|---|---|
 | Retrieval (A5) | Did the router fetch the right rows and chunks (recall at k) | report |
 | Answers (A5) | Correct, and based only on what was retrieved | report both |
-| Chunking (A5) | Recall at 5 on the help index: cuts by heading versus plain 500-token cuts | the winner ships |
+| Chunking (A5) | Recall at 5 on the help index: cuts by heading versus plain 500-token cuts | cut (D51): each help page is under 500 tokens, so plain cuts keep it whole and there is nothing to compare; cuts by heading ship |
 | Cache | Hit rate, and the estimated model cost it saved | report |
 | Feedback (A7) | Thumbs up share | a sanity signal, not a statistic |
 
