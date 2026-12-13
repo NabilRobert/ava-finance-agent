@@ -1627,7 +1627,9 @@ board, its states and its motion, with reusable components and nothing hardcoded
 - **Kept as a button, not as drawn:** an owner's invite link is made when asked, since
   each one is a request that creates an invite.
 
-## D51: Cut the chunker comparison; cuts by heading ship (settled 2026-12-13)
+## D59: Cut the chunker comparison; cuts by heading ship (settled 2026-12-13)
+
+*Numbered D59: D51 to D58 are Yosan v2's asset decisions, settled the same day.*
 
 **Context:** phase 3 asked for recall at 5 on the help index, cuts by heading against
 plain 500-token cuts, the winner to ship. It was first on the slice plan's cut line.
