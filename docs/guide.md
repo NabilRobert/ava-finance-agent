@@ -14,6 +14,7 @@ every choice is in [docs/planning](planning/README.md).
 - [The flow of a conversation: one Ask thread on Telegram and the web](#the-flow-of-a-conversation-one-ask-thread-on-telegram-and-the-web)
 - [The flow of the daily summary: one message a day, no model (D42)](#the-flow-of-the-daily-summary-one-message-a-day-no-model-d42)
 - [The flow of the first setup: four buttons after approval (D43)](#the-flow-of-the-first-setup-four-buttons-after-approval-d43)
+- [The flow of prices and net worth: Yosan v2's assets (slice A1)](#the-flow-of-prices-and-net-worth-yosan-v2s-assets-slice-a1)
 - [Glossary](#glossary)
 - [Where to change things](#where-to-change-things)
 - [Traps](#traps)
@@ -935,6 +936,41 @@ flowchart LR
    learns it from every lookup (`src/bot/language.py: remember_chosen`) and answers in it;
    a browser without its own language uses it (`web/src/lib/session.ts: loadMe`).
 
+## The flow of prices and net worth: Yosan v2's assets (slice A1)
+
+Yosan v2 keeps what a person owns and owes next to their spending (D51-D58,
+`docs/planning/assets-slice-plan.md`). Slice A1 is the base: the tables, the price
+fetch and the worth function. Nobody sees it yet: switching assets on opens after A3.
+
+```mermaid
+flowchart LR
+    cron["server cron, every 6 hours"] --> fetch["ava fetch-prices<br/>price_fetch.py: run_fetch_prices"]
+    fetch -->|main, then backup| sources["price_sources.py<br/>Frankfurter · goldprice.dev · exchange-api"]
+    fetch --> prices[(prices + price_fetches)]
+    holdings[(holdings + holding_amounts)] --> store["worth_store.py: worth_for"]
+    prices --> store
+    store --> worth["worth.py: worth_on<br/>lines → owned, owed, net"]
+```
+
+1. **The fetch.** The server's cron runs `ava fetch-prices` every 6 hours
+   (`docs/deploy.md`). `src/ava/price_fetch.py: fetch_prices` asks Frankfurter for the
+   listed currencies and goldprice.dev for gold and silver; whatever fails or is missing
+   (Frankfurter has no riyal) comes from fawazahmed0's exchange-api. Each answer is read
+   straight into `Decimal` (`src/ava/price_sources.py`). It stores one row per unit and
+   home currency in `prices`, never overwriting, and one `price_fetches` row per half.
+   When both sources of a half fail, the last prices stay and the admin gets one alert
+   until a fetch works again.
+2. **The holdings.** `holdings` (what it is, its unit, an optional yearly rate) and
+   `holding_amounts` (dated amounts, never overwritten) are one person's only, behind
+   row-level security (migration 0031). `feature_choices` records each switch of the
+   opt-in; the newest row is the setting.
+3. **The worth.** `src/ava/worth_store.py: worth_for` reads nothing while assets are
+   off. Otherwise it loads the person's holdings and a price book, and
+   `src/ava/worth.py: worth_on` values each line: a quantity times the last price on or
+   before the day, or a typed value (grown monthly by the person's own rate, marked as an
+   estimate) times the rate into the home currency. Each line is rounded once, half up;
+   the totals are the sum of the lines. `worth_history` does the same at each month end.
+
 ## Glossary
 
 | Word | Meaning | In the code |
@@ -1021,6 +1057,10 @@ flowchart LR
 | Row-level security | Postgres policies on the content tables: Yosan's login sees and writes only rows of the owner its transaction is scoped to, and none without a scope. The second wall behind each query's owner filter (D38, rule 3) | `migrations/versions/0021_owner_row_security.py`, `src/ava/owner_scope.py` |
 | Scope | The owner (and the person acting) a transaction is limited to, set with `set_config(..., true)` so it ends with the transaction | `owner_scope.py: scope_to`, `chat.py: scope_to_thread` |
 | Gate | One admission check a request must pass before Yosan does any work (G1-G5) | `src/ava/gates.py` |
+| Holding | Something a person owns or owes (Yosan v2): a priced one (foreign currency, gold, silver) stores a quantity, a typed one a value; its amounts are dated and never overwritten | `src/ava/content/asset_tables.py` |
+| Price fetch | `ava fetch-prices`, every 6 hours: currencies, gold and silver in rupiah and yen, from free sources with a backup; every fetch kept | `src/ava/price_fetch.py`, `src/ava/price_sources.py` |
+| Worth function | Works out net worth when read, in exact decimals, each line rounded once; the one place every screen takes its numbers from (D54) | `src/ava/worth.py`, `src/ava/worth_store.py` |
+| Feature choice | One row per switch of an opt-in feature (assets now), with the notice version and channel; the newest row is the setting (D51) | `feature_choices` in `src/ava/content/asset_tables.py` |
 | Real-data gate | Seven lines the operator signs on the deployed commit before any real person's data goes through Yosan (phase 3): isolation, photos, deletion, backups, what is reachable, consent, CI on that commit | `docs/real-data-gate.md` |
 | Red-team pass | Tests that play an attacker against the MCP tools, trying to read another owner's data; every one must still get the caller's own data back, so a tool that returns nothing can't pass | `tests/test_mcp_red_team.py` |
 | Request fields | The fields a person sends with an entry or a question, defined once: the web takes them as they are, Yosan's API adds `user_id` | `src/ava/request_fields.py` |
@@ -1120,6 +1160,11 @@ flowchart LR
   Telegram times in `src/bot/setup.py: SUMMARY_TIMES`; the words in the `setup_*` lines of
   `src/bot/lines_*.py` and `web/src/i18n/*/setup.ts`.
 
+- **Add a listed currency for holdings:** its minor digits in `CURRENCY_DIGITS`
+  (`src/ava/asset_units.py`). Check that one of the price sources carries it: the fetch
+  prices whatever either source has.
+- **Change how often prices are fetched:** the crontab line in `docs/deploy.md`; a price
+  counts as stale after `STALE_AFTER_DAYS` in `src/ava/worth.py`.
 - **Add a table that holds an owner's data:** give it owner columns, then add
   it to `POLICIES` in a new migration like `0021_owner_row_security.py`, and
   to `CONTENT_TABLES` in `tests/test_row_security.py`. Any code that reads it

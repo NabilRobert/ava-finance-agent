@@ -1,0 +1,59 @@
+# Yosan v2: editing a Google Sheet (notes, 2026-12-13)
+
+Part of the v2 plan. It's planned on its own once Arthur sends the sheet it should
+follow. It takes over the earlier "edit an Excel in our template" idea.
+
+## Arthur's answers so far
+
+- **Account:** **the person's own Google account.** Yosan writes into a sheet in their
+  Drive.
+- **What goes in:** each asset's **name**, its **worth** and the **rate** used, plus the
+  general things a holding has. The layout follows the sheet Arthur will send.
+- **Reading edits back:** Arthur asked whether it should. My recommendation, waiting
+  for his answer, is **no in v2: Yosan writes only**. Reasons:
+  - Yosan's database stays the one real copy. Everything still goes in as drafts
+    confirmed with ✅.
+  - A number typed in a cell would skip the rules: amounts read by the parser, the
+    sensitive-number check, and the ✅ confirmation.
+  - Two copies that both change drift apart and need conflict rules.
+  - The sheet gets areas Yosan owns and refreshes, and the person can add their own
+    tabs and columns, which Yosan never touches.
+  - Later, edits could come back as drafts to confirm. That would be its own decision.
+
+## What I found
+
+- **OAuth scope:**
+  - `drive.file` is **non-sensitive**: per-file access to files the app creates or the
+    user picks, so the verification is lighter.
+  - `spreadsheets` (every sheet the person has) is **sensitive** and needs extra
+    verification.
+  - Use `drive.file`: Yosan creates the sheet, or the person picks it with Google's
+    Picker.
+  - I haven't confirmed whether `drive.file` alone avoids verification entirely, so
+    check before assuming it.
+  - Sources: [Sheets API scopes](https://developers.google.com/workspace/sheets/api/scopes),
+    [Drive API scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth),
+    [sensitive scope verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification).
+- **D49:** agreement v5 already describes "a spreadsheet in a service they connect" as
+  an optional feature, off until switched on, with its own switch and a record of the
+  choice. So no new agreement is needed.
+- **To plan:**
+  - Google's refresh token sealed with the owner's key.
+  - Revoke it at Google, and delete it, on switch-off and on "delete my data".
+  - When the sheet updates: after a confirmed change, and after each price fetch.
+  - Google's quotas.
+  - The pipeline sees counts only.
+
+## Settled (2026-12-13)
+
+**Yosan writes and edits; it never reads the person's edits** (Arthur: "yes writes only
+and edits"). Yosan creates the sheet and keeps its own rows up to date: adding, changing
+and removing them as holdings change. The person's own cells, tabs and columns are never
+read and never touched. Reading edits back could come later as drafts confirmed with ✅.
+
+## Open, from D53 (2026-12-13)
+
+goldprice.dev's free tier reserves passing its data on for "a separate deal". Writing a
+gold price into a person's sheet may count as that. Options to settle with the layout:
+- write only the worked-out values;
+- take metal prices from the CC0 backup (fawazahmed0) for the Sheet.

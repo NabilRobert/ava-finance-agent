@@ -5,6 +5,7 @@ ava index-help            # re-embed the help pages (calls the embedding model)
 ava purge-deletions       # delete owners past their 3-day grace, 2 a day (owner login)
 ava purge                 # drop old drafts, idempotency keys and expired links (owner login)
 ava deletions-reapply     # after a restore: show who on the deletion list came back; --yes deletes
+ava fetch-prices          # currencies, gold and silver in rupiah and yen (cron, every 6 hours)
 ava approvals list        # newcomers waiting for Arthur (D23)
 ava approvals approve ID  # let one in; `decline ID` turns one away
 """
@@ -23,6 +24,7 @@ from ava.engines import make_engine
 from ava.help_index import OpenAICompatibleEmbedder, rebuild_help_index
 from ava.mcp_server import build_mcp_server
 from ava.owner_jobs import TAG_LENGTH, run_deletions, run_purge, run_reapply
+from ava.price_fetch import run_fetch_prices
 from ava.settings import AvaSettings
 from ava.telemetry import configure_tracing
 
@@ -97,6 +99,17 @@ def deletions_reapply(
         typer.echo("nothing deleted: check the list, then run again with --yes", err=True)
         raise typer.Exit(code=1)
     typer.echo(f"{deleted} deleted again")
+
+
+@app.command(name="fetch-prices")
+def fetch_prices() -> None:
+    """Fetches currency, gold and silver prices (D53); the server's cron runs it every 6 hours.
+    Exits 1 when a half failed from both sources (the admin is alerted once)."""
+    run = asyncio.run(run_fetch_prices(AvaSettings()))
+    failed = ", ".join(run.failed) or "none"
+    typer.echo(f"stored {run.stored} prices; failed from both sources: {failed}")
+    if run.failed:
+        raise typer.Exit(code=1)
 
 
 @app.command()

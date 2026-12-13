@@ -1,0 +1,111 @@
+"""A person's worth from the database (D54): their opt-in, holdings and the prices those
+need, handed to the worth function (src/ava/worth.py).
+
+Holdings are read only while the person has assets switched on (D51, AS16): the newest
+feature_choices row is the setting. The caller scopes the connection to the person
+(`owner_scope.scope_to`), so row-level security backs the owner filter here.
+"""
+
+import bisect
+import uuid
+from datetime import date
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from ava.content.asset_tables import feature_choices, holding_amounts, holdings, prices
+from ava.metadata.vocabulary import Feature, HoldingKind, HoldingSide
+from ava.worth import Holding, Price, PriceBook, Worth, worth_history, worth_on
+
+
+async def is_switched_on(connection: AsyncConnection, user_id: uuid.UUID, feature: Feature) -> bool:
+    """The person's newest choice for the feature; off when they never chose."""
+    newest = await connection.scalar(
+        select(feature_choices.c.is_on)
+        .where(feature_choices.c.user_id == user_id, feature_choices.c.feature == feature)
+        .order_by(feature_choices.c.chosen_at.desc())
+        .limit(1)
+    )
+    return bool(newest)
+
+
+async def load_holdings(connection: AsyncConnection, user_id: uuid.UUID) -> list[Holding]:
+    rows = (
+        (await connection.execute(select(holdings).where(holdings.c.user_id == user_id)))
+        .mappings()
+        .all()
+    )
+    dated = await connection.execute(
+        select(
+            holding_amounts.c.holding_id, holding_amounts.c.on_day, holding_amounts.c.amount_minor
+        )
+        .where(holding_amounts.c.user_id == user_id)
+        .order_by(holding_amounts.c.on_day, holding_amounts.c.created_at)
+    )
+    amounts: dict[uuid.UUID, list[tuple[date, int]]] = {}
+    for holding_id, on_day, amount_minor in dated:
+        amounts.setdefault(holding_id, []).append((on_day, amount_minor))
+    return [
+        Holding(
+            holding_id=row["holding_id"],
+            side=HoldingSide(row["side"]),
+            kind=HoldingKind(row["kind"]),
+            name=row["name"],
+            unit=row["unit"],
+            added_on=row["added_on"],
+            closed_on=row["closed_on"],
+            yearly_rate_bps=row["yearly_rate_bps"],
+            amounts=amounts.get(row["holding_id"], []),
+        )
+        for row in rows
+    ]
+
+
+async def load_price_book(connection: AsyncConnection, units: set[str], home: str) -> PriceBook:
+    """Every stored price of these units in `home`, looked up by day: the last on or before."""
+    rows = await connection.execute(
+        select(prices.c.unit, prices.c.price, prices.c.fetched_at, prices.c.source)
+        .where(prices.c.unit.in_(units), prices.c.currency == home)
+        .order_by(prices.c.fetched_at)
+    )
+    by_unit: dict[str, list[Price]] = {}
+    for unit, price, fetched_at, source in rows:
+        by_unit.setdefault(unit, []).append(Price(price, fetched_at, str(source)))
+    days = {
+        unit: [found.fetched_at.date() for found in found_list]
+        for unit, found_list in by_unit.items()
+    }
+
+    def lookup(unit: str, wanted_home: str, day: date) -> Price | None:
+        if wanted_home != home or unit not in by_unit:
+            return None
+        position = bisect.bisect_right(days[unit], day)
+        return by_unit[unit][position - 1] if position else None
+
+    return lookup
+
+
+async def _ready(
+    connection: AsyncConnection, user_id: uuid.UUID, home: str
+) -> tuple[list[Holding], PriceBook] | None:
+    if not await is_switched_on(connection, user_id, Feature.ASSETS):
+        return None
+    owned = await load_holdings(connection, user_id)
+    book = await load_price_book(connection, {holding.unit for holding in owned}, home)
+    return owned, book
+
+
+async def worth_for(
+    connection: AsyncConnection, user_id: uuid.UUID, home: str, day: date
+) -> Worth | None:
+    """The person's worth on `day`; None while assets are switched off."""
+    ready = await _ready(connection, user_id, home)
+    return None if ready is None else worth_on(*ready, home, day)
+
+
+async def history_for(
+    connection: AsyncConnection, user_id: uuid.UUID, home: str, today: date
+) -> list[Worth] | None:
+    """Each month end since the first holding was added, plus today; None while switched off."""
+    ready = await _ready(connection, user_id, home)
+    return None if ready is None else worth_history(*ready, home, today)

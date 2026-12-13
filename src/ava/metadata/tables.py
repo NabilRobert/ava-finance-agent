@@ -1,5 +1,5 @@
 """The metadata tables, as SQLAlchemy Core tables: requests, steps, feedback, deletions,
-and the grades each request got (D33).
+the grades each request got (D33), and each price fetch (D53).
 
 These are the only tables the pipeline's login can read (phase 4, section 1). The ingest
 reads the first four; grades stay in Ava until the warehouse can delete them with their
@@ -34,6 +34,8 @@ from ava.metadata.vocabulary import (
     GradedBy,
     Grader,
     OwnerKind,
+    PriceGroup,
+    PriceSource,
     Rating,
     RefusalReason,
     RequestKind,
@@ -156,6 +158,22 @@ deletions = Table(
     Column("deleted_at", DateTime(timezone=True), nullable=False),
     *_bookkeeping_columns(),
 )
+
+# One row per half of each price fetch (D53): which source served it, whether the backup
+# was needed, or that both failed. Nothing about any person: the pipeline's freshness mart
+# (slice A5) reads it, and the next fetch reads it to alert only once per failure.
+price_fetches = Table(
+    "price_fetches",
+    metadata,
+    Column("fetch_id", Uuid, primary_key=True),
+    Column("price_group", _vocabulary(PriceGroup, "price_group"), nullable=False),
+    Column("source", _vocabulary(PriceSource, "price_fetch_source"), nullable=True),
+    Column("used_backup", Boolean, nullable=False),
+    Column("worked", Boolean, nullable=False),
+    Column("fetched_at", DateTime(timezone=True), nullable=False),
+    *_bookkeeping_columns(),
+)
+Index("price_fetches_latest", price_fetches.c.price_group, price_fetches.c.fetched_at)
 
 # The ingest reads each table in (updated_at, key) order, page by page.
 for table in (requests, steps, feedback, deletions):
