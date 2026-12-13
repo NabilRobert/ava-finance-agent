@@ -138,3 +138,35 @@ async def web_for(ava: httpx.AsyncClient) -> AsyncGenerator[Web]:
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="https://web") as browser:
         yield Web(browser, ava, notices, setups_sent=setups_sent, told=told)
+
+
+async def approve_everyone(admin: Web) -> None:
+    """The admin approves every person, business and member waiting."""
+    waiting = (await admin.browser.get("/api/admin/approvals")).json()
+    paths = [f"users/{person['user_id']}" for person in waiting["users"]]
+    paths += [f"businesses/{business['business_id']}" for business in waiting["businesses"]]
+    paths += [f"members/{m['business_id']}/{m['user_id']}" for m in waiting["members"]]
+    for path in paths:
+        response = await admin.browser.post(
+            f"/api/admin/approvals/{path}", json={"approve": True}, headers=admin.change_headers()
+        )
+        assert response.status_code == 200
+
+
+async def sign_in_approved(web: Web, admin: Web, telegram_id: int) -> None:
+    await web.sign_in(telegram_id)
+    await approve_everyone(admin)
+
+
+async def save_by_form(web: Web, name: str = "Sewa", amount: int = 500_000) -> dict[str, Any]:
+    """An entry saved the way the web's form saves one: a draft, then its confirmation."""
+    form = {"transaction_name": name, "amount_minor": amount, "occurred_on": "2026-11-20"}
+    draft = await web.browser.post(
+        "/api/entries/drafts/form", json=form, headers=web.change_headers()
+    )
+    saved = await web.browser.post(
+        f"/api/entries/drafts/{draft.json()['draft_id']}/confirm",
+        json={},
+        headers=web.change_headers(),
+    )
+    return saved.json()

@@ -16,7 +16,15 @@ from bot.replies import BUSINESS_NOTICE
 from tests.ava_client import CALLER_KEY, jpeg
 from tests.conftest import Databases
 from tests.fake_telegram import FAKE_TOKEN, FakeSession, Person, last_buttons
-from tests.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, web_for
+from tests.web_harness import (
+    ADMIN_TELEGRAM_ID,
+    Web,
+    approve_everyone,
+    ava_http,
+    save_by_form,
+    sign_in_approved,
+    web_for,
+)
 
 PERSON_ID = 4242
 OTHER_ID = 5353
@@ -36,34 +44,8 @@ async def admin(web: Web) -> AsyncGenerator[Web]:
         yield console
 
 
-async def _approve_everyone(admin: Web) -> None:
-    waiting = (await admin.browser.get("/api/admin/approvals")).json()
-    paths = [f"users/{person['user_id']}" for person in waiting["users"]]
-    paths += [f"businesses/{business['business_id']}" for business in waiting["businesses"]]
-    paths += [f"members/{m['business_id']}/{m['user_id']}" for m in waiting["members"]]
-    for path in paths:
-        response = await admin.browser.post(
-            f"/api/admin/approvals/{path}", json={"approve": True}, headers=admin.change_headers()
-        )
-        assert response.status_code == 200
-
-
 async def _signed_in_and_approved(web: Web, admin: Web, telegram_id: int = PERSON_ID) -> None:
-    await web.sign_in(telegram_id)
-    await _approve_everyone(admin)
-
-
-async def _save_by_form(web: Web, name: str = "Sewa", amount: int = 500_000) -> dict[str, Any]:
-    form = {"transaction_name": name, "amount_minor": amount, "occurred_on": "2026-11-20"}
-    draft = await web.browser.post(
-        "/api/entries/drafts/form", json=form, headers=web.change_headers()
-    )
-    saved = await web.browser.post(
-        f"/api/entries/drafts/{draft.json()['draft_id']}/confirm",
-        json={},
-        headers=web.change_headers(),
-    )
-    return saved.json()
+    await sign_in_approved(web, admin, telegram_id)
 
 
 async def test_only_the_admin_can_open_the_console(web: Web, admin: Web) -> None:
@@ -101,7 +83,7 @@ async def test_one_person_sees_the_same_entries_on_the_bot_and_the_web(
     )
     await on_telegram.say("/start")
     await on_telegram.tap(last_buttons(session)[0])  # accepts the agreement (D35)
-    await _approve_everyone(admin)
+    await approve_everyone(admin)
     await on_telegram.say("bakso 20rb")
     await on_telegram.tap(last_buttons(session)[0])
     await web.sign_in(PERSON_ID)
@@ -113,7 +95,7 @@ async def test_one_person_sees_the_same_entries_on_the_bot_and_the_web(
 
 async def test_the_chart_gets_sums_per_month(web: Web, admin: Web) -> None:
     await _signed_in_and_approved(web, admin)
-    await _save_by_form(web, amount=500_000)
+    await save_by_form(web, amount=500_000)
     months = (await web.browser.get("/api/entries/monthly", params={"months": 24})).json()
     assert {
         "month": "2026-11",
@@ -125,7 +107,7 @@ async def test_the_chart_gets_sums_per_month(web: Web, admin: Web) -> None:
 
 async def test_a_question_streams_its_answer(web: Web, admin: Web) -> None:
     await _signed_in_and_approved(web, admin)
-    await _save_by_form(web)
+    await save_by_form(web)
     response = await web.browser.post(
         "/api/questions", json={"question": "berapa sewa?"}, headers=web.change_headers()
     )
@@ -137,7 +119,7 @@ async def test_a_question_streams_its_answer(web: Web, admin: Web) -> None:
 
 async def test_a_file_is_attached_to_an_entry(web: Web, admin: Web) -> None:
     await _signed_in_and_approved(web, admin)
-    entry = await _save_by_form(web)
+    entry = await save_by_form(web)
     response = await web.browser.post(
         "/api/attachments",
         data={"entry": json.dumps(entry)},
@@ -150,7 +132,7 @@ async def test_a_file_is_attached_to_an_entry(web: Web, admin: Web) -> None:
 
 async def test_a_saved_entry_is_changed_then_deleted(web: Web, admin: Web) -> None:
     await _signed_in_and_approved(web, admin)
-    entry = await _save_by_form(web, name="Sewa")
+    entry = await save_by_form(web, name="Sewa")
     path = f"/api/entries/{entry['entry_id']}"
     changed = await web.browser.patch(
         path, json={"category": "Tagihan", "amount_minor": 450_000}, headers=web.change_headers()
@@ -165,7 +147,7 @@ async def test_a_saved_entry_is_changed_then_deleted(web: Web, admin: Web) -> No
 
 async def test_a_receipt_opens_in_the_page_and_is_deleted(web: Web, admin: Web) -> None:
     await _signed_in_and_approved(web, admin)
-    entry = await _save_by_form(web)
+    entry = await save_by_form(web)
     await web.browser.post(
         "/api/attachments",
         data={"entry": json.dumps(entry)},
@@ -186,7 +168,7 @@ async def test_a_receipt_opens_in_the_page_and_is_deleted(web: Web, admin: Web) 
 
 async def _admins_business(admin: Web) -> str:
     """A business the admin makes (only the admin may, for now), waiting for approval."""
-    await _approve_everyone(admin)  # the admin's own account starts as pending too
+    await approve_everyone(admin)  # the admin's own account starts as pending too
     made = await admin.browser.post(
         "/api/businesses", json={"name": "Warung"}, headers=admin.change_headers()
     )
@@ -198,7 +180,7 @@ async def test_a_business_waits_then_shares_an_invite_link(admin: Web) -> None:
     business_id = await _admins_business(admin)
     path = f"/api/businesses/{business_id}/invites"
     too_early = await admin.browser.post(path, headers=admin.change_headers())
-    await _approve_everyone(admin)
+    await approve_everyone(admin)
     link = (await admin.browser.post(path, headers=admin.change_headers())).json()["link"]
     assert BUSINESS_NOTICE in admin.notices
     assert too_early.status_code == 403
@@ -218,7 +200,7 @@ async def test_only_the_admin_can_create_a_business_for_now(web: Web, admin: Web
 
 async def test_nobody_reads_a_business_they_are_not_in(web: Web, admin: Web) -> None:
     business_id = await _admins_business(admin)
-    await _approve_everyone(admin)
+    await approve_everyone(admin)
     await _signed_in_and_approved(web, admin, OTHER_ID)
     response = await web.browser.get("/api/entries", params={"business_id": business_id})
     assert (response.status_code, response.json()["reason"]) == (403, "not_a_member")
@@ -262,7 +244,7 @@ async def test_a_category_chosen_on_the_web_is_saved(web: Web, admin: Web) -> No
 
 async def test_only_the_admin_opens_the_activity_dashboard(web: Web, admin: Web) -> None:
     await _signed_in_and_approved(web, admin)
-    await _save_by_form(web)
+    await save_by_form(web)
     refused = await web.browser.get("/api/admin/activity")
     shown = await admin.browser.get("/api/admin/activity", params={"hours": 1})
     assert refused.status_code == 403
@@ -272,7 +254,7 @@ async def test_only_the_admin_opens_the_activity_dashboard(web: Web, admin: Web)
 
 async def test_a_person_downloads_their_data_as_one_zip(web: Web, admin: Web) -> None:
     await _signed_in_and_approved(web, admin)
-    await _save_by_form(web, name="Sewa")
+    await save_by_form(web, name="Sewa")
     response = await web.browser.get("/api/export")
     assert response.headers["content-type"] == "application/zip"
     assert response.content[:2] == b"PK"  # a ZIP file
@@ -292,7 +274,7 @@ async def test_a_message_sent_on_telegram_shows_in_the_web_thread(web: Web, admi
     )
     await on_telegram.say("/start")
     await on_telegram.tap(last_buttons(session)[0])  # accepts the agreement (D35)
-    await _approve_everyone(admin)
+    await approve_everyone(admin)
     await on_telegram.say("bakso 20rb")
     await web.sign_in(PERSON_ID)
     messages = await _thread(web)
