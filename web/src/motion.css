@@ -649,7 +649,7 @@
 
 /* Catatan's search (SearchingBadge, EntriesPage): the rows blur, and only the magnifier
    moves over them, circling as it scans and staying upright; once the search has run, a
-   found-it check draws itself before the rows come back sharp. With reduced motion the rows
+   found-it check draws itself before the rows come back sharp, sliding in from the left. With reduced motion the rows
    still blur and the magnifier stays put. */
 .searching {
   filter: blur(4px);
@@ -665,6 +665,22 @@
   .search-found path {
     stroke-dasharray: 30;
     animation: check-draw 400ms ease-out both;
+  }
+  /* Found rows slide in from the left, one after another (each row's --row; the first 12
+     staggered, the rest with the 12th). */
+  .search-reveal [role='rowgroup'] > [role='row'] {
+    animation: row-slide-in 320ms ease-out both;
+    animation-delay: calc(min(var(--row, 0), 12) * 30ms);
+  }
+  @keyframes row-slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(-24px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
   /* Round a 10px circle: turn, step out, turn back, so the glass keeps its angle. */
   @keyframes search-orbit {

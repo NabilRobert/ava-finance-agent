@@ -93,6 +93,16 @@ describe('Catatan, searched', () => {
     expect(shown.find('.searching').exists()).toBe(false)
   })
 
+  it('slides the found rows in once the check has gone, then settles', async () => {
+    const shown = await page()
+    await shown.get('[data-test=search]').setValue('ojek')
+    await vi.advanceTimersByTimeAsync(1000 + 1200)
+    const sliding = shown.find('.search-reveal').exists()
+    await vi.advanceTimersByTimeAsync(700)
+    expect(sliding).toBe(true)
+    expect(shown.find('.search-reveal').exists()).toBe(false)
+  })
+
   it('shows an X when nothing matches', async () => {
     const shown = await page()
     await shown.get('[data-test=search]').setValue('pesawat')

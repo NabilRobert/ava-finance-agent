@@ -638,7 +638,8 @@ flowchart TD
    once typing pauses for a second (`SEARCH_PAUSE_MS`; Enter searches at once).
    While it waits, the rows blur and a magnifier circles over them; once it
    has run, a check shows when entries matched or an X when none did, for a
-   moment, before the rows come back sharp (`components/SearchingBadge.vue`,
+   moment, before the rows come back sharp and slide in from the left, one
+   after another (`components/SearchingBadge.vue`,
    `lib/searchBadge.ts`; `.search-orbit` and `.searching` in
    `web/src/motion.css`, still with reduced motion).
    The column headers narrow and order the rows loaded, through

@@ -68,10 +68,12 @@ const filterOptions = computed(() => ({
 }))
 const isFiltered = computed(() => isFiltering(filters.value) || isSearching(search.value))
 // The rows while a search waits (they pulse, motion.css) or a new span loads (dimmed).
-const searchBadge = useSearchBadge(search, isSearchWaiting, () => shown.value.length)
-// The rows blur while the search badge shows (motion.css) and dim while a new span loads.
+const { badge: searchBadge, isRevealing } = useSearchBadge(search, isSearchWaiting, () => shown.value.length)
+// The rows blur while the search badge shows, slide in once it has found them (motion.css),
+// and dim while a new span loads.
 const rowsState = computed(() => {
   if (searchBadge.value) return 'searching'
+  if (isRevealing.value) return 'search-reveal'
   return isRefreshing.value ? 'refreshing' : ''
 })
 const currencies = computed(() => currenciesIn(list.value?.totals_minor_units ?? {}))

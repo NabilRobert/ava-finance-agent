@@ -94,11 +94,13 @@ const { hasMoreRight, measure } = useSideScroll()
             <span />
           </div>
         </template>
-        <!-- The rows close the gap a deleted one leaves (board EntryDeletedSuccess; motion.css). -->
+        <!-- The rows close the gap a deleted one leaves (board EntryDeletedSuccess; motion.css); --row
+         staggers their slide-in after a search (.search-reveal). -->
         <TransitionGroup v-else name="close-gap" tag="div" role="rowgroup">
           <div
-            v-for="entry in entries"
+            v-for="(entry, index) in entries"
             :key="entry.entry_id"
+            :style="{ '--row': index }"
             :class="columns"
             class="min-h-[52px] border-t border-line"
             role="row"
