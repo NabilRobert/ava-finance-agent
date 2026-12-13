@@ -1,0 +1,158 @@
+"""Net worth, worked out when read (D54): the one function the Assets page, `/aset`, Ask's
+`holdings_worth` and the Google Sheet all use, so they can't disagree.
+
+A line is one holding on a day:
+- priced (foreign currency, gold, silver): its quantity times the last price on or before
+  the day;
+- typed: its value, grown by the person's own yearly rate if they set one (compounded
+  once a month from the last typed value, marked as an estimate), then times the rate
+  into the home currency if it's in another one.
+
+Everything is Decimal (AS10). Each line is rounded once, half up, to whole home-currency
+units; the totals are the sum of the lines, so they always match. A holding with no price
+yet has no value and is counted in `excluded` (AS11). A price more than 3 days older than
+the day is marked stale.
+"""
+
+import calendar
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date, datetime
+from decimal import ROUND_HALF_UP, Decimal, localcontext
+
+from ava.asset_units import is_priced, whole_units
+from ava.metadata.vocabulary import HoldingKind, HoldingSide
+
+STALE_AFTER_DAYS = 3  # AS11
+BASIS_POINTS = 10_000
+MONTHS_PER_YEAR = 12
+WORKING_DIGITS = 40  # well past any amount times any price, so only the final round rounds
+
+
+@dataclass(frozen=True)
+class Holding:
+    """One holding as stored: its dated amounts, oldest first."""
+
+    holding_id: object
+    side: HoldingSide
+    kind: HoldingKind
+    name: str
+    unit: str
+    added_on: date
+    closed_on: date | None
+    yearly_rate_bps: int | None
+    amounts: list[tuple[date, int]]  # (on_day, amount in minor units)
+
+
+@dataclass(frozen=True)
+class Price:
+    price: Decimal  # per whole unit, per gram for a metal
+    fetched_at: datetime
+    source: str
+
+
+# The last price of a unit in a home currency on or before a day, or None.
+type PriceBook = Callable[[str, str, date], Price | None]
+
+
+@dataclass(frozen=True)
+class Line:
+    holding: Holding
+    amount_minor: int  # the holding's own amount that day
+    price: Price | None  # the price or rate used; None when none was needed or found
+    value: int | None  # in whole home-currency units; None with no price yet
+    is_estimate: bool  # grown by the person's own yearly rate
+    is_stale: bool
+
+
+@dataclass(frozen=True)
+class Worth:
+    day: date
+    home: str
+    lines: list[Line]
+    owned: int
+    owed: int
+    excluded: int  # holdings left out for want of a price
+
+    @property
+    def net(self) -> int:
+        return self.owned - self.owed
+
+
+def _amount_on(holding: Holding, day: date) -> tuple[date, int] | None:
+    earlier = [amount for amount in holding.amounts if amount[0] <= day]
+    return earlier[-1] if earlier else None
+
+
+def _counts_on(holding: Holding, day: date) -> bool:
+    is_closed = holding.closed_on is not None and day > holding.closed_on
+    return holding.added_on <= day and not is_closed
+
+
+def months_between(start: date, end: date) -> int:
+    """Whole months from start to end: 15 Jan to 14 Mar is 1, to 15 Mar is 2. A month comes
+    round on the same day, or on the month's last day when it's shorter: from 31 Aug, one
+    month has passed on 30 Sep."""
+    months = (end.year - start.year) * MONTHS_PER_YEAR + end.month - start.month
+    due_day = min(start.day, calendar.monthrange(end.year, end.month)[1])
+    return max(0, months - (1 if end.day < due_day else 0))
+
+
+def grown(value: Decimal, yearly_rate_bps: int, months: int) -> Decimal:
+    """A value grown by a yearly rate, compounded once a month: (1 + r)^(1/12) a month."""
+    monthly = (1 + Decimal(yearly_rate_bps) / BASIS_POINTS) ** (Decimal(1) / MONTHS_PER_YEAR)
+    return value * monthly**months
+
+
+def _is_stale(price: Price | None, day: date) -> bool:
+    return price is not None and (day - price.fetched_at.date()).days > STALE_AFTER_DAYS
+
+
+def _line(
+    holding: Holding, amount: tuple[date, int], book: PriceBook, home: str, day: date
+) -> Line:
+    on_day, amount_minor = amount
+    in_unit = whole_units(amount_minor, holding.unit)
+    is_estimate = not is_priced(holding.kind) and bool(holding.yearly_rate_bps)
+    if is_estimate and holding.yearly_rate_bps is not None:
+        in_unit = grown(in_unit, holding.yearly_rate_bps, months_between(on_day, day))
+    price = None if holding.unit == home else book(holding.unit, home, day)
+    if holding.unit != home and price is None:
+        return Line(holding, amount_minor, None, None, is_estimate, is_stale=False)
+    exact = in_unit if price is None else in_unit * price.price
+    value = int(exact.quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    return Line(holding, amount_minor, price, value, is_estimate, _is_stale(price, day))
+
+
+def worth_on(holdings: list[Holding], book: PriceBook, home: str, day: date) -> Worth:
+    """Every holding that counts on `day`, valued in `home`, and the totals."""
+    lines: list[Line] = []
+    with localcontext() as context:
+        context.prec = WORKING_DIGITS
+        for holding in holdings:
+            amount = _amount_on(holding, day)
+            if amount is not None and _counts_on(holding, day):
+                lines.append(_line(holding, amount, book, home, day))
+    owned = sum(line.value or 0 for line in lines if line.holding.side == HoldingSide.OWNED)
+    owed = sum(line.value or 0 for line in lines if line.holding.side == HoldingSide.OWED)
+    excluded = sum(1 for line in lines if line.value is None)
+    return Worth(day, home, lines, owned, owed, excluded)
+
+
+def month_ends(first: date, today: date) -> list[date]:
+    """The last day of each month from `first`'s month until before today's, then today."""
+    ends: list[date] = []
+    year, month = first.year, first.month
+    while (year, month) < (today.year, today.month):
+        next_year, next_month = (year + 1, 1) if month == MONTHS_PER_YEAR else (year, month + 1)
+        ends.append(date.fromordinal(date(next_year, next_month, 1).toordinal() - 1))
+        year, month = next_year, next_month
+    return [*ends, today]
+
+
+def worth_history(holdings: list[Holding], book: PriceBook, home: str, today: date) -> list[Worth]:
+    """The same worth at each month end since the first holding was added, plus today (AS13)."""
+    if not holdings:
+        return []
+    first = min(holding.added_on for holding in holdings)
+    return [worth_on(holdings, book, home, day) for day in month_ends(first, today)]

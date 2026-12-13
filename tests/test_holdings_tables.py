@@ -2,7 +2,6 @@
 public; the pipeline reads only the price-fetch log; a person's holdings go with them."""
 
 import uuid
-from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import pytest
@@ -17,51 +16,16 @@ from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
 from tests.ava_client import add_person
 from tests.conftest import Databases
-
-NOW = datetime(2026, 12, 13, tzinfo=UTC)
+from tests.holding_fixtures import add_gold, add_price, switch_assets
 
 
 def _person(user_id: uuid.UUID) -> Owner:
     return Owner(kind=OwnerKind.USER, owner_id=user_id)
 
 
-async def _add_holding(connection: AsyncConnection, user_id: uuid.UUID) -> uuid.UUID:
-    holding_id = uuid.uuid4()
-    await connection.execute(
-        holdings.insert().values(
-            holding_id=holding_id,
-            user_id=user_id,
-            side="owned",
-            kind="gold",
-            name="emas",
-            unit="XAU",
-            added_on=date(2026, 12, 1),
-            created_at=NOW,
-        )
-    )
-    await connection.execute(
-        holding_amounts.insert().values(
-            amount_id=uuid.uuid4(),
-            holding_id=holding_id,
-            user_id=user_id,
-            on_day=date(2026, 12, 1),
-            amount_minor=10_000,
-            request_id=uuid.uuid4(),
-            created_at=NOW,
-        )
-    )
-    await connection.execute(
-        feature_choices.insert().values(
-            choice_id=uuid.uuid4(),
-            user_id=user_id,
-            feature="assets",
-            is_on=True,
-            notice_version=1,
-            channel="bot",
-            chosen_at=NOW,
-        )
-    )
-    return holding_id
+async def _add_holding(connection: AsyncConnection, user_id: uuid.UUID) -> None:
+    await add_gold(connection, user_id, 10_000)
+    await switch_assets(connection, user_id, is_on=True)
 
 
 async def _two_people_with_holdings(databases: Databases) -> tuple[uuid.UUID, uuid.UUID]:
@@ -120,16 +84,7 @@ async def test_prices_are_public_and_the_pipeline_reads_only_the_fetch_log(
     databases: Databases,
 ) -> None:
     async with databases.app.begin() as connection:
-        await connection.execute(
-            prices.insert().values(
-                price_id=uuid.uuid4(),
-                unit="USD",
-                currency="IDR",
-                price=Decimal("16250.123456789012"),
-                source="frankfurter",
-                fetched_at=NOW,
-            )
-        )
+        await add_price(connection, "USD", "IDR", Decimal("16250.123456789012"))
     async with databases.app.connect() as connection:  # no scope: public data
         stored = await connection.scalar(select(prices.c.price))
     async with databases.pipeline.connect() as connection:
