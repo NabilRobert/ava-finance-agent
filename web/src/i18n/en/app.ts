@@ -101,6 +101,7 @@ const app: typeof appId = {
   more: {
     adminNote: '{n} waiting for approval',
     businessesNote: '{name} · {n} waiting',
+    addNote: 'Write it, or fill in the form',
     insightsNote: '12 months, by category',
     aboutNote: 'How it works & who made it',
   },

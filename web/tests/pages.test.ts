@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { slicesOf, toggled, totalsByCategory } from '@/lib/categories'
 import { lastDayOf, shortDate } from '@/lib/month'
-import { PAGES, landingFor, pagesFor } from '@/lib/pages'
+import { BOTTOM_BAR, MORE, PAGES, landingFor, pagesFor } from '@/lib/pages'
 import type { Entry } from '@/lib/types'
 
 function spent(category: string | null, amount: number): Entry {
@@ -21,6 +21,12 @@ describe('who may open which page', () => {
     const names = PAGES.map((page) => page.name)
     expect(pagesFor({ isApproved: true, isAdmin: false }, names).map((p) => p.name)).not.toContain('admin')
     expect(pagesFor({ isApproved: true, isAdmin: true }, names).map((p) => p.name)).toContain('admin')
+  })
+
+  it('a phone reaches Tambah from More, as its bottom bar has no add button', () => {
+    const person = { isApproved: true, isAdmin: false }
+    expect(BOTTOM_BAR).not.toContain('add')
+    expect(pagesFor(person, MORE).map((p) => p.name)[0]).toBe('add')
   })
 
   it('a waiting admin lands on Admin, everyone else on Home', () => {
