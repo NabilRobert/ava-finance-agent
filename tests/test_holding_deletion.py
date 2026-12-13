@@ -8,8 +8,9 @@ from pathlib import Path
 
 from sqlalchemy import func, insert, select, update
 
-from ava.content.asset_tables import holding_amounts, holdings
+from ava.content.asset_tables import feature_choices, holding_amounts, holding_deletions, holdings
 from ava.content.tables import ledger_entries, users
+from ava.deletion import delete_owner_now
 from ava.deletion_list import export_deleted, plan_reapply, reapply_deleted
 from ava.file_store import FileStore
 from ava.metadata.records import Owner
@@ -171,3 +172,17 @@ async def test_a_reminder_is_not_due_three_days_ahead(databases: Databases) -> N
     async with ava_client(databases.app) as client:
         due = (await client.get("/v1/holdings/deletion-reminders", headers=headers())).json()
     assert due == []
+
+
+async def test_deleting_the_person_takes_their_holdings_and_choices_too(
+    databases: Databases, tmp_path: Path
+) -> None:
+    user_id = await _person_with_gold(databases)
+    await _ask(databases, user_id)  # a choice on, a choice off and a deletion asked
+    owner = Owner(kind=OwnerKind.USER, owner_id=user_id)
+    await delete_owner_now(databases.owner, owner, datetime.now(UTC), FileStore(tmp_path))
+    left = [
+        await _count(databases, table, user_id)
+        for table in (holdings, holding_amounts, feature_choices, holding_deletions)
+    ]
+    assert left == [0, 0, 0, 0]

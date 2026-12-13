@@ -15,6 +15,7 @@ every choice is in [docs/planning](planning/README.md).
 - [The flow of the daily summary: one message a day, no model (D42)](#the-flow-of-the-daily-summary-one-message-a-day-no-model-d42)
 - [The flow of the first setup: four buttons after approval (D43)](#the-flow-of-the-first-setup-four-buttons-after-approval-d43)
 - [The flow of prices and net worth: Yosan v2's assets (slice A1)](#the-flow-of-prices-and-net-worth-yosan-v2s-assets-slice-a1)
+- [The flow of assets on Telegram: from "emas 10 gram" to deleting them (slice A2)](#the-flow-of-assets-on-telegram-from-emas-10-gram-to-deleting-them-slice-a2)
 - [Glossary](#glossary)
 - [Where to change things](#where-to-change-things)
 - [Traps](#traps)
@@ -971,6 +972,65 @@ flowchart LR
    estimate) times the rate into the home currency. Each line is rounded once, half up;
    the totals are the sum of the lines. `worth_history` does the same at each month end.
 
+## The flow of assets on Telegram: from "emas 10 gram" to deleting them (slice A2)
+
+Slice A2 puts assets on Telegram: switching them on under a notice, writing holdings
+as messages, `/aset`'s total, deleting them in five steps, and the export. `/aset`
+stays silent until the bot's `BOT_ASSETS_OPEN` is set, after A3.
+
+```mermaid
+flowchart LR
+    aset["/aset<br/>bot/assets.py: on_aset"] -->|off| notice["the notice and switch<br/>api_assets.py"]
+    aset -->|on| worth["GET /v1/people/{id}/worth<br/>worth_store.py: worth_for"]
+    text["emas 10 gram"] --> offer["bot/assets.py: offer_holding<br/>parsing/holdings.py: read_holding"]
+    offer --> draft["POST /v1/holdings/drafts<br/>holding_drafts.py"]
+    draft -->|✅| confirm["holding_confirm.py: confirm_holding_draft"]
+    confirm --> tables[(holdings + holding_amounts)]
+    aset -->|switch off| steps["bot/holding_deletion.py<br/>five steps"]
+    steps --> asked[(holding_deletions)]
+    asked --> job["ava purge-deletions<br/>holding_deletion.py: purge_due_holdings"]
+    job --> list["deletion list: holdings line"]
+```
+
+1. **Switching on.** `/aset` with assets off shows the notice
+   (`src/ava/assets_notice/texts/`) and a switch that carries its version
+   (`bot/asset_cards.py: switch_buttons`). `POST /v1/people/{id}/assets` refuses a
+   stale version (409) and records the choice in `feature_choices`
+   (`src/ava/api_assets.py`).
+2. **A holding message.** `bot/handlers.py: on_text` asks `bot/assets.py:
+   offer_holding` first. It reads the message by rules
+   (`src/ava/parsing/holdings.py: read_holding`, words in `holding_words.py`), so
+   "emas 10 gram" is gold, 10 g. Only for someone with assets on does it become a draft
+   (`POST /v1/holdings/drafts`, `src/ava/holding_drafts.py: draft_holding`); anything
+   else goes on as an entry or a question. "beli emas 2jt" asks first: spending, or
+   something you own?
+3. **The card.** The draft shows as a card (`bot/asset_cards.py: holding_card`) with
+   ✅, 🏷️ for the kind, and ❌. A name matching one holding updates it; several ask which.
+   ✅ calls `src/ava/holding_confirm.py: confirm_holding_draft`, which adds a dated
+   amount and never rewrites one.
+4. **The total.** `/aset` with assets on reads `GET /v1/people/{id}/worth`, the worth
+   function on the person's own today, and shows each line, the totals and the
+   goldprice.dev credit (`bot/asset_cards.py: worth_message`).
+5. **Switching off and deleting (D57).** The total carries "Switch assets off", which
+   asks: keep the holdings, or delete them? Keeping switches off at once. Deleting
+   takes five steps (`src/bot/holding_deletion.py`): an explanation with the person's
+   own numbers and the export to keep a copy, a warning with "Keep my holdings" first,
+   the typed word (HAPUS, DELETE or 削除), then the date with Undo. Asking switches
+   assets off and starts a 3-day grace (`POST /v1/people/{id}/holdings/deletion`,
+   `src/ava/holding_deletion.py: request_deletion`).
+6. **The reminder and the deletion.** A loop beside polling
+   (`bot/holding_deletion.py: run_holding_reminders`) sends a reminder with Undo the day
+   before. After the grace the daily `ava purge-deletions` deletes the holdings, their
+   amounts and drafts, but not the person, within the same cap of 2 a day as deleting
+   people, and alerts the admin naming no one (`purge_due_holdings`).
+7. **After a restore.** The deletion list gains `holdings:<id>:<when>`
+   (`src/ava/deletion_list.py: export_deleted`), and `ava deletions-reapply` removes
+   holdings made before that time; its look without `--yes` exits 1 if any came back,
+   which the restore drill relies on.
+8. **The export.** A person's ZIP gains `aset.csv` and `aset-riwayat.csv`, each dated
+   amount valued with its own day's price and where that price came from
+   (`src/ava/holdings_export.py`).
+
 ## Glossary
 
 | Word | Meaning | In the code |
@@ -1061,6 +1121,10 @@ flowchart LR
 | Price fetch | `ava fetch-prices`, every 6 hours: currencies, gold and silver in rupiah and yen, from free sources with a backup; every fetch kept | `src/ava/price_fetch.py`, `src/ava/price_sources.py` |
 | Worth function | Works out net worth when read, in exact decimals, each line rounded once; the one place every screen takes its numbers from (D54) | `src/ava/worth.py`, `src/ava/worth_store.py` |
 | Feature choice | One row per switch of an opt-in feature (assets now), with the notice version and channel; the newest row is the setting (D51) | `feature_choices` in `src/ava/content/asset_tables.py` |
+| Assets notice | The text shown before switching assets on, versioned (`NOTICE_VERSION`); switching on under an older version is refused, so a changed notice is read again (D51) | `src/ava/assets_notice/` |
+| Holding draft | A holding read from a message, waiting for its ✅ like an entry draft; it can be an update to a holding with the same name (D55) | `src/ava/holding_drafts.py`, `src/ava/holding_confirm.py` |
+| Holding parser | The rules that read "emas 10 gram" or "hutang 2jt" as a holding, with no model; scored on a labelled corpus | `src/ava/parsing/holdings.py`, `src/ava/parsing/holdings_corpus/` |
+| Holdings deletion | Deleting a person's holdings but not the person: five steps, a 3-day grace with Undo and a reminder, then the owner job; a `holdings:` line keeps them deleted after a restore (D57) | `src/ava/holding_deletion.py`, `src/bot/holding_deletion.py` |
 | Real-data gate | Seven lines the operator signs on the deployed commit before any real person's data goes through Yosan (phase 3): isolation, photos, deletion, backups, what is reachable, consent, CI on that commit | `docs/real-data-gate.md` |
 | Red-team pass | Tests that play an attacker against the MCP tools, trying to read another owner's data; every one must still get the caller's own data back, so a tool that returns nothing can't pass | `tests/test_mcp_red_team.py` |
 | Request fields | The fields a person sends with an entry or a question, defined once: the web takes them as they are, Yosan's API adds `user_id` | `src/ava/request_fields.py` |
@@ -1116,6 +1180,15 @@ flowchart LR
 
 ## Where to change things
 
+- **Teach the holding parser a word:** add it to the right list in
+  `src/ava/parsing/holding_words.py`, add a labelled line to
+  `src/ava/parsing/holdings_corpus/dev.jsonl`, and keep the holdout at 90% or more
+  (`tests/test_holdings_corpus.py`).
+- **Change the assets notice:** edit `src/ava/assets_notice/texts/v<N>.*.md` as a new
+  version and raise `NOTICE_VERSION`; everyone switching on reads the new one.
+- **Change what the bot says about assets:** `src/bot/asset_lines.py` (the switch,
+  cards and total) or `src/bot/holding_deletion_lines.py` (switching off and the five
+  steps), in all three languages.
 - **Add or rename a bot command:** add its handler in `src/bot/handlers.py:
   messages_router` (on the `approved` router unless people not yet let in may use it)
   and a line to `commands` in each of `src/bot/lines_en.py`,
