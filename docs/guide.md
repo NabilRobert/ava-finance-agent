@@ -578,8 +578,8 @@ flowchart TD
 7. **The pages** (`web/src/lib/pages.ts`): one list of every page, its
    address, icon and who may open it. `web/src/router.ts` builds the routes
    from it; `web/src/layout/AppShell.vue` draws the desktop sidebar
-   (`SideNav.vue`) and the phone's bottom bar (`BottomNav.vue`, with the round
-   + in the middle) from it; `App.vue` sends anyone who opens a page they
+   (`SideNav.vue`) and the phone's bottom bar (`BottomNav.vue`: Home, Catatan,
+   Ask as the round button in the middle, Wawasan, More) from it; `App.vue` sends anyone who opens a page they
    may not to Home, or a waiting admin to Admin. The web back end answers
    any page address with the app's `index.html` (`src/web/app.py: PageFiles`),
    so reloading `/entries` works. The browser asks for `index.html` again on
@@ -615,11 +615,11 @@ flowchart TD
    (`components/home/HomeHero.vue`, its row `GreetingRow.vue`, the bell opening
    What's new): personal shows what's left this month rolling in
    (`HomeLeftover.vue`, `OdometerAmount.vue`), the income and spending tiles and
-   the band to Wawasan (`HomePhoneTop.vue`, `InsightNudge.vue`); a business
-   shows the period switch and its card inside the header, and the same band
-   under its shortcuts. Wawasan sits under More on a phone, so the band always
-   shows: "new insights" when the month compares with the last, else a plain
-   invitation (`hasNews`). The newest entries
+   the band to Wawasan (`HomePhoneTop.vue`, `InsightNudge.vue`), then the button
+   to add an entry (the bottom bar has none); a business shows the period switch
+   and its card inside the header, and the same band under its shortcuts. The
+   band reads "new insights" when the month compares with the last, else a
+   plain invitation (`hasNews`). The newest entries
    are grouped by day (`EntryRows` `byDay`, `lib/dates.ts: dayHeading`). Below
    them, on a phone as on a desktop, come the charts: where the money went
    (`CategoryDonut.vue`), the twelve months as bars or a line (`HomeYear.vue`,
