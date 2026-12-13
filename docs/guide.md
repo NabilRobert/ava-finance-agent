@@ -636,11 +636,11 @@ flowchart TD
    (`components/SearchBox.vue`) narrows the rows loaded to those whose name or
    category holds every typed word (`lib/entrySearch.ts: matchesSearch`),
    once typing pauses for a second (`SEARCH_PAUSE_MS`; Enter searches at once).
-   While it waits, a magnifier badge circles over the rows as they pulse; once
-   it has run, the badge shows a check when entries matched or an X when none
-   did, for a moment (`components/SearchingBadge.vue`, `lib/searchBadge.ts`;
-   `.search-orbit` and `.searching` in `web/src/motion.css`, still with
-   reduced motion).
+   While it waits, the rows blur and a magnifier circles over them; once it
+   has run, a check shows when entries matched or an X when none did, for a
+   moment, before the rows come back sharp (`components/SearchingBadge.vue`,
+   `lib/searchBadge.ts`; `.search-orbit` and `.searching` in
+   `web/src/motion.css`, still with reduced motion).
    The column headers narrow and order the rows loaded, through
    `entries/FilterableHeader.vue` in both tables: Date opens the order (newest
    or oldest first) and the span itself (`entries/DateFilter.vue`; the same
