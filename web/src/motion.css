@@ -676,3 +676,19 @@
     }
   }
 }
+
+/* Home's charts behind "Hide charts" (HomePage, ChartsToggle): they fade and sink a little as
+   they fold away, and rise back in. With reduced motion they simply appear and go. */
+@media (prefers-reduced-motion: no-preference) {
+  .charts-fold-enter-active,
+  .charts-fold-leave-active {
+    transition:
+      opacity 0.3s ease,
+      transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .charts-fold-enter-from,
+  .charts-fold-leave-to {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
