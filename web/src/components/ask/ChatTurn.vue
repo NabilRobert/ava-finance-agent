@@ -114,8 +114,10 @@ const hasReply = computed(() =>
           <p class="m-0 rounded-xl border border-line bg-card px-[18px] py-2.5 text-[17px]">
             {{ $t('ask.record') }} <template v-if="turn.files.length">{{ $t('ask.receiptKept') }}</template>
           </p>
+          <!-- Ask's draft carries the theme's pattern, like the Catatan tables (pattern.css). -->
           <DraftCard
             :key="turn.draft.draft_id"
+            class="bg-pattern-card"
             :draft="turn.draft"
             :business-id="businessId"
             :raw="turn.text"

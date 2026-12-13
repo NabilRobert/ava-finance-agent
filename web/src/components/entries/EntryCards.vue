@@ -49,7 +49,7 @@ const { hasMoreRight, measure } = useSideScroll()
 </script>
 
 <template>
-  <div class="card relative overflow-hidden">
+  <div class="card bg-pattern-card relative overflow-hidden">
     <div
       ref="scroller"
       class="overflow-x-auto [scrollbar-width:thin]"

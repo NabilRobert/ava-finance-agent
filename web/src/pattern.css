@@ -15,6 +15,17 @@
   }
 }
 
+/* A card that carries the theme's pattern too (the Catatan tables, Ask's draft card): the
+   page's faint tile on the card colour, sparkling or drifting with the page's speed where
+   the theme moves. */
+@utility bg-pattern-card {
+  background-color: var(--card);
+  background-image: var(--pattern-tile);
+  @media (prefers-reduced-motion: no-preference) {
+    background-image: var(--pattern-tile-animated, var(--pattern-tile));
+  }
+}
+
 /* DUN's wind ripples drift sideways (boards *Dun, "sand"): the page's tile slowly (9s), the
    brand card's faster (5.5s), one tile's width (40px) a loop so it never jumps. A brand
    card that is a block of the page also rises in (motion.css: pg-rise, pg-push, pg-fade);
@@ -26,7 +37,8 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-style='dun'] body {
+  :root[data-style='dun'] body,
+  :root[data-style='dun'] .bg-pattern-card {
     animation: sand-drift 9s linear infinite;
   }
   :root[data-style='dun'] .bg-pattern-brand {
@@ -58,7 +70,8 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-style='ddo'] body {
+  :root[data-style='ddo'] body,
+  :root[data-style='ddo'] .bg-pattern-card {
     animation: mask-drift 16s linear infinite;
   }
   :root[data-style='ddo'] .bg-pattern-brand {

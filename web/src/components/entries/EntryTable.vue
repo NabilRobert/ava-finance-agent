@@ -50,7 +50,7 @@ function when(entry: Entry): string {
 </script>
 
 <template>
-  <div class="card overflow-hidden text-[15px]" role="table" :aria-label="label">
+  <div class="card bg-pattern-card overflow-hidden text-[15px]" role="table" :aria-label="label">
     <div :class="columns" class="kicker h-11 bg-sunk" role="row">
       <span />
       <span role="columnheader">
