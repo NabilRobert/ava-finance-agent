@@ -120,6 +120,11 @@ class ReapplyPlan:
         default_factory=list[tuple[uuid.UUID, datetime]]
     )
 
+    @property
+    def is_anything_back(self) -> bool:
+        """Someone, or someone's deleted holdings: what a restore must not keep."""
+        return bool(self.restored or self.restored_holdings)
+
 
 def _principal_exists(owner: Owner) -> Any:
     if owner.kind == OwnerKind.USER:

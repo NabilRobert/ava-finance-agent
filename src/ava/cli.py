@@ -97,7 +97,7 @@ def deletions_reapply(
     for owner in plan.unexpected:
         tag = owner.owner_id.hex[:TAG_LENGTH]
         typer.echo(f"  check {owner.kind} {tag}: alive, with no deletion pending")
-    if plan.restored and not yes:
+    if plan.is_anything_back and not yes:
         typer.echo("nothing deleted: check the list, then run again with --yes", err=True)
         raise typer.Exit(code=1)
     typer.echo(f"{deleted} deleted again")

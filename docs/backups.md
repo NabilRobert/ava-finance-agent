@@ -125,7 +125,9 @@ ops/backup/restore_drill.sh ~/YosanBackups ~/.ava-backup-key.txt
 A path with a slash is a folder; a bare name is a bucket (below). The drill passes
 when the newest complete backup decrypts and loads (after creating the server's roles,
 which the row-level security policies name), the files unpack, and after
-`ava deletions-reapply --yes` nobody on the merged list is left. It removes its
+`ava deletions-reapply --yes` nobody on the merged list is left, and none of
+the holdings deleted through a `holdings:` line (D57): the second look exits 1 if
+anything is back. It removes its
 container and the decrypted copies when it ends. It fails, and says why, if the folder
 holds no copy of the deletion list, or the newest night with a marker is missing a half.
 
