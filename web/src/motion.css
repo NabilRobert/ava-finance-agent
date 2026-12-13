@@ -647,33 +647,31 @@
   }
 }
 
-/* Catatan's search while it waits for typing to pause (SearchBox, EntriesPage): the
-   magnifier looks around, zooming in and out as it drifts in a small loop, and the rows
-   pulse between dim and dimmer. With reduced motion the magnifier stays put, brand-coloured,
-   and the rows stay dimmed. */
+/* Catatan's search while it waits for typing to pause (SearchingBadge, EntriesPage): the
+   badge's magnifier circles as it scans, staying upright, and the rows pulse between dim and
+   dimmer; once it has run, a found-it check draws itself. With reduced motion the magnifier
+   stays put and the rows stay dimmed. */
 .searching {
   opacity: 0.55;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .search-looking {
-    animation: search-look 1.2s ease-in-out infinite;
+  .search-orbit {
+    animation: search-orbit 1.1s linear infinite;
   }
   .searching {
     animation: search-wait 1.2s ease-in-out infinite;
   }
-  @keyframes search-look {
-    0%,
-    100% {
-      transform: translate(0, 0) scale(1);
+  .search-found path {
+    stroke-dasharray: 30;
+    animation: check-draw 400ms ease-out both;
+  }
+  /* Round a 7px circle: turn, step out, turn back, so the glass keeps its angle. */
+  @keyframes search-orbit {
+    from {
+      transform: rotate(0deg) translateX(7px) rotate(0deg);
     }
-    25% {
-      transform: translate(2px, -2px) scale(1.3);
-    }
-    50% {
-      transform: translate(3px, 1px) scale(1);
-    }
-    75% {
-      transform: translate(0, 2px) scale(1.3);
+    to {
+      transform: rotate(360deg) translateX(7px) rotate(-360deg);
     }
   }
   @keyframes search-wait {

@@ -5,8 +5,8 @@
 // What's typed reaches the page only once typing pauses (SEARCH_PAUSE_MS), so the table
 // doesn't redraw at every letter; Enter, ✕ and Escape apply at once. The field keeps its
 // own text meanwhile, and takes the page's when the page changes it (its "show every entry").
-// While it waits, the magnifier looks around, zooming in and out (motion.css), and `waiting`
-// is true, so the page can show the table is about to change.
+// While it waits, the magnifier turns brand-coloured and `waiting` is true, so the page can
+// show the table is about to change (SearchingBadge over the rows).
 import { Search, X } from 'lucide-vue-next'
 import { onBeforeUnmount, ref, watch } from 'vue'
 
@@ -48,7 +48,7 @@ onBeforeUnmount(stopWaiting)
   <div class="relative flex items-center">
     <Search
       class="pointer-events-none absolute left-3.5 size-4"
-      :class="isWaiting ? 'search-looking text-brand-ink' : 'text-muted'"
+      :class="isWaiting ? 'text-brand-ink' : 'text-muted'"
       aria-hidden="true"
       :data-test="isWaiting ? 'search-waiting' : undefined"
     />

@@ -14,6 +14,7 @@ import { periodBounds, periodKey, sameRange, type DayRange } from '@/lib/dateRan
 import { NO_FILTERS, categoryOptions, inOrder, isFiltering, passes, type ColumnFilters } from '@/lib/columnFilters'
 import { loadRange, loadTotals } from '@/lib/entries'
 import { isSearching, matchesSearch } from '@/lib/entrySearch'
+import { useSearchBadge } from '@/lib/searchBadge'
 import { failureMessage } from '@/lib/failure'
 import { currentMonth, localIsoDate } from '@/lib/month'
 import type { Lang } from '@/lib/preferences'
@@ -24,6 +25,7 @@ import EntryCards from '@/components/entries/EntryCards.vue'
 import EntryFilters, { type Direction, type EntryCounts } from '@/components/entries/EntryFilters.vue'
 import EntryTable from '@/components/entries/EntryTable.vue'
 import ErrorState from '@/components/ErrorState.vue'
+import SearchingBadge from '@/components/SearchingBadge.vue'
 
 // Loaded when first shown (opened on demand), so the page itself loads less.
 const EntryDrawer = defineAsyncComponent(() => import('@/components/entries/EntryDrawer.vue'))
@@ -70,6 +72,7 @@ const rowsState = computed(() => {
   if (isSearchWaiting.value) return 'searching'
   return isRefreshing.value ? 'refreshing' : ''
 })
+const searchBadge = useSearchBadge(search, isSearchWaiting, () => shown.value.length)
 const currencies = computed(() => currenciesIn(list.value?.totals_minor_units ?? {}))
 const currency = computed(() => shownCurrency(currencies.value))
 // The server's totals cover every entry, even past the 200 shown; the search and column
@@ -176,64 +179,68 @@ watch([range, direction], () => load(true))
     />
     <span v-if="isLoading" class="sr-only" role="status">{{ $t('entries.loading', { month: spanWords }) }}</span>
     <span v-else-if="isSearchWaiting" class="sr-only" role="status">{{ $t('entries.searching') }}</span>
-    <ErrorState v-if="problem" :title="problem" :note="$t('common.nothingLost')" ghost="table" @retry="load()" />
-    <EmptyState v-else-if="!isLoading && isFiltered && !shown.length" :title="$t('entries.noMatch')">
-      {{ $t('entries.noMatchNote') }}
-      <template #action>
-        <button type="button" class="btn btn-plum md:h-12" @click="clearFilters">
-          {{ $t('entries.clearFilters') }}
-        </button>
+    <!-- The searching badge sits over whichever shows: the rows, or "no entries match". -->
+    <div class="relative flex flex-col gap-3.5 md:gap-[22px]">
+      <SearchingBadge v-if="searchBadge" :state="searchBadge" />
+      <ErrorState v-if="problem" :title="problem" :note="$t('common.nothingLost')" ghost="table" @retry="load()" />
+      <EmptyState v-else-if="!isLoading && isFiltered && !shown.length" :title="$t('entries.noMatch')">
+        {{ $t('entries.noMatchNote') }}
+        <template #action>
+          <button type="button" class="btn btn-plum md:h-12" @click="clearFilters">
+            {{ $t('entries.clearFilters') }}
+          </button>
+        </template>
+      </EmptyState>
+      <EmptyState v-else-if="!isLoading && list && !shown.length" :title="emptyTitle">
+        {{ $t('entries.emptyNote') }}
+        <i class="text-ink">{{ $t('common.quoted', { text: $t('common.exampleEntry') }) }}</i
+        >.
+        <template #action>
+          <RouterLink to="/add" class="dc-breathe btn btn-plum no-underline md:h-12">
+            <Plus class="size-[18px]" aria-hidden="true" />{{ $t('home.addEntry') }}
+          </RouterLink>
+        </template>
+      </EmptyState>
+      <template v-else>
+        <p class="m-0 -mt-1 flex items-center justify-end gap-1 text-xs font-semibold text-muted md:hidden">
+          {{ $t('entries.swipeHint') }} <ChevronsRight class="size-3.5" aria-hidden="true" />
+        </p>
+        <EntryTable
+          v-model:filters="filters"
+          v-model:range="range"
+          :filter-options="filterOptions"
+          class="max-md:hidden"
+          :class="rowsState"
+          :label="$t('entries.tableLabel', { month: spanWords })"
+          :entries="shown"
+          :business-id="session.businessId"
+          :loading="isLoading"
+          :highlighted="highlighted"
+          @edit="editingId = $event.entry_id"
+          @view="viewing = { id: $event.entry_id, start: 0 }"
+          @changed="changed"
+        />
+        <EntryCards
+          v-model:filters="filters"
+          v-model:range="range"
+          :filter-options="filterOptions"
+          class="md:hidden"
+          :class="rowsState"
+          :label="$t('entries.tableLabel', { month: spanWords })"
+          :entries="shown"
+          :business-id="session.businessId"
+          :loading="isLoading"
+          :highlighted="highlighted"
+          @edit="editingId = $event.entry_id"
+          @view="viewing = { id: $event.entry_id, start: 0 }"
+          @changed="changed"
+        />
+        <p v-if="list && !isLoading" class="m-0 text-sm text-muted">
+          {{ $t('entries.showing', { n: shown.length })
+          }}<template v-if="list.is_truncated"> · {{ $t('entries.capped') }}</template>
+        </p>
       </template>
-    </EmptyState>
-    <EmptyState v-else-if="!isLoading && list && !shown.length" :title="emptyTitle">
-      {{ $t('entries.emptyNote') }}
-      <i class="text-ink">{{ $t('common.quoted', { text: $t('common.exampleEntry') }) }}</i
-      >.
-      <template #action>
-        <RouterLink to="/add" class="dc-breathe btn btn-plum no-underline md:h-12">
-          <Plus class="size-[18px]" aria-hidden="true" />{{ $t('home.addEntry') }}
-        </RouterLink>
-      </template>
-    </EmptyState>
-    <template v-else>
-      <p class="m-0 -mt-1 flex items-center justify-end gap-1 text-xs font-semibold text-muted md:hidden">
-        {{ $t('entries.swipeHint') }} <ChevronsRight class="size-3.5" aria-hidden="true" />
-      </p>
-      <EntryTable
-        v-model:filters="filters"
-        v-model:range="range"
-        :filter-options="filterOptions"
-        class="max-md:hidden"
-        :class="rowsState"
-        :label="$t('entries.tableLabel', { month: spanWords })"
-        :entries="shown"
-        :business-id="session.businessId"
-        :loading="isLoading"
-        :highlighted="highlighted"
-        @edit="editingId = $event.entry_id"
-        @view="viewing = { id: $event.entry_id, start: 0 }"
-        @changed="changed"
-      />
-      <EntryCards
-        v-model:filters="filters"
-        v-model:range="range"
-        :filter-options="filterOptions"
-        class="md:hidden"
-        :class="rowsState"
-        :label="$t('entries.tableLabel', { month: spanWords })"
-        :entries="shown"
-        :business-id="session.businessId"
-        :loading="isLoading"
-        :highlighted="highlighted"
-        @edit="editingId = $event.entry_id"
-        @view="viewing = { id: $event.entry_id, start: 0 }"
-        @changed="changed"
-      />
-      <p v-if="list && !isLoading" class="m-0 text-sm text-muted">
-        {{ $t('entries.showing', { n: shown.length })
-        }}<template v-if="list.is_truncated"> · {{ $t('entries.capped') }}</template>
-      </p>
-    </template>
+    </div>
     <EntryDrawer
       v-if="editing"
       :key="editing.entry_id"

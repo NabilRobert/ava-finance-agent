@@ -72,18 +72,32 @@ describe('Catatan, searched', () => {
     expect(shown.get('[data-test=totals]').text()).toContain('20.000')
   })
 
-  it('shows it is searching while it waits, and stops once the search has run', async () => {
+  it('shows it is searching while it waits', async () => {
     const shown = await page()
     await shown.get('[data-test=search]').setValue('ojek')
-    const whileWaiting = {
-      looking: shown.find('[data-test=search-waiting]').exists(),
+    expect({
+      badge: shown.find('[data-test=search-badge-searching]').exists(),
       pulsing: shown.find('.searching').exists(),
       status: shown.find('[role=status]').text(),
-    }
+    }).toEqual({ badge: true, pulsing: true, status: 'Searching…' })
+  })
+
+  it('shows a check for a moment once it finds entries', async () => {
+    const shown = await page()
+    await shown.get('[data-test=search]').setValue('ojek')
     await vi.advanceTimersByTimeAsync(1000)
-    expect(whileWaiting).toEqual({ looking: true, pulsing: true, status: 'Searching…' })
-    expect(shown.find('[data-test=search-waiting]').exists()).toBe(false)
+    const found = shown.find('[data-test=search-badge-found]').exists()
+    await vi.advanceTimersByTimeAsync(1200)
+    expect(found).toBe(true)
+    expect(shown.find('[data-test^=search-badge]').exists()).toBe(false)
     expect(shown.find('.searching').exists()).toBe(false)
+  })
+
+  it('shows an X when nothing matches', async () => {
+    const shown = await page()
+    await shown.get('[data-test=search]').setValue('pesawat')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(shown.find('[data-test=search-badge-none]').exists()).toBe(true)
   })
 
   it('searches at once on Enter', async () => {
