@@ -27,8 +27,8 @@ export default {
     searchHint: 'Cari nama atau kategori',
     clearSearch: 'Kosongkan pencarian',
     order: 'Urutan',
-    orders: { newest: 'Terbaru dulu', biggest: 'Terbesar dulu', smallest: 'Terkecil dulu' },
-    amountBounds: { min: 'Dari', max: 'Sampai' },
+    orders: { newest: 'Terbaru dulu', biggest: 'Terbesar dulu', smallest: 'Terkecil dulu', oldest: 'Terlama dulu' },
+    bounds: { min: 'Dari', max: 'Sampai' },
   },
   add: {
     write: 'Tulis seperti biasa',

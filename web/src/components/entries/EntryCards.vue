@@ -11,6 +11,7 @@ import { formatMoney } from '@/lib/money'
 import { entryTime, numericDate } from '@/lib/month'
 import { useSideScroll } from '@/lib/sideScroll'
 import type { ColumnFilters, ColumnOptions } from '@/lib/columnFilters'
+import type { DayRange } from '@/lib/dateRange'
 import type { Entry } from '@/lib/types'
 import ScribbleLines from '@/components/ScribbleLines.vue'
 import CategoryCell from './CategoryCell.vue'
@@ -39,6 +40,7 @@ defineProps<{
 }>()
 // The page's column filters (Catatan); without them the headers are plain text.
 const filters = defineModel<ColumnFilters>('filters')
+const range = defineModel<DayRange>('range') // the page's span, for the Date header
 const emit = defineEmits<{ edit: [entry: Entry]; view: [entry: Entry]; changed: [entry?: Entry] }>()
 const { locale } = useI18n()
 const layout = computed(() => COLUMNS_BY_LANG[locale.value as Lang])
@@ -58,7 +60,14 @@ const { hasMoreRight, measure } = useSideScroll()
     >
       <div :class="layout.width" role="table">
         <div :class="columns" class="kicker h-[34px] bg-sunk text-[11px]" role="row">
-          <span :class="PINNED" class="bg-sunk" role="columnheader">{{ $t('entries.dateShort') }}</span>
+          <span :class="PINNED" class="bg-sunk" role="columnheader">
+            <FilterableHeader
+              v-model:filters="filters"
+              v-model:range="range"
+              column="date"
+              :title="$t('entries.dateShort')"
+            />
+          </span>
           <span class="pl-3" role="columnheader">{{ $t('entries.entry') }}</span>
           <span class="pl-[23px]" role="columnheader">
             <FilterableHeader v-model:filters="filters" column="amount" :options="filterOptions" />

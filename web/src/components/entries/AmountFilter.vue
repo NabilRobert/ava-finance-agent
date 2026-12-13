@@ -1,25 +1,26 @@
 <script setup lang="ts">
-// The Amount column's header in Catatan: the order (newest, biggest or smallest first) and a
+// The Amount column's header in Catatan: the order (biggest or smallest first) and a
 // range, From and To, in the currency shown on the Rp / ¥ switch, typed as the add form
 // takes amounts ("50.000", or "1,200" for yen). An empty field is no bound. The header turns
 // brand-coloured, its icon the chosen order, while either is set.
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, ListFilter } from 'lucide-vue-next'
-import { computed, reactive, watch } from 'vue'
+import { computed, reactive, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AMOUNT_ORDERS, hasRange, type AmountOrder, type AmountRange } from '@/lib/columnFilters'
+import { AMOUNT_ORDERS, hasRange, type AmountRange, type RowOrder } from '@/lib/columnFilters'
 import { amountForInput, amountFromInput, currencySymbol } from '@/lib/money'
 import HeaderPopover from '@/components/HeaderPopover.vue'
 
 type Bound = keyof AmountRange
 
-const ORDER_ICONS = { newest: ListFilter, biggest: ArrowDownWideNarrow, smallest: ArrowUpNarrowWide }
+const ORDER_ICONS: Partial<Record<RowOrder, Component>> = { biggest: ArrowDownWideNarrow, smallest: ArrowUpNarrowWide }
 
 const props = defineProps<{ column: string; currency: string }>()
 const range = defineModel<AmountRange>('range', { required: true })
-const order = defineModel<AmountOrder>('order', { required: true })
+const order = defineModel<RowOrder>('order', { required: true })
 const { t } = useI18n()
 const label = computed(() => t('entries.filterBy', { column: props.column }))
-const isActive = computed(() => hasRange(range.value) || order.value !== 'newest')
+const isOrdering = computed(() => AMOUNT_ORDERS.includes(order.value))
+const isActive = computed(() => hasRange(range.value) || isOrdering.value)
 // What's typed, kept while it's being typed ("50." on the way to "50.000").
 const drafts = reactive<Partial<Record<Bound, string>>>({})
 
@@ -41,7 +42,7 @@ function clear(): void {
   delete drafts.min
   delete drafts.max
   range.value = { min: null, max: null }
-  order.value = 'newest'
+  if (isOrdering.value) order.value = 'newest'
 }
 
 // A range changed from outside (the page's "show every entry", the Rp / ¥ switch) drops a
@@ -55,7 +56,7 @@ watch([range, () => props.currency], () => {
 </script>
 
 <template>
-  <HeaderPopover :column="column" :label="label" :icon="ORDER_ICONS[order]" :is-active="isActive">
+  <HeaderPopover :column="column" :label="label" :icon="ORDER_ICONS[order] ?? ListFilter" :is-active="isActive">
     <ul class="m-0 flex list-none flex-col p-0" role="listbox" :aria-label="$t('entries.order')">
       <li v-for="choice in AMOUNT_ORDERS" :key="choice">
         <button
@@ -74,14 +75,14 @@ watch([range, () => props.currency], () => {
     </ul>
     <div class="mt-1 grid grid-cols-2 gap-2 border-t border-line px-1 pt-2.5 pb-1">
       <label v-for="bound in ['min', 'max'] as const" :key="bound" class="flex min-w-0 flex-col gap-1">
-        <span class="field-label">{{ $t(`entries.amountBounds.${bound}`) }}</span>
+        <span class="field-label">{{ $t(`entries.bounds.${bound}`) }}</span>
         <span class="relative flex items-center">
           <span class="pointer-events-none absolute left-2.5 text-sm text-muted">{{ currencySymbol(currency) }}</span>
           <input
             :value="textOf(bound)"
             class="field h-10 w-full min-w-0 pr-2 pl-8 text-sm tabular-nums focus:border-brand"
             inputmode="numeric"
-            :aria-label="`${$t(`entries.amountBounds.${bound}`)} (${currencySymbol(currency)})`"
+            :aria-label="`${$t(`entries.bounds.${bound}`)} (${currencySymbol(currency)})`"
             :data-test="`amount-${bound}`"
             @input="type(bound, ($event.target as HTMLInputElement).value)"
           />

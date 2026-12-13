@@ -193,6 +193,7 @@ watch([range, direction], () => load(true))
       </p>
       <EntryTable
         v-model:filters="filters"
+        v-model:range="range"
         :filter-options="filterOptions"
         class="max-md:hidden"
         :class="isRefreshing ? 'refreshing' : ''"
@@ -207,6 +208,7 @@ watch([range, direction], () => load(true))
       />
       <EntryCards
         v-model:filters="filters"
+        v-model:range="range"
         :filter-options="filterOptions"
         class="md:hidden"
         :class="isRefreshing ? 'refreshing' : ''"

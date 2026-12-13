@@ -1,5 +1,5 @@
 // Catatan's column controls: which entries the Category, Receipt and Amount headers let
-// through, and the order the Amount header puts them in. A checklist column keeps the values
+// through, and the order the Date and Amount headers put them in (one order at a time). A checklist column keeps the values
 // ticked in its header; an empty list lets every entry through, so "no filter" and "nothing
 // ticked" are the same. An amount range is in the currency shown on the Rp / ¥ switch, so
 // entries in the other currency fall outside it: they can't be compared without a rate
@@ -11,8 +11,9 @@ import type { Entry } from '@/lib/types'
 export type ReceiptChoice = 'with' | 'without'
 export const RECEIPT_CHOICES: readonly ReceiptChoice[] = ['with', 'without']
 
-export type AmountOrder = 'newest' | 'biggest' | 'smallest'
-export const AMOUNT_ORDERS: readonly AmountOrder[] = ['newest', 'biggest', 'smallest']
+export type RowOrder = 'newest' | 'oldest' | 'biggest' | 'smallest'
+export const DATE_ORDERS: readonly RowOrder[] = ['newest', 'oldest'] // the Date header's
+export const AMOUNT_ORDERS: readonly RowOrder[] = ['biggest', 'smallest'] // the Amount header's
 
 export interface AmountRange {
   min: number | null // minor units, in the shown currency; null for no bound
@@ -23,7 +24,7 @@ export interface ColumnFilters {
   categories: string[]
   receipts: ReceiptChoice[]
   amount: AmountRange
-  order: AmountOrder // how the rows are ordered; not a filter
+  order: RowOrder // how the rows are ordered; not a filter
 }
 
 export interface ColumnOption<V extends string> extends Option<V> {
@@ -77,9 +78,11 @@ export function passes(entry: Entry, filters: ColumnFilters, currency: string): 
 }
 
 // Biggest or smallest first, the shown currency's entries before the other's (amounts in
-// two currencies don't compare); newest first leaves the server's order.
-export function inOrder(entries: Entry[], order: AmountOrder, currency: string): Entry[] {
+// two currencies don't compare). The server sends the newest first, so oldest first is
+// that order turned round.
+export function inOrder(entries: Entry[], order: RowOrder, currency: string): Entry[] {
   if (order === 'newest') return entries
+  if (order === 'oldest') return [...entries].reverse()
   const direction = order === 'biggest' ? -1 : 1
   return [...entries].sort((first, second) => {
     const currencyFirst = Number(first.currency !== currency) - Number(second.currency !== currency)

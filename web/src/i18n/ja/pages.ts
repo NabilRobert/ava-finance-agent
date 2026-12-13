@@ -29,8 +29,8 @@ const pages: typeof pagesId = {
     searchHint: '名前やカテゴリーで検索',
     clearSearch: '検索をクリア',
     order: '並び順',
-    orders: { newest: '新しい順', biggest: '金額の大きい順', smallest: '金額の小さい順' },
-    amountBounds: { min: '下限', max: '上限' },
+    orders: { newest: '新しい順', biggest: '金額の大きい順', smallest: '金額の小さい順', oldest: '古い順' },
+    bounds: { min: '下限', max: '上限' },
   },
   add: {
     write: 'ふだんの言葉で書く',
