@@ -18,7 +18,10 @@ import ddo_mask  # noqa: E402 -- the script's own folder, put on the path just a
 def mask_shapes():
     """DDO's mask path with this file's {c} and {o} placeholders, each number to two places."""
     shapes = ddo_mask.tile_shapes().replace("{colour}", "{c}").replace("{opacity}", "{o}")
-    return re.sub(r"-?\d+\.\d{3,}", lambda m: f"{float(m.group(0)):.2f}".rstrip("0").rstrip("."), shapes)
+    return re.sub(
+        r"-?\d+\.\d{3,}", lambda m: f"{float(m.group(0)):.2f}".rstrip("0").rstrip("."), shapes
+    )
+
 
 TILES = {
     "mot": (
@@ -208,7 +211,7 @@ THEMES = {
         scrim=("rgb(11 29 17 / 0.42)", "rgb(4 16 10 / 0.6)"),
         logo=("#c09854", "#35ca54", "#0b1d11"),
         page_tile=(("#46584b", ".055"), ("#35ca54", ".07")),
-        card_tile=(("#c09854", ".26"), ("#6fe38a", ".16")),
+        card_tile=(("#c09854", ".26"), ("#caa95b", ".26")),  # gold masks in both modes
     ),
     "ff4": dict(
         page=("#fdf3dc", "#021a2e"),
