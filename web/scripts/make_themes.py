@@ -130,6 +130,7 @@ THEMES = {
         on_brand_muted=("#e8dfae", "#e8dfae"),
         accent=("#d41c41", "#d41c41"),
         red_swatch=("#d41c41", "#d41c41"),
+        pace=("#d41c41", "#d41c41"),
         accent_ledge=("#8a0f2a", "#8a0f2a"),
         on_accent=("#ffffff", "#ffffff"),
         link=("#b8173d", "#ff8c9e"),
@@ -163,6 +164,7 @@ THEMES = {
         on_brand_muted=("#e8dcc8", "#e8d2b4"),
         accent=("#b5521f", "#b5521f"),
         red_swatch=("#b5521f", "#b5521f"),
+        pace=("#b5521f", "#b5521f"),
         accent_ledge=("#7a3412", "#7a3412"),
         on_accent=("#ffffff", "#ffffff"),
         link=("#974224", "#f28f73"),
@@ -199,6 +201,7 @@ THEMES = {
         on_brand_muted=("#b5eec1", "#b5eec1"),
         accent=("#c09854", "#caa95b"),  # clasp gold: the glow green read as neon on the buttons
         red_swatch=("#35ca54", "#35ca54"),  # Belanja keeps the glow green in the charts
+        pace=("#35ca54", "#35ca54"),  # and so does this month's dashed pace line
         accent_ledge=("#7d5f2a", "#8a6d35"),
         on_accent=("#0b1d11", "#0b1d11"),
         link=("#146b34", "#8be8a0"),
@@ -232,6 +235,7 @@ THEMES = {
         on_brand_muted=("#bfe8f9", "#bfe8f9"),
         accent=("#c1541f", "#bb5829"),
         red_swatch=("#c1541f", "#bb5829"),
+        pace=("#c1541f", "#bb5829"),
         accent_ledge=("#8a3a12", "#8f4214"),
         on_accent=("#ffffff", "#ffffff"),
         link=("#b04512", "#ffb27d"),
@@ -514,6 +518,7 @@ def colours(t, i):
             f'--color-plum: {g("accent")}; /* the accent: +, "Tambah catatan" */',
             f"--color-ledge-plum: {g('accent_ledge')};",
             f"--cat-red: {g('red_swatch')}; /* Belanja's swatch: the accent, or its own */",
+            f"--pace-line: {g('pace')}; /* this month's dashed pace line: the accent, or its own */",
             f"--on-accent: {g('on_accent')};",
             f"--plum-ink: {g('link')}; /* links */",
             f"--neg: {g('spending')}; /* spending, errors */",

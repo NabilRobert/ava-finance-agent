@@ -56,7 +56,7 @@ const legend = computed<LegendItem[]>(() => [
   {
     key: 'thisMonth',
     label: words.value.month,
-    color: 'var(--color-plum)',
+    color: 'var(--pace-line)',
     mark: 'dash',
     isHidden: hidden.value.has('thisMonth'),
   },

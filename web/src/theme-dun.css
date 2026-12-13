@@ -36,6 +36,7 @@
   --color-plum: #b5521f; /* the accent: +, "Tambah catatan" */
   --color-ledge-plum: #7a3412;
   --cat-red: #b5521f; /* Belanja's swatch: the accent, or its own */
+  --pace-line: #b5521f; /* this month's dashed pace line: the accent, or its own */
   --on-accent: #ffffff;
   --plum-ink: #974224; /* links */
   --neg: #9c2f1c; /* spending, errors */
@@ -86,6 +87,7 @@
     --color-plum: #b5521f; /* the accent: +, "Tambah catatan" */
     --color-ledge-plum: #7a3412;
     --cat-red: #b5521f; /* Belanja's swatch: the accent, or its own */
+    --pace-line: #b5521f; /* this month's dashed pace line: the accent, or its own */
     --on-accent: #ffffff;
     --plum-ink: #f28f73; /* links */
     --neg: #f28f73; /* spending, errors */
@@ -136,6 +138,7 @@
   --color-plum: #b5521f; /* the accent: +, "Tambah catatan" */
   --color-ledge-plum: #7a3412;
   --cat-red: #b5521f; /* Belanja's swatch: the accent, or its own */
+  --pace-line: #b5521f; /* this month's dashed pace line: the accent, or its own */
   --on-accent: #ffffff;
   --plum-ink: #f28f73; /* links */
   --neg: #f28f73; /* spending, errors */

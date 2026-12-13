@@ -109,19 +109,19 @@ function niceStep(raw: number): number {
       <path
         class="cs-area"
         :d="`M${path(thisMonth)} L${x(today)},${BOTTOM} L${LEFT},${BOTTOM} Z`"
-        fill="var(--color-plum)"
+        fill="var(--pace-line)"
         fill-opacity="0.1"
       />
       <path
         :d="`M${path(thisMonth)}`"
         fill="none"
-        stroke="var(--color-plum)"
+        stroke="var(--pace-line)"
         stroke-width="3.5"
         stroke-dasharray="10 8"
         stroke-linecap="round"
         stroke-linejoin="round"
       />
-      <circle :cx="x(today)" :cy="y(nowValue)" r="5" fill="var(--color-plum)" stroke="var(--card)" stroke-width="2.5" />
+      <circle :cx="x(today)" :cy="y(nowValue)" r="5" fill="var(--pace-line)" stroke="var(--card)" stroke-width="2.5" />
       <text :x="x(today) + 10" :y="y(nowValue) - 8" :font-size="totalFont" font-weight="700" fill="var(--neg)">
         {{ formatMoney(nowValue, currency) }}
       </text>
