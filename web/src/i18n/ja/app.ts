@@ -102,6 +102,7 @@ const app: typeof appId = {
   more: {
     adminNote: '{n}件の承認待ち',
     businessesNote: '{name}・{n}件待ち',
+    addNote: '書くか、フォームに入力',
     insightsNote: '12か月、カテゴリー別',
     aboutNote: 'しくみと作った人',
   },

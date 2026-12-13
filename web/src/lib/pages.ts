@@ -53,8 +53,8 @@ export const SIDEBAR = ['home', 'entries', 'add', 'ask', 'insights', 'businesses
 // adding an entry is a button on a phone's Home instead.
 export const BOTTOM_BAR = ['home', 'entries', 'ask', 'insights', 'more']
 export const BOTTOM_BAR_RAISED = 'ask'
-// What More lists on a phone.
-export const MORE = ['businesses', 'admin', 'activity', 'account', 'about']
+// What More lists on a phone: adding first, as the bottom bar's middle button is Ask now.
+export const MORE = ['add', 'businesses', 'admin', 'activity', 'account', 'about']
 
 export interface Viewer {
   isApproved: boolean

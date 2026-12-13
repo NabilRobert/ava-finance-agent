@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // Adding an entry: written the way you'd say it ("kopi 35rb", read by Ava's rules) or
 // typed into the form. Either way the answer is a draft, which the page shows (D20).
-// On a phone only one of the two shows at a time, as in the design. The written form is a
+// On a phone only one of the two shows at a time, as in the design. The written one has its
+// own spending-or-income switch: Otomatis (the default) lets the words decide ("gaji …
+// masuk" is income); a pick wins over them. The written form is a
 // brand card on a phone (board Add) and a bordered card on a desktop (board DesktopAdd).
 import type { Option } from '@/lib/options'
 import { ArrowRight, Paperclip } from 'lucide-vue-next'
@@ -10,7 +12,7 @@ import { useI18n } from 'vue-i18n'
 import { postJson } from '@/lib/api'
 import { failureMessage } from '@/lib/failure'
 import { withinLimits } from '@/lib/receipts'
-import type { Draft } from '@/lib/types'
+import type { Draft, Entry } from '@/lib/types'
 import BusyLabel from './BusyLabel.vue'
 import NoteBox, { type NoteKind } from './NoteBox.vue'
 import SegmentedControl from './SegmentedControl.vue'
@@ -24,6 +26,7 @@ const WHY_NOT_A_DRAFT: Record<string, { kind: NoteKind; key: string }> = {
 }
 
 type Mode = 'write' | 'form'
+type WrittenDirection = '' | Entry['direction'] // '': read from the words
 
 const props = defineProps<{ businessId: string | null }>()
 // draft: with what was written (quoted if the amount is unclear) and a category picked on
@@ -35,6 +38,12 @@ const message = ref('')
 const note = ref<{ kind: NoteKind; text: string } | null>(null)
 const isReading = ref(false)
 const mode = ref<Mode>('write') // on a phone: the writing box or the form
+const writtenDirection = ref<WrittenDirection>('')
+const writtenDirections = computed((): Option<WrittenDirection>[] => [
+  { value: '', label: t('add.auto') },
+  { value: 'spending', label: t('common.spending') },
+  { value: 'income', label: t('common.income') },
+])
 const modes = computed((): Option<Mode>[] => [
   { value: 'write', label: t('add.tabWrite') },
   { value: 'form', label: t('add.tabForm') },
@@ -56,7 +65,9 @@ async function fromMessage(): Promise<void> {
   isReading.value = true
   emit('reading', true)
   try {
-    show(await postJson<Draft>('/api/entries/drafts', { text, business_id: props.businessId }), text)
+    const picked = writtenDirection.value ? { direction: writtenDirection.value } : {} // none: the words decide
+    const body = { text, business_id: props.businessId, ...picked }
+    show(await postJson<Draft>('/api/entries/drafts', body), text)
     message.value = ''
   } catch (error) {
     note.value = { kind: 'alert', text: failureMessage(error) }
@@ -93,6 +104,22 @@ function pick(event: Event): void {
       @submit.prevent="fromMessage"
     >
       <label for="entry-text" class="kicker max-md:text-on-brand-muted!">{{ $t('add.write') }}</label>
+      <SegmentedControl
+        v-model="writtenDirection"
+        class="md:hidden"
+        :options="writtenDirections"
+        :label="$t('add.writtenDirection')"
+        stretch
+        dense
+        on-brand
+      />
+      <SegmentedControl
+        v-model="writtenDirection"
+        class="self-start max-md:hidden"
+        :options="writtenDirections"
+        :label="$t('add.writtenDirection')"
+        dense
+      />
       <div class="flex flex-col gap-2.5 md:card md:gap-3 md:border-2 md:border-brand md:px-4 md:pt-4 md:pb-3">
         <textarea
           id="entry-text"

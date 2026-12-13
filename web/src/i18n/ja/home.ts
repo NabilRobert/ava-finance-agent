@@ -32,6 +32,8 @@ const home: typeof homeId = {
     whereMoney: 'お金の使いみち',
     selected: '選択中',
     showAll: 'すべて表示',
+    hideCharts: 'グラフを隠す',
+    showCharts: 'グラフを表示',
     toggleHint: 'クリックで表示・非表示',
     last12: '過去12か月',
     noMonths: '月ごと: まだ記録がありません',

@@ -32,6 +32,8 @@ const home: typeof homeId = {
     whereMoney: 'Where the money went',
     selected: 'Selected',
     showAll: 'Show all',
+    hideCharts: 'Hide charts',
+    showCharts: 'Show charts',
     toggleHint: 'Click to hide or show',
     last12: 'Last 12 months',
     noMonths: 'By month: no entries yet',

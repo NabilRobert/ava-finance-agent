@@ -51,6 +51,7 @@ from ava.recording import Recorder
 class DraftRequest:
     admission: Admission
     text: str
+    direction: EntryDirection | None = None  # picked by the person; None: read from the words
 
 
 @dataclass(frozen=True)
@@ -83,8 +84,16 @@ def _when(parsed: ParsedEntry | AmbiguousEntry, now: datetime) -> tuple[date, ti
     return said_day or now.date(), said_time or to_the_minute(now)
 
 
+@dataclass(frozen=True)
+class Filing:
+    """Where the draft goes: spending or income, and its category."""
+
+    direction: EntryDirection
+    category: str
+
+
 def _draft_row(
-    parsed: ParsedEntry | AmbiguousEntry, admission: Admission, now: datetime, category: str
+    parsed: ParsedEntry | AmbiguousEntry, admission: Admission, now: datetime, filing: Filing
 ) -> dict[str, Any]:
     occurred_on, occurred_time = _when(parsed, now)
     return {
@@ -98,8 +107,8 @@ def _draft_row(
         else list(parsed.ambiguity.candidates),
         # Only a business ledger's reading leaves no currency, and it is rupiah (D39).
         "currency": parsed.currency or Currency.IDR,
-        "direction": _direction_of(parsed),
-        "category": category,
+        "direction": filing.direction,
+        "category": filing.category,
         "occurred_on": occurred_on,
         "occurred_time": occurred_time,
     }
@@ -136,9 +145,10 @@ async def _read_message(
     await _count_entry(request.admission, categorising)
     now = await owner_now(connection, request.admission.user_id)
     name = parsed.description or parsed.category
-    entry = CategoryEntry(owner_of(request.admission), name, _direction_of(parsed))
-    category = await choose_category(connection, recorder, entry, categorising)
-    shown = await _store(connection, recorder, _draft_row(parsed, request.admission, now, category))
+    direction = request.direction or _direction_of(parsed)
+    entry = CategoryEntry(owner_of(request.admission), name, direction)
+    filing = Filing(direction, await choose_category(connection, recorder, entry, categorising))
+    shown = await _store(connection, recorder, _draft_row(parsed, request.admission, now, filing))
     # "makan 25rb" from a person whose home is yen: the draft asks them to confirm rupiah (D39).
     needs_confirming = parsed.is_currency_implied and parsed.currency is not home
     return {**shown, "confirm_currency": needs_confirming}
