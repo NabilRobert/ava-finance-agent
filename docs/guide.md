@@ -788,8 +788,10 @@ flowchart TD
     across (or tap the start, then the end). The page asks
     `GET /api/entries/totals` (`src/web/routes_entries.py`) → Yosan's
     `src/ava/api_entry_totals.py`, which sums in SQL (`src/ava/entry_totals.py`):
-    per period for the bars (`components/PeriodBars.vue`), and per category for the
-    span or the bar picked.
+    per period for the bars (`components/PeriodBars.vue`, every period of the span, empty
+    ones too), and per category for the span or the bar picked. The page opens on the
+    whole span; tapping a bar focuses it. The chart's Hari/Bulan/Tahun switch moves the
+    span to suit the grain (`dateRange.ts: rangeForGrain`): Bulan shows at least a year.
 18. **Wawasan's highlights:** the span or bar in focus also gets
     `GET /api/entries/highlights` → `src/ava/api_entry_totals.py: highlights_for_range`,
     which counts in SQL (`src/ava/entry_highlights.py`): entries and those with no
@@ -803,8 +805,9 @@ flowchart TD
     figures are worked out in `web/src/lib/highlights.ts`. A span that is a whole year
     or month is named "2026" or "Desember 2026" (`lib/dates.ts: rangeLabel`), on Home
     and Catatan too. The "Sebelumnya / Tahun ke
-    tahun" switch picks what the focus is compared with: the span before it, or the same
-    span a year earlier (`dateRange.ts: yearEarlier`), cut at today so 1–9 December
+    tahun" switch picks what the focus is compared with: the span before it (for a bar, or
+    a span that is one whole year or month, `dateRange.ts: wholePeriodOf`, the same days
+    of the year or month before), or the same span a year earlier (`dateRange.ts: yearEarlier`), cut at today so 1–9 December
     meets 1–9 December (`cutAtToday`, `sameLengthAs`). Year by year, the chart also
     loads its span a year earlier and puts last year's bar beside each bar.
 
@@ -1214,8 +1217,8 @@ flowchart LR
   `messages` (`web/src/i18n/index.ts`).
 - **Give a chart a legend:** build `LegendItem`s (`web/src/lib/legend.ts`; `legendMark`
   picks box, dash or dots for the shape), keep the hidden keys with `useHiddenKeys`,
-  render `ChartLegend` and pass `isHidden` on each `BarSeries` to `PeriodBars`
-  (`TrendChart` does this itself given `seriesLabels` and `averageLabel`).
+  render `ChartLegend` and pass `isHidden` on each `BarSeries` to `PeriodBars`.
+  A chart with one series needs none.
 - **Change a motion:** `web/src/motion.css` (page arrival, success, empty and
   error states), `chart-motion.css` (charts), `interaction.css` (press, ripple,
   hover) or `drawer.css` (sheets and drawers); durations are the `--dur-*`
