@@ -83,13 +83,11 @@ function when(entry: Entry): string {
         <span />
       </div>
     </template>
-    <!-- The rows close the gap a deleted one leaves (board EntryDeletedSuccess; motion.css); --row
-         staggers their slide-in after a search (.search-reveal). -->
+    <!-- The rows close the gap a deleted one leaves (board EntryDeletedSuccess; motion.css). -->
     <TransitionGroup v-else name="close-gap" tag="div" role="rowgroup">
       <div
-        v-for="(entry, index) in entries"
+        v-for="entry in entries"
         :key="entry.entry_id"
-        :style="{ '--row': index }"
         :class="columns"
         class="h-[52px] border-t border-line"
         role="row"
