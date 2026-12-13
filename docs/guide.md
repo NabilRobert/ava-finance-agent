@@ -651,7 +651,8 @@ flowchart TD
    `components/HeaderPopover.vue`. Which rows pass and in what order is
    `lib/columnFilters.ts: passes, inOrder`. The headers' choices reach the
    rows half a second after the last change (`lib/settled.ts`), so quick
-   ticks land as one, with the same magnifier, check or X as the search. An empty
+   ticks land as one: three dots pulse while they rest, then the check or
+   X shows as for the search. An empty
    span shows `EmptyState.vue`, and so does a filter that matches nothing, with
    "Clear filters"; a failed load shows `ErrorState.vue` over a greyed table.
    **Wawasan** (`web/src/pages/InsightsPage.vue`) shows any span: the chart

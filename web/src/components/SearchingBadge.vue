@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Catatan's search over the rows it changes, which blur meanwhile (motion.css: .searching):
-// a bold magnifier alone, circling as it scans while the search waits (.search-orbit), then
-// for a moment a check that draws itself when entries matched, or an X when none did
+// a bold magnifier alone, circling as it scans while a typed search waits (.search-orbit), or
+// three pulsing dots while the column filters do, then for a moment a check that draws itself when entries matched, or an X when none did
 // (lib/searchBadge.ts decides which). Decorative: the page's status line tells screen readers.
 //
 // It sits in the middle of the part of the results that's on screen, not of the whole
@@ -9,6 +9,8 @@
 import { Check, Search, X } from 'lucide-vue-next'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import type { SearchBadgeState } from '@/lib/searchBadge'
+
+const DOT_DELAYS = ['0s', '0.2s', '0.4s'] // one after another, as Ask's typing dots
 
 defineProps<{ state: SearchBadgeState }>()
 const root = ref<HTMLElement | null>(null)
@@ -42,6 +44,14 @@ onBeforeUnmount(() => {
     :data-test="`search-badge-${state}`"
   >
     <Search v-if="state === 'searching'" class="search-orbit size-14" :stroke-width="3" />
+    <span v-else-if="state === 'filtering'" class="flex gap-2.5">
+      <span
+        v-for="delay in DOT_DELAYS"
+        :key="delay"
+        class="size-3.5 rounded-full bg-current motion-safe:animate-[pulse-dot_1s_infinite]"
+        :style="{ animationDelay: delay }"
+      />
+    </span>
     <Check v-else-if="state === 'found'" class="search-found size-16 text-pos" :stroke-width="3" />
     <X v-else class="size-16 text-neg animate-drop" :stroke-width="3" />
   </div>

@@ -14,7 +14,7 @@ import { periodBounds, periodKey, sameRange, type DayRange } from '@/lib/dateRan
 import { NO_FILTERS, categoryOptions, inOrder, isFiltering, passes, type ColumnFilters } from '@/lib/columnFilters'
 import { loadRange, loadTotals } from '@/lib/entries'
 import { isSearching, matchesSearch } from '@/lib/entrySearch'
-import { useSearchBadge } from '@/lib/searchBadge'
+import { useSearchBadge, type Waiting } from '@/lib/searchBadge'
 import { useSettled } from '@/lib/settled'
 import { failureMessage } from '@/lib/failure'
 import { currentMonth, localIsoDate } from '@/lib/month'
@@ -71,11 +71,16 @@ const filterOptions = computed(() => ({
 }))
 const isFiltered = computed(() => isFiltering(appliedFilters.value) || isSearching(search.value))
 const isLooking = computed(() => isSearchWaiting.value || isFilterWaiting.value) // about to change
+// A typed search shows the magnifier while it waits; the headers' choices show dots.
+function waitingFor(): Waiting | null {
+  if (isSearchWaiting.value) return 'searching'
+  return isFilterWaiting.value ? 'filtering' : null
+}
 // The rows while a search waits (they pulse, motion.css) or a new span loads (dimmed).
 const searchBadge = useSearchBadge(
   () => [search.value, appliedFilters.value],
   () => isFiltered.value || appliedFilters.value.order !== 'newest',
-  isLooking,
+  waitingFor,
   () => shown.value.length,
 )
 // The rows blur while the search badge shows (motion.css) and dim while a new span loads.

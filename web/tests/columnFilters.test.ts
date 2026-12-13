@@ -104,7 +104,7 @@ describe('Catatan, filtered by its columns', () => {
     expect(table).not.toContain('gaji')
   })
 
-  it('looks before it filters: the magnifier while a tick rests, then the check', async () => {
+  it('waits before it filters: dots while a tick rests, then the check', async () => {
     const shown = await page()
     await shown.get('[role=table]').get("[aria-label='Filter by Category']").trigger('click')
     await shown
@@ -112,11 +112,11 @@ describe('Catatan, filtered by its columns', () => {
       .find((each) => each.text() === 'Makan')!
       .trigger('click')
     const whileResting = {
-      badge: shown.find('[data-test=search-badge-searching]').exists(),
+      dots: shown.find('[data-test=search-badge-filtering]').exists(),
       rowsUnchanged: shown.get('[role=table]').text().includes('ojek'),
     }
     await settle()
-    expect(whileResting).toEqual({ badge: true, rowsUnchanged: true })
+    expect(whileResting).toEqual({ dots: true, rowsUnchanged: true })
     expect(shown.find('[data-test=search-badge-found]').exists()).toBe(true)
   })
 

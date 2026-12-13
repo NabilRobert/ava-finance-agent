@@ -1,19 +1,20 @@
-// What Catatan's searching badge shows (SearchingBadge): a circling magnifier while the
-// search or the column filters wait to apply, then for a moment the answer: a check when
-// entries matched, an X when none did. Clearing them all shows no answer.
-import { computed, onBeforeUnmount, ref, watch, type ComputedRef, type Ref } from 'vue'
+// What Catatan's searching badge shows (SearchingBadge): a circling magnifier while a typed
+// search waits, pulsing dots while the column filters do, then for a moment the answer: a
+// check when entries matched, an X when none did. Clearing them all shows no answer.
+import { computed, onBeforeUnmount, ref, watch, type ComputedRef } from 'vue'
 
-export type SearchBadgeState = 'searching' | 'found' | 'none'
-type Outcome = Exclude<SearchBadgeState, 'searching'>
+export type Waiting = 'searching' | 'filtering'
+export type SearchBadgeState = Waiting | 'found' | 'none'
+type Outcome = Exclude<SearchBadgeState, Waiting>
 
 export const OUTCOME_SHOWN_MS = 1200 // how long the check or the X stays before it goes
 
 // query: what the rows are narrowed by (it changes when the search or filters apply);
-// hasQuery: whether anything narrows or orders them at all.
+// hasQuery: whether anything narrows or orders them at all; waitingFor: what's about to apply.
 export function useSearchBadge(
   query: () => unknown,
   hasQuery: () => boolean,
-  isWaiting: Ref<boolean>,
+  waitingFor: () => Waiting | null,
   matchCount: () => number,
 ): ComputedRef<SearchBadgeState | null> {
   const outcome = ref<Outcome | null>(null)
@@ -24,7 +25,7 @@ export function useSearchBadge(
     outcome.value = null
   }
 
-  watch(isWaiting, (waiting) => {
+  watch(waitingFor, (waiting) => {
     if (waiting) hide()
   })
   watch(query, () => {
@@ -35,5 +36,5 @@ export function useSearchBadge(
   })
   onBeforeUnmount(hide)
 
-  return computed(() => (isWaiting.value ? 'searching' : outcome.value))
+  return computed(() => waitingFor() ?? outcome.value)
 }
