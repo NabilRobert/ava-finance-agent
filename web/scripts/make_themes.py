@@ -5,11 +5,20 @@ pairing meets WCAG AA. Run: python3 web/scripts/make_themes.py web/src, then npx
 --write on the files it writes."""
 
 import random
+import re
 import sys
 from pathlib import Path
 from urllib.parse import quote
 
 OUT = Path(sys.argv[1])
+sys.path.insert(0, str(Path(__file__).parent))
+import ddo_mask  # noqa: E402 -- the script's own folder, put on the path just above
+
+
+def mask_shapes():
+    """DDO's mask path with this file's {c} and {o} placeholders, each number to two places."""
+    shapes = ddo_mask.tile_shapes().replace("{colour}", "{c}").replace("{opacity}", "{o}")
+    return re.sub(r"-?\d+\.\d{3,}", lambda m: f"{float(m.group(0)):.2f}".rstrip("0").rstrip("."), shapes)
 
 TILES = {
     "mot": (
@@ -22,13 +31,8 @@ TILES = {
         14,
         "<path d='M0 9 Q10 3 20 9 T40 9' fill='none' stroke='{c}' stroke-opacity='{o}' stroke-width='1.2'/>",
     ),
-    "ddo": (
-        44,
-        44,
-        "<g fill='none' stroke='{c}' stroke-opacity='{o}' stroke-width='1'><path d='M0 .5H44M.5 0V44'/></g>"
-        "<g fill='{c}' fill-opacity='{o}'><circle cx='6' cy='6' r='1.7'/><circle cx='38' cy='6' r='1.7'/>"
-        "<circle cx='6' cy='38' r='1.7'/><circle cx='38' cy='38' r='1.7'/></g>",
-    ),
+    # Doom's hooded mask, in a 60 x 66 half-drop tile (ddo_mask.py, from the DDO boards).
+    "ddo": (ddo_mask.TILE_W, ddo_mask.TILE_H, mask_shapes()),
     "ff4": (
         48,
         48,
@@ -172,36 +176,39 @@ THEMES = {
         page_tile=(("#6e5a48", ".1"), ("#f3b983", ".07")),
         card_tile=(("#f3b983", ".14"), ("#e07b3c", ".22")),
     ),
+    # DDO, redesigned 2026-12-14 from Doctor Doom references: cloak green on pale steel-sage
+    # (light) or near-black green (dark), glow green for the + button with a dark icon, clasp
+    # gold, and red only for spending (hand-over section 3; dark-only values from ddo.py).
     "ddo": dict(
-        page=("#eef1e6", "#203a2c"),
-        card=("#fbfcf6", "#2b4a38"),
-        sunk=("#e3e9d8", "#1a3024"),
-        line=("#d3dcc5", "#3f624c"),
-        ink=("#13241a", "#eef3ec"),
-        muted=("#4d6152", "#b2c6b6"),
-        brand=("#22401f", "#2e6b34"),
-        ledge=("#13241a", "#24502a"),
-        on_brand=("#eef3ec", "#eef3ec"),
-        on_brand_muted=("#c9dcc5", "#e8dfae"),
-        accent=("#8e3a6b", "#a8467f"),
-        accent_ledge=("#5c2244", "#6e2a52"),
-        on_accent=("#ffffff", "#ffffff"),
-        link=("#7e2f5d", "#f39ccb"),
-        spending=("#7e2f5d", "#f39ccb"),
-        income=("#2e6b34", "#93df8f"),
-        bars=("#5c9a62", "#5fbf6a"),
-        income_on_brand=("#a6dca0", "#aee7ab"),
-        spending_on_brand=("#f3a9d2", "#ffced6"),
-        neg_on_brand=("#f3a9d2", "#ffced6"),
-        gold=("#c79a35", "#d9b65c"),
-        brand_ink=("#22401f", "#d9b65c"),
-        chart=("#c79a35", "#d9b65c"),
-        other=("#bccab0", "#53785f"),
-        chart_brand=("#22401f", "#6fae6c"),
-        scrim=("rgb(19 36 26 / 0.42)", "rgb(6 14 9 / 0.55)"),
-        logo=("#c79a35", "#8e3a6b", "#13241a"),
-        page_tile=(("#22401f", ".07"), ("#d9b65c", ".09")),
-        card_tile=(("#c79a35", ".22"), ("#e8cd7c", ".16")),
+        page=("#edf1ea", "#0b1a11"),
+        card=("#fafcf8", "#12281a"),
+        sunk=("#e1e8de", "#07130c"),
+        line=("#cfdacb", "#244530"),
+        ink=("#0b1d11", "#e6f4e8"),
+        muted=("#46584b", "#9fbaa6"),
+        brand=("#0f4823", "#17602f"),
+        ledge=("#052410", "#0a3a1a"),
+        on_brand=("#e9f7ec", "#e6f4e8"),
+        on_brand_muted=("#b5eec1", "#b5eec1"),
+        accent=("#35ca54", "#35ca54"),
+        accent_ledge=("#1d6e35", "#1f8f3c"),
+        on_accent=("#0b1d11", "#0b1d11"),
+        link=("#146b34", "#8be8a0"),
+        spending=("#b3261e", "#ff8f80"),
+        income=("#1a7a3c", "#6fe38a"),
+        bars=("#3a9a5a", "#3fb865"),
+        income_on_brand=("#b5eec1", "#6fe38a"),
+        spending_on_brand=("#ffb3a7", "#ffb3a7"),
+        neg_on_brand=("#ffb3a7", "#ffb5a9"),  # dark: #ffb3a7 nudged to 4.5:1 on the brand
+        gold=("#c09854", "#caa95b"),
+        brand_ink=("#0f4823", "#8fdc9f"),
+        chart=("#c09854", "#caa95b"),
+        other=("#b4c3b0", "#33603f"),
+        chart_brand=("#0f4823", "#4f9c64"),
+        scrim=("rgb(11 29 17 / 0.42)", "rgb(4 16 10 / 0.6)"),
+        logo=("#c09854", "#35ca54", "#0b1d11"),
+        page_tile=(("#46584b", ".055"), ("#35ca54", ".07")),
+        card_tile=(("#c09854", ".26"), ("#6fe38a", ".16")),
     ),
     "ff4": dict(
         page=("#fdf3dc", "#021a2e"),
@@ -320,38 +327,38 @@ CATS = {
     "ddo": dict(
         tint=(
             dict(
-                gold="#f1e5bf",
-                teal="#dcebd8",
-                red="#f1d9e6",
-                blue="#dfe6e2",
-                pink="#f6e4ee",
-                mint="#dcebd8",
+                gold="#f1e6c8",
+                teal="#dcefdf",
+                red="#f6d7d2",
+                blue="#e2e6e7",
+                pink="#fae4e0",
+                mint="#dcefdf",
             ),
             dict(
-                gold="#4d4526",
-                teal="#22513a",
-                red="#57284a",
-                blue="#2f4a5a",
-                pink="#57284a",
-                mint="#22513a",
+                gold="#3d3520",
+                teal="#173d25",
+                red="#4d2220",
+                blue="#2f3a3d",
+                pink="#4d2220",
+                mint="#173d25",
             ),
         ),
         ink=(
             dict(
-                gold="#6b5414",
-                teal="#2e6b34",
-                red="#7e2f5d",
-                blue="#22401f",
-                pink="#7e2f5d",
-                mint="#22501f",
+                gold="#5e4614",
+                teal="#1a793b",  # #1a7a3c nudged to 4.5:1 on its tint
+                red="#b3261e",
+                blue="#0f4823",
+                pink="#146b34",
+                mint="#11592c",
             ),
             dict(
-                gold="#e8cd7c",
-                teal="#93df8f",
-                red="#f39ccb",
-                blue="#b7d3e0",
-                pink="#f39ccb",
-                mint="#b4e8c0",
+                gold="#e2c47c",
+                teal="#6fe38a",
+                red="#ff8f80",
+                blue="#c3cbcd",
+                pink="#ff8f80",
+                mint="#6fe38a",
             ),
         ),
     ),
@@ -539,7 +546,7 @@ def block(selector, lines):
 HEADERS = {
     "mot": "MOT (Man of Tomorrow): navy, crimson and gold on cream, with a comic halftone of dots.\n  The default theme: these values also apply when <html> has no data-style.",
     "dun": "DUN (Dune): a desert of spice and sand, wind ripples that drift (motion.css).",
-    "ddo": "DDO (Doctor Doom, lifted brighter): cloak greens, plum and burnished gold, riveted plates.",
+    "ddo": "DDO (Doctor Doom): cloak green, glow green and clasp gold, red only for spending; Doom's masks drift (pattern.css).",
     "ff4": "FF4 (Fantastic Four, retro sixties): sky blue, deep blue and orange on cream, atomic stars.\n  Its orange accent is a shade deeper than the hand-over's, so white text on it reaches 4.5:1.",
 }
 
