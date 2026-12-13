@@ -71,3 +71,19 @@ describe('changing a draft', () => {
     })
   })
 })
+
+describe('spending or income on the card', () => {
+  it('flips the draft from its badge, and the card shows what Yosan re-filed', async () => {
+    const flipped = { ...DRAFT, direction: 'income', category: 'Pemasukan Lain', is_changed: true }
+    vi.mocked(api.patchJson).mockResolvedValue(flipped)
+    const card = mount(DraftCard, { props: { draft: DRAFT, businessId: null } })
+    const before = card.get('[data-test=direction-switch]').attributes('aria-label')
+    await card.get('[data-test=direction-switch]').trigger('click')
+    await flushPromises()
+    expect(before).toBe('Switch to Income')
+    expect(api.patchJson).toHaveBeenCalledWith('/api/entries/drafts/d1', { direction: 'income', business_id: null })
+    expect(card.get('[data-test=direction-switch]').text()).toBe('Income')
+    expect(card.find('.direction-flip.is-income').exists()).toBe(true)
+    expect(api.postJson).not.toHaveBeenCalled()
+  })
+})

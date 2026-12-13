@@ -80,6 +80,7 @@ const app: typeof appId = {
     refusedNote: '受け付けられません：写真か PDF のみで、大きすぎないものにしてください。',
   },
   draft: {
+    switchTo: '{direction}に切り替え',
     kicker: '下書き・まだ保存されていません',
     justSaved: '記録しました',
     stamp: '保存済み',

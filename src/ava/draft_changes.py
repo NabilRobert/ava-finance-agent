@@ -8,20 +8,22 @@ what was read with what was kept; confirm.py applies the changes when the person
 """
 
 import uuid
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import date, time
 from typing import Any
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.categories import choices_for
+from ava.categories import choices_for, remembered_category, words_of
 from ava.content.tables import entry_drafts
 from ava.gates import Admission
+from ava.metadata.vocabulary import EntryDirection
 from ava.owner_scope import scope_to
 from ava.owners import owner_of
 from ava.parsing.amount import Currency
 from ava.parsing.home_currency import MAX_ENTRY_BY_CURRENCY
+from ava.parsing.message import Direction, read_category
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,7 @@ class DraftChange:
     category: str | None = None
     occurred_on: date | None = None
     occurred_time: time | None = None
+    direction: EntryDirection | None = None  # spending or income, flipped on the card
 
     def as_json(self) -> dict[str, Any]:
         """The fields given, as the `changes` column keeps them (dates as ISO text)."""
@@ -52,6 +55,7 @@ class DraftChange:
             category=stored.get("category"),
             occurred_on=date.fromisoformat(day) if day else None,
             occurred_time=time.fromisoformat(clock) if clock else None,
+            direction=EntryDirection(stored["direction"]) if stored.get("direction") else None,
         )
 
 
@@ -100,8 +104,26 @@ def check_change(draft: Any, change: DraftChange) -> None:
     most = MAX_ENTRY_BY_CURRENCY[Currency(draft["currency"])]
     if amount is not None and not 0 < amount <= most:
         raise DraftChangeError("amount_out_of_range")
-    if change.category is not None and change.category not in choices_for(draft["direction"]):
+    direction = change.direction or _with_changes(draft)["direction"]
+    if change.category is not None and change.category not in choices_for(direction):
         raise DraftChangeError("unknown_category")
+
+
+async def _refiled(
+    connection: AsyncConnection, admission: Admission, draft: Any, change: DraftChange
+) -> DraftChange:
+    """A flipped direction takes a category of its own side, unless the change names one:
+    the owner's taught words, else the word lists (no model: the person is waiting)."""
+    current = _with_changes(draft)
+    if change.direction is None or change.direction == current["direction"]:
+        return change
+    if change.category is not None:
+        return change
+    words = words_of(change.transaction_name or current["transaction_name"])
+    owner = owner_of(admission)
+    taught = await remembered_category(connection, owner, words, change.direction)
+    category = taught or read_category(words, Direction(change.direction.value))
+    return replace(change, category=category)
 
 
 def owns_draft(admission: Admission) -> Any:
@@ -131,6 +153,7 @@ async def change_draft(
     )
     if draft is None:
         raise DraftChangeError("draft_not_found")
+    change = await _refiled(connection, admission, draft, change)
     check_change(draft, change)
     waiting: dict[str, Any] = draft["changes"] or {}
     changes: dict[str, Any] = {**waiting, **change.as_json()}

@@ -6,15 +6,15 @@
 // Look from the component sheet (DraftCard): the kicker in the link colour while it waits,
 // the amount in the display face; Save draws its check and stamps "Tersimpan"; a draft that
 // isn't saved is struck through and lifts off the page.
-import { ArrowDownLeft, ArrowUpRight, Check, Pencil, X } from 'lucide-vue-next'
-import { ref } from 'vue'
+import { ArrowUpRight, Check, Pencil, X } from 'lucide-vue-next'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { deleteJson, patchJson, postJson } from '@/lib/api'
 import { goneDraftOf, goneDraftText } from '@/lib/goneDraft'
 import { lookOf } from '@/lib/categories'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
-import type { Draft, DraftChanges, SavedEntry } from '@/lib/types'
+import type { Draft, DraftChanges, Entry, SavedEntry } from '@/lib/types'
 import BusyLabel from './BusyLabel.vue'
 import CategoryIcon from './CategoryIcon.vue'
 import OdometerAmount from './OdometerAmount.vue'
@@ -61,6 +61,14 @@ async function save(): Promise<void> {
   } finally {
     isSaving.value = false
   }
+}
+
+const otherDirection = computed((): Entry['direction'] => (shown.value.direction === 'income' ? 'spending' : 'income'))
+const otherDirectionLabel = computed(() => t(`common.${otherDirection.value}`))
+
+// The badge's switch: Yosan re-files the draft on the other side (a category of that side).
+function flipDirection(): Promise<void> {
+  return change({ direction: otherDirection.value })
 }
 
 async function change(changes: DraftChanges): Promise<void> {
@@ -118,16 +126,26 @@ function leftThePage(event: AnimationEvent): void {
       <span class="kicker" :class="isStamped ? '' : 'text-plum-ink!'">{{
         isStamped ? $t('draft.justSaved') : $t('draft.kicker')
       }}</span>
-      <span class="flex items-center gap-1.5 text-[13px] font-semibold text-muted">
+      <!-- Spending or income, a switch until the draft is saved: the arrow turns from ↗ to ↙
+           and its circle from blush to mint (motion.css: direction-flip). -->
+      <component
+        :is="isStamped ? 'span' : 'button'"
+        :type="isStamped ? undefined : 'button'"
+        class="flex items-center gap-1.5 rounded-full text-[13px] font-semibold text-muted"
+        :class="isStamped ? '' : 'pr-1 hover:text-ink'"
+        :aria-label="isStamped ? undefined : $t('draft.switchTo', { direction: otherDirectionLabel })"
+        data-test="direction-switch"
+        @click="isStamped ? undefined : flipDirection()"
+      >
         <span
-          class="grid size-[22px] place-items-center rounded-full text-ink"
-          :class="shown.direction === 'income' ? 'bg-mint' : 'bg-blush'"
+          class="direction-flip grid size-[22px] place-items-center rounded-full text-ink"
+          :class="shown.direction === 'income' ? 'bg-mint is-income' : 'bg-blush'"
           aria-hidden="true"
         >
-          <component :is="shown.direction === 'income' ? ArrowDownLeft : ArrowUpRight" class="size-3.5" />
+          <ArrowUpRight class="size-3.5" />
         </span>
         {{ shown.direction === 'income' ? $t('common.income') : $t('common.spending') }}
-      </span>
+      </component>
     </div>
     <div class="relative flex flex-col gap-2.5" :class="isStriking ? 'text-muted' : ''">
       <div class="flex items-center gap-3">
