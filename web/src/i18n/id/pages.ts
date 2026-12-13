@@ -212,7 +212,7 @@ export default {
     style: 'Tema',
     styleNote: 'MOT ala poster komik, DUN gurun, DDO berbaju zirah, atau FF4 tahun 60-an',
     export: 'Ekspor data',
-    exportNote: 'Semua catatan sebagai CSV, struk sebagai file, dalam satu ZIP',
+    exportNote: 'Semua catatan dan aset sebagai CSV, struk sebagai file, dalam satu ZIP',
     homeCurrency: 'Mata uang utama',
     homeCurrencyNote:
       'Jumlah tanpa tanda dibaca dalam mata uang ini. Mengubahnya hanya mengubah catatan baru: catatan lama tetap dalam mata uangnya, tidak ada yang dikonversi, dan totalmu menampilkan rupiah dan yen terpisah.',

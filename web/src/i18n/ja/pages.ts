@@ -206,7 +206,7 @@ const pages: typeof pagesId = {
     style: 'テーマ',
     styleNote: 'コミックポスターのMOT、砂漠のDUN、鎧のDDO、60年代のFF4',
     export: 'データを書き出す',
-    exportNote: 'すべての記録を CSV に、すべてのレシートをファイルにして、1つの ZIP にまとめます',
+    exportNote: 'すべての記録と資産を CSV に、すべてのレシートをファイルにして、1つの ZIP にまとめます',
     homeCurrency: '普段の通貨',
     homeCurrencyNote:
       '記号なしの金額はこの通貨で読みます。変更しても新しい記録だけが変わります。これまでの記録は元の通貨のまま、換算はせず、合計はルピアと円で別々に表示します。',

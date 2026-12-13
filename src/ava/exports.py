@@ -1,5 +1,6 @@
 """Exporting an owner's data (D38, rule 7, after the tracker's `tracker/ledger/export.py` on
-main): every entry as CSV and every receipt as a file, in one ZIP.
+main): every entry as CSV and every receipt as a file, in one ZIP; for a person, their
+holdings and their history too (src/ava/holdings_export.py).
 
 The receipts are opened with the owner's data key, as when they view one, and named by
 the entry's date (no sent file name is kept, D18). A name that starts like a spreadsheet
@@ -24,8 +25,11 @@ from ava.content.tables import attachments, ledger_entries
 from ava.crypto import owner_data_key
 from ava.entries import owned_by
 from ava.file_store import FileStore
+from ava.holdings_export import holdings_files
 from ava.metadata.records import Owner
+from ava.metadata.vocabulary import OwnerKind
 from ava.receipts import EXTENSIONS, DamagedFileError, open_damaged_or_not
+from ava.spreadsheet_text import safe_for_spreadsheets
 
 # saved_at and edited_at are ISO 8601 with their UTC offset; empty for entries from before
 # they were kept (migration 0024) and for entries never edited. time is HH:MM on the
@@ -42,7 +46,6 @@ HEADER: Final = (
     "name",
     "entry_id",
 )
-FORMULA_STARTS: Final = ("=", "+", "-", "@", "\t", "\r")  # a spreadsheet runs these as formulas
 ENTRIES_FILE: Final = "catatan.csv"
 RECEIPTS_FOLDER: Final = "struk"
 IN_MEMORY_BYTES: Final = 8 * 1024 * 1024  # past this the ZIP moves to a temporary file
@@ -50,10 +53,6 @@ IN_MEMORY_BYTES: Final = 8 * 1024 * 1024  # past this the ZIP moves to a tempora
 
 def _iso(moment: datetime | None) -> str:
     return "" if moment is None else moment.isoformat(timespec="minutes")
-
-
-def safe_for_spreadsheets(text: str) -> str:
-    return f"'{text}" if text.startswith(FORMULA_STARTS) else text
 
 
 async def entries_csv(connection: AsyncConnection, owner: Owner) -> str:
@@ -137,6 +136,9 @@ async def build_export(
     spool = tempfile.SpooledTemporaryFile(max_size=IN_MEMORY_BYTES)
     with zipfile.ZipFile(spool, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.writestr(ENTRIES_FILE, await entries_csv(connection, owner))
+        if owner.kind == OwnerKind.USER:  # holdings are a person's, never a business's
+            for name, text in (await holdings_files(connection, owner.owner_id)).items():
+                archive.writestr(name, text)
         await _add_receipts(connection, owner, archive, (master_key, files))
     spool.seek(0)
     return spool
