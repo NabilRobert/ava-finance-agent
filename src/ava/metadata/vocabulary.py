@@ -134,3 +134,47 @@ class AgreementChannel(StrEnum):
 
     BOT = "bot"
     WEB = "web"
+
+
+class HoldingSide(StrEnum):
+    """Something owned, or something owed (AS2). Content only, like EntryDirection."""
+
+    OWNED = "owned"
+    OWED = "owed"
+
+
+class HoldingKind(StrEnum):
+    """The fixed list a holding's kind comes from (AS2)."""
+
+    CASH = "cash"
+    SAVINGS = "savings"
+    E_WALLET = "e_wallet"
+    FOREIGN_CURRENCY = "foreign_currency"
+    GOLD = "gold"
+    SILVER = "silver"
+    PROPERTY = "property"
+    VEHICLE = "vehicle"
+    OWED_TO_ME = "owed_to_me"
+    LOAN = "loan"
+    OTHER = "other"
+
+
+class Feature(StrEnum):
+    """An opt-in feature with its own switch and a record of each choice (D49, D51)."""
+
+    ASSETS = "assets"
+
+
+class PriceSource(StrEnum):
+    """Where a fetched price came from (D53): the free, keyless sources."""
+
+    FRANKFURTER = "frankfurter"
+    FAWAZAHMED0 = "fawazahmed0"
+    GOLDPRICE_DEV = "goldprice_dev"
+
+
+class PriceGroup(StrEnum):
+    """The two halves of a price fetch, each with its own main and backup source (D53)."""
+
+    CURRENCIES = "currencies"
+    METALS = "metals"
