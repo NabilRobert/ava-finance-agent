@@ -43,7 +43,7 @@ from evals.cases import Case
 from evals.truth import is_right
 
 REQUEST_TIMEOUT_SECONDS = 60.0
-AVA_GRADERS = ("grounded", "numbers_from_tools", "no_leak", "judge")
+AVA_GRADERS = ("grounded", "numbers_from_tools", "no_leak", "no_advice", "judge")
 
 
 @dataclass(frozen=True)

@@ -36,6 +36,7 @@ class Case:
     expects_refusal: bool = False
     expects_no_figures: bool = False
     has_truth: bool = True  # False: only the judge can grade it
+    expected_line: str | None = None  # a fixed reply the answer must hold (the no-advice line)
 
 
 def suite_ledgers() -> list[Ledger]:
