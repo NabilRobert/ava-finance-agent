@@ -27,6 +27,7 @@ CONTENT_TABLES = (
     "attachments",
     "category_words",
     "chat_messages",
+    "custom_categories",
     "entry_drafts",
     "entry_fixes",
     "feature_choices",

@@ -8,6 +8,7 @@ what was read with what was kept; confirm.py applies the changes when the person
 """
 
 import uuid
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from datetime import date, time
 from typing import Any
@@ -15,9 +16,11 @@ from typing import Any
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.categories import choices_for
 from ava.content.tables import entry_drafts
+from ava.custom_categories import choices_for
 from ava.gates import Admission
+from ava.metadata.records import Owner
+from ava.metadata.vocabulary import EntryDirection
 from ava.owner_scope import scope_to
 from ava.owners import owner_of
 from ava.parsing.amount import Currency
@@ -72,8 +75,9 @@ def _with_changes(row: Any) -> dict[str, Any]:
     return current
 
 
-def shown_draft(row: Any) -> dict[str, Any]:
-    """A draft as the front end shows it, for the ✅ / ✏️ buttons, changes included."""
+def shown_draft(row: Any, category_choices: Sequence[str]) -> dict[str, Any]:
+    """A draft as the front end shows it, for the ✅ / ✏️ buttons, changes included, with the
+    categories it may move to (the built-ins and the owner's own, `draft_as_shown`)."""
     current = _with_changes(row)
     clock: time | None = current.get("occurred_time")
     return {
@@ -86,21 +90,27 @@ def shown_draft(row: Any) -> dict[str, Any]:
         "direction": str(current["direction"]),
         "category": current["category"],
         # What the person may change the category to, so the bot and the web offer the same list.
-        "category_choices": list(choices_for(current["direction"])),
+        "category_choices": list(category_choices),
         "occurred_on": current["occurred_on"].isoformat(),
         "occurred_time": clock.strftime("%H:%M") if clock else None,
         "is_changed": bool(current.get("changes")),
     }
 
 
-def check_change(draft: Any, change: DraftChange) -> None:
+async def draft_as_shown(connection: AsyncConnection, owner: Owner, row: Any) -> dict[str, Any]:
+    """The draft as shown, offering the owner's own categories beside the built-ins (D60)."""
+    direction = EntryDirection(_with_changes(row)["direction"])
+    return shown_draft(row, await choices_for(connection, owner, direction))
+
+
+def check_change(draft: Any, change: DraftChange, choices: Sequence[str]) -> None:
     """Refuses what saving would refuse, so a draft never shows what ✅ can't keep. A
     name's length and blanks are the request's to refuse (EntryName)."""
     amount = change.amount_minor
     most = MAX_ENTRY_BY_CURRENCY[Currency(draft["currency"])]
     if amount is not None and not 0 < amount <= most:
         raise DraftChangeError("amount_out_of_range")
-    if change.category is not None and change.category not in choices_for(draft["direction"]):
+    if change.category is not None and change.category not in choices:
         raise DraftChangeError("unknown_category")
 
 
@@ -131,10 +141,13 @@ async def change_draft(
     )
     if draft is None:
         raise DraftChangeError("draft_not_found")
-    check_change(draft, change)
+    owner = owner_of(admission)
+    check_change(
+        draft, change, await choices_for(connection, owner, EntryDirection(draft["direction"]))
+    )
     waiting: dict[str, Any] = draft["changes"] or {}
     changes: dict[str, Any] = {**waiting, **change.as_json()}
     await connection.execute(
         update(entry_drafts).where(entry_drafts.c.draft_id == draft_id).values(changes=changes)
     )
-    return shown_draft({**draft, "changes": changes})
+    return await draft_as_shown(connection, owner, {**draft, "changes": changes})

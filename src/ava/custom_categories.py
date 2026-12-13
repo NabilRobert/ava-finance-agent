@@ -1,0 +1,248 @@
+"""People's own categories (D60): made, renamed, recoloured and deleted, beside the
+built-in list (D31), which never changes.
+
+- `tidy_name` capitalises each word and tidies spaces, so "kopi  susu" and "Kopi Susu"
+  are one category; names are compared ignoring case, and a built-in's name can't be taken.
+- Renaming or deleting moves everything filed under the old name (entries, drafts and the
+  words Yosan was taught) in the same transaction, so no entry is left under a name that no
+  longer exists. Deleting asks where they go; the caller passes it.
+- Colours and icons come from the sets the web draws with (`COLOURS`, `ICONS`); the web
+  reads them from GET /v1/categories, so the two can't drift.
+
+The caller scopes the connection to the owner (row-level security); every query also
+filters by the owner.
+"""
+
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any, Final
+
+from sqlalchemy import Table, delete, func, select, update
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from ava.content.category_tables import MAX_CATEGORY_NAME_CHARS, custom_categories
+from ava.content.tables import category_words, entry_drafts, ledger_entries
+from ava.metadata.records import Owner
+from ava.metadata.vocabulary import EntryDirection, OwnerKind
+from ava.parsing.keywords import INCOME_CATEGORIES, SPENDING_CATEGORIES
+
+MAX_CUSTOM_CATEGORIES: Final = 20  # per owner (D60)
+# The colour families the web's category looks are built from (web/src/lib/categories.ts).
+COLOURS: Final = ("gold", "teal", "red", "blue", "pink", "mint")
+# Lucide icon names the web can draw for a custom category (web/src/lib/customCategories.ts).
+ICONS: Final = (
+    "tag", "coffee", "car", "house", "gift", "book", "plane", "shirt", "dumbbell", "paw-print",
+    "baby", "gamepad", "music", "graduation-cap", "wrench", "smartphone", "heart", "star",
+)  # fmt: skip
+BUILT_IN: Final = frozenset(name.casefold() for name in (*SPENDING_CATEGORIES, *INCOME_CATEGORIES))
+
+
+class CategoryProblemError(Exception):
+    """A change Yosan refuses, with the reason the API returns."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+@dataclass(frozen=True)
+class CategoryChanges:
+    """What a change sets; None leaves it as it is."""
+
+    name: str | None = None
+    colour: str | None = None
+    icon: str | None = None
+
+
+@dataclass(frozen=True)
+class NewCategory:
+    name: str
+    direction: EntryDirection
+    colour: str
+    icon: str
+
+
+def tidy_name(typed: str) -> str:
+    """Each word capitalised, the rest lower case, single spaces: "kopi  SUSU" -> "Kopi Susu"."""
+    return " ".join(word[:1].upper() + word[1:].lower() for word in typed.split())
+
+
+def _owned(owner: Owner) -> list[Any]:
+    return [
+        custom_categories.c.owner_kind == owner.kind,
+        custom_categories.c.owner_id == owner.owner_id,
+    ]
+
+
+async def custom_names(
+    connection: AsyncConnection, owner: Owner, direction: EntryDirection
+) -> tuple[str, ...]:
+    """The owner's own categories for this direction, A to Z."""
+    rows = await connection.scalars(
+        select(custom_categories.c.name)
+        .where(*_owned(owner), custom_categories.c.direction == direction)
+        .order_by(func.lower(custom_categories.c.name))
+    )
+    return tuple(rows.all())
+
+
+def built_in_for(direction: EntryDirection) -> tuple[str, ...]:
+    return INCOME_CATEGORIES if direction == EntryDirection.INCOME else SPENDING_CATEGORIES
+
+
+async def choices_for(
+    connection: AsyncConnection, owner: Owner, direction: EntryDirection
+) -> tuple[str, ...]:
+    """Every category an entry of this direction may go in: the built-ins, the owner's own,
+    then the built-in catch-all (Lainnya, Pemasukan Lain) last. Last matters: the model's
+    guess falls back to the last choice (categoriser.py), and pickers end with it."""
+    *named, catch_all = built_in_for(direction)
+    return (*named, *await custom_names(connection, owner, direction), catch_all)
+
+
+async def list_custom(connection: AsyncConnection, owner: Owner) -> list[dict[str, Any]]:
+    rows = await connection.execute(
+        select(custom_categories)
+        .where(*_owned(owner))
+        .order_by(func.lower(custom_categories.c.name))
+    )
+    return [
+        {
+            "category_id": str(row.category_id),
+            "name": row.name,
+            "direction": row.direction.value,
+            "colour": row.colour,
+            "icon": row.icon,
+        }
+        for row in rows.all()
+    ]
+
+
+async def _check_name(connection: AsyncConnection, owner: Owner, name: str) -> None:
+    if not name or len(name) > MAX_CATEGORY_NAME_CHARS:
+        raise CategoryProblemError("bad_name")
+    if name.casefold() in BUILT_IN:
+        raise CategoryProblemError("built_in_name")
+    taken = await connection.scalar(
+        select(func.count())
+        .select_from(custom_categories)
+        .where(*_owned(owner), func.lower(custom_categories.c.name) == name.lower())
+    )
+    if taken:
+        raise CategoryProblemError("name_taken")
+
+
+def _check_look(colour: str, icon: str) -> None:
+    if colour not in COLOURS or icon not in ICONS:
+        raise CategoryProblemError("bad_look")
+
+
+async def add_category(
+    connection: AsyncConnection, owner: Owner, new: NewCategory
+) -> dict[str, Any]:
+    name = tidy_name(new.name)
+    await _check_name(connection, owner, name)
+    _check_look(new.colour, new.icon)
+    count = await connection.scalar(
+        select(func.count()).select_from(custom_categories).where(*_owned(owner))
+    )
+    if (count or 0) >= MAX_CUSTOM_CATEGORIES:
+        raise CategoryProblemError("too_many_categories")
+    category_id = uuid.uuid4()
+    await connection.execute(
+        custom_categories.insert().values(
+            category_id=category_id,
+            owner_kind=owner.kind,
+            owner_id=owner.owner_id,
+            name=name,
+            direction=new.direction,
+            colour=new.colour,
+            icon=new.icon,
+            created_at=datetime.now(UTC),
+        )
+    )
+    return {"category_id": str(category_id), "name": name, "direction": new.direction.value,
+            "colour": new.colour, "icon": new.icon}  # fmt: skip
+
+
+async def _owned_row(connection: AsyncConnection, owner: Owner, category_id: uuid.UUID) -> Any:
+    row = (
+        await connection.execute(
+            select(custom_categories)
+            .where(*_owned(owner), custom_categories.c.category_id == category_id)
+            .with_for_update()
+        )
+    ).first()
+    if row is None:
+        raise CategoryProblemError("no_such_category")
+    return row
+
+
+def _filed_by(table: Table, owner: Owner) -> list[Any]:
+    """Rows of the owner in a table that files by owner kind and id, or by user and business."""
+    if "owner_kind" in table.c:
+        return [table.c.owner_kind == owner.kind, table.c.owner_id == owner.owner_id]
+    if owner.kind == OwnerKind.BUSINESS:
+        return [table.c.business_id == owner.owner_id]
+    return [table.c.user_id == owner.owner_id, table.c.business_id.is_(None)]
+
+
+async def _move_filed(connection: AsyncConnection, owner: Owner, old: str, new: str) -> int:
+    """Everything filed under `old` goes under `new`: entries, drafts and taught words."""
+    moved = await connection.execute(
+        update(ledger_entries)
+        .where(*_filed_by(ledger_entries, owner), ledger_entries.c.category == old)
+        .values(category=new)
+    )
+    await connection.execute(
+        update(entry_drafts)
+        .where(*_filed_by(entry_drafts, owner), entry_drafts.c.category == old)
+        .values(category=new)
+    )
+    await connection.execute(
+        update(category_words)
+        .where(*_filed_by(category_words, owner), category_words.c.category == old)
+        .values(category=new, updated_at=datetime.now(UTC))
+    )
+    return moved.rowcount
+
+
+async def change_category(
+    connection: AsyncConnection,
+    owner: Owner,
+    category_id: uuid.UUID,
+    changes: CategoryChanges,
+) -> dict[str, Any]:
+    """A new name (what was filed under the old one follows it), colour or icon."""
+    row = await _owned_row(connection, owner, category_id)
+    name = tidy_name(changes.name or row.name)
+    if name.lower() != row.name.lower():
+        await _check_name(connection, owner, name)
+    colour, icon = changes.colour or row.colour, changes.icon or row.icon
+    _check_look(colour, icon)
+    await connection.execute(
+        update(custom_categories)
+        .where(custom_categories.c.category_id == category_id)
+        .values(name=name, colour=colour, icon=icon)
+    )
+    if name != row.name:
+        await _move_filed(connection, owner, row.name, name)
+    return {"category_id": str(category_id), "name": name, "direction": row.direction.value,
+            "colour": colour, "icon": icon}  # fmt: skip
+
+
+async def delete_category(
+    connection: AsyncConnection, owner: Owner, category_id: uuid.UUID, move_to: str
+) -> int:
+    """Deletes it after moving what was filed under it to `move_to`, a category of the same
+    direction; returns how many entries moved."""
+    row = await _owned_row(connection, owner, category_id)
+    choices = await choices_for(connection, owner, row.direction)
+    if move_to == row.name or move_to not in choices:
+        raise CategoryProblemError("bad_move_to")
+    moved = await _move_filed(connection, owner, row.name, move_to)
+    await connection.execute(
+        delete(custom_categories).where(custom_categories.c.category_id == category_id)
+    )
+    return moved

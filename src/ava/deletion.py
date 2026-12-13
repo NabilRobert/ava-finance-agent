@@ -30,6 +30,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.answer_cache import forget_answers, forget_owner
+from ava.content.category_tables import custom_categories
 from ava.content.tables import (
     attachments,
     businesses,
@@ -135,6 +136,8 @@ async def _delete_content(connection: AsyncConnection, owner: Owner) -> list[uui
     await connection.execute(delete(ledger_entries).where(entry_owner))
     # The words they taught Ava come from their entries' names (D31).
     await connection.execute(delete(category_words).where(_is_owner(category_words, owner)))
+    # And the categories they made (D60).
+    await connection.execute(delete(custom_categories).where(_is_owner(custom_categories, owner)))
     # After the entries: deleting them raised the owner's data version again.
     await forget_owner(connection, owner)
     # Destroying the key makes the files unreadable everywhere, backups included.

@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 import ava.content.agreement_tables
 import ava.content.asset_tables
 import ava.content.cache_tables
+import ava.content.category_tables
 import ava.content.chat_tables
 import ava.content.fix_tables
 import ava.content.tables
