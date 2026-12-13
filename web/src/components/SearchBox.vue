@@ -5,8 +5,8 @@
 // What's typed reaches the page only once typing pauses (SEARCH_PAUSE_MS), so the table
 // doesn't redraw at every letter; Enter, ✕ and Escape apply at once. The field keeps its
 // own text meanwhile, and takes the page's when the page changes it (its "show every entry").
-// While it waits, a spinner stands in for the magnifier and `waiting` is true, so the page
-// can show that the table is about to change.
+// While it waits, a spinner stands in for the magnifier, a line sweeps along the field's
+// bottom (motion.css) and `waiting` is true, so the page can show the table is about to change.
 import { LoaderCircle, Search, X } from 'lucide-vue-next'
 import { onBeforeUnmount, ref, watch } from 'vue'
 
@@ -65,6 +65,7 @@ onBeforeUnmount(stopWaiting)
       @keydown.enter="searchNow(typed)"
       @keydown.esc="searchNow('')"
     />
+    <span v-if="isWaiting" class="search-sweep" aria-hidden="true" data-test="search-sweep" />
     <button
       v-if="typed"
       type="button"

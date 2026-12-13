@@ -36,7 +36,7 @@ const range = ref<DayRange>(periodBounds(currentMonth(), 'month'))
 const direction = ref<Direction>('')
 const filters = ref<ColumnFilters>(NO_FILTERS) // the Category, Receipt and Amount headers' choices
 const search = ref('') // what's searched (the box waits for typing to pause)
-const isSearchWaiting = ref(false) // typed but not yet searched: the rows dim meanwhile
+const isSearchWaiting = ref(false) // typed but not yet searched: the rows pulse meanwhile
 const firstDay = ref<string | null>(null) // the oldest entry's day, where "every month" starts
 const list = ref<EntryList | null>(null)
 const isLoading = ref(true)
@@ -65,6 +65,11 @@ const filterOptions = computed(() => ({
   currency: currency.value,
 }))
 const isFiltered = computed(() => isFiltering(filters.value) || isSearching(search.value))
+// The rows while a search waits (they pulse, motion.css) or a new span loads (dimmed).
+const rowsState = computed(() => {
+  if (isSearchWaiting.value) return 'searching'
+  return isRefreshing.value ? 'refreshing' : ''
+})
 const currencies = computed(() => currenciesIn(list.value?.totals_minor_units ?? {}))
 const currency = computed(() => shownCurrency(currencies.value))
 // The server's totals cover every entry, even past the 200 shown; the search and column
@@ -199,7 +204,7 @@ watch([range, direction], () => load(true))
         v-model:range="range"
         :filter-options="filterOptions"
         class="max-md:hidden"
-        :class="isRefreshing || isSearchWaiting ? 'refreshing' : ''"
+        :class="rowsState"
         :label="$t('entries.tableLabel', { month: spanWords })"
         :entries="shown"
         :business-id="session.businessId"
@@ -214,7 +219,7 @@ watch([range, direction], () => load(true))
         v-model:range="range"
         :filter-options="filterOptions"
         class="md:hidden"
-        :class="isRefreshing || isSearchWaiting ? 'refreshing' : ''"
+        :class="rowsState"
         :label="$t('entries.tableLabel', { month: spanWords })"
         :entries="shown"
         :business-id="session.businessId"
