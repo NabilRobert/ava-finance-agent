@@ -3,7 +3,34 @@
 // the whole circle, and its category's own colour from the design.
 
 import type { Component } from 'vue'
-import { Bike, Coins, Heart, Receipt, ShoppingBag, Tag, Ticket, Utensils, Wallet } from 'lucide-vue-next'
+import {
+  Baby,
+  Bike,
+  Book,
+  Car,
+  Coffee,
+  Coins,
+  Dumbbell,
+  Gamepad2,
+  Gift,
+  GraduationCap,
+  Heart,
+  House,
+  Music,
+  PawPrint,
+  Plane,
+  Receipt,
+  Shirt,
+  ShoppingBag,
+  Smartphone,
+  Star,
+  Tag,
+  Ticket,
+  Utensils,
+  Wallet,
+  Wrench,
+} from 'lucide-vue-next'
+import { customNamed, customNamesFor } from './customCategories'
 import type { CategoryTotal, Entry } from './types'
 
 export const UNCATEGORISED = 'Lainnya' // Ava's own name for it (D31)
@@ -26,68 +53,89 @@ export interface CategoryLook {
   icon: Component
 }
 
-const LOOKS: Record<string, CategoryLook> = {
-  Makan: {
-    swatch: 'var(--gold)',
-    tint: 'var(--cat-gold-tint)',
-    ink: 'var(--cat-gold-ink)',
-    onSwatch: 'var(--on-gold)',
-    icon: Utensils,
-  },
-  Transport: {
+// The colour families, each the same in every theme's tokens; a built-in category and one a
+// person made (D60) both take one of these.
+type Family = Omit<CategoryLook, 'icon'>
+const FAMILIES: Record<string, Family> = {
+  gold: { swatch: 'var(--gold)', tint: 'var(--cat-gold-tint)', ink: 'var(--cat-gold-ink)', onSwatch: 'var(--on-gold)' },
+  teal: {
     swatch: 'var(--color-teal)',
     tint: 'var(--cat-teal-tint)',
     ink: 'var(--cat-teal-ink)',
     onSwatch: 'var(--ink)',
-    icon: Bike,
   },
-  Belanja: {
+  red: {
     swatch: 'var(--color-plum)',
     tint: 'var(--cat-red-tint)',
     ink: 'var(--cat-red-ink)',
     onSwatch: 'var(--on-accent)',
-    icon: ShoppingBag,
   },
-  Tagihan: {
+  blue: {
     swatch: 'var(--chart-brand)',
     tint: 'var(--cat-blue-tint)',
     ink: 'var(--cat-blue-ink)',
     onSwatch: 'var(--on-brand)',
-    icon: Receipt,
   },
-  Hiburan: {
+  pink: {
     swatch: 'var(--color-blush)',
     tint: 'var(--cat-pink-tint)',
     ink: 'var(--cat-pink-ink)',
     onSwatch: 'var(--ink)',
-    icon: Ticket,
   },
-  Kesehatan: {
+  mint: {
     swatch: 'var(--color-mint)',
     tint: 'var(--cat-mint-tint)',
     ink: 'var(--cat-mint-ink)',
     onSwatch: 'var(--ink)',
-    icon: Heart,
   },
-  Gaji: {
-    swatch: 'var(--color-teal)',
-    tint: 'var(--cat-teal-tint)',
-    ink: 'var(--cat-teal-ink)',
-    onSwatch: 'var(--ink)',
-    icon: Wallet,
-  },
-  'Pemasukan Lain': {
-    swatch: 'var(--color-mint)',
-    tint: 'var(--cat-mint-tint)',
-    ink: 'var(--cat-mint-ink)',
-    onSwatch: 'var(--ink)',
-    icon: Coins,
-  },
-  Lainnya: { swatch: 'var(--other)', tint: 'var(--sunk)', ink: 'var(--muted)', onSwatch: 'var(--ink)', icon: Tag },
+}
+const OTHER: Family = { swatch: 'var(--other)', tint: 'var(--sunk)', ink: 'var(--muted)', onSwatch: 'var(--ink)' }
+
+const LOOKS: Record<string, CategoryLook> = {
+  Makan: { ...FAMILIES.gold!, icon: Utensils },
+  Transport: { ...FAMILIES.teal!, icon: Bike },
+  Belanja: { ...FAMILIES.red!, icon: ShoppingBag },
+  Tagihan: { ...FAMILIES.blue!, icon: Receipt },
+  Hiburan: { ...FAMILIES.pink!, icon: Ticket },
+  Kesehatan: { ...FAMILIES.mint!, icon: Heart },
+  Gaji: { ...FAMILIES.teal!, icon: Wallet },
+  'Pemasukan Lain': { ...FAMILIES.mint!, icon: Coins },
+  Lainnya: { ...OTHER, icon: Tag },
 }
 
+// The icons a person's own category may take, by the names Yosan lists (GET /api/categories).
+export const CUSTOM_ICONS: Record<string, Component> = {
+  tag: Tag,
+  coffee: Coffee,
+  car: Car,
+  house: House,
+  gift: Gift,
+  book: Book,
+  plane: Plane,
+  shirt: Shirt,
+  dumbbell: Dumbbell,
+  'paw-print': PawPrint,
+  baby: Baby,
+  gamepad: Gamepad2,
+  music: Music,
+  'graduation-cap': GraduationCap,
+  wrench: Wrench,
+  smartphone: Smartphone,
+  heart: Heart,
+  star: Star,
+}
+
+export function familyLook(colour: string): Family {
+  return FAMILIES[colour] ?? OTHER
+}
+
+// A built-in's look, a person's own category's (its colour family and icon), or Lainnya's.
 export function lookOf(category: string | null): CategoryLook {
-  return LOOKS[category ?? UNCATEGORISED] ?? LOOKS.Lainnya!
+  const builtIn = LOOKS[category ?? UNCATEGORISED]
+  if (builtIn) return builtIn
+  const custom = customNamed(category)
+  if (custom) return { ...familyLook(custom.colour), icon: CUSTOM_ICONS[custom.icon] ?? Tag }
+  return LOOKS.Lainnya!
 }
 
 export function colorOf(category: string | null): string {
@@ -172,6 +220,10 @@ export function toggled(hidden: Set<string>, label: string): Set<string> {
   return next
 }
 
+// What an entry of this direction may go in, in Yosan's order: the built-ins, the owner's
+// own (D60), then the catch-all (Lainnya, Pemasukan Lain) last, as Yosan lists them.
 export function categoriesFor(direction: Entry['direction']): string[] {
-  return direction === 'income' ? INCOME_CATEGORIES : SPENDING_CATEGORIES
+  const builtIn = direction === 'income' ? INCOME_CATEGORIES : SPENDING_CATEGORIES
+  const catchAll = builtIn[builtIn.length - 1]!
+  return [...builtIn.slice(0, -1), ...customNamesFor(direction), catchAll]
 }

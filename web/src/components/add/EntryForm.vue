@@ -7,7 +7,7 @@ import { ChevronDown } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { postJson } from '@/lib/api'
-import { INCOME_CATEGORIES, SPENDING_CATEGORIES } from '@/lib/categories'
+import { categoriesFor } from '@/lib/categories'
 import { failureMessage } from '@/lib/failure'
 import { amountFromInput, CURRENCIES, currencySymbol, type Currency } from '@/lib/money'
 import { localClock, localIsoDate } from '@/lib/month'
@@ -37,7 +37,7 @@ const directions = computed(() => [
   { value: 'spending' as const, label: t('common.spending') },
   { value: 'income' as const, label: t('common.income') },
 ])
-const categories = computed(() => (direction.value === 'income' ? INCOME_CATEGORIES : SPENDING_CATEGORIES))
+const categories = computed(() => categoriesFor(direction.value))
 watch(direction, () => (category.value = ''))
 
 function useNow(): void {

@@ -6,7 +6,7 @@
 // the circle's middle is what's left: income less spending, of the kinds shown.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { categoryTotals, INCOME_CATEGORIES, SPENDING_CATEGORIES } from '@/lib/categories'
+import { categoriesFor, categoryTotals } from '@/lib/categories'
 import type { CategoryTotal, Entry } from '@/lib/types'
 import CategoryDonut from '@/components/CategoryDonut.vue'
 import CategoryChips from '@/components/insights/CategoryChips.vue'
@@ -28,7 +28,7 @@ const hidden = defineModel<Set<string>>('hidden', { required: true })
 
 const { t } = useI18n()
 const isBoth = computed(() => props.kind === 'both')
-const chipCategories = computed(() => (props.direction === 'income' ? INCOME_CATEGORIES : SPENDING_CATEGORIES))
+const chipCategories = computed(() => categoriesFor(props.direction))
 
 // One slice per kind: everything that came in against everything that went out.
 function byKind(categories: CategoryTotal[]): Map<string, number> {

@@ -4,7 +4,7 @@
 // ticked" are the same. An amount range is in the currency shown on the Rp / ¥ switch, so
 // entries in the other currency fall outside it: they can't be compared without a rate
 // (D39). Everything works on the rows already loaded.
-import { INCOME_CATEGORIES, SPENDING_CATEGORIES, UNCATEGORISED, colorOf } from '@/lib/categories'
+import { UNCATEGORISED, categoriesFor, colorOf } from '@/lib/categories'
 import type { Option } from '@/lib/options'
 import type { Entry } from '@/lib/types'
 
@@ -44,8 +44,11 @@ export const NO_FILTERS: ColumnFilters = {
   order: 'newest',
 }
 
-// Ava's own order: spending, then income; anything else after, A to Z.
-const KNOWN_ORDER = [...SPENDING_CATEGORIES, ...INCOME_CATEGORIES]
+// Yosan's own order (the built-ins and the owner's own, D60): spending, then income;
+// anything else after, A to Z.
+function knownOrder(): string[] {
+  return [...categoriesFor('spending'), ...categoriesFor('income')]
+}
 
 export function hasRange(range: AmountRange): boolean {
   return range.min !== null || range.max !== null
@@ -90,9 +93,9 @@ export function inOrder(entries: Entry[], order: RowOrder, currency: string): En
   })
 }
 
-function byKnownOrder(first: string, second: string): number {
-  const firstAt = KNOWN_ORDER.indexOf(first)
-  const secondAt = KNOWN_ORDER.indexOf(second)
+function byKnownOrder(order: string[], first: string, second: string): number {
+  const firstAt = order.indexOf(first)
+  const secondAt = order.indexOf(second)
   if (firstAt === -1 && secondAt === -1) return first.localeCompare(second)
   if (firstAt === -1) return 1
   if (secondAt === -1) return -1
@@ -103,5 +106,8 @@ function byKnownOrder(first: string, second: string): number {
 // taken off even after the span changes.
 export function categoryOptions(entries: Entry[], ticked: string[]): ColumnOption<string>[] {
   const used = new Set([...entries.map(categoryOfEntry), ...ticked])
-  return [...used].sort(byKnownOrder).map((value) => ({ value, label: value, color: colorOf(value) }))
+  const order = knownOrder()
+  return [...used]
+    .sort((first, second) => byKnownOrder(order, first, second))
+    .map((value) => ({ value, label: value, color: colorOf(value) }))
 }
