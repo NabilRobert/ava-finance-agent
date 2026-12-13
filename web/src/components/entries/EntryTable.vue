@@ -8,10 +8,13 @@ import { Pencil } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
 import { entryTime, numericDate } from '@/lib/month'
+import type { ColumnFilters, ColumnOptions } from '@/lib/columnFilters'
+import type { DayRange } from '@/lib/dateRange'
 import type { Entry } from '@/lib/types'
 import CategoryIcon from '@/components/CategoryIcon.vue'
 import ScribbleLines from '@/components/ScribbleLines.vue'
 import CategoryCell from './CategoryCell.vue'
+import FilterableHeader from './FilterableHeader.vue'
 import ReceiptCell from './ReceiptCell.vue'
 import type { Lang } from '@/lib/preferences'
 
@@ -25,7 +28,17 @@ const COLUMNS_BY_LANG: Record<Lang, string> = {
   ja: 'grid-cols-[44px_168px_minmax(0,1.5fr)_140px_minmax(0,1fr)_56px]',
 }
 
-defineProps<{ entries: Entry[]; businessId: string | null; loading?: boolean; highlighted?: string; label?: string }>()
+defineProps<{
+  entries: Entry[]
+  businessId: string | null
+  loading?: boolean
+  highlighted?: string
+  filterOptions?: ColumnOptions
+  label?: string
+}>()
+// The page's column filters (Catatan); without them the headers are plain text.
+const filters = defineModel<ColumnFilters>('filters')
+const range = defineModel<DayRange>('range') // the page's span, for the Date header
 const emit = defineEmits<{ edit: [entry: Entry]; view: [entry: Entry]; changed: [entry?: Entry] }>()
 const { locale } = useI18n()
 const columns = computed(() => `grid ${COLUMNS_BY_LANG[locale.value as Lang]} items-center gap-x-4 px-6`)
@@ -40,11 +53,19 @@ function when(entry: Entry): string {
   <div class="card overflow-hidden text-[15px]" role="table" :aria-label="label">
     <div :class="columns" class="kicker h-11 bg-sunk" role="row">
       <span />
-      <span role="columnheader">{{ $t('common.date') }}</span>
+      <span role="columnheader">
+        <FilterableHeader v-model:filters="filters" v-model:range="range" column="date" />
+      </span>
       <span role="columnheader">{{ $t('common.name') }}</span>
-      <span class="pl-[11px]" role="columnheader">{{ $t('common.amount') }}</span>
-      <span class="pl-4" role="columnheader">{{ $t('common.category') }}</span>
-      <span class="text-right" role="columnheader">{{ $t('common.receipt') }}</span>
+      <span class="pl-[11px]" role="columnheader">
+        <FilterableHeader v-model:filters="filters" column="amount" :options="filterOptions" />
+      </span>
+      <span class="pl-4" role="columnheader">
+        <FilterableHeader v-model:filters="filters" column="categories" :options="filterOptions" />
+      </span>
+      <span class="flex justify-end" role="columnheader">
+        <FilterableHeader v-model:filters="filters" column="receipts" :options="filterOptions" />
+      </span>
     </div>
     <template v-if="loading">
       <div

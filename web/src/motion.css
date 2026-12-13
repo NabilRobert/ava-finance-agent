@@ -646,3 +646,33 @@
     }
   }
 }
+
+/* Catatan's search (SearchingBadge, EntriesPage): the rows blur, and only the magnifier
+   moves over them, circling as it scans and staying upright; once the search has run, a
+   found-it check draws itself before the rows come back sharp. With reduced motion the rows
+   still blur and the magnifier stays put. */
+.searching {
+  filter: blur(4px);
+  transition: filter var(--dur-ui) ease;
+}
+.search-mark {
+  filter: drop-shadow(0 2px 8px var(--page)); /* reads over any row behind it */
+}
+@media (prefers-reduced-motion: no-preference) {
+  .search-orbit {
+    animation: search-orbit 1.1s linear infinite;
+  }
+  .search-found path {
+    stroke-dasharray: 30;
+    animation: check-draw 400ms ease-out both;
+  }
+  /* Round a 10px circle: turn, step out, turn back, so the glass keeps its angle. */
+  @keyframes search-orbit {
+    from {
+      transform: rotate(0deg) translateX(10px) rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg) translateX(10px) rotate(-360deg);
+    }
+  }
+}

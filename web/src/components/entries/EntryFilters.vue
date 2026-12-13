@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // Catatan's filters (boards Entries, DesktopEntries). Desktop: the range button ("1–31 Desember
-// 2026", any span), Pengeluaran/Pemasukan/Semua, the category menu, Rp / ¥ and the totals.
-// Phone: a month button ("Des 2026") beside Rp / ¥, Keluar/Masuk/Semua across the width, then
-// the counts line. The page owns the filters (v-model) and the counts.
+// 2026", any span), Pengeluaran/Pemasukan/Semua, the search, Rp / ¥ and the totals. Category and receipt
+// are filtered in the table's own column headers (ColumnFilter).
+// Phone: a month button ("Des 2026") beside Rp / ¥, Keluar/Masuk/Semua across the width, the
+// search, then the counts line. The page owns the filters (v-model) and the counts.
 import { Calendar } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { INCOME_CATEGORIES, SPENDING_CATEGORIES, colorOf } from '@/lib/categories'
 import type { Currency } from '@/lib/money'
 import { monthLabel, rangeLabel, shortMonthYear } from '@/lib/dates'
 import { periodBounds, presets, sameRange, type DayRange } from '@/lib/dateRange'
@@ -18,6 +18,7 @@ import type { Entry } from '@/lib/types'
 import CurrencySwitch from '@/components/CurrencySwitch.vue'
 import OdometerAmount from '@/components/OdometerAmount.vue'
 import PickerMenu from '@/components/PickerMenu.vue'
+import SearchBox from '@/components/SearchBox.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import RangePicker from '@/components/range/RangePicker.vue'
 
@@ -42,7 +43,8 @@ const props = defineProps<{
 }>()
 const range = defineModel<DayRange>('range', { required: true })
 const direction = defineModel<Direction>('direction', { required: true })
-const category = defineModel<string>('category', { required: true })
+const search = defineModel<string>('search', { required: true })
+const isSearchWaiting = defineModel<boolean>('searchWaiting', { default: false }) // typed, not yet searched
 const { t, locale } = useI18n()
 const lang = computed(() => locale.value as Lang)
 
@@ -72,10 +74,6 @@ const monthAria = computed(() => {
   const shown = monthOptions.value.find((option) => option.value === monthChoice.value)?.label ?? monthShort.value
   return t('entries.monthIs', { month: shown })
 })
-const categoryOptions = computed(() => [
-  { value: '', label: t('common.allCategories') },
-  ...[...SPENDING_CATEGORIES, ...INCOME_CATEGORIES].map((value) => ({ value, label: value, color: colorOf(value) })),
-])
 const directions = computed((): (Option<Direction> & { short: string })[] => [
   { value: 'spending', label: t('common.spending'), short: t('common.out') },
   { value: 'income', label: t('common.income'), short: t('common.in') },
@@ -114,7 +112,14 @@ const countText = computed(() => t('common.entriesCount', { n: props.counts?.sho
         :options="directions"
         :label="$t('entries.direction')"
       />
-      <PickerMenu v-model="category" class="max-md:hidden" :options="categoryOptions" :label="$t('common.category')" />
+      <SearchBox
+        v-model="search"
+        v-model:waiting="isSearchWaiting"
+        class="w-60 max-md:hidden"
+        :label="$t('entries.search')"
+        :placeholder="$t('entries.searchHint')"
+        :clear-label="$t('entries.clearSearch')"
+      />
       <CurrencySwitch :available="currencies" />
       <div class="flex gap-5 text-[15px] whitespace-nowrap max-md:hidden md:ml-auto" data-test="totals">
         <OdometerAmount class="text-muted" :text="countText" :is-loading="isCounting" />
@@ -134,6 +139,14 @@ const countText = computed(() => t('common.entriesCount', { n: props.counts?.sho
       :options="shortDirections"
       :label="$t('entries.direction')"
       stretch
+    />
+    <SearchBox
+      v-model="search"
+      v-model:waiting="isSearchWaiting"
+      class="md:hidden"
+      :label="$t('entries.search')"
+      :placeholder="$t('entries.searchHint')"
+      :clear-label="$t('entries.clearSearch')"
     />
     <span class="flex flex-wrap gap-x-3.5 text-sm whitespace-nowrap text-muted md:hidden">
       <OdometerAmount :text="countText" :is-loading="isCounting" />
