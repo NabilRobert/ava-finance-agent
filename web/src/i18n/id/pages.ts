@@ -26,6 +26,7 @@ export default {
     search: 'Cari catatan',
     searchHint: 'Cari nama atau kategori',
     clearSearch: 'Kosongkan pencarian',
+    searching: 'Mencari…',
     order: 'Urutan',
     orders: { newest: 'Terbaru dulu', biggest: 'Terbesar dulu', smallest: 'Terkecil dulu', oldest: 'Terlama dulu' },
     bounds: { min: 'Dari', max: 'Sampai' },

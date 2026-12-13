@@ -636,6 +636,8 @@ flowchart TD
    (`components/SearchBox.vue`) narrows the rows loaded to those whose name or
    category holds every typed word (`lib/entrySearch.ts: matchesSearch`),
    once typing pauses for a second (`SEARCH_PAUSE_MS`; Enter searches at once).
+   While it waits, a spinner replaces the magnifier and the rows dim, as they
+   do while a new span loads (the page's `isSearchWaiting`).
    The column headers narrow and order the rows loaded, through
    `entries/FilterableHeader.vue` in both tables: Date opens the order (newest
    or oldest first) and the span itself (`entries/DateFilter.vue`; the same

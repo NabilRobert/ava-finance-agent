@@ -72,6 +72,20 @@ describe('Catatan, searched', () => {
     expect(shown.get('[data-test=totals]').text()).toContain('20.000')
   })
 
+  it('shows it is searching while it waits, and stops once the search has run', async () => {
+    const shown = await page()
+    await shown.get('[data-test=search]').setValue('ojek')
+    const whileWaiting = {
+      spinner: shown.find('[data-test=search-waiting]').exists(),
+      dimmed: shown.find('.refreshing').exists(),
+      status: shown.find('[role=status]').text(),
+    }
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(whileWaiting).toEqual({ spinner: true, dimmed: true, status: 'Searching…' })
+    expect(shown.find('[data-test=search-waiting]').exists()).toBe(false)
+    expect(shown.find('.refreshing').exists()).toBe(false)
+  })
+
   it('searches at once on Enter', async () => {
     const shown = await page()
     const field = shown.get('[data-test=search]')

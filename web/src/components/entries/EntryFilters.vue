@@ -44,6 +44,7 @@ const props = defineProps<{
 const range = defineModel<DayRange>('range', { required: true })
 const direction = defineModel<Direction>('direction', { required: true })
 const search = defineModel<string>('search', { required: true })
+const isSearchWaiting = defineModel<boolean>('searchWaiting', { default: false }) // typed, not yet searched
 const { t, locale } = useI18n()
 const lang = computed(() => locale.value as Lang)
 
@@ -113,6 +114,7 @@ const countText = computed(() => t('common.entriesCount', { n: props.counts?.sho
       />
       <SearchBox
         v-model="search"
+        v-model:waiting="isSearchWaiting"
         class="w-60 max-md:hidden"
         :label="$t('entries.search')"
         :placeholder="$t('entries.searchHint')"
@@ -140,6 +142,7 @@ const countText = computed(() => t('common.entriesCount', { n: props.counts?.sho
     />
     <SearchBox
       v-model="search"
+      v-model:waiting="isSearchWaiting"
       class="md:hidden"
       :label="$t('entries.search')"
       :placeholder="$t('entries.searchHint')"

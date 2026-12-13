@@ -5,19 +5,23 @@
 // What's typed reaches the page only once typing pauses (SEARCH_PAUSE_MS), so the table
 // doesn't redraw at every letter; Enter, ✕ and Escape apply at once. The field keeps its
 // own text meanwhile, and takes the page's when the page changes it (its "show every entry").
-import { Search, X } from 'lucide-vue-next'
+// While it waits, a spinner stands in for the magnifier and `waiting` is true, so the page
+// can show that the table is about to change.
+import { LoaderCircle, Search, X } from 'lucide-vue-next'
 import { onBeforeUnmount, ref, watch } from 'vue'
 
 const SEARCH_PAUSE_MS = 1000 // how long typing has to stop before the search runs
 
 defineProps<{ label: string; placeholder: string; clearLabel: string }>()
 const searched = defineModel<string>({ required: true })
+const isWaiting = defineModel<boolean>('waiting', { default: false })
 const typed = ref(searched.value)
-let waiting: ReturnType<typeof setTimeout> | undefined
+let pauseTimer: ReturnType<typeof setTimeout> | undefined
 
 function stopWaiting(): void {
-  clearTimeout(waiting)
-  waiting = undefined
+  clearTimeout(pauseTimer)
+  pauseTimer = undefined
+  isWaiting.value = false
 }
 
 function searchNow(text: string): void {
@@ -29,18 +33,26 @@ function searchNow(text: string): void {
 function onType(text: string): void {
   typed.value = text
   stopWaiting()
-  waiting = setTimeout(() => searchNow(typed.value), SEARCH_PAUSE_MS)
+  if (text === searched.value) return // typed back to what's searched: nothing to wait for
+  isWaiting.value = true
+  pauseTimer = setTimeout(() => searchNow(typed.value), SEARCH_PAUSE_MS)
 }
 
 watch(searched, (text) => {
-  if (text !== typed.value && waiting === undefined) typed.value = text
+  if (text !== typed.value && pauseTimer === undefined) typed.value = text
 })
 onBeforeUnmount(stopWaiting)
 </script>
 
 <template>
   <div class="relative flex items-center">
-    <Search class="pointer-events-none absolute left-3.5 size-4 text-muted" aria-hidden="true" />
+    <LoaderCircle
+      v-if="isWaiting"
+      class="pointer-events-none absolute left-3.5 size-4 text-brand-ink motion-safe:animate-spin"
+      aria-hidden="true"
+      data-test="search-waiting"
+    />
+    <Search v-else class="pointer-events-none absolute left-3.5 size-4 text-muted" aria-hidden="true" />
     <input
       :value="typed"
       type="search"

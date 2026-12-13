@@ -28,6 +28,7 @@ const pages: typeof pagesId = {
     search: 'Search entries',
     searchHint: 'Search by name or category',
     clearSearch: 'Clear the search',
+    searching: 'Searching…',
     order: 'Order',
     orders: { newest: 'Newest first', biggest: 'Biggest first', smallest: 'Smallest first', oldest: 'Oldest first' },
     bounds: { min: 'From', max: 'To' },

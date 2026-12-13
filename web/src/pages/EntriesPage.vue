@@ -35,7 +35,8 @@ const today = localIsoDate()
 const range = ref<DayRange>(periodBounds(currentMonth(), 'month'))
 const direction = ref<Direction>('')
 const filters = ref<ColumnFilters>(NO_FILTERS) // the Category, Receipt and Amount headers' choices
-const search = ref('') // what's typed in the search box
+const search = ref('') // what's searched (the box waits for typing to pause)
+const isSearchWaiting = ref(false) // typed but not yet searched: the rows dim meanwhile
 const firstDay = ref<string | null>(null) // the oldest entry's day, where "every month" starts
 const list = ref<EntryList | null>(null)
 const isLoading = ref(true)
@@ -160,6 +161,7 @@ watch([range, direction], () => load(true))
       v-model:range="range"
       v-model:direction="direction"
       v-model:search="search"
+      v-model:search-waiting="isSearchWaiting"
       :today="today"
       :first-day="firstDay"
       :currencies="currencies"
@@ -168,6 +170,7 @@ watch([range, direction], () => load(true))
       :is-loading="isLoading"
     />
     <span v-if="isLoading" class="sr-only" role="status">{{ $t('entries.loading', { month: spanWords }) }}</span>
+    <span v-else-if="isSearchWaiting" class="sr-only" role="status">{{ $t('entries.searching') }}</span>
     <ErrorState v-if="problem" :title="problem" :note="$t('common.nothingLost')" ghost="table" @retry="load()" />
     <EmptyState v-else-if="!isLoading && isFiltered && !shown.length" :title="$t('entries.noMatch')">
       {{ $t('entries.noMatchNote') }}
@@ -196,7 +199,7 @@ watch([range, direction], () => load(true))
         v-model:range="range"
         :filter-options="filterOptions"
         class="max-md:hidden"
-        :class="isRefreshing ? 'refreshing' : ''"
+        :class="isRefreshing || isSearchWaiting ? 'refreshing' : ''"
         :label="$t('entries.tableLabel', { month: spanWords })"
         :entries="shown"
         :business-id="session.businessId"
@@ -211,7 +214,7 @@ watch([range, direction], () => load(true))
         v-model:range="range"
         :filter-options="filterOptions"
         class="md:hidden"
-        :class="isRefreshing ? 'refreshing' : ''"
+        :class="isRefreshing || isSearchWaiting ? 'refreshing' : ''"
         :label="$t('entries.tableLabel', { month: spanWords })"
         :entries="shown"
         :business-id="session.businessId"
