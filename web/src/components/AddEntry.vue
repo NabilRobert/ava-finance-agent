@@ -4,7 +4,8 @@
 // On a phone only one of the two shows at a time, as in the design. The written one has its
 // own spending-or-income switch: Otomatis (the default) lets the words decide ("gaji …
 // masuk" is income); a pick wins over them. The written form is a
-// brand card on a phone (board Add) and a bordered card on a desktop (board DesktopAdd).
+// brand card on a phone (board Add), drifting at the page's pace like the other patterned cards
+// (pattern.css: drift-with-page), and a bordered card on a desktop (board DesktopAdd).
 import type { Option } from '@/lib/options'
 import { ArrowRight, Paperclip } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
@@ -99,7 +100,7 @@ function pick(event: Event): void {
       stretch
     />
     <form
-      class="flex flex-col gap-2.5 max-md:rounded-3xl max-md:bg-pattern-brand max-md:p-4 max-md:text-on-brand"
+      class="drift-with-page flex flex-col gap-2.5 max-md:rounded-3xl max-md:bg-pattern-brand max-md:p-4 max-md:text-on-brand"
       :class="mode === 'form' ? 'max-md:hidden' : ''"
       @submit.prevent="fromMessage"
     >
