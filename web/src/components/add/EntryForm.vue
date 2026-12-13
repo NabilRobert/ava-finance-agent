@@ -3,6 +3,7 @@
 // plus an optional receipt. The date and time start at the moment the form opened, and
 // "Pakai waktu sekarang" sets them to this moment again. It still becomes a draft first, saved only on Save (D20). The draft
 // route takes no category, so a picked one rides along to the draft's Save (D31).
+import QuickAddCategory from '@/components/categories/QuickAddCategory.vue'
 import { ChevronDown } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -134,6 +135,12 @@ async function submit(): Promise<void> {
         <ChevronDown class="pointer-events-none size-4 text-muted" aria-hidden="true" />
       </span>
     </label>
+    <QuickAddCategory
+      class="col-span-2 max-md:order-2"
+      :direction="direction"
+      :business-id="businessId"
+      @added="category = $event"
+    />
     <div class="col-span-2 grid gap-3 max-md:order-3 md:grid-cols-[minmax(0,1fr)_auto]">
       <ReceiptDrop v-model="files" />
       <button class="btn max-md:btn-primary max-md:h-[50px] md:btn-quiet md:h-[60px]">{{ $t('add.makeDraft') }}</button>

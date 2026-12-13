@@ -17,6 +17,7 @@ const categories: typeof categoriesId = {
     delete: '{name}を削除',
     moveTo: '記録の移動先',
     confirmDelete: '削除',
+    quickSave: '追加',
     new: '新しいカテゴリー',
     problems: {
       name_taken: '同じ名前のカテゴリーがすでにあります。',

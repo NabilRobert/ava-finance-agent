@@ -15,6 +15,7 @@ export default {
     delete: 'Hapus {name}',
     moveTo: 'Pindahkan catatannya ke',
     confirmDelete: 'Hapus',
+    quickSave: 'Tambah',
     new: 'Kategori baru',
     problems: {
       name_taken: 'Kamu sudah punya kategori dengan nama itu.',

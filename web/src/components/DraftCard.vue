@@ -6,6 +6,7 @@
 // Look from the component sheet (DraftCard): the kicker in the link colour while it waits,
 // the amount in the display face; Save draws its check and stamps "Tersimpan"; a draft that
 // isn't saved is struck through and lifts off the page.
+import QuickAddCategory from '@/components/categories/QuickAddCategory.vue'
 import { ArrowDownLeft, ArrowUpRight, Check, Pencil, X } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -166,6 +167,12 @@ function leftThePage(event: AnimationEvent): void {
         <span v-else-if="shown.category" class="flex h-8 items-center rounded-xl bg-sunk px-2.5 font-semibold">{{
           shown.category
         }}</span>
+        <QuickAddCategory
+          v-if="shown.category_choices?.length && !isStamped"
+          :direction="shown.direction === 'income' ? 'income' : 'spending'"
+          :business-id="businessId"
+          @added="(name) => change({ category: (category = name) })"
+        />
         <span class="flex h-8 items-center gap-1 rounded-xl bg-sunk px-2.5 font-semibold text-muted">
           {{ shown.occurred_on ? shortDate(shown.occurred_on, locale) : '' }}
           <template v-if="shown.occurred_time"

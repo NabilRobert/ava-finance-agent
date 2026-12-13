@@ -17,6 +17,7 @@ const categories: typeof categoriesId = {
     delete: 'Delete {name}',
     moveTo: 'Move its entries to',
     confirmDelete: 'Delete',
+    quickSave: 'Add',
     new: 'New category',
     problems: {
       name_taken: 'You already have a category with that name.',
