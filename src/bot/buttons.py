@@ -16,7 +16,7 @@ from aiogram.types import CallbackQuery, Message
 from aiogram.utils.formatting import Text
 
 from ava_client import Accepting, Upload
-from bot import agreement, answers, layout, replies, setup
+from bot import agreement, answers, layout, own_categories, replies, setup
 from bot.approval import Tapped, approved_router
 from bot.button_data import (
     AcceptTerms,
@@ -26,8 +26,10 @@ from bot.button_data import (
     DropDraft,
     EditAmount,
     EditRupiahAmount,
+    NewCategory,
     PickAmount,
     PickCategory,
+    PickOwnCategory,
     RateAnswer,
     RenameDraft,
     SaveDraft,
@@ -38,7 +40,6 @@ from bot.cell import sendable
 from bot.draft_edits import (
     Editing,
     Saving,
-    on_categories,
     on_category,
     on_corrected_amount,
     on_edit,
@@ -184,7 +185,12 @@ def buttons_router() -> Router:
     approved.callback_query(SaveDraft.filter())(on_save)
     approved.callback_query(PickAmount.filter())(on_pick)
     approved.callback_query(DropDraft.filter())(on_drop)
-    approved.callback_query(ShowCategories.filter())(on_categories)
+    approved.callback_query(ShowCategories.filter())(own_categories.on_categories)
+    approved.callback_query(PickOwnCategory.filter())(own_categories.on_own_category)
+    approved.callback_query(NewCategory.filter())(own_categories.on_new_category)
+    approved.message(
+        StateFilter(own_categories.NamingCategory.name), F.text, ~F.text.startswith("/")
+    )(own_categories.on_category_name)
     approved.callback_query(PickCategory.filter())(on_category)
     approved.callback_query(EditAmount.filter())(on_edit)
     approved.callback_query(EditRupiahAmount.filter())(on_edit)

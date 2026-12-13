@@ -100,8 +100,8 @@ class NewCategoryFields(BaseModel):
     business_id: uuid.UUID | None = None
     name: CategoryName
     direction: EntryDirection
-    colour: str = Field(max_length=20)
-    icon: str = Field(max_length=30)
+    colour: str | None = Field(default=None, max_length=20)  # None: Yosan picks the next
+    icon: str | None = Field(default=None, max_length=30)  # None: the tag
 
 
 class CategoryChangeFields(BaseModel):

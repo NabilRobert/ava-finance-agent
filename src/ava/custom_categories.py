@@ -21,6 +21,7 @@ from typing import Any, Final
 from sqlalchemy import Table, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.category_names import tidy_name
 from ava.content.category_tables import MAX_CATEGORY_NAME_CHARS, custom_categories
 from ava.content.tables import category_words, entry_drafts, ledger_entries
 from ava.metadata.records import Owner
@@ -31,6 +32,7 @@ MAX_CUSTOM_CATEGORIES: Final = 20  # per owner (D60)
 # The colour families the web's category looks are built from (web/src/lib/categories.ts).
 COLOURS: Final = ("gold", "teal", "red", "blue", "pink", "mint")
 # Lucide icon names the web can draw for a custom category (web/src/lib/customCategories.ts).
+DEFAULT_ICON: Final = "tag"
 ICONS: Final = (
     "tag", "coffee", "car", "house", "gift", "book", "plane", "shirt", "dumbbell", "paw-print",
     "baby", "gamepad", "music", "graduation-cap", "wrench", "smartphone", "heart", "star",
@@ -59,13 +61,8 @@ class CategoryChanges:
 class NewCategory:
     name: str
     direction: EntryDirection
-    colour: str
-    icon: str
-
-
-def tidy_name(typed: str) -> str:
-    """Each word capitalised, the rest lower case, single spaces: "kopi  SUSU" -> "Kopi Susu"."""
-    return " ".join(word[:1].upper() + word[1:].lower() for word in typed.split())
+    colour: str | None = None  # None: the next colour in turn
+    icon: str | None = None  # None: the tag
 
 
 def _owned(owner: Owner) -> list[Any]:
@@ -143,12 +140,17 @@ async def add_category(
 ) -> dict[str, Any]:
     name = tidy_name(new.name)
     await _check_name(connection, owner, name)
-    _check_look(new.colour, new.icon)
-    count = await connection.scalar(
-        select(func.count()).select_from(custom_categories).where(*_owned(owner))
+    count = (
+        await connection.scalar(
+            select(func.count()).select_from(custom_categories).where(*_owned(owner))
+        )
+        or 0
     )
-    if (count or 0) >= MAX_CUSTOM_CATEGORIES:
+    if count >= MAX_CUSTOM_CATEGORIES:
         raise CategoryProblemError("too_many_categories")
+    # Made in a hurry (the bot, a picker): the next colour in turn and the tag icon.
+    colour, icon = new.colour or COLOURS[count % len(COLOURS)], new.icon or DEFAULT_ICON
+    _check_look(colour, icon)
     category_id = uuid.uuid4()
     await connection.execute(
         custom_categories.insert().values(
@@ -157,13 +159,13 @@ async def add_category(
             owner_id=owner.owner_id,
             name=name,
             direction=new.direction,
-            colour=new.colour,
-            icon=new.icon,
+            colour=colour,
+            icon=icon,
             created_at=datetime.now(UTC),
         )
     )
     return {"category_id": str(category_id), "name": name, "direction": new.direction.value,
-            "colour": new.colour, "icon": new.icon}  # fmt: skip
+            "colour": colour, "icon": icon}  # fmt: skip
 
 
 async def _owned_row(connection: AsyncConnection, owner: Owner, category_id: uuid.UUID) -> Any:

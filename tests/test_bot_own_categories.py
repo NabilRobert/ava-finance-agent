@@ -1,0 +1,74 @@
+"""People's own categories on Telegram (D60), as scripted conversations: ➕ in a draft's 🏷️
+list makes one from the next message and files the draft under it; it's offered in 🏷️
+after that; and a name that exists files the draft there instead of making a second."""
+
+from collections.abc import AsyncGenerator
+from pathlib import Path
+
+import pytest
+from sqlalchemy import select
+
+from ava.content.category_tables import custom_categories
+from bot.category_lines import EN
+from tests.bot_conversation import Conversation, talk_to_bot
+from tests.conftest import Databases
+from tests.fake_telegram import last_buttons
+
+
+@pytest.fixture
+async def talk(databases: Databases, tmp_path: Path) -> AsyncGenerator[Conversation]:
+    async with talk_to_bot(databases, tmp_path) as conversation:
+        await conversation.agree_and_approve()
+        yield conversation
+
+
+def _button(talk: Conversation, prefix: str) -> str:
+    return next(data for data in last_buttons(talk.session) if data.startswith(prefix))
+
+
+async def _new_category_for(talk: Conversation, text: str, name: str) -> None:
+    """A draft, then 🏷️ → ➕ → the name."""
+    await talk.person.say(text)
+    await talk.person.tap(_button(talk, "cats:"))
+    await talk.person.tap(_button(talk, "ncat:"))
+    await talk.person.say(name)
+
+
+async def _names(talk: Conversation) -> list[str]:
+    async with talk.databases.owner.connect() as connection:
+        return list((await connection.scalars(select(custom_categories.c.name))).all())
+
+
+async def test_plus_makes_a_category_from_the_next_message_and_files_the_draft(
+    talk: Conversation,
+) -> None:
+    await _new_category_for(talk, "kopi 35rb", "ngopi")
+    said, card = talk.seen()[-2:]
+    assert said == EN.made.format(name="Ngopi")
+    assert "Ngopi" in card
+    assert await _names(talk) == ["Ngopi"]
+
+
+async def test_a_made_category_is_offered_in_the_next_draft_s_list(talk: Conversation) -> None:
+    await _new_category_for(talk, "kopi 35rb", "ngopi")
+    await talk.person.say("teh 10rb")
+    await talk.person.tap(_button(talk, "cats:"))
+    offered = last_buttons(talk.session)
+    await talk.person.tap(_button(talk, "ocat:"))
+    assert offered[-3].startswith("cat:") and offered[-3].endswith(":Lainnya")  # last, still
+    assert "Ngopi" in talk.seen()[-1]
+
+
+async def test_a_name_that_exists_files_the_draft_there(talk: Conversation) -> None:
+    await _new_category_for(talk, "kopi 35rb", "makan")
+    said, card = talk.seen()[-2:]
+    assert said == EN.filed_existing.format(name="Makan")
+    assert "Makan" in card
+    assert await _names(talk) == []
+
+
+async def test_every_category_button_fits_telegram_s_limit(talk: Conversation) -> None:
+    await _new_category_for(talk, "kopi 35rb", "x" * 40)
+    await talk.person.say("teh 10rb")
+    await talk.person.tap(_button(talk, "cats:"))
+    assert max(len(data.encode()) for data in last_buttons(talk.session)) <= 64

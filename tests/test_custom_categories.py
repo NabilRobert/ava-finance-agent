@@ -97,3 +97,22 @@ async def test_one_person_s_categories_never_reach_another(databases: Databases)
         deleted = await client.delete(url, params=params, headers=headers())
     assert theirs["custom"] == []
     assert (changed.status_code, deleted.status_code) == (404, 404)
+
+
+async def test_one_added_without_a_look_takes_the_next_colour_and_the_tag(
+    databases: Databases,
+) -> None:
+    user_id = await add_person(databases.app)
+    body = {"user_id": str(user_id), "direction": "spending"}
+    async with ava_client(databases.app) as client:
+        first = await client.post(
+            "/v1/categories", json={**body, "name": "satu"}, headers=headers()
+        )
+        second = await client.post(
+            "/v1/categories", json={**body, "name": "dua"}, headers=headers()
+        )
+    looks = [
+        (made.json()["category"]["colour"], made.json()["category"]["icon"])
+        for made in (first, second)
+    ]
+    assert looks == [("gold", "tag"), ("teal", "tag")]

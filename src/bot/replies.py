@@ -14,13 +14,11 @@ from typing import Any
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import BotCommand, InlineKeyboardButton, InlineKeyboardMarkup, User
 
-from ava.parsing.keywords import INCOME_CATEGORIES, SPENDING_CATEGORIES
 from bot.button_data import (
     DeleteAnswer,
     DropDraft,
     EditAmount,
     PickAmount,
-    PickCategory,
     RenameDraft,
     SaveDraft,
     ShowCategories,
@@ -120,26 +118,6 @@ def draft_buttons(draft: dict[str, Any], lines: Lines) -> InlineKeyboardMarkup:
     ]
     rename = _button(lines.name_button, RenameDraft(draft_id=draft_id))
     return InlineKeyboardMarkup(inline_keyboard=[row, [rename, discard]])
-
-
-CATEGORIES_PER_ROW = 3
-
-
-def category_buttons(draft_id: uuid.UUID, direction: str, lines: Lines) -> InlineKeyboardMarkup:
-    """One button per category; a tap shows the draft in it again, for ✅, and Yosan
-    remembers the choice once it's saved (D31).
-
-    The categories keep Yosan's own Indonesian names in every language.
-    """
-    choices = INCOME_CATEGORIES if direction == "income" else SPENDING_CATEGORIES
-    buttons = [
-        _button(choice, PickCategory(draft_id=draft_id, category=choice)) for choice in choices
-    ]
-    rows = [
-        buttons[start : start + CATEGORIES_PER_ROW]
-        for start in range(0, len(buttons), CATEGORIES_PER_ROW)
-    ]
-    return InlineKeyboardMarkup(inline_keyboard=[*rows, [_discard_button(draft_id, lines)]])
 
 
 def _discard_button(draft_id: uuid.UUID, lines: Lines) -> InlineKeyboardButton:
