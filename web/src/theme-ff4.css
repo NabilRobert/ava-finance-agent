@@ -36,6 +36,8 @@
   --color-on-brand-muted: #bfe8f9;
   --color-plum: #c1541f; /* the accent: +, "Tambah catatan" */
   --color-ledge-plum: #8a3a12;
+  --cat-red: #c1541f; /* Belanja's swatch: the accent, or its own */
+  --pace-line: #c1541f; /* this month's dashed pace line: the accent, or its own */
   --on-accent: #ffffff;
   --plum-ink: #b04512; /* links */
   --neg: #b04512; /* spending, errors */
@@ -53,6 +55,7 @@
   --color-scrim: rgb(2 56 89 / 0.42);
   --shadow-card: 0 8px 24px rgb(2 56 89 / 0.08);
   --shadow-pop: 0 18px 44px rgb(2 56 89 / 0.18);
+  --shadow-accent: 0 8px 20px rgb(2 56 89 / 0.16); /* under the raised + button */
   --cat-gold-tint: #fbe2c2;
   --cat-teal-tint: #d4f0fc;
   --cat-red-tint: #f9d6c1;
@@ -86,6 +89,8 @@
     --color-on-brand-muted: #bfe8f9;
     --color-plum: #bb5829; /* the accent: +, "Tambah catatan" */
     --color-ledge-plum: #8f4214;
+    --cat-red: #bb5829; /* Belanja's swatch: the accent, or its own */
+    --pace-line: #bb5829; /* this month's dashed pace line: the accent, or its own */
     --on-accent: #ffffff;
     --plum-ink: #ffb27d; /* links */
     --neg: #ffb27d; /* spending, errors */
@@ -103,6 +108,7 @@
     --color-scrim: rgb(1 16 28 / 0.6);
     --shadow-card: 0 8px 24px rgb(0 0 0 / 0.32);
     --shadow-pop: 0 18px 44px rgb(0 0 0 / 0.45);
+    --shadow-accent: 0 8px 20px color-mix(in srgb, var(--color-plum) 40%, transparent); /* under the raised + button */
     --cat-gold-tint: #4f3a1c;
     --cat-teal-tint: #0f4a6a;
     --cat-red-tint: #5a2e1c;
@@ -136,6 +142,8 @@
   --color-on-brand-muted: #bfe8f9;
   --color-plum: #bb5829; /* the accent: +, "Tambah catatan" */
   --color-ledge-plum: #8f4214;
+  --cat-red: #bb5829; /* Belanja's swatch: the accent, or its own */
+  --pace-line: #bb5829; /* this month's dashed pace line: the accent, or its own */
   --on-accent: #ffffff;
   --plum-ink: #ffb27d; /* links */
   --neg: #ffb27d; /* spending, errors */
@@ -153,6 +161,7 @@
   --color-scrim: rgb(1 16 28 / 0.6);
   --shadow-card: 0 8px 24px rgb(0 0 0 / 0.32);
   --shadow-pop: 0 18px 44px rgb(0 0 0 / 0.45);
+  --shadow-accent: 0 8px 20px color-mix(in srgb, var(--color-plum) 40%, transparent); /* under the raised + button */
   --cat-gold-tint: #4f3a1c;
   --cat-teal-tint: #0f4a6a;
   --cat-red-tint: #5a2e1c;

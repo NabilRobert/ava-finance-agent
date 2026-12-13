@@ -129,6 +129,8 @@ THEMES = {
         on_brand=("#fdf5c4", "#fdf5c4"),
         on_brand_muted=("#e8dfae", "#e8dfae"),
         accent=("#d41c41", "#d41c41"),
+        red_swatch=("#d41c41", "#d41c41"),
+        pace=("#d41c41", "#d41c41"),
         accent_ledge=("#8a0f2a", "#8a0f2a"),
         on_accent=("#ffffff", "#ffffff"),
         link=("#b8173d", "#ff8c9e"),
@@ -161,6 +163,8 @@ THEMES = {
         on_brand=("#fbf5ea", "#f0e4d0"),
         on_brand_muted=("#e8dcc8", "#e8d2b4"),
         accent=("#b5521f", "#b5521f"),
+        red_swatch=("#b5521f", "#b5521f"),
+        pace=("#b5521f", "#b5521f"),
         accent_ledge=("#7a3412", "#7a3412"),
         on_accent=("#ffffff", "#ffffff"),
         link=("#974224", "#f28f73"),
@@ -182,8 +186,8 @@ THEMES = {
         card_tile=(("#f3b983", ".14"), ("#e07b3c", ".22")),
     ),
     # DDO, redesigned 2026-12-14 from Doctor Doom references: cloak green on pale steel-sage
-    # (light) or near-black green (dark), glow green for the + button with a dark icon, clasp
-    # gold, and red only for spending (hand-over section 3; dark-only values from ddo.py).
+    # (light) or near-black green (dark), clasp gold for the + button with a dark icon (it was
+    # glow green, which read as neon), and red only for spending (hand-over section 3).
     "ddo": dict(
         page=("#edf1ea", "#0b1a11"),
         card=("#fafcf8", "#12281a"),
@@ -195,8 +199,10 @@ THEMES = {
         ledge=("#052410", "#0a3a1a"),
         on_brand=("#e9f7ec", "#e6f4e8"),
         on_brand_muted=("#b5eec1", "#b5eec1"),
-        accent=("#35ca54", "#35ca54"),
-        accent_ledge=("#1d6e35", "#1f8f3c"),
+        accent=("#c09854", "#caa95b"),  # clasp gold: the glow green read as neon on the buttons
+        red_swatch=("#35ca54", "#35ca54"),  # Belanja keeps the glow green in the charts
+        pace=("#35ca54", "#35ca54"),  # and so does this month's dashed pace line
+        accent_ledge=("#7d5f2a", "#8a6d35"),
         on_accent=("#0b1d11", "#0b1d11"),
         link=("#146b34", "#8be8a0"),
         spending=("#b3261e", "#ff8f80"),
@@ -228,6 +234,8 @@ THEMES = {
         on_brand=("#fdf3dc", "#fdf3dc"),
         on_brand_muted=("#bfe8f9", "#bfe8f9"),
         accent=("#c1541f", "#bb5829"),
+        red_swatch=("#c1541f", "#bb5829"),
+        pace=("#c1541f", "#bb5829"),
         accent_ledge=("#8a3a12", "#8f4214"),
         on_accent=("#ffffff", "#ffffff"),
         link=("#b04512", "#ffb27d"),
@@ -482,6 +490,13 @@ def shadow(t, i, geometry, alpha):
     return f"{geometry} rgb({r} {g} {b} / {alpha})"
 
 
+def accent_shadow(t, i):
+    """A glow in the accent's colour in dark mode; in light mode a plain shadow, no glow."""
+    if i:
+        return "0 8px 20px color-mix(in srgb, var(--color-plum) 40%, transparent)"
+    return shadow(t, i, "0 8px 20px", 0.16)
+
+
 def colours(t, i):
     p = THEMES[t]
 
@@ -502,6 +517,8 @@ def colours(t, i):
             f"--color-on-brand-muted: {g('on_brand_muted')};",
             f'--color-plum: {g("accent")}; /* the accent: +, "Tambah catatan" */',
             f"--color-ledge-plum: {g('accent_ledge')};",
+            f"--cat-red: {g('red_swatch')}; /* Belanja's swatch: the accent, or its own */",
+            f"--pace-line: {g('pace')}; /* this month's dashed pace line: the accent, or its own */",
             f"--on-accent: {g('on_accent')};",
             f"--plum-ink: {g('link')}; /* links */",
             f"--neg: {g('spending')}; /* spending, errors */",
@@ -519,6 +536,7 @@ def colours(t, i):
             f"--color-scrim: {g('scrim')};",
             f"--shadow-card: {shadow(t, i, '0 8px 24px', 0.08)};",
             f"--shadow-pop: {shadow(t, i, '0 18px 44px', 0.18)};",
+            f"--shadow-accent: {accent_shadow(t, i)}; /* under the raised + button */",
         ]
         + [
             f"--cat-{hue}-tint: {CATS[t]['tint'][i][hue]};"
@@ -554,7 +572,7 @@ def block(selector, lines):
 HEADERS = {
     "mot": "MOT (Man of Tomorrow): navy, crimson and gold on cream, with a comic halftone of dots.\n  The default theme: these values also apply when <html> has no data-style.",
     "dun": "DUN (Dune): a desert of spice and sand, wind ripples that drift (motion.css).",
-    "ddo": "DDO (Doctor Doom): cloak green, glow green and clasp gold, red only for spending; Doom's masks drift (pattern.css).",
+    "ddo": "DDO (Doctor Doom): cloak green and clasp gold, glow green for Belanja, red only for spending; Doom's masks drift (pattern.css).",
     "ff4": "FF4 (Fantastic Four, retro sixties): sky blue, deep blue and orange on cream, atomic stars.\n  Its orange accent is a shade deeper than the hand-over's, so white text on it reaches 4.5:1.",
 }
 
