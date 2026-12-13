@@ -99,6 +99,12 @@ describe('answer blocks', () => {
     expect(JSON.stringify(blocks('You bought kopi [entry:2f3a4b5c-00', false))).not.toContain('[entry')
     expect(JSON.stringify(blocks('You spent **Rp41', false))).not.toContain('**')
   })
+
+  it('takes out holding citations, finished or half-written', () => {
+    const done = blocks('Emas Rp15.000.004 [holding:2f3a4b5c-0000-4000-8000-000000000001]', true)
+    expect(JSON.stringify(done)).not.toContain('[holding')
+    expect(JSON.stringify(blocks('Emas Rp15.000.004 [holding:2f3a', false))).not.toContain('[hold')
+  })
 })
 
 const inWords = (lang: Lang): DayStyle => ({ lang, isNumeric: false })

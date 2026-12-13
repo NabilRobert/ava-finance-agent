@@ -33,8 +33,11 @@ from bot.figures import NAME_DAY_AMOUNT, figure_row, has_days, laid_out
 from bot.layout import short_day
 from bot.lines import Lines
 
-# A citation marker still being written at the end of the text: "[", "[ent", "[entry:2f3a".
-UNFINISHED_CITATION = re.compile(r"\s*\[(?:e(?:n(?:t(?:r(?:y(?::[0-9a-fA-F-]{0,35})?)?)?)?)?)?$")
+# A citation marker still being written at the end of the text: "[", "[ent", "[entry:2f3a",
+# "[hold" or "[holding:9c1d" (A4).
+UNFINISHED_CITATION = re.compile(
+    r"\s*\[(?:e(?:n(?:t(?:r(?:y(?::[0-9a-fA-F-]{0,35})?)?)?)?)?|h(?:o(?:l(?:d(?:i(?:n(?:g(?::[0-9a-fA-F-]{0,35})?)?)?)?)?)?)?)?$"
+)
 # Marks that come in pairs; one left open at the end is still being written.
 PAIRED_MARKS = ("**", "~~", "`")
 BULLET = "• "

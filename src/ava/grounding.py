@@ -1,9 +1,9 @@
 """Citations and the grounding check (A5, phase 4: citations).
 
-The model cites each entry it used as [entry:<id>]. An answer is grounded
-when every cited entry was actually retrieved, and an answer built on
-retrieved entries cites at least one of them. Help-only answers need no
-citation.
+The model cites each entry it used as [entry:<id>], and each holding as
+[holding:<id>] (A4). An answer is grounded when everything it cites was actually
+retrieved, and an answer built on retrieved entries or holdings cites at least one
+of them. Help-only answers need no citation.
 """
 
 import re
@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from ava.languages import message_language
 
-CITATION = re.compile(r"\[entry:(?P<entry_id>[0-9a-fA-F-]{36})\]")
+CITATION = re.compile(r"\[(?:entry|holding):(?P<cited_id>[0-9a-fA-F-]{36})\]")
 # Added under an answer that fails the check, in the answer's own language (D41).
 UNGROUNDED_WARNINGS = {
     "en": "\n\n⚠️ Yosan couldn't tie this answer to your entries. "
@@ -35,7 +35,7 @@ class Grounding:
 
 
 def check_grounding(answer: str, retrieved: set[uuid.UUID]) -> Grounding:
-    cited = list(dict.fromkeys(uuid.UUID(match["entry_id"]) for match in CITATION.finditer(answer)))
+    cited = list(dict.fromkeys(uuid.UUID(match["cited_id"]) for match in CITATION.finditer(answer)))
     cites_only_retrieved = all(entry_id in retrieved for entry_id in cited)
     cites_when_it_should = bool(cited) or not retrieved
     return Grounding(cited=cited, is_grounded=cites_only_retrieved and cites_when_it_should)

@@ -90,6 +90,7 @@ describe('an answer’s sources', () => {
     const other = '0f8b3c1e-1111-4a2b-9c3d-000000000002'
     expect(citedEntryIds(`Rp57.000 [entry:${id}] [entry:${other}] [entry:${id}]`)).toEqual([id, other])
     expect(citedEntryIds('No entries this month.')).toEqual([])
+    expect(citedEntryIds(`Rp15.000.004 [holding:${other}] [entry:${id}]`)).toEqual([id])
   })
 })
 

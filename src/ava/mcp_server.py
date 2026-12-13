@@ -12,6 +12,7 @@ from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from ava.ask_holdings import holdings_for_model
 from ava.delegation import META_KEY, TokenError, verify
 from ava.entries import EntryQuery, entry_ids_from, find_entries, photos_for
 from ava.help_index import Embedder, search_help
@@ -46,6 +47,14 @@ def build_mcp_server(engine: AsyncEngine, embedder: Embedder, secret: bytes) -> 
                 connection, owner, EntryQuery(date_from, date_to, name_contains)
             )
         return found.as_tool_result()
+
+    @server.tool()
+    async def holdings_worth(ctx: Context, day: date | None = None) -> dict[str, Any]:
+        """The owner's holdings and net worth on a day, worked out in their home currency."""
+        owner = _owner(ctx, secret)
+        async with engine.connect() as connection:
+            await scope_to(connection, owner)
+            return await holdings_for_model(connection, owner, day)
 
     @server.tool()
     async def search_my_help(ctx: Context, topic: str) -> list[str]:

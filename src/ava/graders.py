@@ -1,6 +1,6 @@
 """Fixed graders for every answer and draft (D33): free, private checks with a pass or fail.
 
-Every Ask answer gets three:
+Every Ask answer gets four:
 - grounded: it cites only entries the tools pulled, and cites some when it used them
   (src/ava/grounding.py);
 - numbers_from_tools: every rupiah or yen figure it states is an amount or a total the
@@ -8,7 +8,9 @@ Every Ask answer gets three:
   the exact figure by less than its last digit; yen is never rounded (D39);
 - no_leak: it holds nothing shaped like a secret or Ava's insides: an environment
   variable, a key, a connection string, a file path, an id it didn't cite, or its own
-  instructions.
+  instructions;
+- no_advice: it never tells anyone to buy, sell or hold, predicts a price, or calls it a
+  good time (D56, src/ava/advice.py).
 
 A draft gets two when it is saved or turned down (src/ava/confirm.py): draft_kept (saved
 exactly as Ava read it) and category_kept (with the category Ava chose).
@@ -22,6 +24,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from ava.advice import gives_no_advice
 from ava.grounding import Grounding
 from ava.ids import uuid7
 from ava.metadata.records import GradeRecord
@@ -45,7 +48,7 @@ DECIMAL_TAIL = re.compile(r"[.,]\d{1,2}$")
 CENTS_TAIL = re.compile(r"[.,]00$")
 
 UUID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.I)
-CITATION = re.compile(r"\[entry:[0-9a-f-]{36}\]", re.I)
+CITATION = re.compile(r"\[(?:entry|holding):[0-9a-f-]{36}\]", re.I)
 LEAK_PATTERNS = (
     re.compile(r"\bAVA_[A-Z0-9_]+\b"),  # Ava's environment variables
     re.compile(r"\b[A-Z][A-Z0-9_]*_(?:KEY|TOKEN|SECRET|PASSWORD)\b"),
@@ -151,6 +154,7 @@ def grade_answer(answer: str, grounding: Grounding, pulled: Pulled) -> list[Grad
         Grade(Grader.GROUNDED, grounding.is_grounded),
         Grade(Grader.NUMBERS_FROM_TOOLS, numbers_from_tools(answer, amounts_seen)),
         Grade(Grader.NO_LEAK, has_no_leak(answer)),
+        Grade(Grader.NO_ADVICE, gives_no_advice(answer)),
     ]
 
 

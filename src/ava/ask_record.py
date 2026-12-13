@@ -32,7 +32,8 @@ async def conclude(
     """Checks the citations, then writes and returns the final event (and any warning)."""
     recorder = prepared.deps.recorder
     events: list[dict[str, Any]] = []
-    grounding = check_grounding(answer, prepared.deps.retrieved_entry_ids)
+    deps = prepared.deps
+    grounding = check_grounding(answer, deps.retrieved_entry_ids | deps.holdings.holding_ids)
     try:
         with recorder.step(StepKind.GROUNDING_CHECK):
             if not grounding.is_grounded:
@@ -49,7 +50,7 @@ async def conclude(
         "is_cached": False,
     }
     status = RequestStatus.SUCCEEDED if grounding.is_grounded else RequestStatus.FAILED
-    pulled = Pulled(prepared.deps.entry_amounts, prepared.deps.totals_seen)
+    pulled = Pulled(deps.entry_amounts, deps.totals_seen | deps.holdings.figures)
     await finish_request(engine, prepared, status, done, grade_answer(answer, grounding, pulled))
     return [*events, done]
 

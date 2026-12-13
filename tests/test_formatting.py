@@ -201,6 +201,12 @@ def test_a_half_written_citation_is_held_back_while_streaming() -> None:
     assert html("You bought kopi [entry:2f3a4b5c-00", is_finished=False) == "You bought kopi"
 
 
+def test_holding_citations_are_taken_out_finished_or_half_written() -> None:
+    holding = "[holding:2f3a4b5c-0000-4000-8000-000000000001]"
+    assert html(f"Emas Rp15.000.004 {holding}") == "Emas Rp15.000.004"
+    assert html("Emas Rp15.000.004 [holding:2f3a", is_finished=False) == "Emas Rp15.000.004"
+
+
 def test_an_unclosed_bold_is_held_back_while_streaming() -> None:
     assert html("You spent **Rp41", is_finished=False) == "You spent Rp41"
 

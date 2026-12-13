@@ -1,6 +1,6 @@
 """Ava's own loop reaching its tools over MCP, through mcp-gateway (D11).
 
-The deployed path: Ava's model calls the same three tools, but they run in
+The deployed path: Ava's model calls the same four tools, but they run in
 Ava's MCP server (src/ava/mcp_server.py) behind the gateway, which checks
 Ava's gateway key, allows only these tools, audits each call and scans each
 result for prompt injection. Around every call this module
@@ -20,6 +20,7 @@ import httpx
 from pydantic_ai import RunContext
 from pydantic_ai.mcp import CallToolFunc, MCPToolset, ProcessToolCallback
 
+from ava.ask_holdings import note_holdings
 from ava.ask_tools import AskDeps
 from ava.delegation import META_KEY, mint
 from ava.entries import entry_ids_from
@@ -34,6 +35,7 @@ GATEWAY_INJECTION_NOTICE = "appears to contain instructions aimed at you"
 
 STEP_OF_TOOL = {
     "find_my_entries": StepKind.FIND_ENTRIES,
+    "holdings_worth": StepKind.FIND_HOLDINGS,
     "search_my_help": StepKind.SEARCH_HELP,
     "list_photos": StepKind.LIST_PHOTOS,
 }
@@ -52,6 +54,8 @@ def _keep_retrieved(deps: AskDeps, name: str, result: Any) -> None:
         if not rows:
             raise StepFailedError(ErrorType.EMPTY_RETRIEVAL)
         deps.retrieved_entry_ids.update(uuid.UUID(row["entry_id"]) for row in rows)
+    elif name == "holdings_worth":
+        note_holdings(deps.holdings, result)
     elif name == "list_photos":
         deps.photo_ids.extend(photo["attachment_id"] for photo in result)
 
