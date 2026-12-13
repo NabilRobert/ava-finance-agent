@@ -29,8 +29,10 @@
 /* DUN's wind ripples drift sideways (boards *Dun, "sand"): the page's tile slowly (9s), the
    brand card's faster (5.5s), one tile's width (40px) a loop so it never jumps. A brand
    card that is a block of the page also rises in (motion.css: pg-rise, pg-push, pg-fade);
-   one animation would replace the other, so those cards list both. Still with reduced
-   motion. */
+   one animation would replace the other, so those cards list both. A card whose pattern
+   comes through a variant (max-md:bg-pattern-brand, Tambah's write box) is a different class
+   that these rules can't see, so it takes drift-with-page: the page's drift and pace, like
+   the patterned cards. Still with reduced motion. */
 @keyframes sand-drift {
   to {
     background-position: 40px 0;
@@ -38,7 +40,8 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   :root[data-style='dun'] body,
-  :root[data-style='dun'] .bg-pattern-card {
+  :root[data-style='dun'] .bg-pattern-card,
+  :root[data-style='dun'] .drift-with-page {
     animation: sand-drift 9s linear infinite;
   }
   :root[data-style='dun'] .bg-pattern-brand {
@@ -71,7 +74,8 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   :root[data-style='ddo'] body,
-  :root[data-style='ddo'] .bg-pattern-card {
+  :root[data-style='ddo'] .bg-pattern-card,
+  :root[data-style='ddo'] .drift-with-page {
     animation: mask-drift 16s linear infinite;
   }
   :root[data-style='ddo'] .bg-pattern-brand {
