@@ -101,7 +101,7 @@ the slice plan for the bot and web").
     `test/real-data-gate`, lists what proves each line and what's left to check);
   - the labels for the failed runs, then the classifier against the rule baseline.
 
-  The chunker comparison is cut (D51, on `test/real-data-gate`): each help page is under
+  The chunker comparison is cut (D59, on `test/real-data-gate`): each help page is under
   500 tokens, so there was nothing to compare.
 
   The first backup pull and restore drill, listed as open on Dec 9, passed on Dec 7
