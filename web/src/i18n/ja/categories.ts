@@ -1,0 +1,30 @@
+// Japanese, a person's own categories (D60): the same keys as ../id/categories.ts.
+import type categoriesId from '../id/categories'
+
+const categories: typeof categoriesId = {
+  categories: {
+    title: '自分のカテゴリー',
+    count: '{n} / {max}',
+    none: 'まだ標準のカテゴリーだけです。「コーヒー」「子どものおやつ」など、自分のものを追加できます。',
+    name: '名前',
+    namePlaceholder: '例：コーヒー',
+    colour: '色',
+    icon: 'アイコン',
+    colours: { gold: 'ゴールド', teal: 'ティール', red: 'レッド', blue: 'ブルー', pink: 'ピンク', mint: 'ミント' },
+    add: '{name}を追加',
+    saveChange: '保存',
+    edit: '{name}を変更',
+    delete: '{name}を削除',
+    moveTo: '記録の移動先',
+    confirmDelete: '削除',
+    new: '新しいカテゴリー',
+    problems: {
+      name_taken: '同じ名前のカテゴリーがすでにあります。',
+      built_in_name: 'その名前は Yosan の標準カテゴリーです。',
+      too_many_categories: 'カテゴリーは上限まで作成済みです。',
+      bad_name: '40文字までの名前をつけてください。',
+    },
+  },
+}
+
+export default categories
