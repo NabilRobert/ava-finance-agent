@@ -634,10 +634,25 @@ flowchart TD
    page reads `GET /api/entries` for that span (`lib/entries.ts: loadRange`).
    "Every month" starts at the oldest entry's day. The search box
    (`components/SearchBox.vue`) narrows the rows loaded to those whose name or
-   category holds every typed word (`lib/entrySearch.ts: matchesSearch`).
-   The Category and Receipt column headers filter the rows loaded (`components/ColumnFilter.vue`, a
-   checklist; several can be ticked), through `entries/FilterableHeader.vue`
-   in both tables; which rows pass is `lib/columnFilters.ts: passes`. An empty
+   category holds every typed word (`lib/entrySearch.ts: matchesSearch`),
+   once typing pauses for a second (`SEARCH_PAUSE_MS`; Enter searches at once).
+   While it waits, the rows blur and a magnifier circles over them; once it
+   has run, a check shows when entries matched or an X when none did, for a
+   moment, before the rows come back sharp (`components/SearchingBadge.vue`,
+   `lib/searchBadge.ts`; `.search-orbit` and `.searching` in
+   `web/src/motion.css`, still with reduced motion).
+   The column headers narrow and order the rows loaded, through
+   `entries/FilterableHeader.vue` in both tables: Date opens the order (newest
+   or oldest first) and the span itself (`entries/DateFilter.vue`; the same
+   span as the range button, so it reloads), Category and Receipt a checklist
+   (`components/ColumnFilter.vue`; several can be ticked), and Amount a range
+   and an order (`entries/AmountFilter.vue`; the range is in the currency on
+   the Rp / ¥ switch). Each opens its panel through
+   `components/HeaderPopover.vue`. Which rows pass and in what order is
+   `lib/columnFilters.ts: passes, inOrder`. The headers' choices reach the
+   rows half a second after the last change (`lib/settled.ts`), so quick
+   ticks land as one: three dots pulse while they rest, then the check or
+   X shows as for the search. An empty
    span shows `EmptyState.vue`, and so does a filter that matches nothing, with
    "Clear filters"; a failed load shows `ErrorState.vue` over a greyed table.
    **Wawasan** (`web/src/pages/InsightsPage.vue`) shows any span: the chart

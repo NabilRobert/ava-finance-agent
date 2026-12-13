@@ -3,7 +3,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
-import { NO_FILTERS, categoryOptions, passes } from '@/lib/columnFilters'
+import { NO_FILTERS, categoryOptions, passes, type ColumnFilters } from '@/lib/columnFilters'
 import type { Entry, EntryList } from '@/lib/types'
 import EntriesPage from '@/pages/EntriesPage.vue'
 
@@ -26,8 +26,9 @@ const PARKIR = entry('parkir', null, 0)
 const GAJI = entry('gaji', 'Gaji', 1)
 const ALL = [KOPI, OJEK, PARKIR, GAJI]
 
-function names(filters = NO_FILTERS): string[] {
-  return ALL.filter((each) => passes(each, filters)).map((each) => each.transaction_name)
+function names(filters: Partial<ColumnFilters> = {}): string[] {
+  const all = { ...NO_FILTERS, ...filters }
+  return ALL.filter((each) => passes(each, all, 'IDR')).map((each) => each.transaction_name)
 }
 
 describe('which entries the column filters let through', () => {
@@ -36,12 +37,12 @@ describe('which entries the column filters let through', () => {
   })
 
   it('shows any of the ticked categories, counting no category as Lainnya', () => {
-    expect(names({ categories: ['Makan', 'Lainnya'], receipts: [] })).toEqual(['kopi', 'parkir'])
+    expect(names({ categories: ['Makan', 'Lainnya'] })).toEqual(['kopi', 'parkir'])
   })
 
   it('shows entries with or without a receipt', () => {
-    expect(names({ categories: [], receipts: ['with'] })).toEqual(['ojek', 'gaji'])
-    expect(names({ categories: [], receipts: ['without'] })).toEqual(['kopi', 'parkir'])
+    expect(names({ receipts: ['with'] })).toEqual(['ojek', 'gaji'])
+    expect(names({ receipts: ['without'] })).toEqual(['kopi', 'parkir'])
   })
 
   it('needs both columns to match when both are filtered', () => {
@@ -57,49 +58,92 @@ describe('the Category header’s checklist', () => {
 })
 
 describe('Catatan, filtered by its columns', () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  // The headers' choices reach the rows once they've rested for half a second.
+  const settle = () => vi.advanceTimersByTimeAsync(500)
 
   async function page() {
     const list: EntryList = { entries: ALL, totals_minor_units: {}, is_truncated: false }
     vi.spyOn(api, 'getJson').mockResolvedValue(list)
     const shown = mount(EntriesPage, { global: { stubs: { RouterLink: true, teleport: true } } })
     await flushPromises()
+    vi.useFakeTimers()
     return shown
   }
 
-  async function tick(shown: Awaited<ReturnType<typeof page>>, header: number, label: string) {
+  async function tick(shown: Awaited<ReturnType<typeof page>>, column: string, label: string) {
     const table = shown.get('[role=table]')
-    await table.findAll('[data-test=column-filter]')[header]!.trigger('click')
+    await table.get(`[aria-label='Filter by ${column}']`).trigger('click')
     const option = shown.findAll('[role=option]').find((each) => each.text() === label)!
     await option.trigger('click')
+    await settle()
   }
 
   it('shows only the ticked category in the table', async () => {
     const shown = await page()
-    await tick(shown, 0, 'Makan')
+    await tick(shown, 'Category', 'Makan')
     const table = shown.get('[role=table]').text()
     expect(table).toContain('kopi')
     expect(table).not.toContain('ojek')
-    expect(shown.get('[data-test=column-filter]').text()).toContain('1')
+    expect(shown.get("[aria-label='Filter by Category']").text()).toContain('1')
   })
 
   it('ticks several categories at once', async () => {
     const shown = await page()
-    await tick(shown, 0, 'Makan')
+    await tick(shown, 'Category', 'Makan')
     const transport = shown.findAll('[role=option]').find((each) => each.text() === 'Transport')!
     await transport.trigger('click')
+    await settle()
     const table = shown.get('[role=table]').text()
     expect(table).toContain('kopi')
     expect(table).toContain('ojek')
     expect(table).not.toContain('gaji')
   })
 
+  it('waits before it filters: dots while a tick rests, then the check', async () => {
+    const shown = await page()
+    await shown.get('[role=table]').get("[aria-label='Filter by Category']").trigger('click')
+    await shown
+      .findAll('[role=option]')
+      .find((each) => each.text() === 'Makan')!
+      .trigger('click')
+    const whileResting = {
+      dots: shown.find('[data-test=search-badge-filtering]').exists(),
+      rowsUnchanged: shown.get('[role=table]').text().includes('ojek'),
+    }
+    await settle()
+    expect(whileResting).toEqual({ dots: true, rowsUnchanged: true })
+    expect(shown.find('[data-test=search-badge-found]').exists()).toBe(true)
+  })
+
+  it('lands quick ticks as one change', async () => {
+    const shown = await page()
+    const narrowed = vi.fn()
+    await shown.get('[role=table]').get("[aria-label='Filter by Category']").trigger('click')
+    for (const label of ['Makan', 'Transport']) {
+      await shown
+        .findAll('[role=option]')
+        .find((each) => each.text() === label)!
+        .trigger('click')
+      await vi.advanceTimersByTimeAsync(200) // well inside the half-second rest
+      narrowed(shown.get('[role=table]').text().includes('gaji'))
+    }
+    await settle()
+    expect(narrowed.mock.calls).toEqual([[true], [true]]) // nothing narrowed while ticking
+    expect(shown.get('[role=table]').text()).not.toContain('gaji')
+  })
+
   it('says when nothing matches, and clearing shows every entry again', async () => {
     const shown = await page()
-    await tick(shown, 0, 'Makan')
-    await tick(shown, 1, 'With receipt')
+    await tick(shown, 'Category', 'Makan')
+    await tick(shown, 'Receipt', 'With receipt')
     expect(shown.get('[data-test=empty-state]').text()).toContain('No entries match your search or filters.')
     await shown.get('[data-test=empty-state] button').trigger('click')
+    await settle()
     expect(shown.get('[role=table]').text()).toContain('gaji')
   })
 })

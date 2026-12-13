@@ -46,17 +46,65 @@ describe('what a search matches', () => {
 })
 
 describe('Catatan, searched', () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
 
-  it('shows only the matching entries and totals them', async () => {
+  async function page() {
     const list: EntryList = { entries: [KOPI, OJEK, PARKIR], totals_minor_units: {}, is_truncated: false }
     vi.spyOn(api, 'getJson').mockResolvedValue(list)
-    const page = mount(EntriesPage, { global: { stubs: { RouterLink: true, teleport: true } } })
+    const shown = mount(EntriesPage, { global: { stubs: { RouterLink: true, teleport: true } } })
     await flushPromises()
-    await page.get('[data-test=search]').setValue('ojek')
-    const table = page.get('[role=table]').text()
+    vi.useFakeTimers()
+    return shown
+  }
+
+  it('waits for typing to pause, then shows only the matching entries and totals them', async () => {
+    const shown = await page()
+    await shown.get('[data-test=search]').setValue('ojek')
+    const whileTyping = shown.get('[role=table]').text()
+    await vi.advanceTimersByTimeAsync(1000)
+    const table = shown.get('[role=table]').text()
+    expect(whileTyping).toContain('Kopi Susu')
     expect(table).toContain('ojek kantor')
     expect(table).not.toContain('Kopi Susu')
-    expect(page.get('[data-test=totals]').text()).toContain('20.000')
+    expect(shown.get('[data-test=totals]').text()).toContain('20.000')
+  })
+
+  it('shows it is searching while it waits', async () => {
+    const shown = await page()
+    await shown.get('[data-test=search]').setValue('ojek')
+    expect({
+      badge: shown.find('[data-test=search-badge-searching]').exists(),
+      pulsing: shown.find('.searching').exists(),
+      status: shown.find('[role=status]').text(),
+    }).toEqual({ badge: true, pulsing: true, status: 'Searching…' })
+  })
+
+  it('shows a check for a moment once it finds entries', async () => {
+    const shown = await page()
+    await shown.get('[data-test=search]').setValue('ojek')
+    await vi.advanceTimersByTimeAsync(1000)
+    const found = shown.find('[data-test=search-badge-found]').exists()
+    await vi.advanceTimersByTimeAsync(1200)
+    expect(found).toBe(true)
+    expect(shown.find('[data-test^=search-badge]').exists()).toBe(false)
+    expect(shown.find('.searching').exists()).toBe(false)
+  })
+
+  it('shows an X when nothing matches', async () => {
+    const shown = await page()
+    await shown.get('[data-test=search]').setValue('pesawat')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(shown.find('[data-test=search-badge-none]').exists()).toBe(true)
+  })
+
+  it('searches at once on Enter', async () => {
+    const shown = await page()
+    const field = shown.get('[data-test=search]')
+    await field.setValue('ojek')
+    await field.trigger('keydown', { key: 'Enter' })
+    expect(shown.get('[role=table]').text()).not.toContain('Kopi Susu')
   })
 })
