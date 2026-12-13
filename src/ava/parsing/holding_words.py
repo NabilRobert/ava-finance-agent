@@ -1,0 +1,102 @@
+"""The words that make a message a holding (D55), in Indonesian, English and Japanese.
+
+Each list says what the word means: a kind and a side, or a currency. They are read in the
+longest-first, so a phrase beats a word inside it ("dana darurat" is savings, not the
+Dana wallet); between equally long words, the order of HOLDING_KINDS decides ("kredit
+mobil" is a loan, not a car).
+Latin-script words match whole words; Japanese, written without spaces, matches as part of
+the text. Adding a word is adding it here, plus a line in the holdings corpus.
+"""
+
+from ava.metadata.vocabulary import HoldingKind, HoldingSide
+
+# (kind, side, words), most telling first. Japanese compounds come before the single
+# characters they contain: 借金 (debt), 現金 (cash) and 貯金 (savings) all hold 金 (gold),
+# and 銀行 (bank) holds 銀 (silver).
+HOLDING_KINDS: tuple[tuple[HoldingKind, HoldingSide, tuple[str, ...]], ...] = (
+    (
+        HoldingKind.LOAN,
+        HoldingSide.OWED,
+        (
+            "hutang",
+            "utang",
+            "pinjaman",
+            "cicilan",
+            "kredit",
+            "paylater",
+            "kpr",
+            "debt",
+            "loan",
+            "借金",
+            "ローン",
+        ),
+    ),
+    (HoldingKind.OWED_TO_ME, HoldingSide.OWNED, ("piutang", "dipinjam", "貸し")),
+    (
+        HoldingKind.E_WALLET,
+        HoldingSide.OWNED,
+        ("gopay", "ovo", "dana", "shopeepay", "linkaja", "e-wallet", "ewallet"),
+    ),
+    (
+        HoldingKind.SAVINGS,
+        HoldingSide.OWNED,
+        (
+            "tabungan",
+            "deposito",
+            "savings",
+            "deposit",
+            "dana darurat",
+            "dana pensiun",
+            "貯金",
+            "預金",
+            "銀行",
+        ),
+    ),
+    (HoldingKind.CASH, HoldingSide.OWNED, ("uang tunai", "現金")),
+    (
+        HoldingKind.GOLD,
+        HoldingSide.OWNED,
+        ("emas", "tabungan emas", "logam mulia", "lm", "gold", "金", "ゴールド"),
+    ),
+    (HoldingKind.SILVER, HoldingSide.OWNED, ("perak", "silver", "銀")),
+    (
+        HoldingKind.PROPERTY,
+        HoldingSide.OWNED,
+        ("tanah", "rumah", "apartemen", "land", "house", "apartment", "土地"),
+    ),
+    (
+        HoldingKind.VEHICLE,
+        HoldingSide.OWNED,
+        ("mobil", "motor", "car", "motorbike", "車", "バイク"),
+    ),
+)
+
+# Foreign currencies by their words and marks. Yen counts only in a message that is
+# plainly a holding ("aset yen 50000"): "¥850" alone is a yen expense.
+CURRENCY_WORDS: dict[str, tuple[str, ...]] = {
+    "USD": ("dolar", "dollar", "dollars", "usd", "us$", "$", "ドル"),
+    "SGD": ("sgd", "dolar singapura"),
+    "EUR": ("euro", "eur", "€"),
+    "AUD": ("aud", "dolar australia"),
+    "CNY": ("yuan", "rmb", "cny", "人民元"),
+    "MYR": ("ringgit", "myr"),
+    "SAR": ("riyal", "sar"),
+}
+YEN_WORDS = ("yen", "円")
+
+# A message starting with this is always a holding (D55).
+ALWAYS_A_HOLDING = ("aset", "asset", "資産")
+# "I have ...": a holding whose kind the person picks if no other word gives it.
+HAVE_WORDS = ("punya", "i have", "持っている")
+# "saldo" (balance) is savings only when no other holding word says more: "saldo ovo" is
+# the OVO wallet, "saldo bca" a bank account.
+BALANCE_WORDS = ("saldo", "balance", "残高")
+# A question about holdings is for Ask, not a draft: "harga emas hari ini?"
+QUESTION_WORDS = ("berapa", "apa", "bagaimana", "kapan", "how", "what", "いくら", "どう")
+# Buying or selling a holding thing: spending, or the holding itself? The person picks.
+TRADE_WORDS = ("beli", "jual", "buy", "sell", "bought", "sold", "買", "売")
+# Money going out for a holding thing is spending: petrol for the car, a loan repayment.
+SPENDING_WORDS = (
+    "bayar", "bensin", "servis", "service", "parkir", "cuci", "topup", "top up", "isi",
+    "sewa", "tol", "ganti", "pay", "paid", "支払",
+)  # fmt: skip
