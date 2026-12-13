@@ -71,7 +71,7 @@ async def test_the_categoriser_sends_its_choices_unchanged() -> None:
         return ModelResponse(parts=[TextPart("Hiburan")])
 
     choices = ["Makan", "Hiburan", "Lainnya"]
-    guess = await ModelCategoriser(FunctionModel(reply), "gpt-5-mini").guess("bioskop", choices)
+    guess = await ModelCategoriser(FunctionModel(reply), "gpt-5.4-mini").guess("bioskop", choices)
 
     assert guess.category == "Hiburan"
     assert seen == [INSTRUCTIONS.format(choices="Makan, Hiburan, Lainnya", fallback="Lainnya")]

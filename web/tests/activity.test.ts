@@ -50,7 +50,7 @@ const ACTIVITY: Activity = {
           latency_ms: 2300,
           input_tokens: 812,
           output_tokens: 40,
-          model: 'gpt-5-mini',
+          model: 'gpt-5.4-mini',
           estimated_cost_microusd: 1200,
         },
       ],
@@ -83,7 +83,7 @@ describe('the activity dashboard', () => {
     const page = mount(ActivityPage, { global: { stubs: { RouterLink: true } } })
     await flushPromises()
     const steps = page.get('[data-test=request-panel] [data-test=request-steps]')
-    expect(steps.text()).toContain('gpt-5-mini')
+    expect(steps.text()).toContain('gpt-5.4-mini')
     expect(steps.get('a').attributes('href')).toBe(`http://viewer:16686/trace/${'a'.repeat(32)}`)
   })
 

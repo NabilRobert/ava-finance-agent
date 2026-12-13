@@ -166,14 +166,14 @@ def _replying(*replies: str) -> FunctionModel:
 
 
 async def test_the_model_s_reply_must_be_a_category_from_the_list() -> None:
-    guess = await ModelCategoriser(_replying("hiburan."), "gpt-5-mini").guess(
+    guess = await ModelCategoriser(_replying("hiburan."), "gpt-5.4-mini").guess(
         "x", ["Makan", "Hiburan"]
     )
     assert guess.category == "Hiburan"
 
 
 async def test_a_model_that_never_names_a_category_fails_the_step() -> None:
-    model = ModelCategoriser(_replying("movies", "entertainment"), "gpt-5-mini")
+    model = ModelCategoriser(_replying("movies", "entertainment"), "gpt-5.4-mini")
     with pytest.raises(StepFailedError) as failure:
         await model.guess("x", ["Makan", "Hiburan"])
     assert failure.value.error_type == ErrorType.MODEL_ERROR
@@ -186,7 +186,7 @@ async def test_a_slow_model_times_out(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(categoriser_module, "CATEGORISE_TIMEOUT_SECONDS", 0.01)
     with pytest.raises(StepFailedError) as failure:
-        await ModelCategoriser(FunctionModel(slow), "gpt-5-mini").guess("x", ["Makan"])
+        await ModelCategoriser(FunctionModel(slow), "gpt-5.4-mini").guess("x", ["Makan"])
     assert failure.value.error_type == ErrorType.TIMEOUT
 
 

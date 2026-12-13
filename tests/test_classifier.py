@@ -103,14 +103,14 @@ def test_the_classifier_ships_only_ten_points_ahead() -> None:
 async def test_a_reply_that_isnt_a_label_is_asked_again() -> None:
     agent = build_agent(_replying("I think nothing was found", "nothing_found"))
     spend = Spend(cap_microusd=1_000_000)
-    assert await classify(agent, _run(), spend, "gpt-5-mini") == "nothing_found"
+    assert await classify(agent, _run(), spend, "gpt-5.4-mini") == "nothing_found"
     assert spend.calls == 1 and spend.spent_microusd > 0
 
 
 async def test_no_call_starts_once_the_cap_is_reached() -> None:
     agent = build_agent(_replying("nothing_found"))
     with pytest.raises(SpendCapReachedError, match="AVA_CLASSIFIER_CAP_USD"):
-        await classify(agent, _run(), Spend(cap_microusd=0), "gpt-5-mini")
+        await classify(agent, _run(), Spend(cap_microusd=0), "gpt-5.4-mini")
 
 
 def test_failed_runs_come_from_the_warehouse_facts_in_step_order() -> None:
@@ -137,8 +137,8 @@ async def test_only_labelled_runs_are_scored_and_the_report_holds_no_content() -
     runs = [from_benchmark(_benchmark_run(f"r{n}", "empty_retrieval")) for n in range(3)]
     truth = {"r0": "nothing_found", "r1": "model_slow"}  # r2 is unlabelled
     agent = build_agent(_replying("nothing_found", "model_slow"))
-    evaluation = await evaluate(runs, truth, agent, Spend(cap_microusd=1_000_000), "gpt-5-mini")
-    text = report(evaluation, "gpt-5-mini")
+    evaluation = await evaluate(runs, truth, agent, Spend(cap_microusd=1_000_000), "gpt-5.4-mini")
+    text = report(evaluation, "gpt-5.4-mini")
     assert evaluation.verdict.runs == 2
     assert evaluation.verdict.classifier_macro_f1 == 100.0  # the rule calls r1 nothing_found
     assert evaluation.verdict.classifier_ships

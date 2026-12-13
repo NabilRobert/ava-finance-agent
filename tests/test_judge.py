@@ -30,7 +30,7 @@ class FakeJudge:
         self.seen.append((question, len(entries), answer))
         if self.score is None:
             raise TimeoutError
-        return Judged(self.score, ModelUsage("gpt-5-mini", 400, 20))
+        return Judged(self.score, ModelUsage("gpt-5.4-mini", 400, 20))
 
 
 async def _ask(databases: Databases, judging: Judging) -> None:
@@ -103,6 +103,6 @@ async def test_a_failed_judgement_is_a_failed_step_and_no_grade(databases: Datab
 
 
 async def test_the_model_judge_reads_the_models_score() -> None:
-    judge = ModelJudge(TestModel(custom_output_args={"score": 4}), "gpt-5-mini")
+    judge = ModelJudge(TestModel(custom_output_args={"score": 4}), "gpt-5.4-mini")
     judged = await judge.judge("Berapa internet?", [{"transaction_name": "Internet"}], "Rp350.000")
     assert judged.score == 4

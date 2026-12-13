@@ -38,7 +38,7 @@ async def generate_outcome(databases: Databases) -> tuple[str | None, str | None
 def _wrapped_timeout() -> ModelAPIError:
     """What PydanticAI raises when the provider times out: the timeout is only the cause."""
     try:
-        raise ModelAPIError("gpt-5-mini", "Request timed out.") from TimeoutError()
+        raise ModelAPIError("gpt-5.4-mini", "Request timed out.") from TimeoutError()
     except ModelAPIError as error:
         return error
 

@@ -52,9 +52,9 @@ class AvaSettings(BaseSettings):
         validation_alias=AliasChoices("AVA_MODEL_BASE_URL", "SUMOPOD_BASE_URL"),
     )
     answer_model: str = Field(
-        default="gpt-5-mini", validation_alias=AliasChoices("AVA_ANSWER_MODEL", "AI_MODEL")
+        default="gpt-5.4-mini", validation_alias=AliasChoices("AVA_ANSWER_MODEL", "AI_MODEL")
     )
-    # How long gpt-5-mini thinks before answering. Minimal measured fastest with no loss
+    # How long the answer model thinks before answering. Minimal measured fastest with no loss
     # on the real runs (D15 addendum): p95 whole answer 12.5 s against 20.2 s at the default.
     # "none" is for local models on Ollama: qwen3.5:4b thinks for about a minute otherwise.
     answer_reasoning_effort: Literal["none", "minimal", "low", "medium", "high"] | None = "minimal"

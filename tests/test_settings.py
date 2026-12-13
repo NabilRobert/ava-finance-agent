@@ -37,8 +37,8 @@ def test_ai_model_names_the_answer_model(monkeypatch: pytest.MonkeyPatch) -> Non
 
 
 def test_the_ava_name_wins_over_the_short_one(monkeypatch: pytest.MonkeyPatch) -> None:
-    settings = _settings(monkeypatch, AVA_ANSWER_MODEL="gpt-5-mini", AI_MODEL="qwen3.5:4b")
-    assert settings.answer_model == "gpt-5-mini"
+    settings = _settings(monkeypatch, AVA_ANSWER_MODEL="gpt-5.4-mini", AI_MODEL="qwen3.5:4b")
+    assert settings.answer_model == "gpt-5.4-mini"
 
 
 def test_reasoning_can_be_turned_off_for_a_local_model(monkeypatch: pytest.MonkeyPatch) -> None:

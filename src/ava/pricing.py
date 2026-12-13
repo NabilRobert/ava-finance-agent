@@ -1,28 +1,29 @@
 """The written price list that costs come from (N1, D15).
 
-Ava answers with gpt-5-mini and embeds with text-embedding-3-small, both
+Ava answers with gpt-5.4-mini and embeds with text-embedding-3-small, both
 through SumoPod, under a hard spending cap enforced from these prices.
-gpt-5-mini: SumoPod's pricing table, from Arthur's screenshot of 2026-10-23
-(recorded in Juku's slice plan, juku-agents d939c4f). That matches OpenAI's
-list price, so text-embedding-3-small is priced at OpenAI's list price too
-($0.02 per million tokens); SumoPod's API doesn't publish prices. The local
-models used by the benchmark cost nothing.
+SumoPod's API doesn't publish prices. Its table priced gpt-5-mini, the model
+before (screenshot of 2026-10-23, juku-agents d939c4f), at exactly OpenAI's
+list price, so gpt-5.4-mini ($0.75 in, $4.50 out per million tokens) and
+text-embedding-3-small ($0.02) are priced at OpenAI's list price too, until
+SumoPod's own table is checked. SumoPod stopped offering gpt-5-mini on
+2026-12-14. The local models used by the benchmark cost nothing.
 """
 
-ANSWER_MODEL = "gpt-5-mini"
+ANSWER_MODEL = "gpt-5.4-mini"
 EMBEDDING_MODEL = "text-embedding-3-small"
 LOCAL_ANSWER_MODEL = "qwen3.5:4b"  # the benchmark's comparison (D15)
 LOCAL_EMBEDDING_MODEL = "bge-m3"
 
 # Micro-dollars per token, i.e. dollars per million tokens.
 MICROUSD_PER_INPUT_TOKEN = {
-    ANSWER_MODEL: 0.25,
+    ANSWER_MODEL: 0.75,
     EMBEDDING_MODEL: 0.02,
     LOCAL_ANSWER_MODEL: 0.0,
     LOCAL_EMBEDDING_MODEL: 0.0,
 }
 MICROUSD_PER_OUTPUT_TOKEN = {
-    ANSWER_MODEL: 2.00,
+    ANSWER_MODEL: 4.50,
     EMBEDDING_MODEL: 0.0,
     LOCAL_ANSWER_MODEL: 0.0,
     LOCAL_EMBEDDING_MODEL: 0.0,
