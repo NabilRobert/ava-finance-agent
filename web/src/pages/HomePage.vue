@@ -222,7 +222,7 @@ watch(() => session.businessId, loadAll)
         <UncategorisedNote v-if="isBusiness" class="md:hidden" :count="uncategorised" band />
         <UncategorisedNote v-if="isBusiness" class="max-md:hidden" :count="uncategorised" />
       </div>
-      <div class="flex flex-col gap-6 max-md:hidden">
+      <div class="flex flex-col gap-5 md:gap-6">
         <section class="card flex flex-col gap-4 px-6 py-[22px]">
           <SectionHead :title="$t('home.whereMoney')">
             <button v-if="hidden.size" class="text-plum-ink" @click="hidden = new Set()">
@@ -256,6 +256,6 @@ watch(() => session.businessId, loadAll)
         </section>
       </div>
     </div>
-    <HomePace class="max-md:hidden" :business-id="session.businessId" :currency="currency" />
+    <HomePace :business-id="session.businessId" :currency="currency" />
   </div>
 </template>

@@ -7,6 +7,8 @@ import * as api from '@/lib/api'
 import * as entries from '@/lib/entries'
 import type { Entry, EntryList, RangeTotals } from '@/lib/types'
 import AskPage from '@/pages/AskPage.vue'
+import CategoryDonut from '@/components/CategoryDonut.vue'
+import HomePace from '@/components/home/HomePace.vue'
 import HomePage from '@/pages/HomePage.vue'
 import InsightsPage from '@/pages/InsightsPage.vue'
 
@@ -71,6 +73,25 @@ describe('Ask while its thread loads', () => {
     await flushPromises()
     expect(page.find('[data-test=chat-placeholder]').exists()).toBe(false)
     expect(page.text()).toContain('Ask anything about your money.')
+    page.unmount()
+  })
+})
+
+// jsdom applies no media queries, so "shown on a phone" is: nothing around it is max-md:hidden.
+function isHiddenOnPhone(node: Node): boolean {
+  for (let box = node.parentElement; box; box = box.parentElement) {
+    if (box.classList.contains('max-md:hidden')) return true
+  }
+  return false
+}
+
+describe('Home on a phone', () => {
+  it('shows the charts too: where the money went and the month’s pace', async () => {
+    vi.mocked(entries.loadRange).mockResolvedValue(listOf('kopi', 35000))
+    const page = mount(HomePage, STUBS)
+    await flushPromises()
+    expect(isHiddenOnPhone(page.findComponent(CategoryDonut).element)).toBe(false)
+    expect(isHiddenOnPhone(page.findComponent(HomePace).element)).toBe(false)
     page.unmount()
   })
 })
