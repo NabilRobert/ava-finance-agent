@@ -34,6 +34,8 @@ const pages: typeof pagesId = {
     bounds: { min: '下限', max: '上限' },
   },
   add: {
+    auto: '自動',
+    writtenDirection: '支出か収入か',
     write: 'ふだんの言葉で書く',
     example: '例：「gaji 12,5jt masuk」',
     add: '追加',

@@ -32,6 +32,8 @@ export default {
     bounds: { min: 'Dari', max: 'Sampai' },
   },
   add: {
+    auto: 'Otomatis',
+    writtenDirection: 'Pengeluaran atau pemasukan',
     write: 'Tulis seperti biasa',
     example: 'mis. “gaji 12,5jt masuk”',
     add: 'Tambah',

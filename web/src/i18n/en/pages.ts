@@ -34,6 +34,8 @@ const pages: typeof pagesId = {
     bounds: { min: 'From', max: 'To' },
   },
   add: {
+    auto: 'Auto',
+    writtenDirection: 'Spending or income',
     write: 'Write it as you would',
     example: 'e.g. “gaji 12,5jt masuk”',
     add: 'Add',

@@ -98,7 +98,7 @@ async def draft_from_message(
 ) -> JSONResponse:
     state = state_of(request)
     admission = Admission(caller_key, idempotency_key, body.user_id, body.business_id)
-    draft_request = DraftRequest(admission, body.text)
+    draft_request = DraftRequest(admission, body.text, body.direction)
     result = await draft_entry(
         state.engine, draft_request, state.keys.caller_key, categorising_of(state)
     )
