@@ -1,5 +1,5 @@
-// Per-browser choices: the interface language, light, dark or the device's look, and the
-// theme (MOT, DUN, DDO or FF4).
+// Per-browser choices: the interface language, light, dark or the device's look, the theme
+// (MOT, DUN, DDO or FF4), and whether the overview shows its charts.
 // Kept in localStorage, which can be missing or blocked; then the defaults apply.
 
 export type Lang = 'id' | 'en' | 'ja'
@@ -20,6 +20,7 @@ const THEME_KEY = 'ava-theme'
 // key: everyone starts on FF4 once, and only a pick made since is kept.
 const STYLE_KEY = 'ava-style-picked'
 const SEEN_RELEASE_KEY = 'ava-seen-release' // the newest "what's new" this browser has shown
+const CHARTS_HIDDEN_KEY = 'ava-charts-hidden' // '1' when the overview's charts are hidden
 // Each theme has its own logo, so the tab's icon follows the theme too.
 const FAVICONS: Record<Style, string> = {
   mot: '/favicon-mot.svg',
@@ -102,4 +103,13 @@ export function seenRelease(): string | null {
 
 export function saveSeenRelease(releaseId: string): void {
   write(SEEN_RELEASE_KEY, releaseId)
+}
+
+// Whether this browser hides the overview's charts; shown until someone hides them.
+export function savedChartsHidden(): boolean {
+  return read(CHARTS_HIDDEN_KEY) === '1'
+}
+
+export function saveChartsHidden(isHidden: boolean): void {
+  write(CHARTS_HIDDEN_KEY, isHidden ? '1' : '0')
 }

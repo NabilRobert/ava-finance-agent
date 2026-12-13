@@ -96,6 +96,30 @@ describe('Home on a phone', () => {
   })
 })
 
+describe('Home with its charts hidden', () => {
+  it('hides every chart from its button and remembers it on the next visit', async () => {
+    vi.mocked(entries.loadRange).mockResolvedValue(listOf('kopi', 35000))
+    const first = mount(HomePage, STUBS)
+    await flushPromises()
+    await first.get('[data-test=charts-toggle]').trigger('click')
+    const hidden = {
+      donut: first.findComponent(CategoryDonut).exists(),
+      pace: first.findComponent(HomePace).exists(),
+      entries: first.text().includes('kopi'),
+    }
+    first.unmount()
+    const again = mount(HomePage, STUBS)
+    await flushPromises()
+    expect(hidden).toEqual({ donut: false, pace: false, entries: true })
+    expect(again.findComponent(CategoryDonut).exists()).toBe(false)
+    expect(again.get('[data-test=charts-toggle]').text()).toBe('Show charts')
+    await again.get('[data-test=charts-toggle]').trigger('click')
+    expect(again.findComponent(HomePace).exists()).toBe(true)
+    again.unmount()
+    localStorage.clear()
+  })
+})
+
 describe('Home when the period changes', () => {
   it("keeps the shown period's entries, faded, until the new period's land", async () => {
     vi.mocked(entries.loadRange).mockResolvedValue(listOf('kopi', 35000))

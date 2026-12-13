@@ -1143,6 +1143,9 @@ flowchart LR
   `lines_id.py` and `lines_ja.py`, in the same order. That list feeds both
   `/help` and the menu Telegram shows on "/", which the bot sets each time it
   starts, once per language (`src/bot/app.py: publish_commands`).
+- **Add a chart to the overview:** put it in `web/src/pages/HomePage.vue` behind
+  `!isChartsHidden`, so the "Hide charts" button (`components/home/ChartsToggle.vue`,
+  remembered per browser in `lib/preferences.ts`) hides it with the others.
 - **Filter Catatan by another column:** add the column to `ColumnFilters` and
   `passes` in `web/src/lib/columnFilters.ts`, its options in `filterOptions` in
   `web/src/pages/EntriesPage.vue`, and a `FilterableHeader` in that column's
