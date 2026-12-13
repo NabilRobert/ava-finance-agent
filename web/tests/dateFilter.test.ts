@@ -60,7 +60,10 @@ describe('the Date header’s span', () => {
 })
 
 describe('Catatan, by date', () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
 
   async function page() {
     const list: EntryList = { entries: NEWEST_FIRST, totals_minor_units: {}, is_truncated: false }
@@ -73,10 +76,12 @@ describe('Catatan, by date', () => {
 
   it('lists the oldest first when asked', async () => {
     const { shown } = await page()
+    vi.useFakeTimers()
     await shown
       .findAll('[role=option]')
       .find((each) => each.text() === 'Oldest first')!
       .trigger('click')
+    await vi.advanceTimersByTimeAsync(500) // the headers' choices apply once they rest
     const rows = shown.get('[role=table]').text()
     expect(rows.indexOf('ojek')).toBeLessThan(rows.indexOf('kopi'))
   })

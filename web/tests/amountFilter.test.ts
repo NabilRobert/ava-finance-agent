@@ -66,13 +66,17 @@ describe('the amount order', () => {
 })
 
 describe('Catatan, by amount', () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
 
   it('narrows to the typed range and orders the biggest first', async () => {
     const list: EntryList = { entries: [KOPI, BAKSO, SEPATU], totals_minor_units: {}, is_truncated: false }
     vi.spyOn(api, 'getJson').mockResolvedValue(list)
     const page = mount(EntriesPage, { global: { stubs: { RouterLink: true, teleport: true } } })
     await flushPromises()
+    vi.useFakeTimers()
     const table = page.get('[role=table]')
     await table.get("[aria-label='Filter by Amount']").trigger('click')
     await page
@@ -80,6 +84,7 @@ describe('Catatan, by amount', () => {
       .find((each) => each.text() === 'Biggest first')!
       .trigger('click')
     await page.get('[data-test=amount-min]').setValue('30.000')
+    await vi.advanceTimersByTimeAsync(500) // the headers' choices apply once they rest
     const rows = page.get('[role=table]').text()
     expect(rows.indexOf('sepatu')).toBeLessThan(rows.indexOf('kopi'))
     expect(rows).not.toContain('bakso')

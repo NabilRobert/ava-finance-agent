@@ -15,6 +15,7 @@ import { NO_FILTERS, categoryOptions, inOrder, isFiltering, passes, type ColumnF
 import { loadRange, loadTotals } from '@/lib/entries'
 import { isSearching, matchesSearch } from '@/lib/entrySearch'
 import { useSearchBadge } from '@/lib/searchBadge'
+import { useSettled } from '@/lib/settled'
 import { failureMessage } from '@/lib/failure'
 import { currentMonth, localIsoDate } from '@/lib/month'
 import type { Lang } from '@/lib/preferences'
@@ -36,7 +37,9 @@ const { t, locale } = useI18n()
 const today = localIsoDate()
 const range = ref<DayRange>(periodBounds(currentMonth(), 'month'))
 const direction = ref<Direction>('')
-const filters = ref<ColumnFilters>(NO_FILTERS) // the Category, Receipt and Amount headers' choices
+const filters = ref<ColumnFilters>(NO_FILTERS) // the column headers' choices, as picked
+// ...and as the rows use them, a moment after the last change (lib/settled.ts)
+const { settled: appliedFilters, isWaiting: isFilterWaiting } = useSettled(filters)
 const search = ref('') // what's searched (the box waits for typing to pause)
 const isSearchWaiting = ref(false) // typed but not yet searched: the rows blur meanwhile
 const firstDay = ref<string | null>(null) // the oldest entry's day, where "every month" starts
@@ -54,9 +57,9 @@ const viewed = computed(() => list.value?.entries.find((entry) => entry.entry_id
 const shown = computed(() => {
   const entries = list.value?.entries ?? []
   const matching = entries.filter(
-    (entry) => passes(entry, filters.value, currency.value) && matchesSearch(entry, search.value),
+    (entry) => passes(entry, appliedFilters.value, currency.value) && matchesSearch(entry, search.value),
   )
-  return inOrder(matching, filters.value.order, currency.value)
+  return inOrder(matching, appliedFilters.value.order, currency.value)
 })
 const filterOptions = computed(() => ({
   categories: categoryOptions(list.value?.entries ?? [], filters.value.categories),
@@ -66,9 +69,15 @@ const filterOptions = computed(() => ({
   ],
   currency: currency.value,
 }))
-const isFiltered = computed(() => isFiltering(filters.value) || isSearching(search.value))
+const isFiltered = computed(() => isFiltering(appliedFilters.value) || isSearching(search.value))
+const isLooking = computed(() => isSearchWaiting.value || isFilterWaiting.value) // about to change
 // The rows while a search waits (they pulse, motion.css) or a new span loads (dimmed).
-const searchBadge = useSearchBadge(search, isSearchWaiting, () => shown.value.length)
+const searchBadge = useSearchBadge(
+  () => [search.value, appliedFilters.value],
+  () => isFiltered.value || appliedFilters.value.order !== 'newest',
+  isLooking,
+  () => shown.value.length,
+)
 // The rows blur while the search badge shows (motion.css) and dim while a new span loads.
 const rowsState = computed(() => {
   if (searchBadge.value) return 'searching'
@@ -179,7 +188,7 @@ watch([range, direction], () => load(true))
       :is-loading="isLoading"
     />
     <span v-if="isLoading" class="sr-only" role="status">{{ $t('entries.loading', { month: spanWords }) }}</span>
-    <span v-else-if="isSearchWaiting" class="sr-only" role="status">{{ $t('entries.searching') }}</span>
+    <span v-else-if="isLooking" class="sr-only" role="status">{{ $t('entries.searching') }}</span>
     <!-- The searching badge sits over whichever shows: the rows, or "no entries match". -->
     <div class="relative flex flex-col gap-3.5 md:gap-[22px]">
       <SearchingBadge v-if="searchBadge" :state="searchBadge" />

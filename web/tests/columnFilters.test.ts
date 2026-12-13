@@ -58,13 +58,20 @@ describe('the Category header’s checklist', () => {
 })
 
 describe('Catatan, filtered by its columns', () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  // The headers' choices reach the rows once they've rested for half a second.
+  const settle = () => vi.advanceTimersByTimeAsync(500)
 
   async function page() {
     const list: EntryList = { entries: ALL, totals_minor_units: {}, is_truncated: false }
     vi.spyOn(api, 'getJson').mockResolvedValue(list)
     const shown = mount(EntriesPage, { global: { stubs: { RouterLink: true, teleport: true } } })
     await flushPromises()
+    vi.useFakeTimers()
     return shown
   }
 
@@ -73,6 +80,7 @@ describe('Catatan, filtered by its columns', () => {
     await table.get(`[aria-label='Filter by ${column}']`).trigger('click')
     const option = shown.findAll('[role=option]').find((each) => each.text() === label)!
     await option.trigger('click')
+    await settle()
   }
 
   it('shows only the ticked category in the table', async () => {
@@ -89,10 +97,44 @@ describe('Catatan, filtered by its columns', () => {
     await tick(shown, 'Category', 'Makan')
     const transport = shown.findAll('[role=option]').find((each) => each.text() === 'Transport')!
     await transport.trigger('click')
+    await settle()
     const table = shown.get('[role=table]').text()
     expect(table).toContain('kopi')
     expect(table).toContain('ojek')
     expect(table).not.toContain('gaji')
+  })
+
+  it('looks before it filters: the magnifier while a tick rests, then the check', async () => {
+    const shown = await page()
+    await shown.get('[role=table]').get("[aria-label='Filter by Category']").trigger('click')
+    await shown
+      .findAll('[role=option]')
+      .find((each) => each.text() === 'Makan')!
+      .trigger('click')
+    const whileResting = {
+      badge: shown.find('[data-test=search-badge-searching]').exists(),
+      rowsUnchanged: shown.get('[role=table]').text().includes('ojek'),
+    }
+    await settle()
+    expect(whileResting).toEqual({ badge: true, rowsUnchanged: true })
+    expect(shown.find('[data-test=search-badge-found]').exists()).toBe(true)
+  })
+
+  it('lands quick ticks as one change', async () => {
+    const shown = await page()
+    const narrowed = vi.fn()
+    await shown.get('[role=table]').get("[aria-label='Filter by Category']").trigger('click')
+    for (const label of ['Makan', 'Transport']) {
+      await shown
+        .findAll('[role=option]')
+        .find((each) => each.text() === label)!
+        .trigger('click')
+      await vi.advanceTimersByTimeAsync(200) // well inside the half-second rest
+      narrowed(shown.get('[role=table]').text().includes('gaji'))
+    }
+    await settle()
+    expect(narrowed.mock.calls).toEqual([[true], [true]]) // nothing narrowed while ticking
+    expect(shown.get('[role=table]').text()).not.toContain('gaji')
   })
 
   it('says when nothing matches, and clearing shows every entry again', async () => {
@@ -101,6 +143,7 @@ describe('Catatan, filtered by its columns', () => {
     await tick(shown, 'Receipt', 'With receipt')
     expect(shown.get('[data-test=empty-state]').text()).toContain('No entries match your search or filters.')
     await shown.get('[data-test=empty-state] button').trigger('click')
+    await settle()
     expect(shown.get('[role=table]').text()).toContain('gaji')
   })
 })
