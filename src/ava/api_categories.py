@@ -15,7 +15,6 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import Field
 
 from ava.api_receipts import Whose
 from ava.api_shared import CallerKey, refusal_of, state_of
@@ -36,6 +35,7 @@ from ava.custom_categories import (
 from ava.gates import Admission
 from ava.metadata.vocabulary import EntryDirection
 from ava.owners import owner_of
+from ava.request_fields import CategoryChangeFields, NewCategoryFields
 
 CATEGORY_PROBLEM_STATUS = {
     "no_such_category": 404,
@@ -48,20 +48,14 @@ CATEGORY_PROBLEM_STATUS = {
 }
 
 router = APIRouter()
-Name = Annotated[str, Field(min_length=1, max_length=MAX_CATEGORY_NAME_CHARS)]
 
 
-class NewCategoryBody(Whose):
-    name: Name
-    direction: EntryDirection
-    colour: str
-    icon: str
+class NewCategoryBody(NewCategoryFields):
+    user_id: uuid.UUID
 
 
-class CategoryChangeBody(Whose):
-    name: Name | None = None
-    colour: str | None = None
-    icon: str | None = None
+class CategoryChangeBody(CategoryChangeFields):
+    user_id: uuid.UUID
 
 
 def _problem(problem: CategoryProblemError) -> JSONResponse:

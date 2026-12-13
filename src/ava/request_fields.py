@@ -89,3 +89,21 @@ class EntryChangeFields(BaseModel):
 class QuestionFields(BaseModel):
     business_id: uuid.UUID | None = None
     question: FreeText = Field(min_length=1, max_length=MAX_QUESTION_CHARS)
+
+
+# People's own categories (D60): what the web and Yosan's API both read.
+
+
+class NewCategoryFields(BaseModel):
+    business_id: uuid.UUID | None = None
+    name: CategoryName
+    direction: EntryDirection
+    colour: str = Field(max_length=20)
+    icon: str = Field(max_length=30)
+
+
+class CategoryChangeFields(BaseModel):
+    business_id: uuid.UUID | None = None
+    name: CategoryName | None = None
+    colour: str | None = Field(default=None, max_length=20)
+    icon: str | None = Field(default=None, max_length=30)
