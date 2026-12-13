@@ -25,7 +25,7 @@ point to phase 2.
 |---|---|---|
 | Retrieval (A5) | Did the router fetch the right rows and chunks (recall at k) | report |
 | Answers (A5) | Correct, and based only on what was retrieved | report both |
-| Chunking (A5) | Recall at 5 on the help index: cuts by heading versus plain 500-token cuts | the winner ships |
+| Chunking (A5) | Recall at 5 on the help index: cuts by heading versus plain 500-token cuts | cut (D59): each help page is under 500 tokens, so plain cuts keep it whole and there is nothing to compare; cuts by heading ship |
 | Cache | Hit rate, and the estimated model cost it saved | report |
 | Feedback (A7) | Thumbs up share | a sanity signal, not a statistic |
 
@@ -71,6 +71,6 @@ goes through Ava, his own included.
 | 2 | Photos never reach a model, the pipeline or the operator | The photo-access test at 0 |
 | 3 | Deletion completes within 14 days, and a restore doesn't bring it back | The end-to-end deletion test, then a restore test |
 | 4 | Backups are encrypted and kept 7 days; a restore is tested and timed | A rehearsal |
-| 5 | Nothing but the bot is reachable from outside | A port probe |
+| 5 | Only the web app (HTTPS) and SSH, for the backup pull, are reachable from outside; the bot only calls out to Telegram (reworded 2026-12-13: the web app came after this line was written) | A port probe |
 | 6 | The consent notice says what is stored (photos as sent, encrypted, visible only to their owner), that questions and the entries used to answer them go to an outside model provider, who sees what, and how to delete it | Arthur signs the text; each person's consent is recorded |
 | 7 | The gate's checks are re-run on the deployed commit | The CI run, linked in the sign-off |

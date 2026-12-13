@@ -1600,7 +1600,8 @@ empty, error and success states, plus the component sheets and four themes) repl
 board, its states and its motion, with reusable components and nothing hardcoded.
 
 **Decision:**
-- **Four themes from one table.** MOT (the default), DUN, DDO and FF4, each in light
+- **Four themes from one table.** MOT (the default until 2026-12-10, when FF4 took its
+  place and every browser moved to it once), DUN, DDO and FF4, each in light
   and dark, as token values every component reads. `web/scripts/make_themes.py` writes
   the theme files; a test checks every text pairing against WCAG AA in every theme and
   mode. Where the boards' colours fell short (FF4's accent buttons, a few figures on the
@@ -1625,3 +1626,23 @@ board, its states and its motion, with reusable components and nothing hardcoded
   two modes drift apart by hand).
 - **Kept as a button, not as drawn:** an owner's invite link is made when asked, since
   each one is a request that creates an invite.
+
+## D59: Cut the chunker comparison; cuts by heading ship (settled 2026-12-13)
+
+*Numbered D59: D51 to D58 are Yosan v2's asset decisions, settled the same day.*
+
+**Context:** phase 3 asked for recall at 5 on the help index, cuts by heading against
+plain 500-token cuts, the winner to ship. It was first on the slice plan's cut line.
+The help index is two pages, `src/ava/help/personal.md` and `business.md`, of 284 and
+223 words: about 300 to 380 tokens each, with 7 headings each.
+
+**Decision:**
+- **Cut, with the operator's OK.** A 500-token cut keeps each page whole, one chunk per
+  context, so retrieval at 5 returns the whole page either way and recall can't tell the
+  two apart. Cuts by heading (`help_index.py: chunk_by_heading`, six chunks a page) ship.
+- **When to revisit:** if the help pages grow past about 500 tokens each, or a third
+  context is added, run the comparison then; it is a re-index, not a redesign (D9).
+- **Options considered:** building the comparison anyway (a measurement with no possible
+  difference), or a smaller plain cut such as 100 tokens to force several chunks (no
+  longer the comparison phase 3 named, and still on a corpus too small to mean much).
+

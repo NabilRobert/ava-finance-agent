@@ -1021,6 +1021,8 @@ flowchart LR
 | Row-level security | Postgres policies on the content tables: Yosan's login sees and writes only rows of the owner its transaction is scoped to, and none without a scope. The second wall behind each query's owner filter (D38, rule 3) | `migrations/versions/0021_owner_row_security.py`, `src/ava/owner_scope.py` |
 | Scope | The owner (and the person acting) a transaction is limited to, set with `set_config(..., true)` so it ends with the transaction | `owner_scope.py: scope_to`, `chat.py: scope_to_thread` |
 | Gate | One admission check a request must pass before Yosan does any work (G1-G5) | `src/ava/gates.py` |
+| Real-data gate | Seven lines the operator signs on the deployed commit before any real person's data goes through Yosan (phase 3): isolation, photos, deletion, backups, what is reachable, consent, CI on that commit | `docs/real-data-gate.md` |
+| Red-team pass | Tests that play an attacker against the MCP tools, trying to read another owner's data; every one must still get the caller's own data back, so a tool that returns nothing can't pass | `tests/test_mcp_red_team.py` |
 | Request fields | The fields a person sends with an entry or a question, defined once: the web takes them as they are, Yosan's API adds `user_id` | `src/ava/request_fields.py` |
 | Idempotency key | A key the caller sends with each request; a repeat returns the first result instead of doing the work twice. Kept hashed with its person, ledger and kind of request | `gates.py: admit, stored_key`, `idempotency_keys` |
 | Grace period | The 3 days after an owner asks to be deleted, when it can be undone; Yosan uses nothing of theirs meanwhile, and the routes outside the gates check it too | `gates.py: not_pending, is_pending_deletion`, `deletion.py` |

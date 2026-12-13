@@ -1,41 +1,16 @@
 """Ava's MCP tools: the owner comes only from a valid signed token in `_meta`."""
 
-import asyncio
 import uuid
-from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, timedelta
-
-from mcp.client.session import ClientSession
-from mcp.shared.memory import create_client_server_memory_streams
 
 from ava.content.tables import ledger_entries
 from ava.delegation import META_KEY, TokenError, mint, verify
-from ava.mcp_server import build_mcp_server
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from tests.conftest import Databases
-from tests.scripted_model import FakeEmbedder
+from tests.mcp_session import mcp_session
 
 SECRET = b"s" * 32
-
-
-@asynccontextmanager
-async def _session(databases: Databases) -> AsyncGenerator[ClientSession]:
-    """An in-memory MCP session, as MCP-backbone's tests do (tests/test_key_scopes.py)."""
-    lowlevel = build_mcp_server(databases.app, FakeEmbedder(), SECRET)._lowlevel_server  # pyright: ignore[reportPrivateUsage]
-    async with create_client_server_memory_streams() as (client_streams, server_streams):
-        task = asyncio.ensure_future(
-            lowlevel.run(
-                *server_streams, lowlevel.create_initialization_options(), raise_exceptions=False
-            )
-        )
-        try:
-            async with ClientSession(*client_streams) as session:
-                await session.initialize()
-                yield session
-        finally:
-            task.cancel()
 
 
 async def _entry_for(databases: Databases, user_id: uuid.UUID) -> None:
@@ -73,8 +48,17 @@ def test_an_altered_or_expired_token_is_refused() -> None:
         raise AssertionError(f"accepted {bad!r}")
 
 
+def test_a_token_with_characters_beyond_ascii_is_refused_as_a_bad_token() -> None:
+    # compare_digest raises TypeError on non-ASCII strings; it must still read as a bad token.
+    try:
+        verify(SECRET, "v1.x.\u00e9")
+    except TokenError:
+        return
+    raise AssertionError("accepted, or failed with something other than TokenError")
+
+
 async def test_a_tool_call_without_a_token_is_refused(databases: Databases) -> None:
-    async with _session(databases) as session:
+    async with mcp_session(databases, SECRET) as session:
         result = await session.call_tool("find_my_entries", {})
     assert result.is_error
 
@@ -84,7 +68,7 @@ async def test_a_tool_call_sees_only_the_token_owners_entries(databases: Databas
     await _entry_for(databases, me)
     await _entry_for(databases, other)
     token = mint(SECRET, Owner(kind=OwnerKind.USER, owner_id=me))
-    async with _session(databases) as session:
+    async with mcp_session(databases, SECRET) as session:
         result = await session.call_tool("find_my_entries", {}, meta={META_KEY: token})
     assert not result.is_error
     assert result.structured_content is not None
