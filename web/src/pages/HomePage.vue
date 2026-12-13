@@ -54,6 +54,9 @@ const lastMonthSoFar = ref<Record<string, number>>({}) // spending per currency
 const hidden = ref(new Set<string>())
 const isChartsHidden = ref(savedChartsHidden()) // the charts button, kept in this browser
 watch(isChartsHidden, saveChartsHidden)
+// The two columns stay while the charts fold away and open before they come back, so a
+// leaving chart doesn't jump to the full width mid-animation (motion.css: charts-fold).
+const hasChartColumn = ref(!isChartsHidden.value)
 const problem = ref('')
 const isHistoryBroken = ref(false) // the year chart failed; the rest of Home still shows
 
@@ -189,7 +192,7 @@ watch(() => session.businessId, loadAll)
     <!-- grid-cols-1: a phone's single column stays the screen's width (as in HomeEmpty). -->
     <div
       class="grid grid-cols-1 items-start gap-5 md:gap-6 lg:gap-x-10"
-      :class="isChartsHidden ? '' : 'lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]'"
+      :class="hasChartColumn ? 'lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]' : ''"
     >
       <div class="flex flex-col gap-5 md:gap-6">
         <BusinessCard
@@ -218,7 +221,9 @@ watch(() => session.businessId, loadAll)
         />
         <HomeShortcuts :class="isBusiness ? '' : 'max-md:hidden'" :is-business="isBusiness" />
         <InsightNudge v-if="isBusiness" class="md:hidden" :has-news="soFarChange !== null" />
-        <BusinessDays v-if="isBusiness && session.businessId && !isChartsHidden" :business-id="session.businessId" />
+        <Transition name="charts-fold">
+          <BusinessDays v-if="isBusiness && session.businessId && !isChartsHidden" :business-id="session.businessId" />
+        </Transition>
         <section class="flex flex-col md:card md:px-6 md:pt-5 md:pb-2">
           <SectionHead :title="$t('home.latest')"
             ><RouterLink to="/entries">{{ $t('common.viewAll') }}</RouterLink></SectionHead
@@ -229,40 +234,44 @@ watch(() => session.businessId, loadAll)
         <UncategorisedNote v-if="isBusiness" class="md:hidden" :count="uncategorised" band />
         <UncategorisedNote v-if="isBusiness" class="max-md:hidden" :count="uncategorised" />
       </div>
-      <div v-if="!isChartsHidden" class="flex flex-col gap-5 md:gap-6" data-test="home-charts">
-        <section class="card flex flex-col gap-4 px-6 py-[22px]">
-          <SectionHead :title="$t('home.whereMoney')">
-            <button v-if="hidden.size" class="text-plum-ink" @click="hidden = new Set()">
-              {{ $t('home.showAll') }}
-            </button>
-          </SectionHead>
-          <CategoryDonut
-            v-if="list"
-            v-model:hidden="hidden"
-            tone="neg"
-            :class="fade"
-            :totals="byCategory"
-            :center-label="donutLabel"
+      <Transition name="charts-fold" @before-enter="hasChartColumn = true" @after-leave="hasChartColumn = false">
+        <div v-if="!isChartsHidden" class="flex flex-col gap-5 md:gap-6" data-test="home-charts">
+          <section class="card flex flex-col gap-4 px-6 py-[22px]">
+            <SectionHead :title="$t('home.whereMoney')">
+              <button v-if="hidden.size" class="text-plum-ink" @click="hidden = new Set()">
+                {{ $t('home.showAll') }}
+              </button>
+            </SectionHead>
+            <CategoryDonut
+              v-if="list"
+              v-model:hidden="hidden"
+              tone="neg"
+              :class="fade"
+              :totals="byCategory"
+              :center-label="donutLabel"
+              :currency="currency"
+            />
+            <LoadingBlock v-else kind="donut" />
+          </section>
+          <HomeYear
+            v-if="monthly"
+            :monthly="monthly"
+            :last-month-so-far="lastMonthSoFar[currency] ?? 0"
             :currency="currency"
           />
-          <LoadingBlock v-else kind="donut" />
-        </section>
-        <HomeYear
-          v-if="monthly"
-          :monthly="monthly"
-          :last-month-so-far="lastMonthSoFar[currency] ?? 0"
-          :currency="currency"
-        />
-        <section v-else class="card flex flex-col gap-3 px-6 py-[22px]">
-          <SectionHead :title="$t('home.last12')" />
-          <p v-if="isHistoryBroken" class="m-0 text-[15px] text-muted" role="alert">
-            {{ $t('common.unreachable') }}
-            <button class="text-plum-ink" @click="loadHistory">{{ $t('common.retry') }}</button>
-          </p>
-          <LoadingBlock v-else kind="bars" />
-        </section>
-      </div>
+          <section v-else class="card flex flex-col gap-3 px-6 py-[22px]">
+            <SectionHead :title="$t('home.last12')" />
+            <p v-if="isHistoryBroken" class="m-0 text-[15px] text-muted" role="alert">
+              {{ $t('common.unreachable') }}
+              <button class="text-plum-ink" @click="loadHistory">{{ $t('common.retry') }}</button>
+            </p>
+            <LoadingBlock v-else kind="bars" />
+          </section>
+        </div>
+      </Transition>
     </div>
-    <HomePace v-if="!isChartsHidden" :business-id="session.businessId" :currency="currency" />
+    <Transition name="charts-fold">
+      <HomePace v-if="!isChartsHidden" :business-id="session.businessId" :currency="currency" />
+    </Transition>
   </div>
 </template>
