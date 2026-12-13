@@ -647,41 +647,33 @@
   }
 }
 
-/* Catatan's search while it waits for typing to pause (SearchBox, EntriesPage): a line
-   sweeps along the bottom of the field and the rows pulse between dim and dimmer. With
-   reduced motion the line stays put and the rows stay dimmed. */
-.search-sweep {
-  position: absolute;
-  inset-inline: 12px;
-  bottom: 3px;
-  height: 2px;
-  overflow: hidden;
-  border-radius: 999px;
-}
-.search-sweep::after {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  width: 40%;
-  border-radius: inherit;
-  background: var(--gold); /* the focus ring's gold: it reads on light and dark */
-}
+/* Catatan's search while it waits for typing to pause (SearchBox, EntriesPage): the
+   magnifier looks around, zooming in and out as it drifts in a small loop, and the rows
+   pulse between dim and dimmer. With reduced motion the magnifier stays put, brand-coloured,
+   and the rows stay dimmed. */
 .searching {
   opacity: 0.55;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .search-sweep::after {
-    animation: search-sweep 0.9s ease-in-out infinite;
+  .search-looking {
+    animation: search-look 1.2s ease-in-out infinite;
   }
   .searching {
-    animation: search-wait 1.1s ease-in-out infinite;
+    animation: search-wait 1.2s ease-in-out infinite;
   }
-  @keyframes search-sweep {
-    from {
-      transform: translateX(-100%);
+  @keyframes search-look {
+    0%,
+    100% {
+      transform: translate(0, 0) scale(1);
     }
-    to {
-      transform: translateX(250%);
+    25% {
+      transform: translate(2px, -2px) scale(1.3);
+    }
+    50% {
+      transform: translate(3px, 1px) scale(1);
+    }
+    75% {
+      transform: translate(0, 2px) scale(1.3);
     }
   }
   @keyframes search-wait {

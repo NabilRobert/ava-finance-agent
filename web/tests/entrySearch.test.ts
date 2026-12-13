@@ -76,16 +76,14 @@ describe('Catatan, searched', () => {
     const shown = await page()
     await shown.get('[data-test=search]').setValue('ojek')
     const whileWaiting = {
-      spinner: shown.find('[data-test=search-waiting]').exists(),
+      looking: shown.find('[data-test=search-waiting]').exists(),
       pulsing: shown.find('.searching').exists(),
-      sweeping: shown.find('[data-test=search-sweep]').exists(),
       status: shown.find('[role=status]').text(),
     }
     await vi.advanceTimersByTimeAsync(1000)
-    expect(whileWaiting).toEqual({ spinner: true, pulsing: true, sweeping: true, status: 'Searching…' })
+    expect(whileWaiting).toEqual({ looking: true, pulsing: true, status: 'Searching…' })
     expect(shown.find('[data-test=search-waiting]').exists()).toBe(false)
     expect(shown.find('.searching').exists()).toBe(false)
-    expect(shown.find('[data-test=search-sweep]').exists()).toBe(false)
   })
 
   it('searches at once on Enter', async () => {
