@@ -99,8 +99,10 @@ the slice plan for the bot and web").
   - the real-data gate's sign-off on the deployed commit, first: phase 3 allows only
     made-up data until every line is signed;
   - the labels for the failed runs, then the classifier against the rule baseline;
-  - the first backup pull and restore drill (`docs/backups.md`);
   - the chunker comparison, which can be cut (first on the cut line) with Arthur's OK.
+
+  The first backup pull and restore drill, listed as open on Dec 9, passed on Dec 7
+  (`docs/backups.md`), and the Mac has pulled each night since.
 
 ## Cut line
 
