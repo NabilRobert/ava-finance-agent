@@ -25,6 +25,7 @@ const pages = computed(() => pagesFor(viewer.value, MORE))
 
 // Pages whose row note is a fixed message.
 const FIXED_NOTES: Record<string, string> = {
+  add: 'more.addNote',
   insights: 'more.insightsNote',
   about: 'more.aboutNote',
   activity: 'activity.moreNote',

@@ -31,6 +31,8 @@ class EntryFilterFields(BaseModel):
 class MessageFields(BaseModel):
     business_id: uuid.UUID | None = None
     text: FreeText = Field(min_length=1, max_length=MAX_MESSAGE_CHARS)
+    # Spending or income as the person picked it on the web; None reads it from the words.
+    direction: EntryDirection | None = None
 
 
 class EntryFormFields(BaseModel):

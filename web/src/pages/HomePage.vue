@@ -27,6 +27,8 @@ import BusinessDays from '@/components/home/BusinessDays.vue'
 import HomeEmpty from '@/components/home/HomeEmpty.vue'
 import HomeHero from '@/components/home/HomeHero.vue'
 import HomePace from '@/components/home/HomePace.vue'
+import ChartsToggle from '@/components/home/ChartsToggle.vue'
+import { saveChartsHidden, savedChartsHidden } from '@/lib/preferences'
 import HomePhoneTop from '@/components/home/HomePhoneTop.vue'
 import HomeShortcuts from '@/components/home/HomeShortcuts.vue'
 import InsightNudge from '@/components/home/InsightNudge.vue'
@@ -50,6 +52,8 @@ const list = ref<EntryList | null>(null)
 const monthly = ref<MonthlyTotals | null>(null)
 const lastMonthSoFar = ref<Record<string, number>>({}) // spending per currency
 const hidden = ref(new Set<string>())
+const isChartsHidden = ref(savedChartsHidden()) // the charts button, kept in this browser
+watch(isChartsHidden, saveChartsHidden)
 const problem = ref('')
 const isHistoryBroken = ref(false) // the year chart failed; the rest of Home still shows
 
@@ -81,7 +85,6 @@ const periodOptions = computed(() => PERIODS.map((value) => ({ value, label: t(`
 const totals = computed(() => list.value?.totals_minor_units ?? {})
 const currencies = computed(() => currenciesIn(totals.value, monthly.value?.months))
 const currency = computed(() => shownCurrency(currencies.value))
-const hasCurrencyChoice = computed(() => !isBusiness.value && currencies.value.length > 1)
 const spent = computed(() => totals.value.spending?.[currency.value] ?? 0)
 const earned = computed(() => totals.value.income?.[currency.value] ?? 0)
 const byCategory = computed(() => totalsByCategory(list.value?.entries ?? [], 'spending', currency.value))
@@ -176,14 +179,18 @@ watch(() => session.businessId, loadAll)
         bare
       />
     </HomeHero>
-    <!-- On a phone only the Rp / ¥ switch is left here, and only someone with both has it. -->
-    <div class="flex flex-wrap items-center gap-3.5" :class="hasCurrencyChoice ? '' : 'max-md:hidden'">
+    <!-- On a phone only the charts button and the Rp / ¥ switch (for someone with both) are here. -->
+    <div class="flex flex-wrap items-center gap-3.5">
       <SegmentedControl v-model="period" class="max-md:hidden" :options="periodOptions" :label="$t('home.period')" />
       <span class="text-[15px] text-muted max-md:hidden">{{ rangeText }}</span>
-      <CurrencySwitch class="md:ml-auto" :available="currencies" />
+      <ChartsToggle v-model="isChartsHidden" class="ml-auto" />
+      <CurrencySwitch :available="currencies" />
     </div>
     <!-- grid-cols-1: a phone's single column stays the screen's width (as in HomeEmpty). -->
-    <div class="grid grid-cols-1 items-start gap-5 md:gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-x-10">
+    <div
+      class="grid grid-cols-1 items-start gap-5 md:gap-6 lg:gap-x-10"
+      :class="isChartsHidden ? '' : 'lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]'"
+    >
       <div class="flex flex-col gap-5 md:gap-6">
         <BusinessCard
           v-if="isBusiness"
@@ -211,7 +218,7 @@ watch(() => session.businessId, loadAll)
         />
         <HomeShortcuts :class="isBusiness ? '' : 'max-md:hidden'" :is-business="isBusiness" />
         <InsightNudge v-if="isBusiness" class="md:hidden" :has-news="soFarChange !== null" />
-        <BusinessDays v-if="isBusiness && session.businessId" :business-id="session.businessId" />
+        <BusinessDays v-if="isBusiness && session.businessId && !isChartsHidden" :business-id="session.businessId" />
         <section class="flex flex-col md:card md:px-6 md:pt-5 md:pb-2">
           <SectionHead :title="$t('home.latest')"
             ><RouterLink to="/entries">{{ $t('common.viewAll') }}</RouterLink></SectionHead
@@ -222,7 +229,7 @@ watch(() => session.businessId, loadAll)
         <UncategorisedNote v-if="isBusiness" class="md:hidden" :count="uncategorised" band />
         <UncategorisedNote v-if="isBusiness" class="max-md:hidden" :count="uncategorised" />
       </div>
-      <div class="flex flex-col gap-5 md:gap-6">
+      <div v-if="!isChartsHidden" class="flex flex-col gap-5 md:gap-6" data-test="home-charts">
         <section class="card flex flex-col gap-4 px-6 py-[22px]">
           <SectionHead :title="$t('home.whereMoney')">
             <button v-if="hidden.size" class="text-plum-ink" @click="hidden = new Set()">
@@ -256,6 +263,6 @@ watch(() => session.businessId, loadAll)
         </section>
       </div>
     </div>
-    <HomePace :business-id="session.businessId" :currency="currency" />
+    <HomePace v-if="!isChartsHidden" :business-id="session.businessId" :currency="currency" />
   </div>
 </template>

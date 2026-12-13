@@ -25,6 +25,8 @@ export default {
     whereMoney: 'Ke mana uangnya',
     selected: 'Terpilih',
     showAll: 'Tampilkan semua',
+    hideCharts: 'Sembunyikan grafik',
+    showCharts: 'Tampilkan grafik',
     toggleHint: 'Klik untuk sembunyikan atau tampilkan',
     last12: '12 bulan terakhir',
     noMonths: 'Per bulan: belum ada catatan',

@@ -100,6 +100,7 @@ export default {
   more: {
     adminNote: '{n} menunggu persetujuan',
     businessesNote: '{name} · {n} menunggu',
+    addNote: 'Tulis, atau isi formulir',
     insightsNote: '12 bulan, per kategori',
     aboutNote: 'Cara kerja & pembuat',
   },
