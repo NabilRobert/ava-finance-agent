@@ -115,6 +115,21 @@ delete a person; the alerts need `TELEGRAM_BOT_TOKEN` and
 docker compose -f compose.prod.yaml run --rm jobs ava purge-deletions
 ```
 
+## Every 6 hours: prices (D53)
+
+`ava fetch-prices` fetches the listed currencies, gold and silver, priced in rupiah and
+yen, for Yosan v2's holdings. It uses Yosan's own login (`AVA_APP_DATABASE_URL`) and
+needs no key: the sources are free and keyless. One crontab line, as the account that
+runs Docker, in `ops/deploy`:
+
+```text
+35 */6 * * * cd /path/to/ava-pipeline/ops/deploy && docker compose -f compose.prod.yaml run --rm jobs ava fetch-prices
+```
+
+At 35 past, away from the hourly pipeline run at 5 past. Every fetch is kept; when both
+sources of a half fail, the last prices stay and the admin gets one alert until a fetch
+works again. It exits 1 then, so cron's mail shows it too.
+
 After restoring a backup, always run `ava deletions-reapply` the same way
 (docs/backups.md, "Restoring for real").
 
