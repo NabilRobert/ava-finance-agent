@@ -15,6 +15,7 @@ function filters(range = DECEMBER, firstDay: string | null = '2022-03-14') {
     props: {
       range,
       direction: '' as const,
+      search: '',
       today: '2026-12-09',
       firstDay,
       currencies: [],

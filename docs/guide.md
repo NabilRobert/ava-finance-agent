@@ -632,8 +632,10 @@ flowchart TD
    (`components/entries/EntryFilters.vue`) give a desktop the range button
    (`range/RangePicker.vue`, no bar choice) and a phone a month button, and the
    page reads `GET /api/entries` for that span (`lib/entries.ts: loadRange`).
-   "Every month" starts at the oldest entry's day. The Category and Receipt
-   column headers filter the rows loaded (`components/ColumnFilter.vue`, a
+   "Every month" starts at the oldest entry's day. The search box
+   (`components/SearchBox.vue`) narrows the rows loaded to those whose name or
+   category holds every typed word (`lib/entrySearch.ts: matchesSearch`).
+   The Category and Receipt column headers filter the rows loaded (`components/ColumnFilter.vue`, a
    checklist; several can be ticked), through `entries/FilterableHeader.vue`
    in both tables; which rows pass is `lib/columnFilters.ts: passes`. An empty
    span shows `EmptyState.vue`, and so does a filter that matches nothing, with

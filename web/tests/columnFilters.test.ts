@@ -98,7 +98,7 @@ describe('Catatan, filtered by its columns', () => {
     const shown = await page()
     await tick(shown, 0, 'Makan')
     await tick(shown, 1, 'With receipt')
-    expect(shown.get('[data-test=empty-state]').text()).toContain('No entries match these filters.')
+    expect(shown.get('[data-test=empty-state]').text()).toContain('No entries match your search or filters.')
     await shown.get('[data-test=empty-state] button').trigger('click')
     expect(shown.get('[role=table]').text()).toContain('gaji')
   })

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// Every entry in a span (a month by default), filtered by spending or income, and by
-// category and receipt in those columns' headers (boards Entries, DesktopEntries). A ledger table on a desktop, a sideways-
+// Every entry in a span (a month by default), filtered by spending or income, searched by
+// name or category, and filtered by category and receipt in those columns' headers (boards
+// Entries, DesktopEntries). A ledger table on a desktop, a sideways-
 // scrolling table card on a phone. Any entry can be changed or deleted in the edit drawer,
 // moved to another category, and its receipts viewed (D32). Each row shows its own
 // currency; the totals show one, picked on the Rp / ¥ switch (D39).
@@ -12,6 +13,7 @@ import { monthName, rangeLabel } from '@/lib/dates'
 import { periodBounds, periodKey, sameRange, type DayRange } from '@/lib/dateRange'
 import { NO_FILTERS, categoryOptions, isFiltering, passes, type ColumnFilters } from '@/lib/columnFilters'
 import { loadRange, loadTotals } from '@/lib/entries'
+import { isSearching, matchesSearch } from '@/lib/entrySearch'
 import { failureMessage } from '@/lib/failure'
 import { currentMonth, localIsoDate } from '@/lib/month'
 import type { Lang } from '@/lib/preferences'
@@ -33,6 +35,7 @@ const today = localIsoDate()
 const range = ref<DayRange>(periodBounds(currentMonth(), 'month'))
 const direction = ref<Direction>('')
 const filters = ref<ColumnFilters>(NO_FILTERS) // the Category and Receipt headers' ticks
+const search = ref('') // what's typed in the search box
 const firstDay = ref<string | null>(null) // the oldest entry's day, where "every month" starts
 const list = ref<EntryList | null>(null)
 const isLoading = ref(true)
@@ -45,7 +48,9 @@ const highlighted = ref('') // the entry just changed, marked as a new one is
 const editing = computed(() => list.value?.entries.find((entry) => entry.entry_id === editingId.value))
 const viewed = computed(() => list.value?.entries.find((entry) => entry.entry_id === viewing.value.id))
 
-const shown = computed(() => (list.value?.entries ?? []).filter((entry) => passes(entry, filters.value)))
+const shown = computed(() =>
+  (list.value?.entries ?? []).filter((entry) => passes(entry, filters.value) && matchesSearch(entry, search.value)),
+)
 const filterOptions = computed(() => ({
   categories: categoryOptions(list.value?.entries ?? [], filters.value.categories),
   receipts: [
@@ -53,10 +58,11 @@ const filterOptions = computed(() => ({
     { value: 'without' as const, label: t('entries.withoutReceipt') },
   ],
 }))
-const isFiltered = computed(() => isFiltering(filters.value))
+const isFiltered = computed(() => isFiltering(filters.value) || isSearching(search.value))
 const currencies = computed(() => currenciesIn(list.value?.totals_minor_units ?? {}))
 const currency = computed(() => shownCurrency(currencies.value))
-// The server's totals cover every entry, even past the 200 shown; the column filters are ours.
+// The server's totals cover every entry, even past the 200 shown; the search and column
+// filters are ours.
 function totalOf(kind: Entry['direction']): number {
   if (!isFiltered.value) return list.value?.totals_minor_units[kind]?.[currency.value] ?? 0
   const matching = shown.value.filter((entry) => entry.direction === kind && entry.currency === currency.value)
@@ -93,6 +99,11 @@ async function load(quietly = false): Promise<void> {
     isLoading.value = false
     isRefreshing.value = false
   }
+}
+
+function clearFilters(): void {
+  filters.value = NO_FILTERS
+  search.value = ''
 }
 
 async function changed(entry?: Entry): Promise<void> {
@@ -143,6 +154,7 @@ watch([range, direction], () => load(true))
     <EntryFilters
       v-model:range="range"
       v-model:direction="direction"
+      v-model:search="search"
       :today="today"
       :first-day="firstDay"
       :currencies="currencies"
@@ -155,7 +167,7 @@ watch([range, direction], () => load(true))
     <EmptyState v-else-if="!isLoading && isFiltered && !shown.length" :title="$t('entries.noMatch')">
       {{ $t('entries.noMatchNote') }}
       <template #action>
-        <button type="button" class="btn btn-plum md:h-12" @click="filters = NO_FILTERS">
+        <button type="button" class="btn btn-plum md:h-12" @click="clearFilters">
           {{ $t('entries.clearFilters') }}
         </button>
       </template>
