@@ -46,17 +46,37 @@ describe('what a search matches', () => {
 })
 
 describe('Catatan, searched', () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
 
-  it('shows only the matching entries and totals them', async () => {
+  async function page() {
     const list: EntryList = { entries: [KOPI, OJEK, PARKIR], totals_minor_units: {}, is_truncated: false }
     vi.spyOn(api, 'getJson').mockResolvedValue(list)
-    const page = mount(EntriesPage, { global: { stubs: { RouterLink: true, teleport: true } } })
+    const shown = mount(EntriesPage, { global: { stubs: { RouterLink: true, teleport: true } } })
     await flushPromises()
-    await page.get('[data-test=search]').setValue('ojek')
-    const table = page.get('[role=table]').text()
+    vi.useFakeTimers()
+    return shown
+  }
+
+  it('waits for typing to pause, then shows only the matching entries and totals them', async () => {
+    const shown = await page()
+    await shown.get('[data-test=search]').setValue('ojek')
+    const whileTyping = shown.get('[role=table]').text()
+    await vi.advanceTimersByTimeAsync(1000)
+    const table = shown.get('[role=table]').text()
+    expect(whileTyping).toContain('Kopi Susu')
     expect(table).toContain('ojek kantor')
     expect(table).not.toContain('Kopi Susu')
-    expect(page.get('[data-test=totals]').text()).toContain('20.000')
+    expect(shown.get('[data-test=totals]').text()).toContain('20.000')
+  })
+
+  it('searches at once on Enter', async () => {
+    const shown = await page()
+    const field = shown.get('[data-test=search]')
+    await field.setValue('ojek')
+    await field.trigger('keydown', { key: 'Enter' })
+    expect(shown.get('[role=table]').text()).not.toContain('Kopi Susu')
   })
 })
