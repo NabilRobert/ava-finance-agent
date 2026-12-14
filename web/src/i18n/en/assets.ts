@@ -48,6 +48,7 @@ export default {
       label: 'Net worth at each month’s end since {month}, from {first} to {now}',
     },
     count: '{n} holding | {n} holdings',
+    netWorth: 'Net worth {amount}',
     row: {
       meta: '{kind} · {amount}',
       typedMeta: '{kind} · Typed {amount}',
@@ -82,7 +83,6 @@ export default {
     },
     form: {
       kicker: 'New holding',
-      title: 'Add a holding',
       unitsHint: 'Units: {units}, or grams for gold and silver.',
       side: 'Side',
       kind: 'Kind',
@@ -140,7 +140,6 @@ export default {
       error: 'The history couldn’t load.',
       errorNote: 'Yosan can’t be reached right now. Your holdings are safe; try again in a moment.',
       kindIs: 'Kind: {kind}',
-      save: 'Save changes',
     },
     amounts: {
       title: 'Amount history',
@@ -172,7 +171,6 @@ export default {
       button: 'Read & switch on',
     },
     more: {
-      note: 'Net worth {amount}',
       switchedOn: 'Assets is on',
       switchedOnNote: 'Send “{example}” to the bot, or add one on the Assets page.',
     },
@@ -232,8 +230,6 @@ export default {
       next: 'Continue',
       warnTitle: 'Delete your holdings?',
       goesLabel: 'What goes',
-      net: 'Net worth {amount}',
-      count: '{n} holding | {n} holdings',
       months: '{n} month of history | {n} months of history',
       warnNote: 'If in doubt, keep them: your holdings are hidden and come back when Assets is switched on again.',
       deleteAnyway: 'Delete anyway',

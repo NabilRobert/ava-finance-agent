@@ -99,9 +99,9 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <OverlayPanel :label="$t('assets.form.title')" top="top-[34px]" width="md:w-[500px]" @close="emit('close')">
+  <OverlayPanel :label="$t('assets.addLong')" top="top-[34px]" width="md:w-[500px]" @close="emit('close')">
     <form class="relative flex min-h-full flex-col gap-4 px-5 pt-[22px] pb-6 md:p-7" novalidate @submit.prevent="save">
-      <DrawerHead :kicker="$t('assets.form.kicker')" :title="$t('assets.form.title')" @close="emit('close')">
+      <DrawerHead :kicker="$t('assets.form.kicker')" :title="$t('assets.addLong')" @close="emit('close')">
         <span class="text-[13px] text-muted">{{ $t('assets.form.unitsHint', { units: unitsHint }) }}</span>
       </DrawerHead>
       <ProblemNote v-if="errorCount" :text="$t('assets.form.check', { n: errorCount }, errorCount)" />

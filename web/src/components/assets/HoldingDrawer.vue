@@ -145,7 +145,7 @@ onMounted(load)
         <div v-else class="mt-auto flex flex-col gap-2.5">
           <button type="button" class="btn btn-primary" :disabled="isBusy" data-test="save-holding" @click="save">
             <Check class="size-[17px]" aria-hidden="true" />
-            <BusyLabel :busy="isBusy" :label="$t('assets.drawer.save')" :busy-label="$t('loading.saving')" />
+            <BusyLabel :busy="isBusy" :label="$t('edit.save')" :busy-label="$t('loading.saving')" />
           </button>
           <div class="mt-1 flex items-center justify-between">
             <button

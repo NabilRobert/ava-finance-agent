@@ -33,8 +33,8 @@ const deleteOn = computed(() => dayWithYear(props.facts.would_delete_on, locale.
 // "Kekayaan bersih Rp378.283.379 · 12 aset · riwayat 10 bulan"
 const summary = computed(() => {
   const { count, since } = props.facts
-  const parts = props.net === null ? [] : [t('assets.delete.net', { amount: formatMoney(props.net, props.currency) })]
-  parts.push(t('assets.delete.count', { n: count }, count))
+  const parts = props.net === null ? [] : [t('assets.netWorth', { amount: formatMoney(props.net, props.currency) })]
+  parts.push(t('assets.count', { n: count }, count))
   if (since) {
     const months = monthsOfHistory(since, localIsoDate())
     parts.push(t('assets.delete.months', { n: months }, months))
