@@ -18,7 +18,6 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.asset_units import CURRENCY_DIGITS
 from ava.gates import Admission
 from ava.holding_confirm import (
     ChangeProblemError,
@@ -64,10 +63,6 @@ def _check_new(fields: NewHoldingFields, home: str) -> None:
         yearly_rate_bps=fields.yearly_rate_bps,
     )
     check_change(as_draft, {"kind": fields.kind})
-    # check_change lets a purchase currency equal to the unit through, even XAU (reported
-    # with tests/test_holdings_api.py::test_a_metal_is_refused_as_a_purchase_currency).
-    if fields.purchase_currency is not None and fields.purchase_currency not in CURRENCY_DIGITS:
-        raise ChangeProblemError("unknown_unit")
     check_fits(fields.kind, fields.unit, fields.yearly_rate_bps, home)
 
 
