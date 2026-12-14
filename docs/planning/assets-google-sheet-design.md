@@ -78,3 +78,120 @@ one and leaves it as it is, and says so before replacing.
 **What goes wrong later** (lost access, a deleted sheet) shows on the web card, and the
 bot sends one message, since someone who only uses Telegram never sees the card
 (section 3).
+
+## 2. The two tabs (settled 2026-12-14)
+
+**For both tabs:**
+- **Headers and kind names follow the person's language** (id, en or ja). Kind names
+  come from the bot's list (`FIXED_KIND_NAMES`), so the sheet says what `/aset` says. A
+  custom kind (D61) shows its own name.
+- **The value column follows the home currency** (D39): "Nilai (Rp)" or "Nilai (¥)",
+  the symbol taken from the currency's data, never typed into the code.
+- **Every cell is written with its type:** text as text, numbers as numbers, dates as
+  dates, formulas as formulas. Google never parses what Yosan writes, so a holding
+  named `=IMPORTXML(…)` stays plain text and can't run in the person's sheet.
+- **The totals can't disagree with Yosan.** Each row's value comes from the worth
+  function (D54), whose totals are the sum of the rounded lines, so a `SUMIF` over the
+  rows gives the same number.
+- **Both tabs are rewritten in full at every update,** in one request (section 3). A
+  new language, a new kind or a closed holding is simply right at the next update.
+
+### Tab "Aset & Hutang" (en "Assets & Debts", ja "資産と負債")
+
+Row 1 is the header, frozen, with a filter. Then one row per holding: owned first, then
+owed, each by kind and then name. ✏️ marks a column the person may change (see "Edits
+in the sheet" below).
+
+| Col | id | en | ja | From Yosan |
+|---|---|---|---|---|
+| A | ✏️ Jenis | Kind | 種類 | the kind's name, or the custom kind's name; a dropdown of the person's kinds for that side |
+| B | ✏️ Nama | Name | 名前 | `name` |
+| C | ✏️ Keterangan | Description | 説明 | the person's own description ("tanah di Bogor, 200 m², warisan"); new, see below |
+| D | Dimiliki/Utang | Owned/Owed | 区分 | `side`: Dimiliki or Utang (資産 or 負債) |
+| E | ✏️ Jumlah | Amount | 数量 | today's amount in whole units, formatted for its unit (2.5 g, USD 1,050.00) |
+| F | Satuan | Unit | 単位 | `unit`: gram, IDR, USD, … |
+| G | Nilai (Rp) | Value (Rp) | 評価額 (¥) | the line's value in the home currency; blank with no price yet, and for a closed holding, so `SUMIF` skips it |
+| H | Harga | Price | 単価 | the rate used for a foreign currency (Frankfurter or the CC0 backup); **always blank for gold and silver** (goldprice.dev's terms); blank when no rate is needed |
+| I | Tanggal harga | Price date | 価格日 | the day of the price or rate used, gold and silver included (a date passes on no price) |
+| J | ✏️ Laju/tahun (%) | Rate/yr (%) | 年率 (%) | the person's own yearly rate (AS21). Not "Bunga" as in the template: Yosan keeps no interest |
+| K | ✏️ Harga beli | Purchase price | 購入価格 | `purchase_price`, formatted in its own currency |
+| L | ✏️ Tanggal beli | Purchase date | 購入日 | `purchase_on` |
+| M | Ditambahkan | Added | 追加日 | `added_on` |
+| N | ✏️ Ditutup | Closed | 終了日 | `closed_on`, with a date picker. Closed holdings stay on the tab (AS8) |
+| O | Catatan Yosan | Yosan's note | Yosanの注記 | "perkiraan (+8%/thn)", "harga 4 hari lalu", "belum ada harga", or blank |
+| P | (hidden) | | | a short row key such as `h7`, never an internal id, so Yosan knows each row after the person sorts |
+
+Columns Yosan works out (D, F to I, M, O, P) are protected with Google's "warning only"
+setting: editing one asks first.
+
+**The description is a new field on a holding,** not only a sheet column:
+- It's kept with the holding, at most 500 characters, and passes the sensitive-number
+  check (rule 5), like the name. Plate and certificate numbers still aren't kept (AS3).
+- It's set on the web's Add form and drawer and with ✏️ on Telegram, and goes in the
+  export.
+- **It isn't sent to the model by Ask**, so the assets notice stays true (it names what
+  Ask sends). Including it later would be a notice change under D49.
+
+### Tab "Ringkasan" (en "Summary", ja "概要")
+
+- **The top:** the title; "Diperbarui oleh Yosan: 14 Des 2026 10:32" in the person's
+  time zone (D43); and "Ubah aset lewat Telegram atau web. Perubahan di sheet perlu ✅
+  dulu. Buat tab sendiri untuk catatan Anda."
+- **Totals:** Dimiliki `=SUMIF('Aset & Hutang'!D:D,"Dimiliki",'Aset & Hutang'!G:G)`;
+  Utang the same; Kekayaan bersih the first minus the second.
+- **By kind:** Jenis, Dimiliki/Utang, Nilai and Porsi (%), one row per kind the person
+  holds, custom kinds included. Nilai is `=SUMIFS(G:G, A:A, kind, D:D, side)`, with the
+  side because Lainnya can be on both. Porsi is the share of its own side's total.
+- **Health indicators,** from the template, as figures only, with no "sehat" or "bahaya"
+  labels or thresholds, since that would be advice (D56):
+  - **Rasio utang terhadap aset:** `=IFERROR(owed/owned, 0)`.
+  - **Porsi aset likuid:** cash, savings, e-wallet and foreign currency as a share of
+    what's owned. The line names the four kinds; custom kinds are left out, since Yosan
+    can't know if they're liquid.
+- **The footer:** "Tidak termasuk: N aset belum ada harga" when N > 0; "Harga emas &
+  perak: goldprice.dev" with its link (D53); "Kurs: Frankfurter".
+- **Later:** a third tab, Riwayat, with month-end net worth.
+
+### Edits in the sheet: read before every write
+
+Changes are meant to go through Telegram and the web. The sheet accepts them too, as
+cards to confirm, so a sheet edit is never trusted without ✅ and never lost.
+
+**Which columns:** what the web's drawer can change, through the same checks: Jenis,
+Nama, Keterangan, Jumlah (a new dated amount, never an overwrite, AS6), Laju/tahun,
+Harga beli, Tanggal beli and Ditutup. Side and unit can't change, as in the drawer.
+New rows the person types and rows they delete are ignored; a deleted row comes back at
+the next update.
+
+**Every update, for one person:**
+1. **Read** the hidden key and the ✏️ columns of "Aset & Hutang", in one request, finding
+   the tab by its id.
+2. **Compare three ways per cell:** the sheet now, what Yosan last wrote there, and
+   Yosan's database now. "Last written" is a small record per sheet row (its key, the
+   holding, the ✏️ values written). Without it, Yosan couldn't tell a sheet edit from a
+   change made on the web since the last write.
+
+   | Sheet vs last written | Database vs last written | Meaning | What Yosan does |
+   |---|---|---|---|
+   | same | same | nothing changed | write as usual |
+   | same | changed | changed on Telegram or the web | write the new value |
+   | changed | same | **edited in the sheet** | check it, send a card |
+   | changed | changed | changed in both | **Telegram or the web wins**; the card says the sheet edit wasn't used, and why |
+
+3. **Check each sheet edit** with the drawer's rules (a rate from −50% to +50%, a kind
+   from their list, no card numbers, an amount of 0 or more, a closing date not before
+   the holding was added). One that fails is listed on the card as not used, with the
+   reason.
+4. **One card per holding,** on Telegram and on the web card: "Tanah Bogor, dari sheet:
+   laju 5% → 8%/thn ✅ ❌". A card already waiting with the same value isn't sent again.
+5. **Write** both tabs, except the edited cells: they stay as typed, yellow, with
+   "menunggu ✅ di Telegram", so nothing is lost while the card waits.
+6. **✅ saves** through the drawer's own code, which queues the next update. **❌ puts
+   the old value back** at the next write.
+
+The automatic read is the 6-hourly price refresh and every update after a save;
+"Ambil perubahan dari sheet" on `/sheet` and the web card reads at once.
+
+**This reopens "writes only"** (2026-12-13): Yosan now also reads the ✏️ columns and the
+hidden key, at each update. D62 records it, and the sheet notice says so. It's built as
+its own slice after the sheet itself (section 7).
