@@ -16,14 +16,16 @@ from datetime import UTC, date, datetime
 from functools import partial
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.asset_units import CURRENCY_DIGITS, GOLD, SILVER, UNITS
-from ava.content.asset_tables import MAX_YEARLY_RATE_BPS, holding_amounts, holding_drafts, holdings
+from ava.asset_units import CURRENCY_DIGITS, GOLD, SILVER, UNITS, is_priced
+from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
+from ava.fields import HoldingName
 from ava.gates import Admission, RefusedError
 from ava.holding_drafts import MAX_HOLDINGS, assets_on_or_refuse, count_open, shown_holding_draft
+from ava.holding_fields import AmountMinor, YearlyRate
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import (
     HoldingKind,
@@ -42,20 +44,21 @@ UNIT_OF_KIND = {HoldingKind.GOLD: GOLD, HoldingKind.SILVER: SILVER}
 
 
 class HoldingDraftChange(BaseModel):
-    """What ✏️ or a button may change. Each field left out stays as it was."""
+    """What ✏️ or a button may change. Each field left out stays as it was.
+
+    The limits are the web form's (`holding_fields`), so a name with a NUL or an amount past
+    bigint is a 422 here instead of a 500 from Postgres at ✅."""
 
     kind: HoldingKind | None = None
     side: HoldingSide | None = None
-    name: str | None = Field(default=None, min_length=1, max_length=200)
+    name: HoldingName | None = None
     unit: str | None = None
-    amount_minor: int | None = Field(default=None, ge=0)
+    amount_minor: AmountMinor | None = None
     holding_id: uuid.UUID | None = None  # which holding an update is for
-    purchase_price_minor: int | None = Field(default=None, ge=0)
+    purchase_price_minor: AmountMinor | None = None
     purchase_currency: str | None = None
     purchase_on: date | None = None
-    yearly_rate_bps: int | None = Field(
-        default=None, ge=-MAX_YEARLY_RATE_BPS, le=MAX_YEARLY_RATE_BPS
-    )
+    yearly_rate_bps: YearlyRate | None = None
 
     def as_json(self) -> dict[str, Any]:
         return self.model_dump(mode="json", exclude_none=True)
@@ -70,14 +73,21 @@ class ChangeProblemError(Exception):
 
 
 def check_change(change: HoldingDraftChange, merged: dict[str, Any]) -> None:
-    """The checks every holding change passes, from a draft or the web (slice A3)."""
+    """The checks every holding change passes, from a draft or the web (slice A3).
+
+    `merged` is the draft or holding with the change applied. The rate is read from it, not
+    only from the change, so a rate set earlier is refused when the kind later becomes gold."""
     if change.name is not None and looks_sensitive(change.name):
         raise ChangeProblemError("sensitive_number")
-    for unit in (change.unit, change.purchase_currency):
-        if unit is not None and unit not in (UNITS if unit == change.unit else CURRENCY_DIGITS):
-            raise ChangeProblemError("unknown_unit")
+    if change.unit is not None and change.unit not in UNITS:
+        raise ChangeProblemError("unknown_unit")
+    if change.purchase_currency is not None and change.purchase_currency not in CURRENCY_DIGITS:
+        raise ChangeProblemError("unknown_unit")  # a price is paid in money, never in a metal
+    rate = change.yearly_rate_bps
+    if rate is None:
+        rate = merged.get("yearly_rate_bps")
     kind = merged.get("kind")
-    if change.yearly_rate_bps is not None and kind in {"gold", "silver", "foreign_currency"}:
+    if rate is not None and kind is not None and is_priced(HoldingKind(kind)):
         raise ChangeProblemError("rate_on_a_priced_holding")  # a fetched price already moves
 
 

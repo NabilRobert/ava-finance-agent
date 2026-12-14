@@ -6,7 +6,6 @@ from decimal import Decimal
 from typing import Any
 
 import httpx
-import pytest
 
 from ava.fields import BIGINT_MAX
 from ava.holding_drafts import MAX_HOLDINGS
@@ -142,11 +141,10 @@ async def test_a_yearly_rate_is_refused_on_gold_whose_price_already_moves(
     assert (rated.status_code, rated.json()["detail"]) == (422, "rate_on_a_priced_holding")
 
 
-# Bugs found while building slice A3 on these routes, kept as failing tests until fixed
-# (strict: each one turns red the day it is fixed, so the mark comes off).
+# Bugs found while building slice A3 on these routes: each used to save a bad value or
+# crash ✅ with a 500, and is now refused when the draft is changed.
 
 
-@pytest.mark.xfail(strict=True, reason="bug: a rate set before picking gold is kept")
 async def test_a_rate_set_before_a_draft_becomes_gold_is_refused(databases: Databases) -> None:
     async with ava_client(databases.app) as client:
         user_id = await _person(databases, client)
@@ -160,7 +158,6 @@ async def test_a_rate_set_before_a_draft_becomes_gold_is_refused(databases: Data
     assert (gold.status_code, gold.json()["detail"]) == (422, "rate_on_a_priced_holding")
 
 
-@pytest.mark.xfail(strict=True, reason="bug: Postgres refuses it at ✅, a 500")
 async def test_a_draft_amount_past_bigint_is_refused_before_it_is_kept(
     databases: Databases,
 ) -> None:
@@ -175,7 +172,6 @@ async def test_a_draft_amount_past_bigint_is_refused_before_it_is_kept(
     assert too_big.status_code == 422
 
 
-@pytest.mark.xfail(strict=True, reason="bug: Postgres refuses a NUL in the changes, a 500")
 async def test_a_nul_in_a_draft_name_is_refused(databases: Databases) -> None:
     async with ava_client(databases.app) as client:
         user_id = await _person(databases, client)
@@ -188,7 +184,6 @@ async def test_a_nul_in_a_draft_name_is_refused(databases: Databases) -> None:
     assert named.status_code == 422
 
 
-@pytest.mark.xfail(strict=True, reason="bug: check_change lets a purchase currency equal the unit")
 async def test_a_metal_is_refused_as_a_purchase_currency(databases: Databases) -> None:
     async with ava_client(databases.app) as client:
         user_id = await _person(databases, client)
