@@ -3,7 +3,7 @@
 // the explanation in their own numbers (DeleteStepExplain); a warning with what goes and
 // "Simpan asetku" as the safe default, delete in the danger colour; then typing the word in
 // their language (HAPUS, DELETE or 削除) before delete can be pressed. The progress shows
-// over each step; step 4, the date and the undo, is Account's card (AssetsDeletionPending).
+// over each step; step 4, the date and the undo, is Account's card (PendingDeletionCard).
 import { Archive, Trash2 } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
