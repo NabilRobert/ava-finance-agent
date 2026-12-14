@@ -9,6 +9,7 @@ import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { assetsState, loadAssetsChoice, type HoldingDetail, type WorthLine } from '@/lib/assets'
 import { useAssetsPage } from '@/lib/assetsPage'
+import { refreshCustomKinds } from '@/lib/customKinds'
 import { formatOwnAmount } from '@/lib/holdingUnits'
 import { formatMoney } from '@/lib/money'
 import { PAGE_ACTIONS } from '@/lib/pages'
@@ -64,10 +65,14 @@ async function start(): Promise<void> {
 }
 
 onMounted(start)
+// The person's own kinds (D61) load beside the figures, for the Add sheet's and the drawer's
+// pickers; the rows and the breakdown name them from the worth itself.
 watch(
   isOn,
   (on) => {
-    if (on) void load()
+    if (!on) return
+    void load()
+    void refreshCustomKinds()
   },
   { immediate: true },
 )

@@ -1,29 +1,33 @@
 <script setup lang="ts">
-// "+ New category" at the end of a category picker (D60): a name, and the category is made
-// for the entry's direction, with the next colour in turn and the tag icon (both changed
-// later on Account), then handed back so the picker files the entry under it.
+// "+ New category" at the end of a category picker (D60), or with an adapter "+ New kind" at
+// the end of an asset kind picker (D61): a name, and one is made for the picker's side
+// (the entry's direction, the holding's side), with the next colour in turn and the tag
+// icon (both changed later on Account), then handed back (a category's name, a kind's id)
+// so the picker takes it.
 import { Plus } from 'lucide-vue-next'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ApiError } from '@/lib/api'
-import { addCustomCategory, customCategories } from '@/lib/customCategories'
-import { failureMessage } from '@/lib/failure'
-import type { Entry } from '@/lib/types'
+import { categoryList, refusalWords, type OwnListAdapter } from '@/lib/ownLists'
 
 const QUICK_ICON = 'tag'
-const KNOWN_PROBLEMS = ['name_taken', 'built_in_name', 'too_many_categories', 'bad_name']
+const FALLBACK_COLOUR = 'gold' // until the list arrives; Yosan's first family
 
-const props = defineProps<{ direction: Entry['direction']; businessId: string | null }>()
-const emit = defineEmits<{ added: [name: string] }>()
+const props = withDefaults(defineProps<{ direction: string; businessId?: string | null; adapter?: OwnListAdapter }>(), {
+  businessId: null,
+  adapter: undefined,
+})
+const emit = defineEmits<{ added: [picked: string] }>()
 const { t } = useI18n()
+const list = computed(() => props.adapter ?? categoryList(props.businessId, t))
 const isOpen = ref(false)
 const name = ref('')
 const isSaving = ref(false)
 const problem = ref('')
+const hasRoom = computed(() => list.value.items().length < list.value.maxCustom())
 
 function nextColour(): string {
-  const colours = customCategories.colours
-  return colours[customCategories.list.length % Math.max(colours.length, 1)] ?? 'gold'
+  const colours = list.value.colours()
+  return colours[list.value.items().length % Math.max(colours.length, 1)] ?? FALLBACK_COLOUR
 }
 
 async function add(): Promise<void> {
@@ -31,14 +35,13 @@ async function add(): Promise<void> {
   isSaving.value = true
   problem.value = ''
   try {
-    const fields = { name: name.value, direction: props.direction, colour: nextColour(), icon: QUICK_ICON }
-    const added = await addCustomCategory(props.businessId, fields)
-    emit('added', added.name)
+    const fields = { name: name.value, side: props.direction, colour: nextColour(), icon: QUICK_ICON }
+    const added = await list.value.add(fields)
+    emit('added', list.value.pick(added))
     isOpen.value = false
     name.value = ''
   } catch (error) {
-    const reason = error instanceof ApiError ? String(error.body.status ?? error.reason) : ''
-    problem.value = KNOWN_PROBLEMS.includes(reason) ? t(`categories.problems.${reason}`) : failureMessage(error)
+    problem.value = refusalWords(error, list.value, t)
   } finally {
     isSaving.value = false
   }
@@ -53,7 +56,7 @@ async function add(): Promise<void> {
         v-model="name"
         class="field h-9 min-w-0 flex-1 px-2.5 text-sm"
         maxlength="40"
-        :placeholder="$t('categories.namePlaceholder')"
+        :placeholder="$t(`${list.messages}.namePlaceholder`)"
         :aria-label="$t('categories.name')"
         @keydown.enter.prevent="add"
       />
@@ -70,12 +73,12 @@ async function add(): Promise<void> {
     <p v-if="problem" class="m-0 text-[13px] text-neg" role="alert">{{ problem }}</p>
   </div>
   <button
-    v-else-if="customCategories.list.length < customCategories.maxCustom"
+    v-else-if="hasRoom"
     type="button"
     class="flex h-9 items-center gap-1.5 text-sm font-semibold text-brand-ink"
     data-test="quick-category-open"
     @click.stop="isOpen = true"
   >
-    <Plus class="size-4" aria-hidden="true" />{{ $t('categories.new') }}
+    <Plus class="size-4" aria-hidden="true" />{{ $t(`${list.messages}.new`) }}
   </button>
 </template>

@@ -4,11 +4,14 @@
 // and where it was switched on, with the notice's version, "Buka Aset" and "Matikan".
 // Switching off asks keep or delete; keep switches off at once, delete walks the steps.
 // While a deletion waits, its date and the undo come first. The state is shared (lib), so a
-// phone's and a desktop's placement of this section show the same thing.
+// phone's and a desktop's placement of this section show the same thing. While on, the
+// person's own asset kinds (D61) follow, in D60's category manager given the kinds' adapter.
 import { CircleCheck, Gem, PowerOff, Trash2 } from 'lucide-vue-next'
-import { computed, defineAsyncComponent, ref } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { assetKindList } from '@/lib/assetKindList'
 import { assetsState, chooseAssets, fetchWorth } from '@/lib/assets'
+import { refreshCustomKinds } from '@/lib/customKinds'
 import { failureMessage } from '@/lib/failure'
 import { GRACE_DAYS } from '@/lib/deletion'
 import { cancelDeletion, deletionState, loadDeletionFacts, scheduleDeletion } from '@/lib/holdingDeletion'
@@ -16,6 +19,7 @@ import type { Currency } from '@/lib/money'
 import { dayWithYear, localIsoDate } from '@/lib/month'
 import { session } from '@/lib/session'
 import AssetsDeletionPending from './AssetsDeletionPending.vue'
+import CategoryManager from '@/components/categories/CategoryManager.vue'
 import StatusToast from '@/components/StatusToast.vue'
 
 // Loaded when first opened, so the page itself loads less.
@@ -32,6 +36,8 @@ const problem = ref('')
 const done = ref('') // "Aset mati…", after keeping
 const net = ref<number | null>(null)
 const choice = computed(() => assetsState.choice)
+const kindList = assetKindList(t)
+const showsKinds = computed(() => choice.value?.is_on === true && !pendingDate.value)
 const currency = computed<Currency>(() => session.me?.home_currency ?? 'IDR')
 const pendingDate = computed(() => {
   const after = deletionState.facts?.delete_after
@@ -44,6 +50,14 @@ const since = computed(() => {
   const channel = t(`assets.account.channels.${chosen.channel}`)
   return t('assets.account.since', { date, channel, version: chosen.notice_version })
 })
+
+watch(
+  showsKinds,
+  (shows) => {
+    if (shows) void refreshCustomKinds()
+  },
+  { immediate: true },
+)
 
 async function keep(): Promise<void> {
   if (!choice.value) return
@@ -131,6 +145,7 @@ async function confirmDelete(): Promise<void> {
         </button>
       </template>
     </section>
+    <CategoryManager v-if="showsKinds" :adapter="kindList" />
     <AssetsOptIn v-if="sheet === 'notice'" @close="sheet = null" @switched="sheet = null" />
     <AssetsOffSheet
       v-if="sheet === 'off'"

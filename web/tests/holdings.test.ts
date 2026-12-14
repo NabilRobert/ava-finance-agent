@@ -175,6 +175,7 @@ describe("the drawer's fields", () => {
     const form = {
       name: 'Land',
       kind: 'property' as const,
+      customKindId: '',
       purchasePrice: '',
       purchaseCurrency: 'IDR',
       purchaseOn: '',

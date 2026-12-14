@@ -5,6 +5,7 @@
 import { i18n } from '@/i18n'
 import { ApiError } from './api'
 import type { HoldingChange, HoldingDetail, HoldingExtras, NewHolding } from './assets'
+import { choiceOf, isFixedChoice } from './customKinds'
 import { failureMessage } from './failure'
 import { HOLDING_KINDS, METAL_OF_KIND, isPricedKind, type HoldingKind, type HoldingSide } from './holdingKinds'
 import { inputFromMinor, minorFromInput, unitOf, unitsForKind } from './holdingUnits'
@@ -27,6 +28,7 @@ export interface ExtrasForm {
 export interface HoldingForm extends ExtrasForm {
   side: HoldingSide
   kind: HoldingKind | ''
+  customKindId: string // a custom kind's id (D61), with kind `other`; '' for a fixed kind
   name: string
   unit: string
   amount: string
@@ -34,6 +36,7 @@ export interface HoldingForm extends ExtrasForm {
 export interface ChangeForm extends ExtrasForm {
   name: string
   kind: HoldingKind
+  customKindId: string
 }
 
 export type FormField = 'kind' | 'name' | 'unit' | 'amount' | 'purchasePrice' | 'purchaseOn' | 'yearlyRate'
@@ -41,7 +44,7 @@ export type FieldErrors = Partial<Record<FormField, string>> // message keys
 
 export function emptyForm(home: string): HoldingForm {
   const extras = { purchasePrice: '', purchaseCurrency: home, purchaseOn: '', yearlyRate: '' }
-  return { side: 'owned', kind: '', name: '', unit: home, amount: '', ...extras }
+  return { side: 'owned', kind: '', customKindId: '', name: '', unit: home, amount: '', ...extras }
 }
 
 // Picking a kind keeps the unit when it fits; gold and silver take their metal, foreign
@@ -49,7 +52,26 @@ export function emptyForm(home: string): HoldingForm {
 export function withKind(form: HoldingForm, kind: HoldingKind, home: string): HoldingForm {
   const units = unitsForKind(kind, home, METAL_OF_KIND[kind])
   const unit = units.includes(form.unit) ? form.unit : (units[0] ?? home)
-  return { ...form, kind, unit, yearlyRate: isPricedKind(kind) ? '' : form.yearlyRate }
+  return { ...form, kind, customKindId: '', unit, yearlyRate: isPricedKind(kind) ? '' : form.yearlyRate }
+}
+
+// A picker's choice (a fixed kind, or a custom kind's id) on the Add form. A custom kind is
+// valued by hand like `other`, so it keeps a listed currency, as `other` does.
+export function withChoice(form: HoldingForm, choice: string, home: string): HoldingForm {
+  if (isFixedChoice(choice)) return withKind(form, choice, home)
+  return { ...withKind(form, 'other', home), customKindId: choice }
+}
+
+// The same in the drawer, where the unit never changes: the picker only offers what fits it.
+export function changeChoice(form: ChangeForm, choice: string): ChangeForm {
+  if (isFixedChoice(choice)) return { ...form, kind: choice, customKindId: '' }
+  return { ...form, kind: 'other', customKindId: choice }
+}
+
+// Switching between owned and owed keeps the kind only when the new side offers it.
+export function withSide(form: HoldingForm, side: HoldingSide, offered: readonly string[]): HoldingForm {
+  const choice = form.kind ? choiceOf({ kind: form.kind, custom_kind_id: form.customKindId }) : ''
+  return offered.includes(choice) ? { ...form, side } : { ...form, side, kind: '', customKindId: '' }
 }
 
 // The drawer's fields, filled from the holding as it is.
@@ -59,6 +81,7 @@ export function changeFormOf(detail: HoldingDetail, home: string, lang: Lang): C
   return {
     name: detail.name,
     kind: detail.kind,
+    customKindId: detail.custom_kind_id ?? '',
     purchasePrice: paid === null ? '' : inputFromMinor(paid, currency, lang),
     purchaseCurrency: currency,
     purchaseOn: detail.purchase_on ?? '',
@@ -124,7 +147,8 @@ export function checkNewHolding(form: HoldingForm, lang: Lang): Checked<NewHoldi
   Object.assign(errors, extras.errors)
   if (Object.keys(errors).length || !form.kind || amount === null) return { errors, value: null }
   const base = { side: form.side, kind: form.kind, name: form.name.trim(), unit: form.unit, amount_minor: amount }
-  return { errors, value: { ...base, ...extras.value } }
+  const custom = form.customKindId ? { custom_kind_id: form.customKindId } : {}
+  return { errors, value: { ...base, ...custom, ...extras.value } }
 }
 
 // The drawer's fields: the name, the kind and the optional ones. An optional field left
@@ -135,7 +159,8 @@ export function checkChange(form: ChangeForm, lang: Lang): Checked<HoldingChange
   if (Object.keys(errors).length) return { errors, value: null }
   const cleared: HoldingChange = { purchase_price_minor: null, purchase_currency: null, purchase_on: null }
   if (!isPricedKind(form.kind)) cleared.yearly_rate_bps = null
-  return { errors, value: { name: form.name.trim(), kind: form.kind, ...cleared, ...extras.value } }
+  const kind = { kind: form.kind, custom_kind_id: form.customKindId || null }
+  return { errors, value: { name: form.name.trim(), ...kind, ...cleared, ...extras.value } }
 }
 
 // The checks' message keys in words, for the fields to show.
@@ -152,6 +177,8 @@ const REASONS: Record<string, { field?: FormField; key: string }> = {
   rate_on_a_priced_holding: { field: 'yearlyRate', key: 'assets.errors.ratePriced' },
   rate_out_of_range: { field: 'yearlyRate', key: 'assets.errors.rate' },
   unit_not_for_kind: { field: 'unit', key: 'assets.errors.unitNotForKind' },
+  kind_not_for_side: { field: 'kind', key: 'assetKinds.problems.kind_not_for_side' },
+  unknown_kind: { field: 'kind', key: 'assetKinds.problems.unknown_kind' },
   too_many_holdings: { key: 'assets.errors.tooMany' },
   last_amount: { key: 'assets.errors.lastAmount' },
   closed_before_added: { key: 'assets.errors.closedBeforeAdded' },

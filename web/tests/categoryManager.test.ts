@@ -30,6 +30,13 @@ afterEach(() => {
 })
 
 describe('your categories on Account', () => {
+  it('is the entries’ categories, with their directions, when given only a business id', () => {
+    const shown = manager()
+    expect(shown.get('h2').text()).toBe('Your categories')
+    expect(shown.text()).toContain('Kopi Susu')
+    expect(shown.text()).toContain('Spending')
+  })
+
   it('adds one under the name as Yosan will store it', async () => {
     const post = vi.spyOn(api, 'postJson').mockResolvedValue({ category: KOPI })
     const shown = manager([])
