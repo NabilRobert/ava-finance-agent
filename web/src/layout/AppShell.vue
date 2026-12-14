@@ -4,14 +4,16 @@
 // the day's date (desktop) and its title; Home greets instead. On a phone, a page reached
 // from More starts with a round back button to it (boards Wawasan, Businesses, Activity…).
 // A page may put a kicker over its desktop title in place of the date, and a link to a
-// related page at the header's right (board DesktopAdmin). After an update, "what's new"
-// opens once (WhatsNew).
+// related page at the header's right (board DesktopAdmin), or its own buttons there
+// (PAGE_ACTIONS, filled by the page: Assets' "Tambah"). After an update, "what's new" opens
+// once (WhatsNew). The Assets item shows once assets are switched on (D58).
 import { ArrowLeft } from 'lucide-vue-next'
 import { computed, defineAsyncComponent, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { greetingKey, longDate } from '@/lib/dates'
-import { BOTTOM_BAR, MORE, SIDEBAR, pagesFor, type Page, type Viewer } from '@/lib/pages'
+import { assetsState, loadAssetsChoice } from '@/lib/assets'
+import { BOTTOM_BAR, MORE, PAGE_ACTIONS, SIDEBAR, listedFor, pagesFor, type Page, type Viewer } from '@/lib/pages'
 import { firstName } from '@/lib/person'
 import { session, usableBusinesses } from '@/lib/session'
 import { LATEST, closeWhatsNew, showIfNew, whatsNew } from '@/lib/whatsNew'
@@ -35,7 +37,8 @@ const emit = defineEmits<{ 'signed-out': [] }>()
 const route = useRoute()
 const { t, locale } = useI18n()
 
-const sidebarPages = computed(() => pagesFor(props.viewer, SIDEBAR))
+const navViewer = computed<Viewer>(() => ({ ...props.viewer, hasAssets: assetsState.choice?.is_on === true }))
+const sidebarPages = computed(() => listedFor(navViewer.value, SIDEBAR))
 // A waiting admin has no everyday pages: their bar shows what they may open instead.
 const barPages = computed(() =>
   props.viewer.isApproved ? pagesFor(props.viewer, BOTTOM_BAR) : pagesFor(props.viewer, MORE),
@@ -50,11 +53,14 @@ function greeting(): string {
   return name ? t('home.greetingNamed', { greeting: timeOfDay, name }) : timeOfDay
 }
 
-onMounted(showIfNew)
+onMounted(() => {
+  showIfNew()
+  if (props.viewer.isApproved) void loadAssetsChoice()
+})
 
 const isUnderMore = computed(() => MORE.includes(String(route.name)))
 // Pages about the person, not about whose entries are shown, carry no scope pill (board Account).
-const UNSCOPED_PAGES = ['account', 'about']
+const UNSCOPED_PAGES = ['account', 'about', 'assets'] // a person's own holdings only (D51)
 const showsScope = computed(() => props.viewer.isApproved && !UNSCOPED_PAGES.includes(String(route.name)))
 const routeName = computed(() => String(route.name ?? ''))
 const kicker = computed(() => KICKER_KEYS[routeName.value])
@@ -94,6 +100,7 @@ const title = computed(() => {
           <h1 class="m-0 text-[28px] leading-tight max-md:truncate md:text-[34px]">{{ title }}</h1>
         </div>
         <ScopeSwitch v-if="showsScope" look="header" class="shrink-0 md:hidden" />
+        <div :id="PAGE_ACTIONS" class="flex shrink-0 items-center gap-2 empty:hidden" />
         <RouterLink
           v-if="headerLink"
           :to="headerLink.path"

@@ -2,26 +2,41 @@
 // On a phone, the pages that don't fit the bottom bar (board More): a card of rows, each with
 // its round icon and a line about it (Akun shows the avatar and @handle), then What's new;
 // the language in its own card; signing out below. The admin sees how many are waiting.
+// While assets are off, their offer leads (board MoreAsetOff) and opens the notice; once on,
+// Assets is a row with the net worth (MoreAsetOn), and switching on here says so.
 import { ChevronRight, Languages, LogOut, Sparkles } from 'lucide-vue-next'
-import { computed, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getJson } from '@/lib/api'
-import { MORE, pagesFor } from '@/lib/pages'
+import { assetsState, fetchWorth } from '@/lib/assets'
+import { formatMoney } from '@/lib/money'
+import { MORE, listedFor } from '@/lib/pages'
+import { useToast } from '@/lib/toast'
 import { handle } from '@/lib/person'
 import { session, signOut } from '@/lib/session'
 import { openWhatsNew } from '@/lib/whatsNew'
 import type { Approvals } from '@/lib/types'
 import LangSwitch from '@/layout/LangSwitch.vue'
 import PersonAvatar from '@/components/PersonAvatar.vue'
+import AssetsOffer from '@/components/assets/AssetsOffer.vue'
+import StatusToast from '@/components/StatusToast.vue'
+
+// Loaded when first opened, so the page itself loads less.
+const AssetsOptIn = defineAsyncComponent(() => import('@/components/assets/AssetsOptIn.vue'))
 
 const emit = defineEmits<{ 'signed-out': [] }>()
 const { t } = useI18n()
 const waitingCount = ref(0) // for the admin: people, businesses and members waiting
+const isAssetsOn = computed(() => assetsState.choice?.is_on === true)
 const viewer = computed(() => ({
   isApproved: session.me?.status === 'approved',
   isAdmin: Boolean(session.me?.is_admin),
+  hasAssets: isAssetsOn.value,
 }))
-const pages = computed(() => pagesFor(viewer.value, MORE))
+const pages = computed(() => listedFor(viewer.value, MORE))
+const netWorth = ref('') // the Assets row's note, once on
+const isReading = ref(false)
+const { toast, show } = useToast()
 
 // Pages whose row note is a fixed message.
 const FIXED_NOTES: Record<string, string> = {
@@ -45,6 +60,7 @@ function noteFor(name: string): string {
   if (fixed) return t(fixed)
   if (name === 'account') return handle(session.me?.username) ?? t('shell.telegram')
   if (name === 'admin') return t('more.adminNote', { n: waitingCount.value })
+  if (name === 'assets') return netWorth.value
   return name === 'businesses' ? businessesNote() : ''
 }
 
@@ -52,6 +68,28 @@ async function leave(): Promise<void> {
   await signOut()
   emit('signed-out')
 }
+
+async function loadNetWorth(): Promise<void> {
+  try {
+    const worth = await fetchWorth()
+    netWorth.value = t('assets.more.note', { amount: formatMoney(worth.net, worth.home_currency) })
+  } catch {
+    netWorth.value = '' // only the note is missing; the row still opens
+  }
+}
+
+function switchedOn(): void {
+  isReading.value = false
+  show(t('assets.more.switchedOn'), t('assets.more.switchedOnNote', { example: t('assets.empty.botExample') }))
+}
+
+watch(
+  isAssetsOn,
+  (isOn) => {
+    if (isOn) void loadNetWorth()
+  },
+  { immediate: true },
+)
 
 onMounted(async () => {
   if (!viewer.value.isAdmin) return
@@ -66,6 +104,7 @@ onMounted(async () => {
 
 <template>
   <div class="flex flex-col gap-3.5">
+    <AssetsOffer v-if="assetsState.choice?.is_on === false" @read="isReading = true" />
     <div class="card flex flex-col rounded-[22px] px-4 py-1">
       <RouterLink
         v-for="page in pages"
@@ -118,5 +157,9 @@ onMounted(async () => {
       </span>
       {{ $t('common.signOut') }}
     </button>
+    <div v-if="toast" class="fixed inset-x-5 bottom-[104px] z-20" data-test="more-toast">
+      <StatusToast :text="toast.text" :note="toast.note" />
+    </div>
+    <AssetsOptIn v-if="isReading" @close="isReading = false" @switched="switchedOn" />
   </div>
 </template>

@@ -5,11 +5,14 @@ import { LOCALES, type Lang } from './preferences'
 
 export type Currency = 'IDR' | 'JPY'
 
-const rupiah = new Intl.NumberFormat('id-ID')
-const yen = new Intl.NumberFormat('en-US') // ¥1,200: commas, as yen is written
+// How each currency writes its numbers, whatever the interface language: rupiah with dots,
+// yen with commas (¥1,200), as each is written at home.
+export const NUMBER_LOCALES: Record<Currency, string> = { IDR: 'id-ID', JPY: 'en-US' }
+const rupiah = new Intl.NumberFormat(NUMBER_LOCALES.IDR)
+const yen = new Intl.NumberFormat(NUMBER_LOCALES.JPY)
 
 // Below zero, a true minus goes before the symbol: "−Rp1.216.000", not "Rp-1.216.000".
-const MINUS = '\u2212'
+export const MINUS = '\u2212'
 const signOf = (amountMinor: number): string => (amountMinor < 0 ? MINUS : '')
 
 export function formatMoney(amountMinor: number, currency: string = 'IDR'): string {

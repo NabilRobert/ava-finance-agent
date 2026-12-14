@@ -1,0 +1,61 @@
+<script setup lang="ts">
+// The Assets page with holdings (boards Aset, DesktopAset): the net worth card, the share of
+// each kind, the history line, what is owned and what is owed, and where prices come from.
+// A phone stacks them in the board's order; a wide screen puts the card and the lists on the
+// left and the breakdown and history on the right (each column `contents` on a phone, so
+// `order` sets the stack).
+import { computed } from 'vue'
+import type { Worth, WorthHistory, WorthLine } from '@/lib/assets'
+import { linesOn } from '@/lib/holdingLines'
+import HoldingList from './HoldingList.vue'
+import KindBreakdown from './KindBreakdown.vue'
+import NetWorthCard from './NetWorthCard.vue'
+import PriceSources from './PriceSources.vue'
+import NetWorthHistory from './NetWorthHistory.vue'
+
+const props = defineProps<{ worth: Worth; history: WorthHistory; newId?: string | null }>()
+const emit = defineEmits<{ open: [line: WorthLine] }>()
+const owned = computed(() => linesOn(props.worth, 'owned'))
+const owed = computed(() => linesOn(props.worth, 'owed'))
+</script>
+
+<template>
+  <div class="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start lg:gap-x-9">
+    <div class="contents lg:flex lg:flex-col lg:gap-6">
+      <NetWorthCard
+        class="order-1"
+        :day="worth.day"
+        :net="worth.net"
+        :owned="worth.owned"
+        :owed="worth.owed"
+        :excluded="worth.excluded"
+        :currency="worth.home_currency"
+      />
+      <HoldingList
+        v-if="owned.length"
+        class="order-4"
+        side="owned"
+        :lines="owned"
+        :total="worth.owned"
+        :currency="worth.home_currency"
+        :new-id="newId"
+        @open="emit('open', $event)"
+      />
+      <HoldingList
+        v-if="owed.length"
+        class="order-5"
+        side="owed"
+        :lines="owed"
+        :total="worth.owed"
+        :currency="worth.home_currency"
+        :new-id="newId"
+        @open="emit('open', $event)"
+      />
+      <PriceSources class="order-6" :worth="worth" />
+    </div>
+    <div class="contents lg:flex lg:flex-col lg:gap-6">
+      <KindBreakdown class="order-2" :worth="worth" />
+      <NetWorthHistory v-if="history.points.length" class="order-3" :history="history" />
+    </div>
+  </div>
+</template>

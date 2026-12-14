@@ -8,6 +8,7 @@ const app: typeof appId = {
     add: 'Add',
     ask: 'Ask',
     insights: 'Insights',
+    assets: 'Assets',
     businesses: 'Businesses',
     admin: 'Admin',
     activity: 'Yosan at work',

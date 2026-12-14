@@ -5,6 +5,7 @@
 // on the brand colour (Home's business header): a faint track, the choice in the light ink.
 // Arrow keys move the choice, as a radio group should.
 import type { Option } from '@/lib/options'
+import { stepChoice } from '@/lib/radioGroup'
 
 const props = defineProps<{
   options: Option<T>[]
@@ -21,12 +22,9 @@ function choiceLook(isChosen: boolean): string {
 }
 
 function step(offset: number, event: KeyboardEvent): void {
-  const index = props.options.findIndex((option) => option.value === model.value)
-  const next = props.options[(index + offset + props.options.length) % props.options.length]
-  if (!next) return
-  model.value = next.value
-  const group = (event.currentTarget as HTMLElement).closest('[role=radiogroup]')
-  group?.querySelectorAll<HTMLElement>('[role=radio]')[props.options.indexOf(next)]?.focus()
+  const values = props.options.map((option) => option.value)
+  const next = stepChoice(values, model.value, offset, event)
+  if (next !== null) model.value = next
 }
 </script>
 

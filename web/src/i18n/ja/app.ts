@@ -8,6 +8,7 @@ const app: typeof appId = {
     add: '追加',
     ask: '質問',
     insights: '分析',
+    assets: '資産',
     businesses: '事業',
     admin: '管理',
     activity: 'Yosan の稼働状況',

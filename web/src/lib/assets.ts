@@ -1,0 +1,168 @@
+// Assets (D51–D58, slice A3): the web's calls to /api/assets, the shapes they return, and
+// whether the person has assets switched on, shared by the navigation, More, Account and the
+// Assets page. Amounts are integers in minor units of the holding's own unit
+// (lib/holdingUnits.ts); values (value, owned, owed, net) are whole home-currency units,
+// worked out by Yosan when read (D54) and never added up here.
+import { reactive } from 'vue'
+import { deleteJson, getJson, patchJson, postJson } from './api'
+import type { HoldingKind, HoldingSide } from './holdingKinds'
+import type { Currency } from './money'
+import type { Lang } from './preferences'
+
+export type ChoiceChannel = 'web' | 'bot'
+
+export interface AssetsChoice {
+  is_on: boolean
+  notice_version: number // the current notice's version
+  chosen_at: string | null // the newest choice (ISO), null when never chosen
+  channel: ChoiceChannel | null
+}
+
+export interface AssetsNotice {
+  version: number
+  language: Lang
+  text: string // Markdown, read like the agreement's (lib/agreement.ts)
+}
+
+// One holding's line in the total, as /aset and Ask also see it.
+export interface WorthLine {
+  holding_id: string
+  side: HoldingSide
+  kind: HoldingKind
+  name: string
+  unit: string
+  amount_minor: number // its own amount that day
+  value: number | null // null: no price yet, left out of the total
+  price: string | null // the price or rate used, a decimal string, per whole unit
+  price_at: string | null
+  price_source: string | null
+  is_estimate: boolean // grown by the person's own yearly rate
+  yearly_rate_bps: number | null
+  is_stale: boolean
+  amount_on?: string | null // the day of the amount used, when Yosan sends it
+}
+
+export interface Worth {
+  day: string
+  home_currency: Currency
+  owned: number
+  owed: number
+  net: number
+  excluded: number // holdings without a price yet
+  lines: WorthLine[]
+  price_credit: string
+}
+
+export interface WorthPoint {
+  day: string // a month's end, or today for the last
+  owned: number
+  owed: number
+  net: number
+  excluded: number
+}
+
+export interface WorthHistory {
+  home_currency: Currency
+  points: WorthPoint[]
+}
+
+export interface AmountRow {
+  amount_id: string
+  on_day: string
+  amount_minor: number
+  edited_at: string | null
+}
+
+export interface HoldingDetail {
+  holding_id: string
+  side: HoldingSide
+  kind: HoldingKind
+  name: string
+  unit: string
+  added_on: string
+  changed_on: string
+  closed_on: string | null
+  yearly_rate_bps: number | null
+  purchase_price_minor: number | null
+  purchase_currency: string | null
+  purchase_on: string | null
+  amounts: AmountRow[] // newest first
+  line: WorthLine | null // today's line; null once closed
+}
+
+// What the Add form sends, and what the drawer may change (side and unit never change).
+export interface HoldingExtras {
+  purchase_price_minor?: number
+  purchase_currency?: string
+  purchase_on?: string
+  yearly_rate_bps?: number
+}
+export interface NewHolding extends HoldingExtras {
+  side: HoldingSide
+  kind: HoldingKind
+  name: string
+  unit: string
+  amount_minor: number
+}
+// A null clears an optional field; one left out stays as it was.
+export interface HoldingChange {
+  name?: string
+  kind?: HoldingKind
+  purchase_price_minor?: number | null
+  purchase_currency?: string | null
+  purchase_on?: string | null
+  yearly_rate_bps?: number | null
+}
+
+export interface DeletionFacts {
+  count: number
+  since: string | null // the first holding's day
+  delete_after: string | null // a pending deletion's moment (ISO); null when none
+  would_delete_on: string // the day a deletion asked now would happen
+}
+
+const BASE = '/api/assets'
+const holdingPath = (holdingId: string): string => `${BASE}/holdings/${holdingId}`
+
+export const fetchNotice = (language: Lang) => getJson<AssetsNotice>(`${BASE}/notice`, { language })
+export const fetchWorth = () => getJson<Worth>(`${BASE}/worth`)
+export const fetchHistory = () => getJson<WorthHistory>(`${BASE}/history`)
+export const fetchHolding = (holdingId: string) => getJson<HoldingDetail>(holdingPath(holdingId))
+export const addHolding = (holding: NewHolding) => postJson<HoldingDetail>(`${BASE}/holdings`, holding)
+export const changeHolding = (holdingId: string, change: HoldingChange) =>
+  patchJson<HoldingDetail>(holdingPath(holdingId), change)
+export const addAmount = (holdingId: string, row: { on_day: string; amount_minor: number }) =>
+  postJson<HoldingDetail>(`${holdingPath(holdingId)}/amounts`, row)
+export const fixAmount = (holdingId: string, amountId: string, row: { on_day: string; amount_minor: number }) =>
+  patchJson<HoldingDetail>(`${holdingPath(holdingId)}/amounts/${amountId}`, row)
+export const deleteAmount = (holdingId: string, amountId: string) =>
+  deleteJson<HoldingDetail>(`${holdingPath(holdingId)}/amounts/${amountId}`)
+export const closeHolding = (holdingId: string, closedOn: string) =>
+  postJson<HoldingDetail>(`${holdingPath(holdingId)}/close`, { closed_on: closedOn })
+export const fetchDeletion = () => getJson<DeletionFacts>(`${BASE}/deletion`)
+export const askDeletion = () => postJson<{ delete_after: string; delete_on: string }>(`${BASE}/deletion`)
+export const undoDeletion = () => deleteJson<{ cancelled: boolean }>(`${BASE}/deletion`)
+
+// Yosan's answer to any holding call while assets are off (HTTP 403).
+export const ASSETS_OFF = 'assets_off'
+
+// Whether assets are on, for every page that shows or offers them. Null until loaded (or when
+// it couldn't be), which the navigation treats as off.
+export const assetsState = reactive({
+  choice: null as AssetsChoice | null,
+})
+
+export async function loadAssetsChoice(): Promise<void> {
+  try {
+    assetsState.choice = await getJson<AssetsChoice>(BASE)
+  } catch {
+    assetsState.choice = null // the pages still work; the Assets item waits for the next load
+  }
+}
+
+// Switching on records the notice version the person was shown (D51); the server refuses a
+// stale one. The choice is then read back for its time and channel.
+export async function chooseAssets(isOn: boolean, noticeVersion: number): Promise<void> {
+  await postJson(BASE, { is_on: isOn, notice_version: noticeVersion })
+  assetsState.choice = await getJson<AssetsChoice>(BASE)
+}
