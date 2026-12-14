@@ -10,6 +10,7 @@ import {
   BriefcaseBusiness,
   ChartColumn,
   Ellipsis,
+  Gem,
   House,
   List,
   MessageSquare,
@@ -39,6 +40,7 @@ export const PAGES: Page[] = [
   page('add', '/add', Plus, () => import('@/pages/AddPage.vue')),
   page('ask', '/ask', MessageSquare, () => import('@/pages/AskPage.vue')),
   page('insights', '/insights', ChartColumn, () => import('@/pages/InsightsPage.vue')),
+  page('assets', '/assets', Gem, () => import('@/pages/AssetsPage.vue')),
   page('businesses', '/businesses', BriefcaseBusiness, () => import('@/pages/BusinessesPage.vue')),
   page('admin', '/admin', ShieldCheck, () => import('@/pages/AdminPage.vue'), 'admin'),
   page('activity', '/admin/activity', Activity, () => import('@/pages/ActivityPage.vue'), 'admin'),
@@ -48,17 +50,31 @@ export const PAGES: Page[] = [
 ]
 
 // The desktop sidebar, in the design's order; About sits at its foot instead.
-export const SIDEBAR = ['home', 'entries', 'add', 'ask', 'insights', 'businesses', 'admin', 'activity', 'account']
+export const SIDEBAR = [
+  'home',
+  'entries',
+  'add',
+  'ask',
+  'insights',
+  'assets',
+  'businesses',
+  'admin',
+  'activity',
+  'account',
+]
 // The phone's bottom bar. Ask is the big round button in the middle (BOTTOM_BAR_RAISED);
 // adding an entry is a button on a phone's Home instead.
 export const BOTTOM_BAR = ['home', 'entries', 'ask', 'insights', 'more']
 export const BOTTOM_BAR_RAISED = 'ask'
+// The id of the place at a page's header's right where the page puts its own buttons (Teleport).
+export const PAGE_ACTIONS = 'page-actions'
 // What More lists on a phone: adding first, as the bottom bar's middle button is Ask now.
-export const MORE = ['add', 'businesses', 'admin', 'activity', 'account', 'about']
+export const MORE = ['add', 'assets', 'businesses', 'admin', 'activity', 'account', 'about']
 
 export interface Viewer {
   isApproved: boolean
   isAdmin: boolean
+  hasAssets?: boolean // switched on (D51): the Assets item shows in the navigation
 }
 
 export function mayOpen(target: Page, viewer: Viewer): boolean {
@@ -69,6 +85,14 @@ export function pagesFor(viewer: Viewer, names: string[]): Page[] {
   return names
     .map((name) => PAGES.find((candidate) => candidate.name === name))
     .filter((found): found is Page => found !== undefined && mayOpen(found, viewer))
+}
+
+// Pages the navigation lists only once their opt-in feature is on (D58). Their address still
+// opens before that, and offers to switch the feature on.
+const OPT_IN_PAGES = ['assets']
+
+export function listedFor(viewer: Viewer, names: string[]): Page[] {
+  return pagesFor(viewer, names).filter((found) => viewer.hasAssets || !OPT_IN_PAGES.includes(found.name))
 }
 
 // Where someone lands who opened a page they can't: Home, or Admin for a waiting admin.

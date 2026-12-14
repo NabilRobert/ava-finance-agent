@@ -7,6 +7,7 @@ export default {
     add: 'Tambah',
     ask: 'Tanya',
     insights: 'Wawasan',
+    assets: 'Aset',
     businesses: 'Usaha',
     admin: 'Admin',
     activity: 'Proses Yosan',

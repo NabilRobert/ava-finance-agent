@@ -3,6 +3,7 @@ every choice kept, the notice the same in each language."""
 
 import re
 import uuid
+from datetime import datetime
 
 import pytest
 from sqlalchemy import func, select
@@ -60,3 +61,16 @@ def test_the_notice_has_the_same_sections_in_each_language_and_names_sumopod(
     indonesian = notice_text("id")
     assert len(re.findall(r"^## ", text, re.M)) == len(re.findall(r"^## ", indonesian, re.M))
     assert "SumoPod" in text
+
+
+async def test_the_choice_says_when_and_where_it_was_last_made(databases: Databases) -> None:
+    user_id = await add_person(databases.app)
+    path = f"/v1/people/{user_id}/assets"
+    async with ava_client(databases.app) as client:
+        never = (await client.get(path, headers=CALLER)).json()
+        await client.post(path, json=_choice(is_on=True), headers=CALLER)
+        await client.post(path, json={**_choice(is_on=False), "channel": "web"}, headers=CALLER)
+        chosen = (await client.get(path, headers=CALLER)).json()
+    assert (never["chosen_at"], never["channel"]) == (None, None)
+    assert (chosen["is_on"], chosen["channel"]) == (False, "web")
+    assert datetime.fromisoformat(chosen["chosen_at"]).tzinfo is not None

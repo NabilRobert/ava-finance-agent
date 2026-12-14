@@ -16,6 +16,7 @@ every choice is in [docs/planning](planning/README.md).
 - [The flow of the first setup: four buttons after approval (D43)](#the-flow-of-the-first-setup-four-buttons-after-approval-d43)
 - [The flow of prices and net worth: Yosan v2's assets (slice A1)](#the-flow-of-prices-and-net-worth-yosan-v2s-assets-slice-a1)
 - [The flow of assets on Telegram: from "emas 10 gram" to deleting them (slice A2)](#the-flow-of-assets-on-telegram-from-emas-10-gram-to-deleting-them-slice-a2)
+- [The flow of assets on the web: the Add form and the drawer (slice A3)](#the-flow-of-assets-on-the-web-the-add-form-and-the-drawer-slice-a3)
 - [Glossary](#glossary)
 - [Where to change things](#where-to-change-things)
 - [Traps](#traps)
@@ -681,6 +682,17 @@ flowchart TD
    brand card (`components/businesses/BusinessCreate.vue`), the rows show each
    business with the person's place in it (`BusinessRow.vue`,
    `lib/businessLook.ts`) and an owner's invite link (`InviteLink.vue`).
+   **Aset** (`pages/AssetsPage.vue`, D51–D58): listed in the sidebar and under More
+   only once assets are switched on (`lib/pages.ts: listedFor`, the choice in
+   `lib/assets.ts: assetsState`); before that More, Account and the page's own address
+   offer the notice (`components/assets/AssetsOptIn.vue`). The page reads
+   `/api/assets/worth` and `/history` (`lib/assetsPage.ts`) and shows the net worth
+   card, the share of each kind, the month-end line and the holdings
+   (`components/assets/AssetsOverview.vue`); its words come from `lib/holdingLines.ts`,
+   `lib/holdingUnits.ts` and `lib/worthHistory.ts`, never from sums of its own. "Tambah"
+   opens `AddHoldingSheet.vue` (checks in `lib/holdingForm.ts`), a row opens
+   `HoldingDrawer.vue`, and switching off with delete walks `AssetsDeleteSheet.vue`
+   (`lib/holdingDeletion.ts`) from Account's `AssetsAccountSection.vue`.
    **Admin** (`pages/AdminPage.vue`, state in `lib/approvals.ts`): the pending
    count (`components/admin/PendingHero.vue`), the queue (`ApprovalList.vue`,
    where a decision Ava refused keeps its row with "Coba lagi"), the people
@@ -1073,6 +1085,50 @@ flowchart LR
    amount valued with its own day's price and where that price came from
    (`src/ava/holdings_export.py`).
 
+## The flow of assets on the web: the Add form and the drawer (slice A3)
+
+The web's Assets page reads the same worth as `/aset`, and adds and fixes holdings
+without a message to read. Each `/api/assets/...` route is a passthrough
+(`src/web/routes_assets.py`) to the Yosan route for the signed-in person.
+
+```mermaid
+flowchart LR
+    page["/api/assets/...<br/>web/routes_assets.py"] --> add["POST /v1/people/{id}/holdings<br/>holding_saves.py: add_holding"]
+    page --> drawer["PATCH, amounts, close<br/>api_holding_edits.py: _edited"]
+    page --> history["GET /v1/people/{id}/worth/history<br/>worth_store.py: history_for"]
+    add --> tables[(holdings + holding_amounts)]
+    drawer --> edits["holding_edits.py<br/>change, fix, delete, close"]
+    edits --> tables
+    tables --> detail["api_holding_edits.py: holding_detail"]
+```
+
+1. **Switching on from the web.** `POST /api/assets` sends `{is_on, notice_version}`;
+   the web adds `channel: "web"`. `GET /v1/people/{id}/assets` now also says when
+   (`chosen_at`) and where (`channel`) the newest choice was made
+   (`src/ava/worth_store.py: newest_choice`).
+2. **Adding a holding.** The Add form posts to `POST /v1/people/{id}/holdings`
+   (`src/ava/api_holding_edits.py: add`). It's a recorded `holding_confirm` request like
+   ✅ (`src/ava/holding_saves.py: add_holding`): the draft's checks
+   (`holding_confirm.py: check_change`), the unit fitting the kind
+   (`holding_edits.py: check_fits`), at most 100 open, and no back-dating: the first
+   amount is today's (AS13). A repeated idempotency key saves once; the web passes the
+   browser's own key on when it sends one. The answer is the holding's detail (201).
+3. **The drawer.** `GET /v1/people/{id}/holdings/{holding_id}` is the detail: the
+   holding, its rows newest first, and today's line (`holding_detail`). "Jumlah baru"
+   adds a dated row (`POST .../amounts`, recorded like adding). Fixing a row
+   (`PATCH .../amounts/{amount_id}`) changes it in place and sets `edited_at`; deleting
+   one keeps at least one (`last_amount`); closing (`POST .../close`) can't be before
+   the holding was added. These are edits, like an entry's
+   (`src/ava/holding_edits.py`): the holding row is locked first, every statement is
+   filtered by the owner with row-level security behind it, and another person's id
+   is a 404. The answer cache hears of each change through migration 0035's triggers.
+4. **The history line.** `GET /v1/people/{id}/worth/history` gives the totals at each
+   month end since the first holding was added, plus today, without the lines
+   (`src/ava/api_holdings.py: read_history`). With 100 holdings and 24 rows each it
+   answers in well under 2 s (`tests/test_worth_history_api.py`).
+5. **Deleting from the web.** `POST /api/assets/deletion` asks with `channel: "web"`,
+   so the switch-off row says where it was asked (`api_holding_deletion.py`).
+
 ## Glossary
 
 | Word | Meaning | In the code |
@@ -1236,6 +1292,14 @@ flowchart LR
   `src/ava/parsing/holding_words.py`, add a labelled line to
   `src/ava/parsing/holdings_corpus/dev.jsonl`, and keep the holdout at 90% or more
   (`tests/test_holdings_corpus.py`).
+- **Change what a new holding or a drawer change may hold:** the fields in
+  `src/ava/holding_fields.py` (the web and Yosan both use them), the unit and kind rules
+  in `src/ava/holding_edits.py: check_fits`, and the day rules beside it
+  (`check_added_today`, `check_day`). A new reason the web should show is a new
+  `ChangeProblemError("<reason>")`, answered as a 422.
+- **Add a route to the web's Assets page:** the Yosan route in
+  `src/ava/api_holding_edits.py` (a change goes through `_edited`, a recorded save
+  through `_saved`), then its passthrough in `src/web/routes_assets.py`.
 - **Change the assets notice:** edit `src/ava/assets_notice/texts/v<N>.*.md` as a new
   version and raise `NOTICE_VERSION`; everyone switching on reads the new one.
 - **Change what the bot says about assets:** `src/bot/asset_lines.py` (the switch,
@@ -1539,6 +1603,10 @@ flowchart LR
   route, `request_deletion`) scopes itself. Tests seed content as the owner's
   login (`databases.owner`), which owns the tables and isn't subject to the
   policies.
+- **`/holdings/deletion` looks like a holding id to the wrong router.** FastAPI tries
+  routes in order and a `{holding_id}` path matches the word "deletion" before checking
+  it's a UUID, answering 422. So `holding_edits_router` is included after
+  `holding_deletion_router` in `src/ava/api.py: ROUTERS`.
 
 - **Evidence can't open the warehouse.** Its DuckDB is 1.4 and the warehouse
   is DuckDB 2.0's format, so the dashboard reads its own copy

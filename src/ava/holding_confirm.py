@@ -69,7 +69,8 @@ class ChangeProblemError(Exception):
         self.reason = reason
 
 
-def _check(change: HoldingDraftChange, merged: dict[str, Any]) -> None:
+def check_change(change: HoldingDraftChange, merged: dict[str, Any]) -> None:
+    """The checks every holding change passes, from a draft or the web (slice A3)."""
     if change.name is not None and looks_sensitive(change.name):
         raise ChangeProblemError("sensitive_number")
     for unit in (change.unit, change.purchase_currency):
@@ -108,7 +109,7 @@ async def change_holding_draft(
             return None
         earlier: dict[str, Any] = row["changes"] or {}
         changes: dict[str, Any] = {**earlier, **change.as_json()}
-        _check(change, {**row, **changes})
+        check_change(change, {**row, **changes})
         picked = changes.get("kind", row["kind"])  # None until the person picks a kind
         metal_unit = UNIT_OF_KIND.get(HoldingKind(picked)) if picked else None
         if metal_unit is not None:  # picking gold or silver sets its unit
@@ -148,9 +149,10 @@ def _holding_fields(merged: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-async def _new_holding(
+async def insert_holding(
     connection: AsyncConnection, merged: dict[str, Any], now: datetime
 ) -> uuid.UUID:
+    """A new holding, refused past 100 open ones (AS26); its first amount is the caller's."""
     if await count_open(connection, merged["user_id"]) >= MAX_HOLDINGS:
         raise RefusedError(RefusalReason.TOO_MANY_HOLDINGS)
     holding_id = uuid.uuid4()
@@ -189,6 +191,23 @@ async def _updated_holding(connection: AsyncConnection, merged: dict[str, Any]) 
     return holding_id
 
 
+async def insert_amount(
+    connection: AsyncConnection, merged: dict[str, Any], request_id: uuid.UUID, now: datetime
+) -> None:
+    """A new dated amount, never overwriting one (AS6), kept with the request that saved it."""
+    await connection.execute(
+        holding_amounts.insert().values(
+            amount_id=uuid.uuid4(),
+            holding_id=merged["holding_id"],
+            user_id=merged["user_id"],
+            on_day=merged["on_day"],
+            amount_minor=merged["amount_minor"],
+            request_id=request_id,
+            created_at=now,
+        )
+    )
+
+
 async def _save(
     connection: AsyncConnection, recorder: Recorder, request: ConfirmRequest
 ) -> dict[str, Any]:
@@ -203,19 +222,10 @@ async def _save(
         holding_id = await (
             _updated_holding(connection, merged)
             if is_update
-            else _new_holding(connection, merged, now)
+            else insert_holding(connection, merged, now)
         )
-        await connection.execute(
-            holding_amounts.insert().values(
-                amount_id=uuid.uuid4(),
-                holding_id=holding_id,
-                user_id=merged["user_id"],
-                on_day=merged["on_day"],
-                amount_minor=merged["amount_minor"],
-                request_id=recorder.request_id,
-                created_at=now,
-            )
-        )
+        saved = {**merged, "holding_id": holding_id}
+        await insert_amount(connection, saved, recorder.request_id, now)
         await connection.execute(
             delete(holding_drafts).where(holding_drafts.c.draft_id == request.draft_id)
         )

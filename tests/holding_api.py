@@ -1,0 +1,35 @@
+"""Helpers for the web's holding routes on Yosan's API (slice A3): a person with assets
+switched on, and a holding added the way the web's Add form adds one."""
+
+import uuid
+from typing import Any
+
+import httpx
+
+from tests.ava_client import add_person, headers
+from tests.conftest import Databases
+
+SWITCH_ON = {"is_on": True, "notice_version": 1, "channel": "web"}
+GOLD = {"side": "owned", "kind": "gold", "name": "emas", "unit": "XAU", "amount_minor": 10_000}
+LAND = {"side": "owned", "kind": "property", "name": "tanah", "unit": "IDR", "amount_minor": 300}
+
+
+async def person_with_assets(
+    databases: Databases, client: httpx.AsyncClient, is_on: bool = True
+) -> uuid.UUID:
+    user_id = await add_person(databases.app)
+    if is_on:
+        await client.post(f"/v1/people/{user_id}/assets", json=SWITCH_ON, headers=headers())
+    return user_id
+
+
+async def add_holding(
+    client: httpx.AsyncClient, user_id: uuid.UUID, fields: dict[str, Any] = GOLD, **changes: Any
+) -> httpx.Response:
+    return await client.post(
+        f"/v1/people/{user_id}/holdings", json={**fields, **changes}, headers=headers()
+    )
+
+
+def holding_path(user_id: uuid.UUID, holding_id: str, rest: str = "") -> str:
+    return f"/v1/people/{user_id}/holdings/{holding_id}{rest}"

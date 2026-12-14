@@ -6,7 +6,9 @@ from decimal import Decimal
 from typing import Any
 
 import httpx
+import pytest
 
+from ava.fields import BIGINT_MAX
 from ava.holding_drafts import MAX_HOLDINGS
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
@@ -138,3 +140,62 @@ async def test_a_yearly_rate_is_refused_on_gold_whose_price_already_moves(
             headers=headers(),
         )
     assert (rated.status_code, rated.json()["detail"]) == (422, "rate_on_a_priced_holding")
+
+
+# Bugs found while building slice A3 on these routes, kept as failing tests until fixed
+# (strict: each one turns red the day it is fixed, so the mark comes off).
+
+
+@pytest.mark.xfail(strict=True, reason="bug: a rate set before picking gold is kept")
+async def test_a_rate_set_before_a_draft_becomes_gold_is_refused(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await _person(databases, client)
+        drafted = await _draft(client, user_id, "aset lukisan 20jt")
+        path = f"/v1/holdings/drafts/{drafted['draft_id']}"
+        body = {"user_id": str(user_id)}
+        await client.patch(
+            path, json={**body, "kind": "property", "yearly_rate_bps": 800}, headers=headers()
+        )
+        gold = await client.patch(path, json={**body, "kind": "gold"}, headers=headers())
+    assert (gold.status_code, gold.json()["detail"]) == (422, "rate_on_a_priced_holding")
+
+
+@pytest.mark.xfail(strict=True, reason="bug: Postgres refuses it at ✅, a 500")
+async def test_a_draft_amount_past_bigint_is_refused_before_it_is_kept(
+    databases: Databases,
+) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await _person(databases, client)
+        drafted = await _draft(client, user_id, "hutang 2jt")
+        too_big = await client.patch(
+            f"/v1/holdings/drafts/{drafted['draft_id']}",
+            json={"user_id": str(user_id), "amount_minor": BIGINT_MAX + 1},
+            headers=headers(),
+        )
+    assert too_big.status_code == 422
+
+
+@pytest.mark.xfail(strict=True, reason="bug: Postgres refuses a NUL in the changes, a 500")
+async def test_a_nul_in_a_draft_name_is_refused(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await _person(databases, client)
+        drafted = await _draft(client, user_id, "hutang 2jt")
+        named = await client.patch(
+            f"/v1/holdings/drafts/{drafted['draft_id']}",
+            json={"user_id": str(user_id), "name": "hutang\x00budi"},
+            headers=headers(),
+        )
+    assert named.status_code == 422
+
+
+@pytest.mark.xfail(strict=True, reason="bug: check_change lets a purchase currency equal the unit")
+async def test_a_metal_is_refused_as_a_purchase_currency(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await _person(databases, client)
+        drafted = await _draft(client, user_id, "emas 5 gram")
+        paid_in_gold = await client.patch(
+            f"/v1/holdings/drafts/{drafted['draft_id']}",
+            json={"user_id": str(user_id), "unit": "XAU", "purchase_currency": "XAU"},
+            headers=headers(),
+        )
+    assert (paid_in_gold.status_code, paid_in_gold.json()["detail"]) == (422, "unknown_unit")

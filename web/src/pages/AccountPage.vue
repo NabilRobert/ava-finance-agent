@@ -2,19 +2,22 @@
 // The person's settings (boards Account, DesktopAccount): who they are on a brand card, then
 // one card of settings rows: language, light or dark, and the theme for this browser, their
 // home currency (D39), the daily summary (D42) and the export; signing out, and deleting
-// everything Yosan keeps about them (with 3 days to undo).
+// everything Yosan keeps about them (with 3 days to undo). Assets, an opt-in (D51), sit under
+// the person on a phone and beside the settings on a wide screen (AssetsAccountSection).
 import type { Option } from '@/lib/options'
 import { Download, LogOut } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { switchLang } from '@/i18n'
 import { postJson } from '@/lib/api'
 import { failureMessage } from '@/lib/failure'
+import { loadDeletionFacts } from '@/lib/holdingDeletion'
 import type { Currency } from '@/lib/money'
 import { handle } from '@/lib/person'
 import { applyTheme, savedTheme, type Lang, type Theme } from '@/lib/preferences'
 import { session, signOut } from '@/lib/session'
 import DailySummaryRow from '@/components/account/DailySummaryRow.vue'
+import AssetsAccountSection from '@/components/assets/AssetsAccountSection.vue'
 import CategoryManager from '@/components/categories/CategoryManager.vue'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
 import DeletionPending from '@/components/account/DeletionPending.vue'
@@ -67,6 +70,11 @@ async function leave(): Promise<void> {
   await signOut()
   emit('signed-out')
 }
+
+// Yosan refuses every read while a whole-data deletion waits, so the assets section waits too.
+onMounted(() => {
+  if (!session.me?.delete_after) void loadDeletionFacts()
+})
 </script>
 
 <template>
@@ -92,6 +100,7 @@ async function leave(): Promise<void> {
         </span>
       </div>
       <DeletionPending v-if="session.me?.delete_after" class="md:hidden" />
+      <AssetsAccountSection v-if="!session.me?.delete_after" class="lg:hidden" />
       <div class="card rounded-3xl px-4 py-1 md:px-6">
         <SettingRow :label="$t('account.language')" :note="$t('account.languageNote')" data-test="language-row">
           <SegmentedControl v-model="lang" :options="langs" :label="$t('account.language')" dense />
@@ -152,6 +161,9 @@ async function leave(): Promise<void> {
         <LogOut class="size-4" aria-hidden="true" />{{ $t('common.signOut') }}
       </button>
     </div>
-    <DeleteMyData />
+    <div class="flex flex-col gap-6">
+      <AssetsAccountSection v-if="!session.me?.delete_after" class="max-lg:hidden" />
+      <DeleteMyData />
+    </div>
   </div>
 </template>

@@ -1,0 +1,222 @@
+// The assets helpers (lib/holdingUnits, holdingLines, worthHistory, holdingForm,
+// holdingDeletion, pages): a holding's own amount and price as people read them, what they
+// type read back, the share of each kind, the history sentence, the Add form's checks and
+// Yosan's refusals, the delete steps' numbers and word, and the Assets item's place in the nav.
+import { describe, expect, it } from 'vitest'
+import { i18n } from '@/i18n'
+import { ApiError } from '@/lib/api'
+import type { HoldingDetail } from '@/lib/assets'
+import { isDeleteWord, monthsOfHistory } from '@/lib/holdingDeletion'
+import {
+  checkChange,
+  checkNewHolding,
+  emptyForm,
+  kindsForUnit,
+  problemOf,
+  rateFromInput,
+  withKind,
+} from '@/lib/holdingForm'
+import { kindShares, lineMarks, purchaseText } from '@/lib/holdingLines'
+import { formatOwnAmount, formatUnitPrice, minorFromInput } from '@/lib/holdingUnits'
+import { SIDEBAR, listedFor } from '@/lib/pages'
+import { historySummary } from '@/lib/worthHistory'
+import { aLine, aWorth } from './assetsFixtures'
+
+const t = i18n.global.t as (key: string, params?: Record<string, unknown>) => string
+
+describe("a holding's own amount", () => {
+  it('writes grams of gold with only the digits it has', () => {
+    expect(formatOwnAmount(7500, 'XAU', 'id')).toBe('7,5 g')
+  })
+
+  it('writes a foreign currency with its symbol and cents', () => {
+    expect(formatOwnAmount(50000, 'USD', 'id')).toBe('US$500,00')
+  })
+
+  it('writes rupiah as every other rupiah amount', () => {
+    expect(formatOwnAmount(24_500_000, 'IDR', 'en')).toBe('Rp24.500.000')
+  })
+
+  it('writes a price whole from 100 up, and a small one with its cents', () => {
+    expect(formatUnitPrice('1642350.00', 'IDR', 'XAU')).toBe('Rp1.642.350/g')
+    expect(formatUnitPrice('16215.40', 'IDR', 'USD')).toBe('Rp16.215/US$')
+    expect(formatUnitPrice('21.35', 'JPY', 'CNY')).toContain('21.35')
+  })
+})
+
+describe('an amount typed into the form', () => {
+  it('reads grams with the interface language’s decimal mark', () => {
+    expect(minorFromInput('7,5', 'XAU', 'id')).toBe(7500)
+    expect(minorFromInput('7.5', 'XAU', 'en')).toBe(7500)
+  })
+
+  it('reads dollars into cents', () => {
+    expect(minorFromInput('1,250.5', 'USD', 'en')).toBe(125050)
+  })
+
+  it('refuses more digits than the unit has, and nothing at all', () => {
+    expect(minorFromInput('1.005', 'USD', 'en')).toBeNull()
+    expect(minorFromInput('0', 'XAU', 'en')).toBeNull()
+  })
+})
+
+describe('the breakdown by kind', () => {
+  const worth = aWorth([
+    aLine({ holding_id: 'a', kind: 'property', value: 820 }),
+    aLine({ holding_id: 'b', kind: 'savings', value: 180 }),
+    aLine({ holding_id: 'c', kind: 'silver', value: null }),
+    aLine({ holding_id: 'd', side: 'owed', kind: 'loan', value: 300 }),
+  ])
+
+  it('gives each owned kind its share of what is owned, biggest first', () => {
+    const owned = kindShares(worth).filter((share) => share.side === 'owned')
+    expect(owned.map((share) => [share.kind, share.percent])).toEqual([
+      ['property', 82],
+      ['savings', 18],
+    ])
+  })
+
+  it('shows what is owed below zero, without a share', () => {
+    const owed = kindShares(worth).find((share) => share.side === 'owed')
+    expect(owed).toMatchObject({ kind: 'loan', value: -300, percent: null })
+  })
+})
+
+describe("a line's marks", () => {
+  it('says an estimate grows by the person’s own rate', () => {
+    const marks = lineMarks(aLine({ is_estimate: true, yearly_rate_bps: -1500 }), t, 'en')
+    expect(marks.map((mark) => mark.text)).toEqual(['Estimate (your rate −15%/yr)'])
+  })
+
+  it('says how old a stale price is', () => {
+    const line = aLine({ is_stale: true, price_at: '2026-12-10T06:00:00Z' })
+    expect(lineMarks(line, t, 'en', new Date('2026-12-14T07:00:00Z'))[0]?.text).toBe('Price from 4 days ago')
+  })
+
+  it('says when there is no price yet', () => {
+    expect(lineMarks(aLine({ value: null }), t, 'en').map((mark) => mark.kind)).toEqual(['noPrice'])
+  })
+})
+
+describe('the history sentence', () => {
+  const point = (day: string, net: number) => ({ day, owned: net, owed: 0, net, excluded: 0 })
+
+  it('says where it started and where it is today', () => {
+    const points = [point('2026-03-31', 341_200_000), point('2026-12-14', 378_300_000)]
+    expect(historySummary(points, t, 'en', 'IDR')).toBe('Rp341.2m in March, Rp378.3m today')
+  })
+
+  it('says only today when there is one point', () => {
+    expect(historySummary([point('2026-12-14', 5_000_000)], t, 'en', 'IDR')).toBe('Rp5m today')
+  })
+})
+
+describe('the change since buying', () => {
+  const detail = {
+    side: 'owned',
+    purchase_price_minor: 12_000_000,
+    purchase_currency: 'IDR',
+    purchase_on: '2025-01-15',
+    line: aLine({ value: 16_423_500 }),
+  } as HoldingDetail
+
+  it('compares today’s value with the price paid, to one decimal', () => {
+    expect(purchaseText(detail, t, 'en', 'IDR')).toBe('Bought for Rp12.000.000 in Jan 2025, now Rp16.423.500 (+36.9%)')
+  })
+
+  it('only says what was paid when it was paid in another currency', () => {
+    const inDollars = { ...detail, purchase_currency: 'USD', purchase_price_minor: 80000 }
+    expect(purchaseText(inDollars, t, 'en', 'IDR')).toBe('Bought for US$800.00 in Jan 2025')
+  })
+})
+
+describe('the Add form', () => {
+  const filled = { ...withKind(emptyForm('IDR'), 'property', 'IDR'), name: 'Land', amount: '300.000.000' }
+
+  it('reads a yearly rate in percent into basis points', () => {
+    expect(rateFromInput('+8')).toBe(800)
+    expect(rateFromInput('−15')).toBe(-1500)
+    expect(rateFromInput('8,25')).toBe(825)
+  })
+
+  it('refuses a rate past ±50% on its field', () => {
+    expect(checkNewHolding({ ...filled, yearlyRate: '-60' }, 'id').errors).toEqual({ yearlyRate: 'assets.errors.rate' })
+  })
+
+  it('asks for a kind, a name and an amount', () => {
+    expect(Object.keys(checkNewHolding(emptyForm('IDR'), 'id').errors).sort()).toEqual(['amount', 'kind', 'name'])
+  })
+
+  it('sends the holding with the optional fields filled in', () => {
+    const holding = checkNewHolding({ ...filled, yearlyRate: '8', purchaseOn: '2020-06-01' }, 'id').value
+    expect(holding).toEqual({
+      side: 'owned',
+      kind: 'property',
+      name: 'Land',
+      unit: 'IDR',
+      amount_minor: 300_000_000,
+      purchase_on: '2020-06-01',
+      yearly_rate_bps: 800,
+    })
+  })
+
+  it('counts gold in grams of gold once gold is picked', () => {
+    expect(withKind(emptyForm('IDR'), 'gold', 'IDR').unit).toBe('XAU')
+  })
+
+  it('offers foreign currency only in a currency other than the home one', () => {
+    expect(withKind(emptyForm('IDR'), 'foreign_currency', 'IDR').unit).toBe('JPY')
+    expect(kindsForUnit('IDR', 'IDR')).not.toContain('foreign_currency')
+  })
+})
+
+describe("the drawer's fields", () => {
+  it('clears an optional field left empty', () => {
+    const form = {
+      name: 'Land',
+      kind: 'property' as const,
+      purchasePrice: '',
+      purchaseCurrency: 'IDR',
+      purchaseOn: '',
+      yearlyRate: '',
+    }
+    expect(checkChange(form, 'id').value).toMatchObject({ yearly_rate_bps: null, purchase_price_minor: null })
+  })
+})
+
+describe("Yosan's refusals", () => {
+  it('land on the field they are about', () => {
+    expect(problemOf(new ApiError(422, 'sensitive_number'))).toMatchObject({ field: 'name' })
+  })
+
+  it('say the limit when there are too many holdings', () => {
+    expect(problemOf(new ApiError(409, 'too_many_holdings')).message).toContain('100')
+  })
+
+  it('say a date can’t be in the future', () => {
+    expect(problemOf(new ApiError(422, 'in_the_future')).message).toBe('The date can’t be after today.')
+  })
+})
+
+describe('the delete steps', () => {
+  it('count the months of history, both ends included', () => {
+    expect(monthsOfHistory('2026-03-15', '2026-12-14')).toBe(10)
+  })
+
+  it('take the word in any case, but only the person’s word', () => {
+    expect(isDeleteWord(' hapus ', 'HAPUS')).toBe(true)
+    expect(isDeleteWord('DELETE', 'HAPUS')).toBe(false)
+  })
+})
+
+describe('the Assets item in the navigation', () => {
+  const person = { isApproved: true, isAdmin: false }
+
+  it('is hidden until assets are switched on', () => {
+    expect(listedFor({ ...person, hasAssets: false }, SIDEBAR).map((page) => page.name)).not.toContain('assets')
+  })
+
+  it('shows once they are on', () => {
+    expect(listedFor({ ...person, hasAssets: true }, SIDEBAR).map((page) => page.name)).toContain('assets')
+  })
+})

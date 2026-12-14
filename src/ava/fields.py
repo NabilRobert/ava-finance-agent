@@ -13,6 +13,7 @@ from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints
 BIGINT_MAX = 2**63 - 1  # Postgres bigint, the type of every id and amount column
 MAX_IDEMPOTENCY_KEY_CHARS = 200  # idempotency_keys.idempotency_key is String(200)
 MAX_ENTRY_NAME_CHARS = 200  # also what the bot checks before sending a new name
+MAX_HOLDING_NAME_CHARS = 200  # AS3
 
 
 def _refuse_nul(text: str) -> str:
@@ -29,11 +30,12 @@ def _trimmed(max_length: int) -> StringConstraints:
     return StringConstraints(strip_whitespace=True, min_length=1, max_length=max_length)
 
 
-# A name kept as typed: an entry's, a category's, a person's or a business's.
+# A name kept as typed: an entry's, a category's, a person's, a business's or a holding's.
 EntryName = Annotated[str, _trimmed(MAX_ENTRY_NAME_CHARS), AfterValidator(_refuse_nul)]
 CategoryName = Annotated[str, _trimmed(40), AfterValidator(_refuse_nul)]
 PersonName = Annotated[str, _trimmed(200), AfterValidator(_refuse_nul)]
 BusinessName = Annotated[str, _trimmed(100), AfterValidator(_refuse_nul)]
+HoldingName = Annotated[str, _trimmed(MAX_HOLDING_NAME_CHARS), AfterValidator(_refuse_nul)]
 Username = Annotated[str, Field(max_length=64), AfterValidator(_refuse_nul)]
 
 # A whole message or question; its length is checked by the model that uses it.

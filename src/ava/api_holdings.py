@@ -5,9 +5,11 @@ PATCH  /v1/holdings/drafts/{draft_id}         ✏️ or a button: change it befo
 POST   /v1/holdings/drafts/{draft_id}/confirm ✅: save it
 DELETE /v1/holdings/drafts/{draft_id}         ❌: drop it
 GET    /v1/people/{user_id}/worth             the total and its lines, as /aset shows them
+GET    /v1/people/{user_id}/worth/history     the totals at each month end, plus today (AS13)
 
 Every route needs assets switched on (D51): otherwise `assets_off`. Drafting and saving
-are recorded requests; reading the worth records nothing.
+are recorded requests; reading the worth records nothing. The web's own holding routes
+(add, the drawer) are in src/ava/api_holding_edits.py.
 """
 
 import uuid
@@ -35,11 +37,12 @@ from ava.holding_confirm import (
     discard_holding_draft,
 )
 from ava.holding_drafts import HoldingDraftRequest, draft_holding
+from ava.holding_edits import person_day
 from ava.metadata.vocabulary import RefusalReason
 from ava.owners import home_currency_of, owner_now
 from ava.request_fields import MessageFields
 from ava.worth import Line, Worth
-from ava.worth_store import worth_for
+from ava.worth_store import history_for, worth_for
 
 router = APIRouter()
 NOT_FOUND = 404
@@ -128,7 +131,7 @@ async def discard(
     return {"status": "discarded"}
 
 
-def _line_json(line: Line) -> dict[str, Any]:
+def line_json(line: Line) -> dict[str, Any]:
     holding = line.holding
     price = line.price
     return {
@@ -138,6 +141,7 @@ def _line_json(line: Line) -> dict[str, Any]:
         "name": holding.name,
         "unit": holding.unit,
         "amount_minor": line.amount_minor,
+        "amount_on": str(line.amount_on),
         "value": line.value,
         "price": None if price is None else str(price.price),
         "price_at": None if price is None else price.fetched_at.isoformat(),
@@ -156,7 +160,7 @@ def _worth_json(worth: Worth) -> dict[str, Any]:
         "owed": worth.owed,
         "net": worth.net,
         "excluded": worth.excluded,
-        "lines": [_line_json(line) for line in worth.lines],
+        "lines": [line_json(line) for line in worth.lines],
         "price_credit": PRICE_CREDIT,
     }
 
@@ -176,3 +180,30 @@ async def read_worth(
     if worth is None:
         return refused_read(RefusedError(RefusalReason.ASSETS_OFF))
     return _worth_json(worth)
+
+
+def _point_json(worth: Worth) -> dict[str, Any]:
+    return {
+        "day": str(worth.day),
+        "owned": worth.owned,
+        "owed": worth.owed,
+        "net": worth.net,
+        "excluded": worth.excluded,
+    }
+
+
+@router.get("/v1/people/{user_id}/worth/history", response_model=None)
+async def read_history(
+    request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
+) -> dict[str, Any] | JSONResponse:
+    """The Assets page's line: the totals only, no lines, so 100 holdings stay quick."""
+    state = state_of(request)
+    async with state.engine.begin() as connection:
+        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
+        if refusal is not None:
+            return refusal
+        day = await person_day(connection, user_id)
+        history = await history_for(connection, user_id, day.home, day.today)
+    if history is None:
+        return refused_read(RefusedError(RefusalReason.ASSETS_OFF))
+    return {"home_currency": day.home, "points": [_point_json(worth) for worth in history]}

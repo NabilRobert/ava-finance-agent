@@ -1,0 +1,173 @@
+// The Add form and the drawer's fields (boards AsetAdd, AsetAddError, AsetDrawer): what the
+// person typed, checked field by field before it is sent, and Yosan's own refusals mapped to
+// the field they are about. The checks mirror the server's (src/ava/holding_confirm.py), so
+// most mistakes are caught here; the server still has the last word.
+import { i18n } from '@/i18n'
+import { ApiError } from './api'
+import type { HoldingChange, HoldingDetail, HoldingExtras, NewHolding } from './assets'
+import { failureMessage } from './failure'
+import { HOLDING_KINDS, METAL_OF_KIND, isPricedKind, type HoldingKind, type HoldingSide } from './holdingKinds'
+import { inputFromMinor, minorFromInput, unitOf, unitsForKind } from './holdingUnits'
+import type { Lang } from './preferences'
+
+export const MAX_NAME_LENGTH = 200 // the server's column (holdings.name)
+export const MAX_RATE_PERCENT = 50 // the person's own rate, −50% to +50% a year (AS21)
+export const MAX_HOLDINGS = 100 // open holdings per person (AS26)
+const BASIS_POINTS = 100 // in a percent
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
+// The limits every message about them is given, so no number is typed into a message.
+export const LIMITS = { max: MAX_RATE_PERCENT, n: MAX_HOLDINGS, length: MAX_NAME_LENGTH }
+
+export interface ExtrasForm {
+  purchasePrice: string
+  purchaseCurrency: string
+  purchaseOn: string
+  yearlyRate: string
+}
+export interface HoldingForm extends ExtrasForm {
+  side: HoldingSide
+  kind: HoldingKind | ''
+  name: string
+  unit: string
+  amount: string
+}
+export interface ChangeForm extends ExtrasForm {
+  name: string
+  kind: HoldingKind
+}
+
+export type FormField = 'kind' | 'name' | 'unit' | 'amount' | 'purchasePrice' | 'purchaseOn' | 'yearlyRate'
+export type FieldErrors = Partial<Record<FormField, string>> // message keys
+
+export function emptyForm(home: string): HoldingForm {
+  const extras = { purchasePrice: '', purchaseCurrency: home, purchaseOn: '', yearlyRate: '' }
+  return { side: 'owned', kind: '', name: '', unit: home, amount: '', ...extras }
+}
+
+// Picking a kind keeps the unit when it fits; gold and silver take their metal, foreign
+// currency a currency other than the home one. A priced kind has no yearly rate.
+export function withKind(form: HoldingForm, kind: HoldingKind, home: string): HoldingForm {
+  const units = unitsForKind(kind, home, METAL_OF_KIND[kind])
+  const unit = units.includes(form.unit) ? form.unit : (units[0] ?? home)
+  return { ...form, kind, unit, yearlyRate: isPricedKind(kind) ? '' : form.yearlyRate }
+}
+
+// The drawer's fields, filled from the holding as it is.
+export function changeFormOf(detail: HoldingDetail, home: string, lang: Lang): ChangeForm {
+  const currency = detail.purchase_currency ?? (unitOf(detail.unit).isMetal ? home : detail.unit)
+  const paid = detail.purchase_price_minor
+  return {
+    name: detail.name,
+    kind: detail.kind,
+    purchasePrice: paid === null ? '' : inputFromMinor(paid, currency, lang),
+    purchaseCurrency: currency,
+    purchaseOn: detail.purchase_on ?? '',
+    yearlyRate: detail.yearly_rate_bps === null ? '' : String(detail.yearly_rate_bps / BASIS_POINTS),
+  }
+}
+
+// The kinds a holding may change to without changing its unit, which never changes: a
+// metal stays its metal; a currency may be any other kind, foreign currency only if not home.
+export function kindsForUnit(unit: string, home: string): HoldingKind[] {
+  return HOLDING_KINDS.filter((kind) => unitsForKind(kind, home, METAL_OF_KIND[kind]).includes(unit))
+}
+
+// "+8", "−15", "8,5" (percent a year) → basis points; null for anything else.
+export function rateFromInput(text: string): number | null {
+  const plain = text.trim().replace('−', '-').replace(',', '.').replace(/\s|%/g, '')
+  if (!/^[+-]?\d+(\.\d{1,2})?$/.test(plain)) return null
+  return Math.round(Number(plain) * BASIS_POINTS)
+}
+
+interface Checked<T> {
+  errors: FieldErrors
+  value: T
+}
+
+function checkRate(text: string, kind: string): Checked<number | undefined> {
+  if (!text.trim() || isPricedKind(kind)) return { errors: {}, value: undefined }
+  const bps = rateFromInput(text)
+  const isInRange = bps !== null && Math.abs(bps) <= MAX_RATE_PERCENT * BASIS_POINTS
+  return isInRange ? { errors: {}, value: bps } : { errors: { yearlyRate: 'assets.errors.rate' }, value: undefined }
+}
+
+// The optional purchase price, its currency and date, and the yearly rate: only what was filled in.
+export function checkExtras(extras: ExtrasForm, kind: string, lang: Lang): Checked<HoldingExtras> {
+  const errors: FieldErrors = {}
+  const value: HoldingExtras = {}
+  if (extras.purchasePrice.trim()) {
+    const price = minorFromInput(extras.purchasePrice, extras.purchaseCurrency, lang)
+    if (price === null) errors.purchasePrice = 'assets.errors.price'
+    else Object.assign(value, { purchase_price_minor: price, purchase_currency: extras.purchaseCurrency })
+  }
+  if (extras.purchaseOn) {
+    if (ISO_DAY.test(extras.purchaseOn)) value.purchase_on = extras.purchaseOn
+    else errors.purchaseOn = 'assets.errors.date'
+  }
+  const rate = checkRate(extras.yearlyRate, kind)
+  if (rate.value !== undefined) value.yearly_rate_bps = rate.value
+  return { errors: { ...errors, ...rate.errors }, value }
+}
+
+function checkName(name: string): FieldErrors {
+  const trimmed = name.trim()
+  return trimmed && trimmed.length <= MAX_NAME_LENGTH ? {} : { name: 'assets.errors.name' }
+}
+
+// The whole Add form: the errors to show, or the holding to send when there are none.
+export function checkNewHolding(form: HoldingForm, lang: Lang): Checked<NewHolding | null> {
+  const amount = minorFromInput(form.amount, form.unit, lang)
+  const errors: FieldErrors = { ...checkName(form.name) }
+  if (!form.kind) errors.kind = 'assets.errors.kind'
+  if (amount === null) errors.amount = 'assets.errors.amount'
+  const extras = checkExtras(form, form.kind, lang)
+  Object.assign(errors, extras.errors)
+  if (Object.keys(errors).length || !form.kind || amount === null) return { errors, value: null }
+  const base = { side: form.side, kind: form.kind, name: form.name.trim(), unit: form.unit, amount_minor: amount }
+  return { errors, value: { ...base, ...extras.value } }
+}
+
+// The drawer's fields: the name, the kind and the optional ones. An optional field left
+// empty is sent as null, which clears it (a rate taken away); a priced kind sends no rate.
+export function checkChange(form: ChangeForm, lang: Lang): Checked<HoldingChange | null> {
+  const extras = checkExtras(form, form.kind, lang)
+  const errors = { ...checkName(form.name), ...extras.errors }
+  if (Object.keys(errors).length) return { errors, value: null }
+  const cleared: HoldingChange = { purchase_price_minor: null, purchase_currency: null, purchase_on: null }
+  if (!isPricedKind(form.kind)) cleared.yearly_rate_bps = null
+  return { errors, value: { name: form.name.trim(), kind: form.kind, ...cleared, ...extras.value } }
+}
+
+// The checks' message keys in words, for the fields to show.
+export function errorWords(errors: FieldErrors): FieldErrors {
+  const words: FieldErrors = {}
+  for (const [field, key] of Object.entries(errors)) words[field as FormField] = i18n.global.t(key, LIMITS)
+  return words
+}
+
+// Yosan's refusals (HTTP 422 reasons, or a refusal like too_many_holdings, 409), by what they're about.
+const REASONS: Record<string, { field?: FormField; key: string }> = {
+  unknown_unit: { field: 'unit', key: 'assets.errors.unknownUnit' },
+  sensitive_number: { field: 'name', key: 'assets.errors.sensitiveNumber' },
+  rate_on_a_priced_holding: { field: 'yearlyRate', key: 'assets.errors.ratePriced' },
+  rate_out_of_range: { field: 'yearlyRate', key: 'assets.errors.rate' },
+  unit_not_for_kind: { field: 'unit', key: 'assets.errors.unitNotForKind' },
+  too_many_holdings: { key: 'assets.errors.tooMany' },
+  last_amount: { key: 'assets.errors.lastAmount' },
+  closed_before_added: { key: 'assets.errors.closedBeforeAdded' },
+  back_dated: { key: 'assets.errors.backDated' },
+  in_the_future: { key: 'assets.errors.inTheFuture' },
+  before_added: { key: 'assets.errors.beforeAdded' },
+  holding_closed: { key: 'assets.errors.holdingClosed' },
+}
+
+export interface Problem {
+  field?: FormField
+  message: string
+}
+
+export function problemOf(error: unknown): Problem {
+  const known = error instanceof ApiError ? REASONS[error.reason] : undefined
+  if (!known) return { message: failureMessage(error) }
+  return { field: known.field, message: i18n.global.t(known.key, LIMITS) }
+}

@@ -37,6 +37,7 @@ from bot.setup import step as setup_step
 from web import (
     routes_account,
     routes_agreement,
+    routes_assets,
     routes_business,
     routes_categories,
     routes_chat,
@@ -133,6 +134,7 @@ ROUTE_MODULES = (
     routes_entry_fixes,
     routes_chat,
     routes_health,
+    routes_assets,
 )
 
 
