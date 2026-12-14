@@ -9,6 +9,7 @@ from typing import Any, cast
 from pydantic_ai.messages import ToolReturnPart
 from sqlalchemy import select
 
+from ava.ask_holdings import HoldingsSeen, note_holdings
 from ava.metadata.tables import grades
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
@@ -149,3 +150,24 @@ async def test_an_answer_that_advises_fails_the_no_advice_grade(databases: Datab
 
     done = await _ask(databases, user_id, advise)
     assert (await _grades(databases, done["request_id"]))["no_advice"] is False
+
+
+def test_the_judge_is_given_the_totals_as_well_as_the_lines() -> None:
+    seen = HoldingsSeen()
+    result: dict[str, Any] = {
+        "status": "ok",
+        "day": "2026-12-14",
+        "owned": 120,
+        "owed": 20,
+        "net_worth": 100,
+        "holdings_without_a_price": 0,
+        "lines": [{"holding_id": str(uuid.uuid4()), "value": 120, "price_per_unit": None}],
+    }
+    note_holdings(seen, result)
+    assert seen.lines[-1] == {
+        "day": "2026-12-14",
+        "owned": 120,
+        "owed": 20,
+        "net_worth": 100,
+        "holdings_without_a_price": 0,
+    }

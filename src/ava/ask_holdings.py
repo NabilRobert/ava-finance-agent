@@ -108,6 +108,9 @@ async def holdings_for_model(
     return worth_for_model(worth)
 
 
+TOTALS_FOR_THE_JUDGE = ("day", "owned", "owed", "net_worth", "holdings_without_a_price")
+
+
 def note_holdings(seen: HoldingsSeen, result: dict[str, Any]) -> None:
     """Keeps what one holdings_worth call returned: its holdings and every figure in it."""
     if result.get("status") != OK:
@@ -118,4 +121,7 @@ def note_holdings(seen: HoldingsSeen, result: dict[str, Any]) -> None:
             figure for figure in (line["value"], line["price_per_unit"]) if figure is not None
         )
         seen.lines.append(line)
-    seen.figures.update({result["owned"], result["owed"], abs(result["net_worth"])})
+    totals = {key: result[key] for key in TOTALS_FOR_THE_JUDGE}
+    seen.figures.update({totals["owned"], totals["owed"], abs(totals["net_worth"])})
+    # The judge checks a quoted total against these, not against a sum of the lines.
+    seen.lines.append(totals)
