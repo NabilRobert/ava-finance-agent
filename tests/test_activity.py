@@ -64,6 +64,7 @@ async def test_each_request_shows_its_steps_and_grades(databases: Databases) -> 
         "grounded": False,
         "numbers_from_tools": True,
         "no_leak": True,
+        "no_advice": True,
     }
     rates = {
         rate["grader"]: (rate["graded"], rate["passed"]) for rate in shown["summary"]["grades"]

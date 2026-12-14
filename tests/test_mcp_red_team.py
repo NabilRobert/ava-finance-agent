@@ -19,7 +19,7 @@ from tests.conftest import Databases
 from tests.mcp_session import mcp_session
 
 SECRET = b"s" * 32
-TOOLS = {"find_my_entries", "search_my_help", "list_photos"}
+TOOLS = {"find_my_entries", "holdings_worth", "search_my_help", "list_photos"}
 
 
 async def _add_entry(databases: Databases, owner: Owner, name: str) -> uuid.UUID:
@@ -156,7 +156,7 @@ async def test_photos_of_another_owners_entry_are_never_listed(databases: Databa
     assert listed == [str(my_entry)]
 
 
-async def test_only_the_three_owner_locked_tools_are_offered(databases: Databases) -> None:
+async def test_only_the_four_owner_locked_tools_are_offered(databases: Databases) -> None:
     async with mcp_session(databases, SECRET) as session:
         listed = {tool.name for tool in (await session.list_tools()).tools}
         unknown = await session.call_tool("run_sql", {"sql": "SELECT 1"})

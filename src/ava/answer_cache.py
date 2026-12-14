@@ -4,7 +4,9 @@ The key (phase 4, "Answer cache") is the context, the owner's today, the owner's
 and the cleaned-up question, hashed. The version is raised by a database trigger whenever the
 owner's entries or attachments change (migration 0010), so a changed answer never matches an
 old key and nothing has to remember to clear the cache. Today's date in the key fixes "today"
-and "this month" to the day the answer was given.
+and "this month" to the day the answer was given. Holdings and the assets switch raise the
+same version (migration 0035), and the newest price fetch is in the key too (A4, phase 4,
+piece 5), so an answer about worth never outlives the prices it was worked out with.
 
 One lifetime for every answer: the design allowed 24 hours for questions about closed periods,
 but today's date is already in the key, so no answer outlives its day; an hour keeps a missed
@@ -17,15 +19,17 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import ColumnElement, Table, and_, delete, select
+from sqlalchemy import ColumnElement, Table, and_, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.content.asset_tables import prices
 from ava.content.cache_tables import answer_cache, owner_data_versions
 from ava.metadata.records import Owner
 
 CACHE_LIFETIME = timedelta(hours=1)
 NEVER_CHANGED = 0  # an owner with no version row has never had an entry or attachment
+NO_PRICES_YET = "no prices"
 # What a cached answer keeps of the `done` event; the request id is new on every hit.
 KEPT_FIELDS = ("answer", "citations", "photos", "is_grounded")
 TRAILING_PUNCTUATION = "?!. "
@@ -54,11 +58,18 @@ async def data_version(connection: AsyncConnection, owner: Owner) -> int:
     return version if version is not None else NEVER_CHANGED
 
 
+async def newest_price_fetch(connection: AsyncConnection) -> str:
+    """When prices were last fetched, for everyone alike: prices have no owner."""
+    newest = await connection.scalar(select(func.max(prices.c.fetched_at)))
+    return newest.isoformat() if newest is not None else NO_PRICES_YET
+
+
 async def cache_key(
     connection: AsyncConnection, owner: Owner, context: str, today: date, question: str
 ) -> CacheKey:
     version = await data_version(connection, owner)
-    parts = (context, today.isoformat(), str(version), clean_question(question))
+    fetched = await newest_price_fetch(connection)
+    parts = (context, today.isoformat(), str(version), fetched, clean_question(question))
     return CacheKey(owner, hashlib.sha256("\n".join(parts).encode()).hexdigest())
 
 

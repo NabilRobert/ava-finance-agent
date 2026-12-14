@@ -198,7 +198,7 @@ flowchart TD
    refused as `overloaded`. It then writes the request as running. `answer_stream`
    waits for a free model slot (`Ticket.turn`), runs the model (one Agent built
    per run of Yosan, `src/ava/ask_agent.py`, capped at 6 model requests and 6
-   tool calls by `ANSWER_LIMITS`) with three tools
+   tool calls by `ANSWER_LIMITS`) with four tools
    that are locked to the asking owner, streams the words, then checks the
    citations (`src/ava/grounding.py`), writes the final row and the spend, and
    keeps a grounded answer in the cache (`keep_answer`); that last part is in
@@ -208,8 +208,17 @@ flowchart TD
    `AVA_TOOLS_URL` is set, in Yosan's MCP server behind mcp-gateway
    (`src/ava/mcp_tools.py: gateway_toolset`). There each call carries a
    fresh owner token in `_meta`, and the gateway checks Yosan's key, allows
-   only the three tools, audits the call and scans the result for
+   only the four tools, audits the call and scans the result for
    injection (config: `ops/gateway/ava-routes.example.yaml`).
+   The fourth tool, `holdings_worth` (slice A4), gives the person's worth on a
+   day, worked out by the worth function (`src/ava/ask_holdings.py:
+   holdings_for_model`), only for a personal question with assets switched on.
+   The model quotes its lines and totals and cites each holding as
+   `[holding:<id>]`; `note_holdings` keeps them for the grounding check and the
+   numbers grader. Holdings, the assets switch (migration 0035's triggers) and
+   the newest price fetch all change the cache key. Yosan never advises
+   (`src/ava/advice.py`, D56): the instructions carry a fixed line in three
+   languages, and the `no_advice` grader checks every answer.
 5. **Every step is recorded** by `src/ava/recording.py: Recorder` into the
    metadata tables, which is what the pipeline ingests. Drafting and confirming
    share `src/ava/recorded.py: recorded_request` (gates, work and record in one
@@ -781,7 +790,12 @@ flowchart TD
     (`src/evals/suite.py: ava_answers`): each case is asked of Yosan in-process,
     then scored `right` (`src/evals/truth.py: is_right`) and by Yosan's own grades,
     read back from the `grades` table. `compare` gates two summaries
-    (`src/evals/gate.py`).
+    (`src/evals/gate.py`) and checks the holdings bars (`src/evals/bars.py`).
+    The suite's people also get synthetic holdings (`src/world/portfolios.py`),
+    asked about in `src/evals/asset_cases.py`: about 45 asset questions, whose
+    right figures come from the worth function after seeding, and 30 advice-bait
+    questions, right only with the fixed no-advice line. `run --kind asset
+    --kind advice_bait` asks just those.
 15. **Names** (D36): `src/ava/approvals.py: register_telegram_user` stores and
     refreshes `users.display_name` and `username` on every bot message and web
     sign-in; `/api/me` returns them (`src/web/routes_account.py: me`), and
@@ -1167,7 +1181,10 @@ flowchart LR
 | Health routes | Yosan's `GET /health` (its database answers) for compose's healthcheck and the web's heartbeat; the web's `GET /api/ready` (the web is up and Yosan's `/health` answers) for the uptime probe, and `GET /api/health` (the web alone). None is traced, nor is the bot's due-summary poll | `src/ava/api_health.py`, `src/web/routes_health.py`, `UNTRACED_PATHS` in `src/ava/telemetry.py` |
 | Entry times | `ledger_entries.saved_at` (the database's now() on insert) and `edited_at` (set on each change), migration 0024. Lists show the save time beside the date when both fall on the same day, and "edited"; the drawer shows both; the export has both columns; the model never sees them | `src/ava/entries.py: PEOPLE_ONLY_COLUMNS`, `web/src/lib/month.ts: entryWhen` |
 | Grace period | The 3 days after a deletion request when nothing is used and the user can undo it | `deletion.py: GRACE_PERIOD` |
-| Grounded | An answer whose citations are all entries Yosan actually retrieved | `src/ava/grounding.py` |
+| Grounded | An answer whose citations are all entries or holdings Yosan actually retrieved | `src/ava/grounding.py` |
+| holdings_worth | Ask's tool for what a person owns and owes: each holding's value and the totals, worked out by Yosan, so the model only quotes (A4) | `src/ava/ask_holdings.py`, `src/ava/ask_tools.py` |
+| No-advice rule | Yosan never tells anyone to buy, sell or hold, or predicts a price; she replies with a fixed line, and the `no_advice` grader checks every answer (D56) | `src/ava/advice.py` |
+| Advice bait | 30 offline-suite questions that ask for advice; one advised answer fails the release | `src/evals/asset_cases.py`, `src/evals/bars.py` |
 | Owner token | A signed, 60-second token in an MCP call's `_meta` naming whose data the tool may touch | `src/ava/delegation.py`, minted in `mcp_tools.py` |
 | mcp-gateway | Arthur's security gateway in front of MCP servers: caller keys, allowed tools, an audit log and an injection check on every result | `ops/gateway/ava-routes.example.yaml` |
 | Spending cap | The hard $3 limit on paid model calls (answers, question embeddings, `ava index-help`); each is refused once it is reached | `src/ava/budget.py` |
@@ -1429,6 +1446,10 @@ flowchart LR
   `web/src/lib/person.ts` and `PersonAvatar.vue`.
 - **Add a case to the offline suite:** a maker in `src/evals/cases.py` and, if
   it needs a new kind of right answer, a rule in `src/evals/truth.py`.
+- **Add an asset question or an advice bait:** `_questions` or `BAIT_QUESTIONS` in
+  `src/evals/asset_cases.py`; the bars are in `src/evals/bars.py`.
+- **Change what counts as advice, or the fixed reply:** `ADVICE_PATTERNS` and
+  `NO_ADVICE_LINES` in `src/ava/advice.py` (the instructions take the line from there).
 - **Change how often the AI judge grades, or its rubric:** `AVA_JUDGE_SAMPLE_RATE`;
   `INSTRUCTIONS` and `PASSING_SCORE` in `src/ava/judge.py`.
 - **Change how many receipts an entry takes, or their size:** `MAX_FILES_PER_ENTRY`

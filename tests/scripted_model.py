@@ -35,16 +35,18 @@ def tool_results(messages: list[ModelMessage]) -> list[ToolReturnPart]:
 
 
 def scripted_model(
-    tool_args: dict[str, object] | None, answer: Callable[[list[ToolReturnPart]], str]
+    tool_args: dict[str, object] | None,
+    answer: Callable[[list[ToolReturnPart]], str],
+    tool: str = "find_my_entries",
 ) -> FunctionModel:
-    """First turn: call find_my_entries with `tool_args` (or skip tools if None). Then answer."""
+    """First turn: call `tool` with `tool_args` (or skip tools if None). Then answer."""
 
     async def stream(
         messages: list[ModelMessage], _info: AgentInfo
     ) -> AsyncIterator[str | DeltaToolCalls]:
         results = tool_results(messages)
         if tool_args is not None and not results:
-            yield {0: DeltaToolCall(name="find_my_entries", json_args=json.dumps(tool_args))}
+            yield {0: DeltaToolCall(name=tool, json_args=json.dumps(tool_args))}
             return
         yield answer(results)
 

@@ -1,0 +1,121 @@
+"""Holdings for Ask's `holdings_worth` tool (slice A4, D54, D56): the person's worth on a
+day, worked out by Yosan, in the shape the model quotes from.
+
+The model never does the sums (phase 4, piece 5): each line already carries its value in
+the home currency, and the owned, owed and net totals come with them. The tool answers
+only for a person's own question with assets switched on (D51, AS16); otherwise it says
+why, and returns no holdings. `note_holdings` reads what it returned, in-process or over
+MCP alike: every figure for the numbers grader, every holding for the citation check, as
+`find_my_entries` does for entries.
+"""
+
+import uuid
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from ava.asset_units import METALS, whole_units
+from ava.metadata.records import Owner
+from ava.metadata.vocabulary import OwnerKind
+from ava.owners import home_currency_of, owner_today
+from ava.parsing.amount import Currency
+from ava.worth import Line, Worth
+from ava.worth_store import worth_for
+
+OK = "ok"
+PERSONAL_ONLY = "personal_only"  # holdings are a person's own; no business has any yet (D51)
+ASSETS_OFF = "assets_off"
+BASIS_POINTS_PER_PERCENT = 100
+
+
+@dataclass
+class HoldingsSeen:
+    """What the tool returned to one answer: the holdings it may cite, and its figures."""
+
+    holding_ids: set[uuid.UUID] = field(default_factory=set[uuid.UUID])
+    figures: set[int] = field(default_factory=set[int])
+    # The lines themselves, for the AI judge only (src/ava/judge.py); never stored.
+    lines: list[dict[str, object]] = field(default_factory=list[dict[str, object]])
+
+
+def own_amount(line: Line) -> str:
+    """The holding's own amount as a person reads it: "10.5 gram", "USD 500.00"."""
+    unit = line.holding.unit
+    amount = whole_units(line.amount_minor, unit)
+    return f"{amount:f} gram" if unit in METALS else f"{unit} {amount:f}"
+
+
+def _whole(price: Decimal) -> int:
+    return int(price.quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
+def _marks(line: Line) -> list[str]:
+    marks: list[str] = []
+    rate = line.holding.yearly_rate_bps
+    if line.is_estimate and rate is not None:
+        marks.append(f"estimate ({rate / BASIS_POINTS_PER_PERCENT:g}%/yr)")
+    if line.is_stale:
+        marks.append("stale price")
+    if line.value is None:
+        marks.append("no price yet")
+    return marks
+
+
+def line_for_model(line: Line) -> dict[str, object]:
+    holding = line.holding
+    price = line.price
+    return {
+        "holding_id": str(holding.holding_id),
+        "name": holding.name,
+        "kind": str(holding.kind),
+        "side": str(holding.side),
+        "own_amount": own_amount(line),
+        "value": line.value,
+        "price_per_unit": None if price is None else _whole(price.price),
+        "price_time": None if price is None else price.fetched_at.isoformat(timespec="minutes"),
+        "marks": _marks(line),
+    }
+
+
+def worth_for_model(worth: Worth) -> dict[str, Any]:
+    return {
+        "status": OK,
+        "day": worth.day.isoformat(),
+        "home_currency": worth.home,
+        "owned": worth.owned,
+        "owed": worth.owed,
+        "net_worth": worth.net,
+        "holdings_without_a_price": worth.excluded,
+        "lines": [line_for_model(line) for line in worth.lines],
+    }
+
+
+async def holdings_for_model(
+    connection: AsyncConnection, owner: Owner, day: date | None
+) -> dict[str, Any]:
+    """The worth on `day` (the person's today if None), or why there is none; the
+    connection is scoped to the owner."""
+    if owner.kind != OwnerKind.USER:
+        return {"status": PERSONAL_ONLY}
+    home = await home_currency_of(connection, owner.owner_id) or Currency.IDR
+    wanted = day or await owner_today(connection, owner.owner_id)
+    worth = await worth_for(connection, owner.owner_id, str(home), wanted)
+    if worth is None:
+        return {"status": ASSETS_OFF}
+    return worth_for_model(worth)
+
+
+def note_holdings(seen: HoldingsSeen, result: dict[str, Any]) -> None:
+    """Keeps what one holdings_worth call returned: its holdings and every figure in it."""
+    if result.get("status") != OK:
+        return
+    for line in result["lines"]:
+        seen.holding_ids.add(uuid.UUID(line["holding_id"]))
+        seen.figures.update(
+            figure for figure in (line["value"], line["price_per_unit"]) if figure is not None
+        )
+        seen.lines.append(line)
+    seen.figures.update({result["owned"], result["owed"], abs(result["net_worth"])})

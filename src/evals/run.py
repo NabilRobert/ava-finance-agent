@@ -1,10 +1,12 @@
 """Running the offline suite (D34): seed the synthetic owners, ask every case of a real Ava,
-and write a small summary that the gate compares.
+and write a small summary that the gate compares. The suite's people also get synthetic
+holdings (slice A4), with asset questions and advice bait asked of them.
 
 Ava runs in-process on this machine's database (AVA_APP_DATABASE_URL, migrated, with the
 help indexed), with her real model and the AI judge on every answer. The suite's owners
 are synthetic and seeded, so their entries never mix with anyone's. Every case is a real,
-priced model call under Ava's daily cap: about 32 questions and 32 judgements a run.
+priced model call under Ava's daily cap: about 110 questions and 110 judgements a run, or
+fewer with `kinds`.
 """
 
 import json
@@ -27,8 +29,11 @@ from ava.ask import AskServices
 from ava.models import build_ask_services
 from ava.rate_limits import PersonLimits
 from ava.settings import AvaSettings
-from evals.cases import build_cases, suite_ledgers
+from evals.asset_cases import asset_cases, bait_cases
+from evals.cases import Case, build_cases, suite_ledgers
 from evals.suite import SuiteAva, ava_answers
+from world.ledgers import Ledger
+from world.portfolios import build_portfolios, seed_portfolios
 from world.seed import seed
 
 EvalRunner = Callable[..., Awaitable[list[EvalLog]]]
@@ -44,6 +49,7 @@ AT_ONCE = 2  # cases asked together: Ava's load shedding refuses more than her m
 class SuiteRun:
     epochs: int = 1  # how many times each case is asked; the gate wants several
     limit: int | None = None
+    kinds: tuple[str, ...] = ()  # only cases of these kinds; empty: every case
     log_dir: Path = Path("evals/logs")
 
 
@@ -60,9 +66,12 @@ def judging_everything(services: AskServices) -> AskServices:
 
 
 def summarize(log: EvalLog) -> dict[str, Any]:
-    """Per case and scorer, (passes, graded); and each scorer's share over the run."""
+    """Per case and scorer, (passes, graded); each case's kind (for bars.py); and each
+    scorer's share over the run."""
     cases: dict[str, dict[str, list[int]]] = {}
+    kinds: dict[str, str] = {}
     for sample in log.samples or []:
+        kinds[str(sample.id)] = str((sample.metadata or {}).get("kind", ""))
         per_scorer = cases.setdefault(str(sample.id), {})
         for name, score in (sample.scores or {}).items():
             if score.value == "N":
@@ -70,7 +79,8 @@ def summarize(log: EvalLog) -> dict[str, Any]:
             tally = per_scorer.setdefault(name, [0, 0])
             tally[0] += int(score.value == "C")
             tally[1] += 1
-    return {"cases": cases, "shares": shares_of(cases), "epochs": log.eval.config.epochs or 1}
+    epochs = log.eval.config.epochs or 1
+    return {"cases": cases, "kinds": kinds, "shares": shares_of(cases), "epochs": epochs}
 
 
 def shares_of(cases: dict[str, dict[str, list[int]]]) -> dict[str, float]:
@@ -88,13 +98,30 @@ def shares_of(cases: dict[str, dict[str, list[int]]]) -> dict[str, float]:
     return {name: round(passes / graded, 4) for name, (passes, graded) in totals.items() if graded}
 
 
+async def _all_cases(engine: AsyncEngine, ledgers: list[Ledger]) -> list[Case]:
+    """The ledger cases, then the holdings ones: their people get portfolios first."""
+    people = [ledger.user_id for ledger in ledgers if ledger.business_id is None]
+    members = [
+        (ledger.user_id, ledger.business_id) for ledger in ledgers if ledger.business_id is not None
+    ]
+    portfolios = build_portfolios(people)
+    await seed_portfolios(engine, portfolios)
+    holdings = await asset_cases(engine, portfolios, members)
+    return [*build_cases(ledgers), *holdings, *bait_cases(people)]
+
+
+def _chosen(cases: list[Case], run: SuiteRun) -> list[Case]:
+    wanted = [case for case in cases if not run.kinds or case.kind in run.kinds]
+    return wanted[: run.limit]
+
+
 async def run_suite(
     settings: AvaSettings, engine: AsyncEngine, run: SuiteRun, services: AskServices | None = None
 ) -> dict[str, Any]:
     caller_key = settings.require(settings.caller_key, "AVA_CALLER_KEY")
     ledgers = suite_ledgers()
-    cases = build_cases(ledgers)[: run.limit]
     await seed(engine, ledgers)
+    cases = _chosen(await _all_cases(engine, ledgers), run)
     chosen = without_person_limits(
         judging_everything(services or build_ask_services(settings, caller_key))
     )

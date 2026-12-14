@@ -29,7 +29,7 @@ from bot.lines_en import EN
 from bot.lines_id import ID
 from bot.lines_ja import JA
 
-CITATION = re.compile(r"\s*\[entry:[0-9a-fA-F-]{36}\]")
+CITATION = re.compile(r"\s*\[(?:entry|holding):[0-9a-fA-F-]{36}\]")
 THINKING = "…"
 LINES: dict[Language, Lines] = {"en": EN, "id": ID, "ja": JA}
 
@@ -125,7 +125,8 @@ def _discard_button(draft_id: uuid.UUID, lines: Lines) -> InlineKeyboardButton:
 
 
 def without_citations(answer: str) -> str:
-    """The [entry:<id>] markers are for Yosan's grounding check, not for people."""
+    """The [entry:<id>] and [holding:<id>] markers are for Yosan's grounding check, not
+    for people."""
     return CITATION.sub("", answer).strip()
 
 

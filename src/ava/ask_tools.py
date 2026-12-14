@@ -8,10 +8,12 @@ step. The same functions are served over MCP for other clients (D11).
 import uuid
 from dataclasses import dataclass, field
 from datetime import date
+from typing import Any
 
 from pydantic_ai import FunctionToolset, RunContext
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from ava.ask_holdings import HoldingsSeen, holdings_for_model, note_holdings
 from ava.entries import EntryQuery, EntrySearch, entry_ids_from, find_entries, photos_for
 from ava.help_index import Embedder, search_help
 from ava.metadata.records import Owner
@@ -39,6 +41,8 @@ class AskDeps:
     # The pulled entries themselves, for the AI judge only (src/ava/judge.py); never stored.
     pulled_rows: list[dict[str, object]] = field(default_factory=list[dict[str, object]])
     photo_ids: list[str] = field(default_factory=list[str])
+    # What holdings_worth returned: the holdings an answer may cite and its figures (A4).
+    holdings: HoldingsSeen = field(default_factory=HoldingsSeen)
 
 
 ask_toolset = FunctionToolset[AskDeps]()
@@ -80,6 +84,26 @@ def _note_amounts(deps: AskDeps, found: EntrySearch) -> None:
         deps.entry_amounts[uuid.UUID(str(row["entry_id"]))] = int(str(row["amount_minor"]))
     for per_currency in found.totals.values():
         deps.totals_seen.update(per_currency.values())
+
+
+@ask_toolset.tool
+async def holdings_worth(ctx: RunContext[AskDeps], day: date | None = None) -> dict[str, Any]:
+    """What the user owns and owes (their holdings) and their net worth on a day, today if
+    no day is given, worked out by Yosan in their home currency.
+
+    Each line is one holding: its own amount, its value, the price used and its time, and
+    marks such as "estimate" or "no price yet". Quote the values and totals as given; never
+    add them up or convert them yourself. Cite each holding you use as [holding:<holding_id>].
+    A status other than "ok" means there are no holdings to show: "assets_off" (the user
+    hasn't switched assets on) or "personal_only" (a business has no holdings).
+    """
+    deps = ctx.deps
+    with deps.recorder.step(StepKind.FIND_HOLDINGS):
+        async with deps.engine.connect() as connection:
+            await scope_to(connection, deps.owner)
+            result = await holdings_for_model(connection, deps.owner, day or deps.today)
+    note_holdings(deps.holdings, result)
+    return result
 
 
 @ask_toolset.tool

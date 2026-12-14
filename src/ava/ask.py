@@ -236,7 +236,7 @@ async def _answer_in_turn(
     closing.is_done = True
     for event in concluded:
         yield event
-    entries = prepared.deps.pulled_rows
+    entries = [*prepared.deps.pulled_rows, *prepared.deps.holdings.lines]
     judged = AnswerToJudge(
         prepared.deps.recorder, for_the_judge(prepared.earlier, text), entries, whole
     )

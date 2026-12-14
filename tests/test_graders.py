@@ -96,6 +96,7 @@ async def test_a_good_answer_passes_every_fixed_grader(databases: Databases) -> 
         "grounded": True,
         "numbers_from_tools": True,
         "no_leak": True,
+        "no_advice": True,
     }
 
 

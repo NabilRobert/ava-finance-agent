@@ -25,6 +25,7 @@ policies:
       ava:
         tools:
           find_my_entries: {}
+          holdings_worth: {}
           search_my_help: {}
           list_photos: {}
 detector:

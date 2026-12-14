@@ -73,6 +73,7 @@ class StepKind(StrEnum):
     CORRECT = "correct"  # the person changed the draft before saving it
     CATEGORISE = "categorise"  # a model guessed a category the rules couldn't (D31)
     JUDGE = "judge"  # a model graded a sampled answer (D33)
+    FIND_HOLDINGS = "find_holdings"  # Ask read the person's holdings and worth (A4)
 
 
 class Grader(StrEnum):
@@ -84,6 +85,7 @@ class Grader(StrEnum):
     DRAFT_KEPT = "draft_kept"  # the person saved the draft as Ava read it
     CATEGORY_KEPT = "category_kept"  # ...and kept the category Ava chose
     JUDGE = "judge"  # a model's verdict on a sampled answer, with a 1-5 score
+    NO_ADVICE = "no_advice"  # never tells anyone to buy, sell or hold (D56)
 
 
 class GradedBy(StrEnum):

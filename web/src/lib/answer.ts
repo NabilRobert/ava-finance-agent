@@ -35,7 +35,8 @@ export type AnswerBlock =
 // The table's column headers in the page's language, for a list of entries with days.
 export type EntryHeader = [entry: string, date: string, amount: string]
 
-const UNFINISHED_CITATION = /\s*\[(?:e(?:n(?:t(?:r(?:y(?::[0-9a-fA-F-]{0,35})?)?)?)?)?)?$/
+const UNFINISHED_CITATION =
+  /\s*\[(?:e(?:n(?:t(?:r(?:y(?::[0-9a-fA-F-]{0,35})?)?)?)?)?|h(?:o(?:l(?:d(?:i(?:n(?:g(?::[0-9a-fA-F-]{0,35})?)?)?)?)?)?)?)?$/
 const LIST_OR_TABLE_LINE = /^\s*(?:[-*+]|\d+[.)]|\|)(?:\s|$)/
 const PAIRED_MARKS = ['**', '~~', '`']
 

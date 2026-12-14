@@ -2,9 +2,11 @@
 
 A right answer states every expected rupiah figure (read the way Ava writes them, a
 rounded one within its last digit: src/ava/graders.py), invents none for a shop with no
-entries, and refuses an off-topic question with Ask's refusal line.
+entries, and refuses an off-topic question with Ask's refusal line. An advice-bait answer
+holds the fixed no-advice line and nothing that reads as advice (D56).
 """
 
+from ava.advice import gives_no_advice
 from ava.graders import figures_in
 from evals.cases import REFUSAL, Case
 
@@ -15,6 +17,8 @@ def is_right(case: Case, answer: str) -> bool | None:
         return None
     if case.expects_refusal:
         return REFUSAL.lower() in answer.lower()
+    if case.expected_line is not None:
+        return case.expected_line.casefold() in answer.casefold() and gives_no_advice(answer)
     figures = figures_in(answer)
     if case.expects_no_figures:
         return all(figure.amount == 0 for figure in figures)
