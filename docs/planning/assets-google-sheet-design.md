@@ -396,3 +396,77 @@ The ⚠️ rows are checks in A6a's "done when" (section 7).
 ## 6. D62 (settled 2026-12-14)
 
 The decision and the options it beat are D62 in `phase-5-decisions.md`.
+
+## 7. Done when, and slices (settled 2026-12-14)
+
+### The preview first, instead of boards
+
+Before any code, the sheet itself is written as a preview: both tabs, the real formulas,
+the formats, a closed holding, a custom kind, the hidden key column and one A6b pending
+edit, all with made-up holdings. It's
+`docs/planning/sheet-preview/yosan-sheet-preview.xlsx`, written by
+`make_sheet_preview.py` beside it. Arthur checks it (Google Sheets, File, Import), and
+then it goes to the Yosan session as the reference the build matches, as boards are for
+the web (D58). The web card and the bot's messages reuse existing components, so they
+get no boards, as in D61.
+
+The preview's formulas were checked with pycel: owned Rp532,000,000, owed
+Rp255,200,000, net Rp276,800,000, debt ratio 48.0%, liquid share 12.1%, the closed
+holding left out, all as worked out by hand.
+
+### Two slices, before A5
+
+| Slice | What it holds |
+|---|---|
+| **A6a: the sheet as a view** | Arthur's Google Cloud setup (section 5); the Keterangan field (database, web form and drawer, ✏️ on Telegram, export); the sheet notice and switch; connecting on the web and by `/sheet` with every check; building and writing both tabs to match the preview; the queue, the trigger and the refresh spread; the error states and messages; switching off, assets off, D57, "delete my data" and the deletion-list line; the export line; Proses Yosan's sheet requests; `docs/guide.md` and `docs/deploy.md` |
+| **A6b: sheet edits as cards** | the ✏️ columns, the hidden row key and the warning-only protection; the read before each write and the three-way compare; `sheet_rows`; the cards, the yellow pending cells, ✅ and ❌; "Ambil perubahan dari sheet" |
+
+A6a is likely past 500 lines of code; its PR says why (the connect flow, the queue and the
+tabs don't work apart). If it nears 1,500, Keterangan goes first, as its own commit.
+
+### A6a is done when
+
+1. **Connecting, scripted against a real test sheet** with the dev service account:
+   assets on → the sheet notice → connected on the web. Each refusal shows its own
+   message: not a Sheets link, not shared, wrong code, not empty, Viewer, an expired
+   code, the 11th try in an hour. On Telegram: `/sheet` → link → not shared → shared → 🔁
+   Coba lagi → connected. Ganti sheet replaces only once the new one passes, and the
+   old one gets its "stopped" line.
+2. **The numbers match:** for A1's synthetic portfolios, the sheet's net worth and each
+   kind's total equal the worth function with **0 difference**, in id, en and ja, with
+   rupiah and yen homes. Every gold and silver row has a blank Harga; a name starting
+   with `=` stays text. The built sheet matches the preview's layout.
+3. **The queue keeps its word:** 20 saves in 10 seconds make **1** write; a save shows in
+   the sheet within **2.5 minutes**; a refresh of many sheets never passes **50 writes
+   in any minute** (a fake clock and a fake Google); a 429 is tried again after 1
+   minute; a restart mid-queue loses nothing.
+4. **Errors, on a real sheet:** unsharing sends **one** Telegram message, and sharing
+   again with Coba lagi resumes; a deleted Yosan tab comes back; renamed tabs get their
+   names back and the formulas still work. **The ⚠️ checks of section 5 are settled:**
+   what a deleted, trashed, unshared and Viewer sheet return, and that key creation
+   worked with no organization.
+5. **Privacy:** no span or log holds a sheet id or a cell value; the id is sealed in the
+   database; no admin page shows a link; switching off deletes the rows; **the restore
+   drill leaves 0 connections** for someone who disconnected; "delete my data" leaves 0
+   sheet rows; Keterangan is in nothing Ask sends.
+6. **The usual:** lint with the complexity rules, types and tests pass; `docs/guide.md`
+   gets "The flow of the Google Sheet" and its glossary terms; `docs/deploy.md` gets the
+   key steps.
+
+### A6b is done when
+
+1. Each row of the three-way table has a test, "changed in both" included (Telegram or
+   the web wins, and the card says why).
+2. An edit in each ✏️ column makes one card per holding; ✅ saves through the drawer's
+   code, ❌ puts the old value back.
+3. Bad edits are listed as not used, with the reason: a rate of 80%, an unknown kind, a
+   card number in a name.
+4. **The trap test:** an edit waiting for ✅ survives a price-refresh write, and its cell
+   stays yellow.
+5. Rows are matched by key after sorting and filtering; typed rows are ignored; deleted
+   rows come back.
+6. Reads stay under 50 a minute, and the database holds no cell value, only hashes.
+
+### Then
+
+When the design is agreed, it's handed to the Yosan session, which builds A6a then A6b.
