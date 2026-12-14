@@ -100,10 +100,13 @@ async def test_deleting_a_kind_takes_it_out_of_a_waiting_draft(databases: Databa
     assert (detail["kind"], detail["custom_kind_id"]) == ("other", None)
 
 
-async def test_picking_a_custom_kind_on_a_draft_in_grams_is_refused(databases: Databases) -> None:
+async def test_picking_a_custom_kind_on_a_draft_in_grams_asks_for_the_amount_again(
+    databases: Databases,
+) -> None:
     async with ava_client(databases.app) as client:
         user_id = await person_with_assets(databases, client)
         kind_id = (await add_kind(client, user_id, name="saham")).json()["kind"]["kind_id"]
         drafted = await _draft(client, user_id, "emas 10 gram")
-        refused = await _change(client, user_id, drafted["draft_id"], custom_kind_id=kind_id)
-    assert (refused.status_code, refused.json()["detail"]) == (422, "unit_not_for_kind")
+        changed = await _change(client, user_id, drafted["draft_id"], custom_kind_id=kind_id)
+    shown = changed.json()
+    assert (shown["unit"], shown["needs"]) == ("IDR", ["amount_minor"])

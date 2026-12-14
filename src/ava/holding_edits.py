@@ -20,10 +20,10 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import RowMapping, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.asset_units import CURRENCY_DIGITS, is_priced
+from ava.asset_units import is_priced, unit_fits
 from ava.content.asset_tables import holding_amounts, holdings
 from ava.gates import Admission
-from ava.holding_confirm import UNIT_OF_KIND, ChangeProblemError, HoldingDraftChange, check_change
+from ava.holding_confirm import ChangeProblemError, HoldingDraftChange, check_change
 from ava.holding_fields import AmountFixFields, HoldingChangeFields
 from ava.holding_kind_choice import CUSTOM_KIND, check_custom_kind, settle_kind
 from ava.metadata.vocabulary import HoldingKind
@@ -59,17 +59,9 @@ async def person_day(connection: AsyncConnection, user_id: uuid.UUID) -> PersonD
 
 
 def check_fits(kind: HoldingKind, unit: str, yearly_rate_bps: int | None, home: str) -> None:
-    """Gold and silver in grams, foreign currency in a listed one other than home, and every
-    other kind a typed value in a listed currency (AS4, AS5). A fetched price already moves,
-    so a priced kind takes no yearly rate (AS21)."""
-    metal = UNIT_OF_KIND.get(kind)
-    if metal is not None:
-        fits = unit == metal
-    elif kind == HoldingKind.FOREIGN_CURRENCY:
-        fits = unit in CURRENCY_DIGITS and unit != home
-    else:
-        fits = unit in CURRENCY_DIGITS
-    if not fits:
+    """The unit fits the kind (`asset_units.unit_fits`), and a priced kind takes no yearly
+    rate, since a fetched price already moves (AS21)."""
+    if not unit_fits(kind, unit, home):
         raise ChangeProblemError("unit_not_for_kind")
     if yearly_rate_bps is not None and is_priced(kind):
         raise ChangeProblemError("rate_on_a_priced_holding")

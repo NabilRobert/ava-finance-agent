@@ -20,7 +20,7 @@ from pydantic import BaseModel
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.asset_units import CURRENCY_DIGITS, GOLD, SILVER, UNITS, is_priced
+from ava.asset_units import CURRENCY_DIGITS, METAL_OF_KIND, UNITS, is_priced, unit_fits
 from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
 from ava.fields import HoldingName
 from ava.gates import Admission, RefusedError
@@ -38,11 +38,10 @@ from ava.metadata.vocabulary import (
     StepKind,
 )
 from ava.owner_scope import scope_to
+from ava.owners import owner_home_currency
 from ava.parsing.sensitive import looks_sensitive
 from ava.recorded import Gate, recorded_request
 from ava.recording import Recorder
-
-UNIT_OF_KIND = {HoldingKind.GOLD: GOLD, HoldingKind.SILVER: SILVER}
 
 
 class HoldingDraftChange(BaseModel):
@@ -104,6 +103,25 @@ async def _locked_draft(
     return dict(row) if row is not None else None
 
 
+def refit_unit(merged: dict[str, Any], home: str) -> dict[str, Any]:
+    """What a kind pick changes when the draft's unit no longer fits the new kind: the kind's
+    own unit (grams for gold and silver, home currency for a money kind left in grams) and
+    no amount, so the card asks for it again. Keeping the amount would misread it:
+    "tabungan 5jt" picked as gold would be 5,000,000 mg, 5 kg of gold."""
+    kind = merged.get("kind")
+    unit = str(merged["unit"])
+    if kind is None or unit_fits(HoldingKind(kind), unit, home):
+        return {}
+    metal = METAL_OF_KIND.get(HoldingKind(kind))
+    if metal is not None:
+        refitted = metal
+    elif unit in CURRENCY_DIGITS:
+        refitted = unit  # foreign currency picked on a home-currency draft: which one is unknown
+    else:
+        refitted = home
+    return {"unit": refitted, "amount_minor": None}
+
+
 async def change_holding_draft(
     engine: AsyncEngine, user_id: uuid.UUID, draft_id: uuid.UUID, change: HoldingDraftChange
 ) -> dict[str, Any] | None:
@@ -115,16 +133,14 @@ async def change_holding_draft(
         earlier: dict[str, Any] = row["changes"] or {}
         sent = change.as_json()
         changes = settle_kind({**earlier, **sent}, sent)
+        home = await owner_home_currency(connection, Admission(None, None, user_id, None))
+        changes.update(refit_unit({**row, **changes}, str(home)))
         merged = {**row, **changes}
         check_change(change, merged)
         if merged.get(CUSTOM_KIND) is not None:
             await check_custom_kind(
                 connection, user_id, merged[CUSTOM_KIND], merged["side"], merged["unit"]
             )
-        picked = changes.get("kind", row["kind"])  # None until the person picks a kind
-        metal_unit = UNIT_OF_KIND.get(HoldingKind(picked)) if picked else None
-        if metal_unit is not None:  # picking gold or silver sets its unit
-            changes["unit"] = metal_unit
         await connection.execute(
             update(holding_drafts)
             .where(holding_drafts.c.draft_id == draft_id)
