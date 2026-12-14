@@ -46,6 +46,15 @@ class BotContext:
     offered_setup: set[int] = field(default_factory=set[int])
 
 
+def keep_newest[Value](kept: dict[str, Value], key: str, value: Value, limit: int) -> None:
+    """Keeps `value` under `key`, then drops the oldest past `limit`: the bot's kept lists
+    (waiting messages, a draft's own categories and kinds, people's kinds) stay bounded.
+    A key kept again holds its place, so "oldest" is the first kept."""
+    kept[key] = value
+    while len(kept) > limit:
+        kept.pop(next(iter(kept)))
+
+
 async def tell_admin_of_newcomer(bot: Bot, who: User, person: Person, context: BotContext) -> None:
     """The first time someone accepts, the admin, and only the admin, hears who it is."""
     if not person.is_new or person.user_id is None or context.admin_telegram_id is None:

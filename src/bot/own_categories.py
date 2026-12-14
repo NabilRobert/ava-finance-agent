@@ -24,7 +24,7 @@ from bot.button_data import DropDraft, NewCategory, PickCategory, PickOwnCategor
 from bot.category_lines import CategoryLines, category_lines_for
 from bot.draft_edits import Saving, changed_draft, saving_of
 from bot.lines import Lines
-from bot.people import BotContext
+from bot.people import BotContext, keep_newest
 
 CATEGORIES_PER_ROW: Final = 3
 MAX_KEPT_DRAFTS: Final = 200  # drafts whose own categories are kept; the oldest go first
@@ -65,19 +65,13 @@ def category_keyboard(
     return InlineKeyboardMarkup(inline_keyboard=[*rows, [new], [drop]])
 
 
-def _keep(context: BotContext, draft_id: str, own: list[str]) -> None:
-    context.category_choices[draft_id] = own
-    while len(context.category_choices) > MAX_KEPT_DRAFTS:
-        context.category_choices.pop(next(iter(context.category_choices)))
-
-
 async def on_categories(
     callback: CallbackQuery, context: BotContext, callback_data: ShowCategories, tapped: Tapped
 ) -> None:
     """🏷️: swaps the draft's buttons for the categories to choose from."""
     lines = replies.lines_for(callback.from_user)
     own = await Categories(context.client).own_names(tapped.user_id, callback_data.direction)
-    _keep(context, str(callback_data.draft_id), own)
+    keep_newest(context.category_choices, str(callback_data.draft_id), own, MAX_KEPT_DRAFTS)
     keyboard = category_keyboard(callback_data, own, lines, category_lines_for(callback.from_user))
     await tapped.shown.edit_reply_markup(reply_markup=keyboard)
     await callback.answer(lines.choose_category)
