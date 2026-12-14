@@ -338,3 +338,57 @@ read) with outcomes and error kinds, as counts. Never a sheet id, name or value.
 
 **No new agreement.** Agreement v5 already names "a spreadsheet in a service they
 connect" as an optional feature (D49); the sheet's own notice is the opt-in.
+
+## 5. Google Cloud setup (settled 2026-12-14; done when A6a starts)
+
+**The key stays a file.** It's never pasted into an env file: Docker Compose's
+`secrets:` gives it read-only to the `ava` service alone, at
+`/run/secrets/google-sheets-key`, and `GOOGLE_SHEETS_KEY_FILE` in that service's
+environment points there. The bot and the web never see it.
+
+**Arthur, on his Mac, signed in to his own Google account (about 10 minutes).** First,
+2-step verification on that account, if it isn't on: it owns the key.
+
+1. **Project:** console.cloud.google.com → the project picker → **New project** → name
+   `yosan-sheets`, Organization **No organization** → **Create**. No billing account:
+   the Sheets API is free.
+2. **The API:** in `yosan-sheets`, **APIs & Services → Library** → "Google Sheets API" →
+   **Enable**. The Drive API stays off.
+3. **The production service account:** **IAM & Admin → Service accounts → Create
+   service account** → name `yosan-sheets` → **Create and continue** → **no roles** (it
+   only gets the sheets people share with it) → **Done**.
+4. **Its key:** the account → **Keys** → **Add key → Create new key → JSON → Create**.
+   A file downloads. If Google says a policy blocks key creation, stop and say so: with
+   no organization it shouldn't, but Google's docs don't say either way.
+5. **The dev service account:** steps 3 and 4 again, named `yosan-sheets-dev`. Its key
+   goes to `~/.config/yosan/google-sheets-dev-key.json`, outside every repo, and the
+   local `.env` gets `GOOGLE_SHEETS_KEY_FILE=` with that path. It's used only with test
+   sheets.
+6. **The production key to the server,** through the server session: it gives one
+   `scp` command into `ops/deploy/secrets/` and a `chmod 600`. The file's contents are
+   never in a chat; only the command is. That folder is gitignored, checked with
+   `git check-ignore`.
+7. **Clean up:** delete the key from Downloads and empty the Bin.
+8. **A reminder** to rotate it in a year.
+
+**Never needed:** an OAuth consent screen, app verification or a Workspace admin. The
+console may suggest them; they're for signing people in, which Yosan doesn't do.
+
+**Rotating:** a new key (step 4) → to the server as in step 6 → restart `ava` → disable
+the old key in the console, wait a day, delete it.
+
+### Checked against Google's docs (2026-12-14)
+
+| Claim | Source | Status |
+|---|---|---|
+| 60 writes and 60 reads a minute per user, 300 per project; no daily cap; free | [Sheets API limits](https://developers.google.com/workspace/sheets/api/limits) | ✅ |
+| On 429, retry with backoff (Google suggests up to 32 or 64 s; the queue waits a minute) | same page | ✅ |
+| A batch counts as one request and applies all or nothing | same page; [batchUpdate](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/batchUpdate) | ✅ |
+| Up to 10 keys per service account; keys never expire unless a policy says so | [Create and delete keys](https://cloud.google.com/iam/docs/keys-create-delete) | ✅ |
+| Avoid keys where possible; keep them apart from code; rotate; disable before deleting | [Key best practices](https://cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys) | ✅. Avoiding a key isn't possible: the server isn't on Google Cloud, so keyless sign-in has nothing to attach to. |
+| Key creation is blocked by default in organizations made after 3 May 2024 | Create and delete keys | ✅ for organizations; ⚠️ not stated for no organization: check at step 4 |
+| 404 is deleted **or** no access; 403 is no write access | [Drive API errors](https://developers.google.com/workspace/drive/api/guides/handle-errors) | ✅ for Drive; ⚠️ Sheets' own error page was gone, so test it in A6a |
+| `drive.file` doesn't reach a sheet shared by email with a service account | [Sheets scopes](https://developers.google.com/workspace/sheets/api/scopes) | ⚠️ not stated for service accounts; `spreadsheets` certainly works, so it's used |
+| Up to 20 million cells in a spreadsheet | [Drive file limits](https://support.google.com/drive/answer/37603) | ✅; 100 holdings × 16 columns is far below |
+
+The ⚠️ rows are checks in A6a's "done when" (section 7).
