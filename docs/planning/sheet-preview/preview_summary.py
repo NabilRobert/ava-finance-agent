@@ -166,7 +166,7 @@ def write_summary(
     _write_net_worth(sheet, owed_total + 2, totals, palette)
     _write_indicators(sheet, owned_total + 2, totals, palette)
     _write_footer(sheet, owned_total + 7, palette)
-    for letter, width in zip("ABCDEFGH", (11, 30, 17, 9, 3, 24, 19, 22), strict=True):
+    for letter, width in zip("ABCDEFGH", (14, 30, 17, 9, 3, 24, 19, 22), strict=True):
         sheet.column_dimensions[letter].width = width
     for page_row in sheet.iter_rows(min_row=1, max_row=3, max_col=8):
         for cell in page_row:
