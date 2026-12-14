@@ -98,13 +98,38 @@ bot sends one message, since someone who only uses Telegram never sees the card
   function (D54), whose totals are the sum of the rounded lines, so a `SUMIF` over the
   rows gives the same number.
 - **Both tabs are rewritten in full at every update,** in one request (section 3). A
-  new language, a new kind or a closed holding is simply right at the next update.
+  new language, a new kind, a new theme or a closed holding is simply right at the next
+  update.
+
+### The look: three templates mixed, in the person's theme
+
+- **The layout** mixes three templates Arthur picked (no charts yet): a financial
+  statement's two side-by-side blocks with dark header bands, light sub-bands and tinted
+  value columns; a budget's big title; and a "financial vision" sheet's coloured step
+  headings. The preview (section 7) shows it.
+- **The colours are the person's theme:** MOT, DUN, DDO or FF4, light mode. The theme
+  lives in each browser today (`web/src/lib/preferences.ts`), so the sheet keeps its own
+  copy: `sheet_connections.theme`, set from the browser's theme when connecting on the
+  web, FF4 (the default) when connecting on Telegram, and changed whenever the person
+  picks a theme on Account. A change rewrites the sheet like any other.
+- **One table, no copies.** `web/scripts/make_themes.py` also writes the sheet's tokens
+  (page, card, sunk, line, ink, muted, brand, ledge, on_brand, on_brand_muted, accent,
+  on_accent) to one file Yosan reads, and a test checks the sheet's colour pairings
+  against WCAG AA, as the web's are.
+- **Yosan's logo, top left,** is the theme's own mark (`favicon-<theme>.svg`), shown with
+  `=IMAGE()` from a PNG on Yosan's web. Google fetches that public picture; nothing about
+  the person is in the request. The Sheets API can't place a floating picture, so a
+  formula is the way.
+- **The spreadsheet's locale** follows the person's language (`in_ID`, `en_US`,
+  `ja_JP`), so numbers and dates read as they expect: Rp1.250.000 in Indonesian.
 
 ### Tab "Aset & Hutang" (en "Assets & Debts", ja "資産と負債")
 
-Row 1 is the header, frozen, with a filter. Then one row per holding: owned first, then
-owed, each by kind and then name. ✏️ marks a column the person may change (see "Edits
-in the sheet" below).
+Rows 1 to 3 are the logo, the title and the update time. Row 4 is the header, in a dark
+band, frozen with the first two columns, with a filter. Then one row per holding, in
+banded rows with the Nilai column tinted: owned first, then owed (its side in the
+accent colour), each by kind and then name; a closed holding is greyed and italic. ✏️
+marks a column the person may change (see "Edits in the sheet" below).
 
 | Col | id | en | ja | From Yosan |
 |---|---|---|---|---|
@@ -138,16 +163,22 @@ setting: editing one asks first.
 
 ### Tab "Ringkasan" (en "Summary", ja "概要")
 
-- **The top:** the title; "Diperbarui oleh Yosan: 14 Des 2026 10:32" in the person's
-  time zone (D43); and "Ubah aset lewat Telegram atau web. Perubahan di sheet perlu ✅
-  dulu. Buat tab sendiri untuk catatan Anda."
-- **Totals:** Dimiliki `=SUMIF('Aset & Hutang'!D:D,"Dimiliki",'Aset & Hutang'!G:G)`;
-  Utang the same; Kekayaan bersih the first minus the second.
-- **By kind:** Jenis, Dimiliki/Utang, Nilai and Porsi (%), one row per kind the person
-  holds, custom kinds included. Nilai is `=SUMIFS(G:G, A:A, kind, D:D, side)`, with the
-  side because Lainnya can be on both. Porsi is the share of its own side's total.
-- **Health indicators,** from the template, as figures only, with no "sehat" or "bahaya"
-  labels or thresholds, since that would be advice (D56):
+- **The top:** the logo; the title; "Diperbarui oleh Yosan: 14 Des 2026 10:32" in the
+  person's time zone (D43); and "Ubah aset lewat Telegram atau web. Perubahan di sheet
+  perlu ✅ dulu."
+- **Two blocks side by side,** as in the statement template:
+  - **ASET** (the brand colour): a LIKUID sub-band (cash, savings, e-wallet, foreign
+    currency), then NON-LIKUID (every other owned kind, custom kinds included), then
+    TOTAL ASET;
+  - **UTANG** (the accent colour): its kinds, then TOTAL UTANG.
+  - Each kind row is Jenis, Nilai and Porsi. Nilai is
+    `=SUMIFS('Aset & Hutang'!G:G, …!A:A, kind, …!D:D, side)`, with the side because
+    Lainnya can be on both; Porsi is the share of its block's total. Only kinds the
+    person holds are listed.
+- **KEKAYAAN BERSIH,** in a dark box under UTANG: TOTAL ASET minus TOTAL UTANG.
+- **Indikator,** under ASET with a coloured heading, from the template, as figures only,
+  with no "sehat" or "bahaya" labels or thresholds, since that would be advice (D56); a
+  small line says "Angka saja, bukan saran.":
   - **Rasio utang terhadap aset:** `=IFERROR(owed/owned, 0)`.
   - **Porsi aset likuid:** cash, savings, e-wallet and foreign currency as a share of
     what's owned. The line names the four kinds; custom kinds are left out, since Yosan
@@ -271,7 +302,7 @@ hours. Past that, more quota can be asked for, free.
 
 | Table | What it holds | Why |
 |---|---|---|
-| `sheet_connections` | the sheet id, **sealed with the person's key** (as files are, `crypto.py`); the two tab ids; the status (connected, lost, paused); when connected, last written and lost; a hash of the last write | to write to the right sheet, and skip a write that changes nothing |
+| `sheet_connections` | the sheet id, **sealed with the person's key** (as files are, `crypto.py`); the two tab ids; the sheet's theme; the status (connected, lost, paused); when connected, last written and lost; a hash of the last write | to write to the right sheet, and skip a write that changes nothing |
 | `sheet_link_codes` | a **hash** of the A1 code, when it expires, how many tries | to check A1 without keeping the code |
 | `sheet_updates` | when the update is due, the tries, the last error kind | the queue |
 | `sheet_rows` (A6b) | each row key, its holding, and a **keyed hash** of each ✏️ value last written | the three-way compare only needs "equal or not", so no names or amounts are copied |
@@ -401,11 +432,12 @@ The decision and the options it beat are D62 in `phase-5-decisions.md`.
 
 ### The preview first, instead of boards
 
-Before any code, the sheet itself is written as a preview: both tabs, the real formulas,
-the formats, a closed holding, a custom kind, the hidden key column and one A6b pending
-edit, all with made-up holdings. It's
-`docs/planning/sheet-preview/yosan-sheet-preview.xlsx`, written by
-`make_sheet_preview.py` beside it. Arthur checks it (Google Sheets, File, Import), and
+Before any code, the sheet itself is written as a preview: both tabs in the look above,
+the logo, the real formulas, the formats, a closed holding, a custom kind, the hidden key
+column and one A6b pending edit, all with made-up holdings. It's
+`docs/planning/sheet-preview/yosan-sheet-preview.xlsx` (FF4), written by
+`make_sheet_preview.py` beside it, which reads the colours from the web's theme table and
+writes any of the four themes (`make_sheet_preview.py mot`); only FF4's is kept. Arthur checks it (Google Sheets, File, Import), and
 then it goes to the Yosan session as the reference the build matches, as boards are for
 the web (D58). The web card and the bot's messages reuse existing components, so they
 get no boards, as in D61.

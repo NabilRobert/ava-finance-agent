@@ -3,37 +3,51 @@
 It stands in for design boards (D58): the build is checked against this file, and section 2
 of `docs/planning/assets-google-sheet-design.md` says what each column holds. Everything in it
 is synthetic. Open the .xlsx in Google Sheets (File, Import) to see it as a person would.
+The look is in `preview_style.py`, the Ringkasan tab in `preview_summary.py`.
 
 Run it from the repo root with:
-    uv run --no-project --with openpyxl python docs/planning/sheet-preview/make_sheet_preview.py
+    uv run --no-project --with openpyxl --with resvg-py \\
+        python docs/planning/sheet-preview/make_sheet_preview.py [mot|dun|ddo|ff4]
+
+The theme is the person's (design, section 2); FF4, the default, writes
+`yosan-sheet-preview.xlsx`, the one kept in the repo, and the others add their name.
 
 What an .xlsx can't show: Google's "warning only" protection on the columns Yosan works out
-(the preview notes it in the header's comment instead).
+(the header's comment says so instead), and the logo as `=IMAGE()`, which needs Yosan's web.
 """
 
+import sys
 from datetime import date
 from pathlib import Path
 from typing import NamedTuple
 
 from openpyxl import Workbook
 from openpyxl.comments import Comment
-from openpyxl.styles import Font, PatternFill
+from openpyxl.styles import Alignment
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.worksheet import Worksheet
+from preview_style import (
+    DEFAULT_THEME,
+    PENDING,
+    Palette,
+    band,
+    fill,
+    grid,
+    load_palette,
+    text,
+    write_title,
+)
+from preview_summary import write_summary
 
-OUTPUT = Path(__file__).with_name("yosan-sheet-preview.xlsx")
-HOLDINGS_TAB = "Aset & Hutang"
-SUMMARY_TAB = "Ringkasan"
+FOLDER = Path(__file__).parent
 OWNED = "Dimiliki"
 OWED = "Utang"
+HEADER_ROW = 4  # rows 1 to 3 are the logo, the title and the update time
 RUPIAH = '"Rp"#,##0'
-PERCENT = "0.0%"
 DAY = "d mmm yyyy"
-HEADER_FILL = PatternFill("solid", fgColor="DDE6F0")
-PENDING_FILL = PatternFill("solid", fgColor="FFF2A8")
 PRICE_DAY = date(2026, 12, 14)
-# The cash-like kinds counted as liquid (section 2); custom kinds are left out.
-LIQUID_KINDS = ("Uang tunai", "Tabungan", "Dompet digital", "Mata uang asing")
+VALUE_COLUMN = 7  # Nilai, tinted like the statement's value columns
+RATE_COLUMN = 10
 
 # (header, is editable by the person in A6b); ✏️ marks the editable ones.
 COLUMNS = (
@@ -43,6 +57,7 @@ COLUMNS = (
     ("Tanggal beli", True), ("Ditambahkan", False), ("Ditutup", True),
     ("Catatan Yosan", False), ("kunci", False),
 )  # fmt: skip
+WIDTHS = (17, 21, 26, 15, 15, 8, 17, 10, 14, 15, 16, 14, 14, 14, 22, 6)
 AMOUNT_FORMATS = {"IDR": "#,##0", "USD": '"USD "#,##0.00', "gram": '#,##0.### "g"'}
 
 
@@ -101,143 +116,91 @@ def _formats(row: Row) -> list[str | None]:
     ]  # fmt: skip
 
 
-def _write_header(sheet: Worksheet) -> None:
+def _write_header(sheet: Worksheet, palette: Palette) -> None:
+    sheet.row_dimensions[HEADER_ROW].height = 26
     for column, (title, is_editable) in enumerate(COLUMNS, start=1):
-        cell = sheet.cell(row=1, column=column, value=f"✏️ {title}" if is_editable else title)
-        cell.font = Font(bold=True)
-        cell.fill = HEADER_FILL
+        label = f"✏️ {title}" if is_editable else title
+        cell = sheet.cell(row=HEADER_ROW, column=column, value=label.upper())
+        band(cell, palette.ledge if is_editable else palette.brand, palette.on_brand, size=9)
         if not is_editable:
-            cell.comment = Comment(
-                "Dihitung Yosan; di Google dilindungi (peringatan saja).", "Yosan"
-            )
-    sheet.freeze_panes = "A2"
+            note = "Dihitung Yosan; di Google dilindungi (peringatan saja)."
+            cell.comment = Comment(note, "Yosan")
+    sheet.freeze_panes = sheet.cell(row=HEADER_ROW + 1, column=3)
+
+
+def _style_row(sheet: Worksheet, sheet_row: int, row: Row, palette: Palette) -> None:
+    """Banded rows; Nilai tinted; owed in the accent; a closed holding greyed out."""
+    background = palette.card if sheet_row % 2 else palette.sunk
+    colour = palette.muted if row.closed_on else palette.ink
+    for column in range(1, len(COLUMNS) + 1):
+        cell = sheet.cell(row=sheet_row, column=column)
+        cell.fill = fill(palette.on_brand_muted if column == VALUE_COLUMN else background)
+        cell.font = text(colour, italic=row.closed_on is not None, bold=column == VALUE_COLUMN)
+        cell.border = grid(palette)
+    if row.side == OWED:
+        sheet.cell(row=sheet_row, column=4).font = text(palette.accent, bold=True)
 
 
 def _show_pending_edit(sheet: Worksheet) -> None:
     """A6b: a rate typed in the sheet, waiting for ✅ on Telegram, kept as typed and yellow."""
-    land_row = 2 + next(index for index, row in enumerate(ROWS) if row.name == "Tanah Bogor")
-    cell = sheet.cell(row=land_row, column=10, value=0.10)
-    cell.fill = PENDING_FILL
+    index = next(index for index, row in enumerate(ROWS) if row.name == "Tanah Bogor")
+    cell = sheet.cell(row=HEADER_ROW + 1 + index, column=RATE_COLUMN, value=0.10)
+    cell.fill = fill(PENDING)
     cell.comment = Comment("menunggu ✅ di Telegram (8% → 10%)", "Yosan")
 
 
-def write_holdings(sheet: Worksheet) -> None:
-    _write_header(sheet)
-    for index, row in enumerate(ROWS, start=2):
-        for column, (value, number_format) in enumerate(
-            zip(_cells(row, f"h{index - 1}"), _formats(row), strict=True), start=1
-        ):
-            cell = sheet.cell(row=index, column=column, value=value)
+def _add_kind_dropdown(sheet: Worksheet, last_row: int) -> None:
+    kinds = list(dict.fromkeys(row.kind for row in ROWS))
+    dropdown = DataValidation(type="list", formula1='"' + ",".join(kinds) + '"')
+    sheet.add_data_validation(dropdown)
+    dropdown.add(f"A{HEADER_ROW + 1}:A{last_row}")
+
+
+def _fill_rows(sheet: Worksheet, palette: Palette) -> None:
+    for sheet_row, row in enumerate(ROWS, start=HEADER_ROW + 1):
+        _style_row(sheet, sheet_row, row, palette)
+        values = zip(_cells(row, f"h{sheet_row - HEADER_ROW}"), _formats(row), strict=True)
+        for column, (value, number_format) in enumerate(values, start=1):
+            cell = sheet.cell(row=sheet_row, column=column, value=value)
             if number_format and value is not None:
                 cell.number_format = number_format
+            cell.alignment = Alignment(vertical="center", indent=1 if column <= 3 else 0)
+
+
+def write_holdings(sheet: Worksheet, theme: str) -> None:
+    palette = load_palette(theme)
+    write_title(sheet, theme, "Aset & Hutang", "Diperbarui oleh Yosan: 14 Des 2026 10:32 WIB")
+    _write_header(sheet, palette)
+    _fill_rows(sheet, palette)
+    last_row = HEADER_ROW + len(ROWS)
     _show_pending_edit(sheet)
-    kinds = DataValidation(type="list", formula1='"' + ",".join(_kinds_in_use()) + '"')
-    sheet.add_data_validation(kinds)
-    kinds.add(f"A2:A{len(ROWS) + 1}")
-    sheet.auto_filter.ref = f"A1:P{len(ROWS) + 1}"
+    _add_kind_dropdown(sheet, last_row)
+    sheet.auto_filter.ref = f"A{HEADER_ROW}:P{last_row}"
+    for column, width in enumerate(WIDTHS, start=1):
+        sheet.column_dimensions[sheet.cell(row=1, column=column).column_letter].width = width
     sheet.column_dimensions["P"].hidden = True
-    for letter, width in zip("ABCDEFGHIJKLMNO", (16, 20, 26, 14, 14, 8, 16, 10, 13, 13, 15, 13,
-                                                 13, 13, 22), strict=True):  # fmt: skip
-        sheet.column_dimensions[letter].width = width
+    for page_row in sheet.iter_rows(min_row=1, max_row=3, max_col=len(COLUMNS)):
+        for cell in page_row:
+            cell.fill = fill(palette.page)
 
 
-def _kinds_in_use() -> list[str]:
-    seen: list[str] = []
-    for row in ROWS:
-        if row.kind not in seen:
-            seen.append(row.kind)
-    return seen
-
-
-def _sum_of(side: str) -> str:
-    return f"=SUMIF('{HOLDINGS_TAB}'!D:D,\"{side}\",'{HOLDINGS_TAB}'!G:G)"
-
-
-def _kind_total(kind_cell: str, side_cell: str) -> str:
-    tab = f"'{HOLDINGS_TAB}'"
-    return f"=SUMIFS({tab}!G:G,{tab}!A:A,{kind_cell},{tab}!D:D,{side_cell})"
-
-
-def _write_totals(sheet: Worksheet) -> None:
-    sheet["A1"] = "Ringkasan Kekayaan Bersih"
-    sheet["A1"].font = Font(bold=True, size=14)
-    sheet["A2"] = "Diperbarui oleh Yosan: 14 Des 2026 10:32 WIB"
-    sheet["A3"] = (
-        "Ubah aset lewat Telegram atau web. Perubahan di sheet perlu ✅ dulu. "
-        "Buat tab sendiri untuk catatan Anda."
-    )
-    for row, (label, formula) in enumerate(
-        ((OWNED, _sum_of(OWNED)), (OWED, _sum_of(OWED)), ("Kekayaan bersih", "=B5-B6")), start=5
-    ):
-        sheet.cell(row=row, column=1, value=label).font = Font(bold=True)
-        sheet.cell(row=row, column=2, value=formula).number_format = RUPIAH
-
-
-def _sides_in_use() -> list[tuple[str, str]]:
-    pairs: list[tuple[str, str]] = []
-    for row in ROWS:
-        if row.value is not None and (row.kind, row.side) not in pairs:
-            pairs.append((row.kind, row.side))
-    return pairs
-
-
-def _write_by_kind(sheet: Worksheet, first_row: int) -> int:
-    for column, title in enumerate(("Jenis", "Dimiliki/Utang", "Nilai (Rp)", "Porsi (%)"), 1):
-        cell = sheet.cell(row=first_row, column=column, value=title)
-        cell.font = Font(bold=True)
-        cell.fill = HEADER_FILL
-    row = first_row
-    for row, (kind, side) in enumerate(_sides_in_use(), start=first_row + 1):
-        side_total = "$B$5" if side == OWNED else "$B$6"
-        sheet.cell(row=row, column=1, value=kind)
-        sheet.cell(row=row, column=2, value=side)
-        sheet.cell(
-            row=row, column=3, value=_kind_total(f"A{row}", f"B{row}")
-        ).number_format = RUPIAH
-        sheet.cell(
-            row=row, column=4, value=f"=IFERROR(C{row}/{side_total},0)"
-        ).number_format = PERCENT
-    return row
-
-
-def _liquid_share() -> str:
-    tab = f"'{HOLDINGS_TAB}'"
-    parts = [f'SUMIFS({tab}!G:G,{tab}!A:A,"{kind}",{tab}!D:D,"{OWNED}")' for kind in LIQUID_KINDS]
-    return f"=IFERROR(({'+'.join(parts)})/B5,0)"
-
-
-def _write_indicators_and_footer(sheet: Worksheet, first_row: int) -> None:
-    sheet.cell(row=first_row, column=1, value="Indikator").font = Font(bold=True)
-    ratio = sheet.cell(row=first_row + 1, column=2, value="=IFERROR(B6/B5,0)")
-    sheet.cell(row=first_row + 1, column=1, value="Rasio utang terhadap aset")
-    ratio.number_format = PERCENT
-    sheet.cell(
-        row=first_row + 2, column=1, value="Porsi aset likuid (" + ", ".join(LIQUID_KINDS) + ")"
-    )
-    sheet.cell(row=first_row + 2, column=2, value=_liquid_share()).number_format = PERCENT
-    credit = sheet.cell(row=first_row + 4, column=1, value="Harga emas & perak: goldprice.dev")
-    credit.hyperlink = "https://goldprice.dev"
-    sheet.cell(row=first_row + 5, column=1, value="Kurs: Frankfurter")
-
-
-def write_summary(sheet: Worksheet) -> None:
-    _write_totals(sheet)
-    last_kind_row = _write_by_kind(sheet, first_row=9)
-    _write_indicators_and_footer(sheet, first_row=last_kind_row + 2)
-    sheet.column_dimensions["A"].width = 58
-    sheet.column_dimensions["B"].width = 18
-    sheet.column_dimensions["C"].width = 18
+def _kinds_with_value(side: str) -> list[str]:
+    rows = (row for row in ROWS if row.side == side and row.value is not None)
+    return list(dict.fromkeys(row.kind for row in rows))
 
 
 def main() -> None:
+    theme = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_THEME
     workbook = Workbook()
     summary = workbook.active
     assert summary is not None
-    summary.title = SUMMARY_TAB
-    write_summary(summary)
-    write_holdings(workbook.create_sheet(HOLDINGS_TAB))
-    workbook.save(OUTPUT)
-    print(f"wrote {OUTPUT}")
+    summary.title = "Ringkasan"
+    write_summary(summary, theme, _kinds_with_value(OWNED), _kinds_with_value(OWED))
+    write_holdings(workbook.create_sheet("Aset & Hutang"), theme)
+    suffix = "" if theme == DEFAULT_THEME else f"-{theme}"
+    output = FOLDER / f"yosan-sheet-preview{suffix}.xlsx"
+    workbook.save(output)
+    print(f"wrote {output}")
 
 
 if __name__ == "__main__":
