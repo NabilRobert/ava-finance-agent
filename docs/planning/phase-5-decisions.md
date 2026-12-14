@@ -1930,3 +1930,41 @@ the web and the summary all share.
   new category starts empty until corrected by hand);
 - making the built-ins editable too (Ask, the summary and the pipeline would lose
   their fixed reference points).
+
+## D61: People add their own asset kinds beside the fixed ones (amends AS2) (settled 2026-12-14)
+
+**Context:** people asked for kinds of their own for holdings (Saham, Reksa dana,
+Kripto, Deposito). A holding's kind comes from a fixed list of 11 (AS2), which the
+holding words, the bot's buttons, the web, Ask and the export share. Custom entry
+categories (D60) already set how a person's own list sits beside a fixed one.
+
+**Decision:**
+- **Beside the fixed kinds, never instead.** The 11 kinds stay. Gold, silver and
+  foreign currency keep their fetched prices. A person adds their own kinds, each for
+  owned or owed, with a colour and an icon from the app's set, up to 20. A holding of a
+  custom kind is valued by hand like property, so worth (D54) doesn't change: it is
+  stored as kind `other` with a link to the custom kind.
+- **Names as in D60.** Each word is capitalised, spaces are tidied and names are
+  compared ignoring case. A fixed kind's name, in id, en or ja, can't be taken.
+- **Made on the web, or while filing.** Account's assets section lists them to add,
+  rename, recolour and delete. The Add sheet's and the drawer's kind pickers and the
+  bot's kind buttons end with the person's own kinds and "+ New kind".
+- **Deleting asks where its holdings go,** Lainnya picked first, and moves them in the
+  same change.
+- **Guessing includes them.** A custom kind's name found in a holding message picks it,
+  as the holding words pick a fixed kind; nothing new goes to a model.
+- **Shown wherever a kind is:** the breakdown by kind, the bot's `/aset` lines, Ask's
+  holdings and totals, and the export.
+- **Removed with the assets.** The D57 delete steps, switching off with delete, and
+  deleting the person remove them. The opt-in notice is unchanged: custom kinds are
+  assets data kept for the same use, not a new use (D49).
+- **Built from the existing look.** The new pieces reuse D60's category manager and
+  pickers through props, so no new boards are drawn (an exception to D58).
+
+**Considered:**
+- goal groups on top of the fixed kinds (Dana darurat, Pensiun), or both groups and
+  kinds (a second list to manage; kinds were asked for first);
+- the web only in the first slice (the bot and Ask would show a custom kind as "other");
+- drawing boards first (the controls are D60's, placed in assets);
+- a custom kind with its own fetched price (needs a price source per kind; a person's
+  saham or kripto is valued by hand for now).
