@@ -48,6 +48,8 @@ DAY = "d mmm yyyy"
 PRICE_DAY = date(2026, 12, 14)
 VALUE_COLUMN = 7  # Nilai, tinted like the statement's value columns
 RATE_COLUMN = 10
+# Free text wraps so nothing is cut off: Jenis, Nama, Keterangan, Catatan Yosan.
+TEXT_COLUMNS = (1, 2, 3, 15)
 
 # (header, is editable by the person in A6b); ✏️ marks the editable ones.
 COLUMNS = (
@@ -95,7 +97,8 @@ ROWS = (
     Row("Mata uang asing", "Dolar tunai", "sisa liburan", OWNED, 1_000, "USD", 16_250_000,
         price=16_250),
     Row("Emas", "Emas batangan", "10 g, di brankas", OWNED, 10, "gram", 16_500_000),
-    Row("Properti", "Tanah Bogor", "200 m², warisan", OWNED, 420_000_000, "IDR", 420_000_000,
+    Row("Properti", "Tanah Bogor", "200 m², warisan dari orang tua, dekat jalan raya", OWNED,
+        420_000_000, "IDR", 420_000_000,
         rate=0.08, bought_for=300_000_000, bought_on=date(2020, 3, 1),
         note="perkiraan (+8%/thn)"),
     Row("Kendaraan", "Motor", "dipakai harian", OWNED, 18_000_000, "IDR", 18_000_000,
@@ -173,7 +176,8 @@ def _fill_rows(sheet: Worksheet, palette: Palette) -> None:
             cell = sheet.cell(row=sheet_row, column=column, value=value)
             if number_format and value is not None:
                 cell.number_format = number_format
-            cell.alignment = Alignment(vertical="center", indent=1 if column <= 3 else 0)
+            is_text = column in TEXT_COLUMNS
+            cell.alignment = Alignment(vertical="center", wrap_text=is_text, indent=int(is_text))
 
 
 def write_holdings(sheet: Worksheet, theme: str) -> None:

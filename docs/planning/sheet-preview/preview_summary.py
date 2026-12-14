@@ -53,7 +53,7 @@ def _write_sub_band(sheet: Worksheet, row: int, left: int, label: str, palette: 
 def _write_kind_row(sheet: Worksheet, row: int, block: Block, kind: str, palette: Palette) -> None:
     name = sheet.cell(row=row, column=block.left, value=kind)
     name.font = text(palette.ink)
-    name.alignment = Alignment(indent=1)
+    name.alignment = Alignment(indent=1, vertical="center", wrap_text=True)
     value = sheet.cell(row=row, column=block.left + 1)
     value.value = _kind_total(name.coordinate, block.side)
     share = sheet.cell(row=row, column=block.left + 2)

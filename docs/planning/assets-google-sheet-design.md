@@ -120,6 +120,8 @@ bot sends one message, since someone who only uses Telegram never sees the card
   `=IMAGE()` from a PNG on Yosan's web. Google fetches that public picture; nothing about
   the person is in the request. The Sheets API can't place a floating picture, so a
   formula is the way.
+- **Nothing is cut off:** headers and free text (kind names, names, descriptions,
+  Yosan's notes) wrap, and their rows grow to fit.
 - **The spreadsheet's locale** follows the person's language (`in_ID`, `en_US`,
   `ja_JP`), so numbers and dates read as they expect: Rp1.250.000 in Indonesian.
 
