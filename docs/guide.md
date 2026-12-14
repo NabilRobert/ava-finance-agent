@@ -1154,9 +1154,9 @@ flowchart LR
 1. **Making one.** `POST /v1/people/{id}/holdings/kinds` (`src/ava/api_holding_kinds.py:
    add`, behind the people gates and the assets switch) calls
    `src/ava/custom_holding_kinds.py: add_kind`. The name is tidied like a category's
-   (`category_names.py: tidy_name`) and refused when it's a fixed kind's in id, en, ja
-   or the web's labels (`holding_kind_names.py: TAKEN_KIND_NAMES`), another of theirs,
-   or holds a card number. The look comes from `COLOURS` and `KIND_ICONS`; left out, it
+   (`category_names.py: tidy_name`) and refused when it's a fixed kind's in id, en or ja
+   (`holding_kind_names.py: TAKEN_KIND_NAMES`; the bot and the web use the same words),
+   another of theirs, or holds a card number. The look comes from `COLOURS` and `KIND_ICONS`; left out, it
    is the next colour and the tag. `GET` lists the fixed kinds by side, theirs with a
    `holding_count`, and the choices.
 2. **A holding of one.** The Add form and the drawer send `custom_kind_id`
@@ -1350,7 +1350,8 @@ flowchart LR
 - **Change the limit, colours or icons of people's own asset kinds:** `MAX_CUSTOM_KINDS`
   and `KIND_ICONS` in `src/ava/custom_holding_kinds.py` (colours are the categories'
   `COLOURS`); the web reads them from `GET /api/assets/kinds`. A new fixed kind's name in
-  any language goes in `src/ava/holding_kind_names.py`, so a custom kind can't take it.
+  any language goes in `src/ava/holding_kind_names.py` and, word for word, in the web's
+  `assets.kinds` (`tests/test_holding_kind_names.py` checks), so a custom kind can't take it.
   What the bot says is `src/bot/kind_lines.py`.
 - **Teach the holding parser a word:** add it to the right list in
   `src/ava/parsing/holding_words.py`, add a labelled line to
