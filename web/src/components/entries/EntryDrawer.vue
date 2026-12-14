@@ -3,7 +3,7 @@
 // deleting it (asked once more in the inline confirm box, since it can't be undone). A
 // 440px panel from the right on a desktop, a sheet from 94px down on a phone (D32; board
 // EntryDrawer).
-import { Check, Trash2, X } from 'lucide-vue-next'
+import { Check, Trash2 } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dayAndTime } from '@/lib/month'
@@ -14,6 +14,7 @@ import { amountFromInput } from '@/lib/money'
 import type { Entry } from '@/lib/types'
 import BusyLabel from '@/components/BusyLabel.vue'
 import ConfirmBox from '@/components/ConfirmBox.vue'
+import DrawerHead from '@/components/DrawerHead.vue'
 import OverlayPanel from '@/components/OverlayPanel.vue'
 import ReceiptRows from '@/components/receipts/ReceiptRows.vue'
 import EntryFields from './EntryFields.vue'
@@ -61,33 +62,17 @@ async function remove(): Promise<void> {
 <template>
   <OverlayPanel :label="$t('edit.open', { name: entry.transaction_name })" @close="emit('close')">
     <form class="relative flex min-h-full flex-col gap-4 p-5 md:p-6" @submit.prevent="save">
-      <span
-        class="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-sm bg-(--other) md:hidden"
-        aria-hidden="true"
-      />
-      <div class="flex items-start gap-3">
-        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span class="kicker text-plum-ink!">{{ $t('edit.kicker') }}</span>
-          <h2 class="m-0 truncate text-2xl leading-tight">{{ entry.transaction_name }}</h2>
-          <span v-if="entry.saved_at || entry.edited_at" class="text-[13px] text-muted" data-test="entry-times">
-            <template v-if="entry.saved_at">{{
-              $t('edit.savedAt', { when: dayAndTime(entry.saved_at, locale) })
-            }}</template>
-            <template v-if="entry.saved_at && entry.edited_at"> · </template>
-            <template v-if="entry.edited_at">{{
-              $t('edit.editedAt', { when: dayAndTime(entry.edited_at, locale) })
-            }}</template>
-          </span>
-        </div>
-        <button
-          type="button"
-          class="grid size-11 shrink-0 place-items-center rounded-full bg-sunk text-ink"
-          :aria-label="$t('edit.close')"
-          @click="emit('close')"
-        >
-          <X class="size-5" aria-hidden="true" />
-        </button>
-      </div>
+      <DrawerHead :kicker="$t('edit.kicker')" :title="entry.transaction_name" @close="emit('close')">
+        <span v-if="entry.saved_at || entry.edited_at" class="text-[13px] text-muted" data-test="entry-times">
+          <template v-if="entry.saved_at">{{
+            $t('edit.savedAt', { when: dayAndTime(entry.saved_at, locale) })
+          }}</template>
+          <template v-if="entry.saved_at && entry.edited_at"> · </template>
+          <template v-if="entry.edited_at">{{
+            $t('edit.editedAt', { when: dayAndTime(entry.edited_at, locale) })
+          }}</template>
+        </span>
+      </DrawerHead>
       <EntryFields v-model="edited" :currency="entry.currency" />
       <ReceiptRows :entry="entry" :business-id="businessId" @view="emit('view', $event)" @changed="emit('changed')" />
       <ProblemNote v-if="problem" :text="problem" />

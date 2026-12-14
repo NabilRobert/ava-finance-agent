@@ -15,7 +15,7 @@ const assetKinds: typeof assetKindsId = {
       sensitive_number: 'That name looks like an account or card number. Use another, e.g. “Stocks”.',
       unknown_colour: 'That colour isn’t one of Yosan’s.',
       unknown_icon: 'That icon isn’t one of Yosan’s.',
-      too_many_kinds: 'You have the most kinds there can be.',
+      too_many: 'You have the most kinds there can be.',
       move_to_not_fitting: 'Its holdings can’t move there. Pick another kind on the same side.',
       kind_not_for_side: 'That kind is for the other side. Pick one for this side.',
       unknown_kind: 'That kind is gone. Pick another.',

@@ -30,23 +30,17 @@ from bot.asset_lines import asset_lines_for
 from bot.cell import sendable
 from bot.kind_lines import KindLines, kind_lines_for
 from bot.known_kinds import MAX_KEPT_PEOPLE, KnownKinds
-from bot.people import BotContext
+from bot.people import BotContext, keep_newest
 
 MAX_KEPT_DRAFTS: Final = 200  # drafts whose own kinds are kept; the oldest go first
 # Yosan's refusals of a new kind's name, and what the bot then says.
-REFUSAL_LINES: Final = {"too_many_kinds": "too_many", "name_is_fixed": "is_fixed"}
+REFUSAL_LINES: Final = {"too_many": "too_many", "name_is_fixed": "is_fixed"}
 # Yosan's refusals of a kind for a draft (src/ava/holding_kind_choice.py).
 NOT_FITTING: Final = ("unit_not_for_kind", "kind_not_for_side", "unknown_kind")
 
 
 class NamingKind(StatesGroup):
     name = State()  # waiting for a new kind's name
-
-
-def _keep[Value](kept: dict[str, Value], key: str, value: Value, limit: int) -> None:
-    kept[key] = value
-    while len(kept) > limit:
-        kept.pop(next(iter(kept)))
 
 
 async def kinds_for_reading(context: BotContext, user_id: str) -> OwnKinds:
@@ -58,7 +52,7 @@ async def kinds_for_reading(context: BotContext, user_id: str) -> OwnKinds:
     listed = await Holdings(context.client).kinds(user_id)
     custom: list[dict[str, Any]] = listed.get("custom", [])
     kinds = tuple((str(each["name"]), HoldingSide(each["side"])) for each in custom)
-    _keep(context.own_kinds, user_id, KnownKinds(now, kinds), MAX_KEPT_PEOPLE)
+    keep_newest(context.own_kinds, user_id, KnownKinds(now, kinds), MAX_KEPT_PEOPLE)
     return kinds
 
 
@@ -73,7 +67,7 @@ async def on_show_kinds(
     """🏷️: swaps the card's buttons for the kinds to pick from."""
     own = await _own_of_side(context, tapped.user_id, callback_data.side)
     kept = [str(each["kind_id"]) for each in own]
-    _keep(context.kind_choices, str(callback_data.draft_id), kept, MAX_KEPT_DRAFTS)
+    keep_newest(context.kind_choices, str(callback_data.draft_id), kept, MAX_KEPT_DRAFTS)
     new_button = kind_lines_for(callback.from_user).new_button
     names = [str(each["name"]) for each in own]
     keyboard = kind_buttons(callback_data, names, asset_lines_for(callback.from_user), new_button)

@@ -8,7 +8,8 @@
   fixed kind of its side, or another of the person's kinds of its side. Drafts naming it
   lose it and go back to Other.
 - Colours and icons come from the sets the web draws with; the web reads them from GET
-  /v1/people/{id}/holdings/kinds, so the two can't drift.
+  /v1/people/{id}/holdings/kinds, so the two can't drift. The name and look rules are the
+  categories' too (src/ava/own_lists.py).
 
 The caller scopes the connection to the person (row-level security); every query also
 filters by the person. How a holding takes a kind is in src/ava/holding_kind_choice.py.
@@ -23,12 +24,11 @@ from sqlalchemy import RowMapping, delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.category_names import tidy_name
+from ava.change_problems import ChangeProblemError
 from ava.content.asset_tables import MAX_KIND_NAME_CHARS, custom_holding_kinds, holdings
-from ava.custom_categories import COLOURS
 from ava.holding_kind_names import TAKEN_KIND_NAMES, unpriced_kinds_for
-from ava.holding_problems import ChangeProblemError
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
-from ava.parsing.sensitive import looks_sensitive
+from ava.own_lists import COLOURS, check_look, check_name
 
 MAX_CUSTOM_KINDS: Final = 20  # per person (D61)
 DEFAULT_KIND_ICON: Final = "tag"
@@ -116,12 +116,7 @@ async def count_holdings_of(
 
 
 async def _check_name(connection: AsyncConnection, user_id: uuid.UUID, name: str) -> None:
-    if not name or len(name) > MAX_KIND_NAME_CHARS:
-        raise ChangeProblemError("bad_name")
-    if looks_sensitive(name):
-        raise ChangeProblemError("sensitive_number")  # a card or account number
-    if name.casefold() in TAKEN_KIND_NAMES:
-        raise ChangeProblemError("name_is_fixed")
+    check_name(name, MAX_KIND_NAME_CHARS, TAKEN_KIND_NAMES)
     taken = await connection.scalar(
         select(func.count())
         .select_from(custom_holding_kinds)
@@ -129,13 +124,6 @@ async def _check_name(connection: AsyncConnection, user_id: uuid.UUID, name: str
     )
     if taken:
         raise ChangeProblemError("name_taken")
-
-
-def _check_look(colour: str, icon: str) -> None:
-    if colour not in COLOURS:
-        raise ChangeProblemError("unknown_colour")
-    if icon not in KIND_ICONS:
-        raise ChangeProblemError("unknown_icon")
 
 
 async def add_kind(connection: AsyncConnection, user_id: uuid.UUID, new: NewKind) -> RowMapping:
@@ -148,11 +136,11 @@ async def add_kind(connection: AsyncConnection, user_id: uuid.UUID, new: NewKind
         or 0
     )
     if count >= MAX_CUSTOM_KINDS:
-        raise ChangeProblemError("too_many_kinds")
+        raise ChangeProblemError("too_many")
     # Made in a hurry (the bot's "+ Jenis baru"): the next colour in turn and the tag.
     colour = new.colour or COLOURS[count % len(COLOURS)]
     icon = new.icon or DEFAULT_KIND_ICON
-    _check_look(colour, icon)
+    check_look(colour, icon, KIND_ICONS)
     added = await connection.execute(
         custom_holding_kinds.insert()
         .values(
@@ -191,7 +179,7 @@ async def change_kind(
     if name.lower() != row["name"].lower():
         await _check_name(connection, user_id, name)
     colour, icon = changes.colour or row["colour"], changes.icon or row["icon"]
-    _check_look(colour, icon)
+    check_look(colour, icon, KIND_ICONS)
     changed = await connection.execute(
         update(custom_holding_kinds)
         .where(custom_holding_kinds.c.kind_id == kind_id)

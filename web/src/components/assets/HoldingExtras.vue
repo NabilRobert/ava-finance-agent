@@ -12,7 +12,7 @@ import FieldProblem from '@/components/FieldProblem.vue'
 import PickerMenu from '@/components/PickerMenu.vue'
 
 // errors: each field's message, already in words.
-const props = defineProps<{ kind: string; errors: FieldErrors; disabled?: boolean }>()
+const props = defineProps<{ kind: string; errors: FieldErrors }>()
 const extras = defineModel<ExtrasForm>({ required: true })
 const currencies = CURRENCY_UNITS.map((unit) => ({ value: unit.code, label: unit.code }))
 const isPriced = computed(() => isPricedKind(props.kind))
@@ -26,7 +26,6 @@ const isPriced = computed(() => isPricedKind(props.kind))
       :label="$t('assets.form.purchasePrice')"
       :unit="extras.purchaseCurrency"
       :problem="errors.purchasePrice"
-      :disabled="disabled"
       data-test="purchase-price"
     />
     <div class="flex min-w-0 flex-col gap-1.5">
@@ -39,7 +38,7 @@ const isPriced = computed(() => isPricedKind(props.kind))
     </div>
     <label class="flex min-w-0 flex-col gap-1.5">
       <span class="field-label">{{ $t('assets.form.purchaseOn') }}</span>
-      <input v-model="extras.purchaseOn" type="date" class="field h-[46px] min-w-0 bg-page" :disabled="disabled" />
+      <input v-model="extras.purchaseOn" type="date" class="field h-[46px] min-w-0 bg-page" />
       <FieldProblem v-if="errors.purchaseOn" :text="errors.purchaseOn" />
     </label>
     <label class="col-span-2 flex flex-col gap-1.5">
@@ -53,7 +52,7 @@ const isPriced = computed(() => isPricedKind(props.kind))
           class="min-w-0 flex-1 bg-transparent font-semibold focus:outline-none"
           inputmode="decimal"
           :placeholder="isPriced ? $t('assets.form.ratePriced') : undefined"
-          :disabled="disabled || isPriced"
+          :disabled="isPriced"
           :aria-invalid="errors.yearlyRate ? true : undefined"
           data-test="yearly-rate"
         />

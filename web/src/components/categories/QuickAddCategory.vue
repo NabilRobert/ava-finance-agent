@@ -7,6 +7,7 @@
 import { Plus } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useBusyAction } from '@/lib/busyAction'
 import { categoryList, refusalWords, type OwnListAdapter } from '@/lib/ownLists'
 
 const QUICK_ICON = 'tag'
@@ -21,8 +22,7 @@ const { t } = useI18n()
 const list = computed(() => props.adapter ?? categoryList(props.businessId, t))
 const isOpen = ref(false)
 const name = ref('')
-const isSaving = ref(false)
-const problem = ref('')
+const { isBusy: isSaving, problem, run } = useBusyAction((error) => refusalWords(error, list.value, t))
 const hasRoom = computed(() => list.value.items().length < list.value.maxCustom())
 
 function nextColour(): string {
@@ -32,19 +32,13 @@ function nextColour(): string {
 
 async function add(): Promise<void> {
   if (!name.value.trim() || isSaving.value) return
-  isSaving.value = true
-  problem.value = ''
-  try {
+  await run(async () => {
     const fields = { name: name.value, side: props.direction, colour: nextColour(), icon: QUICK_ICON }
     const added = await list.value.add(fields)
     emit('added', list.value.pick(added))
     isOpen.value = false
     name.value = ''
-  } catch (error) {
-    problem.value = refusalWords(error, list.value, t)
-  } finally {
-    isSaving.value = false
-  }
+  })
 }
 </script>
 

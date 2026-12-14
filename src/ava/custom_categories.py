@@ -6,8 +6,9 @@ built-in list (D31), which never changes.
 - Renaming or deleting moves everything filed under the old name (entries, drafts and the
   words Yosan was taught) in the same transaction, so no entry is left under a name that no
   longer exists. Deleting asks where they go; the caller passes it.
-- Colours and icons come from the sets the web draws with (`COLOURS`, `ICONS`); the web
-  reads them from GET /v1/categories, so the two can't drift.
+- Colours and icons come from the sets the web draws with (`own_lists.COLOURS`, `ICONS`);
+  the web reads them from GET /v1/categories, so the two can't drift. The name and look
+  rules are the asset kinds' too (src/ava/own_lists.py).
 
 The caller scopes the connection to the owner (row-level security); every query also
 filters by the owner.
@@ -22,15 +23,15 @@ from sqlalchemy import Table, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.category_names import tidy_name
+from ava.change_problems import ChangeProblemError
 from ava.content.category_tables import MAX_CATEGORY_NAME_CHARS, custom_categories
 from ava.content.tables import category_words, entry_drafts, ledger_entries
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, OwnerKind
+from ava.own_lists import COLOURS, check_look, check_name
 from ava.parsing.keywords import INCOME_CATEGORIES, SPENDING_CATEGORIES
 
 MAX_CUSTOM_CATEGORIES: Final = 20  # per owner (D60)
-# The colour families the web's category looks are built from (web/src/lib/categories.ts).
-COLOURS: Final = ("gold", "teal", "red", "blue", "pink", "mint")
 # Lucide icon names the web can draw for a custom category (web/src/lib/customCategories.ts).
 DEFAULT_ICON: Final = "tag"
 ICONS: Final = (
@@ -40,12 +41,8 @@ ICONS: Final = (
 BUILT_IN: Final = frozenset(name.casefold() for name in (*SPENDING_CATEGORIES, *INCOME_CATEGORIES))
 
 
-class CategoryProblemError(Exception):
-    """A change Yosan refuses, with the reason the API returns."""
-
-    def __init__(self, reason: str) -> None:
-        super().__init__(reason)
-        self.reason = reason
+class NoSuchCategoryError(Exception):
+    """No such category of this owner's: the caller answers 404."""
 
 
 @dataclass(frozen=True)
@@ -117,22 +114,14 @@ async def list_custom(connection: AsyncConnection, owner: Owner) -> list[dict[st
 
 
 async def _check_name(connection: AsyncConnection, owner: Owner, name: str) -> None:
-    if not name or len(name) > MAX_CATEGORY_NAME_CHARS:
-        raise CategoryProblemError("bad_name")
-    if name.casefold() in BUILT_IN:
-        raise CategoryProblemError("built_in_name")
+    check_name(name, MAX_CATEGORY_NAME_CHARS, BUILT_IN)
     taken = await connection.scalar(
         select(func.count())
         .select_from(custom_categories)
         .where(*_owned(owner), func.lower(custom_categories.c.name) == name.lower())
     )
     if taken:
-        raise CategoryProblemError("name_taken")
-
-
-def _check_look(colour: str, icon: str) -> None:
-    if colour not in COLOURS or icon not in ICONS:
-        raise CategoryProblemError("bad_look")
+        raise ChangeProblemError("name_taken")
 
 
 async def add_category(
@@ -147,10 +136,10 @@ async def add_category(
         or 0
     )
     if count >= MAX_CUSTOM_CATEGORIES:
-        raise CategoryProblemError("too_many_categories")
+        raise ChangeProblemError("too_many")
     # Made in a hurry (the bot, a picker): the next colour in turn and the tag icon.
     colour, icon = new.colour or COLOURS[count % len(COLOURS)], new.icon or DEFAULT_ICON
-    _check_look(colour, icon)
+    check_look(colour, icon, ICONS)
     category_id = uuid.uuid4()
     await connection.execute(
         custom_categories.insert().values(
@@ -177,7 +166,7 @@ async def _owned_row(connection: AsyncConnection, owner: Owner, category_id: uui
         )
     ).first()
     if row is None:
-        raise CategoryProblemError("no_such_category")
+        raise NoSuchCategoryError
     return row
 
 
@@ -222,7 +211,7 @@ async def change_category(
     if name.lower() != row.name.lower():
         await _check_name(connection, owner, name)
     colour, icon = changes.colour or row.colour, changes.icon or row.icon
-    _check_look(colour, icon)
+    check_look(colour, icon, ICONS)
     await connection.execute(
         update(custom_categories)
         .where(custom_categories.c.category_id == category_id)
@@ -242,7 +231,7 @@ async def delete_category(
     row = await _owned_row(connection, owner, category_id)
     choices = await choices_for(connection, owner, row.direction)
     if move_to == row.name or move_to not in choices:
-        raise CategoryProblemError("bad_move_to")
+        raise ChangeProblemError("move_to_not_fitting")
     moved = await _move_filed(connection, owner, row.name, move_to)
     await connection.execute(
         delete(custom_categories).where(custom_categories.c.category_id == category_id)

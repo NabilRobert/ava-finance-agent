@@ -43,16 +43,6 @@ function moveChoices(item: OwnItem, t: Translate): MoveChoices {
 export function assetKindList(t: Translate): OwnListAdapter {
   return {
     messages: 'assetKinds',
-    problems: [
-      'bad_name',
-      'name_taken',
-      'name_is_fixed',
-      'sensitive_number',
-      'unknown_colour',
-      'unknown_icon',
-      'too_many_kinds',
-      'move_to_not_fitting',
-    ],
     items: () => customKinds.list.map(itemOf),
     colours: () => customKinds.colours,
     icons: () =>

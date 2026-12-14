@@ -54,7 +54,7 @@ from bot.own_kinds import (
     on_pick_own_kind,
     on_show_kinds,
 )
-from bot.people import BotContext
+from bot.people import BotContext, keep_newest
 
 MAX_WAITING = 200  # messages kept for "spending or holding?"; the oldest go first
 
@@ -119,9 +119,7 @@ async def _reply(message: Message, context: BotContext, draft: dict[str, Any]) -
 
 def _keep_waiting(context: BotContext, text: str) -> str:
     token = uuid.uuid4().hex[:12]
-    context.waiting_texts[token] = text
-    while len(context.waiting_texts) > MAX_WAITING:
-        context.waiting_texts.pop(next(iter(context.waiting_texts)))
+    keep_newest(context.waiting_texts, token, text, MAX_WAITING)
     return token
 
 

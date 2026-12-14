@@ -19,7 +19,7 @@ class Categories:
         return [each["name"] for each in custom if each["direction"] == direction]
 
     async def add(self, user_id: str, name: str, direction: str) -> dict[str, Any]:
-        """{"status": "added", "category": {...}}, or {"status": <why not>}. Yosan picks
+        """{"status": "added", "category": {...}}, or {"detail": <why not>}. Yosan picks
         the look: the next colour in turn and the tag icon."""
         body = {"user_id": user_id, "name": name, "direction": direction}
         response = await self._client.call("POST", "/v1/categories", body=body)

@@ -1,6 +1,8 @@
 """The web's Assets routes (slice A3), end to end through Yosan: a signed-in person switches
 assets on from the web, adds a holding, sees it in the worth and the history, fixes it in
-the drawer, and asks for the deletion; a write needs the change header like any other."""
+the drawer, manages their own kinds, and asks for the deletion; a write needs the change
+header like any other. What Yosan does with each call is tested against Yosan itself
+(tests/test_holding_*.py); here only the pass-through is."""
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -127,12 +129,8 @@ async def test_a_holding_of_a_persons_own_kind_is_added_through_yosan(switched_o
     assert added.json()["custom_kind_id"] == kind_id
 
 
-async def test_a_refused_kind_comes_back_as_it_is_and_a_kind_change_needs_the_header(
-    switched_on: Web,
-) -> None:
-    web = switched_on
-    body = {"name": "emas", "side": "owned"}
-    fixed = await web.browser.post("/api/assets/kinds", json=body, headers=web.change_headers())
-    no_header = await web.browser.post("/api/assets/kinds", json={**body, "name": "saham"})
-    assert (fixed.status_code, fixed.json()["detail"]) == (422, "name_is_fixed")
-    assert no_header.status_code == 403
+async def test_adding_a_kind_needs_the_change_header(switched_on: Web) -> None:
+    refused = await switched_on.browser.post(
+        "/api/assets/kinds", json={"name": "saham", "side": "owned"}
+    )
+    assert refused.status_code == 403

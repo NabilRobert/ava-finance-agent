@@ -7,7 +7,8 @@ PATCH  /v1/categories/{category_id}   rename, recolour or change its icon; entri
 DELETE /v1/categories/{category_id}   delete it, moving its entries to `move_to`
 
 Behind the caller key and the gates any read runs: a person's own, or a business's for its
-approved members, like its entries. The work is src/ava/custom_categories.py.
+approved members, like its entries. A change Yosan won't keep is answered like a custom
+kind's, `{"detail": reason}` (api_problems.py). The work is src/ava/custom_categories.py.
 """
 
 import uuid
@@ -20,11 +21,9 @@ from ava.api_receipts import Whose
 from ava.api_shared import CallerKey, refusal_of, state_of
 from ava.content.category_tables import MAX_CATEGORY_NAME_CHARS
 from ava.custom_categories import (
-    COLOURS,
     ICONS,
     MAX_CUSTOM_CATEGORIES,
     CategoryChanges,
-    CategoryProblemError,
     NewCategory,
     add_category,
     built_in_for,
@@ -34,18 +33,9 @@ from ava.custom_categories import (
 )
 from ava.gates import Admission
 from ava.metadata.vocabulary import EntryDirection
+from ava.own_lists import COLOURS
 from ava.owners import owner_of
 from ava.request_fields import CategoryChangeFields, NewCategoryFields
-
-CATEGORY_PROBLEM_STATUS = {
-    "no_such_category": 404,
-    "name_taken": 409,
-    "too_many_categories": 409,
-    "built_in_name": 409,
-    "bad_name": 422,
-    "bad_look": 422,
-    "bad_move_to": 422,
-}
 
 router = APIRouter()
 
@@ -56,12 +46,6 @@ class NewCategoryBody(NewCategoryFields):
 
 class CategoryChangeBody(CategoryChangeFields):
     user_id: uuid.UUID
-
-
-def _problem(problem: CategoryProblemError) -> JSONResponse:
-    return JSONResponse(
-        {"status": problem.reason}, status_code=CATEGORY_PROBLEM_STATUS[problem.reason]
-    )
 
 
 @router.get("/v1/categories", response_model=None)
@@ -95,13 +79,8 @@ async def add(
         refusal = await refusal_of(connection, admission)
         if refusal is not None:
             return refusal
-        try:
-            return {
-                "status": "added",
-                "category": await add_category(connection, owner_of(admission), new),
-            }
-        except CategoryProblemError as problem:
-            return _problem(problem)
+        added = await add_category(connection, owner_of(admission), new)
+    return {"status": "added", "category": added}
 
 
 @router.patch("/v1/categories/{category_id}", response_model=None)
@@ -114,10 +93,7 @@ async def change(
         refusal = await refusal_of(connection, admission)
         if refusal is not None:
             return refusal
-        try:
-            changed = await change_category(connection, owner_of(admission), category_id, changes)
-        except CategoryProblemError as problem:
-            return _problem(problem)
+        changed = await change_category(connection, owner_of(admission), category_id, changes)
     return {"status": "changed", "category": changed}
 
 
@@ -134,8 +110,5 @@ async def remove(
         refusal = await refusal_of(connection, admission)
         if refusal is not None:
             return refusal
-        try:
-            moved = await delete_category(connection, owner_of(admission), category_id, move_to)
-        except CategoryProblemError as problem:
-            return _problem(problem)
+        moved = await delete_category(connection, owner_of(admission), category_id, move_to)
     return {"status": "deleted", "moved": moved}

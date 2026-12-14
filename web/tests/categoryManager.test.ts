@@ -53,13 +53,24 @@ describe('your categories on Account', () => {
   })
 
   it('says why Yosan refused a name', async () => {
-    vi.spyOn(api, 'postJson').mockRejectedValue(new api.ApiError(409, 'Conflict', { status: 'name_taken' }))
+    vi.spyOn(api, 'postJson').mockRejectedValue(new api.ApiError(409, 'name_taken', { detail: 'name_taken' }))
     const shown = manager()
     await shown.get('[data-test=new-category]').trigger('click')
     await shown.get('[data-test=category-editor] input').setValue('kopi susu')
     await shown.get('[data-test=category-editor]').trigger('submit')
     await flushPromises()
     expect(shown.get('[role=alert]').text()).toBe('You already have a category with that name.')
+  })
+
+  it('says a name that looks like a card number is refused', async () => {
+    const refused = new api.ApiError(422, 'sensitive_number', { detail: 'sensitive_number' })
+    vi.spyOn(api, 'postJson').mockRejectedValue(refused)
+    const shown = manager()
+    await shown.get('[data-test=new-category]').trigger('click')
+    await shown.get('[data-test=category-editor] input').setValue('kartu 4111111111111111')
+    await shown.get('[data-test=category-editor]').trigger('submit')
+    await flushPromises()
+    expect(shown.get('[role=alert]').text()).toContain('card number')
   })
 
   it('deletes one after asking where its entries go, Lainnya first', async () => {

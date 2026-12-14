@@ -21,7 +21,6 @@ const props = defineProps<{
   customKinds: CustomKind[]
   newKind?: OwnListAdapter
   errors: FieldErrors
-  disabled?: boolean
 }>()
 const form = defineModel<ChangeForm>({ required: true })
 const { t } = useI18n()
@@ -46,12 +45,7 @@ const chosenLabel = computed(() => kinds.value.find((option) => option.value ===
   <div class="flex flex-col gap-3">
     <label class="flex flex-col gap-1.5">
       <span class="field-label">{{ $t('common.name') }}</span>
-      <input
-        v-model="form.name"
-        class="field h-[46px] bg-page font-semibold"
-        :disabled="disabled"
-        data-test="edit-name"
-      />
+      <input v-model="form.name" class="field h-[46px] bg-page font-semibold" data-test="edit-name" />
       <FieldProblem v-if="errors.name" :text="errors.name" />
     </label>
     <div class="grid grid-cols-2 gap-3">
@@ -64,12 +58,7 @@ const chosenLabel = computed(() => kinds.value.find((option) => option.value ===
         <input :value="$t(`assets.units.${unit}`)" class="field h-[46px] min-w-0 bg-sunk text-muted" disabled />
       </label>
     </div>
-    <QuickAddCategory
-      v-if="newKind && takesCustom && !disabled"
-      :direction="side"
-      :adapter="newKind"
-      @added="choice = $event"
-    />
-    <HoldingExtras :model-value="form" :kind="form.kind" :errors="errors" :disabled="disabled" />
+    <QuickAddCategory v-if="newKind && takesCustom" :direction="side" :adapter="newKind" @added="choice = $event" />
+    <HoldingExtras :model-value="form" :kind="form.kind" :errors="errors" />
   </div>
 </template>

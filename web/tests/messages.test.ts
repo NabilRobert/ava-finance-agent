@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import en from '@/i18n/en'
 import id from '@/i18n/id'
 import ja from '@/i18n/ja'
+import { OWN_LIST_PROBLEMS } from '@/lib/ownLists'
 
 // ["home.greeting.morning", "Good morning"], … for every message in a message tree.
 function messagesOf(tree: object, prefix = ''): [string, string][] {
@@ -29,6 +30,13 @@ describe.each([
   it('leave nothing empty', () => {
     expect(messagesOf(messages).filter(([, text]) => !text.trim())).toEqual([])
   })
+})
+
+// A refusal of either own list is said in that list's words, built at run time from the
+// reason (lib/ownLists.ts: refusalWords); the other languages follow from the check above.
+it.each(['categories', 'assetKinds'])('%s have words for every refusal of an own list', (list) => {
+  const keys = keysOf(id)
+  expect(OWN_LIST_PROBLEMS.filter((reason) => !keys.includes(`${list}.problems.${reason}`))).toEqual([])
 })
 
 // t('nav.home') or $t('nav.home') with a literal key; keys built at run time are skipped.

@@ -19,9 +19,13 @@ export default {
     new: 'Kategori baru',
     problems: {
       name_taken: 'Kamu sudah punya kategori dengan nama itu.',
-      built_in_name: 'Nama itu sudah dipakai kategori bawaan Yosan.',
-      too_many_categories: 'Kategorimu sudah mencapai batas.',
+      name_is_fixed: 'Nama itu sudah dipakai kategori bawaan Yosan.',
+      too_many: 'Kategorimu sudah mencapai batas.',
       bad_name: 'Beri nama sampai 40 karakter.',
+      sensitive_number: 'Nama itu mirip nomor rekening atau kartu. Pakai nama lain, misalnya “Kopi”.',
+      unknown_colour: 'Warna itu tidak ada di pilihan Yosan.',
+      unknown_icon: 'Ikon itu tidak ada di pilihan Yosan.',
+      move_to_not_fitting: 'Catatannya tidak bisa dipindah ke sana. Pilih kategori lain yang searah.',
     },
   },
 }

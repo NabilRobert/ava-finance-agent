@@ -72,7 +72,7 @@ async function leave(): Promise<void> {
 async function loadNetWorth(): Promise<void> {
   try {
     const worth = await fetchWorth()
-    netWorth.value = t('assets.more.note', { amount: formatMoney(worth.net, worth.home_currency) })
+    netWorth.value = t('assets.netWorth', { amount: formatMoney(worth.net, worth.home_currency) })
   } catch {
     netWorth.value = '' // only the note is missing; the row still opens
   }

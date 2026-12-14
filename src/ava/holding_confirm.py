@@ -21,13 +21,13 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.asset_units import CURRENCY_DIGITS, METAL_OF_KIND, UNITS, is_priced, unit_fits
+from ava.change_problems import ChangeProblemError
 from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
 from ava.fields import HoldingName
 from ava.gates import Admission, RefusedError
 from ava.holding_drafts import MAX_HOLDINGS, assets_on_or_refuse, count_open, shown_holding_draft
 from ava.holding_fields import AmountMinor, YearlyRate
 from ava.holding_kind_choice import CUSTOM_KIND, check_custom_kind, settle_kind
-from ava.holding_problems import ChangeProblemError
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import (
     HoldingKind,

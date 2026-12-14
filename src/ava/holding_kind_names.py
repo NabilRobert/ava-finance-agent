@@ -1,10 +1,11 @@
 """The fixed holding kinds' names in Indonesian, English and Japanese (AS2), and which side
 each is for, shared by Yosan and the bot.
 
-The bot's 🏷️ buttons and card read `FIXED_KIND_NAMES` (src/bot/asset_lines.py). A
-person's own kind (D61) can't take a fixed kind's name in any language, the web's labels
-included (web/src/i18n/*/assets.ts, `assets.kinds`): `TAKEN_KIND_NAMES` holds both, so a
-custom "Emas" never sits beside the real gold.
+The bot's 🏷️ buttons and card read `FIXED_KIND_NAMES` (src/bot/asset_lines.py). They are
+the web's labels word for word (web/src/i18n/*/assets.ts, `assets.kinds`;
+tests/test_holding_kind_names.py holds them together). A person's own kind (D61) can't
+take a fixed kind's name in any language (`TAKEN_KIND_NAMES`), so a custom "Emas" never
+sits beside the real gold.
 """
 
 from typing import Final
@@ -24,25 +25,25 @@ FIXED_KIND_NAMES: Final[dict[str, dict[str, str]]] = {
         HoldingKind.PROPERTY: "Property",
         HoldingKind.VEHICLE: "Vehicle",
         HoldingKind.OWED_TO_ME: "Owed to me",
-        HoldingKind.LOAN: "Loan or debt",
+        HoldingKind.LOAN: "Loans & debts",
         HoldingKind.OTHER: "Other",
     },
     "id": {
-        HoldingKind.CASH: "Uang tunai",
+        HoldingKind.CASH: "Tunai",
         HoldingKind.SAVINGS: "Tabungan",
         HoldingKind.E_WALLET: "Dompet digital",
-        HoldingKind.FOREIGN_CURRENCY: "Mata uang asing",
+        HoldingKind.FOREIGN_CURRENCY: "Valuta asing",
         HoldingKind.GOLD: "Emas",
         HoldingKind.SILVER: "Perak",
         HoldingKind.PROPERTY: "Properti",
         HoldingKind.VEHICLE: "Kendaraan",
         HoldingKind.OWED_TO_ME: "Piutang",
-        HoldingKind.LOAN: "Utang",
+        HoldingKind.LOAN: "Pinjaman & utang",
         HoldingKind.OTHER: "Lainnya",
     },
     "ja": {
         HoldingKind.CASH: "現金",
-        HoldingKind.SAVINGS: "預貯金",
+        HoldingKind.SAVINGS: "預金",
         HoldingKind.E_WALLET: "電子マネー",
         HoldingKind.FOREIGN_CURRENCY: "外貨",
         HoldingKind.GOLD: "金",
@@ -50,19 +51,14 @@ FIXED_KIND_NAMES: Final[dict[str, dict[str, str]]] = {
         HoldingKind.PROPERTY: "不動産",
         HoldingKind.VEHICLE: "乗り物",
         HoldingKind.OWED_TO_ME: "貸したお金",
-        HoldingKind.LOAN: "借金",
+        HoldingKind.LOAN: "ローン・借入",
         HoldingKind.OTHER: "その他",
     },
 }
-# The web's labels where they differ from the bot's (web/src/i18n/*/assets.ts).
-WEB_ONLY_KIND_NAMES: Final = (
-    "Loans & debts", "Tunai", "Valuta asing", "Pinjaman & utang", "預金", "ローン・借入",
-)  # fmt: skip
 TAKEN_KIND_NAMES: Final = frozenset(
     name.casefold()
     for name in (
         *(name for names in FIXED_KIND_NAMES.values() for name in names.values()),
-        *WEB_ONLY_KIND_NAMES,
         *(kind.value for kind in HoldingKind),
     )
 )

@@ -10,28 +10,26 @@ DELETE /v1/people/{user_id}/holdings/kinds/{kind_id}  delete it, moving its hold
 
 Behind the caller key and the people gates, like the other holding routes, and only with
 assets switched on (`assets_off`). Another person's or an unknown kind is a 404; a value
-Yosan won't keep is a 422 naming it (`{"detail": reason}`), and the 21st kind a 409. The
-work is src/ava/custom_holding_kinds.py. Included before the holding routes, so "kinds" is
-never read as a holding id.
+Yosan won't keep is `{"detail": reason}`, a 409 for a name taken or fixed or the 21st kind
+and a 422 for the rest, the same as a category's; api_problems.py answers both. The work
+is src/ava/custom_holding_kinds.py. Included before the holding routes, so "kinds" is never
+read as a holding id.
 """
 
 import uuid
-from collections.abc import Awaitable, Callable, Generator
-from contextlib import contextmanager
+from collections.abc import Awaitable, Callable
 from typing import Annotated, Any
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api_shared import CallerKey, refusal_of, refused_read, state_of
-from ava.custom_categories import COLOURS
 from ava.custom_holding_kinds import (
     KIND_ICONS,
     MAX_CUSTOM_KINDS,
     KindChanges,
     NewKind,
-    NoSuchKindError,
     add_kind,
     change_kind,
     count_holdings_of,
@@ -42,33 +40,17 @@ from ava.custom_holding_kinds import (
 from ava.gates import Admission, RefusedError
 from ava.holding_fields import MAX_MOVE_TO_CHARS, KindChangeFields, NewKindFields
 from ava.holding_kind_names import fixed_kinds_for
-from ava.holding_problems import ChangeProblemError
 from ava.metadata.vocabulary import Feature, HoldingSide, RefusalReason
+from ava.own_lists import COLOURS
 from ava.worth_store import is_switched_on
 
 router = APIRouter()
 CREATED = 201
-NOT_FOUND = 404
-CONFLICT = 409
-UNPROCESSABLE = 422
-NO_SUCH_KIND = "no such asset kind of this person's"
 KINDS = "/v1/people/{user_id}/holdings/kinds"
 KIND = f"{KINDS}/{{kind_id}}"
 
 # One piece of work on the person's kinds, inside the gated transaction.
 Work = Callable[[AsyncConnection], Awaitable[dict[str, Any]]]
-
-
-@contextmanager
-def _problems_as_http() -> Generator[None]:
-    """A value Yosan won't keep is a 422 (the 21st kind a 409); another person's id a 404."""
-    try:
-        yield
-    except ChangeProblemError as problem:
-        status = CONFLICT if problem.reason == "too_many_kinds" else UNPROCESSABLE
-        raise HTTPException(status_code=status, detail=problem.reason) from None
-    except NoSuchKindError:
-        raise HTTPException(status_code=NOT_FOUND, detail=NO_SUCH_KIND) from None
 
 
 async def _gated(
@@ -81,8 +63,7 @@ async def _gated(
             return refusal
         if not await is_switched_on(connection, user_id, Feature.ASSETS):
             return refused_read(RefusedError(RefusalReason.ASSETS_OFF))
-        with _problems_as_http():
-            return JSONResponse(await work(connection), status_code=status)
+        return JSONResponse(await work(connection), status_code=status)
 
 
 @router.get(KINDS)
