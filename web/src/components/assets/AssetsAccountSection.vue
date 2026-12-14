@@ -11,8 +11,8 @@ import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { assetKindList } from '@/lib/assetKindList'
 import { assetsState, chooseAssets, fetchWorth } from '@/lib/assets'
+import { useBusyAction } from '@/lib/busyAction'
 import { refreshCustomKinds } from '@/lib/customKinds'
-import { failureMessage } from '@/lib/failure'
 import { GRACE_DAYS } from '@/lib/deletion'
 import { DELETE_STEPS, cancelDeletion, deletionState, loadDeletionFacts, scheduleDeletion } from '@/lib/holdingDeletion'
 import type { Currency } from '@/lib/money'
@@ -31,8 +31,7 @@ type Sheet = 'notice' | 'off' | 'delete' | null
 
 const { t, locale } = useI18n()
 const sheet = ref<Sheet>(null)
-const isBusy = ref(false)
-const problem = ref('')
+const { isBusy, problem, run } = useBusyAction()
 const done = ref('') // "Aset mati…", after keeping
 const net = ref<number | null>(null)
 const choice = computed(() => assetsState.choice)
@@ -60,18 +59,13 @@ watch(
 )
 
 async function keep(): Promise<void> {
-  if (!choice.value) return
-  isBusy.value = true
-  problem.value = ''
-  try {
-    await chooseAssets(false, choice.value.notice_version)
+  const chosen = choice.value
+  if (!chosen) return
+  await run(async () => {
+    await chooseAssets(false, chosen.notice_version)
     sheet.value = null
     done.value = t('assets.off.switchedOff')
-  } catch (error) {
-    problem.value = failureMessage(error)
-  } finally {
-    isBusy.value = false
-  }
+  })
 }
 
 async function startDeleting(): Promise<void> {

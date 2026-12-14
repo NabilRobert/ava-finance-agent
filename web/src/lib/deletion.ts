@@ -4,15 +4,14 @@
 // undo after a reload too. Shared by the pending card and the privacy card.
 import { computed, ref } from 'vue'
 import { deleteJson, postJson } from './api'
+import { useBusyAction } from './busyAction'
 import { addDays } from './dateRange'
-import { failureMessage } from './failure'
 import { localIsoDate, numericDate } from './month'
 import { loadBusinesses, session } from './session'
 
 export const GRACE_DAYS = 3 // the server's grace period (src/ava/deletion.py: GRACE_PERIOD)
 
-const isBusy = ref(false)
-const problem = ref('')
+const { isBusy, problem, run } = useBusyAction() // one deletion at a time, app-wide
 const isJustUndone = ref(false) // for "Dibatalkan: datamu tetap ada."
 
 export function useDeletion() {
@@ -21,20 +20,6 @@ export function useDeletion() {
   const deadlineText = computed(() =>
     numericDate(deleteAfter.value ? localIsoDate(new Date(deleteAfter.value)) : addDays(localIsoDate(), GRACE_DAYS)),
   )
-
-  async function run(work: () => Promise<void>): Promise<boolean> {
-    isBusy.value = true
-    problem.value = ''
-    try {
-      await work()
-      return true
-    } catch (error) {
-      problem.value = failureMessage(error)
-      return false
-    } finally {
-      isBusy.value = false
-    }
-  }
 
   function schedule(): Promise<boolean> {
     return run(async () => {

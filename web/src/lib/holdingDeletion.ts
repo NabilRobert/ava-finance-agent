@@ -5,16 +5,18 @@
 // before is the fifth step.
 import { reactive } from 'vue'
 import { fetchDeletion, askDeletion, loadAssetsChoice, undoDeletion, type DeletionFacts } from './assets'
-import { failureMessage } from './failure'
+import { useBusyAction } from './busyAction'
 
 export const DELETE_STEPS = 4 // on the web; the fifth is the bot's reminder
 export const BACKUP_DAYS = 7 // a deleted holding leaves the backups within a week (rule 9)
 export const EXPORT_URL = '/api/export' // the export, holdings and their history included (D57)
 
+const { isBusy, problem, run } = useBusyAction()
+
 export const deletionState = reactive({
   facts: null as DeletionFacts | null,
-  isBusy: false,
-  problem: '',
+  isBusy, // read unwrapped: deletionState.isBusy is a boolean
+  problem,
   isJustUndone: false,
 })
 
@@ -36,20 +38,6 @@ export function monthsOfHistory(since: string, today: string): number {
 // The word in the person's own language, as the bot takes it: spaces and case don't matter.
 export function isDeleteWord(typed: string, word: string): boolean {
   return typed.trim().toLocaleLowerCase() === word.toLocaleLowerCase()
-}
-
-async function run(work: () => Promise<void>): Promise<boolean> {
-  deletionState.isBusy = true
-  deletionState.problem = ''
-  try {
-    await work()
-    return true
-  } catch (error) {
-    deletionState.problem = failureMessage(error)
-    return false
-  } finally {
-    deletionState.isBusy = false
-  }
 }
 
 export function scheduleDeletion(): Promise<boolean> {

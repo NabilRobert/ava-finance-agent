@@ -20,6 +20,7 @@ import {
   type WorthLine,
 } from '@/lib/assets'
 import { assetKindList } from '@/lib/assetKindList'
+import { useBusyAction } from '@/lib/busyAction'
 import { customKinds, kindName } from '@/lib/customKinds'
 import { changeFormOf, checkChange, errorWords, problemOf, type ChangeForm, type FieldErrors } from '@/lib/holdingForm'
 import type { Currency } from '@/lib/money'
@@ -44,8 +45,7 @@ const detail = ref<HoldingDetail | null>(null)
 const form = ref<ChangeForm | null>(null)
 const hasFailed = ref(false)
 const errors = ref<FieldErrors>({})
-const problem = ref('')
-const isBusy = ref(false)
+const { isBusy, problem, run: runBusy } = useBusyAction((error) => problemOf(error).message)
 const isClosing = ref(false)
 const id = props.line.holding_id
 const kindList = assetKindList(t)
@@ -66,17 +66,11 @@ async function load(): Promise<void> {
 }
 
 async function run(work: () => Promise<HoldingDetail>, after: (next: HoldingDetail) => void): Promise<void> {
-  isBusy.value = true
-  problem.value = ''
-  try {
+  await runBusy(async () => {
     const next = await work()
     show(next)
     after(next)
-  } catch (error) {
-    problem.value = problemOf(error).message
-  } finally {
-    isBusy.value = false
-  }
+  })
 }
 
 const amountsChanged = (): void => emit('changed')

@@ -7,6 +7,7 @@
 import { Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useBusyAction } from '@/lib/busyAction'
 import { categoryList, refusalWords, type OwnFields, type OwnItem, type OwnListAdapter } from '@/lib/ownLists'
 import CategoryIcon from '@/components/CategoryIcon.vue'
 import CategoryEditor from './CategoryEditor.vue'
@@ -20,8 +21,7 @@ const list = computed(() => props.adapter ?? categoryList(props.businessId, t))
 const editingId = ref('') // 'new' while adding one
 const deletingId = ref('')
 const moveTo = ref('')
-const isSaving = ref(false)
-const problem = ref('')
+const { isBusy: isSaving, problem, run: runBusy } = useBusyAction((error) => refusalWords(error, list.value, t))
 const items = computed(() => list.value.items())
 const isFull = computed(() => items.value.length >= list.value.maxCustom())
 const deleting = computed(() => items.value.find((each) => each.id === deletingId.value))
@@ -35,17 +35,9 @@ function open(id: string): void {
 }
 
 async function run(work: () => Promise<unknown>): Promise<void> {
-  isSaving.value = true
-  problem.value = ''
-  try {
-    await work()
-    editingId.value = ''
-    deletingId.value = ''
-  } catch (error) {
-    problem.value = refusalWords(error, list.value, t)
-  } finally {
-    isSaving.value = false
-  }
+  if (!(await runBusy(work))) return
+  editingId.value = ''
+  deletingId.value = ''
 }
 
 function save(item: OwnItem | undefined, fields: OwnFields): Promise<void> {
