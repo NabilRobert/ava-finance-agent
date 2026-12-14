@@ -17,8 +17,8 @@ from sqlalchemy import RowMapping
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.asset_units import CURRENCY_DIGITS
+from ava.change_problems import ChangeProblemError
 from ava.custom_holding_kinds import NoSuchKindError, owned_kind
-from ava.holding_problems import ChangeProblemError
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 
 CUSTOM_KIND = "custom_kind_id"

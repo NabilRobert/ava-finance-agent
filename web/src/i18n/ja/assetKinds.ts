@@ -15,7 +15,7 @@ const assetKinds: typeof assetKindsId = {
       sensitive_number: 'その名前は口座番号やカード番号のようです。「株式」など別の名前にしてください。',
       unknown_colour: 'その色は Yosan の選択肢にありません。',
       unknown_icon: 'そのアイコンは Yosan の選択肢にありません。',
-      too_many_kinds: '種類は上限まで作成済みです。',
+      too_many: '種類は上限まで作成済みです。',
       move_to_not_fitting: 'そこへは移動できません。同じ側の別の種類を選んでください。',
       kind_not_for_side: 'その種類は反対側のものです。こちら側の種類を選んでください。',
       unknown_kind: 'その種類はもうありません。別の種類を選んでください。',

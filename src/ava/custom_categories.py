@@ -22,6 +22,7 @@ from sqlalchemy import Table, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.category_names import tidy_name
+from ava.change_problems import ChangeProblemError
 from ava.content.category_tables import MAX_CATEGORY_NAME_CHARS, custom_categories
 from ava.content.tables import category_words, entry_drafts, ledger_entries
 from ava.metadata.records import Owner
@@ -41,12 +42,8 @@ ICONS: Final = (
 BUILT_IN: Final = frozenset(name.casefold() for name in (*SPENDING_CATEGORIES, *INCOME_CATEGORIES))
 
 
-class CategoryProblemError(Exception):
-    """A change Yosan refuses, with the reason the API returns."""
-
-    def __init__(self, reason: str) -> None:
-        super().__init__(reason)
-        self.reason = reason
+class NoSuchCategoryError(Exception):
+    """No such category of this owner's: the caller answers 404."""
 
 
 @dataclass(frozen=True)
@@ -119,23 +116,25 @@ async def list_custom(connection: AsyncConnection, owner: Owner) -> list[dict[st
 
 async def _check_name(connection: AsyncConnection, owner: Owner, name: str) -> None:
     if not name or len(name) > MAX_CATEGORY_NAME_CHARS:
-        raise CategoryProblemError("bad_name")
+        raise ChangeProblemError("bad_name")
     if looks_sensitive(name):
-        raise CategoryProblemError("sensitive_number")  # a card or account number
+        raise ChangeProblemError("sensitive_number")  # a card or account number
     if name.casefold() in BUILT_IN:
-        raise CategoryProblemError("built_in_name")
+        raise ChangeProblemError("name_is_fixed")
     taken = await connection.scalar(
         select(func.count())
         .select_from(custom_categories)
         .where(*_owned(owner), func.lower(custom_categories.c.name) == name.lower())
     )
     if taken:
-        raise CategoryProblemError("name_taken")
+        raise ChangeProblemError("name_taken")
 
 
 def _check_look(colour: str, icon: str) -> None:
-    if colour not in COLOURS or icon not in ICONS:
-        raise CategoryProblemError("bad_look")
+    if colour not in COLOURS:
+        raise ChangeProblemError("unknown_colour")
+    if icon not in ICONS:
+        raise ChangeProblemError("unknown_icon")
 
 
 async def add_category(
@@ -150,7 +149,7 @@ async def add_category(
         or 0
     )
     if count >= MAX_CUSTOM_CATEGORIES:
-        raise CategoryProblemError("too_many_categories")
+        raise ChangeProblemError("too_many")
     # Made in a hurry (the bot, a picker): the next colour in turn and the tag icon.
     colour, icon = new.colour or COLOURS[count % len(COLOURS)], new.icon or DEFAULT_ICON
     _check_look(colour, icon)
@@ -180,7 +179,7 @@ async def _owned_row(connection: AsyncConnection, owner: Owner, category_id: uui
         )
     ).first()
     if row is None:
-        raise CategoryProblemError("no_such_category")
+        raise NoSuchCategoryError
     return row
 
 
@@ -245,7 +244,7 @@ async def delete_category(
     row = await _owned_row(connection, owner, category_id)
     choices = await choices_for(connection, owner, row.direction)
     if move_to == row.name or move_to not in choices:
-        raise CategoryProblemError("bad_move_to")
+        raise ChangeProblemError("move_to_not_fitting")
     moved = await _move_filed(connection, owner, row.name, move_to)
     await connection.execute(
         delete(custom_categories).where(custom_categories.c.category_id == category_id)

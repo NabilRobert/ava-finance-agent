@@ -53,7 +53,7 @@ describe('your categories on Account', () => {
   })
 
   it('says why Yosan refused a name', async () => {
-    vi.spyOn(api, 'postJson').mockRejectedValue(new api.ApiError(409, 'Conflict', { status: 'name_taken' }))
+    vi.spyOn(api, 'postJson').mockRejectedValue(new api.ApiError(409, 'name_taken', { detail: 'name_taken' }))
     const shown = manager()
     await shown.get('[data-test=new-category]').trigger('click')
     await shown.get('[data-test=category-editor] input').setValue('kopi susu')
@@ -63,7 +63,7 @@ describe('your categories on Account', () => {
   })
 
   it('says a name that looks like a card number is refused', async () => {
-    const refused = new api.ApiError(422, 'Unprocessable Content', { status: 'sensitive_number' })
+    const refused = new api.ApiError(422, 'sensitive_number', { detail: 'sensitive_number' })
     vi.spyOn(api, 'postJson').mockRejectedValue(refused)
     const shown = manager()
     await shown.get('[data-test=new-category]').trigger('click')

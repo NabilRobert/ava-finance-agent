@@ -34,7 +34,7 @@ from bot.people import BotContext, keep_newest
 
 MAX_KEPT_DRAFTS: Final = 200  # drafts whose own kinds are kept; the oldest go first
 # Yosan's refusals of a new kind's name, and what the bot then says.
-REFUSAL_LINES: Final = {"too_many_kinds": "too_many", "name_is_fixed": "is_fixed"}
+REFUSAL_LINES: Final = {"too_many": "too_many", "name_is_fixed": "is_fixed"}
 # Yosan's refusals of a kind for a draft (src/ava/holding_kind_choice.py).
 NOT_FITTING: Final = ("unit_not_for_kind", "kind_not_for_side", "unknown_kind")
 

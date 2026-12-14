@@ -1353,6 +1353,11 @@ flowchart LR
   any language goes in `src/ava/holding_kind_names.py` and, word for word, in the web's
   `assets.kinds` (`tests/test_holding_kind_names.py` checks), so a custom kind can't take it.
   What the bot says is `src/bot/kind_lines.py`.
+- **Add a reason an own list refuses a change:** raise `ChangeProblemError("<reason>")`
+  (`src/ava/change_problems.py`) in `custom_categories.py` or `custom_holding_kinds.py`, put
+  it in `CONFLICTS` in `src/ava/api_problems.py` if it clashes with what exists (a 409), add
+  it to `OWN_LIST_PROBLEMS` in `web/src/lib/ownLists.ts`, and give both `categories.problems`
+  and `assetKinds.problems` its words (`web/tests/messages.test.ts` checks).
 - **Teach the holding parser a word:** add it to the right list in
   `src/ava/parsing/holding_words.py`, add a labelled line to
   `src/ava/parsing/holdings_corpus/dev.jsonl`, and keep the holdout at 90% or more

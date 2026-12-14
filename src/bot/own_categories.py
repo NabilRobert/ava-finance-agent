@@ -29,7 +29,7 @@ from bot.people import BotContext, keep_newest
 CATEGORIES_PER_ROW: Final = 3
 MAX_KEPT_DRAFTS: Final = 200  # drafts whose own categories are kept; the oldest go first
 MAX_NAME_CHARS: Final = 40  # Yosan's limit on a category's name
-FILED_THERE: Final = ("name_taken", "built_in_name")  # the name exists: file the draft there
+FILED_THERE: Final = ("name_taken", "name_is_fixed")  # the name exists: file the draft there
 
 
 class NamingCategory(StatesGroup):
@@ -106,12 +106,12 @@ async def _made_or_existing(
 ) -> tuple[str, str] | str:
     """(name to file under, what to say), or the reason it can't be done."""
     answer = await Categories(context.client).add(user_id, name, direction)
-    status = str(answer.get("status"))
-    if status == "added":
+    if "category" in answer:
         return str(answer["category"]["name"]), "made"
-    if status in FILED_THERE:
+    reason = str(answer.get("detail"))
+    if reason in FILED_THERE:
         return tidy_name(name), "filed_existing"
-    return status
+    return reason
 
 
 async def on_category_name(
@@ -128,7 +128,7 @@ async def on_category_name(
     result = await _made_or_existing(context, user_id, name, str(waiting["direction"]))
     if isinstance(result, str):
         await message.answer(
-            category_lines.too_many if result == "too_many_categories" else category_lines.bad_name
+            category_lines.too_many if result == "too_many" else category_lines.bad_name
         )
         return
     filed_under, said = result

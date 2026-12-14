@@ -10,9 +10,10 @@ DELETE /v1/people/{user_id}/holdings/kinds/{kind_id}  delete it, moving its hold
 
 Behind the caller key and the people gates, like the other holding routes, and only with
 assets switched on (`assets_off`). Another person's or an unknown kind is a 404; a value
-Yosan won't keep is a 422 naming it (`{"detail": reason}`), and the 21st kind a 409; both
-are answered in api_problems.py. The work is src/ava/custom_holding_kinds.py.
-Included before the holding routes, so "kinds" is never read as a holding id.
+Yosan won't keep is `{"detail": reason}`, a 409 for a name taken or fixed or the 21st kind
+and a 422 for the rest, the same as a category's; api_problems.py answers both. The work
+is src/ava/custom_holding_kinds.py. Included before the holding routes, so "kinds" is never
+read as a holding id.
 """
 
 import uuid

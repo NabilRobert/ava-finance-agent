@@ -1,11 +1,13 @@
-"""A holding change Yosan won't keep, answered over HTTP for every route at once.
+"""A change Yosan won't keep, answered over HTTP for every route at once.
 
-Registered in api.py (`create_app`), so the holding, draft and kind routes raise the
-domain's own errors and FastAPI answers them; no route maps them itself:
+Registered in api.py (`create_app`), so the holding, draft, kind and category routes raise
+the domain's own errors and FastAPI answers them; no route maps them itself:
 
-- `ChangeProblemError`: a 422 naming the reason (`{"detail": reason}`); the 21st own kind
-  (`too_many_kinds`) is a 409, as the limit on holdings is.
-- `NoSuchHoldingError`, `NoSuchKindError`: a 404, for an unknown id or another person's.
+- `ChangeProblemError`: `{"detail": reason}`, a 409 when it clashes with what is already
+  there (a name taken or fixed, the list full), else a 422. Both own lists, categories and
+  asset kinds, use the same reasons, so the web and the bot read them one way.
+- `NoSuchHoldingError`, `NoSuchKindError`, `NoSuchCategoryError`: a 404, for an unknown id
+  or another person's.
 
 Raised inside a route's transaction, the error rolls the transaction back on its way out.
 """
@@ -13,16 +15,18 @@ Raised inside a route's transaction, the error rolls the transaction back on its
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from ava.change_problems import ChangeProblemError
+from ava.custom_categories import NoSuchCategoryError
 from ava.custom_holding_kinds import NoSuchKindError
 from ava.holding_edits import NoSuchHoldingError
-from ava.holding_problems import ChangeProblemError
 
 NOT_FOUND = 404
 CONFLICT = 409
 UNPROCESSABLE = 422
-CONFLICTS = frozenset({"too_many_kinds"})  # a limit reached, not a bad value
+CONFLICTS = frozenset({"name_taken", "name_is_fixed", "too_many"})  # not a bad value
 NO_SUCH_HOLDING = "no such holding of this person's"
 NO_SUCH_KIND = "no such asset kind of this person's"
+NO_SUCH_CATEGORY = "no such category of this owner's"
 
 
 async def _change_problem(_request: Request, error: Exception) -> JSONResponse:
@@ -39,7 +43,12 @@ async def _no_such_kind(_request: Request, _error: Exception) -> JSONResponse:
     return JSONResponse({"detail": NO_SUCH_KIND}, status_code=NOT_FOUND)
 
 
+async def _no_such_category(_request: Request, _error: Exception) -> JSONResponse:
+    return JSONResponse({"detail": NO_SUCH_CATEGORY}, status_code=NOT_FOUND)
+
+
 def answer_problems(app: FastAPI) -> None:
     app.add_exception_handler(ChangeProblemError, _change_problem)
     app.add_exception_handler(NoSuchHoldingError, _no_such_holding)
     app.add_exception_handler(NoSuchKindError, _no_such_kind)
+    app.add_exception_handler(NoSuchCategoryError, _no_such_category)

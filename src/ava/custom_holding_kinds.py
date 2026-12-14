@@ -23,10 +23,10 @@ from sqlalchemy import RowMapping, delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.category_names import tidy_name
+from ava.change_problems import ChangeProblemError
 from ava.content.asset_tables import MAX_KIND_NAME_CHARS, custom_holding_kinds, holdings
 from ava.custom_categories import COLOURS
 from ava.holding_kind_names import TAKEN_KIND_NAMES, unpriced_kinds_for
-from ava.holding_problems import ChangeProblemError
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.parsing.sensitive import looks_sensitive
 
@@ -148,7 +148,7 @@ async def add_kind(connection: AsyncConnection, user_id: uuid.UUID, new: NewKind
         or 0
     )
     if count >= MAX_CUSTOM_KINDS:
-        raise ChangeProblemError("too_many_kinds")
+        raise ChangeProblemError("too_many")
     # Made in a hurry (the bot's "+ Jenis baru"): the next colour in turn and the tag.
     colour = new.colour or COLOURS[count % len(COLOURS)]
     icon = new.icon or DEFAULT_KIND_ICON

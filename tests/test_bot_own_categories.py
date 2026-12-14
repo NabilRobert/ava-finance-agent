@@ -67,6 +67,16 @@ async def test_a_name_that_exists_files_the_draft_there(talk: Conversation) -> N
     assert await _names(talk) == []
 
 
+async def test_a_full_list_of_categories_says_so(
+    talk: Conversation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("ava.custom_categories.MAX_CUSTOM_CATEGORIES", 1)  # Yosan runs in-process
+    await _new_category_for(talk, "kopi 35rb", "kopi susu")
+    await _new_category_for(talk, "teh 10rb", "teh tarik")
+    assert talk.seen()[-1] == EN.too_many
+    assert await _names(talk) == ["Kopi Susu"]
+
+
 async def test_every_category_button_fits_telegram_s_limit(talk: Conversation) -> None:
     await _new_category_for(talk, "kopi 35rb", "x" * 40)
     await talk.person.say("teh 10rb")

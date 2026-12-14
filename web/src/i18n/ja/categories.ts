@@ -21,10 +21,13 @@ const categories: typeof categoriesId = {
     new: '新しいカテゴリー',
     problems: {
       name_taken: '同じ名前のカテゴリーがすでにあります。',
-      built_in_name: 'その名前は Yosan の標準カテゴリーです。',
-      too_many_categories: 'カテゴリーは上限まで作成済みです。',
+      name_is_fixed: 'その名前は Yosan の標準カテゴリーです。',
+      too_many: 'カテゴリーは上限まで作成済みです。',
       bad_name: '40文字までの名前をつけてください。',
       sensitive_number: 'その名前は口座番号やカード番号のようです。「コーヒー」など別の名前にしてください。',
+      unknown_colour: 'その色は Yosan の選択肢にありません。',
+      unknown_icon: 'そのアイコンは Yosan の選択肢にありません。',
+      move_to_not_fitting: 'そこへは移動できません。同じ向きの別のカテゴリーを選んでください。',
     },
   },
 }
