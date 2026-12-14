@@ -52,8 +52,8 @@ VALUE_COLUMN = 7  # Nilai, tinted like the statement's value columns
 RATE_COLUMN = 10
 # Free text wraps so nothing is cut off: Jenis, Nama, Keterangan, Catatan Yosan.
 TEXT_COLUMNS = (1, 2, 3, 15)
-# Amounts, money, rates and dates sit on the right, with their headers above them.
-NUMBER_COLUMNS = (5, 7, 8, 9, 10, 11, 12, 13, 14)
+# Rates and dates sit on the right; amounts and money stay on the left with the words.
+RIGHT_COLUMNS = (9, 10, 12, 13, 14)
 
 # (header, is editable by the person in A6b); a ✏️ after the name marks the editable ones,
 # so every header starts at the same place.
@@ -180,7 +180,7 @@ def _fill_rows(sheet: Worksheet, palette: Palette) -> None:
             cell = sheet.cell(row=sheet_row, column=column, value=value)
             if number_format and value is not None:
                 cell.number_format = number_format
-            align(cell, is_number=column in NUMBER_COLUMNS, wrap=column in TEXT_COLUMNS)
+            align(cell, is_right=column in RIGHT_COLUMNS, wrap=column in TEXT_COLUMNS)
 
 
 def write_holdings(sheet: Worksheet, theme: str) -> None:

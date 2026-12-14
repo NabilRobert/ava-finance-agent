@@ -60,7 +60,7 @@ def _write_kind_row(sheet: Worksheet, row: int, block: Block, kind: str, palette
         cell.number_format = number_format
         cell.fill = fill(palette.card if row % 2 else palette.sunk)
         cell.font = text(palette.ink)
-        align(cell, is_number=True)
+        align(cell, is_right=cell is share)
     for cell in (name, value, share):
         cell.border = grid(palette)
 
@@ -73,7 +73,6 @@ def _write_total_row(sheet: Worksheet, row: int, block: Block, kind_rows: Sequen
     total = sheet.cell(row=row, column=block.left + 1)
     total.value = f"=SUM({value_letter}{FIRST_ROW + 1}:{value_letter}{row - 1})"
     band(total, block.background, block.colour)
-    align(total, is_number=True)
     total.number_format = RUPIAH
     band(sheet.cell(row=row, column=block.left + 2), block.background, block.colour)
     for kind_row in kind_rows:
@@ -108,7 +107,6 @@ def _write_net_worth(sheet: Worksheet, row: int, totals: tuple[str, str], palett
     band(label, palette.ledge, palette.on_brand, size=12)
     figure = sheet.cell(row=row, column=7, value=f"={owned}-{owed}")
     band(figure, palette.ledge, palette.on_brand, size=14)
-    align(figure, is_number=True)
     figure.number_format = RUPIAH
     note = sheet.cell(row=row, column=8, value="Dimiliki dikurangi utang")
     band(note, palette.ledge, palette.on_brand_muted, size=8)
@@ -137,7 +135,7 @@ def _write_indicators(
         align(name)
         figure = sheet.cell(row=row + offset, column=3, value=formula)
         figure.number_format = PERCENT
-        align(figure, is_number=True)
+        align(figure, is_right=True)
         figure.font = text(palette.ink, bold=True)
         figure.fill = fill(palette.sunk)
     liquid = "Likuid: " + ", ".join(LIQUID_KINDS).lower() + ". Angka saja, bukan saran."

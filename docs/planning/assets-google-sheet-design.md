@@ -123,7 +123,7 @@ bot sends one message, since someone who only uses Telegram never sees the card
 - **Nothing is cut off:** titles stay on one line, with their columns made wide enough;
   free text (kind names, names, descriptions, Yosan's notes) wraps, and its row grows.
 - **Everything lines up:** every cell is centred top to bottom. Column titles sit in the
-  middle; words on the left; amounts, money, rates and dates on the right. No indents,
+  middle; words, amounts and money (Rp, USD) on the left; percentages and dates on the right. No indents,
   since Google Sheets has none. The ✏️ goes after a title's name.
 - **Columns fit:** each column is as wide as its title or its longest entry, from 12 to
   about 40 characters; past that, an entry wraps (a title never does). Yosan sizes them on each full rewrite.
