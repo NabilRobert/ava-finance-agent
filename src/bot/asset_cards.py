@@ -1,6 +1,6 @@
 """How assets look on Telegram (D58): `/aset`'s total and lines, the notice, and a holding
-draft's card with its buttons. The numbers come worked out from Yosan (the worth function,
-D54); nothing here adds anything up.
+draft's card with its buttons, the person's own kinds among them (D61). The numbers come
+worked out from Yosan (the worth function, D54); nothing here adds anything up.
 """
 
 import uuid
@@ -13,8 +13,10 @@ from aiogram.utils.formatting import Bold, Italic, Pre, Text
 from ava.asset_units import CURRENCY_DIGITS, METALS, MILLIGRAMS_PER_GRAM
 from bot.asset_button_data import (
     DropHolding,
+    NewKind,
     PickHolding,
     PickKind,
+    PickOwnKind,
     SaveHolding,
     ShowKinds,
     SpendOrHold,
@@ -111,7 +113,8 @@ def holding_card(draft: dict[str, Any], lines: AssetLines) -> Text:
         question = lines.update_question.format(name=draft["name"])
     else:
         question = lines.save_question
-    kind = lines.kinds.get(str(draft["kind"]), "?") if draft["kind"] else "?"
+    fixed = lines.kinds.get(str(draft["kind"]), "?") if draft["kind"] else "?"
+    kind = draft.get("custom_kind_name") or fixed  # one of the person's own (D61)
     row = [[str(draft["name"]), amount]]
     return Text(Bold(question), "\n", Pre(box([[*laid_out(row, None), kind]])))
 
@@ -120,7 +123,8 @@ def card_buttons(draft: dict[str, Any], lines: AssetLines) -> InlineKeyboardMark
     draft_id = uuid.UUID(str(draft["draft_id"]))
     row = [
         InlineKeyboardButton(
-            text=lines.kind_button, callback_data=ShowKinds(draft_id=draft_id).pack()
+            text=lines.kind_button,
+            callback_data=ShowKinds(draft_id=draft_id, side=str(draft["side"])).pack(),
         )
     ]
     if not draft["needs"]:
@@ -138,17 +142,32 @@ def card_buttons(draft: dict[str, Any], lines: AssetLines) -> InlineKeyboardMark
     return InlineKeyboardMarkup(inline_keyboard=[row])
 
 
-def kind_buttons(draft_id: uuid.UUID, lines: AssetLines) -> InlineKeyboardMarkup:
-    buttons = [
+def kind_buttons(
+    shown: ShowKinds, own: list[str], lines: AssetLines, new_button: str
+) -> InlineKeyboardMarkup:
+    """The fixed kinds, then the person's own of the draft's side (D61), each by its place
+    in `own`, then "➕ Jenis baru"."""
+    draft_id = shown.draft_id
+    fixed = [
         InlineKeyboardButton(
             text=label, callback_data=PickKind(draft_id=draft_id, kind=kind).pack()
         )
         for kind, label in lines.kinds.items()
     ]
+    theirs = [
+        InlineKeyboardButton(
+            text=name, callback_data=PickOwnKind(draft_id=draft_id, index=index).pack()
+        )
+        for index, name in enumerate(own)
+    ]
+    buttons = [*fixed, *theirs]
     rows = [
         buttons[start : start + KINDS_PER_ROW] for start in range(0, len(buttons), KINDS_PER_ROW)
     ]
-    return InlineKeyboardMarkup(inline_keyboard=rows)
+    new = NewKind(draft_id=draft_id, side=shown.side).pack()
+    return InlineKeyboardMarkup(
+        inline_keyboard=[*rows, [InlineKeyboardButton(text=new_button, callback_data=new)]]
+    )
 
 
 def which_buttons(draft_id: uuid.UUID, names: list[str]) -> InlineKeyboardMarkup:

@@ -6,7 +6,8 @@ Only the owner's own: every statement is filtered by the owner, and row-level se
 as with entries (src/ava/entry_changes.py). The holding row is locked first, so two
 deletes at once can't leave a holding with no amount. These are edits, not recorded
 requests, as an entry's are; adding a holding or a new amount is one
-(src/ava/holding_saves.py). The answer cache notices every change through the triggers on
+(src/ava/holding_saves.py). A custom kind (D61) follows src/ava/holding_kind_choice.py.
+The answer cache notices every change through the triggers on
 holdings and holding_amounts (migration 0035), so nothing here writes around them.
 """
 
@@ -24,6 +25,7 @@ from ava.content.asset_tables import holding_amounts, holdings
 from ava.gates import Admission
 from ava.holding_confirm import UNIT_OF_KIND, ChangeProblemError, HoldingDraftChange, check_change
 from ava.holding_fields import AmountFixFields, HoldingChangeFields
+from ava.holding_kind_choice import CUSTOM_KIND, check_custom_kind, settle_kind
 from ava.metadata.vocabulary import HoldingKind
 from ava.owners import owner_home_currency, person_zone
 
@@ -134,12 +136,17 @@ async def change_holding(
     connection: AsyncConnection, ref: HoldingRef, change: HoldingChangeFields, day: PersonDay
 ) -> None:
     row = await locked_holding(connection, ref)
-    values = _set_fields(change)
+    sent = _set_fields(change)
+    values = settle_kind(sent, sent)
     merged = {**row, **values}
     named = HoldingDraftChange(
         name=values.get("name"), purchase_currency=values.get("purchase_currency")
     )
     check_change(named, merged)
+    if values.get(CUSTOM_KIND) is not None:
+        await check_custom_kind(
+            connection, ref.user_id, values[CUSTOM_KIND], row["side"], row["unit"]
+        )
     if "kind" in values or "yearly_rate_bps" in values:
         kind = HoldingKind(merged["kind"])
         check_fits(kind, merged["unit"], merged["yearly_rate_bps"], day.home)

@@ -2,13 +2,15 @@
 
 Kept apart from bot/lines.py (the rest of the bot's words): one record per language, every
 field filled, so a line missing from one fails the type check. Lines with `{slots}` are
-filled in by bot/asset_cards.py.
+filled in by bot/asset_cards.py. The fixed kinds' names are Yosan's own list
+(src/ava/holding_kind_names.py), which a person's own kind may not take (D61).
 """
 
 from dataclasses import dataclass
 
 from aiogram.types import User
 
+from ava.holding_kind_names import FIXED_KIND_NAMES
 from bot.language import Language, language_of
 
 
@@ -76,19 +78,7 @@ EN = AssetLines(
     spend_or_hold="Is this spending, or something you own?",
     spending_button="💸 Spending",
     holding_button="🏦 Holding",
-    kinds={
-        "cash": "Cash",
-        "savings": "Savings",
-        "e_wallet": "E-wallet",
-        "foreign_currency": "Foreign currency",
-        "gold": "Gold",
-        "silver": "Silver",
-        "property": "Property",
-        "vehicle": "Vehicle",
-        "owed_to_me": "Owed to me",
-        "loan": "Loan or debt",
-        "other": "Other",
-    },
+    kinds=FIXED_KIND_NAMES["en"],
 )
 
 ID = AssetLines(
@@ -123,19 +113,7 @@ ID = AssetLines(
     spend_or_hold="Ini pengeluaran, atau sesuatu yang kamu punya?",
     spending_button="💸 Pengeluaran",
     holding_button="🏦 Aset",
-    kinds={
-        "cash": "Uang tunai",
-        "savings": "Tabungan",
-        "e_wallet": "Dompet digital",
-        "foreign_currency": "Mata uang asing",
-        "gold": "Emas",
-        "silver": "Perak",
-        "property": "Properti",
-        "vehicle": "Kendaraan",
-        "owed_to_me": "Piutang",
-        "loan": "Utang",
-        "other": "Lainnya",
-    },
+    kinds=FIXED_KIND_NAMES["id"],
 )
 
 JA = AssetLines(
@@ -168,19 +146,7 @@ JA = AssetLines(
     spend_or_hold="これは支出ですか、それとも持っているものですか？",
     spending_button="💸 支出",
     holding_button="🏦 資産",
-    kinds={
-        "cash": "現金",
-        "savings": "預貯金",
-        "e_wallet": "電子マネー",
-        "foreign_currency": "外貨",
-        "gold": "金",
-        "silver": "銀",
-        "property": "不動産",
-        "vehicle": "乗り物",
-        "owed_to_me": "貸したお金",
-        "loan": "借金",
-        "other": "その他",
-    },
+    kinds=FIXED_KIND_NAMES["ja"],
 )
 
 ASSET_LINES: dict[Language, AssetLines] = {"en": EN, "id": ID, "ja": JA}

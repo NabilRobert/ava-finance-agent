@@ -6,15 +6,15 @@
   becomes a holding draft, for people with assets on: `offer_holding` is asked first by
   bot/handlers.py's on_text, and says False for everything else, which goes on as an entry
   or a question as before. "beli emas 2jt" asks: spending, or a holding?
-- The card's buttons: ✅ saves, 🏷️ picks the kind, ❌ drops it; several holdings with the
-  name ask which one.
+- The card's buttons: ✅ saves, 🏷️ picks the kind (one of the person's own too, or a new
+  one: bot/own_kinds.py, D61), ❌ drops it; several holdings with the name ask which one.
 """
 
 import uuid
 from typing import Any
 
-from aiogram import Router
-from aiogram.filters import Command
+from aiogram import F, Router
+from aiogram.filters import Command, StateFilter
 from aiogram.types import CallbackQuery, Message
 
 from ava.parsing.holdings import ASK_KIND, read_holding
@@ -23,8 +23,10 @@ from bot import replies
 from bot.approval import Tapped, approved_router
 from bot.asset_button_data import (
     DropHolding,
+    NewKind,
     PickHolding,
     PickKind,
+    PickOwnKind,
     SaveHolding,
     ShowKinds,
     SpendOrHold,
@@ -33,7 +35,6 @@ from bot.asset_button_data import (
 from bot.asset_cards import (
     card_buttons,
     holding_card,
-    kind_buttons,
     notice_message,
     spend_or_hold_buttons,
     switch_buttons,
@@ -45,6 +46,14 @@ from bot.cell import sendable
 from bot.holding_deletion import holding_deletion_router, switch_off_buttons
 from bot.holding_deletion_lines import deletion_lines_for
 from bot.language import language_of
+from bot.own_kinds import (
+    NamingKind,
+    kinds_for_reading,
+    on_kind_name,
+    on_new_kind,
+    on_pick_own_kind,
+    on_show_kinds,
+)
 from bot.people import BotContext
 
 MAX_WAITING = 200  # messages kept for "spending or holding?"; the oldest go first
@@ -117,8 +126,11 @@ def _keep_waiting(context: BotContext, text: str) -> str:
 
 
 async def offer_holding(message: Message, context: BotContext, user_id: str, text: str) -> bool:
-    """True when the message became a holding draft (or the spending-or-holding question)."""
+    """True when the message became a holding draft (or the spending-or-holding question).
+    A message with no holding word may still name one of the person's own kinds (D61)."""
     read = read_holding(text)
+    if read is None:
+        read = read_holding(text, own_kinds=await kinds_for_reading(context, user_id))
     if read is None or not await Holdings(context.client).is_on(user_id):
         return False
     if read == ASK_KIND:
@@ -173,12 +185,6 @@ async def on_save(
     await callback.answer()
 
 
-async def on_show_kinds(callback: CallbackQuery, callback_data: ShowKinds, tapped: Tapped) -> None:
-    lines = asset_lines_for(callback.from_user)
-    await tapped.shown.edit_reply_markup(reply_markup=kind_buttons(callback_data.draft_id, lines))
-    await callback.answer()
-
-
 async def on_pick_kind(
     callback: CallbackQuery, context: BotContext, callback_data: PickKind, tapped: Tapped
 ) -> None:
@@ -226,6 +232,9 @@ def assets_router() -> Router:
     approved.callback_query(SaveHolding.filter())(on_save)
     approved.callback_query(ShowKinds.filter())(on_show_kinds)
     approved.callback_query(PickKind.filter())(on_pick_kind)
+    approved.callback_query(PickOwnKind.filter())(on_pick_own_kind)
+    approved.callback_query(NewKind.filter())(on_new_kind)
+    approved.message(StateFilter(NamingKind.name), F.text, ~F.text.startswith("/"))(on_kind_name)
     approved.callback_query(PickHolding.filter())(on_pick_holding)
     approved.callback_query(DropHolding.filter())(on_drop)
     router.include_router(approved)

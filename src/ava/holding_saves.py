@@ -5,7 +5,8 @@ save straight away. Each is a `holding_confirm` request, like ✅ on a holding d
 (src/ava/holding_confirm.py): the gates admit it, a repeat of its idempotency key answers
 with the first result instead of saving twice (a double click adds one row), and the
 amount row keeps the request's id. The draft's checks apply (`check_change`), plus
-`check_fits`, since the web names the unit itself; at most 100 open holdings (AS26).
+`check_fits`, since the web names the unit itself; at most 100 open holdings (AS26). A
+custom kind (D61) is checked as src/ava/holding_kind_choice.py says.
 
 Each answers `{"status": "saved", "holding_id"}`; the route reads the holding back.
 """
@@ -36,7 +37,8 @@ from ava.holding_edits import (
     person_day,
 )
 from ava.holding_fields import NewAmountFields, NewHoldingFields
-from ava.metadata.vocabulary import RequestKind, StepKind
+from ava.holding_kind_choice import check_custom_kind
+from ava.metadata.vocabulary import HoldingKind, RequestKind, StepKind
 from ava.recorded import Gate, recorded_request
 from ava.recording import Recorder
 
@@ -66,16 +68,27 @@ def _check_new(fields: NewHoldingFields, home: str) -> None:
     check_fits(fields.kind, fields.unit, fields.yearly_rate_bps, home)
 
 
+async def _with_custom_kind(
+    connection: AsyncConnection, user_id: uuid.UUID, fields: NewHoldingFields
+) -> NewHoldingFields:
+    """One of the person's own kinds (D61) makes the kind `other`, once it is checked."""
+    if fields.custom_kind_id is None:
+        return fields
+    await check_custom_kind(connection, user_id, fields.custom_kind_id, fields.side, fields.unit)
+    return fields.model_copy(update={"kind": HoldingKind.OTHER})
+
+
 async def _add_holding(
     connection: AsyncConnection, recorder: Recorder, request: NewHoldingRequest
 ) -> dict[str, Any]:
     admission = request.admission
     await assets_on_or_refuse(connection, admission)
     day = await person_day(connection, admission.user_id)
-    _check_new(request.fields, day.home)
-    on_day = request.fields.on_day or day.today
+    fields = await _with_custom_kind(connection, admission.user_id, request.fields)
+    _check_new(fields, day.home)
+    on_day = fields.on_day or day.today
     check_added_today(on_day, day.today)
-    merged = {**request.fields.model_dump(), "user_id": admission.user_id, "on_day": on_day}
+    merged = {**fields.model_dump(), "user_id": admission.user_id, "on_day": on_day}
     now = datetime.now(UTC)
     with recorder.step(StepKind.STORE):
         holding_id = await insert_holding(connection, merged, now)

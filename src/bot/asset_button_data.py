@@ -1,6 +1,7 @@
 """What the asset buttons carry back (D51, D55), as aiogram CallbackData. Telegram allows
 64 bytes, so a button names a draft by its id and anything longer (the message waiting for
-"spending or holding?", the holdings to pick from) waits in BotContext under a short token.
+"spending or holding?", the holdings or own kinds to pick from) waits in BotContext under a
+short token or the draft's id.
 """
 
 import uuid
@@ -21,12 +22,30 @@ class SaveHolding(CallbackData, prefix="hsave"):
 
 
 class ShowKinds(CallbackData, prefix="hkinds"):
+    """🏷️: the kinds to pick from, the person's own of the draft's `side` among them (D61)."""
+
     draft_id: uuid.UUID
+    side: str
 
 
 class PickKind(CallbackData, prefix="hkind"):
     draft_id: uuid.UUID
     kind: str
+
+
+class PickOwnKind(CallbackData, prefix="hokind"):
+    """One of the person's own kinds (D61): its place in the list kept for this draft
+    (BotContext.kind_choices), as a kind id and name are longer than a button carries."""
+
+    draft_id: uuid.UUID
+    index: int
+
+
+class NewKind(CallbackData, prefix="hnkind"):
+    """➕ Jenis baru: the bot then waits for the new kind's name, for the draft's side."""
+
+    draft_id: uuid.UUID
+    side: str
 
 
 class PickHolding(CallbackData, prefix="hwhich"):

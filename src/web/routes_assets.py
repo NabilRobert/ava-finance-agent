@@ -12,6 +12,10 @@ POST   /api/assets/holdings/{id}/amounts            a new dated amount
 PATCH  /api/assets/holdings/{id}/amounts/{row}      fix a mistyped row
 DELETE /api/assets/holdings/{id}/amounts/{row}      delete a row
 POST   /api/assets/holdings/{id}/close              sold or paid off
+GET    /api/assets/kinds                            the fixed kinds and the person's own (D61)
+POST   /api/assets/kinds                            add one of their own
+PATCH  /api/assets/kinds/{id}                       rename, recolour or change its icon
+DELETE /api/assets/kinds/{id}?move_to=              delete it, moving its holdings
 GET    /api/assets/deletion                         what deleting takes, and any deadline
 POST   /api/assets/deletion                         switch off and delete after the grace
 DELETE /api/assets/deletion                         undo it
@@ -31,12 +35,15 @@ from pydantic import BaseModel
 from ava.agreement import Language
 from ava.api_shared import IdempotencyKey
 from ava.holding_fields import (
+    MAX_MOVE_TO_CHARS,
     AmountFixFields,
     AssetsChoiceFields,
     CloseFields,
     HoldingChangeFields,
+    KindChangeFields,
     NewAmountFields,
     NewHoldingFields,
+    NewKindFields,
 )
 from web.routes_entries import WEB_CHANNEL
 from web.sessions import Change, Person, SignedIn
@@ -164,6 +171,36 @@ async def close_holding(
 ) -> JSONResponse:
     path = _holding_path(person, holding_id, "/close")
     return await _passed(request, "POST", path, _sent(body))
+
+
+@router.get("/api/assets/kinds")
+async def read_kinds(request: Request, person: Person) -> JSONResponse:
+    return await _passed(request, "GET", _people_path(person, "/holdings/kinds"))
+
+
+@router.post("/api/assets/kinds")
+async def add_kind(request: Request, person: Change, body: NewKindFields) -> JSONResponse:
+    return await _passed(request, "POST", _people_path(person, "/holdings/kinds"), _sent(body))
+
+
+@router.patch("/api/assets/kinds/{kind_id}")
+async def change_kind(
+    request: Request, person: Change, kind_id: uuid.UUID, body: KindChangeFields
+) -> JSONResponse:
+    path = _people_path(person, f"/holdings/kinds/{kind_id}")
+    return await _passed(request, "PATCH", path, _sent(body))
+
+
+@router.delete("/api/assets/kinds/{kind_id}")
+async def delete_kind(
+    request: Request,
+    person: Change,
+    kind_id: uuid.UUID,
+    move_to: Annotated[str, Query(min_length=1, max_length=MAX_MOVE_TO_CHARS)],
+) -> JSONResponse:
+    ava = web_state(request).ava
+    path = _people_path(person, f"/holdings/kinds/{kind_id}")
+    return forwarded(await ava.call("DELETE", path, params={"move_to": move_to}))
 
 
 @router.get("/api/assets/deletion")

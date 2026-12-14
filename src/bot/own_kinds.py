@@ -1,0 +1,173 @@
+"""A holding draft's 🏷️ kinds on Telegram, the person's own among them (D61), and their
+names read in messages.
+
+- 🏷️ lists the fixed kinds, then the person's own for the draft's side (as Yosan orders
+  them, A to Z), then "➕ Jenis baru". One of their own carries its place in a list kept
+  for that draft, as its id and name are longer than a button holds.
+- "➕ Jenis baru" waits for the next message as the name. Yosan makes the kind for the
+  draft's side (it capitalises the name and picks the look) and the draft takes it. A name
+  the person already has, on that side, gives the draft that one instead.
+- `kinds_for_reading` gives the holding reader the person's own kinds' names, kept for a
+  few minutes (bot/known_kinds.py says why).
+"""
+
+import time
+from typing import Any, Final
+
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
+from aiogram.types import CallbackQuery, Message
+
+from ava.category_names import tidy_name
+from ava.content.asset_tables import MAX_KIND_NAME_CHARS
+from ava.metadata.vocabulary import HoldingSide
+from ava.parsing.holdings import OwnKinds
+from ava_client.holdings import Holdings
+from bot.approval import Tapped
+from bot.asset_button_data import NewKind, PickOwnKind, ShowKinds
+from bot.asset_cards import card_buttons, holding_card, kind_buttons
+from bot.asset_lines import asset_lines_for
+from bot.cell import sendable
+from bot.kind_lines import KindLines, kind_lines_for
+from bot.known_kinds import MAX_KEPT_PEOPLE, KnownKinds
+from bot.people import BotContext
+
+MAX_KEPT_DRAFTS: Final = 200  # drafts whose own kinds are kept; the oldest go first
+# Yosan's refusals of a new kind's name, and what the bot then says.
+REFUSAL_LINES: Final = {"too_many_kinds": "too_many", "name_is_fixed": "is_fixed"}
+# Yosan's refusals of a kind for a draft (src/ava/holding_kind_choice.py).
+NOT_FITTING: Final = ("unit_not_for_kind", "kind_not_for_side", "unknown_kind")
+
+
+class NamingKind(StatesGroup):
+    name = State()  # waiting for a new kind's name
+
+
+def _keep[Value](kept: dict[str, Value], key: str, value: Value, limit: int) -> None:
+    kept[key] = value
+    while len(kept) > limit:
+        kept.pop(next(iter(kept)))
+
+
+async def kinds_for_reading(context: BotContext, user_id: str) -> OwnKinds:
+    """The person's own kinds' names and sides; none with assets off."""
+    now = time.monotonic()
+    known = context.own_kinds.get(user_id)
+    if known is not None and known.is_fresh(now):
+        return known.kinds
+    listed = await Holdings(context.client).kinds(user_id)
+    custom: list[dict[str, Any]] = listed.get("custom", [])
+    kinds = tuple((str(each["name"]), HoldingSide(each["side"])) for each in custom)
+    _keep(context.own_kinds, user_id, KnownKinds(now, kinds), MAX_KEPT_PEOPLE)
+    return kinds
+
+
+async def _own_of_side(context: BotContext, user_id: str, side: str) -> list[dict[str, Any]]:
+    listed = await Holdings(context.client).kinds(user_id)
+    return [each for each in listed.get("custom", []) if each["side"] == side]
+
+
+async def on_show_kinds(
+    callback: CallbackQuery, context: BotContext, callback_data: ShowKinds, tapped: Tapped
+) -> None:
+    """🏷️: swaps the card's buttons for the kinds to pick from."""
+    own = await _own_of_side(context, tapped.user_id, callback_data.side)
+    kept = [str(each["kind_id"]) for each in own]
+    _keep(context.kind_choices, str(callback_data.draft_id), kept, MAX_KEPT_DRAFTS)
+    new_button = kind_lines_for(callback.from_user).new_button
+    names = [str(each["name"]) for each in own]
+    keyboard = kind_buttons(callback_data, names, asset_lines_for(callback.from_user), new_button)
+    await tapped.shown.edit_reply_markup(reply_markup=keyboard)
+    await callback.answer()
+
+
+async def _pick(
+    context: BotContext, user_id: str, draft_id: str, kind_id: str
+) -> dict[str, Any] | str:
+    """The draft with the kind, or the line saying why not: it doesn't fit (a draft in
+    grams, a kind of the other side or deleted meanwhile), or the draft is gone."""
+    draft = await Holdings(context.client).change(user_id, draft_id, custom_kind_id=kind_id)
+    if "draft_id" in draft:
+        return {"status": "draft", **draft}
+    return "not_fitting" if draft.get("detail") in NOT_FITTING else "gone"
+
+
+async def on_pick_own_kind(
+    callback: CallbackQuery, context: BotContext, callback_data: PickOwnKind, tapped: Tapped
+) -> None:
+    """One of the person's own tapped: the card shows the draft in it."""
+    draft_id = str(callback_data.draft_id)
+    kept = context.kind_choices.get(draft_id, [])
+    kind_lines = kind_lines_for(callback.from_user)
+    if callback_data.index >= len(kept):  # kept before a restart, or never
+        await callback.answer(kind_lines.gone, show_alert=True)
+        return
+    draft = await _pick(context, tapped.user_id, draft_id, kept[callback_data.index])
+    if isinstance(draft, str):
+        await callback.answer(getattr(kind_lines, draft), show_alert=True)
+        return
+    lines = asset_lines_for(callback.from_user)
+    await tapped.shown.edit_text(
+        reply_markup=card_buttons(draft, lines), **sendable(holding_card(draft, lines))
+    )
+    await callback.answer()
+
+
+async def on_new_kind(
+    callback: CallbackQuery, state: FSMContext, callback_data: NewKind, tapped: Tapped
+) -> None:
+    """➕: the next message is the new kind's name."""
+    await state.set_state(NamingKind.name)
+    await state.update_data(draft_id=str(callback_data.draft_id), side=callback_data.side)
+    await tapped.shown.answer(kind_lines_for(callback.from_user).ask_name)
+    await callback.answer()
+
+
+async def _existing(context: BotContext, user_id: str, name: str, side: str) -> str | None:
+    """The id of the person's kind with this name on this side, if they have one."""
+    wanted = tidy_name(name).casefold()
+    own = await _own_of_side(context, user_id, side)
+    found = [str(each["kind_id"]) for each in own if str(each["name"]).casefold() == wanted]
+    return found[0] if found else None
+
+
+async def _made_or_existing(
+    context: BotContext, user_id: str, name: str, side: str
+) -> tuple[str, str, str] | str:
+    """(kind id, its name, which line to say), or the name of the line saying why not."""
+    answer = await Holdings(context.client).add_kind(user_id, name, side)
+    if "kind" in answer:
+        context.own_kinds.pop(user_id, None)  # read the new name in messages at once
+        return str(answer["kind"]["kind_id"]), str(answer["kind"]["name"]), "made"
+    reason = str(answer.get("detail"))
+    existing = await _existing(context, user_id, name, side) if reason == "name_taken" else None
+    if existing is not None:
+        return existing, tidy_name(name), "picked_existing"
+    return REFUSAL_LINES.get(reason, "bad_name")
+
+
+async def on_kind_name(
+    message: Message, context: BotContext, state: FSMContext, user_id: str
+) -> None:
+    """The new kind's name: made, or the existing one, and the draft takes it."""
+    kind_lines: KindLines = kind_lines_for(message.from_user)
+    name = (message.text or "").strip()
+    if not name or len(name) > MAX_KIND_NAME_CHARS:
+        await message.answer(kind_lines.bad_name)  # still waiting for a name
+        return
+    waiting = await state.get_data()
+    await state.clear()
+    result = await _made_or_existing(context, user_id, name, str(waiting["side"]))
+    if isinstance(result, str):
+        await message.answer(getattr(kind_lines, result))
+        return
+    kind_id, kind_name, said = result
+    await message.answer(getattr(kind_lines, said).format(name=kind_name))
+    draft = await _pick(context, user_id, str(waiting["draft_id"]), kind_id)
+    if isinstance(draft, str):
+        await message.answer(getattr(kind_lines, draft))
+        return
+    lines = asset_lines_for(message.from_user)
+    await message.answer(
+        reply_markup=card_buttons(draft, lines), **sendable(holding_card(draft, lines))
+    )

@@ -65,12 +65,14 @@ def _marks(line: Line) -> list[str]:
 
 
 def line_for_model(line: Line) -> dict[str, object]:
+    """One line as the model quotes it. A holding of the person's own kind (D61) is named by
+    that kind, so "berapa total saham saya" finds their Saham, not "other"."""
     holding = line.holding
     price = line.price
     return {
         "holding_id": str(holding.holding_id),
         "name": holding.name,
-        "kind": str(holding.kind),
+        "kind": holding.custom_kind_name or str(holding.kind),
         "side": str(holding.side),
         "own_amount": own_amount(line),
         "value": line.value,

@@ -4,16 +4,19 @@ The web back end takes these from the browser as they are (`src/web/routes_asset
 Yosan's API takes the same ones (`src/ava/api_holding_edits.py`), so a limit changes in one
 place and the web refuses a bad value as Yosan would. The person comes from the path, never
 from the body. Units, purchase currencies and the kind a unit fits are checked by Yosan
-(`holding_edits.check_fits`), since they need the person's home currency.
+(`holding_edits.check_fits`), since they need the person's home currency. A custom kind
+(D61, `custom_kind_id`) makes the kind `other`; whose it is and its side are checked by
+Yosan too (src/ava/holding_kind_choice.py).
 """
 
+import uuid
 from datetime import date
 from typing import Annotated
 
 from pydantic import BaseModel, Field
 
 from ava.content.asset_tables import MAX_YEARLY_RATE_BPS
-from ava.fields import BIGINT_MAX, HoldingName
+from ava.fields import BIGINT_MAX, CategoryName, HoldingName
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 
 # Minor units of the holding's unit (src/ava/asset_units.py); past bigint Postgres refuses it.
@@ -42,14 +45,17 @@ class NewHoldingFields(BaseModel):
     purchase_currency: str | None = None
     purchase_on: date | None = None
     yearly_rate_bps: YearlyRate | None = None
+    custom_kind_id: uuid.UUID | None = None  # one of the person's own kinds (D61)
 
 
 class HoldingChangeFields(BaseModel):
     """The drawer's changes. A field left out stays; an optional one sent as null is cleared.
-    Side and unit never change: a different one is a different holding."""
+    Side and unit never change: a different one is a different holding. A fixed kind sent
+    without `custom_kind_id` clears the custom one."""
 
     name: HoldingName | None = None
     kind: HoldingKind | None = None
+    custom_kind_id: uuid.UUID | None = None
     purchase_price_minor: AmountMinor | None = None
     purchase_currency: str | None = None
     purchase_on: date | None = None
@@ -74,3 +80,27 @@ class CloseFields(BaseModel):
     """Sold or paid off (AS8): it leaves the total after this day and stays in the history."""
 
     closed_on: date
+
+
+# A custom kind's name has a custom category's limits (D61, D60): 40 characters, trimmed.
+KindName = CategoryName
+# Where a deleted kind's holdings go: a fixed kind's value or a kind id, at most a uuid's text.
+MAX_MOVE_TO_CHARS = 36
+
+
+class NewKindFields(BaseModel):
+    """Account's "+ Jenis baru", or the bot's. Left out, Yosan picks the look: the next
+    colour in turn and the tag icon."""
+
+    name: KindName
+    side: HoldingSide
+    colour: str | None = Field(default=None, max_length=20)
+    icon: str | None = Field(default=None, max_length=30)
+
+
+class KindChangeFields(BaseModel):
+    """A new name, colour or icon; a field left out stays. The side never changes."""
+
+    name: KindName | None = None
+    colour: str | None = Field(default=None, max_length=20)
+    icon: str | None = Field(default=None, max_length=30)

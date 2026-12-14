@@ -3,8 +3,10 @@ its dated amounts, drafts waiting for ✅, the opt-in record, and the shared pri
 
 The owner tables are a person's only (no business column until businesses get assets),
 behind row-level security like ledger_entries, and they go when their user does (the
-foreign keys cascade), so "delete my data" removes them. `prices` is public data with no
-owner. Net worth is never stored: src/ava/worth.py works it out when read (D54).
+foreign keys cascade), so "delete my data" removes them. A person's own asset kinds (D61,
+migration 0036) sit beside the fixed list: a holding of one is kind `other` with a link.
+`prices` is public data with no owner. Net worth is never stored: src/ava/worth.py works
+it out when read (D54).
 """
 
 from enum import StrEnum
@@ -24,12 +26,14 @@ from sqlalchemy import (
     String,
     Table,
     Uuid,
+    func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
 from ava.metadata.vocabulary import AgreementChannel, Feature, HoldingKind, HoldingSide, PriceSource
 from ava.schema import metadata, stored_values
 
+MAX_KIND_NAME_CHARS = 40  # as a custom category's (D60)
 MAX_YEARLY_RATE_BPS = 5000  # the person's own rate: -50% to +50% a year (AS21, AS26)
 PRICE_DIGITS = 12  # decimal places kept on a price per unit: exact enough for any listed unit
 
@@ -66,12 +70,46 @@ holdings = Table(
     Column("added_on", Date, nullable=False),  # the history starts here (AS13)
     Column("closed_on", Date, nullable=True),  # sold or paid off (AS8)
     Column("created_at", DateTime(timezone=True), nullable=False),
+    # One of the person's own kinds (D61). No delete action: deleting a kind moves its
+    # holdings first (src/ava/custom_holding_kinds.py).
+    Column(
+        "custom_kind_id",
+        Uuid,
+        ForeignKey("custom_holding_kinds.kind_id", name="holdings_custom_kind"),
+        nullable=True,
+    ),
     CheckConstraint(
         f"yearly_rate_bps BETWEEN -{MAX_YEARLY_RATE_BPS} AND {MAX_YEARLY_RATE_BPS}",
         name="holding_rate_in_range",
     ),
+    # A custom kind is valued by hand like property, so its holdings are stored as `other`.
+    CheckConstraint(
+        "custom_kind_id IS NULL OR kind = 'other'", name="holding_custom_kind_is_other"
+    ),
 )
 Index("holdings_owner", holdings.c.user_id)
+Index("holdings_by_custom_kind", holdings.c.custom_kind_id)
+
+# A person's own asset kinds (D61): a tidied name (src/ava/category_names.py), its side,
+# and a colour and icon from the set the web draws with. One name per person whatever its
+# case, so "saham" can't sit beside "Saham".
+custom_holding_kinds = Table(
+    "custom_holding_kinds",
+    metadata,
+    Column("kind_id", Uuid, primary_key=True),
+    _owner(),
+    Column("name", String(MAX_KIND_NAME_CHARS), nullable=False),
+    Column("side", _choice(HoldingSide, "custom_holding_kind_side", 10), nullable=False),
+    Column("colour", String(20), nullable=False),
+    Column("icon", String(30), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+)
+Index(
+    "custom_holding_kinds_name",
+    custom_holding_kinds.c.user_id,
+    func.lower(custom_holding_kinds.c.name),
+    unique=True,
+)
 
 # Never overwritten by an update, which adds a dated row (AS6); a mistake can be edited or
 # deleted. A priced holding's amount is its quantity, a typed one's its value.

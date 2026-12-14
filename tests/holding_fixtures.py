@@ -10,6 +10,7 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.asset_tables import (
+    custom_holding_kinds,
     feature_choices,
     holding_amounts,
     holding_deletions,
@@ -49,6 +50,32 @@ async def add_gold(
         )
     )
     return holding_id
+
+
+async def add_stocks(
+    connection: AsyncConnection, user_id: uuid.UUID, rupiah: int, on: date = date(2026, 12, 1)
+) -> uuid.UUID:
+    """The person's own kind "Saham" (D61) and one holding of it; returns the kind's id."""
+    kind_id, holding_id = uuid.uuid4(), uuid.uuid4()
+    await connection.execute(
+        custom_holding_kinds.insert().values(
+            kind_id=kind_id, user_id=user_id, name="Saham", side="owned", colour="teal",
+            icon="trending-up", created_at=NOW,
+        )
+    )  # fmt: skip
+    await connection.execute(
+        holdings.insert().values(
+            holding_id=holding_id, user_id=user_id, side="owned", kind="other", name="BBCA",
+            unit="IDR", custom_kind_id=kind_id, added_on=on, created_at=NOW,
+        )
+    )  # fmt: skip
+    await connection.execute(
+        holding_amounts.insert().values(
+            amount_id=uuid.uuid4(), holding_id=holding_id, user_id=user_id, on_day=on,
+            amount_minor=rupiah, request_id=uuid.uuid4(), created_at=NOW,
+        )
+    )  # fmt: skip
+    return kind_id
 
 
 async def switch_assets(
