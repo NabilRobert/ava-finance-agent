@@ -1360,7 +1360,8 @@ flowchart LR
   `src/ava/holding_fields.py` (the web and Yosan both use them), the unit and kind rules
   in `src/ava/holding_edits.py: check_fits`, and the day rules beside it
   (`check_added_today`, `check_day`). A new reason the web should show is a new
-  `ChangeProblemError("<reason>")`, answered as a 422.
+  `ChangeProblemError("<reason>")`, answered as a 422 for every route by
+  `src/ava/api_problems.py`.
 - **Add a route to the web's Assets page:** the Yosan route in
   `src/ava/api_holding_edits.py` (a change goes through `_edited`, a recorded save
   through `_saved`), then its passthrough in `src/web/routes_assets.py`.

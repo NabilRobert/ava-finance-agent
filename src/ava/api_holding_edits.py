@@ -11,18 +11,18 @@ POST   /v1/people/{user_id}/holdings/{holding_id}/close                sold or p
 Each answers with the holding's detail, as the drawer shows it. Every route needs assets
 switched on (`assets_off`), and another person's or an unknown id is a 404. Adding a
 holding or an amount is a recorded request (src/ava/holding_saves.py); the rest are edits
-(src/ava/holding_edits.py). A value Yosan won't keep is a 422 naming the reason.
+(src/ava/holding_edits.py). A value Yosan won't keep is a 422 naming the reason; both are
+answered in api_problems.py.
 
 This router is included after the deletion one, so /holdings/deletion is never read as a
 holding id.
 """
 
 import uuid
-from collections.abc import Awaitable, Callable, Generator
-from contextlib import contextmanager
+from collections.abc import Awaitable, Callable
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import RowMapping
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -37,7 +37,6 @@ from ava.api_shared import (
     state_of,
 )
 from ava.gates import Admission, RefusedError
-from ava.holding_confirm import ChangeProblemError
 from ava.holding_edits import (
     HoldingRef,
     NoSuchHoldingError,
@@ -64,9 +63,6 @@ from ava.worth_store import is_switched_on, load_holdings, load_price_book
 router = APIRouter()
 CREATED = 201
 OK = 200
-NOT_FOUND = 404
-UNPROCESSABLE = 422
-NO_SUCH_HOLDING = "no such holding of this person's"
 
 # One change to a locked holding, given where the person is; the route shows the result.
 Edit = Callable[[AsyncConnection, PersonDay], Awaitable[None]]
@@ -119,18 +115,6 @@ async def holding_detail(
     }
 
 
-@contextmanager
-def _problems_as_http() -> Generator[None]:
-    """A value Yosan won't keep is a 422 naming it; another person's id a 404. Raising out
-    of the transaction rolls back anything the edit wrote."""
-    try:
-        yield
-    except ChangeProblemError as problem:
-        raise HTTPException(status_code=UNPROCESSABLE, detail=problem.reason) from None
-    except NoSuchHoldingError:
-        raise HTTPException(status_code=NOT_FOUND, detail=NO_SUCH_HOLDING) from None
-
-
 async def _edited(
     request: Request, ref: HoldingRef, caller_key: str | None, edit: Edit | None = None
 ) -> dict[str, Any] | JSONResponse:
@@ -141,11 +125,10 @@ async def _edited(
             return refusal
         if not await is_switched_on(connection, ref.user_id, Feature.ASSETS):
             return refused_read(RefusedError(RefusalReason.ASSETS_OFF))
-        with _problems_as_http():
-            day = await person_day(connection, ref.user_id)
-            if edit is not None:
-                await edit(connection, day)
-            return await holding_detail(connection, ref, day)
+        day = await person_day(connection, ref.user_id)
+        if edit is not None:
+            await edit(connection, day)
+        return await holding_detail(connection, ref, day)
 
 
 async def _saved(
@@ -153,8 +136,7 @@ async def _saved(
 ) -> JSONResponse:
     """A recorded save, answered with the holding's detail (a refusal as it came). A repeat
     of the same idempotency key shows the holding as it reads now."""
-    with _problems_as_http():
-        saved = await save
+    saved = await save
     if saved.get("status") != "saved":
         return result_response(saved)
     ref = HoldingRef(admission.user_id, uuid.UUID(saved["holding_id"]))
