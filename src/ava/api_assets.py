@@ -1,7 +1,8 @@
 """Switching assets on and off (D51, AS16), for the bot and the web.
 
 GET  /v1/assets/notice?language=id    the current notice's version and its text
-GET  /v1/people/{user_id}/assets      whether the person has assets switched on
+GET  /v1/people/{user_id}/assets      whether the person has assets switched on, and when and
+                                      where (web or bot) they last chose
 POST /v1/people/{user_id}/assets      their choice: on (having seen the current notice), or off
 
 Each choice is a new feature_choices row with the notice's version, the channel and the
@@ -24,7 +25,7 @@ from ava.assets_notice import NOTICE_VERSION, notice_text
 from ava.content.asset_tables import feature_choices
 from ava.gates import Admission
 from ava.metadata.vocabulary import AgreementChannel, Feature
-from ava.worth_store import is_switched_on
+from ava.worth_store import newest_choice
 
 router = APIRouter()
 STALE_NOTICE = 409
@@ -50,8 +51,20 @@ async def read_choice(
         refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
         if refusal is not None:
             return refusal
-        is_on = await is_switched_on(connection, user_id, Feature.ASSETS)
-    return {"is_on": is_on, "notice_version": NOTICE_VERSION}
+        newest = await newest_choice(connection, user_id, Feature.ASSETS)
+    if newest is None:  # never chosen: off, and nothing to say when or where
+        return {
+            "is_on": False,
+            "notice_version": NOTICE_VERSION,
+            "chosen_at": None,
+            "channel": None,
+        }
+    return {
+        "is_on": bool(newest["is_on"]),
+        "notice_version": NOTICE_VERSION,
+        "chosen_at": newest["chosen_at"].astimezone(UTC).isoformat(),
+        "channel": str(newest["channel"]),
+    }
 
 
 @router.post("/v1/people/{user_id}/assets", response_model=None)

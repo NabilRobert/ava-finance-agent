@@ -10,7 +10,7 @@ import bisect
 import uuid
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import RowMapping, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.asset_tables import feature_choices, holding_amounts, holdings, prices
@@ -18,28 +18,40 @@ from ava.metadata.vocabulary import Feature, HoldingKind, HoldingSide
 from ava.worth import Holding, Price, PriceBook, Worth, worth_history, worth_on
 
 
-async def is_switched_on(connection: AsyncConnection, user_id: uuid.UUID, feature: Feature) -> bool:
-    """The person's newest choice for the feature; off when they never chose."""
-    newest = await connection.scalar(
-        select(feature_choices.c.is_on)
+async def newest_choice(
+    connection: AsyncConnection, user_id: uuid.UUID, feature: Feature
+) -> RowMapping | None:
+    """The person's newest feature_choices row for the feature (is_on, chosen_at, channel)."""
+    found = await connection.execute(
+        select(feature_choices.c.is_on, feature_choices.c.chosen_at, feature_choices.c.channel)
         .where(feature_choices.c.user_id == user_id, feature_choices.c.feature == feature)
         .order_by(feature_choices.c.chosen_at.desc())
         .limit(1)
     )
-    return bool(newest)
+    return found.mappings().first()
 
 
-async def load_holdings(connection: AsyncConnection, user_id: uuid.UUID) -> list[Holding]:
-    rows = (
-        (await connection.execute(select(holdings).where(holdings.c.user_id == user_id)))
-        .mappings()
-        .all()
-    )
+async def is_switched_on(connection: AsyncConnection, user_id: uuid.UUID, feature: Feature) -> bool:
+    """The person's newest choice for the feature; off when they never chose."""
+    newest = await newest_choice(connection, user_id, feature)
+    return newest is not None and bool(newest["is_on"])
+
+
+async def load_holdings(
+    connection: AsyncConnection, user_id: uuid.UUID, only: uuid.UUID | None = None
+) -> list[Holding]:
+    """The person's holdings with their dated amounts; just the one holding when `only`."""
+    owned = holdings.c.user_id == user_id
+    dated_owned = holding_amounts.c.user_id == user_id
+    if only is not None:
+        owned = owned & (holdings.c.holding_id == only)
+        dated_owned = dated_owned & (holding_amounts.c.holding_id == only)
+    rows = (await connection.execute(select(holdings).where(owned))).mappings().all()
     dated = await connection.execute(
         select(
             holding_amounts.c.holding_id, holding_amounts.c.on_day, holding_amounts.c.amount_minor
         )
-        .where(holding_amounts.c.user_id == user_id)
+        .where(dated_owned)
         .order_by(holding_amounts.c.on_day, holding_amounts.c.created_at)
     )
     amounts: dict[uuid.UUID, list[tuple[date, int]]] = {}

@@ -1,7 +1,8 @@
 """Deleting a person's holdings over the API (D57), for the bot's five steps.
 
 GET    /v1/people/{user_id}/holdings/deletion   what would go (count, since) and any deadline
-POST   /v1/people/{user_id}/holdings/deletion   switch assets off and delete in 3 days
+POST   /v1/people/{user_id}/holdings/deletion   switch assets off and delete in 3 days; the
+                                                body's `channel` (bot when left out) is kept
 DELETE /v1/people/{user_id}/holdings/deletion   Undo, until the owner job has run
 GET    /v1/holdings/deletion-reminders          who to remind the day before (the bot asks)
 POST   /v1/holdings/deletion-reminders/{user_id} that one was reminded
@@ -16,6 +17,7 @@ from typing import Any
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api_shared import CallerKey, refusal_of, state_of
@@ -35,6 +37,12 @@ from ava.metadata.vocabulary import AgreementChannel, Feature
 from ava.owners import person_zone
 
 router = APIRouter()
+
+
+class DeletionBody(BaseModel):
+    """Where the person asked: the switch-off row records it. The bot sends no body."""
+
+    channel: AgreementChannel = AgreementChannel.BOT
 
 
 def _when(moment: datetime | None) -> str | None:
@@ -68,7 +76,10 @@ async def read_deletion(
 
 @router.post("/v1/people/{user_id}/holdings/deletion", response_model=None)
 async def ask_deletion(
-    request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
+    request: Request,
+    user_id: uuid.UUID,
+    body: DeletionBody | None = None,
+    caller_key: CallerKey = None,
 ) -> dict[str, Any] | JSONResponse:
     """After the typed word (step 3): assets go off at once, the holdings in 3 days."""
     state = state_of(request)
@@ -84,7 +95,7 @@ async def ask_deletion(
                 feature=Feature.ASSETS,
                 is_on=False,
                 notice_version=NOTICE_VERSION,
-                channel=AgreementChannel.BOT,
+                channel=(body or DeletionBody()).channel,
                 chosen_at=now,
             )
         )

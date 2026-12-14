@@ -67,6 +67,7 @@ class Line:
     value: int | None  # in whole home-currency units; None with no price yet
     is_estimate: bool  # grown by the person's own yearly rate
     is_stale: bool
+    amount_on: date  # the day of the amount used: typed then, or grown from then
 
 
 @dataclass(frozen=True)
@@ -122,10 +123,10 @@ def _line(
         in_unit = grown(in_unit, holding.yearly_rate_bps, months_between(on_day, day))
     price = None if holding.unit == home else book(holding.unit, home, day)
     if holding.unit != home and price is None:
-        return Line(holding, amount_minor, None, None, is_estimate, is_stale=False)
+        return Line(holding, amount_minor, None, None, is_estimate, False, on_day)
     exact = in_unit if price is None else in_unit * price.price
     value = int(exact.quantize(Decimal(1), rounding=ROUND_HALF_UP))
-    return Line(holding, amount_minor, price, value, is_estimate, _is_stale(price, day))
+    return Line(holding, amount_minor, price, value, is_estimate, _is_stale(price, day), on_day)
 
 
 def worth_on(holdings: list[Holding], book: PriceBook, home: str, day: date) -> Worth:

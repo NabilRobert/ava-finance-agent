@@ -129,3 +129,18 @@ def test_whole_months_count_only_once_the_day_comes_round() -> None:
     assert months_between(date(2026, 8, 31), date(2026, 9, 30)) == 1  # September has no 31st
     assert months_between(date(2026, 8, 31), date(2026, 9, 29)) == 0
     assert month_ends(date(2026, 12, 2), DAY) == [DAY]
+
+
+def test_a_line_says_the_day_of_the_amount_it_used() -> None:
+    savings = _holding(
+        HoldingKind.SAVINGS,
+        "IDR",
+        1_000,
+        amounts=[
+            (date(2026, 1, 1), 1_000),
+            (date(2026, 12, 2), 2_000),
+            (date(2026, 12, 20), 3_000),
+        ],
+    )
+    line = worth_on([savings], _book(PRICES), "IDR", DAY).lines[0]
+    assert (line.amount_on, line.amount_minor) == (date(2026, 12, 2), 2_000)
