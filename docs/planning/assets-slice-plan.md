@@ -12,7 +12,7 @@ slice works end to end, ends with a phase 3 check, and stays behind the opt-in s
 | A3 | **The web.** Design boards first (D58), then the Assets page, the navigation, the Add form and the drawer for fixing history. | Built to the boards; Vitest passes; the bot and the web show the same total; p95 under 2 s with 100 holdings |
 | A4 | **Ask and checks.** `holdings_worth`, holdings as citations, the answer cache keyed on prices, the no-advice rule and grader (D56), and the asset, bait and parser sets. | Asset questions at least 90% right; 0 bait questions advised; the regression gate passes |
 | A5 | **The pipeline.** New request kinds and refusals in the synthetic world; the price-fetch table loaded by dlt; the freshness and backup mart. | The marts build; the deletion audit finds 0; no names or values in the warehouse |
-| A6 | **The Google Sheet,** once Arthur's file arrives: its own short design (see `assets-google-sheet.md`), then the build. | — |
+| A6 | **The Google Sheet,** built before A5: the design is `assets-google-sheet-design.md` (D62), the preview `sheet-preview/yosan-sheet-preview.xlsx`. **A6a,** the sheet as a view: connecting on the web and by `/sheet`, both tabs, the queue. **A6b,** sheet edits as cards to confirm. | A6a: connecting scripted against a real test sheet with every refusal; the sheet's totals equal the worth with 0 difference in id, en and ja; 20 saves make 1 write, shown within 2.5 minutes, never over 50 writes a minute; unsharing sends one message; no sheet id or cell value in any span or log; the restore drill leaves 0 connections. A6b: each three-way case tested; a waiting edit survives a refresh; the database holds no cell value |
 
 ## Release
 
@@ -35,5 +35,5 @@ slice works end to end, ends with a phase 3 check, and stays behind the opt-in s
 | 3 | `assets-phase-3-measurement.md` |
 | 4 | `assets-phase-4-design.md` |
 | 5 | `phase-5-decisions.md` (D51–D58) |
-| Sheet | `assets-google-sheet.md` |
+| Sheet | `assets-google-sheet.md`, `assets-google-sheet-design.md` (A6), `sheet-preview/` |
 | Research | `assets-research.md` |

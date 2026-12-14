@@ -88,3 +88,7 @@ category tabs). What was settled with it:
 - **Pacing:** about 60 writes a minute is enough at today's scale. A change waits about
   30 seconds so edits in a row become one write; all writes go through one queue kept
   under the limit; the 6-hourly price refresh goes through the same queue, spread out.
+
+## The design (2026-12-14)
+
+Slice A6's design, settled section by section, is `assets-google-sheet-design.md`, with D62 and the sheet preview in `sheet-preview/`. It amends two points above: Yosan also reads the ✏️ columns before each write, turning sheet edits into cards to confirm, and A6 is built before A5.
