@@ -22,6 +22,7 @@ export default {
       built_in_name: 'Nama itu sudah dipakai kategori bawaan Yosan.',
       too_many_categories: 'Kategorimu sudah mencapai batas.',
       bad_name: 'Beri nama sampai 40 karakter.',
+      sensitive_number: 'Nama itu mirip nomor rekening atau kartu. Pakai nama lain, misalnya “Kopi”.',
     },
   },
 }

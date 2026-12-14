@@ -78,7 +78,7 @@ function categoryItems(): OwnItem[] {
 export function categoryList(businessId: string | null, t: Translate): OwnListAdapter {
   return {
     messages: 'categories',
-    problems: ['name_taken', 'built_in_name', 'too_many_categories', 'bad_name'],
+    problems: ['name_taken', 'built_in_name', 'too_many_categories', 'bad_name', 'sensitive_number'],
     items: categoryItems,
     colours: () => customCategories.colours,
     icons: () =>

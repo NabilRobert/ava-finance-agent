@@ -27,6 +27,7 @@ from ava.content.tables import category_words, entry_drafts, ledger_entries
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, OwnerKind
 from ava.parsing.keywords import INCOME_CATEGORIES, SPENDING_CATEGORIES
+from ava.parsing.sensitive import looks_sensitive
 
 MAX_CUSTOM_CATEGORIES: Final = 20  # per owner (D60)
 # The colour families the web's category looks are built from (web/src/lib/categories.ts).
@@ -119,6 +120,8 @@ async def list_custom(connection: AsyncConnection, owner: Owner) -> list[dict[st
 async def _check_name(connection: AsyncConnection, owner: Owner, name: str) -> None:
     if not name or len(name) > MAX_CATEGORY_NAME_CHARS:
         raise CategoryProblemError("bad_name")
+    if looks_sensitive(name):
+        raise CategoryProblemError("sensitive_number")  # a card or account number
     if name.casefold() in BUILT_IN:
         raise CategoryProblemError("built_in_name")
     taken = await connection.scalar(

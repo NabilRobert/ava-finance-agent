@@ -43,6 +43,7 @@ CATEGORY_PROBLEM_STATUS = {
     "too_many_categories": 409,
     "built_in_name": 409,
     "bad_name": 422,
+    "sensitive_number": 422,
     "bad_look": 422,
     "bad_move_to": 422,
 }

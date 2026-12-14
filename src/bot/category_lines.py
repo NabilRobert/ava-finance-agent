@@ -29,7 +29,7 @@ EN = CategoryLines(
     made="✅ New category {name}. Here's the entry in it:",
     filed_existing="You already have {name}, so the entry goes there:",
     too_many="You have the most categories there can be. Change them on the web's Account page.",
-    bad_name="Send the name as text, up to 40 characters.",
+    bad_name="Send the name as text, up to 40 characters, with no card or account number.",
     gone="These buttons are old. Tap 🏷️ again.",
 )
 
@@ -39,7 +39,9 @@ ID = CategoryLines(
     made="✅ Kategori baru {name}. Ini catatannya di sana:",
     filed_existing="Kategori {name} sudah ada, jadi catatannya masuk ke sana:",
     too_many="Kategorimu sudah mencapai batas. Ubah di halaman Akun di web.",
-    bad_name="Kirim namanya sebagai teks, paling banyak 40 karakter.",
+    bad_name=(
+        "Kirim namanya sebagai teks, paling banyak 40 karakter, tanpa nomor kartu atau rekening."
+    ),
     gone="Tombol ini sudah lama. Ketuk 🏷️ lagi.",
 )
 
@@ -49,7 +51,7 @@ JA = CategoryLines(
     made="✅ 新しいカテゴリー「{name}」です。記録はこちら：",
     filed_existing="「{name}」はすでにあるので、記録をそこに入れます：",
     too_many="カテゴリーは上限まで作成済みです。Web のアカウントページで変更できます。",
-    bad_name="名前を40文字までのテキストで送ってください。",
+    bad_name="名前を40文字までのテキストで送ってください（カード番号や口座番号は不可）。",
     gone="古いボタンです。もう一度 🏷️ をタップしてください。",
 )
 

@@ -24,6 +24,7 @@ const categories: typeof categoriesId = {
       built_in_name: 'その名前は Yosan の標準カテゴリーです。',
       too_many_categories: 'カテゴリーは上限まで作成済みです。',
       bad_name: '40文字までの名前をつけてください。',
+      sensitive_number: 'その名前は口座番号やカード番号のようです。「コーヒー」など別の名前にしてください。',
     },
   },
 }

@@ -49,6 +49,13 @@ async def test_a_name_is_taken_whatever_its_case_and_built_ins_are_kept(
     assert (built_in.status_code, built_in.json()["status"]) == (409, "built_in_name")
 
 
+async def test_a_name_with_a_card_number_is_refused(databases: Databases) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        refused = await add(client, user_id, name="kartu 4111111111111111")
+    assert (refused.status_code, refused.json()["status"]) == (422, "sensitive_number")
+
+
 async def test_a_look_outside_the_set_is_refused(databases: Databases) -> None:
     user_id = await add_person(databases.app)
     async with ava_client(databases.app) as client:

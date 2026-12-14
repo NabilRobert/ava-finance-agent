@@ -24,6 +24,7 @@ const categories: typeof categoriesId = {
       built_in_name: 'That name is one of Yosan’s own categories.',
       too_many_categories: 'You have the most categories there can be.',
       bad_name: 'Give it a name of up to 40 characters.',
+      sensitive_number: 'That name looks like an account or card number. Use another, e.g. “Coffee”.',
     },
   },
 }

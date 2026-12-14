@@ -62,6 +62,17 @@ describe('your categories on Account', () => {
     expect(shown.get('[role=alert]').text()).toBe('You already have a category with that name.')
   })
 
+  it('says a name that looks like a card number is refused', async () => {
+    const refused = new api.ApiError(422, 'Unprocessable Content', { status: 'sensitive_number' })
+    vi.spyOn(api, 'postJson').mockRejectedValue(refused)
+    const shown = manager()
+    await shown.get('[data-test=new-category]').trigger('click')
+    await shown.get('[data-test=category-editor] input').setValue('kartu 4111111111111111')
+    await shown.get('[data-test=category-editor]').trigger('submit')
+    await flushPromises()
+    expect(shown.get('[role=alert]').text()).toContain('card number')
+  })
+
   it('deletes one after asking where its entries go, Lainnya first', async () => {
     const remove = vi.spyOn(api, 'deleteJson').mockResolvedValue({ moved: 3 })
     const shown = manager()
