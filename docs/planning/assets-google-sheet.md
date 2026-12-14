@@ -57,3 +57,34 @@ goldprice.dev's free tier reserves passing its data on for "a separate deal". Wr
 gold price into a person's sheet may count as that. Options to settle with the layout:
 - write only the worked-out values;
 - take metal prices from the CC0 backup (fawazahmed0) for the Sheet.
+
+## Settled (2026-12-14), from the template
+
+The template arrived (`Pencatatan_Aset_dan_Hutang_Rumah_Tangga.xlsx`: a summary and six
+category tabs). What was settled with it:
+
+- **Shared with Yosan, no Google sign-in.** The person makes an empty Google Sheet,
+  shares it as Editor with Yosan's service account address (shown on the web with a
+  copy button) and pastes its link. Yosan shows a short code to type into cell A1,
+  which proves the sheet is theirs. That check, and the emptiness check, are the only
+  times Yosan reads the sheet. No consent screen, no app verification, no per-person
+  Google tokens: one service account key on the server.
+- **The sheet must be empty.** One tab with nothing in it. Anything else is recognised
+  and refused, and Yosan asks for an empty sheet; the connect screen says so first.
+  Yosan then builds the template itself and fills it.
+- **Two tabs,** not the template's seven:
+  - **Ringkasan:** net worth, owned, owed; totals by kind with `SUMIF` over the second
+    tab, so custom kinds (D61) get their own rows; the template's health indicators
+    (debt-to-asset ratio, liquid share).
+  - **Aset & Hutang:** one row per holding, every kind: Jenis, Nama, Dimiliki/Utang,
+    Jumlah, Satuan, Nilai (Rp), Harga, Tanggal harga, Bunga (% p.a), Harga beli,
+    Tanggal beli, Ditambahkan, Ditutup; a filter on the header.
+  - Why: most of the category tabs' own columns are things Yosan doesn't have or won't
+    keep (lots and market prices, certificate and plate numbers, tax dates), every new
+    kind would need a tab, and a KPR on its property's row needs loans linked to assets.
+  - Later: a third tab, Riwayat, with month-end net worth.
+- **Yosan owns the two tabs.** Each update rewrites Aset & Hutang in one batch. The
+  person may add their own tabs; Yosan never touches a tab it didn't make.
+- **Pacing:** about 60 writes a minute is enough at today's scale. A change waits about
+  30 seconds so edits in a row become one write; all writes go through one queue kept
+  under the limit; the 6-hourly price refresh goes through the same queue, spread out.
