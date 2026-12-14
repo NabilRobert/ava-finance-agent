@@ -1,6 +1,6 @@
 # Yosan v2 assets: slice A6, the Google Sheet (design)
 
-**Status:** being settled with Arthur, one section at a time (started 2026-12-14).
+**Status:** settled 2026-12-14, one section at a time; the preview was checked in Google Sheets.
 What came before, and what's settled, is in `assets-google-sheet.md`. Planning only: no
 app code is written until the whole design is agreed.
 
