@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // "Menurut jenis" (board Aset): what is owned, by kind, as one bar of shares that grows in
 // (chart-motion.css: cs-grow), then each kind with its value and its share of the owned
-// total; what is owed follows under a line, below zero and in the danger colour.
+// total; what is owed follows under a line, below zero and in the danger colour. A custom
+// kind (D61) is its own row, by its name and in its own colour.
 import { computed } from 'vue'
 import type { Worth } from '@/lib/assets'
 import { kindShares } from '@/lib/holdingLines'
@@ -25,7 +26,7 @@ const ownedShares = computed(() => shares.value.filter((share) => share.side ===
     >
       <span
         v-for="(share, index) in ownedShares"
-        :key="share.kind"
+        :key="share.key"
         :style="{
           width: `${share.width}%`,
           minWidth: `${MIN_SEGMENT_PX}px`,
@@ -37,13 +38,13 @@ const ownedShares = computed(() => shares.value.filter((share) => share.side ===
     <ul class="m-0 flex list-none flex-col p-0 text-sm">
       <li
         v-for="(share, index) in shares"
-        :key="`${share.side}-${share.kind}`"
+        :key="`${share.side}-${share.key}`"
         class="grid h-[30px] grid-cols-[10px_minmax(0,1fr)_auto_40px] items-center gap-2.5"
         :class="share.side === 'owed' && shares[index - 1]?.side === 'owned' ? 'mt-1 border-t border-line pt-1' : ''"
-        :data-test="`kind-${share.kind}`"
+        :data-test="`kind-${share.key}`"
       >
         <span class="size-2.5 rounded-[3px]" :style="{ background: share.colour }" />
-        <span class="truncate">{{ $t(`assets.kinds.${share.kind}`) }}</span>
+        <span class="truncate">{{ share.customKind?.name ?? $t(`assets.kinds.${share.kind}`) }}</span>
         <span class="font-semibold" :class="share.side === 'owed' ? 'text-neg' : ''">{{
           formatMoney(share.value, worth.home_currency)
         }}</span>

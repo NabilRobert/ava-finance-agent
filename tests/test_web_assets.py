@@ -92,3 +92,47 @@ async def test_asking_for_the_deletion_switches_assets_off_from_the_web(switched
 async def test_adding_needs_the_change_header(switched_on: Web) -> None:
     refused = await switched_on.browser.post("/api/assets/holdings", json=GOLD)
     assert refused.status_code == 403
+
+
+async def test_a_persons_own_kind_is_added_listed_changed_and_deleted_through_yosan(
+    switched_on: Web,
+) -> None:
+    web = switched_on
+    added = await web.browser.post(
+        "/api/assets/kinds", json={"name": "saham", "side": "owned"}, headers=web.change_headers()
+    )
+    path = f"/api/assets/kinds/{added.json()['kind']['kind_id']}"
+    changed = await web.browser.patch(path, json={"icon": "bitcoin"}, headers=web.change_headers())
+    listed = (await web.browser.get("/api/assets/kinds")).json()
+    deleted = await web.browser.delete(
+        path, params={"move_to": "other"}, headers=web.change_headers()
+    )
+    assert (added.status_code, changed.json()["kind"]["icon"]) == (201, "bitcoin")
+    assert [kind["name"] for kind in listed["custom"]] == ["Saham"]
+    assert deleted.json() == {"moved": 0}
+
+
+async def test_a_holding_of_a_persons_own_kind_is_added_through_yosan(switched_on: Web) -> None:
+    web = switched_on
+    kind = await web.browser.post(
+        "/api/assets/kinds", json={"name": "saham", "side": "owned"}, headers=web.change_headers()
+    )
+    kind_id = kind.json()["kind"]["kind_id"]
+    holding = {"side": "owned", "kind": "other", "name": "BBCA", "unit": "IDR", "amount_minor": 5}
+    added = await web.browser.post(
+        "/api/assets/holdings",
+        json={**holding, "custom_kind_id": kind_id},
+        headers=web.change_headers(),
+    )
+    assert added.json()["custom_kind_id"] == kind_id
+
+
+async def test_a_refused_kind_comes_back_as_it_is_and_a_kind_change_needs_the_header(
+    switched_on: Web,
+) -> None:
+    web = switched_on
+    body = {"name": "emas", "side": "owned"}
+    fixed = await web.browser.post("/api/assets/kinds", json=body, headers=web.change_headers())
+    no_header = await web.browser.post("/api/assets/kinds", json={**body, "name": "saham"})
+    assert (fixed.status_code, fixed.json()["detail"]) == (422, "name_is_fixed")
+    assert no_header.status_code == 403

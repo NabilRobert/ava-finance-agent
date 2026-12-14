@@ -5,7 +5,9 @@ admit it, and then, for a person with assets switched on, the holding reader
 (src/ava/parsing/holdings.py) reads the message in their home currency. A name matching
 one open holding makes an update draft (old → new); matching several, the person picks
 which; matching none, a new holding (at most 100, AS26). A card or account number is
-refused and nothing is stored. Drafts share the entries' limit of 30 per 10 minutes.
+refused and nothing is stored. Drafts share the entries' limit of 30 per 10 minutes. The
+person's own kinds' names (D61) are read as holding words; one found goes in the draft's
+changes as `custom_kind_id`, as if picked from the buttons.
 
 Confirming, changing and discarding a draft are in src/ava/holding_confirm.py.
 """
@@ -16,14 +18,16 @@ from datetime import UTC, date, datetime
 from functools import partial
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import RowMapping, func, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
+from ava.custom_holding_kinds import kind_rows
 from ava.gates import Admission, RefusedError
-from ava.metadata.vocabulary import Feature, RefusalReason, RequestKind, StepKind
+from ava.holding_kind_choice import CUSTOM_KIND, kind_name
+from ava.metadata.vocabulary import Feature, HoldingSide, RefusalReason, RequestKind, StepKind
 from ava.owners import owner_home_currency, owner_now
-from ava.parsing.holdings import ASK_KIND, HoldingRead, read_holding
+from ava.parsing.holdings import ASK_KIND, HoldingRead, OwnKinds, read_holding
 from ava.parsing.sensitive import looks_sensitive
 from ava.rate_limits import PersonLimits
 from ava.recorded import Gate, recorded_request
@@ -93,12 +97,15 @@ async def shown_holding_draft(connection: AsyncConnection, row: dict[str, Any]) 
     holding_id = merged.get("holding_id")
     previous = await latest_amount(connection, uuid.UUID(str(holding_id))) if holding_id else None
     needs = [field for field in ("kind", "amount_minor") if merged.get(field) is None]
+    custom_kind_id = merged.get(CUSTOM_KIND)
     return {
         "status": "draft",
         "draft_id": str(merged["draft_id"]),
         "holding_id": str(holding_id) if holding_id else None,
         "side": str(merged["side"]),
         "kind": str(merged["kind"]) if merged.get("kind") else None,
+        "custom_kind_id": None if custom_kind_id is None else str(custom_kind_id),
+        "custom_kind_name": await kind_name(connection, merged["user_id"], custom_kind_id),
         "name": merged["name"],
         "unit": merged["unit"],
         "amount_minor": merged.get("amount_minor"),
@@ -106,6 +113,16 @@ async def shown_holding_draft(connection: AsyncConnection, row: dict[str, Any]) 
         "on_day": str(merged["on_day"]),
         "needs": needs,
     }
+
+
+def _names_and_sides(own: list[RowMapping]) -> OwnKinds:
+    return tuple((str(kind["name"]), HoldingSide(kind["side"])) for kind in own)
+
+
+def _guessed_kind(read: HoldingRead, own: list[RowMapping]) -> dict[str, Any] | None:
+    """The person's own kind the reader found, as the draft's changes; None for none."""
+    found = [kind["kind_id"] for kind in own if kind["name"] == read.custom_kind]
+    return {CUSTOM_KIND: str(found[0])} if found else None
 
 
 async def _store(
@@ -139,7 +156,8 @@ async def _read(
         if looks_sensitive(request.text):
             return {"status": "sensitive_number"}  # never stored, not even as a draft
         home = await owner_home_currency(connection, request.admission)
-        read = read_holding(request.text, home.value)
+        own = await kind_rows(connection, request.admission.user_id)
+        read = read_holding(request.text, home.value, _names_and_sides(own))
     if read is None or read == ASK_KIND:
         return {"status": "not_a_holding" if read is None else "ask_kind"}
     if limits is not None:
@@ -149,9 +167,8 @@ async def _read(
         raise RefusedError(RefusalReason.TOO_MANY_HOLDINGS)
     today = (await owner_now(connection, request.admission.user_id)).date()
     holding_id = matches[0]["holding_id"] if len(matches) == 1 else None
-    shown = await _store(
-        connection, recorder, _draft_row(read, request.admission, today, holding_id)
-    )
+    row = _draft_row(read, request.admission, today, holding_id)
+    shown = await _store(connection, recorder, {**row, "changes": _guessed_kind(read, own)})
     choices = [{"holding_id": str(match["holding_id"]), "name": match["name"]} for match in matches]
     return {**shown, "which_holding": choices if len(matches) > 1 else []}
 

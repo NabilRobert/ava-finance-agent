@@ -4,21 +4,25 @@
 // unit and the amount; then, folded, the purchase price, date and yearly rate. Each field
 // says what's wrong under it, with a count at the top; Yosan's own refusals land on the
 // field they are about. A gold, silver or currency amount shows the latest price it will be
-// valued at, when the page already has one.
+// valued at, when the page already has one. The kinds are the side's fixed ones, then the
+// person's own (D61), then "+ Jenis baru".
 import { Check, X } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { addHolding, type HoldingDetail, type WorthLine } from '@/lib/assets'
+import { assetKindList } from '@/lib/assetKindList'
+import { choiceOf, customKinds, customKindsFor, fixedKindsFor, kindOptions } from '@/lib/customKinds'
 import {
   checkNewHolding,
   emptyForm,
   errorWords,
   problemOf,
-  withKind,
+  withChoice,
+  withSide,
   type FieldErrors,
   type HoldingForm,
 } from '@/lib/holdingForm'
-import { HOLDING_SIDES, METAL_OF_KIND, isPricedKind, type HoldingKind } from '@/lib/holdingKinds'
+import { HOLDING_SIDES, METAL_OF_KIND, isPricedKind, type HoldingSide } from '@/lib/holdingKinds'
 import { priceText } from '@/lib/holdingLines'
 import { CURRENCY_UNITS, unitsForKind } from '@/lib/holdingUnits'
 import type { Currency } from '@/lib/money'
@@ -40,10 +44,23 @@ const errors = ref<FieldErrors>({})
 const problem = ref('') // a refusal that isn't about one field
 const isSaving = ref(false)
 
-const kind = computed<HoldingKind | ''>({
-  get: () => form.value.kind,
+const kindList = assetKindList(t)
+const optionsFor = (side: HoldingSide) => kindOptions(fixedKindsFor(side), customKindsFor(customKinds.list, side), t)
+const kindChoices = computed(() => optionsFor(form.value.side))
+const kind = computed<string>({
+  get: () => (form.value.kind ? choiceOf({ kind: form.value.kind, custom_kind_id: form.value.customKindId }) : ''),
   set: (picked) => {
-    if (picked) form.value = withKind(form.value, picked, props.home)
+    if (picked) form.value = withChoice(form.value, picked, props.home)
+  },
+})
+const side = computed<HoldingSide>({
+  get: () => form.value.side,
+  set: (picked) => {
+    form.value = withSide(
+      form.value,
+      picked,
+      optionsFor(picked).map((option) => option.value),
+    )
   },
 })
 const sides = computed(() => HOLDING_SIDES.map((value) => ({ value, label: t(`assets.sides.${value}`) })))
@@ -103,9 +120,16 @@ async function save(): Promise<void> {
       <ProblemNote v-if="problem" :text="problem" />
       <div class="flex flex-col gap-1.5">
         <span class="field-label">{{ $t('assets.form.side') }}</span>
-        <SegmentedControl v-model="form.side" :options="sides" :label="$t('assets.form.side')" stretch dense />
+        <SegmentedControl v-model="side" :options="sides" :label="$t('assets.form.side')" stretch dense />
       </div>
-      <KindChips v-model="kind" :label="$t('assets.form.kind')" :problem="errors.kind" />
+      <KindChips
+        v-model="kind"
+        :label="$t('assets.form.kind')"
+        :options="kindChoices"
+        :side="form.side"
+        :new-kind="kindList"
+        :problem="errors.kind"
+      />
       <label class="flex flex-col gap-1.5">
         <span class="field-label">{{ $t('common.name') }}</span>
         <input v-model="form.name" class="field h-[46px] bg-page font-semibold" data-test="holding-name" />

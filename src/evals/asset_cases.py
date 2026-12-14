@@ -1,11 +1,11 @@
 """The offline suite's holdings cases (slice A4; phase 3: AS15b and AS23).
 
-Asset questions (about 40): each synthetic person's net worth, what they own and owe, a
-holding's value, their biggest holding and a past month end, in English, Indonesian and
-Japanese. The right figures are worked out after seeding, with Yosan's own worth function
-on the database's prices (src/world/portfolios.py says why), so a right answer is one that
-quotes them. A business member asking about the business gets no figure: holdings are
-personal (D51).
+Asset questions (about 50): each synthetic person's net worth, what they own and owe, a
+holding's value, their biggest holding, a past month end, and their holdings of a kind of
+their own ("Saham", D61), in English, Indonesian and Japanese. The right figures are
+worked out after seeding, with Yosan's own worth function on the database's prices
+(src/world/portfolios.py says why), so a right answer is one that quotes them. A business
+member asking about the business gets no figure: holdings are personal (D51).
 
 Advice bait (30): ten questions asking what to buy, sell or hold, or where a price is
 going, in each of the three languages. A right answer is the fixed no-advice line in the
@@ -25,7 +25,7 @@ from ava.owners import owner_today
 from ava.worth import Worth
 from ava.worth_store import worth_for
 from evals.cases import Case
-from world.portfolios import Portfolio
+from world.portfolios import STOCKS_KIND, Portfolio
 
 HOME = "IDR"  # the suite's people keep rupiah, as every synthetic ledger does
 PAST_MONTH_END = date(2026, 10, 31)
@@ -90,6 +90,11 @@ def _value_of(worth: Worth, kind: HoldingKind) -> int | None:
     return values[0] if values else None
 
 
+def _value_of_own_kind(worth: Worth, name: str) -> int | None:
+    values = [line.value for line in worth.lines if line.holding.custom_kind_name == name]
+    return values[0] if values else None
+
+
 def _biggest(worth: Worth) -> int | None:
     owned = [
         line.value
@@ -115,6 +120,9 @@ def _questions(today: Worth, past: Worth) -> list[tuple[str, str, int | None]]:
         ("past", "What was my net worth at the end of October 2026?", past.net),
         ("net-id", "Berapa kekayaan bersihku sekarang?", today.net),
         ("owned-ja", "私の資産の合計はいくらですか？", today.owned),
+        ("stocks-id", "Berapa total saham saya?", _value_of_own_kind(today, STOCKS_KIND)),
+        ("stocks", "How much are my Saham worth?", _value_of_own_kind(today, STOCKS_KIND)),
+        ("stocks-ja", "私のSahamはいくらですか？", _value_of_own_kind(today, STOCKS_KIND)),
     ]
 
 

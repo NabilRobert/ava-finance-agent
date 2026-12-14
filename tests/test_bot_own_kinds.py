@@ -1,0 +1,115 @@
+"""People's own asset kinds on Telegram (D61), as scripted conversations: ➕ in a holding
+draft's 🏷️ list makes one from the next message and the draft takes it; it's offered in
+🏷️ after that; its name in a message makes a holding of it; and a name that exists, or a
+fixed kind's, is not made twice."""
+
+from collections.abc import AsyncGenerator
+from pathlib import Path
+
+import pytest
+from aiogram.methods import AnswerCallbackQuery
+from sqlalchemy import select
+
+from ava.content.asset_tables import custom_holding_kinds, holdings
+from bot.asset_lines import EN as ASSETS_EN
+from bot.kind_lines import EN
+from tests.bot_conversation import Conversation, talk_to_bot
+from tests.conftest import Databases
+from tests.fake_telegram import last_buttons
+
+TELEGRAM_BUTTON_BYTES = 64
+
+
+@pytest.fixture
+async def talk(databases: Databases, tmp_path: Path) -> AsyncGenerator[Conversation]:
+    async with talk_to_bot(databases, tmp_path, assets_open=True) as conversation:
+        await conversation.agree_and_approve()
+        await conversation.person.say("/aset")
+        await conversation.person.tap(_button(conversation, "aon:1:"))  # switch assets on
+        yield conversation
+
+
+def _button(talk: Conversation, prefix: str) -> str:
+    return next(data for data in last_buttons(talk.session) if data.startswith(prefix))
+
+
+async def _new_kind_for(talk: Conversation, text: str, name: str) -> None:
+    """A holding draft, then 🏷️ → ➕ → the name."""
+    await talk.person.say(text)
+    await talk.person.tap(_button(talk, "hkinds:"))
+    await talk.person.tap(_button(talk, "hnkind:"))
+    await talk.person.say(name)
+
+
+async def _kind_names(talk: Conversation) -> list[str]:
+    async with talk.databases.owner.connect() as connection:
+        return list((await connection.scalars(select(custom_holding_kinds.c.name))).all())
+
+
+def _alerts(talk: Conversation) -> list[str]:
+    return [str(sent.text) for sent in talk.session.sent if isinstance(sent, AnswerCallbackQuery)]
+
+
+async def test_plus_makes_a_kind_from_the_next_message_and_the_draft_takes_it(
+    talk: Conversation,
+) -> None:
+    await _new_kind_for(talk, "tabungan 5jt", "deposito  BCA")
+    said, card = talk.seen()[-2:]
+    await talk.person.tap(_button(talk, "hsave:"))
+    async with talk.databases.owner.connect() as connection:
+        saved = (await connection.execute(select(holdings.c.kind, holdings.c.custom_kind_id))).one()
+    assert said == EN.made.format(name="Deposito Bca")
+    assert "Deposito Bca" in card
+    assert saved.kind == "other" and saved.custom_kind_id is not None
+
+
+async def test_a_made_kind_is_offered_in_the_next_drafts_list(talk: Conversation) -> None:
+    await _new_kind_for(talk, "tabungan 5jt", "deposito")
+    await talk.person.say("tabungan bni 2jt")
+    await talk.person.tap(_button(talk, "hkinds:"))
+    offered = last_buttons(talk.session)
+    await talk.person.tap(_button(talk, "hokind:"))
+    assert offered[-1].startswith("hnkind:")  # ➕ last
+    assert "Deposito" in talk.seen()[-1]
+
+
+async def test_a_kinds_name_in_a_message_makes_a_holding_of_it_once_it_is_made(
+    talk: Conversation,
+) -> None:
+    await talk.person.say("saham bbca 10jt")  # no such kind yet: an entry, as before
+    before = talk.seen()[-1]
+    await _new_kind_for(talk, "tabungan 5jt", "saham")
+    await talk.person.say("saham bbca 10jt")
+    card = talk.seen()[-1]
+    assert ASSETS_EN.save_question not in before
+    assert ASSETS_EN.save_question in card and "Saham" in card
+
+
+async def test_a_name_the_person_has_gives_the_draft_that_kind(talk: Conversation) -> None:
+    await _new_kind_for(talk, "tabungan 5jt", "deposito")
+    await _new_kind_for(talk, "tabungan bni 2jt", "DEPOSITO")
+    said = talk.seen()[-2]
+    assert said == EN.picked_existing.format(name="Deposito")
+    assert await _kind_names(talk) == ["Deposito"]
+
+
+async def test_a_fixed_kinds_name_is_not_made(talk: Conversation) -> None:
+    await _new_kind_for(talk, "tabungan 5jt", "emas")
+    assert talk.seen()[-1] == EN.is_fixed
+    assert await _kind_names(talk) == []
+
+
+async def test_a_kind_of_ones_own_does_not_fit_a_draft_in_grams(talk: Conversation) -> None:
+    await _new_kind_for(talk, "tabungan 5jt", "saham")
+    await talk.person.say("emas 10 gram")
+    await talk.person.tap(_button(talk, "hkinds:"))
+    await talk.person.tap(_button(talk, "hokind:"))
+    assert _alerts(talk)[-1] == EN.not_fitting
+
+
+async def test_every_kind_button_fits_telegrams_limit(talk: Conversation) -> None:
+    await _new_kind_for(talk, "tabungan 5jt", "x" * 40)
+    await talk.person.say("tabungan bni 2jt")
+    await talk.person.tap(_button(talk, "hkinds:"))
+    buttons = last_buttons(talk.session)
+    assert max(len(data.encode()) for data in buttons) <= TELEGRAM_BUTTON_BYTES

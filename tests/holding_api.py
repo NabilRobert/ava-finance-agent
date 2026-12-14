@@ -1,5 +1,6 @@
 """Helpers for the web's holding routes on Yosan's API (slice A3): a person with assets
-switched on, and a holding added the way the web's Add form adds one."""
+switched on, a holding added the way the web's Add form adds one, and a kind of their own
+(D61)."""
 
 import uuid
 from typing import Any
@@ -33,3 +34,16 @@ async def add_holding(
 
 def holding_path(user_id: uuid.UUID, holding_id: str, rest: str = "") -> str:
     return f"/v1/people/{user_id}/holdings/{holding_id}{rest}"
+
+
+SAHAM = {"name": "saham  INDONESIA", "side": "owned", "colour": "teal", "icon": "trending-up"}
+STOCKS = {"side": "owned", "kind": "other", "name": "BBCA", "unit": "IDR", "amount_minor": 500}
+
+
+def kinds_path(user_id: uuid.UUID, rest: str = "") -> str:
+    return f"/v1/people/{user_id}/holdings/kinds{rest}"
+
+
+async def add_kind(client: httpx.AsyncClient, user_id: uuid.UUID, **fields: str) -> httpx.Response:
+    """One of the person's own asset kinds (D61), as Account's "+ Jenis baru" adds it."""
+    return await client.post(kinds_path(user_id), json={**SAHAM, **fields}, headers=headers())

@@ -5,6 +5,7 @@
 // worked out by Yosan when read (D54) and never added up here.
 import { reactive } from 'vue'
 import { deleteJson, getJson, patchJson, postJson } from './api'
+import type { CustomKind } from './customKinds'
 import type { HoldingKind, HoldingSide } from './holdingKinds'
 import type { Currency } from './money'
 import type { Lang } from './preferences'
@@ -29,6 +30,7 @@ export interface WorthLine {
   holding_id: string
   side: HoldingSide
   kind: HoldingKind
+  custom_kind_id: string | null // the person's own kind (D61); kind is then `other`
   name: string
   unit: string
   amount_minor: number // its own amount that day
@@ -50,6 +52,7 @@ export interface Worth {
   net: number
   excluded: number // holdings without a price yet
   lines: WorthLine[]
+  custom_kinds: CustomKind[] // all the person's own kinds, so the lines can be named and drawn
   price_credit: string
 }
 
@@ -77,6 +80,7 @@ export interface HoldingDetail {
   holding_id: string
   side: HoldingSide
   kind: HoldingKind
+  custom_kind_id: string | null
   name: string
   unit: string
   added_on: string
@@ -100,6 +104,7 @@ export interface HoldingExtras {
 export interface NewHolding extends HoldingExtras {
   side: HoldingSide
   kind: HoldingKind
+  custom_kind_id?: string // a custom kind's id, with kind `other` and a listed currency
   name: string
   unit: string
   amount_minor: number
@@ -108,6 +113,7 @@ export interface NewHolding extends HoldingExtras {
 export interface HoldingChange {
   name?: string
   kind?: HoldingKind
+  custom_kind_id?: string | null // null: a fixed kind, so the link to a custom one goes
   purchase_price_minor?: number | null
   purchase_currency?: string | null
   purchase_on?: string | null

@@ -1,4 +1,5 @@
-"""Holdings through Yosan's API (D51, D54, D55): the opt-in, holding drafts and the worth.
+"""Holdings through Yosan's API (D51, D54, D55): the opt-in, holding drafts, the worth, and
+the person's own kinds (D61).
 
 Kept apart from AvaClient, which is at its size limit; it uses the client's own `call`,
 so the caller key and a fresh idempotency key go with every request.
@@ -49,6 +50,16 @@ class Holdings:
     async def discard(self, user_id: str, draft_id: str) -> dict[str, Any]:
         path = f"/v1/holdings/drafts/{draft_id}"
         return await self._json("DELETE", path, params={"user_id": user_id})
+
+    async def kinds(self, user_id: str) -> dict[str, Any]:
+        """The fixed kinds by side and the person's own (`custom`); a refusal with assets off."""
+        return await self._json("GET", f"/v1/people/{user_id}/holdings/kinds")
+
+    async def add_kind(self, user_id: str, name: str, side: str) -> dict[str, Any]:
+        """{"kind": {...}}, or {"detail": <why not>}. Yosan picks the look: the next colour in
+        turn and the tag icon."""
+        body = {"name": name, "side": side}
+        return await self._json("POST", f"/v1/people/{user_id}/holdings/kinds", body)
 
     async def worth(self, user_id: str) -> dict[str, Any]:
         return await self._json("GET", f"/v1/people/{user_id}/worth")

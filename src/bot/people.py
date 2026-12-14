@@ -15,6 +15,7 @@ from aiogram.types import Message, User
 from ava_client import AvaClient, Person
 from bot import replies
 from bot.agreement import AgreementPrompt, show_agreement
+from bot.known_kinds import KnownKinds
 from bot.language import remember_chosen, telegram_language
 from bot.newcomer_limit import NewcomerLimit
 from bot.setup import offer_setup
@@ -33,6 +34,10 @@ class BotContext:
     holding_choices: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
     # A draft's own categories as its 🏷️ buttons list them, by draft id (D60).
     category_choices: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
+    # A holding draft's own kinds as its 🏷️ buttons list them, by draft id, and each
+    # person's own kinds as last fetched, to read their names in a message (D61).
+    kind_choices: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
+    own_kinds: dict[str, KnownKinds] = field(default_factory=dict[str, KnownKinds])
     # Where /web's sign-in link and the agreement's full text point (D30, D35).
     web_url: str = "http://127.0.0.1:8080"
     newcomers: NewcomerLimit = field(default_factory=NewcomerLimit)

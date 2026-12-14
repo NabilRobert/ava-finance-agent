@@ -3,6 +3,8 @@
 // person's own rate, a stale price, no price yet), and the "by kind" breakdown. Yosan works
 // out every value (D54); this only words them, so the page, /aset and Ask can't disagree.
 import type { HoldingDetail, Worth, WorthLine } from './assets'
+import { familyLook } from './categories'
+import { choiceOf, customKindOf, kindName, type CustomKind } from './customKinds'
 import { shortMonthYear } from './dates'
 import { OWED_COLOUR, SHARE_COLOURS, type HoldingKind, type HoldingSide } from './holdingKinds'
 import { formatOwnAmount, formatUnitPrice } from './holdingUnits'
@@ -49,9 +51,10 @@ export function lineValue(line: WorthLine, home: Currency): string {
   return formatMoney(line.side === 'owed' ? -line.value : line.value, home)
 }
 
-// "Emas · 10 g", or for an estimate "Properti · Diketik Rp300.000.000 · 14 Mar".
-export function lineMeta(line: WorthLine, t: Translate, lang: Lang): string {
-  const kind = t(`assets.kinds.${line.kind}`)
+// "Emas · 10 g", or for an estimate "Properti · Diketik Rp300.000.000 · 14 Mar"; a custom
+// kind (D61) by its own name, "Saham · Rp15.000.000".
+export function lineMeta(line: WorthLine, t: Translate, lang: Lang, kinds: readonly CustomKind[]): string {
+  const kind = kindName(line, kinds, t)
   const amount = formatOwnAmount(line.amount_minor, line.unit, lang)
   if (!line.is_estimate) return t('assets.row.meta', { kind, amount })
   if (!line.amount_on) return t('assets.row.typedMeta', { kind, amount })
@@ -114,7 +117,9 @@ export function rateSources(worth: Worth): string[] {
 }
 
 export interface KindShare {
+  key: string // the kind, or the custom kind's id: one row each
   kind: HoldingKind
+  customKind: CustomKind | undefined // the person's own kind (D61), named and coloured as they chose
   side: HoldingSide
   value: number // below zero for what is owed
   percent: number | null // of what is owned; none for what is owed
@@ -122,26 +127,54 @@ export interface KindShare {
   colour: string
 }
 
-function totalsByKind(lines: WorthLine[]): Map<HoldingKind, number> {
-  const totals = new Map<HoldingKind, number>()
+interface KindTotal {
+  line: WorthLine // the first line of the kind, standing for all of them
+  value: number
+}
+
+function totalsByKind(lines: WorthLine[]): KindTotal[] {
+  const totals = new Map<string, KindTotal>()
   for (const line of lines) {
-    if (line.value !== null) totals.set(line.kind, (totals.get(line.kind) ?? 0) + line.value)
+    if (line.value === null) continue
+    const key = choiceOf(line)
+    const total = totals.get(key)
+    if (total) total.value += line.value
+    else totals.set(key, { line, value: line.value })
   }
-  return totals
+  return [...totals.values()]
+}
+
+// The owned bar's colour: a custom kind's own colour, else the next by rank (SHARE_COLOURS).
+function ownedColour(customKind: CustomKind | undefined, rank: number): string {
+  if (customKind) return familyLook(customKind.colour).swatch
+  return SHARE_COLOURS[Math.min(rank, SHARE_COLOURS.length - 1)] ?? OWED_COLOUR
+}
+
+function shareOf(total: KindTotal, kinds: readonly CustomKind[]): Omit<KindShare, 'percent' | 'width' | 'colour'> {
+  const { line, value } = total
+  const customKind = customKindOf(line, kinds)
+  return {
+    key: choiceOf(line),
+    kind: line.kind,
+    customKind,
+    side: line.side,
+    value: line.side === 'owed' ? -value : value,
+  }
 }
 
 // What is owned, by kind, biggest first, each with its share of the owned total; then what
-// is owed, by kind, below zero and without a share (board Aset, "Menurut jenis").
+// is owed, by kind, below zero and without a share (board Aset, "Menurut jenis"). Custom
+// kinds are kinds of their own here, not folded into `other`.
 export function kindShares(worth: Worth): KindShare[] {
-  const owned = [...totalsByKind(linesOn(worth, 'owned'))].sort((a, b) => b[1] - a[1])
-  const ownedTotal = owned.reduce((sum, [, value]) => sum + value, 0)
-  const shares: KindShare[] = owned.map(([kind, value], index) => {
-    const width = ownedTotal > 0 ? (value / ownedTotal) * 100 : 0
-    const colour = SHARE_COLOURS[Math.min(index, SHARE_COLOURS.length - 1)] ?? OWED_COLOUR
-    return { kind, side: 'owned', value, percent: Math.round(width), width, colour }
+  const owned = totalsByKind(linesOn(worth, 'owned')).sort((a, b) => b.value - a.value)
+  const ownedTotal = owned.reduce((sum, total) => sum + total.value, 0)
+  const shares: KindShare[] = owned.map((total, rank) => {
+    const share = shareOf(total, worth.custom_kinds)
+    const width = ownedTotal > 0 ? (total.value / ownedTotal) * 100 : 0
+    return { ...share, percent: Math.round(width), width, colour: ownedColour(share.customKind, rank) }
   })
-  for (const [kind, value] of totalsByKind(linesOn(worth, 'owed'))) {
-    shares.push({ kind, side: 'owed', value: -value, percent: null, width: 0, colour: OWED_COLOUR })
+  for (const total of totalsByKind(linesOn(worth, 'owed'))) {
+    shares.push({ ...shareOf(total, worth.custom_kinds), percent: null, width: 0, colour: OWED_COLOUR })
   }
   return shares
 }

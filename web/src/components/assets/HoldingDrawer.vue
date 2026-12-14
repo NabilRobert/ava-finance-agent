@@ -4,7 +4,8 @@
 // the right on a desktop. Its value now and where it comes from, its fields, its dated
 // amounts (a new one, a typo fixed, a row deleted) and closing it once sold or paid off.
 // Changes to the amounts keep it open and tell the page to reload its totals; saving the
-// fields or closing the holding hands the page a confirmation and closes it.
+// fields or closing the holding hands the page a confirmation and closes it. Its kind may be
+// one of the person's own (D61), named as they named it.
 import { Archive, Check, X } from 'lucide-vue-next'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -18,6 +19,8 @@ import {
   type HoldingDetail,
   type WorthLine,
 } from '@/lib/assets'
+import { assetKindList } from '@/lib/assetKindList'
+import { customKinds, kindName } from '@/lib/customKinds'
 import { changeFormOf, checkChange, errorWords, problemOf, type ChangeForm, type FieldErrors } from '@/lib/holdingForm'
 import type { Currency } from '@/lib/money'
 import { dayWithYear, shortDate } from '@/lib/month'
@@ -44,6 +47,7 @@ const problem = ref('')
 const isBusy = ref(false)
 const isClosing = ref(false)
 const id = props.line.holding_id
+const kindList = assetKindList(t)
 
 function show(next: HoldingDetail): void {
   detail.value = next
@@ -105,7 +109,7 @@ onMounted(load)
       <div class="flex items-start gap-3">
         <div class="flex min-w-0 flex-1 flex-col gap-0.5">
           <span class="kicker text-plum-ink!">{{
-            $t('assets.drawer.kicker', { kind: $t(`assets.kinds.${detail?.kind ?? line.kind}`) })
+            $t('assets.drawer.kicker', { kind: kindName(detail ?? line, customKinds.list, t) })
           }}</span>
           <h2 class="m-0 truncate text-2xl leading-tight">{{ detail?.name ?? line.name }}</h2>
           <span v-if="detail" class="text-[13px] text-muted" data-test="holding-times">{{
@@ -126,7 +130,16 @@ onMounted(load)
       </div>
       <template v-if="detail && form">
         <HoldingValue :detail="detail" :currency="home" />
-        <HoldingEditFields v-if="!isClosing" v-model="form" :unit="detail.unit" :home="home" :errors="errors" />
+        <HoldingEditFields
+          v-if="!isClosing"
+          v-model="form"
+          :unit="detail.unit"
+          :home="home"
+          :side="detail.side"
+          :custom-kinds="customKinds.list"
+          :new-kind="kindList"
+          :errors="errors"
+        />
         <AmountHistory
           :amounts="detail.amounts"
           :unit="detail.unit"

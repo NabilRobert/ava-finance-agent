@@ -1,17 +1,20 @@
-"""The answer cache and holdings (slice A4, migration 0035): a changed holding, the assets
-switch and a new price fetch each give the same question a new key, so an answer about
-worth is never replayed after what it was worked out from has changed."""
+"""The answer cache and holdings (slice A4, migrations 0035 and 0036): a changed holding or
+own kind, the assets switch and a new price fetch each give the same question a new key,
+so an answer about worth is never replayed after what it was worked out from has changed."""
 
 import uuid
 from datetime import date, timedelta
 from decimal import Decimal
 
+from sqlalchemy import update
+
 from ava.answer_cache import CacheKey, cache_key
+from ava.content.asset_tables import custom_holding_kinds
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from tests.ava_client import add_person
 from tests.conftest import Databases
-from tests.holding_fixtures import NOW, add_gold, add_price, switch_assets
+from tests.holding_fixtures import NOW, add_gold, add_price, add_stocks, switch_assets
 
 TODAY = date(2026, 12, 14)
 QUESTION = "What is my net worth?"
@@ -61,3 +64,19 @@ async def test_someone_elses_holding_leaves_the_key_alone(databases: Databases) 
     async with databases.owner.begin() as connection:
         await add_gold(connection, other, 5_000)
     assert await _key(databases, user_id) == before
+
+
+async def test_renaming_a_persons_own_kind_gives_the_question_a_new_key(
+    databases: Databases,
+) -> None:
+    user_id = await _person_with_assets_on(databases)
+    async with databases.owner.begin() as connection:
+        kind_id = await add_stocks(connection, user_id, 1_000_000)
+    before = await _key(databases, user_id)
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(custom_holding_kinds)
+            .where(custom_holding_kinds.c.kind_id == kind_id)
+            .values(name="Saham Bei")
+        )
+    assert await _key(databases, user_id) != before

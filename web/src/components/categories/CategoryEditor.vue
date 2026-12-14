@@ -1,35 +1,30 @@
 <script setup lang="ts">
-// Making or changing one of a person's own categories (D60): its name, whether it's for
-// spending or income (only when new: entries are already filed by it), and its colour and
-// icon from the sets Yosan lists. Yosan capitalises the name; the preview shows it as it
-// will read. Used on Account (CategoryManager) and by the pickers' "+ New category".
+// Making or changing one of a person's own categories (D60) or asset kinds (D61): its name,
+// its side (spending or income, owned or owed; only when new, as things are already filed by
+// it), and its colour and icon from the sets Yosan lists. Yosan capitalises the name; the
+// preview shows it as it will read. Used by CategoryManager, for whichever list its adapter is.
 import { Check } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { CUSTOM_ICONS, familyLook } from '@/lib/categories'
-import { customCategories, type CustomCategory, type NewCategory } from '@/lib/customCategories'
-import type { Entry } from '@/lib/types'
+import { familyLook } from '@/lib/categories'
+import type { OwnFields, OwnItem, OwnListAdapter } from '@/lib/ownLists'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 
 const FIRST_COLOUR = 'gold' // until the list arrives; Yosan's first family
 const FIRST_ICON = 'tag'
 
 const props = defineProps<{
-  editing?: CustomCategory // absent: a new one
-  direction?: Entry['direction'] // a new one's, when the picker already knows it
+  list: OwnListAdapter
+  editing?: OwnItem // absent: a new one
+  side?: string // a new one's, when the picker already knows it
   isSaving: boolean
   problem: string
 }>()
-const emit = defineEmits<{ save: [fields: NewCategory]; cancel: [] }>()
-const { t } = useI18n()
+const emit = defineEmits<{ save: [fields: OwnFields]; cancel: [] }>()
+const sides = computed(() => props.list.sides())
 const name = ref(props.editing?.name ?? '')
-const direction = ref<Entry['direction']>(props.editing?.direction ?? props.direction ?? 'spending')
-const colour = ref(props.editing?.colour ?? customCategories.colours[0] ?? FIRST_COLOUR)
+const side = ref(props.editing?.side ?? props.side ?? sides.value[0]?.value ?? '')
+const colour = ref(props.editing?.colour ?? props.list.colours()[0] ?? FIRST_COLOUR)
 const icon = ref(props.editing?.icon ?? FIRST_ICON)
-const directions = computed(() => [
-  { value: 'spending' as const, label: t('common.spending') },
-  { value: 'income' as const, label: t('common.income') },
-])
 // As Yosan will store it: each word capitalised, spaces tidied.
 const tidied = computed(() =>
   name.value
@@ -41,29 +36,29 @@ const tidied = computed(() =>
 
 function save(): void {
   if (!tidied.value || props.isSaving) return
-  emit('save', { name: tidied.value, direction: direction.value, colour: colour.value, icon: icon.value })
+  emit('save', { name: tidied.value, side: side.value, colour: colour.value, icon: icon.value })
 }
 </script>
 
 <template>
   <form class="flex flex-col gap-3" data-test="category-editor" @submit.prevent="save">
     <SegmentedControl
-      v-if="!editing && !props.direction"
-      v-model="direction"
-      :options="directions"
-      :label="$t('entries.direction')"
+      v-if="!editing && !props.side"
+      v-model="side"
+      :options="sides"
+      :label="list.sideLabel()"
       stretch
       dense
     />
     <label class="flex flex-col gap-1.5">
       <span class="field-label">{{ $t('categories.name') }}</span>
-      <input v-model="name" class="field h-11" maxlength="40" :placeholder="$t('categories.namePlaceholder')" />
+      <input v-model="name" class="field h-11" maxlength="40" :placeholder="$t(`${list.messages}.namePlaceholder`)" />
     </label>
     <div class="flex flex-col gap-1.5">
       <span class="field-label">{{ $t('categories.colour') }}</span>
       <div class="flex flex-wrap gap-2" role="radiogroup" :aria-label="$t('categories.colour')">
         <button
-          v-for="each in customCategories.colours"
+          v-for="each in list.colours()"
           :key="each"
           type="button"
           class="grid size-9 place-items-center rounded-full border-2"
@@ -82,17 +77,17 @@ function save(): void {
       <span class="field-label">{{ $t('categories.icon') }}</span>
       <div class="flex flex-wrap gap-1.5" role="radiogroup" :aria-label="$t('categories.icon')">
         <button
-          v-for="each in customCategories.icons.filter((name) => CUSTOM_ICONS[name])"
-          :key="each"
+          v-for="each in list.icons()"
+          :key="each.name"
           type="button"
           class="grid size-10 place-items-center rounded-xl border"
-          :class="icon === each ? 'border-brand bg-sunk text-brand-ink' : 'border-line text-muted'"
+          :class="icon === each.name ? 'border-brand bg-sunk text-brand-ink' : 'border-line text-muted'"
           role="radio"
-          :aria-checked="icon === each"
-          :aria-label="each"
-          @click="icon = each"
+          :aria-checked="icon === each.name"
+          :aria-label="each.name"
+          @click="icon = each.name"
         >
-          <component :is="CUSTOM_ICONS[each]" class="size-[18px]" aria-hidden="true" />
+          <component :is="each.icon" class="size-[18px]" aria-hidden="true" />
         </button>
       </div>
     </div>

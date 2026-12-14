@@ -3,19 +3,20 @@
 // value, its kind and own amount, the price used with its time and source (or how an
 // estimate grows), and its marks: an estimate from the person's own rate, a stale price, no
 // price yet. A row just added rises in (AsetAddSuccess: ok-rise). Tapping opens the drawer.
+// A holding of the person's own kind (D61) takes that kind's name, colour and icon.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { WorthLine } from '@/lib/assets'
-import { kindLook } from '@/lib/holdingKinds'
+import { lookOfHolding, type CustomKind } from '@/lib/customKinds'
 import { lineDetail, lineMarks, lineMeta, lineValue } from '@/lib/holdingLines'
 import type { Currency } from '@/lib/money'
 import LineMarks from './LineMarks.vue'
 
-const props = defineProps<{ line: WorthLine; currency: Currency; isNew?: boolean }>()
+const props = defineProps<{ line: WorthLine; currency: Currency; customKinds: CustomKind[]; isNew?: boolean }>()
 const emit = defineEmits<{ open: [line: WorthLine] }>()
 const { t, locale } = useI18n()
-const look = computed(() => kindLook(props.line.kind))
-const meta = computed(() => lineMeta(props.line, t, locale.value))
+const look = computed(() => lookOfHolding(props.line, props.customKinds))
+const meta = computed(() => lineMeta(props.line, t, locale.value, props.customKinds))
 const detail = computed(() => lineDetail(props.line, t, locale.value, props.currency))
 const marks = computed(() => lineMarks(props.line, t, locale.value))
 </script>

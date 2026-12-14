@@ -30,6 +30,7 @@ const GOLD: HoldingDetail = {
   holding_id: 'gold',
   side: 'owned',
   kind: 'gold',
+  custom_kind_id: null,
   name: 'Gold bar',
   unit: 'XAU',
   added_on: '2026-03-15',

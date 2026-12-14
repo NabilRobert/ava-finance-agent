@@ -13,6 +13,11 @@ What it reads:
   the person's home one. "1,5m" is 1.5 miliar for property, where nobody means juta.
 A missing amount or kind is left None: the draft asks for it (amount) or the person picks
 it from buttons (kind).
+
+A person's own kinds (D61) are holding words too: "saham bbca 10jt" is a holding of their
+"Saham". The longest word still wins, and a custom name as long as a fixed word beats it
+("deposito" is their own "Deposito", not savings): they made it to be picked. A custom kind
+is valued by hand, so it is stored as `other` (src/ava/holding_kind_choice.py).
 """
 
 import re
@@ -51,6 +56,19 @@ class HoldingRead:
     unit: str
     amount_minor: int | None  # None: the draft asks for it
     name: str
+    custom_kind: str | None = None  # the person's own kind found, as they named it
+
+
+# A person's own kind as the reader needs it: its name and its side.
+type OwnKinds = tuple[tuple[str, HoldingSide], ...]
+CUSTOM_BEATS_FIXED = 1  # a custom name wins a tie of length against any fixed word
+
+
+@dataclass(frozen=True)
+class KindFound:
+    kind: HoldingKind
+    side: HoldingSide
+    custom_kind: str | None = None
 
 
 def _has(cleaned: str, word: str) -> bool:
@@ -65,18 +83,24 @@ def _has_any(cleaned: str, words: tuple[str, ...]) -> bool:
     return any(_has(cleaned, word) for word in words)
 
 
-def _kind_of(cleaned: str) -> tuple[HoldingKind, HoldingSide] | None:
-    """The kind of the longest holding word in the text; the list's order breaks a tie."""
-    found = [
-        (len(word), -order, kind, side)
+def _kind_of(cleaned: str, own_kinds: OwnKinds) -> KindFound | None:
+    """The kind of the longest holding word in the text, the person's own kinds' names
+    among them; a custom name, then the list's order, breaks a tie."""
+    found: list[tuple[int, int, KindFound]] = [
+        (len(word), -order, KindFound(kind, side))
         for order, (kind, side, words) in enumerate(HOLDING_KINDS)
         for word in words
         if _has(cleaned, word)
     ]
+    found += [
+        (len(name), CUSTOM_BEATS_FIXED, KindFound(HoldingKind.OTHER, side, name))
+        for name, side in own_kinds
+        if _has(cleaned, name.casefold())
+    ]
     if found:
-        _, _, kind, side = max(found)
-        return kind, side
-    return (HoldingKind.SAVINGS, HoldingSide.OWNED) if _has_any(cleaned, BALANCE_WORDS) else None
+        return max(found, key=lambda each: (each[0], each[1]))[2]
+    is_balance = _has_any(cleaned, BALANCE_WORDS)
+    return KindFound(HoldingKind.SAVINGS, HoldingSide.OWNED) if is_balance else None
 
 
 def _currency_of(cleaned: str, is_plainly_a_holding: bool) -> str | None:
@@ -165,8 +189,11 @@ def _name(text: str) -> str:
     return (" ".join(kept) or text.strip())[:MAX_NAME_CHARS]
 
 
-def read_holding(text: str, home: str = "IDR") -> HoldingRead | Literal["ask_kind"] | None:
-    """The holding a message describes, ASK_KIND when it could be spending too, or None."""
+def read_holding(
+    text: str, home: str = "IDR", own_kinds: OwnKinds = ()
+) -> HoldingRead | Literal["ask_kind"] | None:
+    """The holding a message describes, ASK_KIND when it could be spending too, or None.
+    `own_kinds` are the person's own kinds (D61), read as holding words."""
     cleaned = clean_text(text)
     words = cleaned.split()
     is_plain = bool(words) and words[0] in ALWAYS_A_HOLDING
@@ -175,14 +202,16 @@ def read_holding(text: str, home: str = "IDR") -> HoldingRead | Literal["ask_kin
     if not is_plain and (is_question or _has_any(body, SPENDING_WORDS)):
         return None
     has_have = _has_any(body, HAVE_WORDS)
-    kind_side = _kind_of(body)
+    found = _kind_of(body, own_kinds)
     currency = _currency_of(body, is_plain or has_have)
-    if not (is_plain or has_have or kind_side or currency):
+    if not (is_plain or has_have or found or currency):
         return None
     if not is_plain and _has_any(body, TRADE_WORDS):
         return ASK_KIND
-    kind, side = kind_side or (None, HoldingSide.OWNED)
+    kind = found.kind if found else None
     if kind is None and currency is not None:
         kind = HoldingKind.FOREIGN_CURRENCY
     unit, amount = _amount(body, kind, currency, home)
-    return HoldingRead(side, kind, unit, amount, _name(text))
+    side = found.side if found else HoldingSide.OWNED
+    custom_kind = found.custom_kind if found else None
+    return HoldingRead(side, kind, unit, amount, _name(text), custom_kind)

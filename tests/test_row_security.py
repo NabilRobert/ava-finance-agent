@@ -28,6 +28,7 @@ CONTENT_TABLES = (
     "category_words",
     "chat_messages",
     "custom_categories",
+    "custom_holding_kinds",
     "entry_drafts",
     "entry_fixes",
     "feature_choices",

@@ -17,6 +17,7 @@ every choice is in [docs/planning](planning/README.md).
 - [The flow of prices and net worth: Yosan v2's assets (slice A1)](#the-flow-of-prices-and-net-worth-yosan-v2s-assets-slice-a1)
 - [The flow of assets on Telegram: from "emas 10 gram" to deleting them (slice A2)](#the-flow-of-assets-on-telegram-from-emas-10-gram-to-deleting-them-slice-a2)
 - [The flow of assets on the web: the Add form and the drawer (slice A3)](#the-flow-of-assets-on-the-web-the-add-form-and-the-drawer-slice-a3)
+- [The flow of a person's own asset kinds: from "+ Jenis baru" to a moved holding (D61)](#the-flow-of-a-persons-own-asset-kinds-from--jenis-baru-to-a-moved-holding-d61)
 - [Glossary](#glossary)
 - [Where to change things](#where-to-change-things)
 - [Traps](#traps)
@@ -1129,6 +1130,63 @@ flowchart LR
 5. **Deleting from the web.** `POST /api/assets/deletion` asks with `channel: "web"`,
    so the switch-off row says where it was asked (`api_holding_deletion.py`).
 
+## The flow of a person's own asset kinds: from "+ Jenis baru" to a moved holding (D61)
+
+Beside the 11 fixed kinds, a person makes up to 20 of their own ("Saham", "Kripto"),
+each for owned or owed. A holding of one is stored as kind `other` with a link
+(`holdings.custom_kind_id`, migration 0036), so the worth values it by hand like
+property and nothing in `worth.py` changes.
+
+```mermaid
+flowchart LR
+    web["/api/assets/kinds<br/>web/routes_assets.py"] --> routes["/v1/people/{id}/holdings/kinds<br/>api_holding_kinds.py"]
+    bot["➕ Jenis baru<br/>bot/own_kinds.py: on_kind_name"] --> routes
+    routes --> kinds["custom_holding_kinds.py<br/>add, change, delete_kind"]
+    kinds --> table[(custom_holding_kinds)]
+    text["saham bbca 10jt"] --> read["parsing/holdings.py: read_holding<br/>own_kinds"]
+    read --> draft["holding_drafts.py: _guessed_kind"]
+    draft -->|✅| holding[(holdings.custom_kind_id)]
+    add["Add form, drawer"] --> choice["holding_kind_choice.py<br/>settle_kind, check_custom_kind"]
+    choice --> holding
+    holding --> worth["worth_store.py: load_holdings<br/>custom_kind_name"]
+```
+
+1. **Making one.** `POST /v1/people/{id}/holdings/kinds` (`src/ava/api_holding_kinds.py:
+   add`, behind the people gates and the assets switch) calls
+   `src/ava/custom_holding_kinds.py: add_kind`. The name is tidied like a category's
+   (`category_names.py: tidy_name`) and refused when it's a fixed kind's in id, en, ja
+   or the web's labels (`holding_kind_names.py: TAKEN_KIND_NAMES`), another of theirs,
+   or holds a card number. The look comes from `COLOURS` and `KIND_ICONS`; left out, it
+   is the next colour and the tag. `GET` lists the fixed kinds by side, theirs with a
+   `holding_count`, and the choices.
+2. **A holding of one.** The Add form and the drawer send `custom_kind_id`
+   (`holding_fields.py`). `holding_kind_choice.py: settle_kind` makes the kind `other`;
+   a fixed kind sent without one clears it. `check_custom_kind` refuses another
+   person's (`unknown_kind`), one of the other side (`kind_not_for_side`) or a holding
+   in grams (`unit_not_for_kind`). The database's CHECK keeps `custom_kind_id` only on
+   an `other`.
+3. **From a message.** The holding reader takes the person's kinds as holding words
+   (`parsing/holdings.py: _kind_of`): "saham bbca 10jt" is their Saham. The longest
+   word wins and a tie goes to theirs. `holding_drafts.py: _guessed_kind` puts the id
+   in the draft's `changes`, as if picked, and the card says its name
+   (`custom_kind_name`). On Telegram the bot reads the message first, so it keeps each
+   person's kind names for 5 minutes (`bot/known_kinds.py`,
+   `bot/own_kinds.py: kinds_for_reading`).
+4. **On Telegram.** 🏷️ lists the fixed kinds, then theirs for the draft's side, then
+   "➕ Jenis baru" (`bot/asset_cards.py: kind_buttons`). Theirs carry an index into
+   `BotContext.kind_choices`, as a uuid is too long for a button. ➕ waits for the name
+   (`bot/own_kinds.py: NamingKind`), makes it and picks it for the draft.
+5. **Deleting one.** `DELETE .../kinds/{kind_id}?move_to=` (`custom_holding_kinds.py:
+   delete_kind`) moves its open and closed holdings to an unpriced fixed kind of its
+   side or another of theirs, takes it out of waiting drafts, then deletes it, in one
+   transaction.
+6. **Where it shows.** The worth's lines and the drawer carry `custom_kind_id`, and
+   the worth carries `custom_kinds` (`api_holdings.py: _worth_json`). Ask's lines name
+   the kind by its name (`ask_holdings.py: line_for_model`), and `aset.csv` has a
+   `custom_kind` column (`holdings_export.py`).
+7. **Removed with the assets.** The D57 deletion removes them after the holdings
+   (`holding_deletion.py: delete_holdings_now`); deleting the person cascades.
+
 ## Glossary
 
 | Word | Meaning | In the code |
@@ -1192,6 +1250,7 @@ flowchart LR
 | Home card figure | The brand card's switch: Total (income minus spending, the default), only spent, or only income | `web/src/components/MonthCard.vue` |
 | What's new | The pop-up listing a release's changes: shown once per browser after an update, and any time from the side menu or More. A bottom sheet on a phone, a card on a desktop (`OverlayPanel` kind `dialog`) | `web/src/lib/whatsNew.ts`, `web/src/components/WhatsNew.vue` |
 | Taught word | A word of an entry's name that the owner filed in a category by changing a draft's category; it wins over the word lists and the model next time, for that owner only | `src/ava/categories.py`, `category_words` |
+| Own asset kind | A holding kind a person made beside the fixed 11 (D61): up to 20, each for owned or owed, with a colour and an icon; its holdings are kind `other` with `custom_kind_id`, and deleting it moves them | `src/ava/custom_holding_kinds.py`, `src/ava/holding_kind_choice.py`, `src/ava/api_holding_kinds.py`, `src/bot/own_kinds.py` |
 | Own category | A category a person or business made beside the built-ins (D60): up to 20, capitalised, each for spending or income with a colour family and an icon; renaming or deleting one moves what was filed under it | `src/ava/custom_categories.py`, `src/ava/api_categories.py`, `web/src/lib/customCategories.ts`, `src/bot/own_categories.py` |
 | Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction, so a salary never counts as spending. Yosan stores rupiah only for now; the rules already read yen (see Currency mark) | `ledger_entries.direction`, `entries.py` |
 | Currency mark | What in a message names its currency: `Rp`, `IDR`, `rupiah` or `perak` for rupiah; `¥`, `yen`, `円` or `JPY` for yen. Plain digits with no mark have currency `None`, filled in from the person's home currency | `src/ava/parsing/amount.py: find_amounts`, `Currency` |
@@ -1288,6 +1347,11 @@ flowchart LR
   (`web/src/lib/categories.ts`). Account's section is
   `web/src/components/categories/CategoryManager.vue`; a picker's quick add is
   `QuickAddCategory.vue`.
+- **Change the limit, colours or icons of people's own asset kinds:** `MAX_CUSTOM_KINDS`
+  and `KIND_ICONS` in `src/ava/custom_holding_kinds.py` (colours are the categories'
+  `COLOURS`); the web reads them from `GET /api/assets/kinds`. A new fixed kind's name in
+  any language goes in `src/ava/holding_kind_names.py`, so a custom kind can't take it.
+  What the bot says is `src/bot/kind_lines.py`.
 - **Teach the holding parser a word:** add it to the right list in
   `src/ava/parsing/holding_words.py`, add a labelled line to
   `src/ava/parsing/holdings_corpus/dev.jsonl`, and keep the holdout at 90% or more
@@ -1603,10 +1667,15 @@ flowchart LR
   route, `request_deletion`) scopes itself. Tests seed content as the owner's
   login (`databases.owner`), which owns the tables and isn't subject to the
   policies.
-- **`/holdings/deletion` looks like a holding id to the wrong router.** FastAPI tries
-  routes in order and a `{holding_id}` path matches the word "deletion" before checking
-  it's a UUID, answering 422. So `holding_edits_router` is included after
-  `holding_deletion_router` in `src/ava/api.py: ROUTERS`.
+- **`/holdings/deletion` and `/holdings/kinds` look like a holding id to the wrong
+  router.** FastAPI tries routes in order and a `{holding_id}` path matches the word
+  "deletion" or "kinds" before checking it's a UUID, answering 422. So
+  `holding_edits_router` is included after `holding_deletion_router` and
+  `holding_kinds_router` in `src/ava/api.py: ROUTERS`.
+- **A custom kind still in use can't be deleted by hand.** `holdings.custom_kind_id`
+  has no delete action, so delete a kind with `delete_kind`, which moves its holdings
+  first. Deleting the person still works: the check runs at the end of the statement,
+  after the cascade has removed both.
 
 - **Evidence can't open the warehouse.** Its DuckDB is 1.4 and the warehouse
   is DuckDB 2.0's format, so the dashboard reads its own copy

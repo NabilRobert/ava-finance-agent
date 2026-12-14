@@ -13,7 +13,13 @@ from datetime import date
 from sqlalchemy import RowMapping, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.content.asset_tables import feature_choices, holding_amounts, holdings, prices
+from ava.content.asset_tables import (
+    custom_holding_kinds,
+    feature_choices,
+    holding_amounts,
+    holdings,
+    prices,
+)
 from ava.metadata.vocabulary import Feature, HoldingKind, HoldingSide
 from ava.worth import Holding, Price, PriceBook, Worth, worth_history, worth_on
 
@@ -37,16 +43,40 @@ async def is_switched_on(connection: AsyncConnection, user_id: uuid.UUID, featur
     return newest is not None and bool(newest["is_on"])
 
 
+def _holding(row: RowMapping, amounts: list[tuple[date, int]]) -> Holding:
+    return Holding(
+        holding_id=row["holding_id"],
+        side=HoldingSide(row["side"]),
+        kind=HoldingKind(row["kind"]),
+        name=row["name"],
+        unit=row["unit"],
+        added_on=row["added_on"],
+        closed_on=row["closed_on"],
+        yearly_rate_bps=row["yearly_rate_bps"],
+        amounts=amounts,
+        purchase_price_minor=row["purchase_price_minor"],
+        purchase_currency=row["purchase_currency"],
+        purchase_on=row["purchase_on"],
+        custom_kind_id=row["custom_kind_id"],
+        custom_kind_name=row["custom_kind_name"],
+    )
+
+
 async def load_holdings(
     connection: AsyncConnection, user_id: uuid.UUID, only: uuid.UUID | None = None
 ) -> list[Holding]:
-    """The person's holdings with their dated amounts; just the one holding when `only`."""
+    """The person's holdings with their dated amounts, and the name of each one's custom
+    kind (D61); just the one holding when `only`."""
     owned = holdings.c.user_id == user_id
     dated_owned = holding_amounts.c.user_id == user_id
     if only is not None:
         owned = owned & (holdings.c.holding_id == only)
         dated_owned = dated_owned & (holding_amounts.c.holding_id == only)
-    rows = (await connection.execute(select(holdings).where(owned))).mappings().all()
+    with_kinds = holdings.outerjoin(
+        custom_holding_kinds, custom_holding_kinds.c.kind_id == holdings.c.custom_kind_id
+    )
+    found = select(holdings, custom_holding_kinds.c.name.label("custom_kind_name"))
+    rows = (await connection.execute(found.select_from(with_kinds).where(owned))).mappings().all()
     dated = await connection.execute(
         select(
             holding_amounts.c.holding_id, holding_amounts.c.on_day, holding_amounts.c.amount_minor
@@ -57,23 +87,7 @@ async def load_holdings(
     amounts: dict[uuid.UUID, list[tuple[date, int]]] = {}
     for holding_id, on_day, amount_minor in dated:
         amounts.setdefault(holding_id, []).append((on_day, amount_minor))
-    return [
-        Holding(
-            holding_id=row["holding_id"],
-            side=HoldingSide(row["side"]),
-            kind=HoldingKind(row["kind"]),
-            name=row["name"],
-            unit=row["unit"],
-            added_on=row["added_on"],
-            closed_on=row["closed_on"],
-            yearly_rate_bps=row["yearly_rate_bps"],
-            amounts=amounts.get(row["holding_id"], []),
-            purchase_price_minor=row["purchase_price_minor"],
-            purchase_currency=row["purchase_currency"],
-            purchase_on=row["purchase_on"],
-        )
-        for row in rows
-    ]
+    return [_holding(row, amounts.get(row["holding_id"], [])) for row in rows]
 
 
 async def load_price_book(connection: AsyncConnection, units: set[str], home: str) -> PriceBook:

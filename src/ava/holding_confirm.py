@@ -1,9 +1,9 @@
 """A holding draft's ✏️, ✅ and ❌ (D55): change it, save it, or drop it.
 
 - `change_holding_draft` keeps the person's changes beside the draft as read (its
-  `changes` column, as entry drafts do): the kind picked from buttons, the amount, which
-  holding an update is for, and the purchase price, date and yearly rate (set only here,
-  never read from a message).
+  `changes` column, as entry drafts do): the kind picked from buttons (one of the person's
+  own too, D61), the amount, which holding an update is for, and the purchase price, date
+  and yearly rate (set only here, never read from a message).
 - `confirm_holding_draft` is a recorded request (`holding_confirm`). An update adds a
   dated amount to its holding and never rewrites one (AS6); a new holding is created with
   its first amount, at most 100 open (AS26). A double tap saves once.
@@ -26,6 +26,8 @@ from ava.fields import HoldingName
 from ava.gates import Admission, RefusedError
 from ava.holding_drafts import MAX_HOLDINGS, assets_on_or_refuse, count_open, shown_holding_draft
 from ava.holding_fields import AmountMinor, YearlyRate
+from ava.holding_kind_choice import CUSTOM_KIND, check_custom_kind, settle_kind
+from ava.holding_problems import ChangeProblemError
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import (
     HoldingKind,
@@ -50,6 +52,7 @@ class HoldingDraftChange(BaseModel):
     bigint is a 422 here instead of a 500 from Postgres at ✅."""
 
     kind: HoldingKind | None = None
+    custom_kind_id: uuid.UUID | None = None  # one of the person's own kinds (D61)
     side: HoldingSide | None = None
     name: HoldingName | None = None
     unit: str | None = None
@@ -62,14 +65,6 @@ class HoldingDraftChange(BaseModel):
 
     def as_json(self) -> dict[str, Any]:
         return self.model_dump(mode="json", exclude_none=True)
-
-
-class ChangeProblemError(Exception):
-    """A change Yosan won't keep; `reason` tells the front end what to say."""
-
-    def __init__(self, reason: str) -> None:
-        super().__init__(reason)
-        self.reason = reason
 
 
 def check_change(change: HoldingDraftChange, merged: dict[str, Any]) -> None:
@@ -118,8 +113,14 @@ async def change_holding_draft(
         if row is None:
             return None
         earlier: dict[str, Any] = row["changes"] or {}
-        changes: dict[str, Any] = {**earlier, **change.as_json()}
-        check_change(change, {**row, **changes})
+        sent = change.as_json()
+        changes = settle_kind({**earlier, **sent}, sent)
+        merged = {**row, **changes}
+        check_change(change, merged)
+        if merged.get(CUSTOM_KIND) is not None:
+            await check_custom_kind(
+                connection, user_id, merged[CUSTOM_KIND], merged["side"], merged["unit"]
+            )
         picked = changes.get("kind", row["kind"])  # None until the person picks a kind
         metal_unit = UNIT_OF_KIND.get(HoldingKind(picked)) if picked else None
         if metal_unit is not None:  # picking gold or silver sets its unit
@@ -159,6 +160,11 @@ def _holding_fields(merged: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _as_uuid(value: object | None) -> uuid.UUID | None:
+    """A draft keeps its changes as JSON, so an id comes back as text."""
+    return None if value is None else uuid.UUID(str(value))
+
+
 async def insert_holding(
     connection: AsyncConnection, merged: dict[str, Any], now: datetime
 ) -> uuid.UUID:
@@ -174,6 +180,7 @@ async def insert_holding(
             kind=merged["kind"],
             name=merged["name"],
             unit=merged["unit"],
+            custom_kind_id=_as_uuid(merged.get(CUSTOM_KIND)),
             added_on=merged["on_day"],
             created_at=now,
             **_holding_fields(merged),

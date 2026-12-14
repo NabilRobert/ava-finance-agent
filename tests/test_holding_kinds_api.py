@@ -1,0 +1,127 @@
+"""A person's own asset kinds over Yosan's API (D61): capitalised names, compared ignoring
+case, never a fixed kind's in any language; at most 20; a look from the web's set; only with
+assets on; and one person's never reach another."""
+
+from ava.custom_holding_kinds import MAX_CUSTOM_KINDS
+from tests.ava_client import ava_client, headers
+from tests.conftest import Databases
+from tests.holding_api import add_kind, kinds_path, person_with_assets
+
+
+async def test_a_new_kind_is_capitalised_and_listed_with_the_fixed_kinds_and_the_choices(
+    databases: Databases,
+) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        added = await add_kind(client, user_id)
+        listed = (await client.get(kinds_path(user_id), headers=headers())).json()
+    assert added.status_code == 201
+    assert added.json()["kind"]["name"] == "Saham Indonesia"
+    assert [(each["name"], each["holding_count"]) for each in listed["custom"]] == [
+        ("Saham Indonesia", 0)
+    ]
+    assert listed["fixed"]["owed"] == ["loan", "other"]
+    assert "loan" not in listed["fixed"]["owned"] and "gold" in listed["fixed"]["owned"]
+    assert "trending-up" in listed["icons"] and "teal" in listed["colours"]
+    assert listed["max_custom"] == MAX_CUSTOM_KINDS
+
+
+async def test_a_kind_made_without_a_look_takes_the_next_colour_and_the_tag(
+    databases: Databases,
+) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        body = {"name": "kripto", "side": "owned"}
+        added = await client.post(kinds_path(user_id), json=body, headers=headers())
+    kind = added.json()["kind"]
+    assert (kind["colour"], kind["icon"]) == ("gold", "tag")
+
+
+async def test_a_name_is_taken_whatever_its_case(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        await add_kind(client, user_id)
+        again = await add_kind(client, user_id, name="SAHAM indonesia", side="owed")
+    assert (again.status_code, again.json()["detail"]) == (422, "name_taken")
+
+
+async def test_a_fixed_kinds_name_in_any_language_or_on_the_web_is_refused(
+    databases: Databases,
+) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        refused = [
+            await add_kind(client, user_id, name=name) for name in ("emas", "GOLD", "現金", "tunai")
+        ]
+    assert {(each.status_code, each.json()["detail"]) for each in refused} == {
+        (422, "name_is_fixed")
+    }
+
+
+async def test_a_name_with_a_card_number_is_refused(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        refused = await add_kind(client, user_id, name="kartu 4111111111111111")
+    assert (refused.status_code, refused.json()["detail"]) == (422, "sensitive_number")
+
+
+async def test_a_look_outside_the_set_is_refused(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        colour = await add_kind(client, user_id, colour="#ff0000")
+        icon = await add_kind(client, user_id, icon="skull")
+    assert (colour.status_code, colour.json()["detail"]) == (422, "unknown_colour")
+    assert (icon.status_code, icon.json()["detail"]) == (422, "unknown_icon")
+
+
+async def test_the_twenty_first_kind_is_refused(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        for number in range(MAX_CUSTOM_KINDS):
+            assert (await add_kind(client, user_id, name=f"saham {number}")).status_code == 201
+        one_more = await add_kind(client, user_id, name="satu lagi")
+    assert (one_more.status_code, one_more.json()["detail"]) == (409, "too_many_kinds")
+
+
+async def test_a_change_is_capitalised_keeps_the_side_and_the_rule_on_taken_names(
+    databases: Databases,
+) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        saham = (await add_kind(client, user_id)).json()["kind"]
+        await add_kind(client, user_id, name="kripto")
+        path = kinds_path(user_id, f"/{saham['kind_id']}")
+        changed = await client.patch(
+            path, json={"name": "saham BEI", "icon": "landmark"}, headers=headers()
+        )
+        clash = await client.patch(path, json={"name": "KRIPTO"}, headers=headers())
+    kind = changed.json()["kind"]
+    assert (kind["name"], kind["side"], kind["icon"], kind["colour"]) == (
+        "Saham Bei",
+        "owned",
+        "landmark",
+        "teal",
+    )
+    assert (clash.status_code, clash.json()["detail"]) == (422, "name_taken")
+
+
+async def test_kinds_need_assets_switched_on(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client, is_on=False)
+        listed = await client.get(kinds_path(user_id), headers=headers())
+        added = await add_kind(client, user_id)
+    assert (listed.status_code, listed.json()["reason"]) == (403, "assets_off")
+    assert (added.status_code, added.json()["reason"]) == (403, "assets_off")
+
+
+async def test_another_persons_kind_is_not_found_nor_listed(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        owner = await person_with_assets(databases, client)
+        someone_else = await person_with_assets(databases, client)
+        kind_id = (await add_kind(client, owner)).json()["kind"]["kind_id"]
+        path = kinds_path(someone_else, f"/{kind_id}")
+        changed = await client.patch(path, json={"name": "punyaku"}, headers=headers())
+        deleted = await client.delete(path, params={"move_to": "other"}, headers=headers())
+        listed = (await client.get(kinds_path(someone_else), headers=headers())).json()
+    assert (changed.status_code, deleted.status_code) == (404, 404)
+    assert listed["custom"] == []

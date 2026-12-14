@@ -38,6 +38,7 @@ const owed = computed(() => linesOn(props.worth, 'owed'))
         :lines="owned"
         :total="worth.owned"
         :currency="worth.home_currency"
+        :custom-kinds="worth.custom_kinds"
         :new-id="newId"
         @open="emit('open', $event)"
       />
@@ -48,6 +49,7 @@ const owed = computed(() => linesOn(props.worth, 'owed'))
         :lines="owed"
         :total="worth.owed"
         :currency="worth.home_currency"
+        :custom-kinds="worth.custom_kinds"
         :new-id="newId"
         @open="emit('open', $event)"
       />

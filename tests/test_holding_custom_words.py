@@ -1,0 +1,47 @@
+"""A person's own kinds read as holding words (D61): their name makes a message a holding
+and picks the kind and side; the longest word wins, and a tie goes to the person's own."""
+
+from ava.metadata.vocabulary import HoldingKind, HoldingSide
+from ava.parsing.holdings import HoldingRead, read_holding
+
+SAHAM = ("Saham", HoldingSide.OWNED)
+DEPOSITO = ("Deposito", HoldingSide.OWNED)
+KARTU_KREDIT = ("Kartu Kredit", HoldingSide.OWED)
+
+
+def _read(text: str, *own: tuple[str, HoldingSide]) -> HoldingRead:
+    read = read_holding(text, "IDR", own)
+    assert isinstance(read, HoldingRead), read
+    return read
+
+
+def test_a_custom_kinds_name_makes_the_message_a_holding_of_it() -> None:
+    read = _read("saham bbca 10jt", SAHAM)
+    assert (read.kind, read.custom_kind, read.unit, read.amount_minor) == (
+        HoldingKind.OTHER,
+        "Saham",
+        "IDR",
+        10_000_000,
+    )
+
+
+def test_a_custom_kind_of_what_is_owed_makes_an_owed_holding() -> None:
+    read = _read("kartu kredit bca 3jt", KARTU_KREDIT)
+    assert (read.side, read.custom_kind) == (HoldingSide.OWED, "Kartu Kredit")
+
+
+def test_a_custom_name_as_long_as_a_fixed_word_beats_it() -> None:
+    assert _read("deposito bca 50jt", DEPOSITO).custom_kind == "Deposito"
+
+
+def test_a_longer_fixed_word_beats_a_shorter_custom_name() -> None:
+    read = _read("tabungan emas saham 10 gram", SAHAM)
+    assert (read.kind, read.custom_kind) == (HoldingKind.GOLD, None)
+
+
+def test_a_custom_name_inside_another_word_is_not_found() -> None:
+    assert read_holding("sahamnya naik 10jt", "IDR", (SAHAM,)) is None
+
+
+def test_without_custom_kinds_the_reader_is_unchanged() -> None:
+    assert _read("deposito bca 50jt").kind == HoldingKind.SAVINGS

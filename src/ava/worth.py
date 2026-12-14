@@ -46,6 +46,9 @@ class Holding:
     purchase_price_minor: int | None = None
     purchase_currency: str | None = None
     purchase_on: date | None = None
+    # One of the person's own kinds (D61): `kind` is then `other`, valued as any typed one.
+    custom_kind_id: object | None = None
+    custom_kind_name: str | None = None
 
 
 @dataclass(frozen=True)

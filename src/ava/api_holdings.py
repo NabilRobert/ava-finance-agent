@@ -18,6 +18,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
+from sqlalchemy import RowMapping
 
 from ava.api_shared import (
     CallerKey,
@@ -27,6 +28,7 @@ from ava.api_shared import (
     result_response,
     state_of,
 )
+from ava.custom_holding_kinds import kind_look_json, kind_rows
 from ava.gates import Admission, RefusedError
 from ava.holding_confirm import (
     ChangeProblemError,
@@ -149,10 +151,17 @@ def line_json(line: Line) -> dict[str, Any]:
         "is_estimate": line.is_estimate,
         "yearly_rate_bps": holding.yearly_rate_bps,
         "is_stale": line.is_stale,
+        "custom_kind_id": _text_or_none(holding.custom_kind_id),
     }
 
 
-def _worth_json(worth: Worth) -> dict[str, Any]:
+def _text_or_none(value: object | None) -> str | None:
+    return None if value is None else str(value)
+
+
+def _worth_json(worth: Worth, kinds: list[RowMapping]) -> dict[str, Any]:
+    """The total and its lines, with every one of the person's own kinds (D61), so one call
+    draws the breakdown by kind."""
     return {
         "day": str(worth.day),
         "home_currency": worth.home,
@@ -161,6 +170,7 @@ def _worth_json(worth: Worth) -> dict[str, Any]:
         "net": worth.net,
         "excluded": worth.excluded,
         "lines": [line_json(line) for line in worth.lines],
+        "custom_kinds": [kind_look_json(kind) for kind in kinds],
         "price_credit": PRICE_CREDIT,
     }
 
@@ -177,9 +187,10 @@ async def read_worth(
         home = (await home_currency_of(connection, user_id)) or "IDR"
         today = (await owner_now(connection, user_id)).date()  # the person's own today
         worth = await worth_for(connection, user_id, str(home), day or today)
+        kinds = await kind_rows(connection, user_id)
     if worth is None:
         return refused_read(RefusedError(RefusalReason.ASSETS_OFF))
-    return _worth_json(worth)
+    return _worth_json(worth, kinds)
 
 
 def _point_json(worth: Worth) -> dict[str, Any]:

@@ -1,0 +1,106 @@
+// A person's own list beside a fixed one: their categories (D60) and their asset kinds (D61).
+// Account's manager, its editor and the pickers' "+ New" (components/categories/*) work on
+// any such list through an adapter: where its items, colours and icons come from, how one
+// is added, changed or deleted, what a deleted one's things may move to, and which of the
+// list's own messages to use. The categories' adapter is here, so the entries' pages keep
+// passing only a business id; the asset kinds' is in lib/assetKindList.ts.
+import type { Component } from 'vue'
+import { ApiError } from './api'
+import { CUSTOM_ICONS, categoriesFor, lookOf } from './categories'
+import { addCustomCategory, changeCustomCategory, customCategories, deleteCustomCategory } from './customCategories'
+import { failureMessage } from './failure'
+import type { Translate } from './holdingLines'
+import type { Option } from './options'
+import type { Entry } from './types'
+
+// One of the person's own, whatever the list: its side is a category's direction or a
+// kind's side (owned, owed).
+export interface OwnItem {
+  id: string
+  name: string
+  side: string
+  colour: string
+  icon: string
+}
+export type OwnFields = Omit<OwnItem, 'id'>
+export type OwnChanges = Partial<Pick<OwnItem, 'name' | 'colour' | 'icon'>>
+
+export interface OwnLook {
+  tint: string
+  ink: string
+  icon: Component
+}
+
+export interface MoveChoices {
+  choices: Option<string>[]
+  first: string // picked when the delete form opens: the catch-all
+}
+
+export interface OwnListAdapter {
+  // Where the list's own words are: <messages>.title, none, namePlaceholder, moveTo, new
+  // and problems.<reason>. The words both lists share stay under categories.*.
+  messages: string
+  problems: readonly string[] // the refusals said in the list's words
+  items: () => OwnItem[]
+  colours: () => string[]
+  icons: () => { name: string; icon: Component }[]
+  maxCustom: () => number
+  sides: () => Option<string>[]
+  sideLabel: () => string
+  lookOf: (item: OwnItem) => OwnLook
+  moveChoices: (item: OwnItem) => MoveChoices
+  pick: (item: OwnItem) => string // what a picker takes once one is made: a name or an id
+  add: (fields: OwnFields) => Promise<OwnItem>
+  change: (id: string, changes: OwnChanges) => Promise<void>
+  remove: (id: string, moveTo: string) => Promise<number>
+}
+
+// A refusal in the list's own words when it is one of its known ones, else the usual message.
+// Categories answer {"status": reason}; holdings' routes answer {"detail": reason}.
+export function refusalWords(error: unknown, list: OwnListAdapter, t: Translate): string {
+  const reason = error instanceof ApiError ? String(error.body.status ?? error.reason) : ''
+  return list.problems.includes(reason) ? t(`${list.messages}.problems.${reason}`) : failureMessage(error)
+}
+
+const asDirection = (side: string): Entry['direction'] => (side === 'income' ? 'income' : 'spending')
+
+function categoryItems(): OwnItem[] {
+  return customCategories.list.map((category) => ({
+    id: category.category_id,
+    name: category.name,
+    side: category.direction,
+    colour: category.colour,
+    icon: category.icon,
+  }))
+}
+
+// The entries' categories (D60), for the person or the business they switched to.
+export function categoryList(businessId: string | null, t: Translate): OwnListAdapter {
+  return {
+    messages: 'categories',
+    problems: ['name_taken', 'built_in_name', 'too_many_categories', 'bad_name'],
+    items: categoryItems,
+    colours: () => customCategories.colours,
+    icons: () =>
+      customCategories.icons.filter((name) => CUSTOM_ICONS[name]).map((name) => ({ name, icon: CUSTOM_ICONS[name]! })),
+    maxCustom: () => customCategories.maxCustom,
+    sides: () => [
+      { value: 'spending', label: t('common.spending') },
+      { value: 'income', label: t('common.income') },
+    ],
+    sideLabel: () => t('entries.direction'),
+    lookOf: (item) => lookOf(item.name),
+    moveChoices: (item) => {
+      const names = categoriesFor(asDirection(item.side)).filter((name) => name !== item.name)
+      // The catch-all (Lainnya, Pemasukan Lain) is last in the list and picked first.
+      return { choices: names.map((name) => ({ value: name, label: name })), first: names.at(-1) ?? '' }
+    },
+    pick: (item) => item.name,
+    add: async ({ name, side, colour, icon }) => {
+      const added = await addCustomCategory(businessId, { name, direction: asDirection(side), colour, icon })
+      return { id: added.category_id, name: added.name, side: added.direction, colour: added.colour, icon: added.icon }
+    },
+    change: (id, changes) => changeCustomCategory(businessId, id, changes),
+    remove: (id, moveTo) => deleteCustomCategory(businessId, id, moveTo),
+  }
+}

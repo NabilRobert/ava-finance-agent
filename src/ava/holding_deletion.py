@@ -5,8 +5,9 @@ undo and a reminder the day before, then deleted by the owner job.
 - `what_goes` gives the explanation's own numbers: how many holdings, since when.
 - `purge_due_holdings` is the owner job's part (`ava purge-deletions`): only the owner's
   login deletes, within the same cap of 2 a day as deleting people (rule 8), with an admin
-  alert each time. The holdings, their amounts and drafts go; the person and their entries
-  stay. The row keeps when, so the deletion list can say it (src/ava/deletion_list.py).
+  alert each time. The holdings, their amounts, drafts and the person's own kinds (D61)
+  go; the person and their entries stay. The row keeps when, so the deletion list can say
+  it (src/ava/deletion_list.py).
 - `due_reminders` and `mark_reminded` serve the bot's reminder the day before.
 """
 
@@ -20,7 +21,12 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.content.asset_tables import holding_deletions, holding_drafts, holdings
+from ava.content.asset_tables import (
+    custom_holding_kinds,
+    holding_deletions,
+    holding_drafts,
+    holdings,
+)
 from ava.content.tables import users
 from ava.deletion import GRACE_PERIOD, MAX_DELETIONS_PER_DAY
 from ava.metadata.tables import deletions
@@ -110,12 +116,16 @@ async def _due(connection: AsyncConnection, now: datetime) -> list[uuid.UUID]:
 
 
 async def delete_holdings_now(owner_engine: AsyncEngine, user_id: uuid.UUID, now: datetime) -> None:
-    """One person's holdings, amounts and drafts, in one transaction; the person stays."""
+    """One person's holdings, amounts, drafts and own kinds (D61), in one transaction; the
+    person stays. The kinds go after the holdings, which link to them."""
     async with owner_engine.begin() as connection:
         await connection.execute(delete(holding_drafts).where(holding_drafts.c.user_id == user_id))
         await connection.execute(
             delete(holdings).where(holdings.c.user_id == user_id)
         )  # amounts cascade
+        await connection.execute(
+            delete(custom_holding_kinds).where(custom_holding_kinds.c.user_id == user_id)
+        )
         await connection.execute(
             update(holding_deletions)
             .where(holding_deletions.c.user_id == user_id)
