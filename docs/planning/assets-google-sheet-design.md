@@ -392,3 +392,7 @@ the old key in the console, wait a day, delete it.
 | Up to 20 million cells in a spreadsheet | [Drive file limits](https://support.google.com/drive/answer/37603) | ✅; 100 holdings × 16 columns is far below |
 
 The ⚠️ rows are checks in A6a's "done when" (section 7).
+
+## 6. D62 (settled 2026-12-14)
+
+The decision and the options it beat are D62 in `phase-5-decisions.md`.
