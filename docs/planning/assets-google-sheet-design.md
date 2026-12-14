@@ -72,8 +72,12 @@ tab's internal id, so it finds its tabs even if the person renames them. The web
 turns to **Connected** ("Buka sheet", the last update time, **Perbarui sekarang**,
 **Putuskan**), and Telegram says "✅ Sheet connected" with a button to open it.
 
-**One sheet per person.** Connecting another replaces it: Yosan stops writing to the old
-one and leaves it as it is, and says so before replacing.
+**One sheet per person, as a rule.** Nobody has two: the database allows one connection
+per person (unique on the person). Once connected, the steps give way to **Ganti sheet**
+("replace the sheet") on the web card and on `/sheet`. Replacing needs a new empty sheet
+and passes every check above, with a new code; the current sheet keeps being written
+until the new one passes. Yosan then stops writing to the old one, writes its "stopped"
+line on it (section 4) and leaves the rest as it is, and says so before replacing.
 
 **What goes wrong later** (lost access, a deleted sheet) shows on the web card, and the
 bot sends one message, since someone who only uses Telegram never sees the card
