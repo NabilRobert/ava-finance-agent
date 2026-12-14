@@ -85,11 +85,21 @@ def grid(palette: Palette) -> Border:
     return Border(left=thin, right=thin, top=thin, bottom=thin)
 
 
-def band(cell: Cell, background: str, colour: str, *, size: int = 10) -> None:
+def align(cell: Cell, *, is_number: bool = False, wrap: bool = False) -> None:
+    """One rule for every cell so the text lines up: centred top to bottom, numbers and
+    dates on the right, words on the left. No indent: Google Sheets has none, so an
+    indented cell and a plain one would sit at different places."""
+    horizontal = "right" if is_number else "left"
+    cell.alignment = Alignment(vertical="center", horizontal=horizontal, wrap_text=wrap)
+
+
+def band(
+    cell: Cell, background: str, colour: str, *, size: int = 10, is_number: bool = False
+) -> None:
     """A header band: a strong fill with light, bold capitals, as in the templates."""
     cell.fill = fill(background)
     cell.font = text(colour, size=size, bold=True)
-    cell.alignment = Alignment(vertical="center", horizontal="left", indent=1)
+    align(cell, is_number=is_number, wrap=True)
 
 
 def put_logo(sheet: Worksheet, theme: str) -> None:

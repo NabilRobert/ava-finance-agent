@@ -23,13 +23,13 @@ from typing import NamedTuple
 
 from openpyxl import Workbook
 from openpyxl.comments import Comment
-from openpyxl.styles import Alignment
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.worksheet import Worksheet
 from preview_style import (
     DEFAULT_THEME,
     PENDING,
     Palette,
+    align,
     band,
     fill,
     grid,
@@ -50,8 +50,11 @@ VALUE_COLUMN = 7  # Nilai, tinted like the statement's value columns
 RATE_COLUMN = 10
 # Free text wraps so nothing is cut off: Jenis, Nama, Keterangan, Catatan Yosan.
 TEXT_COLUMNS = (1, 2, 3, 15)
+# Amounts, money, rates and dates sit on the right, with their headers above them.
+NUMBER_COLUMNS = (5, 7, 8, 9, 10, 11, 12, 13, 14)
 
-# (header, is editable by the person in A6b); ✏️ marks the editable ones.
+# (header, is editable by the person in A6b); a ✏️ after the name marks the editable ones,
+# so every header starts at the same place.
 COLUMNS = (
     ("Jenis", True), ("Nama", True), ("Keterangan", True), ("Dimiliki/Utang", False),
     ("Jumlah", True), ("Satuan", False), ("Nilai (Rp)", False), ("Harga", False),
@@ -130,10 +133,10 @@ def _formats(row: Row) -> list[str | None]:
 def _write_header(sheet: Worksheet, palette: Palette) -> None:
     sheet.row_dimensions[HEADER_ROW].height = 30
     for column, (title, is_editable) in enumerate(COLUMNS, start=1):
-        label = f"✏️ {title}" if is_editable else title
-        cell = sheet.cell(row=HEADER_ROW, column=column, value=label.upper())
-        band(cell, palette.ledge if is_editable else palette.brand, palette.on_brand, size=9)
-        cell.alignment = Alignment(vertical="center", wrap_text=True, indent=1)
+        label = f"{title.upper()} ✏️" if is_editable else title.upper()
+        cell = sheet.cell(row=HEADER_ROW, column=column, value=label)
+        background = palette.ledge if is_editable else palette.brand
+        band(cell, background, palette.on_brand, size=9, is_number=column in NUMBER_COLUMNS)
         if not is_editable:
             note = "Dihitung Yosan; di Google dilindungi (peringatan saja)."
             cell.comment = Comment(note, "Yosan")
@@ -176,8 +179,7 @@ def _fill_rows(sheet: Worksheet, palette: Palette) -> None:
             cell = sheet.cell(row=sheet_row, column=column, value=value)
             if number_format and value is not None:
                 cell.number_format = number_format
-            is_text = column in TEXT_COLUMNS
-            cell.alignment = Alignment(vertical="center", wrap_text=is_text, indent=int(is_text))
+            align(cell, is_number=column in NUMBER_COLUMNS, wrap=column in TEXT_COLUMNS)
 
 
 def write_holdings(sheet: Worksheet, theme: str) -> None:

@@ -122,6 +122,10 @@ bot sends one message, since someone who only uses Telegram never sees the card
   formula is the way.
 - **Nothing is cut off:** headers and free text (kind names, names, descriptions,
   Yosan's notes) wrap, and their rows grow to fit.
+- **Everything lines up:** every cell is centred top to bottom; words sit on the left,
+  amounts, money, rates and dates on the right, with each header aligned like its column.
+  No indents, since Google Sheets has none. The ✏️ goes after a header's name, so every
+  header starts at the same place.
 - **The spreadsheet's locale** follows the person's language (`in_ID`, `en_US`,
   `ja_JP`), so numbers and dates read as they expect: Rp1.250.000 in Indonesian.
 

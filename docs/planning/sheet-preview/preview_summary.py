@@ -9,9 +9,8 @@ Aset & Hutang tab, and every colour comes from the person's theme.
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from openpyxl.styles import Alignment
 from openpyxl.worksheet.worksheet import Worksheet
-from preview_style import Palette, band, fill, grid, load_palette, text, write_title
+from preview_style import Palette, align, band, fill, grid, load_palette, text, write_title
 
 HOLDINGS_TAB = "'Aset & Hutang'"
 RUPIAH = '"Rp"#,##0'
@@ -53,7 +52,7 @@ def _write_sub_band(sheet: Worksheet, row: int, left: int, label: str, palette: 
 def _write_kind_row(sheet: Worksheet, row: int, block: Block, kind: str, palette: Palette) -> None:
     name = sheet.cell(row=row, column=block.left, value=kind)
     name.font = text(palette.ink)
-    name.alignment = Alignment(indent=1, vertical="center", wrap_text=True)
+    align(name, wrap=True)
     value = sheet.cell(row=row, column=block.left + 1)
     value.value = _kind_total(name.coordinate, block.side)
     share = sheet.cell(row=row, column=block.left + 2)
@@ -61,6 +60,7 @@ def _write_kind_row(sheet: Worksheet, row: int, block: Block, kind: str, palette
         cell.number_format = number_format
         cell.fill = fill(palette.card if row % 2 else palette.sunk)
         cell.font = text(palette.ink)
+        align(cell, is_number=True)
     for cell in (name, value, share):
         cell.border = grid(palette)
 
@@ -72,7 +72,7 @@ def _write_total_row(sheet: Worksheet, row: int, block: Block, kind_rows: Sequen
     band(label, block.background, block.colour)
     total = sheet.cell(row=row, column=block.left + 1)
     total.value = f"=SUM({value_letter}{FIRST_ROW + 1}:{value_letter}{row - 1})"
-    band(total, block.background, block.colour)
+    band(total, block.background, block.colour, is_number=True)
     total.number_format = RUPIAH
     band(sheet.cell(row=row, column=block.left + 2), block.background, block.colour)
     for kind_row in kind_rows:
@@ -85,7 +85,7 @@ def _write_block(sheet: Worksheet, block: Block, groups: Sequence[Group], palett
     row."""
     for offset, label in enumerate((block.title, "NILAI (Rp)", "PORSI")):
         heading = sheet.cell(row=FIRST_ROW, column=block.left + offset, value=label)
-        band(heading, block.background, block.colour)
+        band(heading, block.background, block.colour, is_number=offset > 0)
     row = FIRST_ROW + 1
     kind_rows: list[int] = []
     for label, kinds in groups:
@@ -106,9 +106,8 @@ def _write_net_worth(sheet: Worksheet, row: int, totals: tuple[str, str], palett
     label = sheet.cell(row=row, column=6, value="KEKAYAAN BERSIH")
     band(label, palette.ledge, palette.on_brand, size=12)
     figure = sheet.cell(row=row, column=7, value=f"={owned}-{owed}")
-    band(figure, palette.ledge, palette.on_brand, size=14)
+    band(figure, palette.ledge, palette.on_brand, size=14, is_number=True)
     figure.number_format = RUPIAH
-    figure.alignment = Alignment(horizontal="right", vertical="center")
     note = sheet.cell(row=row, column=8, value="Dimiliki dikurangi utang")
     band(note, palette.ledge, palette.on_brand_muted, size=8)
 
@@ -131,9 +130,12 @@ def _write_indicators(
         ("Porsi aset likuid", _liquid_share(owned)),
     )
     for offset, (label, formula) in enumerate(lines, start=1):
-        sheet.cell(row=row + offset, column=2, value=label).font = text(palette.ink)
+        name = sheet.cell(row=row + offset, column=2, value=label)
+        name.font = text(palette.ink)
+        align(name)
         figure = sheet.cell(row=row + offset, column=3, value=formula)
         figure.number_format = PERCENT
+        align(figure, is_number=True)
         figure.font = text(palette.ink, bold=True)
         figure.fill = fill(palette.sunk)
     liquid = "Likuid: " + ", ".join(LIQUID_KINDS).lower() + ". Angka saja, bukan saran."
