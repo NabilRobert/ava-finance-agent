@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from aiogram.methods import AnswerCallbackQuery
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from ava.content.asset_tables import custom_holding_kinds, holdings
 from bot.asset_lines import EN as ASSETS_EN
@@ -109,10 +109,26 @@ async def test_a_full_list_of_kinds_says_so(
     assert await _kind_names(talk) == ["Saham"]
 
 
-async def test_a_kind_of_ones_own_does_not_fit_a_draft_in_grams(talk: Conversation) -> None:
+async def test_a_kind_of_ones_own_on_a_draft_in_grams_asks_for_the_amount_again(
+    talk: Conversation,
+) -> None:
     await _new_kind_for(talk, "tabungan 5jt", "saham")
     await talk.person.say("emas 10 gram")
     await talk.person.tap(_button(talk, "hkinds:"))
+    await talk.person.tap(_button(talk, "hokind:"))
+    assert talk.seen()[-1] == ASSETS_EN.needs_amount
+    assert not [data for data in last_buttons(talk.session) if data.startswith("hsave:")]
+
+
+async def test_a_kind_deleted_before_its_button_is_tapped_is_said_not_to_fit(
+    talk: Conversation,
+) -> None:
+    await _new_kind_for(talk, "tabungan 5jt", "saham")
+    await talk.person.say("tabungan bni 2jt")
+    await talk.person.tap(_button(talk, "hkinds:"))
+    async with talk.databases.owner.begin() as connection:
+        await connection.execute(delete(holdings))
+        await connection.execute(delete(custom_holding_kinds))
     await talk.person.tap(_button(talk, "hokind:"))
     assert _alerts(talk)[-1] == EN.not_fitting
 

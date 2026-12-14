@@ -63,3 +63,6 @@ crash.log
 # The offline suite's runs (D34): only the committed baseline summary is kept.
 evals/results/*
 !evals/results/baseline.json
+
+# The sheet preview in the other themes: written on demand, only FF4's is kept.
+docs/planning/sheet-preview/yosan-sheet-preview-*.xlsx

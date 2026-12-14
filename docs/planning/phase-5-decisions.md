@@ -1968,3 +1968,56 @@ categories (D60) already set how a person's own list sits beside a fixed one.
 - drawing boards first (the controls are D60's, placed in assets);
 - a custom kind with its own fetched price (needs a price source per kind; a person's
   saham or kripto is valued by hand for now).
+
+## D62: The Google Sheet, shared with Yosan and kept current by a queue (settled 2026-12-14)
+
+**Context:** people asked to see their holdings in a spreadsheet they own, in the
+template's style. Agreement v5 already names "a spreadsheet in a service they connect"
+as an optional feature (D49). The design, section by section, is
+`assets-google-sheet-design.md`.
+
+**Decision:**
+- **Two opt-ins.** Assets first (D51), then the sheet's own notice and switch, recorded
+  in `feature_choices`. Yosan never creates a sheet: the person shares an empty one as
+  Editor with Yosan's service account, sends its link on the web or by `/sheet`, and
+  proves it's theirs with a code in A1.
+- **One sheet per person,** replaced only by a new empty one that passes every check.
+- **Two tabs Yosan owns,** Ringkasan and Aset & Hutang, rewritten in full by one
+  all-or-nothing request. Totals by `SUMIF`, so they match the worth (D54). Gold and
+  silver show only their value (goldprice.dev's terms).
+- **Edits go through Telegram and the web;** a sheet edit becomes a card to confirm with
+  ✅. Yosan reads the ✏️ columns before every write and compares three ways. This amends
+  the 2026-12-13 "writes only".
+- **One queue in Postgres,** drained by a loop in Yosan's API at 50 writes a minute, under
+  Google's 60 per user. Changes wait 30 seconds, never more than 2 minutes; price
+  refreshes are spread at 40 a minute; a refused request is tried again in a minute.
+- **Private by build:** the sheet id sealed with the person's key; the `spreadsheets`
+  scope only; nothing read is kept; only Yosan's API holds the key, as a Compose secret.
+  The operator sees sheet work in Proses Yosan under D33's rules, never the sheet.
+
+**Considered:**
+- signing in with Google with `drive.file` (a consent screen, app verification, and a
+  refresh token per person to seal and revoke; sharing with a service account needs
+  none of it);
+- the `spreadsheets` scope through a sign-in (a sensitive scope, full verification);
+- Yosan creating the sheet and sharing it (files nobody asked for; service accounts
+  can't own Workspace files);
+- a downloaded .xlsx (no Google at all, but a snapshot that never updates);
+- the template's seven tabs (most of their columns are things Yosan doesn't keep: lots,
+  plate and certificate numbers, tax dates; every new kind would need a tab; a KPR on a
+  property's row needs loans linked to assets);
+- writes only (simpler, but edits people expect to make would be silently undone);
+- sheet-only formulas for the rate (Yosan never learns of it, and its next write undoes
+  it);
+- reading edits only on a button, or only every 6 hours (a write in between wipes them);
+- Google's `google-api-python-client` (large, synchronous) and gspread (MIT, maintained,
+  but synchronous with its own retry rules), against **httpx**, which Yosan already uses
+  asynchronously, with **google-auth** (Apache-2.0) to sign the token;
+- cron, APScheduler, Dagster or a new container for the queue (cron and APScheduler fire
+  on a schedule, but these due times live in Postgres and move with each save;
+  Dagster's login sees metadata only, D53; a container costs memory on a small server;
+  the loop is about 30 lines);
+- the key in `.env` or a `google.env` (`.env` reaches every app container; a Compose
+  secret reaches only `ava`, and nobody pastes the JSON);
+- gold prices from the CC0 backup for the sheet (the price shown wouldn't be the one the
+  value was worked out with).

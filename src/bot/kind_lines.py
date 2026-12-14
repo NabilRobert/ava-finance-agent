@@ -21,7 +21,7 @@ class KindLines:
     is_fixed: str  # the name is a fixed kind's: pick that one from the buttons
     too_many: str
     bad_name: str
-    not_fitting: str  # the draft is in grams, or the kind is gone or of the other side
+    not_fitting: str  # the kind is of the other side, or was deleted meanwhile
     gone: str
 
 
@@ -33,7 +33,7 @@ EN = KindLines(
     is_fixed="That's one of Yosan's own kinds: tap 🏷️ and pick it.",
     too_many="You have the most kinds there can be. Change them on the web's Account page.",
     bad_name="Send the name as text, up to 40 characters, with no card or account number.",
-    not_fitting="That kind doesn't fit this holding: your own kinds are counted in money.",
+    not_fitting="That kind doesn't fit this holding: it's for the other side, or it was deleted.",
     gone="These buttons are old. Tap 🏷️ again.",
 )
 
@@ -47,7 +47,7 @@ ID = KindLines(
     bad_name=(
         "Kirim namanya sebagai teks, paling banyak 40 karakter, tanpa nomor kartu atau rekening."
     ),
-    not_fitting="Jenis itu tidak cocok untuk aset ini: jenis buatanmu dihitung dalam uang.",
+    not_fitting="Jenis itu tidak cocok: jenisnya untuk sisi lain, atau sudah dihapus.",
     gone="Tombol ini sudah lama. Ketuk 🏷️ lagi.",
 )
 
@@ -59,7 +59,7 @@ JA = KindLines(
     is_fixed="それは Yosan の標準の種類です。🏷️ をタップして選んでください。",
     too_many="種類は上限まで作成済みです。Web のアカウントページで変更できます。",
     bad_name="名前を40文字までのテキストで送ってください（カード番号や口座番号は不可）。",
-    not_fitting="その種類はこの資産に合いません。自分で作った種類はお金で数えます。",
+    not_fitting="その種類はこの資産に合いません。反対側の種類か、削除された種類です。",
     gone="古いボタンです。もう一度 🏷️ をタップしてください。",
 )
 

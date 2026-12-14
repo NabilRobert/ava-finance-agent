@@ -35,8 +35,23 @@ GRAMS_PER_TROY_OUNCE = Decimal("31.1034768")  # by definition, exactly
 PRICED_KINDS = {HoldingKind.FOREIGN_CURRENCY, HoldingKind.GOLD, HoldingKind.SILVER}
 
 
+# Gold and silver are counted in grams of their metal (AS4).
+METAL_OF_KIND = {HoldingKind.GOLD: GOLD, HoldingKind.SILVER: SILVER}
+
+
 def is_priced(kind: HoldingKind) -> bool:
     return kind in PRICED_KINDS
+
+
+def unit_fits(kind: HoldingKind, unit: str, home: str) -> bool:
+    """Gold and silver in grams of their metal, foreign currency in a listed one other than
+    home, and every other kind a typed value in a listed currency (AS4, AS5)."""
+    metal = METAL_OF_KIND.get(kind)
+    if metal is not None:
+        return unit == metal
+    if kind == HoldingKind.FOREIGN_CURRENCY:
+        return unit in CURRENCY_DIGITS and unit != home
+    return unit in CURRENCY_DIGITS
 
 
 def whole_units(amount_minor: int, unit: str) -> Decimal:

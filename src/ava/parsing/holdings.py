@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Literal
 
-from ava.asset_units import CURRENCY_DIGITS, GOLD, MILLIGRAMS_PER_GRAM, SILVER
+from ava.asset_units import CURRENCY_DIGITS, METAL_OF_KIND, MILLIGRAMS_PER_GRAM
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.parsing.amount import AmbiguityReason, Ambiguous, clean_text, find_amounts
 from ava.parsing.holding_words import (
@@ -44,7 +44,6 @@ ASK_KIND: Literal["ask_kind"] = "ask_kind"
 MILLIGRAMS_PER_KILOGRAM = 1_000_000
 JUTA_TO_MILIAR = 1000
 MAX_NAME_CHARS = 200  # the holdings.name column
-METAL_OF_KIND = {HoldingKind.GOLD: GOLD, HoldingKind.SILVER: SILVER}
 _GRAMS = re.compile(r"(\d+(?:[.,]\d+)?)\s*(kg|kilo|gram|gr|g|グラム)(?![a-z])")
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 
