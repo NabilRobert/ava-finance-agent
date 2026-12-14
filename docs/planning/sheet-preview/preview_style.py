@@ -147,8 +147,8 @@ def fit_column(sheet: Worksheet, column: int, header: Cell, entries: Sequence[Ce
 
 
 def put_logo(sheet: Worksheet, theme: str) -> None:
-    """The logo over rows 1 to 3 of column A. The real sheet shows it with =IMAGE() from
-    Yosan's web (design, section 2).
+    """The logo over rows 1 to 3 of column A. The real sheet gets it by copying the
+    template's tabs, since the Sheets API can't place a picture (design, section 2).
 
     Anchored by two corners: Google Sheets and LibreOffice drop a picture anchored by one
     corner only, openpyxl's default, when they open an .xlsx."""

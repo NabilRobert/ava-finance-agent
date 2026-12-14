@@ -13,7 +13,8 @@ The theme is the person's (design, section 2); FF4, the default, writes
 `yosan-sheet-preview.xlsx`, the one kept in the repo, and the others add their name.
 
 What an .xlsx can't show: Google's "warning only" protection on the columns Yosan works out
-(the header's comment says so instead), and the logo as `=IMAGE()`, which needs Yosan's web.
+(the header's comment says so instead). Each theme's file, imported into Google Sheets, is
+also that theme's template: Yosan copies its tabs, logo included (design, section 5).
 """
 
 import sys

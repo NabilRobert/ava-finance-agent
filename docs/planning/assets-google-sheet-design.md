@@ -1,6 +1,7 @@
 # Yosan v2 assets: slice A6, the Google Sheet (design)
 
-**Status:** settled 2026-12-14, one section at a time; the preview was checked in Google Sheets.
+**Status:** settled 2026-12-14, one section at a time; the preview was checked in Google Sheets,
+and the template was written through the Sheets API the same day (section 5).
 What came before, and what's settled, is in `assets-google-sheet.md`. Planning only: no
 app code is written until the whole design is agreed.
 
@@ -67,9 +68,10 @@ person fixes the sharing in Google and taps it.
 | Google answers | "Google didn't answer. Try again in a minute." |
 | At most 10 checks an hour, both channels together (each costs two reads) | "Too many tries. Wait a little and try again." |
 
-**On success,** Yosan builds the two tabs over the empty one, fills them, and keeps each
-tab's internal id, so it finds its tabs even if the person renames them. The web card
-turns to **Connected** ("Buka sheet", the last update time, **Perbarui sekarang**,
+**On success,** Yosan copies the two tabs in from the template for the person's theme
+(section 2), removes the empty tab, fills them, and keeps each tab's internal id, so it
+finds its tabs even if the person renames them. The web card turns to **Connected**
+("Buka sheet", the last update time, **Bahasa sheet**, **Perbarui sekarang**,
 **Putuskan**), and Telegram says "✅ Sheet connected" with a button to open it.
 
 **One sheet per person, as a rule.** Nobody has two: the database allows one connection
@@ -86,7 +88,11 @@ bot sends one message, since someone who only uses Telegram never sees the card
 ## 2. The two tabs (settled 2026-12-14)
 
 **For both tabs:**
-- **Headers and kind names follow the person's language** (id, en or ja). Kind names
+- **The sheet keeps its own language** (id, en or ja). It's set from the person's
+  language when the sheet is connected, and changes only on purpose, with **Bahasa
+  sheet** on the web card and on `/sheet`. Changing Yosan's language leaves the sheet
+  as it is, so it never switches without being asked.
+- **Tab names, headers and kind names follow the sheet's language.** Kind names
   come from the bot's list (`FIXED_KIND_NAMES`), so the sheet says what `/aset` says. A
   custom kind (D61) shows its own name.
 - **The value column follows the home currency** (D39): "Nilai (Rp)" or "Nilai (¥)",
@@ -98,8 +104,8 @@ bot sends one message, since someone who only uses Telegram never sees the card
   function (D54), whose totals are the sum of the rounded lines, so a `SUMIF` over the
   rows gives the same number.
 - **Both tabs are rewritten in full at every update,** in one request (section 3). A
-  new language, a new kind, a new theme or a closed holding is simply right at the next
-  update.
+  new sheet language, a new kind, a new theme or a closed holding is simply right at the
+  next update.
 
 ### The look: three templates mixed, in the person's theme
 
@@ -111,15 +117,18 @@ bot sends one message, since someone who only uses Telegram never sees the card
   lives in each browser today (`web/src/lib/preferences.ts`), so the sheet keeps its own
   copy: `sheet_connections.theme`, set from the browser's theme when connecting on the
   web, FF4 (the default) when connecting on Telegram, and changed whenever the person
-  picks a theme on Account. A change rewrites the sheet like any other.
+  picks a theme on Account. A change copies the new theme's tabs in place of the old
+  ones (keeping their new ids), so the logo changes with the colours.
 - **One table, no copies.** `web/scripts/make_themes.py` also writes the sheet's tokens
   (page, card, sunk, line, ink, muted, brand, ledge, on_brand, on_brand_muted, accent,
   on_accent) to one file Yosan reads, and a test checks the sheet's colour pairings
   against WCAG AA, as the web's are.
-- **Yosan's logo, top left,** is the theme's own mark (`favicon-<theme>.svg`), shown with
-  `=IMAGE()` from a PNG on Yosan's web. Google fetches that public picture; nothing about
-  the person is in the request. The Sheets API can't place a floating picture, so a
-  formula is the way.
+- **Yosan's logo, top left,** is the theme's own mark (`favicon-<theme>.svg`), as a
+  picture over the cells. The Sheets API can't place one, but copying a tab carries it
+  along, so Yosan keeps **one template spreadsheet per theme** (the preview, imported;
+  section 5) and copies its two tabs into the person's sheet. `=IMAGE()` was tested
+  and dropped: Google shows `#REF!` until the sheet's owner clicks "Allow access" in a
+  desktop browser, so every new sheet would open with an error.
 - **Nothing is cut off:** titles stay on one line, with their columns made wide enough;
   free text (kind names, names, descriptions, Yosan's notes) wraps, and its row grows.
 - **Everything lines up:** every cell is centred top to bottom. Column titles sit in the
@@ -127,8 +136,21 @@ bot sends one message, since someone who only uses Telegram never sees the card
   since Google Sheets has none. The ✏️ goes after a title's name.
 - **Columns fit:** each column is as wide as its title or its longest entry, from 12 to
   about 40 characters; past that, an entry wraps (a title never does). Yosan sizes them on each full rewrite.
-- **The spreadsheet's locale** follows the person's language (`in_ID`, `en_US`,
+- **The spreadsheet's locale** follows the sheet's language (`in_ID`, `en_US`,
   `ja_JP`), so numbers and dates read as they expect: Rp1.250.000 in Indonesian.
+  Switching it converts the formulas and the number formats by itself; only the words
+  need Yosan's rewrite.
+
+**Written so it can't drift** (found in the API test, section 5):
+- **Formulas use the locale's separator:** `;` in Indonesian, whose decimal mark is the
+  comma, and `,` in English and Japanese. Google reads a formula in the sheet's locale,
+  so a `,` formula fails in an Indonesian sheet. Each update sets the locale first, in
+  the same request, so a locale changed in File → Settings is put back.
+- **No translated word inside a formula.** A formula that needs a word (a side, a kind)
+  points at the cell that holds it, so the formulas can't look for a word the sheet no
+  longer uses.
+- **Colours on every range.** The spreadsheet's default text colour isn't applied to
+  cells, so each range Yosan writes carries its own.
 
 ### Tab "Aset & Hutang" (en "Assets & Debts", ja "資産と負債")
 
@@ -179,17 +201,21 @@ setting: editing one asks first.
     TOTAL ASET;
   - **UTANG** (the accent colour): its kinds, then TOTAL UTANG.
   - Each kind row is Jenis, Nilai and Porsi. Nilai is
-    `=SUMIFS('Aset & Hutang'!G:G, …!A:A, kind, …!D:D, side)`, with the side because
-    Lainnya can be on both; Porsi is the share of its block's total. Only kinds the
-    person holds are listed.
-- **KEKAYAAN BERSIH,** in a dark box under UTANG: TOTAL ASET minus TOTAL UTANG.
+    `=SUMIFS('Aset & Hutang'!G:G; …!A:A; kind; …!D:D; side)`, with the side because
+    Lainnya can be on both; kind and side point at cells holding the words (the row's
+    Jenis, and a hidden cell per side). Porsi is the share of its block's total. Only
+    kinds the person holds are listed.
+- **KEKAYAAN BERSIH,** in a dark box under UTANG: TOTAL ASET minus TOTAL UTANG. Its
+  figure stays at 12 pt: at 14 pt Google grows the row, which stretches the ASET row
+  beside it.
 - **Indikator,** under ASET with a coloured heading, from the template, as figures only,
   with no "sehat" or "bahaya" labels or thresholds, since that would be advice (D56); a
   small line says "Angka saja, bukan saran.":
   - **Rasio utang terhadap aset:** `=IFERROR(owed/owned, 0)`.
   - **Porsi aset likuid:** cash, savings, e-wallet and foreign currency as a share of
-    what's owned. The line names the four kinds; custom kinds are left out, since Yosan
-    can't know if they're liquid.
+    what's owned: the LIKUID rows' sum over TOTAL ASET, so no kind name is typed. The
+    line names the four kinds; custom kinds are left out, since Yosan can't know if
+    they're liquid.
 - **The footer:** "Tidak termasuk: N aset belum ada harga" when N > 0; "Harga emas &
   perak: goldprice.dev" with its link (D53); "Kurs: Frankfurter".
 - **Later:** a third tab, Riwayat, with month-end net worth.
@@ -207,7 +233,8 @@ the next update.
 
 **Every update, for one person:**
 1. **Read** the hidden key and the ✏️ columns of "Aset & Hutang", in one request, finding
-   the tab by its id.
+   the tab by its id. Values are read raw (`UNFORMATTED_VALUE`), never as shown, so the
+   locale can't change them: "1.000" is a thousand in Indonesian but 1 in English.
 2. **Compare three ways per cell:** the sheet now, what Yosan last wrote there, and
    Yosan's database now. "Last written" is a small record per sheet row (its key, the
    holding, the ✏️ values written). Without it, Yosan couldn't tell a sheet edit from a
@@ -248,9 +275,10 @@ costs nothing either: Google answers 429 and the request can be tried again.
 
 **What starts an update:**
 - **A database trigger,** like the answer cache's (migration 0035). Any change to a
-  person's holdings, amounts or kinds, or to their language, home currency or time zone,
-  makes their sheet due **30 seconds** later. Each further change pushes that back, so
-  edits in a row become one write, but a change never waits more than **2 minutes**.
+  person's holdings, amounts or kinds, their home currency or time zone, or the sheet's
+  language or theme, makes their sheet due **30 seconds** later. Each further change
+  pushes that back, so edits in a row become one write, but a change never waits more
+  than **2 minutes**.
   Being a trigger, no save path can forget it.
 - **The price refresh:** after `ava fetch-prices`, every connected sheet is queued,
   **spread at about 40 a minute**, so saves still get through meanwhile.
@@ -279,8 +307,8 @@ before it.
 | Busy (429), Google's own error (5xx), or no answer | Back in the queue, **tried again in 1 minute**. A 429 also pauses the whole loop for that minute, as the limit is shared. After 10 failures in a row, every 15 minutes. | Nothing at first; after 24 hours of failing, the card says "Google isn't answering; Yosan keeps trying" |
 | **Not found (404):** deleted, or no longer shared at all; Google doesn't say which ([Drive errors](https://developers.google.com/workspace/drive/api/guides/handle-errors)) | Stop | **One** Telegram message and the card: "Yosan can't open your sheet any more. It may have been deleted or unshared. Share it again as Editor and tap 🔁 Coba lagi, or connect a new one." |
 | **No edit access (403):** changed to Viewer | Stop | The same, with "change it back to Editor" |
-| One of Yosan's tabs was deleted | Add it back and rewrite | Nothing: it's back |
-| Yosan's own mistake (400) | No retry; that person's updates pause and the admin is alerted | "Yosan couldn't update your sheet. We've been told." |
+| One of Yosan's tabs was deleted | Copy it in again from the template and rewrite | Nothing: it's back |
+| Yosan's own mistake (400) | No retry; that person's updates pause and the admin is alerted. Google names the failing change (`requests[n]`), and Proses Yosan records it | "Yosan couldn't update your sheet. We've been told." |
 | No access for 30 days | Disconnect, delete the record of the sheet, say so once | "Your sheet was disconnected after 30 days without access." |
 
 **The retries are the queue's own,** so no retry library is needed. Google's key is signed
@@ -309,7 +337,7 @@ hours. Past that, more quota can be asked for, free.
 
 | Table | What it holds | Why |
 |---|---|---|
-| `sheet_connections` | the sheet id, **sealed with the person's key** (as files are, `crypto.py`); the two tab ids; the sheet's theme; the status (connected, lost, paused); when connected, last written and lost; a hash of the last write | to write to the right sheet, and skip a write that changes nothing |
+| `sheet_connections` | the sheet id, **sealed with the person's key** (as files are, `crypto.py`); the two tab ids; the sheet's theme and language; the status (connected, lost, paused); when connected, last written and lost; a hash of the last write | to write to the right sheet, and skip a write that changes nothing |
 | `sheet_link_codes` | a **hash** of the A1 code, when it expires, how many tries | to check A1 without keeping the code |
 | `sheet_updates` | when the update is due, the tries, the last error kind | the queue |
 | `sheet_rows` (A6b) | each row key, its holding, and a **keyed hash** of each ✏️ value last written | the three-way compare only needs "equal or not", so no names or amounts are copied |
@@ -408,6 +436,10 @@ environment points there. The bot and the web never see it.
    `git check-ignore`.
 7. **Clean up:** delete the key from Downloads and empty the Bin.
 8. **A reminder** to rotate it in a year.
+9. **The four templates** (about 5 minutes): `make_sheet_preview.py <theme>` writes each
+   theme's xlsx; in Drive, **New → File upload**, then **Open with Google Sheets**. Share
+   each with both service accounts as **Viewer**; their ids go in Yosan's settings. They
+   hold made-up data only, and Yosan clears it after copying.
 
 **Never needed:** an OAuth consent screen, app verification or a Workspace admin. The
 console may suggest them; they're for signing people in, which Yosan doesn't do.
@@ -430,6 +462,25 @@ the old key in the console, wait a day, delete it.
 | Up to 20 million cells in a spreadsheet | [Drive file limits](https://support.google.com/drive/answer/37603) | ✅; 100 holdings × 16 columns is far below |
 
 The ⚠️ rows are checks in A6a's "done when" (section 7).
+
+### Tested through the Sheets API (2026-12-14)
+
+The preview was written into a fresh sheet with `batchUpdate`, as Yosan will, with
+made-up data:
+
+| What | Result |
+|---|---|
+| Values, colours, banding, borders, the filter, the dropdown, the hidden column, the yellow pending cell, warning-only protection | ✅ as in the preview |
+| Locale `in_ID` | ✅ Rp2.500.000, USD 1.000,00, 13 Des 2026, 48,0% |
+| The totals | ✅ Rp532.000.000 owned, Rp255.200.000 owed, Rp276.800.000 net, 48,0%, 12,1% |
+| Formulas written with `,` in an `in_ID` sheet | ❌ parse error; with `;` ✅ |
+| `=IMAGE()` logo | ❌ `#REF!` until the owner allows outside data in a desktop browser |
+| A tab copied from another spreadsheet (`sheets.copyTo`) | ✅ its logo picture comes along; the copy is named "Salinan dari …", so Yosan renames it |
+| Switching the locale to `en_US` | ✅ formulas switch to `,` and formats to Rp2,500,000 by themselves; words stay as written |
+| Renaming a tab | ✅ formulas pointing at it follow the new name |
+| The spreadsheet's default text colour | ❌ not applied to cells: set per range |
+| Field masks | plain paths only (`userEnteredFormat.textFormat.bold`); one bad mask rejects the whole batch |
+| Payload size | per-cell formats for the whole tab passed 300,000 characters; formats per range keep it small |
 
 ## 6. D62 (settled 2026-12-14)
 
@@ -481,8 +532,10 @@ tabs don't work apart). If it nears 1,500, Keterangan goes first, as its own com
    minute; a restart mid-queue loses nothing.
 4. **Errors, on a real sheet:** unsharing sends **one** Telegram message, and sharing
    again with Coba lagi resumes; a deleted Yosan tab comes back; renamed tabs get their
-   names back and the formulas still work. **The ⚠️ checks of section 5 are settled:**
-   what a deleted, trashed, unshared and Viewer sheet return, and that key creation
+   names back and the formulas still work; a new sheet shows its logo with no "Allow
+   access"; changing Yosan's language leaves the sheet alone, and Bahasa sheet
+   rewrites it in one write; a locale changed by hand is put back and the formulas still
+   work. **The ⚠️ checks of section 5 are settled:** what a deleted, trashed, unshared and Viewer sheet return, and that key creation
    worked with no organization.
 5. **Privacy:** no span or log holds a sheet id or a cell value; the id is sealed in the
    database; no admin page shows a link; switching off deletes the rows; **the restore
