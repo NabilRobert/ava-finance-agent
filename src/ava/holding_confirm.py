@@ -20,7 +20,7 @@ from pydantic import BaseModel
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.asset_units import CURRENCY_DIGITS, GOLD, SILVER, UNITS, is_priced
+from ava.asset_units import CURRENCY_DIGITS, METAL_OF_KIND, UNITS, is_priced
 from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
 from ava.fields import HoldingName
 from ava.gates import Admission, RefusedError
@@ -41,8 +41,6 @@ from ava.owner_scope import scope_to
 from ava.parsing.sensitive import looks_sensitive
 from ava.recorded import Gate, recorded_request
 from ava.recording import Recorder
-
-UNIT_OF_KIND = {HoldingKind.GOLD: GOLD, HoldingKind.SILVER: SILVER}
 
 
 class HoldingDraftChange(BaseModel):
@@ -122,7 +120,7 @@ async def change_holding_draft(
                 connection, user_id, merged[CUSTOM_KIND], merged["side"], merged["unit"]
             )
         picked = changes.get("kind", row["kind"])  # None until the person picks a kind
-        metal_unit = UNIT_OF_KIND.get(HoldingKind(picked)) if picked else None
+        metal_unit = METAL_OF_KIND.get(HoldingKind(picked)) if picked else None
         if metal_unit is not None:  # picking gold or silver sets its unit
             changes["unit"] = metal_unit
         await connection.execute(
