@@ -1065,7 +1065,10 @@ flowchart LR
    message (`bot/holding_description.py`), as "➕ Jenis baru" does, and the card comes
    back with the description under the box; a card or account number in it gets the
    same answer as in a name, and the bot keeps waiting. A name matching one holding
-   updates it; several ask which. ✅ calls `src/ava/holding_confirm.py:
+   updates it; several ask which. A kind picked with 🏷️ that the unit no longer fits
+   (gold on "tabungan 5jt", Lainnya on "emas 10 gram") takes the kind's own unit and
+   drops the amount, so the card asks for it again (`holding_confirm.py: refit_unit`,
+   using `asset_units.py: unit_fits`). ✅ calls `src/ava/holding_confirm.py:
    confirm_holding_draft`, which adds a dated amount and never rewrites one, and keeps
    a description set on the card.
 4. **The total.** `/aset` with assets on reads `GET /v1/people/{id}/worth`, the worth
@@ -1368,7 +1371,8 @@ flowchart LR
   (`tests/test_holdings_corpus.py`).
 - **Change what a new holding or a drawer change may hold:** the fields in
   `src/ava/holding_fields.py` (the web and Yosan both use them), the unit and kind rules
-  in `src/ava/holding_edits.py: check_fits`, and the day rules beside it
+  in `src/ava/asset_units.py: unit_fits` (used by `holding_edits.py: check_fits` and the
+  draft's `refit_unit`), and the day rules beside it
   (`check_added_today`, `check_day`). A new reason the web should show is a new
   `ChangeProblemError("<reason>")`, answered as a 422.
 - **Add a route to the web's Assets page:** the Yosan route in

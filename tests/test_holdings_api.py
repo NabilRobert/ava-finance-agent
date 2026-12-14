@@ -194,3 +194,43 @@ async def test_a_metal_is_refused_as_a_purchase_currency(databases: Databases) -
             headers=headers(),
         )
     assert (paid_in_gold.status_code, paid_in_gold.json()["detail"]) == (422, "unknown_unit")
+
+
+# A kind picked from the draft's buttons that the unit no longer fits: the unit becomes the
+# kind's own and the amount is asked for again, rather than kept and misread.
+
+
+async def _pick_kind(
+    client: httpx.AsyncClient, user_id: uuid.UUID, text: str, kind: str
+) -> tuple[dict[str, Any], httpx.Response]:
+    drafted = await _draft(client, user_id, text)
+    picked = await client.patch(
+        f"/v1/holdings/drafts/{drafted['draft_id']}",
+        json={"user_id": str(user_id), "kind": kind},
+        headers=headers(),
+    )
+    return picked.json(), await _confirm(client, user_id, drafted["draft_id"])
+
+
+async def test_picking_gold_on_a_rupiah_draft_asks_for_the_grams(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await _person(databases, client)
+        shown, confirmed = await _pick_kind(client, user_id, "tabungan 5jt", "gold")
+    assert (shown["unit"], shown["needs"]) == ("XAU", ["amount_minor"])
+    assert confirmed.json() == {"status": "problem", "reason": "needs_amount"}
+
+
+async def test_picking_other_on_a_gold_draft_asks_for_a_rupiah_amount(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await _person(databases, client)
+        shown, confirmed = await _pick_kind(client, user_id, "emas 10 gram", "other")
+    assert (shown["unit"], shown["needs"]) == ("IDR", ["amount_minor"])
+    assert confirmed.json() == {"status": "problem", "reason": "needs_amount"}
+
+
+async def test_picking_a_kind_the_unit_fits_keeps_the_amount(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await _person(databases, client)
+        shown, confirmed = await _pick_kind(client, user_id, "tabungan 5jt", "cash")
+    assert (shown["unit"], shown["amount_minor"], shown["needs"]) == ("IDR", 5_000_000, [])
+    assert confirmed.json()["status"] == "saved"
