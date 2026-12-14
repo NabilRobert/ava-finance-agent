@@ -25,7 +25,6 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api_shared import CallerKey, refusal_of, refused_read, state_of
-from ava.custom_categories import COLOURS
 from ava.custom_holding_kinds import (
     KIND_ICONS,
     MAX_CUSTOM_KINDS,
@@ -42,6 +41,7 @@ from ava.gates import Admission, RefusedError
 from ava.holding_fields import MAX_MOVE_TO_CHARS, KindChangeFields, NewKindFields
 from ava.holding_kind_names import fixed_kinds_for
 from ava.metadata.vocabulary import Feature, HoldingSide, RefusalReason
+from ava.own_lists import COLOURS
 from ava.worth_store import is_switched_on
 
 router = APIRouter()

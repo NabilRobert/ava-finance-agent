@@ -21,7 +21,6 @@ from ava.api_receipts import Whose
 from ava.api_shared import CallerKey, refusal_of, state_of
 from ava.content.category_tables import MAX_CATEGORY_NAME_CHARS
 from ava.custom_categories import (
-    COLOURS,
     ICONS,
     MAX_CUSTOM_CATEGORIES,
     CategoryChanges,
@@ -34,6 +33,7 @@ from ava.custom_categories import (
 )
 from ava.gates import Admission
 from ava.metadata.vocabulary import EntryDirection
+from ava.own_lists import COLOURS
 from ava.owners import owner_of
 from ava.request_fields import CategoryChangeFields, NewCategoryFields
 

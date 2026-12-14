@@ -1341,15 +1341,16 @@ flowchart LR
 
 ## Where to change things
 
-- **Change the limit, colours or icons of people's own categories:** `MAX_CUSTOM_CATEGORIES`,
-  `COLOURS` and `ICONS` in `src/ava/custom_categories.py`; the web reads them from
+- **Change the limit, colours or icons of people's own categories:** `MAX_CUSTOM_CATEGORIES`
+  and `ICONS` in `src/ava/custom_categories.py`, and `COLOURS` (both own lists' colours) in
+  `src/ava/own_lists.py`, beside the name and look rules both lists share; the web reads them from
   `GET /api/categories`, and a new icon also needs its component in `CUSTOM_ICONS`
   (`web/src/lib/categories.ts`). Account's section is
   `web/src/components/categories/CategoryManager.vue`; a picker's quick add is
   `QuickAddCategory.vue`.
 - **Change the limit, colours or icons of people's own asset kinds:** `MAX_CUSTOM_KINDS`
-  and `KIND_ICONS` in `src/ava/custom_holding_kinds.py` (colours are the categories'
-  `COLOURS`); the web reads them from `GET /api/assets/kinds`. A new fixed kind's name in
+  and `KIND_ICONS` in `src/ava/custom_holding_kinds.py` (colours are `own_lists.COLOURS`);
+  the web reads them from `GET /api/assets/kinds`. A new fixed kind's name in
   any language goes in `src/ava/holding_kind_names.py` and, word for word, in the web's
   `assets.kinds` (`tests/test_holding_kind_names.py` checks), so a custom kind can't take it.
   What the bot says is `src/bot/kind_lines.py`.
