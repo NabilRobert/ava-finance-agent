@@ -16,7 +16,7 @@ from ava.recording import ModelUsage, StepFailedError
 from tests.ava_client import headers
 from tests.scripted_model import failing_model, services_with
 
-USAGE = ModelUsage("gpt-5-mini", 120, 3)
+USAGE = ModelUsage("gpt-5.4-mini", 120, 3)
 
 
 class FakeCategoriser:

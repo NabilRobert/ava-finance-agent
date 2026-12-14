@@ -40,7 +40,7 @@ class ClassifierSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     # D15's model by default; a local Ollama model works too ($0): set the base URL.
-    model: str = Field(default="gpt-5-mini", validation_alias="AVA_CLASSIFIER_MODEL")
+    model: str = Field(default="gpt-5.4-mini", validation_alias="AVA_CLASSIFIER_MODEL")
     base_url: str = Field(
         default="https://ai.sumopod.com/v1", validation_alias="AVA_CLASSIFIER_BASE_URL"
     )

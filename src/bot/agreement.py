@@ -187,8 +187,17 @@ def summary_text(language: Language, version: int, url: str, is_renewal: bool) -
         return summary
     _first_heading, _newline, points = summary.partition("\n")
     heading = RENEWED[language].format(version=version)
-    change = CHANGES.get(version, {}).get(language)
+    change = newest_change(version, language)
     return f"{heading}\n{change}\n\n{points}" if change else f"{heading}\n{points}"
+
+
+def newest_change(version: int, language: Language) -> str | None:
+    """The note of the newest version up to `version` that has one. A correction (D49, as
+    v6) has none, so someone who still owes the version before it reads that one's note."""
+    for number in range(version, 0, -1):
+        if number in CHANGES:
+            return CHANGES[number].get(language)
+    return None
 
 
 def with_bold_heading(summary: str) -> Text:

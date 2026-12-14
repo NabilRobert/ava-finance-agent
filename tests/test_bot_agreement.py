@@ -122,6 +122,12 @@ async def test_a_forged_accept_button_is_ignored(talk: Conversation) -> None:
     assert await talk.count(users) == 0
 
 
+def test_a_correction_shows_the_note_of_the_version_before_it() -> None:
+    # v6 is a correction (D49) with no note of its own; someone owing v5 reads v5's.
+    assert agreement.newest_change(6, "en") == agreement.CHANGES[5]["en"]
+    assert agreement.newest_change(5, "id") == agreement.CHANGES[5]["id"]
+
+
 async def test_someone_already_in_is_told_what_the_new_version_changed(
     talk: Conversation,
 ) -> None:
@@ -129,7 +135,8 @@ async def test_someone_already_in_is_told_what_the_new_version_changed(
     await talk.person.say("kopi 35rb")
     shown = talk.seen()[-1]
     assert shown.startswith(f"Yosan's terms have changed (version {CURRENT_VERSION})")
-    assert agreement.CHANGES[CURRENT_VERSION]["en"] in shown
+    change = agreement.newest_change(CURRENT_VERSION, "en")
+    assert change is not None and change in shown
     assert "• Yosan keeps the entries you save" in shown  # the points still follow
 
 

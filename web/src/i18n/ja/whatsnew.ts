@@ -7,6 +7,12 @@ const whatsNew: typeof whatsNewId = {
     open: '新着情報',
     gotIt: 'OK',
     releases: {
+      '2026-12-14': {
+        terms: {
+          title: '利用規約 バージョン6',
+          note: 'Yosan は、OpenAI の新しい GPT モデル gpt-5.4-mini で回答するようになりました。これまでどおり SumoPod を通します。送るデータは変わらないため、もう一度同意する必要はありません。',
+        },
+      },
       '2026-12-09': {
         insights: {
           title: '分析がもっと詳しく',

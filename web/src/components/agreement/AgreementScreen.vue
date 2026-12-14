@@ -18,17 +18,22 @@ import AgreementSummary from './AgreementSummary.vue'
 import AgreementText from './AgreementText.vue'
 
 const CHANGED = 409 // Yosan's answer when the agreement changed after it was shown
-const SUMMARY_VERSION = 5 // the version agreement.summary in the message files reads
+const SUMMARY_VERSION = 6 // the version agreement.summary in the message files reads
 
 const props = defineProps<{ isNewcomer: boolean }>()
 const emit = defineEmits<{ done: [] }>()
 const { t, te } = useI18n()
 const { agreement, problem, load } = useAgreement()
 const note = ref('')
-// What this version changed, for someone already in Yosan; none for a version without a note.
+// What changed, for someone already in Yosan: the note of the newest version up to this one
+// that has one. A correction (D49, as v6) has none, so its predecessor's note shows.
 const changeNote = computed(() => {
-  const key = `agreement.changes.v${agreement.value?.version ?? ''}`
-  return !props.isNewcomer && te(key) ? t(key) : ''
+  if (props.isNewcomer) return ''
+  for (let version = agreement.value?.version ?? 0; version > 0; version -= 1) {
+    const key = `agreement.changes.v${version}`
+    if (te(key)) return t(key)
+  }
+  return ''
 })
 const isAccepting = ref(false)
 const isFullText = ref(false)

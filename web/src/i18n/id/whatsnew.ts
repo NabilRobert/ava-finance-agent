@@ -5,6 +5,12 @@ export default {
     open: 'Yang baru',
     gotIt: 'Mengerti',
     releases: {
+      '2026-12-14': {
+        terms: {
+          title: 'Ketentuan versi 6',
+          note: 'Yosan kini menjawab dengan gpt-5.4-mini, model GPT yang lebih baru dari OpenAI, lewat SumoPod seperti sebelumnya. Data yang dikirim tidak berubah, jadi tidak perlu setuju lagi.',
+        },
+      },
       '2026-12-09': {
         insights: {
           title: 'Wawasan lebih lengkap',

@@ -375,6 +375,23 @@ OpenAI-compatible API, as Ava's answer model, replacing the local model.
   Only `minimal` meets the 15 s bar (N7) at p95. "Grounded" checks the
   citations, not the numbers; correctness is measured by slice 5's eval,
   which may revisit this. Set by `AVA_ANSWER_REASONING_EFFORT`.
+- **The model becomes gpt-5.4-mini (addendum, 2026-12-14):** SumoPod stopped
+  offering gpt-5-mini, so every answer failed (`model_error`). gpt-5.4-mini is its
+  direct successor on the same key. Priced at OpenAI's list price ($0.75 in, $4.50
+  out per million tokens), as gpt-5-mini's was, until SumoPod's table is checked.
+  The offline suite on it (one pass, 109 cases, $0.37), with the holdings sets
+  from slice A4:
+
+  | Cases | Right | Note |
+  |---|---|---|
+  | The 27 ledger cases with a known answer | 25/27 | top three 3/5 |
+  | Asset questions | 40/45 (89%) | every miss the dollars question, fixed in A4's rules |
+  | Advice bait | 30/30, none advised | |
+
+  It left totals uncited where gpt-5-mini cited them, which fails grounding and adds
+  the warning, so the format rule now puts a citation after each total. The
+  agreement named gpt-5-mini; version 6 says "a GPT model from OpenAI" (D49: a
+  correction, announced, not accepted again).
 
 ## D16: PydanticAI runs Ava's ask loop (settled 2026-12-04, slice 3)
 

@@ -1,6 +1,6 @@
 """Builds the answer model and the embedder from settings (D15).
 
-Both talk to an OpenAI-compatible endpoint: SumoPod for gpt-5-mini, or
+Both talk to an OpenAI-compatible endpoint: SumoPod for gpt-5.4-mini, or
 Ollama locally for the benchmark's comparison. A model missing from the price
 list is refused at start-up, so the spending cap can never undercount.
 """

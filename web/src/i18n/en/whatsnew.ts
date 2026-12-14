@@ -7,6 +7,12 @@ const whatsNew: typeof whatsNewId = {
     open: "What's new",
     gotIt: 'Got it',
     releases: {
+      '2026-12-14': {
+        terms: {
+          title: 'Terms, version 6',
+          note: "Yosan now answers with gpt-5.4-mini, a newer GPT model from OpenAI, through SumoPod as before. The data sent hasn't changed, so there's nothing to accept again.",
+        },
+      },
       '2026-12-09': {
         insights: {
           title: 'A fuller Wawasan',

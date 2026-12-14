@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 from sqlalchemy import delete, select, update
 
-from ava.agreement import CURRENT_VERSION
+from ava.agreement import CURRENT_VERSION, REQUIRED_VERSION
 from ava.agreement.acceptance import record_acceptance
 from ava.content.fix_tables import entry_fixes
 from ava.content.tables import ledger_entries, users
@@ -70,11 +70,13 @@ async def test_a_fix_changes_the_entry_and_says_whom_to_tell(databases: Database
     assert str(kept["entry_id"]) == entry_id
 
 
-async def test_someone_not_yet_on_v4_cannot_be_fixed(databases: Databases) -> None:
+async def test_someone_not_yet_on_the_required_version_cannot_be_fixed(
+    databases: Databases,
+) -> None:
     someone = await add_person(databases.app)
     async with ava_client(databases.app) as client:
         request_id, entry_id = await _saved(client, someone)
-        await _join_telegram(databases, someone, CURRENT_VERSION - 1)
+        await _join_telegram(databases, someone, REQUIRED_VERSION - 1)
         response = await _fix(client, entry_id, request_id, category="Hiburan")
     assert response.status_code == 403, response.text
     assert response.json()["reason"] == "agreement_needed"

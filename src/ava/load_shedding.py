@@ -26,7 +26,8 @@ from ava.gates import RefusedError
 from ava.metadata.vocabulary import RefusalReason
 
 SPEED_BAR_SECONDS = 15.0  # N7: p95 time until the whole answer is shown
-# Until enough answers are measured: gpt-5-mini's p50 whole answer at minimal effort (D15).
+# Until enough answers are measured: gpt-5-mini's p50 whole answer at minimal effort (D15),
+# the model before gpt-5.4-mini; recent answers replace it as they come.
 FIRST_GUESS_SECONDS = 5.3
 RECENT_ANSWERS = 50
 QUARTILES = 4  # statistics.quantiles cut points: the last one is the 75th percentile
