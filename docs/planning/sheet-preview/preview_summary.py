@@ -72,7 +72,8 @@ def _write_total_row(sheet: Worksheet, row: int, block: Block, kind_rows: Sequen
     band(label, block.background, block.colour)
     total = sheet.cell(row=row, column=block.left + 1)
     total.value = f"=SUM({value_letter}{FIRST_ROW + 1}:{value_letter}{row - 1})"
-    band(total, block.background, block.colour, is_number=True)
+    band(total, block.background, block.colour)
+    align(total, is_number=True)
     total.number_format = RUPIAH
     band(sheet.cell(row=row, column=block.left + 2), block.background, block.colour)
     for kind_row in kind_rows:
@@ -85,7 +86,7 @@ def _write_block(sheet: Worksheet, block: Block, groups: Sequence[Group], palett
     row."""
     for offset, label in enumerate((block.title, "NILAI (Rp)", "PORSI")):
         heading = sheet.cell(row=FIRST_ROW, column=block.left + offset, value=label)
-        band(heading, block.background, block.colour, is_number=offset > 0)
+        band(heading, block.background, block.colour, is_centred=True)
     row = FIRST_ROW + 1
     kind_rows: list[int] = []
     for label, kinds in groups:
@@ -106,7 +107,8 @@ def _write_net_worth(sheet: Worksheet, row: int, totals: tuple[str, str], palett
     label = sheet.cell(row=row, column=6, value="KEKAYAAN BERSIH")
     band(label, palette.ledge, palette.on_brand, size=12)
     figure = sheet.cell(row=row, column=7, value=f"={owned}-{owed}")
-    band(figure, palette.ledge, palette.on_brand, size=14, is_number=True)
+    band(figure, palette.ledge, palette.on_brand, size=14)
+    align(figure, is_number=True)
     figure.number_format = RUPIAH
     note = sheet.cell(row=row, column=8, value="Dimiliki dikurangi utang")
     band(note, palette.ledge, palette.on_brand_muted, size=8)

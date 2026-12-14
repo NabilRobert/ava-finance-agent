@@ -10,7 +10,9 @@ shows it.
 """
 
 import ast
+from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import date
 from io import BytesIO
 from pathlib import Path
 
@@ -19,6 +21,7 @@ from openpyxl.cell.cell import Cell
 from openpyxl.drawing.image import Image
 from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, TwoCellAnchor
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
 from openpyxl.utils.units import pixels_to_EMU
 from openpyxl.worksheet.worksheet import Worksheet
 
@@ -29,6 +32,12 @@ LOGO_PIXELS = 88  # fits rows 1 to 3 (72 pt = 96 px) with a small margin
 LOGO_MARGIN_PIXELS = 4
 TITLE_ROW_POINTS = (34, 22, 16)  # rows 1 to 3: the title, the update time, a note
 PIXELS_PER_POINT = 96 / 72
+# Column widths are in characters of the body font. Bold capitals run about a fifth wider;
+# a long description wraps rather than making the tab wider than a laptop screen.
+CAPITALS_WIDTH = 1.2
+COLUMN_PADDING = 3
+MAX_COLUMN_CHARACTERS = 40
+MIN_COLUMN_CHARACTERS = 12  # short columns (Satuan, Harga) still get room for a note mark
 PENDING = "FFF2A8"  # a sheet edit waiting for ✅ (A6b); the same in every theme
 FONT = "Arial"
 
@@ -85,21 +94,56 @@ def grid(palette: Palette) -> Border:
     return Border(left=thin, right=thin, top=thin, bottom=thin)
 
 
-def align(cell: Cell, *, is_number: bool = False, wrap: bool = False) -> None:
-    """One rule for every cell so the text lines up: centred top to bottom, numbers and
-    dates on the right, words on the left. No indent: Google Sheets has none, so an
-    indented cell and a plain one would sit at different places."""
-    horizontal = "right" if is_number else "left"
+def align(
+    cell: Cell, *, is_number: bool = False, is_centred: bool = False, wrap: bool = False
+) -> None:
+    """One rule for every cell so the text lines up: centred top to bottom; column
+    titles in the middle, numbers and dates on the right, words on the left. No indent:
+    Google Sheets has none, so an indented cell and a plain one would sit apart."""
+    horizontal = "center" if is_centred else "right" if is_number else "left"
     cell.alignment = Alignment(vertical="center", horizontal=horizontal, wrap_text=wrap)
 
 
 def band(
-    cell: Cell, background: str, colour: str, *, size: int = 10, is_number: bool = False
+    cell: Cell, background: str, colour: str, *, size: int = 10, is_centred: bool = False
 ) -> None:
     """A header band: a strong fill with light, bold capitals, as in the templates."""
     cell.fill = fill(background)
     cell.font = text(colour, size=size, bold=True)
-    align(cell, is_number=is_number, wrap=True)
+    align(cell, is_centred=is_centred, wrap=True)
+
+
+def shown_text(cell: Cell) -> str:
+    """Roughly what a cell shows, to size its column: a number as its format prints it."""
+    value = cell.value
+    if value is None:
+        return ""
+    if isinstance(value, date):
+        return value.strftime("%d %b %Y")
+    if not isinstance(value, int | float):
+        return str(value)
+    return _shown_number(value, cell.number_format)
+
+
+def _shown_number(value: float, number_format: str) -> str:
+    if "%" in number_format:
+        return f"{value:.0%}"
+    if "USD" in number_format:
+        return f"USD {value:,.2f}"
+    if '" g"' in number_format:
+        return f"{value:,.3f}".rstrip("0").rstrip(".") + " g"
+    prefix = "Rp" if '"Rp"' in number_format else ""
+    return f"{prefix}{value:,.0f}"
+
+
+def fit_column(sheet: Worksheet, column: int, header: Cell, entries: Sequence[Cell]) -> None:
+    """As wide as its title or its longest entry, between the minimum and the maximum; past
+    the maximum, the text wraps. Titles are bold capitals, so they count wider."""
+    title_width = len(shown_text(header)) * CAPITALS_WIDTH
+    entry_width = max((len(shown_text(entry)) for entry in entries), default=0)
+    width = max(title_width, entry_width) + COLUMN_PADDING
+    width = min(max(width, MIN_COLUMN_CHARACTERS), MAX_COLUMN_CHARACTERS)
+    sheet.column_dimensions[get_column_letter(column)].width = width
 
 
 def put_logo(sheet: Worksheet, theme: str) -> None:

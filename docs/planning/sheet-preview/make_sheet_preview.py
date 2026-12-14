@@ -32,6 +32,7 @@ from preview_style import (
     align,
     band,
     fill,
+    fit_column,
     grid,
     load_palette,
     text,
@@ -43,6 +44,7 @@ FOLDER = Path(__file__).parent
 OWNED = "Dimiliki"
 OWED = "Utang"
 HEADER_ROW = 4  # rows 1 to 3 are the logo, the title and the update time
+HEADER_ROW_POINTS = 24  # one line of titles: the columns are sized to fit them
 RUPIAH = '"Rp"#,##0'
 DAY = "d mmm yyyy"
 PRICE_DAY = date(2026, 12, 14)
@@ -62,7 +64,6 @@ COLUMNS = (
     ("Tanggal beli", True), ("Ditambahkan", False), ("Ditutup", True),
     ("Catatan Yosan", False), ("kunci", False),
 )  # fmt: skip
-WIDTHS = (17, 21, 26, 15, 15, 8, 17, 10, 14, 15, 16, 14, 14, 14, 22, 6)
 AMOUNT_FORMATS = {"IDR": "#,##0", "USD": '"USD "#,##0.00', "gram": '#,##0.###" g"'}
 # Google Sheets shows "10. g" for a whole number under "#,##0.###", so whole grams get this.
 WHOLE_GRAMS = '#,##0" g"'
@@ -131,12 +132,12 @@ def _formats(row: Row) -> list[str | None]:
 
 
 def _write_header(sheet: Worksheet, palette: Palette) -> None:
-    sheet.row_dimensions[HEADER_ROW].height = 30
+    sheet.row_dimensions[HEADER_ROW].height = HEADER_ROW_POINTS
     for column, (title, is_editable) in enumerate(COLUMNS, start=1):
         label = f"{title.upper()} ✏️" if is_editable else title.upper()
         cell = sheet.cell(row=HEADER_ROW, column=column, value=label)
         background = palette.ledge if is_editable else palette.brand
-        band(cell, background, palette.on_brand, size=9, is_number=column in NUMBER_COLUMNS)
+        band(cell, background, palette.on_brand, size=9, is_centred=True)
         if not is_editable:
             note = "Dihitung Yosan; di Google dilindungi (peringatan saja)."
             cell.comment = Comment(note, "Yosan")
@@ -191,8 +192,12 @@ def write_holdings(sheet: Worksheet, theme: str) -> None:
     _show_pending_edit(sheet)
     _add_kind_dropdown(sheet, last_row)
     sheet.auto_filter.ref = f"A{HEADER_ROW}:P{last_row}"
-    for column, width in enumerate(WIDTHS, start=1):
-        sheet.column_dimensions[sheet.cell(row=1, column=column).column_letter].width = width
+    for column in range(1, len(COLUMNS) + 1):
+        header = sheet.cell(row=HEADER_ROW, column=column)
+        entries = [
+            sheet.cell(row=row, column=column) for row in range(HEADER_ROW + 1, last_row + 1)
+        ]
+        fit_column(sheet, column, header, entries)
     sheet.column_dimensions["P"].hidden = True
     for page_row in sheet.iter_rows(min_row=1, max_row=3, max_col=len(COLUMNS)):
         for cell in page_row:
