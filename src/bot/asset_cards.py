@@ -12,6 +12,7 @@ from aiogram.utils.formatting import Bold, Italic, Pre, Text
 
 from ava.asset_units import CURRENCY_DIGITS, METALS, MILLIGRAMS_PER_GRAM
 from bot.asset_button_data import (
+    DescribeHolding,
     DropHolding,
     NewKind,
     PickHolding,
@@ -102,7 +103,8 @@ def switch_buttons(notice_version: int, lines: AssetLines) -> InlineKeyboardMark
 
 
 def holding_card(draft: dict[str, Any], lines: AssetLines) -> Text:
-    """The draft as it would be saved: an update shows old → new."""
+    """The draft as it would be saved: an update shows old → new, and a description (A6)
+    sits under the box, as it can be long."""
     if "amount_minor" in draft["needs"]:
         return Text(lines.needs_amount)
     unit = str(draft["unit"])
@@ -116,7 +118,9 @@ def holding_card(draft: dict[str, Any], lines: AssetLines) -> Text:
     fixed = lines.kinds.get(str(draft["kind"]), "?") if draft["kind"] else "?"
     kind = draft.get("custom_kind_name") or fixed  # one of the person's own (D61)
     row = [[str(draft["name"]), amount]]
-    return Text(Bold(question), "\n", Pre(box([[*laid_out(row, None), kind]])))
+    card = Text(Bold(question), "\n", Pre(box([[*laid_out(row, None), kind]])))
+    description = draft.get("description")
+    return Text(card, "\n", Italic(description)) if description else card
 
 
 def card_buttons(draft: dict[str, Any], lines: AssetLines) -> InlineKeyboardMarkup:
@@ -139,7 +143,10 @@ def card_buttons(draft: dict[str, Any], lines: AssetLines) -> InlineKeyboardMark
             text=lines.drop_button, callback_data=DropHolding(draft_id=draft_id).pack()
         )
     )
-    return InlineKeyboardMarkup(inline_keyboard=[row])
+    describe = InlineKeyboardButton(
+        text=lines.describe_button, callback_data=DescribeHolding(draft_id=draft_id).pack()
+    )
+    return InlineKeyboardMarkup(inline_keyboard=[row, [describe]])
 
 
 def kind_buttons(

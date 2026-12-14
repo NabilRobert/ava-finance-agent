@@ -59,6 +59,7 @@ def _holding(row: RowMapping, amounts: list[tuple[date, int]]) -> Holding:
         purchase_on=row["purchase_on"],
         custom_kind_id=row["custom_kind_id"],
         custom_kind_name=row["custom_kind_name"],
+        description=row["description"],
     )
 
 

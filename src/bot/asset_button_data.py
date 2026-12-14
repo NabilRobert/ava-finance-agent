@@ -55,6 +55,12 @@ class PickHolding(CallbackData, prefix="hwhich"):
     index: int
 
 
+class DescribeHolding(CallbackData, prefix="hdesc"):
+    """✏️ Keterangan (A6): the bot then waits for the draft's description."""
+
+    draft_id: uuid.UUID
+
+
 class DropHolding(CallbackData, prefix="hdrop"):
     draft_id: uuid.UUID
 

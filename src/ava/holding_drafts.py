@@ -107,6 +107,7 @@ async def shown_holding_draft(connection: AsyncConnection, row: dict[str, Any]) 
         "custom_kind_id": None if custom_kind_id is None else str(custom_kind_id),
         "custom_kind_name": await kind_name(connection, merged["user_id"], custom_kind_id),
         "name": merged["name"],
+        "description": merged.get("description"),
         "unit": merged["unit"],
         "amount_minor": merged.get("amount_minor"),
         "previous_amount_minor": previous,

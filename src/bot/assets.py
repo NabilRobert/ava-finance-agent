@@ -7,7 +7,8 @@
   bot/handlers.py's on_text, and says False for everything else, which goes on as an entry
   or a question as before. "beli emas 2jt" asks: spending, or a holding?
 - The card's buttons: ✅ saves, 🏷️ picks the kind (one of the person's own too, or a new
-  one: bot/own_kinds.py, D61), ❌ drops it; several holdings with the name ask which one.
+  one: bot/own_kinds.py, D61), ❌ drops it, and ✏️ sets its description
+  (bot/holding_description.py); several holdings with the name ask which one.
 """
 
 import uuid
@@ -22,6 +23,7 @@ from ava_client.holdings import Holdings
 from bot import replies
 from bot.approval import Tapped, approved_router
 from bot.asset_button_data import (
+    DescribeHolding,
     DropHolding,
     NewKind,
     PickHolding,
@@ -45,6 +47,7 @@ from bot.asset_lines import AssetLines, asset_lines_for
 from bot.cell import sendable
 from bot.holding_deletion import holding_deletion_router, switch_off_buttons
 from bot.holding_deletion_lines import deletion_lines_for
+from bot.holding_description import DescribingHolding, on_describe, on_description
 from bot.language import language_of
 from bot.own_kinds import (
     NamingKind,
@@ -235,6 +238,10 @@ def assets_router() -> Router:
     approved.callback_query(PickOwnKind.filter())(on_pick_own_kind)
     approved.callback_query(NewKind.filter())(on_new_kind)
     approved.message(StateFilter(NamingKind.name), F.text, ~F.text.startswith("/"))(on_kind_name)
+    approved.callback_query(DescribeHolding.filter())(on_describe)
+    approved.message(StateFilter(DescribingHolding.text), F.text, ~F.text.startswith("/"))(
+        on_description
+    )
     approved.callback_query(PickHolding.filter())(on_pick_holding)
     approved.callback_query(DropHolding.filter())(on_drop)
     router.include_router(approved)

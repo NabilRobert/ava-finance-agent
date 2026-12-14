@@ -120,6 +120,7 @@ async def test_the_101st_open_holding_is_refused(databases: Databases) -> None:
         ({"unit": "BTC"}, "unknown_unit"),
         ({"purchase_price_minor": 1, "purchase_currency": "XAU"}, "unknown_unit"),
         ({"name": "kartu 4111 1111 1111 1111"}, "sensitive_number"),
+        ({"description": "kartu 4111 1111 1111 1111"}, "sensitive_number"),
         ({"on_day": _days_from_today(1)}, "in_the_future"),
         ({"on_day": _days_from_today(-1)}, "back_dated"),
     ],

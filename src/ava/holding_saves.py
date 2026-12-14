@@ -60,6 +60,7 @@ def _check_new(fields: NewHoldingFields, home: str) -> None:
     as_draft = HoldingDraftChange(
         kind=fields.kind,
         name=fields.name,
+        description=fields.description,
         unit=fields.unit,
         purchase_currency=fields.purchase_currency,
         yearly_rate_bps=fields.yearly_rate_bps,

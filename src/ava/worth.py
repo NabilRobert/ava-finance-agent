@@ -49,6 +49,8 @@ class Holding:
     # One of the person's own kinds (D61): `kind` is then `other`, valued as any typed one.
     custom_kind_id: object | None = None
     custom_kind_name: str | None = None
+    # The person's own note (A6), for the drawer and the export; Ask never sends it.
+    description: str | None = None
 
 
 @dataclass(frozen=True)

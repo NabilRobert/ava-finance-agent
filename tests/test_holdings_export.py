@@ -21,13 +21,17 @@ from tests.holding_fixtures import add_gold, add_price, switch_assets
 BEFORE_THE_AMOUNT = datetime(2026, 11, 30, tzinfo=UTC)  # the gold's amount is dated 1 Dec
 
 
-async def _person_with_gold(databases: Databases, name: str = "emas") -> uuid.UUID:
+async def _person_with_gold(
+    databases: Databases, name: str = "emas", description: str | None = None
+) -> uuid.UUID:
     user_id = await add_person(databases.app)
     async with databases.app.begin() as connection:
         await scope_to(connection, Owner(kind=OwnerKind.USER, owner_id=user_id))
         holding_id = await add_gold(connection, user_id, 10_000)
         await connection.execute(
-            update(holdings).where(holdings.c.holding_id == holding_id).values(name=name)
+            update(holdings)
+            .where(holdings.c.holding_id == holding_id)
+            .values(name=name, description=description)
         )
         await add_price(connection, "XAU", "IDR", Decimal("1500000"), at=BEFORE_THE_AMOUNT)
         await add_price(connection, "XAU", "IDR", Decimal("1600050"))  # today's, later
@@ -75,6 +79,12 @@ async def test_holdings_are_exported_with_assets_switched_off(databases: Databas
 async def test_someone_with_no_holdings_gets_no_holdings_files(databases: Databases) -> None:
     archive = await _export(databases, await add_person(databases.app))
     assert archive.namelist() == ["catatan.csv"]
+
+
+async def test_the_export_holds_each_holdings_description(databases: Databases) -> None:
+    user_id = await _person_with_gold(databases, description="dari ibu, 2019")
+    archive = await _export(databases, user_id)
+    assert _rows(archive, "aset.csv")[0]["description"] == "dari ibu, 2019"
 
 
 async def test_a_holding_named_like_a_formula_is_quoted(databases: Databases) -> None:
