@@ -107,10 +107,11 @@ def align(
 def band(
     cell: Cell, background: str, colour: str, *, size: int = 10, is_centred: bool = False
 ) -> None:
-    """A header band: a strong fill with light, bold capitals, as in the templates."""
+    """A header band: a strong fill with light, bold capitals, as in the templates.
+    Titles never wrap: one line reads cleaner, and fit_column makes room for them."""
     cell.fill = fill(background)
     cell.font = text(colour, size=size, bold=True)
-    align(cell, is_centred=is_centred, wrap=True)
+    align(cell, is_centred=is_centred)
 
 
 def shown_text(cell: Cell) -> str:
