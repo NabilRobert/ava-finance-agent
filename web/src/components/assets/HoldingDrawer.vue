@@ -6,7 +6,7 @@
 // Changes to the amounts keep it open and tell the page to reload its totals; saving the
 // fields or closing the holding hands the page a confirmation and closes it. Its kind may be
 // one of the person's own (D61), named as they named it.
-import { Archive, Check, X } from 'lucide-vue-next'
+import { Archive, Check } from 'lucide-vue-next'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -29,6 +29,7 @@ import CloseHoldingPanel from './CloseHoldingPanel.vue'
 import HoldingEditFields from './HoldingEditFields.vue'
 import HoldingValue from './HoldingValue.vue'
 import BusyLabel from '@/components/BusyLabel.vue'
+import DrawerHead from '@/components/DrawerHead.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
 import OverlayPanel from '@/components/OverlayPanel.vue'
@@ -105,29 +106,18 @@ onMounted(load)
 <template>
   <OverlayPanel :label="line.name" top="top-[40px]" width="md:w-[480px]" @close="emit('close')">
     <div class="relative flex min-h-full flex-col gap-4 px-5 pt-[22px] pb-6 md:p-7">
-      <span class="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-sm bg-(--other) md:hidden" />
-      <div class="flex items-start gap-3">
-        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span class="kicker text-plum-ink!">{{
-            $t('assets.drawer.kicker', { kind: kindName(detail ?? line, customKinds.list, t) })
-          }}</span>
-          <h2 class="m-0 truncate text-2xl leading-tight">{{ detail?.name ?? line.name }}</h2>
-          <span v-if="detail" class="text-[13px] text-muted" data-test="holding-times">{{
-            $t('assets.drawer.times', {
-              added: dayWithYear(detail.added_on, locale),
-              changed: shortDate(detail.changed_on, locale),
-            })
-          }}</span>
-        </div>
-        <button
-          type="button"
-          class="grid size-11 shrink-0 place-items-center rounded-full bg-sunk text-ink"
-          :aria-label="$t('edit.close')"
-          @click="emit('close')"
-        >
-          <X class="size-5" aria-hidden="true" />
-        </button>
-      </div>
+      <DrawerHead
+        :kicker="$t('assets.drawer.kicker', { kind: kindName(detail ?? line, customKinds.list, t) })"
+        :title="detail?.name ?? line.name"
+        @close="emit('close')"
+      >
+        <span v-if="detail" class="text-[13px] text-muted" data-test="holding-times">{{
+          $t('assets.drawer.times', {
+            added: dayWithYear(detail.added_on, locale),
+            changed: shortDate(detail.changed_on, locale),
+          })
+        }}</span>
+      </DrawerHead>
       <template v-if="detail && form">
         <HoldingValue :detail="detail" :currency="home" />
         <HoldingEditFields

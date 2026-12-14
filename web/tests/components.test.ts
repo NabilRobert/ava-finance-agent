@@ -12,6 +12,7 @@ import AddPage from '@/pages/AddPage.vue'
 import AskPage from '@/pages/AskPage.vue'
 import ChatTurn from '@/components/ask/ChatTurn.vue'
 import DraftCard from '@/components/DraftCard.vue'
+import DrawerHead from '@/components/DrawerHead.vue'
 import type { ChatTurn as ChatTurnData } from '@/lib/chat'
 import { newTurn } from '@/lib/chatThread'
 import { session } from '@/lib/session'
@@ -303,6 +304,18 @@ describe('deleting my data', () => {
     await flushPromises()
     expect(api.deleteJson).toHaveBeenCalledWith('/api/deletion')
     expect(card.get('[data-test=status-toast]').text()).toBe('Undone: your data stays.')
+  })
+})
+
+describe("a drawer's head", () => {
+  it('shows its kicker over its title, the line under it, and asks to close', async () => {
+    const props = { kicker: 'Holding · Gold', title: 'Gold bar' }
+    const head = mount(DrawerHead, { props, slots: { default: 'Added 15 Mar 2026' } })
+    expect(head.get('h2').text()).toBe('Gold bar')
+    expect(head.text()).toContain('Holding · Gold')
+    expect(head.text()).toContain('Added 15 Mar 2026')
+    await head.get('button[aria-label=Close]').trigger('click')
+    expect(head.emitted('close')).toHaveLength(1)
   })
 })
 

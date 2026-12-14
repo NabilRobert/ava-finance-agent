@@ -6,7 +6,7 @@
 // field they are about. A gold, silver or currency amount shows the latest price it will be
 // valued at, when the page already has one. The kinds are the side's fixed ones, then the
 // person's own (D61), then "+ Jenis baru".
-import { Check, X } from 'lucide-vue-next'
+import { Check } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { addHolding, type HoldingDetail, type WorthLine } from '@/lib/assets'
@@ -30,6 +30,7 @@ import AmountField from './AmountField.vue'
 import HoldingExtras from './HoldingExtras.vue'
 import KindChips from './KindChips.vue'
 import BusyLabel from '@/components/BusyLabel.vue'
+import DrawerHead from '@/components/DrawerHead.vue'
 import FieldProblem from '@/components/FieldProblem.vue'
 import OverlayPanel from '@/components/OverlayPanel.vue'
 import PickerMenu from '@/components/PickerMenu.vue'
@@ -100,22 +101,9 @@ async function save(): Promise<void> {
 <template>
   <OverlayPanel :label="$t('assets.form.title')" top="top-[34px]" width="md:w-[500px]" @close="emit('close')">
     <form class="relative flex min-h-full flex-col gap-4 px-5 pt-[22px] pb-6 md:p-7" novalidate @submit.prevent="save">
-      <span class="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-sm bg-(--other) md:hidden" />
-      <div class="flex items-start gap-3">
-        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span class="kicker text-plum-ink!">{{ $t('assets.form.kicker') }}</span>
-          <h2 class="m-0 text-2xl leading-tight">{{ $t('assets.form.title') }}</h2>
-          <span class="text-[13px] text-muted">{{ $t('assets.form.unitsHint', { units: unitsHint }) }}</span>
-        </div>
-        <button
-          type="button"
-          class="grid size-11 shrink-0 place-items-center rounded-full bg-sunk text-ink"
-          :aria-label="$t('edit.close')"
-          @click="emit('close')"
-        >
-          <X class="size-5" aria-hidden="true" />
-        </button>
-      </div>
+      <DrawerHead :kicker="$t('assets.form.kicker')" :title="$t('assets.form.title')" @close="emit('close')">
+        <span class="text-[13px] text-muted">{{ $t('assets.form.unitsHint', { units: unitsHint }) }}</span>
+      </DrawerHead>
       <ProblemNote v-if="errorCount" :text="$t('assets.form.check', { n: errorCount }, errorCount)" />
       <ProblemNote v-if="problem" :text="problem" />
       <div class="flex flex-col gap-1.5">
