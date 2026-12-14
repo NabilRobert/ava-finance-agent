@@ -195,3 +195,68 @@ The automatic read is the 6-hourly price refresh and every update after a save;
 **This reopens "writes only"** (2026-12-13): Yosan now also reads the ✏️ columns and the
 hidden key, at each update. D62 records it, and the sheet notice says so. It's built as
 its own slice after the sheet itself (section 7).
+
+## 3. The write queue (settled 2026-12-14)
+
+**Google's limit** ([Sheets API limits](https://developers.google.com/workspace/sheets/api/limits),
+read 2026-12-14): 300 writes a minute per project, but **60 a minute per user per
+project**, and the service account is one user. So 60 writes a minute is the ceiling;
+reads have their own 60. There's no daily cap, the API costs nothing, and going over
+costs nothing either: Google answers 429 and the request can be tried again.
+
+**What starts an update:**
+- **A database trigger,** like the answer cache's (migration 0035). Any change to a
+  person's holdings, amounts or kinds, or to their language, home currency or time zone,
+  makes their sheet due **30 seconds** later. Each further change pushes that back, so
+  edits in a row become one write, but a change never waits more than **2 minutes**.
+  Being a trigger, no save path can forget it.
+- **The price refresh:** after `ava fetch-prices`, every connected sheet is queued,
+  **spread at about 40 a minute**, so saves still get through meanwhile.
+- **Perbarui sekarang** is due at once.
+- **Nothing new, nothing sent:** if the rendered tabs hash the same as the last write,
+  the write is skipped (someone with only rupiah holdings gets no write at a price
+  refresh).
+
+**Who writes:**
+- **A loop in Yosan's API process,** like the bot's reminder loop: no new container.
+- **The queue is a Postgres table,** so a restart loses nothing; a Postgres advisory lock
+  keeps it to one loop.
+- **Only Yosan's API holds the Google key.** The bot and the web ask Yosan.
+- **It paces itself** at 50 writes and 50 reads a minute, under Google's 60.
+
+**One update is one request:** a `batchUpdate` that gives the two tabs their names back
+if the person renamed them, rewrites both, and clears leftover rows. Google applies it
+all or nothing ([batchUpdate](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/batchUpdate)),
+so a half-written sheet can't happen. Edits in the sheet (section 2) add one read
+before it.
+
+**When Google says no:**
+
+| What happens | What Yosan does | What the person sees |
+|---|---|---|
+| Busy (429), Google's own error (5xx), or no answer | Back in the queue, **tried again in 1 minute**. A 429 also pauses the whole loop for that minute, as the limit is shared. After 10 failures in a row, every 15 minutes. | Nothing at first; after 24 hours of failing, the card says "Google isn't answering; Yosan keeps trying" |
+| **Not found (404):** deleted, or no longer shared at all; Google doesn't say which ([Drive errors](https://developers.google.com/workspace/drive/api/guides/handle-errors)) | Stop | **One** Telegram message and the card: "Yosan can't open your sheet any more. It may have been deleted or unshared. Share it again as Editor and tap 🔁 Coba lagi, or connect a new one." |
+| **No edit access (403):** changed to Viewer | Stop | The same, with "change it back to Editor" |
+| One of Yosan's tabs was deleted | Add it back and rewrite | Nothing: it's back |
+| Yosan's own mistake (400) | No retry; that person's updates pause and the admin is alerted | "Yosan couldn't update your sheet. We've been told." |
+| No access for 30 days | Disconnect, delete the record of the sheet, say so once | "Your sheet was disconnected after 30 days without access." |
+
+**The retries are the queue's own,** so no retry library is needed. Google's key is signed
+with `google-auth`, and requests go through `httpx`, which Yosan already uses (options in
+D62).
+
+**What the operator sees.** The operator can't open anyone's sheet and has no way to:
+- **No link anywhere.** The sheet's id is sealed with the person's own key (as files
+  are, `crypto.py`), never shown on the Admin page or Proses Yosan, and never logged.
+- **For fixing bugs, sheet work shows in Proses Yosan like any other request** (D33):
+  each connect check, update and sheet edit read is a recorded request with its steps,
+  timings, rows written, Google's answer and the error kind.
+- **In full under the same rule as entries** (D33's addendum: people who accepted v3 or
+  later): what changed and the card it made ("Tanah Bogor: laju 5% → 8%/thn, saved").
+  Everyone else's show as metadata only. Never the sheet itself.
+- **Counts for the watcher:** sheets connected, updates done and failed by error kind,
+  the queue's length and its oldest wait. Alerts on any 400, and on an update waiting more
+  than an hour.
+
+**How far it goes:** at 40 a minute, a refresh reaches about 14,000 sheets in its 6
+hours. Past that, more quota can be asked for, free.
