@@ -260,3 +260,77 @@ D62).
 
 **How far it goes:** at 40 a minute, a refresh reaches about 14,000 sheets in its 6
 hours. Past that, more quota can be asked for, free.
+
+## 4. Data and privacy (settled 2026-12-14)
+
+**What's stored,** all new, all the person's own, behind row-level security:
+
+| Table | What it holds | Why |
+|---|---|---|
+| `sheet_connections` | the sheet id, **sealed with the person's key** (as files are, `crypto.py`); the two tab ids; the status (connected, lost, paused); when connected, last written and lost; a hash of the last write | to write to the right sheet, and skip a write that changes nothing |
+| `sheet_link_codes` | a **hash** of the A1 code, when it expires, how many tries | to check A1 without keeping the code |
+| `sheet_updates` | when the update is due, the tries, the last error kind | the queue |
+| `sheet_rows` (A6b) | each row key, its holding, and a **keyed hash** of each ✏️ value last written | the three-way compare only needs "equal or not", so no names or amounts are copied |
+| `feature_choices` | the sheet's on and off choices, with the notice version, channel and time (D49, D51) | the record of consent |
+
+Sheet edits become drafts in `holding_drafts`, marked as coming from the sheet.
+
+**What's read is never kept.** The emptiness check reads the first tab; A6b reads the ✏️
+columns. The values are compared and dropped: never stored, logged or traced. A test
+checks that no span holds a sheet id or a cell value (D26).
+
+**Only the spreadsheets scope.** Yosan asks Google for `spreadsheets` and nothing else, no
+Drive access, so its code can't list the files shared with the service account; it opens
+only a sheet whose id it holds. Anyone can share a sheet with the address, since it's
+shown to everyone who connects; Yosan ignores what it wasn't given a link to.
+
+**The link is never fetched.** Yosan takes the id out of
+`docs.google.com/spreadsheets/d/<id>` and checks its characters. It never opens a pasted
+URL, so a link can't make the server call anywhere else.
+
+**For people only,** like assets (D51). Businesses don't get a sheet.
+
+**The key is a secret:**
+- **It lives apart from `.env`,** which every app container reads. Only Yosan's API (the
+  `ava` service) gets it, as only the database and the jobs read `owner.env` (D38).
+  Section 5 has how.
+- Never in chat, a commit or a log. With no key, Yosan starts without the sheet feature
+  and says why ("GOOGLE_SHEETS_KEY_FILE is not set: see docs/deploy.md, Google Sheet").
+- **The Mac has its own service account,** `yosan-sheets-dev`, used only with test
+  sheets, so a key on the laptop can never touch anyone's real sheet.
+- **Rotated yearly,** or at once if it may have leaked: a new key, deployed, then the old
+  one disabled and deleted at Google.
+
+**Switching off** (Putuskan, or the sheet's switch):
+- Writes stop at once. The connection, its queue row, codes and row hashes are deleted,
+  and an "off" row goes in `feature_choices`.
+- **One last line on Ringkasan:** "Yosan berhenti memperbarui sheet ini pada 14 Des
+  2026", so old numbers aren't taken for current ones.
+- **The sheet stays in their Drive, untouched.** With the spreadsheets scope Yosan can't
+  remove its own access, so the message says "Remove Yosan from Share to end its access
+  too."
+
+**Assets off, and deleting holdings (D57):**
+- Switching assets off disconnects the sheet too: the sheet needs assets on.
+- D57's first step adds: "Your Google Sheet stays in your Drive. Yosan doesn't delete
+  it; delete it yourself if you want it gone."
+- **Yosan never empties or deletes anything in a person's sheet.** It's their copy, like
+  a downloaded export.
+
+**"Delete my data"** removes all of the above with the person. Deleting their key makes
+the sealed sheet id unreadable, backups included.
+
+**After a restore (rule 9):** switching off adds `sheet:<user_id>:<when>` to the deletion
+list, and `ava deletions-reapply` removes connections from before then, so a restored
+backup can't start writing to a sheet someone disconnected. The restore drill checks it.
+
+**Housekeeping:** expired A1 codes go in the daily purge. Perbarui sekarang works at most
+once a minute per person, so one person can't use up the shared quota.
+
+**The export** gets one line: whether a sheet is connected, its link and since when.
+
+**The pipeline** (A5, now after A6): three new request kinds (sheet check, update, edit
+read) with outcomes and error kinds, as counts. Never a sheet id, name or value.
+
+**No new agreement.** Agreement v5 already names "a spreadsheet in a service they
+connect" as an optional feature (D49); the sheet's own notice is the opt-in.
