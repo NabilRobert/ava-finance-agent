@@ -58,7 +58,15 @@ COLUMNS = (
     ("Catatan Yosan", False), ("kunci", False),
 )  # fmt: skip
 WIDTHS = (17, 21, 26, 15, 15, 8, 17, 10, 14, 15, 16, 14, 14, 14, 22, 6)
-AMOUNT_FORMATS = {"IDR": "#,##0", "USD": '"USD "#,##0.00', "gram": '#,##0.### "g"'}
+AMOUNT_FORMATS = {"IDR": "#,##0", "USD": '"USD "#,##0.00', "gram": '#,##0.###" g"'}
+# Google Sheets shows "10. g" for a whole number under "#,##0.###", so whole grams get this.
+WHOLE_GRAMS = '#,##0" g"'
+
+
+def _amount_format(row: "Row") -> str:
+    if row.unit == "gram" and float(row.amount).is_integer():
+        return WHOLE_GRAMS
+    return AMOUNT_FORMATS[row.unit]
 
 
 class Row(NamedTuple):
@@ -111,17 +119,18 @@ def _cells(row: Row, key: str) -> list[object]:
 
 def _formats(row: Row) -> list[str | None]:
     return [
-        None, None, None, None, AMOUNT_FORMATS[row.unit], None, RUPIAH, "#,##0", DAY,
+        None, None, None, None, _amount_format(row), None, RUPIAH, "#,##0", DAY,
         "0%", RUPIAH, DAY, DAY, DAY, None, None,
     ]  # fmt: skip
 
 
 def _write_header(sheet: Worksheet, palette: Palette) -> None:
-    sheet.row_dimensions[HEADER_ROW].height = 26
+    sheet.row_dimensions[HEADER_ROW].height = 30
     for column, (title, is_editable) in enumerate(COLUMNS, start=1):
         label = f"✏️ {title}" if is_editable else title
         cell = sheet.cell(row=HEADER_ROW, column=column, value=label.upper())
         band(cell, palette.ledge if is_editable else palette.brand, palette.on_brand, size=9)
+        cell.alignment = Alignment(vertical="center", wrap_text=True, indent=1)
         if not is_editable:
             note = "Dihitung Yosan; di Google dilindungi (peringatan saja)."
             cell.comment = Comment(note, "Yosan")
