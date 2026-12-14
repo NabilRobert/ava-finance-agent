@@ -94,14 +94,12 @@ def grid(palette: Palette) -> Border:
     return Border(left=thin, right=thin, top=thin, bottom=thin)
 
 
-def align(
-    cell: Cell, *, is_right: bool = False, is_centred: bool = False, wrap: bool = False
-) -> None:
+def align(cell: Cell, *, is_centred: bool = False, wrap: bool = False) -> None:
     """One rule for every cell so the text lines up: centred top to bottom; column
-    titles in the middle, percentages and dates on the right, words, amounts and money
-    on the left (it reads cleaner beside the names). No indent:
-    Google Sheets has none, so an indented cell and a plain one would sit apart."""
-    horizontal = "center" if is_centred else "right" if is_right else "left"
+    titles in the middle, everything else on the left, numbers too (it reads cleaner).
+    No indent: Google Sheets has none, so an indented cell and a plain one would sit
+    apart."""
+    horizontal = "center" if is_centred else "left"
     cell.alignment = Alignment(vertical="center", horizontal=horizontal, wrap_text=wrap)
 
 

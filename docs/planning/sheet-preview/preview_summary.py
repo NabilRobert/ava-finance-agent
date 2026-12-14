@@ -60,7 +60,7 @@ def _write_kind_row(sheet: Worksheet, row: int, block: Block, kind: str, palette
         cell.number_format = number_format
         cell.fill = fill(palette.card if row % 2 else palette.sunk)
         cell.font = text(palette.ink)
-        align(cell, is_right=cell is share)
+        align(cell)
     for cell in (name, value, share):
         cell.border = grid(palette)
 
@@ -135,7 +135,7 @@ def _write_indicators(
         align(name)
         figure = sheet.cell(row=row + offset, column=3, value=formula)
         figure.number_format = PERCENT
-        align(figure, is_right=True)
+        align(figure)
         figure.font = text(palette.ink, bold=True)
         figure.fill = fill(palette.sunk)
     liquid = "Likuid: " + ", ".join(LIQUID_KINDS).lower() + ". Angka saja, bukan saran."
