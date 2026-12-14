@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The optional fields (boards AsetAdd "Opsional", AsetDrawer): the purchase price and its
+// The optional fields (boards AsetAdd "Opsional", AsetDrawer): the description (A6), the purchase price and its
 // currency, the purchase date, and the person's own yearly rate with its −50..+50 hint. A
 // priced kind (gold, silver, foreign currency) is valued at the day's price, so its rate is
 // off and says why (AsetAddSaving). Shared by the Add form and the drawer.
@@ -20,6 +20,21 @@ const isPriced = computed(() => isPricedKind(props.kind))
 
 <template>
   <div class="grid grid-cols-2 gap-3">
+    <label class="col-span-2 flex flex-col gap-1.5">
+      <span class="field-label">{{ $t('assets.form.description') }}</span>
+      <textarea
+        v-model="extras.description"
+        class="field min-h-[72px] bg-page py-2.5"
+        rows="2"
+        :maxlength="LIMITS.descriptionLength"
+        :placeholder="$t('assets.form.descriptionPlaceholder')"
+        :disabled="disabled"
+        :aria-invalid="errors.description ? true : undefined"
+        data-test="holding-description"
+      />
+      <span class="text-[12.5px] leading-[1.4] font-medium text-muted">{{ $t('assets.form.descriptionNote') }}</span>
+      <FieldProblem v-if="errors.description" :text="errors.description" />
+    </label>
     <AmountField
       v-model="extras.purchasePrice"
       class="col-span-2"

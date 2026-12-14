@@ -32,6 +32,7 @@ const GOLD: HoldingDetail = {
   kind: 'gold',
   custom_kind_id: null,
   name: 'Gold bar',
+  description: 'Antam, in the safe',
   unit: 'XAU',
   added_on: '2026-03-15',
   changed_on: '2026-12-02',
@@ -123,7 +124,7 @@ describe('adding a holding', () => {
     expect(post).not.toHaveBeenCalled()
   })
 
-  it("puts Yosan's refusal under the field it is about", async () => {
+  it("says Yosan's card-number refusal on the form", async () => {
     const page = await addSheet()
     vi.spyOn(api, 'postJson').mockRejectedValue(new api.ApiError(422, 'sensitive_number'))
     await page.get('[data-test=kind-savings]').trigger('click')
@@ -131,7 +132,16 @@ describe('adding a holding', () => {
     await page.get('[data-test=holding-amount]').setValue('5000000')
     await page.get('form').trigger('submit')
     await flushPromises()
-    expect(page.text()).toContain('That name looks like an account or card number.')
+    expect(page.text()).toContain('The name or description looks like an account or card number.')
+  })
+})
+
+describe("a holding's description", () => {
+  it('shows under its name in the drawer', async () => {
+    const page = await pageWith(WORTH)
+    await page.findAll('[data-test=holding-row]')[1]!.trigger('click')
+    await settle()
+    expect(page.get('[data-test=holding-description-text]').text()).toBe('Antam, in the safe')
   })
 })
 

@@ -112,6 +112,13 @@ onMounted(load)
             $t('assets.drawer.kicker', { kind: kindName(detail ?? line, customKinds.list, t) })
           }}</span>
           <h2 class="m-0 truncate text-2xl leading-tight">{{ detail?.name ?? line.name }}</h2>
+          <p
+            v-if="detail?.description"
+            class="m-0 text-sm break-words whitespace-pre-line"
+            data-test="holding-description-text"
+          >
+            {{ detail.description }}
+          </p>
           <span v-if="detail" class="text-[13px] text-muted" data-test="holding-times">{{
             $t('assets.drawer.times', {
               added: dayWithYear(detail.added_on, locale),

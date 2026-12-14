@@ -80,6 +80,7 @@ describe('the drawer’s kinds', () => {
       purchaseCurrency: 'IDR',
       purchaseOn: '',
       yearlyRate: '',
+      description: '',
     }
     const props = { modelValue: form, unit, home: 'IDR', side: 'owned' as const, customKinds: [SAHAM], errors: {} }
     return mount(HoldingEditFields, { props })

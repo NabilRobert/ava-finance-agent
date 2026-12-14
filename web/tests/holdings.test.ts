@@ -8,6 +8,7 @@ import { ApiError } from '@/lib/api'
 import type { HoldingDetail } from '@/lib/assets'
 import { isDeleteWord, monthsOfHistory } from '@/lib/holdingDeletion'
 import {
+  MAX_DESCRIPTION_LENGTH,
   checkChange,
   checkNewHolding,
   emptyForm,
@@ -160,6 +161,18 @@ describe('the Add form', () => {
     })
   })
 
+  it('sends a description trimmed', () => {
+    const holding = checkNewHolding({ ...filled, description: '  tanah di Bogor, warisan ' }, 'id').value
+    expect(holding).toMatchObject({ description: 'tanah di Bogor, warisan' })
+  })
+
+  it('refuses a description past its limit on its field', () => {
+    const long = 'x'.repeat(MAX_DESCRIPTION_LENGTH + 1)
+    expect(checkNewHolding({ ...filled, description: long }, 'id').errors).toEqual({
+      description: 'assets.errors.description',
+    })
+  })
+
   it('counts gold in grams of gold once gold is picked', () => {
     expect(withKind(emptyForm('IDR'), 'gold', 'IDR').unit).toBe('XAU')
   })
@@ -180,14 +193,25 @@ describe("the drawer's fields", () => {
       purchaseCurrency: 'IDR',
       purchaseOn: '',
       yearlyRate: '',
+      description: '',
     }
-    expect(checkChange(form, 'id').value).toMatchObject({ yearly_rate_bps: null, purchase_price_minor: null })
+    expect(checkChange(form, 'id').value).toMatchObject({
+      yearly_rate_bps: null,
+      purchase_price_minor: null,
+      description: null,
+    })
   })
 })
 
 describe("Yosan's refusals", () => {
   it('land on the field they are about', () => {
-    expect(problemOf(new ApiError(422, 'sensitive_number'))).toMatchObject({ field: 'name' })
+    expect(problemOf(new ApiError(422, 'rate_out_of_range'))).toMatchObject({ field: 'yearlyRate' })
+  })
+
+  it('say a card number may be in the name or the description, on no one field', () => {
+    const problem = problemOf(new ApiError(422, 'sensitive_number'))
+    expect(problem.field).toBeUndefined()
+    expect(problem.message).toContain(i18n.global.t('assets.form.description').toLowerCase())
   })
 
   it('say the limit when there are too many holdings', () => {
