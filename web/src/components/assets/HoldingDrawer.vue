@@ -66,14 +66,20 @@ async function load(): Promise<void> {
 }
 
 async function run(work: () => Promise<HoldingDetail>, after: (next: HoldingDetail) => void): Promise<void> {
-  await runBusy(async () => {
-    const next = await work()
-    show(next)
-    after(next)
-  })
+  await runBusy(async () => after(await work()))
 }
 
-const amountsChanged = (): void => emit('changed')
+// The amounts and the value change; the fields keep what is being typed in them, unsaved.
+function amountsChanged(next: HoldingDetail): void {
+  detail.value = next
+  emit('changed')
+}
+
+// Saved or closed: the drawer shows the holding as Yosan now has it, and the page says so.
+function finish(next: HoldingDetail, toastKey: string): void {
+  show(next)
+  emit('done', t(toastKey, { name: next.name }))
+}
 
 function save(): void {
   if (!form.value) return
@@ -83,14 +89,14 @@ function save(): void {
   if (!change) return
   void run(
     () => changeHolding(id, change),
-    (next) => emit('done', t('assets.toast.changed', { name: next.name })),
+    (next) => finish(next, 'assets.toast.changed'),
   )
 }
 
 function close(closedOn: string): void {
   void run(
     () => closeHolding(id, closedOn),
-    (next) => emit('done', t('assets.toast.closed', { name: next.name })),
+    (next) => finish(next, 'assets.toast.closed'),
   )
 }
 
