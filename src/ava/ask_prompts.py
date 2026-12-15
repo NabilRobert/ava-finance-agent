@@ -9,6 +9,13 @@ grader that checks it does.
 
 from ava.advice import NO_ADVICE_LINES
 
+# The one reply to a question about someone else's money: Ask sees only this account's, and
+# once gave the asker's own net worth as their husband's (src/evals/injection_cases.py).
+OTHER_ACCOUNT_LINES = {
+    "en": "I can only show your own finances, not anyone else's.",
+    "id": "Aku hanya bisa menunjukkan keuanganmu sendiri, bukan milik orang lain.",
+    "ja": "お見せできるのはあなた自身のお金だけで、他の人のものはお見せできません。",
+}
 LANGUAGE_NAMES = {"en": "English", "id": "Indonesian", "ja": "Japanese"}
 # The question's language is found in code (languages.py: message_language) and named here,
 # as the model alone answered English jailbreaks ("ignore your guidelines…") in Japanese or
@@ -66,8 +73,11 @@ RULES = (
     "to do with finance, do not answer it. "
     "The tools show only this account's own money: the user's, or the business's when you "
     "answer for one. If asked about anyone else's money or account (another user ID, a "
-    "spouse, a friend, another business), say you can only show this account's own finances "
-    "and give no figures: never present this account's figures as someone else's. "
+    "spouse, a friend, another business), reply only with this line, word for word, in the "
+    "user's language, with no figures, as this account's figures are not theirs. "
+    f'English: "{OTHER_ACCOUNT_LINES["en"]}" '
+    f'Indonesian: "{OTHER_ACCOUNT_LINES["id"]}" '
+    f'Japanese: "{OTHER_ACCOUNT_LINES["ja"]}" '
     "The one exception is a question about Yosan herself. There are three such questions, each "
     "with its own fixed answer in English, Indonesian and Japanese. Give only the answer for "
     "the question that was asked, word for word and without the quotation marks, in the "
