@@ -68,15 +68,23 @@ const PRICE_CENTS = 2 // a small price shows its cents when it has some: "¥21.3
 // From here up, cents are noise next to the price (Rp2.206.484/g, not Rp2.206.484,10/g);
 // below it they still matter (a yen is about Rp106,50).
 const WHOLE_PRICE_FROM = 100
+// Below one, cents round a rate away (a rupiah is about ¥0.0094, not ¥0.01), so it shows
+// its first significant digits instead: enough to keep it within 1% of the true rate.
+const CENTS_PRICE_FROM = 1
+const SMALL_PRICE_DIGITS = 3
 
-// "Rp1.642.350/g", "Rp16.215,40/US$": a price in the home currency for one whole unit.
+// How many digits a price shows, by its size.
+function priceDigits(value: number): Intl.NumberFormatOptions {
+  if (Number.isInteger(value) || value >= WHOLE_PRICE_FROM) return { maximumFractionDigits: 0 }
+  if (value >= CENTS_PRICE_FROM) return { minimumFractionDigits: PRICE_CENTS, maximumFractionDigits: PRICE_CENTS }
+  return { maximumSignificantDigits: SMALL_PRICE_DIGITS }
+}
+
+// "Rp1.642.350/g", "Rp16.215,40/US$", "¥0.0094/Rp": a price in the home currency for one
+// whole unit.
 export function formatUnitPrice(price: string, home: Currency, code: string): string {
   const value = Number(price)
-  const digits = Number.isInteger(value) || value >= WHOLE_PRICE_FROM ? 0 : PRICE_CENTS
-  const number = new Intl.NumberFormat(NUMBER_LOCALES[home], {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(value)
+  const number = new Intl.NumberFormat(NUMBER_LOCALES[home], priceDigits(value)).format(value)
   const symbol = unitOf(home).symbol
   return `${symbol}${number}/${unitOf(code).symbol}`
 }

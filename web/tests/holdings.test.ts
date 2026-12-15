@@ -43,6 +43,12 @@ describe("a holding's own amount", () => {
     expect(formatUnitPrice('16215.40', 'IDR', 'USD')).toBe('Rp16.215/US$')
     expect(formatUnitPrice('21.35', 'JPY', 'CNY')).toContain('21.35')
   })
+
+  // A rupiah is worth less than a hundredth of a yen: cents alone would show ¥0.01/Rp.
+  it('writes a price below one with its first significant digits', () => {
+    expect(formatUnitPrice('0.0094', 'JPY', 'IDR')).toBe('¥0.0094/Rp')
+    expect(formatUnitPrice('0.009412', 'JPY', 'IDR')).toBe('¥0.00941/Rp')
+  })
 })
 
 describe('an amount typed into the form', () => {
