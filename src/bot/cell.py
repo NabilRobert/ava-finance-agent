@@ -84,10 +84,15 @@ def wrapped(text: str, max_width: int) -> list[str]:
 
 
 def _fitting(text: str, max_width: int) -> str:
-    """The longest start of the text that fits the width."""
-    end = len(text)
-    while end > 1 and width(text[:end]) > max_width:
-        end -= 1
+    """The longest start of the text that fits the width (one character at least).
+
+    Grown from the start, not shrunk from the end: a line holds at most a box's width of
+    characters, while shrinking measured the whole rest of an unspaced Japanese paragraph
+    at every step, so a long answer took minutes. Width never falls as text is added, so
+    both find the same start."""
+    end = 1
+    while end < len(text) and width(text[: end + 1]) <= max_width:
+        end += 1
     return text[:end]
 
 

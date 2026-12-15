@@ -1,13 +1,15 @@
 """How the bot lays out its cards and notices, checked as the HTML Telegram would draw."""
 
+import time
 from datetime import date
+from itertools import pairwise
 from typing import Any
 
 from aiogram.utils.formatting import Text
 
 from bot import layout
 from bot.agreement import with_bold_heading
-from bot.cell import BLOCK_WIDTH
+from bot.cell import BLOCK_WIDTH, width, wrapped
 from bot.lines_en import EN
 from bot.lines_id import ID
 from bot.lines_ja import JA
@@ -151,3 +153,16 @@ def test_a_yen_card_shows_yen_and_a_rupiah_reading_is_noted_in_italics() -> None
 def test_a_saved_card_shows_the_time_it_was_saved_in_the_persons_own_time() -> None:
     card = layout.saved_card(_draft(saved_at="2026-12-06T14:32:05+07:00"), False, EN)
     assert card.as_html().startswith("✅ <b>Saved</b> · 14:32\n<pre>kopi ")
+
+
+def test_a_long_unspaced_japanese_paragraph_wraps_in_a_moment_within_the_box() -> None:
+    # Japanese has no spaces, so a long answer is one "word" split line by line. Each split
+    # used to start from the whole remaining text: 2,000 characters took 5 s, 5,000 a minute,
+    # with the bot's event loop blocked meanwhile.
+    paragraph = "今月のコーヒー代は3万5千円で、先月より少し多いです。" * 400  # 10,800 characters
+    started = time.perf_counter()
+    lines = wrapped(paragraph, BLOCK_WIDTH)
+    assert time.perf_counter() - started < 1.0
+    assert "".join(lines) == paragraph
+    assert all(width(line) <= BLOCK_WIDTH for line in lines)
+    assert all(width(line + next_line[0]) > BLOCK_WIDTH for line, next_line in pairwise(lines))
