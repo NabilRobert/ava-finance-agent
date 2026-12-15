@@ -118,13 +118,13 @@ the slice plan for the bot and web").
      and the new request kinds in the synthetic world.
 
   A6 (the Google Sheet) and further polish or features wait until v1 has shipped. A6a's
-  part 1 (Keterangan, #84) is merged; part 2, the sheet engine, is pushed on
-  `feat/sheet-engine` and stays unmerged until after Jan 3. WhatsApp through WAHA comes
+  part 1 (Keterangan, #84) and part 2, the sheet engine (#86, migration 0038), are
+  merged; part 3 waits until after Jan 3. WhatsApp through WAHA comes
   after assets, as decided on 2026-12-14.
 
   A5 progress (2026-12-15): built on `feat/assets-pipeline`. The synthetic world makes
   holding drafts and confirms (with `assets_off` and `too_many_holdings`) and price
-  fetches; the ingest loads `price_fetches` (migration 0038, its index);
+  fetches; the ingest loads `price_fetches` (migration 0039, its index);
   `mart_price_freshness` reports the 6-hour freshness share, the fetches that worked and
   the backup's share. The marts build, the deletion audit finds 0, and a test keeps
   holding names, kinds and values out of the warehouse.
