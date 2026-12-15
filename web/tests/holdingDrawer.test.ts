@@ -3,6 +3,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
+import AmountHistory from '@/components/assets/AmountHistory.vue'
 import HoldingDrawer from '@/components/assets/HoldingDrawer.vue'
 import { aDetail, aLine } from './assetsFixtures'
 
@@ -18,7 +19,12 @@ async function drawer() {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.useRealTimers()
 })
+
+// A drawer opened late one evening and used again just after midnight.
+const LATE_EVENING = new Date('2026-12-14T23:59:00')
+const AFTER_MIDNIGHT = new Date('2026-12-15T00:01:00')
 
 describe("a holding's drawer", () => {
   it('keeps a name being typed when an amount is fixed', async () => {
@@ -41,5 +47,20 @@ describe('a holding gone elsewhere', () => {
     expect(shown.text()).toContain('This holding is no longer here')
     expect(shown.text()).not.toContain('Try again')
     expect(shown.emitted('changed')).toHaveLength(1)
+  })
+})
+
+describe('a drawer left open past midnight', () => {
+  it('takes a new amount dated today, and lets the day go up to today', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(LATE_EVENING)
+    const props = { amounts: GOLD.amounts, unit: GOLD.unit, addedOn: GOLD.added_on, busy: false }
+    const history = mount(AmountHistory, { props })
+    vi.setSystemTime(AFTER_MIDNIGHT)
+    await history.get('[data-test=new-amount]').trigger('click')
+    await history.get('[data-test=amount-value]').setValue('7.25')
+    await history.get('[data-test=amount-save]').trigger('click')
+    expect(history.emitted('add')?.[0]?.[0]).toMatchObject({ on_day: '2026-12-15' })
+    expect(history.get('[data-test=amount-day]').attributes('max')).toBe('2026-12-15')
   })
 })

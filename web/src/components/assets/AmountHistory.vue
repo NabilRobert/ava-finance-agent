@@ -28,7 +28,9 @@ const editing = ref<string | null>(null) // NEW_ROW, or the row being fixed
 const confirming = ref<string | null>(null)
 const draft = ref<AmountDraft>({ day: '', amount: '' })
 const problem = ref('')
-const today = localIsoDate()
+// Read again whenever a row opens or is saved, not once at setup: a drawer left open past
+// midnight would otherwise refuse today as "after today" and keep the picker on yesterday.
+const today = ref(localIsoDate())
 const day = (row: AmountRow): string => dayWithYear(row.on_day, locale.value)
 const fixNote = computed(() => {
   const month = draft.value.day ? monthName(locale.value, draft.value.day.slice(0, 7)) : ''
@@ -47,9 +49,10 @@ watch(
 function open(target: string, row?: AmountRow): void {
   confirming.value = null
   problem.value = ''
+  today.value = localIsoDate()
   draft.value = row
     ? { day: row.on_day, amount: inputFromMinor(row.amount_minor, props.unit, locale.value) }
-    : { day: localIsoDate(), amount: '' }
+    : { day: today.value, amount: '' }
   editing.value = target
 }
 
@@ -57,13 +60,14 @@ function open(target: string, row?: AmountRow): void {
 function draftProblem(amount: number | null): string {
   const day = draft.value.day
   if (!day) return t('assets.errors.date')
-  if (day > today) return t('assets.errors.inTheFuture')
+  if (day > today.value) return t('assets.errors.inTheFuture')
   if (day < props.addedOn) return t('assets.errors.beforeAdded')
   return amount === null ? t('assets.errors.amount') : ''
 }
 
 function save(): void {
   const amount = minorFromInput(draft.value.amount, props.unit, locale.value)
+  today.value = localIsoDate()
   problem.value = draftProblem(amount)
   if (problem.value || amount === null) return
   const row = { on_day: draft.value.day, amount_minor: amount }
