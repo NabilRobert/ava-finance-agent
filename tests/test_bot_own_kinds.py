@@ -154,3 +154,14 @@ async def test_an_older_list_of_kinds_still_picks_the_kind_its_button_showed(
     await talk.person.tap(_button(talk, "hkinds:"))  # the list again, with Deposito
     await talk.person.tap(kripto)
     assert "Kripto" in talk.seen()[-1]
+
+
+async def test_a_forged_kind_button_with_a_negative_place_is_said_to_be_old(
+    talk: Conversation,
+) -> None:
+    await _new_kind_for(talk, "tabungan 5jt", "saham")
+    await talk.person.say("tabungan bni 2jt")
+    await talk.person.tap(_button(talk, "hkinds:"))
+    draft_id = _button(talk, "hokind:").split(":")[1]
+    await talk.person.tap(f"hokind:{draft_id}:-1")  # would pick from the end of the list
+    assert _alerts(talk)[-1] == EN.gone

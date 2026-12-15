@@ -109,7 +109,8 @@ async def on_pick_own_kind(
     draft_id = str(callback_data.draft_id)
     kept = context.kind_choices.get(draft_id, [])
     kind_lines = kind_lines_for(callback.from_user)
-    if callback_data.index >= len(kept):  # kept before a restart, or never
+    # Kept before a restart, or never; a negative place is forged, and would count from the end.
+    if not 0 <= callback_data.index < len(kept):
         await callback.answer(kind_lines.gone, show_alert=True)
         return
     draft = await _pick(context, tapped.user_id, draft_id, kept[callback_data.index])
