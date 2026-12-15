@@ -12,13 +12,12 @@ import logging
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import ColumnElement, String, and_, delete, literal_column, select, update
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.sheet_tables import (
@@ -32,6 +31,7 @@ from ava.content.tables import users
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import Feature, OwnerKind
 from ava.owner_scope import scope_to
+from ava.sheet.due import postpone
 from ava.sheet.google import SheetsClient, SheetsError, SheetsErrorKind
 from ava.sheet.render.view import SheetView
 from ava.sheet.sealing import open_sheet_id
@@ -43,9 +43,6 @@ from ava.worth_store import is_switched_on, load_holdings, load_price_book
 
 type Render = Callable[[SheetView], list[dict[str, Any]]]
 
-RETRY_SOON = timedelta(minutes=1)  # design, section 3: busy or Google's own error
-RETRY_SLOWLY = timedelta(minutes=15)  # once it has failed this many times in a row:
-FAILURES_BEFORE_SLOWING = 10
 LOST_KINDS = frozenset({SheetsErrorKind.NOT_FOUND, SheetsErrorKind.FORBIDDEN})
 # The time on the sheet changes at every run, so the hash is taken of the tabs as drawn at
 # this fixed moment: otherwise no write would ever be the same as the last.
@@ -201,31 +198,6 @@ async def _record_written(
             summary_tab_id=drawn.view.summary_tab_id,
             holdings_tab_id=drawn.view.holdings_tab_id,
         )
-    )
-
-
-async def postpone(
-    connection: AsyncConnection, user_id: uuid.UUID, now: datetime, reason: str
-) -> None:
-    """Due again in a minute, or every 15 minutes after 10 failures in a row."""
-    found = await connection.execute(
-        select(sheet_updates.c.tries, sheet_updates.c.failing_since).where(
-            sheet_updates.c.user_id == user_id
-        )
-    )
-    row = found.first()
-    tries = 1 if row is None else row.tries + 1
-    wait = RETRY_SLOWLY if tries >= FAILURES_BEFORE_SLOWING else RETRY_SOON
-    failing_since = now if row is None or row.failing_since is None else row.failing_since
-    values = {
-        "due_at": now + wait,
-        "tries": tries,
-        "failing_since": failing_since,
-        "last_error": reason,
-    }
-    added = insert(sheet_updates).values(user_id=user_id, first_change_at=now, **values)
-    await connection.execute(
-        added.on_conflict_do_update(index_elements=[sheet_updates.c.user_id], set_=values)
     )
 
 

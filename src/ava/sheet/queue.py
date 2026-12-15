@@ -23,11 +23,11 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.sheet_tables import sheet_updates
-from ava.sheet.due import make_due
+from ava.sheet.due import make_due, postpone
 from ava.sheet.google import SheetsClient, SheetsError, SheetsErrorKind, Spreadsheet, Tab
 from ava.sheet.render import render_update
 from ava.sheet.services import SheetServices
-from ava.sheet.update import Render, postpone, update_sheet
+from ava.sheet.update import Render, update_sheet
 
 type Clock = Callable[[], datetime]
 type Sleep = Callable[[float], Awaitable[None]]
