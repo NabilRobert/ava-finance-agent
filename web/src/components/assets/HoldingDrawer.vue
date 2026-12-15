@@ -44,6 +44,7 @@ const emit = defineEmits<{ close: []; changed: []; done: [message: string] }>()
 const { t, locale } = useI18n()
 const detail = ref<HoldingDetail | null>(null)
 const form = ref<ChangeForm | null>(null)
+const loaded = ref<ChangeForm | null>(null) // the fields as filled, so only what changed is sent
 const hasFailed = ref(false)
 const isGone = ref(false) // deleted or switched off elsewhere: no retry, the page reloads
 const errors = ref<FieldErrors>({})
@@ -55,6 +56,7 @@ const kindList = assetKindList(t)
 function show(next: HoldingDetail): void {
   detail.value = next
   form.value = changeFormOf(next, props.home, locale.value)
+  loaded.value = changeFormOf(next, props.home, locale.value)
   errors.value = {}
 }
 
@@ -86,8 +88,8 @@ function finish(next: HoldingDetail, toastKey: string): void {
 }
 
 function save(): void {
-  if (!form.value) return
-  const checked = checkChange(form.value, locale.value)
+  if (!form.value || !loaded.value) return
+  const checked = checkChange(form.value, loaded.value, locale.value)
   errors.value = errorWords(checked.errors)
   const change = checked.value
   if (!change) return

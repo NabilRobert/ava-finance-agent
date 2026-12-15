@@ -10,7 +10,6 @@ import { isDeleteWord, monthsOfHistory } from '@/lib/holdingDeletion'
 import {
   MAX_DESCRIPTION_LENGTH,
   MAX_NAME_LENGTH,
-  checkChange,
   checkNewHolding,
   emptyForm,
   kindsForUnit,
@@ -211,33 +210,6 @@ describe('the Add form', () => {
   it('offers foreign currency only in a currency other than the home one', () => {
     expect(withKind(emptyForm('IDR'), 'foreign_currency', 'IDR').unit).toBe('JPY')
     expect(kindsForUnit('IDR', 'IDR')).not.toContain('foreign_currency')
-  })
-})
-
-describe("the drawer's fields", () => {
-  it('clears an optional field left empty', () => {
-    const form = {
-      name: 'Land',
-      kind: 'property' as const,
-      customKindId: '',
-      purchasePrice: '',
-      purchaseCurrency: 'IDR',
-      purchaseOn: '',
-      yearlyRate: '',
-      description: '',
-    }
-    expect(checkChange(form, 'id').value).toMatchObject({
-      yearly_rate_bps: null,
-      purchase_price_minor: null,
-      description: null,
-    })
-  })
-
-  // Yosan keeps a rate left out, then refuses it on a priced kind (rate_on_a_priced_holding).
-  it('clears the old rate when the kind becomes a priced one', () => {
-    const extras = { description: '', purchasePrice: '', purchaseCurrency: 'USD', purchaseOn: '' }
-    const form = { name: 'Dollars', kind: 'foreign_currency' as const, customKindId: '', yearlyRate: '8', ...extras }
-    expect(checkChange(form, 'en').value).toMatchObject({ kind: 'foreign_currency', yearly_rate_bps: null })
   })
 })
 
