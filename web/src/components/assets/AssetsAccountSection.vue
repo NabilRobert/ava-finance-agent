@@ -10,11 +10,11 @@ import { CircleCheck, Gem, PowerOff, Trash2 } from 'lucide-vue-next'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { assetKindList } from '@/lib/assetKindList'
-import { assetsState, chooseAssets, fetchWorth } from '@/lib/assets'
+import { assetsState, chooseAssets, fetchDeletion, fetchWorth } from '@/lib/assets'
 import { useBusyAction } from '@/lib/busyAction'
 import { customKinds, refreshCustomKinds } from '@/lib/customKinds'
 import { GRACE_DAYS } from '@/lib/deletion'
-import { DELETE_STEPS, cancelDeletion, deletionState, loadDeletionFacts, scheduleDeletion } from '@/lib/holdingDeletion'
+import { DELETE_STEPS, cancelDeletion, deletionState, scheduleDeletion } from '@/lib/holdingDeletion'
 import type { Currency } from '@/lib/money'
 import { dayWithYear, localIsoDate } from '@/lib/month'
 import { session } from '@/lib/session'
@@ -69,10 +69,15 @@ async function keep(): Promise<void> {
   })
 }
 
+// The steps need the deletion's facts: when they can't load, the off sheet stays and says so.
+// The net worth is only a figure on a step, so the steps go on without it.
 async function startDeleting(): Promise<void> {
-  const [worth] = await Promise.all([fetchWorth().catch(() => null), loadDeletionFacts()])
-  net.value = worth?.net ?? null
-  sheet.value = deletionState.facts ? 'delete' : null
+  await run(async () => {
+    const [worth, facts] = await Promise.all([fetchWorth().catch(() => null), fetchDeletion()])
+    deletionState.facts = facts
+    net.value = worth?.net ?? null
+    sheet.value = 'delete'
+  })
 }
 
 async function confirmDelete(): Promise<void> {

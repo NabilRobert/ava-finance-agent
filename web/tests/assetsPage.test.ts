@@ -231,6 +231,23 @@ describe('a pending deletion of the holdings', () => {
   })
 })
 
+describe('choosing to delete the holdings', () => {
+  it('says so on the sheet when the facts for the steps can’t load', async () => {
+    vi.spyOn(api, 'getJson').mockImplementation(async (path: string) => {
+      if (path === '/api/assets/kinds') return { custom: [], max_custom: 20 }
+      throw new TypeError('Failed to fetch') // the deletion's facts and the worth
+    })
+    assetsState.choice = ON as typeof assetsState.choice
+    const section = mount(AssetsAccountSection, { global: STUBS })
+    await section.get('[data-test=switch-off]').trigger('click')
+    await settle()
+    await section.get('[data-test=off-delete]').trigger('click')
+    await section.get('[data-test=confirm-off]').trigger('click')
+    await settle()
+    expect(section.get('[role=alert]').text()).toBe("Yosan can't be reached right now.")
+  })
+})
+
 describe('More', () => {
   async function moreWith(choice: object) {
     session.me = { signed_in: true, status: 'approved', is_admin: false, bot_username: null, bot_id: null }
