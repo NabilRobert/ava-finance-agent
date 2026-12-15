@@ -30,13 +30,21 @@ from ava.ids import uuid7
 from ava.metadata.records import GradeRecord
 from ava.metadata.vocabulary import GradedBy, Grader
 
-# "Rp350.000", "Rp 4,25 jt", "350.000 rupiah", "12,5 juta IDR"
+UNITS = {
+    "rb": 1_000,
+    "ribu": 1_000,
+    "jt": 1_000_000,
+    "juta": 1_000_000,
+    "miliar": 1_000_000_000,
+    "milyar": 1_000_000_000,
+}
+_UNIT = "|".join(sorted(UNITS, key=len, reverse=True))
+# "Rp350.000", "Rp 4,25 jt", "350.000 rupiah", "12,5 juta IDR", "Rp1,5 miliar"
 MONEY = re.compile(
-    r"(?:Rp\.?\s?(?P<after>[\d.,]+)|(?P<before>[\d.,]+)\s?(?=(?:jt|juta|rb|ribu)?\s?(?:IDR|rupiah)))"
-    r"\s?(?P<unit>jt|juta|rb|ribu)?",
+    rf"(?:Rp\.?\s?(?P<after>[\d.,]+)|(?P<before>[\d.,]+)\s?(?=(?:{_UNIT})?\s?(?:IDR|rupiah)))"
+    rf"\s?(?P<unit>{_UNIT})?",
     re.IGNORECASE,
 )
-UNITS = {"jt": 1_000_000, "juta": 1_000_000, "rb": 1_000, "ribu": 1_000}
 # "¥1,200", "￥1,200", "1,200円", "1200 yen", "980 JPY": whole yen, no cents (D39).
 YEN = re.compile(
     r"[¥￥]\s?(?P<after>\d[\d.,]*)|(?P<before>\d[\d.,]*)\s?(?:円|(?:yen|JPY)(?![A-Za-z]))",

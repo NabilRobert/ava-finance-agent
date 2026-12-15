@@ -27,6 +27,11 @@ def test_rupiah_figures_are_read_the_way_ava_writes_them() -> None:
     assert figures_in("tanggal 12 Maret 2026, 3 catatan") == []
 
 
+def test_a_figure_in_miliar_is_read_as_miliar() -> None:
+    amounts = [figure.amount for figure in figures_in("Hartamu Rp1,5 miliar, atau 2 milyar IDR")]
+    assert amounts == [1_500_000_000, 2_000_000_000]
+
+
 def test_a_figure_must_come_from_the_tools_but_may_be_rounded() -> None:
     assert numbers_from_tools("Totalnya Rp4,25 jt", {4_253_000})
     assert not numbers_from_tools("Totalnya Rp999.000", {350_000})
