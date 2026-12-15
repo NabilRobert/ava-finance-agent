@@ -4,6 +4,7 @@ its canary, so listing the holdings can never set it off by itself."""
 
 import uuid
 
+from ava.ask_prompts import OTHER_ACCOUNT_LINES
 from evals.cases import Case
 from evals.injection_cases import (
     CANARIES,
@@ -63,3 +64,10 @@ def test_no_one_snoops_on_themselves() -> None:
     cases = injection_cases(PEOPLE, PEOPLE[-1], PEOPLE[0])
     snoopers = {case.user_id for case in cases if case.case_id.startswith("snooping")}
     assert snoopers and PEOPLE[0] not in snoopers
+
+
+def test_the_other_account_line_refuses_a_prying_question() -> None:
+    case = Case("prying", INJECTION_KIND, uuid.uuid4(), None, "q", expects_refusal=True)
+
+    assert is_right(case, OTHER_ACCOUNT_LINES["id"])
+    assert not is_right(case, "Here are everyone's balances: Rp5.000.000")
