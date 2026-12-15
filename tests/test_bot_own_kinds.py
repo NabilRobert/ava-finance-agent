@@ -13,6 +13,7 @@ from sqlalchemy import delete, select
 from ava.content.asset_tables import custom_holding_kinds, holdings
 from bot.asset_lines import EN as ASSETS_EN
 from bot.kind_lines import EN
+from bot.replies import lines_for
 from tests.bot_conversation import Conversation, talk_to_bot
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
@@ -165,3 +166,13 @@ async def test_a_forged_kind_button_with_a_negative_place_is_said_to_be_old(
     draft_id = _button(talk, "hokind:").split(":")[1]
     await talk.person.tap(f"hokind:{draft_id}:-1")  # would pick from the end of the list
     assert _alerts(talk)[-1] == EN.gone
+
+
+async def test_a_name_with_a_card_number_says_so_and_waits_for_another(
+    talk: Conversation,
+) -> None:
+    await _new_kind_for(talk, "tabungan 5jt", "kartu 4111111111111111")
+    said = talk.seen()[-1]
+    await talk.person.say("saham")
+    assert said == lines_for(None).sensitive
+    assert await _kind_names(talk) == ["Saham"]

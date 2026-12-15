@@ -9,7 +9,8 @@ names read in messages.
 - "➕ Jenis baru" waits for the next message as the name, until a button is tapped
   (bot/typed_waits.py). Yosan makes the kind for the
   draft's side (it capitalises the name and picks the look) and the draft takes it. A name
-  the person already has, on that side, gives the draft that one instead.
+  the person already has, on that side, gives the draft that one instead. A name Yosan
+  refuses that another name would mend (a card number) keeps the wait going.
 - `kinds_for_reading` gives the holding reader the person's own kinds' names, kept for a
   few minutes (bot/known_kinds.py says why).
 """
@@ -19,13 +20,14 @@ from typing import Any, Final
 
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, Message, User
 
 from ava.category_names import tidy_name
 from ava.content.asset_tables import MAX_KIND_NAME_CHARS
 from ava.metadata.vocabulary import HoldingSide
 from ava.parsing.holdings import OwnKinds
 from ava_client.holdings import Holdings
+from bot import replies
 from bot.approval import Tapped
 from bot.asset_button_data import NewKind, PickOwnKind, ShowKinds
 from bot.asset_cards import card_buttons, holding_card, kind_buttons
@@ -36,8 +38,12 @@ from bot.known_kinds import MAX_KEPT_PEOPLE, KnownKinds
 from bot.people import BotContext, keep_newest
 
 MAX_KEPT_DRAFTS: Final = 200  # drafts whose own kinds are kept; the oldest go first
-# Yosan's refusals of a new kind's name, and what the bot then says.
+SENSITIVE: Final = "sensitive_number"  # Yosan's 422 for a card or account number
+# Yosan's refusals of a new kind's name, and what the bot then says; any other is bad_name.
 REFUSAL_LINES: Final = {"too_many": "too_many", "name_is_fixed": "is_fixed"}
+# Refusals another name mends: the bot keeps waiting for it, as ✏️ does after a card
+# number (bot/holding_description.py), so the retry isn't read as an entry.
+MENDED_BY_ANOTHER_NAME: Final = ("bad_name", SENSITIVE)
 # Yosan's refusals of a kind for a draft (src/ava/holding_kind_choice.py).
 NOT_FITTING: Final = ("unit_not_for_kind", "kind_not_for_side", "unknown_kind")
 
@@ -145,7 +151,7 @@ async def _existing(context: BotContext, user_id: str, name: str, side: str) -> 
 async def _made_or_existing(
     context: BotContext, user_id: str, name: str, side: str
 ) -> tuple[str, str, str] | str:
-    """(kind id, its name, which line to say), or the name of the line saying why not."""
+    """(kind id, its name, which line to say), or Yosan's reason for refusing it."""
     answer = await Holdings(context.client).add_kind(user_id, name, side)
     if "kind" in answer:
         context.own_kinds.pop(user_id, None)  # read the new name in messages at once
@@ -154,7 +160,13 @@ async def _made_or_existing(
     existing = await _existing(context, user_id, name, side) if reason == "name_taken" else None
     if existing is not None:
         return existing, tidy_name(name), "picked_existing"
-    return REFUSAL_LINES.get(reason, "bad_name")
+    return reason
+
+
+def _refusal_line(who: User | None, reason: str) -> str:
+    if reason == SENSITIVE:
+        return replies.lines_for(who).sensitive
+    return getattr(kind_lines_for(who), REFUSAL_LINES.get(reason, "bad_name"))
 
 
 async def on_kind_name(
@@ -167,11 +179,13 @@ async def on_kind_name(
         await message.answer(kind_lines.bad_name)  # still waiting for a name
         return
     waiting = await state.get_data()
-    await state.clear()
     result = await _made_or_existing(context, user_id, name, str(waiting["side"]))
     if isinstance(result, str):
-        await message.answer(getattr(kind_lines, result))
+        await message.answer(_refusal_line(message.from_user, result))
+        if result not in MENDED_BY_ANOTHER_NAME:
+            await state.clear()
         return
+    await state.clear()
     kind_id, kind_name, said = result
     await message.answer(getattr(kind_lines, said).format(name=kind_name))
     draft = await _pick(context, user_id, str(waiting["draft_id"]), kind_id)
