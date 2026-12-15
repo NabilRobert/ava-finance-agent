@@ -164,7 +164,9 @@ async def on_spend_or_hold(
 
 
 async def _edit_card(tapped: Tapped, draft: dict[str, Any], lines: AssetLines) -> None:
-    if draft.get("status") != "draft":
+    """The changed card, or "gone": a change answers {"detail": ...} for a draft already
+    saved or dropped from another card, and an old card keeps its buttons."""
+    if "draft_id" not in draft:
         await tapped.shown.edit_text(lines.gone)
         return
     await tapped.shown.edit_text(
@@ -193,7 +195,7 @@ async def on_pick_kind(
 ) -> None:
     draft_id = str(callback_data.draft_id)
     draft = await Holdings(context.client).change(tapped.user_id, draft_id, kind=callback_data.kind)
-    await _edit_card(tapped, {"status": "draft", **draft}, asset_lines_for(callback.from_user))
+    await _edit_card(tapped, draft, asset_lines_for(callback.from_user))
     await callback.answer()
 
 
@@ -210,7 +212,7 @@ async def on_pick_holding(
         draft = await Holdings(context.client).change(
             tapped.user_id, draft_id, holding_id=holding_id
         )
-        await _edit_card(tapped, {"status": "draft", **draft}, lines)
+        await _edit_card(tapped, draft, lines)
     await callback.answer()
 
 
