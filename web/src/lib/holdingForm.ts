@@ -55,11 +55,13 @@ export function emptyForm(home: string): HoldingForm {
   return { side: 'owned', kind: '', customKindId: '', name: '', unit: home, amount: '', ...extras }
 }
 
-// Picking a kind keeps the unit when it fits; gold and silver take their metal, foreign
-// currency a currency other than the home one. A priced kind has no yearly rate.
+// Picking a kind keeps the unit when it fits, else the home currency when it fits; gold and
+// silver take their metal, foreign currency a currency other than the home one. A priced
+// kind has no yearly rate.
 export function withKind(form: HoldingForm, kind: HoldingKind, home: string): HoldingForm {
   const units = unitsForKind(kind, home, METAL_OF_KIND[kind])
-  const unit = units.includes(form.unit) ? form.unit : (units[0] ?? home)
+  const fallback = units.includes(home) ? home : (units[0] ?? home)
+  const unit = units.includes(form.unit) ? form.unit : fallback
   return { ...form, kind, customKindId: '', unit, yearlyRate: isPricedKind(kind) ? '' : form.yearlyRate }
 }
 

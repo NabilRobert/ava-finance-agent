@@ -195,6 +195,11 @@ describe('the Add form', () => {
     expect(withKind(emptyForm('IDR'), 'gold', 'IDR').unit).toBe('XAU')
   })
 
+  it('goes back to the home currency when a metal kind is swapped for cash', () => {
+    const gold = withKind(emptyForm('JPY'), 'gold', 'JPY')
+    expect(withKind(gold, 'cash', 'JPY').unit).toBe('JPY')
+  })
+
   it('offers foreign currency only in a currency other than the home one', () => {
     expect(withKind(emptyForm('IDR'), 'foreign_currency', 'IDR').unit).toBe('JPY')
     expect(kindsForUnit('IDR', 'IDR')).not.toContain('foreign_currency')
