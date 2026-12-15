@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import { assetsState, type DeletionFacts, type HoldingDetail, type Worth } from '@/lib/assets'
 import { session } from '@/lib/session'
-import { deletionState } from '@/lib/holdingDeletion'
+import { deletionState, scheduleDeletion } from '@/lib/holdingDeletion'
 import AssetsAccountSection from '@/components/assets/AssetsAccountSection.vue'
 import AssetsDeleteSheet from '@/components/assets/AssetsDeleteSheet.vue'
 import AssetsOptIn from '@/components/assets/AssetsOptIn.vue'
@@ -245,6 +245,31 @@ describe('choosing to delete the holdings', () => {
     await section.get('[data-test=confirm-off]').trigger('click')
     await settle()
     expect(section.get('[role=alert]').text()).toBe("Yosan can't be reached right now.")
+  })
+})
+
+describe('the delete steps opened again', () => {
+  afterEach(() => {
+    deletionState.facts = null
+    deletionState.problem = ''
+  })
+
+  it('don’t show the problem of an earlier try', async () => {
+    vi.spyOn(api, 'postJson').mockRejectedValue(new TypeError('Failed to fetch'))
+    await scheduleDeletion() // an earlier try that failed, its sheet since closed
+    const facts = { count: 4, since: '2026-03-15', delete_after: null, would_delete_on: '2026-12-17' }
+    answering({ '/api/assets/kinds': { custom: [], max_custom: 20 }, '/api/assets/deletion': facts })
+    assetsState.choice = ON as typeof assetsState.choice
+    const section = mount(AssetsAccountSection, { global: STUBS })
+    await section.get('[data-test=switch-off]').trigger('click')
+    await settle()
+    await section.get('[data-test=off-delete]').trigger('click')
+    await section.get('[data-test=confirm-off]').trigger('click')
+    await settle()
+    await section.get('[data-test=delete-next]').trigger('click')
+    await section.get('[data-test=delete-anyway]').trigger('click')
+    expect(section.find('[data-test=delete-word]').exists()).toBe(true) // the step that shows a problem
+    expect(section.find('[role=alert]').exists()).toBe(false)
   })
 })
 

@@ -70,8 +70,10 @@ async function keep(): Promise<void> {
 }
 
 // The steps need the deletion's facts: when they can't load, the off sheet stays and says so.
-// The net worth is only a figure on a step, so the steps go on without it.
+// The net worth is only a figure on a step, so the steps go on without it. A problem left
+// from an earlier try (the deletion's state is shared) isn't this try's.
 async function startDeleting(): Promise<void> {
+  deletionState.problem = ''
   await run(async () => {
     const [worth, facts] = await Promise.all([fetchWorth().catch(() => null), fetchDeletion()])
     deletionState.facts = facts
