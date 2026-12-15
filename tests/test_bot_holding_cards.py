@@ -1,6 +1,6 @@
-"""A holding card's buttons tapped out of turn on Telegram (D55): a kind picked on a card
-whose draft was already saved, a second ✅, and a forged "which holding" button. Each used to
-crash the handler or say the wrong thing."""
+"""A holding card's buttons on Telegram (D55): a kind picked on a card whose draft was
+already saved, a second ✅, a forged "which holding" button, and the kinds offered for the
+draft's side. Each used to crash the handler, say the wrong thing or offer a wrong kind."""
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -58,3 +58,12 @@ async def test_a_forged_negative_holding_choice_picks_nothing(talk: Conversation
     first_choice = _button(talk, "hwhich:")
     await talk.person.tap(first_choice.removesuffix(":0") + ":-1")
     assert talk.seen()[-1] == EN.gone
+
+
+async def test_the_kind_buttons_of_an_owned_draft_leave_out_loans(talk: Conversation) -> None:
+    await talk.person.say("tabungan 5jt")
+    await talk.person.tap(_button(talk, "hkinds:"))  # 🏷️
+    offered = [
+        data.rsplit(":", 1)[1] for data in last_buttons(talk.session) if data.startswith("hkind:")
+    ]
+    assert "savings" in offered and "loan" not in offered

@@ -1192,7 +1192,8 @@ flowchart LR
    (`custom_kind_name`). On Telegram the bot reads the message first, so it keeps each
    person's kind names for 5 minutes (`bot/known_kinds.py`,
    `bot/own_kinds.py: kinds_for_reading`).
-4. **On Telegram.** 🏷️ lists the fixed kinds, then theirs for the draft's side, then
+4. **On Telegram.** 🏷️ lists the fixed kinds of the draft's side (`holding_kind_names.py:
+   fixed_kinds_for`, no loan on what is owned), then theirs for that side, then
    "➕ Jenis baru" (`bot/asset_cards.py: kind_buttons`). Theirs carry an index into
    `BotContext.kind_choices`, as a uuid is too long for a button. ➕ waits for the name
    (`bot/own_kinds.py: NamingKind`), makes it and picks it for the draft.

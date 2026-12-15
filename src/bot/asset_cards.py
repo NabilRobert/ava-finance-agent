@@ -11,6 +11,8 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram.utils.formatting import Bold, Italic, Pre, Text
 
 from ava.asset_units import CURRENCY_DIGITS, METALS, MILLIGRAMS_PER_GRAM
+from ava.holding_kind_names import fixed_kinds_for
+from ava.metadata.vocabulary import HoldingSide
 from bot.asset_button_data import (
     DescribeHolding,
     DropHolding,
@@ -152,14 +154,16 @@ def card_buttons(draft: dict[str, Any], lines: AssetLines) -> InlineKeyboardMark
 def kind_buttons(
     shown: ShowKinds, own: list[str], lines: AssetLines, new_button: str
 ) -> InlineKeyboardMarkup:
-    """The fixed kinds, then the person's own of the draft's side (D61), each by its place
-    in `own`, then "➕ Jenis baru"."""
+    """The fixed kinds of the draft's side (no loan on what is owned), then the person's own
+    of that side (D61), each by its place in `own`, then "➕ Jenis baru"."""
     draft_id = shown.draft_id
+    side = HoldingSide.OWED if shown.side == HoldingSide.OWED else HoldingSide.OWNED
     fixed = [
         InlineKeyboardButton(
             text=label, callback_data=PickKind(draft_id=draft_id, kind=kind).pack()
         )
         for kind, label in lines.kinds.items()
+        if kind in fixed_kinds_for(side)
     ]
     theirs = [
         InlineKeyboardButton(
