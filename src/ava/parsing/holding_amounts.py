@@ -11,7 +11,7 @@ foreign currency are known: rules only, no model.
   A number with a unit or mark beats a bare one: "mobil 2019 150jt" is worth 150jt, and
   an area ("300 m2") is never money. A holding may pass an entry's Rp1 miliar, up to its
   column's limit: "rumah 1,5 miliar".
-None means the draft asks for the amount.
+None means the draft asks for the amount. "1e3" is never an amount, as for entries.
 """
 
 import re
@@ -42,6 +42,9 @@ _FOREIGN_AMOUNT = re.compile(
     rf"(?P<number>\d+(?:[.,]\d+)*)"
     rf"(?:\s?(?P<unit>{_SHORTHAND})(?![a-z])(?:\s?\d+(?:\s?(?:{_SHORTHAND})(?![a-z]))?)?)?"
 )
+# "1e3" is no amount to the entry reader ("kopi 1e3" has none); without this, the gram
+# and dollar readers took the digits after the "e": "emas 1e3 gram" was 3 g.
+_SCIENTIFIC = re.compile(r"\d+(?:[.,]\d+)*e[+-]?\d+")
 # Land's size, "300 m2" or "300m²": the entry reader would read 300m (miliar) with a 2 left over.
 _AREA = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)*\s?m[2²](?![a-z0-9])")
 
@@ -132,6 +135,7 @@ def read_amount(
     cleaned: str, kind: HoldingKind | None, currency: str | None, home: str
 ) -> tuple[str, int | None]:
     """The unit and the amount in it, in minor units: milligrams, cents or whole rupiah."""
+    cleaned = _SCIENTIFIC.sub(" ", cleaned)
     metal = METAL_OF_KIND.get(kind) if kind is not None else None
     if metal is not None:
         return metal, _grams(cleaned)

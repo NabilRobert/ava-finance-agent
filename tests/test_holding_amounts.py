@@ -100,3 +100,11 @@ def test_a_foreign_amount_in_two_parts_is_read_whole(message: str, cents: int) -
 
 def test_a_foreign_amount_with_a_lower_part_too_big_is_asked_for() -> None:
     assert _amount("punya dolar 2 jt 1500rb") is None
+
+
+@pytest.mark.parametrize(
+    "message", ["emas 1e400 gram", "emas 1e3 gram", "dolar 1e3", "aset dolar 2,5e3", "aset 1e3"]
+)
+def test_a_number_in_scientific_notation_is_asked_for(message: str) -> None:
+    """The entry reader never reads "1e3" as an amount ("kopi 1e3" has none), nor does this."""
+    assert _amount(message) is None
