@@ -28,7 +28,7 @@ from ava.holding_kind_choice import CUSTOM_KIND, kind_name
 from ava.metadata.vocabulary import Feature, HoldingSide, RefusalReason, RequestKind, StepKind
 from ava.owners import owner_home_currency, owner_now
 from ava.parsing.holdings import ASK_KIND, HoldingRead, OwnKinds, read_holding
-from ava.parsing.sensitive import looks_sensitive
+from ava.parsing.identifiers import holding_text_is_sensitive
 from ava.rate_limits import PersonLimits
 from ava.recorded import Gate, recorded_request
 from ava.recording import Recorder
@@ -154,7 +154,7 @@ async def _read(
 ) -> dict[str, Any]:
     await assets_on_or_refuse(connection, request.admission)
     with recorder.step(StepKind.PARSE):
-        if looks_sensitive(request.text):
+        if holding_text_is_sensitive(request.text):
             return {"status": "sensitive_number"}  # never stored, not even as a draft
         home = await owner_home_currency(connection, request.admission)
         own = await kind_rows(connection, request.admission.user_id)

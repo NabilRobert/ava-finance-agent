@@ -39,7 +39,7 @@ from ava.metadata.vocabulary import (
 )
 from ava.owner_scope import scope_to
 from ava.owners import owner_home_currency
-from ava.parsing.sensitive import looks_sensitive
+from ava.parsing.identifiers import holding_text_is_sensitive
 from ava.recorded import Gate, recorded_request
 from ava.recording import Recorder
 
@@ -73,7 +73,7 @@ def check_change(change: HoldingDraftChange, merged: dict[str, Any]) -> None:
     `merged` is the draft or holding with the change applied. The rate is read from it, not
     only from the change, so a rate set earlier is refused when the kind later becomes gold."""
     for text in (change.name, change.description):
-        if text is not None and looks_sensitive(text):
+        if text is not None and holding_text_is_sensitive(text):
             raise ChangeProblemError("sensitive_number")
     if change.unit is not None and change.unit not in UNITS:
         raise ChangeProblemError("unknown_unit")
