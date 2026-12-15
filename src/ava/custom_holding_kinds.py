@@ -18,7 +18,7 @@ filters by the person. How a holding takes a kind is in src/ava/holding_kind_cho
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Final
+from typing import Any, Final, Literal
 
 from sqlalchemy import RowMapping, delete, func, literal, select, text, update
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -39,6 +39,10 @@ KIND_ICONS: Final = (
     "wallet", "chart-pie", "gem", "car", "house", "credit-card", "hand-coins",
     "graduation-cap", "heart",
 )  # fmt: skip
+
+
+# How owned_kind locks the kind: FOR UPDATE, FOR KEY SHARE, or not at all.
+type KindLock = Literal["update", "link"] | None
 
 
 class NoSuchKindError(Exception):
@@ -164,13 +168,19 @@ async def add_kind(connection: AsyncConnection, user_id: uuid.UUID, new: NewKind
 
 
 async def owned_kind(
-    connection: AsyncConnection, user_id: uuid.UUID, kind_id: uuid.UUID, lock: bool = False
+    connection: AsyncConnection, user_id: uuid.UUID, kind_id: uuid.UUID, lock: KindLock = None
 ) -> RowMapping:
-    """The person's kind; NoSuchKindError for an unknown one or another person's."""
+    """The person's kind; NoSuchKindError for an unknown one or another person's.
+
+    `lock`: "update" to change or delete it; "link" to link a holding or draft to it, so a
+    deletion under way finishes first (then it is unknown) or waits for the link's commit
+    (then it moves the link too). A plain read would link to a kind about to go."""
     query = select(custom_holding_kinds).where(
         _theirs(user_id), custom_holding_kinds.c.kind_id == kind_id
     )
-    row = (await connection.execute(query.with_for_update() if lock else query)).mappings().first()
+    if lock is not None:
+        query = query.with_for_update(read=lock == "link", key_share=lock == "link")
+    row = (await connection.execute(query)).mappings().first()
     if row is None:
         raise NoSuchKindError
     return row
@@ -181,7 +191,7 @@ async def change_kind(
 ) -> RowMapping:
     """A new name, colour or icon. Holdings link by id, so a rename moves nothing."""
     await take_turn(connection, LIST_NAME, user_id)
-    row = await owned_kind(connection, user_id, kind_id, lock=True)
+    row = await owned_kind(connection, user_id, kind_id, lock="update")
     name = tidy_name(row["name"] if changes.name is None else changes.name)
     if name.lower() != row["name"].lower():
         await _check_name(connection, user_id, name)
@@ -235,7 +245,7 @@ async def delete_kind(
     """Deletes it after moving its holdings to `move_to`; returns how many moved."""
     naming_it = {"user_id": user_id, "kind_id": str(kind_id)}
     await connection.execute(LOCK_DRAFTS_NAMING_IT, naming_it)
-    row = await owned_kind(connection, user_id, kind_id, lock=True)
+    row = await owned_kind(connection, user_id, kind_id, lock="update")
     values = await _move_values(connection, user_id, row, move_to)
     moved = await connection.execute(
         update(holdings)

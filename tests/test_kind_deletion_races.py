@@ -81,3 +81,26 @@ async def test_a_kind_deleted_while_its_draft_is_saved_waits_for_the_save(
         saved = (await connection.execute(select(holdings.c.kind, holdings.c.custom_kind_id))).one()
     assert await deleting == "done"
     assert (saved.kind, saved.custom_kind_id) == ("other", None)
+
+
+async def test_a_kind_picked_for_a_draft_while_it_is_deleted_is_unknown(
+    databases: Databases,
+) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        kind_id = await _kind_id(client, user_id, "saham")
+        draft_id = await _draft(client, user_id, "tabungan 5jt")
+        async with databases.app.connect() as deleting:
+            await deleting.begin()
+            await _scoped(deleting, user_id)
+            await delete_kind(deleting, user_id, uuid.UUID(kind_id), "other")
+            body = {"user_id": str(user_id), "custom_kind_id": kind_id}
+            path = f"/v1/holdings/drafts/{draft_id}"
+            picking = asyncio.create_task(client.patch(path, json=body, headers=headers()))
+            await asyncio.sleep(HELD_SECONDS)
+            await deleting.commit()
+        picked = await picking
+    async with databases.owner.connect() as connection:
+        changes = await connection.scalar(select(holding_drafts.c.changes))
+    assert picked.json().get("detail") == "unknown_kind"
+    assert "custom_kind_id" not in (changes or {})

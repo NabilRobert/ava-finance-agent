@@ -46,9 +46,10 @@ async def check_custom_kind(
     connection: AsyncConnection, user_id: uuid.UUID, kind_id: object, side: object, unit: str
 ) -> RowMapping:
     """The person's kind of this side, for a holding in a listed currency; refused otherwise
-    (`unknown_kind`, `kind_not_for_side`, `unit_not_for_kind`)."""
+    (`unknown_kind`, `kind_not_for_side`, `unit_not_for_kind`). Locked against deletion
+    until the caller commits the link (custom_holding_kinds.owned_kind)."""
     try:
-        row = await owned_kind(connection, user_id, uuid.UUID(str(kind_id)))
+        row = await owned_kind(connection, user_id, uuid.UUID(str(kind_id)), lock="link")
     except (ValueError, NoSuchKindError):
         raise ChangeProblemError("unknown_kind") from None
     if HoldingSide(row["side"]) != HoldingSide(str(side)):
