@@ -179,6 +179,11 @@ async def on_save(
 ) -> None:
     lines = asset_lines_for(callback.from_user)
     saved = await Holdings(context.client).confirm(tapped.user_id, str(callback_data.draft_id))
+    if saved.get("status") == "gone":
+        # Saved or dropped already, most often by a double tap: the card already says which,
+        # so "gone" goes in a toast instead of overwriting "Saved."
+        await callback.answer(lines.gone)
+        return
     if saved.get("status") == "saved":
         await tapped.shown.edit_text(f"{lines.saved}\n{tapped.shown.text or ''}")
     elif saved.get("reason") == "too_many_holdings":

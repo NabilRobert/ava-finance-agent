@@ -40,6 +40,14 @@ async def test_a_kind_picked_on_a_card_already_saved_says_it_is_gone(talk: Conve
     assert talk.seen()[-1] == EN.gone
 
 
+async def test_a_second_tick_leaves_the_card_saying_saved(talk: Conversation) -> None:
+    await talk.person.say("tabungan 5jt")
+    save = _button(talk, "hsave:")
+    await talk.person.tap(save)
+    await talk.person.tap(save)
+    assert talk.seen()[-1].startswith(EN.saved)
+
+
 async def test_a_forged_negative_holding_choice_picks_nothing(talk: Conversation) -> None:
     user_id = await talk.user_id()
     async with talk.databases.app.begin() as connection:
