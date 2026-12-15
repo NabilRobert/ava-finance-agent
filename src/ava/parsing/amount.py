@@ -159,7 +159,7 @@ _AMOUNT_PATTERN = re.compile(
             )?
         )?
         (?:[.,]-)?                      # the ",-" of a price tag
-        (?:[ ]?(?:(?P<rupiah_suffix>rupiah|perak)|(?P<yen_suffix>{_YEN_MARK})))?
+        (?:[ ]?(?:(?P<rupiah_suffix>rupiah|perak|idr|rp)|(?P<yen_suffix>{_YEN_MARK})))?
     )
     (?![a-z0-9])                        # not the head of a word
     """,
@@ -299,7 +299,8 @@ def _read_match(match: re.Match[str], is_bare: bool, caps: AmountCaps) -> int | 
 
 
 def _currency_of(match: re.Match[str]) -> Currency | None:
-    """The currency an amount's own marks name: Rp, rupiah, ¥, yen. Shorthand is not a mark."""
+    """The currency an amount's own marks, before or after it, name: Rp, IDR, rupiah, ¥, yen.
+    Shorthand is not a mark."""
     if match["yen_mark"] or match["yen_suffix"]:
         return Currency.JPY
     if match["rupiah_mark"] or match["rupiah_suffix"] or match["words_suffix"]:

@@ -37,6 +37,13 @@ def test_a_rupiah_mark_wins_over_a_yen_home() -> None:
     assert read_for("makan Rp25.000", Currency.JPY).currency is Currency.IDR
 
 
+@pytest.mark.parametrize("text", ["makan 25.000 idr", "makan 25000 rp", "makan 25rb idr"])
+def test_a_rupiah_mark_after_the_number_wins_over_a_yen_home(text: str) -> None:
+    entry = read_for(text, Currency.JPY)
+    assert isinstance(entry, ParsedEntry)
+    assert (entry.currency, entry.description) == (Currency.IDR, "makan")
+
+
 def test_implied_rupiah_stays_rupiah_for_a_yen_home_and_says_so() -> None:
     entry = read_for("makan 25rb", Currency.JPY)
     assert isinstance(entry, ParsedEntry)
