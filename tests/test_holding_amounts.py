@@ -1,0 +1,23 @@
+"""The amount a holding message is read as (src/ava/parsing/holdings.py): the money in it,
+not another number written beside it, in the unit the message gives."""
+
+import pytest
+
+from ava.parsing.holdings import HoldingRead, read_holding
+
+
+def _amount(text: str) -> int | None:
+    read = read_holding(text, "IDR")
+    assert isinstance(read, HoldingRead), read
+    return read.amount_minor
+
+
+@pytest.mark.parametrize(
+    ("message", "amount"),
+    [
+        ("mobil 2019 150jt", 150_000_000),
+        ("tabungan 2025 5jt", 5_000_000),
+    ],
+)
+def test_an_amount_with_a_money_unit_wins_over_a_bare_number(message: str, amount: int) -> None:
+    assert _amount(message) == amount

@@ -11,6 +11,7 @@ What it reads:
 - a foreign currency: its amount with cents ("120,50 dolar" is 12050);
 - anything else: a typed value, read as entries are ("300jt"), in its marked currency or
   the person's home one. "1,5m" is 1.5 miliar for property, where nobody means juta.
+  A number with a unit or mark beats a bare one: "mobil 2019 150jt" is worth 150jt.
 A missing amount or kind is left None: the draft asks for it (amount) or the person picks
 it from buttons (kind).
 
@@ -29,7 +30,7 @@ from typing import Literal
 from ava.asset_units import CURRENCY_DIGITS, METAL_OF_KIND, MILLIGRAMS_PER_GRAM
 from ava.fields import BIGINT_MAX
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
-from ava.parsing.amount import AmbiguityReason, Ambiguous, clean_text, find_amounts
+from ava.parsing.amount import AmbiguityReason, Ambiguous, FoundAmount, clean_text, find_amounts
 from ava.parsing.holding_words import (
     ALWAYS_A_HOLDING,
     BALANCE_WORDS,
@@ -176,16 +177,23 @@ def _foreign_amount(cleaned: str, unit: str) -> int | None:
     return None if number is None else _storable(int(number.scaleb(CURRENCY_DIGITS[unit])))
 
 
+def _money_amount(found: list[FoundAmount]) -> FoundAmount:
+    """The first amount with a unit or a currency mark, else the first: "mobil 2019 150jt"
+    is a car from 2019 worth 150jt, not one worth Rp2.019."""
+    marked = [amount for amount in found if not amount.is_bare]
+    return marked[0] if marked else found[0]
+
+
 def _typed_amount(cleaned: str, home: str, kind: HoldingKind | None) -> tuple[str, int | None]:
     found = find_amounts(cleaned)
     if not found:
         return home, None
-    first = found[0]
-    unit = first.currency.value if first.currency else home
-    if isinstance(first.value, int):
-        return unit, first.value
-    if _is_miliar(first.value, kind):
-        return unit, first.value.candidates[0] * JUTA_TO_MILIAR
+    money = _money_amount(found)
+    unit = money.currency.value if money.currency else home
+    if isinstance(money.value, int):
+        return unit, money.value
+    if _is_miliar(money.value, kind):
+        return unit, money.value.candidates[0] * JUTA_TO_MILIAR
     return unit, None
 
 
