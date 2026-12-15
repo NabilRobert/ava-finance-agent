@@ -18,6 +18,7 @@ every choice is in [docs/planning](planning/README.md).
 - [The flow of assets on Telegram: from "emas 10 gram" to deleting them (slice A2)](#the-flow-of-assets-on-telegram-from-emas-10-gram-to-deleting-them-slice-a2)
 - [The flow of assets on the web: the Add form and the drawer (slice A3)](#the-flow-of-assets-on-the-web-the-add-form-and-the-drawer-slice-a3)
 - [The flow of a person's own asset kinds: from "+ Jenis baru" to a moved holding (D61)](#the-flow-of-a-persons-own-asset-kinds-from--jenis-baru-to-a-moved-holding-d61)
+- [The flow of the Google Sheet: from a shared sheet to both tabs written (A6a, D62)](#the-flow-of-the-google-sheet-from-a-shared-sheet-to-both-tabs-written-a6a-d62)
 - [Glossary](#glossary)
 - [Where to change things](#where-to-change-things)
 - [Traps](#traps)
@@ -1208,10 +1209,61 @@ flowchart LR
 7. **Removed with the assets.** The D57 deletion removes them after the holdings
    (`holding_deletion.py: delete_holdings_now`); deleting the person cascades.
 
+## The flow of the Google Sheet: from a shared sheet to both tabs written (A6a, D62)
+
+A person's holdings, kept current in a sheet in their own Google Drive. Yosan never makes
+the sheet: the person shares an empty one with Yosan's service account, and a queue keeps
+it up to date. Part 2 (this code) is the engine and its API; the web card, `/sheet` on
+Telegram and the error messages come in part 3. The design is
+`docs/planning/assets-google-sheet-design.md`.
+
+```mermaid
+flowchart LR
+    code["POST .../sheet/code<br/>link.py: new_code"] --> a1["the person types the code in A1"]
+    a1 --> check["POST .../sheet/check<br/>connect.py: check_sheet"]
+    check --> copy["templates.py: copy_both"]
+    copy --> row[(sheet_connections<br/>id sealed)]
+    row --> due[(sheet_updates)]
+    save["a holding, amount or kind saved"] -->|trigger mark_sheet_due| due
+    prices["ava fetch-prices"] -->|queue.py: queue_refresh| due
+    due --> loop["queue.py: run_sheet_queue<br/>50 calls a minute"]
+    loop --> update["update.py: update_sheet"]
+    update --> render["render: render_update"]
+    render --> google["google.py: batch_update"]
+```
+
+1. **Switching it on.** `GET /v1/sheet/notice` and `POST /v1/people/{id}/sheet/choice`
+   (`src/ava/api_sheet.py`) record the sheet's own opt-in in `feature_choices`, after
+   assets (D49, D51). Switching off deletes the connection, its queue row and its code.
+2. **The code.** `POST .../sheet/code` (`src/ava/sheet/link.py: new_code`) makes a
+   6-character code with no look-alikes, lasting 30 minutes, and keeps only its keyed
+   hash in `sheet_link_codes`.
+3. **The checks.** `POST .../sheet/check` runs `src/ava/sheet/connect.py: check_sheet`:
+   the link (`link.py: sheet_id_from`, never fetched), at most 10 tries an hour, the two
+   reads (the tabs, then the first tab's values), A1 before emptiness, then the first
+   write. Each failure is a `ConnectProblem`.
+4. **Building.** `templates.py: copy_both` copies the theme's two tabs from its template
+   (the logo comes with them), the empty tab is deleted, and the connection is saved with
+   the sheet's id sealed (`sealing.py`). `due.py: make_due` makes it due at once.
+5. **Becoming due.** Migration 0038's trigger `mark_sheet_due` makes a sheet due 30
+   seconds after a change, never more than 2 minutes after the first. A price fetch
+   queues every sheet 40 a minute (`queue.py: queue_refresh`).
+6. **The loop.** `queue.py: queue_running` starts `run_sheet_queue` with Yosan's API when
+   a key is set. It holds an advisory lock, takes due rows, and paces every Google call
+   (`PacedSheets`): 50 a minute, and a 429 holds everything for a minute.
+7. **One update.** `update.py: update_sheet` reads the person's holdings and worth (D54)
+   in their scope, copies back a tab they deleted, renders both tabs
+   (`render/__init__.py: render_update`), skips a write that hashes the same as the
+   last, and sends one `batchUpdate`. Not found or read-only marks the sheet `lost`;
+   Yosan's own mistake (400) pauses it; Google being busy or down retries it.
+
 ## Glossary
 
 | Word | Meaning | In the code |
 |---|---|---|
+| A1 code | Six characters a person types in cell A1 of the sheet they share, proving it's theirs; lasts 30 minutes, kept only as a keyed hash | `src/ava/sheet/link.py` |
+| Sheet queue | One row per person whose Google Sheet is due an update; a database trigger fills it, and a paced loop in Yosan's API drains it | `src/ava/content/sheet_tables.py: sheet_updates`, `src/ava/sheet/queue.py` |
+| Sealed sheet id | The sheet's Google id, encrypted with the person's own data key, so the operator can't open the sheet and deleting the key shreds it | `src/ava/sheet/sealing.py` |
 | Yosan | The assistant's name, as people see it (D40). Its code, commands, settings and database logins still say `ava`: `src/ava`, the `ava` command, `AVA_*`, `ava_app` | `src/bot/lines_*.py`, `web/src/i18n/` |
 | First setup | Four questions asked once after approval (language, currency, summary time, time zone), every answer a button; skippable, and the Account page changes any of it (D43) | `src/ava/setup.py`, `src/bot/setup.py`, `web/src/components/setup/SetupScreen.vue` |
 | Daily summary | One Telegram message a day with the person's spending, income and top categories, from a fixed template so it costs no tokens; on by default, its time set on Account (D42) | `src/ava/daily_summary.py`, `src/bot/daily_summary.py` |
@@ -1365,6 +1417,11 @@ flowchart LR
 
 ## Where to change things
 
+- **Change the Google Sheet's words, layout or pacing:** the words in id, en and ja are
+  `src/ava/sheet/render/words.py`; the columns and rows are `render/holding_rows.py`
+  and `render/summary_blocks.py`; the pace is `CALLS_PER_MINUTE` in
+  `src/ava/sheet/queue.py`; the debounce is migration 0038's `mark_sheet_due`. The
+  sheet's colours come from `web/scripts/make_themes.py` (`render/sheet_colours.json`).
 - **Change the limit, colours or icons of people's own categories:** `MAX_CUSTOM_CATEGORIES`
   and `ICONS` in `src/ava/custom_categories.py`, and `COLOURS` (both own lists' colours) in
   `src/ava/own_lists.py`, beside the name and look rules both lists share; the web reads them from

@@ -169,6 +169,7 @@ class Feature(StrEnum):
     """An opt-in feature with its own switch and a record of each choice (D49, D51)."""
 
     ASSETS = "assets"
+    GOOGLE_SHEET = "google_sheet"  # A6, its own opt-in after assets (D62)
 
 
 class PriceSource(StrEnum):

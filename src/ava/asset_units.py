@@ -24,6 +24,8 @@ CURRENCY_DIGITS: dict[str, int] = {
     "SAR": 2,
 }
 HOME_CURRENCIES = ("IDR", "JPY")  # a person's home currency is one of these (D39)
+# The home currencies' symbols, as the web shows them (web/src/lib/money.ts, SYMBOLS).
+CURRENCY_SYMBOLS: dict[str, str] = {"IDR": "Rp", "JPY": "¥"}
 GOLD, SILVER = "XAU", "XAG"
 METALS = (GOLD, SILVER)
 UNITS = (*CURRENCY_DIGITS, *METALS)

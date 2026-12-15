@@ -16,6 +16,8 @@ dependencies = [
     "dlt[duckdb,parquet]==1.33.0",
     "duckdb==2.0.1",
     "fastapi==0.165.1",
+    # Signs the Google Sheet's service-account token (D62); requests go through httpx.
+    "google-auth==2.63.3",
     # Imported directly by Ava, the bot and the web back end (the libraries use httpx2).
     "httpx==0.29.0",
     "itsdangerous==2.2.0",
