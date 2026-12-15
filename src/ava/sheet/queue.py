@@ -20,6 +20,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.sheet_tables import sheet_updates
@@ -38,6 +39,7 @@ CALLS_PER_MINUTE = 50
 WINDOW_SECONDS = 60.0
 BUSY_PAUSE_SECONDS = 60.0  # design, section 3: a 429 holds the whole loop for a minute
 IDLE_SECONDS = 5.0  # nothing due: look again after this
+RESTART_SECONDS = 30.0  # after a database error: long enough for Postgres to come back
 LOCK_RETRY_SECONDS = 60.0  # another process has the loop: check again after this
 DUE_BATCH = 50  # rows taken per look; the pacing, not this, sets the speed
 # Any fixed number unique to this loop among Yosan's advisory locks.
@@ -178,18 +180,35 @@ async def _wait_for_lock(connection: AsyncConnection, sleep: Sleep) -> None:
 async def run_sheet_queue(
     engine: AsyncEngine, services: SheetServices, render: Render, clock: Clock, sleep: Sleep
 ) -> None:
-    """Runs until cancelled. A restart loses nothing: the queue is a table."""
+    """Runs until cancelled. A restart loses nothing: the queue is a table.
+
+    A database error (Postgres restarting, a dropped connection) starts the loop again,
+    lock first, rather than ending it until the API restarts. Taking the lock again keeps
+    it to one loop: a dropped lock connection has already let its lock go."""
     paced = replace(services, sheets=PacedSheets(services.sheets, clock, sleep))
+    while True:
+        try:
+            await _drain_while_locked(engine, paced, render, clock, sleep)
+        except (SQLAlchemyError, OSError):
+            log.exception("sheet queue: database error, starting again in %s s", RESTART_SECONDS)
+            await sleep(RESTART_SECONDS)
+
+
+async def _drain_while_locked(
+    engine: AsyncEngine, services: SheetServices, render: Render, clock: Clock, sleep: Sleep
+) -> None:
     async with engine.connect() as lock_connection:
         await _wait_for_lock(lock_connection, sleep)
         try:
             while True:
-                if not await drain_due(engine, paced, render, clock):
+                if not await drain_due(engine, services, render, clock):
                     await sleep(IDLE_SECONDS)
         finally:
             # The connection goes back to the pool, which wouldn't release a session lock.
-            await lock_connection.scalar(select(func.pg_advisory_unlock(QUEUE_LOCK_KEY)))
-            await lock_connection.commit()
+            # A dead one has lost its lock already, so failing to unlock it is no matter.
+            with suppress(SQLAlchemyError, OSError):
+                await lock_connection.scalar(select(func.pg_advisory_unlock(QUEUE_LOCK_KEY)))
+                await lock_connection.commit()
 
 
 def _now() -> datetime:

@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 from sqlalchemy import delete, func, select
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.content.sheet_tables import sheet_updates
@@ -17,6 +18,7 @@ from ava.content.tables import users
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
+from ava.sheet import queue
 from ava.sheet.due import make_due
 from ava.sheet.google import SheetsErrorKind
 from ava.sheet.queue import (
@@ -244,3 +246,24 @@ async def test_a_failure_that_cannot_be_recorded_is_logged_and_the_next_sheet_up
     assert len(sheets.sheets[other.sheet_id].batches) == 1
     assert dealt_with == 1  # the broken row isn't counted, so the loop can idle
     assert "sheet update failed: ValueError" in caplog.text
+
+
+async def test_a_database_error_restarts_the_loop_instead_of_ending_it(
+    databases: Databases, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    start = datetime.now(UTC)
+    clock = FakeClock(start, stop_at=start + RUN_FOR)
+    sheets = FakeSheets(clock.seconds)
+    [person] = await _people_due(databases, sheets, 1, start)
+    real_due_now = getattr(queue, "_due_now")  # noqa: B009 (private: the query that fails)
+    failures = ["Postgres restarting"]
+
+    async def due_now_failing_once(engine: AsyncEngine, now: datetime) -> list[uuid.UUID]:
+        if failures:
+            raise OperationalError("select due rows", {}, OSError(failures.pop()))
+        return await real_due_now(engine, now)
+
+    monkeypatch.setattr(queue, "_due_now", due_now_failing_once)
+    await _run_until_cancelled(databases, sheets, clock)
+    assert len(sheets.sheets[person.sheet_id].batches) == 1
+    assert "starting again" in caplog.text
