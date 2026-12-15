@@ -10,13 +10,19 @@ Yosan too (src/ava/holding_kind_choice.py).
 """
 
 import uuid
-from datetime import date
 from typing import Annotated
 
 from pydantic import BaseModel, Field
 
 from ava.content.asset_tables import MAX_YEARLY_RATE_BPS
-from ava.fields import BIGINT_MAX, CategoryName, HoldingDescription, HoldingName, NoticeVersion
+from ava.fields import (
+    BIGINT_MAX,
+    BoundedDay,
+    CategoryName,
+    HoldingDescription,
+    HoldingName,
+    NoticeVersion,
+)
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 
 # Minor units of the holding's unit (src/ava/asset_units.py); past bigint Postgres refuses it.
@@ -41,10 +47,10 @@ class NewHoldingFields(BaseModel):
     description: HoldingDescription | None = None
     unit: str
     amount_minor: AmountMinor
-    on_day: date | None = None
+    on_day: BoundedDay | None = None
     purchase_price_minor: AmountMinor | None = None
     purchase_currency: str | None = None
-    purchase_on: date | None = None
+    purchase_on: BoundedDay | None = None
     yearly_rate_bps: YearlyRate | None = None
     custom_kind_id: uuid.UUID | None = None  # one of the person's own kinds (D61)
 
@@ -60,28 +66,28 @@ class HoldingChangeFields(BaseModel):
     custom_kind_id: uuid.UUID | None = None
     purchase_price_minor: AmountMinor | None = None
     purchase_currency: str | None = None
-    purchase_on: date | None = None
+    purchase_on: BoundedDay | None = None
     yearly_rate_bps: YearlyRate | None = None
 
 
 class NewAmountFields(BaseModel):
     """A new dated row, the drawer's "Jumlah baru" (AS6). `on_day` defaults to today."""
 
-    on_day: date | None = None
+    on_day: BoundedDay | None = None
     amount_minor: AmountMinor
 
 
 class AmountFixFields(BaseModel):
     """Fixing a mistyped row; a field left out stays."""
 
-    on_day: date | None = None
+    on_day: BoundedDay | None = None
     amount_minor: AmountMinor | None = None
 
 
 class CloseFields(BaseModel):
     """Sold or paid off (AS8): it leaves the total after this day and stays in the history."""
 
-    closed_on: date
+    closed_on: BoundedDay
 
 
 # A custom kind's name has a custom category's limits (D61, D60): 40 characters, trimmed.

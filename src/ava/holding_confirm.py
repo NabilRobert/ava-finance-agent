@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.asset_units import CURRENCY_DIGITS, METAL_OF_KIND, UNITS, is_priced, unit_fits
 from ava.change_problems import ChangeProblemError
 from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
-from ava.fields import HoldingDescription, HoldingName
+from ava.fields import BoundedDay, HoldingDescription, HoldingName
 from ava.gates import Admission, RefusedError
 from ava.holding_drafts import (
     MAX_HOLDINGS,
@@ -69,7 +69,7 @@ class HoldingDraftChange(BaseModel):
     holding_id: uuid.UUID | None = None  # which holding an update is for
     purchase_price_minor: AmountMinor | None = None
     purchase_currency: str | None = None
-    purchase_on: date | None = None
+    purchase_on: BoundedDay | None = None
     yearly_rate_bps: YearlyRate | None = None
 
     def as_json(self) -> dict[str, Any]:
