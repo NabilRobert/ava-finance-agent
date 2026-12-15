@@ -2,12 +2,13 @@
 draft and ✅ routes (D55, AS13): each is refused or asked for again now."""
 
 import uuid
+from datetime import date, timedelta
 from typing import Any
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import select, update
 
-from ava.content.asset_tables import holding_amounts
+from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
 from tests.holding_api import GOLD, add_holding, person_with_assets
@@ -83,3 +84,22 @@ async def test_a_foreign_amount_past_bigint_is_asked_for_again(databases: Databa
         user_id = await person_with_assets(databases, client)
         drafted = await _draft(client, user_id, "aset 999999999999999999999 dolar")
     assert (drafted.get("status"), drafted.get("needs")) == ("draft", ["amount_minor"])
+
+
+async def test_a_draft_confirmed_on_a_later_day_counts_from_that_day(
+    databases: Databases,
+) -> None:
+    """AS13: a holding counts from the day it was added, which is the day of its ✅."""
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        drafted = await _draft(client, user_id, "tanah 300jt")
+        today = date.fromisoformat(drafted["on_day"])
+        async with databases.owner.begin() as connection:
+            await connection.execute(
+                update(holding_drafts).values(on_day=today - timedelta(days=1))
+            )
+        await _confirm(client, user_id, drafted["draft_id"])
+    async with databases.owner.connect() as connection:
+        added_on = await connection.scalar(select(holdings.c.added_on))
+        amount_on = await connection.scalar(select(holding_amounts.c.on_day))
+    assert (added_on, amount_on) == (today, today)

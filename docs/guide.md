@@ -1073,7 +1073,8 @@ flowchart LR
    (gold on "tabungan 5jt", Lainnya on "emas 10 gram") takes the kind's own unit and
    drops the amount, so the card asks for it again (`holding_confirm.py: refit_unit`,
    using `asset_units.py: unit_fits`). ✅ calls `src/ava/holding_confirm.py:
-   confirm_holding_draft`, which adds a dated amount and never rewrites one, and keeps
+   confirm_holding_draft`, which adds an amount dated the day of the ✅ (a draft
+   confirmed after midnight isn't back-dated, AS13) and never rewrites one, and keeps
    a description set on the card.
 4. **The total.** `/aset` with assets on reads `GET /v1/people/{id}/worth`, the worth
    function on the person's own today, and shows each line, the totals and the

@@ -38,7 +38,7 @@ from ava.metadata.vocabulary import (
     StepKind,
 )
 from ava.owner_scope import scope_to
-from ava.owners import owner_home_currency
+from ava.owners import owner_home_currency, owner_now
 from ava.parsing.identifiers import holding_text_is_sensitive
 from ava.recorded import Gate, recorded_request
 from ava.recording import Recorder
@@ -255,7 +255,10 @@ async def _save(
     row = await _locked_draft(connection, request.admission.user_id, request.draft_id)
     if row is None:
         return {"status": "gone"}  # already saved or dropped: a double tap saves once
-    merged = _final(row)
+    # The day of the ✅, not of the message: a holding counts from the day it's added, so a
+    # draft confirmed after midnight (or days later) mustn't back-date it (AS13).
+    today = (await owner_now(connection, request.admission.user_id)).date()
+    merged = {**_final(row), "on_day": today}
     now = datetime.now(UTC)
     with recorder.step(StepKind.STORE):
         is_update = merged.get("holding_id") is not None
