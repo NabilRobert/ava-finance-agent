@@ -11,14 +11,14 @@ import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { assetKindList } from '@/lib/assetKindList'
 import { assetsState, chooseAssets, fetchWorth } from '@/lib/assets'
+import { useBusyAction } from '@/lib/busyAction'
 import { refreshCustomKinds } from '@/lib/customKinds'
-import { failureMessage } from '@/lib/failure'
 import { GRACE_DAYS } from '@/lib/deletion'
-import { cancelDeletion, deletionState, loadDeletionFacts, scheduleDeletion } from '@/lib/holdingDeletion'
+import { DELETE_STEPS, cancelDeletion, deletionState, loadDeletionFacts, scheduleDeletion } from '@/lib/holdingDeletion'
 import type { Currency } from '@/lib/money'
 import { dayWithYear, localIsoDate } from '@/lib/month'
 import { session } from '@/lib/session'
-import AssetsDeletionPending from './AssetsDeletionPending.vue'
+import PendingDeletionCard from '@/components/account/PendingDeletionCard.vue'
 import CategoryManager from '@/components/categories/CategoryManager.vue'
 import StatusToast from '@/components/StatusToast.vue'
 
@@ -31,8 +31,7 @@ type Sheet = 'notice' | 'off' | 'delete' | null
 
 const { t, locale } = useI18n()
 const sheet = ref<Sheet>(null)
-const isBusy = ref(false)
-const problem = ref('')
+const { isBusy, problem, run } = useBusyAction()
 const done = ref('') // "Aset mati…", after keeping
 const net = ref<number | null>(null)
 const choice = computed(() => assetsState.choice)
@@ -60,18 +59,13 @@ watch(
 )
 
 async function keep(): Promise<void> {
-  if (!choice.value) return
-  isBusy.value = true
-  problem.value = ''
-  try {
-    await chooseAssets(false, choice.value.notice_version)
+  const chosen = choice.value
+  if (!chosen) return
+  await run(async () => {
+    await chooseAssets(false, chosen.notice_version)
     sheet.value = null
     done.value = t('assets.off.switchedOff')
-  } catch (error) {
-    problem.value = failureMessage(error)
-  } finally {
-    isBusy.value = false
-  }
+  })
 }
 
 async function startDeleting(): Promise<void> {
@@ -87,12 +81,16 @@ async function confirmDelete(): Promise<void> {
 
 <template>
   <div class="flex flex-col gap-3.5">
-    <AssetsDeletionPending
+    <PendingDeletionCard
       v-if="pendingDate"
-      :date="pendingDate"
-      :count="deletionState.facts?.count ?? 0"
+      :kicker="$t('assets.delete.kicker', { n: DELETE_STEPS, total: DELETE_STEPS })"
+      :title="$t('assets.delete.scheduledTitle', { date: pendingDate })"
+      :note="$t('assets.delete.scheduledNote', { n: deletionState.facts?.count ?? 0, date: pendingDate })"
+      :undo-label="$t('assets.delete.undo')"
+      undo-test="undo-assets-deletion"
       :busy="deletionState.isBusy"
       :problem="deletionState.problem"
+      data-test="assets-deletion-pending"
       @undo="cancelDeletion"
     />
     <section class="card flex flex-col gap-3 rounded-3xl p-[22px] md:p-6" data-test="assets-account">

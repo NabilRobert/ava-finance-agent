@@ -15,7 +15,7 @@ export default {
       sensitive_number: 'Nama itu mirip nomor rekening atau kartu. Pakai nama lain, misalnya “Saham”.',
       unknown_colour: 'Warna itu tidak ada di pilihan Yosan.',
       unknown_icon: 'Ikon itu tidak ada di pilihan Yosan.',
-      too_many_kinds: 'Jenis asetmu sudah mencapai batas.',
+      too_many: 'Jenis asetmu sudah mencapai batas.',
       move_to_not_fitting: 'Asetnya tidak bisa dipindah ke sana. Pilih jenis lain di sisi yang sama.',
       kind_not_for_side: 'Jenis itu untuk sisi yang lain. Pilih jenis untuk sisi ini.',
       unknown_kind: 'Jenis itu sudah tidak ada. Pilih jenis lain.',

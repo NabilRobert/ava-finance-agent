@@ -99,6 +99,16 @@ async def test_a_fixed_kinds_name_is_not_made(talk: Conversation) -> None:
     assert await _kind_names(talk) == []
 
 
+async def test_a_full_list_of_kinds_says_so(
+    talk: Conversation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("ava.custom_holding_kinds.MAX_CUSTOM_KINDS", 1)  # Yosan runs in-process
+    await _new_kind_for(talk, "tabungan 5jt", "saham")
+    await _new_kind_for(talk, "tabungan bni 2jt", "deposito")
+    assert talk.seen()[-1] == EN.too_many
+    assert await _kind_names(talk) == ["Saham"]
+
+
 async def test_a_kind_of_ones_own_on_a_draft_in_grams_asks_for_the_amount_again(
     talk: Conversation,
 ) -> None:

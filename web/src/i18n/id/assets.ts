@@ -47,6 +47,7 @@ export default {
       label: 'Kekayaan bersih tiap akhir bulan sejak {month}, dari {first} ke {now}',
     },
     count: '{n} aset',
+    netWorth: 'Kekayaan bersih {amount}',
     row: {
       meta: '{kind} · {amount}',
       typedMeta: '{kind} · Diketik {amount}',
@@ -81,7 +82,6 @@ export default {
     },
     form: {
       kicker: 'Aset baru',
-      title: 'Tambah aset',
       unitsHint: 'Satuan: {units}, atau gram untuk emas dan perak.',
       side: 'Sisi',
       kind: 'Jenis',
@@ -143,7 +143,6 @@ export default {
       error: 'Riwayat belum bisa dimuat.',
       errorNote: 'Yosan sedang tidak bisa dihubungi. Asetmu aman; coba lagi sebentar lagi.',
       kindIs: 'Jenis: {kind}',
-      save: 'Simpan perubahan',
     },
     amounts: {
       title: 'Riwayat jumlah',
@@ -175,7 +174,6 @@ export default {
       button: 'Baca & nyalakan',
     },
     more: {
-      note: 'Kekayaan bersih {amount}',
       switchedOn: 'Aset menyala',
       switchedOnNote: 'Kirim “{example}” ke bot, atau tambah di halaman Aset.',
     },
@@ -235,8 +233,6 @@ export default {
       next: 'Lanjut',
       warnTitle: 'Yakin menghapus asetmu?',
       goesLabel: 'Akan hilang',
-      net: 'Kekayaan bersih {amount}',
-      count: '{n} aset',
       months: 'riwayat {n} bulan',
       warnNote: 'Kalau ragu, simpan saja: asetmu disembunyikan dan kembali saat Aset dinyalakan lagi.',
       deleteAnyway: 'Tetap hapus',

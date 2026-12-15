@@ -105,7 +105,8 @@ async def test_a_delete_moves_the_entries_where_asked(databases: Databases) -> N
         moved = await client.delete(
             url, params={"user_id": str(user_id), "move_to": "Makan"}, headers=headers()
         )
-    assert (to_income.status_code, to_itself.status_code) == (422, 422)
+    refused = {(each.status_code, each.json()["detail"]) for each in (to_income, to_itself)}
+    assert refused == {(422, "move_to_not_fitting")}
     assert moved.json() == {"status": "deleted", "moved": 1}
     assert await _saved_categories(databases, user_id) == ["Makan"]
 

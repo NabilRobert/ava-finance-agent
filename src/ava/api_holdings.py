@@ -31,7 +31,6 @@ from ava.api_shared import (
 from ava.custom_holding_kinds import kind_look_json, kind_rows
 from ava.gates import Admission, RefusedError
 from ava.holding_confirm import (
-    ChangeProblemError,
     ConfirmRequest,
     HoldingDraftChange,
     change_holding_draft,
@@ -48,7 +47,6 @@ from ava.worth_store import history_for, worth_for
 
 router = APIRouter()
 NOT_FOUND = 404
-UNPROCESSABLE = 422
 CONFLICT = 409
 PRICE_CREDIT = "goldprice.dev"  # its link must show wherever its prices do (D53)
 
@@ -89,10 +87,7 @@ async def change(
     if refusal is not None:
         return refusal
     change_only = HoldingDraftChange(**body.model_dump(exclude={"user_id"}))
-    try:
-        shown = await change_holding_draft(state.engine, body.user_id, draft_id, change_only)
-    except ChangeProblemError as problem:
-        raise HTTPException(status_code=UNPROCESSABLE, detail=problem.reason) from None
+    shown = await change_holding_draft(state.engine, body.user_id, draft_id, change_only)
     if shown is None:
         raise HTTPException(status_code=NOT_FOUND, detail="no such holding draft of this person's")
     return shown

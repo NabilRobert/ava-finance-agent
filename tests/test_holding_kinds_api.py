@@ -42,7 +42,7 @@ async def test_a_name_is_taken_whatever_its_case(databases: Databases) -> None:
         user_id = await person_with_assets(databases, client)
         await add_kind(client, user_id)
         again = await add_kind(client, user_id, name="SAHAM indonesia", side="owed")
-    assert (again.status_code, again.json()["detail"]) == (422, "name_taken")
+    assert (again.status_code, again.json()["detail"]) == (409, "name_taken")
 
 
 async def test_a_fixed_kinds_name_in_any_language_or_on_the_web_is_refused(
@@ -54,7 +54,7 @@ async def test_a_fixed_kinds_name_in_any_language_or_on_the_web_is_refused(
             await add_kind(client, user_id, name=name) for name in ("emas", "GOLD", "現金", "tunai")
         ]
     assert {(each.status_code, each.json()["detail"]) for each in refused} == {
-        (422, "name_is_fixed")
+        (409, "name_is_fixed")
     }
 
 
@@ -80,7 +80,7 @@ async def test_the_twenty_first_kind_is_refused(databases: Databases) -> None:
         for number in range(MAX_CUSTOM_KINDS):
             assert (await add_kind(client, user_id, name=f"saham {number}")).status_code == 201
         one_more = await add_kind(client, user_id, name="satu lagi")
-    assert (one_more.status_code, one_more.json()["detail"]) == (409, "too_many_kinds")
+    assert (one_more.status_code, one_more.json()["detail"]) == (409, "too_many")
 
 
 async def test_a_change_is_capitalised_keeps_the_side_and_the_rule_on_taken_names(
@@ -102,7 +102,7 @@ async def test_a_change_is_capitalised_keeps_the_side_and_the_rule_on_taken_name
         "landmark",
         "teal",
     )
-    assert (clash.status_code, clash.json()["detail"]) == (422, "name_taken")
+    assert (clash.status_code, clash.json()["detail"]) == (409, "name_taken")
 
 
 async def test_kinds_need_assets_switched_on(databases: Databases) -> None:

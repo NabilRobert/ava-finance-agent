@@ -1,12 +1,15 @@
 // The Assets page and its sheets (boards Aset, AsetEmpty, AsetAddError, AsetDrawerEdit,
 // AsetOptIn, AsetDelete3, MoreAsetOff, MoreAsetOn): the empty page's way to start, the totals
 // and shares, the Add form's checks and Yosan's refusals, fixing a typo in a row, switching
-// on under the notice shown, the typed word before a delete, and More while off or on.
+// on under the notice shown, the typed word before a delete, a pending deletion and its undo,
+// and More while off or on.
 import { RouterLinkStub, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import { assetsState, type DeletionFacts, type HoldingDetail, type Worth } from '@/lib/assets'
 import { session } from '@/lib/session'
+import { deletionState } from '@/lib/holdingDeletion'
+import AssetsAccountSection from '@/components/assets/AssetsAccountSection.vue'
 import AssetsDeleteSheet from '@/components/assets/AssetsDeleteSheet.vue'
 import AssetsOptIn from '@/components/assets/AssetsOptIn.vue'
 import AssetsPage from '@/pages/AssetsPage.vue'
@@ -196,6 +199,35 @@ describe('the typed word before a delete', () => {
     await sheet.get('[data-test=delete-word]').setValue('delete')
     await sheet.get('[data-test=delete-confirm]').trigger('click')
     expect(sheet.emitted('confirm')).toHaveLength(1)
+  })
+})
+
+describe('a pending deletion of the holdings', () => {
+  const PENDING: DeletionFacts = {
+    count: 4,
+    since: '2026-03-15',
+    delete_after: '2026-12-17T05:00:00Z',
+    would_delete_on: '2026-12-17',
+  }
+
+  afterEach(() => {
+    deletionState.facts = null
+    deletionState.isJustUndone = false
+  })
+
+  it('says the day they go and undoes it on Account', async () => {
+    answering({ '/api/assets/deletion': { ...PENDING, delete_after: null } })
+    const undo = vi.spyOn(api, 'deleteJson').mockResolvedValue({ cancelled: true })
+    assetsState.choice = OFF as typeof assetsState.choice
+    deletionState.facts = PENDING
+    const section = mount(AssetsAccountSection, { global: STUBS })
+    const card = section.get('[data-test=assets-deletion-pending]')
+    expect(card.text()).toContain('Holdings deleted on 17 Dec 2026')
+    expect(card.text()).toContain('Delete holdings · step 4 of 4')
+    await section.get('[data-test=undo-assets-deletion]').trigger('click')
+    await flushPromises()
+    expect(undo).toHaveBeenCalledWith('/api/assets/deletion')
+    expect(section.find('[data-test=assets-deletion-pending]').exists()).toBe(false)
   })
 })
 

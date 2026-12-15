@@ -45,8 +45,15 @@ async def test_a_name_is_taken_whatever_its_case_and_built_ins_are_kept(
         await add(client, user_id)
         again = await add(client, user_id, name="KOPI susu")
         built_in = await add(client, user_id, name="makan")
-    assert (again.status_code, again.json()["status"]) == (409, "name_taken")
-    assert (built_in.status_code, built_in.json()["status"]) == (409, "built_in_name")
+    assert (again.status_code, again.json()["detail"]) == (409, "name_taken")
+    assert (built_in.status_code, built_in.json()["detail"]) == (409, "name_is_fixed")
+
+
+async def test_a_name_with_a_card_number_is_refused(databases: Databases) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        refused = await add(client, user_id, name="kartu 4111111111111111")
+    assert (refused.status_code, refused.json()["detail"]) == (422, "sensitive_number")
 
 
 async def test_a_look_outside_the_set_is_refused(databases: Databases) -> None:
@@ -54,7 +61,8 @@ async def test_a_look_outside_the_set_is_refused(databases: Databases) -> None:
     async with ava_client(databases.app) as client:
         colour = await add(client, user_id, colour="#ff0000")
         icon = await add(client, user_id, icon="skull")
-    assert (colour.status_code, icon.status_code) == (422, 422)
+    assert (colour.status_code, colour.json()["detail"]) == (422, "unknown_colour")
+    assert (icon.status_code, icon.json()["detail"]) == (422, "unknown_icon")
 
 
 async def test_the_twenty_first_category_is_refused(databases: Databases) -> None:
@@ -63,7 +71,7 @@ async def test_the_twenty_first_category_is_refused(databases: Databases) -> Non
         for number in range(MAX_CUSTOM_CATEGORIES):
             assert (await add(client, user_id, name=f"tabungan {number}")).status_code == 200
         one_more = await add(client, user_id, name="satu lagi")
-    assert (one_more.status_code, one_more.json()["status"]) == (409, "too_many_categories")
+    assert (one_more.status_code, one_more.json()["detail"]) == (409, "too_many")
 
 
 async def test_a_rename_is_capitalised_and_keeps_the_rule_on_taken_names(
@@ -81,7 +89,7 @@ async def test_a_rename_is_capitalised_and_keeps_the_rule_on_taken_names(
             url, json={"user_id": str(user_id), "name": "TEH"}, headers=headers()
         )
     assert renamed.json()["category"]["name"] == "Ngopi"
-    assert (clash.status_code, clash.json()["status"]) == (409, "name_taken")
+    assert (clash.status_code, clash.json()["detail"]) == (409, "name_taken")
 
 
 async def test_one_person_s_categories_never_reach_another(databases: Databases) -> None:

@@ -55,6 +55,7 @@ from ava.api_holdings import router as holdings_router
 from ava.api_people import admin_router
 from ava.api_people import router as people_router
 from ava.api_people_list import router as people_list_router
+from ava.api_problems import answer_problems
 from ava.api_receipts import router as receipts_router
 from ava.api_saved_entries import router as saved_entries_router
 from ava.api_setup import router as setup_router
@@ -292,4 +293,5 @@ def create_app(
     for each in ROUTERS:
         app.include_router(each, dependencies=[Depends(caller_only)])
     app.include_router(health_router)
+    answer_problems(app)
     return app

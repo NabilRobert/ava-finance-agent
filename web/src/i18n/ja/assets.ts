@@ -47,6 +47,7 @@ export default {
       label: '{month}以降の各月末の純資産、{first}から{now}まで',
     },
     count: '{n}件',
+    netWorth: '純資産 {amount}',
     row: {
       meta: '{kind} · {amount}',
       typedMeta: '{kind} · 入力値 {amount}',
@@ -81,7 +82,6 @@ export default {
     },
     form: {
       kicker: '新しい資産',
-      title: '資産を追加',
       unitsHint: '単位：{units}、金と銀はグラム。',
       side: '区分',
       kind: '種類',
@@ -142,7 +142,6 @@ export default {
       error: '履歴を読み込めませんでした。',
       errorNote: '今は Yosan に接続できません。資産は無事です。少ししてからもう一度お試しください。',
       kindIs: '種類：{kind}',
-      save: '変更を保存',
     },
     amounts: {
       title: '数量の履歴',
@@ -174,7 +173,6 @@ export default {
       button: '読んでオンにする',
     },
     more: {
-      note: '純資産 {amount}',
       switchedOn: '資産をオンにしました',
       switchedOnNote: 'ボットに「{example}」と送るか、資産ページで追加してください。',
     },
@@ -233,8 +231,6 @@ export default {
       next: '続ける',
       warnTitle: '資産を削除しますか？',
       goesLabel: '消えるもの',
-      net: '純資産 {amount}',
-      count: '{n}件',
       months: '{n}か月分の履歴',
       warnNote: '迷ったら残しておきましょう。資産は非表示になり、またオンにすると戻ります。',
       deleteAnyway: '削除する',

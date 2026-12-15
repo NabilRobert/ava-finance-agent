@@ -6,7 +6,7 @@
 // Changes to the amounts keep it open and tell the page to reload its totals; saving the
 // fields or closing the holding hands the page a confirmation and closes it. Its kind may be
 // one of the person's own (D61), named as they named it.
-import { Archive, Check, X } from 'lucide-vue-next'
+import { Archive, Check } from 'lucide-vue-next'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -20,6 +20,7 @@ import {
   type WorthLine,
 } from '@/lib/assets'
 import { assetKindList } from '@/lib/assetKindList'
+import { useBusyAction } from '@/lib/busyAction'
 import { customKinds, kindName } from '@/lib/customKinds'
 import { changeFormOf, checkChange, errorWords, problemOf, type ChangeForm, type FieldErrors } from '@/lib/holdingForm'
 import type { Currency } from '@/lib/money'
@@ -29,6 +30,7 @@ import CloseHoldingPanel from './CloseHoldingPanel.vue'
 import HoldingEditFields from './HoldingEditFields.vue'
 import HoldingValue from './HoldingValue.vue'
 import BusyLabel from '@/components/BusyLabel.vue'
+import DrawerHead from '@/components/DrawerHead.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingBlock from '@/components/LoadingBlock.vue'
 import OverlayPanel from '@/components/OverlayPanel.vue'
@@ -43,8 +45,7 @@ const detail = ref<HoldingDetail | null>(null)
 const form = ref<ChangeForm | null>(null)
 const hasFailed = ref(false)
 const errors = ref<FieldErrors>({})
-const problem = ref('')
-const isBusy = ref(false)
+const { isBusy, problem, run: runBusy } = useBusyAction((error) => problemOf(error).message)
 const isClosing = ref(false)
 const id = props.line.holding_id
 const kindList = assetKindList(t)
@@ -65,17 +66,11 @@ async function load(): Promise<void> {
 }
 
 async function run(work: () => Promise<HoldingDetail>, after: (next: HoldingDetail) => void): Promise<void> {
-  isBusy.value = true
-  problem.value = ''
-  try {
+  await runBusy(async () => {
     const next = await work()
     show(next)
     after(next)
-  } catch (error) {
-    problem.value = problemOf(error).message
-  } finally {
-    isBusy.value = false
-  }
+  })
 }
 
 const amountsChanged = (): void => emit('changed')
@@ -105,36 +100,25 @@ onMounted(load)
 <template>
   <OverlayPanel :label="line.name" top="top-[40px]" width="md:w-[480px]" @close="emit('close')">
     <div class="relative flex min-h-full flex-col gap-4 px-5 pt-[22px] pb-6 md:p-7">
-      <span class="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-sm bg-(--other) md:hidden" />
-      <div class="flex items-start gap-3">
-        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span class="kicker text-plum-ink!">{{
-            $t('assets.drawer.kicker', { kind: kindName(detail ?? line, customKinds.list, t) })
-          }}</span>
-          <h2 class="m-0 truncate text-2xl leading-tight">{{ detail?.name ?? line.name }}</h2>
-          <p
-            v-if="detail?.description"
-            class="m-0 text-sm break-words whitespace-pre-line"
-            data-test="holding-description-text"
-          >
-            {{ detail.description }}
-          </p>
-          <span v-if="detail" class="text-[13px] text-muted" data-test="holding-times">{{
-            $t('assets.drawer.times', {
-              added: dayWithYear(detail.added_on, locale),
-              changed: shortDate(detail.changed_on, locale),
-            })
-          }}</span>
-        </div>
-        <button
-          type="button"
-          class="grid size-11 shrink-0 place-items-center rounded-full bg-sunk text-ink"
-          :aria-label="$t('edit.close')"
-          @click="emit('close')"
+      <DrawerHead
+        :kicker="$t('assets.drawer.kicker', { kind: kindName(detail ?? line, customKinds.list, t) })"
+        :title="detail?.name ?? line.name"
+        @close="emit('close')"
+      >
+        <p
+          v-if="detail?.description"
+          class="m-0 text-sm break-words whitespace-pre-line"
+          data-test="holding-description-text"
         >
-          <X class="size-5" aria-hidden="true" />
-        </button>
-      </div>
+          {{ detail.description }}
+        </p>
+        <span v-if="detail" class="text-[13px] text-muted" data-test="holding-times">{{
+          $t('assets.drawer.times', {
+            added: dayWithYear(detail.added_on, locale),
+            changed: shortDate(detail.changed_on, locale),
+          })
+        }}</span>
+      </DrawerHead>
       <template v-if="detail && form">
         <HoldingValue :detail="detail" :currency="home" />
         <HoldingEditFields
@@ -168,7 +152,7 @@ onMounted(load)
         <div v-else class="mt-auto flex flex-col gap-2.5">
           <button type="button" class="btn btn-primary" :disabled="isBusy" data-test="save-holding" @click="save">
             <Check class="size-[17px]" aria-hidden="true" />
-            <BusyLabel :busy="isBusy" :label="$t('assets.drawer.save')" :busy-label="$t('loading.saving')" />
+            <BusyLabel :busy="isBusy" :label="$t('edit.save')" :busy-label="$t('loading.saving')" />
           </button>
           <div class="mt-1 flex items-center justify-between">
             <button

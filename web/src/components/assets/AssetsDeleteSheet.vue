@@ -3,7 +3,7 @@
 // the explanation in their own numbers (DeleteStepExplain); a warning with what goes and
 // "Simpan asetku" as the safe default, delete in the danger colour; then typing the word in
 // their language (HAPUS, DELETE or 削除) before delete can be pressed. The progress shows
-// over each step; step 4, the date and the undo, is Account's card (AssetsDeletionPending).
+// over each step; step 4, the date and the undo, is Account's card (PendingDeletionCard).
 import { Archive, Trash2 } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -33,8 +33,8 @@ const deleteOn = computed(() => dayWithYear(props.facts.would_delete_on, locale.
 // "Kekayaan bersih Rp378.283.379 · 12 aset · riwayat 10 bulan"
 const summary = computed(() => {
   const { count, since } = props.facts
-  const parts = props.net === null ? [] : [t('assets.delete.net', { amount: formatMoney(props.net, props.currency) })]
-  parts.push(t('assets.delete.count', { n: count }, count))
+  const parts = props.net === null ? [] : [t('assets.netWorth', { amount: formatMoney(props.net, props.currency) })]
+  parts.push(t('assets.count', { n: count }, count))
   if (since) {
     const months = monthsOfHistory(since, localIsoDate())
     parts.push(t('assets.delete.months', { n: months }, months))

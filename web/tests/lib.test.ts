@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { useBusyAction } from '@/lib/busyAction'
 import { monthsFrom, seriesFor } from '@/lib/chart'
 import { withoutCitations } from '@/lib/citations'
 import { clockTime, entryTime, entryWhen, numericDate, shortDate } from '@/lib/month'
@@ -93,5 +94,25 @@ describe('when an entry was saved', () => {
     expect(entryWhen({ occurred_on: sixDecember, saved_at: savedThatDay }, 'id', 'numeric')).toBe(
       `06/12/26, ${clockTime(savedThatDay, 'id')}`,
     )
+  })
+})
+
+describe('an action behind a button', () => {
+  it('is busy only while its work runs', async () => {
+    const action = useBusyAction()
+    let finish = (): void => undefined
+    const running = action.run(() => new Promise<void>((resolve) => (finish = resolve)))
+    expect(action.isBusy.value).toBe(true)
+    finish()
+    expect(await running).toBe(true)
+    expect(action.isBusy.value).toBe(false)
+  })
+
+  it('says why it failed in the given words, until the next try', async () => {
+    const action = useBusyAction(() => 'That name is taken.')
+    expect(await action.run(() => Promise.reject(new Error('409')))).toBe(false)
+    expect(action.problem.value).toBe('That name is taken.')
+    await action.run(() => Promise.resolve())
+    expect(action.problem.value).toBe('')
   })
 })

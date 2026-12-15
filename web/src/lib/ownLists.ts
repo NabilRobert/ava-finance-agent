@@ -38,9 +38,9 @@ export interface MoveChoices {
 
 export interface OwnListAdapter {
   // Where the list's own words are: <messages>.title, none, namePlaceholder, moveTo, new
-  // and problems.<reason>. The words both lists share stay under categories.*.
+  // and problems.<reason>, one for each of OWN_LIST_PROBLEMS. The words both lists share
+  // stay under categories.*.
   messages: string
-  problems: readonly string[] // the refusals said in the list's words
   items: () => OwnItem[]
   colours: () => string[]
   icons: () => { name: string; icon: Component }[]
@@ -55,11 +55,23 @@ export interface OwnListAdapter {
   remove: (id: string, moveTo: string) => Promise<number>
 }
 
-// A refusal in the list's own words when it is one of its known ones, else the usual message.
-// Categories answer {"status": reason}; holdings' routes answer {"detail": reason}.
+// What Yosan answers, as {"detail": reason}, when it won't keep a change to either list
+// (src/ava/api_problems.py): the same reasons for categories and asset kinds.
+export const OWN_LIST_PROBLEMS: readonly string[] = [
+  'bad_name',
+  'name_taken',
+  'name_is_fixed',
+  'sensitive_number',
+  'unknown_colour',
+  'unknown_icon',
+  'too_many',
+  'move_to_not_fitting',
+]
+
+// A refusal in the list's own words when it is one of the known ones, else the usual message.
 export function refusalWords(error: unknown, list: OwnListAdapter, t: Translate): string {
-  const reason = error instanceof ApiError ? String(error.body.status ?? error.reason) : ''
-  return list.problems.includes(reason) ? t(`${list.messages}.problems.${reason}`) : failureMessage(error)
+  const reason = error instanceof ApiError ? error.reason : ''
+  return OWN_LIST_PROBLEMS.includes(reason) ? t(`${list.messages}.problems.${reason}`) : failureMessage(error)
 }
 
 const asDirection = (side: string): Entry['direction'] => (side === 'income' ? 'income' : 'spending')
@@ -78,7 +90,6 @@ function categoryItems(): OwnItem[] {
 export function categoryList(businessId: string | null, t: Translate): OwnListAdapter {
   return {
     messages: 'categories',
-    problems: ['name_taken', 'built_in_name', 'too_many_categories', 'bad_name'],
     items: categoryItems,
     colours: () => customCategories.colours,
     icons: () =>

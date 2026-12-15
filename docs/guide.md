@@ -1166,9 +1166,9 @@ flowchart LR
 1. **Making one.** `POST /v1/people/{id}/holdings/kinds` (`src/ava/api_holding_kinds.py:
    add`, behind the people gates and the assets switch) calls
    `src/ava/custom_holding_kinds.py: add_kind`. The name is tidied like a category's
-   (`category_names.py: tidy_name`) and refused when it's a fixed kind's in id, en, ja
-   or the web's labels (`holding_kind_names.py: TAKEN_KIND_NAMES`), another of theirs,
-   or holds a card number. The look comes from `COLOURS` and `KIND_ICONS`; left out, it
+   (`category_names.py: tidy_name`) and refused when it's a fixed kind's in id, en or ja
+   (`holding_kind_names.py: TAKEN_KIND_NAMES`; the bot and the web use the same words),
+   another of theirs, or holds a card number. The look comes from `COLOURS` and `KIND_ICONS`; left out, it
    is the next colour and the tag. `GET` lists the fixed kinds by side, theirs with a
    `holding_count`, and the choices.
 2. **A holding of one.** The Add form and the drawer send `custom_kind_id`
@@ -1354,17 +1354,24 @@ flowchart LR
 
 ## Where to change things
 
-- **Change the limit, colours or icons of people's own categories:** `MAX_CUSTOM_CATEGORIES`,
-  `COLOURS` and `ICONS` in `src/ava/custom_categories.py`; the web reads them from
+- **Change the limit, colours or icons of people's own categories:** `MAX_CUSTOM_CATEGORIES`
+  and `ICONS` in `src/ava/custom_categories.py`, and `COLOURS` (both own lists' colours) in
+  `src/ava/own_lists.py`, beside the name and look rules both lists share; the web reads them from
   `GET /api/categories`, and a new icon also needs its component in `CUSTOM_ICONS`
   (`web/src/lib/categories.ts`). Account's section is
   `web/src/components/categories/CategoryManager.vue`; a picker's quick add is
   `QuickAddCategory.vue`.
 - **Change the limit, colours or icons of people's own asset kinds:** `MAX_CUSTOM_KINDS`
-  and `KIND_ICONS` in `src/ava/custom_holding_kinds.py` (colours are the categories'
-  `COLOURS`); the web reads them from `GET /api/assets/kinds`. A new fixed kind's name in
-  any language goes in `src/ava/holding_kind_names.py`, so a custom kind can't take it.
+  and `KIND_ICONS` in `src/ava/custom_holding_kinds.py` (colours are `own_lists.COLOURS`);
+  the web reads them from `GET /api/assets/kinds`. A new fixed kind's name in
+  any language goes in `src/ava/holding_kind_names.py` and, word for word, in the web's
+  `assets.kinds` (`tests/test_holding_kind_names.py` checks), so a custom kind can't take it.
   What the bot says is `src/bot/kind_lines.py`.
+- **Add a reason an own list refuses a change:** raise `ChangeProblemError("<reason>")`
+  (`src/ava/change_problems.py`) in `custom_categories.py` or `custom_holding_kinds.py`, put
+  it in `CONFLICTS` in `src/ava/api_problems.py` if it clashes with what exists (a 409), add
+  it to `OWN_LIST_PROBLEMS` in `web/src/lib/ownLists.ts`, and give both `categories.problems`
+  and `assetKinds.problems` its words (`web/tests/messages.test.ts` checks).
 - **Teach the holding parser a word:** add it to the right list in
   `src/ava/parsing/holding_words.py`, add a labelled line to
   `src/ava/parsing/holdings_corpus/dev.jsonl`, and keep the holdout at 90% or more
@@ -1374,7 +1381,8 @@ flowchart LR
   in `src/ava/asset_units.py: unit_fits` (used by `holding_edits.py: check_fits` and the
   draft's `refit_unit`), and the day rules beside it
   (`check_added_today`, `check_day`). A new reason the web should show is a new
-  `ChangeProblemError("<reason>")`, answered as a 422.
+  `ChangeProblemError("<reason>")`, answered as a 422 for every route by
+  `src/ava/api_problems.py`.
 - **Add a route to the web's Assets page:** the Yosan route in
   `src/ava/api_holding_edits.py` (a change goes through `_edited`, a recorded save
   through `_saved`), then its passthrough in `src/web/routes_assets.py`.
