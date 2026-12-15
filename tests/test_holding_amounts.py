@@ -58,3 +58,23 @@ def test_a_foreign_amount_keeps_its_juta_or_ribu(message: str, cents: int) -> No
 )
 def test_grams_keep_every_digit_of_a_grouped_number(message: str, milligrams: int) -> None:
     assert _amount(message) == milligrams
+
+
+@pytest.mark.parametrize(
+    ("message", "amount"),
+    [
+        ("rumah 1,5 miliar", 1_500_000_000),
+        ("tabungan 2 miliar", 2_000_000_000),
+        ("aset rp 2.000.000.000", 2_000_000_000),
+        ("rumah 1500m", 1_500_000_000_000),
+        ("rumah 1,5m", 1_500_000_000),
+        ("aset tabungan ¥50.000.000", 50_000_000),
+    ],
+)
+def test_a_holding_is_not_held_to_an_entrys_cap(message: str, amount: int) -> None:
+    assert _amount(message) == amount
+
+
+@pytest.mark.parametrize("message", ["rumah 10.000.000.000 miliar", "rumah 10.000.000.000m"])
+def test_a_holding_past_the_columns_limit_is_asked_for(message: str) -> None:
+    assert _amount(message) is None

@@ -13,7 +13,8 @@ What it reads:
 - anything else: a typed value, read as entries are ("300jt"), in its marked currency or
   the person's home one. "1,5m" is 1.5 miliar for property, where nobody means juta.
   A number with a unit or mark beats a bare one: "mobil 2019 150jt" is worth 150jt, and
-  an area ("300 m2") is never money.
+  an area ("300 m2") is never money. A holding may pass an entry's Rp1 miliar, up to its
+  column's limit: "rumah 1,5 miliar".
 A missing amount or kind is left None: the draft asks for it (amount) or the person picks
 it from buttons (kind).
 
@@ -36,6 +37,7 @@ from ava.parsing.amount import (
     UNIT_MULTIPLIERS,
     AmbiguityReason,
     Ambiguous,
+    AmountCaps,
     FoundAmount,
     clean_text,
     find_amounts,
@@ -58,6 +60,8 @@ ASK_KIND: Literal["ask_kind"] = "ask_kind"
 MILLIGRAMS_PER_KILOGRAM = 1_000_000
 JUTA_TO_MILIAR = 1000
 MAX_NAME_CHARS = 200  # the holdings.name column
+# A house is worth miliar: a holding is held to its column, not to an entry's Rp1 miliar.
+HOLDING_CAPS = AmountCaps(rupiah=BIGINT_MAX, yen=BIGINT_MAX)
 _GRAMS = re.compile(r"(\d+(?:[.,]\d+)*)\s*(kg|kilo|gram|gr|g|グラム)(?![a-z])")
 # A foreign amount and its Indonesian shorthand, if any: "2 juta dolar", "dolar 1,5jt".
 _SHORTHAND = "|".join(sorted(UNIT_MULTIPLIERS, key=len, reverse=True))
@@ -211,7 +215,7 @@ def _money_amount(found: list[FoundAmount]) -> FoundAmount:
 
 
 def _typed_amount(cleaned: str, home: str, kind: HoldingKind | None) -> tuple[str, int | None]:
-    found = find_amounts(_AREA.sub(" ", cleaned))
+    found = find_amounts(_AREA.sub(" ", cleaned), HOLDING_CAPS)
     if not found:
         return home, None
     money = _money_amount(found)
@@ -219,7 +223,7 @@ def _typed_amount(cleaned: str, home: str, kind: HoldingKind | None) -> tuple[st
     if isinstance(money.value, int):
         return unit, money.value
     if _is_miliar(money.value, kind):
-        return unit, money.value.candidates[0] * JUTA_TO_MILIAR
+        return unit, _storable(money.value.candidates[0] * JUTA_TO_MILIAR)
     return unit, None
 
 
