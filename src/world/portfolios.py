@@ -182,9 +182,11 @@ async def seed_portfolios(engine: AsyncEngine, portfolios: list[Portfolio]) -> N
             switched_on = insert(feature_choices).values(**choice).on_conflict_do_nothing()
             await connection.execute(switched_on)
             holding_rows, amount_rows = _rows(portfolio, now)
-            kind_rows = _kind_rows(portfolio, now)
-            await connection.execute(
-                insert(custom_holding_kinds).on_conflict_do_nothing(), kind_rows
-            )
-            await connection.execute(insert(holdings).on_conflict_do_nothing(), holding_rows)
-            await connection.execute(insert(holding_amounts).on_conflict_do_nothing(), amount_rows)
+            for table, rows in (
+                (custom_holding_kinds, _kind_rows(portfolio, now)),
+                (holdings, holding_rows),
+                (holding_amounts, amount_rows),
+            ):
+                # No rows would run as INSERT ... DEFAULT VALUES, which row security refuses.
+                if rows:
+                    await connection.execute(insert(table).on_conflict_do_nothing(), rows)
