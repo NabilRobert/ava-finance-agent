@@ -11,6 +11,7 @@ import pytest
 from ava.content.asset_tables import holding_amounts, holdings
 from ava.content.tables import ledger_entries
 from bot.asset_lines import EN as ASSETS_EN
+from bot.lines_id import ID
 from tests.bot_conversation import Conversation, talk_to_bot
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
@@ -67,6 +68,16 @@ async def test_buying_gold_asks_spending_or_holding_and_spending_makes_an_entry(
     await talk.person.tap(next(data for data in last_buttons(talk.session) if data.endswith(":0")))
     await talk.person.tap(_button(talk, "save:"))  # the entry's own ✅
     assert (await talk.count(ledger_entries), await talk.count(holdings)) == (1, 0)
+
+
+async def test_spending_tapped_on_spend_or_hold_answers_in_the_persons_language(
+    talk: Conversation,
+) -> None:
+    talk.person.user = talk.person.user.model_copy(update={"language_code": "id"})
+    await _switch_on(talk)
+    await talk.person.say("beli emas 2jt")
+    await talk.person.tap(_button(talk, "soh:"))  # 💸 spending
+    assert ID.save_question in talk.seen()[-1], talk.seen()[-1]
 
 
 async def test_with_assets_off_a_holding_word_is_an_entry_or_a_question_as_before(

@@ -153,14 +153,15 @@ async def on_spend_or_hold(
         await tapped.shown.edit_text(asset_lines_for(callback.from_user).gone)
         return
     await tapped.shown.delete()
+    # The question is the bot's own message, so its sender is the bot: the replies read the
+    # language from the sender, and must find the person who tapped.
+    asked = tapped.shown.model_copy(update={"from_user": callback.from_user})
     if callback_data.is_holding:  # "aset" first: always a holding (D55)
         await _reply(
-            tapped.shown,
-            context,
-            await Holdings(context.client).draft(tapped.user_id, f"aset {text}"),
+            asked, context, await Holdings(context.client).draft(tapped.user_id, f"aset {text}")
         )
     else:
-        await entry_from_text(tapped.shown, context, tapped.user_id, text)
+        await entry_from_text(asked, context, tapped.user_id, text)
 
 
 async def _edit_card(tapped: Tapped, draft: dict[str, Any], lines: AssetLines) -> None:
