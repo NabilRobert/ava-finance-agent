@@ -88,6 +88,7 @@ from ava.models import build_ask_services
 from ava.request_fields import QuestionFields
 from ava.settings import AvaSettings
 from ava.setup import setup_state
+from ava.sheet.queue import queue_running
 from ava.sheet.services import sheet_services
 from ava.telemetry import FASTAPI_OWN_TELEMETRY_OFF, database_check, heartbeat, instrument_app
 from ava.upload_limit import refuse_oversized_uploads
@@ -270,10 +271,13 @@ def create_app(
         settings.require(settings.app_database_url, "AVA_APP_DATABASE_URL")
     )
 
+    sheet = sheet_services(settings)
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
-        # A heartbeat span every 15 minutes while Ava's database answers (ava/telemetry.py).
-        async with heartbeat(database_check(database)):
+        # A heartbeat span every 15 minutes while Ava's database answers (ava/telemetry.py),
+        # and the Google Sheet's write queue when a key is set (D62).
+        async with heartbeat(database_check(database)), queue_running(database, sheet):
             yield
         await finish_judging()  # judgements still running need the database (D33)
         if own_engine:
@@ -289,7 +293,7 @@ def create_app(
         services,
         settings.admin_key,
         Operator(settings.operator_name, settings.operator_contact),
-        sheet_services(settings),
+        sheet,
     )
     app.middleware("http")(refuse_oversized_uploads("/v1/attachments"))
     # Every router behind the caller's key, so a new route fails closed; /health alone is

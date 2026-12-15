@@ -9,12 +9,14 @@ and the price refresh's spread that fills it.
   in, so the tests run a minute of pacing instantly.
 """
 
+import asyncio
 import logging
 import uuid
 from collections import deque
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable
+from contextlib import asynccontextmanager, suppress
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func, select
@@ -23,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.content.sheet_tables import sheet_updates
 from ava.sheet.due import make_due
 from ava.sheet.google import SheetsClient, SheetsError, SheetsErrorKind, Spreadsheet, Tab
+from ava.sheet.render import render_update
 from ava.sheet.services import SheetServices
 from ava.sheet.update import Render, postpone, update_sheet
 
@@ -171,6 +174,29 @@ async def run_sheet_queue(
             # The connection goes back to the pool, which wouldn't release a session lock.
             await lock_connection.scalar(select(func.pg_advisory_unlock(QUEUE_LOCK_KEY)))
             await lock_connection.commit()
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+@asynccontextmanager
+async def queue_running(
+    engine: AsyncEngine, services: SheetServices | None
+) -> AsyncGenerator[None]:
+    """The loop for as long as Yosan's API runs (src/ava/api.py); none without a Google key."""
+    if services is None:
+        yield
+        return
+    loop = asyncio.create_task(
+        run_sheet_queue(engine, services, render_update, _now, asyncio.sleep)
+    )
+    try:
+        yield
+    finally:
+        loop.cancel()
+        with suppress(asyncio.CancelledError):
+            await loop
 
 
 async def queue_refresh(connection: AsyncConnection, now: datetime) -> int:

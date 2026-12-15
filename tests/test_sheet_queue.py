@@ -23,6 +23,7 @@ from ava.sheet.queue import (
     QUEUE_LOCK_KEY,
     drain_due,
     queue_refresh,
+    queue_running,
     run_sheet_queue,
 )
 from tests.conftest import Databases
@@ -37,6 +38,7 @@ from tests.sheet_people import (
 )
 
 SAVES = 20
+SETTLE_TICKS = 50
 MORE_THAN_A_MINUTES_WORTH = 60
 LONGEST_SAVE_TO_SHEET = timedelta(minutes=2, seconds=30)
 RUN_FOR = timedelta(minutes=5)
@@ -175,3 +177,14 @@ async def test_a_refresh_queues_every_connected_sheet_40_a_minute(databases: Dat
         due = {row.user_id: row.due_at for row in found}
     assert not_connected not in due
     assert sorted(due.values()) == [now + index * SPREAD for index in range(len(people))]
+
+
+async def test_the_loop_stops_cleanly_with_the_api(databases: Databases) -> None:
+    sheets = FakeSheets()
+    async with queue_running(databases.app, services_for(sheets)):
+        for _ in range(SETTLE_TICKS):  # long enough for the loop to take its lock
+            await asyncio.sleep(0)
+    async with databases.app.connect() as connection:
+        is_free = await connection.scalar(select(func.pg_try_advisory_lock(QUEUE_LOCK_KEY)))
+        await connection.scalar(select(func.pg_advisory_unlock(QUEUE_LOCK_KEY)))
+    assert is_free is True
