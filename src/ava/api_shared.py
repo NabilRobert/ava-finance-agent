@@ -14,6 +14,7 @@ from ava.fields import MAX_IDEMPOTENCY_KEY_CHARS
 from ava.file_store import FileStore
 from ava.gates import Admission, RefusedError, check_people
 from ava.metadata.vocabulary import RefusalReason
+from ava.sheet.services import SheetServices
 
 # How each refusal reads over HTTP.
 REFUSAL_STATUS = {
@@ -58,6 +59,7 @@ class AvaState:
     services: AskServices
     admin_key: str | None = None  # None: the approval routes are off
     operator: Operator = field(default_factory=lambda: Operator(None, None))
+    sheet: SheetServices | None = None  # None: no Google key, so no sheet (D62)
 
 
 def state_of(request: Request) -> AvaState:

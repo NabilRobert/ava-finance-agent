@@ -87,6 +87,7 @@ from ava.models import build_ask_services
 from ava.request_fields import QuestionFields
 from ava.settings import AvaSettings
 from ava.setup import setup_state
+from ava.sheet.services import sheet_services
 from ava.telemetry import FASTAPI_OWN_TELEMETRY_OFF, database_check, heartbeat, instrument_app
 from ava.upload_limit import refuse_oversized_uploads
 
@@ -286,6 +287,7 @@ def create_app(
         services,
         settings.admin_key,
         Operator(settings.operator_name, settings.operator_contact),
+        sheet_services(settings),
     )
     app.middleware("http")(refuse_oversized_uploads("/v1/attachments"))
     # Every router behind the caller's key, so a new route fails closed; /health alone is
