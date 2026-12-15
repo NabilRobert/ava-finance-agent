@@ -1125,7 +1125,9 @@ flowchart LR
    (`src/ava/api_holding_edits.py: add`). It's a recorded `holding_confirm` request like
    ✅ (`src/ava/holding_saves.py: add_holding`): the draft's checks
    (`holding_confirm.py: check_change`), the unit fitting the kind
-   (`holding_edits.py: check_fits`), at most 100 open, and no back-dating: the first
+   (`holding_edits.py: check_fits`), at most 100 open (adds take turns per person,
+   `holding_confirm.py: insert_holding`, so a ✅ and the form at 99 can't both pass), and
+   no back-dating: the first
    amount is today's (AS13). An optional `description` (at most 500 characters,
    checked for card numbers like the name) is kept with the holding; Ask never sends it
    to the model. A repeated idempotency key saves once; the web passes the

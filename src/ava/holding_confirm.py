@@ -37,11 +37,14 @@ from ava.metadata.vocabulary import (
     RequestKind,
     StepKind,
 )
+from ava.own_lists import take_turn
 from ava.owner_scope import scope_to
 from ava.owners import owner_home_currency, owner_now
 from ava.parsing.identifiers import holding_text_is_sensitive
 from ava.recorded import Gate, recorded_request
 from ava.recording import Recorder
+
+HOLDINGS_TURN = "holdings"  # the take_turn key for adding a person's holdings (AS26)
 
 
 class HoldingDraftChange(BaseModel):
@@ -187,7 +190,9 @@ def _as_uuid(value: object | None) -> uuid.UUID | None:
 async def insert_holding(
     connection: AsyncConnection, merged: dict[str, Any], now: datetime
 ) -> uuid.UUID:
-    """A new holding, refused past 100 open ones (AS26); its first amount is the caller's."""
+    """A new holding, refused past 100 open ones (AS26); its first amount is the caller's.
+    Adds take turns per person, or a ✅ and the web's Add form at 99 would both count 99."""
+    await take_turn(connection, HOLDINGS_TURN, merged["user_id"])
     if await count_open(connection, merged["user_id"]) >= MAX_HOLDINGS:
         raise RefusedError(RefusalReason.TOO_MANY_HOLDINGS)
     holding_id = uuid.uuid4()
