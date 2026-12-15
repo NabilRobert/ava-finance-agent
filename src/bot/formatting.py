@@ -32,7 +32,7 @@ from bot.cjk_emphasis import use_cjk_friendly_emphasis
 from bot.figures import NAME_DAY_AMOUNT, figure_row, has_days, laid_out
 from bot.layout import short_day
 from bot.lines import Lines
-from bot.message_size import boxed_within_limit
+from bot.message_size import boxed_within_limit, fits
 
 # A citation marker still being written at the end of the text: "[", "[ent", "[entry:2f3a",
 # "[hold" or "[holding:9c1d" (A4).
@@ -254,7 +254,10 @@ def _joined(blocks: list[_Block], lines: Lines) -> Text:
     if not blocks:
         return Text()
     first = blocks[0]
-    if first.kind in ("item", "boxed"):
+    # A first paragraph too long for a message on its own (a long answer with no blank
+    # line) goes in the box with the rest, which is cut to fit; sent as it is, Telegram
+    # would refuse it and the answer would stop half-shown, with no 👍/👎.
+    if first.kind in ("item", "boxed") or not fits(first.content):
         return boxed_within_limit([], _box_lines(blocks), lines.answer_cut)
     if len(blocks) == 1:
         return first.content

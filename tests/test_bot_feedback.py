@@ -71,3 +71,17 @@ def test_a_long_answer_fits_one_message_so_its_thumbs_can_follow() -> None:
     answer = answer_text(f"You spent **Rp2.800.000** on coffee:\n\n{entries}", EN)
     text = str(sendable(answer)["text"])
     assert len(text.encode("utf-16-le")) // 2 <= MAX_MESSAGE_CHARS  # Telegram counts UTF-16
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "Kopi Rp35.000 di hari itu, lalu " * 200,  # one paragraph, no box at all
+        "Ringkasan:\n\n"
+        + "Kopi Rp35.000 di hari itu, lalu " * 200,  # one long paragraph after a heading
+        "感" * 5000,  # one paragraph in Japanese
+    ],
+)
+def test_an_answer_of_one_long_paragraph_fits_one_message(answer: str) -> None:
+    text = str(sendable(answer_text(answer, EN))["text"])
+    assert len(text.encode("utf-16-le")) // 2 <= MAX_MESSAGE_CHARS
