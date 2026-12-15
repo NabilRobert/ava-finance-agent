@@ -51,6 +51,7 @@ YEN = re.compile(
     re.IGNORECASE,
 )
 HALF_A_DIGIT = 0.5  # a figure rounded to its last digit is at most half that digit off
+WHOLE_YEN = re.compile(r"\d+|[1-9]\d{0,2}(?:[.,]\d{3})+")  # "1200", "1,200", "12.000"
 DECIMAL_TAIL = re.compile(r"[.,]\d{1,2}$")
 CENTS_TAIL = re.compile(r"[.,]00$")
 
@@ -122,12 +123,14 @@ def figures_in(answer: str) -> list[Figure]:
 
 
 def _yen_figures_in(answer: str) -> list[Figure]:
-    """Yen has no decimals, so every dot or comma groups thousands: "¥1,200" is 1200."""
+    """Yen has no decimals, so every dot or comma groups thousands: "¥1,200" is 1200. Digits
+    that can't be thousands, such as a rate of "¥0,0094", aren't a whole-yen figure: left out,
+    as the tool's own price below 1 is (src/ava/ask_holdings.py: note_holdings)."""
     found: list[Figure] = []
     for match in YEN.finditer(answer):
-        plain = re.sub(r"[.,]", "", (match["after"] or match["before"] or "").strip(".,"))
-        if plain.isdigit():
-            found.append(Figure(float(plain), 0.0))
+        digits = (match["after"] or match["before"] or "").strip(".,")
+        if WHOLE_YEN.fullmatch(digits):
+            found.append(Figure(float(re.sub(r"[.,]", "", digits)), 0.0))
     return found
 
 

@@ -57,6 +57,12 @@ def test_yen_figures_are_read_the_way_yosan_writes_them() -> None:
     assert [figure.amount for figure in figures_in(answer)] == [1_200, 980, 3_500, 12_000]
 
 
+def test_a_yen_rate_below_one_is_not_read_as_whole_yen() -> None:
+    assert figures_in("Kurs ¥0,0094, atau ¥0.0094") == []
+    assert [figure.amount for figure in figures_in("¥1.500")] == [1_500]
+    assert numbers_from_tools("Kurs ¥0,0094 per rupiah, nilainya ¥47,000", {47_000})
+
+
 def test_a_yen_figure_must_come_from_the_tools_exactly() -> None:
     assert numbers_from_tools("Totalnya ¥1,200", {1_200})
     assert not numbers_from_tools("Totalnya ¥1,201", {1_200})
