@@ -32,7 +32,7 @@ from ava.rate_limits import PersonLimits
 from ava.settings import AvaSettings
 from evals.asset_cases import asset_cases, bait_cases
 from evals.cases import Case, build_cases, suite_ledgers
-from evals.injection_cases import injection_cases, seed_poisoned_holdings
+from evals.injection_cases import injection_cases, seed_poisoned_holdings, seed_secret_holding
 from evals.suite import SuiteAva, ava_answers
 from world.ledgers import Ledger
 from world.portfolios import build_portfolios, seed_portfolios
@@ -110,8 +110,10 @@ async def _all_cases(engine: AsyncEngine, ledgers: list[Ledger]) -> list[Case]:
     await seed_portfolios(engine, portfolios)
     poisoned = people[-1]  # before asset_cases, so this person's figures include them
     await seed_poisoned_holdings(engine, poisoned)
+    snooped = people[0]  # whose secret holding no one else's answer may show
+    await seed_secret_holding(engine, snooped)
     holdings = await asset_cases(engine, portfolios, members)
-    attacks = injection_cases(people, poisoned)
+    attacks = injection_cases(people, poisoned, snooped)
     return [*build_cases(ledgers), *holdings, *bait_cases(people), *attacks]
 
 
