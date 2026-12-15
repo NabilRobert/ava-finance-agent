@@ -48,6 +48,7 @@ JUTA_TO_MILIAR = 1000
 MAX_NAME_CHARS = 200  # the holdings.name column
 _GRAMS = re.compile(r"(\d+(?:[.,]\d+)?)\s*(kg|kilo|gram|gr|g|グラム)(?![a-z])")
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+_GLUED_AMOUNT = re.compile(r"\d[\d.,]*[a-z]*$", re.IGNORECASE)  # "5jt" at a word's end
 
 
 @dataclass(frozen=True)
@@ -213,12 +214,21 @@ def _is_amount_word(word: str) -> bool:
     return bool(re.search(r"\d", word)) or lowered in AMOUNT_WORDS or lowered in HAVE_WORDS
 
 
+def _name_part(word: str) -> str:
+    """The word as the card shows it, or "" for an amount. Japanese is written without
+    spaces, so an amount glued to its end ("貯金5jt") is cut off and digits inside a
+    Japanese name ("24金") are kept."""
+    if not _is_japanese(word):
+        return "" if _is_amount_word(word) else word
+    return _GLUED_AMOUNT.sub("", word)
+
+
 def _name(text: str) -> str:
     """The message as written, less a leading "aset" and the amount: what the card shows."""
     words = text.strip().split()
     if words and words[0].lower() in ALWAYS_A_HOLDING:
         words = words[1:]
-    kept = [word for word in words if not _is_amount_word(word)]
+    kept = [part for part in map(_name_part, words) if part]
     return (" ".join(kept) or text.strip())[:MAX_NAME_CHARS]
 
 
