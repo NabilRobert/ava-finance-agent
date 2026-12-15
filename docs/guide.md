@@ -1143,7 +1143,8 @@ flowchart LR
    (`src/ava/api_holding_edits.py: add`). It's a recorded `holding_confirm` request like
    ✅ (`src/ava/holding_saves.py: add_holding`): the draft's checks
    (`holding_confirm.py: check_change`, which also refuses a kind of the other side,
-   `kind_not_for_side`: a loan is owed, the rest owned), the unit fitting the kind
+   `kind_not_for_side`: a loan is owed, the rest owned; checked when either is changed,
+   and again at a draft's ✅), the unit fitting the kind
    (`holding_edits.py: check_fits`), at most 100 open (adds take turns per person,
    `holding_confirm.py: insert_holding`, so a ✅ and the form at 99 can't both pass), and
    no back-dating: the first

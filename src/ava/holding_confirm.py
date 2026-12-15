@@ -94,9 +94,11 @@ def check_change(change: HoldingDraftChange, merged: dict[str, Any]) -> None:
     kind = merged.get("kind")
     if rate is not None and kind is not None and is_priced(HoldingKind(kind)):
         raise ChangeProblemError("rate_on_a_priced_holding")  # a fetched price already moves
+    kind_or_side_sent = change.kind is not None or change.side is not None
     side = merged.get("side")
-    if change.kind is not None and side is not None:
-        check_kind_side(change.kind, HoldingSide(side))  # only when set: old rows stay editable
+    if kind_or_side_sent and kind is not None and side is not None:
+        # Only when one is sent, so a holding saved before this check stays editable.
+        check_kind_side(HoldingKind(kind), HoldingSide(side))
 
 
 async def _locked_draft(
@@ -178,6 +180,8 @@ def _final(row: dict[str, Any]) -> dict[str, Any]:
         raise ChangeProblemError("needs_kind")
     if merged.get("amount_minor") is None:
         raise ChangeProblemError("needs_amount")
+    if merged.get("holding_id") is None:  # an update keeps its holding's side
+        check_kind_side(HoldingKind(merged["kind"]), HoldingSide(merged["side"]))
     return merged
 
 

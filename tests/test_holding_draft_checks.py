@@ -148,3 +148,29 @@ async def test_a_saved_holding_changed_to_the_other_sides_kind_is_refused(
             holding_path(user_id, holding_id), json={"kind": "loan"}, headers=headers()
         )
     assert (changed.status_code, changed.json().get("detail")) == (422, "kind_not_for_side")
+
+
+async def test_owed_picked_on_a_gold_draft_is_refused(databases: Databases) -> None:
+    """Gold saved as owed would count as a debt instead of something the person owns."""
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        drafted = await _draft(client, user_id, "emas 10 gram")
+        picked = await _change(client, user_id, drafted["draft_id"], side="owed")
+        await _confirm(client, user_id, drafted["draft_id"])
+    async with databases.owner.connect() as connection:
+        sides = (await connection.scalars(select(holdings.c.side))).all()
+    assert (picked.status_code, picked.json().get("detail")) == (422, "kind_not_for_side")
+    assert sides == ["owned"]
+
+
+async def test_a_draft_whose_side_no_longer_fits_its_kind_is_refused_at_confirm(
+    databases: Databases,
+) -> None:
+    """A draft changed before the side was checked is still refused when ✅ is tapped."""
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        drafted = await _draft(client, user_id, "emas 10 gram")
+        async with databases.owner.begin() as connection:
+            await connection.execute(update(holding_drafts).values(changes={"side": "owed"}))
+        confirmed = await _confirm(client, user_id, drafted["draft_id"])
+    assert confirmed.json() == {"status": "problem", "reason": "kind_not_for_side"}
