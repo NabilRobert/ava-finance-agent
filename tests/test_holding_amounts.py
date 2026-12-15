@@ -46,3 +46,15 @@ def test_an_area_in_square_metres_is_never_read_as_money(message: str, amount: i
 )
 def test_a_foreign_amount_keeps_its_juta_or_ribu(message: str, cents: int) -> None:
     assert _amount(message) == cents
+
+
+@pytest.mark.parametrize(
+    ("message", "milligrams"),
+    [
+        ("emas 1.234.567 gram", 1_234_567_000),
+        ("perak 1.234,5 gram", 1_234_500),
+        ("emas 1,5 gram", 1_500),
+    ],
+)
+def test_grams_keep_every_digit_of_a_grouped_number(message: str, milligrams: int) -> None:
+    assert _amount(message) == milligrams

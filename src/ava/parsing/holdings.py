@@ -58,7 +58,7 @@ ASK_KIND: Literal["ask_kind"] = "ask_kind"
 MILLIGRAMS_PER_KILOGRAM = 1_000_000
 JUTA_TO_MILIAR = 1000
 MAX_NAME_CHARS = 200  # the holdings.name column
-_GRAMS = re.compile(r"(\d+(?:[.,]\d+)?)\s*(kg|kilo|gram|gr|g|グラム)(?![a-z])")
+_GRAMS = re.compile(r"(\d+(?:[.,]\d+)*)\s*(kg|kilo|gram|gr|g|グラム)(?![a-z])")
 # A foreign amount and its Indonesian shorthand, if any: "2 juta dolar", "dolar 1,5jt".
 _SHORTHAND = "|".join(sorted(UNIT_MULTIPLIERS, key=len, reverse=True))
 _FOREIGN_AMOUNT = re.compile(rf"(\d+(?:[.,]\d+)*)(?:\s?({_SHORTHAND})(?![a-z]))?")
@@ -175,11 +175,21 @@ def _storable(amount: int) -> int | None:
     return amount if amount <= BIGINT_MAX else None
 
 
+def _gram_number(token: str) -> Decimal | None:
+    """One separator is a decimal point ("1,5 gram", and "1.500 gram" is 1.5 g too); more
+    group thousands, as in money ("1.234.567", "1.234,5")."""
+    if len(re.findall(r"[.,]", token)) <= 1:
+        return Decimal(token.replace(",", "."))
+    return _decimal(token)
+
+
 def _grams(cleaned: str) -> int | None:
     match = _GRAMS.search(cleaned)
     if match is None:
         return None
-    number = Decimal(match[1].replace(",", "."))
+    number = _gram_number(match[1])
+    if number is None:
+        return None
     per_unit = MILLIGRAMS_PER_KILOGRAM if match[2] in {"kg", "kilo"} else MILLIGRAMS_PER_GRAM
     return _storable(int(number * per_unit))
 
