@@ -52,3 +52,24 @@ async def test_after_plus_then_a_fixed_kind_the_next_message_is_not_a_kind(
     await talk.person.tap(_button(talk, "hsave:"))
     await talk.person.say(SPENDING)
     assert (await _kind_names(talk), await talk.count(entry_drafts)) == ([], 1)
+
+
+async def test_after_pencil_then_a_command_the_next_message_is_an_entry(
+    talk: Conversation,
+) -> None:
+    await talk.person.tap(_button(talk, "hdesc:"))  # ✏️, then not answered
+    await talk.person.say("/aset")
+    await talk.person.say(SPENDING)
+    assert await talk.count(entry_drafts) == 1
+
+
+async def test_after_pencil_then_an_entry_button_the_next_message_is_an_entry(
+    talk: Conversation,
+) -> None:
+    pencil = _button(talk, "hdesc:")
+    await talk.person.say("makan siang 50rb")  # a spending draft's card
+    save_spending = _button(talk, "save:")
+    await talk.person.tap(pencil)  # ✏️ on the holding card, then not answered
+    await talk.person.tap(save_spending)  # ✅ on the spending instead (its draft is used up)
+    await talk.person.say(SPENDING)
+    assert await talk.count(entry_drafts) == 1

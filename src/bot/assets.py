@@ -48,7 +48,6 @@ from bot.cell import sendable
 from bot.holding_deletion import holding_deletion_router, switch_off_buttons
 from bot.holding_deletion_lines import deletion_lines_for
 from bot.holding_description import DescribingHolding, on_describe, on_description
-from bot.holding_waits import EndHoldingWaitOnTap
 from bot.language import language_of
 from bot.own_kinds import (
     NamingKind,
@@ -228,7 +227,6 @@ def assets_router() -> Router:
     """A fresh router each time: aiogram attaches a router to one dispatcher only."""
     router = Router()
     approved = approved_router("approved assets")
-    approved.callback_query.middleware(EndHoldingWaitOnTap())
     approved.message(Command("aset"))(on_aset)
     approved.callback_query(SwitchAssets.filter())(on_switch)
     approved.callback_query(SpendOrHold.filter())(on_spend_or_hold)

@@ -18,6 +18,7 @@ from ava_client import AvaClient
 from bot import assets, buttons, handlers, replies
 from bot.daily_summary import run_daily_summaries
 from bot.holding_deletion import run_holding_reminders
+from bot.holding_waits import end_holding_waits_on_moving_on
 from bot.people import BotContext
 from bot.reply_limit import ReplyLimit
 from bot.settings import BotSettings
@@ -51,6 +52,7 @@ def build_dispatcher(context: BotContext) -> Dispatcher:
         buttons.buttons_router(), assets.assets_router(), handlers.messages_router()
     )
     dispatcher["context"] = context
+    end_holding_waits_on_moving_on(dispatcher)
     instrument_dispatcher(dispatcher)
     return dispatcher
 
