@@ -1262,7 +1262,8 @@ flowchart LR
 3. **The checks.** `POST .../sheet/check` runs `src/ava/sheet/connect.py: check_sheet`:
    the link (`link.py: sheet_id_from`, never fetched), at most 10 tries an hour, the two
    reads (the tabs, then the first tab's values), A1 before emptiness, then the first
-   write. Each failure is a `ConnectProblem`.
+   write. Each failure is a `ConnectProblem`. A person's checks take turns (an advisory
+   lock, `own_lists.py: take_turn`), so a double tap builds the tabs once.
 4. **Building.** `templates.py: copy_both` copies the theme's two tabs from its template
    (the logo comes with them), the empty tab is deleted, and the connection is saved with
    the sheet's id sealed (`sealing.py`). `due.py: make_due` makes it due at once.

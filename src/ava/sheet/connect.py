@@ -10,7 +10,8 @@ from the table's order, both so a failed check costs nothing it needn't:
 
 The code is checked before emptiness, so a sheet that isn't the person's tells them nothing
 about what's in it. A check costs at most two reads: the tabs, then the first tab's values.
-What's read is compared and dropped, never kept or logged (section 4).
+What's read is compared and dropped, never kept or logged (section 4). Checks take turns
+per person (`take_turn`), so two at once can't both pass the emptiness check and build twice.
 
 On success the theme's two template tabs are copied in, the original empty tab is deleted,
 and the person's `sheet_connections` row is written (or replaced: "Ganti sheet") with the
@@ -40,6 +41,7 @@ from ava.content.sheet_tables import (
     sheet_updates,
 )
 from ava.content.tables import users
+from ava.own_lists import take_turn
 from ava.sheet.due import make_due
 from ava.sheet.google import SheetsError, SheetsErrorKind, Tab
 from ava.sheet.link import (
@@ -58,6 +60,7 @@ from ava.sheet.templates import CopiedTabs, copy_both
 CHECKS_PER_HOUR: Final = 10  # each check costs two of the 60 reads a minute all sheets share
 FALLBACK_LANGUAGE = SheetLanguage.ID  # Indonesian, Yosan's first language, when none is known
 GOOGLE_DIDNT_ANSWER = (SheetsErrorKind.BUSY, SheetsErrorKind.UNAVAILABLE)
+CHECK_TURN = "sheet_check"
 
 
 class ConnectProblem(StrEnum):
@@ -119,6 +122,10 @@ async def check_sheet(
         return CheckResult(ConnectProblem.NOT_A_SHEETS_LINK)
     if not limit.admit(check.user_id):
         return CheckResult(ConnectProblem.TOO_MANY_TRIES)
+    # One check at a time per person: two at once (a double tap, or the web and Telegram)
+    # would both find the sheet empty and build its tabs twice. The second waits for the
+    # first's transaction, then finds the code used up.
+    await take_turn(connection, CHECK_TURN, check.user_id)
     stored = await stored_code(connection, check.user_id)
     if stored is None:  # never asked for one, or already used: a code is needed either way
         return await _with_new_code(connection, services, check)
