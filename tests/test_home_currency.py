@@ -44,6 +44,13 @@ def test_a_rupiah_mark_after_the_number_wins_over_a_yen_home(text: str) -> None:
     assert (entry.currency, entry.description) == (Currency.IDR, "makan")
 
 
+def test_a_rupiah_mark_before_the_next_number_is_that_numbers_mark() -> None:
+    entry = read_for("beli 2 rp 15.000", Currency.JPY)
+    assert isinstance(entry, ParsedEntry)
+    assert (entry.amount_minor, entry.currency) == (15_000, Currency.IDR)
+    assert read_for("rp 25.000 rp 30.000", Currency.JPY).currency is Currency.IDR
+
+
 def test_implied_rupiah_stays_rupiah_for_a_yen_home_and_says_so() -> None:
     entry = read_for("makan 25rb", Currency.JPY)
     assert isinstance(entry, ParsedEntry)

@@ -159,7 +159,8 @@ _AMOUNT_PATTERN = re.compile(
             )?
         )?
         (?:[.,]-)?                      # the ",-" of a price tag
-        (?:[ ]?(?:(?P<rupiah_suffix>rupiah|perak|idr|rp)|(?P<yen_suffix>{_YEN_MARK})))?
+        # "rp" or "idr" before another number is that number's mark: "beli 2 rp 15.000"
+        (?:[ ]?(?:(?P<rupiah_suffix>rupiah|perak|(?:idr|rp)(?!\.?[ ]?[0-9]))|(?P<yen_suffix>{_YEN_MARK})))?
     )
     (?![a-z0-9])                        # not the head of a word
     """,
