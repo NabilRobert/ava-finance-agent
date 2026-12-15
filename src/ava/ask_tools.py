@@ -102,7 +102,8 @@ async def holdings_worth(ctx: RunContext[AskDeps], day: date | None = None) -> d
     with deps.recorder.step(StepKind.FIND_HOLDINGS):
         async with deps.engine.connect() as connection:
             await scope_to(connection, deps.owner)
-            result = await holdings_for_model(connection, deps.owner, day or deps.today)
+            wanted = day or deps.today
+            result = await holdings_for_model(connection, deps.owner, wanted, deps.language)
     note_holdings(deps.holdings, result)
     return result
 

@@ -22,7 +22,7 @@ from pydantic_ai.mcp import CallToolFunc, MCPToolset, ProcessToolCallback
 
 from ava.ask_holdings import note_holdings
 from ava.ask_tools import AskDeps
-from ava.delegation import META_KEY, mint
+from ava.delegation import LANGUAGE_META_KEY, META_KEY, mint
 from ava.entries import entry_ids_from
 from ava.metadata.vocabulary import ErrorType, StepKind
 from ava.pricing import estimate_tokens
@@ -66,9 +66,12 @@ def _error_type(error: Exception) -> ErrorType:
     return ErrorType.TOOL_ERROR
 
 
-async def _call(call_tool: CallToolFunc, name: str, arguments: dict[str, Any], token: str) -> Any:
+async def _call(
+    call_tool: CallToolFunc, name: str, arguments: dict[str, Any], token: str, language: str
+) -> Any:
     try:
-        return await call_tool(name, arguments, metadata={META_KEY: token})
+        metadata = {META_KEY: token, LANGUAGE_META_KEY: language}
+        return await call_tool(name, arguments, metadata=metadata)
     except Exception as error:
         raise StepFailedError(_error_type(error)) from error
 
@@ -87,7 +90,7 @@ def _owner_token_hook(secret: bytes) -> ProcessToolCallback:
                     topic = str(arguments.get("topic", ""))
                     usage.append(ModelUsage(deps.embedding_model, estimate_tokens(topic), 0))
                 token = mint(secret, deps.owner)
-                result = await _call(call_tool, name, arguments, token)
+                result = await _call(call_tool, name, arguments, token, deps.language)
                 _keep_retrieved(deps, name, result)
         except StepFailedError as failure:
             if failure.error_type != ErrorType.EMPTY_RETRIEVAL:
