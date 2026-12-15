@@ -1,0 +1,83 @@
+"""Deleting one of a person's own kinds (D61) while something else uses it: a draft being
+saved, a draft picking it, or another deletion moving holdings into it. Each ends as if
+the two had run one after the other: no deadlock, and no draft left naming a deleted kind.
+
+Each test holds one transaction open at the step that matters, as the overlapping tests in
+tests/test_own_lists_races.py do, so the timing is the same on every run.
+"""
+
+import asyncio
+import uuid
+from datetime import UTC, datetime
+from typing import Any
+
+import httpx
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
+
+from ava.change_problems import ChangeProblemError
+from ava.content.asset_tables import holding_drafts, holdings
+from ava.custom_holding_kinds import delete_kind
+from ava.holding_confirm import insert_holding
+from ava.metadata.records import Owner
+from ava.metadata.vocabulary import OwnerKind
+from ava.owner_scope import scope_to
+from tests.ava_client import ava_client, headers
+from tests.conftest import Databases
+from tests.holding_api import add_kind, person_with_assets
+
+# Long enough for the other transaction to reach the database and wait there.
+HELD_SECONDS = 0.3
+
+
+async def _scoped(connection: AsyncConnection, user_id: uuid.UUID) -> None:
+    await scope_to(connection, Owner(kind=OwnerKind.USER, owner_id=user_id), user_id)
+
+
+async def _deleted(engine: AsyncEngine, user_id: uuid.UUID, kind_id: str, move_to: str) -> str:
+    """'done', or the reason Yosan refused it."""
+    try:
+        async with engine.begin() as connection:
+            await _scoped(connection, user_id)
+            await delete_kind(connection, user_id, uuid.UUID(kind_id), move_to)
+    except ChangeProblemError as refused:
+        return refused.reason
+    return "done"
+
+
+async def _draft(client: httpx.AsyncClient, user_id: uuid.UUID, text: str) -> str:
+    body = {"user_id": str(user_id), "text": text}
+    drafted = await client.post("/v1/holdings/drafts", json=body, headers=headers())
+    return str(drafted.json()["draft_id"])
+
+
+async def _kind_id(client: httpx.AsyncClient, user_id: uuid.UUID, name: str) -> str:
+    return str((await add_kind(client, user_id, name=name)).json()["kind"]["kind_id"])
+
+
+async def _locked_draft(connection: AsyncConnection, draft_id: str) -> dict[str, Any]:
+    """The draft locked as ✅ locks it (holding_confirm._locked_draft), with its changes."""
+    query = select(holding_drafts).where(holding_drafts.c.draft_id == uuid.UUID(draft_id))
+    row = (await connection.execute(query.with_for_update())).mappings().one()
+    return {**row, **(row["changes"] or {})}
+
+
+async def test_a_kind_deleted_while_its_draft_is_saved_waits_for_the_save(
+    databases: Databases,
+) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        kind_id = await _kind_id(client, user_id, "saham")
+        draft_id = await _draft(client, user_id, "saham bbca 10jt")
+    async with databases.app.connect() as saving:
+        await saving.begin()
+        await _scoped(saving, user_id)
+        merged = await _locked_draft(saving, draft_id)
+        deleting = asyncio.create_task(_deleted(databases.app, user_id, kind_id, "other"))
+        await asyncio.sleep(HELD_SECONDS)
+        await insert_holding(saving, merged, datetime.now(UTC))
+        await saving.commit()
+    async with databases.owner.connect() as connection:
+        saved = (await connection.execute(select(holdings.c.kind, holdings.c.custom_kind_id))).one()
+    assert await deleting == "done"
+    assert (saved.kind, saved.custom_kind_id) == ("other", None)

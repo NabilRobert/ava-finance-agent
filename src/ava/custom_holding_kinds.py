@@ -220,12 +220,21 @@ FORGET_IN_DRAFTS = text(
     "UPDATE holding_drafts SET changes = changes - 'custom_kind_id' "
     "WHERE user_id = :user_id AND changes ->> 'custom_kind_id' = :kind_id"
 )
+# ✅ locks its draft, then its new holding's link needs the kind: locking those drafts
+# before the kind takes the same order, so a deletion waits for a save instead of
+# deadlocking with it.
+LOCK_DRAFTS_NAMING_IT = text(
+    "SELECT draft_id FROM holding_drafts "
+    "WHERE user_id = :user_id AND changes ->> 'custom_kind_id' = :kind_id FOR UPDATE"
+)
 
 
 async def delete_kind(
     connection: AsyncConnection, user_id: uuid.UUID, kind_id: uuid.UUID, move_to: str
 ) -> int:
     """Deletes it after moving its holdings to `move_to`; returns how many moved."""
+    naming_it = {"user_id": user_id, "kind_id": str(kind_id)}
+    await connection.execute(LOCK_DRAFTS_NAMING_IT, naming_it)
     row = await owned_kind(connection, user_id, kind_id, lock=True)
     values = await _move_values(connection, user_id, row, move_to)
     moved = await connection.execute(
@@ -233,7 +242,7 @@ async def delete_kind(
         .where(holdings.c.user_id == user_id, holdings.c.custom_kind_id == kind_id)
         .values(**values)
     )
-    await connection.execute(FORGET_IN_DRAFTS, {"user_id": user_id, "kind_id": str(kind_id)})
+    await connection.execute(FORGET_IN_DRAFTS, naming_it)
     await connection.execute(
         delete(custom_holding_kinds).where(custom_holding_kinds.c.kind_id == kind_id)
     )

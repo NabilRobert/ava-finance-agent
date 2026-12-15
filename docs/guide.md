@@ -1203,7 +1203,8 @@ flowchart LR
 5. **Deleting one.** `DELETE .../kinds/{kind_id}?move_to=` (`custom_holding_kinds.py:
    delete_kind`) moves its open and closed holdings to an unpriced fixed kind of its
    side or another of theirs, takes it out of waiting drafts, then deletes it, in one
-   transaction.
+   transaction. It locks the drafts naming it before the kind, the order ✅ takes them
+   in, so a deletion waits for a save instead of deadlocking with it.
 6. **Where it shows.** The worth's lines and the drawer carry `custom_kind_id`, and
    the worth carries `custom_kinds` (`api_holdings.py: _worth_json`). Ask's lines name
    the kind by its name (`ask_holdings.py: line_for_model`), and `aset.csv` has a
