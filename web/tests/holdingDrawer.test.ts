@@ -1,5 +1,5 @@
 // A holding's drawer (boards AsetDrawer, AsetDrawerEdit, AsetDrawerError): fields being
-// typed survive a change to the dated amounts.
+// typed survive a change to the dated amounts, and a holding gone elsewhere says so.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
@@ -30,5 +30,16 @@ describe("a holding's drawer", () => {
     await shown.get('[data-test=amount-save]').trigger('click')
     await flushPromises()
     expect((shown.get('[data-test=edit-name]').element as HTMLInputElement).value).toBe('Gold bar, Antam')
+  })
+})
+
+describe('a holding gone elsewhere', () => {
+  it('says it is gone, without a retry that can never work, and has the page reload', async () => {
+    vi.spyOn(api, 'getJson').mockRejectedValue(new api.ApiError(404, "no such holding of this person's"))
+    const shown = mount(HoldingDrawer, { props: { line: aLine(), home: 'IDR' }, global: STUBS })
+    await flushPromises()
+    expect(shown.text()).toContain('This holding is no longer here')
+    expect(shown.text()).not.toContain('Try again')
+    expect(shown.emitted('changed')).toHaveLength(1)
   })
 })

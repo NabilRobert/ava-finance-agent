@@ -16,6 +16,7 @@ import {
   deleteAmount,
   fetchHolding,
   fixAmount,
+  isHoldingGone,
   type HoldingDetail,
   type WorthLine,
 } from '@/lib/assets'
@@ -44,6 +45,7 @@ const { t, locale } = useI18n()
 const detail = ref<HoldingDetail | null>(null)
 const form = ref<ChangeForm | null>(null)
 const hasFailed = ref(false)
+const isGone = ref(false) // deleted or switched off elsewhere: no retry, the page reloads
 const errors = ref<FieldErrors>({})
 const { isBusy, problem, run: runBusy } = useBusyAction((error) => problemOf(error).message)
 const isClosing = ref(false)
@@ -60,8 +62,10 @@ async function load(): Promise<void> {
   hasFailed.value = false
   try {
     show(await fetchHolding(id))
-  } catch {
-    hasFailed.value = true
+  } catch (error) {
+    isGone.value = isHoldingGone(error)
+    hasFailed.value = !isGone.value
+    if (isGone.value) emit('changed')
   }
 }
 
@@ -175,6 +179,7 @@ onMounted(load)
           </div>
         </div>
       </template>
+      <ProblemNote v-else-if="isGone" :text="$t('assets.drawer.gone')" data-test="holding-gone" />
       <ErrorState
         v-else-if="hasFailed"
         :title="$t('assets.drawer.error')"
