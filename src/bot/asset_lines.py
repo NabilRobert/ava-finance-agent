@@ -45,6 +45,7 @@ class AssetLines:
     dropped: str
     gone: str
     too_many: str
+    other_unit: str
     spend_or_hold: str
     spending_button: str
     holding_button: str
@@ -81,6 +82,7 @@ EN = AssetLines(
     dropped="Cancelled.",
     gone="This draft is gone.",
     too_many="You have 100 holdings, the most there can be.",
+    other_unit="That holding is counted in another unit. Write the amount in its unit.",
     spend_or_hold="Is this spending, or something you own?",
     spending_button="💸 Spending",
     holding_button="🏦 Holding",
@@ -119,6 +121,7 @@ ID = AssetLines(
     dropped="Dibatalkan.",
     gone="Draf ini sudah tidak ada.",
     too_many="Sudah ada 100 aset, batasnya.",
+    other_unit="Aset itu dihitung dalam satuan lain. Tulis jumlahnya dalam satuannya.",
     spend_or_hold="Ini pengeluaran, atau sesuatu yang kamu punya?",
     spending_button="💸 Pengeluaran",
     holding_button="🏦 Aset",
@@ -155,6 +158,7 @@ JA = AssetLines(
     dropped="取り消しました。",
     gone="この下書きはもうありません。",
     too_many="資産は100件までです。",
+    other_unit="その資産は別の単位で記録されています。その単位で書いてください。",
     spend_or_hold="これは支出ですか、それとも持っているものですか？",
     spending_button="💸 支出",
     holding_button="🏦 資産",

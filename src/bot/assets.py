@@ -181,6 +181,8 @@ async def on_save(
         await tapped.shown.edit_text(f"{lines.saved}\n{tapped.shown.text or ''}")
     elif saved.get("reason") == "too_many_holdings":
         await tapped.shown.edit_text(lines.too_many)
+    elif saved.get("reason") == "unit_not_for_holding":
+        await tapped.shown.edit_text(lines.other_unit)
     else:
         await tapped.shown.edit_text(lines.gone)
     await callback.answer()

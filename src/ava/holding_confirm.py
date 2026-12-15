@@ -209,16 +209,20 @@ async def insert_holding(
 
 
 async def _updated_holding(connection: AsyncConnection, merged: dict[str, Any]) -> uuid.UUID:
+    """The holding's id, refused when it's gone or counted in another unit: a name match
+    doesn't make "aset antam 3jt" grams, and 3,000,000 added as mg would be 3 kg of gold."""
     holding_id = uuid.UUID(str(merged["holding_id"]))
-    exists = await connection.scalar(
-        select(holdings.c.holding_id).where(
+    unit = await connection.scalar(
+        select(holdings.c.unit).where(
             holdings.c.holding_id == holding_id,
             holdings.c.user_id == merged["user_id"],
             holdings.c.closed_on.is_(None),
         )
     )
-    if exists is None:
+    if unit is None:
         raise ChangeProblemError("holding_gone")
+    if unit != merged["unit"]:
+        raise ChangeProblemError("unit_not_for_holding")
     fields = {key: value for key, value in _holding_fields(merged).items() if value is not None}
     if fields:
         await connection.execute(
