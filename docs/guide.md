@@ -442,7 +442,10 @@ for it. A question Yosan won't answer because of its language gets
    Totals by category come as `- Makan: Rp185.000` lines and get the same block
    without a header. A long name wraps inside its column, never cut; a markdown
    table gets the same look. While the answer is still arriving, a half-written
-   citation, list line, table row or `**` is held back. The finished answer gets 👍
+   citation, list line, table row or `**` is held back. An answer longer than one
+   Telegram message (4,096 characters) loses the box's last lines to a note saying so
+   (`src/bot/message_size.py: boxed_within_limit`), or Telegram would refuse the edit and
+   the answer would stop half-shown, without its thumbs. The finished answer gets 👍
    and 👎 under it (`answers.py: rating_buttons`); a tap (`on_rate`) sends the thumb to
    `POST /v1/questions/{id}/feedback` (`src/ava/api_feedback.py`), which keeps it only
    for the person's own answered question in that scope

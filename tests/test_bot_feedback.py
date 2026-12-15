@@ -1,5 +1,6 @@
 """👍 and 👎 under the bot's answers (A7; bot/answers.py): a finished answer carries them, a
-tap keeps the thumb in Yosan and ticks it, and a draft or a refusal gets none."""
+tap keeps the thumb in Yosan and ticks it, and a draft or a refusal gets none. A long answer
+is cut to fit one message, or Telegram refuses the last edit that brings the thumbs."""
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -9,6 +10,9 @@ from aiogram.methods import AnswerCallbackQuery, EditMessageReplyMarkup
 from sqlalchemy import select
 
 from ava.metadata.tables import feedback
+from ava.request_fields import MAX_MESSAGE_CHARS
+from bot.cell import sendable
+from bot.formatting import answer_text
 from bot.lines_en import EN
 from tests.bot_conversation import Conversation, talk_to_bot
 from tests.conftest import Databases
@@ -60,3 +64,10 @@ async def test_a_draft_gets_no_thumbs(talk: Conversation) -> None:
     await _approved(talk)
     await talk.person.say("kopi 35rb")
     assert not any(data.startswith("rate:") for data in last_buttons(talk.session))
+
+
+def test_a_long_answer_fits_one_message_so_its_thumbs_can_follow() -> None:
+    entries = "\n".join(f"- Kopi {day} | {day % 28 + 1} Dec | Rp35.000" for day in range(80))
+    answer = answer_text(f"You spent **Rp2.800.000** on coffee:\n\n{entries}", EN)
+    text = str(sendable(answer)["text"])
+    assert len(text.encode("utf-16-le")) // 2 <= MAX_MESSAGE_CHARS  # Telegram counts UTF-16

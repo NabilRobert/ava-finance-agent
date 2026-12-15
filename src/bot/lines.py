@@ -42,6 +42,7 @@ class Lines:
     already_saved: str
     already_discarded: str
     answer_failed: str
+    answer_cut: str  # under an answer's box cut to fit one Telegram message
     answer_rated: str  # the toast after 👍 or 👎 (A7)
     rating_failed: str
     delete_question: str  # bold, above delete_note
