@@ -64,6 +64,7 @@ class Outcome(StrEnum):
     PAUSED = "paused"  # Google refused the request itself: Yosan's own mistake
     RETRY = "retry"  # busy or unavailable: due again later
     GONE = "gone"  # no connected sheet, or assets off: the queue row is dropped
+    REPLACED = "replaced"  # the old sheet refused after "Ganti sheet": the new one is kept
 
 
 @dataclass(frozen=True)
@@ -229,7 +230,11 @@ async def postpone(
 
 
 async def _stop(
-    connection: AsyncConnection, user_id: uuid.UUID, now: datetime, error: SheetsError
+    connection: AsyncConnection,
+    user_id: uuid.UUID,
+    target: Target,
+    now: datetime,
+    error: SheetsError,
 ) -> Outcome:
     if error.kind in LOST_KINDS:
         values = {"status": SheetStatus.LOST, "lost_reason": str(error.kind), "lost_at": now}
@@ -238,22 +243,26 @@ async def _stop(
         log.error("sheet update refused: request %s, %s", error.failing_request, error.kind)
         values = {"status": SheetStatus.PAUSED}
         outcome = Outcome.PAUSED
-    await connection.execute(
-        update(sheet_connections).where(sheet_connections.c.user_id == user_id).values(**values)
+    stopped = await connection.execute(
+        update(sheet_connections)
+        .where(_same_connection(user_id, target.connected_at))
+        .values(**values)
     )
+    if stopped.rowcount == 0:
+        return Outcome.REPLACED  # the queue row is the new sheet's first write: kept
     await _drop_from_queue(connection, user_id)
     return outcome
 
 
 async def _record_refusal(
-    engine: AsyncEngine, user_id: uuid.UUID, now: datetime, error: SheetsError
+    engine: AsyncEngine, user_id: uuid.UUID, target: Target, now: datetime, error: SheetsError
 ) -> Outcome:
     async with engine.begin() as connection:
         await scope_to(connection, _person(user_id), user_id)
         if error.kind in (SheetsErrorKind.BUSY, SheetsErrorKind.UNAVAILABLE):
             await postpone(connection, user_id, now, str(error.kind))
             return Outcome.RETRY
-        return await _stop(connection, user_id, now, error)
+        return await _stop(connection, user_id, target, now, error)
 
 
 async def _update(
@@ -268,7 +277,7 @@ async def _update(
     try:
         drawn = await _draw_and_write(services.sheets, target, render)
     except SheetsError as error:
-        return await _record_refusal(engine, user_id, now, error)
+        return await _record_refusal(engine, user_id, target, now, error)
     async with engine.begin() as connection:
         await scope_to(connection, _person(user_id), user_id)
         if drawn.is_new:

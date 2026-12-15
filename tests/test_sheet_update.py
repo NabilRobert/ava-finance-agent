@@ -282,3 +282,14 @@ async def test_a_write_to_a_replaced_sheet_keeps_the_new_sheets_tab_ids(
     new_tabs = {tab.tab_id for tab in sheets.sheets[NEW_SHEET_ID].tabs}
     assert {connection["summary_tab_id"], connection["holdings_tab_id"]} <= new_tabs
     assert connection["written_hash"] is None  # the new sheet hasn't been written yet
+
+
+async def test_a_lost_replaced_sheet_leaves_the_new_sheet_connected_and_due(
+    databases: Databases,
+) -> None:
+    sheets = ReplacedDuringWrite(databases.app, is_old_sheet_gone=True)
+    person = await connect_person(databases.owner, sheets)
+    sheets.old = person
+    await _update(databases, sheets, person)
+    assert (await _connection(databases, person))["status"] == "connected"
+    assert await _queued(databases, person) is not None  # the new sheet's first write
