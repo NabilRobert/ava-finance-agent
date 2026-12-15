@@ -2,8 +2,13 @@
 
 Every theme sets the same tokens in light and dark; tests/contrast.test.ts checks each text
 pairing meets WCAG AA. Run: python3 web/scripts/make_themes.py web/src, then npx prettier
---write on the files it writes."""
+--write on the files it writes.
 
+It also writes the Google Sheet's colours (A6, design section 2) to
+src/ava/sheet/render/sheet_colours.json, so the sheet reads this same table and never a copy;
+tests/test_sheet_render_colours.py checks the sheet's own pairings."""
+
+import json
 import random
 import re
 import sys
@@ -622,3 +627,27 @@ for t in THEMES:
     text += block(dark_set, colours(t, 1))
     (OUT / f"theme-{t}.css").write_text(text)
     print("wrote", t, len(text.splitlines()))
+
+# The sheet's tokens, light mode only, as six-digit hex without '#'. `link` is there because
+# the accent itself is too light for text on the sheet's light cells; the web uses it the same way.
+SHEET_TOKENS = (
+    "page",
+    "card",
+    "sunk",
+    "line",
+    "ink",
+    "muted",
+    "brand",
+    "ledge",
+    "on_brand",
+    "on_brand_muted",
+    "accent",
+    "on_accent",
+    "link",
+)
+SHEET_COLOURS = Path(__file__).resolve().parents[2] / "src/ava/sheet/render/sheet_colours.json"
+sheet_colours = {
+    t: {name: THEMES[t][name][0].lstrip("#").upper() for name in SHEET_TOKENS} for t in THEMES
+}
+SHEET_COLOURS.write_text(json.dumps(sheet_colours, indent=2) + "\n")
+print("wrote", SHEET_COLOURS.name)

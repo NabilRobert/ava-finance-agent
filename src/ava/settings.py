@@ -70,6 +70,18 @@ class AvaSettings(BaseSettings):
     # gateway key. Unset means the in-process tools (D11).
     tools_url: str | None = None
     gateway_key: str | None = None
+    # The Google Sheet (D62): the service account's key file, mounted read-only for Yosan's
+    # API alone (docs/deploy.md, Google Sheet). Unset, Yosan runs without the sheet.
+    google_sheets_key_file: Path | None = Field(
+        default=None,
+        validation_alias=AliasChoices("AVA_GOOGLE_SHEETS_KEY_FILE", "GOOGLE_SHEETS_KEY_FILE"),
+    )
+    # Each theme's template spreadsheet, shared with the service account as Viewer; Yosan
+    # copies its two tabs, logo included (design, section 5). One per theme in SheetTheme.
+    sheet_template_mot: str | None = None
+    sheet_template_dun: str | None = None
+    sheet_template_ddo: str | None = None
+    sheet_template_ff4: str | None = None
 
     @field_validator("model_base_url", "embedding_base_url")
     @classmethod
