@@ -1064,8 +1064,9 @@ flowchart LR
    ✅, 🏷️ for the kind, ❌, and ✏️ Keterangan for a description. ✏️ waits for the next
    message (`bot/holding_description.py`), as "➕ Jenis baru" does, and the card comes
    back with the description under the box; a card or account number in it gets the
-   same answer as in a name, and the bot keeps waiting. Tapping any button or sending a
-   command ends either wait (`bot/holding_waits.py`), so a later message is an entry again.
+   same answer as in a name, and the bot keeps waiting. Tapping any button ends either
+   wait, as it ends the spending card's ✏️ and ➕ waits (`bot/typed_waits.py`), so a
+   later message is an entry again; a command runs and the wait stays.
    A name matching one holding
    updates it; several ask which. A kind picked with 🏷️ that the unit no longer fits
    (gold on "tabungan 5jt", Lainnya on "emas 10 gram") takes the kind's own unit and

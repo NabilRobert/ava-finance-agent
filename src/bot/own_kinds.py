@@ -4,8 +4,8 @@ names read in messages.
 - 🏷️ lists the fixed kinds, then the person's own for the draft's side (as Yosan orders
   them, A to Z), then "➕ Jenis baru". One of their own carries its place in a list kept
   for that draft, as its id and name are longer than a button holds.
-- "➕ Jenis baru" waits for the next message as the name, until a button is tapped or a
-  command sent (bot/holding_waits.py). Yosan makes the kind for the
+- "➕ Jenis baru" waits for the next message as the name, until a button is tapped
+  (bot/typed_waits.py). Yosan makes the kind for the
   draft's side (it capitalises the name and picks the look) and the draft takes it. A name
   the person already has, on that side, gives the draft that one instead.
 - `kinds_for_reading` gives the holding reader the person's own kinds' names, kept for a

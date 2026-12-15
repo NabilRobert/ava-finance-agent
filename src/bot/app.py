@@ -18,11 +18,11 @@ from ava_client import AvaClient
 from bot import assets, buttons, handlers, replies
 from bot.daily_summary import run_daily_summaries
 from bot.holding_deletion import run_holding_reminders
-from bot.holding_waits import end_holding_waits_on_moving_on
 from bot.people import BotContext
 from bot.reply_limit import ReplyLimit
 from bot.settings import BotSettings
 from bot.telemetry import SERVICE_NAME, instrument_dispatcher
+from bot.typed_waits import end_waits_on_a_tap
 
 ANSWER_TIMEOUT_SECONDS = 60.0  # a streamed answer stays open while Ava writes
 
@@ -52,7 +52,7 @@ def build_dispatcher(context: BotContext) -> Dispatcher:
         buttons.buttons_router(), assets.assets_router(), handlers.messages_router()
     )
     dispatcher["context"] = context
-    end_holding_waits_on_moving_on(dispatcher)
+    end_waits_on_a_tap(dispatcher)
     instrument_dispatcher(dispatcher)
     return dispatcher
 

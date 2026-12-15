@@ -1,7 +1,7 @@
 """A holding draft's ✏️ Keterangan on Telegram (slice A6a): its description.
 
 ✏️ waits for the next message as the description, as "➕ Jenis baru" waits for a kind's
-name (bot/own_kinds.py), until a button is tapped or a command sent (bot/holding_waits.py).
+name (bot/own_kinds.py), until a button is tapped (bot/typed_waits.py).
 Yosan keeps it with the draft and saves it on ✅. Text past the limit, or none, is asked
 for again. A card or account number gets the answer a holding
 name with one gets, and the bot keeps waiting, so the retyped text is the description
