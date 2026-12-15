@@ -28,6 +28,7 @@ from bot.asset_button_data import (
 from bot.asset_lines import AssetLines
 from bot.cell import box
 from bot.figures import laid_out
+from bot.message_size import most_that_fit
 from bot.replies import money
 
 KINDS_PER_ROW = 2
@@ -57,9 +58,22 @@ def _line_marks(line: dict[str, Any], lines: AssetLines) -> str:
 
 
 def worth_message(worth: dict[str, Any], lines: AssetLines) -> Text:
-    home = str(worth["home_currency"])
-    if not worth["lines"]:
+    """The totals and a line per holding. With more holdings than one message takes, the
+    last ones are left out and counted, and the web shows them all."""
+    holding_lines: list[dict[str, Any]] = worth["lines"]
+    if not holding_lines:
         return Text(lines.nothing_yet)
+
+    def with_first(shown: int) -> Text:
+        return _worth_text(worth, holding_lines[:shown], len(holding_lines) - shown, lines)
+
+    return most_that_fit(with_first, len(holding_lines))
+
+
+def _worth_text(
+    worth: dict[str, Any], shown: list[dict[str, Any]], left_out: int, lines: AssetLines
+) -> Text:
+    home = str(worth["home_currency"])
     totals = [
         [lines.owned, money(int(worth["owned"]), home)],
         [lines.owed, money(int(worth["owed"]), home)],
@@ -68,17 +82,18 @@ def worth_message(worth: dict[str, Any], lines: AssetLines) -> Text:
     rows = [
         [str(line["name"]), own_amount(int(line["amount_minor"]), str(line["unit"])),
          money(int(line["value"]), home) if line["value"] is not None else "—"]
-        for line in worth["lines"]
+        for line in shown
     ]  # fmt: skip
     marked = [
-        f"{line['name']}{_line_marks(line, lines)}"
-        for line in worth["lines"]
-        if _line_marks(line, lines)
+        f"{line['name']}{_line_marks(line, lines)}" for line in shown if _line_marks(line, lines)
     ]
     parts: list[Text | str] = [Bold(lines.title), "\n", Pre(box([laid_out(totals, None)])), "\n"]
-    parts += [Pre(box([laid_out(rows, None)]))]
+    if rows:
+        parts += [Pre(box([laid_out(rows, None)]))]
     if marked:
         parts += ["\n", Italic("\n".join(marked))]
+    if left_out:
+        parts += ["\n", lines.more_holdings.format(count=left_out)]
     if worth["excluded"]:
         parts += ["\n", lines.excluded.format(count=worth["excluded"])]
     return Text(*parts, "\n", lines.price_credit)

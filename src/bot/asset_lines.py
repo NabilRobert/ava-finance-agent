@@ -27,6 +27,7 @@ class AssetLines:
     nothing_yet: str
     no_price: str
     excluded: str  # {count}
+    more_holdings: str  # {count}: left out of /aset's one message, too many to fit
     estimate: str  # {rate}
     stale: str  # {days}
     price_credit: str
@@ -64,6 +65,7 @@ EN = AssetLines(
     nothing_yet="No holdings yet. Write one, like “gold 10 gram” or “debt 2jt”.",
     no_price="no price yet",
     excluded="Not counting {count} with no price yet.",
+    more_holdings="…and {count} more. See them all on the web app: /web",
     estimate="estimate, {rate}%/yr",
     stale="price from {days} days ago",
     price_credit="Prices: goldprice.dev",
@@ -103,6 +105,7 @@ ID = AssetLines(
     nothing_yet="Belum ada aset. Tulis misalnya “emas 10 gram” atau “hutang 2jt”.",
     no_price="belum ada harga",
     excluded="Tanpa {count} aset yang belum ada harganya.",
+    more_holdings="…dan {count} lainnya. Lihat semuanya di aplikasi web: /web",
     estimate="perkiraan {rate}%/thn",
     stale="harga {days} hari lalu",
     price_credit="Harga: goldprice.dev",
@@ -140,6 +143,7 @@ JA = AssetLines(
     nothing_yet="まだ資産がありません。「金 10グラム」「借金 ¥500000」のように書いてください。",
     no_price="価格なし",
     excluded="価格のない{count}件は含みません。",
+    more_holdings="…ほか{count}件。すべてはウェブアプリで見られます: /web",
     estimate="見込み 年{rate}%",
     stale="{days}日前の価格",
     price_credit="価格: goldprice.dev",

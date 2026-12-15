@@ -1091,7 +1091,9 @@ flowchart LR
    a description set on the card.
 4. **The total.** `/aset` with assets on reads `GET /v1/people/{id}/worth`, the worth
    function on the person's own today, and shows each line, the totals and the
-   goldprice.dev credit (`bot/asset_cards.py: worth_message`).
+   goldprice.dev credit (`bot/asset_cards.py: worth_message`). Telegram takes 4,096
+   characters a message, so with many holdings the last lines are left out and counted,
+   pointing to the web (`src/bot/message_size.py: most_that_fit`).
 5. **Switching off and deleting (D57).** The total carries "Switch assets off", which
    asks: keep the holdings, or delete them? Keeping switches off at once. Deleting
    takes five steps (`src/bot/holding_deletion.py`): an explanation with the person's
