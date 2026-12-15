@@ -174,7 +174,9 @@ flowchart TD
    attach, in rupiah only (G2), a known user who isn't being deleted (G3), membership of the
    business (G4), and last the idempotency lookup (G5). The key is kept hashed
    with the person, ledger and kind of request (`gates.py: stored_key`), so two
-   people sending the same key never get each other's result. A refusal is recorded
+   people sending the same key never get each other's result. The key also carries what
+   it was sent for (`api_shared.py: _key_for_this_request`: method, path and body), so
+   only the same request sent again gets the first result. A refusal is recorded
    with its reason and returned with a matching HTTP status
    (`src/ava/api_shared.py: REFUSAL_STATUS`). Before the gates, the request's
    body is checked (`src/ava/fields.py`): a NUL character in a name, a name of only
@@ -1390,7 +1392,7 @@ flowchart LR
 | Real-data gate | Seven lines the operator signs on the deployed commit before any real person's data goes through Yosan (phase 3): isolation, photos, deletion, backups, what is reachable, consent, CI on that commit | `docs/real-data-gate.md` |
 | Red-team pass | Tests that play an attacker against the MCP tools, trying to read another owner's data; every one must still get the caller's own data back, so a tool that returns nothing can't pass | `tests/test_mcp_red_team.py` |
 | Request fields | The fields a person sends with an entry or a question, defined once: the web takes them as they are, Yosan's API adds `user_id` | `src/ava/request_fields.py` |
-| Idempotency key | A key the caller sends with each request; a repeat returns the first result instead of doing the work twice. Kept hashed with its person, ledger and kind of request | `gates.py: admit, stored_key`, `idempotency_keys` |
+| Idempotency key | A key the caller sends with each request; the same request sent again returns the first result instead of doing the work twice, and a key reused for a different request counts as new. Kept hashed with its person, ledger, kind of request and what was sent | `api_shared.py: _key_for_this_request`, `gates.py: admit, stored_key`, `idempotency_keys` |
 | Grace period | The 3 days after an owner asks to be deleted, when it can be undone; Yosan uses nothing of theirs meanwhile, and the routes outside the gates check it too | `gates.py: not_pending, is_pending_deletion`, `deletion.py` |
 | File store | The folder on Yosan's server holding sealed attachment files, one per attachment id, owner-only permissions | `src/ava/file_store.py`, `AVA_FILES_DIR` |
 | Crypto-shredding | Deleting an owner's data key, which makes every copy of their files unreadable, backups included | `src/ava/crypto.py`, `deletion.py` |

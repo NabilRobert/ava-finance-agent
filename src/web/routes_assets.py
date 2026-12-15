@@ -33,7 +33,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from ava.agreement import Language
-from ava.api_shared import IdempotencyKey
+from ava.api_shared import IdempotencyHeader
 from ava.holding_fields import (
     MAX_MOVE_TO_CHARS,
     AmountFixFields,
@@ -120,7 +120,7 @@ async def add_holding(
     request: Request,
     person: Change,
     body: NewHoldingFields,
-    idempotency_key: IdempotencyKey = None,
+    idempotency_key: IdempotencyHeader = None,
 ) -> JSONResponse:
     path = _people_path(person, "/holdings")
     return await _passed(request, "POST", path, _sent(body), _idempotency(idempotency_key))
@@ -139,7 +139,7 @@ async def add_amount(
     person: Change,
     holding_id: uuid.UUID,
     body: NewAmountFields,
-    idempotency_key: IdempotencyKey = None,
+    idempotency_key: IdempotencyHeader = None,
 ) -> JSONResponse:
     path = _holding_path(person, holding_id, "/amounts")
     return await _passed(request, "POST", path, _sent(body), _idempotency(idempotency_key))

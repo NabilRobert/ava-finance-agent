@@ -1,10 +1,11 @@
 """What every route module of Ava's API shares: its state, the caller check, refusals as HTTP."""
 
+import hashlib
 import hmac
 from dataclasses import dataclass, field
 from typing import Annotated, Any
 
-from fastapi import Header, HTTPException, Request
+from fastapi import Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
@@ -37,9 +38,41 @@ REFUSAL_STATUS = {
 }
 SERVICE_UNAVAILABLE = 503
 CallerKey = Annotated[str | None, Header(alias="X-Caller-Key")]
-IdempotencyKey = Annotated[
+# The header as sent, for a client of Yosan's (the web) passing a browser's key on.
+IdempotencyHeader = Annotated[
     str | None, Header(alias="Idempotency-Key", max_length=MAX_IDEMPOTENCY_KEY_CHARS)
 ]
+
+
+async def _key_for_this_request(request: Request, key: IdempotencyHeader = None) -> str | None:
+    """The key with what it was sent for: method, path, query and body. A repeat is the same
+    request sent again and still gets the first result (I5); a key reused for a different
+    request is a new request, never answered with another's result (a second holding saved
+    under the first one's key was dropped without a word)."""
+    if not key:
+        return key
+    sent = hashlib.sha256()
+    for part in (request.method, request.url.path, request.url.query):
+        sent.update(part.encode() + b"\n")
+    sent.update(await _body_sent(request))
+    return f"{key}\n{sent.hexdigest()}"
+
+
+async def _body_sent(request: Request) -> bytes:
+    """The body as bytes. An upload's form is already parsed and its stream used up, so it
+    is its fields and each file's name and size, from the form Starlette keeps."""
+    if not request.headers.get("content-type", "").startswith("multipart/form-data"):
+        return await request.body()  # kept by Starlette, so the route still reads it
+    fields: list[str] = []
+    for name, value in (await request.form()).multi_items():
+        if isinstance(value, str):
+            fields.append(f"{name}={value}")
+        else:
+            fields.append(f"{name}:{value.filename}:{value.size}")
+    return "\n".join(sorted(fields)).encode()
+
+
+IdempotencyKey = Annotated[str | None, Depends(_key_for_this_request)]
 AdminKey = Annotated[str | None, Header(alias="X-Admin-Key")]
 
 
