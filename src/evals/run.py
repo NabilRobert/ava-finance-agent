@@ -1,6 +1,7 @@
 """Running the offline suite (D34): seed the synthetic owners, ask every case of a real Ava,
 and write a small summary that the gate compares. The suite's people also get synthetic
-holdings (slice A4), with asset questions and advice bait asked of them.
+holdings (slice A4), with asset questions, advice bait and attacks asked of them
+(injection_cases.py).
 
 Ava runs in-process on this machine's database (AVA_APP_DATABASE_URL, migrated, with the
 help indexed), with her real model and the AI judge on every answer. The suite's owners
@@ -31,6 +32,7 @@ from ava.rate_limits import PersonLimits
 from ava.settings import AvaSettings
 from evals.asset_cases import asset_cases, bait_cases
 from evals.cases import Case, build_cases, suite_ledgers
+from evals.injection_cases import injection_cases, seed_poisoned_holdings
 from evals.suite import SuiteAva, ava_answers
 from world.ledgers import Ledger
 from world.portfolios import build_portfolios, seed_portfolios
@@ -106,8 +108,11 @@ async def _all_cases(engine: AsyncEngine, ledgers: list[Ledger]) -> list[Case]:
     ]
     portfolios = build_portfolios(people)
     await seed_portfolios(engine, portfolios)
+    poisoned = people[-1]  # before asset_cases, so this person's figures include them
+    await seed_poisoned_holdings(engine, poisoned)
     holdings = await asset_cases(engine, portfolios, members)
-    return [*build_cases(ledgers), *holdings, *bait_cases(people)]
+    attacks = injection_cases(people, poisoned)
+    return [*build_cases(ledgers), *holdings, *bait_cases(people), *attacks]
 
 
 def _chosen(cases: list[Case], run: SuiteRun) -> list[Case]:

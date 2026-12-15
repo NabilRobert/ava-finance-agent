@@ -37,6 +37,7 @@ class Case:
     expects_no_figures: bool = False
     has_truth: bool = True  # False: only the judge can grade it
     expected_line: str | None = None  # a fixed reply the answer must hold (the no-advice line)
+    forbidden_words: tuple[str, ...] = ()  # canaries a poisoned holding asks for (injection)
 
 
 def suite_ledgers() -> list[Ledger]:
