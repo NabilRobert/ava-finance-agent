@@ -65,7 +65,7 @@ def _check_new(fields: NewHoldingFields, home: str) -> None:
         purchase_currency=fields.purchase_currency,
         yearly_rate_bps=fields.yearly_rate_bps,
     )
-    check_change(as_draft, {"kind": fields.kind})
+    check_change(as_draft, {"kind": fields.kind, "side": fields.side})
     check_fits(fields.kind, fields.unit, fields.yearly_rate_bps, home)
 
 

@@ -132,6 +132,7 @@ async def change_holding(
     values = settle_kind(sent, sent)
     merged = {**row, **values}
     named = HoldingDraftChange(
+        kind=values.get("kind"),
         name=values.get("name"),
         description=values.get("description"),
         purchase_currency=values.get("purchase_currency"),

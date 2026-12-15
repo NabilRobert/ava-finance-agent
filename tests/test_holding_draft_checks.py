@@ -11,7 +11,14 @@ from sqlalchemy import select, update
 from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
-from tests.holding_api import GOLD, SWITCH_ON, add_holding, person_with_assets
+from tests.holding_api import (
+    GOLD,
+    LAND,
+    SWITCH_ON,
+    add_holding,
+    holding_path,
+    person_with_assets,
+)
 
 UNIT_REFUSED = {"status": "problem", "reason": "unit_not_for_holding"}
 DOLLARS = {"side": "owned", "kind": "foreign_currency", "name": "BCA", "unit": "USD"}
@@ -113,3 +120,31 @@ async def test_a_draft_is_not_changed_while_assets_are_off(databases: Databases)
         await client.post(f"/v1/people/{user_id}/assets", json=off, headers=headers())
         changed = await _change(client, user_id, drafted["draft_id"], kind="other")
     assert (changed.status_code, changed.json().get("reason")) == (403, "assets_off")
+
+
+async def test_a_loan_picked_on_an_owned_draft_is_refused(databases: Databases) -> None:
+    """An owned loan would add to what the person owns instead of what they owe."""
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        drafted = await _draft(client, user_id, "tabungan 5jt")
+        picked = await _change(client, user_id, drafted["draft_id"], kind="loan")
+    assert (picked.status_code, picked.json().get("detail")) == (422, "kind_not_for_side")
+
+
+async def test_an_owned_loan_added_from_the_web_is_refused(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        added = await add_holding(client, user_id, LAND, kind="loan")
+    assert (added.status_code, added.json().get("detail")) == (422, "kind_not_for_side")
+
+
+async def test_a_saved_holding_changed_to_the_other_sides_kind_is_refused(
+    databases: Databases,
+) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        holding_id = (await add_holding(client, user_id, LAND)).json()["holding_id"]
+        changed = await client.patch(
+            holding_path(user_id, holding_id), json={"kind": "loan"}, headers=headers()
+        )
+    assert (changed.status_code, changed.json().get("detail")) == (422, "kind_not_for_side")

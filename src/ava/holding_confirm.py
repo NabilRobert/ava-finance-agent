@@ -27,7 +27,7 @@ from ava.fields import HoldingDescription, HoldingName
 from ava.gates import Admission, RefusedError
 from ava.holding_drafts import MAX_HOLDINGS, assets_on_or_refuse, count_open, shown_holding_draft
 from ava.holding_fields import AmountMinor, YearlyRate
-from ava.holding_kind_choice import CUSTOM_KIND, check_custom_kind, settle_kind
+from ava.holding_kind_choice import CUSTOM_KIND, check_custom_kind, check_kind_side, settle_kind
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import (
     HoldingKind,
@@ -88,6 +88,9 @@ def check_change(change: HoldingDraftChange, merged: dict[str, Any]) -> None:
     kind = merged.get("kind")
     if rate is not None and kind is not None and is_priced(HoldingKind(kind)):
         raise ChangeProblemError("rate_on_a_priced_holding")  # a fetched price already moves
+    side = merged.get("side")
+    if change.kind is not None and side is not None:
+        check_kind_side(change.kind, HoldingSide(side))  # only when set: old rows stay editable
 
 
 async def _locked_draft(
