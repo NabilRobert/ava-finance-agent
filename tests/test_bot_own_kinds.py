@@ -139,3 +139,18 @@ async def test_every_kind_button_fits_telegrams_limit(talk: Conversation) -> Non
     await talk.person.tap(_button(talk, "hkinds:"))
     buttons = last_buttons(talk.session)
     assert max(len(data.encode()) for data in buttons) <= TELEGRAM_BUTTON_BYTES
+
+
+async def test_an_older_list_of_kinds_still_picks_the_kind_its_button_showed(
+    talk: Conversation,
+) -> None:
+    await _new_kind_for(talk, "tabungan 5jt", "saham")
+    await _new_kind_for(talk, "tabungan bni 2jt", "kripto")
+    await talk.person.say("tabungan bri 1jt")
+    await talk.person.tap(_button(talk, "hkinds:"))
+    kripto = _button(talk, "hokind:")  # the first of [Kripto, Saham]
+    await talk.person.tap(_button(talk, "hnkind:"))
+    await talk.person.say("deposito")
+    await talk.person.tap(_button(talk, "hkinds:"))  # the list again, with Deposito
+    await talk.person.tap(kripto)
+    assert "Kripto" in talk.seen()[-1]

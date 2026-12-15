@@ -1196,7 +1196,9 @@ flowchart LR
 4. **On Telegram.** 🏷️ lists the fixed kinds of the draft's side (`holding_kind_names.py:
    fixed_kinds_for`, no loan on what is owned), then theirs for that side, then
    "➕ Jenis baru" (`bot/asset_cards.py: kind_buttons`). Theirs carry an index into
-   `BotContext.kind_choices`, as a uuid is too long for a button. ➕ waits for the name
+   `BotContext.kind_choices`, as a uuid is too long for a button; a kind keeps its place
+   there when 🏷️ is tapped again, so an older list's buttons still pick what they showed
+   (`bot/own_kinds.py: _in_kept_places`). ➕ waits for the name
    (`bot/own_kinds.py: NamingKind`), makes it and picks it for the draft.
 5. **Deleting one.** `DELETE .../kinds/{kind_id}?move_to=` (`custom_holding_kinds.py:
    delete_kind`) moves its open and closed holdings to an unpriced fixed kind of its

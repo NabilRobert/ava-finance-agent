@@ -3,7 +3,9 @@ names read in messages.
 
 - 🏷️ lists the fixed kinds, then the person's own for the draft's side (as Yosan orders
   them, A to Z), then "➕ Jenis baru". One of their own carries its place in a list kept
-  for that draft, as its id and name are longer than a button holds.
+  for that draft, as its id and name are longer than a button holds. A kind keeps its
+  place when the list is shown again (one made since goes last), so an older list's
+  buttons still pick what they showed.
 - "➕ Jenis baru" waits for the next message as the name, until a button is tapped
   (bot/typed_waits.py). Yosan makes the kind for the
   draft's side (it capitalises the name and picks the look) and the draft takes it. A name
@@ -62,11 +64,24 @@ async def _own_of_side(context: BotContext, user_id: str, side: str) -> list[dic
     return [each for each in listed.get("custom", []) if each["side"] == side]
 
 
+def _in_kept_places(earlier: list[str], own: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The kinds in the places this draft's earlier list gave them, new ones last: an older
+    🏷️ list's buttons carry those places, so they still pick what they showed. A kind
+    deleted since frees no place safely, so then the list starts again, A to Z."""
+    by_id = {str(each["kind_id"]): each for each in own}
+    if not all(kind_id in by_id for kind_id in earlier):
+        return own
+    added = [each for each in own if str(each["kind_id"]) not in earlier]
+    return [by_id[kind_id] for kind_id in earlier] + added
+
+
 async def on_show_kinds(
     callback: CallbackQuery, context: BotContext, callback_data: ShowKinds, tapped: Tapped
 ) -> None:
     """🏷️: swaps the card's buttons for the kinds to pick from."""
-    own = await _own_of_side(context, tapped.user_id, callback_data.side)
+    listed = await _own_of_side(context, tapped.user_id, callback_data.side)
+    earlier = context.kind_choices.get(str(callback_data.draft_id), [])
+    own = _in_kept_places(earlier, listed)
     kept = [str(each["kind_id"]) for each in own]
     keep_newest(context.kind_choices, str(callback_data.draft_id), kept, MAX_KEPT_DRAFTS)
     new_button = kind_lines_for(callback.from_user).new_button
