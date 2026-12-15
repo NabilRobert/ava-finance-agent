@@ -18,6 +18,7 @@ import re
 
 from aiogram import Bot, F, Router
 from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
+from aiogram.fsm.context import FSMContext
 from aiogram.types import LinkPreviewOptions, Message
 
 from ava.businesses import INVITE_TOKEN_BYTES
@@ -29,6 +30,7 @@ from bot.assets import offer_holding
 from bot.cell import sendable
 from bot.daily_summary import on_summary
 from bot.people import BotContext, approved_user, ask_to_join, known_user
+from bot.typed_waits import end_typed_wait
 
 INVITE_PREFIX = "join_"  # an invite link is t.me/<bot>?start=join_<token> (D23)
 # A token as Yosan makes them (secrets.token_urlsafe): at most 32 URL-safe characters. Any
@@ -100,12 +102,15 @@ async def on_text(message: Message, context: BotContext, user_id: str) -> None:
     await entry_from_text(message, context, user_id, message.text)
 
 
-async def on_photo(message: Message, context: BotContext, user_id: str) -> None:
+async def on_photo(message: Message, context: BotContext, user_id: str, state: FSMContext) -> None:
     if not message.photo:
         return
     if not message.caption:
         await message.answer(replies.lines_for(message.from_user).photo_needs_caption)
         return
+    # A new entry: the person moved on from a draft's wait, so the next message isn't its
+    # answer (a tap ends a wait the same way, bot/typed_waits.py).
+    await end_typed_wait(state)
     draft = await context.client.draft(user_id, message.caption, CHANNEL)
     if await _reply_to_draft(message, draft):
         context.photos[str(draft["draft_id"])] = message.photo[-1].file_id  # the largest size

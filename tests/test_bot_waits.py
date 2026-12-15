@@ -1,7 +1,7 @@
 """The bot's waits for a draft's next message (a holding's ✏️ Keterangan and ➕ Jenis baru, a
-spending's ✏️ amount, new name and ➕ category), when the person moves on without answering:
-a later everyday message is an entry, as it would be without the wait, and never the
-draft's description, amount or name, or a new kind or category."""
+spending's ✏️ amount, new name and ➕ category), when the person moves on without answering,
+by a tap or a captioned photo: a later everyday message is an entry, as it would be without
+the wait, and never the draft's description, amount or name, or a new kind or category."""
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -101,3 +101,13 @@ async def test_after_a_new_category_then_drop_the_next_message_is_not_a_category
     await talk.person.tap(buttons["drop"])
     await talk.person.say(SPENDING)
     assert (await talk.count(custom_categories), await talk.count(entry_drafts)) == (0, 1)
+
+
+async def test_after_rename_then_a_photo_entry_the_next_message_is_an_entry(
+    talk: Conversation,
+) -> None:
+    buttons = await _spending_card(talk)
+    await talk.person.tap(buttons["name"])  # new name, then not answered
+    await talk.person.send_photo("bakso 20rb")  # a receipt with its caption: a new entry
+    await talk.person.say(SPENDING)
+    assert "Rp35.000" in talk.seen()[-1], talk.seen()[-1]  # its own card, not a new name
