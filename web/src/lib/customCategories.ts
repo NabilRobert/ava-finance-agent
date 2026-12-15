@@ -53,9 +53,20 @@ export async function loadCustomCategories(businessId: string | null): Promise<v
   })
 }
 
+// After a change that worked, or for App.vue: a load that fails keeps what was there, so the
+// built-ins still work. A change is never reported as failed only because this reload failed:
+// it was kept, and trying it again would be refused (name_taken, or a 404).
+export async function refreshCustomCategories(businessId: string | null): Promise<void> {
+  try {
+    await loadCustomCategories(businessId)
+  } catch {
+    // Nothing to show: the next load (a scope switch, a page visit) tries again.
+  }
+}
+
 export async function addCustomCategory(businessId: string | null, fields: NewCategory): Promise<CustomCategory> {
   const added = await postJson<{ category: CustomCategory }>('/api/categories', { ...fields, ...scope(businessId) })
-  await loadCustomCategories(businessId)
+  await refreshCustomCategories(businessId)
   return added.category
 }
 
@@ -65,7 +76,7 @@ export async function changeCustomCategory(
   changes: CategoryChanges,
 ): Promise<void> {
   await patchJson(`/api/categories/${categoryId}`, { ...changes, ...scope(businessId) })
-  await loadCustomCategories(businessId)
+  await refreshCustomCategories(businessId)
 }
 
 // Deletes one, moving what was filed under it to `moveTo`; how many entries moved.
@@ -76,7 +87,7 @@ export async function deleteCustomCategory(
 ): Promise<number> {
   const query = { ...scope(businessId), move_to: moveTo }
   const answer = await deleteJson<{ moved: number }>(`/api/categories/${categoryId}`, query)
-  await loadCustomCategories(businessId)
+  await refreshCustomCategories(businessId)
   return answer.moved
 }
 

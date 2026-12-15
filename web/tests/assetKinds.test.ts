@@ -128,6 +128,19 @@ describe('making a kind from a picker', () => {
     expect(picker.emitted('added')).toEqual([['k3']])
   })
 
+  // The kind is made; a list that can't reload must not undo that (a retry gets name_taken).
+  it('hands back the new kind even when the list can’t reload after', async () => {
+    kindsAre([SAHAM])
+    vi.spyOn(api, 'getJson').mockRejectedValue(new TypeError('Failed to fetch'))
+    vi.spyOn(api, 'postJson').mockResolvedValue({ kind: PAYLATER })
+    const picker = mount(QuickAddCategory, { props: { direction: 'owed', adapter: assetKindList(t) } })
+    await picker.get('[data-test=quick-category-open]').trigger('click')
+    await picker.get('[data-test=quick-category] input').setValue('paylater')
+    await picker.get('[data-test=quick-category-add]').trigger('click')
+    await flushPromises()
+    expect(picker.emitted('added')).toEqual([['k3']])
+  })
+
   it('isn’t offered once the limit is reached', () => {
     kindsAre([SAHAM], 1)
     const picker = mount(QuickAddCategory, { props: { direction: 'owned', adapter: assetKindList(t) } })

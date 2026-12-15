@@ -93,8 +93,10 @@ export async function loadCustomKinds(): Promise<void> {
   })
 }
 
-// For the pages: a load that fails keeps what was there, so the pickers still offer the
-// fixed kinds and the person can add a holding; the next page visit tries again.
+// For the pages, and after a change that worked: a load that fails keeps what was there, so
+// the pickers still offer the fixed kinds and the person can add a holding; the next page
+// visit tries again. A change is never reported as failed only because this reload failed:
+// it was kept, and trying it again would be refused (name_taken, or a 404).
 export async function refreshCustomKinds(): Promise<void> {
   try {
     await loadCustomKinds()
@@ -105,19 +107,19 @@ export async function refreshCustomKinds(): Promise<void> {
 
 export async function addCustomKind(fields: NewKind): Promise<CustomKind> {
   const added = await postJson<{ kind: CustomKind }>(BASE, fields)
-  await loadCustomKinds()
+  await refreshCustomKinds()
   return added.kind
 }
 
 export async function changeCustomKind(kindId: string, changes: KindChanges): Promise<void> {
   await patchJson(`${BASE}/${kindId}`, changes)
-  await loadCustomKinds()
+  await refreshCustomKinds()
 }
 
 // Deletes one, moving its holdings to `moveTo` (a fixed kind or another custom kind's id).
 export async function deleteCustomKind(kindId: string, moveTo: string): Promise<number> {
   const answer = await deleteJson<{ moved: number }>(`${BASE}/${kindId}`, { move_to: moveTo })
-  await loadCustomKinds()
+  await refreshCustomKinds()
   return answer.moved
 }
 

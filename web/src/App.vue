@@ -8,7 +8,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { PAGES, landingFor, mayOpen, type Viewer } from '@/lib/pages'
-import { loadCustomCategories } from '@/lib/customCategories'
+import { refreshCustomCategories } from '@/lib/customCategories'
 import { loadMe, session } from '@/lib/session'
 import { signinTokenFrom } from '@/lib/signin'
 import AppShell from '@/layout/AppShell.vue'
@@ -65,7 +65,7 @@ watch([() => route.name, viewer, () => session.me?.delete_after], keepToAllowedP
 watch(
   [() => viewer.value.isApproved, () => session.businessId],
   ([isApproved, businessId]) => {
-    if (isApproved) void loadCustomCategories(businessId).catch(() => undefined) // the built-ins still work
+    if (isApproved) void refreshCustomCategories(businessId) // the built-ins still work
   },
   { immediate: true },
 )
