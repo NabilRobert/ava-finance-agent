@@ -165,7 +165,8 @@ export function checkNewHolding(form: HoldingForm, lang: Lang): Checked<NewHoldi
 }
 
 // The drawer's fields: the name, the kind and the optional ones. An optional field left
-// empty is sent as null, which clears it (a rate taken away); a priced kind sends no rate.
+// empty is sent as null, which clears it (a rate taken away). A priced kind sends a null
+// rate too: Yosan keeps a rate left out, and refuses one on a priced kind.
 export function checkChange(form: ChangeForm, lang: Lang): Checked<HoldingChange | null> {
   const extras = checkExtras(form, form.kind, lang)
   const errors = { ...checkName(form.name), ...extras.errors }
@@ -175,8 +176,8 @@ export function checkChange(form: ChangeForm, lang: Lang): Checked<HoldingChange
     purchase_price_minor: null,
     purchase_currency: null,
     purchase_on: null,
+    yearly_rate_bps: null,
   }
-  if (!isPricedKind(form.kind)) cleared.yearly_rate_bps = null
   const kind = { kind: form.kind, custom_kind_id: form.customKindId || null }
   return { errors, value: { name: form.name.trim(), ...kind, ...cleared, ...extras.value } }
 }

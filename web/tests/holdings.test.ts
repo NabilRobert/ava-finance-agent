@@ -219,6 +219,13 @@ describe("the drawer's fields", () => {
       description: null,
     })
   })
+
+  // Yosan keeps a rate left out, then refuses it on a priced kind (rate_on_a_priced_holding).
+  it('clears the old rate when the kind becomes a priced one', () => {
+    const extras = { description: '', purchasePrice: '', purchaseCurrency: 'USD', purchaseOn: '' }
+    const form = { name: 'Dollars', kind: 'foreign_currency' as const, customKindId: '', yearlyRate: '8', ...extras }
+    expect(checkChange(form, 'en').value).toMatchObject({ kind: 'foreign_currency', yearly_rate_bps: null })
+  })
 })
 
 describe("Yosan's refusals", () => {
