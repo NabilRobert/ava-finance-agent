@@ -17,7 +17,7 @@ from enum import StrEnum
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import String, delete, literal_column, select, update
+from sqlalchemy import ColumnElement, String, and_, delete, literal_column, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
@@ -71,6 +71,9 @@ class Target:
     """What one update needs, read in the person's scope."""
 
     sheet_id: str
+    # Which connection was read: "Ganti sheet" during the write replaces the row, and what
+    # the old sheet's write found mustn't be recorded on the new one.
+    connected_at: datetime
     view: SheetView
     written_hash: bytes | None
     template_id: str | None
@@ -120,6 +123,7 @@ async def _read_target(
     queued = select(ROW_VERSION).where(sheet_updates.c.user_id == user_id)
     return Target(
         sheet_id,
+        row["connected_at"],
         view,
         row["written_hash"],
         services.templates.get(view.theme),
@@ -177,12 +181,19 @@ async def _drop_if_unchanged(
     )
 
 
+def _same_connection(user_id: uuid.UUID, connected_at: datetime) -> ColumnElement[bool]:
+    """The person's connection, unless it was replaced since `connected_at` was read."""
+    return and_(
+        sheet_connections.c.user_id == user_id, sheet_connections.c.connected_at == connected_at
+    )
+
+
 async def _record_written(
-    connection: AsyncConnection, user_id: uuid.UUID, drawn: Drawn, now: datetime
+    connection: AsyncConnection, user_id: uuid.UUID, target: Target, drawn: Drawn, now: datetime
 ) -> None:
     await connection.execute(
         update(sheet_connections)
-        .where(sheet_connections.c.user_id == user_id)
+        .where(_same_connection(user_id, target.connected_at))
         .values(
             written_at=now,
             written_hash=drawn.digest,
@@ -261,7 +272,7 @@ async def _update(
     async with engine.begin() as connection:
         await scope_to(connection, _person(user_id), user_id)
         if drawn.is_new:
-            await _record_written(connection, user_id, drawn, now)
+            await _record_written(connection, user_id, target, drawn, now)
         await _drop_if_unchanged(connection, user_id, target.queued_version)
     return Outcome.WRITTEN if drawn.is_new else Outcome.SKIPPED_SAME
 

@@ -15,18 +15,28 @@ from ava.content.sheet_tables import sheet_connections, sheet_updates
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
+from ava.sheet.connect import CheckLimit, SheetCheck, check_sheet
 from ava.sheet.due import make_due
 from ava.sheet.google import SheetsError, SheetsErrorKind
+from ava.sheet.link import new_code
 from ava.sheet.render.view import SheetView
 from ava.sheet.update import Outcome, update_sheet
 from tests.conftest import Databases
 from tests.sheet_fakes import VIEWER, FakeSheets
-from tests.sheet_people import Person, add_savings, connect_person, note_render, services_for
+from tests.sheet_people import (
+    MASTER_KEY,
+    Person,
+    add_savings,
+    connect_person,
+    note_render,
+    services_for,
+)
 
 NOW = datetime(2026, 12, 15, 3, tzinfo=UTC)
 PRIVATE_SHEET_ID = "1SeCrEtShEeTiDfOrThePrIvAcYtEsT0123456789ab"
 PRIVATE_NAME = "Tabungan rahasia Bu Sari"
 FAILING_REQUEST = 2
+NEW_SHEET_ID = "1TheNewSheetAfterGanti_abcdefghijklmnopqrs"
 
 
 class RefusingSheets(FakeSheets):
@@ -51,6 +61,40 @@ class SavingDuringWrite(FakeSheets):
         async with self.app.begin() as connection:
             await scope_to(connection, Owner(kind=OwnerKind.USER, owner_id=self.saver))
             await add_savings(connection, self.saver, "baru", 1)
+
+
+class ReplacedDuringWrite(FakeSheets):
+    """A person replacing their sheet ("Ganti sheet") while Yosan's write to the old one is
+    on its way to Google; the old write then lands, or Google can't find the old sheet."""
+
+    def __init__(self, app: AsyncEngine, *, is_old_sheet_gone: bool) -> None:
+        super().__init__()
+        self.app = app
+        self.is_old_sheet_gone = is_old_sheet_gone
+        self.old: Person | None = None
+
+    async def batch_update(self, sheet_id: str, requests: list[dict[str, Any]]) -> None:
+        old, self.old = self.old, None  # once
+        if old is None or sheet_id != old.sheet_id:
+            await super().batch_update(sheet_id, requests)
+            return
+        await self._connect_new_sheet(old.user_id)
+        if self.is_old_sheet_gone:
+            raise SheetsError(SheetsErrorKind.NOT_FOUND, 404, None)
+        await super().batch_update(sheet_id, requests)
+
+    async def _connect_new_sheet(self, user_id: uuid.UUID) -> None:
+        owner = Owner(kind=OwnerKind.USER, owner_id=user_id)
+        async with self.app.begin() as connection:
+            await scope_to(connection, owner, user_id)
+            code = (await new_code(connection, MASTER_KEY, user_id, NOW)).code
+        self.add_sheet(NEW_SHEET_ID, a1=code)
+        link = f"https://docs.google.com/spreadsheets/d/{NEW_SHEET_ID}/edit"
+        async with self.app.begin() as connection:
+            await scope_to(connection, owner, user_id)
+            check = SheetCheck(user_id, link, None, None, NOW)
+            result = await check_sheet(connection, services_for(self), CheckLimit(), check)
+        assert result.problem is None
 
 
 async def _update(
@@ -225,3 +269,16 @@ async def test_a_run_logs_and_traces_no_sheet_id_or_value(
         assert private not in caplog.text
         assert private not in traced
     assert "sheet.update" in traced
+
+
+async def test_a_write_to_a_replaced_sheet_keeps_the_new_sheets_tab_ids(
+    databases: Databases,
+) -> None:
+    sheets = ReplacedDuringWrite(databases.app, is_old_sheet_gone=False)
+    person = await connect_person(databases.owner, sheets)
+    sheets.old = person
+    await _update(databases, sheets, person)
+    connection = await _connection(databases, person)
+    new_tabs = {tab.tab_id for tab in sheets.sheets[NEW_SHEET_ID].tabs}
+    assert {connection["summary_tab_id"], connection["holdings_tab_id"]} <= new_tabs
+    assert connection["written_hash"] is None  # the new sheet hasn't been written yet
