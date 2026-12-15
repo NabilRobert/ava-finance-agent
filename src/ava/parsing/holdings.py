@@ -83,6 +83,13 @@ def _has_any(cleaned: str, words: tuple[str, ...]) -> bool:
     return any(_has(cleaned, word) for word in words)
 
 
+def _has_name(cleaned: str, name: str) -> bool:
+    """A person's kind name in the text, cleaned as the message was: lower-cased, not
+    case-folded ("ß" stays "ß"), and without invisible characters, which may leave nothing."""
+    word = clean_text(name)
+    return bool(word) and _has(cleaned, word)
+
+
 def _kind_of(cleaned: str, own_kinds: OwnKinds) -> KindFound | None:
     """The kind of the longest holding word in the text, the person's own kinds' names
     among them; a custom name, then the list's order, breaks a tie."""
@@ -95,7 +102,7 @@ def _kind_of(cleaned: str, own_kinds: OwnKinds) -> KindFound | None:
     found += [
         (len(name), CUSTOM_BEATS_FIXED, KindFound(HoldingKind.OTHER, side, name))
         for name, side in own_kinds
-        if _has(cleaned, name.casefold())
+        if _has_name(cleaned, name)
     ]
     if found:
         return max(found, key=lambda each: (each[0], each[1]))[2]

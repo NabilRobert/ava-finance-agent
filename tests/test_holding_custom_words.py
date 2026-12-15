@@ -45,3 +45,12 @@ def test_a_custom_name_inside_another_word_is_not_found() -> None:
 
 def test_without_custom_kinds_the_reader_is_unchanged() -> None:
     assert _read("deposito bca 50jt").kind == HoldingKind.SAVINGS
+
+
+def test_a_custom_name_with_a_letter_casefold_changes_is_found() -> None:
+    # "ß".casefold() is "ss", but a message is only lower-cased: "straße" stays as typed.
+    assert _read("straße 10jt", ("Straße", HoldingSide.OWNED)).custom_kind == "Straße"
+
+
+def test_a_custom_name_of_only_invisible_characters_is_never_found() -> None:
+    assert read_holding("saham 10jt", "IDR", (("​", HoldingSide.OWNED),)) is None
