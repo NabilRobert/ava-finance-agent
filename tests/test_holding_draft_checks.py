@@ -11,7 +11,7 @@ from sqlalchemy import select, update
 from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
-from tests.holding_api import GOLD, add_holding, person_with_assets
+from tests.holding_api import GOLD, SWITCH_ON, add_holding, person_with_assets
 
 UNIT_REFUSED = {"status": "problem", "reason": "unit_not_for_holding"}
 DOLLARS = {"side": "owned", "kind": "foreign_currency", "name": "BCA", "unit": "USD"}
@@ -103,3 +103,13 @@ async def test_a_draft_confirmed_on_a_later_day_counts_from_that_day(
         added_on = await connection.scalar(select(holdings.c.added_on))
         amount_on = await connection.scalar(select(holding_amounts.c.on_day))
     assert (added_on, amount_on) == (today, today)
+
+
+async def test_a_draft_is_not_changed_while_assets_are_off(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        drafted = await _draft(client, user_id, "aset lukisan 20jt")
+        off = {**SWITCH_ON, "is_on": False}
+        await client.post(f"/v1/people/{user_id}/assets", json=off, headers=headers())
+        changed = await _change(client, user_id, drafted["draft_id"], kind="other")
+    assert (changed.status_code, changed.json().get("reason")) == (403, "assets_off")
