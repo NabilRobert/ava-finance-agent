@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Final
 
-from sqlalchemy import Table, delete, func, literal, select, update
+from sqlalchemy import Table, delete, func, literal, select, true, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.category_names import tidy_name
@@ -114,14 +114,21 @@ async def list_custom(connection: AsyncConnection, owner: Owner) -> list[dict[st
     ]
 
 
-async def _check_name(connection: AsyncConnection, owner: Owner, name: str) -> None:
+async def _check_name(
+    connection: AsyncConnection, owner: Owner, name: str, renaming: uuid.UUID | None = None
+) -> None:
+    """`renaming`: the category being renamed, which never takes its own name."""
     check_name(name, MAX_CATEGORY_NAME_CHARS, BUILT_IN)
     # Postgres lowers both sides, as the unique index on lower(name) does: Python lowers
     # some letters ("İ") differently, and a miss here hits the index as an error.
     taken = await connection.scalar(
         select(func.count())
         .select_from(custom_categories)
-        .where(*_owned(owner), func.lower(custom_categories.c.name) == func.lower(literal(name)))
+        .where(
+            *_owned(owner),
+            func.lower(custom_categories.c.name) == func.lower(literal(name)),
+            custom_categories.c.category_id != renaming if renaming else true(),
+        )
     )
     if taken:
         raise ChangeProblemError("name_taken")
@@ -214,7 +221,7 @@ async def change_category(
     row = await _owned_row(connection, owner, category_id)
     name = tidy_name(changes.name or row.name)
     if name.lower() != row.name.lower():
-        await _check_name(connection, owner, name)
+        await _check_name(connection, owner, name, renaming=category_id)
     colour, icon = changes.colour or row.colour, changes.icon or row.icon
     check_look(colour, icon, ICONS)
     await connection.execute(

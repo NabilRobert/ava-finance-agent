@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Final, Literal
 
-from sqlalchemy import RowMapping, delete, func, literal, select, text, update
+from sqlalchemy import RowMapping, delete, func, literal, select, text, true, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.category_names import tidy_name
@@ -120,7 +120,10 @@ async def count_holdings_of(
     return counted or 0
 
 
-async def _check_name(connection: AsyncConnection, user_id: uuid.UUID, name: str) -> None:
+async def _check_name(
+    connection: AsyncConnection, user_id: uuid.UUID, name: str, renaming: uuid.UUID | None = None
+) -> None:
+    """`renaming`: the kind being renamed, which never takes its own name."""
     check_name(name, MAX_KIND_NAME_CHARS, TAKEN_KIND_NAMES)
     # Postgres lowers both sides, as the unique index on lower(name) does: Python lowers
     # some letters ("İ") differently, and a miss here hits the index as an error.
@@ -128,7 +131,9 @@ async def _check_name(connection: AsyncConnection, user_id: uuid.UUID, name: str
         select(func.count())
         .select_from(custom_holding_kinds)
         .where(
-            _theirs(user_id), func.lower(custom_holding_kinds.c.name) == func.lower(literal(name))
+            _theirs(user_id),
+            func.lower(custom_holding_kinds.c.name) == func.lower(literal(name)),
+            custom_holding_kinds.c.kind_id != renaming if renaming else true(),
         )
     )
     if taken:
@@ -194,7 +199,7 @@ async def change_kind(
     row = await owned_kind(connection, user_id, kind_id, lock="update")
     name = tidy_name(row["name"] if changes.name is None else changes.name)
     if name.lower() != row["name"].lower():
-        await _check_name(connection, user_id, name)
+        await _check_name(connection, user_id, name, renaming=kind_id)
     colour, icon = changes.colour or row["colour"], changes.icon or row["icon"]
     check_look(colour, icon, KIND_ICONS)
     changed = await connection.execute(

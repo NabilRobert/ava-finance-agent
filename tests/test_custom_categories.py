@@ -149,3 +149,15 @@ async def test_a_name_with_hidden_or_wide_letters_is_read_as_it_looks(
         for each in (hidden_built_in, wide_built_in, only_hidden)
     ]
     assert answers == [(409, "name_is_fixed"), (409, "name_is_fixed"), (422, "bad_name")]
+
+
+async def test_a_category_renamed_to_a_form_postgres_lowers_alike_is_not_taken_by_itself(
+    databases: Databases,
+) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        category = (await add(client, user_id, name="istanbul")).json()["category"]
+        url = f"/v1/categories/{category['category_id']}"
+        body = {"user_id": str(user_id), "name": "İstanbul"}
+        renamed = await client.patch(url, json=body, headers=headers())
+    assert (renamed.status_code, renamed.json()["category"]["name"]) == (200, "İstanbul")

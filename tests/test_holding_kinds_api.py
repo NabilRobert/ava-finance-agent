@@ -157,3 +157,14 @@ async def test_a_name_with_hidden_or_wide_letters_is_read_as_it_looks(
         (422, "bad_name"),
         (409, "name_taken"),
     ]
+
+
+async def test_a_kind_renamed_to_a_form_postgres_lowers_alike_is_not_taken_by_itself(
+    databases: Databases,
+) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        kind = (await add_kind(client, user_id, name="istanbul")).json()["kind"]
+        path = kinds_path(user_id, f"/{kind['kind_id']}")
+        renamed = await client.patch(path, json={"name": "İstanbul"}, headers=headers())
+    assert (renamed.status_code, renamed.json()["kind"]["name"]) == (200, "İstanbul")
