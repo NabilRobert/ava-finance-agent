@@ -18,6 +18,7 @@ export default {
     quickSave: 'Tambah',
     new: 'Kategori baru',
     problems: {
+      gone: 'Kategori itu sudah dihapus, mungkin dari perangkat lain.',
       name_taken: 'Kamu sudah punya kategori dengan nama itu.',
       name_is_fixed: 'Nama itu sudah dipakai kategori bawaan Yosan.',
       too_many: 'Kategorimu sudah mencapai batas.',

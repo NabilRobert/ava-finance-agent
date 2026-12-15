@@ -20,6 +20,7 @@ const categories: typeof categoriesId = {
     quickSave: 'Add',
     new: 'New category',
     problems: {
+      gone: 'That category was already deleted, maybe on another device.',
       name_taken: 'You already have a category with that name.',
       name_is_fixed: 'That name is one of Yosan’s own categories.',
       too_many: 'You have the most categories there can be.',

@@ -20,6 +20,7 @@ const categories: typeof categoriesId = {
     quickSave: '追加',
     new: '新しいカテゴリー',
     problems: {
+      gone: 'そのカテゴリーはすでに削除されています。別の端末で削除されたのかもしれません。',
       name_taken: '同じ名前のカテゴリーがすでにあります。',
       name_is_fixed: 'その名前は Yosan の標準カテゴリーです。',
       too_many: 'カテゴリーは上限まで作成済みです。',

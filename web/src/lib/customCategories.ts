@@ -64,9 +64,21 @@ export async function refreshCustomCategories(businessId: string | null): Promis
   }
 }
 
+// A write, then the list as Yosan now has it, whether the write worked or not: one deleted
+// elsewhere (a 404) leaves the list instead of staying there to be tried again.
+async function thenRefresh<T>(businessId: string | null, write: Promise<T>): Promise<T> {
+  try {
+    return await write
+  } finally {
+    await refreshCustomCategories(businessId)
+  }
+}
+
 export async function addCustomCategory(businessId: string | null, fields: NewCategory): Promise<CustomCategory> {
-  const added = await postJson<{ category: CustomCategory }>('/api/categories', { ...fields, ...scope(businessId) })
-  await refreshCustomCategories(businessId)
+  const added = await thenRefresh(
+    businessId,
+    postJson<{ category: CustomCategory }>('/api/categories', { ...fields, ...scope(businessId) }),
+  )
   return added.category
 }
 
@@ -75,8 +87,7 @@ export async function changeCustomCategory(
   categoryId: string,
   changes: CategoryChanges,
 ): Promise<void> {
-  await patchJson(`/api/categories/${categoryId}`, { ...changes, ...scope(businessId) })
-  await refreshCustomCategories(businessId)
+  await thenRefresh(businessId, patchJson(`/api/categories/${categoryId}`, { ...changes, ...scope(businessId) }))
 }
 
 // Deletes one, moving what was filed under it to `moveTo`; how many entries moved.
@@ -86,8 +97,7 @@ export async function deleteCustomCategory(
   moveTo: string,
 ): Promise<number> {
   const query = { ...scope(businessId), move_to: moveTo }
-  const answer = await deleteJson<{ moved: number }>(`/api/categories/${categoryId}`, query)
-  await refreshCustomCategories(businessId)
+  const answer = await thenRefresh(businessId, deleteJson<{ moved: number }>(`/api/categories/${categoryId}`, query))
   return answer.moved
 }
 

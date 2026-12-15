@@ -114,6 +114,20 @@ describe('your asset kinds on Account', () => {
   })
 })
 
+describe('a kind deleted elsewhere', () => {
+  it('says it is gone, in words, and drops it from the list', async () => {
+    const shown = manager()
+    const reloaded = { fixed: FIXED, custom: [KRIPTO, PAYLATER], colours: ['gold'], icons: ['tag'], max_custom: 20 }
+    vi.spyOn(api, 'getJson').mockResolvedValue(reloaded)
+    vi.spyOn(api, 'deleteJson').mockRejectedValue(new api.ApiError(404, "no such asset kind of this person's"))
+    await shown.findAll('[data-test=delete-category]')[0]!.trigger('click')
+    await shown.get('[data-test=delete-category-form]').trigger('submit')
+    await flushPromises()
+    expect(shown.get('[role=alert]').text()).toBe('That kind was already deleted, maybe on another device.')
+    expect(shown.text()).not.toContain('Saham')
+  })
+})
+
 describe('making a kind from a picker', () => {
   it('makes it for the holding’s side and hands back its id', async () => {
     kindsAre([SAHAM])

@@ -105,21 +105,27 @@ export async function refreshCustomKinds(): Promise<void> {
   }
 }
 
+// A write, then the list as Yosan now has it, whether the write worked or not: one deleted
+// elsewhere (a 404) leaves the list instead of staying there to be tried again.
+async function thenRefresh<T>(write: Promise<T>): Promise<T> {
+  try {
+    return await write
+  } finally {
+    await refreshCustomKinds()
+  }
+}
+
 export async function addCustomKind(fields: NewKind): Promise<CustomKind> {
-  const added = await postJson<{ kind: CustomKind }>(BASE, fields)
-  await refreshCustomKinds()
-  return added.kind
+  return (await thenRefresh(postJson<{ kind: CustomKind }>(BASE, fields))).kind
 }
 
 export async function changeCustomKind(kindId: string, changes: KindChanges): Promise<void> {
-  await patchJson(`${BASE}/${kindId}`, changes)
-  await refreshCustomKinds()
+  await thenRefresh(patchJson(`${BASE}/${kindId}`, changes))
 }
 
 // Deletes one, moving its holdings to `moveTo` (a fixed kind or another custom kind's id).
 export async function deleteCustomKind(kindId: string, moveTo: string): Promise<number> {
-  const answer = await deleteJson<{ moved: number }>(`${BASE}/${kindId}`, { move_to: moveTo })
-  await refreshCustomKinds()
+  const answer = await thenRefresh(deleteJson<{ moved: number }>(`${BASE}/${kindId}`, { move_to: moveTo }))
   return answer.moved
 }
 

@@ -9,6 +9,7 @@ export default {
     moveTo: 'Pindahkan asetnya ke',
     new: 'Jenis baru',
     problems: {
+      gone: 'Jenis itu sudah dihapus, mungkin dari perangkat lain.',
       bad_name: 'Tulis nama jenisnya dulu, misalnya “Saham”.',
       name_taken: 'Kamu sudah punya jenis aset dengan nama itu.',
       name_is_fixed: 'Nama itu sudah dipakai jenis aset bawaan Yosan.',

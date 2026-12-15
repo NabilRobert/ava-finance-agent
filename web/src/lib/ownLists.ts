@@ -38,7 +38,8 @@ export interface MoveChoices {
 
 export interface OwnListAdapter {
   // Where the list's own words are: <messages>.title, none, namePlaceholder, moveTo, new
-  // and problems.<reason>, one for each of OWN_LIST_PROBLEMS. The words both lists share
+  // and problems.<reason>, one for each of OWN_LIST_PROBLEMS, and problems.gone for one
+  // deleted elsewhere. The words both lists share
   // stay under categories.*.
   messages: string
   items: () => OwnItem[]
@@ -68,8 +69,13 @@ export const OWN_LIST_PROBLEMS: readonly string[] = [
   'move_to_not_fitting',
 ]
 
+// Yosan's 404 for one that isn't the person's (any more): its reason is an English sentence
+// ("no such asset kind of this person's"), so the status says it, not the reason.
+const NOT_FOUND = 404
+
 // A refusal in the list's own words when it is one of the known ones, else the usual message.
 export function refusalWords(error: unknown, list: OwnListAdapter, t: Translate): string {
+  if (error instanceof ApiError && error.status === NOT_FOUND) return t(`${list.messages}.problems.gone`)
   const reason = error instanceof ApiError ? error.reason : ''
   return OWN_LIST_PROBLEMS.includes(reason) ? t(`${list.messages}.problems.${reason}`) : failureMessage(error)
 }

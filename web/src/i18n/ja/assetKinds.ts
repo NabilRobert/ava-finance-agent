@@ -9,6 +9,7 @@ const assetKinds: typeof assetKindsId = {
     moveTo: '資産の移動先',
     new: '新しい種類',
     problems: {
+      gone: 'その種類はすでに削除されています。別の端末で削除されたのかもしれません。',
       bad_name: '先に種類の名前を入力してください（例：「株式」）。',
       name_taken: '同じ名前の種類がすでにあります。',
       name_is_fixed: 'その名前は Yosan の標準の種類です。',
