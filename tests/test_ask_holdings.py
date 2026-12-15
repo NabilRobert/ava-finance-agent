@@ -3,14 +3,17 @@ assets switch, business questions and the no-advice grade (D54, D56, AS16)."""
 
 import json
 import uuid
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, cast
 
 from pydantic_ai.messages import ToolReturnPart
 from sqlalchemy import select
 
-from ava.ask_holdings import HoldingsSeen, note_holdings
+from ava.ask_holdings import HoldingsSeen, line_for_model, note_holdings, words_for
 from ava.metadata.tables import grades
+from ava.metadata.vocabulary import HoldingKind, HoldingSide
+from ava.worth import Holding, Line, Price
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
 from tests.holding_fixtures import add_gold, add_price, switch_assets
@@ -171,3 +174,38 @@ def test_the_judge_is_given_the_totals_as_well_as_the_lines() -> None:
         "net_worth": 100,
         "holdings_without_a_price": 0,
     }
+
+
+def _rupiah_savings_for_a_yen_home(rate: Decimal) -> Line:
+    day = date(2026, 12, 14)
+    savings = Holding(
+        holding_id=uuid.uuid4(),
+        side=HoldingSide.OWNED,
+        kind=HoldingKind.SAVINGS,
+        name="tabungan",
+        unit="IDR",
+        added_on=day,
+        closed_on=None,
+        yearly_rate_bps=None,
+        amounts=[(day, 5_000_000)],
+    )
+    price = Price(rate, datetime(2026, 12, 14, tzinfo=UTC), "test")
+    return Line(savings, 5_000_000, price, 47_000, False, False, day)
+
+
+def test_a_price_below_one_keeps_its_digits_and_stays_out_of_the_figures() -> None:
+    savings = _rupiah_savings_for_a_yen_home(Decimal("0.00940123"))
+    line = line_for_model(savings, date(2026, 12, 14), words_for("en"))
+    assert line["price_per_unit"] == "0.009401"
+    seen = HoldingsSeen()
+    result: dict[str, Any] = {
+        "status": "ok",
+        "day": "2026-12-14",
+        "owned": 47_000,
+        "owed": 1_000,
+        "net_worth": 46_000,
+        "holdings_without_a_price": 0,
+        "lines": [line],
+    }
+    note_holdings(seen, result)
+    assert seen.figures == {47_000, 1_000, 46_000}

@@ -33,6 +33,7 @@ from ava.worth_store import worth_for
 OK = "ok"
 PERSONAL_ONLY = "personal_only"  # holdings are a person's own; no business has any yet (D51)
 ASSETS_OFF = "assets_off"
+PRICE_SIGNIFICANT_DIGITS = 4  # "0.009401": enough for a rate's first digits to be right
 
 
 @dataclass
@@ -60,8 +61,14 @@ def own_amount(line: Line, words: SheetWords) -> str:
     return f"{amount:f} {words.gram}" if unit in METALS else f"{unit} {amount:f}"
 
 
-def _whole(price: Decimal) -> int:
-    return int(price.quantize(Decimal(1), rounding=ROUND_HALF_UP))
+def _price_for_model(price: Decimal) -> int | str:
+    """A price of 1 or more as a whole number, as values are. One below 1, such as a rupiah
+    in yen (about 0.0094), as a decimal string with its first digits: rounded whole it was
+    ¥0, which the model quoted and the numbers grader accepted."""
+    if price >= 1 or price <= 0:
+        return int(price.quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    step = Decimal(1).scaleb(price.adjusted() - PRICE_SIGNIFICANT_DIGITS + 1)
+    return f"{price.quantize(step, rounding=ROUND_HALF_UP):f}"
 
 
 def line_for_model(line: Line, day: date, words: SheetWords) -> dict[str, object]:
@@ -76,7 +83,7 @@ def line_for_model(line: Line, day: date, words: SheetWords) -> dict[str, object
         "side": str(holding.side),
         "own_amount": own_amount(line, words),
         "value": line.value,
-        "price_per_unit": None if price is None else _whole(price.price),
+        "price_per_unit": None if price is None else _price_for_model(price.price),
         "price_time": None if price is None else price.fetched_at.isoformat(timespec="minutes"),
         "marks": notes(line, day, words),
     }
@@ -114,13 +121,14 @@ TOTALS_FOR_THE_JUDGE = ("day", "owned", "owed", "net_worth", "holdings_without_a
 
 
 def note_holdings(seen: HoldingsSeen, result: dict[str, Any]) -> None:
-    """Keeps what one holdings_worth call returned: its holdings and every figure in it."""
+    """Keeps what one holdings_worth call returned: its holdings and every figure in it.
+    A price below 1 is a decimal string, which no whole-number figure can match: left out."""
     if result.get("status") != OK:
         return
     for line in result["lines"]:
         seen.holding_ids.add(uuid.UUID(line["holding_id"]))
         seen.figures.update(
-            figure for figure in (line["value"], line["price_per_unit"]) if figure is not None
+            figure for figure in (line["value"], line["price_per_unit"]) if isinstance(figure, int)
         )
         seen.lines.append(line)
     totals = {key: result[key] for key in TOTALS_FOR_THE_JUDGE}
