@@ -167,6 +167,16 @@ describe('the Add form', () => {
     expect(checkNewHolding({ ...filled, yearlyRate: '-60' }, 'id').errors).toEqual({ yearlyRate: 'assets.errors.rate' })
   })
 
+  // Yosan keeps amounts in a BIGINT, but JavaScript already loses digits past 2^53.
+  it('refuses an amount too big to keep exactly on its field', () => {
+    const dollars = { ...withKind(emptyForm('IDR'), 'foreign_currency', 'IDR'), name: 'Cash', unit: 'USD' }
+    const huge = '100000000000000000'
+    expect(checkNewHolding({ ...dollars, amount: huge }, 'en').errors).toEqual({ amount: 'assets.errors.amount' })
+    expect(checkNewHolding({ ...filled, purchasePrice: huge }, 'en').errors).toEqual({
+      purchasePrice: 'assets.errors.price',
+    })
+  })
+
   it('asks for a kind, a name and an amount', () => {
     expect(Object.keys(checkNewHolding(emptyForm('IDR'), 'id').errors).sort()).toEqual(['amount', 'kind', 'name'])
   })
