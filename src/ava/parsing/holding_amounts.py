@@ -4,7 +4,8 @@ foreign currency are known: rules only, no model.
 - gold and silver: grams ("10 gram", "2g", "1 kg"), as milligrams; nothing else will do.
   One separator is a decimal point ("1,5 gram"); several group thousands ("1.234.567");
 - a foreign currency: its amount with cents ("120,50 dolar" is 12050), and its juta or
-  ribu ("2 juta dolar"). "1,5m dolar" is asked for: a million or a miliar;
+  ribu, read as rupiah's are ("2 juta dolar", "dolar 2 jt 500rb"). "1,5m dolar" is asked
+  for: a million or a miliar;
 - anything else: a typed value, read as entries are ("300jt"), in its marked currency or
   the person's home one. "1,5m" is 1.5 miliar for property, where nobody means juta.
   A number with a unit or mark beats a bare one: "mobil 2019 150jt" is worth 150jt, and
@@ -34,10 +35,13 @@ JUTA_TO_MILIAR = 1000
 # A house is worth miliar: a holding is held to its column, not to an entry's Rp1 miliar.
 HOLDING_CAPS = AmountCaps(rupiah=BIGINT_MAX, yen=BIGINT_MAX)
 _GRAMS = re.compile(r"(\d+(?:[.,]\d+)*)\s*(kg|kilo|gram|gr|g|グラム)(?![a-z])")
-# A foreign amount and its Indonesian shorthand, if any: "2 juta dolar", "dolar 1,5jt".
-# "m" is read only to be refused: a million in English, a miliar in Indonesian.
+# A foreign amount and its Indonesian shorthand, if any, with a lower part: "2 juta dolar",
+# "dolar 1,5jt", "dolar 2 jt 500rb". "m" is read only to be refused: a million or a miliar.
 _SHORTHAND = "|".join([*sorted(UNIT_MULTIPLIERS, key=len, reverse=True), MILLION_OR_BILLION_UNIT])
-_FOREIGN_AMOUNT = re.compile(rf"(\d+(?:[.,]\d+)*)(?:\s?({_SHORTHAND})(?![a-z]))?")
+_FOREIGN_AMOUNT = re.compile(
+    rf"(?P<number>\d+(?:[.,]\d+)*)"
+    rf"(?:\s?(?P<unit>{_SHORTHAND})(?![a-z])(?:\s?\d+(?:\s?(?:{_SHORTHAND})(?![a-z]))?)?)?"
+)
 # Land's size, "300 m2" or "300m²": the entry reader would read 300m (miliar) with a 2 left over.
 _AREA = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)*\s?m[2²](?![a-z0-9])")
 
@@ -78,13 +82,24 @@ def _grams(cleaned: str) -> int | None:
     return _storable(int(number * per_unit))
 
 
+def _shorthand_amount(written: str) -> Decimal | None:
+    """ "2 jt 500rb" in whole units, read as the entry reader reads rupiah: "1,5m" or a lower
+    part as big as the unit ("2 jt 1500rb") is unclear, so None."""
+    found = find_amounts(written, HOLDING_CAPS)
+    if len(found) != 1 or not isinstance(found[0].value, int):
+        return None
+    return Decimal(found[0].value)
+
+
 def _foreign_amount(cleaned: str, unit: str) -> int | None:
     match = _FOREIGN_AMOUNT.search(cleaned)
-    number = _decimal(match[1]) if match else None
-    if match is None or number is None or match[2] == MILLION_OR_BILLION_UNIT:
+    if match is None:
         return None
-    multiplier = UNIT_MULTIPLIERS[match[2]] if match[2] else 1
-    return _storable(int((number * multiplier).scaleb(CURRENCY_DIGITS[unit])))
+    is_shorthand = match["unit"] is not None
+    number = _shorthand_amount(match[0]) if is_shorthand else _decimal(match["number"])
+    if number is None:
+        return None
+    return _storable(int(number.scaleb(CURRENCY_DIGITS[unit])))
 
 
 def _money_amount(found: list[FoundAmount]) -> FoundAmount:

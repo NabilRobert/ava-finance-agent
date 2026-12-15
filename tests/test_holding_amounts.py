@@ -84,3 +84,19 @@ def test_a_holding_past_the_columns_limit_is_asked_for(message: str) -> None:
 def test_a_foreign_amount_in_m_is_asked_for(message: str) -> None:
     """Million in English, miliar in Indonesian: only a house's "m" is sure (miliar)."""
     assert _amount(message) is None
+
+
+@pytest.mark.parametrize(
+    ("message", "cents"),
+    [
+        ("punya dolar 2 jt 500rb", 250_000_000),
+        ("aset dolar 2jt500", 250_000_000),
+        ("aset yen 2 juta 500 ribu", 2_500_000),
+    ],
+)
+def test_a_foreign_amount_in_two_parts_is_read_whole(message: str, cents: int) -> None:
+    assert _amount(message) == cents
+
+
+def test_a_foreign_amount_with_a_lower_part_too_big_is_asked_for() -> None:
+    assert _amount("punya dolar 2 jt 1500rb") is None
