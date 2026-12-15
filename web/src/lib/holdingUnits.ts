@@ -73,13 +73,49 @@ export function formatUnitPrice(price: string, home: Currency, code: string): st
   return `${symbol}${number}/${unitOf(code).symbol}`
 }
 
-// The interface language's thousands and decimal marks: "1.000,5" in Indonesian, "1,000.5" else.
-function marksOf(lang: Lang): { group: string; decimal: string } {
-  const parts = new Intl.NumberFormat(LOCALES[lang]).formatToParts(12345.6)
-  return {
-    group: parts.find((part) => part.type === 'group')?.value ?? ',',
-    decimal: parts.find((part) => part.type === 'decimal')?.value ?? '.',
-  }
+// The interface language's decimal mark: "," in Indonesian, "." in English and Japanese.
+function decimalMarkOf(lang: Lang): string {
+  const parts = new Intl.NumberFormat(LOCALES[lang]).formatToParts(1.5)
+  return parts.find((part) => part.type === 'decimal')?.value ?? '.'
+}
+
+const MARKS = /[.,]/g
+const otherMark = (mark: string): string => (mark === '.' ? ',' : '.')
+
+// "1.000.000" or "12,500": thousands in groups of three, as a language writes them.
+function isGrouped(text: string, mark: string): boolean {
+  const [head = '', ...groups] = text.split(mark)
+  return groups.length > 0 && /^[1-9]\d{0,2}$/.test(head) && groups.every((group) => /^\d{3}$/.test(group))
+}
+
+function splitOnce(text: string, mark: string): [string, string] | null {
+  const [whole = '', fraction = '', extra] = text.split(mark)
+  return extra === undefined ? [whole, fraction] : null
+}
+
+// "1.250,5" or "1,250.5": the last mark is the decimal one, the other makes the groups.
+function partsWithBothMarks(bare: string): [string, string] | null {
+  const decimal = bare.lastIndexOf('.') > bare.lastIndexOf(',') ? '.' : ','
+  const group = otherMark(decimal)
+  const parts = splitOnce(bare, decimal)
+  if (!parts || !isGrouped(parts[0], group)) return null
+  return [parts[0].split(group).join(''), parts[1]]
+}
+
+// The whole and fraction digits of a number typed with "." or ",". The phone's decimal
+// keyboard shows its region's mark, not the interface language's, so "0.5" g may come from
+// an Indonesian screen. With both marks, the last is the decimal one ("1.250,5"). The
+// language's decimal mark is decimal; its other mark is thousands when it makes groups of
+// three ("1.000", as inputFromMinor fills the field), else one of it is the decimal mark.
+// Anything else ("1.2.3") can't be read safely: null.
+function numberParts(bare: string, lang: Lang): [string, string] | null {
+  const marks = new Set(bare.match(MARKS) ?? [])
+  const decimal = decimalMarkOf(lang)
+  if (marks.size === 0) return [bare, '']
+  if (marks.size === 2) return partsWithBothMarks(bare)
+  const [mark = decimal] = marks
+  if (mark !== decimal && isGrouped(bare, mark)) return [bare.split(mark).join(''), '']
+  return splitOnce(bare, mark)
 }
 
 // What someone typed, in the holding's unit, as minor units: "7,5" grams → 7500, "500" dollars
@@ -87,10 +123,10 @@ function marksOf(lang: Lang): { group: string; decimal: string } {
 export function minorFromInput(text: string, code: string, lang: Lang): number | null {
   if (isHome(code)) return amountFromInput(text, code)
   const unit = unitOf(code)
-  const { group, decimal } = marksOf(lang)
-  const bare = text.replace(unit.symbol, '').replace(/\s/g, '').split(group).join('')
-  const [whole = '', fraction = '', extra] = bare.split(decimal)
-  if (extra !== undefined || !/^\d+$/.test(whole) || !/^\d*$/.test(fraction)) return null
+  const parts = numberParts(text.replace(unit.symbol, '').replace(/\s/g, ''), lang)
+  if (!parts) return null
+  const [whole, fraction] = parts
+  if (!/^\d+$/.test(whole) || !/^\d*$/.test(fraction)) return null
   if (fraction.length > unit.digits) return null
   const minor = Number(whole) * 10 ** unit.digits + Number(fraction.padEnd(unit.digits, '0'))
   return minor > 0 ? minor : null

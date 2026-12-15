@@ -59,6 +59,24 @@ describe('an amount typed into the form', () => {
     expect(minorFromInput('1.005', 'USD', 'en')).toBeNull()
     expect(minorFromInput('0', 'XAU', 'en')).toBeNull()
   })
+
+  // The phone's decimal keyboard shows its region's mark, not the app language's.
+  it('reads a lone mark before a short fraction as the decimal mark, in any language', () => {
+    expect(minorFromInput('0.5', 'XAU', 'id')).toBe(500)
+    expect(minorFromInput('7.5', 'XAU', 'id')).toBe(7500)
+    expect(minorFromInput('2,5', 'XAU', 'en')).toBe(2500)
+    expect(minorFromInput('1.250,5', 'USD', 'en')).toBe(125050)
+  })
+
+  it('still reads the language’s groups of three as thousands', () => {
+    expect(minorFromInput('1.000', 'XAU', 'id')).toBe(1_000_000)
+    expect(minorFromInput('1,250', 'USD', 'en')).toBe(125_000)
+  })
+
+  it('refuses marks that are neither groups of three nor one decimal mark', () => {
+    expect(minorFromInput('1.2.3', 'XAU', 'id')).toBeNull()
+    expect(minorFromInput('1,2,3', 'XAU', 'en')).toBeNull()
+  })
 })
 
 describe('the breakdown by kind', () => {
