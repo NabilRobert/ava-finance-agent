@@ -102,6 +102,16 @@ describe('a failed call', () => {
       'That’s a lot at once. Give it a few minutes and try again.',
     )
   })
+
+  it('says how to switch Assets on, not the reason code, in each language', () => {
+    const off = new ApiError(403, 'assets_off')
+    expect(failureMessage(off)).toBe("Assets aren't on yet. Switch them on in Account first.")
+    switchLang('id')
+    expect(failureMessage(off)).toBe('Aset belum aktif. Nyalakan di Akun dulu.')
+    switchLang('ja')
+    expect(failureMessage(off)).toBe('資産はまだオンになっていません。先にアカウントでオンにしてください。')
+    switchLang('en')
+  })
 })
 
 describe('a business by day', () => {
