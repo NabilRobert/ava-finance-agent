@@ -3,7 +3,15 @@
 // as whole minor units: cents of a currency (rupiah and yen have none), milligrams of a
 // metal. This file writes them as people read them ("US$500,00", "7,5 g") and reads what
 // they type back into minor units. Rupiah and yen go through lib/money.ts, as everywhere.
-import { MINUS, NUMBER_LOCALES, amountForInput, amountFromInput, formatMoney, type Currency } from './money'
+import {
+  MINUS,
+  NUMBER_LOCALES,
+  amountForInput,
+  amountFromInput,
+  countableAmount,
+  formatMoney,
+  type Currency,
+} from './money'
 import { LOCALES, type Lang } from './preferences'
 
 export interface HoldingUnit {
@@ -129,7 +137,7 @@ export function minorFromInput(text: string, code: string, lang: Lang): number |
   if (!/^\d+$/.test(whole) || !/^\d*$/.test(fraction)) return null
   if (fraction.length > unit.digits) return null
   const minor = Number(whole) * 10 ** unit.digits + Number(fraction.padEnd(unit.digits, '0'))
-  return minor > 0 ? minor : null
+  return countableAmount(minor)
 }
 
 // A stored amount as its field shows it, without its symbol: "87.500", "500,00", "7,5".

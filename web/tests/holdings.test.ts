@@ -60,6 +60,11 @@ describe('an amount typed into the form', () => {
     expect(minorFromInput('0', 'XAU', 'en')).toBeNull()
   })
 
+  it('refuses an amount whose minor units pass the largest exact number', () => {
+    expect(minorFromInput('90071992547409.91', 'USD', 'en')).toBe(Number.MAX_SAFE_INTEGER)
+    expect(minorFromInput('90071992547409.93', 'USD', 'en')).toBeNull()
+  })
+
   // The phone's decimal keyboard shows its region's mark, not the app language's.
   it('reads a lone mark before a short fraction as the decimal mark, in any language', () => {
     expect(minorFromInput('0.5', 'XAU', 'id')).toBe(500)

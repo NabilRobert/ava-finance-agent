@@ -63,8 +63,13 @@ export function amountFromInput(text: string, currency: string): number | null {
 
 function wholeAmount(digits: string): number | null {
   if (!/^\d+$/.test(digits)) return null
-  const amount = Number(digits)
-  return amount > 0 ? amount : null
+  return countableAmount(Number(digits))
+}
+
+// A typed amount as Yosan can keep it: above zero, and no bigger than the largest number
+// JavaScript holds exactly, since past it "9007199254740993" silently becomes ...992.
+export function countableAmount(amount: number): number | null {
+  return amount > 0 && Number.isSafeInteger(amount) ? amount : null
 }
 
 // How each language shortens big round rupiah, biggest step first: the step's size, the
