@@ -3,12 +3,13 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
-import { customCategories } from '@/lib/customCategories'
+import { customCategories, type CustomCategory } from '@/lib/customCategories'
 import CategoryManager from '@/components/categories/CategoryManager.vue'
 
 const KOPI = { category_id: 'c1', name: 'Kopi Susu', direction: 'spending', colour: 'gold', icon: 'coffee' } as const
+const JAJAN = { ...KOPI, category_id: 'c2', name: 'Jajan Anak' }
 
-function manager(list = [KOPI]) {
+function manager(list: CustomCategory[] = [KOPI]) {
   Object.assign(customCategories, {
     list: [...list],
     colours: ['gold', 'teal'],
@@ -78,6 +79,18 @@ describe('your categories on Account', () => {
     await shown.get('[data-test=new-category]').trigger('click')
     const icons = shown.findAll('[role=radiogroup][aria-label=Icon] [role=radio]')
     expect(icons.map((icon) => icon.attributes('aria-label'))).toEqual(['Tag', 'Coffee'])
+  })
+
+  it('keeps another one’s editor open when the first one’s save finishes', async () => {
+    let finishSave: (value: unknown) => void = () => undefined
+    vi.spyOn(api, 'patchJson').mockReturnValue(new Promise((resolve) => (finishSave = resolve)))
+    const shown = manager([KOPI, JAJAN])
+    await shown.get('[aria-label="Change Kopi Susu"]').trigger('click')
+    await shown.get('[data-test=category-editor]').trigger('submit')
+    await shown.get('[aria-label="Change Jajan Anak"]').trigger('click')
+    finishSave({})
+    await flushPromises()
+    expect(shown.get('[data-test=category-editor] input').element).toHaveProperty('value', 'Jajan Anak')
   })
 
   it('deletes one after asking where its entries go, Lainnya first', async () => {

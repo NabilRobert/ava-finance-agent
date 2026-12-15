@@ -38,10 +38,13 @@ function open(id: string): void {
   problem.value = ''
 }
 
+// Done, it closes the editor or delete form it was started from; one opened meanwhile, for
+// another item, stays open.
 async function run(work: () => Promise<unknown>): Promise<void> {
+  const [editedId, deletedId] = [editingId.value, deletingId.value]
   if (!(await runBusy(work))) return
-  editingId.value = ''
-  deletingId.value = ''
+  if (editingId.value === editedId) editingId.value = ''
+  if (deletingId.value === deletedId) deletingId.value = ''
 }
 
 function save(item: OwnItem | undefined, fields: OwnFields): Promise<void> {
