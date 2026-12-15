@@ -69,3 +69,17 @@ async def test_an_update_in_rupiah_to_a_dollar_holding_is_refused(databases: Dat
         saved = await _confirm(client, user_id, drafted["draft_id"])
     assert (saved.status_code, saved.json()) == (409, UNIT_REFUSED)
     assert await _amounts(databases) == [10_000]
+
+
+async def test_a_gold_amount_past_bigint_is_asked_for_again(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        drafted = await _draft(client, user_id, "aset emas 99999999999999999999 kg")
+    assert (drafted.get("status"), drafted.get("needs")) == ("draft", ["amount_minor"])
+
+
+async def test_a_foreign_amount_past_bigint_is_asked_for_again(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        drafted = await _draft(client, user_id, "aset 999999999999999999999 dolar")
+    assert (drafted.get("status"), drafted.get("needs")) == ("draft", ["amount_minor"])

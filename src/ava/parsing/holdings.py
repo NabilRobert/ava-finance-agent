@@ -26,6 +26,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Literal
 
 from ava.asset_units import CURRENCY_DIGITS, METAL_OF_KIND, MILLIGRAMS_PER_GRAM
+from ava.fields import BIGINT_MAX
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.parsing.amount import AmbiguityReason, Ambiguous, clean_text, find_amounts
 from ava.parsing.holding_words import (
@@ -124,19 +125,25 @@ def _decimal(token: str) -> Decimal | None:
         return None
 
 
+def _storable(amount: int) -> int | None:
+    """None past bigint, so the card asks for the amount, as the entry reader does for a
+    rupiah amount too big: kept, it was a 500 from Postgres when the draft was stored."""
+    return amount if amount <= BIGINT_MAX else None
+
+
 def _grams(cleaned: str) -> int | None:
     match = _GRAMS.search(cleaned)
     if match is None:
         return None
     number = Decimal(match[1].replace(",", "."))
     per_unit = MILLIGRAMS_PER_KILOGRAM if match[2] in {"kg", "kilo"} else MILLIGRAMS_PER_GRAM
-    return int(number * per_unit)
+    return _storable(int(number * per_unit))
 
 
 def _foreign_amount(cleaned: str, unit: str) -> int | None:
     match = _NUMBER.search(cleaned)
     number = _decimal(match[0]) if match else None
-    return None if number is None else int(number.scaleb(CURRENCY_DIGITS[unit]))
+    return None if number is None else _storable(int(number.scaleb(CURRENCY_DIGITS[unit])))
 
 
 def _typed_amount(cleaned: str, home: str, kind: HoldingKind | None) -> tuple[str, int | None]:
