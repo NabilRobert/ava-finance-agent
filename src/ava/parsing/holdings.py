@@ -17,7 +17,8 @@ it from buttons (kind).
 A person's own kinds (D61) are holding words too: "saham bbca 10jt" is a holding of their
 "Saham". The longest word still wins, and a custom name as long as a fixed word beats it
 ("deposito" is their own "Deposito", not savings): they made it to be picked. A custom kind
-is valued by hand, so it is stored as `other` (src/ava/holding_kind_choice.py).
+is valued by hand, so it is stored as `other` (src/ava/holding_kind_choice.py). An own kind
+named like a spending word ("Kopi") counts only after "aset", so coffee stays spending.
 """
 
 import re
@@ -40,6 +41,7 @@ from ava.parsing.holding_words import (
     TRADE_WORDS,
     YEN_WORDS,
 )
+from ava.parsing.keywords import SPENDING_KEYWORDS
 from ava.parsing.widths import fold_widths
 
 ASK_KIND: Literal["ask_kind"] = "ask_kind"
@@ -232,6 +234,17 @@ def _name(text: str) -> str:
     return (" ".join(kept) or text.strip())[:MAX_NAME_CHARS]
 
 
+# The entry reader's spending words: an own kind named like one ("Kopi") isn't a holding
+# word, or "kopi 25rb" would make coffee an asset (K9b). "aset kopi 25jt" still is one.
+SPENDING_ITEM_WORDS = frozenset(word for words in SPENDING_KEYWORDS.values() for word in words)
+
+
+def _not_spending(own_kinds: OwnKinds) -> OwnKinds:
+    return tuple(
+        (name, side) for name, side in own_kinds if clean_text(name) not in SPENDING_ITEM_WORDS
+    )
+
+
 def read_holding(
     text: str, home: str = "IDR", own_kinds: OwnKinds = ()
 ) -> HoldingRead | Literal["ask_kind"] | None:
@@ -245,7 +258,7 @@ def read_holding(
     if not is_plain and (is_question or _has_any(body, SPENDING_WORDS)):
         return None
     has_have = _has_any(body, HAVE_WORDS)
-    found = _kind_of(body, own_kinds)
+    found = _kind_of(body, own_kinds if is_plain else _not_spending(own_kinds))
     currency = _currency_of(body, is_plain or has_have)
     if not (is_plain or has_have or found or currency):
         return None

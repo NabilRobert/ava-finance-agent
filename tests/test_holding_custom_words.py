@@ -59,3 +59,13 @@ def test_a_custom_name_of_only_invisible_characters_is_never_found() -> None:
 def test_digits_in_a_custom_name_are_not_read_as_the_amount() -> None:
     read = _read("kopi 35rb 10jt", ("Kopi 35rb", HoldingSide.OWNED))
     assert (read.custom_kind, read.amount_minor) == ("Kopi 35rb", 10_000_000)
+
+
+def test_an_own_kind_named_like_a_spending_word_leaves_the_message_spending() -> None:
+    # K9b: a person's own kind "Kopi" mustn't turn their coffee into an asset.
+    assert read_holding("kopi 25rb", "IDR", (("Kopi", HoldingSide.OWNED),)) is None
+
+
+def test_aset_first_still_makes_a_spending_named_own_kind_a_holding() -> None:
+    read = _read("aset kopi luwak 25jt", ("Kopi", HoldingSide.OWNED))
+    assert (read.custom_kind, read.amount_minor) == ("Kopi", 25_000_000)
