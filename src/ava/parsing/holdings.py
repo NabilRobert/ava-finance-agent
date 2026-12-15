@@ -6,15 +6,9 @@ holding_words.py): a kind ("emas", "hutang", "tanah"), a foreign currency ("dola
 "punya" (I have). Money going out for one ("bensin motor", "bayar cicilan") stays an entry.
 Buying or selling one ("beli emas 2jt") could be either, so the person picks (ASK_KIND).
 
-What it reads:
-- gold and silver: grams ("10 gram", "2g", "1 kg"), as milligrams; nothing else will do;
-- a foreign currency: its amount with cents ("120,50 dolar" is 12050), and its juta or
-  ribu ("2 juta dolar");
-- anything else: a typed value, read as entries are ("300jt"), in its marked currency or
-  the person's home one. "1,5m" is 1.5 miliar for property, where nobody means juta.
-  A number with a unit or mark beats a bare one: "mobil 2019 150jt" is worth 150jt, and
-  an area ("300 m2") is never money. A holding may pass an entry's Rp1 miliar, up to its
-  column's limit: "rumah 1,5 miliar".
+What it reads: the kind, any foreign currency, the name the card shows, and the amount
+(src/ava/parsing/holding_amounts.py: grams for gold, cents for dollars, a typed value
+for anything else).
 A missing amount or kind is left None: the draft asks for it (amount) or the person picks
 it from buttons (kind).
 
@@ -27,21 +21,11 @@ named like a spending word ("Kopi") counts only after "aset", so coffee stays sp
 
 import re
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
 from typing import Literal
 
-from ava.asset_units import CURRENCY_DIGITS, METAL_OF_KIND, MILLIGRAMS_PER_GRAM
-from ava.fields import BIGINT_MAX
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
-from ava.parsing.amount import (
-    UNIT_MULTIPLIERS,
-    AmbiguityReason,
-    Ambiguous,
-    AmountCaps,
-    FoundAmount,
-    clean_text,
-    find_amounts,
-)
+from ava.parsing.amount import clean_text
+from ava.parsing.holding_amounts import read_amount
 from ava.parsing.holding_words import (
     ALWAYS_A_HOLDING,
     BALANCE_WORDS,
@@ -57,18 +41,8 @@ from ava.parsing.keywords import SPENDING_KEYWORDS
 from ava.parsing.widths import fold_widths
 
 ASK_KIND: Literal["ask_kind"] = "ask_kind"
-MILLIGRAMS_PER_KILOGRAM = 1_000_000
-JUTA_TO_MILIAR = 1000
 MAX_NAME_CHARS = 200  # the holdings.name column
-# A house is worth miliar: a holding is held to its column, not to an entry's Rp1 miliar.
-HOLDING_CAPS = AmountCaps(rupiah=BIGINT_MAX, yen=BIGINT_MAX)
-_GRAMS = re.compile(r"(\d+(?:[.,]\d+)*)\s*(kg|kilo|gram|gr|g|グラム)(?![a-z])")
-# A foreign amount and its Indonesian shorthand, if any: "2 juta dolar", "dolar 1,5jt".
-_SHORTHAND = "|".join(sorted(UNIT_MULTIPLIERS, key=len, reverse=True))
-_FOREIGN_AMOUNT = re.compile(rf"(\d+(?:[.,]\d+)*)(?:\s?({_SHORTHAND})(?![a-z]))?")
 _GLUED_AMOUNT = re.compile(r"\d[\d.,]*[a-z]*$", re.IGNORECASE)  # "5jt" at a word's end
-# Land's size, "300 m2" or "300m²": the entry reader would read 300m (miliar) with a 2 left over.
-_AREA = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)*\s?m[2²](?![a-z0-9])")
 
 
 @dataclass(frozen=True)
@@ -162,88 +136,6 @@ def _currency_of(cleaned: str, is_plainly_a_holding: bool) -> str | None:
     return None
 
 
-def _decimal(token: str) -> Decimal | None:
-    """ "120,50" and "120.50" are cents; "1.500" and "1,500" are thousands."""
-    cents = re.search(r"[.,](\d{1,2})$", token)
-    whole = token[: cents.start()] if cents else token
-    digits = re.sub(r"[.,]", "", whole)
-    try:
-        return Decimal(f"{digits}.{cents[1]}") if cents else Decimal(digits)
-    except InvalidOperation:
-        return None
-
-
-def _storable(amount: int) -> int | None:
-    """None past bigint, so the card asks for the amount, as the entry reader does for a
-    rupiah amount too big: kept, it was a 500 from Postgres when the draft was stored."""
-    return amount if amount <= BIGINT_MAX else None
-
-
-def _gram_number(token: str) -> Decimal | None:
-    """One separator is a decimal point ("1,5 gram", and "1.500 gram" is 1.5 g too); more
-    group thousands, as in money ("1.234.567", "1.234,5")."""
-    if len(re.findall(r"[.,]", token)) <= 1:
-        return Decimal(token.replace(",", "."))
-    return _decimal(token)
-
-
-def _grams(cleaned: str) -> int | None:
-    match = _GRAMS.search(cleaned)
-    if match is None:
-        return None
-    number = _gram_number(match[1])
-    if number is None:
-        return None
-    per_unit = MILLIGRAMS_PER_KILOGRAM if match[2] in {"kg", "kilo"} else MILLIGRAMS_PER_GRAM
-    return _storable(int(number * per_unit))
-
-
-def _foreign_amount(cleaned: str, unit: str) -> int | None:
-    match = _FOREIGN_AMOUNT.search(cleaned)
-    number = _decimal(match[1]) if match else None
-    if match is None or number is None:
-        return None
-    multiplier = UNIT_MULTIPLIERS[match[2]] if match[2] else 1
-    return _storable(int((number * multiplier).scaleb(CURRENCY_DIGITS[unit])))
-
-
-def _money_amount(found: list[FoundAmount]) -> FoundAmount:
-    """The first amount with a unit or a currency mark, else the first: "mobil 2019 150jt"
-    is a car from 2019 worth 150jt, not one worth Rp2.019."""
-    marked = [amount for amount in found if not amount.is_bare]
-    return marked[0] if marked else found[0]
-
-
-def _typed_amount(cleaned: str, home: str, kind: HoldingKind | None) -> tuple[str, int | None]:
-    found = find_amounts(_AREA.sub(" ", cleaned), HOLDING_CAPS)
-    if not found:
-        return home, None
-    money = _money_amount(found)
-    unit = money.currency.value if money.currency else home
-    if isinstance(money.value, int):
-        return unit, money.value
-    if _is_miliar(money.value, kind):
-        return unit, _storable(money.value.candidates[0] * JUTA_TO_MILIAR)
-    return unit, None
-
-
-def _is_miliar(value: Ambiguous, kind: HoldingKind | None) -> bool:
-    """ "1,5m" for property: the entry reader offers 1.5 juta, but a house is 1.5 miliar."""
-    is_unclear_unit = value.reason == AmbiguityReason.UNCLEAR_UNIT
-    return is_unclear_unit and kind == HoldingKind.PROPERTY and bool(value.candidates)
-
-
-def _amount(
-    cleaned: str, kind: HoldingKind | None, currency: str | None, home: str
-) -> tuple[str, int | None]:
-    metal = METAL_OF_KIND.get(kind) if kind is not None else None
-    if metal is not None:
-        return metal, _grams(cleaned)
-    if currency is not None:
-        return currency, _foreign_amount(cleaned, currency)
-    return _typed_amount(cleaned, home, kind)
-
-
 # Words that are part of an amount, not of the name: "10 gram", "2 jt", "$ 300".
 AMOUNT_WORDS = {"gram", "gr", "g", "kg", "kilo", "グラム", "jt", "juta", "rb", "ribu", "k", "m",
                 "miliar", "$", "€", "¥"}  # fmt: skip
@@ -305,7 +197,7 @@ def read_holding(
     kind = found.kind if found else None
     if kind is None and currency is not None:
         kind = HoldingKind.FOREIGN_CURRENCY
-    unit, amount = _amount(_without_name(body, found), kind, currency, home)
+    unit, amount = read_amount(_without_name(body, found), kind, currency, home)
     side = found.side if found else HoldingSide.OWNED
     custom_kind = found.custom_kind if found else None
     return HoldingRead(side, kind, unit, amount, _name(text), custom_kind)
