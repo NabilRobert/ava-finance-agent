@@ -5,6 +5,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import type { Entry, EntryList } from '@/lib/types'
+import RangePicker from '@/components/range/RangePicker.vue'
 import EntriesPage from '@/pages/EntriesPage.vue'
 
 const KOPI = {
@@ -34,5 +35,20 @@ describe('Catatan, changing a filter', () => {
     expect(table.text()).toContain('kopi susu')
     expect(table.find('[aria-hidden=true] .size-8').exists()).toBe(false)
     expect(page.find('.refreshing').exists()).toBe(true)
+  })
+})
+
+describe('Catatan, left open past midnight', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('offers the new day as today once midnight passes', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+    vi.setSystemTime(new Date(2026, 11, 14, 23, 59))
+    vi.spyOn(api, 'getJson').mockResolvedValue(LIST)
+    const page = mount(EntriesPage, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(2 * 60 * 1000)
+    await flushPromises()
+    expect(page.getComponent(RangePicker).props('today')).toBe('2026-12-15')
   })
 })

@@ -177,3 +177,25 @@ describe('Insights when another bar is picked', () => {
     page.unmount()
   })
 })
+
+describe("Home's pace left open past midnight", () => {
+  it('moves on to the new month and loads its days', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    vi.setSystemTime(new Date(2026, 11, 31, 23, 59))
+    vi.mocked(entries.loadTotals).mockResolvedValue({
+      grain: 'day',
+      periods: [],
+      categories: [],
+      first_day: null,
+    } as RangeTotals)
+    const pace = mount(HomePace, { props: { businessId: null, currency: 'IDR' } })
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(2 * 60 * 1000)
+    await flushPromises()
+    const lastLoad = vi.mocked(entries.loadTotals).mock.calls.at(-1)
+    expect(lastLoad?.[1]).toEqual({ from: '2026-12-01', to: '2027-01-01' })
+    expect(pace.text()).toContain('January')
+    pace.unmount()
+    vi.useRealTimers()
+  })
+})

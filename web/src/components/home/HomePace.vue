@@ -9,7 +9,8 @@ import { runningTotals } from '@/lib/chart'
 import { monthName } from '@/lib/dates'
 import { loadTotals } from '@/lib/entries'
 import { formatMoney } from '@/lib/money'
-import { addMonths, currentMonth, lastDayOf, localIsoDate } from '@/lib/month'
+import { addMonths, lastDayOf } from '@/lib/month'
+import { useToday } from '@/lib/today'
 import type { PeriodTotal } from '@/lib/types'
 import { useHiddenKeys, type LegendItem } from '@/lib/legend'
 import ChartLegend from '@/components/charts/ChartLegend.vue'
@@ -19,29 +20,31 @@ const props = defineProps<{ businessId: string | null; currency: string }>()
 const { t, locale } = useI18n()
 const totals = ref<PeriodTotal[] | null>(null)
 
-const thisMonth = currentMonth()
-const lastMonth = addMonths(thisMonth, -1)
-const today = Number(localIsoDate().slice(8, 10))
-const daysInMonth = Number(lastDayOf(thisMonth).slice(8, 10))
-const daysLastMonth = Number(lastDayOf(lastMonth).slice(8, 10))
+// All follow today, so a Home left open past midnight moves on to the new day (and month).
+const todayDate = useToday()
+const thisMonth = computed(() => todayDate.value.slice(0, 7))
+const lastMonth = computed(() => addMonths(thisMonth.value, -1))
+const today = computed(() => Number(todayDate.value.slice(8, 10)))
+const daysInMonth = computed(() => Number(lastDayOf(thisMonth.value).slice(8, 10)))
+const daysLastMonth = computed(() => Number(lastDayOf(lastMonth.value).slice(8, 10)))
 
-const soFar = computed(() => runningTotals(totals.value ?? [], thisMonth, today, props.currency))
-const last = computed(() => runningTotals(totals.value ?? [], lastMonth, daysLastMonth, props.currency))
+const soFar = computed(() => runningTotals(totals.value ?? [], thisMonth.value, today.value, props.currency))
+const last = computed(() => runningTotals(totals.value ?? [], lastMonth.value, daysLastMonth.value, props.currency))
 const words = computed(() => {
   const money = (value: number): string => formatMoney(value, props.currency)
   return {
-    month: monthName(locale.value, thisMonth),
-    prev: monthName(locale.value, lastMonth),
-    day: today,
+    month: monthName(locale.value, thisMonth.value),
+    prev: monthName(locale.value, lastMonth.value),
+    day: today.value,
     amount: money(soFar.value.at(-1) ?? 0),
-    prevSoFar: money(last.value[Math.min(today, daysLastMonth) - 1] ?? 0),
+    prevSoFar: money(last.value[Math.min(today.value, daysLastMonth.value) - 1] ?? 0),
     prevTotal: money(last.value.at(-1) ?? 0),
   }
 })
 
 async function load(): Promise<void> {
   try {
-    const range = { from: `${lastMonth}-01`, to: localIsoDate() }
+    const range = { from: `${lastMonth.value}-01`, to: todayDate.value }
     totals.value = (await loadTotals(props.businessId, range, 'day')).periods
   } catch {
     totals.value = null // the section hides; the rest of Home doesn't depend on it
@@ -49,7 +52,7 @@ async function load(): Promise<void> {
 }
 
 onMounted(load)
-watch(() => props.businessId, load)
+watch([() => props.businessId, todayDate], load)
 
 const { hidden, toggle } = useHiddenKeys()
 const legend = computed<LegendItem[]>(() => [
