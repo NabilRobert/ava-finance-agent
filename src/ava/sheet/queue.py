@@ -131,24 +131,40 @@ async def _due_now(engine: AsyncEngine, now: datetime) -> list[uuid.UUID]:
 
 async def _update_one(
     engine: AsyncEngine, services: SheetServices, user_id: uuid.UUID, render: Render, clock: Clock
-) -> None:
+) -> bool:
+    """True once the row is dealt with: updated, or put off after a failure."""
     try:
         await update_sheet(engine, services, user_id, clock(), render)
     except Exception as error:  # one person's failure mustn't stop everyone else's
         # The type only: a message could quote a cell or the sheet's id.
         log.error("sheet update failed: %s", type(error).__name__)
+        return await _postpone_after_failure(engine, user_id, clock)
+    return True
+
+
+async def _postpone_after_failure(engine: AsyncEngine, user_id: uuid.UUID, clock: Clock) -> bool:
+    """The row put off. If even that fails, it's logged and the row stays due: an error
+    escaping here would end the loop for everyone until Yosan's API restarts."""
+    try:
         async with engine.begin() as connection:
             await postpone(connection, user_id, clock(), UNEXPECTED)
+    except Exception as error:
+        log.error("sheet update not put off: %s", type(error).__name__)
+        return False
+    return True
 
 
 async def drain_due(
     engine: AsyncEngine, services: SheetServices, render: Render, clock: Clock
 ) -> int:
-    """One look at the queue: every row due now updated. Returns how many were due."""
+    """One look at the queue: every row due now updated. Returns how many were dealt with,
+    so a row that can neither be updated nor put off doesn't keep the loop from idling."""
     due = await _due_now(engine, clock())
+    dealt_with = 0
     for user_id in due:
-        await _update_one(engine, services, user_id, render, clock)
-    return len(due)
+        if await _update_one(engine, services, user_id, render, clock):
+            dealt_with += 1
+    return dealt_with
 
 
 async def _wait_for_lock(connection: AsyncConnection, sleep: Sleep) -> None:

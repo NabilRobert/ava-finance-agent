@@ -6,9 +6,11 @@ minute, and a restart loses nothing."""
 import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.content.sheet_tables import sheet_updates
 from ava.content.tables import users
@@ -26,6 +28,7 @@ from ava.sheet.queue import (
     queue_running,
     run_sheet_queue,
 )
+from ava.sheet.render.view import SheetView
 from tests.conftest import Databases
 from tests.sheet_fakes import FakeSheets
 from tests.sheet_people import (
@@ -43,6 +46,22 @@ MORE_THAN_A_MINUTES_WORTH = 60
 LONGEST_SAVE_TO_SHEET = timedelta(minutes=2, seconds=30)
 RUN_FOR = timedelta(minutes=5)
 SPREAD = timedelta(seconds=1.5)  # 40 a minute
+
+
+class DeletedMidWrite(FakeSheets):
+    """The person's account deleted while Yosan's write is on its way; Google answers 503."""
+
+    def __init__(self, clock: FakeClock, owner: AsyncEngine) -> None:
+        super().__init__(clock.seconds)
+        self.owner = owner
+        self.gone: Person | None = None
+
+    async def batch_update(self, sheet_id: str, requests: list[dict[str, Any]]) -> None:
+        if self.gone is not None and sheet_id == self.gone.sheet_id:
+            async with self.owner.begin() as connection:
+                await connection.execute(delete(users).where(users.c.user_id == self.gone.user_id))
+            self.fail_on("batch_update", SheetsErrorKind.UNAVAILABLE)
+        await super().batch_update(sheet_id, requests)
 
 
 async def _run_until_cancelled(databases: Databases, sheets: FakeSheets, clock: FakeClock) -> None:
@@ -188,3 +207,40 @@ async def test_the_loop_stops_cleanly_with_the_api(databases: Databases) -> None
         is_free = await connection.scalar(select(func.pg_try_advisory_lock(QUEUE_LOCK_KEY)))
         await connection.scalar(select(func.pg_advisory_unlock(QUEUE_LOCK_KEY)))
     assert is_free is True
+
+
+async def test_a_person_deleted_while_google_is_down_does_not_stop_the_loop(
+    databases: Databases, caplog: pytest.LogCaptureFixture
+) -> None:
+    start = datetime.now(UTC)
+    clock = FakeClock(start, stop_at=start + RUN_FOR)
+    sheets = DeletedMidWrite(clock, databases.owner)
+    gone, other = await _people_due(databases, sheets, 2, start)
+    sheets.gone = gone
+    await _run_until_cancelled(databases, sheets, clock)
+    assert len(sheets.sheets[other.sheet_id].batches) == 1
+    assert await _queue_length(databases) == 0  # nothing kept for the deleted person
+    assert "sheet update failed" not in caplog.text  # a deleted person isn't a failure
+
+
+async def test_a_failure_that_cannot_be_recorded_is_logged_and_the_next_sheet_updated(
+    databases: Databases, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    sheets = FakeSheets()
+    broken, other = await _people_due(databases, sheets, 2, datetime.now(UTC))
+
+    def render(view: SheetView) -> list[dict[str, Any]]:
+        if view.summary_tab_id == sheets.sheets[broken.sheet_id].tabs[0].tab_id:
+            raise ValueError
+        return note_render(view)
+
+    async def refuse_postpone(*_: object) -> None:
+        raise RuntimeError
+
+    monkeypatch.setattr("ava.sheet.queue.postpone", refuse_postpone)
+    dealt_with = await drain_due(
+        databases.app, services_for(sheets), render, lambda: datetime.now(UTC)
+    )
+    assert len(sheets.sheets[other.sheet_id].batches) == 1
+    assert dealt_with == 1  # the broken row isn't counted, so the loop can idle
+    assert "sheet update failed: ValueError" in caplog.text

@@ -14,6 +14,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.sheet_tables import sheet_updates
+from ava.content.tables import users
 
 RETRY_SOON = timedelta(minutes=1)  # design, section 3: busy or Google's own error
 RETRY_SLOWLY = timedelta(minutes=15)  # once it has failed this many times in a row:
@@ -34,6 +35,8 @@ async def postpone(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime, reason: str
 ) -> None:
     """Due again in a minute, or every 15 minutes after 10 failures in a row."""
+    if await connection.scalar(select(users.c.user_id).where(users.c.user_id == user_id)) is None:
+        return  # the account was deleted during the write: there's no sheet left to update
     found = await connection.execute(
         select(sheet_updates.c.tries, sheet_updates.c.failing_since).where(
             sheet_updates.c.user_id == user_id
