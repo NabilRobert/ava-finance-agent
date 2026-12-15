@@ -28,13 +28,13 @@ every choice is in [docs/planning](planning/README.md).
 ```mermaid
 flowchart LR
     gen["src/world/generate.py<br/>generate_world"] --> writer["src/ava/metadata/writer.py<br/>record_requests, record_steps,<br/>record_feedback, delete_owner_metadata"]
-    writer --> pg[("Postgres: requests, steps,<br/>feedback, deletions")]
+    writer --> pg[("Postgres: requests, steps,<br/>feedback, price_fetches, deletions")]
     pg -- "read-only login" --> lake["src/pipeline/ingest/run.py<br/>dlt: lake pipeline (Parquet)"]
     lake --> wh["src/pipeline/ingest/run.py<br/>dlt: warehouse pipeline (merge)"]
     wh --> del["src/pipeline/ingest/warehouse.py<br/>apply_all_deletions"]
     del --> duck[("DuckDB: raw_* tables")]
     duck --> dbt["transform/ (dbt build)<br/>staging, checks, intermediate"]
-    dbt --> marts[("fct_*, dim_*, 8 marts")]
+    dbt --> marts[("fct_*, dim_*, 9 marts")]
 ```
 
 1. **Something happens in Yosan.** Until Yosan itself is built (slice 3), the
@@ -42,14 +42,21 @@ flowchart LR
    walks hour by hour. For each hour it asks `src/world/traffic.py:
    requests_in_hour` how many requests arrive, and `src/world/runs.py:
    simulate_run` plays each one out as steps: gate, cache, retrieval,
-   the model (with retries), the grounding check.
+   the model (with retries), the grounding check. About 1 request in 12 is a
+   holding draft or its ✅ instead (`src/world/holdings.py: simulate_holding_run`),
+   with the same steps the real paths record, and the `assets_off` and
+   `too_many_holdings` refusals. Each day also gets its price fetches, each half
+   every 6 hours, sometimes from the backup, now and then failing
+   (`src/world/prices.py`).
 2. **Yosan records it.** Every row goes through `src/ava/metadata/writer.py`.
    `src/ava/metadata/records.py` checks each row first (a refusal needs a
    reason; only an attach has a document type). The tables themselves are
    in `src/ava/metadata/tables.py`, created by `migrations/versions/0001_metadata_tables.py`.
 3. **The ingest starts** (`ava-pipeline ingest`, in `src/pipeline/cli.py`).
    `src/pipeline/ingest/run.py: ingest` runs two dlt pipelines (D45), each
-   over the tables in order: requests, steps, feedback, then deletions.
+   over the tables in order: requests, steps, feedback, price_fetches, then
+   deletions. `price_fetches` names no one, so deletions and the nightly rewrite
+   leave it alone (`OWNERLESS_TABLES` in `src/pipeline/ingest/sources.py`).
 4. **Where to start reading.** Each dlt pipeline keeps its own cursor, the
    newest `updated_at` it has loaded, in its state under `data/dlt/`. The
    run reads from 15 minutes before it (the lookback, dlt's `lag`).
@@ -81,8 +88,10 @@ flowchart LR
    - `models/intermediate/` works out each request's outcome once (attempts,
      cost, whether a retry rescued it);
    - `models/marts/` builds the facts (`fct_requests`, `fct_steps`), the
-     dimensions (`dim_owner`, `dim_date`) and the 8 marts, one per morning
-     question. Owners appear only as keyed pseudonyms (`macros/owner_key.sql`),
+     dimensions (`dim_owner`, `dim_date`) and the 9 marts, one per morning
+     question. `mart_price_freshness` answers the price questions (D53): per day
+     and price group, the share of the day the latest worked price was at most 6
+     hours old, and how many fetches were tried, worked and used the backup. Owners appear only as keyed pseudonyms (`macros/owner_key.sql`),
      and the build refuses without `AVA_OWNER_PSEUDONYM_KEY`;
    - the marts' **data tests** (`models/marts/schema.yml`): grain columns not
      null, rates between 0 and 1, costs and durations not negative
@@ -97,7 +106,7 @@ flowchart LR
    If a block check fails, dbt skips everything downstream, so the marts
    keep their last good state.
 10. **The dashboard.** `ava-pipeline export-dashboard`
-    (`src/pipeline/dashboard_export.py: export_dashboard`) copies the 8 marts
+    (`src/pipeline/dashboard_export.py: export_dashboard`) copies the 9 marts
     into `data/dashboard.duckdb`, in an older file format that Evidence's
     DuckDB can read. `dashboard/` builds pages from it: each page is
     Markdown with SQL (`dashboard/pages/*.md`) over one source per mart
@@ -1341,6 +1350,8 @@ flowchart LR
 | Gate | One admission check a request must pass before Yosan does any work (G1-G5) | `src/ava/gates.py` |
 | Holding | Something a person owns or owes (Yosan v2): a priced one (foreign currency, gold, silver) stores a quantity, a typed one a value; its amounts are dated and never overwritten | `src/ava/content/asset_tables.py` |
 | Price fetch | `ava fetch-prices`, every 6 hours: currencies, gold and silver in rupiah and yen, from free sources with a backup; every fetch kept | `src/ava/price_fetch.py`, `src/ava/price_sources.py` |
+| Price fetch row (`price_fetches`) | One metadata row per half (currencies, metals) of each fetch: the source, whether the backup served it, whether it worked. It names no one; the ingest loads it like the other metadata tables | `src/ava/metadata/tables.py`, `transform/models/staging/stg_price_fetches.sql` |
+| Price freshness | The share of a day the latest worked price of a group was at most 6 hours old; a day is measured until midnight or the warehouse's newest row, so a stopped fetch job shows as stale prices | `transform/models/marts/mart_price_freshness.sql` |
 | Worth function | Works out net worth when read, in exact decimals, each line rounded once; the one place every screen takes its numbers from (D54) | `src/ava/worth.py`, `src/ava/worth_store.py` |
 | Feature choice | One row per switch of an opt-in feature (assets now), with the notice version and channel; the newest row is the setting (D51) | `feature_choices` in `src/ava/content/asset_tables.py` |
 | Assets notice | The text shown before switching assets on, versioned (`NOTICE_VERSION`); switching on under an older version is refused, so a changed notice is read again (D51) | `src/ava/assets_notice/` |
@@ -1545,7 +1556,12 @@ flowchart LR
 - **Change the page size or the lookback:** `PAGE_SIZE` and `LOOKBACK` in
   `src/pipeline/ingest/run.py`.
 - **Add a table to the ingest:** add it to `INGEST_ORDER` in
-  `src/pipeline/ingest/sources.py` (deletions must stay last).
+  `src/pipeline/ingest/sources.py` (deletions must stay last), with its
+  `(updated_at, key)` index in a migration. A table that names no one also goes in
+  `OWNERLESS_TABLES`, so deletions and the nightly rewrite pass it by.
+- **Change how old a price may be and still count as fresh:** `fresh_hours` at the top
+  of `transform/models/marts/mart_price_freshness.sql`, and the hand-worked numbers in
+  its unit test (`transform/models/unit_tests.yml`).
 - **Add a mart:** a new `.sql` file in `transform/models/marts/`, with its
   grain in the top comment and an entry in that folder's `schema.yml`.
 - **Add a block check:** a test under the column in

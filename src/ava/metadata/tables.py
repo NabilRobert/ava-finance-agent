@@ -2,7 +2,7 @@
 the grades each request got (D33), and each price fetch (D53).
 
 These are the only tables the pipeline's login can read (phase 4, section 1). The ingest
-reads the first four; grades stay in Ava until the warehouse can delete them with their
+reads all but grades, which stay in Ava until the warehouse can delete them with their
 owner.
 Every row carries `schema_version`, so the warehouse can refuse a shape it
 doesn't know, and `updated_at`, which the ingest's bookmark follows.
@@ -160,8 +160,8 @@ deletions = Table(
 )
 
 # One row per half of each price fetch (D53): which source served it, whether the backup
-# was needed, or that both failed. Nothing about any person: the pipeline's freshness mart
-# (slice A5) reads it, and the next fetch reads it to alert only once per failure.
+# was needed, or that both failed. Nothing about any person: the ingest loads it for the
+# freshness mart (slice A5), and the next fetch reads it to alert only once per failure.
 price_fetches = Table(
     "price_fetches",
     metadata,
@@ -176,7 +176,7 @@ price_fetches = Table(
 Index("price_fetches_latest", price_fetches.c.price_group, price_fetches.c.fetched_at)
 
 # The ingest reads each table in (updated_at, key) order, page by page.
-for table in (requests, steps, feedback, deletions):
+for table in (requests, steps, feedback, deletions, price_fetches):
     key_column = next(iter(table.primary_key.columns))
     Index(f"{table.name}_updated_at_key", table.c.updated_at, key_column)
 Index("steps_request_id", steps.c.request_id)

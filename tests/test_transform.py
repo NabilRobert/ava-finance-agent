@@ -5,9 +5,18 @@ from pathlib import Path
 
 import duckdb
 import pytest
+from sqlalchemy import DateTime
 
+from ava.content.asset_tables import (
+    custom_holding_kinds,
+    holding_amounts,
+    holding_drafts,
+    holdings,
+)
+from ava.metadata.vocabulary import HoldingKind, RequestKind
 from ava.metadata.writer import record_requests
 from pipeline.ingest.run import IngestTarget, ingest
+from pipeline.ingest.sources import INGEST_ORDER
 from pipeline.ingest.warehouse import WAREHOUSE_CONFIG
 from pipeline.transform import build_marts
 from tests.conftest import Databases
@@ -15,9 +24,21 @@ from tests.factories import T0, request
 from tests.worlds import small_world
 from world.generate import generate_world
 
+# Columns only the holdings tables have: a person's holding names, kinds, notes, days and
+# amounts. None may appear anywhere in the warehouse (phase 4, section 6). Record times
+# (created_at) say nothing about a holding, and dlt's own tables have one.
+METADATA_COLUMNS = {column.name for table in INGEST_ORDER for column in table.columns}
+HOLDING_CONTENT_COLUMNS = {
+    column.name
+    for table in (holdings, holding_amounts, holding_drafts, custom_holding_kinds)
+    for column in table.columns
+    if not isinstance(column.type, DateTime)
+} - METADATA_COLUMNS
+
 MART_AND_FACT_TABLES = (
     "fct_requests", "fct_steps", "dim_owner", "mart_failure_rate", "mart_cost", "mart_retries",
     "mart_latency", "mart_failure_labels", "mart_accuracy", "mart_refusals", "mart_cache",
+    "mart_price_freshness",
 )  # fmt: skip
 
 
@@ -103,3 +124,19 @@ async def test_no_owner_id_reaches_the_marts(
         f"WHERE table_name IN ({names}) AND column_name IN ('user_id', 'business_id', 'owner_id')",
     )
     assert id_columns == []
+
+
+async def test_no_holding_content_reaches_the_warehouse(
+    databases: Databases, ingest_target: IngestTarget, warehouse_path: Path
+) -> None:
+    await generate_world(databases.app, small_world())
+    await _ingest_and_close(ingest_target)
+    assert build_marts(warehouse_path)
+    own_columns = "SELECT column_name FROM duckdb_columns() WHERE NOT internal"  # not DuckDB's
+    columns = {row[0] for row in _query(warehouse_path, own_columns)}
+    assert columns & HOLDING_CONTENT_COLUMNS == set()
+    kinds = {
+        str(row[0]) for row in _query(warehouse_path, "SELECT DISTINCT kind FROM fct_requests")
+    }
+    assert {RequestKind.HOLDING_DRAFT, RequestKind.HOLDING_CONFIRM} <= kinds  # holdings did run
+    assert kinds.isdisjoint(set(HoldingKind))

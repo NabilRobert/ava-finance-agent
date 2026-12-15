@@ -135,3 +135,31 @@ unit_tests:
         - {request_id: '00000000-0000-4000-8000-000000000009', step_count: 2, was_retried: false, rescued_by_retry: false, failure_error_type: model_error}
         - {request_id: '00000000-0000-4000-8000-000000000010', step_count: 2, was_retried: false, rescued_by_retry: false, failure_error_type: null}
         - {request_id: '00000000-0000-4000-8000-000000000011', step_count: 0, was_retried: false, rescued_by_retry: false, failure_error_type: null}
+
+  - name: price_freshness_counts_the_hours_a_worked_price_was_under_6_hours_old
+    model: mart_price_freshness
+    given:
+      - input: ref('stg_price_fetches')
+        rows:
+          # Metals, day 1: fresh 00:00-06:00 (the 06:00 failure refreshes nothing), 12:00-18:00
+          # (6 hours, before the next one at 21:00), then 21:00 until it is replaced at 02:00
+          # on day 2: 3 hours on day 1. 6 + 6 + 3 = 15 of 24 hours.
+          - {fetch_id: '00000000-0000-4000-8000-000000000001', price_group: metals, worked: true, used_backup: false, fetched_at: "2026-12-01 00:00:00"}
+          - {fetch_id: '00000000-0000-4000-8000-000000000002', price_group: metals, worked: false, used_backup: false, fetched_at: "2026-12-01 06:00:00"}
+          - {fetch_id: '00000000-0000-4000-8000-000000000003', price_group: metals, worked: true, used_backup: true, fetched_at: "2026-12-01 12:00:00"}
+          - {fetch_id: '00000000-0000-4000-8000-000000000004', price_group: metals, worked: true, used_backup: false, fetched_at: "2026-12-01 21:00:00"}
+          # Metals, day 2: 00:00-02:00 from day 1's last price, then 02:00 until the newest
+          # row the warehouse holds (a request at 06:00): 6 of the 6 hours measured.
+          - {fetch_id: '00000000-0000-4000-8000-000000000005', price_group: metals, worked: true, used_backup: false, fetched_at: "2026-12-02 02:00:00"}
+          # Currencies: one price at 00:00 on day 1, fresh for 6 of 24 hours; none on day 2.
+          - {fetch_id: '00000000-0000-4000-8000-000000000006', price_group: currencies, worked: true, used_backup: false, fetched_at: "2026-12-01 00:00:00"}
+      - input: ref('stg_requests')
+        rows:
+          - {updated_at: "2026-12-02 06:00:00"}
+    expect:
+      rows:
+        - {day: "2026-12-01", price_group: metals, fetches_tried: 4, fetches_worked: 3, fetches_on_backup: 1, worked_share: 0.75, backup_share: 0.25, hours_measured: 24.0, fresh_share: 0.625}
+        - {day: "2026-12-02", price_group: metals, fetches_tried: 1, fetches_worked: 1, fetches_on_backup: 0, worked_share: 1.0, backup_share: 0.0, hours_measured: 6.0, fresh_share: 1.0}
+        - {day: "2026-12-01", price_group: currencies, fetches_tried: 1, fetches_worked: 1, fetches_on_backup: 0, worked_share: 1.0, backup_share: 0.0, hours_measured: 24.0, fresh_share: 0.25}
+        # No fetch on day 2: no shares of fetches, and no fresh price.
+        - {day: "2026-12-02", price_group: currencies, fetches_tried: 0, fetches_worked: 0, fetches_on_backup: 0, worked_share: null, backup_share: null, hours_measured: 6.0, fresh_share: 0.0}

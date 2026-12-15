@@ -17,3 +17,6 @@ sources:
         freshness: null
       - name: raw_deletions
         freshness: null
+      # A row per price fetch (D53); it names no one. Its own freshness is the mart's job.
+      - name: raw_price_fetches
+        freshness: null

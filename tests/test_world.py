@@ -6,13 +6,16 @@ from datetime import timedelta
 
 from sqlalchemy import func, select
 
-from ava.metadata.tables import requests
+from ava.metadata.tables import price_fetches, requests
+from ava.metadata.vocabulary import PriceGroup, RefusalReason, RequestKind, StepKind
 from tests.conftest import Databases
 from tests.factories import T0
 from tests.worlds import small_world
 from world.generate import generate_world
+from world.holdings import simulate_holding_run
 from world.population import build_population
-from world.runs import Caller, simulate_run
+from world.prices import FETCHES_PER_DAY
+from world.runs import Caller, SimulatedRun, simulate_run
 from world.traffic import BURST_MULTIPLIER, HOURLY_SHARE, requests_in_hour
 
 
@@ -45,3 +48,49 @@ async def test_the_world_writes_every_request_it_reports(databases: Databases) -
         )
     assert stored == summary.requests
     assert in_burst == BURST_MULTIPLIER * plan.requests_per_day // 24
+
+
+def _holding_runs(count: int = 2000) -> list[SimulatedRun]:
+    """Holding requests by someone who also belongs to a business."""
+    population = build_population(random.Random(1), 5, 1)
+    caller = Caller(population.user_ids[0], population.businesses[0].business_id)
+    rng = random.Random(5)
+    return [simulate_holding_run(rng, caller, T0) for _ in range(count)]
+
+
+def test_holding_requests_are_always_personal() -> None:
+    assert {run.request.business_id for run in _holding_runs()} == {None}
+
+
+def test_holding_requests_meet_both_holding_refusals() -> None:
+    reasons = {run.request.refusal_reason for run in _holding_runs()}
+    assert {RefusalReason.ASSETS_OFF, RefusalReason.TOO_MANY_HOLDINGS} <= reasons
+
+
+def test_holding_requests_are_never_refused_as_not_a_member() -> None:
+    reasons = {run.request.refusal_reason for run in _holding_runs()}
+    assert RefusalReason.NOT_A_MEMBER not in reasons
+    assert RefusalReason.MISSING_KEY in reasons  # the other gates still refuse
+
+
+def test_too_many_holdings_refuses_a_draft_only_after_reading_it() -> None:
+    refused = [
+        run
+        for run in _holding_runs()
+        if run.request.refusal_reason == RefusalReason.TOO_MANY_HOLDINGS
+    ]
+    assert {run.request.kind for run in refused} == {RequestKind.HOLDING_DRAFT}
+    assert {tuple(step.step_kind for step in run.steps) for run in refused} == {
+        (StepKind.GATE, StepKind.PARSE)
+    }
+
+
+async def test_the_world_fetches_each_price_group_4_times_a_day(databases: Databases) -> None:
+    summary = await generate_world(databases.app, small_world())
+    async with databases.owner.connect() as connection:
+        per_group = await connection.execute(
+            select(price_fetches.c.price_group, func.count()).group_by(price_fetches.c.price_group)
+        )
+        counts = {PriceGroup(group): count for group, count in per_group.all()}
+    assert counts == dict.fromkeys(PriceGroup, FETCHES_PER_DAY)
+    assert summary.price_fetches == FETCHES_PER_DAY * len(PriceGroup)

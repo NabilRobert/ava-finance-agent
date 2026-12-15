@@ -23,6 +23,12 @@ having sum(retried) > 0
 order by retried desc
 ```
 
+```sql prices
+select day, price_group, fresh_share, fetches_tried, worked_share, backup_share
+from marts.price_freshness
+order by day desc, price_group
+```
+
 ```sql labels
 select rule_label, count(*) as failures from marts.failure_labels group by rule_label order by failures desc
 ```
@@ -50,6 +56,21 @@ person, someone waiting for approval, the spending cap).
   <Column id=retried />
   <Column id=rescued />
   <Column id=rescue_rate fmt=pct0 />
+</DataTable>
+
+## Are prices fresh?
+
+Prices are fetched every 6 hours, from a backup source when the main one fails
+(D53). The share of each day the latest price was at most 6 hours old, and how
+the fetches went. Today's row covers the hours so far.
+
+<DataTable data={prices}>
+  <Column id=day />
+  <Column id=price_group />
+  <Column id=fresh_share fmt=pct1 />
+  <Column id=fetches_tried />
+  <Column id=worked_share fmt=pct0 />
+  <Column id=backup_share fmt=pct0 />
 </DataTable>
 
 ## Why do runs fail?

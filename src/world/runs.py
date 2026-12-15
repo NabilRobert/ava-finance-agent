@@ -73,7 +73,7 @@ NO_MODEL = ModelUse(model=None)
 
 
 @dataclass
-class _Run:
+class Run:
     """One request's steps, laid out on a running clock."""
 
     rng: random.Random
@@ -122,7 +122,7 @@ class _Run:
         return error is None
 
 
-def _generate_with_retries(run: _Run, timeout_rate: float) -> bool:
+def _generate_with_retries(run: Run, timeout_rate: float) -> bool:
     """The model step: a timeout is retried up to twice, waiting 1 s then 4 s."""
     for attempt in range(1, MAX_GENERATE_ATTEMPTS + 1):
         input_tokens = run.rng.randint(800, 2500)
@@ -140,7 +140,7 @@ def _generate_with_retries(run: _Run, timeout_rate: float) -> bool:
     return False
 
 
-def _ask(run: _Run, timeout_rate: float) -> tuple[RequestStatus, bool]:
+def _ask(run: Run, timeout_rate: float) -> tuple[RequestStatus, bool]:
     """A question: cache, route, fetch, answer, check. Returns the status and cache hit."""
     if run.chance(CACHE_HIT_RATE):
         run.add(StepKind.CACHE_LOOKUP, run.latency_ms(4))
@@ -165,7 +165,7 @@ def _ask(run: _Run, timeout_rate: float) -> tuple[RequestStatus, bool]:
     return RequestStatus.SUCCEEDED, False
 
 
-def _attach(run: _Run) -> RequestStatus:
+def _attach(run: Run) -> RequestStatus:
     """Storing a file: check it, shrink an image, encrypt, store. No model (D10)."""
     run.add(StepKind.CHECK_FILE, run.latency_ms(5))
     if run.chance(0.85):
@@ -177,7 +177,7 @@ def _attach(run: _Run) -> RequestStatus:
     return RequestStatus.SUCCEEDED
 
 
-def _refusal(run: _Run, kind: RequestKind, is_burst: bool) -> RefusalReason | None:
+def _refusal(run: Run, kind: RequestKind, is_burst: bool) -> RefusalReason | None:
     if kind == RequestKind.ASK and is_burst and run.chance(BURST_OVERLOAD_RATE):
         return RefusalReason.OVERLOADED
     if not run.chance(REFUSAL_RATE):
@@ -190,7 +190,7 @@ def simulate_run(
     rng: random.Random, caller: Caller, started_at: datetime, is_burst: bool
 ) -> SimulatedRun:
     """One request, with its steps and maybe a thumb from the user afterwards."""
-    run = _Run(
+    run = Run(
         rng, uuid7(started_at, rng.getrandbits(74)), started_at, BURST_SLOWDOWN if is_burst else 1.0
     )
     kind = RequestKind.ASK if run.chance(ASK_SHARE) else RequestKind.ATTACH
@@ -204,24 +204,43 @@ def simulate_run(
         status, cache_hit = _ask(run, BURST_TIMEOUT_RATE if is_burst else TIMEOUT_RATE)
     else:
         status = _attach(run)
-    request = RequestRecord(
+    outcome = Outcome(kind, status, refusal, document_type, cache_hit)
+    request = finished_request(run, caller, started_at, outcome)
+    return SimulatedRun(request, run.steps, _maybe_feedback(run, request))
+
+
+@dataclass(frozen=True)
+class Outcome:
+    """How a simulated request ended."""
+
+    kind: RequestKind
+    status: RequestStatus
+    refusal: RefusalReason | None = None
+    document_type: DocumentType | None = None
+    cache_hit: bool | None = None
+
+
+def finished_request(
+    run: Run, caller: Caller, started_at: datetime, outcome: Outcome
+) -> RequestRecord:
+    """The request row for a finished run, as Ava writes it at the end."""
+    return RequestRecord(
         request_id=run.request_id,
         user_id=caller.user_id,
         business_id=caller.business_id,
-        kind=kind,
-        document_type=document_type,
-        status=status,
-        refusal_reason=refusal,
-        cache_hit=cache_hit,
-        trace_id=f"{rng.getrandbits(128):032x}",
+        kind=outcome.kind,
+        document_type=outcome.document_type,
+        status=outcome.status,
+        refusal_reason=outcome.refusal,
+        cache_hit=outcome.cache_hit,
+        trace_id=f"{run.rng.getrandbits(128):032x}",
         started_at=started_at,
         finished_at=run.clock,
         updated_at=run.clock,
     )
-    return SimulatedRun(request, run.steps, _maybe_feedback(run, request))
 
 
-def _maybe_feedback(run: _Run, request: RequestRecord) -> FeedbackRecord | None:
+def _maybe_feedback(run: Run, request: RequestRecord) -> FeedbackRecord | None:
     answered = request.kind == RequestKind.ASK and request.status == RequestStatus.SUCCEEDED
     if not answered or not run.chance(FEEDBACK_RATE):
         return None
