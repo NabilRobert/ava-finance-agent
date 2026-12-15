@@ -26,7 +26,6 @@ const isPriced = computed(() => isPricedKind(props.kind))
         v-model="extras.description"
         class="field min-h-[72px] bg-page py-2.5"
         rows="2"
-        :maxlength="LIMITS.descriptionLength"
         :placeholder="$t('assets.form.descriptionPlaceholder')"
         :aria-invalid="errors.description ? true : undefined"
         data-test="holding-description"

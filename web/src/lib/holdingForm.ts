@@ -16,6 +16,8 @@ export const MAX_DESCRIPTION_LENGTH = 500 // the server's column (holdings.descr
 export const MAX_RATE_PERCENT = 50 // the person's own rate, −50% to +50% a year (AS21)
 export const MAX_HOLDINGS = 100 // open holdings per person (AS26)
 const BASIS_POINTS = 100 // in a percent
+// Characters as Yosan counts them (Python, Postgres): an emoji is one, not two UTF-16 units.
+const characterCount = (text: string): number => [...text].length
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 // The limits every message about them is given, so no number is typed into a message.
 export const LIMITS = {
@@ -131,7 +133,7 @@ export function checkExtras(extras: ExtrasForm, kind: string, lang: Lang): Check
   const errors: FieldErrors = {}
   const value: HoldingExtras = {}
   const description = extras.description.trim()
-  if (description.length > MAX_DESCRIPTION_LENGTH) errors.description = 'assets.errors.description'
+  if (characterCount(description) > MAX_DESCRIPTION_LENGTH) errors.description = 'assets.errors.description'
   else if (description) value.description = description
   if (extras.purchasePrice.trim()) {
     const price = minorFromInput(extras.purchasePrice, extras.purchaseCurrency, lang)
@@ -149,7 +151,7 @@ export function checkExtras(extras: ExtrasForm, kind: string, lang: Lang): Check
 
 function checkName(name: string): FieldErrors {
   const trimmed = name.trim()
-  return trimmed && trimmed.length <= MAX_NAME_LENGTH ? {} : { name: 'assets.errors.name' }
+  return trimmed && characterCount(trimmed) <= MAX_NAME_LENGTH ? {} : { name: 'assets.errors.name' }
 }
 
 // The whole Add form: the errors to show, or the holding to send when there are none.

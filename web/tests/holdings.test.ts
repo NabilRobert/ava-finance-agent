@@ -9,6 +9,7 @@ import type { HoldingDetail } from '@/lib/assets'
 import { isDeleteWord, monthsOfHistory } from '@/lib/holdingDeletion'
 import {
   MAX_DESCRIPTION_LENGTH,
+  MAX_NAME_LENGTH,
   checkChange,
   checkNewHolding,
   emptyForm,
@@ -189,6 +190,13 @@ describe('the Add form', () => {
     expect(checkNewHolding({ ...filled, description: long }, 'id').errors).toEqual({
       description: 'assets.errors.description',
     })
+  })
+
+  // An emoji is one character to Yosan (Python, Postgres) but two UTF-16 units to JavaScript.
+  it('counts a name and description in characters, as Yosan does', () => {
+    const emoji = '💰'
+    const form = { ...filled, name: emoji.repeat(MAX_NAME_LENGTH), description: emoji.repeat(MAX_DESCRIPTION_LENGTH) }
+    expect(checkNewHolding(form, 'id').errors).toEqual({})
   })
 
   it('counts gold in grams of gold once gold is picked', () => {
