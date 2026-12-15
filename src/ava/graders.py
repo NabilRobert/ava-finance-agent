@@ -50,8 +50,6 @@ YEN = re.compile(
     r"[¥￥]\s?(?P<after>\d[\d.,]*)|(?P<before>\d[\d.,]*)\s?(?:円|(?:yen|JPY)(?![A-Za-z]))",
     re.IGNORECASE,
 )
-# A rounded figure's last digit: "4,25 jt" stands for anything within 0.01 million of it.
-ROUNDING_SHARE = 0.01
 DECIMAL_TAIL = re.compile(r"[.,]\d{1,2}$")
 CENTS_TAIL = re.compile(r"[.,]00$")
 
@@ -95,16 +93,19 @@ class Figure:
 
 
 def _figure(digits: str, unit: str | None) -> Figure | None:
-    """ "350.000" is 350000; before "jt" or "rb", "4,25" is a decimal (4.25 million)."""
+    """ "350.000" is 350000; before "jt" or "rb", "4,25" is a decimal (4.25 million).
+    A figure with a unit is rounded to its last digit: "4,3 jt" stands for anything within
+    0.1 million of it, "4,25 jt" within 0.01 and "4 jt" within 1. One without is exact."""
     multiplier = UNITS.get((unit or "").lower(), 1)
-    if multiplier > 1 and DECIMAL_TAIL.search(digits) and len(re.findall(r"[.,]", digits)) == 1:
+    decimal_tail = DECIMAL_TAIL.search(digits)
+    if multiplier > 1 and decimal_tail and len(re.findall(r"[.,]", digits)) == 1:
         number = float(digits.replace(",", "."))
-        return Figure(number * multiplier, ROUNDING_SHARE * multiplier)
+        decimals = len(decimal_tail[0]) - 1  # the tail less its separator
+        return Figure(number * multiplier, multiplier / 10**decimals)
     plain = re.sub(r"[.,]", "", CENTS_TAIL.sub("", digits))
     if not plain.isdigit():
         return None
-    tolerance = ROUNDING_SHARE * multiplier if multiplier > 1 else 0.0
-    return Figure(float(plain) * multiplier, tolerance)
+    return Figure(float(plain) * multiplier, float(multiplier) if multiplier > 1 else 0.0)
 
 
 def figures_in(answer: str) -> list[Figure]:
