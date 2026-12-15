@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.change_problems import ChangeProblemError
-from ava.content.asset_tables import holding_drafts, holdings
+from ava.content.asset_tables import custom_holding_kinds, holding_drafts, holdings
 from ava.custom_holding_kinds import delete_kind
 from ava.holding_confirm import insert_holding
 from ava.metadata.records import Owner
@@ -24,7 +24,7 @@ from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
-from tests.holding_api import add_kind, person_with_assets
+from tests.holding_api import STOCKS, add_holding, add_kind, person_with_assets
 
 # Long enough for the other transaction to reach the database and wait there.
 HELD_SECONDS = 0.3
@@ -104,3 +104,27 @@ async def test_a_kind_picked_for_a_draft_while_it_is_deleted_is_unknown(
         changes = await connection.scalar(select(holding_drafts.c.changes))
     assert picked.json().get("detail") == "unknown_kind"
     assert "custom_kind_id" not in (changes or {})
+
+
+async def test_two_kinds_deleted_into_each_other_at_once_take_turns(
+    databases: Databases,
+) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        first = await _kind_id(client, user_id, "saham")
+        second = await _kind_id(client, user_id, "kripto")
+        await add_holding(client, user_id, STOCKS, custom_kind_id=first)
+        await add_holding(client, user_id, STOCKS, custom_kind_id=second)
+    async with databases.app.connect() as using_both:  # as a link holds them
+        await using_both.begin()
+        await _scoped(using_both, user_id)
+        kinds = select(custom_holding_kinds).with_for_update(read=True, key_share=True)
+        await using_both.execute(kinds)
+        outcomes = asyncio.gather(
+            _deleted(databases.app, user_id, first, second),
+            _deleted(databases.app, user_id, second, first),
+            return_exceptions=True,
+        )
+        await asyncio.sleep(HELD_SECONDS)
+        await using_both.commit()
+    assert sorted(map(str, await outcomes)) == ["done", "move_to_not_fitting"]

@@ -242,7 +242,11 @@ LOCK_DRAFTS_NAMING_IT = text(
 async def delete_kind(
     connection: AsyncConnection, user_id: uuid.UUID, kind_id: uuid.UUID, move_to: str
 ) -> int:
-    """Deletes it after moving its holdings to `move_to`; returns how many moved."""
+    """Deletes it after moving its holdings to `move_to`; returns how many moved.
+
+    Deletions take turns too: two deleting kinds into each other at once would each lock
+    its own kind, then wait on the other's to move holdings into it."""
+    await take_turn(connection, LIST_NAME, user_id)
     naming_it = {"user_id": user_id, "kind_id": str(kind_id)}
     await connection.execute(LOCK_DRAFTS_NAMING_IT, naming_it)
     row = await owned_kind(connection, user_id, kind_id, lock="update")

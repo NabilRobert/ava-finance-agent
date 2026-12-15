@@ -6,7 +6,8 @@ list's module: its table and owner, its fixed names, its icons and its limit.
 
 Adds and renames take turns per owner (`take_turn`): the cap is counted and the name looked
 up before the insert, so two at once would both pass at 19, and the same name twice would
-hit the unique index as an error instead of `name_taken`.
+hit the unique index as an error instead of `name_taken`. Kind deletions take turns too
+(custom_holding_kinds.delete_kind says why).
 """
 
 import uuid
