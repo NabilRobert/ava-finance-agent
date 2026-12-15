@@ -74,3 +74,12 @@ async def test_the_choice_says_when_and_where_it_was_last_made(databases: Databa
     assert (never["chosen_at"], never["channel"]) == (None, None)
     assert (chosen["is_on"], chosen["channel"]) == (False, "web")
     assert datetime.fromisoformat(chosen["chosen_at"]).tzinfo is not None
+
+
+async def test_a_notice_version_past_postgres_integer_is_refused(databases: Databases) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        answer = await client.post(
+            f"/v1/people/{user_id}/assets", json=_choice(False, version=2**31), headers=CALLER
+        )
+    assert answer.status_code == 422

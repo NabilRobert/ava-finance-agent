@@ -12,6 +12,7 @@ from typing import Annotated
 from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints
 
 BIGINT_MAX = 2**63 - 1  # Postgres bigint, the type of every id and amount column
+INTEGER_MAX = 2**31 - 1  # Postgres integer, the type of a notice's version
 MAX_IDEMPOTENCY_KEY_CHARS = 200  # idempotency_keys.idempotency_key is String(200)
 MAX_ENTRY_NAME_CHARS = 200  # also what the bot checks before sending a new name
 MAX_HOLDING_NAME_CHARS = 200  # AS3
@@ -52,6 +53,7 @@ Username = Annotated[str, Field(max_length=64), AfterValidator(_refuse_nul)]
 FreeText = Annotated[str, BeforeValidator(_drop_nul)]
 
 TelegramUserId = Annotated[int, Field(gt=0, le=BIGINT_MAX)]
+NoticeVersion = Annotated[int, Field(gt=0, le=INTEGER_MAX)]
 
 # A day an entry, a holding or a worth is for.
 BoundedDay = Annotated[date, Field(ge=FIRST_DAY, le=LAST_DAY)]

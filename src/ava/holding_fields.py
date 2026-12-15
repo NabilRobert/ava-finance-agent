@@ -16,7 +16,7 @@ from typing import Annotated
 from pydantic import BaseModel, Field
 
 from ava.content.asset_tables import MAX_YEARLY_RATE_BPS
-from ava.fields import BIGINT_MAX, CategoryName, HoldingDescription, HoldingName
+from ava.fields import BIGINT_MAX, CategoryName, HoldingDescription, HoldingName, NoticeVersion
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 
 # Minor units of the holding's unit (src/ava/asset_units.py); past bigint Postgres refuses it.
@@ -28,7 +28,7 @@ class AssetsChoiceFields(BaseModel):
     """Switching assets on (under the notice shown) or off; Yosan adds where it was chosen."""
 
     is_on: bool
-    notice_version: int = Field(gt=0)
+    notice_version: NoticeVersion
 
 
 class NewHoldingFields(BaseModel):
