@@ -73,6 +73,13 @@ describe('your categories on Account', () => {
     expect(shown.get('[role=alert]').text()).toContain('card number')
   })
 
+  it('names each icon in words for a screen reader, not by its code name', async () => {
+    const shown = manager()
+    await shown.get('[data-test=new-category]').trigger('click')
+    const icons = shown.findAll('[role=radiogroup][aria-label=Icon] [role=radio]')
+    expect(icons.map((icon) => icon.attributes('aria-label'))).toEqual(['Tag', 'Coffee'])
+  })
+
   it('deletes one after asking where its entries go, Lainnya first', async () => {
     const remove = vi.spyOn(api, 'deleteJson').mockResolvedValue({ moved: 3 })
     const shown = manager()

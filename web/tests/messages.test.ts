@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest'
 import en from '@/i18n/en'
 import id from '@/i18n/id'
 import ja from '@/i18n/ja'
+import { CUSTOM_ICONS } from '@/lib/categories'
+import { KIND_ICONS } from '@/lib/customKinds'
 import { OWN_LIST_PROBLEMS } from '@/lib/ownLists'
 
 // ["home.greeting.morning", "Good morning"], … for every message in a message tree.
@@ -37,6 +39,13 @@ describe.each([
 it.each(['categories', 'assetKinds'])('%s have words for every refusal of an own list', (list) => {
   const keys = keysOf(id)
   expect(OWN_LIST_PROBLEMS.filter((reason) => !keys.includes(`${list}.problems.${reason}`))).toEqual([])
+})
+
+// An icon a person picks is read out by name (CategoryEditor: categories.icons.<name>).
+it('have a name for every icon an own list offers', () => {
+  const keys = keysOf(id)
+  const icons = new Set([...Object.keys(CUSTOM_ICONS), ...Object.keys(KIND_ICONS)])
+  expect([...icons].filter((icon) => !keys.includes(`categories.icons.${icon}`))).toEqual([])
 })
 
 // t('nav.home') or $t('nav.home') with a literal key; keys built at run time are skipped.
