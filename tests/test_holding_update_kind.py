@@ -8,9 +8,12 @@ import httpx
 from sqlalchemy import select
 
 from ava.content.asset_tables import custom_holding_kinds, holdings
+from ava.metadata.records import Owner
+from ava.metadata.vocabulary import OwnerKind
+from ava.owner_scope import scope_to
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.holding_fixtures import NOW
+from tests.holding_fixtures import NOW, add_stocks
 
 ASSETS_ON = {"is_on": True, "notice_version": 1, "channel": "bot"}
 
@@ -79,3 +82,65 @@ async def test_an_own_kind_picked_on_an_update_is_saved(databases: Databases) ->
         _, saved = await _update_with_kind(client, user_id, {"custom_kind_id": str(kind_id)})
 
     assert await _saved_kind(databases, saved["holding_id"]) == ("other", kind_id)
+
+
+async def test_an_update_keeps_the_holding_s_own_kind_without_asking(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await _person_with_assets(databases, client)
+        async with databases.app.begin() as connection:
+            await scope_to(connection, Owner(kind=OwnerKind.USER, owner_id=user_id))
+            await add_stocks(connection, user_id, 25_000_000)  # BBCA, of the own kind Saham
+        shown, saved = await _drafted_and_saved(client, user_id, "aset BBCA 30jt", {})
+
+    assert (shown["custom_kind_name"], shown["needs"], saved["status"]) == ("Saham", [], "saved")
+
+
+async def test_an_update_s_card_shows_the_holding_s_description(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await _person_with_assets(databases, client)
+        first = {"kind": "other", "description": "Lukisan nenek"}
+        await _drafted_and_saved(client, user_id, "aset lukisan 20jt", first)
+        shown, saved = await _drafted_and_saved(client, user_id, "aset lukisan 25jt", {})
+
+    assert (shown["kind"], shown["description"], shown["needs"]) == ("other", "Lukisan nenek", [])
+    assert saved["is_update"] is True
+
+
+async def test_picking_which_holding_starts_the_card_from_that_holding(
+    databases: Databases,
+) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await _person_with_assets(databases, client)
+        async with databases.app.begin() as connection:
+            await scope_to(connection, Owner(kind=OwnerKind.USER, owner_id=user_id))
+            await add_stocks(connection, user_id, 25_000_000)  # BBCA, Saham
+            await connection.execute(
+                holdings.insert().values(
+                    holding_id=uuid.uuid4(),
+                    user_id=user_id,
+                    side="owned",
+                    kind="cash",
+                    name="BBCA",
+                    unit="IDR",
+                    added_on=NOW.date(),
+                    created_at=NOW,
+                )
+            )  # fmt: skip  (a second BBCA, so the person picks which)
+        stocks_id = (await _open_ids(databases, user_id))["Saham"]
+        shown, saved = await _drafted_and_saved(
+            client, user_id, "aset BBCA 30jt", {"holding_id": str(stocks_id)}
+        )
+
+    assert (shown["custom_kind_name"], shown["needs"]) == ("Saham", [])
+    assert saved["holding_id"] == str(stocks_id)
+
+
+async def _open_ids(databases: Databases, user_id: uuid.UUID) -> dict[str, uuid.UUID]:
+    """Each open holding's id by its own kind's name, or its fixed kind."""
+    async with databases.owner.connect() as connection:
+        rows = await connection.execute(
+            select(holdings.c.holding_id, holdings.c.kind, custom_holding_kinds.c.name)
+            .outerjoin(custom_holding_kinds)
+            .where(holdings.c.user_id == user_id)
+        )
+        return {str(row.name or row.kind): row.holding_id for row in rows}

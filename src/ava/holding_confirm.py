@@ -25,7 +25,13 @@ from ava.change_problems import ChangeProblemError
 from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
 from ava.fields import HoldingDescription, HoldingName
 from ava.gates import Admission, RefusedError
-from ava.holding_drafts import MAX_HOLDINGS, assets_on_or_refuse, count_open, shown_holding_draft
+from ava.holding_drafts import (
+    MAX_HOLDINGS,
+    assets_on_or_refuse,
+    count_open,
+    kept_on_update,
+    shown_holding_draft,
+)
 from ava.holding_fields import AmountMinor, YearlyRate
 from ava.holding_kind_choice import CUSTOM_KIND, check_custom_kind, check_kind_side, settle_kind
 from ava.metadata.records import Owner
@@ -140,6 +146,9 @@ async def change_holding_draft(
             return None
         earlier: dict[str, Any] = row["changes"] or {}
         sent = change.as_json()
+        if change.holding_id is not None and change.kind is None and change.custom_kind_id is None:
+            # Which holding an update is for: its card starts from that holding's kind.
+            sent = {**await kept_on_update(connection, change.holding_id), **sent}
         changes = settle_kind({**earlier, **sent}, sent)
         home = await owner_home_currency(connection, Admission(None, None, user_id, None))
         changes.update(refit_unit({**row, **changes}, str(home)))
