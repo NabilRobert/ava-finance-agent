@@ -36,7 +36,7 @@ from ava.deadline import Deadline
 from ava.gates import Admission, RefusedError, admit, stored_key
 from ava.help_index import Embedder
 from ava.judge import AnswerToJudge, Judging, maybe_judge
-from ava.languages import is_answer_language
+from ava.languages import is_answer_language, message_language
 from ava.load_shedding import LoadShedder, Ticket
 from ava.metadata.vocabulary import RefusalReason, RequestKind, RequestStatus, StepKind
 from ava.owners import owner_of, owner_today
@@ -135,6 +135,7 @@ async def _look_up_or_line_up(
     admission = question.admission
     today = await owner_today(connection, admission.user_id)
     deps.today = today
+    deps.language = message_language(question.text)
     earlier = await question.recall(connection) if question.recall else ()
     key, cached = None, None
     if not earlier:
