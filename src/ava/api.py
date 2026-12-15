@@ -68,6 +68,7 @@ from ava.api_shared import (
     result_response,
     state_of,
 )
+from ava.api_sheet import router as sheet_router
 from ava.api_signin import router as signin_router
 from ava.api_summaries import router as summaries_router
 from ava.approvals import TelegramPerson, find_telegram_user
@@ -250,6 +251,7 @@ ROUTERS = (
     holding_deletion_router,
     holding_kinds_router,
     holding_edits_router,  # after deletion and kinds: neither is a holding id
+    sheet_router,
 )
 
 
