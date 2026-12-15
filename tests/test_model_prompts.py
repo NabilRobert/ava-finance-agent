@@ -12,6 +12,7 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from sqlalchemy import update
 
+from ava.ask_holdings import ASSETS_OFF, DAY_OUT_OF_RANGE, PERSONAL_ONLY
 from ava.ask_prompts import LANGUAGE_RULE, RULES, SYSTEM_PROMPTS
 from ava.categoriser import INSTRUCTIONS, ModelCategoriser
 from ava.content.tables import users
@@ -92,3 +93,8 @@ async def test_the_categoriser_sends_its_choices_unchanged() -> None:
 
     assert guess.category == "Hiburan"
     assert seen == [INSTRUCTIONS.format(choices="Makan, Hiburan, Lainnya", fallback="Lainnya")]
+
+
+@pytest.mark.parametrize("status", [ASSETS_OFF, PERSONAL_ONLY, DAY_OUT_OF_RANGE])
+def test_every_status_the_holdings_tool_gives_is_explained_in_the_rules(status: str) -> None:
+    assert status in RULES
