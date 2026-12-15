@@ -122,6 +122,13 @@ the slice plan for the bot and web").
   `feat/sheet-engine` and stays unmerged until after Jan 3. WhatsApp through WAHA comes
   after assets, as decided on 2026-12-14.
 
+  A5 progress (2026-12-15): built on `feat/assets-pipeline`. The synthetic world makes
+  holding drafts and confirms (with `assets_off` and `too_many_holdings`) and price
+  fetches; the ingest loads `price_fetches` (migration 0038, its index);
+  `mart_price_freshness` reports the 6-hour freshness share, the fetches that worked and
+  the backup's share. The marts build, the deletion audit finds 0, and a test keeps
+  holding names, kinds and values out of the warehouse.
+
 ## Cut line
 
 If a slice slips, these go first, in this order, and each cut waits for

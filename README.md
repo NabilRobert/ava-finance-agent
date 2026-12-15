@@ -23,7 +23,7 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 | `src/evals/` | The offline suite: questions with known answers, asked of a real Yosan and graded (Inspect AI, D34); `make evals` |
 | `src/pipeline/` | The pipeline: the ingest on dlt (cursor, lake, merge) and its deletions, the nightly lake rewrite and deletion audit, alerts, tracing, the BigQuery load and compare (`bigquery/`), and the `ava-pipeline` command |
 | `src/pipeline/orchestration/` | Dagster's hourly and nightly jobs, retries, the health check and the failed-run alert |
-| `transform/` | The dbt project: staging with the block checks, intermediate, facts, dimensions and the 8 marts; one project for DuckDB and BigQuery |
+| `transform/` | The dbt project: staging with the block checks, intermediate, facts, dimensions and the 9 marts; one project for DuckDB and BigQuery |
 | `dashboard/` | The Evidence dashboard: one page per morning question, built from the marts |
 | `migrations/`, `ops/db/`, `ops/gateway/` | Database migrations, roles, the compose stack's database, and mcp-gateway's entries for Yosan |
 | `ops/dagster/`, `ops/label-studio/` | Dagster's instance settings, and the labelling screen for the failed runs |
