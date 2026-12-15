@@ -168,3 +168,22 @@ async def test_a_kind_renamed_to_a_form_postgres_lowers_alike_is_not_taken_by_it
         path = kinds_path(user_id, f"/{kind['kind_id']}")
         renamed = await client.patch(path, json={"name": "İstanbul"}, headers=headers())
     assert (renamed.status_code, renamed.json()["kind"]["name"]) == (200, "İstanbul")
+
+
+# A zero-width joiner glues an emoji sequence into one picture; between letters it is hidden.
+FAMILY = "\U0001f468‍\U0001f469‍\U0001f467"  # 👨‍👩‍👧, one family
+RAINBOW_FLAG = "\U0001f3f3️‍\U0001f308"  # 🏳️‍🌈, one flag
+
+
+async def test_a_name_with_a_joined_emoji_keeps_it_as_typed(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        family = await add_kind(client, user_id, name=f"keluarga {FAMILY}")
+        flag = await add_kind(client, user_id, name=f"pride {RAINBOW_FLAG}")
+        await add_kind(client, user_id, name="kripto")
+        joined_letters = await add_kind(client, user_id, name="krip‍to")
+    names = [each.json()["kind"]["name"] for each in (family, flag)]
+    assert (names, joined_letters.json().get("detail")) == (
+        [f"Keluarga {FAMILY}", f"Pride {RAINBOW_FLAG}"],
+        "name_taken",
+    )

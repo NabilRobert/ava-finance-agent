@@ -161,3 +161,11 @@ async def test_a_category_renamed_to_a_form_postgres_lowers_alike_is_not_taken_b
         body = {"user_id": str(user_id), "name": "İstanbul"}
         renamed = await client.patch(url, json=body, headers=headers())
     assert (renamed.status_code, renamed.json()["category"]["name"]) == (200, "İstanbul")
+
+
+async def test_a_name_with_a_joined_emoji_keeps_it_as_typed(databases: Databases) -> None:
+    family = "\U0001f468‍\U0001f469‍\U0001f467"  # 👨‍👩‍👧, one family
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        added = await add(client, user_id, name=f"jajan {family}")
+    assert added.json()["category"]["name"] == f"Jajan {family}"
