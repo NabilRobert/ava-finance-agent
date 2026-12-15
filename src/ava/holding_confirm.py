@@ -216,9 +216,12 @@ async def insert_holding(
     return holding_id
 
 
-async def _updated_holding(connection: AsyncConnection, merged: dict[str, Any]) -> uuid.UUID:
+async def _updated_holding(
+    connection: AsyncConnection, merged: dict[str, Any], picked: dict[str, Any]
+) -> uuid.UUID:
     """The holding's id, refused when it's gone or counted in another unit: a name match
-    doesn't make "aset antam 3jt" grams, and 3,000,000 added as mg would be 3 kg of gold."""
+    doesn't make "aset antam 3jt" grams, and 3,000,000 added as mg would be 3 kg of gold.
+    A kind picked on the card (`picked`, the draft's changes) is saved, as the card shows it."""
     holding_id = uuid.UUID(str(merged["holding_id"]))
     unit = await connection.scalar(
         select(holdings.c.unit).where(
@@ -232,6 +235,8 @@ async def _updated_holding(connection: AsyncConnection, merged: dict[str, Any]) 
     if unit != merged["unit"]:
         raise ChangeProblemError("unit_not_for_holding")
     fields = {key: value for key, value in _holding_fields(merged).items() if value is not None}
+    if "kind" in picked or CUSTOM_KIND in picked:
+        fields |= {"kind": merged["kind"], "custom_kind_id": _as_uuid(merged.get(CUSTOM_KIND))}
     if fields:
         await connection.execute(
             update(holdings).where(holdings.c.holding_id == holding_id).values(**fields)
@@ -271,7 +276,7 @@ async def _save(
     with recorder.step(StepKind.STORE):
         is_update = merged.get("holding_id") is not None
         holding_id = await (
-            _updated_holding(connection, merged)
+            _updated_holding(connection, merged, row["changes"] or {})
             if is_update
             else insert_holding(connection, merged, now)
         )
