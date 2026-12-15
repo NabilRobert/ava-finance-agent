@@ -33,3 +33,16 @@ def test_an_amount_with_a_money_unit_wins_over_a_bare_number(message: str, amoun
 )
 def test_an_area_in_square_metres_is_never_read_as_money(message: str, amount: int | None) -> None:
     assert _amount(message) == amount
+
+
+@pytest.mark.parametrize(
+    ("message", "cents"),
+    [
+        ("punya 2 juta dolar", 200_000_000),
+        ("aset dolar 1,5jt", 150_000_000),
+        ("dolar 5rb", 500_000),
+        ("120,50 dolar", 12_050),
+    ],
+)
+def test_a_foreign_amount_keeps_its_juta_or_ribu(message: str, cents: int) -> None:
+    assert _amount(message) == cents

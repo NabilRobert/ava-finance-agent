@@ -8,7 +8,8 @@ Buying or selling one ("beli emas 2jt") could be either, so the person picks (AS
 
 What it reads:
 - gold and silver: grams ("10 gram", "2g", "1 kg"), as milligrams; nothing else will do;
-- a foreign currency: its amount with cents ("120,50 dolar" is 12050);
+- a foreign currency: its amount with cents ("120,50 dolar" is 12050), and its juta or
+  ribu ("2 juta dolar");
 - anything else: a typed value, read as entries are ("300jt"), in its marked currency or
   the person's home one. "1,5m" is 1.5 miliar for property, where nobody means juta.
   A number with a unit or mark beats a bare one: "mobil 2019 150jt" is worth 150jt, and
@@ -31,7 +32,14 @@ from typing import Literal
 from ava.asset_units import CURRENCY_DIGITS, METAL_OF_KIND, MILLIGRAMS_PER_GRAM
 from ava.fields import BIGINT_MAX
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
-from ava.parsing.amount import AmbiguityReason, Ambiguous, FoundAmount, clean_text, find_amounts
+from ava.parsing.amount import (
+    UNIT_MULTIPLIERS,
+    AmbiguityReason,
+    Ambiguous,
+    FoundAmount,
+    clean_text,
+    find_amounts,
+)
 from ava.parsing.holding_words import (
     ALWAYS_A_HOLDING,
     BALANCE_WORDS,
@@ -51,7 +59,9 @@ MILLIGRAMS_PER_KILOGRAM = 1_000_000
 JUTA_TO_MILIAR = 1000
 MAX_NAME_CHARS = 200  # the holdings.name column
 _GRAMS = re.compile(r"(\d+(?:[.,]\d+)?)\s*(kg|kilo|gram|gr|g|グラム)(?![a-z])")
-_NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+# A foreign amount and its Indonesian shorthand, if any: "2 juta dolar", "dolar 1,5jt".
+_SHORTHAND = "|".join(sorted(UNIT_MULTIPLIERS, key=len, reverse=True))
+_FOREIGN_AMOUNT = re.compile(rf"(\d+(?:[.,]\d+)*)(?:\s?({_SHORTHAND})(?![a-z]))?")
 _GLUED_AMOUNT = re.compile(r"\d[\d.,]*[a-z]*$", re.IGNORECASE)  # "5jt" at a word's end
 # Land's size, "300 m2" or "300m²": the entry reader would read 300m (miliar) with a 2 left over.
 _AREA = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)*\s?m[2²](?![a-z0-9])")
@@ -175,9 +185,12 @@ def _grams(cleaned: str) -> int | None:
 
 
 def _foreign_amount(cleaned: str, unit: str) -> int | None:
-    match = _NUMBER.search(cleaned)
-    number = _decimal(match[0]) if match else None
-    return None if number is None else _storable(int(number.scaleb(CURRENCY_DIGITS[unit])))
+    match = _FOREIGN_AMOUNT.search(cleaned)
+    number = _decimal(match[1]) if match else None
+    if match is None or number is None:
+        return None
+    multiplier = UNIT_MULTIPLIERS[match[2]] if match[2] else 1
+    return _storable(int((number * multiplier).scaleb(CURRENCY_DIGITS[unit])))
 
 
 def _money_amount(found: list[FoundAmount]) -> FoundAmount:
