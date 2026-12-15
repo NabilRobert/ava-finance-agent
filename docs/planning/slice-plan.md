@@ -18,7 +18,7 @@ D19–D22: Ava is its own product, with a Telegram bot and a web app.
 | Dec 27–Jan 3 | **7. Ship.** Classifier versus the rule baseline; the Evidence dashboard; Ava, the bot and the web app deployed on the VPS behind HTTPS (server steps with Arthur); README, `docs/guide.md`, the failure-modes write-up; the end-to-end deletion test; the fresh-clone test | Clone, one command, the dashboard appears; the bot and the web app answer on the server |
 | Jan 4–10 | **8. BigQuery.** The BigQuery target and Terraform (ADR-001); buffer if an earlier slice slipped | The same marts build in BigQuery's sandbox |
 | Done Dec 6 (the first drill is Arthur's; backups moved off the bucket by D44) | **Tracker rules** (D38). The gaps in phase 2's "The tracker's rules": row-level security as a second wall; export and a retention purge (drafts, idempotency keys, expired links); an owner-only deletion job, at most two people a day, alerting each time; a deletion list kept off the server; encrypted, versioned backups with a restore drill; per-person and reply rate limits; images pinned by digest; the tracker's held-out parser corpus; an independent security review | Every row of phase 2's table reads met or changed |
-| Later | Ava's real-data gate (phase 3), now for Ava's own users; WhatsApp through Meta's Cloud API (v2, D19); reading receipt photos (v2, D10); statement import (D20) | — |
+| Later | Ava's real-data gate (phase 3), now for Ava's own users; WhatsApp through WAHA after assets (v2; reopens D19, 2026-12-14); reading receipt photos (v2, D10); statement import (D20) | — |
 
 Slices 1–3 were built by Dec 4, about two weeks early; the bot and the web
 app take that time, so v1 still ships by Jan 3 (Arthur, 2026-12-04: "update
@@ -106,6 +106,21 @@ the slice plan for the bot and web").
 
   The first backup pull and restore drill, listed as open on Dec 9, passed on Dec 7
   (`docs/backups.md`), and the Mac has pulled each night since.
+
+- **Update (2026-12-15): v1 first, then A5; the Google Sheet waits.** After a reassessment
+  against this plan, the order until Jan 3 is:
+  1. the real-data gate on the deployed commit (Arthur): the timed restore drill, the
+     port probe, signing consent text v6, and the green CI run for the deployed commit;
+  2. Arthur's labels for the failed runs, before Dec 26;
+  3. the classifier against the rule baseline (`docs/classifier-eval.md`), the last v1
+     code item, once the labels are in;
+  4. assets A5, the pipeline side: prices loaded by dlt, the freshness and backup mart,
+     and the new request kinds in the synthetic world.
+
+  A6 (the Google Sheet) and further polish or features wait until v1 has shipped. A6a's
+  part 1 (Keterangan, #84) is merged; part 2, the sheet engine, is pushed on
+  `feat/sheet-engine` and stays unmerged until after Jan 3. WhatsApp through WAHA comes
+  after assets, as decided on 2026-12-14.
 
 ## Cut line
 
