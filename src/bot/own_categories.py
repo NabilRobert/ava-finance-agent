@@ -30,6 +30,9 @@ CATEGORIES_PER_ROW: Final = 3
 MAX_KEPT_DRAFTS: Final = 200  # drafts whose own categories are kept; the oldest go first
 MAX_NAME_CHARS: Final = 40  # Yosan's limit on a category's name
 FILED_THERE: Final = ("name_taken", "name_is_fixed")  # the name exists: file the draft there
+SENSITIVE: Final = "sensitive_number"
+# Refusals another name can mend: the bot keeps waiting for it, as ✏️ Keterangan does.
+MENDED_BY_ANOTHER_NAME: Final = ("bad_name", SENSITIVE)
 
 
 class NamingCategory(StatesGroup):
@@ -114,6 +117,13 @@ async def _made_or_existing(
     return reason
 
 
+def _refusal_line(message: Message, reason: str) -> str:
+    if reason == SENSITIVE:
+        return replies.lines_for(message.from_user).sensitive
+    category_lines = category_lines_for(message.from_user)
+    return category_lines.too_many if reason == "too_many" else category_lines.bad_name
+
+
 async def on_category_name(
     message: Message, context: BotContext, state: FSMContext, user_id: str
 ) -> None:
@@ -124,13 +134,13 @@ async def on_category_name(
         await message.answer(category_lines.bad_name)  # still waiting for a name
         return
     waiting = await state.get_data()
-    await state.clear()
     result = await _made_or_existing(context, user_id, name, str(waiting["direction"]))
     if isinstance(result, str):
-        await message.answer(
-            category_lines.too_many if result == "too_many" else category_lines.bad_name
-        )
+        await message.answer(_refusal_line(message, result))
+        if result not in MENDED_BY_ANOTHER_NAME:
+            await state.clear()
         return
+    await state.clear()
     filed_under, said = result
     await message.answer(getattr(category_lines, said).format(name=filed_under))
     saving = Saving(user_id, str(waiting["draft_id"]), replies.lines_for(message.from_user))

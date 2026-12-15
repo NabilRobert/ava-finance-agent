@@ -10,6 +10,7 @@ from sqlalchemy import select
 
 from ava.content.category_tables import custom_categories
 from bot.category_lines import EN
+from bot.replies import lines_for
 from tests.bot_conversation import Conversation, talk_to_bot
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
@@ -82,3 +83,12 @@ async def test_every_category_button_fits_telegram_s_limit(talk: Conversation) -
     await talk.person.say("teh 10rb")
     await talk.person.tap(_button(talk, "cats:"))
     assert max(len(data.encode()) for data in last_buttons(talk.session)) <= 64
+
+
+async def test_a_name_with_a_card_number_says_so_and_waits_for_another(
+    talk: Conversation,
+) -> None:
+    await _new_category_for(talk, "kopi 35rb", "kartu 4111111111111111")
+    said = talk.seen()[-1]
+    await talk.person.say("ngopi")
+    assert (said, await _names(talk)) == (lines_for(None).sensitive, ["Ngopi"])
