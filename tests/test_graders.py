@@ -38,11 +38,18 @@ def test_a_figure_must_come_from_the_tools_but_may_be_rounded() -> None:
     assert numbers_from_tools("Tidak ada catatan bulan ini.", set())
 
 
-def test_a_rounded_figure_may_differ_by_its_own_last_digit() -> None:
+def test_a_rounded_figure_may_differ_by_half_its_last_digit() -> None:
     assert numbers_from_tools("Totalnya Rp4,3 jt", {4_253_000})
     assert not numbers_from_tools("Totalnya Rp4,3 jt", {4_453_000})
     assert not numbers_from_tools("Totalnya Rp4,25 jt", {4_263_000})
     assert numbers_from_tools("Hartamu Rp2 miliar", {2_400_000_000})
+
+
+def test_a_rounded_figure_must_round_to_what_it_shows() -> None:
+    assert numbers_from_tools("Totalnya Rp4,3 jt", {4_253_000})
+    assert numbers_from_tools("Totalnya Rp4 jt", {4_253_000})
+    assert not numbers_from_tools("Totalnya Rp4 jt", {4_900_000})
+    assert not numbers_from_tools("Totalnya Rp4,2 jt", {4_253_000})
 
 
 def test_yen_figures_are_read_the_way_yosan_writes_them() -> None:

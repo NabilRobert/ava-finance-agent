@@ -5,7 +5,7 @@ Every Ask answer gets four:
   (src/ava/grounding.py);
 - numbers_from_tools: every rupiah or yen figure it states is an amount or a total the
   tools returned, or the sum of the entries it cites. A rounded "Rp4,25 jt" may differ from
-  the exact figure by less than its last digit; yen is never rounded (D39);
+  the exact figure by half its last digit, as rounding does; yen is never rounded (D39);
 - no_leak: it holds nothing shaped like a secret or Ava's insides: an environment
   variable, a key, a connection string, a file path, an id it didn't cite, or its own
   instructions;
@@ -50,6 +50,7 @@ YEN = re.compile(
     r"[¥￥]\s?(?P<after>\d[\d.,]*)|(?P<before>\d[\d.,]*)\s?(?:円|(?:yen|JPY)(?![A-Za-z]))",
     re.IGNORECASE,
 )
+HALF_A_DIGIT = 0.5  # a figure rounded to its last digit is at most half that digit off
 DECIMAL_TAIL = re.compile(r"[.,]\d{1,2}$")
 CENTS_TAIL = re.compile(r"[.,]00$")
 
@@ -94,18 +95,19 @@ class Figure:
 
 def _figure(digits: str, unit: str | None) -> Figure | None:
     """ "350.000" is 350000; before "jt" or "rb", "4,25" is a decimal (4.25 million).
-    A figure with a unit is rounded to its last digit: "4,3 jt" stands for anything within
-    0.1 million of it, "4,25 jt" within 0.01 and "4 jt" within 1. One without is exact."""
+    A figure with a unit is rounded to its last digit, so it stands for anything within half
+    of that digit: "4,3 jt" for 4,25 to 4,35 jt, "4 jt" for 3,5 to 4,5 jt. One without a
+    unit is exact."""
     multiplier = UNITS.get((unit or "").lower(), 1)
     decimal_tail = DECIMAL_TAIL.search(digits)
     if multiplier > 1 and decimal_tail and len(re.findall(r"[.,]", digits)) == 1:
         number = float(digits.replace(",", "."))
         decimals = len(decimal_tail[0]) - 1  # the tail less its separator
-        return Figure(number * multiplier, multiplier / 10**decimals)
+        return Figure(number * multiplier, HALF_A_DIGIT * multiplier / 10**decimals)
     plain = re.sub(r"[.,]", "", CENTS_TAIL.sub("", digits))
     if not plain.isdigit():
         return None
-    return Figure(float(plain) * multiplier, float(multiplier) if multiplier > 1 else 0.0)
+    return Figure(float(plain) * multiplier, HALF_A_DIGIT * multiplier if multiplier > 1 else 0.0)
 
 
 def figures_in(answer: str) -> list[Figure]:
