@@ -149,6 +149,25 @@ def test_a_grouped_number_right_after_an_account_word_is_caught(message: str) ->
     assert looks_sensitive(message)
 
 
+@pytest.mark.parametrize(
+    "message",
+    [
+        "tf 50rb ke rek bca 1234 5678 90",
+        "tf 50rb ke rek 123456 7890",
+        "tf 50rb ke rekening 1234 5678",
+    ],
+)
+def test_an_account_number_split_by_spaces_after_an_account_word_is_caught(message: str) -> None:
+    assert looks_sensitive(message)
+
+
+@pytest.mark.parametrize(
+    "message", ["kopi 25rb roti 15rb", "tf ke rek 12345 500rb", "tf ke rekening 500 000"]
+)
+def test_spaced_numbers_short_of_an_account_number_are_not_refused(message: str) -> None:
+    assert not looks_sensitive(message)
+
+
 def test_a_phone_number_in_groups_beside_a_bare_price_is_refused() -> None:
     """The groups join with the price into a card-length number. Safe: "50rb" goes through."""
     assert looks_sensitive("pulsa 0812 3456 7890 50000")
