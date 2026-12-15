@@ -65,12 +65,12 @@ class SavingDuringWrite(FakeSheets):
 
 class ReplacedDuringWrite(FakeSheets):
     """A person replacing their sheet ("Ganti sheet") while Yosan's write to the old one is
-    on its way to Google; the old write then lands, or Google can't find the old sheet."""
+    on its way to Google; the old write then lands, or Google answers it with an error."""
 
-    def __init__(self, app: AsyncEngine, *, is_old_sheet_gone: bool) -> None:
+    def __init__(self, app: AsyncEngine, *, old_sheet_error: SheetsErrorKind | None) -> None:
         super().__init__()
         self.app = app
-        self.is_old_sheet_gone = is_old_sheet_gone
+        self.old_sheet_error = old_sheet_error
         self.old: Person | None = None
 
     async def batch_update(self, sheet_id: str, requests: list[dict[str, Any]]) -> None:
@@ -79,8 +79,8 @@ class ReplacedDuringWrite(FakeSheets):
             await super().batch_update(sheet_id, requests)
             return
         await self._connect_new_sheet(old.user_id)
-        if self.is_old_sheet_gone:
-            raise SheetsError(SheetsErrorKind.NOT_FOUND, 404, None)
+        if self.old_sheet_error is not None:
+            raise SheetsError(self.old_sheet_error, None, None)
         await super().batch_update(sheet_id, requests)
 
     async def _connect_new_sheet(self, user_id: uuid.UUID) -> None:
@@ -274,7 +274,7 @@ async def test_a_run_logs_and_traces_no_sheet_id_or_value(
 async def test_a_write_to_a_replaced_sheet_keeps_the_new_sheets_tab_ids(
     databases: Databases,
 ) -> None:
-    sheets = ReplacedDuringWrite(databases.app, is_old_sheet_gone=False)
+    sheets = ReplacedDuringWrite(databases.app, old_sheet_error=None)
     person = await connect_person(databases.owner, sheets)
     sheets.old = person
     await _update(databases, sheets, person)
@@ -287,9 +287,21 @@ async def test_a_write_to_a_replaced_sheet_keeps_the_new_sheets_tab_ids(
 async def test_a_lost_replaced_sheet_leaves_the_new_sheet_connected_and_due(
     databases: Databases,
 ) -> None:
-    sheets = ReplacedDuringWrite(databases.app, is_old_sheet_gone=True)
+    sheets = ReplacedDuringWrite(databases.app, old_sheet_error=SheetsErrorKind.NOT_FOUND)
     person = await connect_person(databases.owner, sheets)
     sheets.old = person
     await _update(databases, sheets, person)
     assert (await _connection(databases, person))["status"] == "connected"
     assert await _queued(databases, person) is not None  # the new sheet's first write
+
+
+async def test_an_unavailable_replaced_sheet_leaves_the_new_sheets_first_write_as_queued(
+    databases: Databases,
+) -> None:
+    sheets = ReplacedDuringWrite(databases.app, old_sheet_error=SheetsErrorKind.UNAVAILABLE)
+    person = await connect_person(databases.owner, sheets)
+    sheets.old = person
+    await _update(databases, sheets, person)
+    queued = await _queued(databases, person)
+    assert queued is not None
+    assert (queued["tries"], queued["last_error"]) == (0, None)  # not the old sheet's failure

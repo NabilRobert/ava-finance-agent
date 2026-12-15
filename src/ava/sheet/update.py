@@ -179,6 +179,15 @@ async def _drop_if_unchanged(
     )
 
 
+async def _is_still_connected(
+    connection: AsyncConnection, user_id: uuid.UUID, target: Target
+) -> bool:
+    found = await connection.scalar(
+        select(sheet_connections.c.user_id).where(_same_connection(user_id, target.connected_at))
+    )
+    return found is not None
+
+
 def _same_connection(user_id: uuid.UUID, connected_at: datetime) -> ColumnElement[bool]:
     """The person's connection, unless it was replaced since `connected_at` was read."""
     return and_(
@@ -232,6 +241,8 @@ async def _record_refusal(
     async with engine.begin() as connection:
         await scope_to(connection, _person(user_id), user_id)
         if error.kind in (SheetsErrorKind.BUSY, SheetsErrorKind.UNAVAILABLE):
+            if not await _is_still_connected(connection, user_id, target):
+                return Outcome.REPLACED  # the old sheet's failure isn't the new sheet's
             await postpone(connection, user_id, now, str(error.kind))
             return Outcome.RETRY
         return await _stop(connection, user_id, target, now, error)
