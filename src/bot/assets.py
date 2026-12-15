@@ -205,7 +205,7 @@ async def on_pick_holding(
     draft_id = str(callback_data.draft_id)
     choices = context.holding_choices.pop(draft_id, [])
     lines = asset_lines_for(callback.from_user)
-    if callback_data.index >= len(choices):
+    if not 0 <= callback_data.index < len(choices):  # a forged -1 would pick from the end
         await tapped.shown.edit_text(lines.gone)
     else:
         holding_id = choices[callback_data.index]

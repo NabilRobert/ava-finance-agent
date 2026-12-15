@@ -7,10 +7,14 @@ from pathlib import Path
 
 import pytest
 
+from ava.metadata.records import Owner
+from ava.metadata.vocabulary import OwnerKind
+from ava.owner_scope import scope_to
 from bot.asset_lines import EN
 from tests.bot_conversation import Conversation, talk_to_bot
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
+from tests.holding_fixtures import add_gold
 
 
 @pytest.fixture
@@ -33,4 +37,16 @@ async def test_a_kind_picked_on_a_card_already_saved_says_it_is_gone(talk: Conve
     savings = _button(talk, "hkind:")
     await talk.person.tap(save)
     await talk.person.tap(savings)
+    assert talk.seen()[-1] == EN.gone
+
+
+async def test_a_forged_negative_holding_choice_picks_nothing(talk: Conversation) -> None:
+    user_id = await talk.user_id()
+    async with talk.databases.app.begin() as connection:
+        await scope_to(connection, Owner(kind=OwnerKind.USER, owner_id=user_id), user_id)
+        await add_gold(connection, user_id, 1_000)
+        await add_gold(connection, user_id, 2_000)
+    await talk.person.say("emas 12 gram")
+    first_choice = _button(talk, "hwhich:")
+    await talk.person.tap(first_choice.removesuffix(":0") + ":-1")
     assert talk.seen()[-1] == EN.gone
