@@ -40,6 +40,7 @@ from ava.parsing.holding_words import (
     TRADE_WORDS,
     YEN_WORDS,
 )
+from ava.parsing.widths import fold_widths
 
 ASK_KIND: Literal["ask_kind"] = "ask_kind"
 MILLIGRAMS_PER_KILOGRAM = 1_000_000
@@ -226,7 +227,7 @@ def read_holding(
 ) -> HoldingRead | Literal["ask_kind"] | None:
     """The holding a message describes, ASK_KIND when it could be spending too, or None.
     `own_kinds` are the person's own kinds (D61), read as holding words."""
-    cleaned = clean_text(text)
+    cleaned = fold_widths(clean_text(text))
     words = cleaned.split()
     is_plain = bool(words) and words[0] in ALWAYS_A_HOLDING
     body = " ".join(words[1:]) if is_plain else cleaned
