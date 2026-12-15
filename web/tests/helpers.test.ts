@@ -66,6 +66,16 @@ describe('compact money', () => {
     expect(formatCompact(35_000)).toBe('Rp35.000')
   })
 
+  // 999,600 rounds to a thousand thousands, which each language says in millions.
+  it('says an amount that rounds up to a million in millions', () => {
+    expect(formatCompact(999_600)).toBe('Rp1m')
+    expect(formatCompact(999_499)).toBe('Rp999k')
+    switchLang('id')
+    expect(formatCompact(999_600)).toBe('Rp1 jt')
+    switchLang('ja')
+    expect(formatCompact(999_600)).toBe('Rp99.96万')
+  })
+
   it('says them in m and k in English', () => {
     expect(formatCompact(4_250_000)).toBe('Rp4.25m')
     expect(formatCompact(850_000)).toBe('Rp850k')

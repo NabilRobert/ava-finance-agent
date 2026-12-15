@@ -90,15 +90,30 @@ const COMPACT_STEPS: Record<Lang, CompactStep[]> = {
 }
 const MOST_DECIMALS = 2
 
+// A figure in a step's units: thousands are whole ("850k"), bigger steps keep decimals.
+function scaledTo(step: CompactStep, whole: number): number {
+  return step === THOUSAND ? Math.round(whole / step.size) : whole / step.size
+}
+
+// The biggest step a figure reaches, or none. Rounding to whole thousands can reach the
+// step above: 999,600 is a thousand thousands, said "Rp1m", not "Rp1,000k".
+function compactStepOf(whole: number, lang: Lang): CompactStep | undefined {
+  const steps = COMPACT_STEPS[lang]
+  const index = steps.findIndex((candidate) => whole >= candidate.from)
+  const step = steps[index]
+  const bigger = steps[index - 1]
+  if (step && bigger && scaledTo(step, whole) * step.size >= bigger.from) return bigger
+  return step
+}
+
 // Big round rupiah as people say them, in the reader's language (COMPACT_STEPS). Yen is
 // always in full: the short words are for rupiah.
 export function formatCompact(amountMinor: number, currency: string = 'IDR'): string {
   if (currency === 'JPY') return formatMoney(amountMinor, currency)
   const lang = i18n.global.locale.value as Lang
-  const step = COMPACT_STEPS[lang].find((candidate) => Math.abs(amountMinor) >= candidate.from)
+  const whole = Math.abs(amountMinor)
+  const step = compactStepOf(whole, lang)
   if (!step) return formatMoney(amountMinor)
   const number = new Intl.NumberFormat(LOCALES[lang], { maximumFractionDigits: MOST_DECIMALS })
-  const whole = Math.abs(amountMinor)
-  const scaled = step === THOUSAND ? Math.round(whole / step.size) : whole / step.size
-  return `${signOf(amountMinor)}Rp${number.format(scaled)}${i18n.global.t(`money.units.${step.unit}`)}`
+  return `${signOf(amountMinor)}Rp${number.format(scaledTo(step, whole))}${i18n.global.t(`money.units.${step.unit}`)}`
 }
