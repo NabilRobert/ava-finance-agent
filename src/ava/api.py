@@ -68,6 +68,7 @@ from ava.api_shared import (
     result_response,
     state_of,
 )
+from ava.api_sheet import router as sheet_router
 from ava.api_signin import router as signin_router
 from ava.api_summaries import router as summaries_router
 from ava.approvals import TelegramPerson, find_telegram_user
@@ -87,6 +88,8 @@ from ava.models import build_ask_services
 from ava.request_fields import QuestionFields
 from ava.settings import AvaSettings
 from ava.setup import setup_state
+from ava.sheet.queue import queue_running
+from ava.sheet.services import sheet_services
 from ava.telemetry import FASTAPI_OWN_TELEMETRY_OFF, database_check, heartbeat, instrument_app
 from ava.upload_limit import refuse_oversized_uploads
 
@@ -249,6 +252,7 @@ ROUTERS = (
     holding_deletion_router,
     holding_kinds_router,
     holding_edits_router,  # after deletion and kinds: neither is a holding id
+    sheet_router,
 )
 
 
@@ -267,10 +271,13 @@ def create_app(
         settings.require(settings.app_database_url, "AVA_APP_DATABASE_URL")
     )
 
+    sheet = sheet_services(settings)
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
-        # A heartbeat span every 15 minutes while Ava's database answers (ava/telemetry.py).
-        async with heartbeat(database_check(database)):
+        # A heartbeat span every 15 minutes while Ava's database answers (ava/telemetry.py),
+        # and the Google Sheet's write queue when a key is set (D62).
+        async with heartbeat(database_check(database)), queue_running(database, sheet):
             yield
         await finish_judging()  # judgements still running need the database (D33)
         if own_engine:
@@ -286,6 +293,7 @@ def create_app(
         services,
         settings.admin_key,
         Operator(settings.operator_name, settings.operator_contact),
+        sheet,
     )
     app.middleware("http")(refuse_oversized_uploads("/v1/attachments"))
     # Every router behind the caller's key, so a new route fails closed; /health alone is

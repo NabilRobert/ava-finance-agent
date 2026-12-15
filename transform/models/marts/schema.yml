@@ -79,3 +79,23 @@ models:
         data_tests: [not_null, {is_between: {arguments: {min_value: 0, max_value: 1}}}]
       - name: estimated_saved_usd
         data_tests: [not_null, {is_between: {arguments: {min_value: 0}}}]
+  - name: mart_price_freshness
+    description: >
+      Per day and price group: the share of the day the latest worked price was at most
+      6 hours old, and the fetches tried, the share that worked and the share the backup
+      served (D53).
+    columns:
+      - name: day
+        data_tests: [not_null]
+      - name: price_group
+        data_tests: [not_null]
+      - name: fetches_tried
+        data_tests: [not_null, {is_between: {arguments: {min_value: 0}}}]
+      - name: worked_share
+        data_tests: [{is_between: {arguments: {min_value: 0, max_value: 1}}}]
+      - name: backup_share
+        data_tests: [{is_between: {arguments: {min_value: 0, max_value: 1}}}]
+      - name: hours_measured
+        data_tests: [not_null, {is_between: {arguments: {min_value: 0, max_value: 24}}}]
+      - name: fresh_share
+        data_tests: [{is_between: {arguments: {min_value: 0, max_value: 1}}}]

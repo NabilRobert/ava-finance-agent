@@ -28,6 +28,7 @@ FINGERPRINTS: dict[str, str] = {
     "mart_accuracy": "sum(thumbs_up)",
     "mart_refusals": "sum(refusals)",
     "mart_cache": "sum(cache_hits)",
+    "mart_price_freshness": "sum(fetches_tried) + sum(fresh_share)",
 }
 RELATIVE_TOLERANCE = 1e-9
 

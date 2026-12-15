@@ -1,0 +1,62 @@
+{
+  "mot": {
+    "page": "FCF7DF",
+    "card": "FFFDF4",
+    "sunk": "F6EECB",
+    "line": "E9DFB4",
+    "ink": "1C2452",
+    "muted": "5A6084",
+    "brand": "2D3A7A",
+    "ledge": "19214D",
+    "on_brand": "FDF5C4",
+    "on_brand_muted": "E8DFAE",
+    "accent": "D41C41",
+    "on_accent": "FFFFFF",
+    "link": "B8173D"
+  },
+  "dun": {
+    "page": "F4EAD8",
+    "card": "FBF5EA",
+    "sunk": "ECDFC8",
+    "line": "E3D3B8",
+    "ink": "2B1D1A",
+    "muted": "6E5A48",
+    "brand": "4A2E21",
+    "ledge": "2B1D1A",
+    "on_brand": "FBF5EA",
+    "on_brand_muted": "E8DCC8",
+    "accent": "B5521F",
+    "on_accent": "FFFFFF",
+    "link": "974224"
+  },
+  "ddo": {
+    "page": "EDF1EA",
+    "card": "FAFCF8",
+    "sunk": "E1E8DE",
+    "line": "CFDACB",
+    "ink": "0B1D11",
+    "muted": "46584B",
+    "brand": "0F4823",
+    "ledge": "052410",
+    "on_brand": "E9F7EC",
+    "on_brand_muted": "B5EEC1",
+    "accent": "C09854",
+    "on_accent": "0B1D11",
+    "link": "146B34"
+  },
+  "ff4": {
+    "page": "FDF3DC",
+    "card": "FFFAF0",
+    "sunk": "F6E6C3",
+    "line": "EAD3A2",
+    "ink": "023859",
+    "muted": "3D6683",
+    "brand": "075897",
+    "ledge": "023859",
+    "on_brand": "FDF3DC",
+    "on_brand_muted": "BFE8F9",
+    "accent": "C1541F",
+    "on_accent": "FFFFFF",
+    "link": "B04512"
+  }
+}

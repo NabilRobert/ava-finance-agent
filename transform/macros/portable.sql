@@ -101,3 +101,18 @@
 {% macro month_name(day) %}{{ return(adapter.dispatch('month_name')(day)) }}{% endmacro %}
 {% macro default__month_name(day) %}monthname({{ day }}){% endmacro %}
 {% macro bigquery__month_name(day) %}format_date('%B', {{ day }}){% endmacro %}
+
+{% macro hours_after(timestamp_column, hours) %}
+    {{- return(adapter.dispatch('hours_after')(timestamp_column, hours)) -}}
+{% endmacro %}
+{% macro default__hours_after(timestamp_column, hours) -%}
+    ({{ timestamp_column }} + interval {{ hours }} hour)
+{%- endmacro %}
+{% macro bigquery__hours_after(timestamp_column, hours) -%}
+    timestamp_add({{ timestamp_column }}, interval {{ hours }} hour)
+{%- endmacro %}
+
+{# Midnight UTC at the start of a day, as a timestamp (the warehouse runs in UTC). #}
+{% macro day_start(day) %}{{ return(adapter.dispatch('day_start')(day)) }}{% endmacro %}
+{% macro default__day_start(day) %}cast(cast({{ day }} as date) as timestamptz){% endmacro %}
+{% macro bigquery__day_start(day) %}timestamp(cast({{ day }} as date)){% endmacro %}

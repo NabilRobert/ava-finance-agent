@@ -8,10 +8,12 @@ schema-version check (slice 2) refuses a shape it doesn't know.
 
 from sqlalchemy import Boolean, Column, DateTime, Integer, String, Table, Uuid
 
-from ava.metadata.tables import deletions, feedback, requests, steps
+from ava.metadata.tables import deletions, feedback, price_fetches, requests, steps
 
 # Deletions come last, so a run removes what it just loaded for a deleted owner.
-INGEST_ORDER: tuple[Table, ...] = (requests, steps, feedback, deletions)
+INGEST_ORDER: tuple[Table, ...] = (requests, steps, feedback, price_fetches, deletions)
+# Tables with no owner: a deletion never touches them (price fetches name no one).
+OWNERLESS_TABLES = frozenset({deletions.name, price_fetches.name})
 
 
 def key_column(table: Table) -> Column[object]:

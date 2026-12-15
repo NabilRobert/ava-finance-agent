@@ -1,7 +1,7 @@
 """The dashboard's copy of the marts, in a file Evidence can read (D12).
 
 Evidence's DuckDB plugin is built on DuckDB 1.4, which can't open a file in
-DuckDB 2.0's own storage format (the warehouse's). So after each build the 8
+DuckDB 2.0's own storage format (the warehouse's). So after each build the 9
 marts, and nothing else (no raw rows, no facts), are copied into a small file
 written in the v1.0.0 storage format, which both versions read. Only aggregates
 leave the warehouse this way.
@@ -18,6 +18,7 @@ DASHBOARD_TABLES = (
     "mart_failure_labels",
     "mart_failure_rate",
     "mart_latency",
+    "mart_price_freshness",
     "mart_refusals",
     "mart_retries",
 )

@@ -38,7 +38,11 @@ CONTENT_TABLES = (
     "ledger_entries",
     "owner_data_versions",
     "owner_keys",
+    "sheet_connections",
+    "sheet_link_codes",
 )
+# Left out on purpose: `sheet_updates`, the Google Sheet's queue (migration 0038). It holds
+# only times and an error kind, and the queue's loop reads every due row before scoping.
 
 
 def _person(user_id: uuid.UUID) -> Owner:

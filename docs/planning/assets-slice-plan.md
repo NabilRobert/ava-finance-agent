@@ -25,6 +25,10 @@ slice works end to end, ends with a phase 3 check, and stays behind the opt-in s
 - **After A1:** A2, A3 (the boards can start at once) and A5 can run in parallel.
 - **A4 needs A2.**
 - The Project 19 session decides branches and PRs, under the repo's rules.
+- **Update (2026-12-15):** v1 ships first (`slice-plan.md`, the same date), then A5.
+  A6 (the Google Sheet) waits until after Jan 3: part 1 (Keterangan) is merged, and part
+  2 stays unmerged on `feat/sheet-engine` until then. After A6 come A6b, the release
+  decision, and WhatsApp through WAHA.
 
 ## Planning files (in docs/planning)
 

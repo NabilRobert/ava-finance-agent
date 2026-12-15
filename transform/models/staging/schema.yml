@@ -48,3 +48,17 @@ models:
     columns:
       - name: deletion_id
         data_tests: [unique, not_null]
+
+  - name: stg_price_fetches
+    columns:
+      - name: fetch_id
+        data_tests: [unique, not_null]
+      - name: price_group
+        data_tests:
+          - not_null
+          - accepted_values: {arguments: {values: [currencies, metals]}}
+      - name: fetched_at
+        data_tests: [not_null]
+      - name: schema_version
+        data_tests:
+          - accepted_values: {arguments: {values: ["{{ var('expected_schema_version') }}"], quote: false}}

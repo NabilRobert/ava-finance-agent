@@ -19,8 +19,8 @@ from pathlib import Path
 import duckdb
 
 from ava.ids import uuid7
-from ava.metadata.tables import deletions, requests
-from pipeline.ingest.sources import INGEST_ORDER, key_column
+from ava.metadata.tables import requests
+from pipeline.ingest.sources import INGEST_ORDER, OWNERLESS_TABLES, key_column
 
 COMPACTED_PREFIX = "compacted-"
 DAY_FOLDER_PREFIX = "date="
@@ -80,8 +80,8 @@ def load_deleted_requests(warehouse: duckdb.DuckDBPyConnection, lake_dir: Path) 
 
 
 def affected_condition(table_name: str) -> str | None:
-    """Which of a table's rows a deletion touches; None for the deletions table itself."""
-    if table_name == deletions.name:
+    """Which of a table's rows a deletion touches; None for a table with no owner."""
+    if table_name in OWNERLESS_TABLES:
         return None
     condition = f"request_id IN ({DELETED_REQUEST_IDS})"
     if table_name == requests.name:
@@ -96,7 +96,7 @@ def _kept_rows_sql(table_name: str, folder: Path) -> str:
         f"SELECT * FROM {read_lake_sql(str(folder / '*.parquet'))} "
         f"QUALIFY row_number() OVER (PARTITION BY {key} ORDER BY updated_at DESC) = 1"
     )
-    if table_name == deletions.name:
+    if table_name in OWNERLESS_TABLES:
         return newest
     kept = f"SELECT * FROM ({newest}) WHERE request_id NOT IN ({DELETED_REQUEST_IDS})"
     if table_name != requests.name:
