@@ -6,10 +6,10 @@ write queue, plus the trigger that makes a sheet due when something it shows cha
   included. It keeps the two tabs' ids, the sheet's own theme and language, its status and
   a hash of the last write.
 - `sheet_link_codes`: the person's one live A1 code, kept only as a keyed hash.
-- `sheet_updates`: the queue, one row per person whose sheet is due. Like
-  `owner_data_versions` (0010) it holds no content, only times and an error kind, so it has
-  no row-level security: the loop in Yosan's API reads every due row before scoping to each
-  person.
+- `sheet_updates`: the queue, one row per person whose sheet is due. It holds no content,
+  only times and an error kind, so it is the one person's table without row-level
+  security: the loop in Yosan's API reads every due row before scoping to each person
+  (tests/test_row_security.py lists it as left out on purpose).
 
 `mark_sheet_due` debounces: each change makes the sheet due 30 seconds later, but never
 more than 2 minutes after the first change still waiting, and a row waiting out a retry

@@ -3,8 +3,8 @@ live A1 code, and the write queue.
 
 `sheet_connections` and `sheet_link_codes` are the person's own, behind row-level security,
 and go with their user. The sheet's id is stored sealed with the person's data key, never in
-the clear (src/ava/sheet/link.py). `sheet_updates` is the queue: times and an error kind
-only, readable by the loop without a scope, like `owner_data_versions`.
+the clear (src/ava/sheet/sealing.py). `sheet_updates` is the queue: times and an error kind
+only, so it has no row-level security and the loop reads it without a scope.
 """
 
 from enum import StrEnum
