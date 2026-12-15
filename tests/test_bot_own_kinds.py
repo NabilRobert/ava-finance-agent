@@ -176,3 +176,14 @@ async def test_a_name_with_a_card_number_says_so_and_waits_for_another(
     await talk.person.say("saham")
     assert said == lines_for(None).sensitive
     assert await _kind_names(talk) == ["Saham"]
+
+
+async def test_a_name_the_person_has_for_the_other_side_says_so_and_waits(
+    talk: Conversation,
+) -> None:
+    await _new_kind_for(talk, "tabungan 5jt", "saham")
+    await _new_kind_for(talk, "hutang bca 3jt", "SAHAM")  # owed, and Saham is owned
+    said = talk.seen()[-1]
+    await talk.person.say("obligasi")
+    assert said == EN.taken_other_side
+    assert sorted(await _kind_names(talk)) == ["Obligasi", "Saham"]

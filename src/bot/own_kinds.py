@@ -9,8 +9,9 @@ names read in messages.
 - "➕ Jenis baru" waits for the next message as the name, until a button is tapped
   (bot/typed_waits.py). Yosan makes the kind for the
   draft's side (it capitalises the name and picks the look) and the draft takes it. A name
-  the person already has, on that side, gives the draft that one instead. A name Yosan
-  refuses that another name would mend (a card number) keeps the wait going.
+  the person already has, on that side, gives the draft that one instead; one they have
+  for the other side is said to be taken. A name Yosan refuses that another name would
+  mend (a card number, a name taken) keeps the wait going.
 - `kinds_for_reading` gives the holding reader the person's own kinds' names, kept for a
   few minutes (bot/known_kinds.py says why).
 """
@@ -40,10 +41,15 @@ from bot.people import BotContext, keep_newest
 MAX_KEPT_DRAFTS: Final = 200  # drafts whose own kinds are kept; the oldest go first
 SENSITIVE: Final = "sensitive_number"  # Yosan's 422 for a card or account number
 # Yosan's refusals of a new kind's name, and what the bot then says; any other is bad_name.
-REFUSAL_LINES: Final = {"too_many": "too_many", "name_is_fixed": "is_fixed"}
+# name_taken reaches here only for the other side: one on the draft's side is picked.
+REFUSAL_LINES: Final = {
+    "too_many": "too_many",
+    "name_is_fixed": "is_fixed",
+    "name_taken": "taken_other_side",
+}
 # Refusals another name mends: the bot keeps waiting for it, as ✏️ does after a card
 # number (bot/holding_description.py), so the retry isn't read as an entry.
-MENDED_BY_ANOTHER_NAME: Final = ("bad_name", SENSITIVE)
+MENDED_BY_ANOTHER_NAME: Final = ("bad_name", SENSITIVE, "name_taken")
 # Yosan's refusals of a kind for a draft (src/ava/holding_kind_choice.py).
 NOT_FITTING: Final = ("unit_not_for_kind", "kind_not_for_side", "unknown_kind")
 
