@@ -125,3 +125,13 @@ async def test_another_persons_kind_is_not_found_nor_listed(databases: Databases
         listed = (await client.get(kinds_path(someone_else), headers=headers())).json()
     assert (changed.status_code, deleted.status_code) == (404, 404)
     assert listed["custom"] == []
+
+
+async def test_a_name_postgres_lowers_alike_is_taken_not_a_crash(databases: Databases) -> None:
+    # Python lowers "İ" (capital dotted I) to "i" plus a combining dot; Postgres, whose
+    # unique index decides, lowers it to a plain "i".
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        await add_kind(client, user_id, name="istanbul")
+        again = await add_kind(client, user_id, name="İstanbul")
+    assert (again.status_code, again.json()["detail"]) == (409, "name_taken")

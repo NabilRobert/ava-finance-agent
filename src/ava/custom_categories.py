@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Final
 
-from sqlalchemy import Table, delete, func, select, update
+from sqlalchemy import Table, delete, func, literal, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.category_names import tidy_name
@@ -116,10 +116,12 @@ async def list_custom(connection: AsyncConnection, owner: Owner) -> list[dict[st
 
 async def _check_name(connection: AsyncConnection, owner: Owner, name: str) -> None:
     check_name(name, MAX_CATEGORY_NAME_CHARS, BUILT_IN)
+    # Postgres lowers both sides, as the unique index on lower(name) does: Python lowers
+    # some letters ("İ") differently, and a miss here hits the index as an error.
     taken = await connection.scalar(
         select(func.count())
         .select_from(custom_categories)
-        .where(*_owned(owner), func.lower(custom_categories.c.name) == name.lower())
+        .where(*_owned(owner), func.lower(custom_categories.c.name) == func.lower(literal(name)))
     )
     if taken:
         raise ChangeProblemError("name_taken")

@@ -124,3 +124,13 @@ async def test_one_added_without_a_look_takes_the_next_colour_and_the_tag(
         for made in (first, second)
     ]
     assert looks == [("gold", "tag"), ("teal", "tag")]
+
+
+async def test_a_name_postgres_lowers_alike_is_taken_not_a_crash(databases: Databases) -> None:
+    # Python lowers "İ" (capital dotted I) to "i" plus a combining dot; Postgres, whose
+    # unique index decides, lowers it to a plain "i".
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        await add(client, user_id, name="istanbul")
+        again = await add(client, user_id, name="İstanbul")
+    assert (again.status_code, again.json()["detail"]) == (409, "name_taken")

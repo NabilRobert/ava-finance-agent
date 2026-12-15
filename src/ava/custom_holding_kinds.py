@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Final
 
-from sqlalchemy import RowMapping, delete, func, select, text, update
+from sqlalchemy import RowMapping, delete, func, literal, select, text, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.category_names import tidy_name
@@ -118,10 +118,14 @@ async def count_holdings_of(
 
 async def _check_name(connection: AsyncConnection, user_id: uuid.UUID, name: str) -> None:
     check_name(name, MAX_KIND_NAME_CHARS, TAKEN_KIND_NAMES)
+    # Postgres lowers both sides, as the unique index on lower(name) does: Python lowers
+    # some letters ("İ") differently, and a miss here hits the index as an error.
     taken = await connection.scalar(
         select(func.count())
         .select_from(custom_holding_kinds)
-        .where(_theirs(user_id), func.lower(custom_holding_kinds.c.name) == name.lower())
+        .where(
+            _theirs(user_id), func.lower(custom_holding_kinds.c.name) == func.lower(literal(name))
+        )
     )
     if taken:
         raise ChangeProblemError("name_taken")
