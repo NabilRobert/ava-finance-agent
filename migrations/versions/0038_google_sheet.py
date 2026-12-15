@@ -16,7 +16,8 @@ more than 2 minutes after the first change still waiting, and a row waiting out 
 keeps its time. It runs as the table owner (SECURITY DEFINER) so a change made under any
 scope still finds the person's connection. The triggers cover what the tabs show: holdings,
 their amounts and kinds, the person's home currency and time zone, and the sheet's own
-language and theme. A price refresh queues every sheet from Python (src/ava/sheet/queue.py).
+language and theme. A price refresh queues every sheet from Python (src/ava/sheet/queue.py),
+listing them with `connected_sheet_people`, which returns ids only.
 
 `feature` gains `google_sheet`, the sheet's own opt-in (D49). Written by hand.
 
@@ -55,6 +56,15 @@ LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
         ELSE least(now() + interval '30 seconds',
                    sheet_updates.first_change_at + interval '2 minutes')
     END
+$$
+"""
+
+# Who has a connected sheet, for the price refresh's spread: ids only, read past row-level
+# security the way the queue itself is (src/ava/sheet/queue.py, queue_refresh).
+CONNECTED_FUNCTION = """
+CREATE FUNCTION connected_sheet_people() RETURNS SETOF uuid
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+    SELECT user_id FROM sheet_connections WHERE status = 'connected' ORDER BY user_id
 $$
 """
 
@@ -136,6 +146,7 @@ def upgrade() -> None:
         "ON sheet_connections, sheet_link_codes, sheet_updates TO ava_app"
     )
     op.execute(MARK_DUE_FUNCTION)
+    op.execute(CONNECTED_FUNCTION)
     op.execute(ROWS_CHANGED_FUNCTION)
     for table in DUE_TABLES:
         op.execute(
@@ -162,6 +173,7 @@ def downgrade() -> None:
     for table in DUE_TABLES:
         op.execute(f"DROP TRIGGER {table}_sheet_due ON {table}")
     op.execute("DROP FUNCTION sheet_rows_changed()")
+    op.execute("DROP FUNCTION connected_sheet_people()")
     op.execute("DROP FUNCTION mark_sheet_due(uuid)")
     op.drop_table("sheet_updates")
     op.drop_table("sheet_link_codes")

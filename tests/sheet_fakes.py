@@ -16,6 +16,8 @@ from ava.sheet.google import SheetsError, SheetsErrorKind, Spreadsheet, Tab
 SERVICE_ACCOUNT = "yosan-sheets-dev@yosan-sheets.iam.gserviceaccount.com"
 EDITOR = "editor"
 VIEWER = "viewer"
+TEMPLATE_ID = "template-ff4-0123456789abcdef"
+TEMPLATE_TABS = ("Ringkasan", "Aset & Hutang")  # index 0 and 1, as sheet/templates.py expects
 
 type Clock = Callable[[], float]
 
@@ -41,6 +43,7 @@ class FakeSheets:
         self.sheets: dict[str, FakeSpreadsheet] = {}
         self.calls: list[Call] = []
         self._failures: list[SheetsErrorKind] = []
+        self._failures_by_method: dict[str, SheetsErrorKind] = {}
         self._tab_ids = itertools.count(1000)
         self._clock = clock or (lambda: 0.0)
 
@@ -65,9 +68,17 @@ class FakeSheets:
         self.sheets[sheet_id] = sheet
         return sheet
 
+    def add_template(self, sheet_id: str = TEMPLATE_ID) -> FakeSpreadsheet:
+        """A theme's template spreadsheet, shared with Yosan: Ringkasan, then Aset & Hutang."""
+        return self.add_sheet(sheet_id, tab_titles=TEMPLATE_TABS)
+
     def fail_next(self, *kinds: SheetsErrorKind) -> None:
         """The next calls fail with these, in order, before any other check."""
         self._failures.extend(kinds)
+
+    def fail_on(self, method: str, kind: SheetsErrorKind) -> None:
+        """The next call of this method ("batch_update", …) fails with this, once."""
+        self._failures_by_method[method] = kind
 
     def writes(self) -> list[Call]:
         return [call for call in self.calls if call.method in ("copy_tab", "batch_update")]
@@ -101,6 +112,8 @@ class FakeSheets:
         self.calls.append(Call(self._clock(), method, sheet_id))
         if self._failures:
             raise SheetsError(self._failures.pop(0), None, None)
+        if method in self._failures_by_method:
+            raise SheetsError(self._failures_by_method.pop(method), None, None)
         sheet = self.sheets.get(sheet_id)
         if sheet is None or sheet.shared_as is None:
             raise SheetsError(SheetsErrorKind.NOT_FOUND, 404, None)

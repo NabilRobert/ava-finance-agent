@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 from typing import Any, Protocol, cast
+from urllib.parse import quote
 
 import httpx
 from google.auth import crypt, jwt
@@ -126,7 +127,9 @@ class GoogleSheets:
 
     async def read_values(self, sheet_id: str, cell_range: str) -> list[list[object]]:
         params = {"valueRenderOption": "UNFORMATTED_VALUE", "dateTimeRenderOption": "SERIAL_NUMBER"}
-        body = await self._call("GET", f"/{sheet_id}/values/{cell_range}", params=params)
+        # A tab's name may hold "#" or "?", which would end the path: encode all of it.
+        path = f"/{sheet_id}/values/{quote(cell_range, safe='')}"
+        body = await self._call("GET", path, params=params)
         return body.get("values", [])
 
     async def copy_tab(self, from_sheet_id: str, tab_id: int, to_sheet_id: str) -> Tab:

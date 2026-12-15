@@ -35,6 +35,7 @@ from ava.price_sources import (
     goldprice_ounce,
 )
 from ava.settings import AvaSettings
+from ava.sheet.queue import queue_refresh
 from pipeline.alerts import Alerts, alerts_from
 from pipeline.settings import Settings as PipelineSettings
 
@@ -251,6 +252,9 @@ async def run_fetch_prices(
     try:
         async with httpx.AsyncClient(transport=transport) as client, engine.begin() as connection:
             run = await fetch_prices(connection, client, datetime.now(UTC))
+        if run.stored:  # new prices: every connected sheet is redrawn (design, section 3)
+            async with engine.begin() as connection:
+                await queue_refresh(connection, datetime.now(UTC))
     finally:
         await engine.dispose()
     for group in run.alerted:
