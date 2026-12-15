@@ -46,6 +46,14 @@ describe('the api client', () => {
     await expect(getJson('/api/entries')).rejects.toEqual(new ApiError(403, 'awaiting_approval', refusal))
   })
 
+  // FastAPI's own validation answer is {"detail": [{type, loc, msg}, ...]}, not a reason.
+  it('keeps the reason a word when the detail is a list of field problems', async () => {
+    const problems = [{ type: 'string_too_long', loc: ['body', 'name'], msg: 'String should have at most 200' }]
+    answering(422, { detail: problems })
+    const error = (await getJson('/api/assets/holdings').catch((caught: unknown) => caught)) as ApiError
+    expect(error.reason).toBe('invalid_request')
+  })
+
   it('signs in with the header that proves the request came from this page', async () => {
     const fetchMock = answering(200, { status: 'pending', csrf_token: 'x' })
     await login({ id: 1, first_name: 'A', auth_date: 1, hash: 'h' })

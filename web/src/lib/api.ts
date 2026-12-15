@@ -53,10 +53,20 @@ async function send(method: string, path: string, body?: unknown, query?: Query)
   return response
 }
 
+// FastAPI's own check of a request's shape answers {"detail": [{type, loc, msg}, ...]}: a
+// list, never shown as it is, so it reads as this one reason.
+const INVALID_REQUEST = 'invalid_request'
+
+function reasonOf(body: { reason?: unknown; detail?: unknown }, response: Response): string {
+  if (typeof body.reason === 'string') return body.reason
+  if (typeof body.detail === 'string') return body.detail
+  return body.detail === undefined ? response.statusText : INVALID_REQUEST
+}
+
 async function errorOf(response: Response): Promise<ApiError> {
   try {
-    const body = (await response.json()) as { reason?: string; detail?: string }
-    return new ApiError(response.status, body.reason ?? body.detail ?? response.statusText, body)
+    const body = (await response.json()) as Record<string, unknown>
+    return new ApiError(response.status, reasonOf(body, response), body)
   } catch {
     return new ApiError(response.status, response.statusText)
   }
