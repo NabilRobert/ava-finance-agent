@@ -209,7 +209,12 @@ async def on_pick_holding(
     callback: CallbackQuery, context: BotContext, callback_data: PickHolding, tapped: Tapped
 ) -> None:
     draft_id = str(callback_data.draft_id)
-    choices = context.holding_choices.pop(draft_id, [])
+    choices = context.holding_choices.pop(draft_id, None)
+    if choices is None:
+        # Picked already, most often by a double tap: the card shown by the first tap stays,
+        # since its draft is alive and its ✅ still saves it.
+        await callback.answer()
+        return
     lines = asset_lines_for(callback.from_user)
     if not 0 <= callback_data.index < len(choices):  # a forged -1 would pick from the end
         await tapped.shown.edit_text(lines.gone)

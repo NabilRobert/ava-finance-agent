@@ -1,6 +1,7 @@
 """A holding card's buttons on Telegram (D55): a kind picked on a card whose draft was
-already saved, a second ✅, a forged "which holding" button, and the kinds offered for the
-draft's side. Each used to crash the handler, say the wrong thing or offer a wrong kind."""
+already saved, a second ✅, a forged or double-tapped "which holding" button, and the kinds
+offered for the draft's side. Each used to crash the handler, say the wrong thing or offer a
+wrong kind."""
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -58,6 +59,23 @@ async def test_a_forged_negative_holding_choice_picks_nothing(talk: Conversation
     first_choice = _button(talk, "hwhich:")
     await talk.person.tap(first_choice.removesuffix(":0") + ":-1")
     assert talk.seen()[-1] == EN.gone
+
+
+async def test_a_double_tap_on_which_holding_keeps_the_card(talk: Conversation) -> None:
+    user_id = await talk.user_id()
+    async with talk.databases.app.begin() as connection:
+        await scope_to(connection, Owner(kind=OwnerKind.USER, owner_id=user_id), user_id)
+        await add_gold(connection, user_id, 1_000)
+        await add_gold(connection, user_id, 2_000)
+    await talk.person.say("emas 12 gram")
+    first_choice = _button(talk, "hwhich:")
+    await talk.person.tap(first_choice)
+    save = _button(talk, "hsave:")
+    await talk.person.tap(first_choice)  # the second of a double tap
+    after_double_tap = talk.seen()[-1]
+    await talk.person.tap(save)  # the draft is alive: the card's ✅ still saves it
+    assert after_double_tap != EN.gone
+    assert talk.seen()[-1].startswith(EN.saved)
 
 
 async def test_the_kind_buttons_of_an_owned_draft_leave_out_loans(talk: Conversation) -> None:
