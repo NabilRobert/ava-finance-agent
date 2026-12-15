@@ -13,10 +13,14 @@ reaches Ava with the `telegram` channel, so Ava remembers the thread and keeps e
 exchange, and `/new` starts her memory afresh.
 """
 
+import math
+import re
+
 from aiogram import Bot, F, Router
 from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
 from aiogram.types import LinkPreviewOptions, Message
 
+from ava.businesses import INVITE_TOKEN_BYTES
 from bot import layout, replies
 from bot.agreement import AgreementPrompt, show_agreement
 from bot.answers import CHANNEL, stream_answer
@@ -27,12 +31,20 @@ from bot.daily_summary import on_summary
 from bot.people import BotContext, approved_user, ask_to_join, known_user
 
 INVITE_PREFIX = "join_"  # an invite link is t.me/<bot>?start=join_<token> (D23)
+# A token as Yosan makes them (secrets.token_urlsafe): at most 32 URL-safe characters. Any
+# other code is refused before it rides on the agreement's button, whose data Telegram caps
+# at 64 bytes and aiogram splits on ":".
+MAX_INVITE_CHARS = math.ceil(INVITE_TOKEN_BYTES * 4 / 3)
+INVITE_TOKEN = re.compile(rf"[A-Za-z0-9_-]{{1,{MAX_INVITE_CHARS}}}")
 
 
 async def _join(message: Message, bot: Bot, context: BotContext, token: str) -> None:
     """Someone opened an invite link: they accept the agreement first if they owe it (D35)."""
     who = message.from_user
     assert who is not None  # checked by on_start
+    if INVITE_TOKEN.fullmatch(token) is None:
+        await message.answer(replies.lines_for(who).invite_invalid)
+        return
     person = await context.client.person(who.id, who.full_name, who.username)
     if person.needs_agreement:
         prompt = AgreementPrompt(token, is_renewal=person.user_id is not None)

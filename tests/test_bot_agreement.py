@@ -122,6 +122,13 @@ async def test_a_forged_accept_button_is_ignored(talk: Conversation) -> None:
     assert await talk.count(users) == 0
 
 
+@pytest.mark.parametrize("payload", ["join_" + "A" * 59, "join_a:b"])
+async def test_a_malformed_invite_is_refused_politely(talk: Conversation, payload: str) -> None:
+    # Telegram passes any 64 of [A-Za-z0-9_-]; ":" can come from a typed "/start".
+    await talk.person.say(f"/start {payload}")
+    assert talk.seen() == [EN.invite_invalid]
+
+
 def test_a_correction_shows_the_note_of_the_version_before_it() -> None:
     # v6 is a correction (D49) with no note of its own; someone owing v5 reads v5's.
     assert agreement.newest_change(6, "en") == agreement.CHANGES[5]["en"]
