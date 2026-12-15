@@ -9,6 +9,13 @@ from typing import Any
 
 from ava_client import AvaClient
 
+ASSETS_OFF = "assets_off"  # Yosan's refusal of any holding request with assets off (D51)
+
+
+def is_assets_off(answer: dict[str, Any]) -> bool:
+    """True for Yosan's refusal because the person's assets are switched off."""
+    return answer.get("reason") == ASSETS_OFF
+
 
 class Holdings:
     def __init__(self, client: AvaClient) -> None:

@@ -27,7 +27,7 @@ from ava.category_names import tidy_name
 from ava.content.asset_tables import MAX_KIND_NAME_CHARS
 from ava.metadata.vocabulary import HoldingSide
 from ava.parsing.holdings import OwnKinds
-from ava_client.holdings import Holdings
+from ava_client.holdings import ASSETS_OFF, Holdings, is_assets_off
 from bot import replies
 from bot.approval import Tapped
 from bot.asset_button_data import NewKind, PickOwnKind, ShowKinds
@@ -104,14 +104,18 @@ async def on_show_kinds(
 
 
 async def _pick(
-    context: BotContext, user_id: str, draft_id: str, kind_id: str
+    context: BotContext, who: User | None, user_id: str, draft_id: str, kind_id: str
 ) -> dict[str, Any] | str:
     """The draft with the kind, or the line saying why not: it doesn't fit (a draft in
-    grams, a kind of the other side or deleted meanwhile), or the draft is gone."""
+    grams, a kind of the other side or deleted meanwhile), assets are off, or the draft is
+    gone."""
     draft = await Holdings(context.client).change(user_id, draft_id, custom_kind_id=kind_id)
     if "draft_id" in draft:
         return {"status": "draft", **draft}
-    return "not_fitting" if draft.get("detail") in NOT_FITTING else "gone"
+    if is_assets_off(draft):
+        return asset_lines_for(who).assets_off
+    kind_lines = kind_lines_for(who)
+    return kind_lines.not_fitting if draft.get("detail") in NOT_FITTING else kind_lines.gone
 
 
 async def on_pick_own_kind(
@@ -125,9 +129,10 @@ async def on_pick_own_kind(
     if not 0 <= callback_data.index < len(kept):
         await callback.answer(kind_lines.gone, show_alert=True)
         return
-    draft = await _pick(context, tapped.user_id, draft_id, kept[callback_data.index])
+    kind_id = kept[callback_data.index]
+    draft = await _pick(context, callback.from_user, tapped.user_id, draft_id, kind_id)
     if isinstance(draft, str):
-        await callback.answer(getattr(kind_lines, draft), show_alert=True)
+        await callback.answer(draft, show_alert=True)
         return
     lines = asset_lines_for(callback.from_user)
     await tapped.shown.edit_text(
@@ -162,6 +167,8 @@ async def _made_or_existing(
     if "kind" in answer:
         context.own_kinds.pop(user_id, None)  # read the new name in messages at once
         return str(answer["kind"]["kind_id"]), str(answer["kind"]["name"]), "made"
+    if is_assets_off(answer):
+        return ASSETS_OFF
     reason = str(answer.get("detail"))
     existing = await _existing(context, user_id, name, side) if reason == "name_taken" else None
     if existing is not None:
@@ -172,6 +179,8 @@ async def _made_or_existing(
 def _refusal_line(who: User | None, reason: str) -> str:
     if reason == SENSITIVE:
         return replies.lines_for(who).sensitive
+    if reason == ASSETS_OFF:
+        return asset_lines_for(who).assets_off
     return getattr(kind_lines_for(who), REFUSAL_LINES.get(reason, "bad_name"))
 
 
@@ -194,9 +203,9 @@ async def on_kind_name(
     await state.clear()
     kind_id, kind_name, said = result
     await message.answer(getattr(kind_lines, said).format(name=kind_name))
-    draft = await _pick(context, user_id, str(waiting["draft_id"]), kind_id)
+    draft = await _pick(context, message.from_user, user_id, str(waiting["draft_id"]), kind_id)
     if isinstance(draft, str):
-        await message.answer(getattr(kind_lines, draft))
+        await message.answer(draft)
         return
     lines = asset_lines_for(message.from_user)
     await message.answer(

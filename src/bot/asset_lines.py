@@ -47,6 +47,7 @@ class AssetLines:
     gone: str
     too_many: str
     other_unit: str
+    assets_off: str  # Yosan refused: assets were switched off since the card was shown
     spend_or_hold: str
     spending_button: str
     holding_button: str
@@ -85,6 +86,7 @@ EN = AssetLines(
     gone="This draft is gone.",
     too_many="You have 100 holdings, the most there can be.",
     other_unit="That holding is counted in another unit. Write the amount in its unit.",
+    assets_off="Assets aren't on yet. Switch them on with /aset first.",
     spend_or_hold="Is this spending, or something you own?",
     spending_button="💸 Spending",
     holding_button="🏦 Holding",
@@ -125,6 +127,7 @@ ID = AssetLines(
     gone="Draf ini sudah tidak ada.",
     too_many="Sudah ada 100 aset, batasnya.",
     other_unit="Aset itu dihitung dalam satuan lain. Tulis jumlahnya dalam satuannya.",
+    assets_off="Aset belum aktif. Nyalakan di /aset dulu.",
     spend_or_hold="Ini pengeluaran, atau sesuatu yang kamu punya?",
     spending_button="💸 Pengeluaran",
     holding_button="🏦 Aset",
@@ -163,6 +166,7 @@ JA = AssetLines(
     gone="この下書きはもうありません。",
     too_many="資産は100件までです。",
     other_unit="その資産は別の単位で記録されています。その単位で書いてください。",
+    assets_off="資産はまだオンになっていません。先に /aset でオンにしてください。",
     spend_or_hold="これは支出ですか、それとも持っているものですか？",
     spending_button="💸 支出",
     holding_button="🏦 資産",

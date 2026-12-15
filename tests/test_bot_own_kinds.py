@@ -1,7 +1,7 @@
 """People's own asset kinds on Telegram (D61), as scripted conversations: ➕ in a holding
 draft's 🏷️ list makes one from the next message and the draft takes it; it's offered in
-🏷️ after that; its name in a message makes a holding of it; and a name that exists, or a
-fixed kind's, is not made twice."""
+🏷️ after that; its name in a message makes a holding of it; a name that exists, or a
+fixed kind's, is not made twice; and with assets switched off meanwhile, the bot says so."""
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -187,3 +187,17 @@ async def test_a_name_the_person_has_for_the_other_side_says_so_and_waits(
     await talk.person.say("obligasi")
     assert said == EN.taken_other_side
     assert sorted(await _kind_names(talk)) == ["Obligasi", "Saham"]
+
+
+async def test_a_new_kind_after_assets_are_switched_off_says_they_are_off(
+    talk: Conversation,
+) -> None:
+    await talk.person.say("tabungan 5jt")
+    kinds = _button(talk, "hkinds:")
+    await talk.person.say("/aset")
+    await talk.person.tap(_button(talk, "hoff:"))  # switch off ...
+    await talk.person.tap(_button(talk, "hoff:keep"))  # ... keeping the holdings
+    await talk.person.tap(kinds)  # 🏷️ on the card from before
+    await talk.person.tap(_button(talk, "hnkind:"))
+    await talk.person.say("Deposito")
+    assert talk.seen()[-1] == ASSETS_EN.assets_off

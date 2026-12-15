@@ -1,6 +1,7 @@
 """A holding draft's ✏️ Keterangan on Telegram (slice A6a), as scripted conversations: the
 next message is the description, the card shows it and ✅ saves it; too long is asked for
-again; a card number gets the sensitive answer and the bot keeps waiting."""
+again; a card number gets the sensitive answer and the bot keeps waiting; with assets
+switched off meanwhile, the bot says so."""
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -81,3 +82,15 @@ async def test_every_card_button_fits_telegrams_limit(talk: Conversation) -> Non
     await talk.person.say(SAVINGS)
     buttons = last_buttons(talk.session)
     assert max(len(data.encode()) for data in buttons) <= TELEGRAM_BUTTON_BYTES
+
+
+async def test_a_description_after_assets_are_switched_off_says_they_are_off(
+    talk: Conversation,
+) -> None:
+    describe = _button(talk, "hdesc:")  # ✏️ on the card, as the fixture tapped it
+    await talk.person.say("/aset")
+    await talk.person.tap(_button(talk, "hoff:"))  # switch off ...
+    await talk.person.tap(_button(talk, "hoff:keep"))  # ... keeping the holdings
+    await talk.person.tap(describe)
+    await talk.person.say(SAVINGS)
+    assert talk.seen()[-1] == EN.assets_off

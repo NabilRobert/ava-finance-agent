@@ -19,7 +19,7 @@ from aiogram.filters import Command, StateFilter
 from aiogram.types import CallbackQuery, Message
 
 from ava.parsing.holdings import ASK_KIND, read_holding
-from ava_client.holdings import Holdings
+from ava_client.holdings import Holdings, is_assets_off
 from bot import replies
 from bot.approval import Tapped, approved_router
 from bot.asset_button_data import (
@@ -157,9 +157,11 @@ async def on_spend_or_hold(
     # language from the sender, and must find the person who tapped.
     asked = tapped.shown.model_copy(update={"from_user": callback.from_user})
     if callback_data.is_holding:  # "aset" first: always a holding (D55)
-        await _reply(
-            asked, context, await Holdings(context.client).draft(tapped.user_id, f"aset {text}")
-        )
+        draft = await Holdings(context.client).draft(tapped.user_id, f"aset {text}")
+        if is_assets_off(draft):  # switched off since the question was asked
+            await asked.answer(asset_lines_for(callback.from_user).assets_off)
+            return
+        await _reply(asked, context, draft)
     else:
         await entry_from_text(asked, context, tapped.user_id, text)
 
@@ -168,7 +170,7 @@ async def _edit_card(tapped: Tapped, draft: dict[str, Any], lines: AssetLines) -
     """The changed card, or "gone": a change answers {"detail": ...} for a draft already
     saved or dropped from another card, and an old card keeps its buttons."""
     if "draft_id" not in draft:
-        await tapped.shown.edit_text(lines.gone)
+        await tapped.shown.edit_text(lines.assets_off if is_assets_off(draft) else lines.gone)
         return
     await tapped.shown.edit_text(
         reply_markup=card_buttons(draft, lines), **sendable(holding_card(draft, lines))
@@ -191,6 +193,8 @@ async def on_save(
         await tapped.shown.edit_text(lines.too_many)
     elif saved.get("reason") == "unit_not_for_holding":
         await tapped.shown.edit_text(lines.other_unit)
+    elif is_assets_off(saved):
+        await tapped.shown.edit_text(lines.assets_off)
     else:
         await tapped.shown.edit_text(lines.gone)
     await callback.answer()

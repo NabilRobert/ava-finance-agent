@@ -1,7 +1,7 @@
 """A holding card's buttons on Telegram (D55): a kind picked on a card whose draft was
-already saved, a second ✅, a forged or double-tapped "which holding" button, and the kinds
-offered for the draft's side. Each used to crash the handler, say the wrong thing or offer a
-wrong kind."""
+already saved, a second ✅, a forged or double-tapped "which holding" button, the kinds
+offered for the draft's side, and a card's or question's button after assets were switched
+off. Each used to crash the handler, say the wrong thing or offer a wrong kind."""
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -85,3 +85,38 @@ async def test_the_kind_buttons_of_an_owned_draft_leave_out_loans(talk: Conversa
         data.rsplit(":", 1)[1] for data in last_buttons(talk.session) if data.startswith("hkind:")
     ]
     assert "savings" in offered and "loan" not in offered
+
+
+async def _switch_off_keeping_holdings(talk: Conversation) -> None:
+    await talk.person.say("/aset")
+    await talk.person.tap(_button(talk, "hoff:"))  # switch off ...
+    await talk.person.tap(_button(talk, "hoff:keep"))  # ... keeping the holdings
+
+
+async def test_a_tick_after_assets_are_switched_off_says_they_are_off(talk: Conversation) -> None:
+    await talk.person.say("tabungan 5jt")
+    save = _button(talk, "hsave:")
+    await _switch_off_keeping_holdings(talk)
+    await talk.person.tap(save)  # ✅ on the card from before
+    assert talk.seen()[-1] == EN.assets_off
+
+
+async def test_a_kind_picked_after_assets_are_switched_off_says_they_are_off(
+    talk: Conversation,
+) -> None:
+    await talk.person.say("tabungan 5jt")
+    await talk.person.tap(_button(talk, "hkinds:"))  # 🏷️
+    savings = _button(talk, "hkind:")
+    await _switch_off_keeping_holdings(talk)
+    await talk.person.tap(savings)
+    assert talk.seen()[-1] == EN.assets_off
+
+
+async def test_holding_tapped_after_assets_are_switched_off_says_they_are_off(
+    talk: Conversation,
+) -> None:
+    await talk.person.say("beli emas 2jt")
+    holding = next(data for data in last_buttons(talk.session) if data.endswith(":1"))  # 🏦
+    await _switch_off_keeping_holdings(talk)
+    await talk.person.tap(holding)
+    assert talk.seen()[-1] == EN.assets_off
