@@ -8,6 +8,8 @@ const assetKinds: typeof assetKindsId = {
     namePlaceholder: '例：株式',
     moveTo: '資産の移動先',
     new: '新しい種類',
+    loadError: '資産の種類を読み込めませんでした。',
+    loadErrorNote: '今は Yosan に接続できません。種類も資産も無事です。少ししてからもう一度お試しください。',
     problems: {
       gone: 'その種類はすでに削除されています。別の端末で削除されたのかもしれません。',
       bad_name: '先に種類の名前を入力してください（例：「株式」）。',

@@ -73,6 +73,7 @@ export const customKinds = reactive({
   colours: [] as string[],
   icons: [] as string[],
   maxCustom: 0,
+  hasFailed: false, // the last load failed: Account offers a retry, not a list of none
 })
 
 const BASE = '/api/assets/kinds'
@@ -100,8 +101,9 @@ export async function loadCustomKinds(): Promise<void> {
 export async function refreshCustomKinds(): Promise<void> {
   try {
     await loadCustomKinds()
+    customKinds.hasFailed = false
   } catch {
-    // Nothing to show: the fixed kinds are enough to go on with.
+    customKinds.hasFailed = true // the fixed kinds are enough to go on with
   }
 }
 

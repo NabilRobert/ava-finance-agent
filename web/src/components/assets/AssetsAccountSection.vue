@@ -12,7 +12,7 @@ import { useI18n } from 'vue-i18n'
 import { assetKindList } from '@/lib/assetKindList'
 import { assetsState, chooseAssets, fetchWorth } from '@/lib/assets'
 import { useBusyAction } from '@/lib/busyAction'
-import { refreshCustomKinds } from '@/lib/customKinds'
+import { customKinds, refreshCustomKinds } from '@/lib/customKinds'
 import { GRACE_DAYS } from '@/lib/deletion'
 import { DELETE_STEPS, cancelDeletion, deletionState, loadDeletionFacts, scheduleDeletion } from '@/lib/holdingDeletion'
 import type { Currency } from '@/lib/money'
@@ -20,6 +20,7 @@ import { dayWithYear, localIsoDate } from '@/lib/month'
 import { session } from '@/lib/session'
 import PendingDeletionCard from '@/components/account/PendingDeletionCard.vue'
 import CategoryManager from '@/components/categories/CategoryManager.vue'
+import ErrorState from '@/components/ErrorState.vue'
 import StatusToast from '@/components/StatusToast.vue'
 
 // Loaded when first opened, so the page itself loads less.
@@ -143,7 +144,15 @@ async function confirmDelete(): Promise<void> {
         </button>
       </template>
     </section>
-    <CategoryManager v-if="showsKinds" :adapter="kindList" />
+    <template v-if="showsKinds">
+      <ErrorState
+        v-if="customKinds.hasFailed"
+        :title="$t('assetKinds.loadError')"
+        :note="$t('assetKinds.loadErrorNote')"
+        @retry="refreshCustomKinds"
+      />
+      <CategoryManager v-else :adapter="kindList" />
+    </template>
     <AssetsOptIn v-if="sheet === 'notice'" @close="sheet = null" @switched="sheet = null" />
     <AssetsOffSheet
       v-if="sheet === 'off'"
