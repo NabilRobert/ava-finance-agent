@@ -6,7 +6,9 @@
   name can be longer than a button holds.
 - "➕ Kategori baru" waits for the next message as the name. Yosan makes the category (it
   capitalises the name and picks the look) and the draft is filed under it. A name the
-  person already has, or a built-in's, files the draft there instead.
+  person already has, or a built-in's, files the draft there instead, unless that category
+  is of the other side: names are unique across spending and income, and Yosan refuses an
+  income filed under a spending category.
 """
 
 from typing import Final
@@ -31,8 +33,9 @@ MAX_KEPT_DRAFTS: Final = 200  # drafts whose own categories are kept; the oldest
 MAX_NAME_CHARS: Final = 40  # Yosan's limit on a category's name
 FILED_THERE: Final = ("name_taken", "name_is_fixed")  # the name exists: file the draft there
 SENSITIVE: Final = "sensitive_number"
+OTHER_SIDE: Final = "other_side"  # the bot's own reason: the name exists, for the other side
 # Refusals another name can mend: the bot keeps waiting for it, as ✏️ Keterangan does.
-MENDED_BY_ANOTHER_NAME: Final = ("bad_name", SENSITIVE)
+MENDED_BY_ANOTHER_NAME: Final = ("bad_name", SENSITIVE, OTHER_SIDE)
 
 
 class NamingCategory(StatesGroup):
@@ -112,16 +115,32 @@ async def _made_or_existing(
     if "category" in answer:
         return str(answer["category"]["name"]), "made"
     reason = str(answer.get("detail"))
-    if reason in FILED_THERE:
-        return tidy_name(name), "filed_existing"
-    return reason
+    if reason not in FILED_THERE:
+        return reason
+    existing = await _existing_on_side(context, user_id, name, direction)
+    return (existing, "filed_existing") if existing else OTHER_SIDE
+
+
+async def _existing_on_side(
+    context: BotContext, user_id: str, name: str, direction: str
+) -> str | None:
+    """The category of this name on the draft's side, built-in or the person's own; None
+    when the name is the other side's."""
+    built_in = INCOME_CATEGORIES if direction == "income" else SPENDING_CATEGORIES
+    own = await Categories(context.client).own_names(user_id, direction)
+    wanted = tidy_name(name).casefold()
+    for existing in [*built_in, *own]:
+        if existing.casefold() == wanted:
+            return existing
+    return None
 
 
 def _refusal_line(message: Message, reason: str) -> str:
     if reason == SENSITIVE:
         return replies.lines_for(message.from_user).sensitive
     category_lines = category_lines_for(message.from_user)
-    return category_lines.too_many if reason == "too_many" else category_lines.bad_name
+    refusals = {"too_many": category_lines.too_many, OTHER_SIDE: category_lines.other_side}
+    return refusals.get(reason, category_lines.bad_name)
 
 
 async def on_category_name(

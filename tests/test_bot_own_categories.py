@@ -1,6 +1,7 @@
 """People's own categories on Telegram (D60), as scripted conversations: ➕ in a draft's 🏷️
 list makes one from the next message and files the draft under it; it's offered in 🏷️
-after that; and a name that exists files the draft there instead of making a second."""
+after that; and a name that exists files the draft there instead of making a second, unless
+it's a category of the other side (spending or income)."""
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -9,6 +10,7 @@ import pytest
 from sqlalchemy import select
 
 from ava.content.category_tables import custom_categories
+from ava.content.tables import ledger_entries
 from bot.category_lines import EN
 from bot.replies import lines_for
 from tests.bot_conversation import Conversation, talk_to_bot
@@ -66,6 +68,20 @@ async def test_a_name_that_exists_files_the_draft_there(talk: Conversation) -> N
     assert said == EN.filed_existing.format(name="Makan")
     assert "Makan" in card
     assert await _names(talk) == []
+
+
+async def test_a_spending_category_s_name_for_income_says_so_and_keeps_the_draft(
+    talk: Conversation,
+) -> None:
+    await talk.person.say("gaji 5jt")
+    save = _button(talk, "save:")
+    await talk.person.tap(_button(talk, "cats:"))
+    await talk.person.tap(_button(talk, "ncat:"))
+    await talk.person.say("Makan")  # a built-in, but for spending
+    said = talk.seen()[-1]
+    await talk.person.tap(save)  # the draft is still there: ✅ on its card saves it
+    assert said == EN.other_side
+    assert await talk.count(ledger_entries) == 1
 
 
 async def test_a_full_list_of_categories_says_so(
