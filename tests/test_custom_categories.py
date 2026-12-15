@@ -134,3 +134,18 @@ async def test_a_name_postgres_lowers_alike_is_taken_not_a_crash(databases: Data
         await add(client, user_id, name="istanbul")
         again = await add(client, user_id, name="İstanbul")
     assert (again.status_code, again.json()["detail"]) == (409, "name_taken")
+
+
+async def test_a_name_with_hidden_or_wide_letters_is_read_as_it_looks(
+    databases: Databases,
+) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        hidden_built_in = await add(client, user_id, name="makan\u200b")
+        wide_built_in = await add(client, user_id, name="\uff2d\uff41\uff4b\uff41\uff4e")
+        only_hidden = await add(client, user_id, name="\u200b")
+    answers = [
+        (each.status_code, each.json().get("detail"))
+        for each in (hidden_built_in, wide_built_in, only_hidden)
+    ]
+    assert answers == [(409, "name_is_fixed"), (409, "name_is_fixed"), (422, "bad_name")]

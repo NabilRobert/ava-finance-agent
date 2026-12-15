@@ -1174,7 +1174,8 @@ flowchart LR
 1. **Making one.** `POST /v1/people/{id}/holdings/kinds` (`src/ava/api_holding_kinds.py:
    add`, behind the people gates and the assets switch) calls
    `src/ava/custom_holding_kinds.py: add_kind`. The name is tidied like a category's
-   (`category_names.py: tidy_name`) and refused when it's a fixed kind's in id, en or ja
+   (`category_names.py: tidy_name`: capitalised, full-width letters made plain and hidden
+   characters dropped) and refused when it's a fixed kind's in id, en or ja
    (`holding_kind_names.py: TAKEN_KIND_NAMES`; the bot and the web use the same words),
    another of theirs, or holds a card number. The look comes from `COLOURS` and `KIND_ICONS`; left out, it
    is the next colour and the tag. `GET` lists the fixed kinds by side, theirs with a
