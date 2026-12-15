@@ -67,6 +67,12 @@ def test_holding_requests_meet_both_holding_refusals() -> None:
     assert {RefusalReason.ASSETS_OFF, RefusalReason.TOO_MANY_HOLDINGS} <= reasons
 
 
+def test_holding_requests_are_never_refused_as_not_a_member() -> None:
+    reasons = {run.request.refusal_reason for run in _holding_runs()}
+    assert RefusalReason.NOT_A_MEMBER not in reasons
+    assert RefusalReason.MISSING_KEY in reasons  # the other gates still refuse
+
+
 def test_too_many_holdings_refuses_a_draft_only_after_reading_it() -> None:
     refused = [
         run

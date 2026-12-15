@@ -37,12 +37,16 @@ ASSETS_OFF_RATE = 0.04  # a holding message from someone who never switched asse
 TOO_MANY_HOLDINGS_RATE = 0.01  # of drafts that read as a holding
 NOT_A_HOLDING_RATE = 0.1  # of drafts: "not a holding", "which kind?", or a card number
 STORE_FAILURE_RATE = 0.005
+# not_a_member is a business request's refusal (G4, gates.py), and holdings are personal.
+PERSONAL_GATE_REFUSALS = tuple(
+    reason for reason in GATE_REFUSALS if reason != RefusalReason.NOT_A_MEMBER
+)
 
 
 def _gate_refusal(run: Run) -> RefusalReason | None:
     """The gates every request passes, then the assets switch (assets_on_or_refuse)."""
     if run.chance(REFUSAL_RATE):
-        return run.rng.choice(GATE_REFUSALS)
+        return run.rng.choice(PERSONAL_GATE_REFUSALS)
     if run.chance(ASSETS_OFF_RATE):
         return RefusalReason.ASSETS_OFF
     return None
