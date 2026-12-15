@@ -12,14 +12,21 @@ import { inputFromMinor, minorFromInput, unitOf, unitsForKind } from './holdingU
 import type { Lang } from './preferences'
 
 export const MAX_NAME_LENGTH = 200 // the server's column (holdings.name)
+export const MAX_DESCRIPTION_LENGTH = 500 // the server's column (holdings.description)
 export const MAX_RATE_PERCENT = 50 // the person's own rate, −50% to +50% a year (AS21)
 export const MAX_HOLDINGS = 100 // open holdings per person (AS26)
 const BASIS_POINTS = 100 // in a percent
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 // The limits every message about them is given, so no number is typed into a message.
-export const LIMITS = { max: MAX_RATE_PERCENT, n: MAX_HOLDINGS, length: MAX_NAME_LENGTH }
+export const LIMITS = {
+  max: MAX_RATE_PERCENT,
+  n: MAX_HOLDINGS,
+  length: MAX_NAME_LENGTH,
+  descriptionLength: MAX_DESCRIPTION_LENGTH,
+}
 
 export interface ExtrasForm {
+  description: string // the person's own note, "Keterangan" (A6)
   purchasePrice: string
   purchaseCurrency: string
   purchaseOn: string
@@ -39,11 +46,12 @@ export interface ChangeForm extends ExtrasForm {
   customKindId: string
 }
 
-export type FormField = 'kind' | 'name' | 'unit' | 'amount' | 'purchasePrice' | 'purchaseOn' | 'yearlyRate'
+export type FormField =
+  'kind' | 'name' | 'unit' | 'amount' | 'description' | 'purchasePrice' | 'purchaseOn' | 'yearlyRate'
 export type FieldErrors = Partial<Record<FormField, string>> // message keys
 
 export function emptyForm(home: string): HoldingForm {
-  const extras = { purchasePrice: '', purchaseCurrency: home, purchaseOn: '', yearlyRate: '' }
+  const extras = { description: '', purchasePrice: '', purchaseCurrency: home, purchaseOn: '', yearlyRate: '' }
   return { side: 'owned', kind: '', customKindId: '', name: '', unit: home, amount: '', ...extras }
 }
 
@@ -82,6 +90,7 @@ export function changeFormOf(detail: HoldingDetail, home: string, lang: Lang): C
     name: detail.name,
     kind: detail.kind,
     customKindId: detail.custom_kind_id ?? '',
+    description: detail.description ?? '',
     purchasePrice: paid === null ? '' : inputFromMinor(paid, currency, lang),
     purchaseCurrency: currency,
     purchaseOn: detail.purchase_on ?? '',
@@ -114,10 +123,14 @@ function checkRate(text: string, kind: string): Checked<number | undefined> {
   return isInRange ? { errors: {}, value: bps } : { errors: { yearlyRate: 'assets.errors.rate' }, value: undefined }
 }
 
-// The optional purchase price, its currency and date, and the yearly rate: only what was filled in.
+// The optional description, purchase price, its currency and date, and the yearly rate:
+// only what was filled in.
 export function checkExtras(extras: ExtrasForm, kind: string, lang: Lang): Checked<HoldingExtras> {
   const errors: FieldErrors = {}
   const value: HoldingExtras = {}
+  const description = extras.description.trim()
+  if (description.length > MAX_DESCRIPTION_LENGTH) errors.description = 'assets.errors.description'
+  else if (description) value.description = description
   if (extras.purchasePrice.trim()) {
     const price = minorFromInput(extras.purchasePrice, extras.purchaseCurrency, lang)
     if (price === null) errors.purchasePrice = 'assets.errors.price'
@@ -157,7 +170,12 @@ export function checkChange(form: ChangeForm, lang: Lang): Checked<HoldingChange
   const extras = checkExtras(form, form.kind, lang)
   const errors = { ...checkName(form.name), ...extras.errors }
   if (Object.keys(errors).length) return { errors, value: null }
-  const cleared: HoldingChange = { purchase_price_minor: null, purchase_currency: null, purchase_on: null }
+  const cleared: HoldingChange = {
+    description: null,
+    purchase_price_minor: null,
+    purchase_currency: null,
+    purchase_on: null,
+  }
   if (!isPricedKind(form.kind)) cleared.yearly_rate_bps = null
   const kind = { kind: form.kind, custom_kind_id: form.customKindId || null }
   return { errors, value: { name: form.name.trim(), ...kind, ...cleared, ...extras.value } }
@@ -173,7 +191,7 @@ export function errorWords(errors: FieldErrors): FieldErrors {
 // Yosan's refusals (HTTP 422 reasons, or a refusal like too_many_holdings, 409), by what they're about.
 const REASONS: Record<string, { field?: FormField; key: string }> = {
   unknown_unit: { field: 'unit', key: 'assets.errors.unknownUnit' },
-  sensitive_number: { field: 'name', key: 'assets.errors.sensitiveNumber' },
+  sensitive_number: { key: 'assets.errors.sensitiveNumber' }, // the name or the description
   rate_on_a_priced_holding: { field: 'yearlyRate', key: 'assets.errors.ratePriced' },
   rate_out_of_range: { field: 'yearlyRate', key: 'assets.errors.rate' },
   unit_not_for_kind: { field: 'unit', key: 'assets.errors.unitNotForKind' },

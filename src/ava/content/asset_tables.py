@@ -30,6 +30,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
+from ava.fields import MAX_HOLDING_DESCRIPTION_CHARS
 from ava.metadata.vocabulary import AgreementChannel, Feature, HoldingKind, HoldingSide, PriceSource
 from ava.schema import metadata, stored_values
 
@@ -61,6 +62,9 @@ holdings = Table(
     Column("side", _choice(HoldingSide, "holding_side", 10), nullable=False),
     Column("kind", _choice(HoldingKind, "holding_kind"), nullable=False),
     Column("name", String(200), nullable=False),
+    # The person's own note (A6). Like the name it passes the sensitive-number check, and
+    # Ask never sends it to the model.
+    Column("description", String(MAX_HOLDING_DESCRIPTION_CHARS), nullable=True),
     # A listed currency, or XAU or XAG (src/ava/asset_units.py).
     Column("unit", String(3), nullable=False),
     Column("purchase_price_minor", BigInteger, nullable=True),

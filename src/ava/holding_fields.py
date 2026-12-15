@@ -16,7 +16,7 @@ from typing import Annotated
 from pydantic import BaseModel, Field
 
 from ava.content.asset_tables import MAX_YEARLY_RATE_BPS
-from ava.fields import BIGINT_MAX, CategoryName, HoldingName
+from ava.fields import BIGINT_MAX, CategoryName, HoldingDescription, HoldingName
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 
 # Minor units of the holding's unit (src/ava/asset_units.py); past bigint Postgres refuses it.
@@ -38,6 +38,7 @@ class NewHoldingFields(BaseModel):
     side: HoldingSide
     kind: HoldingKind
     name: HoldingName
+    description: HoldingDescription | None = None
     unit: str
     amount_minor: AmountMinor
     on_day: date | None = None
@@ -54,6 +55,7 @@ class HoldingChangeFields(BaseModel):
     without `custom_kind_id` clears the custom one."""
 
     name: HoldingName | None = None
+    description: HoldingDescription | None = None
     kind: HoldingKind | None = None
     custom_kind_id: uuid.UUID | None = None
     purchase_price_minor: AmountMinor | None = None

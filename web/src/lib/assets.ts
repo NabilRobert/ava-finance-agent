@@ -82,6 +82,7 @@ export interface HoldingDetail {
   kind: HoldingKind
   custom_kind_id: string | null
   name: string
+  description: string | null // the person's own note (A6)
   unit: string
   added_on: string
   changed_on: string
@@ -96,6 +97,7 @@ export interface HoldingDetail {
 
 // What the Add form sends, and what the drawer may change (side and unit never change).
 export interface HoldingExtras {
+  description?: string
   purchase_price_minor?: number
   purchase_currency?: string
   purchase_on?: string
@@ -114,6 +116,7 @@ export interface HoldingChange {
   name?: string
   kind?: HoldingKind
   custom_kind_id?: string | null // null: a fixed kind, so the link to a custom one goes
+  description?: string | null
   purchase_price_minor?: number | null
   purchase_currency?: string | null
   purchase_on?: string | null

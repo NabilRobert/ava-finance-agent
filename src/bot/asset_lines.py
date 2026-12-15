@@ -38,6 +38,9 @@ class AssetLines:
     save_button: str
     kind_button: str
     drop_button: str
+    describe_button: str
+    ask_description: str
+    bad_description: str  # {limit}
     saved: str
     dropped: str
     gone: str
@@ -71,6 +74,9 @@ EN = AssetLines(
     save_button="✅ Save",
     kind_button="🏷️ Kind",
     drop_button="❌ Cancel",
+    describe_button="✏️ Description",
+    ask_description="Write the description, like “house in Bandung, bought with KPR”.",
+    bad_description="Send the description as text, up to {limit} characters.",
     saved="Saved.",
     dropped="Cancelled.",
     gone="This draft is gone.",
@@ -106,6 +112,9 @@ ID = AssetLines(
     save_button="✅ Simpan",
     kind_button="🏷️ Jenis",
     drop_button="❌ Batal",
+    describe_button="✏️ Keterangan",
+    ask_description="Tulis keterangannya, misalnya “rumah di Bandung, dibeli dengan KPR”.",
+    bad_description="Kirim keterangannya sebagai teks, paling banyak {limit} karakter.",
     saved="Tersimpan.",
     dropped="Dibatalkan.",
     gone="Draf ini sudah tidak ada.",
@@ -139,6 +148,9 @@ JA = AssetLines(
     save_button="✅ 保存",
     kind_button="🏷️ 種類",
     drop_button="❌ 取消",
+    describe_button="✏️ 説明",
+    ask_description="説明を書いてください。例：「札幌の家、住宅ローンで購入」",
+    bad_description="説明は{limit}文字までのテキストで送ってください。",
     saved="保存しました。",
     dropped="取り消しました。",
     gone="この下書きはもうありません。",

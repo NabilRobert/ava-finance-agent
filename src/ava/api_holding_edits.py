@@ -102,6 +102,7 @@ async def holding_detail(
         "kind": str(holding.kind),
         "custom_kind_id": None if holding.custom_kind_id is None else str(holding.custom_kind_id),
         "name": holding.name,
+        "description": holding.description,
         "unit": holding.unit,
         "added_on": str(holding.added_on),
         "changed_on": _changed_on(rows, day) or str(holding.added_on),

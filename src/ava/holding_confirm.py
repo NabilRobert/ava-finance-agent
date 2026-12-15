@@ -2,8 +2,8 @@
 
 - `change_holding_draft` keeps the person's changes beside the draft as read (its
   `changes` column, as entry drafts do): the kind picked from buttons (one of the person's
-  own too, D61), the amount, which holding an update is for, and the purchase price, date
-  and yearly rate (set only here, never read from a message).
+  own too, D61), the amount, which holding an update is for, the description (A6), and
+  the purchase price, date and yearly rate (set only here, never read from a message).
 - `confirm_holding_draft` is a recorded request (`holding_confirm`). An update adds a
   dated amount to its holding and never rewrites one (AS6); a new holding is created with
   its first amount, at most 100 open (AS26). A double tap saves once.
@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.asset_units import CURRENCY_DIGITS, METAL_OF_KIND, UNITS, is_priced, unit_fits
 from ava.change_problems import ChangeProblemError
 from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
-from ava.fields import HoldingName
+from ava.fields import HoldingDescription, HoldingName
 from ava.gates import Admission, RefusedError
 from ava.holding_drafts import MAX_HOLDINGS, assets_on_or_refuse, count_open, shown_holding_draft
 from ava.holding_fields import AmountMinor, YearlyRate
@@ -54,6 +54,7 @@ class HoldingDraftChange(BaseModel):
     custom_kind_id: uuid.UUID | None = None  # one of the person's own kinds (D61)
     side: HoldingSide | None = None
     name: HoldingName | None = None
+    description: HoldingDescription | None = None
     unit: str | None = None
     amount_minor: AmountMinor | None = None
     holding_id: uuid.UUID | None = None  # which holding an update is for
@@ -71,8 +72,9 @@ def check_change(change: HoldingDraftChange, merged: dict[str, Any]) -> None:
 
     `merged` is the draft or holding with the change applied. The rate is read from it, not
     only from the change, so a rate set earlier is refused when the kind later becomes gold."""
-    if change.name is not None and looks_sensitive(change.name):
-        raise ChangeProblemError("sensitive_number")
+    for text in (change.name, change.description):
+        if text is not None and looks_sensitive(text):
+            raise ChangeProblemError("sensitive_number")
     if change.unit is not None and change.unit not in UNITS:
         raise ChangeProblemError("unknown_unit")
     if change.purchase_currency is not None and change.purchase_currency not in CURRENCY_DIGITS:
@@ -167,6 +169,7 @@ def _final(row: dict[str, Any]) -> dict[str, Any]:
 def _holding_fields(merged: dict[str, Any]) -> dict[str, Any]:
     purchase_on = merged.get("purchase_on")
     return {
+        "description": merged.get("description"),
         "purchase_price_minor": merged.get("purchase_price_minor"),
         "purchase_currency": merged.get("purchase_currency"),
         "purchase_on": date.fromisoformat(purchase_on)

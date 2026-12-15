@@ -1,7 +1,8 @@
 """A person's holdings in their export (D57, rule 7): two CSV files beside the entries.
 
 - `aset.csv`: one row per holding, as stored (kind, side, unit, when added or closed, what
-  was paid, the yearly rate), and the name of its custom kind (D61), empty for none.
+  was paid, the yearly rate), the name of its custom kind (D61) and its description (A6),
+  each empty for none.
 - `aset-riwayat.csv`: one row per dated amount, with its value in the home currency on that
   day and the price that value used: when the price was fetched and from where. The values
   come from the worth function (src/ava/worth.py), so the export and /aset never disagree.
@@ -40,6 +41,7 @@ HOLDINGS_HEADER: Final = (
     "purchase_on",
     "yearly_rate_percent",
     "custom_kind",
+    "description",
 )
 # amount is in the holding's own unit (grams for a metal); value in the home currency, empty
 # with no price yet. price is per whole unit (per gram for a metal), empty when none was
@@ -91,6 +93,7 @@ def _holding_row(holding: Holding) -> tuple[str, ...]:
         _text(holding.purchase_on),
         "" if rate is None else _plain(Decimal(rate) / BASIS_POINTS_PER_PERCENT),
         safe_for_spreadsheets(holding.custom_kind_name or ""),
+        safe_for_spreadsheets(holding.description or ""),
     )
 
 

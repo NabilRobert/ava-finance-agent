@@ -14,6 +14,7 @@ BIGINT_MAX = 2**63 - 1  # Postgres bigint, the type of every id and amount colum
 MAX_IDEMPOTENCY_KEY_CHARS = 200  # idempotency_keys.idempotency_key is String(200)
 MAX_ENTRY_NAME_CHARS = 200  # also what the bot checks before sending a new name
 MAX_HOLDING_NAME_CHARS = 200  # AS3
+MAX_HOLDING_DESCRIPTION_CHARS = 500  # holdings.description (the A6 design)
 
 
 def _refuse_nul(text: str) -> str:
@@ -36,6 +37,10 @@ CategoryName = Annotated[str, _trimmed(40), AfterValidator(_refuse_nul)]
 PersonName = Annotated[str, _trimmed(200), AfterValidator(_refuse_nul)]
 BusinessName = Annotated[str, _trimmed(100), AfterValidator(_refuse_nul)]
 HoldingName = Annotated[str, _trimmed(MAX_HOLDING_NAME_CHARS), AfterValidator(_refuse_nul)]
+# A holding's own note, "Keterangan" (A6): trimmed like a name, only longer.
+HoldingDescription = Annotated[
+    str, _trimmed(MAX_HOLDING_DESCRIPTION_CHARS), AfterValidator(_refuse_nul)
+]
 Username = Annotated[str, Field(max_length=64), AfterValidator(_refuse_nul)]
 
 # A whole message or question; its length is checked by the model that uses it.

@@ -132,7 +132,9 @@ async def change_holding(
     values = settle_kind(sent, sent)
     merged = {**row, **values}
     named = HoldingDraftChange(
-        name=values.get("name"), purchase_currency=values.get("purchase_currency")
+        name=values.get("name"),
+        description=values.get("description"),
+        purchase_currency=values.get("purchase_currency"),
     )
     check_change(named, merged)
     if values.get(CUSTOM_KIND) is not None:

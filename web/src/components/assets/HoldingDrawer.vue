@@ -105,6 +105,13 @@ onMounted(load)
         :title="detail?.name ?? line.name"
         @close="emit('close')"
       >
+        <p
+          v-if="detail?.description"
+          class="m-0 text-sm break-words whitespace-pre-line"
+          data-test="holding-description-text"
+        >
+          {{ detail.description }}
+        </p>
         <span v-if="detail" class="text-[13px] text-muted" data-test="holding-times">{{
           $t('assets.drawer.times', {
             added: dayWithYear(detail.added_on, locale),

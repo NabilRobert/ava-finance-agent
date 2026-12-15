@@ -1016,7 +1016,8 @@ flowchart LR
    home currency in `prices`, never overwriting, and one `price_fetches` row per half.
    When both sources of a half fail, the last prices stay and the admin gets one alert
    until a fetch works again.
-2. **The holdings.** `holdings` (what it is, its unit, an optional yearly rate) and
+2. **The holdings.** `holdings` (what it is, its unit, an optional yearly rate and
+   description) and
    `holding_amounts` (dated amounts, never overwritten) are one person's only, behind
    row-level security (migration 0031). `feature_choices` records each switch of the
    opt-in; the newest row is the setting.
@@ -1060,11 +1061,16 @@ flowchart LR
    else goes on as an entry or a question. "beli emas 2jt" asks first: spending, or
    something you own?
 3. **The card.** The draft shows as a card (`bot/asset_cards.py: holding_card`) with
-   ✅, 🏷️ for the kind, and ❌. A name matching one holding updates it; several ask which.
-   A kind picked with 🏷️ that the unit no longer fits (gold on "tabungan 5jt", Lainnya on
-   "emas 10 gram") takes the kind's own unit and drops the amount, so the card asks for it
-   again (`holding_confirm.py: refit_unit`, using `asset_units.py: unit_fits`). ✅ calls `src/ava/holding_confirm.py: confirm_holding_draft`, which adds a dated
-   amount and never rewrites one.
+   ✅, 🏷️ for the kind, ❌, and ✏️ Keterangan for a description. ✏️ waits for the next
+   message (`bot/holding_description.py`), as "➕ Jenis baru" does, and the card comes
+   back with the description under the box; a card or account number in it gets the
+   same answer as in a name, and the bot keeps waiting. A name matching one holding
+   updates it; several ask which. A kind picked with 🏷️ that the unit no longer fits
+   (gold on "tabungan 5jt", Lainnya on "emas 10 gram") takes the kind's own unit and
+   drops the amount, so the card asks for it again (`holding_confirm.py: refit_unit`,
+   using `asset_units.py: unit_fits`). ✅ calls `src/ava/holding_confirm.py:
+   confirm_holding_draft`, which adds a dated amount and never rewrites one, and keeps
+   a description set on the card.
 4. **The total.** `/aset` with assets on reads `GET /v1/people/{id}/worth`, the worth
    function on the person's own today, and shows each line, the totals and the
    goldprice.dev credit (`bot/asset_cards.py: worth_message`).
@@ -1084,7 +1090,8 @@ flowchart LR
    (`src/ava/deletion_list.py: export_deleted`), and `ava deletions-reapply` removes
    holdings made before that time; its look without `--yes` exits 1 if any came back,
    which the restore drill relies on.
-8. **The export.** A person's ZIP gains `aset.csv` and `aset-riwayat.csv`, each dated
+8. **The export.** A person's ZIP gains `aset.csv` (with each holding's description)
+   and `aset-riwayat.csv`, each dated
    amount valued with its own day's price and where that price came from
    (`src/ava/holdings_export.py`).
 
@@ -1114,10 +1121,13 @@ flowchart LR
    ✅ (`src/ava/holding_saves.py: add_holding`): the draft's checks
    (`holding_confirm.py: check_change`), the unit fitting the kind
    (`holding_edits.py: check_fits`), at most 100 open, and no back-dating: the first
-   amount is today's (AS13). A repeated idempotency key saves once; the web passes the
+   amount is today's (AS13). An optional `description` (at most 500 characters,
+   checked for card numbers like the name) is kept with the holding; Ask never sends it
+   to the model. A repeated idempotency key saves once; the web passes the
    browser's own key on when it sends one. The answer is the holding's detail (201).
 3. **The drawer.** `GET /v1/people/{id}/holdings/{holding_id}` is the detail: the
-   holding, its rows newest first, and today's line (`holding_detail`). "Jumlah baru"
+   holding with its description, its rows newest first, and today's line
+   (`holding_detail`); a change sending `description: null` clears it. "Jumlah baru"
    adds a dated row (`POST .../amounts`, recorded like adding). Fixing a row
    (`PATCH .../amounts/{amount_id}`) changes it in place and sets `edited_at`; deleting
    one keeps at least one (`last_amount`); closing (`POST .../close`) can't be before
@@ -1283,6 +1293,7 @@ flowchart LR
 | Feature choice | One row per switch of an opt-in feature (assets now), with the notice version and channel; the newest row is the setting (D51) | `feature_choices` in `src/ava/content/asset_tables.py` |
 | Assets notice | The text shown before switching assets on, versioned (`NOTICE_VERSION`); switching on under an older version is refused, so a changed notice is read again (D51) | `src/ava/assets_notice/` |
 | Holding draft | A holding read from a message, waiting for its ✅ like an entry draft; it can be an update to a holding with the same name (D55) | `src/ava/holding_drafts.py`, `src/ava/holding_confirm.py` |
+| Holding description | A holding's own note, "Keterangan" (A6): up to 500 characters, checked for card numbers like the name, in the drawer, the ✏️ on a draft card and the export, never sent to the model by Ask | `holdings.description`, `src/ava/fields.py: HoldingDescription`, `src/bot/holding_description.py` |
 | Holding parser | The rules that read "emas 10 gram" or "hutang 2jt" as a holding, with no model; scored on a labelled corpus | `src/ava/parsing/holdings.py`, `src/ava/parsing/holdings_corpus/` |
 | Holdings deletion | Deleting a person's holdings but not the person: five steps, a 3-day grace with Undo and a reminder, then the owner job; a `holdings:` line keeps them deleted after a restore (D57) | `src/ava/holding_deletion.py`, `src/bot/holding_deletion.py` |
 | Real-data gate | Seven lines the operator signs on the deployed commit before any real person's data goes through Yosan (phase 3): isolation, photos, deletion, backups, what is reachable, consent, CI on that commit | `docs/real-data-gate.md` |
