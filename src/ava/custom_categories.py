@@ -28,10 +28,11 @@ from ava.content.category_tables import MAX_CATEGORY_NAME_CHARS, custom_categori
 from ava.content.tables import category_words, entry_drafts, ledger_entries
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, OwnerKind
-from ava.own_lists import COLOURS, check_look, check_name
+from ava.own_lists import COLOURS, check_look, check_name, take_turn
 from ava.parsing.keywords import INCOME_CATEGORIES, SPENDING_CATEGORIES
 
 MAX_CUSTOM_CATEGORIES: Final = 20  # per owner (D60)
+LIST_NAME: Final = "custom_categories"  # whose turn it is (own_lists.take_turn)
 # Lucide icon names the web can draw for a custom category (web/src/lib/customCategories.ts).
 DEFAULT_ICON: Final = "tag"
 ICONS: Final = (
@@ -128,6 +129,7 @@ async def add_category(
     connection: AsyncConnection, owner: Owner, new: NewCategory
 ) -> dict[str, Any]:
     name = tidy_name(new.name)
+    await take_turn(connection, LIST_NAME, owner.owner_id)
     await _check_name(connection, owner, name)
     count = (
         await connection.scalar(
@@ -206,6 +208,7 @@ async def change_category(
     changes: CategoryChanges,
 ) -> dict[str, Any]:
     """A new name (what was filed under the old one follows it), colour or icon."""
+    await take_turn(connection, LIST_NAME, owner.owner_id)
     row = await _owned_row(connection, owner, category_id)
     name = tidy_name(changes.name or row.name)
     if name.lower() != row.name.lower():

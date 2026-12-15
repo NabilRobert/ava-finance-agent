@@ -28,9 +28,10 @@ from ava.change_problems import ChangeProblemError
 from ava.content.asset_tables import MAX_KIND_NAME_CHARS, custom_holding_kinds, holdings
 from ava.holding_kind_names import TAKEN_KIND_NAMES, unpriced_kinds_for
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
-from ava.own_lists import COLOURS, check_look, check_name
+from ava.own_lists import COLOURS, check_look, check_name, take_turn
 
 MAX_CUSTOM_KINDS: Final = 20  # per person (D61)
+LIST_NAME: Final = "custom_holding_kinds"  # whose turn it is (own_lists.take_turn)
 DEFAULT_KIND_ICON: Final = "tag"
 # Lucide icon names the web can draw for a custom kind, chosen for things people own or owe.
 KIND_ICONS: Final = (
@@ -128,6 +129,7 @@ async def _check_name(connection: AsyncConnection, user_id: uuid.UUID, name: str
 
 async def add_kind(connection: AsyncConnection, user_id: uuid.UUID, new: NewKind) -> RowMapping:
     name = tidy_name(new.name)
+    await take_turn(connection, LIST_NAME, user_id)
     await _check_name(connection, user_id, name)
     count = (
         await connection.scalar(
@@ -174,6 +176,7 @@ async def change_kind(
     connection: AsyncConnection, user_id: uuid.UUID, kind_id: uuid.UUID, changes: KindChanges
 ) -> RowMapping:
     """A new name, colour or icon. Holdings link by id, so a rename moves nothing."""
+    await take_turn(connection, LIST_NAME, user_id)
     row = await owned_kind(connection, user_id, kind_id, lock=True)
     name = tidy_name(row["name"] if changes.name is None else changes.name)
     if name.lower() != row["name"].lower():
