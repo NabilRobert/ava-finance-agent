@@ -8,7 +8,7 @@ from pathlib import Path
 import duckdb
 
 from ava.metadata.records import Owner
-from ava.metadata.vocabulary import OwnerKind
+from ava.metadata.vocabulary import OwnerKind, PriceGroup
 from ava.metadata.writer import delete_owner_metadata, record_requests, record_steps
 from pipeline.ingest.audit import count_leftovers
 from pipeline.ingest.compaction import rewrite_lake
@@ -17,6 +17,7 @@ from tests.conftest import Databases
 from tests.factories import T0, request, step
 from tests.worlds import small_world
 from world.generate import generate_world
+from world.prices import FETCHES_PER_DAY
 
 # Lake folders are named by the day the ingest ran; the tests' ingests all run today.
 TOMORROW = datetime.now(UTC).date() + timedelta(days=1)
@@ -41,7 +42,7 @@ async def test_a_closed_day_becomes_one_file_per_table_without_duplicates(
     await ingest(replace(ingest_target, page_size=40))
     await ingest(ingest_target)  # the lookback writes some rows a second time
     rewrite_lake(ingest_target.warehouse, ingest_target.lake_dir, TOMORROW)
-    for table_name in ("requests", "steps", "feedback"):
+    for table_name in ("requests", "steps", "feedback", "price_fetches"):
         assert len(_lake_files(ingest_target.lake_dir, table_name)) == 1
     lake_ids = _lake_rows(ingest_target.lake_dir, "requests", "request_id")
     raw_ids = ingest_target.warehouse.execute(
@@ -120,6 +121,20 @@ async def test_the_audit_counts_rows_left_before_the_rewrite_and_none_after(
     assert before["lake requests"] == 2  # the personal request, and the business one's user id
     assert before["warehouse raw_requests"] == 0  # the hourly ingest already removed them
     assert set(after.values()) == {0}
+
+
+async def test_price_fetches_have_no_owner_and_stay_through_a_deletion_rewrite(
+    databases: Databases, ingest_target: IngestTarget
+) -> None:
+    await generate_world(databases.app, small_world())  # one person leaves at the day's end
+    await ingest(ingest_target)
+    rewrite_lake(ingest_target.warehouse, ingest_target.lake_dir, TOMORROW)
+    lake_ids = _lake_rows(ingest_target.lake_dir, "price_fetches", "fetch_id")
+    raw_ids = ingest_target.warehouse.execute(
+        "SELECT fetch_id FROM raw_price_fetches ORDER BY ALL"
+    ).fetchall()
+    assert len(lake_ids) == FETCHES_PER_DAY * len(PriceGroup)
+    assert lake_ids == raw_ids
 
 
 def test_an_empty_lake_has_nothing_to_rewrite_or_audit(tmp_path: Path) -> None:
