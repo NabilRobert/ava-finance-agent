@@ -155,7 +155,7 @@ def test_the_export_writes_every_raw_table_with_its_rows(
 ) -> None:
     paths = export_raw_tables(warehouse, tmp_path)
     assert [path.stem for path in paths] == [
-        "raw_requests", "raw_steps", "raw_feedback", "raw_deletions",
+        "raw_requests", "raw_steps", "raw_feedback", "raw_price_fetches", "raw_deletions",
     ]  # fmt: skip
     assert pq.read_table(paths[0]).column("user_id").to_pylist() == [USER]  # pyright: ignore[reportUnknownMemberType]
 
