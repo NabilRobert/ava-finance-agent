@@ -4,7 +4,7 @@ foreign currency are known: rules only, no model.
 - gold and silver: grams ("10 gram", "2g", "1 kg"), as milligrams; nothing else will do.
   One separator is a decimal point ("1,5 gram"); several group thousands ("1.234.567");
 - a foreign currency: its amount with cents ("120,50 dolar" is 12050), and its juta or
-  ribu ("2 juta dolar");
+  ribu ("2 juta dolar"). "1,5m dolar" is asked for: a million or a miliar;
 - anything else: a typed value, read as entries are ("300jt"), in its marked currency or
   the person's home one. "1,5m" is 1.5 miliar for property, where nobody means juta.
   A number with a unit or mark beats a bare one: "mobil 2019 150jt" is worth 150jt, and
@@ -20,6 +20,7 @@ from ava.asset_units import CURRENCY_DIGITS, METAL_OF_KIND, MILLIGRAMS_PER_GRAM
 from ava.fields import BIGINT_MAX
 from ava.metadata.vocabulary import HoldingKind
 from ava.parsing.amount import (
+    MILLION_OR_BILLION_UNIT,
     UNIT_MULTIPLIERS,
     AmbiguityReason,
     Ambiguous,
@@ -34,7 +35,8 @@ JUTA_TO_MILIAR = 1000
 HOLDING_CAPS = AmountCaps(rupiah=BIGINT_MAX, yen=BIGINT_MAX)
 _GRAMS = re.compile(r"(\d+(?:[.,]\d+)*)\s*(kg|kilo|gram|gr|g|グラム)(?![a-z])")
 # A foreign amount and its Indonesian shorthand, if any: "2 juta dolar", "dolar 1,5jt".
-_SHORTHAND = "|".join(sorted(UNIT_MULTIPLIERS, key=len, reverse=True))
+# "m" is read only to be refused: a million in English, a miliar in Indonesian.
+_SHORTHAND = "|".join([*sorted(UNIT_MULTIPLIERS, key=len, reverse=True), MILLION_OR_BILLION_UNIT])
 _FOREIGN_AMOUNT = re.compile(rf"(\d+(?:[.,]\d+)*)(?:\s?({_SHORTHAND})(?![a-z]))?")
 # Land's size, "300 m2" or "300m²": the entry reader would read 300m (miliar) with a 2 left over.
 _AREA = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)*\s?m[2²](?![a-z0-9])")
@@ -79,7 +81,7 @@ def _grams(cleaned: str) -> int | None:
 def _foreign_amount(cleaned: str, unit: str) -> int | None:
     match = _FOREIGN_AMOUNT.search(cleaned)
     number = _decimal(match[1]) if match else None
-    if match is None or number is None:
+    if match is None or number is None or match[2] == MILLION_OR_BILLION_UNIT:
         return None
     multiplier = UNIT_MULTIPLIERS[match[2]] if match[2] else 1
     return _storable(int((number * multiplier).scaleb(CURRENCY_DIGITS[unit])))

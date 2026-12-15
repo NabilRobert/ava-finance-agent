@@ -78,3 +78,9 @@ def test_a_holding_is_not_held_to_an_entrys_cap(message: str, amount: int) -> No
 @pytest.mark.parametrize("message", ["rumah 10.000.000.000 miliar", "rumah 10.000.000.000m"])
 def test_a_holding_past_the_columns_limit_is_asked_for(message: str) -> None:
     assert _amount(message) is None
+
+
+@pytest.mark.parametrize("message", ["aset dolar 1,5m", "punya 2m dolar"])
+def test_a_foreign_amount_in_m_is_asked_for(message: str) -> None:
+    """Million in English, miliar in Indonesian: only a house's "m" is sure (miliar)."""
+    assert _amount(message) is None
