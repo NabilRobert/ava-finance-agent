@@ -7,7 +7,8 @@ DELETE /v1/holdings/drafts/{draft_id}         ❌: drop it
 GET    /v1/people/{user_id}/worth             the total and its lines, as /aset shows them
 GET    /v1/people/{user_id}/worth/history     the totals at each month end, plus today (AS13)
 
-Every route needs assets switched on (D51): otherwise `assets_off`. Drafting and saving
+Every route but ❌ needs assets switched on (D51): otherwise `assets_off`. Dropping a
+draft doesn't, so one made before assets went off can still be cleared. Drafting and saving
 are recorded requests; reading the worth records nothing. The web's own holding routes
 (add, the drawer) are in src/ava/api_holding_edits.py.
 """
