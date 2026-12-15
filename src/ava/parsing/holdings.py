@@ -11,7 +11,8 @@ What it reads:
 - a foreign currency: its amount with cents ("120,50 dolar" is 12050);
 - anything else: a typed value, read as entries are ("300jt"), in its marked currency or
   the person's home one. "1,5m" is 1.5 miliar for property, where nobody means juta.
-  A number with a unit or mark beats a bare one: "mobil 2019 150jt" is worth 150jt.
+  A number with a unit or mark beats a bare one: "mobil 2019 150jt" is worth 150jt, and
+  an area ("300 m2") is never money.
 A missing amount or kind is left None: the draft asks for it (amount) or the person picks
 it from buttons (kind).
 
@@ -52,6 +53,8 @@ MAX_NAME_CHARS = 200  # the holdings.name column
 _GRAMS = re.compile(r"(\d+(?:[.,]\d+)?)\s*(kg|kilo|gram|gr|g|グラム)(?![a-z])")
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 _GLUED_AMOUNT = re.compile(r"\d[\d.,]*[a-z]*$", re.IGNORECASE)  # "5jt" at a word's end
+# Land's size, "300 m2" or "300m²": the entry reader would read 300m (miliar) with a 2 left over.
+_AREA = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)*\s?m[2²](?![a-z0-9])")
 
 
 @dataclass(frozen=True)
@@ -185,7 +188,7 @@ def _money_amount(found: list[FoundAmount]) -> FoundAmount:
 
 
 def _typed_amount(cleaned: str, home: str, kind: HoldingKind | None) -> tuple[str, int | None]:
-    found = find_amounts(cleaned)
+    found = find_amounts(_AREA.sub(" ", cleaned))
     if not found:
         return home, None
     money = _money_amount(found)
