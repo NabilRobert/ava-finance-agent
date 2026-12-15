@@ -209,3 +209,18 @@ async def test_the_command_alerts_the_admin_after_saving_and_names_no_one(
     assert run.failed == [PriceGroup.CURRENCIES, PriceGroup.METALS]
     assert logged == 2  # saved before the alerts went
     assert alerts.sent == [failure_alert(group) for group in run.failed]
+
+
+async def test_metal_quotes_with_no_dollar_rate_yet_are_logged_as_failed(
+    databases: Databases,
+) -> None:
+    # The first fetch ever, with both currency sources down: gold is quoted in dollars but
+    # there's no rate to turn it into rupiah or yen, so no metal price is stored.
+    run = await _fetch(databases, {"frankfurter": False, "jsdelivr": False, "goldprice": True})
+    async with databases.owner.connect() as connection:
+        metals_worked = await connection.scalar(
+            select(price_fetches.c.worked).where(price_fetches.c.price_group == PriceGroup.METALS)
+        )
+
+    assert (run.stored, metals_worked) == (0, False)
+    assert PriceGroup.METALS in run.failed
