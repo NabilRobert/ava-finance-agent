@@ -14,6 +14,7 @@ from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
+from tests.holding_api import LAND, add_holding
 from tests.holding_fixtures import add_gold, add_price
 
 ON = {"is_on": True, "notice_version": 1, "channel": "bot"}
@@ -234,3 +235,17 @@ async def test_picking_a_kind_the_unit_fits_keeps_the_amount(databases: Database
         shown, confirmed = await _pick_kind(client, user_id, "tabungan 5jt", "cash")
     assert (shown["unit"], shown["amount_minor"], shown["needs"]) == ("IDR", 5_000_000, [])
     assert confirmed.json()["status"] == "saved"
+
+
+async def test_a_worth_asked_for_past_2100_is_refused(databases: Databases) -> None:
+    """At 50% a year, 8,000 years of growth is past what the sums can hold."""
+    async with ava_client(databases.app) as client:
+        user_id = await _person(databases, client)
+        await add_holding(client, user_id, LAND, yearly_rate_bps=5000)
+        far = await client.get(
+            f"/v1/people/{user_id}/worth", params={"day": "9999-12-31"}, headers=headers()
+        )
+        last = await client.get(
+            f"/v1/people/{user_id}/worth", params={"day": "2100-12-31"}, headers=headers()
+        )
+    assert (far.status_code, last.status_code) == (422, 200)

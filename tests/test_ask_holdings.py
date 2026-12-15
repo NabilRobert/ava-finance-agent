@@ -10,12 +10,21 @@ from typing import Any, cast
 from pydantic_ai.messages import ToolReturnPart
 from sqlalchemy import select
 
-from ava.ask_holdings import HoldingsSeen, line_for_model, note_holdings, words_for
+from ava.ask_holdings import (
+    HoldingsSeen,
+    holdings_for_model,
+    line_for_model,
+    note_holdings,
+    words_for,
+)
+from ava.metadata.records import Owner
 from ava.metadata.tables import grades
-from ava.metadata.vocabulary import HoldingKind, HoldingSide
+from ava.metadata.vocabulary import HoldingKind, HoldingSide, OwnerKind
+from ava.owner_scope import scope_to
 from ava.worth import Holding, Line, Price
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
+from tests.holding_api import LAND, add_holding, person_with_assets
 from tests.holding_fixtures import add_gold, add_price, switch_assets
 from tests.scripted_model import scripted_model, services_with
 
@@ -209,3 +218,15 @@ def test_a_price_below_one_keeps_its_digits_and_stays_out_of_the_figures() -> No
     }
     note_holdings(seen, result)
     assert seen.figures == {47_000, 1_000, 46_000}
+
+
+async def test_a_day_past_2100_gets_a_status_instead_of_holdings(databases: Databases) -> None:
+    """The model picks the day: one far off is answered, never left to fail the question."""
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        await add_holding(client, user_id, LAND, yearly_rate_bps=5000)
+    owner = Owner(kind=OwnerKind.USER, owner_id=user_id)
+    async with databases.app.connect() as connection:
+        await scope_to(connection, owner)
+        far = await holdings_for_model(connection, owner, date(9999, 12, 31))
+    assert far == {"status": "day_out_of_range"}

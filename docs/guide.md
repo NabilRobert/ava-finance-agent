@@ -227,7 +227,9 @@ flowchart TD
    injection (config: `ops/gateway/ava-routes.example.yaml`).
    The fourth tool, `holdings_worth` (slice A4), gives the person's worth on a
    day, worked out by the worth function (`src/ava/ask_holdings.py:
-   holdings_for_model`), only for a personal question with assets switched on.
+   holdings_for_model`), only for a personal question with assets switched on,
+   and only for a day from 1900 to 2100 (`fields.py: FIRST_DAY, LAST_DAY`; the
+   API's `GET .../worth?day=` refuses others with a 422).
    The model quotes its lines and totals and cites each holding as
    `[holding:<id>]`; `note_holdings` keeps them for the grounding check and the
    numbers grader. Holdings, the assets switch (migration 0035's triggers) and

@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.asset_units import METALS, whole_units
 from ava.content.sheet_tables import SheetLanguage
+from ava.fields import FIRST_DAY, LAST_DAY
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owners import home_currency_of, owner_today
@@ -34,6 +35,7 @@ OK = "ok"
 PERSONAL_ONLY = "personal_only"  # holdings are a person's own; no business has any yet (D51)
 ASSETS_OFF = "assets_off"
 PRICE_SIGNIFICANT_DIGITS = 4  # "0.009401": enough for a rate's first digits to be right
+DAY_OUT_OF_RANGE = "day_out_of_range"  # the model picks the day: one past 2100 is refused
 
 
 @dataclass
@@ -111,6 +113,8 @@ async def holdings_for_model(
         return {"status": PERSONAL_ONLY}
     home = await home_currency_of(connection, owner.owner_id) or Currency.IDR
     wanted = day or await owner_today(connection, owner.owner_id)
+    if not FIRST_DAY <= wanted <= LAST_DAY:
+        return {"status": DAY_OUT_OF_RANGE}
     worth = await worth_for(connection, owner.owner_id, str(home), wanted)
     if worth is None:
         return {"status": ASSETS_OFF}

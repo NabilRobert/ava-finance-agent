@@ -97,7 +97,8 @@ async def holdings_worth(ctx: RunContext[AskDeps], day: date | None = None) -> d
     values, totals and marks as given, word for word; never add them up, convert or
     translate them yourself. Cite each holding you use as [holding:<holding_id>].
     A status other than "ok" means there are no holdings to show: "assets_off" (the user
-    hasn't switched assets on) or "personal_only" (a business has no holdings).
+    hasn't switched assets on), "personal_only" (a business has no holdings) or
+    "day_out_of_range" (only days from 1900 to 2100 are worked out).
     """
     deps = ctx.deps
     with deps.recorder.step(StepKind.FIND_HOLDINGS):

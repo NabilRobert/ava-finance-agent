@@ -13,7 +13,6 @@ are recorded requests; reading the worth records nothing. The web's own holding 
 """
 
 import uuid
-from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -30,6 +29,7 @@ from ava.api_shared import (
     state_of,
 )
 from ava.custom_holding_kinds import kind_look_json, kind_rows
+from ava.fields import BoundedDay
 from ava.gates import Admission, RefusedError
 from ava.holding_confirm import (
     ConfirmRequest,
@@ -186,7 +186,10 @@ def _worth_json(worth: Worth, kinds: list[RowMapping]) -> dict[str, Any]:
 
 @router.get("/v1/people/{user_id}/worth", response_model=None)
 async def read_worth(
-    request: Request, user_id: uuid.UUID, day: date | None = None, caller_key: CallerKey = None
+    request: Request,
+    user_id: uuid.UUID,
+    day: BoundedDay | None = None,
+    caller_key: CallerKey = None,
 ) -> dict[str, Any] | JSONResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
