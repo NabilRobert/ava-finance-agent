@@ -93,8 +93,9 @@ async def holdings_worth(ctx: RunContext[AskDeps], day: date | None = None) -> d
     no day is given, worked out by Yosan in their home currency.
 
     Each line is one holding: its own amount, its value, the price used and its time, and
-    marks such as "estimate" or "no price yet". Quote the values and totals as given; never
-    add them up or convert them yourself. Cite each holding you use as [holding:<holding_id>].
+    marks such as "estimate" or "no price yet", already in the user's language. Quote the
+    values, totals and marks as given, word for word; never add them up, convert or
+    translate them yourself. Cite each holding you use as [holding:<holding_id>].
     A status other than "ok" means there are no holdings to show: "assets_off" (the user
     hasn't switched assets on) or "personal_only" (a business has no holdings).
     """
