@@ -54,3 +54,8 @@ def test_a_custom_name_with_a_letter_casefold_changes_is_found() -> None:
 
 def test_a_custom_name_of_only_invisible_characters_is_never_found() -> None:
     assert read_holding("saham 10jt", "IDR", (("​", HoldingSide.OWNED),)) is None
+
+
+def test_digits_in_a_custom_name_are_not_read_as_the_amount() -> None:
+    read = _read("kopi 35rb 10jt", ("Kopi 35rb", HoldingSide.OWNED))
+    assert (read.custom_kind, read.amount_minor) == ("Kopi 35rb", 10_000_000)

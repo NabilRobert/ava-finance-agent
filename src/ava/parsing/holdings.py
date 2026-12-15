@@ -71,12 +71,31 @@ class KindFound:
     custom_kind: str | None = None
 
 
-def _has(cleaned: str, word: str) -> bool:
-    if any(ord(character) > 0x3000 for character in word):  # Japanese: no spaces between words
-        return word in cleaned
+def _is_japanese(word: str) -> bool:
+    return any(ord(character) > 0x3000 for character in word)  # no spaces between words
+
+
+def _word_pattern(word: str) -> str:
     # A mark ($, €) is written right before its digits: only a word needs an end boundary.
     after = "" if not word[-1].isalnum() else r"(?!\w)"
-    return re.search(rf"(?<![\w$]){re.escape(word)}{after}", cleaned) is not None
+    return rf"(?<![\w$]){re.escape(word)}{after}"
+
+
+def _has(cleaned: str, word: str) -> bool:
+    if _is_japanese(word):
+        return word in cleaned
+    return re.search(_word_pattern(word), cleaned) is not None
+
+
+def _without_name(cleaned: str, found: KindFound | None) -> str:
+    """The text less the person's kind name found in it, so digits in the name ("Kopi
+    35rb") are never read as the amount."""
+    if found is None or found.custom_kind is None:
+        return cleaned
+    word = clean_text(found.custom_kind)
+    if _is_japanese(word):
+        return cleaned.replace(word, " ", 1)
+    return re.sub(_word_pattern(word), " ", cleaned, count=1)
 
 
 def _has_any(cleaned: str, words: tuple[str, ...]) -> bool:
@@ -224,7 +243,7 @@ def read_holding(
     kind = found.kind if found else None
     if kind is None and currency is not None:
         kind = HoldingKind.FOREIGN_CURRENCY
-    unit, amount = _amount(body, kind, currency, home)
+    unit, amount = _amount(_without_name(body, found), kind, currency, home)
     side = found.side if found else HoldingSide.OWNED
     custom_kind = found.custom_kind if found else None
     return HoldingRead(side, kind, unit, amount, _name(text), custom_kind)
