@@ -4,6 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import AmountHistory from '@/components/assets/AmountHistory.vue'
+import CloseHoldingPanel from '@/components/assets/CloseHoldingPanel.vue'
 import HoldingDrawer from '@/components/assets/HoldingDrawer.vue'
 import { aDetail, aLine } from './assetsFixtures'
 
@@ -62,5 +63,23 @@ describe('a drawer left open past midnight', () => {
     await history.get('[data-test=amount-save]').trigger('click')
     expect(history.emitted('add')?.[0]?.[0]).toMatchObject({ on_day: '2026-12-15' })
     expect(history.get('[data-test=amount-day]').attributes('max')).toBe('2026-12-15')
+  })
+
+  it('closes on today unless another day was picked, and lets the day go up to today', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(LATE_EVENING)
+    const panel = mount(CloseHoldingPanel, { props: { name: GOLD.name, addedOn: GOLD.added_on, busy: false } })
+    vi.setSystemTime(AFTER_MIDNIGHT)
+    await panel.get('[data-test=closed-on]').trigger('focus')
+    expect(panel.get('[data-test=closed-on]').attributes('max')).toBe('2026-12-15')
+    await panel.get('[data-test=confirm-close]').trigger('click')
+    expect(panel.emitted('confirm')?.[0]).toEqual(['2026-12-15'])
+  })
+
+  it('keeps a closing day the person picked', async () => {
+    const panel = mount(CloseHoldingPanel, { props: { name: GOLD.name, addedOn: GOLD.added_on, busy: false } })
+    await panel.get('[data-test=closed-on]').setValue(GOLD.added_on)
+    await panel.get('[data-test=confirm-close]').trigger('click')
+    expect(panel.emitted('confirm')?.[0]).toEqual([GOLD.added_on])
   })
 })
