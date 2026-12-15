@@ -88,7 +88,8 @@ async def on_own_category(
 ) -> None:
     """One of the person's own tapped: the draft in it, shown again to be confirmed."""
     own = context.category_choices.get(str(callback_data.draft_id), [])
-    if callback_data.index >= len(own):  # kept before a restart, or never
+    # Kept before a restart, or never; a negative place is forged, and would count from the end.
+    if not 0 <= callback_data.index < len(own):
         await callback.answer(category_lines_for(callback.from_user).gone, show_alert=True)
         return
     saving = saving_of(callback, tapped, callback_data.draft_id)

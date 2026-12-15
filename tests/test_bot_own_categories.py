@@ -84,6 +84,23 @@ async def test_a_spending_category_s_name_for_income_says_so_and_keeps_the_draft
     assert await talk.count(ledger_entries) == 1
 
 
+async def test_a_forged_own_category_button_with_a_negative_place_files_nothing(
+    talk: Conversation,
+) -> None:
+    await _new_category_for(talk, "kopi 35rb", "jajan")
+    await talk.person.say("teh 10rb")
+    save = _button(talk, "save:")
+    await talk.person.tap(_button(talk, "cats:"))
+    own = _button(talk, "ocat:")
+    await talk.person.tap(own.rsplit(":", 1)[0] + ":-1")  # would count from the end
+    await talk.person.tap(save)
+    async with talk.databases.owner.connect() as connection:
+        category = await connection.scalar(
+            select(ledger_entries.c.category).where(ledger_entries.c.transaction_name == "teh")
+        )
+    assert category != "Jajan"
+
+
 async def test_a_full_list_of_categories_says_so(
     talk: Conversation, monkeypatch: pytest.MonkeyPatch
 ) -> None:
