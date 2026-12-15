@@ -8,13 +8,14 @@ owner one line saying what changed (bot/fix_notice.py), unless the owner is the 
 """
 
 import uuid
-from datetime import date, time
+from datetime import time
 from typing import Any
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from ava.fields import BoundedDay
 from bot.fix_notice import fix_notice
 from bot.replies import lines_in
 from web.routes_business import admin_headers
@@ -31,7 +32,7 @@ class EntryFix(BaseModel):
     transaction_name: str | None = None
     amount_minor: int | None = None
     category: str | None = None
-    occurred_on: date | None = None
+    occurred_on: BoundedDay | None = None
     occurred_time: time | None = None
 
 

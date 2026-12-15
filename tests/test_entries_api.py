@@ -135,3 +135,16 @@ async def test_the_form_refuses_an_amount_out_of_range(databases: Databases) -> 
     async with ava_client(databases.app) as client:
         response = await client.post("/v1/entries/drafts/form", json=form, headers=headers())
     assert response.status_code == 422
+
+
+async def test_the_form_refuses_a_day_before_1900(databases: Databases) -> None:
+    me = await add_person(databases.app)
+    form = {
+        "user_id": str(me),
+        "transaction_name": "Long ago",
+        "amount_minor": 1_000,
+        "occurred_on": "0001-01-01",
+    }
+    async with ava_client(databases.app) as client:
+        response = await client.post("/v1/entries/drafts/form", json=form, headers=headers())
+    assert response.status_code == 422

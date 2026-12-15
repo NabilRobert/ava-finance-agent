@@ -12,7 +12,6 @@ Nothing is cached, since the file is private.
 
 import asyncio
 import uuid
-from datetime import date
 from typing import Annotated, Self
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Response, UploadFile
@@ -27,7 +26,7 @@ from ava.api_shared import (
     state_of,
 )
 from ava.attach import AttachRequest, attach
-from ava.fields import EntryName
+from ava.fields import BoundedDay, EntryName
 from ava.files import MAX_FILE_BYTES
 from ava.gates import Admission, Transaction
 from ava.metadata.vocabulary import DocumentType
@@ -117,7 +116,7 @@ class AttachForm(BaseModel):
     transaction_name: EntryName | None = None
     amount_minor: int | None = Field(default=None, gt=0, le=MAX_ENTRY_RUPIAH)
     currency: str | None = None
-    occurred_on: date
+    occurred_on: BoundedDay
 
     @model_validator(mode="after")
     def yen_fits_its_limit(self) -> Self:

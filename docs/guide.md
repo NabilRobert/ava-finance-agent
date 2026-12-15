@@ -178,8 +178,9 @@ flowchart TD
    with its reason and returned with a matching HTTP status
    (`src/ava/api_shared.py: REFUSAL_STATUS`). Before the gates, the request's
    body is checked (`src/ava/fields.py`): a NUL character in a name, a name of only
-   spaces, an id past Postgres's bigint, or an idempotency key over 200 characters
-   is a 422, never a database error. Once G3 and G4 pass, `check_people`
+   spaces, an id past Postgres's bigint, an idempotency key over 200 characters, or
+   an entry's day outside 1900 to 2100 (`BoundedDay`; a message's "1/1/0001" means
+   today instead) is a 422, never a database error. Once G3 and G4 pass, `check_people`
    scopes the transaction to the request's owner
    (`src/ava/owner_scope.py: scope_to`): from then on Postgres shows Yosan only
    that owner's rows (row-level security, migration 0021).
