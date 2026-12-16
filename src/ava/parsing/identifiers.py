@@ -35,11 +35,21 @@ _CERTIFICATE = re.compile(
 )
 
 
+# Words that come before the block or unit of an address: "blok A 5 no 12" is a house,
+# though it has a plate's shape (a region letter, digits, letters).
+_AFTER_AN_ADDRESS_WORD = re.compile(
+    r"\b(?:blok|blk|kav|kavling|tower|unit|lantai|lt|gang|gg)\.?\s*$", re.IGNORECASE
+)
+
+
 def _has_plate(text: str) -> bool:
     for found in _PLATE.finditer(text):
         region, _digits, letters = found.groups()
-        if region.upper() in PLATE_REGIONS and letters.lower() not in AMOUNT_WORDS:
-            return True
+        if region.upper() not in PLATE_REGIONS or letters.lower() in AMOUNT_WORDS:
+            continue
+        if _AFTER_AN_ADDRESS_WORD.search(text[: found.start()]):
+            continue
+        return True
     return False
 
 
