@@ -59,9 +59,10 @@ async def find_my_entries(
 ) -> dict[str, object]:
     """The owner's entries between two dates (inclusive), optionally whose name contains a word.
 
-    Returns the newest entries, or the biggest amounts first when biggest_first is set (use
-    it for the biggest or largest entries), and the totals per direction (spending, income),
-    in whole rupiah. Cite each entry you use as [entry:<entry_id>].
+    Returns the newest entries, or the biggest amounts of each currency first when
+    biggest_first is set (use it for the biggest or largest entries), and the totals per
+    direction (spending, income) and currency. Amounts are whole units of the entry's own
+    currency (IDR or JPY). Cite each entry you use as [entry:<entry_id>].
     """
     deps = ctx.deps
     try:

@@ -190,3 +190,26 @@ def test_a_long_run_of_digits_and_separators_is_checked_quickly(filler: str) -> 
     looks_sensitive(message)
     hide_long_numbers(message)
     assert time.perf_counter() - started < MAX_CHECK_SECONDS
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "bayar rekening listrik 12 500 000",
+        "rek listrik 2024 350000",
+        "rekening air 3 450 000 00",
+        "bayar rekening listrik 12.500.000",
+        "bayar rekening PLN 12500000",
+        "rekening telepon kantor 15.250.000",
+    ],
+)
+def test_a_utility_bill_called_rekening_is_not_an_account_number(message: str) -> None:
+    """ "Rekening listrik" is the electricity bill, so its amount is spending."""
+    assert not looks_sensitive(message)
+
+
+@pytest.mark.parametrize(
+    "message", ["tf 50rb ke rek bca 1234 5678 90", "bayar listrik dari rekening 1234567890"]
+)
+def test_an_account_number_beside_a_bill_word_elsewhere_is_still_caught(message: str) -> None:
+    assert looks_sensitive(message)

@@ -48,3 +48,23 @@ async def test_entries_are_still_newest_first_unless_asked(databases: Databases)
     days = [str(row["occurred_on"]) for row in found.rows]  # ISO dates sort as text
     assert days == sorted(days, reverse=True)
     assert BIGGEST_AMOUNT not in [row["amount_minor"] for row in found.rows]
+
+
+async def test_a_big_yen_entry_is_listed_among_the_biggest_beside_many_rupiah_ones(
+    databases: Databases,
+) -> None:
+    """Rupiah and yen are both stored in whole units, so ¥30.000 (about Rp3.000.000) is a
+    smaller number than a Rp100.000 coffee. Each currency's biggest must still be shown."""
+    user_id = uuid.uuid4()
+    entries = [Entry(uuid.uuid4(), "Hotel Kyoto", 30_000, "JPY", MONTH_START)]
+    for index in range(MAX_ENTRY_ROWS + 10):
+        day = MONTH_START + timedelta(days=1 + index % 28)
+        entries.append(Entry(uuid.uuid4(), "Coffee", 100_000 + index, "IDR", day))
+    await seed(databases.app, [Ledger(user_id, None, tuple(entries))])
+    owner = Owner(kind=OwnerKind.USER, owner_id=user_id)
+
+    september = EntryQuery(MONTH_START, date(2026, 9, 30), biggest_first=True)
+    async with databases.owner.connect() as connection:
+        found = await find_entries(connection, owner, september)
+
+    assert "Hotel Kyoto" in [row["transaction_name"] for row in found.rows]
