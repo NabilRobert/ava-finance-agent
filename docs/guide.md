@@ -1247,8 +1247,9 @@ flowchart LR
 
 A person's holdings, kept current in a sheet in their own Google Drive. Yosan never makes
 the sheet: the person shares an empty one with Yosan's service account, and a queue keeps
-it up to date. Part 2 (this code) is the engine and its API; the web card, `/sheet` on
-Telegram and the error messages come in part 3. The design is
+it up to date. Part 2 is the engine and its API; part 3 adds `/sheet` on Telegram, the
+web's pass-through (`src/web/routes_sheet.py`), the buttons on a connected sheet and the
+message when one is lost. The web card itself comes next. The design is
 `docs/planning/assets-google-sheet-design.md`.
 
 ```mermaid
@@ -1293,12 +1294,31 @@ flowchart LR
    Yosan's own mistake (400) pauses it; Google being busy or down retries it, and so does
    Google refusing Yosan's own key or token (`google.py: _credentials_refused` logs it),
    so the sheets carry on once the key or the clock is fixed.
+8. **On Telegram.** `/sheet` (`src/bot/sheet.py: on_sheet`) answers for where the person
+   is: the notice and its switch, the four steps with Yosan's address and a code
+   (`src/bot/sheet_steps.py: start_steps`), or the connected sheet's buttons
+   (`src/bot/sheet_manage.py`). A pasted link goes to `check_link`; a refusal keeps the
+   link, so 🔁 checks it again. The wait is kept in the state data, not a state of its
+   own, so "kopi 35rb" sent meanwhile is still an entry. The bot talks to Yosan through
+   `src/ava_client/sheet.py`; the web does the same through `/api/sheet`.
+9. **Managing it.** `src/ava/api_sheet_manage.py`: Perbarui sekarang (`.../sheet/refresh`,
+   once a minute, `make_due`), Bahasa sheet (`PATCH .../sheet`), and Coba lagi on a lost
+   sheet (`.../sheet/retry`, `src/ava/sheet/retry.py: try_again`, one write now).
+   Disconnecting, or connecting a new sheet in its place, writes one line on the old
+   sheet (`src/ava/sheet/stopped.py: write_stopped_line`) and changes nothing else.
+10. **A lost sheet, told once.** `src/bot/sheet_notices.py: run_lost_sheet_notices` runs
+    beside polling: every minute it asks `GET /v1/sheet/lost`
+    (`src/ava/sheet/notices.py: lost_to_tell`, through migration 0040's
+    `lost_sheets_to_tell`) and sends each person one message with 🔁, then marks it told
+    (`lost_told_at`). A new loss later is told again.
 
 ## Glossary
 
 | Word | Meaning | In the code |
 |---|---|---|
 | A1 code | Six characters a person types in cell A1 of the sheet they share, proving it's theirs; lasts 30 minutes, kept only as a keyed hash | `src/ava/sheet/link.py` |
+| Lost sheet | A connected sheet Yosan can no longer write, because Google said not found or no edit access; Yosan stops, tells the person once on Telegram, and waits for 🔁 Coba lagi | `src/ava/sheet/notices.py`, `src/ava/sheet/retry.py` |
+| Stopped line | The one line Yosan writes on a sheet it stops updating (disconnected or replaced): "Yosan stopped updating this sheet on …"; the rest stays the person's | `src/ava/sheet/stopped.py` |
 | Sheet queue | One row per person whose Google Sheet is due an update; a database trigger fills it, and a paced loop in Yosan's API drains it | `src/ava/content/sheet_tables.py: sheet_updates`, `src/ava/sheet/queue.py` |
 | Sealed sheet id | The sheet's Google id, encrypted with the person's own data key, so the operator can't open the sheet and deleting the key shreds it | `src/ava/sheet/sealing.py` |
 | Yosan | The assistant's name, as people see it (D40). Its code, commands, settings and database logins still say `ava`: `src/ava`, the `ava` command, `AVA_*`, `ava_app` | `src/bot/lines_*.py`, `web/src/i18n/` |
@@ -1460,6 +1480,9 @@ flowchart LR
   and `render/summary_blocks.py`; the pace is `CALLS_PER_MINUTE` in
   `src/ava/sheet/queue.py`; the debounce is migration 0038's `mark_sheet_due`. The
   sheet's colours come from `web/scripts/make_themes.py` (`render/sheet_colours.json`).
+  The bot's sheet messages are `src/bot/sheet_lines.py`; how long a link is waited for is
+  `LINK_WAIT` in `src/bot/sheet_steps.py`; the refresh limit is in
+  `src/ava/api_sheet_manage.py`.
 - **Change the limit, colours or icons of people's own categories:** `MAX_CUSTOM_CATEGORIES`
   and `ICONS` in `src/ava/custom_categories.py`, and `COLOURS` (both own lists' colours) in
   `src/ava/own_lists.py`, beside the name and look rules both lists share; the web reads them from
