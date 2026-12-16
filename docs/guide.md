@@ -233,6 +233,8 @@ flowchart TD
    The entries tool shows at most 50 entries (`src/ava/entries.py:
    find_entries`), newest first; for "my biggest expenses" the model sets
    `biggest_first`, so a busy month's biggest entries are never left out.
+   It ranks within each currency, since ¥30.000 is a smaller number than
+   Rp100.000 but worth far more.
    The fourth tool, `holdings_worth` (slice A4), gives the person's worth on a
    day, worked out by the worth function (`src/ava/ask_holdings.py:
    holdings_for_model`), only for a personal question with assets switched on,

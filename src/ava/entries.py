@@ -97,9 +97,16 @@ def _order_of(query: EntryQuery) -> list[ColumnElement[object]]:
         ledger_entries.c.occurred_time.desc().nulls_last(),
         ledger_entries.c.entry_id,
     ]
-    if query.biggest_first:
-        return [ledger_entries.c.amount_minor.desc(), *newest_first]
-    return newest_first
+    if not query.biggest_first:
+        return newest_first
+    # Rupiah and yen are both whole units, so ¥30.000 is a smaller number than Rp100.000
+    # though worth far more. Ranking within each currency and taking the ranks in turn
+    # shows every currency's biggest; the model compares them across currencies.
+    rank_in_currency = func.row_number().over(
+        partition_by=ledger_entries.c.currency,
+        order_by=[ledger_entries.c.amount_minor.desc(), *newest_first],
+    )
+    return [rank_in_currency, ledger_entries.c.amount_minor.desc(), *newest_first]
 
 
 async def find_entries(
