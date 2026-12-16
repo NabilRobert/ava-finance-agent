@@ -38,13 +38,17 @@ def build_mcp_server(engine: AsyncEngine, embedder: Embedder, secret: bytes) -> 
         date_from: date | None = None,
         date_to: date | None = None,
         name_contains: str | None = None,
+        biggest_first: bool = False,
     ) -> dict[str, Any]:
-        """The owner's entries between two dates, with totals per direction and currency."""
+        """The owner's entries between two dates, newest first or biggest first, with totals
+        per direction and currency."""
         owner = _owner(ctx, secret)
         async with engine.connect() as connection:
             await scope_to(connection, owner)
             found = await find_entries(
-                connection, owner, EntryQuery(date_from, date_to, name_contains)
+                connection,
+                owner,
+                EntryQuery(date_from, date_to, name_contains, biggest_first=biggest_first),
             )
         return found.as_tool_result()
 

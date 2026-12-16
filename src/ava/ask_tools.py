@@ -55,11 +55,13 @@ async def find_my_entries(
     date_from: date | None = None,
     date_to: date | None = None,
     name_contains: str | None = None,
+    biggest_first: bool = False,
 ) -> dict[str, object]:
     """The owner's entries between two dates (inclusive), optionally whose name contains a word.
 
-    Returns the newest entries and the totals per direction (spending, income), in whole
-    rupiah. Cite each entry you use as [entry:<entry_id>].
+    Returns the newest entries, or the biggest amounts first when biggest_first is set (use
+    it for the biggest or largest entries), and the totals per direction (spending, income),
+    in whole rupiah. Cite each entry you use as [entry:<entry_id>].
     """
     deps = ctx.deps
     try:
@@ -67,7 +69,9 @@ async def find_my_entries(
             async with deps.engine.connect() as connection:
                 await scope_to(connection, deps.owner)
                 found = await find_entries(
-                    connection, deps.owner, EntryQuery(date_from, date_to, name_contains)
+                    connection,
+                    deps.owner,
+                    EntryQuery(date_from, date_to, name_contains, biggest_first=biggest_first),
                 )
             if not found.rows:
                 raise StepFailedError(ErrorType.EMPTY_RETRIEVAL)

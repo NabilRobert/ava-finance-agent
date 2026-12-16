@@ -42,6 +42,9 @@ class EntryQuery:
     date_to: date | None = None
     name_contains: str | None = None
     direction: EntryDirection | None = None
+    # For "my biggest expenses": newest first, a month of more than MAX_ENTRY_ROWS entries
+    # could leave its biggest out of what the model is shown.
+    biggest_first: bool = False
 
 
 @dataclass(frozen=True)
@@ -87,18 +90,24 @@ def _filters(owner: Owner, query: EntryQuery) -> list[ColumnElement[bool]]:
     return conditions
 
 
-async def find_entries(
-    connection: AsyncConnection, owner: Owner, query: EntryQuery, limit: int = MAX_ENTRY_ROWS
-) -> EntrySearch:
-    """The newest `limit` matching entries, and totals over all of them."""
-    conditions = _filters(owner, query)
+def _order_of(query: EntryQuery) -> list[ColumnElement[object]]:
     # Latest in the day first; the id breaks ties, so a changed row keeps its place.
-    newest_first = (
+    newest_first: list[ColumnElement[object]] = [
         ledger_entries.c.occurred_on.desc(),
         ledger_entries.c.occurred_time.desc().nulls_last(),
         ledger_entries.c.entry_id,
-    )
-    listing = select(*ENTRY_COLUMNS).where(*conditions).order_by(*newest_first)
+    ]
+    if query.biggest_first:
+        return [ledger_entries.c.amount_minor.desc(), *newest_first]
+    return newest_first
+
+
+async def find_entries(
+    connection: AsyncConnection, owner: Owner, query: EntryQuery, limit: int = MAX_ENTRY_ROWS
+) -> EntrySearch:
+    """The newest `limit` matching entries (or the biggest, if asked), and totals over all."""
+    conditions = _filters(owner, query)
+    listing = select(*ENTRY_COLUMNS).where(*conditions).order_by(*_order_of(query))
     rows = (await connection.execute(listing.limit(limit + 1))).mappings().all()
     sums = await connection.execute(
         select(

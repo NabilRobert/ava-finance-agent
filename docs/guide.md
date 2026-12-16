@@ -228,6 +228,9 @@ flowchart TD
    fresh owner token in `_meta`, and the gateway checks Yosan's key, allows
    only the four tools, audits the call and scans the result for
    injection (config: `ops/gateway/ava-routes.example.yaml`).
+   The entries tool shows at most 50 entries (`src/ava/entries.py:
+   find_entries`), newest first; for "my biggest expenses" the model sets
+   `biggest_first`, so a busy month's biggest entries are never left out.
    The fourth tool, `holdings_worth` (slice A4), gives the person's worth on a
    day, worked out by the worth function (`src/ava/ask_holdings.py:
    holdings_for_model`), only for a personal question with assets switched on,
