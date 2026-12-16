@@ -1,0 +1,92 @@
+"""🔁 Coba lagi on a lost sheet (design, section 3): the person shared it again, so Yosan tries
+one real write at once and says whether it worked.
+
+The full connect check can't run here, because the sheet holds Yosan's tabs and isn't empty.
+So the connection is marked connected with no record of its last write (a write that
+changes nothing would otherwise be skipped, and a Viewer share would go unnoticed). Then the
+same update the queue runs is run right away:
+- it writes: the sheet is back, and the loss is forgotten;
+- Google refuses again: the update has marked it lost once more, and the loss is marked
+  told, since the person is reading the answer now (no second Telegram message);
+- Google is busy: the queue tries again in a minute, as for any update.
+"""
+
+import uuid
+from datetime import datetime
+from enum import StrEnum
+
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
+
+from ava.content.sheet_tables import SheetStatus, sheet_connections
+from ava.metadata.records import Owner
+from ava.metadata.vocabulary import OwnerKind
+from ava.owner_scope import scope_to
+from ava.sheet.connect import ConnectProblem
+from ava.sheet.google import SheetsErrorKind
+from ava.sheet.services import SheetServices
+from ava.sheet.update import Outcome, Render, update_sheet
+
+
+class RetryAnswer(StrEnum):
+    CONNECTED = "connected"
+    CANT_OPEN = ConnectProblem.CANT_OPEN.value
+    VIEWER_ONLY = ConnectProblem.VIEWER_ONLY.value
+    GOOGLE_BUSY = ConnectProblem.GOOGLE_BUSY.value
+    PAUSED = "paused"  # Google refused Yosan's own request: the admin is told
+
+
+BACK = frozenset({Outcome.WRITTEN, Outcome.SKIPPED_SAME})
+
+
+async def reopen(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    """A lost sheet marked connected again, with no last write; False when it isn't lost.
+    Runs in the person's scope (the route's gates set it)."""
+    reopened = await connection.execute(
+        update(sheet_connections)
+        .where(
+            sheet_connections.c.user_id == user_id,
+            sheet_connections.c.status == SheetStatus.LOST,
+        )
+        .values(status=SheetStatus.CONNECTED, lost_reason=None, written_hash=None)
+    )
+    return reopened.rowcount > 0
+
+
+async def try_again(
+    engine: AsyncEngine, services: SheetServices, user_id: uuid.UUID, now: datetime, render: Render
+) -> RetryAnswer:
+    """After `reopen`: one update now, and what it means for the person."""
+    outcome = await update_sheet(engine, services, user_id, now, render)
+    async with engine.begin() as connection:
+        await scope_to(connection, Owner(kind=OwnerKind.USER, owner_id=user_id), user_id)
+        if outcome in BACK:
+            await _forget_loss(connection, user_id)
+            return RetryAnswer.CONNECTED
+        if outcome == Outcome.LOST:
+            return await _told_now(connection, user_id)
+        if outcome == Outcome.PAUSED:
+            return RetryAnswer.PAUSED
+    return RetryAnswer.GOOGLE_BUSY  # RETRY: queued again, like any busy update
+
+
+async def _forget_loss(connection: AsyncConnection, user_id: uuid.UUID) -> None:
+    await connection.execute(
+        update(sheet_connections)
+        .where(sheet_connections.c.user_id == user_id)
+        .values(lost_at=None, lost_told_at=None)
+    )
+
+
+async def _told_now(connection: AsyncConnection, user_id: uuid.UUID) -> RetryAnswer:
+    reason = await connection.scalar(
+        select(sheet_connections.c.lost_reason).where(sheet_connections.c.user_id == user_id)
+    )
+    await connection.execute(
+        update(sheet_connections)
+        .where(sheet_connections.c.user_id == user_id)
+        .values(lost_told_at=sheet_connections.c.lost_at)
+    )
+    if reason == SheetsErrorKind.FORBIDDEN:
+        return RetryAnswer.VIEWER_ONLY
+    return RetryAnswer.CANT_OPEN
