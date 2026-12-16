@@ -66,11 +66,15 @@ def _same_name(first: str, second: str) -> bool:
     return " ".join(first.lower().split()) == " ".join(second.lower().split())
 
 
-async def kept_on_update(connection: AsyncConnection, holding_id: uuid.UUID) -> dict[str, Any]:
+async def kept_on_update(
+    connection: AsyncConnection, user_id: uuid.UUID, holding_id: uuid.UUID
+) -> dict[str, Any]:
     """The holding's kind, own kind and description, as an update's draft starts from;
     nothing for a holding that's gone or not theirs (the ✅ then says it's gone)."""
     found = await connection.execute(
-        select(*KEPT_ON_UPDATE).where(holdings.c.holding_id == holding_id)
+        select(*KEPT_ON_UPDATE).where(
+            holdings.c.holding_id == holding_id, holdings.c.user_id == user_id
+        )
     )
     row = found.mappings().one_or_none()
     return {} if row is None else _kept(dict(row))

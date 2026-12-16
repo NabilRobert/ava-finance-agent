@@ -150,7 +150,7 @@ async def change_holding_draft(
         sent = change.as_json()
         if change.holding_id is not None and change.kind is None and change.custom_kind_id is None:
             # Which holding an update is for: its card starts from that holding's kind.
-            sent = {**await kept_on_update(connection, change.holding_id), **sent}
+            sent = {**await kept_on_update(connection, user_id, change.holding_id), **sent}
         changes = settle_kind({**earlier, **sent}, sent)
         home = await owner_home_currency(connection, Admission(None, None, user_id, None))
         changes.update(refit_unit({**row, **changes}, str(home)))
