@@ -1,6 +1,7 @@
 """People's own categories on Telegram (D60), as scripted conversations: ➕ in a draft's 🏷️
 list makes one from the next message and files the draft under it; it's offered in 🏷️
-after that; and a name that exists files the draft there instead of making a second."""
+after that; and a name that exists files the draft there instead of making a second, unless
+it's a category of the other side (spending or income)."""
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -9,7 +10,9 @@ import pytest
 from sqlalchemy import select
 
 from ava.content.category_tables import custom_categories
+from ava.content.tables import ledger_entries
 from bot.category_lines import EN
+from bot.replies import lines_for
 from tests.bot_conversation import Conversation, talk_to_bot
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
@@ -67,6 +70,37 @@ async def test_a_name_that_exists_files_the_draft_there(talk: Conversation) -> N
     assert await _names(talk) == []
 
 
+async def test_a_spending_category_s_name_for_income_says_so_and_keeps_the_draft(
+    talk: Conversation,
+) -> None:
+    await talk.person.say("gaji 5jt")
+    save = _button(talk, "save:")
+    await talk.person.tap(_button(talk, "cats:"))
+    await talk.person.tap(_button(talk, "ncat:"))
+    await talk.person.say("Makan")  # a built-in, but for spending
+    said = talk.seen()[-1]
+    await talk.person.tap(save)  # the draft is still there: ✅ on its card saves it
+    assert said == EN.other_side
+    assert await talk.count(ledger_entries) == 1
+
+
+async def test_a_forged_own_category_button_with_a_negative_place_files_nothing(
+    talk: Conversation,
+) -> None:
+    await _new_category_for(talk, "kopi 35rb", "jajan")
+    await talk.person.say("teh 10rb")
+    save = _button(talk, "save:")
+    await talk.person.tap(_button(talk, "cats:"))
+    own = _button(talk, "ocat:")
+    await talk.person.tap(own.rsplit(":", 1)[0] + ":-1")  # would count from the end
+    await talk.person.tap(save)
+    async with talk.databases.owner.connect() as connection:
+        category = await connection.scalar(
+            select(ledger_entries.c.category).where(ledger_entries.c.transaction_name == "teh")
+        )
+    assert category != "Jajan"
+
+
 async def test_a_full_list_of_categories_says_so(
     talk: Conversation, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -82,3 +116,12 @@ async def test_every_category_button_fits_telegram_s_limit(talk: Conversation) -
     await talk.person.say("teh 10rb")
     await talk.person.tap(_button(talk, "cats:"))
     assert max(len(data.encode()) for data in last_buttons(talk.session)) <= 64
+
+
+async def test_a_name_with_a_card_number_says_so_and_waits_for_another(
+    talk: Conversation,
+) -> None:
+    await _new_category_for(talk, "kopi 35rb", "kartu 4111111111111111")
+    said = talk.seen()[-1]
+    await talk.person.say("ngopi")
+    assert (said, await _names(talk)) == (lines_for(None).sensitive, ["Ngopi"])

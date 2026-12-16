@@ -27,15 +27,40 @@ def test_rupiah_figures_are_read_the_way_ava_writes_them() -> None:
     assert figures_in("tanggal 12 Maret 2026, 3 catatan") == []
 
 
+def test_a_figure_in_miliar_is_read_as_miliar() -> None:
+    amounts = [figure.amount for figure in figures_in("Hartamu Rp1,5 miliar, atau 2 milyar IDR")]
+    assert amounts == [1_500_000_000, 2_000_000_000]
+
+
 def test_a_figure_must_come_from_the_tools_but_may_be_rounded() -> None:
     assert numbers_from_tools("Totalnya Rp4,25 jt", {4_253_000})
     assert not numbers_from_tools("Totalnya Rp999.000", {350_000})
     assert numbers_from_tools("Tidak ada catatan bulan ini.", set())
 
 
+def test_a_rounded_figure_may_differ_by_half_its_last_digit() -> None:
+    assert numbers_from_tools("Totalnya Rp4,3 jt", {4_253_000})
+    assert not numbers_from_tools("Totalnya Rp4,3 jt", {4_453_000})
+    assert not numbers_from_tools("Totalnya Rp4,25 jt", {4_263_000})
+    assert numbers_from_tools("Hartamu Rp2 miliar", {2_400_000_000})
+
+
+def test_a_rounded_figure_must_round_to_what_it_shows() -> None:
+    assert numbers_from_tools("Totalnya Rp4,3 jt", {4_253_000})
+    assert numbers_from_tools("Totalnya Rp4 jt", {4_253_000})
+    assert not numbers_from_tools("Totalnya Rp4 jt", {4_900_000})
+    assert not numbers_from_tools("Totalnya Rp4,2 jt", {4_253_000})
+
+
 def test_yen_figures_are_read_the_way_yosan_writes_them() -> None:
     answer = "¥1,200, lalu 980円, 3500 yen dan 12.000 JPY"
     assert [figure.amount for figure in figures_in(answer)] == [1_200, 980, 3_500, 12_000]
+
+
+def test_a_yen_rate_below_one_is_not_read_as_whole_yen() -> None:
+    assert figures_in("Kurs ¥0,0094, atau ¥0.0094") == []
+    assert [figure.amount for figure in figures_in("¥1.500")] == [1_500]
+    assert numbers_from_tools("Kurs ¥0,0094 per rupiah, nilainya ¥47,000", {47_000})
 
 
 def test_a_yen_figure_must_come_from_the_tools_exactly() -> None:

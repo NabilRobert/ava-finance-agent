@@ -13,7 +13,7 @@ from typing import Self
 
 from pydantic import BaseModel, Field, model_validator
 
-from ava.fields import CategoryName, EntryName, FreeText
+from ava.fields import BoundedDay, CategoryName, EntryName, FreeText
 from ava.metadata.vocabulary import EntryDirection
 from ava.parsing.amount import MAX_ENTRY_RUPIAH, MAX_ENTRY_YEN, Currency
 
@@ -40,7 +40,7 @@ class EntryFormFields(BaseModel):
     transaction_name: EntryName
     amount_minor: int = Field(gt=0, le=MAX_ENTRY_RUPIAH)
     direction: EntryDirection = EntryDirection.SPENDING
-    occurred_on: date
+    occurred_on: BoundedDay
     occurred_time: time | None = None  # None: now, on the person's clock
     currency: Currency | None = None  # None: the person's home currency (D39)
 
@@ -62,7 +62,7 @@ class ConfirmFields(BaseModel):
     amount_minor: int | None = None
     category: CategoryName | None = None
     transaction_name: EntryName | None = None
-    occurred_on: date | None = None
+    occurred_on: BoundedDay | None = None
     occurred_time: time | None = None
 
 
@@ -73,7 +73,7 @@ class DraftChangeFields(BaseModel):
     transaction_name: EntryName | None = None
     amount_minor: int | None = Field(default=None, gt=0, le=MAX_ENTRY_RUPIAH)
     category: CategoryName | None = None
-    occurred_on: date | None = None
+    occurred_on: BoundedDay | None = None
     occurred_time: time | None = None
     direction: EntryDirection | None = None  # flipped on the card; the category follows
 
@@ -82,7 +82,7 @@ class EntryChangeFields(BaseModel):
     business_id: uuid.UUID | None = None
     transaction_name: EntryName | None = None
     amount_minor: int | None = Field(default=None, gt=0, le=MAX_ENTRY_RUPIAH)
-    occurred_on: date | None = None
+    occurred_on: BoundedDay | None = None
     occurred_time: time | None = None
     direction: EntryDirection | None = None
     category: CategoryName | None = None

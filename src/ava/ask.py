@@ -8,7 +8,8 @@ citations once the answer is complete, and edits in a warning if it isn't ground
 (phase 4: streaming versus the grounding check). A grounded answer is kept in the cache.
 A question asked in an Ask thread brings the turns Ava remembers of it (D37,
 chat_memory.py); with any remembered, the cache is skipped both ways. A question in a
-language Yosan doesn't answer in is refused at the gate step (D41, languages.py).
+language Yosan doesn't answer in is refused at the gate step (D41, languages.py). A
+question naming someone else's account gets a fixed line, not the model (other_accounts.py).
 """
 
 import asyncio
@@ -36,9 +37,10 @@ from ava.deadline import Deadline
 from ava.gates import Admission, RefusedError, admit, stored_key
 from ava.help_index import Embedder
 from ava.judge import AnswerToJudge, Judging, maybe_judge
-from ava.languages import is_answer_language
+from ava.languages import is_answer_language, message_language
 from ava.load_shedding import LoadShedder, Ticket
 from ava.metadata.vocabulary import RefusalReason, RequestKind, RequestStatus, StepKind
+from ava.other_accounts import other_account_answer
 from ava.owners import owner_of, owner_today
 from ava.rate_limits import PersonLimits
 from ava.recorded import refused
@@ -94,6 +96,8 @@ class PreparedAsk:
     cached: dict[str, Any] | None
     ticket: Ticket | None
     earlier: Sequence[RememberedTurn] = ()
+    # A question naming someone else's account: this line, sent without the model.
+    fixed_answer: str | None = None
 
 
 async def prepare(
@@ -135,6 +139,7 @@ async def _look_up_or_line_up(
     admission = question.admission
     today = await owner_today(connection, admission.user_id)
     deps.today = today
+    deps.language = message_language(question.text)
     earlier = await question.recall(connection) if question.recall else ()
     key, cached = None, None
     if not earlier:
@@ -146,7 +151,9 @@ async def _look_up_or_line_up(
         await ensure_budget(connection, services.spend_cap_usd)
         ticket = services.shedder.admit()
     idempotency_key = stored_key(admission, RequestKind.ASK)
-    return PreparedAsk(deps, today, idempotency_key, key, cached, ticket, earlier)
+    own_ids = (admission.user_id, admission.business_id)
+    fixed = other_account_answer(question.text, own_ids, deps.language)
+    return PreparedAsk(deps, today, idempotency_key, key, cached, ticket, earlier, fixed)
 
 
 async def _generate(
@@ -154,6 +161,10 @@ async def _generate(
 ) -> AsyncGenerator[str]:
     """Streams the answer's words; a timeout or model error becomes a failed step."""
     with prepared.deps.recorder.step(StepKind.GENERATE) as usage:
+        if prepared.fixed_answer is not None:
+            answer.append(prepared.fixed_answer)
+            yield prepared.fixed_answer
+            return
         try:
             deadline = Deadline(ANSWER_DEADLINE_SECONDS)
             async with AsyncExitStack() as stack:

@@ -23,11 +23,17 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.asset_units import CURRENCY_DIGITS, METAL_OF_KIND, UNITS, is_priced, unit_fits
 from ava.change_problems import ChangeProblemError
 from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
-from ava.fields import HoldingDescription, HoldingName
+from ava.fields import BoundedDay, HoldingDescription, HoldingName
 from ava.gates import Admission, RefusedError
-from ava.holding_drafts import MAX_HOLDINGS, assets_on_or_refuse, count_open, shown_holding_draft
+from ava.holding_drafts import (
+    MAX_HOLDINGS,
+    assets_on_or_refuse,
+    count_open,
+    kept_on_update,
+    shown_holding_draft,
+)
 from ava.holding_fields import AmountMinor, YearlyRate
-from ava.holding_kind_choice import CUSTOM_KIND, check_custom_kind, settle_kind
+from ava.holding_kind_choice import CUSTOM_KIND, check_custom_kind, check_kind_side, settle_kind
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import (
     HoldingKind,
@@ -37,11 +43,14 @@ from ava.metadata.vocabulary import (
     RequestKind,
     StepKind,
 )
+from ava.own_lists import take_turn
 from ava.owner_scope import scope_to
-from ava.owners import owner_home_currency
-from ava.parsing.sensitive import looks_sensitive
+from ava.owners import owner_home_currency, owner_now
+from ava.parsing.identifiers import holding_text_is_sensitive
 from ava.recorded import Gate, recorded_request
 from ava.recording import Recorder
+
+HOLDINGS_TURN = "holdings"  # the take_turn key for adding a person's holdings (AS26)
 
 
 class HoldingDraftChange(BaseModel):
@@ -60,7 +69,7 @@ class HoldingDraftChange(BaseModel):
     holding_id: uuid.UUID | None = None  # which holding an update is for
     purchase_price_minor: AmountMinor | None = None
     purchase_currency: str | None = None
-    purchase_on: date | None = None
+    purchase_on: BoundedDay | None = None
     yearly_rate_bps: YearlyRate | None = None
 
     def as_json(self) -> dict[str, Any]:
@@ -73,7 +82,7 @@ def check_change(change: HoldingDraftChange, merged: dict[str, Any]) -> None:
     `merged` is the draft or holding with the change applied. The rate is read from it, not
     only from the change, so a rate set earlier is refused when the kind later becomes gold."""
     for text in (change.name, change.description):
-        if text is not None and looks_sensitive(text):
+        if text is not None and holding_text_is_sensitive(text):
             raise ChangeProblemError("sensitive_number")
     if change.unit is not None and change.unit not in UNITS:
         raise ChangeProblemError("unknown_unit")
@@ -85,6 +94,11 @@ def check_change(change: HoldingDraftChange, merged: dict[str, Any]) -> None:
     kind = merged.get("kind")
     if rate is not None and kind is not None and is_priced(HoldingKind(kind)):
         raise ChangeProblemError("rate_on_a_priced_holding")  # a fetched price already moves
+    kind_or_side_sent = change.kind is not None or change.side is not None
+    side = merged.get("side")
+    if kind_or_side_sent and kind is not None and side is not None:
+        # Only when one is sent, so a holding saved before this check stays editable.
+        check_kind_side(HoldingKind(kind), HoldingSide(side))
 
 
 async def _locked_draft(
@@ -134,6 +148,9 @@ async def change_holding_draft(
             return None
         earlier: dict[str, Any] = row["changes"] or {}
         sent = change.as_json()
+        if change.holding_id is not None and change.kind is None and change.custom_kind_id is None:
+            # Which holding an update is for: its card starts from that holding's kind.
+            sent = {**await kept_on_update(connection, change.holding_id), **sent}
         changes = settle_kind({**earlier, **sent}, sent)
         home = await owner_home_currency(connection, Admission(None, None, user_id, None))
         changes.update(refit_unit({**row, **changes}, str(home)))
@@ -163,6 +180,8 @@ def _final(row: dict[str, Any]) -> dict[str, Any]:
         raise ChangeProblemError("needs_kind")
     if merged.get("amount_minor") is None:
         raise ChangeProblemError("needs_amount")
+    if merged.get("holding_id") is None:  # an update keeps its holding's side
+        check_kind_side(HoldingKind(merged["kind"]), HoldingSide(merged["side"]))
     return merged
 
 
@@ -187,7 +206,9 @@ def _as_uuid(value: object | None) -> uuid.UUID | None:
 async def insert_holding(
     connection: AsyncConnection, merged: dict[str, Any], now: datetime
 ) -> uuid.UUID:
-    """A new holding, refused past 100 open ones (AS26); its first amount is the caller's."""
+    """A new holding, refused past 100 open ones (AS26); its first amount is the caller's.
+    Adds take turns per person, or a ✅ and the web's Add form at 99 would both count 99."""
+    await take_turn(connection, HOLDINGS_TURN, merged["user_id"])
     if await count_open(connection, merged["user_id"]) >= MAX_HOLDINGS:
         raise RefusedError(RefusalReason.TOO_MANY_HOLDINGS)
     holding_id = uuid.uuid4()
@@ -208,18 +229,27 @@ async def insert_holding(
     return holding_id
 
 
-async def _updated_holding(connection: AsyncConnection, merged: dict[str, Any]) -> uuid.UUID:
+async def _updated_holding(
+    connection: AsyncConnection, merged: dict[str, Any], picked: dict[str, Any]
+) -> uuid.UUID:
+    """The holding's id, refused when it's gone or counted in another unit: a name match
+    doesn't make "aset antam 3jt" grams, and 3,000,000 added as mg would be 3 kg of gold.
+    A kind picked on the card (`picked`, the draft's changes) is saved, as the card shows it."""
     holding_id = uuid.UUID(str(merged["holding_id"]))
-    exists = await connection.scalar(
-        select(holdings.c.holding_id).where(
+    unit = await connection.scalar(
+        select(holdings.c.unit).where(
             holdings.c.holding_id == holding_id,
             holdings.c.user_id == merged["user_id"],
             holdings.c.closed_on.is_(None),
         )
     )
-    if exists is None:
+    if unit is None:
         raise ChangeProblemError("holding_gone")
+    if unit != merged["unit"]:
+        raise ChangeProblemError("unit_not_for_holding")
     fields = {key: value for key, value in _holding_fields(merged).items() if value is not None}
+    if "kind" in picked or CUSTOM_KIND in picked:
+        fields |= {"kind": merged["kind"], "custom_kind_id": _as_uuid(merged.get(CUSTOM_KIND))}
     if fields:
         await connection.execute(
             update(holdings).where(holdings.c.holding_id == holding_id).values(**fields)
@@ -251,12 +281,15 @@ async def _save(
     row = await _locked_draft(connection, request.admission.user_id, request.draft_id)
     if row is None:
         return {"status": "gone"}  # already saved or dropped: a double tap saves once
-    merged = _final(row)
+    # The day of the ✅, not of the message: a holding counts from the day it's added, so a
+    # draft confirmed after midnight (or days later) mustn't back-date it (AS13).
+    today = (await owner_now(connection, request.admission.user_id)).date()
+    merged = {**_final(row), "on_day": today}
     now = datetime.now(UTC)
     with recorder.step(StepKind.STORE):
         is_update = merged.get("holding_id") is not None
         holding_id = await (
-            _updated_holding(connection, merged)
+            _updated_holding(connection, merged, row["changes"] or {})
             if is_update
             else insert_holding(connection, merged, now)
         )

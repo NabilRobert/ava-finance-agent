@@ -59,6 +59,13 @@ def test_numbers_that_may_be_something_else_are_no_date(text: str) -> None:
     assert find_date(text) is None
 
 
+@pytest.mark.parametrize("text", ["kopi 25rb 1/1/0001", "kopi 25rb tgl 1/1/3000"])
+def test_a_year_before_1900_or_after_2100_means_no_day(text: str) -> None:
+    """The draft then takes today, as with no date written: 0001-01-01 broke the highlights."""
+    said = _read(text).said_date
+    assert said is not None and said.on(EIGHTH_OF_DECEMBER) is None
+
+
 def test_a_day_no_month_has_is_left_for_the_person_to_answer() -> None:
     assert isinstance(read_message("kopi 25rb 31 feb"), AmbiguousEntry)
 

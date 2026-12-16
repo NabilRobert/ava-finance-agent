@@ -76,7 +76,8 @@ async def weekday_totals(
             ledger_entries.c.currency,
             func.sum(ledger_entries.c.amount_minor),
         )
-        .where(owned_by(owner), *in_range(days))
+        # An infinite day (0001-01-01, stored before entry days were bounded) has no weekday.
+        .where(owned_by(owner), *in_range(days), func.isfinite(ledger_entries.c.occurred_on))
         .group_by(weekday, ledger_entries.c.direction, ledger_entries.c.currency)
         .order_by(weekday)
     )

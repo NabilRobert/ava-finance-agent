@@ -92,3 +92,16 @@ async def test_a_backwards_range_is_refused_with_what_to_do(databases: Databases
     response = await _highlights(databases, me, date_from="2026-11-30", date_to="2026-11-01")
     assert response.status_code == 422
     assert "swap them" in response.text
+
+
+async def test_a_day_stored_as_minus_infinity_leaves_the_weekdays_working(
+    databases: Databases,
+) -> None:
+    """asyncpg stores 0001-01-01 as -infinity, which has no weekday: one saved before entry
+    days were bounded mustn't break every "all time" view after it."""
+    me = await add_person(databases.app)
+    await _add(databases, me, Made(date.min, 1_000))
+    await _add(databases, me, Made(date(2026, 11, 2), 10_000))  # a Monday
+    response = await _highlights(databases, me, date_from="0001-01-01", date_to="2026-11-30")
+    weekdays = response.json()["weekdays"]
+    assert [(row["weekday"], row["total_minor"]) for row in weekdays] == [(1, 10_000)]

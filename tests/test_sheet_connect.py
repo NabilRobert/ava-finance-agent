@@ -1,7 +1,9 @@
 """Connecting a sheet (design, section 1): each check refuses on its own, in the design's
 order, and a sheet that passes them all is built, sealed and queued, on FakeSheets."""
 
+import asyncio
 import uuid
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
@@ -23,6 +25,26 @@ MASTER_KEY = b"k" * 32
 NOW = datetime(2026, 12, 15, 10, 0, tzinfo=UTC)
 SHEET_ID = "1PersonsOwnSheet_abcdefghijklmnopqrstuvwxyz"
 OTHER_SHEET_ID = "1AnotherEmptySheet_abcdefghijklmnopqrstuvwx"
+BOTH_READ_WAIT_SECONDS = 0.5  # long enough for a second check running alongside to read
+
+
+class BothReadFirst(FakeSheets):
+    """Two checks at once both read the sheet before either copies a tab, as Google's
+    latency allows; a check that had to wait its turn reads alone, after the wait."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.reads = 0
+        self.both_read = asyncio.Event()
+
+    async def read_values(self, sheet_id: str, cell_range: str) -> list[list[object]]:
+        values = await super().read_values(sheet_id, cell_range)
+        self.reads += 1
+        if self.reads == 2:
+            self.both_read.set()
+        with suppress(TimeoutError):
+            await asyncio.wait_for(self.both_read.wait(), BOTH_READ_WAIT_SECONDS)
+        return values
 
 
 def _link(sheet_id: str = SHEET_ID) -> str:
@@ -228,3 +250,15 @@ async def test_a_replaced_sheet_starts_with_a_fresh_queue_row(databases: Databas
     async with databases.owner.begin() as connection:
         row = (await connection.execute(select(sheet_updates))).mappings().one()
     assert (row["tries"], row["last_error"], row["due_at"]) == (0, None, NOW)
+
+
+async def test_a_link_checked_twice_at_once_builds_the_tabs_once(databases: Databases) -> None:
+    sheets = BothReadFirst()
+    services = _services(sheets)
+    user_id, code = await _person_with_code(databases)
+    sheet = sheets.add_sheet(SHEET_ID, a1=code)
+    results = await asyncio.gather(
+        _check(databases, services, user_id), _check(databases, services, user_id)
+    )
+    assert len(sheet.tabs) == 2  # Ringkasan and Aset & Hutang, once
+    assert [result.problem for result in results].count(None) == 1

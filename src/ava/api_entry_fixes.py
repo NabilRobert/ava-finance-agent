@@ -7,7 +7,7 @@ its record are in src/ava/entry_fixes.py.
 """
 
 import uuid
-from datetime import date, time
+from datetime import time
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
@@ -19,6 +19,7 @@ from ava.api_saved_entries import ENTRY_PROBLEM_STATUS
 from ava.api_shared import refused_read, state_of
 from ava.entry_changes import EntryChanges, EntryProblemError
 from ava.entry_fixes import EntryFix, fix_entry
+from ava.fields import BoundedDay
 from ava.gates import RefusedError
 from ava.request_fields import MAX_ENTRY_RUPIAH, CategoryName, EntryName
 
@@ -33,7 +34,7 @@ class EntryFixBody(BaseModel):
     transaction_name: EntryName | None = None
     amount_minor: int | None = Field(default=None, gt=0, le=MAX_ENTRY_RUPIAH)
     category: CategoryName | None = None
-    occurred_on: date | None = None
+    occurred_on: BoundedDay | None = None
     occurred_time: time | None = None
 
 

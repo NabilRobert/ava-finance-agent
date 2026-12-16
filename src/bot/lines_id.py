@@ -69,6 +69,10 @@ ID = Lines(
     already_saved="Catatan itu sudah tersimpan.",
     already_discarded="Draf itu sudah ditolak, jadi tidak ada yang disimpan.",
     answer_failed="Maaf, aku belum bisa menjawab itu sekarang. Coba lagi ya.",
+    answer_cut=(
+        "…dan masih ada lagi yang tidak muat dalam satu pesan. "
+        "Tanyakan periode yang lebih pendek untuk melihat semuanya."
+    ),
     answer_rated="Terima kasih, masukanmu tersimpan.",
     rating_failed="Masukan belum tersimpan. Coba lagi ya.",
     delete_question="Hapus semua yang disimpan Yosan tentangmu?",

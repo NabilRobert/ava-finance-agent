@@ -33,6 +33,7 @@ from ava.content.sheet_tables import (
     sheet_link_codes,
     sheet_updates,
 )
+from ava.fields import NoticeVersion
 from ava.gates import Admission, RefusedError
 from ava.metadata.vocabulary import AgreementChannel, Feature, RefusalReason
 from ava.sheet.connect import CheckLimit, MissingTemplateError, SheetCheck, check_sheet
@@ -53,7 +54,7 @@ CHECK_LIMIT = CheckLimit()  # one per process, so the bot's and the web's checks
 
 class ChoiceBody(BaseModel):
     is_on: bool
-    notice_version: int = Field(gt=0)
+    notice_version: NoticeVersion
     channel: AgreementChannel
 
 

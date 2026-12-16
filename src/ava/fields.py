@@ -6,15 +6,21 @@ like an empty one. Free text (a message, a question) has NULs dropped instead: t
 meant the rest of it.
 """
 
+from datetime import date
 from typing import Annotated
 
 from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints
 
 BIGINT_MAX = 2**63 - 1  # Postgres bigint, the type of every id and amount column
+INTEGER_MAX = 2**31 - 1  # Postgres integer, the type of a notice's version
 MAX_IDEMPOTENCY_KEY_CHARS = 200  # idempotency_keys.idempotency_key is String(200)
 MAX_ENTRY_NAME_CHARS = 200  # also what the bot checks before sending a new name
 MAX_HOLDING_NAME_CHARS = 200  # AS3
 MAX_HOLDING_DESCRIPTION_CHARS = 500  # holdings.description (the A6 design)
+# The days a date sent to Ava may name. Past 2100 a yearly rate's growth outgrows the
+# worth's sums (worth.py: WORKING_DIGITS), and asyncpg stores 0001-01-01 as -infinity.
+FIRST_DAY = date(1900, 1, 1)
+LAST_DAY = date(2100, 12, 31)
 
 
 def _refuse_nul(text: str) -> str:
@@ -47,3 +53,7 @@ Username = Annotated[str, Field(max_length=64), AfterValidator(_refuse_nul)]
 FreeText = Annotated[str, BeforeValidator(_drop_nul)]
 
 TelegramUserId = Annotated[int, Field(gt=0, le=BIGINT_MAX)]
+NoticeVersion = Annotated[int, Field(gt=0, le=INTEGER_MAX)]
+
+# A day an entry, a holding or a worth is for.
+BoundedDay = Annotated[date, Field(ge=FIRST_DAY, le=LAST_DAY)]

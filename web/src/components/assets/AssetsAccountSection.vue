@@ -10,16 +10,17 @@ import { CircleCheck, Gem, PowerOff, Trash2 } from 'lucide-vue-next'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { assetKindList } from '@/lib/assetKindList'
-import { assetsState, chooseAssets, fetchWorth } from '@/lib/assets'
+import { assetsState, chooseAssets, fetchDeletion, fetchWorth } from '@/lib/assets'
 import { useBusyAction } from '@/lib/busyAction'
-import { refreshCustomKinds } from '@/lib/customKinds'
+import { customKinds, refreshCustomKinds } from '@/lib/customKinds'
 import { GRACE_DAYS } from '@/lib/deletion'
-import { DELETE_STEPS, cancelDeletion, deletionState, loadDeletionFacts, scheduleDeletion } from '@/lib/holdingDeletion'
+import { DELETE_STEPS, cancelDeletion, deletionState, scheduleDeletion } from '@/lib/holdingDeletion'
 import type { Currency } from '@/lib/money'
 import { dayWithYear, localIsoDate } from '@/lib/month'
 import { session } from '@/lib/session'
 import PendingDeletionCard from '@/components/account/PendingDeletionCard.vue'
 import CategoryManager from '@/components/categories/CategoryManager.vue'
+import ErrorState from '@/components/ErrorState.vue'
 import StatusToast from '@/components/StatusToast.vue'
 
 // Loaded when first opened, so the page itself loads less.
@@ -68,10 +69,17 @@ async function keep(): Promise<void> {
   })
 }
 
+// The steps need the deletion's facts: when they can't load, the off sheet stays and says so.
+// The net worth is only a figure on a step, so the steps go on without it. A problem left
+// from an earlier try (the deletion's state is shared) isn't this try's.
 async function startDeleting(): Promise<void> {
-  const [worth] = await Promise.all([fetchWorth().catch(() => null), loadDeletionFacts()])
-  net.value = worth?.net ?? null
-  sheet.value = deletionState.facts ? 'delete' : null
+  deletionState.problem = ''
+  await run(async () => {
+    const [worth, facts] = await Promise.all([fetchWorth().catch(() => null), fetchDeletion()])
+    deletionState.facts = facts
+    net.value = worth?.net ?? null
+    sheet.value = 'delete'
+  })
 }
 
 async function confirmDelete(): Promise<void> {
@@ -143,7 +151,15 @@ async function confirmDelete(): Promise<void> {
         </button>
       </template>
     </section>
-    <CategoryManager v-if="showsKinds" :adapter="kindList" />
+    <template v-if="showsKinds">
+      <ErrorState
+        v-if="customKinds.hasFailed"
+        :title="$t('assetKinds.loadError')"
+        :note="$t('assetKinds.loadErrorNote')"
+        @retry="refreshCustomKinds"
+      />
+      <CategoryManager v-else :adapter="kindList" />
+    </template>
     <AssetsOptIn v-if="sheet === 'notice'" @close="sheet = null" @switched="sheet = null" />
     <AssetsOffSheet
       v-if="sheet === 'off'"

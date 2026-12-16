@@ -18,9 +18,9 @@ filters by the person. How a holding takes a kind is in src/ava/holding_kind_cho
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Final
+from typing import Any, Final, Literal
 
-from sqlalchemy import RowMapping, delete, func, select, text, update
+from sqlalchemy import RowMapping, delete, func, literal, select, text, true, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.category_names import tidy_name
@@ -28,9 +28,10 @@ from ava.change_problems import ChangeProblemError
 from ava.content.asset_tables import MAX_KIND_NAME_CHARS, custom_holding_kinds, holdings
 from ava.holding_kind_names import TAKEN_KIND_NAMES, unpriced_kinds_for
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
-from ava.own_lists import COLOURS, check_look, check_name
+from ava.own_lists import COLOURS, check_look, check_name, take_turn
 
 MAX_CUSTOM_KINDS: Final = 20  # per person (D61)
+LIST_NAME: Final = "custom_holding_kinds"  # whose turn it is (own_lists.take_turn)
 DEFAULT_KIND_ICON: Final = "tag"
 # Lucide icon names the web can draw for a custom kind, chosen for things people own or owe.
 KIND_ICONS: Final = (
@@ -38,6 +39,10 @@ KIND_ICONS: Final = (
     "wallet", "chart-pie", "gem", "car", "house", "credit-card", "hand-coins",
     "graduation-cap", "heart",
 )  # fmt: skip
+
+
+# How owned_kind locks the kind: FOR UPDATE, FOR KEY SHARE, or not at all.
+type KindLock = Literal["update", "link"] | None
 
 
 class NoSuchKindError(Exception):
@@ -115,12 +120,21 @@ async def count_holdings_of(
     return counted or 0
 
 
-async def _check_name(connection: AsyncConnection, user_id: uuid.UUID, name: str) -> None:
+async def _check_name(
+    connection: AsyncConnection, user_id: uuid.UUID, name: str, renaming: uuid.UUID | None = None
+) -> None:
+    """`renaming`: the kind being renamed, which never takes its own name."""
     check_name(name, MAX_KIND_NAME_CHARS, TAKEN_KIND_NAMES)
+    # Postgres lowers both sides, as the unique index on lower(name) does: Python lowers
+    # some letters ("İ") differently, and a miss here hits the index as an error.
     taken = await connection.scalar(
         select(func.count())
         .select_from(custom_holding_kinds)
-        .where(_theirs(user_id), func.lower(custom_holding_kinds.c.name) == name.lower())
+        .where(
+            _theirs(user_id),
+            func.lower(custom_holding_kinds.c.name) == func.lower(literal(name)),
+            custom_holding_kinds.c.kind_id != renaming if renaming else true(),
+        )
     )
     if taken:
         raise ChangeProblemError("name_taken")
@@ -128,6 +142,7 @@ async def _check_name(connection: AsyncConnection, user_id: uuid.UUID, name: str
 
 async def add_kind(connection: AsyncConnection, user_id: uuid.UUID, new: NewKind) -> RowMapping:
     name = tidy_name(new.name)
+    await take_turn(connection, LIST_NAME, user_id)
     await _check_name(connection, user_id, name)
     count = (
         await connection.scalar(
@@ -158,13 +173,19 @@ async def add_kind(connection: AsyncConnection, user_id: uuid.UUID, new: NewKind
 
 
 async def owned_kind(
-    connection: AsyncConnection, user_id: uuid.UUID, kind_id: uuid.UUID, lock: bool = False
+    connection: AsyncConnection, user_id: uuid.UUID, kind_id: uuid.UUID, lock: KindLock = None
 ) -> RowMapping:
-    """The person's kind; NoSuchKindError for an unknown one or another person's."""
+    """The person's kind; NoSuchKindError for an unknown one or another person's.
+
+    `lock`: "update" to change or delete it; "link" to link a holding or draft to it, so a
+    deletion under way finishes first (then it is unknown) or waits for the link's commit
+    (then it moves the link too). A plain read would link to a kind about to go."""
     query = select(custom_holding_kinds).where(
         _theirs(user_id), custom_holding_kinds.c.kind_id == kind_id
     )
-    row = (await connection.execute(query.with_for_update() if lock else query)).mappings().first()
+    if lock is not None:
+        query = query.with_for_update(read=lock == "link", key_share=lock == "link")
+    row = (await connection.execute(query)).mappings().first()
     if row is None:
         raise NoSuchKindError
     return row
@@ -174,10 +195,11 @@ async def change_kind(
     connection: AsyncConnection, user_id: uuid.UUID, kind_id: uuid.UUID, changes: KindChanges
 ) -> RowMapping:
     """A new name, colour or icon. Holdings link by id, so a rename moves nothing."""
-    row = await owned_kind(connection, user_id, kind_id, lock=True)
+    await take_turn(connection, LIST_NAME, user_id)
+    row = await owned_kind(connection, user_id, kind_id, lock="update")
     name = tidy_name(row["name"] if changes.name is None else changes.name)
     if name.lower() != row["name"].lower():
-        await _check_name(connection, user_id, name)
+        await _check_name(connection, user_id, name, renaming=kind_id)
     colour, icon = changes.colour or row["colour"], changes.icon or row["icon"]
     check_look(colour, icon, KIND_ICONS)
     changed = await connection.execute(
@@ -213,20 +235,33 @@ FORGET_IN_DRAFTS = text(
     "UPDATE holding_drafts SET changes = changes - 'custom_kind_id' "
     "WHERE user_id = :user_id AND changes ->> 'custom_kind_id' = :kind_id"
 )
+# ✅ locks its draft, then its new holding's link needs the kind: locking those drafts
+# before the kind takes the same order, so a deletion waits for a save instead of
+# deadlocking with it.
+LOCK_DRAFTS_NAMING_IT = text(
+    "SELECT draft_id FROM holding_drafts "
+    "WHERE user_id = :user_id AND changes ->> 'custom_kind_id' = :kind_id FOR UPDATE"
+)
 
 
 async def delete_kind(
     connection: AsyncConnection, user_id: uuid.UUID, kind_id: uuid.UUID, move_to: str
 ) -> int:
-    """Deletes it after moving its holdings to `move_to`; returns how many moved."""
-    row = await owned_kind(connection, user_id, kind_id, lock=True)
+    """Deletes it after moving its holdings to `move_to`; returns how many moved.
+
+    Deletions take turns too: two deleting kinds into each other at once would each lock
+    its own kind, then wait on the other's to move holdings into it."""
+    await take_turn(connection, LIST_NAME, user_id)
+    naming_it = {"user_id": user_id, "kind_id": str(kind_id)}
+    await connection.execute(LOCK_DRAFTS_NAMING_IT, naming_it)
+    row = await owned_kind(connection, user_id, kind_id, lock="update")
     values = await _move_values(connection, user_id, row, move_to)
     moved = await connection.execute(
         update(holdings)
         .where(holdings.c.user_id == user_id, holdings.c.custom_kind_id == kind_id)
         .values(**values)
     )
-    await connection.execute(FORGET_IN_DRAFTS, {"user_id": user_id, "kind_id": str(kind_id)})
+    await connection.execute(FORGET_IN_DRAFTS, naming_it)
     await connection.execute(
         delete(custom_holding_kinds).where(custom_holding_kinds.c.kind_id == kind_id)
     )

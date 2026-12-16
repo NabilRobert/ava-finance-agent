@@ -102,6 +102,18 @@ class Ambiguous:
 
 
 @dataclass(frozen=True)
+class AmountCaps:
+    """The most each currency may read as: an entry's limits (L2) unless the caller stores
+    more, as the holding reader does for a house worth miliar."""
+
+    rupiah: int = MAX_ENTRY_RUPIAH
+    yen: int = MAX_ENTRY_YEN
+
+
+ENTRY_CAPS: Final = AmountCaps()
+
+
+@dataclass(frozen=True)
 class FoundAmount:
     """One amount inside a cleaned text, with where it sits."""
 
@@ -147,7 +159,8 @@ _AMOUNT_PATTERN = re.compile(
             )?
         )?
         (?:[.,]-)?                      # the ",-" of a price tag
-        (?:[ ]?(?:(?P<rupiah_suffix>rupiah|perak)|(?P<yen_suffix>{_YEN_MARK})))?
+        # "rp" or "idr" before another number is that number's mark: "beli 2 rp 15.000"
+        (?:[ ]?(?:(?P<rupiah_suffix>rupiah|perak|(?:idr|rp)(?!\.?[ ]?[0-9]))|(?P<yen_suffix>{_YEN_MARK})))?
     )
     (?![a-z0-9])                        # not the head of a word
     """,
@@ -224,20 +237,20 @@ def _read_lower_part(match: re.Match[str], multiplier: int, base: Decimal) -> De
     return lower_value
 
 
-def _read_yen(match: re.Match[str]) -> int | Ambiguous:
+def _read_yen(match: re.Match[str], cap: int) -> int | Ambiguous:
     """Reads ¥1.200 or 1200 yen: digits only, with no minimum, since the mark says yen."""
     if match["unit"] or match["rupiah_mark"] or match["rupiah_suffix"]:
         return Ambiguous(AmbiguityReason.UNCLEAR_CURRENCY)
     readings = number_readings(match["number"], has_unit=False)
     if len(readings) != 1:
-        return _ambiguous(AmbiguityReason.UNCLEAR_SEPARATORS, *readings, cap=MAX_ENTRY_YEN)
-    return _checked_amount(readings[0], is_bare=False, cap=MAX_ENTRY_YEN)
+        return _ambiguous(AmbiguityReason.UNCLEAR_SEPARATORS, *readings, cap=cap)
+    return _checked_amount(readings[0], is_bare=False, cap=cap)
 
 
-def _read_digits(match: re.Match[str], is_bare: bool) -> int | Ambiguous:
+def _read_digits(match: re.Match[str], is_bare: bool, caps: AmountCaps) -> int | Ambiguous:
     """Reads a written number with its unit, once the sign and size checks have passed."""
     if match["yen_mark"] or match["yen_suffix"]:
-        return _read_yen(match)
+        return _read_yen(match, caps.yen)
     unit = match["unit"]
     multiplier = UNIT_MULTIPLIERS.get(unit, 1)
     readings = number_readings(match["number"], has_unit=unit is not None)
@@ -246,31 +259,36 @@ def _read_digits(match: re.Match[str], is_bare: bool) -> int | Ambiguous:
     if unit == MILLION_OR_BILLION_UNIT:
         million, billion = UNIT_MULTIPLIERS["jt"], UNIT_MULTIPLIERS["miliar"]
         return _ambiguous(
-            AmbiguityReason.UNCLEAR_UNIT, readings[0] * million, readings[0] * billion
+            AmbiguityReason.UNCLEAR_UNIT,
+            readings[0] * million,
+            readings[0] * billion,
+            cap=caps.rupiah,
         )
     if len(readings) > 1:
         return _ambiguous(
-            AmbiguityReason.UNCLEAR_SEPARATORS, *(reading * multiplier for reading in readings)
+            AmbiguityReason.UNCLEAR_SEPARATORS,
+            *(reading * multiplier for reading in readings),
+            cap=caps.rupiah,
         )
     base = readings[0] * multiplier
     lower_part = _read_lower_part(match, multiplier, base)
     if isinstance(lower_part, Ambiguous):
         return lower_part
-    return _checked_amount(base + lower_part, is_bare)
+    return _checked_amount(base + lower_part, is_bare, caps.rupiah)
 
 
-def _read_words(words: str) -> int | Ambiguous:
+def _read_words(words: str, cap: int) -> int | Ambiguous:
     readings = spelled_number_readings(words)
     if len(readings) == 1:
-        return _checked_amount(readings[0], is_bare=False)
-    return _ambiguous(AmbiguityReason.SPELLED_NUMBER, *readings)
+        return _checked_amount(readings[0], is_bare=False, cap=cap)
+    return _ambiguous(AmbiguityReason.SPELLED_NUMBER, *readings, cap=cap)
 
 
-def _read_match(match: re.Match[str], is_bare: bool) -> int | Ambiguous:
+def _read_match(match: re.Match[str], is_bare: bool, caps: AmountCaps) -> int | Ambiguous:
     if match["outer_sign"] or match["inner_sign"]:
         return Ambiguous(AmbiguityReason.SIGNED_AMOUNT)  # L2: the direction is never a sign.
     if match["words"] is not None:
-        return _read_words(match["words"])
+        return _read_words(match["words"], caps.rupiah)
     spelled = match["spelled"]
     if spelled in AMBIGUOUS_SPELLED_AMOUNTS:
         return Ambiguous(AmbiguityReason.UNCLEAR_SLANG, AMBIGUOUS_SPELLED_AMOUNTS[spelled])
@@ -278,11 +296,12 @@ def _read_match(match: re.Match[str], is_bare: bool) -> int | Ambiguous:
         return SPELLED_AMOUNTS[spelled]
     if len(match["number"]) > MAX_NUMBER_CHARS:
         return Ambiguous(AmbiguityReason.OVER_LIMIT)
-    return _read_digits(match, is_bare)
+    return _read_digits(match, is_bare, caps)
 
 
 def _currency_of(match: re.Match[str]) -> Currency | None:
-    """The currency an amount's own marks name: Rp, rupiah, ¥, yen. Shorthand is not a mark."""
+    """The currency an amount's own marks, before or after it, name: Rp, IDR, rupiah, ¥, yen.
+    Shorthand is not a mark."""
     if match["yen_mark"] or match["yen_suffix"]:
         return Currency.JPY
     if match["rupiah_mark"] or match["rupiah_suffix"] or match["words_suffix"]:
@@ -290,7 +309,7 @@ def _currency_of(match: re.Match[str]) -> Currency | None:
     return None
 
 
-def find_amounts(cleaned: str) -> list[FoundAmount]:
+def find_amounts(cleaned: str, caps: AmountCaps = ENTRY_CAPS) -> list[FoundAmount]:
     """Finds every amount in a text that clean_text has already been through."""
     amounts: list[FoundAmount] = []
     for match in _AMOUNT_PATTERN.finditer(cleaned):
@@ -301,7 +320,7 @@ def find_amounts(cleaned: str) -> list[FoundAmount]:
         # with a person whose home is yen, because the mark wasn't written.
         is_currency_implied = marked_currency is None and has_shorthand
         currency = Currency.IDR if is_currency_implied else marked_currency
-        value = _read_match(match, is_bare)
+        value = _read_match(match, is_bare, caps)
         amounts.append(
             FoundAmount(value, match.start(), match.end(), is_bare, currency, is_currency_implied)
         )

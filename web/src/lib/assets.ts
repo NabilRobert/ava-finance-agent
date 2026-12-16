@@ -4,7 +4,7 @@
 // (lib/holdingUnits.ts); values (value, owned, owed, net) are whole home-currency units,
 // worked out by Yosan when read (D54) and never added up here.
 import { reactive } from 'vue'
-import { deleteJson, getJson, patchJson, postJson } from './api'
+import { ApiError, deleteJson, getJson, patchJson, postJson } from './api'
 import type { CustomKind } from './customKinds'
 import type { HoldingKind, HoldingSide } from './holdingKinds'
 import type { Currency } from './money'
@@ -154,6 +154,12 @@ export const undoDeletion = () => deleteJson<{ cancelled: boolean }>(`${BASE}/de
 
 // Yosan's answer to any holding call while assets are off (HTTP 403).
 export const ASSETS_OFF = 'assets_off'
+const NOT_FOUND = 404 // a holding that isn't this person's, or no longer is
+
+// A holding gone elsewhere: deleted, or assets switched off, so asking again won't bring it back.
+export function isHoldingGone(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === NOT_FOUND || error.reason === ASSETS_OFF)
+}
 
 // Whether assets are on, for every page that shows or offers them. Null until loaded (or when
 // it couldn't be), which the navigation treats as off.

@@ -7,8 +7,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { i18n } from '@/i18n'
 import * as api from '@/lib/api'
 import { assetKindList } from '@/lib/assetKindList'
+import { assetsState } from '@/lib/assets'
 import { customKinds, type CustomKind } from '@/lib/customKinds'
 import { problemOf } from '@/lib/holdingForm'
+import AssetsAccountSection from '@/components/assets/AssetsAccountSection.vue'
 import CategoryManager from '@/components/categories/CategoryManager.vue'
 import QuickAddCategory from '@/components/categories/QuickAddCategory.vue'
 
@@ -57,6 +59,7 @@ function manager(list: CustomKind[] = [SAHAM, KRIPTO, PAYLATER]) {
 
 afterEach(() => {
   customKinds.list = []
+  customKinds.hasFailed = false
   vi.restoreAllMocks()
 })
 
@@ -114,6 +117,34 @@ describe('your asset kinds on Account', () => {
   })
 })
 
+describe('a kind deleted elsewhere', () => {
+  it('says it is gone, in words, and drops it from the list', async () => {
+    const shown = manager()
+    const reloaded = { fixed: FIXED, custom: [KRIPTO, PAYLATER], colours: ['gold'], icons: ['tag'], max_custom: 20 }
+    vi.spyOn(api, 'getJson').mockResolvedValue(reloaded)
+    vi.spyOn(api, 'deleteJson').mockRejectedValue(new api.ApiError(404, "no such asset kind of this person's"))
+    await shown.findAll('[data-test=delete-category]')[0]!.trigger('click')
+    await shown.get('[data-test=delete-category-form]').trigger('submit')
+    await flushPromises()
+    expect(shown.get('[role=alert]').text()).toBe('That kind was already deleted, maybe on another device.')
+    expect(shown.text()).not.toContain('Saham')
+  })
+})
+
+describe('your asset kinds when they can’t load', () => {
+  it('says so with a retry, instead of a list of none with no way to add', async () => {
+    vi.spyOn(api, 'getJson').mockRejectedValue(new TypeError('Failed to fetch'))
+    customKinds.maxCustom = 0 // never loaded, as on a first visit
+    const on = { is_on: true, notice_version: 1, chosen_at: '2026-12-14T03:00:00Z', channel: 'web' }
+    assetsState.choice = on as typeof assetsState.choice
+    const section = mount(AssetsAccountSection, { global: { stubs: { teleport: true, RouterLink: true } } })
+    await flushPromises()
+    assetsState.choice = null
+    expect(section.text()).not.toContain('0 of 0')
+    expect(section.text()).toContain('Try again')
+  })
+})
+
 describe('making a kind from a picker', () => {
   it('makes it for the holding’s side and hands back its id', async () => {
     kindsAre([SAHAM])
@@ -125,6 +156,19 @@ describe('making a kind from a picker', () => {
     await picker.get('[data-test=quick-category-add]').trigger('click')
     await flushPromises()
     expect(post.mock.calls[0]![1]).toEqual({ name: 'paylater', side: 'owed', colour: 'blue', icon: 'tag' })
+    expect(picker.emitted('added')).toEqual([['k3']])
+  })
+
+  // The kind is made; a list that can't reload must not undo that (a retry gets name_taken).
+  it('hands back the new kind even when the list can’t reload after', async () => {
+    kindsAre([SAHAM])
+    vi.spyOn(api, 'getJson').mockRejectedValue(new TypeError('Failed to fetch'))
+    vi.spyOn(api, 'postJson').mockResolvedValue({ kind: PAYLATER })
+    const picker = mount(QuickAddCategory, { props: { direction: 'owed', adapter: assetKindList(t) } })
+    await picker.get('[data-test=quick-category-open]').trigger('click')
+    await picker.get('[data-test=quick-category] input').setValue('paylater')
+    await picker.get('[data-test=quick-category-add]').trigger('click')
+    await flushPromises()
     expect(picker.emitted('added')).toEqual([['k3']])
   })
 

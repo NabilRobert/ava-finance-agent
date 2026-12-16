@@ -6,7 +6,8 @@ the worth values it like any typed holding. These rules keep the pair in step wh
 kind is set:
 - a custom kind sent makes the kind `other`; a fixed kind sent without one clears it;
 - the custom kind must be the person's, of the holding's side, and the holding counted in
-  a listed currency (a custom kind is valued by hand, never by a fetched price).
+  a listed currency (a custom kind is valued by hand, never by a fetched price);
+- a fixed kind set must be of the holding's side too (`check_kind_side`).
 """
 
 import uuid
@@ -19,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.asset_units import CURRENCY_DIGITS
 from ava.change_problems import ChangeProblemError
 from ava.custom_holding_kinds import NoSuchKindError, owned_kind
+from ava.holding_kind_names import fixed_kinds_for
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 
 CUSTOM_KIND = "custom_kind_id"
@@ -33,13 +35,21 @@ def settle_kind(values: dict[str, Any], sent: Collection[str]) -> dict[str, Any]
     return values
 
 
+def check_kind_side(kind: HoldingKind, side: HoldingSide) -> None:
+    """A fixed kind of the holding's side (`fixed_kinds_for`): a loan is owed, the rest
+    owned. An owned loan would add to what the person owns, as the worth counts by side."""
+    if kind not in fixed_kinds_for(side):
+        raise ChangeProblemError("kind_not_for_side")
+
+
 async def check_custom_kind(
     connection: AsyncConnection, user_id: uuid.UUID, kind_id: object, side: object, unit: str
 ) -> RowMapping:
     """The person's kind of this side, for a holding in a listed currency; refused otherwise
-    (`unknown_kind`, `kind_not_for_side`, `unit_not_for_kind`)."""
+    (`unknown_kind`, `kind_not_for_side`, `unit_not_for_kind`). Locked against deletion
+    until the caller commits the link (custom_holding_kinds.owned_kind)."""
     try:
-        row = await owned_kind(connection, user_id, uuid.UUID(str(kind_id)))
+        row = await owned_kind(connection, user_id, uuid.UUID(str(kind_id)), lock="link")
     except (ValueError, NoSuchKindError):
         raise ChangeProblemError("unknown_kind") from None
     if HoldingSide(row["side"]) != HoldingSide(str(side)):

@@ -1,19 +1,32 @@
-"""The Google Sheets client (src/ava/sheet/google.py): Google's statuses as error kinds, and
-one access token reused until it ends. No call leaves the test: httpx's MockTransport
-answers, and the key is an RSA key made here."""
+"""The Google Sheets client (src/ava/sheet/google.py): Google's statuses as error kinds, one
+access token reused until it ends, and Yosan's own credentials refused without pausing
+anyone's sheet. No call leaves the test: httpx's MockTransport answers, and the key is an
+RSA key made here."""
 
 import json
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
+from sqlalchemy import select
 
-from ava.sheet.google import GoogleSheets, SheetsErrorKind, error_for
+from ava.content.sheet_tables import sheet_connections, sheet_updates
+from ava.sheet.google import GoogleSheets, SheetsError, SheetsErrorKind, error_for
+from ava.sheet.services import SheetServices
+from ava.sheet.update import Outcome, update_sheet
+from tests.conftest import Databases
+from tests.sheet_fakes import FakeSheets
+from tests.sheet_people import MASTER_KEY, connect_person, note_render
+
+type Answer = Callable[[httpx.Request], httpx.Response]
 
 GRANT_ADDRESS = "https://oauth2.googleapis.com/token"
 GRANTED = "test-access"
+NOW = datetime(2026, 12, 15, 3, tzinfo=UTC)
 
 
 @pytest.mark.parametrize(
@@ -85,3 +98,49 @@ async def test_a_tab_named_with_a_hash_or_question_mark_is_read_whole(tmp_path: 
     sheets = GoogleSheets(_key_file(tmp_path), http)
     values = await sheets.read_values("a-sheet", "'Q1 #2?'")
     assert (values, asked[0].url.path) == ([["7KQ4MX"]], "/v4/spreadsheets/a-sheet/values/'Q1 #2?'")
+
+
+def _google(tmp_path: Path, answer: Answer) -> GoogleSheets:
+    return GoogleSheets(
+        _key_file(tmp_path), httpx.AsyncClient(transport=httpx.MockTransport(answer))
+    )
+
+
+async def _update_through(databases: Databases, google: GoogleSheets) -> Outcome:
+    person = await connect_person(databases.owner, FakeSheets())
+    services = SheetServices(google, {}, MASTER_KEY)
+    outcome = await update_sheet(databases.app, services, person.user_id, NOW, note_render)
+    async with databases.owner.connect() as connection:
+        status = await connection.scalar(select(sheet_connections.c.status))
+        queued = await connection.scalar(select(sheet_updates.c.last_error))
+    assert (status, queued) == ("connected", "unavailable")  # put off, not paused
+    return outcome
+
+
+async def test_a_refused_token_grant_puts_the_sheet_off_and_says_why(
+    databases: Databases, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    def answer(request: httpx.Request) -> httpx.Response:
+        assert str(request.url) == GRANT_ADDRESS  # nothing reaches the person's sheet
+        return httpx.Response(400, json={"error": "invalid_grant"})
+
+    assert await _update_through(databases, _google(tmp_path, answer)) == Outcome.RETRY
+    assert "service account key" in caplog.text
+
+
+async def test_a_refused_access_token_puts_the_sheet_off_and_is_fetched_again(
+    databases: Databases, tmp_path: Path
+) -> None:
+    grants: list[httpx.Request] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        if str(request.url) == GRANT_ADDRESS:
+            grants.append(request)
+            return httpx.Response(200, json={"access_token": GRANTED, "expires_in": 3600})
+        return httpx.Response(401, json={"error": {"status": "UNAUTHENTICATED"}})
+
+    google = _google(tmp_path, answer)
+    assert await _update_through(databases, google) == Outcome.RETRY
+    with pytest.raises(SheetsError):
+        await google.read_spreadsheet("next-sheet")
+    assert len(grants) == 2

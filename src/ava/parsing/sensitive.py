@@ -47,8 +47,12 @@ _ACCOUNT_WORD: Final = re.compile(r"\b(?:rekening|rek|norek|kartu|ktp|nik|cvv|pi
 # "tf ke rek bca 123.456.789". Checked before amounts go, and only from 8 digits. Not
 # "kartu": a card number is caught by its length, and "bayar kartu kredit 12.500.000"
 # is a bill.
-_GROUPED_NUMBER_AFTER_ACCOUNT_WORD: Final = re.compile(
-    r"\b(?:rekening|rek|norek)\b(?:[^0-9a-z]+[a-z]{2,8})?[^0-9a-z]{0,3}([0-9][0-9.,]*)"
+_AFTER_ACCOUNT_WORD: Final = r"\b(?:rekening|rek|norek)\b(?:[^0-9a-z]+[a-z]{2,8})?[^0-9a-z]{0,3}"
+_GROUPED_NUMBER_AFTER_ACCOUNT_WORD: Final = re.compile(rf"{_AFTER_ACCOUNT_WORD}([0-9][0-9.,]*)")
+# Spaces alone split one there too, in groups of any size: "rek bca 1234 5678 90". The last
+# group has no unit glued on, so "rek 12345 500rb" stays a short number and a price.
+_SPACED_NUMBER_AFTER_ACCOUNT_WORD: Final = re.compile(
+    rf"{_AFTER_ACCOUNT_WORD}([0-9]+(?:[ ][0-9]+)+)(?![0-9]*[a-z])"
 )
 # A PIN, CVV or one-time code is short, so a number of 3 or more digits counts after the
 # word, "pinnya" too, even with up to three words between ("pin atm bca saya 0123").
@@ -72,9 +76,10 @@ def _digit_view(text: str) -> str:
 
 
 def _has_grouped_account_number(view: str) -> bool:
-    for match in _GROUPED_NUMBER_AFTER_ACCOUNT_WORD.finditer(view):
-        if len(re.sub("[^0-9]", "", match.group(1))) >= MIN_ACCOUNT_DIGITS:
-            return True
+    for pattern in (_GROUPED_NUMBER_AFTER_ACCOUNT_WORD, _SPACED_NUMBER_AFTER_ACCOUNT_WORD):
+        for match in pattern.finditer(view):
+            if len(re.sub("[^0-9]", "", match.group(1))) >= MIN_ACCOUNT_DIGITS:
+                return True
     return False
 
 

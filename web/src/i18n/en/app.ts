@@ -58,6 +58,7 @@ const app: typeof appId = {
     unreachable: "Yosan can't be reached right now.",
     refused: 'Yosan refused: {reason}',
     slowDown: 'That’s a lot at once. Give it a few minutes and try again.',
+    assetsOff: "Assets aren't on yet. Switch them on in Account first.",
     refusedLabel: 'Yosan refused:',
     signOut: 'Sign out',
     privacy: 'Yosan only reads your entries. Photos and PDFs are kept as receipts and never sent to an AI model.',

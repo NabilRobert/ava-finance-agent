@@ -19,6 +19,7 @@ class KindLines:
     made: str  # {name}
     picked_existing: str  # {name}: the person already has it, so the draft takes it
     is_fixed: str  # the name is a fixed kind's: pick that one from the buttons
+    taken_other_side: str  # the person has a kind of this name for the other side
     too_many: str
     bad_name: str
     not_fitting: str  # the kind is of the other side, or was deleted meanwhile
@@ -31,6 +32,10 @@ EN = KindLines(
     made="✅ New kind {name}. Here's the holding in it:",
     picked_existing="You already have {name}, so the holding goes there:",
     is_fixed="That's one of Yosan's own kinds: tap 🏷️ and pick it.",
+    taken_other_side=(
+        "You already have a kind with that name for the other side (owned or owed). "
+        "Send another name."
+    ),
     too_many="You have the most kinds there can be. Change them on the web's Account page.",
     bad_name="Send the name as text, up to 40 characters, with no card or account number.",
     not_fitting="That kind doesn't fit this holding: it's for the other side, or it was deleted.",
@@ -43,6 +48,10 @@ ID = KindLines(
     made="✅ Jenis baru {name}. Ini asetnya di sana:",
     picked_existing="Jenis {name} sudah ada, jadi asetnya masuk ke sana:",
     is_fixed="Itu jenis bawaan Yosan: ketuk 🏷️ dan pilih jenisnya.",
+    taken_other_side=(
+        "Kamu sudah punya jenis dengan nama itu untuk sisi lain (dimiliki atau utang). "
+        "Kirim nama lain."
+    ),
     too_many="Jenis asetmu sudah mencapai batas. Ubah di halaman Akun di web.",
     bad_name=(
         "Kirim namanya sebagai teks, paling banyak 40 karakter, tanpa nomor kartu atau rekening."
@@ -57,6 +66,7 @@ JA = KindLines(
     made="✅ 新しい種類「{name}」です。資産はこちら：",
     picked_existing="「{name}」はすでにあるので、資産をそこに入れます：",
     is_fixed="それは Yosan の標準の種類です。🏷️ をタップして選んでください。",
+    taken_other_side="その名前の種類は反対側（資産か負債）にすでにあります。別の名前を送ってください。",
     too_many="種類は上限まで作成済みです。Web のアカウントページで変更できます。",
     bad_name="名前を40文字までのテキストで送ってください（カード番号や口座番号は不可）。",
     not_fitting="その種類はこの資産に合いません。反対側の種類か、削除された種類です。",

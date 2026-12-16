@@ -13,10 +13,15 @@ reaches Ava with the `telegram` channel, so Ava remembers the thread and keeps e
 exchange, and `/new` starts her memory afresh.
 """
 
+import math
+import re
+
 from aiogram import Bot, F, Router
 from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
+from aiogram.fsm.context import FSMContext
 from aiogram.types import LinkPreviewOptions, Message
 
+from ava.businesses import INVITE_TOKEN_BYTES
 from bot import layout, replies
 from bot.agreement import AgreementPrompt, show_agreement
 from bot.answers import CHANNEL, stream_answer
@@ -25,14 +30,23 @@ from bot.assets import offer_holding
 from bot.cell import sendable
 from bot.daily_summary import on_summary
 from bot.people import BotContext, approved_user, ask_to_join, known_user
+from bot.typed_waits import end_typed_wait
 
 INVITE_PREFIX = "join_"  # an invite link is t.me/<bot>?start=join_<token> (D23)
+# A token as Yosan makes them (secrets.token_urlsafe): at most 32 URL-safe characters. Any
+# other code is refused before it rides on the agreement's button, whose data Telegram caps
+# at 64 bytes and aiogram splits on ":".
+MAX_INVITE_CHARS = math.ceil(INVITE_TOKEN_BYTES * 4 / 3)
+INVITE_TOKEN = re.compile(rf"[A-Za-z0-9_-]{{1,{MAX_INVITE_CHARS}}}")
 
 
 async def _join(message: Message, bot: Bot, context: BotContext, token: str) -> None:
     """Someone opened an invite link: they accept the agreement first if they owe it (D35)."""
     who = message.from_user
     assert who is not None  # checked by on_start
+    if INVITE_TOKEN.fullmatch(token) is None:
+        await message.answer(replies.lines_for(who).invite_invalid)
+        return
     person = await context.client.person(who.id, who.full_name, who.username)
     if person.needs_agreement:
         prompt = AgreementPrompt(token, is_renewal=person.user_id is not None)
@@ -88,12 +102,15 @@ async def on_text(message: Message, context: BotContext, user_id: str) -> None:
     await entry_from_text(message, context, user_id, message.text)
 
 
-async def on_photo(message: Message, context: BotContext, user_id: str) -> None:
+async def on_photo(message: Message, context: BotContext, user_id: str, state: FSMContext) -> None:
     if not message.photo:
         return
     if not message.caption:
         await message.answer(replies.lines_for(message.from_user).photo_needs_caption)
         return
+    # A new entry: the person moved on from a draft's wait, so the next message isn't its
+    # answer (a tap ends a wait the same way, bot/typed_waits.py).
+    await end_typed_wait(state)
     draft = await context.client.draft(user_id, message.caption, CHANNEL)
     if await _reply_to_draft(message, draft):
         context.photos[str(draft["draft_id"])] = message.photo[-1].file_id  # the largest size

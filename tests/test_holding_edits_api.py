@@ -64,6 +64,23 @@ async def test_a_repeated_idempotency_key_adds_the_holding_once(databases: Datab
     assert kept == 1
 
 
+async def test_a_key_reused_for_another_holding_adds_that_holding_too(
+    databases: Databases,
+) -> None:
+    # A repeat is the same request sent again; a reused key on a different one isn't, and
+    # answering it with the first holding would drop the second without a word.
+    key = headers(idempotency_key=str(uuid.uuid4()))
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        path = f"/v1/people/{user_id}/holdings"
+        gold = await client.post(path, json=GOLD, headers=key)
+        land = await client.post(path, json=LAND, headers=key)
+    async with databases.owner.connect() as connection:
+        kept = await connection.scalar(select(func.count()).select_from(holdings))
+    assert gold.json()["holding_id"] != land.json()["holding_id"]
+    assert kept == 2
+
+
 async def test_a_new_amount_adds_a_dated_row_and_keeps_the_old_one(databases: Databases) -> None:
     async with ava_client(databases.app) as client:
         user_id = await person_with_assets(databases, client)

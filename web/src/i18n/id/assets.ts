@@ -142,6 +142,7 @@ export default {
       loading: 'Memuat riwayat…',
       error: 'Riwayat belum bisa dimuat.',
       errorNote: 'Yosan sedang tidak bisa dihubungi. Asetmu aman; coba lagi sebentar lagi.',
+      gone: 'Aset ini sudah tidak ada: sudah dihapus, atau fitur aset dimatikan.',
       kindIs: 'Jenis: {kind}',
     },
     amounts: {

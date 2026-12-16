@@ -103,6 +103,15 @@ async def test_switching_on_under_an_older_notice_is_refused(databases: Database
     assert (answer.status_code, await _count(databases, feature_choices)) == (409, 1)
 
 
+async def test_a_notice_version_past_postgres_integer_is_refused(databases: Databases) -> None:
+    user_id = await add_person(databases.app)
+    too_big = {**SHEET_OFF, "notice_version": 2**31}
+    async with sheet_client(databases.app, FakeSheets()) as client:
+        await client.post(f"/v1/people/{user_id}/assets", json=SWITCH_ON, headers=CALLER)
+        answer = await client.post(_path(user_id, "/choice"), json=too_big, headers=CALLER)
+    assert answer.status_code == 422
+
+
 async def test_a_code_is_refused_until_the_sheet_is_switched_on(databases: Databases) -> None:
     user_id = await add_person(databases.app)
     async with sheet_client(databases.app, FakeSheets()) as client:

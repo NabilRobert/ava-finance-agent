@@ -143,6 +143,7 @@ export default {
       loading: 'Loading the history…',
       error: 'The history couldn’t load.',
       errorNote: 'Yosan can’t be reached right now. Your holdings are safe; try again in a moment.',
+      gone: 'This holding is no longer here: it was deleted, or assets were switched off.',
       kindIs: 'Kind: {kind}',
     },
     amounts: {

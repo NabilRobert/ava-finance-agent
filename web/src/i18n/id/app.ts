@@ -57,6 +57,7 @@ export default {
     unreachable: 'Yosan sedang tidak bisa dihubungi.',
     refused: 'Yosan menolak: {reason}',
     slowDown: 'Terlalu banyak sekaligus. Tunggu beberapa menit, lalu coba lagi.',
+    assetsOff: 'Aset belum aktif. Nyalakan di Akun dulu.',
     refusedLabel: 'Yosan menolak:',
     signOut: 'Keluar',
     privacy: 'Yosan hanya membaca catatanmu. Foto & PDF disimpan sebagai struk, tidak dikirim ke model AI.',

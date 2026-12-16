@@ -125,3 +125,65 @@ async def test_another_persons_kind_is_not_found_nor_listed(databases: Databases
         listed = (await client.get(kinds_path(someone_else), headers=headers())).json()
     assert (changed.status_code, deleted.status_code) == (404, 404)
     assert listed["custom"] == []
+
+
+async def test_a_name_postgres_lowers_alike_is_taken_not_a_crash(databases: Databases) -> None:
+    # Python lowers "İ" (capital dotted I) to "i" plus a combining dot; Postgres, whose
+    # unique index decides, lowers it to a plain "i".
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        await add_kind(client, user_id, name="istanbul")
+        again = await add_kind(client, user_id, name="İstanbul")
+    assert (again.status_code, again.json()["detail"]) == (409, "name_taken")
+
+
+async def test_a_name_with_hidden_or_wide_letters_is_read_as_it_looks(
+    databases: Databases,
+) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        hidden_fixed = await add_kind(client, user_id, name="tabungan\u200b")
+        wide_fixed = await add_kind(client, user_id, name="\uff25\uff4d\uff41\uff53")
+        only_hidden = await add_kind(client, user_id, name="\u200b")
+        await add_kind(client, user_id, name="kripto")
+        hidden_twin = await add_kind(client, user_id, name="kripto\u2060")
+    answers = [
+        (each.status_code, each.json().get("detail"))
+        for each in (hidden_fixed, wide_fixed, only_hidden, hidden_twin)
+    ]
+    assert answers == [
+        (409, "name_is_fixed"),
+        (409, "name_is_fixed"),
+        (422, "bad_name"),
+        (409, "name_taken"),
+    ]
+
+
+async def test_a_kind_renamed_to_a_form_postgres_lowers_alike_is_not_taken_by_itself(
+    databases: Databases,
+) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        kind = (await add_kind(client, user_id, name="istanbul")).json()["kind"]
+        path = kinds_path(user_id, f"/{kind['kind_id']}")
+        renamed = await client.patch(path, json={"name": "İstanbul"}, headers=headers())
+    assert (renamed.status_code, renamed.json()["kind"]["name"]) == (200, "İstanbul")
+
+
+# A zero-width joiner glues an emoji sequence into one picture; between letters it is hidden.
+FAMILY = "\U0001f468‍\U0001f469‍\U0001f467"  # 👨‍👩‍👧, one family
+RAINBOW_FLAG = "\U0001f3f3️‍\U0001f308"  # 🏳️‍🌈, one flag
+
+
+async def test_a_name_with_a_joined_emoji_keeps_it_as_typed(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        family = await add_kind(client, user_id, name=f"keluarga {FAMILY}")
+        flag = await add_kind(client, user_id, name=f"pride {RAINBOW_FLAG}")
+        await add_kind(client, user_id, name="kripto")
+        joined_letters = await add_kind(client, user_id, name="krip‍to")
+    names = [each.json()["kind"]["name"] for each in (family, flag)]
+    assert (names, joined_letters.json().get("detail")) == (
+        [f"Keluarga {FAMILY}", f"Pride {RAINBOW_FLAG}"],
+        "name_taken",
+    )

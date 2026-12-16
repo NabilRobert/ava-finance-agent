@@ -5,7 +5,7 @@ import { Coffee, Tag } from 'lucide-vue-next'
 import * as api from '@/lib/api'
 import { categoriesFor, familyLook, lookOf } from '@/lib/categories'
 import { categoryOptions } from '@/lib/columnFilters'
-import { customCategories, loadCustomCategories } from '@/lib/customCategories'
+import { addCustomCategory, customCategories, loadCustomCategories } from '@/lib/customCategories'
 
 const OWN = {
   custom: [
@@ -55,5 +55,16 @@ describe('how a category draws', () => {
 
   it('draws a name it doesn’t know as Lainnya', () => {
     expect(lookOf('Hilang').icon).toBe(Tag)
+  })
+})
+
+describe('adding one', () => {
+  // The category is made; a list that can't reload must not undo that (a retry gets name_taken).
+  it('hands back the new category even when the list can’t reload after', async () => {
+    const made = OWN.custom[0]!
+    vi.spyOn(api, 'postJson').mockResolvedValue({ category: made })
+    vi.spyOn(api, 'getJson').mockRejectedValue(new TypeError('Failed to fetch'))
+    const fields = { name: made.name, direction: 'spending' as const, colour: made.colour, icon: made.icon }
+    await expect(addCustomCategory(null, fields)).resolves.toEqual(made)
   })
 })

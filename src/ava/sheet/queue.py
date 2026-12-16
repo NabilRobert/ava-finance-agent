@@ -20,14 +20,15 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.sheet_tables import sheet_updates
-from ava.sheet.due import make_due
+from ava.sheet.due import make_due, postpone
 from ava.sheet.google import SheetsClient, SheetsError, SheetsErrorKind, Spreadsheet, Tab
 from ava.sheet.render import render_update
 from ava.sheet.services import SheetServices
-from ava.sheet.update import Render, postpone, update_sheet
+from ava.sheet.update import Render, update_sheet
 
 type Clock = Callable[[], datetime]
 type Sleep = Callable[[float], Awaitable[None]]
@@ -38,6 +39,7 @@ CALLS_PER_MINUTE = 50
 WINDOW_SECONDS = 60.0
 BUSY_PAUSE_SECONDS = 60.0  # design, section 3: a 429 holds the whole loop for a minute
 IDLE_SECONDS = 5.0  # nothing due: look again after this
+RESTART_SECONDS = 30.0  # after a database error: long enough for Postgres to come back
 LOCK_RETRY_SECONDS = 60.0  # another process has the loop: check again after this
 DUE_BATCH = 50  # rows taken per look; the pacing, not this, sets the speed
 # Any fixed number unique to this loop among Yosan's advisory locks.
@@ -131,24 +133,40 @@ async def _due_now(engine: AsyncEngine, now: datetime) -> list[uuid.UUID]:
 
 async def _update_one(
     engine: AsyncEngine, services: SheetServices, user_id: uuid.UUID, render: Render, clock: Clock
-) -> None:
+) -> bool:
+    """True once the row is dealt with: updated, or put off after a failure."""
     try:
         await update_sheet(engine, services, user_id, clock(), render)
     except Exception as error:  # one person's failure mustn't stop everyone else's
         # The type only: a message could quote a cell or the sheet's id.
         log.error("sheet update failed: %s", type(error).__name__)
+        return await _postpone_after_failure(engine, user_id, clock)
+    return True
+
+
+async def _postpone_after_failure(engine: AsyncEngine, user_id: uuid.UUID, clock: Clock) -> bool:
+    """The row put off. If even that fails, it's logged and the row stays due: an error
+    escaping here would end the loop for everyone until Yosan's API restarts."""
+    try:
         async with engine.begin() as connection:
             await postpone(connection, user_id, clock(), UNEXPECTED)
+    except Exception as error:
+        log.error("sheet update not put off: %s", type(error).__name__)
+        return False
+    return True
 
 
 async def drain_due(
     engine: AsyncEngine, services: SheetServices, render: Render, clock: Clock
 ) -> int:
-    """One look at the queue: every row due now updated. Returns how many were due."""
+    """One look at the queue: every row due now updated. Returns how many were dealt with,
+    so a row that can neither be updated nor put off doesn't keep the loop from idling."""
     due = await _due_now(engine, clock())
+    dealt_with = 0
     for user_id in due:
-        await _update_one(engine, services, user_id, render, clock)
-    return len(due)
+        if await _update_one(engine, services, user_id, render, clock):
+            dealt_with += 1
+    return dealt_with
 
 
 async def _wait_for_lock(connection: AsyncConnection, sleep: Sleep) -> None:
@@ -162,18 +180,35 @@ async def _wait_for_lock(connection: AsyncConnection, sleep: Sleep) -> None:
 async def run_sheet_queue(
     engine: AsyncEngine, services: SheetServices, render: Render, clock: Clock, sleep: Sleep
 ) -> None:
-    """Runs until cancelled. A restart loses nothing: the queue is a table."""
+    """Runs until cancelled. A restart loses nothing: the queue is a table.
+
+    A database error (Postgres restarting, a dropped connection) starts the loop again,
+    lock first, rather than ending it until the API restarts. Taking the lock again keeps
+    it to one loop: a dropped lock connection has already let its lock go."""
     paced = replace(services, sheets=PacedSheets(services.sheets, clock, sleep))
+    while True:
+        try:
+            await _drain_while_locked(engine, paced, render, clock, sleep)
+        except (SQLAlchemyError, OSError):
+            log.exception("sheet queue: database error, starting again in %s s", RESTART_SECONDS)
+            await sleep(RESTART_SECONDS)
+
+
+async def _drain_while_locked(
+    engine: AsyncEngine, services: SheetServices, render: Render, clock: Clock, sleep: Sleep
+) -> None:
     async with engine.connect() as lock_connection:
         await _wait_for_lock(lock_connection, sleep)
         try:
             while True:
-                if not await drain_due(engine, paced, render, clock):
+                if not await drain_due(engine, services, render, clock):
                     await sleep(IDLE_SECONDS)
         finally:
             # The connection goes back to the pool, which wouldn't release a session lock.
-            await lock_connection.scalar(select(func.pg_advisory_unlock(QUEUE_LOCK_KEY)))
-            await lock_connection.commit()
+            # A dead one has lost its lock already, so failing to unlock it is no matter.
+            with suppress(SQLAlchemyError, OSError):
+                await lock_connection.scalar(select(func.pg_advisory_unlock(QUEUE_LOCK_KEY)))
+                await lock_connection.commit()
 
 
 def _now() -> datetime:

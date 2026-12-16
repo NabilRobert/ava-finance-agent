@@ -73,6 +73,7 @@ export const customKinds = reactive({
   colours: [] as string[],
   icons: [] as string[],
   maxCustom: 0,
+  hasFailed: false, // the last load failed: Account offers a retry, not a list of none
 })
 
 const BASE = '/api/assets/kinds'
@@ -93,31 +94,40 @@ export async function loadCustomKinds(): Promise<void> {
   })
 }
 
-// For the pages: a load that fails keeps what was there, so the pickers still offer the
-// fixed kinds and the person can add a holding; the next page visit tries again.
+// For the pages, and after a change that worked: a load that fails keeps what was there, so
+// the pickers still offer the fixed kinds and the person can add a holding; the next page
+// visit tries again. A change is never reported as failed only because this reload failed:
+// it was kept, and trying it again would be refused (name_taken, or a 404).
 export async function refreshCustomKinds(): Promise<void> {
   try {
     await loadCustomKinds()
+    customKinds.hasFailed = false
   } catch {
-    // Nothing to show: the fixed kinds are enough to go on with.
+    customKinds.hasFailed = true // the fixed kinds are enough to go on with
+  }
+}
+
+// A write, then the list as Yosan now has it, whether the write worked or not: one deleted
+// elsewhere (a 404) leaves the list instead of staying there to be tried again.
+async function thenRefresh<T>(write: Promise<T>): Promise<T> {
+  try {
+    return await write
+  } finally {
+    await refreshCustomKinds()
   }
 }
 
 export async function addCustomKind(fields: NewKind): Promise<CustomKind> {
-  const added = await postJson<{ kind: CustomKind }>(BASE, fields)
-  await loadCustomKinds()
-  return added.kind
+  return (await thenRefresh(postJson<{ kind: CustomKind }>(BASE, fields))).kind
 }
 
 export async function changeCustomKind(kindId: string, changes: KindChanges): Promise<void> {
-  await patchJson(`${BASE}/${kindId}`, changes)
-  await loadCustomKinds()
+  await thenRefresh(patchJson(`${BASE}/${kindId}`, changes))
 }
 
 // Deletes one, moving its holdings to `moveTo` (a fixed kind or another custom kind's id).
 export async function deleteCustomKind(kindId: string, moveTo: string): Promise<number> {
-  const answer = await deleteJson<{ moved: number }>(`${BASE}/${kindId}`, { move_to: moveTo })
-  await loadCustomKinds()
+  const answer = await thenRefresh(deleteJson<{ moved: number }>(`${BASE}/${kindId}`, { move_to: moveTo }))
   return answer.moved
 }
 

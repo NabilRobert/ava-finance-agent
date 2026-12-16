@@ -6,28 +6,26 @@ holding_words.py): a kind ("emas", "hutang", "tanah"), a foreign currency ("dola
 "punya" (I have). Money going out for one ("bensin motor", "bayar cicilan") stays an entry.
 Buying or selling one ("beli emas 2jt") could be either, so the person picks (ASK_KIND).
 
-What it reads:
-- gold and silver: grams ("10 gram", "2g", "1 kg"), as milligrams; nothing else will do;
-- a foreign currency: its amount with cents ("120,50 dolar" is 12050);
-- anything else: a typed value, read as entries are ("300jt"), in its marked currency or
-  the person's home one. "1,5m" is 1.5 miliar for property, where nobody means juta.
+What it reads: the kind, any foreign currency, the name the card shows, and the amount
+(src/ava/parsing/holding_amounts.py: grams for gold, cents for dollars, a typed value
+for anything else).
 A missing amount or kind is left None: the draft asks for it (amount) or the person picks
 it from buttons (kind).
 
 A person's own kinds (D61) are holding words too: "saham bbca 10jt" is a holding of their
 "Saham". The longest word still wins, and a custom name as long as a fixed word beats it
 ("deposito" is their own "Deposito", not savings): they made it to be picked. A custom kind
-is valued by hand, so it is stored as `other` (src/ava/holding_kind_choice.py).
+is valued by hand, so it is stored as `other` (src/ava/holding_kind_choice.py). An own kind
+named like a spending word ("Kopi") counts only after "aset", so coffee stays spending.
 """
 
 import re
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
 from typing import Literal
 
-from ava.asset_units import CURRENCY_DIGITS, METAL_OF_KIND, MILLIGRAMS_PER_GRAM
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
-from ava.parsing.amount import AmbiguityReason, Ambiguous, clean_text, find_amounts
+from ava.parsing.amount import clean_text
+from ava.parsing.holding_amounts import read_amount
 from ava.parsing.holding_words import (
     ALWAYS_A_HOLDING,
     BALANCE_WORDS,
@@ -39,13 +37,12 @@ from ava.parsing.holding_words import (
     TRADE_WORDS,
     YEN_WORDS,
 )
+from ava.parsing.keywords import SPENDING_KEYWORDS
+from ava.parsing.widths import fold_widths
 
 ASK_KIND: Literal["ask_kind"] = "ask_kind"
-MILLIGRAMS_PER_KILOGRAM = 1_000_000
-JUTA_TO_MILIAR = 1000
 MAX_NAME_CHARS = 200  # the holdings.name column
-_GRAMS = re.compile(r"(\d+(?:[.,]\d+)?)\s*(kg|kilo|gram|gr|g|グラム)(?![a-z])")
-_NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+_GLUED_AMOUNT = re.compile(r"\d[\d.,]*[a-z]*$", re.IGNORECASE)  # "5jt" at a word's end
 
 
 @dataclass(frozen=True)
@@ -70,16 +67,42 @@ class KindFound:
     custom_kind: str | None = None
 
 
-def _has(cleaned: str, word: str) -> bool:
-    if any(ord(character) > 0x3000 for character in word):  # Japanese: no spaces between words
-        return word in cleaned
+def _is_japanese(word: str) -> bool:
+    return any(ord(character) > 0x3000 for character in word)  # no spaces between words
+
+
+def _word_pattern(word: str) -> str:
     # A mark ($, €) is written right before its digits: only a word needs an end boundary.
     after = "" if not word[-1].isalnum() else r"(?!\w)"
-    return re.search(rf"(?<![\w$]){re.escape(word)}{after}", cleaned) is not None
+    return rf"(?<![\w$]){re.escape(word)}{after}"
+
+
+def _has(cleaned: str, word: str) -> bool:
+    if _is_japanese(word):
+        return word in cleaned
+    return re.search(_word_pattern(word), cleaned) is not None
+
+
+def _without_name(cleaned: str, found: KindFound | None) -> str:
+    """The text less the person's kind name found in it, so digits in the name ("Kopi
+    35rb") are never read as the amount."""
+    if found is None or found.custom_kind is None:
+        return cleaned
+    word = clean_text(found.custom_kind)
+    if _is_japanese(word):
+        return cleaned.replace(word, " ", 1)
+    return re.sub(_word_pattern(word), " ", cleaned, count=1)
 
 
 def _has_any(cleaned: str, words: tuple[str, ...]) -> bool:
     return any(_has(cleaned, word) for word in words)
+
+
+def _has_name(cleaned: str, name: str) -> bool:
+    """A person's kind name in the text, cleaned as the message was: lower-cased, not
+    case-folded ("ß" stays "ß"), and without invisible characters, which may leave nothing."""
+    word = clean_text(name)
+    return bool(word) and _has(cleaned, word)
 
 
 def _kind_of(cleaned: str, own_kinds: OwnKinds) -> KindFound | None:
@@ -94,7 +117,7 @@ def _kind_of(cleaned: str, own_kinds: OwnKinds) -> KindFound | None:
     found += [
         (len(name), CUSTOM_BEATS_FIXED, KindFound(HoldingKind.OTHER, side, name))
         for name, side in own_kinds
-        if _has(cleaned, name.casefold())
+        if _has_name(cleaned, name)
     ]
     if found:
         return max(found, key=lambda each: (each[0], each[1]))[2]
@@ -113,62 +136,6 @@ def _currency_of(cleaned: str, is_plainly_a_holding: bool) -> str | None:
     return None
 
 
-def _decimal(token: str) -> Decimal | None:
-    """ "120,50" and "120.50" are cents; "1.500" and "1,500" are thousands."""
-    cents = re.search(r"[.,](\d{1,2})$", token)
-    whole = token[: cents.start()] if cents else token
-    digits = re.sub(r"[.,]", "", whole)
-    try:
-        return Decimal(f"{digits}.{cents[1]}") if cents else Decimal(digits)
-    except InvalidOperation:
-        return None
-
-
-def _grams(cleaned: str) -> int | None:
-    match = _GRAMS.search(cleaned)
-    if match is None:
-        return None
-    number = Decimal(match[1].replace(",", "."))
-    per_unit = MILLIGRAMS_PER_KILOGRAM if match[2] in {"kg", "kilo"} else MILLIGRAMS_PER_GRAM
-    return int(number * per_unit)
-
-
-def _foreign_amount(cleaned: str, unit: str) -> int | None:
-    match = _NUMBER.search(cleaned)
-    number = _decimal(match[0]) if match else None
-    return None if number is None else int(number.scaleb(CURRENCY_DIGITS[unit]))
-
-
-def _typed_amount(cleaned: str, home: str, kind: HoldingKind | None) -> tuple[str, int | None]:
-    found = find_amounts(cleaned)
-    if not found:
-        return home, None
-    first = found[0]
-    unit = first.currency.value if first.currency else home
-    if isinstance(first.value, int):
-        return unit, first.value
-    if _is_miliar(first.value, kind):
-        return unit, first.value.candidates[0] * JUTA_TO_MILIAR
-    return unit, None
-
-
-def _is_miliar(value: Ambiguous, kind: HoldingKind | None) -> bool:
-    """ "1,5m" for property: the entry reader offers 1.5 juta, but a house is 1.5 miliar."""
-    is_unclear_unit = value.reason == AmbiguityReason.UNCLEAR_UNIT
-    return is_unclear_unit and kind == HoldingKind.PROPERTY and bool(value.candidates)
-
-
-def _amount(
-    cleaned: str, kind: HoldingKind | None, currency: str | None, home: str
-) -> tuple[str, int | None]:
-    metal = METAL_OF_KIND.get(kind) if kind is not None else None
-    if metal is not None:
-        return metal, _grams(cleaned)
-    if currency is not None:
-        return currency, _foreign_amount(cleaned, currency)
-    return _typed_amount(cleaned, home, kind)
-
-
 # Words that are part of an amount, not of the name: "10 gram", "2 jt", "$ 300".
 AMOUNT_WORDS = {"gram", "gr", "g", "kg", "kilo", "グラム", "jt", "juta", "rb", "ribu", "k", "m",
                 "miliar", "$", "€", "¥"}  # fmt: skip
@@ -179,13 +146,33 @@ def _is_amount_word(word: str) -> bool:
     return bool(re.search(r"\d", word)) or lowered in AMOUNT_WORDS or lowered in HAVE_WORDS
 
 
+def _name_part(word: str) -> str:
+    """The word as the card shows it, or "" for an amount. Japanese is written without
+    spaces, so an amount glued to its end ("貯金5jt") is cut off and digits inside a
+    Japanese name ("24金") are kept."""
+    if not _is_japanese(word):
+        return "" if _is_amount_word(word) else word
+    return _GLUED_AMOUNT.sub("", word)
+
+
 def _name(text: str) -> str:
     """The message as written, less a leading "aset" and the amount: what the card shows."""
     words = text.strip().split()
     if words and words[0].lower() in ALWAYS_A_HOLDING:
         words = words[1:]
-    kept = [word for word in words if not _is_amount_word(word)]
+    kept = [part for part in map(_name_part, words) if part]
     return (" ".join(kept) or text.strip())[:MAX_NAME_CHARS]
+
+
+# The entry reader's spending words: an own kind named like one ("Kopi") isn't a holding
+# word, or "kopi 25rb" would make coffee an asset (K9b). "aset kopi 25jt" still is one.
+SPENDING_ITEM_WORDS = frozenset(word for words in SPENDING_KEYWORDS.values() for word in words)
+
+
+def _not_spending(own_kinds: OwnKinds) -> OwnKinds:
+    return tuple(
+        (name, side) for name, side in own_kinds if clean_text(name) not in SPENDING_ITEM_WORDS
+    )
 
 
 def read_holding(
@@ -193,7 +180,7 @@ def read_holding(
 ) -> HoldingRead | Literal["ask_kind"] | None:
     """The holding a message describes, ASK_KIND when it could be spending too, or None.
     `own_kinds` are the person's own kinds (D61), read as holding words."""
-    cleaned = clean_text(text)
+    cleaned = fold_widths(clean_text(text))
     words = cleaned.split()
     is_plain = bool(words) and words[0] in ALWAYS_A_HOLDING
     body = " ".join(words[1:]) if is_plain else cleaned
@@ -201,7 +188,7 @@ def read_holding(
     if not is_plain and (is_question or _has_any(body, SPENDING_WORDS)):
         return None
     has_have = _has_any(body, HAVE_WORDS)
-    found = _kind_of(body, own_kinds)
+    found = _kind_of(body, own_kinds if is_plain else _not_spending(own_kinds))
     currency = _currency_of(body, is_plain or has_have)
     if not (is_plain or has_have or found or currency):
         return None
@@ -210,7 +197,7 @@ def read_holding(
     kind = found.kind if found else None
     if kind is None and currency is not None:
         kind = HoldingKind.FOREIGN_CURRENCY
-    unit, amount = _amount(body, kind, currency, home)
+    unit, amount = read_amount(_without_name(body, found), kind, currency, home)
     side = found.side if found else HoldingSide.OWNED
     custom_kind = found.custom_kind if found else None
     return HoldingRead(side, kind, unit, amount, _name(text), custom_kind)

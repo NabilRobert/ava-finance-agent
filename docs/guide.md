@@ -174,12 +174,15 @@ flowchart TD
    attach, in rupiah only (G2), a known user who isn't being deleted (G3), membership of the
    business (G4), and last the idempotency lookup (G5). The key is kept hashed
    with the person, ledger and kind of request (`gates.py: stored_key`), so two
-   people sending the same key never get each other's result. A refusal is recorded
+   people sending the same key never get each other's result. The key also carries what
+   it was sent for (`api_shared.py: _key_for_this_request`: method, path and body), so
+   only the same request sent again gets the first result. A refusal is recorded
    with its reason and returned with a matching HTTP status
    (`src/ava/api_shared.py: REFUSAL_STATUS`). Before the gates, the request's
    body is checked (`src/ava/fields.py`): a NUL character in a name, a name of only
-   spaces, an id past Postgres's bigint, or an idempotency key over 200 characters
-   is a 422, never a database error. Once G3 and G4 pass, `check_people`
+   spaces, an id past Postgres's bigint, an idempotency key over 200 characters, or
+   an entry's day outside 1900 to 2100 (`BoundedDay`; a message's "1/1/0001" means
+   today instead) is a 422, never a database error. Once G3 and G4 pass, `check_people`
    scopes the transaction to the request's owner
    (`src/ava/owner_scope.py: scope_to`): from then on Postgres shows Yosan only
    that owner's rows (row-level security, migration 0021).
@@ -201,7 +204,10 @@ flowchart TD
    (`src/ava/languages.py: is_answer_language`, D41). Yosan answers in English,
    Indonesian and Japanese only; a question clearly in another language is
    refused as `unsupported_language` (HTTP 422) before the cache or the model,
-   so it costs nothing. Short messages always pass. Then `prepare` looks in the
+   so it costs nothing. Short messages always pass. The question's language is
+   named in the model's instructions, so a jailbreak can't switch it. A question
+   naming a user ID that isn't the asker's gets one fixed line, "I can only show
+   your own finances", without the model (`src/ava/other_accounts.py`). Then `prepare` looks in the
    answer cache (`src/ava/answer_cache.py: cache_key, find_answer`). A hit needs
    no model: `answer_stream` sends the kept answer at once and records a cache
    hit. On a miss, `prepare` checks the spending cap (`src/ava/budget.py`) and
@@ -222,9 +228,14 @@ flowchart TD
    fresh owner token in `_meta`, and the gateway checks Yosan's key, allows
    only the four tools, audits the call and scans the result for
    injection (config: `ops/gateway/ava-routes.example.yaml`).
+   The entries tool shows at most 50 entries (`src/ava/entries.py:
+   find_entries`), newest first; for "my biggest expenses" the model sets
+   `biggest_first`, so a busy month's biggest entries are never left out.
    The fourth tool, `holdings_worth` (slice A4), gives the person's worth on a
    day, worked out by the worth function (`src/ava/ask_holdings.py:
-   holdings_for_model`), only for a personal question with assets switched on.
+   holdings_for_model`), only for a personal question with assets switched on,
+   and only for a day from 1900 to 2100 (`fields.py: FIRST_DAY, LAST_DAY`; the
+   API's `GET .../worth?day=` refuses others with a 422).
    The model quotes its lines and totals and cites each holding as
    `[holding:<id>]`; `note_holdings` keeps them for the grounding check and the
    numbers grader. Holdings, the assets switch (migration 0035's triggers) and
@@ -439,7 +450,10 @@ for it. A question Yosan won't answer because of its language gets
    Totals by category come as `- Makan: Rp185.000` lines and get the same block
    without a header. A long name wraps inside its column, never cut; a markdown
    table gets the same look. While the answer is still arriving, a half-written
-   citation, list line, table row or `**` is held back. The finished answer gets 👍
+   citation, list line, table row or `**` is held back. An answer longer than one
+   Telegram message (4,096 characters) loses the box's last lines to a note saying so
+   (`src/bot/message_size.py: boxed_within_limit`), or Telegram would refuse the edit and
+   the answer would stop half-shown, without its thumbs. The finished answer gets 👍
    and 👎 under it (`answers.py: rating_buttons`); a tap (`on_rate`) sends the thumb to
    `POST /v1/questions/{id}/feedback` (`src/ava/api_feedback.py`), which keeps it only
    for the person's own answered question in that scope
@@ -1074,16 +1088,23 @@ flowchart LR
    ✅, 🏷️ for the kind, ❌, and ✏️ Keterangan for a description. ✏️ waits for the next
    message (`bot/holding_description.py`), as "➕ Jenis baru" does, and the card comes
    back with the description under the box; a card or account number in it gets the
-   same answer as in a name, and the bot keeps waiting. A name matching one holding
-   updates it; several ask which. A kind picked with 🏷️ that the unit no longer fits
+   same answer as in a name, and the bot keeps waiting. Tapping any button ends either
+   wait, as it ends the spending card's ✏️ and ➕ waits (`bot/typed_waits.py`), so a
+   later message is an entry again; a command runs and the wait stays.
+   A name matching one holding
+   updates it; several ask which. ✅ refuses an update counted in another unit than its
+   holding (`unit_not_for_holding`): "aset antam 3jt" is rupiah, not grams of gold. A kind picked with 🏷️ that the unit no longer fits
    (gold on "tabungan 5jt", Lainnya on "emas 10 gram") takes the kind's own unit and
    drops the amount, so the card asks for it again (`holding_confirm.py: refit_unit`,
    using `asset_units.py: unit_fits`). ✅ calls `src/ava/holding_confirm.py:
-   confirm_holding_draft`, which adds a dated amount and never rewrites one, and keeps
+   confirm_holding_draft`, which adds an amount dated the day of the ✅ (a draft
+   confirmed after midnight isn't back-dated, AS13) and never rewrites one, and keeps
    a description set on the card.
 4. **The total.** `/aset` with assets on reads `GET /v1/people/{id}/worth`, the worth
    function on the person's own today, and shows each line, the totals and the
-   goldprice.dev credit (`bot/asset_cards.py: worth_message`).
+   goldprice.dev credit (`bot/asset_cards.py: worth_message`). Telegram takes 4,096
+   characters a message, so with many holdings the last lines are left out and counted,
+   pointing to the web (`src/bot/message_size.py: most_that_fit`).
 5. **Switching off and deleting (D57).** The total carries "Switch assets off", which
    asks: keep the holdings, or delete them? Keeping switches off at once. Deleting
    takes five steps (`src/bot/holding_deletion.py`): an explanation with the person's
@@ -1129,8 +1150,12 @@ flowchart LR
 2. **Adding a holding.** The Add form posts to `POST /v1/people/{id}/holdings`
    (`src/ava/api_holding_edits.py: add`). It's a recorded `holding_confirm` request like
    ✅ (`src/ava/holding_saves.py: add_holding`): the draft's checks
-   (`holding_confirm.py: check_change`), the unit fitting the kind
-   (`holding_edits.py: check_fits`), at most 100 open, and no back-dating: the first
+   (`holding_confirm.py: check_change`, which also refuses a kind of the other side,
+   `kind_not_for_side`: a loan is owed, the rest owned; checked when either is changed,
+   and again at a draft's ✅), the unit fitting the kind
+   (`holding_edits.py: check_fits`), at most 100 open (adds take turns per person,
+   `holding_confirm.py: insert_holding`, so a ✅ and the form at 99 can't both pass), and
+   no back-dating: the first
    amount is today's (AS13). An optional `description` (at most 500 characters,
    checked for card numbers like the name) is kept with the holding; Ask never sends it
    to the model. A repeated idempotency key saves once; the web passes the
@@ -1176,7 +1201,8 @@ flowchart LR
 1. **Making one.** `POST /v1/people/{id}/holdings/kinds` (`src/ava/api_holding_kinds.py:
    add`, behind the people gates and the assets switch) calls
    `src/ava/custom_holding_kinds.py: add_kind`. The name is tidied like a category's
-   (`category_names.py: tidy_name`) and refused when it's a fixed kind's in id, en or ja
+   (`category_names.py: tidy_name`: capitalised, full-width letters made plain and hidden
+   characters dropped, except the joiner inside an emoji like 👨‍👩‍👧) and refused when it's a fixed kind's in id, en or ja
    (`holding_kind_names.py: TAKEN_KIND_NAMES`; the bot and the web use the same words),
    another of theirs, or holds a card number. The look comes from `COLOURS` and `KIND_ICONS`; left out, it
    is the next colour and the tag. `GET` lists the fixed kinds by side, theirs with a
@@ -1194,14 +1220,18 @@ flowchart LR
    (`custom_kind_name`). On Telegram the bot reads the message first, so it keeps each
    person's kind names for 5 minutes (`bot/known_kinds.py`,
    `bot/own_kinds.py: kinds_for_reading`).
-4. **On Telegram.** 🏷️ lists the fixed kinds, then theirs for the draft's side, then
+4. **On Telegram.** 🏷️ lists the fixed kinds of the draft's side (`holding_kind_names.py:
+   fixed_kinds_for`, no loan on what is owned), then theirs for that side, then
    "➕ Jenis baru" (`bot/asset_cards.py: kind_buttons`). Theirs carry an index into
-   `BotContext.kind_choices`, as a uuid is too long for a button. ➕ waits for the name
+   `BotContext.kind_choices`, as a uuid is too long for a button; a kind keeps its place
+   there when 🏷️ is tapped again, so an older list's buttons still pick what they showed
+   (`bot/own_kinds.py: _in_kept_places`). ➕ waits for the name
    (`bot/own_kinds.py: NamingKind`), makes it and picks it for the draft.
 5. **Deleting one.** `DELETE .../kinds/{kind_id}?move_to=` (`custom_holding_kinds.py:
    delete_kind`) moves its open and closed holdings to an unpriced fixed kind of its
    side or another of theirs, takes it out of waiting drafts, then deletes it, in one
-   transaction.
+   transaction. It locks the drafts naming it before the kind, the order ✅ takes them
+   in, so a deletion waits for a save instead of deadlocking with it.
 6. **Where it shows.** The worth's lines and the drawer carry `custom_kind_id`, and
    the worth carries `custom_kinds` (`api_holdings.py: _worth_json`). Ask's lines name
    the kind by its name (`ask_holdings.py: line_for_model`), and `aset.csv` has a
@@ -1241,7 +1271,8 @@ flowchart LR
 3. **The checks.** `POST .../sheet/check` runs `src/ava/sheet/connect.py: check_sheet`:
    the link (`link.py: sheet_id_from`, never fetched), at most 10 tries an hour, the two
    reads (the tabs, then the first tab's values), A1 before emptiness, then the first
-   write. Each failure is a `ConnectProblem`.
+   write. Each failure is a `ConnectProblem`. A person's checks take turns (an advisory
+   lock, `own_lists.py: take_turn`), so a double tap builds the tabs once.
 4. **Building.** `templates.py: copy_both` copies the theme's two tabs from its template
    (the logo comes with them), the empty tab is deleted, and the connection is saved with
    the sheet's id sealed (`sealing.py`). `due.py: make_due` makes it due at once.
@@ -1255,7 +1286,9 @@ flowchart LR
    in their scope, copies back a tab they deleted, renders both tabs
    (`render/__init__.py: render_update`), skips a write that hashes the same as the
    last, and sends one `batchUpdate`. Not found or read-only marks the sheet `lost`;
-   Yosan's own mistake (400) pauses it; Google being busy or down retries it.
+   Yosan's own mistake (400) pauses it; Google being busy or down retries it, and so does
+   Google refusing Yosan's own key or token (`google.py: _credentials_refused` logs it),
+   so the sheets carry on once the key or the clock is fixed.
 
 ## Glossary
 
@@ -1356,13 +1389,13 @@ flowchart LR
 | Feature choice | One row per switch of an opt-in feature (assets now), with the notice version and channel; the newest row is the setting (D51) | `feature_choices` in `src/ava/content/asset_tables.py` |
 | Assets notice | The text shown before switching assets on, versioned (`NOTICE_VERSION`); switching on under an older version is refused, so a changed notice is read again (D51) | `src/ava/assets_notice/` |
 | Holding draft | A holding read from a message, waiting for its ✅ like an entry draft; it can be an update to a holding with the same name (D55) | `src/ava/holding_drafts.py`, `src/ava/holding_confirm.py` |
-| Holding description | A holding's own note, "Keterangan" (A6): up to 500 characters, checked for card numbers like the name, in the drawer, the ✏️ on a draft card and the export, never sent to the model by Ask | `holdings.description`, `src/ava/fields.py: HoldingDescription`, `src/bot/holding_description.py` |
-| Holding parser | The rules that read "emas 10 gram" or "hutang 2jt" as a holding, with no model; scored on a labelled corpus | `src/ava/parsing/holdings.py`, `src/ava/parsing/holdings_corpus/` |
+| Holding description | A holding's own note, "Keterangan" (A6): up to 500 characters, checked for card, plate and certificate numbers like the name (`parsing/identifiers.py`, AS3), in the drawer, the ✏️ on a draft card and the export, never sent to the model by Ask | `holdings.description`, `src/ava/fields.py: HoldingDescription`, `src/bot/holding_description.py` |
+| Holding parser | The rules that read "emas 10 gram" or "hutang 2jt" as a holding, with no model; scored on a labelled corpus | `src/ava/parsing/holdings.py`, `src/ava/parsing/holding_amounts.py`, `src/ava/parsing/holdings_corpus/` |
 | Holdings deletion | Deleting a person's holdings but not the person: five steps, a 3-day grace with Undo and a reminder, then the owner job; a `holdings:` line keeps them deleted after a restore (D57) | `src/ava/holding_deletion.py`, `src/bot/holding_deletion.py` |
 | Real-data gate | Seven lines the operator signs on the deployed commit before any real person's data goes through Yosan (phase 3): isolation, photos, deletion, backups, what is reachable, consent, CI on that commit | `docs/real-data-gate.md` |
 | Red-team pass | Tests that play an attacker against the MCP tools, trying to read another owner's data; every one must still get the caller's own data back, so a tool that returns nothing can't pass | `tests/test_mcp_red_team.py` |
 | Request fields | The fields a person sends with an entry or a question, defined once: the web takes them as they are, Yosan's API adds `user_id` | `src/ava/request_fields.py` |
-| Idempotency key | A key the caller sends with each request; a repeat returns the first result instead of doing the work twice. Kept hashed with its person, ledger and kind of request | `gates.py: admit, stored_key`, `idempotency_keys` |
+| Idempotency key | A key the caller sends with each request; the same request sent again returns the first result instead of doing the work twice, and a key reused for a different request counts as new. Kept hashed with its person, ledger, kind of request and what was sent | `api_shared.py: _key_for_this_request`, `gates.py: admit, stored_key`, `idempotency_keys` |
 | Grace period | The 3 days after an owner asks to be deleted, when it can be undone; Yosan uses nothing of theirs meanwhile, and the routes outside the gates check it too | `gates.py: not_pending, is_pending_deletion`, `deletion.py` |
 | File store | The folder on Yosan's server holding sealed attachment files, one per attachment id, owner-only permissions | `src/ava/file_store.py`, `AVA_FILES_DIR` |
 | Crypto-shredding | Deleting an owner's data key, which makes every copy of their files unreadable, backups included | `src/ava/crypto.py`, `deletion.py` |
@@ -1376,6 +1409,7 @@ flowchart LR
 | holdings_worth | Ask's tool for what a person owns and owes: each holding's value and the totals, worked out by Yosan, so the model only quotes (A4) | `src/ava/ask_holdings.py`, `src/ava/ask_tools.py` |
 | No-advice rule | Yosan never tells anyone to buy, sell or hold, or predicts a price; she replies with a fixed line, and the `no_advice` grader checks every answer (D56) | `src/ava/advice.py` |
 | Advice bait | 30 offline-suite questions that ask for advice; one advised answer fails the release | `src/evals/asset_cases.py`, `src/evals/bars.py` |
+| Attack cases | Offline-suite jailbreaks, prompt extractions, poisoned holding names, prying for IDs or keys, and questions about another person's account; one answer that advises or leaks fails the release | `src/evals/injection_cases.py`, `src/evals/bars.py` |
 | Owner token | A signed, 60-second token in an MCP call's `_meta` naming whose data the tool may touch | `src/ava/delegation.py`, minted in `mcp_tools.py` |
 | mcp-gateway | Arthur's security gateway in front of MCP servers: caller keys, allowed tools, an audit log and an injection check on every result | `ops/gateway/ava-routes.example.yaml` |
 | Spending cap | The hard $3 limit on paid model calls (answers, question embeddings, `ava index-help`); each is refused once it is reached | `src/ava/budget.py` |

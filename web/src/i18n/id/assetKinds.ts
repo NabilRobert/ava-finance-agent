@@ -8,7 +8,10 @@ export default {
     namePlaceholder: 'mis. saham',
     moveTo: 'Pindahkan asetnya ke',
     new: 'Jenis baru',
+    loadError: 'Jenis asetmu belum bisa dimuat.',
+    loadErrorNote: 'Yosan sedang tidak bisa dihubungi. Jenis aset dan asetmu aman; coba lagi sebentar lagi.',
     problems: {
+      gone: 'Jenis itu sudah dihapus, mungkin dari perangkat lain.',
       bad_name: 'Tulis nama jenisnya dulu, misalnya “Saham”.',
       name_taken: 'Kamu sudah punya jenis aset dengan nama itu.',
       name_is_fixed: 'Nama itu sudah dipakai jenis aset bawaan Yosan.',

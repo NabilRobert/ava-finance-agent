@@ -3,7 +3,15 @@
 // as whole minor units: cents of a currency (rupiah and yen have none), milligrams of a
 // metal. This file writes them as people read them ("US$500,00", "7,5 g") and reads what
 // they type back into minor units. Rupiah and yen go through lib/money.ts, as everywhere.
-import { MINUS, NUMBER_LOCALES, amountForInput, amountFromInput, formatMoney, type Currency } from './money'
+import {
+  MINUS,
+  NUMBER_LOCALES,
+  amountForInput,
+  amountFromInput,
+  countableAmount,
+  formatMoney,
+  type Currency,
+} from './money'
 import { LOCALES, type Lang } from './preferences'
 
 export interface HoldingUnit {
@@ -60,26 +68,70 @@ const PRICE_CENTS = 2 // a small price shows its cents when it has some: "¥21.3
 // From here up, cents are noise next to the price (Rp2.206.484/g, not Rp2.206.484,10/g);
 // below it they still matter (a yen is about Rp106,50).
 const WHOLE_PRICE_FROM = 100
+// Below one, cents round a rate away (a rupiah is about ¥0.0094, not ¥0.01), so it shows
+// its first significant digits instead: enough to keep it within 1% of the true rate.
+const CENTS_PRICE_FROM = 1
+const SMALL_PRICE_DIGITS = 3
 
-// "Rp1.642.350/g", "Rp16.215,40/US$": a price in the home currency for one whole unit.
+// How many digits a price shows, by its size.
+function priceDigits(value: number): Intl.NumberFormatOptions {
+  if (Number.isInteger(value) || value >= WHOLE_PRICE_FROM) return { maximumFractionDigits: 0 }
+  if (value >= CENTS_PRICE_FROM) return { minimumFractionDigits: PRICE_CENTS, maximumFractionDigits: PRICE_CENTS }
+  return { maximumSignificantDigits: SMALL_PRICE_DIGITS }
+}
+
+// "Rp1.642.350/g", "Rp16.215,40/US$", "¥0.0094/Rp": a price in the home currency for one
+// whole unit.
 export function formatUnitPrice(price: string, home: Currency, code: string): string {
   const value = Number(price)
-  const digits = Number.isInteger(value) || value >= WHOLE_PRICE_FROM ? 0 : PRICE_CENTS
-  const number = new Intl.NumberFormat(NUMBER_LOCALES[home], {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(value)
+  const number = new Intl.NumberFormat(NUMBER_LOCALES[home], priceDigits(value)).format(value)
   const symbol = unitOf(home).symbol
   return `${symbol}${number}/${unitOf(code).symbol}`
 }
 
-// The interface language's thousands and decimal marks: "1.000,5" in Indonesian, "1,000.5" else.
-function marksOf(lang: Lang): { group: string; decimal: string } {
-  const parts = new Intl.NumberFormat(LOCALES[lang]).formatToParts(12345.6)
-  return {
-    group: parts.find((part) => part.type === 'group')?.value ?? ',',
-    decimal: parts.find((part) => part.type === 'decimal')?.value ?? '.',
-  }
+// The interface language's decimal mark: "," in Indonesian, "." in English and Japanese.
+function decimalMarkOf(lang: Lang): string {
+  const parts = new Intl.NumberFormat(LOCALES[lang]).formatToParts(1.5)
+  return parts.find((part) => part.type === 'decimal')?.value ?? '.'
+}
+
+const MARKS = /[.,]/g
+const otherMark = (mark: string): string => (mark === '.' ? ',' : '.')
+
+// "1.000.000" or "12,500": thousands in groups of three, as a language writes them.
+function isGrouped(text: string, mark: string): boolean {
+  const [head = '', ...groups] = text.split(mark)
+  return groups.length > 0 && /^[1-9]\d{0,2}$/.test(head) && groups.every((group) => /^\d{3}$/.test(group))
+}
+
+function splitOnce(text: string, mark: string): [string, string] | null {
+  const [whole = '', fraction = '', extra] = text.split(mark)
+  return extra === undefined ? [whole, fraction] : null
+}
+
+// "1.250,5" or "1,250.5": the last mark is the decimal one, the other makes the groups.
+function partsWithBothMarks(bare: string): [string, string] | null {
+  const decimal = bare.lastIndexOf('.') > bare.lastIndexOf(',') ? '.' : ','
+  const group = otherMark(decimal)
+  const parts = splitOnce(bare, decimal)
+  if (!parts || !isGrouped(parts[0], group)) return null
+  return [parts[0].split(group).join(''), parts[1]]
+}
+
+// The whole and fraction digits of a number typed with "." or ",". The phone's decimal
+// keyboard shows its region's mark, not the interface language's, so "0.5" g may come from
+// an Indonesian screen. With both marks, the last is the decimal one ("1.250,5"). The
+// language's decimal mark is decimal; its other mark is thousands when it makes groups of
+// three ("1.000", as inputFromMinor fills the field), else one of it is the decimal mark.
+// Anything else ("1.2.3") can't be read safely: null.
+function numberParts(bare: string, lang: Lang): [string, string] | null {
+  const marks = new Set(bare.match(MARKS) ?? [])
+  const decimal = decimalMarkOf(lang)
+  if (marks.size === 0) return [bare, '']
+  if (marks.size === 2) return partsWithBothMarks(bare)
+  const [mark = decimal] = marks
+  if (mark !== decimal && isGrouped(bare, mark)) return [bare.split(mark).join(''), '']
+  return splitOnce(bare, mark)
 }
 
 // What someone typed, in the holding's unit, as minor units: "7,5" grams → 7500, "500" dollars
@@ -87,13 +139,13 @@ function marksOf(lang: Lang): { group: string; decimal: string } {
 export function minorFromInput(text: string, code: string, lang: Lang): number | null {
   if (isHome(code)) return amountFromInput(text, code)
   const unit = unitOf(code)
-  const { group, decimal } = marksOf(lang)
-  const bare = text.replace(unit.symbol, '').replace(/\s/g, '').split(group).join('')
-  const [whole = '', fraction = '', extra] = bare.split(decimal)
-  if (extra !== undefined || !/^\d+$/.test(whole) || !/^\d*$/.test(fraction)) return null
+  const parts = numberParts(text.replace(unit.symbol, '').replace(/\s/g, ''), lang)
+  if (!parts) return null
+  const [whole, fraction] = parts
+  if (!/^\d+$/.test(whole) || !/^\d*$/.test(fraction)) return null
   if (fraction.length > unit.digits) return null
   const minor = Number(whole) * 10 ** unit.digits + Number(fraction.padEnd(unit.digits, '0'))
-  return minor > 0 ? minor : null
+  return countableAmount(minor)
 }
 
 // A stored amount as its field shows it, without its symbol: "87.500", "500,00", "7,5".

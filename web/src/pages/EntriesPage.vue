@@ -17,7 +17,8 @@ import { isSearching, matchesSearch } from '@/lib/entrySearch'
 import { useSearchBadge, type Waiting } from '@/lib/searchBadge'
 import { useSettled } from '@/lib/settled'
 import { failureMessage } from '@/lib/failure'
-import { currentMonth, localIsoDate } from '@/lib/month'
+import { currentMonth } from '@/lib/month'
+import { useToday } from '@/lib/today'
 import type { Lang } from '@/lib/preferences'
 import { session } from '@/lib/session'
 import type { Entry, EntryList } from '@/lib/types'
@@ -34,7 +35,7 @@ const EntryDrawer = defineAsyncComponent(() => import('@/components/entries/Entr
 const ReceiptViewer = defineAsyncComponent(() => import('@/components/receipts/ReceiptViewer.vue'))
 
 const { t, locale } = useI18n()
-const today = localIsoDate()
+const today = useToday() // moves on at midnight, so a page left open can pick the new day
 const range = ref<DayRange>(periodBounds(currentMonth(), 'month'))
 const direction = ref<Direction>('')
 const filters = ref<ColumnFilters>(NO_FILTERS) // the column headers' choices, as picked
@@ -164,7 +165,7 @@ function editFromViewer(): void {
 // The oldest entry's day, for "every month"; the list works without it.
 async function loadFirstDay(): Promise<void> {
   try {
-    firstDay.value = (await loadTotals(session.businessId, { from: today, to: today }, 'day')).first_day
+    firstDay.value = (await loadTotals(session.businessId, { from: today.value, to: today.value }, 'day')).first_day
   } catch {
     firstDay.value = null
   }

@@ -10,11 +10,16 @@ import pytest
 
 from ava.content.asset_tables import holding_amounts, holdings
 from ava.content.tables import ledger_entries
+from ava.metadata.records import Owner
+from ava.metadata.vocabulary import OwnerKind
+from ava.owner_scope import scope_to
+from ava.request_fields import MAX_MESSAGE_CHARS
 from bot.asset_lines import EN as ASSETS_EN
+from bot.lines_id import ID
 from tests.bot_conversation import Conversation, talk_to_bot
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
-from tests.holding_fixtures import add_price
+from tests.holding_fixtures import add_gold, add_price
 
 
 @pytest.fixture
@@ -58,6 +63,18 @@ async def test_a_holding_is_saved_on_its_tick_and_aset_shows_its_worth(talk: Con
     assert "Rp16.000.500" in worth and ASSETS_EN.price_credit in worth
 
 
+async def test_aset_with_many_holdings_fits_one_telegram_message(talk: Conversation) -> None:
+    await _switch_on(talk)
+    user_id = await talk.user_id()
+    async with talk.databases.app.begin() as connection:
+        await scope_to(connection, Owner(kind=OwnerKind.USER, owner_id=user_id), user_id)
+        for _ in range(60):  # under the cap of 100 open holdings (AS26), none priced
+            await add_gold(connection, user_id, 1_000)
+    await talk.person.say("/aset")
+    shown = talk.seen()[-1]
+    assert len(shown.encode("utf-16-le")) // 2 <= MAX_MESSAGE_CHARS  # Telegram counts UTF-16
+
+
 async def test_buying_gold_asks_spending_or_holding_and_spending_makes_an_entry(
     talk: Conversation,
 ) -> None:
@@ -67,6 +84,16 @@ async def test_buying_gold_asks_spending_or_holding_and_spending_makes_an_entry(
     await talk.person.tap(next(data for data in last_buttons(talk.session) if data.endswith(":0")))
     await talk.person.tap(_button(talk, "save:"))  # the entry's own ✅
     assert (await talk.count(ledger_entries), await talk.count(holdings)) == (1, 0)
+
+
+async def test_spending_tapped_on_spend_or_hold_answers_in_the_persons_language(
+    talk: Conversation,
+) -> None:
+    talk.person.user = talk.person.user.model_copy(update={"language_code": "id"})
+    await _switch_on(talk)
+    await talk.person.say("beli emas 2jt")
+    await talk.person.tap(_button(talk, "soh:"))  # 💸 spending
+    assert ID.save_question in talk.seen()[-1], talk.seen()[-1]
 
 
 async def test_with_assets_off_a_holding_word_is_an_entry_or_a_question_as_before(

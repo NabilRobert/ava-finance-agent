@@ -12,13 +12,12 @@ import logging
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import String, delete, literal_column, select, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import ColumnElement, String, and_, delete, literal_column, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.sheet_tables import (
@@ -32,6 +31,7 @@ from ava.content.tables import users
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import Feature, OwnerKind
 from ava.owner_scope import scope_to
+from ava.sheet.due import postpone
 from ava.sheet.google import SheetsClient, SheetsError, SheetsErrorKind
 from ava.sheet.render.view import SheetView
 from ava.sheet.sealing import open_sheet_id
@@ -43,9 +43,6 @@ from ava.worth_store import is_switched_on, load_holdings, load_price_book
 
 type Render = Callable[[SheetView], list[dict[str, Any]]]
 
-RETRY_SOON = timedelta(minutes=1)  # design, section 3: busy or Google's own error
-RETRY_SLOWLY = timedelta(minutes=15)  # once it has failed this many times in a row:
-FAILURES_BEFORE_SLOWING = 10
 LOST_KINDS = frozenset({SheetsErrorKind.NOT_FOUND, SheetsErrorKind.FORBIDDEN})
 # The time on the sheet changes at every run, so the hash is taken of the tabs as drawn at
 # this fixed moment: otherwise no write would ever be the same as the last.
@@ -64,6 +61,7 @@ class Outcome(StrEnum):
     PAUSED = "paused"  # Google refused the request itself: Yosan's own mistake
     RETRY = "retry"  # busy or unavailable: due again later
     GONE = "gone"  # no connected sheet, or assets off: the queue row is dropped
+    REPLACED = "replaced"  # the old sheet refused after "Ganti sheet": the new one is kept
 
 
 @dataclass(frozen=True)
@@ -71,6 +69,9 @@ class Target:
     """What one update needs, read in the person's scope."""
 
     sheet_id: str
+    # Which connection was read: "Ganti sheet" during the write replaces the row, and what
+    # the old sheet's write found mustn't be recorded on the new one.
+    connected_at: datetime
     view: SheetView
     written_hash: bytes | None
     template_id: str | None
@@ -120,6 +121,7 @@ async def _read_target(
     queued = select(ROW_VERSION).where(sheet_updates.c.user_id == user_id)
     return Target(
         sheet_id,
+        row["connected_at"],
         view,
         row["written_hash"],
         services.templates.get(view.theme),
@@ -177,12 +179,28 @@ async def _drop_if_unchanged(
     )
 
 
+async def _is_still_connected(
+    connection: AsyncConnection, user_id: uuid.UUID, target: Target
+) -> bool:
+    found = await connection.scalar(
+        select(sheet_connections.c.user_id).where(_same_connection(user_id, target.connected_at))
+    )
+    return found is not None
+
+
+def _same_connection(user_id: uuid.UUID, connected_at: datetime) -> ColumnElement[bool]:
+    """The person's connection, unless it was replaced since `connected_at` was read."""
+    return and_(
+        sheet_connections.c.user_id == user_id, sheet_connections.c.connected_at == connected_at
+    )
+
+
 async def _record_written(
-    connection: AsyncConnection, user_id: uuid.UUID, drawn: Drawn, now: datetime
+    connection: AsyncConnection, user_id: uuid.UUID, target: Target, drawn: Drawn, now: datetime
 ) -> None:
     await connection.execute(
         update(sheet_connections)
-        .where(sheet_connections.c.user_id == user_id)
+        .where(_same_connection(user_id, target.connected_at))
         .values(
             written_at=now,
             written_hash=drawn.digest,
@@ -192,33 +210,12 @@ async def _record_written(
     )
 
 
-async def postpone(
-    connection: AsyncConnection, user_id: uuid.UUID, now: datetime, reason: str
-) -> None:
-    """Due again in a minute, or every 15 minutes after 10 failures in a row."""
-    found = await connection.execute(
-        select(sheet_updates.c.tries, sheet_updates.c.failing_since).where(
-            sheet_updates.c.user_id == user_id
-        )
-    )
-    row = found.first()
-    tries = 1 if row is None else row.tries + 1
-    wait = RETRY_SLOWLY if tries >= FAILURES_BEFORE_SLOWING else RETRY_SOON
-    failing_since = now if row is None or row.failing_since is None else row.failing_since
-    values = {
-        "due_at": now + wait,
-        "tries": tries,
-        "failing_since": failing_since,
-        "last_error": reason,
-    }
-    added = insert(sheet_updates).values(user_id=user_id, first_change_at=now, **values)
-    await connection.execute(
-        added.on_conflict_do_update(index_elements=[sheet_updates.c.user_id], set_=values)
-    )
-
-
 async def _stop(
-    connection: AsyncConnection, user_id: uuid.UUID, now: datetime, error: SheetsError
+    connection: AsyncConnection,
+    user_id: uuid.UUID,
+    target: Target,
+    now: datetime,
+    error: SheetsError,
 ) -> Outcome:
     if error.kind in LOST_KINDS:
         values = {"status": SheetStatus.LOST, "lost_reason": str(error.kind), "lost_at": now}
@@ -227,22 +224,28 @@ async def _stop(
         log.error("sheet update refused: request %s, %s", error.failing_request, error.kind)
         values = {"status": SheetStatus.PAUSED}
         outcome = Outcome.PAUSED
-    await connection.execute(
-        update(sheet_connections).where(sheet_connections.c.user_id == user_id).values(**values)
+    stopped = await connection.execute(
+        update(sheet_connections)
+        .where(_same_connection(user_id, target.connected_at))
+        .values(**values)
     )
+    if stopped.rowcount == 0:
+        return Outcome.REPLACED  # the queue row is the new sheet's first write: kept
     await _drop_from_queue(connection, user_id)
     return outcome
 
 
 async def _record_refusal(
-    engine: AsyncEngine, user_id: uuid.UUID, now: datetime, error: SheetsError
+    engine: AsyncEngine, user_id: uuid.UUID, target: Target, now: datetime, error: SheetsError
 ) -> Outcome:
     async with engine.begin() as connection:
         await scope_to(connection, _person(user_id), user_id)
         if error.kind in (SheetsErrorKind.BUSY, SheetsErrorKind.UNAVAILABLE):
+            if not await _is_still_connected(connection, user_id, target):
+                return Outcome.REPLACED  # the old sheet's failure isn't the new sheet's
             await postpone(connection, user_id, now, str(error.kind))
             return Outcome.RETRY
-        return await _stop(connection, user_id, now, error)
+        return await _stop(connection, user_id, target, now, error)
 
 
 async def _update(
@@ -257,11 +260,11 @@ async def _update(
     try:
         drawn = await _draw_and_write(services.sheets, target, render)
     except SheetsError as error:
-        return await _record_refusal(engine, user_id, now, error)
+        return await _record_refusal(engine, user_id, target, now, error)
     async with engine.begin() as connection:
         await scope_to(connection, _person(user_id), user_id)
         if drawn.is_new:
-            await _record_written(connection, user_id, drawn, now)
+            await _record_written(connection, user_id, target, drawn, now)
         await _drop_if_unchanged(connection, user_id, target.queued_version)
     return Outcome.WRITTEN if drawn.is_new else Outcome.SKIPPED_SAME
 

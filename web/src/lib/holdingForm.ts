@@ -16,6 +16,8 @@ export const MAX_DESCRIPTION_LENGTH = 500 // the server's column (holdings.descr
 export const MAX_RATE_PERCENT = 50 // the person's own rate, −50% to +50% a year (AS21)
 export const MAX_HOLDINGS = 100 // open holdings per person (AS26)
 const BASIS_POINTS = 100 // in a percent
+// Characters as Yosan counts them (Python, Postgres): an emoji is one, not two UTF-16 units.
+const characterCount = (text: string): number => [...text].length
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 // The limits every message about them is given, so no number is typed into a message.
 export const LIMITS = {
@@ -55,11 +57,13 @@ export function emptyForm(home: string): HoldingForm {
   return { side: 'owned', kind: '', customKindId: '', name: '', unit: home, amount: '', ...extras }
 }
 
-// Picking a kind keeps the unit when it fits; gold and silver take their metal, foreign
-// currency a currency other than the home one. A priced kind has no yearly rate.
+// Picking a kind keeps the unit when it fits, else the home currency when it fits; gold and
+// silver take their metal, foreign currency a currency other than the home one. A priced
+// kind has no yearly rate.
 export function withKind(form: HoldingForm, kind: HoldingKind, home: string): HoldingForm {
   const units = unitsForKind(kind, home, METAL_OF_KIND[kind])
-  const unit = units.includes(form.unit) ? form.unit : (units[0] ?? home)
+  const fallback = units.includes(home) ? home : (units[0] ?? home)
+  const unit = units.includes(form.unit) ? form.unit : fallback
   return { ...form, kind, customKindId: '', unit, yearlyRate: isPricedKind(kind) ? '' : form.yearlyRate }
 }
 
@@ -129,7 +133,7 @@ export function checkExtras(extras: ExtrasForm, kind: string, lang: Lang): Check
   const errors: FieldErrors = {}
   const value: HoldingExtras = {}
   const description = extras.description.trim()
-  if (description.length > MAX_DESCRIPTION_LENGTH) errors.description = 'assets.errors.description'
+  if (characterCount(description) > MAX_DESCRIPTION_LENGTH) errors.description = 'assets.errors.description'
   else if (description) value.description = description
   if (extras.purchasePrice.trim()) {
     const price = minorFromInput(extras.purchasePrice, extras.purchaseCurrency, lang)
@@ -147,7 +151,7 @@ export function checkExtras(extras: ExtrasForm, kind: string, lang: Lang): Check
 
 function checkName(name: string): FieldErrors {
   const trimmed = name.trim()
-  return trimmed && trimmed.length <= MAX_NAME_LENGTH ? {} : { name: 'assets.errors.name' }
+  return trimmed && characterCount(trimmed) <= MAX_NAME_LENGTH ? {} : { name: 'assets.errors.name' }
 }
 
 // The whole Add form: the errors to show, or the holding to send when there are none.
@@ -164,9 +168,10 @@ export function checkNewHolding(form: HoldingForm, lang: Lang): Checked<NewHoldi
   return { errors, value: { ...base, ...custom, ...extras.value } }
 }
 
-// The drawer's fields: the name, the kind and the optional ones. An optional field left
-// empty is sent as null, which clears it (a rate taken away); a priced kind sends no rate.
-export function checkChange(form: ChangeForm, lang: Lang): Checked<HoldingChange | null> {
+// Every drawer field as Yosan takes it. An optional field left empty is null, which clears
+// it (a rate taken away). A priced kind has a null rate too: Yosan keeps a rate left out,
+// and refuses one on a priced kind.
+function changeOf(form: ChangeForm, lang: Lang): Checked<HoldingChange | null> {
   const extras = checkExtras(form, form.kind, lang)
   const errors = { ...checkName(form.name), ...extras.errors }
   if (Object.keys(errors).length) return { errors, value: null }
@@ -175,10 +180,40 @@ export function checkChange(form: ChangeForm, lang: Lang): Checked<HoldingChange
     purchase_price_minor: null,
     purchase_currency: null,
     purchase_on: null,
+    yearly_rate_bps: null,
   }
-  if (!isPricedKind(form.kind)) cleared.yearly_rate_bps = null
   const kind = { kind: form.kind, custom_kind_id: form.customKindId || null }
   return { errors, value: { name: form.name.trim(), ...kind, ...cleared, ...extras.value } }
+}
+
+// Fields sent together when either changes: a kind with its custom kind, a price with its currency.
+const CHANGE_GROUPS: readonly (keyof HoldingChange)[][] = [
+  ['name'],
+  ['kind', 'custom_kind_id'],
+  ['description'],
+  ['purchase_price_minor', 'purchase_currency'],
+  ['purchase_on'],
+  ['yearly_rate_bps'],
+]
+
+function changedOnly(after: HoldingChange, before: HoldingChange): HoldingChange {
+  const changed: HoldingChange = {}
+  for (const group of CHANGE_GROUPS) {
+    if (group.some((field) => after[field] !== before[field])) {
+      Object.assign(changed, Object.fromEntries(group.map((field) => [field, after[field]])))
+    }
+  }
+  return changed
+}
+
+// The drawer's change: only the fields that differ from `loaded`, the fields as the drawer
+// filled them. One changed elsewhere meanwhile (a Telegram edit) is left as Yosan has it,
+// not put back. If the loaded fields don't pass the checks, every field is sent.
+export function checkChange(form: ChangeForm, loaded: ChangeForm, lang: Lang): Checked<HoldingChange | null> {
+  const checked = changeOf(form, lang)
+  const before = changeOf(loaded, lang).value
+  if (!checked.value || !before) return checked
+  return { errors: checked.errors, value: changedOnly(checked.value, before) }
 }
 
 // The checks' message keys in words, for the fields to show.

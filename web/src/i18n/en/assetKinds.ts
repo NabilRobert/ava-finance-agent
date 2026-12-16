@@ -8,7 +8,10 @@ const assetKinds: typeof assetKindsId = {
     namePlaceholder: 'e.g. stocks',
     moveTo: 'Move its holdings to',
     new: 'New kind',
+    loadError: 'Your asset kinds couldn’t load.',
+    loadErrorNote: 'Yosan can’t be reached right now. Your kinds and holdings are safe; try again in a moment.',
     problems: {
+      gone: 'That kind was already deleted, maybe on another device.',
       bad_name: 'Type a name for the kind first, such as “Stocks”.',
       name_taken: 'You already have a kind with that name.',
       name_is_fixed: 'That name is one of Yosan’s own kinds.',

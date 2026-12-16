@@ -58,6 +58,7 @@ const app: typeof appId = {
     unreachable: '現在 Yosan に接続できません。',
     refused: 'Yosan が受け付けませんでした：{reason}',
     slowDown: '一度にたくさん届きました。数分おいてからもう一度お試しください。',
+    assetsOff: '資産はまだオンになっていません。先にアカウントでオンにしてください。',
     refusedLabel: 'Yosan が受け付けませんでした：',
     signOut: 'サインアウト',
     privacy:

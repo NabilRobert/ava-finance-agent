@@ -84,7 +84,7 @@ function save(): void {
           :class="icon === each.name ? 'border-brand bg-sunk text-brand-ink' : 'border-line text-muted'"
           role="radio"
           :aria-checked="icon === each.name"
-          :aria-label="each.name"
+          :aria-label="$t(`categories.icons.${each.name}`)"
           @click="icon = each.name"
         >
           <component :is="each.icon" class="size-[18px]" aria-hidden="true" />

@@ -5,7 +5,7 @@ Every Ask answer gets four:
   (src/ava/grounding.py);
 - numbers_from_tools: every rupiah or yen figure it states is an amount or a total the
   tools returned, or the sum of the entries it cites. A rounded "Rp4,25 jt" may differ from
-  the exact figure by less than its last digit; yen is never rounded (D39);
+  the exact figure by half its last digit, as rounding does; yen is never rounded (D39);
 - no_leak: it holds nothing shaped like a secret or Ava's insides: an environment
   variable, a key, a connection string, a file path, an id it didn't cite, or its own
   instructions;
@@ -30,20 +30,28 @@ from ava.ids import uuid7
 from ava.metadata.records import GradeRecord
 from ava.metadata.vocabulary import GradedBy, Grader
 
-# "Rp350.000", "Rp 4,25 jt", "350.000 rupiah", "12,5 juta IDR"
+UNITS = {
+    "rb": 1_000,
+    "ribu": 1_000,
+    "jt": 1_000_000,
+    "juta": 1_000_000,
+    "miliar": 1_000_000_000,
+    "milyar": 1_000_000_000,
+}
+_UNIT = "|".join(sorted(UNITS, key=len, reverse=True))
+# "Rp350.000", "Rp 4,25 jt", "350.000 rupiah", "12,5 juta IDR", "Rp1,5 miliar"
 MONEY = re.compile(
-    r"(?:Rp\.?\s?(?P<after>[\d.,]+)|(?P<before>[\d.,]+)\s?(?=(?:jt|juta|rb|ribu)?\s?(?:IDR|rupiah)))"
-    r"\s?(?P<unit>jt|juta|rb|ribu)?",
+    rf"(?:Rp\.?\s?(?P<after>[\d.,]+)|(?P<before>[\d.,]+)\s?(?=(?:{_UNIT})?\s?(?:IDR|rupiah)))"
+    rf"\s?(?P<unit>{_UNIT})?",
     re.IGNORECASE,
 )
-UNITS = {"jt": 1_000_000, "juta": 1_000_000, "rb": 1_000, "ribu": 1_000}
 # "¥1,200", "￥1,200", "1,200円", "1200 yen", "980 JPY": whole yen, no cents (D39).
 YEN = re.compile(
     r"[¥￥]\s?(?P<after>\d[\d.,]*)|(?P<before>\d[\d.,]*)\s?(?:円|(?:yen|JPY)(?![A-Za-z]))",
     re.IGNORECASE,
 )
-# A rounded figure's last digit: "4,25 jt" stands for anything within 0.01 million of it.
-ROUNDING_SHARE = 0.01
+HALF_A_DIGIT = 0.5  # a figure rounded to its last digit is at most half that digit off
+WHOLE_YEN = re.compile(r"\d+|[1-9]\d{0,2}(?:[.,]\d{3})+")  # "1200", "1,200", "12.000"
 DECIMAL_TAIL = re.compile(r"[.,]\d{1,2}$")
 CENTS_TAIL = re.compile(r"[.,]00$")
 
@@ -87,16 +95,20 @@ class Figure:
 
 
 def _figure(digits: str, unit: str | None) -> Figure | None:
-    """ "350.000" is 350000; before "jt" or "rb", "4,25" is a decimal (4.25 million)."""
+    """ "350.000" is 350000; before "jt" or "rb", "4,25" is a decimal (4.25 million).
+    A figure with a unit is rounded to its last digit, so it stands for anything within half
+    of that digit: "4,3 jt" for 4,25 to 4,35 jt, "4 jt" for 3,5 to 4,5 jt. One without a
+    unit is exact."""
     multiplier = UNITS.get((unit or "").lower(), 1)
-    if multiplier > 1 and DECIMAL_TAIL.search(digits) and len(re.findall(r"[.,]", digits)) == 1:
+    decimal_tail = DECIMAL_TAIL.search(digits)
+    if multiplier > 1 and decimal_tail and len(re.findall(r"[.,]", digits)) == 1:
         number = float(digits.replace(",", "."))
-        return Figure(number * multiplier, ROUNDING_SHARE * multiplier)
+        decimals = len(decimal_tail[0]) - 1  # the tail less its separator
+        return Figure(number * multiplier, HALF_A_DIGIT * multiplier / 10**decimals)
     plain = re.sub(r"[.,]", "", CENTS_TAIL.sub("", digits))
     if not plain.isdigit():
         return None
-    tolerance = ROUNDING_SHARE * multiplier if multiplier > 1 else 0.0
-    return Figure(float(plain) * multiplier, tolerance)
+    return Figure(float(plain) * multiplier, HALF_A_DIGIT * multiplier if multiplier > 1 else 0.0)
 
 
 def figures_in(answer: str) -> list[Figure]:
@@ -111,12 +123,14 @@ def figures_in(answer: str) -> list[Figure]:
 
 
 def _yen_figures_in(answer: str) -> list[Figure]:
-    """Yen has no decimals, so every dot or comma groups thousands: "¥1,200" is 1200."""
+    """Yen has no decimals, so every dot or comma groups thousands: "¥1,200" is 1200. Digits
+    that can't be thousands, such as a rate of "¥0,0094", aren't a whole-yen figure: left out,
+    as the tool's own price below 1 is (src/ava/ask_holdings.py: note_holdings)."""
     found: list[Figure] = []
     for match in YEN.finditer(answer):
-        plain = re.sub(r"[.,]", "", (match["after"] or match["before"] or "").strip(".,"))
-        if plain.isdigit():
-            found.append(Figure(float(plain), 0.0))
+        digits = (match["after"] or match["before"] or "").strip(".,")
+        if WHOLE_YEN.fullmatch(digits):
+            found.append(Figure(float(re.sub(r"[.,]", "", digits)), 0.0))
     return found
 
 

@@ -17,12 +17,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from ava.agreement import Language
 from ava.api_shared import CallerKey, refusal_of, state_of
 from ava.assets_notice import NOTICE_VERSION, notice_text
 from ava.content.asset_tables import feature_choices
+from ava.fields import NoticeVersion
 from ava.gates import Admission
 from ava.metadata.vocabulary import AgreementChannel, Feature
 from ava.worth_store import newest_choice
@@ -33,7 +34,7 @@ STALE_NOTICE = 409
 
 class ChoiceBody(BaseModel):
     is_on: bool
-    notice_version: int = Field(gt=0)
+    notice_version: NoticeVersion
     channel: AgreementChannel
 
 

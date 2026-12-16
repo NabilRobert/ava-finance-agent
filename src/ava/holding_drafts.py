@@ -28,13 +28,16 @@ from ava.holding_kind_choice import CUSTOM_KIND, kind_name
 from ava.metadata.vocabulary import Feature, HoldingSide, RefusalReason, RequestKind, StepKind
 from ava.owners import owner_home_currency, owner_now
 from ava.parsing.holdings import ASK_KIND, HoldingRead, OwnKinds, read_holding
-from ava.parsing.sensitive import looks_sensitive
+from ava.parsing.identifiers import holding_text_is_sensitive
 from ava.rate_limits import PersonLimits
 from ava.recorded import Gate, recorded_request
 from ava.recording import Recorder
 from ava.worth_store import is_switched_on
 
 MAX_HOLDINGS = 100  # open holdings per person (AS26)
+# What an update's card starts from: the holding's own kind and description, not the
+# reader's guess from the message, which may find no kind ("aset BBCA 30jt").
+KEPT_ON_UPDATE = (holdings.c.kind, holdings.c.custom_kind_id, holdings.c.description)
 
 
 @dataclass(frozen=True)
@@ -52,7 +55,7 @@ async def assets_on_or_refuse(connection: AsyncConnection, admission: Admission)
 
 async def open_holdings(connection: AsyncConnection, user_id: uuid.UUID) -> list[dict[str, Any]]:
     rows = await connection.execute(
-        select(holdings.c.holding_id, holdings.c.name, holdings.c.kind, holdings.c.unit).where(
+        select(*KEPT_ON_UPDATE, holdings.c.holding_id, holdings.c.name, holdings.c.unit).where(
             holdings.c.user_id == user_id, holdings.c.closed_on.is_(None)
         )
     )
@@ -61,6 +64,25 @@ async def open_holdings(connection: AsyncConnection, user_id: uuid.UUID) -> list
 
 def _same_name(first: str, second: str) -> bool:
     return " ".join(first.lower().split()) == " ".join(second.lower().split())
+
+
+async def kept_on_update(connection: AsyncConnection, holding_id: uuid.UUID) -> dict[str, Any]:
+    """The holding's kind, own kind and description, as an update's draft starts from;
+    nothing for a holding that's gone or not theirs (the ✅ then says it's gone)."""
+    found = await connection.execute(
+        select(*KEPT_ON_UPDATE).where(holdings.c.holding_id == holding_id)
+    )
+    row = found.mappings().one_or_none()
+    return {} if row is None else _kept(dict(row))
+
+
+def _kept(holding: dict[str, Any]) -> dict[str, Any]:
+    custom_kind_id = holding["custom_kind_id"]
+    return {
+        "kind": str(holding["kind"]),
+        CUSTOM_KIND: None if custom_kind_id is None else str(custom_kind_id),
+        "description": holding["description"],
+    }
 
 
 async def latest_amount(connection: AsyncConnection, holding_id: uuid.UUID) -> int | None:
@@ -154,7 +176,7 @@ async def _read(
 ) -> dict[str, Any]:
     await assets_on_or_refuse(connection, request.admission)
     with recorder.step(StepKind.PARSE):
-        if looks_sensitive(request.text):
+        if holding_text_is_sensitive(request.text):
             return {"status": "sensitive_number"}  # never stored, not even as a draft
         home = await owner_home_currency(connection, request.admission)
         own = await kind_rows(connection, request.admission.user_id)
@@ -169,7 +191,8 @@ async def _read(
     today = (await owner_now(connection, request.admission.user_id)).date()
     holding_id = matches[0]["holding_id"] if len(matches) == 1 else None
     row = _draft_row(read, request.admission, today, holding_id)
-    shown = await _store(connection, recorder, {**row, "changes": _guessed_kind(read, own)})
+    changes = _kept(matches[0]) if holding_id else _guessed_kind(read, own)
+    shown = await _store(connection, recorder, {**row, "changes": changes})
     choices = [{"holding_id": str(match["holding_id"]), "name": match["name"]} for match in matches]
     return {**shown, "which_holding": choices if len(matches) > 1 else []}
 

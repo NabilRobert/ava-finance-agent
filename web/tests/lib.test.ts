@@ -17,6 +17,12 @@ describe('money', () => {
     expect(rupiahFromInput('35rb')).toBeNull()
     expect(rupiahFromInput('0')).toBeNull()
   })
+
+  // Past Number.MAX_SAFE_INTEGER a typed figure would be saved as a different one.
+  it('refuses a typed amount past the largest exact number', () => {
+    expect(rupiahFromInput('9007199254740991')).toBe(Number.MAX_SAFE_INTEGER)
+    expect(rupiahFromInput('9007199254740993')).toBeNull()
+  })
 })
 
 describe('citations', () => {

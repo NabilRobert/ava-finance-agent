@@ -124,3 +124,48 @@ async def test_one_added_without_a_look_takes_the_next_colour_and_the_tag(
         for made in (first, second)
     ]
     assert looks == [("gold", "tag"), ("teal", "tag")]
+
+
+async def test_a_name_postgres_lowers_alike_is_taken_not_a_crash(databases: Databases) -> None:
+    # Python lowers "İ" (capital dotted I) to "i" plus a combining dot; Postgres, whose
+    # unique index decides, lowers it to a plain "i".
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        await add(client, user_id, name="istanbul")
+        again = await add(client, user_id, name="İstanbul")
+    assert (again.status_code, again.json()["detail"]) == (409, "name_taken")
+
+
+async def test_a_name_with_hidden_or_wide_letters_is_read_as_it_looks(
+    databases: Databases,
+) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        hidden_built_in = await add(client, user_id, name="makan\u200b")
+        wide_built_in = await add(client, user_id, name="\uff2d\uff41\uff4b\uff41\uff4e")
+        only_hidden = await add(client, user_id, name="\u200b")
+    answers = [
+        (each.status_code, each.json().get("detail"))
+        for each in (hidden_built_in, wide_built_in, only_hidden)
+    ]
+    assert answers == [(409, "name_is_fixed"), (409, "name_is_fixed"), (422, "bad_name")]
+
+
+async def test_a_category_renamed_to_a_form_postgres_lowers_alike_is_not_taken_by_itself(
+    databases: Databases,
+) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        category = (await add(client, user_id, name="istanbul")).json()["category"]
+        url = f"/v1/categories/{category['category_id']}"
+        body = {"user_id": str(user_id), "name": "İstanbul"}
+        renamed = await client.patch(url, json=body, headers=headers())
+    assert (renamed.status_code, renamed.json()["category"]["name"]) == (200, "İstanbul")
+
+
+async def test_a_name_with_a_joined_emoji_keeps_it_as_typed(databases: Databases) -> None:
+    family = "\U0001f468‍\U0001f469‍\U0001f467"  # 👨‍👩‍👧, one family
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        added = await add(client, user_id, name=f"jajan {family}")
+    assert added.json()["category"]["name"] == f"Jajan {family}"

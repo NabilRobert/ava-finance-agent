@@ -16,6 +16,7 @@ import {
   deleteAmount,
   fetchHolding,
   fixAmount,
+  isHoldingGone,
   type HoldingDetail,
   type WorthLine,
 } from '@/lib/assets'
@@ -43,7 +44,9 @@ const emit = defineEmits<{ close: []; changed: []; done: [message: string] }>()
 const { t, locale } = useI18n()
 const detail = ref<HoldingDetail | null>(null)
 const form = ref<ChangeForm | null>(null)
+const loaded = ref<ChangeForm | null>(null) // the fields as filled, so only what changed is sent
 const hasFailed = ref(false)
+const isGone = ref(false) // deleted or switched off elsewhere: no retry, the page reloads
 const errors = ref<FieldErrors>({})
 const { isBusy, problem, run: runBusy } = useBusyAction((error) => problemOf(error).message)
 const isClosing = ref(false)
@@ -53,6 +56,7 @@ const kindList = assetKindList(t)
 function show(next: HoldingDetail): void {
   detail.value = next
   form.value = changeFormOf(next, props.home, locale.value)
+  loaded.value = changeFormOf(next, props.home, locale.value)
   errors.value = {}
 }
 
@@ -60,37 +64,45 @@ async function load(): Promise<void> {
   hasFailed.value = false
   try {
     show(await fetchHolding(id))
-  } catch {
-    hasFailed.value = true
+  } catch (error) {
+    isGone.value = isHoldingGone(error)
+    hasFailed.value = !isGone.value
+    if (isGone.value) emit('changed')
   }
 }
 
 async function run(work: () => Promise<HoldingDetail>, after: (next: HoldingDetail) => void): Promise<void> {
-  await runBusy(async () => {
-    const next = await work()
-    show(next)
-    after(next)
-  })
+  await runBusy(async () => after(await work()))
 }
 
-const amountsChanged = (): void => emit('changed')
+// The amounts and the value change; the fields keep what is being typed in them, unsaved.
+function amountsChanged(next: HoldingDetail): void {
+  detail.value = next
+  emit('changed')
+}
+
+// Saved or closed: the drawer shows the holding as Yosan now has it, and the page says so.
+function finish(next: HoldingDetail, toastKey: string): void {
+  show(next)
+  emit('done', t(toastKey, { name: next.name }))
+}
 
 function save(): void {
-  if (!form.value) return
-  const checked = checkChange(form.value, locale.value)
+  if (!form.value || !loaded.value) return
+  const checked = checkChange(form.value, loaded.value, locale.value)
   errors.value = errorWords(checked.errors)
   const change = checked.value
   if (!change) return
   void run(
     () => changeHolding(id, change),
-    (next) => emit('done', t('assets.toast.changed', { name: next.name })),
+    (next) => finish(next, 'assets.toast.changed'),
   )
 }
 
 function close(closedOn: string): void {
   void run(
     () => closeHolding(id, closedOn),
-    (next) => emit('done', t('assets.toast.closed', { name: next.name })),
+    (next) => finish(next, 'assets.toast.closed'),
   )
 }
 
@@ -169,6 +181,7 @@ onMounted(load)
           </div>
         </div>
       </template>
+      <ProblemNote v-else-if="isGone" :text="$t('assets.drawer.gone')" data-test="holding-gone" />
       <ErrorState
         v-else-if="hasFailed"
         :title="$t('assets.drawer.error')"

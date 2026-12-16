@@ -181,3 +181,18 @@ async def test_a_new_amount_on_a_closed_holding_is_refused(databases: Databases)
             headers=headers(),
         )
     assert (refused.status_code, refused.json()["detail"]) == (422, "holding_closed")
+
+
+@pytest.mark.parametrize("purchase_on", ["0001-01-01", "1899-12-31", "2101-01-01"])
+async def test_a_purchase_day_outside_1900_to_2100_is_refused(
+    databases: Databases, purchase_on: str
+) -> None:
+    """The same days as an entry's: asyncpg would keep 0001-01-01 as -infinity."""
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        added = await add_holding(client, user_id, LAND, purchase_on=purchase_on)
+        holding_id = (await add_holding(client, user_id, LAND)).json()["holding_id"]
+        changed = await client.patch(
+            holding_path(user_id, holding_id), json={"purchase_on": purchase_on}, headers=headers()
+        )
+    assert (added.status_code, changed.status_code) == (422, 422)

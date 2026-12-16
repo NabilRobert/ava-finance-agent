@@ -19,7 +19,7 @@ from aiogram.filters import Command, StateFilter
 from aiogram.types import CallbackQuery, Message
 
 from ava.parsing.holdings import ASK_KIND, read_holding
-from ava_client.holdings import Holdings
+from ava_client.holdings import Holdings, is_assets_off
 from bot import replies
 from bot.approval import Tapped, approved_router
 from bot.asset_button_data import (
@@ -153,19 +153,24 @@ async def on_spend_or_hold(
         await tapped.shown.edit_text(asset_lines_for(callback.from_user).gone)
         return
     await tapped.shown.delete()
+    # The question is the bot's own message, so its sender is the bot: the replies read the
+    # language from the sender, and must find the person who tapped.
+    asked = tapped.shown.model_copy(update={"from_user": callback.from_user})
     if callback_data.is_holding:  # "aset" first: always a holding (D55)
-        await _reply(
-            tapped.shown,
-            context,
-            await Holdings(context.client).draft(tapped.user_id, f"aset {text}"),
-        )
+        draft = await Holdings(context.client).draft(tapped.user_id, f"aset {text}")
+        if is_assets_off(draft):  # switched off since the question was asked
+            await asked.answer(asset_lines_for(callback.from_user).assets_off)
+            return
+        await _reply(asked, context, draft)
     else:
-        await entry_from_text(tapped.shown, context, tapped.user_id, text)
+        await entry_from_text(asked, context, tapped.user_id, text)
 
 
 async def _edit_card(tapped: Tapped, draft: dict[str, Any], lines: AssetLines) -> None:
-    if draft.get("status") != "draft":
-        await tapped.shown.edit_text(lines.gone)
+    """The changed card, or "gone": a change answers {"detail": ...} for a draft already
+    saved or dropped from another card, and an old card keeps its buttons."""
+    if "draft_id" not in draft:
+        await tapped.shown.edit_text(lines.assets_off if is_assets_off(draft) else lines.gone)
         return
     await tapped.shown.edit_text(
         reply_markup=card_buttons(draft, lines), **sendable(holding_card(draft, lines))
@@ -177,10 +182,19 @@ async def on_save(
 ) -> None:
     lines = asset_lines_for(callback.from_user)
     saved = await Holdings(context.client).confirm(tapped.user_id, str(callback_data.draft_id))
+    if saved.get("status") == "gone":
+        # Saved or dropped already, most often by a double tap: the card already says which,
+        # so "gone" goes in a toast instead of overwriting "Saved."
+        await callback.answer(lines.gone)
+        return
     if saved.get("status") == "saved":
         await tapped.shown.edit_text(f"{lines.saved}\n{tapped.shown.text or ''}")
     elif saved.get("reason") == "too_many_holdings":
         await tapped.shown.edit_text(lines.too_many)
+    elif saved.get("reason") == "unit_not_for_holding":
+        await tapped.shown.edit_text(lines.other_unit)
+    elif is_assets_off(saved):
+        await tapped.shown.edit_text(lines.assets_off)
     else:
         await tapped.shown.edit_text(lines.gone)
     await callback.answer()
@@ -191,7 +205,7 @@ async def on_pick_kind(
 ) -> None:
     draft_id = str(callback_data.draft_id)
     draft = await Holdings(context.client).change(tapped.user_id, draft_id, kind=callback_data.kind)
-    await _edit_card(tapped, {"status": "draft", **draft}, asset_lines_for(callback.from_user))
+    await _edit_card(tapped, draft, asset_lines_for(callback.from_user))
     await callback.answer()
 
 
@@ -199,16 +213,21 @@ async def on_pick_holding(
     callback: CallbackQuery, context: BotContext, callback_data: PickHolding, tapped: Tapped
 ) -> None:
     draft_id = str(callback_data.draft_id)
-    choices = context.holding_choices.pop(draft_id, [])
+    choices = context.holding_choices.pop(draft_id, None)
+    if choices is None:
+        # Picked already, most often by a double tap: the card shown by the first tap stays,
+        # since its draft is alive and its ✅ still saves it.
+        await callback.answer()
+        return
     lines = asset_lines_for(callback.from_user)
-    if callback_data.index >= len(choices):
+    if not 0 <= callback_data.index < len(choices):  # a forged -1 would pick from the end
         await tapped.shown.edit_text(lines.gone)
     else:
         holding_id = choices[callback_data.index]
         draft = await Holdings(context.client).change(
             tapped.user_id, draft_id, holding_id=holding_id
         )
-        await _edit_card(tapped, {"status": "draft", **draft}, lines)
+        await _edit_card(tapped, draft, lines)
     await callback.answer()
 
 

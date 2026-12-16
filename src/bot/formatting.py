@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
 
-from aiogram.utils.formatting import Bold, Code, Italic, Pre, Strikethrough, Text
+from aiogram.utils.formatting import Bold, Code, Italic, Strikethrough, Text
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
@@ -32,6 +32,7 @@ from bot.cjk_emphasis import use_cjk_friendly_emphasis
 from bot.figures import NAME_DAY_AMOUNT, figure_row, has_days, laid_out
 from bot.layout import short_day
 from bot.lines import Lines
+from bot.message_size import boxed_within_limit, fits
 
 # A citation marker still being written at the end of the text: "[", "[ent", "[entry:2f3a",
 # "[hold" or "[holding:9c1d" (A4).
@@ -78,7 +79,7 @@ def answer_text(markdown: str, lines: Lines, is_finished: bool = True) -> Text:
     text = replies.without_citations(markdown)
     if not is_finished:
         text = _without_unfinished(text)
-    return _joined(_blocks(_markdown.parse(text), lines))
+    return _joined(_blocks(_markdown.parse(text), lines), lines)
 
 
 def _without_unfinished(text: str) -> str:
@@ -247,16 +248,24 @@ def _inline(children: list[Token]) -> list[Text | str]:
     return stack[0]
 
 
-def _joined(blocks: list[_Block]) -> Text:
-    """The first paragraph or heading as written, then the rest of the answer in the box."""
+def _joined(blocks: list[_Block], lines: Lines) -> Text:
+    """The first paragraph or heading as written, then the rest of the answer in the box,
+    cut to fit one Telegram message."""
     if not blocks:
         return Text()
     first = blocks[0]
-    if first.kind in ("item", "boxed"):
-        return Text(Pre(box(_box_groups(blocks))))
+    # A first paragraph too long for a message on its own (a long answer with no blank
+    # line) goes in the box with the rest, which is cut to fit; sent as it is, Telegram
+    # would refuse it and the answer would stop half-shown, with no 👍/👎.
+    if first.kind in ("item", "boxed") or not fits(first.content):
+        return boxed_within_limit([], _box_lines(blocks), lines.answer_cut)
     if len(blocks) == 1:
         return first.content
-    return Text(first.content, "\n", Pre(box(_box_groups(blocks[1:]))))
+    return boxed_within_limit([first.content, "\n"], _box_lines(blocks[1:]), lines.answer_cut)
+
+
+def _box_lines(blocks: list[_Block]) -> list[str]:
+    return box(_box_groups(blocks)).split("\n")
 
 
 def _box_groups(blocks: list[_Block]) -> list[list[str]]:

@@ -21,6 +21,8 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Final
 
+from ava.fields import FIRST_DAY, LAST_DAY
+
 MONTHS: Final = {
     **dict.fromkeys(("jan", "januari", "january"), 1),
     **dict.fromkeys(("feb", "februari", "february"), 2),
@@ -87,7 +89,7 @@ class SaidDate:
         if self.month is None:
             return _nearest(_days_in_nearby_months(self.day, today), today)
         if self.year is not None:
-            return _valid_date(self.year, self.month, self.day)
+            return _within_bounds(_valid_date(self.year, self.month, self.day))
         nearby = [_valid_date(today.year + step, self.month, self.day) for step in NEAREST_YEARS]
         return _nearest(nearby, today)
 
@@ -97,6 +99,12 @@ def _valid_date(year: int, month: int, day: int) -> date | None:
         return date(year, month, day)
     except ValueError:
         return None
+
+
+def _within_bounds(day: date | None) -> date | None:
+    """None for a year Yosan doesn't keep (fields.py: FIRST_DAY, LAST_DAY): the draft then
+    takes today, which the card shows to correct."""
+    return day if day is not None and FIRST_DAY <= day <= LAST_DAY else None
 
 
 def _days_in_nearby_months(day: int, today: date) -> list[date | None]:

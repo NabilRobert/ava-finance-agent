@@ -3,14 +3,31 @@
 // in the history until the closing day, then leaves the total; the day starts at today and
 // keeps between the holding's first day and today.
 import { Archive } from 'lucide-vue-next'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { localIsoDate } from '@/lib/month'
 import BusyLabel from '@/components/BusyLabel.vue'
 
 defineProps<{ name: string; addedOn: string; busy: boolean }>()
 const emit = defineEmits<{ confirm: [closedOn: string]; cancel: [] }>()
-const today = localIsoDate()
-const closedOn = ref(today)
+// Read again before the picker opens and before closing, not once at setup: a panel left
+// open past midnight would otherwise close on yesterday and keep the picker from today.
+const today = ref(localIsoDate())
+const pickedDay = ref<string | null>(null) // null until the person picks a day: then it's today
+const closedOn = computed({
+  get: () => pickedDay.value ?? today.value,
+  set: (day: string) => {
+    pickedDay.value = day
+  },
+})
+
+function refreshToday(): void {
+  today.value = localIsoDate()
+}
+
+function confirm(): void {
+  refreshToday()
+  emit('confirm', closedOn.value)
+}
 </script>
 
 <template>
@@ -28,6 +45,7 @@ const closedOn = ref(today)
         :max="today"
         class="field h-[46px] bg-page"
         data-test="closed-on"
+        @focus="refreshToday"
       />
     </label>
     <div class="flex gap-2.5">
@@ -37,7 +55,7 @@ const closedOn = ref(today)
         :disabled="busy || !closedOn"
         :aria-busy="busy"
         data-test="confirm-close"
-        @click="emit('confirm', closedOn)"
+        @click="confirm"
       >
         <BusyLabel :busy="busy" :label="$t('assets.close.button')" :busy-label="$t('loading.saving')" />
       </button>

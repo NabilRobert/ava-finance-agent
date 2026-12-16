@@ -27,6 +27,10 @@ const isFull = computed(() => items.value.length >= list.value.maxCustom())
 const deleting = computed(() => items.value.find((each) => each.id === deletingId.value))
 const moveChoices = computed(() => (deleting.value ? list.value.moveChoices(deleting.value).choices : []))
 const sideNames = computed(() => new Map(list.value.sides().map((side) => [side.value, side.label])))
+// The one being changed or deleted, unless it is a new one; once gone (deleted elsewhere), its
+// editor or delete form goes with it, so its problem shows under the list instead.
+const openId = computed(() => deletingId.value || (editingId.value === 'new' ? '' : editingId.value))
+const isOpenGone = computed(() => openId.value !== '' && !items.value.some((each) => each.id === openId.value))
 
 function open(id: string): void {
   editingId.value = id
@@ -34,10 +38,13 @@ function open(id: string): void {
   problem.value = ''
 }
 
+// Done, it closes the editor or delete form it was started from; one opened meanwhile, for
+// another item, stays open.
 async function run(work: () => Promise<unknown>): Promise<void> {
+  const [editedId, deletedId] = [editingId.value, deletingId.value]
   if (!(await runBusy(work))) return
-  editingId.value = ''
-  deletingId.value = ''
+  if (editingId.value === editedId) editingId.value = ''
+  if (deletingId.value === deletedId) deletingId.value = ''
 }
 
 function save(item: OwnItem | undefined, fields: OwnFields): Promise<void> {
@@ -121,6 +128,7 @@ function askToDelete(item: OwnItem): void {
         </form>
       </li>
     </ul>
+    <p v-if="problem && isOpenGone" class="m-0 text-sm text-neg" role="alert">{{ problem }}</p>
     <CategoryEditor
       v-if="editingId === 'new'"
       :list="list"

@@ -27,6 +27,7 @@ class AssetLines:
     nothing_yet: str
     no_price: str
     excluded: str  # {count}
+    more_holdings: str  # {count}: left out of /aset's one message, too many to fit
     estimate: str  # {rate}
     stale: str  # {days}
     price_credit: str
@@ -45,6 +46,8 @@ class AssetLines:
     dropped: str
     gone: str
     too_many: str
+    other_unit: str
+    assets_off: str  # Yosan refused: assets were switched off since the card was shown
     spend_or_hold: str
     spending_button: str
     holding_button: str
@@ -63,6 +66,7 @@ EN = AssetLines(
     nothing_yet="No holdings yet. Write one, like “gold 10 gram” or “debt 2jt”.",
     no_price="no price yet",
     excluded="Not counting {count} with no price yet.",
+    more_holdings="…and {count} more. See them all on the web app: /web",
     estimate="estimate, {rate}%/yr",
     stale="price from {days} days ago",
     price_credit="Prices: goldprice.dev",
@@ -81,6 +85,8 @@ EN = AssetLines(
     dropped="Cancelled.",
     gone="This draft is gone.",
     too_many="You have 100 holdings, the most there can be.",
+    other_unit="That holding is counted in another unit. Write the amount in its unit.",
+    assets_off="Assets aren't on yet. Switch them on with /aset first.",
     spend_or_hold="Is this spending, or something you own?",
     spending_button="💸 Spending",
     holding_button="🏦 Holding",
@@ -101,6 +107,7 @@ ID = AssetLines(
     nothing_yet="Belum ada aset. Tulis misalnya “emas 10 gram” atau “hutang 2jt”.",
     no_price="belum ada harga",
     excluded="Tanpa {count} aset yang belum ada harganya.",
+    more_holdings="…dan {count} lainnya. Lihat semuanya di aplikasi web: /web",
     estimate="perkiraan {rate}%/thn",
     stale="harga {days} hari lalu",
     price_credit="Harga: goldprice.dev",
@@ -119,6 +126,8 @@ ID = AssetLines(
     dropped="Dibatalkan.",
     gone="Draf ini sudah tidak ada.",
     too_many="Sudah ada 100 aset, batasnya.",
+    other_unit="Aset itu dihitung dalam satuan lain. Tulis jumlahnya dalam satuannya.",
+    assets_off="Aset belum aktif. Nyalakan di /aset dulu.",
     spend_or_hold="Ini pengeluaran, atau sesuatu yang kamu punya?",
     spending_button="💸 Pengeluaran",
     holding_button="🏦 Aset",
@@ -137,6 +146,7 @@ JA = AssetLines(
     nothing_yet="まだ資産がありません。「金 10グラム」「借金 ¥500000」のように書いてください。",
     no_price="価格なし",
     excluded="価格のない{count}件は含みません。",
+    more_holdings="…ほか{count}件。すべてはウェブアプリで見られます: /web",
     estimate="見込み 年{rate}%",
     stale="{days}日前の価格",
     price_credit="価格: goldprice.dev",
@@ -155,6 +165,8 @@ JA = AssetLines(
     dropped="取り消しました。",
     gone="この下書きはもうありません。",
     too_many="資産は100件までです。",
+    other_unit="その資産は別の単位で記録されています。その単位で書いてください。",
+    assets_off="資産はまだオンになっていません。先に /aset でオンにしてください。",
     spend_or_hold="これは支出ですか、それとも持っているものですか？",
     spending_button="💸 支出",
     holding_button="🏦 資産",

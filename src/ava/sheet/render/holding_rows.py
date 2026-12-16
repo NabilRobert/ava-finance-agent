@@ -105,8 +105,13 @@ def note(line: Line | None, today: date, words: SheetWords) -> str | None:
     """Yosan's note: no price yet; an estimate and its rate; a price days old; or nothing."""
     if line is None:
         return None
+    return "; ".join(notes(line, today, words)) or None
+
+
+def notes(line: Line, today: date, words: SheetWords) -> list[str]:
+    """The note's parts, in the words' language; Ask's holdings tool quotes them too."""
     if line.value is None:
-        return words.no_price
+        return [words.no_price]
     notes: list[str] = []
     if line.is_estimate and line.holding.yearly_rate_bps:
         percent = Decimal(line.holding.yearly_rate_bps) / BASIS_POINTS_PER_PERCENT
@@ -114,7 +119,7 @@ def note(line: Line | None, today: date, words: SheetWords) -> str | None:
         notes.append(words.estimate.format(rate=rate))
     if line.is_stale and line.price is not None:
         notes.append(words.stale.format(days=(today - line.price.fetched_at.date()).days))
-    return "; ".join(notes) or None
+    return notes
 
 
 def holding_row(

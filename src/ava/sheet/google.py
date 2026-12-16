@@ -10,9 +10,14 @@ scope is `spreadsheets` and nothing else, so Yosan can open only a sheet whose i
 Values are read unformatted (`UNFORMATTED_VALUE`), so the sheet's locale can't change them,
 and nothing read is logged: errors carry Google's status and the failing request's index,
 never a cell or a sheet id.
+
+Yosan's own credentials refused (the token grant, or a 401 for the token) is logged as an
+error and raised as UNAVAILABLE, not REJECTED: a revoked key or a skewed clock is fixed on
+Yosan's side, and every sheet should then carry on, not stay paused.
 """
 
 import json
+import logging
 import re
 import time
 from dataclasses import dataclass
@@ -32,9 +37,12 @@ TOKEN_SPARE_SECONDS = 60  # a new token a minute early, so none ends mid-request
 TIMEOUT_SECONDS = 30.0
 FAILING_REQUEST = re.compile(r"requests\[(\d+)\]")
 NOT_FOUND = 404
+UNAUTHORIZED = 401
 FORBIDDEN = 403
 TOO_MANY_REQUESTS = 429
 SERVER_ERROR = 500
+
+log = logging.getLogger(__name__)
 
 
 class SheetsErrorKind(StrEnum):
@@ -42,7 +50,7 @@ class SheetsErrorKind(StrEnum):
     FORBIDDEN = "forbidden"  # 403: shared, but not as Editor; or not shared, on some reads
     BUSY = "busy"  # 429: over the per-minute quota, shared by every sheet
     UNAVAILABLE = "unavailable"  # 5xx, a timeout or no answer: try again later
-    REJECTED = "rejected"  # 400 or 401: Yosan's own mistake, never tried again
+    REJECTED = "rejected"  # 400 or 401: Yosan's own request is wrong, never tried again
 
 
 class SheetsError(Exception):
@@ -146,6 +154,9 @@ class GoogleSheets:
             answer = await self._http.request(method, API + path, headers=headers, **kwargs)
         except httpx.HTTPError as error:
             raise SheetsError(SheetsErrorKind.UNAVAILABLE, None, None) from error
+        if answer.status_code == UNAUTHORIZED:
+            self._token = None  # a new one is fetched next time
+            raise _credentials_refused(answer.status_code)
         if answer.is_error:
             raise error_for(answer.status_code, answer.text)
         return answer.json()
@@ -170,9 +181,20 @@ class GoogleSheets:
             )
         except httpx.HTTPError as error:
             raise SheetsError(SheetsErrorKind.UNAVAILABLE, None, None) from error
-        if answer.is_error:
+        if answer.status_code == TOO_MANY_REQUESTS or answer.status_code >= SERVER_ERROR:
             raise error_for(answer.status_code, "")
+        if answer.is_error:
+            raise _credentials_refused(answer.status_code)
         granted = answer.json()
         self._token = str(granted["access_token"])
         self._token_ends = now + int(granted["expires_in"]) - TOKEN_SPARE_SECONDS
         return self._token
+
+
+def _credentials_refused(status: int) -> SheetsError:
+    log.error(
+        "Google refused Yosan's credentials (%s): check the service account key in the "
+        "Compose secret and the server's clock; sheets retry until it's fixed",
+        status,
+    )
+    return SheetsError(SheetsErrorKind.UNAVAILABLE, status, None)

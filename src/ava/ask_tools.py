@@ -33,6 +33,7 @@ class AskDeps:
     embedding_model: str
     # The person's today, for the instructions (ask_agent.py); set once the gates pass.
     today: date | None = None
+    language: str = "en"  # the question's ("en", "id" or "ja"), named in the instructions
     retrieved_entry_ids: set[uuid.UUID] = field(default_factory=set[uuid.UUID])
     # Each pulled entry's amount, and every total the tool gave: what an answer's rupiah
     # figures are graded against (src/ava/graders.py).
@@ -54,11 +55,13 @@ async def find_my_entries(
     date_from: date | None = None,
     date_to: date | None = None,
     name_contains: str | None = None,
+    biggest_first: bool = False,
 ) -> dict[str, object]:
     """The owner's entries between two dates (inclusive), optionally whose name contains a word.
 
-    Returns the newest entries and the totals per direction (spending, income), in whole
-    rupiah. Cite each entry you use as [entry:<entry_id>].
+    Returns the newest entries, or the biggest amounts first when biggest_first is set (use
+    it for the biggest or largest entries), and the totals per direction (spending, income),
+    in whole rupiah. Cite each entry you use as [entry:<entry_id>].
     """
     deps = ctx.deps
     try:
@@ -66,7 +69,9 @@ async def find_my_entries(
             async with deps.engine.connect() as connection:
                 await scope_to(connection, deps.owner)
                 found = await find_entries(
-                    connection, deps.owner, EntryQuery(date_from, date_to, name_contains)
+                    connection,
+                    deps.owner,
+                    EntryQuery(date_from, date_to, name_contains, biggest_first=biggest_first),
                 )
             if not found.rows:
                 raise StepFailedError(ErrorType.EMPTY_RETRIEVAL)
@@ -92,16 +97,20 @@ async def holdings_worth(ctx: RunContext[AskDeps], day: date | None = None) -> d
     no day is given, worked out by Yosan in their home currency.
 
     Each line is one holding: its own amount, its value, the price used and its time, and
-    marks such as "estimate" or "no price yet". Quote the values and totals as given; never
-    add them up or convert them yourself. Cite each holding you use as [holding:<holding_id>].
-    A status other than "ok" means there are no holdings to show: "assets_off" (the user
-    hasn't switched assets on) or "personal_only" (a business has no holdings).
+    marks such as "estimate" or "no price yet", already in the user's language. Quote the
+    values, totals and marks as given, word for word; never add them up, convert or
+    translate them yourself. Cite each holding you use as [holding:<holding_id>].
+    For the holding worth the most, use the line of biggest_owned_holding_id (estimates
+    count). A status other than "ok" means there are no holdings to show: "assets_off" (the user
+    hasn't switched assets on), "personal_only" (a business has no holdings) or
+    "day_out_of_range" (only days from 1900 to 2100 are worked out).
     """
     deps = ctx.deps
     with deps.recorder.step(StepKind.FIND_HOLDINGS):
         async with deps.engine.connect() as connection:
             await scope_to(connection, deps.owner)
-            result = await holdings_for_model(connection, deps.owner, day or deps.today)
+            wanted = day or deps.today
+            result = await holdings_for_model(connection, deps.owner, wanted, deps.language)
     note_holdings(deps.holdings, result)
     return result
 

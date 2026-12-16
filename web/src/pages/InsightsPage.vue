@@ -33,7 +33,7 @@ import {
 import { loadHighlights, loadTotals } from '@/lib/entries'
 import { useSpanChart } from '@/lib/spanChart'
 import { biggestOf, uncategorisedIn } from '@/lib/highlights'
-import { localIsoDate } from '@/lib/month'
+import { useToday } from '@/lib/today'
 import type { Lang } from '@/lib/preferences'
 import { session, usableBusinesses } from '@/lib/session'
 import type { Entry, RangeHighlights, RangeTotals } from '@/lib/types'
@@ -51,9 +51,9 @@ import SegmentedControl from '@/components/SegmentedControl.vue'
 import UncategorisedNote from '@/components/UncategorisedNote.vue'
 
 type Compare = 'before' | 'yearAgo'
-const today = localIsoDate()
+const today = useToday() // moves on at midnight, so a page left open can pick the new day
 const DEFAULT_GRAIN: Grain = 'month'
-const defaultRange = (): DayRange => presets(today, null).find((preset) => preset.key === 'last12')!.range
+const defaultRange = (): DayRange => presets(today.value, null).find((preset) => preset.key === 'last12')!.range
 
 const { t, locale } = useI18n()
 const router = useRouter() // absent in a bare mount: the span then lives only here
@@ -85,7 +85,7 @@ const spanChart = useSpanChart({
 })
 const { totals: chart, yearAgo: yearAgoChart } = spanChart
 // The chart's own grain: the one its bars were loaded for, until the next arrives.
-const chartTodayPeriod = computed(() => periodKey(today, spanChart.grain.value))
+const chartTodayPeriod = computed(() => periodKey(today.value, spanChart.grain.value))
 const isFocusLoading = ref(true)
 let focusRequest = 0 // when picks overlap, only the newest one's answer is shown
 
@@ -100,7 +100,7 @@ const directionShown = computed<Entry['direction']>(() => (kind.value === 'incom
 // compared only up to today's day.
 const focusRange = computed(() => (selected.value ? periodBounds(selected.value, grain.value) : range.value))
 const beforeRange = computed(() => {
-  const lived = cutAtToday(focusRange.value, today)
+  const lived = cutAtToday(focusRange.value, today.value)
   if (compare.value === 'yearAgo') return yearEarlier(lived)
   const whole = selected.value ? { key: selected.value, grain: grain.value } : wholePeriodOf(focusRange.value)
   if (!whole) return previousRange(lived)
@@ -183,7 +183,7 @@ async function load(quietly = false): Promise<void> {
 // The chart's Hari/Bulan/Tahun: the grain, with a span that reads at it (rangeForGrain);
 // the watch below reloads.
 function pickGrain(next: Grain): void {
-  range.value = rangeForGrain(range.value, next, today, chart.value?.first_day ?? null)
+  range.value = rangeForGrain(range.value, next, today.value, chart.value?.first_day ?? null)
   grain.value = next
 }
 

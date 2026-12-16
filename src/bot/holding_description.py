@@ -1,8 +1,9 @@
 """A holding draft's ✏️ Keterangan on Telegram (slice A6a): its description.
 
 ✏️ waits for the next message as the description, as "➕ Jenis baru" waits for a kind's
-name (bot/own_kinds.py). Yosan keeps it with the draft and saves it on ✅. Text past the
-limit, or none, is asked for again. A card or account number gets the answer a holding
+name (bot/own_kinds.py), until a button is tapped (bot/typed_waits.py).
+Yosan keeps it with the draft and saves it on ✅. Text past the limit, or none, is asked
+for again. A card or account number gets the answer a holding
 name with one gets, and the bot keeps waiting, so the retyped text is the description
 and not an entry. Ask never sends a description to the model.
 """
@@ -14,7 +15,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 
 from ava.fields import MAX_HOLDING_DESCRIPTION_CHARS
-from ava_client.holdings import Holdings
+from ava_client.holdings import ASSETS_OFF, Holdings, is_assets_off
 from bot import replies
 from bot.approval import Tapped
 from bot.asset_button_data import DescribeHolding
@@ -43,10 +44,12 @@ async def on_describe(
 async def _described(
     context: BotContext, user_id: str, draft_id: str, text: str
 ) -> dict[str, Any] | str:
-    """The draft with its description, or why not: SENSITIVE, or "gone"."""
+    """The draft with its description, or why not: SENSITIVE, ASSETS_OFF, or "gone"."""
     draft = await Holdings(context.client).change(user_id, draft_id, description=text)
     if "draft_id" in draft:
         return draft
+    if is_assets_off(draft):
+        return ASSETS_OFF
     return SENSITIVE if draft.get("detail") == SENSITIVE else "gone"
 
 
@@ -66,7 +69,7 @@ async def on_description(
         return  # still waiting: "try again" means the description, not a new entry
     await state.clear()
     if isinstance(draft, str):
-        await message.answer(lines.gone)
+        await message.answer(lines.assets_off if draft == ASSETS_OFF else lines.gone)
         return
     await message.answer(
         reply_markup=card_buttons(draft, lines), **sendable(holding_card(draft, lines))

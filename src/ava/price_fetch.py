@@ -230,7 +230,12 @@ async def fetch_prices(
     rows = currency_prices(currencies) if currencies is not None else []
     if metals is not None:
         dollar = _fresh_dollar(currencies) if currencies else await _stored_dollar(connection)
-        rows += metal_prices(metals, dollar)
+        metal_rows = metal_prices(metals, dollar)
+        if not metal_rows:
+            # Quoted in dollars with no dollar rate yet (a first fetch with both currency
+            # sources down): nothing was stored, so the half failed, and the admin hears of it.
+            metals = None
+        rows += metal_rows
     await _store(connection, rows, now)
     halves = {PriceGroup.CURRENCIES: currencies, PriceGroup.METALS: metals}
     alerted = [

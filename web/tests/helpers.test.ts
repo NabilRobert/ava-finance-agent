@@ -66,6 +66,16 @@ describe('compact money', () => {
     expect(formatCompact(35_000)).toBe('Rp35.000')
   })
 
+  // 999,600 rounds to a thousand thousands, which each language says in millions.
+  it('says an amount that rounds up to a million in millions', () => {
+    expect(formatCompact(999_600)).toBe('Rp1m')
+    expect(formatCompact(999_499)).toBe('Rp999k')
+    switchLang('id')
+    expect(formatCompact(999_600)).toBe('Rp1 jt')
+    switchLang('ja')
+    expect(formatCompact(999_600)).toBe('Rp99.96万')
+  })
+
   it('says them in m and k in English', () => {
     expect(formatCompact(4_250_000)).toBe('Rp4.25m')
     expect(formatCompact(850_000)).toBe('Rp850k')
@@ -101,6 +111,16 @@ describe('a failed call', () => {
     expect(failureMessage(new ApiError(429, 'rate_limited'))).toBe(
       'That’s a lot at once. Give it a few minutes and try again.',
     )
+  })
+
+  it('says how to switch Assets on, not the reason code, in each language', () => {
+    const off = new ApiError(403, 'assets_off')
+    expect(failureMessage(off)).toBe("Assets aren't on yet. Switch them on in Account first.")
+    switchLang('id')
+    expect(failureMessage(off)).toBe('Aset belum aktif. Nyalakan di Akun dulu.')
+    switchLang('ja')
+    expect(failureMessage(off)).toBe('資産はまだオンになっていません。先にアカウントでオンにしてください。')
+    switchLang('en')
   })
 })
 

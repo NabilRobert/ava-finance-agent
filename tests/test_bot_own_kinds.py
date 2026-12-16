@@ -1,7 +1,7 @@
 """People's own asset kinds on Telegram (D61), as scripted conversations: ➕ in a holding
 draft's 🏷️ list makes one from the next message and the draft takes it; it's offered in
-🏷️ after that; its name in a message makes a holding of it; and a name that exists, or a
-fixed kind's, is not made twice."""
+🏷️ after that; its name in a message makes a holding of it; a name that exists, or a
+fixed kind's, is not made twice; and with assets switched off meanwhile, the bot says so."""
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -13,6 +13,7 @@ from sqlalchemy import delete, select
 from ava.content.asset_tables import custom_holding_kinds, holdings
 from bot.asset_lines import EN as ASSETS_EN
 from bot.kind_lines import EN
+from bot.replies import lines_for
 from tests.bot_conversation import Conversation, talk_to_bot
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
@@ -139,3 +140,64 @@ async def test_every_kind_button_fits_telegrams_limit(talk: Conversation) -> Non
     await talk.person.tap(_button(talk, "hkinds:"))
     buttons = last_buttons(talk.session)
     assert max(len(data.encode()) for data in buttons) <= TELEGRAM_BUTTON_BYTES
+
+
+async def test_an_older_list_of_kinds_still_picks_the_kind_its_button_showed(
+    talk: Conversation,
+) -> None:
+    await _new_kind_for(talk, "tabungan 5jt", "saham")
+    await _new_kind_for(talk, "tabungan bni 2jt", "kripto")
+    await talk.person.say("tabungan bri 1jt")
+    await talk.person.tap(_button(talk, "hkinds:"))
+    kripto = _button(talk, "hokind:")  # the first of [Kripto, Saham]
+    await talk.person.tap(_button(talk, "hnkind:"))
+    await talk.person.say("deposito")
+    await talk.person.tap(_button(talk, "hkinds:"))  # the list again, with Deposito
+    await talk.person.tap(kripto)
+    assert "Kripto" in talk.seen()[-1]
+
+
+async def test_a_forged_kind_button_with_a_negative_place_is_said_to_be_old(
+    talk: Conversation,
+) -> None:
+    await _new_kind_for(talk, "tabungan 5jt", "saham")
+    await talk.person.say("tabungan bni 2jt")
+    await talk.person.tap(_button(talk, "hkinds:"))
+    draft_id = _button(talk, "hokind:").split(":")[1]
+    await talk.person.tap(f"hokind:{draft_id}:-1")  # would pick from the end of the list
+    assert _alerts(talk)[-1] == EN.gone
+
+
+async def test_a_name_with_a_card_number_says_so_and_waits_for_another(
+    talk: Conversation,
+) -> None:
+    await _new_kind_for(talk, "tabungan 5jt", "kartu 4111111111111111")
+    said = talk.seen()[-1]
+    await talk.person.say("saham")
+    assert said == lines_for(None).sensitive
+    assert await _kind_names(talk) == ["Saham"]
+
+
+async def test_a_name_the_person_has_for_the_other_side_says_so_and_waits(
+    talk: Conversation,
+) -> None:
+    await _new_kind_for(talk, "tabungan 5jt", "saham")
+    await _new_kind_for(talk, "hutang bca 3jt", "SAHAM")  # owed, and Saham is owned
+    said = talk.seen()[-1]
+    await talk.person.say("obligasi")
+    assert said == EN.taken_other_side
+    assert sorted(await _kind_names(talk)) == ["Obligasi", "Saham"]
+
+
+async def test_a_new_kind_after_assets_are_switched_off_says_they_are_off(
+    talk: Conversation,
+) -> None:
+    await talk.person.say("tabungan 5jt")
+    kinds = _button(talk, "hkinds:")
+    await talk.person.say("/aset")
+    await talk.person.tap(_button(talk, "hoff:"))  # switch off ...
+    await talk.person.tap(_button(talk, "hoff:keep"))  # ... keeping the holdings
+    await talk.person.tap(kinds)  # 🏷️ on the card from before
+    await talk.person.tap(_button(talk, "hnkind:"))
+    await talk.person.say("Deposito")
+    assert talk.seen()[-1] == ASSETS_EN.assets_off

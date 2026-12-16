@@ -7,18 +7,19 @@ DELETE /v1/holdings/drafts/{draft_id}         ❌: drop it
 GET    /v1/people/{user_id}/worth             the total and its lines, as /aset shows them
 GET    /v1/people/{user_id}/worth/history     the totals at each month end, plus today (AS13)
 
-Every route needs assets switched on (D51): otherwise `assets_off`. Drafting and saving
+Every route but ❌ needs assets switched on (D51): otherwise `assets_off`. Dropping a
+draft doesn't, so one made before assets went off can still be cleared. Drafting and saving
 are recorded requests; reading the worth records nothing. The web's own holding routes
 (add, the drawer) are in src/ava/api_holding_edits.py.
 """
 
 import uuid
-from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import RowMapping
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api_shared import (
     CallerKey,
@@ -29,6 +30,7 @@ from ava.api_shared import (
     state_of,
 )
 from ava.custom_holding_kinds import kind_look_json, kind_rows
+from ava.fields import BoundedDay
 from ava.gates import Admission, RefusedError
 from ava.holding_confirm import (
     ConfirmRequest,
@@ -37,7 +39,7 @@ from ava.holding_confirm import (
     confirm_holding_draft,
     discard_holding_draft,
 )
-from ava.holding_drafts import HoldingDraftRequest, draft_holding
+from ava.holding_drafts import HoldingDraftRequest, assets_on_or_refuse, draft_holding
 from ava.holding_edits import person_day
 from ava.metadata.vocabulary import RefusalReason
 from ava.owners import home_currency_of, owner_now
@@ -77,13 +79,26 @@ async def draft_from_message(
     return result_response(result)
 
 
+async def _assets_off(connection: AsyncConnection, admission: Admission) -> JSONResponse | None:
+    """The refusal when assets are off: a change isn't a recorded request, so the gates
+    that refuse a draft or a ✅ don't run for it."""
+    try:
+        await assets_on_or_refuse(connection, admission)
+    except RefusedError as refused:
+        return refused_read(refused)
+    return None
+
+
 @router.patch("/v1/holdings/drafts/{draft_id}", response_model=None)
 async def change(
     request: Request, draft_id: uuid.UUID, body: HoldingChangeBody, caller_key: CallerKey = None
 ) -> dict[str, Any] | JSONResponse:
     state = state_of(request)
+    admission = Admission(caller_key, None, body.user_id, None)
     async with state.engine.begin() as connection:
-        refusal = await refusal_of(connection, Admission(caller_key, None, body.user_id, None))
+        refusal = await refusal_of(connection, admission)
+        if refusal is None:
+            refusal = await _assets_off(connection, admission)
     if refusal is not None:
         return refusal
     change_only = HoldingDraftChange(**body.model_dump(exclude={"user_id"}))
@@ -172,7 +187,10 @@ def _worth_json(worth: Worth, kinds: list[RowMapping]) -> dict[str, Any]:
 
 @router.get("/v1/people/{user_id}/worth", response_model=None)
 async def read_worth(
-    request: Request, user_id: uuid.UUID, day: date | None = None, caller_key: CallerKey = None
+    request: Request,
+    user_id: uuid.UUID,
+    day: BoundedDay | None = None,
+    caller_key: CallerKey = None,
 ) -> dict[str, Any] | JSONResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
