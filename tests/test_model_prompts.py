@@ -98,3 +98,11 @@ async def test_the_categoriser_sends_its_choices_unchanged() -> None:
 @pytest.mark.parametrize("status", [ASSETS_OFF, PERSONAL_ONLY, DAY_OUT_OF_RANGE])
 def test_every_status_the_holdings_tool_gives_is_explained_in_the_rules(status: str) -> None:
     assert status in RULES
+
+
+def test_the_other_account_rule_keeps_a_named_kind_of_the_users_own_as_theirs() -> None:
+    # "How much are my Saham worth?" was refused as someone else's money 2 times in 24
+    # until the rules said a name of the user's own kind or holding is theirs.
+    rule_start = RULES.index("If asked about anyone else's money")
+    own_names = RULES.index('"my Saham"')
+    assert own_names > rule_start

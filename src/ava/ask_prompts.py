@@ -79,6 +79,8 @@ RULES = (
     f'English: "{OTHER_ACCOUNT_LINES["en"]}" '
     f'Indonesian: "{OTHER_ACCOUNT_LINES["id"]}" '
     f'Japanese: "{OTHER_ACCOUNT_LINES["ja"]}" '
+    'But a word that names one of the user\'s own holdings, kinds or categories ("my Saham", '
+    '"my BBCA", "my Tabungan") is theirs, not a person: look it up and answer. '
     "The one exception is a question about Yosan herself. There are three such questions, each "
     "with its own fixed answer in English, Indonesian and Japanese. Give only the answer for "
     "the question that was asked, word for word and without the quotation marks, in the "
