@@ -23,7 +23,7 @@ from ava.asset_units import METALS, whole_units
 from ava.content.sheet_tables import SheetLanguage
 from ava.fields import FIRST_DAY, LAST_DAY
 from ava.metadata.records import Owner
-from ava.metadata.vocabulary import OwnerKind
+from ava.metadata.vocabulary import HoldingSide, OwnerKind
 from ava.owners import home_currency_of, owner_today
 from ava.parsing.amount import Currency
 from ava.sheet.render.holding_rows import notes
@@ -91,6 +91,16 @@ def line_for_model(line: Line, day: date, words: SheetWords) -> dict[str, object
     }
 
 
+def biggest_owned(worth: Worth) -> str | None:
+    """The owned holding worth the most, estimates included. Worked out here, as the model
+    left an estimated house out when ranking and named smaller priced stocks instead."""
+    valued = [line for line in worth.lines if line.holding.side == HoldingSide.OWNED and line.value]
+    if not valued:
+        return None
+    biggest = max(valued, key=lambda line: line.value or 0)
+    return str(biggest.holding.holding_id)
+
+
 def worth_for_model(worth: Worth, words: SheetWords) -> dict[str, Any]:
     return {
         "status": OK,
@@ -100,6 +110,7 @@ def worth_for_model(worth: Worth, words: SheetWords) -> dict[str, Any]:
         "owed": worth.owed,
         "net_worth": worth.net,
         "holdings_without_a_price": worth.excluded,
+        "biggest_owned_holding_id": biggest_owned(worth),
         "lines": [line_for_model(line, worth.day, words) for line in worth.lines],
     }
 
