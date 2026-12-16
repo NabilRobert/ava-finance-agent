@@ -45,6 +45,7 @@ from web import (
     routes_entry_fixes,
     routes_health,
     routes_receipts,
+    routes_sheet,
 )
 from web.routes_health import AVA_HEALTH_PATH
 from web.settings import WebSettings
@@ -135,6 +136,7 @@ ROUTE_MODULES = (
     routes_chat,
     routes_health,
     routes_assets,
+    routes_sheet,
 )
 
 
