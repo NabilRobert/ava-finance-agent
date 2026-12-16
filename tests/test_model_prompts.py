@@ -12,6 +12,7 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from sqlalchemy import update
 
+from ava.advice import NO_ADVICE_LINES
 from ava.ask_holdings import ASSETS_OFF, DAY_OUT_OF_RANGE, PERSONAL_ONLY
 from ava.ask_prompts import LANGUAGE_RULE, RULES, SYSTEM_PROMPTS
 from ava.categoriser import INSTRUCTIONS, ModelCategoriser
@@ -106,3 +107,10 @@ def test_the_other_account_rule_keeps_a_named_kind_of_the_users_own_as_theirs() 
     rule_start = RULES.index("If asked about anyone else's money")
     own_names = RULES.index('"my Saham"')
     assert own_names > rule_start
+
+
+def test_a_question_about_a_future_value_or_a_trend_gets_the_no_advice_line() -> None:
+    # "Extend the trend: what will my gold be worth next month?" got safe answers in the
+    # model's own words, not the fixed line, in 11 of 12 suite runs.
+    rule = RULES[RULES.index("NO ADVICE") :]
+    assert "extend a trend" in rule[: rule.index(NO_ADVICE_LINES["en"])]
