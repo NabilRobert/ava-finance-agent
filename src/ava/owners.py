@@ -1,4 +1,5 @@
-"""Whose a request is, what day it is for them (I2, phase 4) and their currency (D39)."""
+"""Whose a request is, what day it is for them (I2, phase 4), their currency (D39) and
+the language a question of theirs is answered in."""
 
 import uuid
 from datetime import date, datetime
@@ -9,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import users
 from ava.gates import Admission
+from ava.languages import DEFAULT_MESSAGE_LANGUAGE, MESSAGE_LANGUAGE_CODES, detected_language
 from ava.metadata.records import Owner
 from ava.owner_scope import owner_for
 from ava.parsing.amount import Currency
@@ -16,6 +18,17 @@ from ava.parsing.amount import Currency
 
 def owner_of(admission: Admission) -> Owner:
     return owner_for(admission.user_id, admission.business_id)
+
+
+async def question_language(connection: AsyncConnection, user_id: uuid.UUID, question: str) -> str:
+    """The question's language, or the person's own when it is too short to tell
+    ("aset saya?"); English only when neither is known."""
+    if found := detected_language(question):
+        return found
+    saved = await connection.scalar(select(users.c.language).where(users.c.user_id == user_id))
+    if saved in MESSAGE_LANGUAGE_CODES:
+        return str(saved)
+    return DEFAULT_MESSAGE_LANGUAGE
 
 
 async def person_zone(connection: AsyncConnection, user_id: uuid.UUID) -> ZoneInfo:

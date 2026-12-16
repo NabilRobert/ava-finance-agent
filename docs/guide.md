@@ -206,6 +206,8 @@ flowchart TD
    refused as `unsupported_language` (HTTP 422) before the cache or the model,
    so it costs nothing. Short messages always pass. The question's language is
    named in the model's instructions, so a jailbreak can't switch it. A question
+   too short to tell ("aset saya?") takes the person's own language
+   (`src/ava/owners.py: question_language`), and English only when none is saved. A question
    naming a user ID that isn't the asker's gets one fixed line, "I can only show
    your own finances", without the model (`src/ava/other_accounts.py`). Then `prepare` looks in the
    answer cache (`src/ava/answer_cache.py: cache_key, find_answer`). A hit needs
