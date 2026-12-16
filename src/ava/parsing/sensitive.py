@@ -41,13 +41,22 @@ _PUNCTUATION_GAP: Final = r"[ ]?[^0-9a-z ]{1,3}[ ]?"
 _DIGIT_RUN: Final = re.compile(
     rf"[0-9]{{3,6}}(?:(?:[ ]|{_PUNCTUATION_GAP})[0-9]{{3,6}}){{2,}}|[0-9]+(?:{_PUNCTUATION_GAP}[0-9]+)*"
 )
-_ACCOUNT_WORD: Final = re.compile(r"\b(?:rekening|rek|norek|kartu|ktp|nik|cvv|pin)\b")
+# "Rekening listrik" (or air, PLN, PDAM, telepon…) is a utility bill, not a bank account, so
+# its amount is spending: "bayar rekening listrik 12.500.000".
+_BILL_AFTER: Final = (
+    r"(?![^0-9a-z]+(?:listrik|air|pln|pdam|telepon|telpon|telkom|internet|wifi|gas)\b)"
+)
+_ACCOUNT_WORD: Final = re.compile(
+    rf"\b(?:(?:rekening|rek|norek)\b{_BILL_AFTER}|(?:kartu|ktp|nik|cvv|pin)\b)"
+)
 # A number in thousands groups right after one of these, or after one short word such as
 # a bank's name, reads like an amount, so it would sit in a question as one:
 # "tf ke rek bca 123.456.789". Checked before amounts go, and only from 8 digits. Not
 # "kartu": a card number is caught by its length, and "bayar kartu kredit 12.500.000"
 # is a bill.
-_AFTER_ACCOUNT_WORD: Final = r"\b(?:rekening|rek|norek)\b(?:[^0-9a-z]+[a-z]{2,8})?[^0-9a-z]{0,3}"
+_AFTER_ACCOUNT_WORD: Final = (
+    rf"\b(?:rekening|rek|norek)\b{_BILL_AFTER}(?:[^0-9a-z]+[a-z]{{2,8}})?[^0-9a-z]{{0,3}}"
+)
 _GROUPED_NUMBER_AFTER_ACCOUNT_WORD: Final = re.compile(rf"{_AFTER_ACCOUNT_WORD}([0-9][0-9.,]*)")
 # Spaces alone split one there too, in groups of any size: "rek bca 1234 5678 90". The last
 # group has no unit glued on, so "rek 12345 500rb" stays a short number and a price.

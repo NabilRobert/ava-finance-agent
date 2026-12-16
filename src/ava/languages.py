@@ -78,15 +78,30 @@ MESSAGE_LANGUAGE = {
     Language.JAPANESE: "ja",
 }
 DEFAULT_MESSAGE_LANGUAGE = "en"
+MESSAGE_LANGUAGE_CODES = frozenset(MESSAGE_LANGUAGE.values())
 
 
-def message_language(text: str) -> str:
-    """Which of Yosan's languages a text is in, as "en", "id" or "ja"; English when unsure.
+# Kana, and the kanji Japanese writes with: even "資産は？" is plainly Japanese, though far
+# under MIN_LETTERS_TO_JUDGE.
+JAPANESE_SCRIPT_RANGES = (("぀", "ヿ"), ("一", "鿿"))
+
+
+def _has_japanese_script(text: str) -> bool:
+    return any(low <= char <= high for char in text for low, high in JAPANESE_SCRIPT_RANGES)
+
+
+def detected_language(text: str) -> str | None:
+    """Which of Yosan's languages a text is in, as "en", "id" or "ja"; None when unsure.
     Every letter counts here, unlike at the gate: Japanese has no spaces, so a sentence with
     "5万" in it would be one word with a digit, and no letters at all."""
     if sum(char.isalpha() for char in text) < MIN_LETTERS_TO_JUDGE:
-        return DEFAULT_MESSAGE_LANGUAGE
+        return "ja" if _has_japanese_script(text) else None
     language = _detector().detect_language_of(text)
     if language is None:
-        return DEFAULT_MESSAGE_LANGUAGE
-    return MESSAGE_LANGUAGE.get(language, DEFAULT_MESSAGE_LANGUAGE)
+        return None
+    return MESSAGE_LANGUAGE.get(language)
+
+
+def message_language(text: str) -> str:
+    """Which of Yosan's languages a text is in; English when unsure."""
+    return detected_language(text) or DEFAULT_MESSAGE_LANGUAGE
