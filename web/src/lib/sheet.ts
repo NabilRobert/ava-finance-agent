@@ -118,12 +118,14 @@ export function ensureCode(isNew = false): Promise<void> {
   return coding
 }
 
-// Periksa: connected, or the refusal (an expired code comes back with its replacement).
+// Periksa: connected, or the refusal. An expired code comes back with its replacement; a
+// wrong one gets a fresh code, since the live one may be Telegram's newer code, not ours.
 export async function checkLink(link: string, theme: Style): Promise<CheckAnswer> {
   const answer = await postJson<CheckAnswer>(`${BASE}/check`, { link, theme })
   if (answer.status === 'problem' && answer.code && answer.expires_at) {
     sheetState.code = { code: answer.code, expires_at: answer.expires_at }
   }
+  if (answer.status === 'problem' && answer.problem === 'wrong_code') await ensureCode(true)
   if (answer.status === 'connected') {
     sheetState.code = null
     sheetState.isReplacing = false

@@ -194,14 +194,19 @@ async def test_each_refusal_goes_back_to_the_step_that_fixes_it(
     assert await talk.count(sheet_connections) == 0
 
 
-async def test_a_wrong_code_shows_the_same_code_again(
+async def test_a_wrong_code_shows_a_fresh_code_that_connects(
     talk: Conversation, sheets: FakeSheets
 ) -> None:
+    """The live code may be one the web made since step 3, so the shown one is made anew."""
     await _agree(talk)
-    code = await _walk_to_link(talk)
+    old_code = await _walk_to_link(talk)
     sheets.add_sheet(SHEET_ID, a1="NOPE22")
     await talk.person.say(link_to(SHEET_ID))
-    assert _code_in(talk.seen()[-1]) == code
+    new_code = _code_in(talk.seen()[-1])
+    sheets.sheets[SHEET_ID].values["Sheet1"] = [[new_code]]
+    await talk.person.tap(_button(talk, "shchk"))
+    assert new_code != old_code
+    assert talk.seen()[-1] == EN.connected
 
 
 async def test_an_expired_code_shows_the_new_one_on_step_3(
