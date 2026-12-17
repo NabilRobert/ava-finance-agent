@@ -81,13 +81,15 @@ DEFAULT_MESSAGE_LANGUAGE = "en"
 MESSAGE_LANGUAGE_CODES = frozenset(MESSAGE_LANGUAGE.values())
 
 
-# Kana, and the kanji Japanese writes with: even "資産は？" is plainly Japanese, though far
-# under MIN_LETTERS_TO_JUDGE.
-JAPANESE_SCRIPT_RANGES = (("぀", "ヿ"), ("一", "鿿"))
+# Hiragana and katakana: even "資産は？" is plainly Japanese, though far under
+# MIN_LETTERS_TO_JUDGE. Kanji alone isn't: "我的资产？" is Chinese written in the same
+# characters, so a short question with no kana is left to the person's saved language.
+KANA_RANGE = ("぀", "ヿ")
 
 
-def _has_japanese_script(text: str) -> bool:
-    return any(low <= char <= high for char in text for low, high in JAPANESE_SCRIPT_RANGES)
+def _has_kana(text: str) -> bool:
+    low, high = KANA_RANGE
+    return any(low <= char <= high for char in text)
 
 
 def detected_language(text: str) -> str | None:
@@ -95,7 +97,7 @@ def detected_language(text: str) -> str | None:
     Every letter counts here, unlike at the gate: Japanese has no spaces, so a sentence with
     "5万" in it would be one word with a digit, and no letters at all."""
     if sum(char.isalpha() for char in text) < MIN_LETTERS_TO_JUDGE:
-        return "ja" if _has_japanese_script(text) else None
+        return "ja" if _has_kana(text) else None
     language = _detector().detect_language_of(text)
     if language is None:
         return None
