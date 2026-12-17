@@ -179,6 +179,17 @@ def _row_at(pixels_down: int) -> tuple[int, int]:
     raise ValueError(f"{pixels_down}px is below the title rows: make the logo smaller")
 
 
+def write_blank_tab(sheet: Worksheet, theme: str) -> None:
+    """A template tab: the logo and the title rows' heights only, no values. Yosan clears
+    and rewrites every cell anyway, so a template only has to carry what the API can't
+    place, and a person never sees made-up rows, even if a write fails."""
+    put_logo(sheet, theme)
+    for row, points in enumerate(TITLE_ROW_POINTS, start=1):
+        sheet.row_dimensions[row].height = points
+    sheet.sheet_properties.tabColor = load_palette(theme).brand
+    sheet.sheet_view.showGridLines = False
+
+
 def write_title(sheet: Worksheet, theme: str, title: str, updated: str) -> None:
     """Rows 1 to 3: the logo, a big title and the update time, on the theme's page colour."""
     palette = load_palette(theme)

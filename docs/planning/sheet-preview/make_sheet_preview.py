@@ -7,14 +7,20 @@ The look is in `preview_style.py`, the Ringkasan tab in `preview_summary.py`.
 
 Run it from the repo root with:
     uv run --no-project --with openpyxl --with resvg-py \\
-        python docs/planning/sheet-preview/make_sheet_preview.py [mot|dun|ddo|ff4]
+        python docs/planning/sheet-preview/make_sheet_preview.py [mot|dun|ddo|ff4] [--template]
 
 The theme is the person's (design, section 2); FF4, the default, writes
 `yosan-sheet-preview.xlsx`, the one kept in the repo, and the others add their name.
 
 What an .xlsx can't show: Google's "warning only" protection on the columns Yosan works out
-(the header's comment says so instead). Each theme's file, imported into Google Sheets, is
-also that theme's template: Yosan copies its tabs, logo included (design, section 5).
+(the header's comment says so instead).
+
+`--template` writes the theme's template instead, `yosan-sheet-template-<theme>.xlsx`: the
+same two tabs with the logo and no values (`write_blank_tab`). Yosan copies a template's
+tabs into a person's sheet, logo included (design, section 5), so a template holds no
+made-up rows: they would show if a write failed. Import it into Google Sheets as a native
+Google Sheet (File, Import, or upload and File, Save as Google Sheets), never as an .xlsx
+opened in Sheets.
 """
 
 import sys
@@ -37,6 +43,7 @@ from preview_style import (
     grid,
     load_palette,
     text,
+    write_blank_tab,
     write_title,
 )
 from preview_summary import write_summary
@@ -208,8 +215,24 @@ def _kinds_with_value(side: str) -> list[str]:
     return list(dict.fromkeys(row.kind for row in rows))
 
 
+def write_template(theme: str) -> Path:
+    workbook = Workbook()
+    summary = workbook.active
+    assert summary is not None
+    summary.title = "Ringkasan"
+    write_blank_tab(summary, theme)
+    write_blank_tab(workbook.create_sheet("Aset & Hutang"), theme)
+    output = FOLDER / f"yosan-sheet-template-{theme}.xlsx"
+    workbook.save(output)
+    return output
+
+
 def main() -> None:
-    theme = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_THEME
+    arguments = [argument for argument in sys.argv[1:] if argument != "--template"]
+    theme = arguments[0] if arguments else DEFAULT_THEME
+    if "--template" in sys.argv:
+        print(f"wrote {write_template(theme)}")
+        return
     workbook = Workbook()
     summary = workbook.active
     assert summary is not None

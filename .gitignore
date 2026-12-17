@@ -68,3 +68,4 @@ evals/results/*
 
 # The sheet preview in the other themes: written on demand, only FF4's is kept.
 docs/planning/sheet-preview/yosan-sheet-preview-*.xlsx
+docs/planning/sheet-preview/yosan-sheet-template-*.xlsx
