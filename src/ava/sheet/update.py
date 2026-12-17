@@ -36,6 +36,7 @@ from ava.sheet.google import SheetsClient, SheetsError, SheetsErrorKind
 from ava.sheet.render.view import SheetView
 from ava.sheet.sealing import open_sheet_id
 from ava.sheet.services import SheetServices
+from ava.sheet.stopped import StoppedSheet, write_stopped_line
 from ava.sheet.templates import HOLDINGS_INDEX, SUMMARY_INDEX, copy_tab_at
 from ava.telemetry import tracer
 from ava.worth import worth_on
@@ -263,10 +264,25 @@ async def _update(
         return await _record_refusal(engine, user_id, target, now, error)
     async with engine.begin() as connection:
         await scope_to(connection, _person(user_id), user_id)
-        if drawn.is_new:
+        is_connected = await _is_still_connected(connection, user_id, target)
+        if drawn.is_new and is_connected:
             await _record_written(connection, user_id, target, drawn, now)
         await _drop_if_unchanged(connection, user_id, target.queued_version)
+    if drawn.is_new and not is_connected:
+        return await _stop_after_late_write(services.sheets, target, drawn, now)
     return Outcome.WRITTEN if drawn.is_new else Outcome.SKIPPED_SAME
+
+
+async def _stop_after_late_write(
+    sheets: SheetsClient, target: Target, drawn: Drawn, now: datetime
+) -> Outcome:
+    """Putuskan or Ganti sheet landed while this write was on its way to Google: the
+    stopped line they wrote is now under fresh-looking numbers, so it goes on again."""
+    view = drawn.view
+    tab_ids = (view.summary_tab_id, view.holdings_tab_id)
+    stopped = StoppedSheet(target.sheet_id, tab_ids, view.language, view.time_zone)
+    await write_stopped_line(sheets, stopped, now)
+    return Outcome.GONE
 
 
 async def update_sheet(

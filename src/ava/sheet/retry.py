@@ -6,8 +6,9 @@ So the connection is marked connected with no record of its last write (a write 
 changes nothing would otherwise be skipped, and a Viewer share would go unnoticed). Then the
 same update the queue runs is run right away:
 - it writes: the sheet is back, and the loss is forgotten;
-- Google refuses again: the update has marked it lost once more, and the loss is marked
-  told, since the person is reading the answer now (no second Telegram message);
+- Google refuses again: the update has marked it lost once more. `reopen` already marked
+  it told at the same moment, so the bot's loop, which lists only losses after the last
+  telling, never sends a second message for what the person is reading in the answer;
 - Google is busy: the queue tries again in a minute, as for any update.
 """
 
@@ -39,16 +40,17 @@ class RetryAnswer(StrEnum):
 BACK = frozenset({Outcome.WRITTEN, Outcome.SKIPPED_SAME})
 
 
-async def reopen(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
-    """A lost sheet marked connected again, with no last write; False when it isn't lost.
-    Runs in the person's scope (the route's gates set it)."""
+async def reopen(connection: AsyncConnection, user_id: uuid.UUID, now: datetime) -> bool:
+    """A lost sheet marked connected again, with no last write and told as of `now` (pass
+    `try_again` the same `now`); False when it isn't lost. Runs in the person's scope (the
+    route's gates set it)."""
     reopened = await connection.execute(
         update(sheet_connections)
         .where(
             sheet_connections.c.user_id == user_id,
             sheet_connections.c.status == SheetStatus.LOST,
         )
-        .values(status=SheetStatus.CONNECTED, lost_reason=None, written_hash=None)
+        .values(status=SheetStatus.CONNECTED, lost_reason=None, written_hash=None, lost_told_at=now)
     )
     return reopened.rowcount > 0
 
@@ -64,7 +66,7 @@ async def try_again(
             await _forget_loss(connection, user_id)
             return RetryAnswer.CONNECTED
         if outcome == Outcome.LOST:
-            return await _told_now(connection, user_id)
+            return await _still_lost(connection, user_id)
         if outcome == Outcome.PAUSED:
             return RetryAnswer.PAUSED
     return RetryAnswer.GOOGLE_BUSY  # RETRY: queued again, like any busy update
@@ -78,14 +80,9 @@ async def _forget_loss(connection: AsyncConnection, user_id: uuid.UUID) -> None:
     )
 
 
-async def _told_now(connection: AsyncConnection, user_id: uuid.UUID) -> RetryAnswer:
+async def _still_lost(connection: AsyncConnection, user_id: uuid.UUID) -> RetryAnswer:
     reason = await connection.scalar(
         select(sheet_connections.c.lost_reason).where(sheet_connections.c.user_id == user_id)
-    )
-    await connection.execute(
-        update(sheet_connections)
-        .where(sheet_connections.c.user_id == user_id)
-        .values(lost_told_at=sheet_connections.c.lost_at)
     )
     if reason == SheetsErrorKind.FORBIDDEN:
         return RetryAnswer.VIEWER_ONLY

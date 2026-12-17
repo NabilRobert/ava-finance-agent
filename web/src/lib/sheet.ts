@@ -7,6 +7,7 @@ import { reactive } from 'vue'
 import { ApiError, getJson, patchJson, postJson } from './api'
 import type { Notice } from '@/components/NoticeOptIn.vue'
 import type { Lang, Style } from './preferences'
+import { forgetOnSignOut } from './session'
 
 const BASE = '/api/sheet'
 export const SHEETS_NEW = 'https://sheets.new'
@@ -66,6 +67,16 @@ export const sheetState = reactive({
 })
 
 let reading: Promise<void> | null = null
+let coding: Promise<void> | null = null
+// Counts sign-outs, so an answer still on its way for the last person is dropped.
+let generation = 0
+
+forgetOnSignOut(() => {
+  generation += 1
+  reading = null
+  coding = null
+  Object.assign(sheetState, { state: null, isUnavailable: false, hasFailed: false, code: null, isReplacing: false })
+})
 
 // One read for both placements; a second asks while the first is on its way get the same.
 export function loadSheet(): Promise<void> {
@@ -74,10 +85,13 @@ export function loadSheet(): Promise<void> {
 }
 
 async function readSheet(): Promise<void> {
+  const asked = generation
   sheetState.hasFailed = false
   try {
-    sheetState.state = await getJson<SheetState>(BASE)
+    const state = await getJson<SheetState>(BASE)
+    if (asked === generation) sheetState.state = state
   } catch (error) {
+    if (asked !== generation) return
     sheetState.isUnavailable = error instanceof ApiError && error.status === SERVICE_UNAVAILABLE
     sheetState.hasFailed = !sheetState.isUnavailable
   }
@@ -92,25 +106,26 @@ export async function chooseSheet(isOn: boolean, noticeVersion: number): Promise
   await readSheet()
 }
 
-let coding: Promise<void> | null = null
-
 // The code for step 3, made once for both placements and again when asked (an expired one).
 export function ensureCode(isNew = false): Promise<void> {
   if (sheetState.code && !isNew) return Promise.resolve()
+  const asked = generation
   coding ??= postJson<SheetCode>(`${BASE}/code`)
     .then((code) => {
-      sheetState.code = code
+      if (asked === generation) sheetState.code = code
     })
     .finally(() => (coding = null))
   return coding
 }
 
-// Periksa: connected, or the refusal (an expired code comes back with its replacement).
+// Periksa: connected, or the refusal. An expired code comes back with its replacement; a
+// wrong one gets a fresh code, since the live one may be Telegram's newer code, not ours.
 export async function checkLink(link: string, theme: Style): Promise<CheckAnswer> {
   const answer = await postJson<CheckAnswer>(`${BASE}/check`, { link, theme })
   if (answer.status === 'problem' && answer.code && answer.expires_at) {
     sheetState.code = { code: answer.code, expires_at: answer.expires_at }
   }
+  if (answer.status === 'problem' && answer.problem === 'wrong_code') await ensureCode(true)
   if (answer.status === 'connected') {
     sheetState.code = null
     sheetState.isReplacing = false

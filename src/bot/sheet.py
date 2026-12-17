@@ -16,7 +16,7 @@ from typing import Any
 from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, Message, User
 
 from ava_client.sheet import Sheet
 from bot.approval import Tapped, approved_router
@@ -37,6 +37,7 @@ from bot.sheet_manage import sheet_manage_router
 from bot.sheet_steps import LINK, check_link, is_waiting_for_link, show_step, start_steps
 from bot.sheet_walk import WALK_STEPS
 
+OK = 200
 SERVICE_UNAVAILABLE = 503  # Yosan has no Google key: the sheet is off on this server
 
 
@@ -51,13 +52,18 @@ async def on_sheet(message: Message, context: BotContext, state: FSMContext, use
     elif not found["assets_on"]:
         await message.answer(lines.assets_first)
     elif not found["is_on"]:
-        notice = await sheet.notice(language_of(message.from_user))
-        buttons = switch_buttons(int(notice["version"]), lines)
-        await message.answer(reply_markup=buttons, **sendable(notice_message(str(notice["text"]))))
+        await _send_notice(message, sheet, message.from_user)
     elif found["connection"] is None:
         await start_steps(message, state, message.from_user)
     else:
         await _show_connection(message, found, lines)
+
+
+async def _send_notice(reply_to: Message, sheet: Sheet, who: User | None) -> None:
+    """The current notice with its switch: what agreeing agrees to."""
+    notice = await sheet.notice(language_of(who))
+    buttons = switch_buttons(int(notice["version"]), sheet_lines_for(who))
+    await reply_to.answer(reply_markup=buttons, **sendable(notice_message(str(notice["text"]))))
 
 
 async def _show_connection(message: Message, found: dict[str, Any], lines: SheetLines) -> None:
@@ -67,7 +73,7 @@ async def _show_connection(message: Message, found: dict[str, Any], lines: Sheet
         await message.answer(text, reply_markup=lost_buttons(lines))
         return
     shown = connected_message(found, lines, language_of(message.from_user))
-    buttons = connected_buttons(str(sheet["link"]), lines)
+    buttons = connected_buttons(str(sheet["link"]), lines, sheet["status"] == "paused")
     await message.answer(reply_markup=buttons, **sendable(shown))
 
 
@@ -83,8 +89,12 @@ async def on_switch(
     if not callback_data.is_on:
         await tapped.shown.edit_text(lines.not_now_reply)
         return
-    await Sheet(context.client).switch(tapped.user_id, True, callback_data.notice_version)
+    sheet = Sheet(context.client)
+    answer = await sheet.switch(tapped.user_id, True, callback_data.notice_version)
     await tapped.shown.edit_reply_markup(reply_markup=None)
+    if answer["http_status"] != OK:  # agreed to a notice that has changed since: the new one
+        await _send_notice(tapped.shown, sheet, callback.from_user)
+        return
     await start_steps(tapped.shown, state, callback.from_user)
 
 

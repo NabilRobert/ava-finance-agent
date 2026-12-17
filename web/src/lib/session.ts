@@ -16,9 +16,23 @@ export const session = reactive({
   currency: null as Currency | null,
 })
 
+// What a page keeps for the signed-in person (the Google Sheet card's state, say), forgotten
+// once nobody is: signing out only swaps the page, so the next person in this tab must never
+// see the last one's.
+const forgetters: (() => void)[] = []
+
+export function forgetOnSignOut(forget: () => void): void {
+  forgetters.push(forget)
+}
+
+function forgetThePerson(): void {
+  for (const forget of forgetters) forget()
+}
+
 export async function loadMe(): Promise<void> {
   const me = await getJson<Me>('/api/me')
   session.me = me
+  if (!me.signed_in) forgetThePerson() // signed out elsewhere, or the session ran out
   if (me.csrf_token) setCsrfToken(me.csrf_token)
   // A language chosen in the setup on Telegram (D43) is used here too, unless this browser
   // already has one of its own.
@@ -40,4 +54,5 @@ export function usableBusinesses(): Business[] {
 // Ends the web session; the caller then reloads the session, which shows sign-in.
 export async function signOut(): Promise<void> {
   await postJson('/api/logout')
+  forgetThePerson()
 }

@@ -6,7 +6,13 @@ export default {
   sheet: {
     kicker: 'Pilihan',
     title: 'Google Sheet',
-    pills: { off: 'Mati', notConnected: 'Belum tersambung', connected: 'Tersambung', lost: 'Tidak bisa dibuka' },
+    pills: {
+      off: 'Mati',
+      notConnected: 'Belum tersambung',
+      connected: 'Tersambung',
+      lost: 'Tidak bisa dibuka',
+      paused: 'Dijeda',
+    },
     offNote: 'Lihat aset kamu di Google Sheet milikmu sendiri, diperbarui otomatis.',
     read: 'Baca & nyalakan',
     optIn: {

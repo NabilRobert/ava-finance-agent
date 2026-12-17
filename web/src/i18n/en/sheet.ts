@@ -6,7 +6,7 @@ export default {
   sheet: {
     kicker: 'Optional',
     title: 'Google Sheet',
-    pills: { off: 'Off', notConnected: 'Not connected', connected: 'Connected', lost: "Can't open" },
+    pills: { off: 'Off', notConnected: 'Not connected', connected: 'Connected', lost: "Can't open", paused: 'Paused' },
     offNote: 'See your assets in a Google Sheet of your own, kept up to date by itself.',
     read: 'Read & switch on',
     optIn: {

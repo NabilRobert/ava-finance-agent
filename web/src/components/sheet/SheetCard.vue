@@ -7,7 +7,7 @@
 // Connected or lost: SheetConnected. Ganti sheet and Putuskan are asked first (SheetConfirm);
 // Ganti shows the walkthrough over the sheet still being written. The card shows only while
 // assets are on, and not at all on a server without a Google key.
-import { CircleAlert, CircleCheck, Sheet as SheetIcon, Clock } from 'lucide-vue-next'
+import { CircleAlert, CircleCheck, CirclePause, Sheet as SheetIcon, Clock } from 'lucide-vue-next'
 import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useBusyAction } from '@/lib/busyAction'
@@ -64,9 +64,9 @@ async function disconnect(): Promise<void> {
   done.value = t('sheet.disconnected')
 }
 
-onMounted(() => {
-  if (!sheetState.state) void loadSheet()
-})
+// Read again each time the card shows (connected on Telegram meanwhile, say); the two
+// placements share the one read.
+onMounted(() => void loadSheet())
 </script>
 
 <template>
@@ -108,7 +108,12 @@ onMounted(() => {
           ><CircleAlert class="size-3.5" aria-hidden="true" />{{ $t('sheet.pills.lost') }}</span
         >
         <template v-else-if="connection">
-          <span class="chip h-auto bg-(--cat-teal-tint) py-1 text-[13px] text-(--cat-teal-ink)"
+          <span
+            v-if="connection.status === 'paused'"
+            class="chip h-auto bg-(--cat-gold-tint) py-1 text-[13px] text-(--cat-gold-ink)"
+            ><CirclePause class="size-3.5" aria-hidden="true" />{{ $t('sheet.pills.paused') }}</span
+          >
+          <span v-else class="chip h-auto bg-(--cat-teal-tint) py-1 text-[13px] text-(--cat-teal-ink)"
             ><CircleCheck class="size-3.5" aria-hidden="true" />{{ $t('sheet.pills.connected') }}</span
           >
           <span class="flex items-center gap-2 text-sm text-muted" data-test="sheet-updated"

@@ -124,6 +124,18 @@ describe('the connect walkthrough', () => {
     expect(walk.get('[data-test=sheet-code]').text()).toBe('NEW234')
   })
 
+  it('makes a fresh code after a wrong one, since Telegram may have made a newer code', async () => {
+    const codes = ['7KQ4MX', 'NEW234']
+    vi.spyOn(api, 'postJson').mockImplementation(async (path: string) => {
+      if (path === '/api/sheet/code') return { code: codes.shift(), expires_at: IN_HALF_AN_HOUR() }
+      return { status: 'problem', problem: 'wrong_code' }
+    })
+    const walk = await walkTo(4)
+    await checkLinkOn(walk)
+    expect(progress(walk)).toBe('Step 3 of 4')
+    expect(walk.get('[data-test=sheet-code]').text()).toBe('NEW234')
+  })
+
   it('Back clears the refusal and goes one step back', async () => {
     answering([{ status: 'problem', problem: 'wrong_code' }])
     const walk = await walkTo(4)
