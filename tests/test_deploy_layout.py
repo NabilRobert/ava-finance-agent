@@ -12,9 +12,12 @@ DEPLOY = Path(__file__).resolve().parents[1] / "ops"
 DEFINITIONS_MODULE = "pipeline.orchestration.definitions"
 
 
+def _compose() -> dict[str, Any]:
+    return yaml.safe_load((DEPLOY / "deploy" / "compose.prod.yaml").read_text())
+
+
 def _compose_services() -> dict[str, Any]:
-    compose: dict[str, Any] = yaml.safe_load((DEPLOY / "deploy" / "compose.prod.yaml").read_text())
-    return compose["services"]
+    return _compose()["services"]
 
 
 def _command(service: dict[str, Any]) -> str:
@@ -59,3 +62,17 @@ def test_the_server_runs_the_images_ci_publishes_and_backups_check_the_same_one(
         assert services[name]["image"] == "ghcr.io/nabilrobert/ava-pipeline:main", name
     settings = (DEPLOY / "backup" / "settings.sh").read_text()
     assert f"APP_IMAGE={app_image}" in settings
+
+
+def test_only_yosans_api_is_given_the_google_sheets_key() -> None:
+    """D62: the bot and the web never see the key file."""
+    holders = [name for name, service in _compose_services().items() if service.get("secrets")]
+    assert holders == ["ava"]
+    assert _compose_services()["ava"]["secrets"] == ["google-sheets-key"]
+
+
+def test_the_server_starts_without_a_google_sheets_key() -> None:
+    """With no key file named in .env, /dev/null stands in, so `up` works and the sheet
+    stays off until GOOGLE_SHEETS_KEY_FILE is set."""
+    key = _compose()["secrets"]["google-sheets-key"]
+    assert key["file"] == "${GOOGLE_SHEETS_KEY_HOST_FILE:-/dev/null}"
