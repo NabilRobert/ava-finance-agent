@@ -5,7 +5,16 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
-import { followStyle, isGoogleDown, minutesLeft, sheetState, type SheetConnection, type SheetState } from '@/lib/sheet'
+import {
+  followStyle,
+  isGoogleDown,
+  loadSheet,
+  minutesLeft,
+  sheetState,
+  type SheetConnection,
+  type SheetState,
+} from '@/lib/sheet'
+import { signOut } from '@/lib/session'
 import SheetCard from '@/components/sheet/SheetCard.vue'
 
 const LINK = 'https://docs.google.com/spreadsheets/d/1aB3xQ9kLm7Tz2Vw'
@@ -63,6 +72,37 @@ describe('the sheet card', () => {
     await flushPromises()
     await vi.dynamicImportSettled()
     expect(card.text()).toContain('Switch the Google Sheet on?')
+  })
+
+  it("forgets the last person's sheet on sign-out, and shows the next person's own", async () => {
+    const first = await cardWith(STATE)
+    first.unmount() // signing out swaps the page; nothing reloads
+    vi.spyOn(api, 'postJson').mockResolvedValue({})
+    await signOut()
+    const isForgotten = sheetState.state === null
+    vi.restoreAllMocks()
+    const next = await cardWith(OFF)
+    expect(isForgotten).toBe(true)
+    expect(next.find('[data-test=open-sheet]').exists()).toBe(false)
+  })
+
+  it('reads the sheet again each time it shows, so one connected on Telegram meanwhile shows', async () => {
+    const before = await cardWith(OFF)
+    before.unmount()
+    vi.restoreAllMocks()
+    const after = await cardWith(STATE)
+    expect(after.find('[data-test=open-sheet]').exists()).toBe(true)
+  })
+
+  it('drops a read still on its way when the person signs out', async () => {
+    let answer: (state: SheetState) => void = () => undefined
+    vi.spyOn(api, 'getJson').mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    vi.spyOn(api, 'postJson').mockResolvedValue({})
+    const reading = loadSheet()
+    await signOut()
+    answer(structuredClone(STATE))
+    await reading
+    expect(sheetState.state).toBeNull()
   })
 
   it('stays hidden on a server without a Google key', async () => {

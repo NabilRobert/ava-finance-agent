@@ -64,9 +64,9 @@ async function disconnect(): Promise<void> {
   done.value = t('sheet.disconnected')
 }
 
-onMounted(() => {
-  if (!sheetState.state) void loadSheet()
-})
+// Read again each time the card shows (connected on Telegram meanwhile, say); the two
+// placements share the one read.
+onMounted(() => void loadSheet())
 </script>
 
 <template>
