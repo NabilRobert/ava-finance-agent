@@ -6,7 +6,7 @@ and one message when a sheet is lost."""
 import re
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -16,6 +16,7 @@ from aiogram.types import InlineKeyboardMarkup
 from ava.content.sheet_tables import sheet_connections, sheet_link_codes, sheet_updates
 from ava.sheet.render import render_update
 from ava.sheet.update import Outcome, update_sheet
+from bot.sheet_cards import is_google_down
 from bot.sheet_lines import EN
 from bot.sheet_notices import send_lost_notices
 from bot.sheet_walk_lines import EN as WALK
@@ -337,3 +338,15 @@ async def test_without_a_google_key_sheet_says_it_isnt_available(
         await no_key.agree_and_approve()
         await no_key.person.say("/sheet")
         assert no_key.seen()[-1] == EN.unavailable
+
+
+@pytest.mark.parametrize(
+    ("failing_for", "is_said"),
+    [(None, False), (timedelta(hours=23), False), (timedelta(hours=24), True)],
+)
+def test_google_not_answering_is_said_after_a_day_of_failing(
+    failing_for: timedelta | None, is_said: bool
+) -> None:
+    now = datetime(2026, 12, 17, 9, 0, tzinfo=UTC)
+    failing_since = None if failing_for is None else (now - failing_for).isoformat()
+    assert is_google_down(failing_since, now) is is_said

@@ -3,7 +3,7 @@ with its buttons, and a lost one. The words are bot/sheet_lines.py's; this only 
 out. Connecting is the walkthrough's (bot/sheet_walk.py).
 """
 
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -24,6 +24,9 @@ from bot.sheet_button_data import (
 from bot.sheet_lines import SHEET_LANGUAGE_NAMES, SheetLines
 
 SECONDS_PER_MINUTE = 60
+# Google failing this long is said on the card (design, "Google isn't answering"); shorter
+# blips pass unseen, as on the web (web/src/lib/sheet.ts: isGoogleDown).
+GOOGLE_DOWN_AFTER = timedelta(hours=24)
 
 
 def _button(text: str, data: str) -> InlineKeyboardButton:
@@ -50,6 +53,12 @@ def local_when(iso: str, time_zone: str, language: str) -> str:
     return f"{day_label(local.date().isoformat(), day_lines)} {local:%H:%M}"
 
 
+def is_google_down(failing_since: str | None, now: datetime) -> bool:
+    if not failing_since:
+        return False
+    return now - datetime.fromisoformat(failing_since) >= GOOGLE_DOWN_AFTER
+
+
 def connected_message(state: dict[str, Any], lines: SheetLines, language: str) -> Text:
     """The sheet's link and when it was last written; a paused sheet or Google failing for a
     day says so under it."""
@@ -62,7 +71,7 @@ def connected_message(state: dict[str, Any], lines: SheetLines, language: str) -
     parts: list[Any] = [lines.sheet_at, "\n", str(sheet["link"]), "\n", when]
     if sheet["status"] == "paused":
         parts += ["\n\n", lines.paused]
-    elif sheet.get("failing_since"):
+    elif is_google_down(sheet.get("failing_since"), datetime.now(UTC)):
         parts += ["\n\n", lines.google_down]
     return Text(*parts)
 
