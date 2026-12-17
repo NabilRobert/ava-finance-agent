@@ -11,7 +11,7 @@ import pytest
 from aiogram.methods import AnswerCallbackQuery
 
 from ava.content.sheet_tables import sheet_connections, sheet_updates
-from ava.sheet.render import render_update
+from ava.sheet.render import render_parts
 from ava.sheet.update import Outcome, update_sheet
 from bot.sheet_lines import EN
 from bot.sheet_notices import send_lost_notices
@@ -123,7 +123,7 @@ async def test_unsharing_sends_one_message_and_coba_lagi_brings_it_back(
     sheets.sheets[SHEET_ID].shared_as = None
     services = services_like(sheets)
     lost = await update_sheet(
-        talk.databases.app, services, user_id, datetime.now(UTC), render_update
+        talk.databases.app, services, user_id, datetime.now(UTC), render_parts
     )
     bot = talk.person.bot
     first = await send_lost_notices(bot, talk.client)

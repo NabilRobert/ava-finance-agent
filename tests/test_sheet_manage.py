@@ -14,7 +14,7 @@ from ava.api_sheet_manage import PAUSED
 from ava.content.sheet_tables import SheetLanguage, sheet_connections, sheet_updates
 from ava.content.tables import users
 from ava.metadata.vocabulary import AgreementChannel
-from ava.sheet.render import render_update
+from ava.sheet.render import render_parts
 from ava.sheet.stopped import StoppedSheet, stopped_requests
 from ava.sheet.update import Outcome, update_sheet
 from tests.conftest import Databases
@@ -53,7 +53,7 @@ async def _connected(
 async def _write_once(databases: Databases, sheets: FakeSheets, user_id: uuid.UUID) -> None:
     """The queue's first write, so the sheet has a last write on record."""
     services = services_like(sheets)
-    outcome = await update_sheet(databases.app, services, user_id, datetime.now(UTC), render_update)
+    outcome = await update_sheet(databases.app, services, user_id, datetime.now(UTC), render_parts)
     assert outcome == Outcome.WRITTEN
 
 
@@ -63,7 +63,7 @@ async def _lose(
     """The person changes the sharing in Google, then the queue's next update finds it."""
     sheets.sheets[SHEET_ID].shared_as = shared_as
     services = services_like(sheets)
-    outcome = await update_sheet(databases.app, services, user_id, datetime.now(UTC), render_update)
+    outcome = await update_sheet(databases.app, services, user_id, datetime.now(UTC), render_parts)
     assert outcome == Outcome.LOST
 
 

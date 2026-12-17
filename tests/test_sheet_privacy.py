@@ -11,7 +11,7 @@ import httpx
 import pytest
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
-from ava.sheet.render import render_update
+from ava.sheet.render import render_parts
 from ava.sheet.update import update_sheet
 from tests.conftest import Databases
 from tests.sheet_api_client import (
@@ -55,9 +55,9 @@ async def _losing_and_retrying(
     databases: Databases, client: httpx.AsyncClient, sheets: FakeSheets, user_id: uuid.UUID
 ) -> None:
     services = services_like(sheets)
-    await update_sheet(databases.app, services, user_id, datetime.now(UTC), render_update)
+    await update_sheet(databases.app, services, user_id, datetime.now(UTC), render_parts)
     sheets.sheets[SHEET_ID].shared_as = None
-    await update_sheet(databases.app, services, user_id, datetime.now(UTC), render_update)
+    await update_sheet(databases.app, services, user_id, datetime.now(UTC), render_parts)
     await client.get("/v1/sheet/lost", headers=CALLER)
     await client.post(sheet_path(user_id, "/retry"), headers=CALLER)  # still unshared
     sheets.sheets[SHEET_ID].shared_as = EDITOR

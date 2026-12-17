@@ -85,6 +85,10 @@ sheet_connections = Table(
     Column("written_hash", LargeBinary, nullable=True),
     # The loss told on Telegram (its lost_at): each loss is told once (migration 0040).
     Column("lost_told_at", DateTime(timezone=True), nullable=True),
+    # The Catatan and Per bulan tabs (migration 0041): empty while off or not yet copied.
+    Column("entries_tab_id", Integer, nullable=True),
+    Column("monthly_tab_id", Integer, nullable=True),
+    Column("entries_written_hash", LargeBinary, nullable=True),
 )
 
 sheet_link_codes = Table(

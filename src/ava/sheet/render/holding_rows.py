@@ -8,7 +8,7 @@ pending cells come with sheet edits (A6b). The tab's looks are in holdings.py.
 
 import re
 import unicodedata
-from datetime import date
+from datetime import date, time
 from decimal import Decimal
 
 from ava.asset_units import METAL_OF_KIND, METALS, whole_units
@@ -44,6 +44,7 @@ MIN_COLUMN_CHARACTERS = 12
 MAX_COLUMN_CHARACTERS = 40
 PIXELS_PER_CHARACTER = 7  # Arial 10's average character, Google's import of the width unit
 DATE_SAMPLE = "30 Des 2026"  # every date pattern shows about this many characters
+TIME_SAMPLE = "23:59"
 WIDE_CHARACTERS = ("W", "F")  # East Asian wide and full-width: two characters' room
 KIND_ORDER = list(HoldingKind)
 
@@ -169,6 +170,8 @@ def _shown_width(cell: Cell, column_pattern: str | None) -> int:
         return _display_width(value or "")
     if isinstance(value, date):
         return len(DATE_SAMPLE)
+    if isinstance(value, time):
+        return len(TIME_SAMPLE)
     marks = "".join(re.findall(r'"([^"]*)"', cell.pattern or column_pattern or ""))
     return _display_width(marks) + len(f"{value:,}")
 

@@ -16,7 +16,7 @@ from ava.agreement.acceptance import record_acceptance
 from ava.content.sheet_tables import SheetLanguage, sheet_connections
 from ava.content.tables import users
 from ava.metadata.vocabulary import AgreementChannel
-from ava.sheet.render import render_update
+from ava.sheet.render import render_parts
 from ava.sheet.render.words import WORDS
 from ava.sheet.update import Outcome, update_sheet
 from tests.conftest import Databases
@@ -75,7 +75,7 @@ async def test_a_write_landing_after_putuskan_leaves_the_stopped_line_last(
         services = services_like(sheets)
         now = datetime.now(UTC)
         writing = asyncio.create_task(
-            update_sheet(databases.app, services, user_id, now, render_update)
+            update_sheet(databases.app, services, user_id, now, render_parts)
         )
         await sheets.entered.wait()
         off = await client.post(sheet_path(user_id, "/choice"), json=SHEET_OFF, headers=CALLER)
@@ -110,7 +110,7 @@ async def test_a_retry_that_fails_again_is_never_listed_for_a_telegram_message(
         await _reachable_on_telegram(databases, user_id)
         sheets.sheets[SHEET_ID].shared_as = None  # unshared
         services = services_like(sheets)
-        await update_sheet(databases.app, services, user_id, datetime.now(UTC), render_update)
+        await update_sheet(databases.app, services, user_id, datetime.now(UTC), render_parts)
         async with databases.owner.begin() as connection:  # the loss was told on Telegram
             await connection.execute(
                 update(sheet_connections)

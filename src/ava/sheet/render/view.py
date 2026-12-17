@@ -1,12 +1,46 @@
-"""What the two tabs are drawn from: one person's holdings, their worth today (D54), and the
-sheet's own language and theme. Built by src/ava/sheet/update.py.
+"""What the tabs are drawn from: one person's holdings, their worth today (D54), their
+entries when the Catatan tabs are on, and the sheet's own language and theme. Built by
+src/ava/sheet/drawing.py.
 """
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime, time
 
+from ava.content.chat_tables import ChatChannel
 from ava.content.sheet_tables import SheetLanguage, SheetTheme
+from ava.metadata.vocabulary import EntryDirection
 from ava.worth import Holding, Worth
+
+# A Catatan tab switched on but not copied in yet (a new switch, or a new sheet after Ganti
+# sheet): no real tab has this id, so the update copies one in from the template.
+NOT_COPIED = -1
+
+
+@dataclass(frozen=True)
+class EntryRow:
+    """One personal entry, as the Catatan tab shows it."""
+
+    occurred_on: date
+    occurred_time: time | None  # empty on older entries (migration 0028)
+    name: str
+    category: str | None
+    direction: EntryDirection
+    amount_minor: int
+    currency: str
+    has_receipt: bool
+    source: ChatChannel | None  # empty on entries saved before D63
+
+
+@dataclass(frozen=True)
+class EntriesView:
+    """The Catatan and Per bulan tabs: this year's and last year's entries, newest first."""
+
+    entries_tab_id: int
+    monthly_tab_id: int
+    since: date  # 1 January of last year, in the person's time zone
+    months: list[date]  # the first of each month in the window, newest first
+    currencies: list[str]  # those with entries in the window, home first (D39)
+    rows: list[EntryRow]
 
 
 @dataclass(frozen=True)
@@ -20,3 +54,4 @@ class SheetView:
     holdings: list[Holding]  # every holding, closed ones included (AS8)
     summary_tab_id: int
     holdings_tab_id: int
+    entries: EntriesView | None = None  # None while the Catatan tabs are off

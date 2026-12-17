@@ -1294,9 +1294,10 @@ flowchart LR
    (`PacedSheets`): 50 a minute, and a 429 holds everything for a minute.
 7. **One update.** `update.py: update_sheet` reads the person's holdings and worth (D54)
    in their scope (`drawing.py: read_view`), copies back a tab they deleted and records
-   its id before writing (so a failed write leaves no stray copy), renders both tabs
-   (`render/__init__.py: render_update`), skips a write that hashes the same as the
-   last, and sends one `batchUpdate`. Not found or read-only marks the sheet `lost`;
+   its id before writing (so a failed write leaves no stray copy,
+   `restored_tabs.py: restore_tabs`), renders the tabs in parts
+   (`render/__init__.py: render_parts`), sends only a part that doesn't hash the same as
+   its last write (`changed_tabs.py: requests_to_send`), and sends one `batchUpdate`. Not found or read-only marks the sheet `lost`;
    Yosan's own mistake (400) pauses it; Google being busy or down retries it, and so does
    Google refusing Yosan's own key or token (`google.py: _credentials_refused` logs it),
    so the sheets carry on once the key or the clock is fixed.
@@ -1325,6 +1326,21 @@ flowchart LR
     (`src/ava/sheet/notices.py: lost_to_tell`, through migration 0040's
     `lost_sheets_to_tell`) and sends each person one message with 🔁, then marks it told
     (`lost_told_at`). A new loss later is told again.
+11. **The Catatan tabs (sheet 2.1).** A connected sheet can also show the person's own
+    entries from this year and last (Catatan) and their totals by month (Per bulan),
+    switched on under their own notice: `GET /v1/sheet/entries-notice` and
+    `POST /v1/people/{id}/sheet/entries` (`src/ava/api_sheet_entries.py`), a
+    `google_sheet_entries` row in `feature_choices` (D49), off by default. The web's switch
+    is `web/src/components/sheet/SheetEntriesSwitch.vue` on the sheet card. While on,
+    migration 0041's trigger `sheet_entries_changed` makes the sheet due on any entry
+    change, `drawing.py: read_view` adds the entries (`entries_read.py: read_entries`,
+    business entries never), and the update copies the two tabs from the theme's
+    template (index 2 and 3) with a warning-only protection, once. Catatan is drawn by
+    `render/entries.py`, Per bulan by `render/monthly.py`: SUMIFS formulas over Catatan,
+    so they always agree with its rows. Each pair of tabs has its own hash
+    (`written_hash`, `entries_written_hash`), so a price refresh doesn't rewrite Catatan.
+    Switching off writes the stopped line on those two tabs only and keeps their ids, so
+    switching on again rewrites the same tabs. Each entry's Sumber is its `source` (D63).
 
 ## Glossary
 
@@ -1334,6 +1350,8 @@ flowchart LR
 | Connect walkthrough | Connecting a sheet one step at a time for people new to Google Sheets: make an empty sheet, share it with Yosan, type the code in A1, send the link; a refusal goes back to the step that fixes it | `web/src/lib/sheetWalk.ts`, `src/bot/sheet_walk.py` |
 | Lost sheet | A connected sheet Yosan can no longer write, because Google said not found or no edit access; Yosan stops, tells the person once on Telegram, and waits for 🔁 Coba lagi | `src/ava/sheet/notices.py`, `src/ava/sheet/retry.py` |
 | Stopped line | The one line Yosan writes on a sheet it stops updating (disconnected or replaced): "Yosan stopped updating this sheet on …"; the rest stays the person's | `src/ava/sheet/stopped.py` |
+| Catatan tabs | A connected sheet's Catatan (the person's entries, this year and last, newest first) and Per bulan (spending, income and the difference by month, as formulas over Catatan), switched on apart from the sheet under their own notice | `src/ava/api_sheet_entries.py`, `src/ava/sheet/render/entries.py`, `src/ava/sheet/render/monthly.py` |
+| Entry source | Where an entry was written, `telegram` or `web`, kept on the entry since D63; blank for older entries | `src/ava/content/tables.py: ledger_entries.source` |
 | Sheet queue | One row per person whose Google Sheet is due an update; a database trigger fills it, and a paced loop in Yosan's API drains it | `src/ava/content/sheet_tables.py: sheet_updates`, `src/ava/sheet/queue.py` |
 | Sealed sheet id | The sheet's Google id, encrypted with the person's own data key, so the operator can't open the sheet and deleting the key shreds it | `src/ava/sheet/sealing.py` |
 | Yosan | The assistant's name, as people see it (D40). Its code, commands, settings and database logins still say `ava`: `src/ava`, the `ava` command, `AVA_*`, `ava_app` | `src/bot/lines_*.py`, `web/src/i18n/` |

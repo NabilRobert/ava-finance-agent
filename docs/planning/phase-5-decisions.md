@@ -2023,3 +2023,25 @@ as an optional feature (D49). The design, section by section, is
   secret reaches only `ava`, and nobody pastes the JSON);
 - gold prices from the CC0 backup for the sheet (the price shown wouldn't be the one the
   value was worked out with).
+
+## D63: An entry keeps where it came from, Telegram or the web (settled 2026-12-17)
+
+The sheet's Catatan tab (sheet 2.1) shows each entry's source, and nothing recorded it.
+`ledger_entries` and `entry_drafts` gain `source`, `telegram` or `web`, the same words as
+an Ask thread's channel (`ChatChannel`), so there is one list of places a person writes.
+
+- **Set at the draft, carried to the entry.** A text draft takes the channel its request
+  names (the bot sends `telegram`, the web's Ask thread `web`); a draft from the web's
+  entry form is always `web`. Confirming copies it to the entry (`confirm.py`).
+- **Blank when unknown.** Entries from before this, and a request that names no channel,
+  have none, and the sheet leaves the cell blank: no guess is written as fact.
+- **Not shown elsewhere yet.** Only the sheet reads it; Proses Yosan and the web may later.
+
+**Considered:**
+- a new list of sources (`bot`, `web`, `form`), which would sit beside `ChatChannel` and
+  drift from it;
+- working it out from the Ask thread a draft came from (form drafts have none, and a
+  draft's exchange can be deleted);
+- leaving the column out of Catatan (section 2 asks for it, to tell a typed entry from one
+  sent on Telegram).
+

@@ -27,7 +27,6 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement import Language
 from ava.api_shared import CallerKey, refusal_of, refused_read, state_of
-from ava.content.asset_tables import feature_choices
 from ava.content.sheet_tables import (
     SheetLanguage,
     SheetTheme,
@@ -36,14 +35,17 @@ from ava.content.sheet_tables import (
     sheet_updates,
 )
 from ava.content.tables import users
+from ava.feature_choice import Choice, save_choice
 from ava.fields import NoticeVersion
 from ava.gates import Admission, RefusedError
 from ava.metadata.vocabulary import AgreementChannel, Feature, RefusalReason
 from ava.sheet.connect import CheckLimit, MissingTemplateError, SheetCheck, check_sheet
+from ava.sheet.due import make_due
 from ava.sheet.link import new_code, sheet_link
 from ava.sheet.sealing import open_sheet_id
 from ava.sheet.services import KEY_FILE_MISSING, SheetServices
 from ava.sheet.stopped import StoppedSheet, stopped_sheet, write_stopped_line
+from ava.sheet_entries_notice import NOTICE_VERSION as ENTRIES_NOTICE_VERSION
 from ava.sheet_notice import NOTICE_VERSION, notice_text
 from ava.worth_store import is_switched_on
 
@@ -135,6 +137,9 @@ async def read_sheet(
             "assets_on": await is_switched_on(connection, user_id, Feature.ASSETS),
             "is_on": await is_switched_on(connection, user_id, Feature.GOOGLE_SHEET),
             "notice_version": NOTICE_VERSION,
+            # The Catatan tabs' own switch (sheet 2.1, api_sheet_entries.py).
+            "entries_on": await is_switched_on(connection, user_id, Feature.GOOGLE_SHEET_ENTRIES),
+            "entries_notice_version": ENTRIES_NOTICE_VERSION,
             "address": services.sheets.address,
             # For "Updated 14 Dec 10:32" in the person's own time (D43), on both channels.
             "time_zone": await connection.scalar(
@@ -147,6 +152,16 @@ async def read_sheet(
 async def _disconnect(connection: AsyncConnection, user_id: uuid.UUID) -> None:
     for table in (sheet_connections, sheet_updates, sheet_link_codes):
         await connection.execute(delete(table).where(table.c.user_id == user_id))
+
+
+async def _end_entries(
+    connection: AsyncConnection, user_id: uuid.UUID, channel: AgreementChannel
+) -> None:
+    """Disconnecting ends the Catatan tabs too (sheet 2.1): a sheet connected later starts
+    without them until they are switched on again, under their notice."""
+    if await is_switched_on(connection, user_id, Feature.GOOGLE_SHEET_ENTRIES):
+        off = Choice(Feature.GOOGLE_SHEET_ENTRIES, False, ENTRIES_NOTICE_VERSION, channel)
+        await save_choice(connection, user_id, off, datetime.now(UTC))
 
 
 @router.post("/v1/people/{user_id}/sheet/choice", response_model=None)
@@ -174,17 +189,9 @@ async def record_choice(
             if services is not None:
                 stopped = await stopped_sheet(connection, services.master_key, user_id)
             await _disconnect(connection, user_id)
-        await connection.execute(
-            feature_choices.insert().values(
-                choice_id=uuid.uuid4(),
-                user_id=user_id,
-                feature=Feature.GOOGLE_SHEET,
-                is_on=body.is_on,
-                notice_version=body.notice_version,
-                channel=body.channel,
-                chosen_at=datetime.now(UTC),
-            )
-        )
+            await _end_entries(connection, user_id, body.channel)
+        choice = Choice(Feature.GOOGLE_SHEET, body.is_on, body.notice_version, body.channel)
+        await save_choice(connection, user_id, choice, datetime.now(UTC))
     if services is not None and stopped is not None:
         await write_stopped_line(services.sheets, stopped, datetime.now(UTC))
     return {"is_on": body.is_on, "notice_version": NOTICE_VERSION}
@@ -226,6 +233,10 @@ async def check_link(
             result = await check_sheet(connection, services, CHECK_LIMIT, check)
         except MissingTemplateError as error:
             raise HTTPException(status_code=SERVICE_UNAVAILABLE, detail=str(error)) from None
+        if result.problem is None and await is_switched_on(
+            connection, user_id, Feature.GOOGLE_SHEET_ENTRIES
+        ):
+            await make_due(connection, user_id, check.now)  # Ganti sheet: Catatan comes along
     if result.problem is None:
         if replaced is not None:  # never the new one: it couldn't pass as empty
             await write_stopped_line(services.sheets, replaced, check.now)

@@ -1,6 +1,7 @@
 """The "stopped" line (design, section 4): when a person disconnects their sheet or replaces
 it ("Putuskan", "Ganti sheet"), Yosan writes one last line on the old sheet, "Yosan berhenti
-memperbarui sheet ini pada 14 Des 2026", over the update time of both tabs. That way old
+memperbarui sheet ini pada 14 Des 2026", over the update time of each of its tabs.
+Switching only the Catatan tabs off (sheet 2.1) writes their own line on those two. That way old
 numbers aren't taken for current ones. Everything else on the sheet stays as it was: it's
 the person's.
 
@@ -23,6 +24,7 @@ from ava.content.sheet_tables import SheetLanguage, sheet_connections
 from ava.content.tables import users
 from ava.sheet.google import SheetsClient, SheetsError
 from ava.sheet.render.cells import Cell, Request, write
+from ava.sheet.render.entry_words import ENTRY_WORDS
 from ava.sheet.render.page import TITLE_COLUMN
 from ava.sheet.render.words import WORDS
 from ava.sheet.sealing import open_sheet_id
@@ -36,9 +38,11 @@ log = logging.getLogger(__name__)
 @dataclass(frozen=True)
 class StoppedSheet:
     sheet_id: str
-    tab_ids: tuple[int, int]  # Ringkasan, Aset & Hutang
+    tab_ids: tuple[int, ...]  # Yosan's tabs in the sheet: Ringkasan first
     language: SheetLanguage
     time_zone: str
+    # Only the Catatan tabs were switched off (sheet 2.1): their own line, "… catatan ini …".
+    is_entries_only: bool = False
 
 
 async def stopped_sheet(
@@ -54,19 +58,25 @@ async def stopped_sheet(
     if row is None:
         return None
     sheet_id = await open_sheet_id(connection, master_key, user_id, row["sealed_sheet_id"])
+    entries_tabs = (row["entries_tab_id"], row["monthly_tab_id"])
     return StoppedSheet(
         sheet_id=sheet_id,
-        tab_ids=(row["summary_tab_id"], row["holdings_tab_id"]),
+        tab_ids=(
+            row["summary_tab_id"],
+            row["holdings_tab_id"],
+            *(tab_id for tab_id in entries_tabs if tab_id is not None),
+        ),
         language=SheetLanguage(row["language"]),
         time_zone=row["time_zone"],
     )
 
 
 def stopped_requests(sheet: StoppedSheet, now: datetime) -> list[Request]:
-    """The line, in the sheet's language and the person's time zone, on both tabs."""
+    """The line, in the sheet's language and the person's time zone, on each tab."""
     words = WORDS[sheet.language]
     local = now.astimezone(ZoneInfo(sheet.time_zone))
-    line = words.stopped.format(day=local.day, month=words.months[local.month - 1], year=local.year)
+    template = ENTRY_WORDS[sheet.language].stopped if sheet.is_entries_only else words.stopped
+    line = template.format(day=local.day, month=words.months[local.month - 1], year=local.year)
     return [
         write(tab_id, UPDATE_TIME_ROW, TITLE_COLUMN, [[Cell(line)]]) for tab_id in sheet.tab_ids
     ]

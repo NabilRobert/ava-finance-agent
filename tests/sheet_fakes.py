@@ -17,7 +17,9 @@ SERVICE_ACCOUNT = "yosan-sheets-dev@yosan-sheets.iam.gserviceaccount.com"
 EDITOR = "editor"
 VIEWER = "viewer"
 TEMPLATE_ID = "template-ff4-0123456789abcdef"
-TEMPLATE_TABS = ("Ringkasan", "Aset & Hutang")  # index 0 and 1, as sheet/templates.py expects
+# Index 0 to 3, as sheet/templates.py expects; a connected sheet starts with the first two.
+TEMPLATE_TABS = ("Ringkasan", "Aset & Hutang", "Catatan", "Per bulan")
+CONNECTED_TABS = TEMPLATE_TABS[:2]
 
 type Clock = Callable[[], float]
 
@@ -69,7 +71,7 @@ class FakeSheets:
         return sheet
 
     def add_template(self, sheet_id: str = TEMPLATE_ID) -> FakeSpreadsheet:
-        """A theme's template spreadsheet, shared with Yosan: Ringkasan, then Aset & Hutang."""
+        """A theme's template spreadsheet, shared with Yosan: its four tabs in order."""
         return self.add_sheet(sheet_id, tab_titles=TEMPLATE_TABS)
 
     def fail_next(self, *kinds: SheetsErrorKind) -> None:

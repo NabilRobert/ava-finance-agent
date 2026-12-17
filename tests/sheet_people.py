@@ -10,18 +10,18 @@ import asyncio
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
-from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.asset_tables import holding_amounts, holdings
 from ava.content.sheet_tables import SheetLanguage, SheetStatus, SheetTheme, sheet_connections
 from ava.content.tables import users
+from ava.sheet.render import SheetParts
 from ava.sheet.render.view import SheetView
 from ava.sheet.sealing import seal_sheet_id
 from ava.sheet.services import SheetServices
 from tests.holding_fixtures import switch_assets
-from tests.sheet_fakes import TEMPLATE_ID, TEMPLATE_TABS, FakeSheets
+from tests.sheet_fakes import CONNECTED_TABS, TEMPLATE_ID, FakeSheets
 
 MASTER_KEY = b"q" * 32
 ADDED_ON = date(2026, 12, 1)
@@ -58,11 +58,19 @@ def services_for(sheets: FakeSheets) -> SheetServices:
     return SheetServices(sheets, {SheetTheme.FF4: TEMPLATE_ID}, MASTER_KEY)
 
 
-def note_render(view: SheetView) -> list[dict[str, Any]]:
-    """One request holding what the real render draws from, the time on the sheet included."""
+def note_render(view: SheetView) -> SheetParts:
+    """A request per part holding what the real render draws from, the time on the sheet
+    included: the first two tabs', and the Catatan tabs' while they are drawn."""
     names = [holding.name for holding in view.holdings]
     tabs = [view.summary_tab_id, view.holdings_tab_id]
-    return [{"note": [view.worth.net, names, tabs, view.updated_at.isoformat()]}]
+    updated = view.updated_at.isoformat()
+    holdings_part = [{"note": [view.worth.net, names, tabs, updated]}]
+    entries = view.entries
+    if entries is None:
+        return SheetParts({"locale": "note"}, holdings_part, [])
+    rows = [[row.name, row.amount_minor, row.currency, row.source] for row in entries.rows]
+    entry_tabs = [entries.entries_tab_id, entries.monthly_tab_id]
+    return SheetParts({"locale": "note"}, holdings_part, [{"entries": [rows, entry_tabs, updated]}])
 
 
 async def add_savings(
@@ -90,7 +98,7 @@ async def connect_person(
     """A person with assets on and a connected sheet holding Yosan's two tabs."""
     user_id = uuid.uuid4()
     sheet_id = sheet_id or f"sheet-{user_id.hex}"
-    tabs = sheets.add_sheet(sheet_id, tab_titles=TEMPLATE_TABS).tabs
+    tabs = sheets.add_sheet(sheet_id, tab_titles=CONNECTED_TABS).tabs
     now = datetime.now(UTC)
     async with owner.begin() as connection:
         await connection.execute(users.insert().values(user_id=user_id, created_at=now))

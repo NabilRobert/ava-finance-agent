@@ -24,11 +24,12 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.sheet_tables import sheet_updates
+from ava.sheet.changed_tabs import Render
 from ava.sheet.due import make_due, postpone
 from ava.sheet.google import SheetsClient, SheetsError, SheetsErrorKind, Spreadsheet, Tab
-from ava.sheet.render import render_update
+from ava.sheet.render import render_parts
 from ava.sheet.services import SheetServices
-from ava.sheet.update import Render, update_sheet
+from ava.sheet.update import update_sheet
 
 type Clock = Callable[[], datetime]
 type Sleep = Callable[[float], Awaitable[None]]
@@ -223,9 +224,7 @@ async def queue_running(
     if services is None:
         yield
         return
-    loop = asyncio.create_task(
-        run_sheet_queue(engine, services, render_update, _now, asyncio.sleep)
-    )
+    loop = asyncio.create_task(run_sheet_queue(engine, services, render_parts, _now, asyncio.sleep))
     try:
         yield
     finally:

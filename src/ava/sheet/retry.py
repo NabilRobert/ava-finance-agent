@@ -23,10 +23,11 @@ from ava.content.sheet_tables import SheetStatus, sheet_connections
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
+from ava.sheet.changed_tabs import Render
 from ava.sheet.connect import ConnectProblem
 from ava.sheet.google import SheetsErrorKind
 from ava.sheet.services import SheetServices
-from ava.sheet.update import Outcome, Render, update_sheet
+from ava.sheet.update import Outcome, update_sheet
 
 
 class RetryAnswer(StrEnum):

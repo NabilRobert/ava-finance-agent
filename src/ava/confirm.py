@@ -162,6 +162,7 @@ async def _store_entry(
             business_id=admission.business_id,
             currency=draft.currency,
             direction=final[1],
+            source=draft.source,  # D63
             **final[0]._asdict(),
         )
         .returning(ledger_entries.c.saved_at)

@@ -30,6 +30,7 @@ from ava.sheet.queue import (
     queue_running,
     run_sheet_queue,
 )
+from ava.sheet.render import SheetParts
 from ava.sheet.render.view import SheetView
 from tests.conftest import Databases
 from tests.sheet_fakes import FakeSheets
@@ -231,7 +232,7 @@ async def test_a_failure_that_cannot_be_recorded_is_logged_and_the_next_sheet_up
     sheets = FakeSheets()
     broken, other = await _people_due(databases, sheets, 2, datetime.now(UTC))
 
-    def render(view: SheetView) -> list[dict[str, Any]]:
+    def render(view: SheetView) -> SheetParts:
         if view.summary_tab_id == sheets.sheets[broken.sheet_id].tabs[0].tab_id:
             raise ValueError
         return note_render(view)

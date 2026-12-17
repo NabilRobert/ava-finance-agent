@@ -6,15 +6,11 @@ Privacy (design, section 4): no sheet id or cell value goes into a log, a span o
 Logs and spans name the outcome and Google's error kind only.
 """
 
-import hashlib
-import json
 import logging
 import uuid
-from collections.abc import Callable
-from dataclasses import dataclass, replace
-from datetime import UTC, datetime
+from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
-from typing import Any
 
 from sqlalchemy import ColumnElement, String, and_, delete, literal_column, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
@@ -27,23 +23,19 @@ from ava.content.sheet_tables import (
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import Feature, OwnerKind
 from ava.owner_scope import scope_to
+from ava.sheet.changed_tabs import Drawn, Render, requests_to_send
 from ava.sheet.drawing import SheetSetup, read_view
 from ava.sheet.due import postpone
 from ava.sheet.google import SheetsClient, SheetsError, SheetsErrorKind
 from ava.sheet.render.view import SheetView
+from ava.sheet.restored_tabs import our_tabs, restore_tabs
 from ava.sheet.sealing import open_sheet_id
 from ava.sheet.services import SheetServices
 from ava.sheet.stopped import StoppedSheet, write_stopped_line
-from ava.sheet.templates import HOLDINGS_INDEX, SUMMARY_INDEX, copy_tab_at
 from ava.telemetry import tracer
 from ava.worth_store import is_switched_on
 
-type Render = Callable[[SheetView], list[dict[str, Any]]]
-
 LOST_KINDS = frozenset({SheetsErrorKind.NOT_FOUND, SheetsErrorKind.FORBIDDEN})
-# The time on the sheet changes at every run, so the hash is taken of the tabs as drawn at
-# this fixed moment: otherwise no write would ever be the same as the last.
-HASHED_AT = datetime(2000, 1, 1, tzinfo=UTC)
 # The queue row's version: Postgres gives every new version of a row a new xmin, so a row the
 # trigger moved during the write isn't deleted with the write that didn't include its change.
 ROW_VERSION = literal_column("xmin::text", String)
@@ -53,7 +45,7 @@ log = logging.getLogger(__name__)
 
 class Outcome(StrEnum):
     WRITTEN = "written"
-    SKIPPED_SAME = "skipped_same"  # the tabs hash as the last write did: nothing sent
+    SKIPPED_SAME = "skipped_same"  # every tab hashes as its last write did: nothing sent
     LOST = "lost"  # Google: not found, or no edit access
     PAUSED = "paused"  # Google refused the request itself: Yosan's own mistake
     RETRY = "retry"  # busy or unavailable: due again later
@@ -70,16 +62,10 @@ class Target:
     # the old sheet's write found mustn't be recorded on the new one.
     connected_at: datetime
     view: SheetView
-    written_hash: bytes | None
+    written_hash: bytes | None  # Ringkasan and Aset & Hutang's last write
+    entries_written_hash: bytes | None  # Catatan and Per bulan's
     template_id: str | None
     queued_version: str | None  # the queue row's xmin when read; None with no row
-
-
-@dataclass(frozen=True)
-class Drawn:
-    view: SheetView  # with the tab ids actually used, if one was copied in again
-    digest: bytes
-    is_new: bool
 
 
 def _person(user_id: uuid.UUID) -> Owner:
@@ -97,7 +83,10 @@ async def _read_target(
         return None
     if not await is_switched_on(connection, user_id, Feature.ASSETS):
         return None  # the sheet needs assets on (D57), and holdings aren't read while off
-    view = await read_view(connection, user_id, SheetSetup.of(row), now)
+    setup = SheetSetup.of(row)
+    if await is_switched_on(connection, user_id, Feature.GOOGLE_SHEET_ENTRIES):
+        setup = setup.with_entries(row)
+    view = await read_view(connection, user_id, setup, now)
     sheet_id = await open_sheet_id(connection, services.master_key, user_id, row["sealed_sheet_id"])
     queued = select(ROW_VERSION).where(sheet_updates.c.user_id == user_id)
     return Target(
@@ -105,48 +94,23 @@ async def _read_target(
         row["connected_at"],
         view,
         row["written_hash"],
+        row["entries_written_hash"],
         services.templates.get(view.theme),
         await connection.scalar(queued),
     )
 
 
-async def _restore_tabs(sheets: SheetsClient, target: Target) -> SheetView:
-    """The view with a fresh copy of any of Yosan's tabs the person deleted."""
-    present = {tab.tab_id for tab in (await sheets.read_spreadsheet(target.sheet_id)).tabs}
-    view = target.view
-    ours = ((SUMMARY_INDEX, view.summary_tab_id), (HOLDINGS_INDEX, view.holdings_tab_id))
-    for index, tab_id in ours:
-        if tab_id in present:
-            continue
-        if target.template_id is None:  # a theme with no template set: Yosan's to fix
-            raise SheetsError(SheetsErrorKind.REJECTED, None, None)
-        copied = await copy_tab_at(sheets, target.template_id, index, target.sheet_id)
-        if index == SUMMARY_INDEX:
-            view = replace(view, summary_tab_id=copied.tab_id)
-        else:
-            view = replace(view, holdings_tab_id=copied.tab_id)
-    return view
-
-
-def tabs_hash(requests: list[dict[str, Any]]) -> bytes:
-    canonical = json.dumps(requests, sort_keys=True, separators=(",", ":"), default=str)
-    return hashlib.sha256(canonical.encode()).digest()
-
-
 async def _draw_and_write(
     engine: AsyncEngine, sheets: SheetsClient, user_id: uuid.UUID, target: Target, render: Render
 ) -> Drawn:
-    view = await _restore_tabs(sheets, target)
-    if view != target.view:
-        await _keep_copied_tabs(engine, user_id, target, view)
-    digest = tabs_hash(render(replace(view, updated_at=HASHED_AT)))
-    # A tab copied in again holds the template's made-up rows: it's rewritten even when the
-    # numbers are the same as last time.
-    is_copied = view != target.view
-    if digest == target.written_hash and not is_copied:
-        return Drawn(view, digest, is_new=False)
-    await sheets.batch_update(target.sheet_id, render(view))
-    return Drawn(view, digest, is_new=True)
+    restored = await restore_tabs(sheets, target.sheet_id, target.template_id, target.view)
+    if restored.any_copied:
+        await _keep_copied_tabs(engine, user_id, target, restored.view)
+    written = (target.written_hash, target.entries_written_hash)
+    drawn, requests = requests_to_send(written, restored, render)
+    if requests:
+        await sheets.batch_update(target.sheet_id, requests)
+    return drawn
 
 
 async def _keep_copied_tabs(
@@ -159,8 +123,17 @@ async def _keep_copied_tabs(
         await connection.execute(
             update(sheet_connections)
             .where(_same_connection(user_id, target.connected_at))
-            .values(summary_tab_id=view.summary_tab_id, holdings_tab_id=view.holdings_tab_id)
+            .values(**_tab_ids(view))
         )
+
+
+def _tab_ids(view: SheetView) -> dict[str, int]:
+    """Yosan's tab ids to record: the Catatan tabs' only while they are drawn."""
+    ids = {"summary_tab_id": view.summary_tab_id, "holdings_tab_id": view.holdings_tab_id}
+    if view.entries is not None:
+        ids["entries_tab_id"] = view.entries.entries_tab_id
+        ids["monthly_tab_id"] = view.entries.monthly_tab_id
+    return ids
 
 
 async def _drop_from_queue(connection: AsyncConnection, user_id: uuid.UUID) -> None:
@@ -203,8 +176,12 @@ async def _record_written(
         .values(
             written_at=now,
             written_hash=drawn.digest,
-            summary_tab_id=drawn.view.summary_tab_id,
-            holdings_tab_id=drawn.view.holdings_tab_id,
+            **(
+                {}
+                if drawn.entries_digest is None
+                else {"entries_written_hash": drawn.entries_digest}
+            ),
+            **_tab_ids(drawn.view),
         )
     )
 
@@ -277,7 +254,7 @@ async def _stop_after_late_write(
     """Putuskan or Ganti sheet landed while this write was on its way to Google: the
     stopped line they wrote is now under fresh-looking numbers, so it goes on again."""
     view = drawn.view
-    tab_ids = (view.summary_tab_id, view.holdings_tab_id)
+    tab_ids = tuple(tab_id for _, tab_id in our_tabs(view))
     stopped = StoppedSheet(target.sheet_id, tab_ids, view.language, view.time_zone)
     await write_stopped_line(sheets, stopped, now)
     return Outcome.GONE
