@@ -100,6 +100,18 @@ async def test_agreeing_starts_the_walkthrough_with_what_it_takes(talk: Conversa
     assert last_buttons(talk.session) == ["shwalk:1"]
 
 
+async def test_agreeing_to_an_old_notice_shows_the_current_one_instead(
+    talk: Conversation,
+) -> None:
+    await talk.person.say("/aset")
+    await talk.person.tap(_button(talk, "aon:1:"))
+    await talk.person.say("/sheet")
+    current = talk.seen()[-1]
+    await talk.person.tap("shon:1:0")  # a notice shown before the version changed
+    assert talk.seen()[-1] == current
+    assert any(data.startswith("shon:1:1") for data in last_buttons(talk.session))
+
+
 async def test_step_1_opens_a_new_sheet_and_goes_on_with_done(talk: Conversation) -> None:
     await _agree(talk)
     await talk.person.tap("shwalk:1")
