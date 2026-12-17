@@ -3,7 +3,11 @@
 // brand circle; how Yosan works, how to start. quiet is sign-in's plainer list (board SignIn):
 // the number on a sunk circle, one line each. roomy is a card's own list (board
 // DesktopBusinesses, "Cara kerja usaha"): larger numbers, more room between the steps.
-defineProps<{ steps: { title: string; note?: string }[]; quiet?: boolean; roomy?: boolean }>()
+// plain is a walkthrough's "do this" lines (boards SheetWalk1–4): the brand numbers, the
+// words not bold, with room for the line to wrap. A line that is more than plain words fills
+// `title-1`, `title-2`, … in place of its title (Google's button names in bold), and a
+// control under it (the Google Sheet's address, code or link field) fills `step-1`, ….
+defineProps<{ steps: { title: string; note?: string }[]; quiet?: boolean; roomy?: boolean; plain?: boolean }>()
 </script>
 
 <template>
@@ -29,10 +33,18 @@ defineProps<{ steps: { title: string; note?: string }[]; quiet?: boolean; roomy?
         >{{ index + 1 }}</span
       >
       <span class="flex flex-col gap-0.5" :class="roomy ? 'gap-[3px]' : ''">
-        <span :class="[quiet ? '' : 'font-bold', roomy ? 'text-base' : 'text-[15px]']">{{ step.title }}</span>
+        <span
+          :class="[
+            quiet || plain ? '' : 'font-bold',
+            roomy ? 'text-base' : 'text-[15px]',
+            plain ? 'leading-normal' : '',
+          ]"
+          ><slot :name="`title-${index + 1}`">{{ step.title }}</slot></span
+        >
         <span v-if="step.note" class="leading-snug text-muted" :class="roomy ? 'text-sm' : 'text-[13px]'">{{
           step.note
         }}</span>
+        <span v-if="$slots[`step-${index + 1}`]" class="mt-2.5 block"><slot :name="`step-${index + 1}`" /></span>
       </span>
     </li>
   </ol>

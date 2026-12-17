@@ -11,7 +11,7 @@ import { switchLang } from '@/i18n'
 import { postJson } from '@/lib/api'
 import { failureMessage } from '@/lib/failure'
 import type { Currency } from '@/lib/money'
-import { LANGS, type Lang } from '@/lib/preferences'
+import { LANG_NAMES, LANGS, type Lang } from '@/lib/preferences'
 import { session } from '@/lib/session'
 import BusyLabel from '@/components/BusyLabel.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
@@ -23,7 +23,6 @@ import ProblemNote from '@/components/ProblemNote.vue'
 
 type Zone = 'WIB' | 'WITA' | 'WIT' | 'JST'
 type SummaryState = 'on' | 'off'
-const LANGUAGE_NAMES: Record<Lang, string> = { id: 'Indonesia', en: 'English', ja: '日本語' }
 const ZONES: Zone[] = ['WIB', 'WITA', 'WIT', 'JST']
 
 const emit = defineEmits<{ done: [] }>()
@@ -37,7 +36,7 @@ const problem = ref('')
 const isSaving = ref(false)
 const isSaved = ref(false)
 
-const languages = LANGS.map((value) => ({ value, label: LANGUAGE_NAMES[value] }))
+const languages = LANGS.map((value) => ({ value, label: LANG_NAMES[value] }))
 const currencies = computed(() =>
   (['IDR', 'JPY'] as Currency[]).map((value) => ({ value, label: t(`setup.currencies.${value}`) })),
 )
@@ -48,7 +47,7 @@ const zones = computed(() => ZONES.map((value) => ({ value, label: t(`setup.zone
 
 // The saved answers as the success card reads them, in the form's order.
 const answersShown = computed<SetupAnswer[]>(() => [
-  { label: t('setup.language'), value: LANGUAGE_NAMES[language.value] },
+  { label: t('setup.language'), value: LANG_NAMES[language.value] },
   { label: t('setup.currency'), value: t(`setup.currencies.${currency.value}`) },
   { label: t('setup.summary'), value: summaryShown() },
   { label: t('setup.timeZone'), value: t(`setup.zones.${zone.value}`) },
