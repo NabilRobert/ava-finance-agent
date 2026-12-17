@@ -30,6 +30,27 @@ export default {
       unavailable: 'お知らせを読み込めませんでした。',
       unavailableNote: '今はYosanにつながりません。少ししてからもう一度試してください。',
     },
+    // The Catatan and Per bulan tabs' own switch on a connected sheet (sheet 2.1).
+    entries: {
+      title: '記録タブ',
+      note: '今年と昨年の個人の記録と、月ごとの合計。',
+      switchLabel: 'シートの記録タブ',
+      on: '記録タブをオンにしました。数分でシートに表示されます。',
+      off: '記録タブをオフにしました。書き込まれた内容はシートに残ります。',
+    },
+    entriesOptIn: {
+      kicker: '記録のお知らせ · v{version}',
+      title: '記録タブをオンにしますか?',
+      version: 'バージョン {version}',
+      language: '言語',
+      switchOn: 'オンにする',
+      later: 'あとで',
+      switching: 'オンにしています…',
+      failed: '記録タブをオンにできませんでした。',
+      failedNote: '何も変わっていません。少ししてからもう一度試してください。',
+      unavailable: 'お知らせを読み込めませんでした。',
+      unavailableNote: '今はYosanにつながりません。少ししてからもう一度試してください。',
+    },
     steps: {
       link: 'シートのリンクを貼り付ける',
       copy: 'アドレスをコピー',

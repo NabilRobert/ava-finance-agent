@@ -30,6 +30,27 @@ export default {
       unavailable: "The notice couldn't load.",
       unavailableNote: "Yosan can't be reached right now. Try again in a moment.",
     },
+    // The Catatan and Per bulan tabs' own switch on a connected sheet (sheet 2.1).
+    entries: {
+      title: 'Entries tab',
+      note: 'Your personal entries from this year and last, with totals by month.',
+      switchLabel: 'Entries tab in the sheet',
+      on: 'The Entries tab is on. It shows up in the sheet within a few minutes.',
+      off: "The Entries tab is off. What's written stays in the sheet.",
+    },
+    entriesOptIn: {
+      kicker: 'Entries notice · v{version}',
+      title: 'Switch the Entries tab on?',
+      version: 'Version {version}',
+      language: 'Language',
+      switchOn: 'Switch on',
+      later: 'Not now',
+      switching: 'Switching on…',
+      failed: "The Entries tab couldn't be switched on.",
+      failedNote: 'Nothing changed. Try again in a moment.',
+      unavailable: "The notice couldn't load.",
+      unavailableNote: "Yosan can't be reached right now. Try again in a moment.",
+    },
     steps: {
       link: "Paste the sheet's link",
       copy: 'Copy address',

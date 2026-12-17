@@ -36,6 +36,27 @@ export default {
       unavailable: 'Pemberitahuan belum bisa dimuat.',
       unavailableNote: 'Yosan sedang tidak bisa dihubungi. Coba lagi sebentar lagi.',
     },
+    // The Catatan and Per bulan tabs' own switch on a connected sheet (sheet 2.1).
+    entries: {
+      title: 'Tab Catatan',
+      note: 'Catatan pribadimu tahun ini dan tahun lalu, plus jumlah per bulan.',
+      switchLabel: 'Tab Catatan di sheet',
+      on: 'Tab Catatan dinyalakan. Muncul di sheet dalam beberapa menit.',
+      off: 'Tab Catatan dimatikan. Isinya tetap di sheet.',
+    },
+    entriesOptIn: {
+      kicker: 'Pemberitahuan Catatan · v{version}',
+      title: 'Nyalakan tab Catatan?',
+      version: 'Versi {version}',
+      language: 'Bahasa',
+      switchOn: 'Nyalakan',
+      later: 'Nanti saja',
+      switching: 'Menyalakan…',
+      failed: 'Tab Catatan belum bisa dinyalakan.',
+      failedNote: 'Tidak ada yang berubah. Coba lagi sebentar lagi.',
+      unavailable: 'Pemberitahuan belum bisa dimuat.',
+      unavailableNote: 'Yosan sedang tidak bisa dihubungi. Coba lagi sebentar lagi.',
+    },
     steps: {
       link: 'Tempel link sheet',
       copy: 'Salin alamat',
