@@ -20,7 +20,7 @@ sheet is simply let go here; its "stopped" line is the caller's to add (section 
 """
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
 from typing import Final
@@ -126,6 +126,7 @@ async def check_sheet(
     # would both find the sheet empty and build its tabs twice. The second waits for the
     # first's transaction, then finds the code used up.
     await take_turn(connection, CHECK_TURN, check.user_id)
+    check = await _with_kept_choices(connection, check)
     stored = await stored_code(connection, check.user_id)
     if stored is None:  # never asked for one, or already used: a code is needed either way
         return await _with_new_code(connection, services, check)
@@ -138,6 +139,25 @@ async def check_sheet(
         return CheckResult(refused.problem)
     await _save(connection, services, check, sheet_id, tabs)
     return CheckResult(None)
+
+
+async def _with_kept_choices(connection: AsyncConnection, check: SheetCheck) -> SheetCheck:
+    """Ganti sheet keeps the old sheet's theme and language where the check names none (a
+    Telegram check names neither), so a replace on Telegram doesn't undo what was picked on
+    the web. Resolved before the template is picked, which follows the theme."""
+    if check.theme is not None and check.language is not None:
+        return check
+    found = await connection.execute(
+        select(sheet_connections.c.theme, sheet_connections.c.language).where(
+            sheet_connections.c.user_id == check.user_id
+        )
+    )
+    old = found.first()
+    if old is None:
+        return check
+    theme = check.theme or SheetTheme(old.theme)
+    language = check.language or SheetLanguage(old.language)
+    return replace(check, theme=theme, language=language)
 
 
 async def _with_new_code(

@@ -19,10 +19,13 @@ from tests.sheet_api_client import (
     agreed_person,
     connect,
     count_rows,
+    link_to,
     sheet_client,
     sheet_path,
 )
 from tests.sheet_fakes import SERVICE_ACCOUNT, FakeSheets
+
+NEW_SHEET_ID = "1ANewEmptySheet_abcdefghijklmnopqrstuvwxyz0"
 
 
 @pytest.mark.parametrize("language", ["id", "en", "ja"])
@@ -146,3 +149,20 @@ async def test_switching_off_works_without_a_google_key(databases: Databases) ->
     async with sheet_client(databases.app, None) as client:
         answer = await client.post(sheet_path(user_id, "/choice"), json=SHEET_OFF, headers=CALLER)
     assert answer.json()["is_on"] is False
+
+
+async def test_ganti_sheet_on_telegram_keeps_the_theme_and_language_picked_before(
+    databases: Databases,
+) -> None:
+    sheets = FakeSheets()
+    async with sheet_client(databases.app, sheets) as client:
+        user_id = await agreed_person(databases, client)
+        code = (await client.post(sheet_path(user_id, "/code"), headers=CALLER)).json()["code"]
+        sheets.add_sheet(SHEET_ID, a1=code)
+        on_the_web = {"link": link_to(SHEET_ID), "theme": "dun"}
+        await client.post(sheet_path(user_id, "/check"), json=on_the_web, headers=CALLER)
+        await client.patch(sheet_path(user_id), json={"language": "ja"}, headers=CALLER)
+        replaced = await connect(client, sheets, user_id, NEW_SHEET_ID)  # no theme, as the bot
+        found = (await client.get(sheet_path(user_id), headers=CALLER)).json()["connection"]
+    assert replaced == "connected"
+    assert (found["theme"], found["language"]) == ("dun", "ja")
