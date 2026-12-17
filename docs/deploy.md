@@ -155,6 +155,16 @@ workflow publishes can start out private: after the first `images` run, open eac
 the GitHub profile's Packages tab, then Package settings, Change visibility, Public. The
 code in them is the public repository's; secrets stay in the server's `.env`.
 
+Once the deploy is checked, free the old images. Each deploy leaves the previous `:main`
+untagged, and they filled the server's disk once (2026-12-17):
+
+```bash
+docker image prune -f
+```
+
+It removes only images no container uses and no tag names, so the running images and a
+rollback target tagged with its commit stay.
+
 `migrate` runs again first; the services start only when it succeeds. Every app
 service, `jobs` included, runs the one `ava-app` image, so the nightly jobs always run the
 deployed code. (Before that change `jobs` had its own image,
