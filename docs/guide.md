@@ -1282,8 +1282,10 @@ flowchart LR
    write. Each failure is a `ConnectProblem`. A person's checks take turns (an advisory
    lock, `own_lists.py: take_turn`), so a double tap builds the tabs once.
 4. **Building.** `templates.py: copy_both` copies the theme's two tabs from its template
-   (the logo comes with them), the empty tab is deleted, and the connection is saved with
-   the sheet's id sealed (`sealing.py`). `due.py: make_due` makes it due at once.
+   (the logo comes with them; a template holds no values). One request then deletes the
+   empty tab and fills both tabs (`drawing.py: read_view`, then `render_update`), so the
+   person never sees a tab as it was copied. The connection is saved with the sheet's id
+   sealed (`sealing.py`), and `due.py: make_due` makes it due at once.
 5. **Becoming due.** Migration 0038's trigger `mark_sheet_due` makes a sheet due 30
    seconds after a change, never more than 2 minutes after the first. A price fetch
    queues every sheet 40 a minute (`queue.py: queue_refresh`).
@@ -1291,7 +1293,8 @@ flowchart LR
    a key is set. It holds an advisory lock, takes due rows, and paces every Google call
    (`PacedSheets`): 50 a minute, and a 429 holds everything for a minute.
 7. **One update.** `update.py: update_sheet` reads the person's holdings and worth (D54)
-   in their scope, copies back a tab they deleted, renders both tabs
+   in their scope (`drawing.py: read_view`), copies back a tab they deleted and records
+   its id before writing (so a failed write leaves no stray copy), renders both tabs
    (`render/__init__.py: render_update`), skips a write that hashes the same as the
    last, and sends one `batchUpdate`. Not found or read-only marks the sheet `lost`;
    Yosan's own mistake (400) pauses it; Google being busy or down retries it, and so does

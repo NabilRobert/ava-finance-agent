@@ -15,7 +15,9 @@ per person (`take_turn`), so two at once can't both pass the emptiness check and
 
 On success the theme's two template tabs are copied in, the original empty tab is deleted,
 and the person's `sheet_connections` row is written (or replaced: "Ganti sheet") with the
-sheet's id sealed. The queue then fills the tabs within seconds (`make_due`). An earlier
+sheet's id sealed. The tabs are filled in the same request that deletes the empty tab, so the
+template's made-up rows never show; the queue still writes once more (`make_due`), which
+also covers a change made while the check ran. An earlier
 sheet is simply let go here; its "stopped" line is the caller's to add (section 4).
 """
 
@@ -42,6 +44,7 @@ from ava.content.sheet_tables import (
 )
 from ava.content.tables import users
 from ava.own_lists import take_turn
+from ava.sheet.drawing import SheetSetup, read_view
 from ava.sheet.due import make_due
 from ava.sheet.google import SheetsError, SheetsErrorKind, Tab
 from ava.sheet.link import (
@@ -53,6 +56,7 @@ from ava.sheet.link import (
     sheet_id_from,
     stored_code,
 )
+from ava.sheet.render import render_update
 from ava.sheet.sealing import seal_sheet_id
 from ava.sheet.services import SheetServices
 from ava.sheet.templates import CopiedTabs, copy_both
@@ -134,7 +138,8 @@ async def check_sheet(
         first_tab = await _read_and_match(services, check.user_id, sheet_id, stored["code_hash"])
         if stored["expires_at"] <= check.now:
             return await _with_new_code(connection, services, check)
-        tabs = await _build(services, check.theme or DEFAULT_THEME, sheet_id, first_tab)
+        check = await _with_choices_settled(connection, check)
+        tabs = await _build(connection, services, check, sheet_id, first_tab)
     except _Refused as refused:
         return CheckResult(refused.problem)
     await _save(connection, services, check, sheet_id, tabs)
@@ -210,18 +215,33 @@ def _has_only_a1(values: list[list[object]]) -> bool:
     return True
 
 
+async def _with_choices_settled(connection: AsyncConnection, check: SheetCheck) -> SheetCheck:
+    theme = check.theme or DEFAULT_THEME
+    language = check.language or await _person_language(connection, check.user_id)
+    return replace(check, theme=theme, language=language)
+
+
 async def _build(
-    services: SheetServices, theme: SheetTheme, sheet_id: str, empty_tab: Tab
+    connection: AsyncConnection,
+    services: SheetServices,
+    check: SheetCheck,
+    sheet_id: str,
+    empty_tab: Tab,
 ) -> CopiedTabs:
-    """The theme's two tabs copied in, then the person's empty tab deleted. The first copy
-    is the first write, so a Viewer share is found here."""
+    """The theme's two tabs copied in, then, in one request, the person's empty tab deleted
+    and both tabs filled. The template's rows are never seen: "Connected" comes only after
+    the fill. The first copy is the first write, so a Viewer share is found here."""
+    theme = check.theme or DEFAULT_THEME
+    language = check.language or FALLBACK_LANGUAGE
     template_id = services.templates.get(theme)
     if template_id is None:
         raise MissingTemplateError(theme)
     try:
         tabs = await copy_both(services.sheets, template_id, sheet_id)
+        setup = SheetSetup(language, theme, tabs.summary.tab_id, tabs.holdings.tab_id)
+        view = await read_view(connection, check.user_id, setup, check.now)
         delete_empty_tab = {"deleteSheet": {"sheetId": empty_tab.tab_id}}
-        await services.sheets.batch_update(sheet_id, [delete_empty_tab])
+        await services.sheets.batch_update(sheet_id, [delete_empty_tab, *render_update(view)])
     except SheetsError as error:
         await _undo_copies(services, sheet_id, empty_tab)
         raise _Refused(_problem_of(error, is_write=True)) from None

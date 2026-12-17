@@ -15,22 +15,19 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import ColumnElement, String, and_, delete, literal_column, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.sheet_tables import (
-    SheetLanguage,
     SheetStatus,
-    SheetTheme,
     sheet_connections,
     sheet_updates,
 )
-from ava.content.tables import users
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import Feature, OwnerKind
 from ava.owner_scope import scope_to
+from ava.sheet.drawing import SheetSetup, read_view
 from ava.sheet.due import postpone
 from ava.sheet.google import SheetsClient, SheetsError, SheetsErrorKind
 from ava.sheet.render.view import SheetView
@@ -39,8 +36,7 @@ from ava.sheet.services import SheetServices
 from ava.sheet.stopped import StoppedSheet, write_stopped_line
 from ava.sheet.templates import HOLDINGS_INDEX, SUMMARY_INDEX, copy_tab_at
 from ava.telemetry import tracer
-from ava.worth import worth_on
-from ava.worth_store import is_switched_on, load_holdings, load_price_book
+from ava.worth_store import is_switched_on
 
 type Render = Callable[[SheetView], list[dict[str, Any]]]
 
@@ -94,30 +90,14 @@ async def _read_target(
     connection: AsyncConnection, services: SheetServices, user_id: uuid.UUID, now: datetime
 ) -> Target | None:
     found = await connection.execute(
-        select(sheet_connections, users.c.home_currency, users.c.time_zone)
-        .join(users, users.c.user_id == sheet_connections.c.user_id)
-        .where(sheet_connections.c.user_id == user_id)
+        select(sheet_connections).where(sheet_connections.c.user_id == user_id)
     )
     row = found.mappings().first()
     if row is None or row["status"] != SheetStatus.CONNECTED:
         return None
     if not await is_switched_on(connection, user_id, Feature.ASSETS):
         return None  # the sheet needs assets on (D57), and holdings aren't read while off
-    home = str(row["home_currency"])
-    owned = await load_holdings(connection, user_id)
-    book = await load_price_book(connection, {holding.unit for holding in owned}, home)
-    today = now.astimezone(ZoneInfo(row["time_zone"])).date()
-    view = SheetView(
-        language=SheetLanguage(row["language"]),
-        theme=SheetTheme(row["theme"]),
-        home=home,
-        time_zone=row["time_zone"],
-        updated_at=now,
-        worth=worth_on(owned, book, home, today),
-        holdings=owned,
-        summary_tab_id=row["summary_tab_id"],
-        holdings_tab_id=row["holdings_tab_id"],
-    )
+    view = await read_view(connection, user_id, SheetSetup.of(row), now)
     sheet_id = await open_sheet_id(connection, services.master_key, user_id, row["sealed_sheet_id"])
     queued = select(ROW_VERSION).where(sheet_updates.c.user_id == user_id)
     return Target(
@@ -153,8 +133,12 @@ def tabs_hash(requests: list[dict[str, Any]]) -> bytes:
     return hashlib.sha256(canonical.encode()).digest()
 
 
-async def _draw_and_write(sheets: SheetsClient, target: Target, render: Render) -> Drawn:
+async def _draw_and_write(
+    engine: AsyncEngine, sheets: SheetsClient, user_id: uuid.UUID, target: Target, render: Render
+) -> Drawn:
     view = await _restore_tabs(sheets, target)
+    if view != target.view:
+        await _keep_copied_tabs(engine, user_id, target, view)
     digest = tabs_hash(render(replace(view, updated_at=HASHED_AT)))
     # A tab copied in again holds the template's made-up rows: it's rewritten even when the
     # numbers are the same as last time.
@@ -163,6 +147,20 @@ async def _draw_and_write(sheets: SheetsClient, target: Target, render: Render) 
         return Drawn(view, digest, is_new=False)
     await sheets.batch_update(target.sheet_id, render(view))
     return Drawn(view, digest, is_new=True)
+
+
+async def _keep_copied_tabs(
+    engine: AsyncEngine, user_id: uuid.UUID, target: Target, view: SheetView
+) -> None:
+    """A tab copied in again is recorded before the write, so a write that then fails leaves
+    no stray copy: the retry finds this one instead of copying another."""
+    async with engine.begin() as connection:
+        await scope_to(connection, _person(user_id), user_id)
+        await connection.execute(
+            update(sheet_connections)
+            .where(_same_connection(user_id, target.connected_at))
+            .values(summary_tab_id=view.summary_tab_id, holdings_tab_id=view.holdings_tab_id)
+        )
 
 
 async def _drop_from_queue(connection: AsyncConnection, user_id: uuid.UUID) -> None:
@@ -259,7 +257,7 @@ async def _update(
             await _drop_from_queue(connection, user_id)
             return Outcome.GONE
     try:
-        drawn = await _draw_and_write(services.sheets, target, render)
+        drawn = await _draw_and_write(engine, services.sheets, user_id, target, render)
     except SheetsError as error:
         return await _record_refusal(engine, user_id, target, now, error)
     async with engine.begin() as connection:

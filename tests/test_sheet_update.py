@@ -156,6 +156,20 @@ async def test_a_deleted_tab_is_copied_in_again_and_kept(databases: Databases) -
     assert into_sheet == ["copy_tab", "batch_update"]
 
 
+async def test_a_tab_copied_in_again_is_reused_after_a_write_that_failed(
+    databases: Databases,
+) -> None:
+    sheets = FakeSheets()
+    person = await connect_person(databases.owner, sheets)
+    sheet = sheets.sheets[person.sheet_id]
+    sheet.tabs.pop(0)
+    sheets.fail_on("batch_update", SheetsErrorKind.BUSY)
+    assert await _update(databases, sheets, person) == Outcome.RETRY
+    assert await _update(databases, sheets, person) == Outcome.WRITTEN
+    copies = [tab.title for tab in sheet.tabs if tab.title.startswith("Copy of")]
+    assert copies == ["Copy of Ringkasan"]  # one copy, not a stray one per failed try
+
+
 async def test_a_sheet_google_cannot_find_is_lost(databases: Databases) -> None:
     sheets = FakeSheets()
     person = await connect_person(databases.owner, sheets)

@@ -437,10 +437,12 @@ environment points there. The bot and the web never see it.
    `git check-ignore`.
 7. **Clean up:** delete the key from Downloads and empty the Bin.
 8. **A reminder** to rotate it in a year.
-9. **The four templates** (about 5 minutes): `make_sheet_preview.py <theme>` writes each
-   theme's xlsx; in Drive, **New → File upload**, then **Open with Google Sheets**. Share
-   each with both service accounts as **Viewer**; their ids go in Yosan's settings. They
-   hold made-up data only, and Yosan clears it after copying.
+9. **The four templates** (about 5 minutes): `make_sheet_preview.py <theme> --template`
+   writes each theme's xlsx, with the logo and no values; in Drive, **New → File upload**,
+   then **File → Save as Google Sheets**, so the template is a native sheet. Share each with
+   both service accounts as **Viewer**; their ids go in Yosan's settings. *Amended
+   2026-12-17:* templates hold no made-up data. They did at first, and a person saw it in
+   their new sheet; connecting now also fills the tabs before it says "Connected".
 
 **Never needed:** an OAuth consent screen, app verification or a Workspace admin. The
 console may suggest them; they're for signing people in, which Yosan doesn't do.

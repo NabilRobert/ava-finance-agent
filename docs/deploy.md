@@ -197,7 +197,9 @@ server uses its own service account, not the one on a laptop.
    The app runs as uid 1000 in its container (`Dockerfile`), so the file must be that
    user's. `check-ignore` must name `.gitignore`. Delete the Mac's copy and empty the Bin.
 2. **The templates:** each theme's template spreadsheet, a real Google Sheet (not an
-   uploaded .xlsx), shared as **Viewer** with the server's service account.
+   uploaded .xlsx), shared as **Viewer** with the server's service account. A template
+   holds the logo and no values (`make_sheet_preview.py <theme> --template`): its tabs are
+   copied into people's sheets, so any made-up row in it would show there.
 3. **`.env`:** the lines under "The Google Sheet" in `env.example`, uncommented: the
    key's two paths and the four template ids.
 4. **Start it:** `docker compose -f compose.prod.yaml up -d ava` (with
