@@ -6,6 +6,8 @@ export type Lang = 'id' | 'en' | 'ja'
 export const LANGS: readonly Lang[] = ['id', 'en', 'ja']
 // The Intl locale each interface language formats dates and numbers with.
 export const LOCALES: Record<Lang, string> = { id: 'id-ID', en: 'en-GB', ja: 'ja-JP' }
+// Each language by its own name, the same whichever language the page is in.
+export const LANG_NAMES: Record<Lang, string> = { id: 'Indonesia', en: 'English', ja: '日本語' }
 export type Theme = 'device' | 'light' | 'dark'
 export type Style = 'mot' | 'dun' | 'ddo' | 'ff4'
 // The themes in the order the Account page offers them.

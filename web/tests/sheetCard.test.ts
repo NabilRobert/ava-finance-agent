@@ -1,0 +1,185 @@
+// The Google Sheet card on the Account page (A6a, D62; boards SheetOff, SheetConnected,
+// SheetLost, SheetPaused, SheetError and the two confirms): what each state shows, what each
+// button sends to Yosan, and that the theme picked on Account follows to a connected sheet.
+// What Yosan does with each call is tested against Yosan itself (tests/test_sheet_*.py).
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import * as api from '@/lib/api'
+import { followStyle, isGoogleDown, minutesLeft, sheetState, type SheetConnection, type SheetState } from '@/lib/sheet'
+import SheetCard from '@/components/sheet/SheetCard.vue'
+
+const LINK = 'https://docs.google.com/spreadsheets/d/1aB3xQ9kLm7Tz2Vw'
+const CONNECTED: SheetConnection = {
+  status: 'connected',
+  connected_at: '2026-12-14T03:00:00Z',
+  written_at: '2026-12-14T03:32:00Z',
+  failing_since: null,
+  lost_reason: null,
+  link: LINK,
+  theme: 'ff4',
+  language: 'id',
+}
+const STATE: SheetState = {
+  assets_on: true,
+  is_on: true,
+  notice_version: 1,
+  address: 'yosan-sheets@example.iam.gserviceaccount.com',
+  time_zone: 'Asia/Jakarta',
+  connection: CONNECTED,
+}
+const OFF: SheetState = { ...STATE, is_on: false, connection: null }
+const STUBS = { stubs: { teleport: true } }
+
+const NOTICE = { version: 1, language: 'en', text: '# Your Google Sheet\n\nIn your own Drive.' }
+
+// Yosan's answers: the notice, or the sheet's state (or the read's failure).
+function answering(state: SheetState | Error): void {
+  vi.spyOn(api, 'getJson').mockImplementation(async (path: string) => {
+    if (path === '/api/sheet/notice') return NOTICE
+    if (state instanceof Error) throw state
+    return structuredClone(state)
+  })
+}
+
+async function cardWith(state: SheetState | Error) {
+  answering(state)
+  const card = mount(SheetCard, { global: STUBS })
+  await flushPromises()
+  await vi.dynamicImportSettled()
+  await flushPromises()
+  return card
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  Object.assign(sheetState, { state: null, isUnavailable: false, hasFailed: false, code: null, isReplacing: false })
+})
+
+describe('the sheet card', () => {
+  it('while off says what it is and offers the notice', async () => {
+    const card = await cardWith(OFF)
+    expect(card.get('[data-test=sheet-status]').text()).toBe('Off')
+    await card.get('[data-test=read-sheet-notice]').trigger('click')
+    await flushPromises()
+    await vi.dynamicImportSettled()
+    expect(card.text()).toContain('Switch the Google Sheet on?')
+  })
+
+  it('stays hidden on a server without a Google key', async () => {
+    const card = await cardWith(new api.ApiError(503, 'GOOGLE_SHEETS_KEY_FILE is not set'))
+    expect(card.find('[data-test=sheet-card]').exists()).toBe(false)
+  })
+
+  it('says it could not load, with a retry, when the read fails', async () => {
+    const card = await cardWith(new api.ApiError(500, 'boom'))
+    expect(card.text()).toContain("The Google Sheet couldn't load.")
+  })
+
+  it('while connected opens the sheet in a new tab and says when it was updated', async () => {
+    const card = await cardWith(STATE)
+    const open = card.get('[data-test=open-sheet]')
+    expect(open.attributes('href')).toBe(LINK)
+    expect(open.attributes('target')).toBe('_blank')
+    expect(card.get('[data-test=sheet-updated]').text()).toMatch(/^Updated 14 Dec/)
+  })
+
+  it('before the first write says it is being filled in', async () => {
+    const card = await cardWith({ ...STATE, connection: { ...CONNECTED, written_at: null } })
+    expect(card.get('[data-test=sheet-updated]').text()).toBe('Being filled in: it shows your assets in a moment.')
+  })
+
+  it('sets the sheet’s language from its own control', async () => {
+    const patch = vi.spyOn(api, 'patchJson').mockResolvedValue({ language: 'ja', theme: 'ff4' })
+    const card = await cardWith(STATE)
+    await card.get('[role=radio][aria-checked=false]:last-child').trigger('click')
+    await flushPromises()
+    expect(patch).toHaveBeenCalledWith('/api/sheet', { language: 'ja' })
+    expect(sheetState.state?.connection?.language).toBe('ja')
+  })
+
+  it('says so when Perbarui sekarang was tapped less than a minute ago', async () => {
+    vi.spyOn(api, 'postJson').mockRejectedValue(new api.ApiError(429, 'refreshed_recently'))
+    const card = await cardWith(STATE)
+    await card.get('[data-test=refresh-sheet]').trigger('click')
+    await flushPromises()
+    expect(card.text()).toContain('It was updated less than a minute ago.')
+  })
+
+  it('when paused says Yosan was told, calmly', async () => {
+    const card = await cardWith({ ...STATE, connection: { ...CONNECTED, status: 'paused' } })
+    expect(card.get('[data-test=sheet-paused]').attributes('role')).toBe('status')
+  })
+
+  it('when lost because shared as Viewer says to make it Editor, and Coba lagi brings it back', async () => {
+    const lost = { ...STATE, connection: { ...CONNECTED, status: 'lost' as const, lost_reason: 'forbidden' as const } }
+    const card = await cardWith(lost)
+    const warning = card.get('[data-test=sheet-lost]').text()
+    const post = vi.spyOn(api, 'postJson').mockResolvedValue({ status: 'connected' })
+    answering(STATE)
+    await card.get('[data-test=retry-sheet]').trigger('click')
+    await flushPromises()
+    expect(warning).toContain('shared as Viewer')
+    expect(post).toHaveBeenCalledWith('/api/sheet/retry')
+    expect(card.text()).toContain('Your sheet is back')
+  })
+
+  it('asks before disconnecting, then switches the sheet off under the notice version', async () => {
+    const card = await cardWith(STATE)
+    const post = vi.spyOn(api, 'postJson').mockResolvedValue({})
+    await card.get('[data-test=disconnect-sheet]').trigger('click')
+    await flushPromises()
+    await vi.dynamicImportSettled()
+    expect(post).not.toHaveBeenCalled()
+    answering(OFF)
+    await card.get('[data-test=confirm-sheet]').trigger('click')
+    await flushPromises()
+    expect(post).toHaveBeenCalledWith('/api/sheet', { is_on: false, notice_version: 1 })
+    expect(card.text()).toContain('The sheet is disconnected.')
+  })
+
+  it('asks before replacing, then shows the connecting steps over the sheet still written', async () => {
+    vi.spyOn(api, 'postJson').mockResolvedValue({ code: '7KQ4MX', expires_at: '2099-01-01T00:00:00Z' })
+    const card = await cardWith(STATE)
+    await card.get('[data-test=replace-sheet]').trigger('click')
+    await flushPromises()
+    await vi.dynamicImportSettled()
+    await card.get('[data-test=confirm-sheet]').trigger('click')
+    await flushPromises()
+    expect(card.get('[data-test=sheet-status]').text()).toContain('Connected')
+    expect(card.find('[data-test=keep-sheet]').exists()).toBe(true)
+  })
+})
+
+describe('the theme picked on Account', () => {
+  it('goes to a connected sheet', async () => {
+    sheetState.state = structuredClone(STATE)
+    const patch = vi.spyOn(api, 'patchJson').mockResolvedValue({ language: 'id', theme: 'dun' })
+    await followStyle('dun')
+    expect(patch).toHaveBeenCalledWith('/api/sheet', { theme: 'dun' })
+  })
+
+  it('asks nothing without a connected sheet, or when it is the same', async () => {
+    const patch = vi.spyOn(api, 'patchJson')
+    sheetState.state = structuredClone(OFF)
+    await followStyle('dun')
+    sheetState.state = structuredClone(STATE)
+    await followStyle('ff4')
+    expect(patch).not.toHaveBeenCalled()
+  })
+})
+
+describe('the sheet’s timings', () => {
+  const NOW = new Date('2026-12-15T12:00:00Z')
+
+  it('call Google down only after a whole day of failing', () => {
+    const since = (iso: string) => ({ ...CONNECTED, failing_since: iso })
+    expect(isGoogleDown(since('2026-12-14T12:00:01Z'), NOW)).toBe(false)
+    expect(isGoogleDown(since('2026-12-14T12:00:00Z'), NOW)).toBe(true)
+    expect(isGoogleDown(CONNECTED, NOW)).toBe(false)
+  })
+
+  it('round a code’s minutes left, and stop at none', () => {
+    expect(minutesLeft('2026-12-15T12:29:59Z', NOW)).toBe(30)
+    expect(minutesLeft('2026-12-15T11:59:00Z', NOW)).toBe(0)
+  })
+})

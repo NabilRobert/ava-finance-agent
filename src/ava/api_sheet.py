@@ -9,8 +9,10 @@ POST /v1/people/{user_id}/sheet/check    a pasted link checked, and connected wh
 
 Each choice is a `feature_choices` row under `google_sheet`, as assets' are (D49). Switching
 off deletes the connection, its queue row and the code; the sheet stays in the person's
-Drive, untouched (design, section 4). These are settings and reads behind the people gates
-(G3, G4), not recorded requests. With no Google key every person route answers 503.
+Drive, untouched (design, section 4), apart from one "stopped" line Yosan writes on it, as
+it does on the old sheet when a new one replaces it (src/ava/sheet/stopped.py). These are
+settings and reads behind the people gates (G3, G4), not recorded requests. With no Google
+key every person route answers 503. Keeping a connected sheet up is api_sheet_manage.py.
 """
 
 import uuid
@@ -33,6 +35,7 @@ from ava.content.sheet_tables import (
     sheet_link_codes,
     sheet_updates,
 )
+from ava.content.tables import users
 from ava.fields import NoticeVersion
 from ava.gates import Admission, RefusedError
 from ava.metadata.vocabulary import AgreementChannel, Feature, RefusalReason
@@ -40,6 +43,7 @@ from ava.sheet.connect import CheckLimit, MissingTemplateError, SheetCheck, chec
 from ava.sheet.link import new_code, sheet_link
 from ava.sheet.sealing import open_sheet_id
 from ava.sheet.services import KEY_FILE_MISSING, SheetServices
+from ava.sheet.stopped import StoppedSheet, stopped_sheet, write_stopped_line
 from ava.sheet_notice import NOTICE_VERSION, notice_text
 from ava.worth_store import is_switched_on
 
@@ -64,18 +68,18 @@ class CheckBody(BaseModel):
     language: SheetLanguage | None = None  # None: the person's own language
 
 
-def _services(request: Request) -> SheetServices:
+def sheet_services_of(request: Request) -> SheetServices:
     services = state_of(request).sheet
     if services is None:
         raise HTTPException(status_code=SERVICE_UNAVAILABLE, detail=KEY_FILE_MISSING)
     return services
 
 
-def _admission(user_id: uuid.UUID, caller_key: str | None) -> Admission:
+def admission_for(user_id: uuid.UUID, caller_key: str | None) -> Admission:
     return Admission(caller_key, None, user_id, None)
 
 
-async def _not_ready(connection: AsyncConnection, user_id: uuid.UUID) -> JSONResponse | None:
+async def not_ready(connection: AsyncConnection, user_id: uuid.UUID) -> JSONResponse | None:
     """Codes and checks need assets on, then the sheet agreed (design, section 1)."""
     if not await is_switched_on(connection, user_id, Feature.ASSETS):
         return refused_read(RefusedError(RefusalReason.ASSETS_OFF))
@@ -92,7 +96,9 @@ async def _connection_view(
     connection: AsyncConnection, services: SheetServices, user_id: uuid.UUID
 ) -> dict[str, object] | None:
     found = await connection.execute(
-        select(sheet_connections).where(sheet_connections.c.user_id == user_id)
+        select(sheet_connections, sheet_updates.c.failing_since)
+        .outerjoin(sheet_updates, sheet_updates.c.user_id == sheet_connections.c.user_id)
+        .where(sheet_connections.c.user_id == user_id)
     )
     row = found.mappings().first()
     if row is None:
@@ -102,6 +108,8 @@ async def _connection_view(
         "status": str(row["status"]),
         "connected_at": _iso(row["connected_at"]),
         "written_at": _iso(row["written_at"]),
+        # Google failing since then: after a day the card says Yosan keeps trying.
+        "failing_since": _iso(row["failing_since"]),
         "lost_reason": row["lost_reason"],
         "link": sheet_link(sheet_id),
         "theme": str(row["theme"]),
@@ -118,9 +126,9 @@ async def current_notice(language: Annotated[Language, Query()] = "id") -> dict[
 async def read_sheet(
     request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
 ) -> dict[str, object] | JSONResponse:
-    services = _services(request)
+    services = sheet_services_of(request)
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, _admission(user_id, caller_key))
+        refusal = await refusal_of(connection, admission_for(user_id, caller_key))
         if refusal is not None:
             return refusal
         return {
@@ -128,6 +136,10 @@ async def read_sheet(
             "is_on": await is_switched_on(connection, user_id, Feature.GOOGLE_SHEET),
             "notice_version": NOTICE_VERSION,
             "address": services.sheets.address,
+            # For "Updated 14 Dec 10:32" in the person's own time (D43), on both channels.
+            "time_zone": await connection.scalar(
+                select(users.c.time_zone).where(users.c.user_id == user_id)
+            ),
             "connection": await _connection_view(connection, services, user_id),
         }
 
@@ -143,20 +155,24 @@ async def record_choice(
 ) -> dict[str, object] | JSONResponse:
     """Nobody switches on under a notice they weren't shown: a stale version is refused.
     Switching off needs no Google key: it only deletes Yosan's own rows."""
+    services = state_of(request).sheet
     if body.is_on:
-        _services(request)
+        sheet_services_of(request)
+    stopped: StoppedSheet | None = None
     if body.is_on and body.notice_version != NOTICE_VERSION:
         raise HTTPException(
             status_code=STALE_NOTICE,
             detail=f"the sheet notice is now version {NOTICE_VERSION}: show it again",
         )
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, _admission(user_id, caller_key))
+        refusal = await refusal_of(connection, admission_for(user_id, caller_key))
         if refusal is not None:
             return refusal
         if body.is_on and not await is_switched_on(connection, user_id, Feature.ASSETS):
             return refused_read(RefusedError(RefusalReason.ASSETS_OFF))
         if not body.is_on:
+            if services is not None:
+                stopped = await stopped_sheet(connection, services.master_key, user_id)
             await _disconnect(connection, user_id)
         await connection.execute(
             feature_choices.insert().values(
@@ -169,6 +185,8 @@ async def record_choice(
                 chosen_at=datetime.now(UTC),
             )
         )
+    if services is not None and stopped is not None:
+        await write_stopped_line(services.sheets, stopped, datetime.now(UTC))
     return {"is_on": body.is_on, "notice_version": NOTICE_VERSION}
 
 
@@ -177,10 +195,10 @@ async def make_code(
     request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
 ) -> dict[str, object] | JSONResponse:
     """A new code replaces the live one, so the web and Telegram always show the same."""
-    services = _services(request)
+    services = sheet_services_of(request)
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, _admission(user_id, caller_key))
-        refusal = refusal or await _not_ready(connection, user_id)
+        refusal = await refusal_of(connection, admission_for(user_id, caller_key))
+        refusal = refusal or await not_ready(connection, user_id)
         if refusal is not None:
             return refusal
         code = await new_code(connection, services.master_key, user_id, datetime.now(UTC))
@@ -196,18 +214,21 @@ async def check_link(
     request: Request, user_id: uuid.UUID, body: CheckBody, caller_key: CallerKey = None
 ) -> dict[str, object] | JSONResponse:
     """`connected`, or the first problem found (with a new code when the old one expired)."""
-    services = _services(request)
+    services = sheet_services_of(request)
     check = SheetCheck(user_id, body.link, body.theme, body.language, datetime.now(UTC))
     async with state_of(request).engine.begin() as connection:
-        refusal = await refusal_of(connection, _admission(user_id, caller_key))
-        refusal = refusal or await _not_ready(connection, user_id)
+        refusal = await refusal_of(connection, admission_for(user_id, caller_key))
+        refusal = refusal or await not_ready(connection, user_id)
         if refusal is not None:
             return refusal
+        replaced = await stopped_sheet(connection, services.master_key, user_id)  # Ganti sheet
         try:
             result = await check_sheet(connection, services, CHECK_LIMIT, check)
         except MissingTemplateError as error:
             raise HTTPException(status_code=SERVICE_UNAVAILABLE, detail=str(error)) from None
     if result.problem is None:
+        if replaced is not None:  # never the new one: it couldn't pass as empty
+            await write_stopped_line(services.sheets, replaced, check.now)
         return {"status": "connected"}
     answer: dict[str, object] = {"status": "problem", "problem": result.problem.value}
     if result.new_code is not None:

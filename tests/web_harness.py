@@ -12,7 +12,7 @@ import hmac
 import time
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +24,8 @@ from ava.settings import AvaSettings
 from tests.ava_client import ADMIN_KEY, CALLER_KEY, MASTER_KEY, OPERATOR_CONTACT, OPERATOR_NAME
 from tests.conftest import Databases
 from tests.scripted_model import scripted_model, services_with
+from tests.sheet_api_client import services_like
+from tests.sheet_fakes import FakeSheets
 from web.app import create_web_app
 from web.settings import WebSettings
 
@@ -86,7 +88,10 @@ def _answer(results: list[Any]) -> str:
 
 
 @asynccontextmanager
-async def ava_http(databases: Databases, files_dir: Path) -> AsyncGenerator[httpx.AsyncClient]:
+async def ava_http(
+    databases: Databases, files_dir: Path, sheets: FakeSheets | None = None
+) -> AsyncGenerator[httpx.AsyncClient]:
+    """With `sheets`, Yosan has a Google key and FakeSheets is its Google (A6a)."""
     settings = AvaSettings(
         caller_key=CALLER_KEY,
         admin_key=ADMIN_KEY,
@@ -96,6 +101,9 @@ async def ava_http(databases: Databases, files_dir: Path) -> AsyncGenerator[http
         operator_contact=OPERATOR_CONTACT,
     )
     ava = create_app(settings, databases.app, services_with(scripted_model({}, _answer)))
+    if sheets is not None:
+        sheets.add_template()
+        ava.state.ava = replace(ava.state.ava, sheet=services_like(sheets))
     transport = httpx.ASGITransport(app=ava)
     async with httpx.AsyncClient(transport=transport, base_url="http://ava") as http:
         yield http

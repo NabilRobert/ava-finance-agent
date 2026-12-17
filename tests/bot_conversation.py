@@ -5,7 +5,7 @@ import re
 import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -27,6 +27,8 @@ from tests.ava_client import CALLER_KEY, MASTER_KEY, OPERATOR_CONTACT, OPERATOR_
 from tests.conftest import Databases
 from tests.fake_telegram import FAKE_TOKEN, FakeSession, Person, last_buttons, texts_to
 from tests.scripted_model import scripted_model, services_with
+from tests.sheet_api_client import services_like
+from tests.sheet_fakes import FakeSheets
 
 ADMIN_ID = 9000
 PERSON_ID = 4242
@@ -102,7 +104,9 @@ async def talk_to_bot(
     files_dir: Path,
     operator: tuple[str | None, str | None] = (OPERATOR_NAME, OPERATOR_CONTACT),
     assets_open: bool = False,
+    sheets: FakeSheets | None = None,
 ) -> AsyncGenerator[Conversation]:
+    """With `sheets`, Yosan has a Google key and FakeSheets is its Google (A6a)."""
     settings = AvaSettings(
         caller_key=CALLER_KEY,
         master_key=MASTER_KEY,
@@ -112,6 +116,9 @@ async def talk_to_bot(
     )
     services = services_with(scripted_model({}, _answer_from_entries))
     ava = create_app(settings, databases.app, services)
+    if sheets is not None:
+        sheets.add_template()
+        ava.state.ava = replace(ava.state.ava, sheet=services_like(sheets))
     transport = httpx.ASGITransport(app=ava)
     async with httpx.AsyncClient(transport=transport, base_url="http://ava") as http:
         context = BotContext(

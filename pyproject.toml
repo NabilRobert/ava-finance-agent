@@ -85,7 +85,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "ARG", "RUF", "C90", "PLR0911", "P
 # S101: pytest's asserts.
 ignore = ["S101"]
 # Japanese text (D41) uses full-width brackets, colons and the like on purpose.
-allowed-confusables = ["（", "）", "：", "！", "？", "＋", "－", "／", "➕"]
+allowed-confusables = ["（", "）", "：", "！", "？", "＋", "－", "／", "➕", "›"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10

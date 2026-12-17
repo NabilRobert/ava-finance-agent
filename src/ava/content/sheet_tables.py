@@ -83,6 +83,8 @@ sheet_connections = Table(
     Column("lost_at", DateTime(timezone=True), nullable=True),
     # A hash of the last write's requests: the same tabs again aren't sent (design, section 3).
     Column("written_hash", LargeBinary, nullable=True),
+    # The loss told on Telegram (its lost_at): each loss is told once (migration 0040).
+    Column("lost_told_at", DateTime(timezone=True), nullable=True),
 )
 
 sheet_link_codes = Table(

@@ -15,12 +15,13 @@ from aiogram.fsm.storage.memory import MemoryStorage
 
 from ava.telemetry import configure_tracing, inject_trace_context
 from ava_client import AvaClient
-from bot import assets, buttons, handlers, replies
+from bot import assets, buttons, handlers, replies, sheet
 from bot.daily_summary import run_daily_summaries
 from bot.holding_deletion import run_holding_reminders
 from bot.people import BotContext
 from bot.reply_limit import ReplyLimit
 from bot.settings import BotSettings
+from bot.sheet_notices import run_lost_sheet_notices
 from bot.telemetry import SERVICE_NAME, instrument_dispatcher
 from bot.typed_waits import end_waits_on_a_tap
 
@@ -49,7 +50,10 @@ def build_dispatcher(context: BotContext) -> Dispatcher:
     """Buttons first: a corrected amount must reach its handler before the plain-text one."""
     dispatcher = Dispatcher(storage=MemoryStorage())
     dispatcher.include_routers(
-        buttons.buttons_router(), assets.assets_router(), handlers.messages_router()
+        buttons.buttons_router(),
+        assets.assets_router(),
+        sheet.sheet_router(),  # its link wait before the plain-text handler
+        handlers.messages_router(),
     )
     dispatcher["context"] = context
     end_waits_on_a_tap(dispatcher)
@@ -81,6 +85,7 @@ async def _run(settings: BotSettings) -> None:
         bot.session.middleware(ReplyLimit())  # at most 20 new messages a minute (D38)
         summaries = asyncio.create_task(run_daily_summaries(bot, context.client))  # D42
         reminders = asyncio.create_task(run_holding_reminders(bot, context.client))  # D57
+        lost_sheets = asyncio.create_task(run_lost_sheet_notices(bot, context.client))  # D62
         try:
             dispatcher = build_dispatcher(context)
             await publish_commands(bot)
@@ -88,6 +93,7 @@ async def _run(settings: BotSettings) -> None:
         finally:
             summaries.cancel()
             reminders.cancel()
+            lost_sheets.cancel()
             await bot.session.close()
 
 
