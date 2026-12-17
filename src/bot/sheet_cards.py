@@ -76,18 +76,19 @@ def connected_message(state: dict[str, Any], lines: SheetLines, language: str) -
     return Text(*parts)
 
 
-def connected_buttons(link: str, lines: SheetLines) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [InlineKeyboardButton(text=lines.open_button, url=link)],
-            [_button(lines.refresh_button, RefreshSheet().pack())],
-            [_button(lines.language_button, SheetLanguage().pack())],
-            [
-                _button(lines.replace_button, ReplaceSheet(step=Step.ASK).pack()),
-                _button(lines.disconnect_button, DisconnectSheet(step=Step.ASK).pack()),
-            ],
-        ]
-    )
+def connected_buttons(link: str, lines: SheetLines, is_paused: bool) -> InlineKeyboardMarkup:
+    """A paused sheet has no 🔄: Yosan won't write it until its own request is fixed."""
+    rows = [[InlineKeyboardButton(text=lines.open_button, url=link)]]
+    if not is_paused:
+        rows.append([_button(lines.refresh_button, RefreshSheet().pack())])
+    rows += [
+        [_button(lines.language_button, SheetLanguage().pack())],
+        [
+            _button(lines.replace_button, ReplaceSheet(step=Step.ASK).pack()),
+            _button(lines.disconnect_button, DisconnectSheet(step=Step.ASK).pack()),
+        ],
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def lost_text(lost_reason: str | None, lines: SheetLines) -> str:

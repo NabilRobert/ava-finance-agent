@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from aiogram.methods import SendMessage
+from aiogram.methods import AnswerCallbackQuery, SendMessage
 from aiogram.types import InlineKeyboardMarkup
 
 from ava.content.sheet_tables import sheet_connections, sheet_link_codes, sheet_updates
@@ -268,6 +268,21 @@ async def test_perbarui_sekarang_queues_the_sheet(talk: Conversation, sheets: Fa
     await talk.person.say("/sheet")
     await talk.person.tap(_button(talk, "shref"))
     assert await talk.count(sheet_updates) == 1
+
+
+async def test_a_paused_sheet_has_no_refresh_and_an_old_refresh_says_its_paused(
+    talk: Conversation, sheets: FakeSheets
+) -> None:
+    await _connected(talk, sheets)
+    async with talk.databases.owner.begin() as connection:
+        await connection.execute(sheet_connections.update().values(status="paused"))
+    await talk.person.say("/sheet")
+    buttons = last_buttons(talk.session)
+    await talk.person.tap("shref")  # from a message shown before it was paused
+    answered = [sent for sent in talk.session.sent if isinstance(sent, AnswerCallbackQuery)]
+    assert EN.paused in talk.seen()[-1]
+    assert not any(data.startswith("shref") for data in buttons)
+    assert answered[-1].text == EN.paused
 
 
 async def test_bahasa_sheet_sets_the_sheets_language(

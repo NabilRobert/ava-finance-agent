@@ -3,6 +3,8 @@ sheet, Ganti sheet and Putuskan (each asked first), and 🔁 Coba lagi on a lost
 same as the web card's, through the same routes (src/ava/api_sheet_manage.py).
 """
 
+from typing import Any
+
 from aiogram import Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery
@@ -29,14 +31,22 @@ TOO_MANY_REQUESTS = 429
 
 async def on_refresh(callback: CallbackQuery, context: BotContext, tapped: Tapped) -> None:
     lines = sheet_lines_for(callback.from_user)
-    answer = await Sheet(context.client).refresh(tapped.user_id)
+    sheet = Sheet(context.client)
+    answer = await sheet.refresh(tapped.user_id)
     if answer["http_status"] == OK:
         reply = lines.refreshing
     elif answer["http_status"] == TOO_MANY_REQUESTS:
         reply = lines.refreshed_recently
+    elif await _is_paused(sheet, tapped.user_id):  # a 🔄 from before it was paused
+        reply = lines.paused
     else:
         reply = lines.gone
     await callback.answer(reply, show_alert=answer["http_status"] != OK)
+
+
+async def _is_paused(sheet: Sheet, user_id: str) -> bool:
+    connection: dict[str, Any] | None = (await sheet.state(user_id)).get("connection")
+    return connection is not None and connection.get("status") == "paused"
 
 
 async def on_language(

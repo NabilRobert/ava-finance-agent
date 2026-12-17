@@ -103,7 +103,14 @@ async function retry(): Promise<void> {
           @update:model-value="pickLanguage"
         />
       </div>
-      <button type="button" class="btn btn-quiet" :disabled="isBusy" data-test="refresh-sheet" @click="refresh">
+      <button
+        v-if="connection.status !== 'paused'"
+        type="button"
+        class="btn btn-quiet"
+        :disabled="isBusy"
+        data-test="refresh-sheet"
+        @click="refresh"
+      >
         <RefreshCw class="size-[18px]" aria-hidden="true" />{{ $t('sheet.refresh') }}
       </button>
     </template>

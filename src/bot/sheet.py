@@ -67,7 +67,7 @@ async def _show_connection(message: Message, found: dict[str, Any], lines: Sheet
         await message.answer(text, reply_markup=lost_buttons(lines))
         return
     shown = connected_message(found, lines, language_of(message.from_user))
-    buttons = connected_buttons(str(sheet["link"]), lines)
+    buttons = connected_buttons(str(sheet["link"]), lines, sheet["status"] == "paused")
     await message.answer(reply_markup=buttons, **sendable(shown))
 
 

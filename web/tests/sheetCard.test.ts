@@ -145,9 +145,11 @@ describe('the sheet card', () => {
     expect(card.text()).toContain('It was updated less than a minute ago.')
   })
 
-  it('when paused says Yosan was told, calmly', async () => {
+  it('when paused says so in its pill and Yosan was told, with no Update now to refuse', async () => {
     const card = await cardWith({ ...STATE, connection: { ...CONNECTED, status: 'paused' } })
+    expect(card.get('[data-test=sheet-status]').text()).toContain('Paused')
     expect(card.get('[data-test=sheet-paused]').attributes('role')).toBe('status')
+    expect(card.find('[data-test=refresh-sheet]').exists()).toBe(false)
   })
 
   it('when lost because shared as Viewer says to make it Editor, and Coba lagi brings it back', async () => {

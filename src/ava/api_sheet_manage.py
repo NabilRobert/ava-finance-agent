@@ -36,7 +36,8 @@ CONFLICT = 409
 NOT_FOUND = 404
 TOO_MANY_REQUESTS = 429
 NO_SHEET = "no sheet is connected: connect one first"
-NOT_CONNECTED = "the sheet isn't being written: connect it again with Coba lagi first"
+LOST = "the sheet is lost: share it again with Yosan, then use Coba lagi"
+PAUSED = "the sheet is paused: Google refused Yosan's own request, and the admin is told"
 NOT_LOST = "the sheet isn't lost: there's nothing to try again"
 REFRESHED_RECENTLY = "the sheet was refreshed less than a minute ago: wait a little"
 
@@ -90,7 +91,7 @@ async def refresh(
         if status is None:
             return _refused(NOT_FOUND, NO_SHEET)
         if status != SheetStatus.CONNECTED:
-            return _refused(CONFLICT, NOT_CONNECTED)
+            return _refused(CONFLICT, PAUSED if status == SheetStatus.PAUSED else LOST)
         if not REFRESH_LIMIT.admit(user_id):
             return _refused(TOO_MANY_REQUESTS, REFRESHED_RECENTLY)
         await make_due(connection, user_id, datetime.now(UTC))

@@ -6,7 +6,7 @@ export default {
   sheet: {
     kicker: 'オプション',
     title: 'Googleスプレッドシート',
-    pills: { off: 'オフ', notConnected: '未接続', connected: '接続済み', lost: '開けません' },
+    pills: { off: 'オフ', notConnected: '未接続', connected: '接続済み', lost: '開けません', paused: '一時停止中' },
     offNote: '資産を自分のGoogleスプレッドシートで見られます。自動で更新されます。',
     read: '読んでオンにする',
     optIn: {
