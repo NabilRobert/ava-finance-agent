@@ -9,6 +9,7 @@ busy table fails fast instead of queueing every query behind it.
 
 import asyncio
 import os
+from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import Connection
@@ -29,6 +30,12 @@ DATABASE_URL_ENV = "AVA_MIGRATOR_DATABASE_URL"
 TIMEOUTS = {"lock_timeout": "5s", "statement_timeout": "60s"}
 
 config = context.config
+
+# From the command line (`alembic upgrade head`, as the server's `migrate` runs it), print
+# each migration as it is applied, so a deploy's log shows the head it reached. Tests and
+# other callers build their own Config (no cmd_opts) and keep their own logging.
+if config.config_file_name and config.cmd_opts is not None:
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 
 def database_url() -> str:
