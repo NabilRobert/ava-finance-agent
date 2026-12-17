@@ -139,9 +139,10 @@ async def retry(
         refusal = refusal or await not_ready(connection, user_id)
         if refusal is not None:
             return refusal
-        if not await reopen(connection, user_id):
+        now = datetime.now(UTC)  # one moment for both: the loss a failed retry finds is told
+        if not await reopen(connection, user_id, now):
             return _refused(CONFLICT, NOT_LOST)
-    answer = await try_again(engine, services, user_id, datetime.now(UTC), render_update)
+    answer = await try_again(engine, services, user_id, now, render_update)
     if answer in (RetryAnswer.CONNECTED, RetryAnswer.PAUSED):
         return {"status": answer.value}
     return {"status": "problem", "problem": answer.value}
