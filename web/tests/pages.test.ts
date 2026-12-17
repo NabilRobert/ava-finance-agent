@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { slicesOf, toggled, totalsByCategory } from '@/lib/categories'
 import { lastDayOf, shortDate } from '@/lib/month'
-import { BOTTOM_BAR, MORE, PAGES, landingFor, pagesFor } from '@/lib/pages'
+import { BOTTOM_BAR, MORE, PAGES, SIDEBAR, landingFor, listedFor, pagesFor } from '@/lib/pages'
 import type { Entry } from '@/lib/types'
 
 function spent(category: string | null, amount: number): Entry {
@@ -27,6 +27,12 @@ describe('who may open which page', () => {
     const person = { isApproved: true, isAdmin: false }
     expect(BOTTOM_BAR).not.toContain('add')
     expect(pagesFor(person, MORE).map((p) => p.name)[0]).toBe('add')
+  })
+
+  it('the Google Sheet is in the sidebar and More even while assets are off', () => {
+    const assetsOff = { isApproved: true, isAdmin: false, hasAssets: false }
+    expect(listedFor(assetsOff, SIDEBAR).map((p) => p.name)).toContain('sheet')
+    expect(listedFor(assetsOff, MORE).map((p) => p.name)).toContain('sheet')
   })
 
   it('a waiting admin lands on Admin, everyone else on Home', () => {

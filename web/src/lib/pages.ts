@@ -15,6 +15,7 @@ import {
   List,
   MessageSquare,
   Plus,
+  Sheet,
   ShieldCheck,
   UserRound,
 } from 'lucide-vue-next'
@@ -41,6 +42,7 @@ export const PAGES: Page[] = [
   page('ask', '/ask', MessageSquare, () => import('@/pages/AskPage.vue')),
   page('insights', '/insights', ChartColumn, () => import('@/pages/InsightsPage.vue')),
   page('assets', '/assets', Gem, () => import('@/pages/AssetsPage.vue')),
+  page('sheet', '/sheet', Sheet, () => import('@/pages/SheetPage.vue')),
   page('businesses', '/businesses', BriefcaseBusiness, () => import('@/pages/BusinessesPage.vue')),
   page('admin', '/admin', ShieldCheck, () => import('@/pages/AdminPage.vue'), 'admin'),
   page('activity', '/admin/activity', Activity, () => import('@/pages/ActivityPage.vue'), 'admin'),
@@ -57,6 +59,7 @@ export const SIDEBAR = [
   'ask',
   'insights',
   'assets',
+  'sheet',
   'businesses',
   'admin',
   'activity',
@@ -69,7 +72,9 @@ export const BOTTOM_BAR_RAISED = 'ask'
 // The id of the place at a page's header's right where the page puts its own buttons (Teleport).
 export const PAGE_ACTIONS = 'page-actions'
 // What More lists on a phone: adding first, as the bottom bar's middle button is Ask now.
-export const MORE = ['add', 'assets', 'businesses', 'admin', 'activity', 'account', 'about']
+// The Google Sheet has its own item (a decision of 2026-12-17), listed even while assets are
+// off: its page then says assets come first.
+export const MORE = ['add', 'assets', 'sheet', 'businesses', 'admin', 'activity', 'account', 'about']
 
 export interface Viewer {
   isApproved: boolean

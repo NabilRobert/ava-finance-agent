@@ -4,9 +4,9 @@
 // switch them on and opens the notice. Once on: loading, an error with a retry, the empty
 // page's three ways to start, or the overview. "Tambah" sits at the header's right (the
 // shell's PAGE_ACTIONS); a holding just added rises in, highlighted, with a confirmation.
-// The Google Sheet's card (D62) sits with the holdings it shows, while assets are on: under
-// the net worth on a phone, beside the lists on a wide screen, and under the ways to start
-// on the empty page (a decision of 2026-12-17; it was on Account).
+// While assets are on, a row leads to the Google Sheet's own page (D62; a decision of
+// 2026-12-17): under the net worth on a phone, beside the lists on a wide screen, and under
+// the ways to start on the empty page.
 import { Plus } from 'lucide-vue-next'
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -24,7 +24,7 @@ import AssetsOverview from '@/components/assets/AssetsOverview.vue'
 import NetWorthCard from '@/components/assets/NetWorthCard.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import StatusToast from '@/components/StatusToast.vue'
-import SheetCard from '@/components/sheet/SheetCard.vue'
+import SheetLink from '@/components/sheet/SheetLink.vue'
 
 // Loaded when first opened, so the page itself loads less.
 const AddHoldingSheet = defineAsyncComponent(() => import('@/components/assets/AddHoldingSheet.vue'))
@@ -115,10 +115,10 @@ watch(
         :empty-note="$t('assets.card.empty')"
       />
       <AssetsEmpty @add="isAdding = true" />
-      <SheetCard />
+      <SheetLink />
     </div>
     <AssetsOverview v-else :worth="worth" :history="history" :new-id="newId" @open="opened = $event">
-      <template #beside><SheetCard /></template>
+      <template #beside><SheetLink /></template>
     </AssetsOverview>
     <div
       v-if="toast"

@@ -60,7 +60,7 @@ onMounted(() => {
 
 const isUnderMore = computed(() => MORE.includes(String(route.name)))
 // Pages about the person, not about whose entries are shown, carry no scope pill (board Account).
-const UNSCOPED_PAGES = ['account', 'about', 'assets'] // a person's own holdings only (D51)
+const UNSCOPED_PAGES = ['account', 'about', 'assets', 'sheet'] // a person's own holdings only (D51)
 const showsScope = computed(() => props.viewer.isApproved && !UNSCOPED_PAGES.includes(String(route.name)))
 const routeName = computed(() => String(route.name ?? ''))
 const kicker = computed(() => KICKER_KEYS[routeName.value])

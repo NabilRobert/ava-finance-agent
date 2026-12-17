@@ -3,7 +3,7 @@
 // each kind, the history line, what is owned and what is owed, and where prices come from.
 // A phone stacks them in the board's order; a wide screen puts the card and the lists on the
 // left and the breakdown and history on the right (each column `contents` on a phone, so
-// `order` sets the stack). The page's own card about the holdings (the Google Sheet's) fills
+// `order` sets the stack). The page's own row about the holdings (the way to the Google Sheet) fills
 // `beside`: under the net worth card on a phone, under the history on a wide screen.
 import { computed } from 'vue'
 import type { Worth, WorthHistory, WorthLine } from '@/lib/assets'

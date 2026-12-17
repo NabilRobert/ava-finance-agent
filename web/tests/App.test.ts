@@ -105,7 +105,16 @@ describe('what a visitor sees', () => {
 
   it('approved: their pages, without the admin console', async () => {
     const { app } = await open({ signed_in: true, status: 'approved', is_admin: false })
-    expect(sidebarOf(app)).toEqual(['Home', 'Entries', 'Add', 'Ask', 'Insights', 'Businesses', 'Account'])
+    expect(sidebarOf(app)).toEqual([
+      'Home',
+      'Entries',
+      'Add',
+      'Ask',
+      'Insights',
+      'Google Sheet',
+      'Businesses',
+      'Account',
+    ])
   })
 
   it('approved, nothing noted yet: a welcome with first steps', async () => {

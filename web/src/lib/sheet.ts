@@ -1,6 +1,7 @@
 // The Google Sheet (A6a, D62): the web's calls to /api/sheet, the shapes they return, and the
-// card's state, kept here so it survives the Aset page swapping its empty layout for the full
-// one, and so one code is asked for at a time (a new code replaces the one Telegram showed).
+// card's state, kept here so the sheet's page can read it beside the card (assets off, no
+// Google key), and so one code is asked for at a time (a new code replaces the one Telegram
+// showed).
 // What Yosan checks and writes is Yosan's (src/ava/api_sheet.py); here is only
 // what the card shows of it.
 import { reactive } from 'vue'

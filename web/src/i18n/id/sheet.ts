@@ -1,9 +1,17 @@
-// Indonesian, the Google Sheet card on the Aset page (A6a, D62; boards Sheet*): its states,
+// Indonesian, the Google Sheet's page and card (A6a, D62; boards Sheet*): its states,
 // the four steps, Yosan's refusals keyed by their names (src/ava/sheet/connect.py,
 // ConnectProblem), and the two confirms. Telegram's /sheet says the same in
 // src/bot/sheet_lines.py.
 export default {
   sheet: {
+    // The sheet's own page (SheetPage.vue): what it says when the card can't show.
+    page: {
+      assetsFirstTitle: 'Aset dulu',
+      assetsFirst: 'Google Sheet menampilkan aset kamu, jadi nyalakan Aset dulu.',
+      toAssets: 'Nyalakan Aset',
+      unavailableTitle: 'Belum tersedia',
+      unavailable: 'Google Sheet belum tersedia.',
+    },
     kicker: 'Pilihan',
     title: 'Google Sheet',
     pills: {

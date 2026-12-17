@@ -1,7 +1,7 @@
-// The Google Sheet's card on the Aset page (D62; moved there from Account on 2026-12-17): it
-// sits with the holdings it shows while assets are on, on the full page and the empty one,
-// and isn't there while assets are off. The card itself is tests/sheetCard.test.ts's.
-import { flushPromises, mount } from '@vue/test-utils'
+// The Aset page's way to the Google Sheet (D62; a decision of 2026-12-17): a row leading to
+// the sheet's own page while assets are on, on the full page and the empty one, and none
+// while assets are off. The page is tests/sheetPage.test.ts's, the card sheetCard.test.ts's.
+import { RouterLinkStub, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import { assetsState, type Worth } from '@/lib/assets'
@@ -20,7 +20,7 @@ const SHEET_OFF: SheetState = {
   time_zone: 'Asia/Jakarta',
   connection: null,
 }
-const STUBS = { stubs: { teleport: true, RouterLink: true } }
+const STUBS = { stubs: { teleport: true, RouterLink: RouterLinkStub } }
 
 async function pageWith(worth: Worth, choice: object = ON) {
   const routes: Record<string, unknown> = {
@@ -46,19 +46,24 @@ afterEach(() => {
   Object.assign(sheetState, { state: null, isUnavailable: false, hasFailed: false, code: null, isReplacing: false })
 })
 
-describe('the Google Sheet on the Aset page', () => {
-  it('sits with the holdings while assets are on', async () => {
+function sheetLinkOn(page: Awaited<ReturnType<typeof pageWith>>): string | undefined {
+  const link = page.findAllComponents(RouterLinkStub).find((found) => found.attributes('data-test') === 'sheet-link')
+  return link?.props('to') as string | undefined
+}
+
+describe('the way to the Google Sheet on the Aset page', () => {
+  it('leads to the sheet page beside the holdings while assets are on', async () => {
     const page = await pageWith(aWorth([aLine({ holding_id: 'land', kind: 'property', name: 'Land' })]))
-    expect(page.find('[data-test=sheet-card]').exists()).toBe(true)
+    expect(sheetLinkOn(page)).toBe('/sheet')
   })
 
-  it('is offered on the empty page too, under the ways to start', async () => {
+  it('is on the empty page too, under the ways to start', async () => {
     const page = await pageWith(aWorth([]))
-    expect(page.find('[data-test=sheet-card]').exists()).toBe(true)
+    expect(sheetLinkOn(page)).toBe('/sheet')
   })
 
   it('is not there while assets are off', async () => {
     const page = await pageWith(aWorth([]), OFF)
-    expect(page.find('[data-test=sheet-card]').exists()).toBe(false)
+    expect(sheetLinkOn(page)).toBeUndefined()
   })
 })
