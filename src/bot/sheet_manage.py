@@ -21,6 +21,7 @@ from bot.sheet_button_data import (
 from bot.sheet_cards import confirm_buttons, language_buttons, lost_buttons, lost_text
 from bot.sheet_lines import SHEET_LANGUAGE_NAMES, sheet_lines_for
 from bot.sheet_steps import start_steps
+from bot.sheet_walk_lines import walk_lines_for
 
 OK = 200
 TOO_MANY_REQUESTS = 429
@@ -57,12 +58,11 @@ async def on_language(
 
 async def on_replace(
     callback: CallbackQuery,
-    context: BotContext,
     state: FSMContext,
     callback_data: ReplaceSheet,
     tapped: Tapped,
 ) -> None:
-    """Asked first; yes starts the steps with a new code. The current sheet is written until
+    """Asked first; yes starts the walkthrough again. The current sheet is written until
     the new one passes."""
     lines = sheet_lines_for(callback.from_user)
     await callback.answer()
@@ -71,7 +71,7 @@ async def on_replace(
         await tapped.shown.answer(lines.replace_question, reply_markup=buttons)
     elif callback_data.step == Step.YES:
         await tapped.shown.edit_reply_markup(reply_markup=None)
-        await start_steps(tapped.shown, context, state, tapped.user_id, lines)
+        await start_steps(tapped.shown, state, callback.from_user)
     else:
         await tapped.shown.edit_text(lines.cancelled)
 
@@ -107,7 +107,8 @@ async def on_retry(callback: CallbackQuery, context: BotContext, tapped: Tapped)
     elif status == "paused":
         await tapped.shown.edit_text(lines.paused)
     elif answer.get("problem") == "google_busy":
-        await tapped.shown.answer(lines.problems["google_busy"], reply_markup=lost_buttons(lines))
+        busy = walk_lines_for(callback.from_user).refused["google_busy"]
+        await tapped.shown.answer(busy, reply_markup=lost_buttons(lines))
     elif status == "problem":
         reason = "forbidden" if answer["problem"] == "viewer_only" else "not_found"
         await tapped.shown.answer(lost_text(reason, lines), reply_markup=lost_buttons(lines))

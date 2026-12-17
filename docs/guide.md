@@ -1295,12 +1295,17 @@ flowchart LR
    Google refusing Yosan's own key or token (`google.py: _credentials_refused` logs it),
    so the sheets carry on once the key or the clock is fixed.
 8. **On Telegram.** `/sheet` (`src/bot/sheet.py: on_sheet`) answers for where the person
-   is: the notice and its switch, the four steps with Yosan's address and a code
-   (`src/bot/sheet_steps.py: start_steps`), or the connected sheet's buttons
-   (`src/bot/sheet_manage.py`). A pasted link goes to `check_link`; a refusal keeps the
-   link, so 🔁 checks it again. The wait is kept in the state data, not a state of its
-   own, so "kopi 35rb" sent meanwhile is still an entry. The bot talks to Yosan through
-   `src/ava_client/sheet.py`; the web does the same through `/api/sheet`.
+   is: the notice and its switch, the connect walkthrough, or the connected sheet's
+   buttons (`src/bot/sheet_manage.py`). The walkthrough (`src/bot/sheet_walk.py`) is an
+   intro, then one message per step with ✅ Sudah; step 2 shows Yosan's address and step
+   3 makes the code (`src/bot/sheet_steps.py: show_step`), so its 30 minutes start when
+   it's needed. A pasted link goes to `check_link`; a refusal resends the step that fixes
+   it (`REFUSAL_STEP`) with what went wrong on top, and keeps the link, so 🔁 checks it
+   again. The wait is kept in the state data, not a state of its own, so "kopi 35rb" sent
+   meanwhile is still an entry. The bot talks to Yosan through `src/ava_client/sheet.py`.
+   The web walks the same script (`web/src/lib/sheetWalk.ts`,
+   `web/src/components/sheet/SheetWalkthrough.vue`, pictures in `SheetWalkPicture.vue`)
+   on the Account page's `SheetCard.vue`, through `/api/sheet`.
 9. **Managing it.** `src/ava/api_sheet_manage.py`: Perbarui sekarang (`.../sheet/refresh`,
    once a minute, `make_due`), Bahasa sheet (`PATCH .../sheet`), and Coba lagi on a lost
    sheet (`.../sheet/retry`, `src/ava/sheet/retry.py: try_again`, one write now).
@@ -1317,6 +1322,7 @@ flowchart LR
 | Word | Meaning | In the code |
 |---|---|---|
 | A1 code | Six characters a person types in cell A1 of the sheet they share, proving it's theirs; lasts 30 minutes, kept only as a keyed hash | `src/ava/sheet/link.py` |
+| Connect walkthrough | Connecting a sheet one step at a time for people new to Google Sheets: make an empty sheet, share it with Yosan, type the code in A1, send the link; a refusal goes back to the step that fixes it | `web/src/lib/sheetWalk.ts`, `src/bot/sheet_walk.py` |
 | Lost sheet | A connected sheet Yosan can no longer write, because Google said not found or no edit access; Yosan stops, tells the person once on Telegram, and waits for 🔁 Coba lagi | `src/ava/sheet/notices.py`, `src/ava/sheet/retry.py` |
 | Stopped line | The one line Yosan writes on a sheet it stops updating (disconnected or replaced): "Yosan stopped updating this sheet on …"; the rest stays the person's | `src/ava/sheet/stopped.py` |
 | Sheet queue | One row per person whose Google Sheet is due an update; a database trigger fills it, and a paced loop in Yosan's API drains it | `src/ava/content/sheet_tables.py: sheet_updates`, `src/ava/sheet/queue.py` |
@@ -1480,7 +1486,11 @@ flowchart LR
   and `render/summary_blocks.py`; the pace is `CALLS_PER_MINUTE` in
   `src/ava/sheet/queue.py`; the debounce is migration 0038's `mark_sheet_due`. The
   sheet's colours come from `web/scripts/make_themes.py` (`render/sheet_colours.json`).
-  The bot's sheet messages are `src/bot/sheet_lines.py`; how long a link is waited for is
+  The bot's sheet messages are `src/bot/sheet_lines.py`, and the connect walkthrough's
+  words are `src/bot/sheet_walk_lines.py` on Telegram and `sheet.walk` in
+  `web/src/i18n/*/sheet.ts` on the web (keep the two the same; which step fixes which
+  refusal is `REFUSAL_STEP` in both `src/bot/sheet_walk.py` and `web/src/lib/sheetWalk.ts`);
+  how long a link is waited for is
   `LINK_WAIT` in `src/bot/sheet_steps.py`; the refresh limit is in
   `src/ava/api_sheet_manage.py`.
 - **Change the limit, colours or icons of people's own categories:** `MAX_CUSTOM_CATEGORIES`

@@ -25,13 +25,6 @@ class SheetLines:
     switch_on: str
     not_now: str
     not_now_reply: str
-    steps_title: str
-    step_new: str  # {url}
-    step_share: str  # the address follows, in monospace
-    step_code: str  # {minutes}; the code follows, in monospace
-    step_link: str
-    only_empty: str
-    problems: dict[str, str]  # {address} {code}
     retry_button: str
     connected: str
     open_button: str
@@ -67,31 +60,6 @@ EN = SheetLines(
     switch_on="Connect a sheet",
     not_now="Not now",
     not_now_reply="Alright. Type /sheet whenever you want it.",
-    steps_title="Connect your Google Sheet in 4 steps:",
-    step_new="1. Make an empty sheet: {url}",
-    step_share="2. Share it as Editor with:",
-    step_code="3. Type this code in cell A1 (it lasts {minutes} minutes):",
-    step_link="4. Send me the sheet's link here.",
-    only_empty="The sheet must be empty: Yosan never overwrites anything of yours.",
-    problems={
-        "not_a_sheets_link": (
-            "That isn't a Google Sheets link. Copy it from the sheet's address bar."
-        ),
-        "cant_open": (
-            "Yosan can't open that sheet. Share it as Editor with {address}, or check the link."
-        ),
-        "wrong_code": (
-            "Cell A1 says something else. Type {code} in A1 of the first tab, then check again."
-        ),
-        "not_empty": (
-            "This sheet already has things in it. Yosan only fills an empty sheet, so nothing "
-            "of yours is overwritten. Make a new one at sheets.new."
-        ),
-        "viewer_only": "The sheet is shared as Viewer. Change it to Editor, then check again.",
-        "code_expired": "That code has expired. Here's a new one: {code}",
-        "google_busy": "Google didn't answer. Try again in a minute.",
-        "too_many_tries": "Too many tries. Wait a little and try again.",
-    },
     retry_button="🔁 Try again",
     connected="✅ Sheet connected. Yosan fills it in a moment and keeps it up to date.",
     open_button="Open sheet",
@@ -143,28 +111,6 @@ ID = SheetLines(
     switch_on="Sambungkan sheet",
     not_now="Nanti saja",
     not_now_reply="Baik. Ketik /sheet kapan pun kamu mau.",
-    steps_title="Sambungkan Google Sheet kamu dalam 4 langkah:",
-    step_new="1. Buat sheet kosong: {url}",
-    step_share="2. Bagikan sebagai Editor ke:",
-    step_code="3. Ketik kode ini di sel A1 (berlaku {minutes} menit):",
-    step_link="4. Kirim link sheet-nya ke sini.",
-    only_empty="Sheet harus kosong: Yosan tidak menimpa apa pun milikmu.",
-    problems={
-        "not_a_sheets_link": "Itu bukan link Google Sheets. Salin dari bilah alamat sheet.",
-        "cant_open": (
-            "Yosan tidak bisa membuka sheet itu. Bagikan sebagai Editor ke {address}, atau "
-            "periksa link-nya."
-        ),
-        "wrong_code": "Sel A1 berisi hal lain. Ketik {code} di A1 tab pertama, lalu periksa lagi.",
-        "not_empty": (
-            "Sheet ini sudah berisi sesuatu. Yosan hanya mengisi sheet kosong, jadi tidak ada "
-            "milikmu yang tertimpa. Buat yang baru di sheets.new."
-        ),
-        "viewer_only": "Sheet dibagikan sebagai Viewer. Ubah ke Editor, lalu periksa lagi.",
-        "code_expired": "Kodenya sudah kedaluwarsa. Ini kode baru: {code}",
-        "google_busy": "Google tidak menjawab. Coba lagi sebentar lagi.",
-        "too_many_tries": "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.",
-    },
     retry_button="🔁 Coba lagi",
     connected="✅ Sheet tersambung. Yosan mengisinya sebentar lagi dan terus memperbaruinya.",
     open_button="Buka sheet",
@@ -218,35 +164,6 @@ JA = SheetLines(
     switch_on="シートをつなぐ",
     not_now="あとで",
     not_now_reply="わかりました。必要なときに /sheet と入力してください。",
-    steps_title="4つの手順でGoogleスプレッドシートをつなぎます:",
-    step_new="1. 空のシートを作る: {url}",
-    step_share="2. 次のアドレスに編集者として共有:",
-    step_code="3. このコードをセルA1に入力({minutes}分間有効):",
-    step_link="4. シートのリンクをここに送ってください。",
-    only_empty="シートは空である必要があります。Yosanがあなたの内容を上書きすることはありません。",
-    problems={
-        "not_a_sheets_link": (
-            "Googleスプレッドシートのリンクではありません。"
-            "シートのアドレスバーからコピーしてください。"
-        ),
-        "cant_open": (
-            "Yosanはそのシートを開けません。{address} に編集者として共有するか、"
-            "リンクを確認してください。"
-        ),
-        "wrong_code": (
-            "セルA1の内容が違います。最初のタブのA1に {code} と入力して、もう一度確認してください。"
-        ),
-        "not_empty": (
-            "このシートにはすでに内容があります。Yosanは空のシートにだけ書き込むので、"
-            "あなたの内容は上書きされません。sheets.new で新しいシートを作ってください。"
-        ),
-        "viewer_only": (
-            "シートが閲覧者として共有されています。編集者に変えて、もう一度確認してください。"
-        ),
-        "code_expired": "コードの期限が切れました。新しいコード: {code}",
-        "google_busy": "Googleから応答がありません。少ししてからもう一度試してください。",
-        "too_many_tries": "試行回数が多すぎます。少し待ってからもう一度試してください。",
-    },
     retry_button="🔁 もう一度",
     connected="✅ シートをつなぎました。まもなく記入し、その後も最新に保ちます。",
     open_button="シートを開く",

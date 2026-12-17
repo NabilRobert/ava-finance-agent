@@ -1,6 +1,6 @@
-"""The Google Sheet's messages and buttons on Telegram (A6a): the steps with Yosan's address
-and the A1 code in monospace (a tap copies them), each refusal, the connected sheet with its
-buttons, and a lost one. The words are bot/sheet_lines.py's; this only lays them out.
+"""The Google Sheet's messages and buttons on Telegram (A6a): the switch, the connected sheet
+with its buttons, and a lost one. The words are bot/sheet_lines.py's; this only lays them
+out. Connecting is the walkthrough's (bot/sheet_walk.py).
 """
 
 from datetime import datetime
@@ -8,13 +8,12 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
-from aiogram.utils.formatting import Code, Text
+from aiogram.utils.formatting import Text
 
 from bot import replies
 from bot.layout import day_label
 from bot.sheet_button_data import (
     DisconnectSheet,
-    RecheckLink,
     RefreshSheet,
     ReplaceSheet,
     RetrySheet,
@@ -22,11 +21,8 @@ from bot.sheet_button_data import (
     Step,
     SwitchSheet,
 )
-from bot.sheet_lines import NEW_SHEET_URL, SHEET_LANGUAGE_NAMES, SheetLines
+from bot.sheet_lines import SHEET_LANGUAGE_NAMES, SheetLines
 
-# Refusals a 🔁 can fix from Google's side (the sharing, A1, or Google itself); the others
-# need a new link or a wait, so they get no button.
-RECHECKABLE = frozenset({"cant_open", "wrong_code", "viewer_only", "code_expired", "google_busy"})
 SECONDS_PER_MINUTE = 60
 
 
@@ -45,33 +41,6 @@ def switch_buttons(notice_version: int, lines: SheetLines) -> InlineKeyboardMark
 def minutes_left(expires_at: str, now: datetime) -> int:
     seconds = (datetime.fromisoformat(expires_at) - now).total_seconds()
     return max(1, round(seconds / SECONDS_PER_MINUTE))  # 29:59 left reads as 30
-
-
-def steps_message(code: dict[str, Any], lines: SheetLines, now: datetime) -> Text:
-    """The four steps; `code` is Yosan's answer for a new code (code, expires_at, address)."""
-    minutes = minutes_left(str(code["expires_at"]), now)
-    return Text(
-        lines.steps_title, "\n\n",
-        lines.step_new.format(url=NEW_SHEET_URL), "\n",
-        lines.step_share, "\n", Code(str(code["address"])), "\n",
-        lines.step_code.format(minutes=minutes), "\n", Code(str(code["code"])), "\n",
-        lines.step_link, "\n\n",
-        lines.only_empty,
-    )  # fmt: skip
-
-
-def problem_text(answer: dict[str, Any], lines: SheetLines, address: str) -> str:
-    """A refusal in words; an expired code's answer carries the new code."""
-    problem = str(answer["problem"])
-    return lines.problems[problem].format(address=address, code=answer.get("code", ""))
-
-
-def problem_buttons(problem: str, lines: SheetLines) -> InlineKeyboardMarkup | None:
-    if problem not in RECHECKABLE:
-        return None
-    return InlineKeyboardMarkup(
-        inline_keyboard=[[_button(lines.retry_button, RecheckLink().pack())]]
-    )
 
 
 def local_when(iso: str, time_zone: str, language: str) -> str:

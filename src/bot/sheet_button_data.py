@@ -1,6 +1,6 @@
 """What the Google Sheet's buttons carry back (A6a), as aiogram CallbackData. Telegram allows
 64 bytes, so the pasted link a 🔁 re-checks waits in the bot's state for the person
-(bot/sheet_connect.py), not on the button.
+(bot/sheet_steps.py), not on the button.
 """
 
 from enum import StrEnum
@@ -21,6 +21,12 @@ class SwitchSheet(CallbackData, prefix="shon"):
 
     is_on: bool
     notice_version: int
+
+
+class WalkTo(CallbackData, prefix="shwalk"):
+    """Mulai or ✅ Sudah in the connect walkthrough: the step to show next (1 to 4)."""
+
+    step: int
 
 
 class RecheckLink(CallbackData, prefix="shchk"):
