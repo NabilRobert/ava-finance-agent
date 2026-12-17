@@ -8,6 +8,8 @@
 *.key
 credentials*.json
 service-account*.json
+# The Google Sheet's key on the server (docs/deploy.md, Google Sheet).
+ops/deploy/secrets/
 
 # Private notes
 HANDOVER*.md

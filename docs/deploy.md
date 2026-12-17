@@ -166,6 +166,41 @@ is up and Yosan answers its own `/health`, database included, and 503 otherwise.
 traced. `GET /api/health` answers whenever the web back end is up, without asking Yosan;
 compose's healthcheck uses Yosan's `/health` directly.
 
+## Google Sheet
+
+The sheet (D62) is off until the server has its own key: the web's Google Sheet page and
+`/sheet` say it isn't available yet, and nothing calls Google. The key is a file, never
+pasted into `.env` or a chat. Compose gives it to Yosan's API alone
+(`compose.prod.yaml`, `secrets:`); the bot and the web never see it. Making the key and the
+templates in Google Cloud is `docs/planning/assets-google-sheet-design.md`, section 5. The
+server uses its own service account, not the one on a laptop.
+
+1. **The key to the server**, from the Mac where it downloaded:
+   ```bash
+   scp <the key>.json <server>:<repo>/ops/deploy/secrets/google-sheets-key.json
+   ```
+   Then on the server, in `ops/deploy`:
+   ```bash
+   sudo chown 1000:1000 secrets/google-sheets-key.json && chmod 600 secrets/google-sheets-key.json
+   git check-ignore -v secrets/google-sheets-key.json
+   ```
+   The app runs as uid 1000 in its container (`Dockerfile`), so the file must be that
+   user's. `check-ignore` must name `.gitignore`. Delete the Mac's copy and empty the Bin.
+2. **The templates:** each theme's template spreadsheet, a real Google Sheet (not an
+   uploaded .xlsx), shared as **Viewer** with the server's service account.
+3. **`.env`:** the lines under "The Google Sheet" in `env.example`, uncommented: the
+   key's two paths and the four template ids.
+4. **Start it:** `docker compose -f compose.prod.yaml up -d ava` (with
+   `-f compose.traces.yaml` where the server uses it) recreates Yosan's API with the key.
+5. **Check it:**
+   - `docker compose -f compose.prod.yaml exec ava test -r /run/secrets/google-sheets-key && echo readable`;
+   - `logs ava` has no errors;
+   - the web's Google Sheet page shows its notice instead of "not available yet".
+
+**Turning it off:** comment the lines out again and run step 4. Connected sheets stop
+updating; nothing is deleted. **Rotating the key:** a new key through step 1, step 4, then
+disable the old key in the console, wait a day and delete it.
+
 ## When something is wrong
 
 - **The web app says Yosan can't be reached:** `docker compose -f

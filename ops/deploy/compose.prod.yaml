@@ -91,6 +91,10 @@ services:
   ava:
     <<: *app
     command: ["ava", "serve", "--host", "0.0.0.0", "--port", "8000"]
+    # The Google Sheet's key (D62), for Yosan's API alone: the bot and the web never see
+    # the file. It appears at /run/secrets/google-sheets-key (docs/deploy.md, Google Sheet).
+    secrets:
+      - google-sheets-key
     volumes:
       # Sealed attachment files (D18): backed up with the database (ops/backup/).
       - ava-files:/app/data/files
@@ -190,6 +194,12 @@ services:
         && cp /app/ops/dagster.yaml "$$DAGSTER_HOME/dagster.yaml"
         && exec dagster-daemon run -w /app/ops/workspace.yaml
     mem_limit: 256m
+
+# With no key on the server, /dev/null stands in so `up` still works, and the sheet stays
+# off: Yosan only reads the file when GOOGLE_SHEETS_KEY_FILE is set in .env.
+secrets:
+  google-sheets-key:
+    file: ${GOOGLE_SHEETS_KEY_HOST_FILE:-/dev/null}
 
 volumes:
   ava-db:
