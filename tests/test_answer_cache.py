@@ -11,7 +11,7 @@ from sqlalchemy import func, select, update
 from ava.answer_cache import clean_question, data_version
 from ava.ask import AskServices
 from ava.content.cache_tables import answer_cache
-from ava.content.tables import attachments, ledger_entries, memberships
+from ava.content.tables import attachments, ledger_entries, memberships, users
 from ava.deletion import purge_due_deletions, request_deletion
 from ava.file_store import FileStore
 from ava.metadata.records import Owner
@@ -214,6 +214,22 @@ async def test_an_expired_answer_is_asked_again(databases: Databases) -> None:
             update(answer_cache).values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
         )
     again = await _ask(databases, user_id, services)
+    assert (answers.calls, again["is_cached"]) == (2, False)
+
+
+async def test_a_short_question_is_asked_again_after_the_person_changes_language(
+    databases: Databases,
+) -> None:
+    """ "saham?" is too short to tell, so it is answered in the saved language; an answer
+    kept in the old one must not come back after the person switches."""
+    user_id = await add_person(databases.app)
+    services, answers = _counting_services()
+    await _ask(databases, user_id, services, "saham?")
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(users).where(users.c.user_id == user_id).values(language="ja")
+        )
+    again = await _ask(databases, user_id, services, "saham?")
     assert (answers.calls, again["is_cached"]) == (2, False)
 
 

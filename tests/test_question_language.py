@@ -39,6 +39,13 @@ async def test_a_short_question_in_japanese_script_is_answered_in_japanese(
     assert await _language_for(databases, "id", "資産は？") == "ja"
 
 
+@pytest.mark.parametrize("question", ["我的资产？", "股票多少"])
+async def test_a_short_question_in_chinese_characters_alone_takes_the_person_s_language(
+    databases: Databases, question: str
+) -> None:
+    assert await _language_for(databases, "id", question) == "id"
+
+
 async def test_a_short_question_from_a_person_with_no_language_is_answered_in_english(
     databases: Databases,
 ) -> None:

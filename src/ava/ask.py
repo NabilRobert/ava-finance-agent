@@ -25,7 +25,7 @@ from pydantic_ai.settings import ModelSettings
 from pydantic_ai.toolsets import AbstractToolset
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.answer_cache import CacheKey, cache_key, find_answer
+from ava.answer_cache import AskedIn, CacheKey, cache_key, find_answer
 from ava.answer_tables import TableFiller
 from ava.ask_agent import ANSWER_LIMITS, build_ask_agent
 from ava.ask_record import conclude, finish_request, send_cached
@@ -144,7 +144,8 @@ async def _look_up_or_line_up(
     key, cached = None, None
     if not earlier:
         with deps.recorder.step(StepKind.CACHE_LOOKUP):
-            key = await cache_key(connection, deps.owner, deps.context, today, question.text)
+            asked_in = AskedIn(deps.context, deps.language)
+            key = await cache_key(connection, deps.owner, asked_in, today, question.text)
             cached = await find_answer(connection, key, datetime.now(UTC))
     ticket = None
     if cached is None:
