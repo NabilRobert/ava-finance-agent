@@ -212,7 +212,8 @@ flowchart TD
    A question
    naming a user ID that isn't the asker's gets one fixed line, "I can only show
    your own finances", without the model (`src/ava/other_accounts.py`). Then `prepare` looks in the
-   answer cache (`src/ava/answer_cache.py: cache_key, find_answer`). A hit needs
+   answer cache (`src/ava/answer_cache.py: cache_key, find_answer`). The answer's language
+   is part of the key, so changing languages never brings back an answer in the old one. A hit needs
    no model: `answer_stream` sends the kept answer at once and records a cache
    hit. On a miss, `prepare` checks the spending cap (`src/ava/budget.py`) and
    asks the load shedder for a place in line (`src/ava/load_shedding.py:

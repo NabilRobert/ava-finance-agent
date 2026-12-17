@@ -8,7 +8,7 @@ from decimal import Decimal
 
 from sqlalchemy import update
 
-from ava.answer_cache import CacheKey, cache_key
+from ava.answer_cache import AskedIn, CacheKey, cache_key
 from ava.content.asset_tables import custom_holding_kinds
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
@@ -23,7 +23,7 @@ QUESTION = "What is my net worth?"
 async def _key(databases: Databases, user_id: uuid.UUID) -> CacheKey:
     owner = Owner(kind=OwnerKind.USER, owner_id=user_id)
     async with databases.owner.connect() as connection:
-        return await cache_key(connection, owner, "personal", TODAY, QUESTION)
+        return await cache_key(connection, owner, AskedIn("personal", "en"), TODAY, QUESTION)
 
 
 async def _person_with_assets_on(databases: Databases) -> uuid.UUID:
