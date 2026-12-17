@@ -1308,7 +1308,10 @@ flowchart LR
    meanwhile is still an entry. The bot talks to Yosan through `src/ava_client/sheet.py`.
    The web walks the same script (`web/src/lib/sheetWalk.ts`,
    `web/src/components/sheet/SheetWalkthrough.vue`, pictures in `SheetWalkPicture.vue`)
-   on the Account page's `SheetCard.vue`, through `/api/sheet`.
+   in `SheetCard.vue`, through `/api/sheet`. The card has its own page,
+   `web/src/pages/SheetPage.vue` at `/sheet`, listed in the sidebar and under More
+   even while assets are off; the page then says assets come first and links to the
+   Aset page. The Aset page has a row leading there (`components/sheet/SheetLink.vue`).
 9. **Managing it.** `src/ava/api_sheet_manage.py`: Perbarui sekarang (`.../sheet/refresh`,
    once a minute, `make_due`), Bahasa sheet (`PATCH .../sheet`), and Coba lagi on a lost
    sheet (`.../sheet/retry`, `src/ava/sheet/retry.py: try_again`, one write now).
@@ -1491,7 +1494,8 @@ flowchart LR
   sheet's colours come from `web/scripts/make_themes.py` (`render/sheet_colours.json`).
   The bot's sheet messages are `src/bot/sheet_lines.py`, and the connect walkthrough's
   words are `src/bot/sheet_walk_lines.py` on Telegram and `sheet.walk` in
-  `web/src/i18n/*/sheet.ts` on the web (keep the two the same; which step fixes which
+  `web/src/i18n/*/sheet.ts` on the web (the sheet page's own lines are `sheet.page`;
+  keep the two the same; which step fixes which
   refusal is `REFUSAL_STEP` in both `src/bot/sheet_walk.py` and `web/src/lib/sheetWalk.ts`);
   how long a link is waited for is
   `LINK_WAIT` in `src/bot/sheet_steps.py`; the refresh limit is in

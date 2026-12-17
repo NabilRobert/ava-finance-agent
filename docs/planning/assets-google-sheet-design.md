@@ -30,8 +30,9 @@ Sections:
   and hands it over; Yosan builds its tabs only once that sheet passes every check
   below.
 
-**Both channels.** Connecting works on the web (a "Google Sheet" card on the Account
-page) and on Telegram (`/sheet`). Both use the same steps, the same code and the same
+**Both channels.** Connecting works on the web (the Google Sheet's own page, with its
+own menu button and a row on the Aset page leading to it; moved off Account by
+Arthur's decision of 2026-12-17) and on Telegram (`/sheet`). Both use the same steps, the same code and the same
 checks.
 
 **The steps:**

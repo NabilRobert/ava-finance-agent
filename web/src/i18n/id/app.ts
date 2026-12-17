@@ -8,6 +8,7 @@ export default {
     ask: 'Tanya',
     insights: 'Wawasan',
     assets: 'Aset',
+    sheet: 'Google Sheet',
     businesses: 'Usaha',
     admin: 'Admin',
     activity: 'Proses Yosan',

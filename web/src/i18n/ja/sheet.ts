@@ -1,9 +1,17 @@
-// Japanese, the Google Sheet card on the Account page (A6a, D62; boards Sheet*): its states,
+// Japanese, the Google Sheet's page and card (A6a, D62; boards Sheet*): its states,
 // the four steps, Yosan's refusals keyed by their names (src/ava/sheet/connect.py,
 // ConnectProblem), and the two confirms. Telegram's /sheet says the same in
 // src/bot/sheet_lines.py. Polite form.
 export default {
   sheet: {
+    // The sheet's own page (SheetPage.vue): what it says when the card can't show.
+    page: {
+      assetsFirstTitle: 'まず資産から',
+      assetsFirst: 'Googleスプレッドシートには資産が表示されるので、先に資産をオンにしてください。',
+      toAssets: '資産をオンにする',
+      unavailableTitle: 'まだ使えません',
+      unavailable: 'Googleスプレッドシートはまだ使えません。',
+    },
     kicker: 'オプション',
     title: 'Googleスプレッドシート',
     pills: { off: 'オフ', notConnected: '未接続', connected: '接続済み', lost: '開けません', paused: '一時停止中' },

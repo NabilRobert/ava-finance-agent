@@ -9,6 +9,7 @@ const app: typeof appId = {
     ask: 'Ask',
     insights: 'Insights',
     assets: 'Assets',
+    sheet: 'Google Sheet',
     businesses: 'Businesses',
     admin: 'Admin',
     activity: 'Yosan at work',

@@ -1,7 +1,8 @@
 // The Google Sheet (A6a, D62): the web's calls to /api/sheet, the shapes they return, and the
-// card's state, shared so the Account page's phone and desktop placements of the card show
-// the same thing and ask for one code between them (a new code replaces the one Telegram
-// showed). What Yosan checks and writes is Yosan's (src/ava/api_sheet.py); here is only
+// card's state, kept here so the sheet's page can read it beside the card (assets off, no
+// Google key), and so one code is asked for at a time (a new code replaces the one Telegram
+// showed).
+// What Yosan checks and writes is Yosan's (src/ava/api_sheet.py); here is only
 // what the card shows of it.
 import { reactive } from 'vue'
 import { ApiError, getJson, patchJson, postJson } from './api'
