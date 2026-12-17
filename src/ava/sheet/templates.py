@@ -1,10 +1,11 @@
 """Copying a theme's two tabs into a person's sheet (design, section 2): the template carries
-the look and the logo, which the Sheets API can't place itself.
+the logo, which the Sheets API can't place itself.
 
-Each template spreadsheet has Ringkasan first and Aset & Hutang second, as
-docs/planning/sheet-preview/make_sheet_preview.py writes them. A copy lands at the end with
-Google's "Copy of …" name; the next full write gives each tab its name in the sheet's
-language and rewrites every cell, so the template's made-up rows never show.
+Each template spreadsheet has Ringkasan first and Aset & Hutang second, with the logo and no
+values, as `make_sheet_preview.py <theme> --template` writes them: made-up rows in a template
+would show in a person's sheet whenever a write after the copy failed. A copy lands at the
+end with Google's "Copy of …" name; the full write right after it gives each tab its name in
+the sheet's language and every cell its value and look.
 """
 
 from dataclasses import dataclass

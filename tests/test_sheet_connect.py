@@ -195,6 +195,31 @@ async def test_a_passing_sheet_gets_the_templates_tabs_in_place_of_its_own(
     assert [tab.title for tab in sheet.tabs] == ["Copy of Ringkasan", "Copy of Aset & Hutang"]
 
 
+async def test_a_passing_sheet_has_the_templates_rows_cleared_and_filled_before_connected(
+    databases: Databases,
+) -> None:
+    sheets = FakeSheets()
+    user_id, code = await _person_with_code(databases)
+    sheet = sheets.add_sheet(SHEET_ID, a1=code)
+    empty_tab = sheet.tabs[0].tab_id
+    await _check(databases, _services(sheets), user_id)
+    copied = {tab.tab_id for tab in sheet.tabs}
+    [batch] = sheet.batches  # one request: the empty tab deleted and both copies filled
+    assert batch[0] == {"deleteSheet": {"sheetId": empty_tab}}
+    cleared = {
+        request["updateCells"]["range"]["sheetId"]
+        for request in batch
+        if set(request.get("updateCells", {}).get("range", {})) == {"sheetId"}
+    }
+    assert cleared == copied
+    titles = {
+        request["updateSheetProperties"]["properties"]["title"]
+        for request in batch
+        if "updateSheetProperties" in request
+    }
+    assert titles == {"Ringkasan", "Aset & Hutang"}
+
+
 async def test_a_passing_sheet_is_saved_sealed_and_made_due_now(databases: Databases) -> None:
     sheets = FakeSheets()
     user_id, code = await _person_with_code(databases)
