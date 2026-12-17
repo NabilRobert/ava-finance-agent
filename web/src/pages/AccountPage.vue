@@ -3,8 +3,8 @@
 // one card of settings rows: language, light or dark, and the theme for this browser, their
 // home currency (D39), the daily summary (D42) and the export; signing out, and deleting
 // everything Yosan keeps about them (with 3 days to undo). Assets, an opt-in (D51), sit under
-// the person on a phone and beside the settings on a wide screen (AssetsAccountSection), with
-// the Google Sheet's card under them while they are on (SheetCard, D62).
+// the person on a phone and beside the settings on a wide screen (AssetsAccountSection). The
+// Google Sheet's card is on the Aset page, beside the holdings it shows.
 import type { Option } from '@/lib/options'
 import { Download, LogOut } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
@@ -12,7 +12,6 @@ import { useI18n } from 'vue-i18n'
 import { switchLang } from '@/i18n'
 import { postJson } from '@/lib/api'
 import { failureMessage } from '@/lib/failure'
-import { assetsState } from '@/lib/assets'
 import { loadDeletionFacts } from '@/lib/holdingDeletion'
 import type { Currency } from '@/lib/money'
 import { handle } from '@/lib/person'
@@ -20,7 +19,6 @@ import { LANG_NAMES, LANGS, applyTheme, savedTheme, type Lang, type Theme } from
 import { session, signOut } from '@/lib/session'
 import DailySummaryRow from '@/components/account/DailySummaryRow.vue'
 import AssetsAccountSection from '@/components/assets/AssetsAccountSection.vue'
-import SheetCard from '@/components/sheet/SheetCard.vue'
 import CategoryManager from '@/components/categories/CategoryManager.vue'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
 import DeletionPending from '@/components/account/DeletionPending.vue'
@@ -41,10 +39,6 @@ const themes = computed(() =>
 const themesShort = computed(() =>
   themes.value.map((option) => (option.value === 'device' ? { ...option, label: t('account.deviceShort') } : option)),
 )
-
-// The Google Sheet shows assets, so its card follows them (D62), under them on a phone and
-// beside the settings on a wide screen, like the assets section.
-const showsSheet = computed(() => assetsState.choice?.is_on === true && !session.me?.delete_after)
 
 const homeCurrency = computed<Currency>(() => session.me?.home_currency ?? 'IDR')
 const currencies = computed(() =>
@@ -104,7 +98,6 @@ onMounted(() => {
       </div>
       <DeletionPending v-if="session.me?.delete_after" class="md:hidden" />
       <AssetsAccountSection v-if="!session.me?.delete_after" class="lg:hidden" />
-      <SheetCard v-if="showsSheet" class="lg:hidden" />
       <div class="card rounded-3xl px-4 py-1 md:px-6">
         <SettingRow :label="$t('account.language')" :note="$t('account.languageNote')" data-test="language-row">
           <SegmentedControl v-model="lang" :options="langs" :label="$t('account.language')" dense />
@@ -167,7 +160,6 @@ onMounted(() => {
     </div>
     <div class="flex flex-col gap-6">
       <AssetsAccountSection v-if="!session.me?.delete_after" class="max-lg:hidden" />
-      <SheetCard v-if="showsSheet" class="max-lg:hidden" />
       <DeleteMyData />
     </div>
   </div>

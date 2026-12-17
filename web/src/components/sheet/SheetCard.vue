@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The Google Sheet card on the Account page (A6a, D62; boards SheetOff, SheetWalk*,
+// The Google Sheet card on the Aset page (A6a, D62; boards SheetOff, SheetWalk*,
 // SheetConnected, SheetConnectedSuccess, SheetLost, SheetPaused, SheetLoading, SheetError and
 // their Desktop twins): the header as the Assets section's, the state's pill on its own row
 // (with "Diperbarui …" beside it once written), then the state. Off: what it is and "Baca &

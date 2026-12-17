@@ -1,4 +1,4 @@
-// Indonesian, the Google Sheet card on the Account page (A6a, D62; boards Sheet*): its states,
+// Indonesian, the Google Sheet card on the Aset page (A6a, D62; boards Sheet*): its states,
 // the four steps, Yosan's refusals keyed by their names (src/ava/sheet/connect.py,
 // ConnectProblem), and the two confirms. Telegram's /sheet says the same in
 // src/bot/sheet_lines.py.

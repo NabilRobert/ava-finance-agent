@@ -1971,6 +1971,8 @@ categories (D60) already set how a person's own list sits beside a fixed one.
 
 ## D62: The Google Sheet, shared with Yosan and kept current by a queue (settled 2026-12-14)
 
+*Amended 2026-12-17 (Arthur, while testing): the web's Google Sheet card sits on the Aset page, beside the holdings it shows, not on the Account page. The theme picker stays on Account.*
+
 **Context:** people asked to see their holdings in a spreadsheet they own, in the
 template's style. Agreement v5 already names "a spreadsheet in a service they connect"
 as an optional feature (D49). The design, section by section, is

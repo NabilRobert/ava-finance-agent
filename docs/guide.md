@@ -1305,7 +1305,8 @@ flowchart LR
    meanwhile is still an entry. The bot talks to Yosan through `src/ava_client/sheet.py`.
    The web walks the same script (`web/src/lib/sheetWalk.ts`,
    `web/src/components/sheet/SheetWalkthrough.vue`, pictures in `SheetWalkPicture.vue`)
-   on the Account page's `SheetCard.vue`, through `/api/sheet`.
+   on the Aset page's `SheetCard.vue` (`web/src/pages/AssetsPage.vue`: under the net
+   worth on a phone, beside the holdings on a wide screen), through `/api/sheet`.
 9. **Managing it.** `src/ava/api_sheet_manage.py`: Perbarui sekarang (`.../sheet/refresh`,
    once a minute, `make_due`), Bahasa sheet (`PATCH .../sheet`), and Coba lagi on a lost
    sheet (`.../sheet/retry`, `src/ava/sheet/retry.py: try_again`, one write now).
