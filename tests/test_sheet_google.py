@@ -15,7 +15,13 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from sqlalchemy import select
 
 from ava.content.sheet_tables import sheet_connections, sheet_updates
-from ava.sheet.google import GoogleSheets, SheetsError, SheetsErrorKind, error_for
+from ava.sheet.google import (
+    GoogleSheets,
+    KeyFileError,
+    SheetsError,
+    SheetsErrorKind,
+    error_for,
+)
 from ava.sheet.services import SheetServices
 from ava.sheet.update import Outcome, update_sheet
 from tests.conftest import Databases
@@ -144,3 +150,18 @@ async def test_a_refused_access_token_puts_the_sheet_off_and_is_fetched_again(
     with pytest.raises(SheetsError):
         await google.read_spreadsheet("next-sheet")
     assert len(grants) == 2
+
+
+def test_an_empty_key_file_says_which_setting_is_missing(tmp_path: Path) -> None:
+    empty = tmp_path / "google-sheets-key"
+    empty.write_text("")  # what /dev/null reads as, when the host file isn't set
+    with pytest.raises(KeyFileError, match="GOOGLE_SHEETS_KEY_HOST_FILE"):
+        GoogleSheets(empty)
+
+
+def test_a_key_file_that_isnt_json_says_to_download_it_again(tmp_path: Path) -> None:
+    broken = tmp_path / "google-sheets-key"
+    broken.write_text("-----BEGIN PRIVATE KEY-----")
+    with pytest.raises(KeyFileError, match="download it again") as raised:
+        GoogleSheets(broken)
+    assert "PRIVATE KEY" not in str(raised.value)

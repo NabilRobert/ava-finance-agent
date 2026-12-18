@@ -105,11 +105,36 @@ def error_for(status: int, body: str) -> SheetsError:
     return SheetsError(SheetsErrorKind.REJECTED, status, int(found[1]) if found else None)
 
 
+class KeyFileError(RuntimeError):
+    """The service account's key file can't be read as a key; the message says what to set."""
+
+
+def _read_key(key_file: Path) -> dict[str, Any]:
+    """The key's fields. On the server an unset GOOGLE_SHEETS_KEY_HOST_FILE mounts /dev/null,
+    which reads as empty: say what to set rather than fail on JSON. The contents are never
+    put in the error, since they hold the private key."""
+    text = key_file.read_text(encoding="utf-8")
+    if not text.strip():
+        raise KeyFileError(
+            f"GOOGLE_SHEETS_KEY_FILE ({key_file}) is empty: set GOOGLE_SHEETS_KEY_HOST_FILE in"
+            " ops/deploy/.env to the key's path (docs/deploy.md, Google Sheet), or unset"
+            " GOOGLE_SHEETS_KEY_FILE to keep the sheet off"
+        )
+    try:
+        info: dict[str, Any] = json.loads(text)
+    except json.JSONDecodeError:
+        raise KeyFileError(
+            f"GOOGLE_SHEETS_KEY_FILE ({key_file}) isn't a service account's JSON key:"
+            " download it again from the Google Cloud console"
+        ) from None
+    return info
+
+
 class GoogleSheets:
     """The real client. One per API process; it keeps one access token at a time."""
 
     def __init__(self, key_file: Path, http: httpx.AsyncClient | None = None) -> None:
-        info = json.loads(key_file.read_text(encoding="utf-8"))
+        info = _read_key(key_file)
         # google-auth ships no types for its signer: kept as an opaque object.
         self._signer = cast(object, crypt.RSASigner.from_service_account_info(info))  # pyright: ignore[reportUnknownMemberType]
         self._email: str = info["client_email"]
