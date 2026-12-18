@@ -9,11 +9,14 @@ The connection is read (`stopped_sheet`) before its rows are deleted or replaced
 line is written after the transaction, so Google is never called while the database waits.
 The write is best effort: a sheet already lost or unshared can't take it, and nothing more
 can be done for it. Only the outcome and Google's error kind are logged, never the sheet's id.
+The tabs are read first and the line goes only on those still there: Google refuses a whole
+batch that names a missing tab, so one tab the person deleted (or the Catatan ids a new
+sheet doesn't have) would cost every tab its line.
 """
 
 import logging
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
 from zoneinfo import ZoneInfo
@@ -102,10 +105,21 @@ def stopped_requests(sheet: StoppedSheet, now: datetime) -> list[Request]:
     ]
 
 
+async def _still_there(sheets: SheetsClient, sheet: StoppedSheet) -> StoppedSheet:
+    present = {tab.tab_id for tab in (await sheets.read_spreadsheet(sheet.sheet_id)).tabs}
+    kept = tuple(tab_id for tab_id in sheet.tab_ids if tab_id in present)
+    return replace(sheet, tab_ids=kept)
+
+
 async def write_stopped_line(sheets: SheetsClient, sheet: StoppedSheet, now: datetime) -> bool:
-    """True when Google took the line; False when the sheet couldn't be written."""
+    """True when Google took the line; False when the sheet couldn't be written or none of
+    the tabs is left to take it."""
     with tracer.start_as_current_span("sheet.stopped") as span:
         try:
+            sheet = await _still_there(sheets, sheet)
+            if not sheet.tab_ids:
+                span.set_attribute("sheet.outcome", "no_tabs")
+                return False
             await sheets.batch_update(sheet.sheet_id, stopped_requests(sheet, now))
         except SheetsError as error:
             log.info("sheet stopped line not written: %s", error.kind)
