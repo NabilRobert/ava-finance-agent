@@ -51,7 +51,8 @@ def _table(value: object, what: str) -> dict[str, object]:
 
 
 def _positive(value: object, what: str) -> Decimal:
-    if not isinstance(value, Decimal) or value <= 0:
+    """A real price: "Infinity" or "NaN" would pass as a Decimal, then break every sum."""
+    if not isinstance(value, Decimal) or not value.is_finite() or value <= 0:
         raise SourceError(f"{what} is missing or not a positive number: {value!r}")
     return value
 

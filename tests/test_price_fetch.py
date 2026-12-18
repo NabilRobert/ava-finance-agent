@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import httpx
+import pytest
 from sqlalchemy import func, select
 
 from ava.asset_units import CURRENCY_DIGITS, GRAMS_PER_TROY_OUNCE
@@ -16,7 +17,7 @@ from ava.content.asset_tables import prices
 from ava.metadata.tables import price_fetches
 from ava.metadata.vocabulary import PriceGroup
 from ava.price_fetch import FetchRun, failure_alert, fetch_prices, run_fetch_prices
-from ava.price_sources import frankfurter_rates
+from ava.price_sources import SourceError, frankfurter_rates, goldprice_ounce
 from ava.settings import AvaSettings
 from tests.conftest import Databases
 
@@ -187,6 +188,17 @@ async def test_rates_are_read_as_decimals_never_floats() -> None:
     async with httpx.AsyncClient(transport=transport) as client:
         rates = await frankfurter_rates(client, ["IDR"])
     assert rates["IDR"] == Decimal("16000.123456789123")  # every digit, as sent
+
+
+@pytest.mark.parametrize("price", ["Infinity", "NaN", "-Infinity"])
+async def test_a_gold_price_that_isnt_a_real_number_is_refused(price: str) -> None:
+    """Refused as a source error, so the backup serves; it never reaches the sums."""
+    quote = {"quote_currency": "USD", "unit": "troy_ounce", "price": price}
+    answer = httpx.Response(200, json={"symbols": [quote]})
+    transport = httpx.MockTransport(lambda _: answer)
+    async with httpx.AsyncClient(transport=transport) as client:
+        with pytest.raises(SourceError):
+            await goldprice_ounce(client, "XAU")
 
 
 class CollectedAlerts:
