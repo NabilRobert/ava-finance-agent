@@ -80,8 +80,11 @@ def _asked_in_yen(entry: AmbiguousEntry) -> ReadEntry:
             said_date=entry.said_date,
             said_time=entry.said_time,
         )
-    # A bare "500" is ¥500 at a yen home, never the rupiah habit's 500.000.
-    readings = entry.literal_candidates or entry.ambiguity.candidates
+    # Several bare amounts are offered as written: "500" is ¥500 at a yen home, never the
+    # rupiah habit's 500.000. Only for SEVERAL_AMOUNTS: any other doubt keeps its own
+    # candidates, and a foreign currency ("makan 100 usd") has none, so it stays refused.
+    is_several = entry.ambiguity.reason is AmbiguityReason.SEVERAL_AMOUNTS
+    readings = entry.literal_candidates if is_several else entry.ambiguity.candidates
     within_limit = tuple(candidate for candidate in readings if candidate <= MAX_ENTRY_YEN)
     ambiguity = Ambiguous(entry.ambiguity.reason, within_limit)
     return replace(entry, ambiguity=ambiguity, currency=Currency.JPY)
