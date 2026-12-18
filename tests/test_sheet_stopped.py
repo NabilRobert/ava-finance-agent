@@ -1,0 +1,64 @@
+"""The "stopped" line (src/ava/sheet/stopped.py): written once on the sheet Yosan stops
+updating, on Putuskan and on the old sheet after Ganti sheet, in the sheet's language and the
+person's time zone. A write landing after it is tests/test_sheet_races.py's."""
+
+import uuid
+from datetime import UTC, datetime
+
+import httpx
+
+from ava.content.sheet_tables import SheetLanguage
+from ava.sheet.stopped import StoppedSheet, stopped_requests
+from tests.conftest import Databases
+from tests.sheet_api_client import (
+    CALLER,
+    SHEET_ID,
+    SHEET_OFF,
+    agreed_person,
+    connect,
+    sheet_client,
+    sheet_path,
+)
+from tests.sheet_fakes import FakeSheets
+
+NEW_SHEET_ID = "1ANewEmptySheet_abcdefghijklmnopqrstuvwxyz0"
+
+
+async def _connected(
+    databases: Databases, client: httpx.AsyncClient, sheets: FakeSheets
+) -> uuid.UUID:
+    user_id = await agreed_person(databases, client)
+    assert await connect(client, sheets, user_id) == "connected"
+    return user_id
+
+
+async def test_putuskan_writes_the_stopped_line_on_the_sheet(databases: Databases) -> None:
+    sheets = FakeSheets()
+    async with sheet_client(databases.app, sheets) as client:
+        user_id = await _connected(databases, client, sheets)
+        before = len(sheets.sheets[SHEET_ID].batches)
+        await client.post(sheet_path(user_id, "/choice"), json=SHEET_OFF, headers=CALLER)
+    last = sheets.sheets[SHEET_ID].batches[-1]
+    assert len(sheets.sheets[SHEET_ID].batches) == before + 1
+    assert "berhenti memperbarui" in str(last)
+
+
+async def test_ganti_sheet_writes_the_stopped_line_on_the_old_sheet_only(
+    databases: Databases,
+) -> None:
+    sheets = FakeSheets()
+    async with sheet_client(databases.app, sheets) as client:
+        user_id = await _connected(databases, client, sheets)
+        assert await connect(client, sheets, user_id, NEW_SHEET_ID) == "connected"
+        read = (await client.get(sheet_path(user_id), headers=CALLER)).json()
+    assert "berhenti memperbarui" in str(sheets.sheets[SHEET_ID].batches[-1])
+    assert "berhenti memperbarui" not in str(sheets.sheets[NEW_SHEET_ID].batches)
+    assert NEW_SHEET_ID in read["connection"]["link"]
+
+
+def test_the_stopped_line_follows_the_sheets_language_and_time_zone() -> None:
+    sheet = StoppedSheet(SHEET_ID, (1, 2), SheetLanguage.JA, "Asia/Tokyo")
+    late_evening_in_jakarta = datetime(2026, 12, 14, 16, 30, tzinfo=UTC)  # 15 Dec in Tokyo
+    requests = stopped_requests(sheet, late_evening_in_jakarta)
+    assert [request["updateCells"]["start"]["sheetId"] for request in requests] == [1, 2]
+    assert "2026年12月15日" in str(requests[0])
