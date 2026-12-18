@@ -47,14 +47,26 @@ export function amountForInput(amountMinor: number, currency: string): string {
   return formatMoney(amountMinor, currency).slice(currencySymbol(currency).length)
 }
 
+// Plain digits, or thousands grouped by the currency's own marks ("35.000", "1,200"). A
+// mark anywhere else ("25000.00", "1,200.00") is a decimal point, not grouping: reading it as
+// grouping would multiply the amount by a hundred, so such text is refused instead.
+const RUPIAH_DIGITS = /^(\d+|\d{1,3}(\.\d{3})+)$/
+const YEN_DIGITS = /^(\d+|\d{1,3}(,\d{3})+|\d{1,3}(\.\d{3})+)$/
+
 // "35.000", "35000" or "Rp 35.000" typed into the form → 35000; anything else → null.
 export function rupiahFromInput(text: string): number | null {
-  return wholeAmount(text.replace(/^\s*rp\s*/i, '').replace(/[.\s]/g, ''))
+  return groupedAmount(text.replace(/^\s*rp\s*/i, ''), RUPIAH_DIGITS)
 }
 
-// "1,200", "1200" or "¥ 1200" → 1200. Yen has no cents, so a dot is not a decimal point.
+// "1,200", "1.200", "1200" or "¥ 1200" → 1200. Yen has no cents, so "1,200.00" is refused.
 export function yenFromInput(text: string): number | null {
-  return wholeAmount(text.replace(/^\s*[¥￥]\s*/, '').replace(/[,.\s]/g, ''))
+  return groupedAmount(text.replace(/^\s*[¥￥]\s*/, ''), YEN_DIGITS)
+}
+
+function groupedAmount(text: string, grouping: RegExp): number | null {
+  const typed = text.replace(/\s/g, '')
+  if (!grouping.test(typed)) return null
+  return wholeAmount(typed.replace(/[.,]/g, ''))
 }
 
 export function amountFromInput(text: string, currency: string): number | null {

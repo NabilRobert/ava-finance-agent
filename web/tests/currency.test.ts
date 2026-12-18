@@ -73,6 +73,19 @@ describe('money in yen', () => {
     expect(amountFromInput('1.500', 'IDR')).toBe(1500)
     expect(amountFromInput('1,500', 'JPY')).toBe(1500)
   })
+
+  it('refuses a decimal point instead of reading it as thousands', () => {
+    expect(amountFromInput('25000.00', 'IDR')).toBeNull()
+    expect(amountFromInput('25.000,50', 'IDR')).toBeNull()
+    expect(amountFromInput('1,200.00', 'JPY')).toBeNull()
+    expect(amountFromInput('12.5', 'JPY')).toBeNull()
+  })
+
+  it('still reads thousands grouped as each currency writes them', () => {
+    expect(amountFromInput('Rp 1.250.000', 'IDR')).toBe(1_250_000)
+    expect(amountFromInput('1.200', 'JPY')).toBe(1200)
+    expect(amountFromInput('1,250,000', 'JPY')).toBe(1_250_000)
+  })
 })
 
 describe('totals in one currency', () => {
