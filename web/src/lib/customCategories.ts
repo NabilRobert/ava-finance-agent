@@ -6,6 +6,7 @@
 import { reactive } from 'vue'
 import { deleteJson, getJson, patchJson, postJson } from '@/lib/api'
 import type { Entry } from '@/lib/types'
+import { forgetOnSignOut } from './session'
 
 export interface CustomCategory {
   category_id: string
@@ -108,3 +109,8 @@ export function customNamed(name: string | null): CustomCategory | undefined {
 export function customNamesFor(direction: Entry['direction']): string[] {
   return customCategories.list.filter((category) => category.direction === direction).map((category) => category.name)
 }
+
+// The last person's (or their business's) own categories never show for the next one.
+forgetOnSignOut(() => {
+  Object.assign(customCategories, { list: [], colours: [], icons: [], maxCustom: 0 })
+})

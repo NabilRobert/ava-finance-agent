@@ -91,6 +91,38 @@ def test_choices_over_the_yen_limit_are_dropped_for_a_yen_home() -> None:
     assert entry.currency is Currency.JPY
 
 
+def test_several_bare_amounts_are_offered_as_written_for_a_yen_home() -> None:
+    entry = read_for("kopi 500 roti 300", Currency.JPY)
+    assert isinstance(entry, AmbiguousEntry)
+    assert entry.ambiguity == Ambiguous(AmbiguityReason.SEVERAL_AMOUNTS, (500, 300))
+
+
+def test_several_bare_amounts_still_offer_the_thousands_for_a_rupiah_home() -> None:
+    entry = read_for("kopi 500 roti 300", Currency.IDR)
+    assert isinstance(entry, AmbiguousEntry)
+    assert 500_000 in entry.ambiguity.candidates
+
+
+@pytest.mark.parametrize("text", ["makan 100 usd", "makan 20 sgd", "makan 50 cny", "makan ₩5000"])
+def test_a_foreign_currency_is_still_refused_at_a_yen_home(text: str) -> None:
+    entry = read_for(text, Currency.JPY)
+    assert isinstance(entry, AmbiguousEntry)
+    assert entry.ambiguity == Ambiguous(AmbiguityReason.FOREIGN_CURRENCY)
+
+
+def test_a_rupiah_amount_beside_plain_digits_asks_the_currency_at_a_yen_home() -> None:
+    entry = read_for("beli rp 50.000 1200", Currency.JPY)
+    assert isinstance(entry, AmbiguousEntry)
+    assert entry.ambiguity == Ambiguous(AmbiguityReason.UNCLEAR_CURRENCY)
+
+
+def test_a_rupiah_amount_beside_plain_digits_stays_rupiah_at_a_rupiah_home() -> None:
+    entry = read_for("beli rp 50.000 1200", Currency.IDR)
+    assert isinstance(entry, AmbiguousEntry)
+    assert entry.ambiguity.reason is AmbiguityReason.SEVERAL_AMOUNTS
+    assert entry.currency is Currency.IDR
+
+
 @pytest.mark.parametrize(
     ("currency", "limit"), [(Currency.IDR, 1_000_000_000), (Currency.JPY, 10_000_000)]
 )

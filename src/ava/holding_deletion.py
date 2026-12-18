@@ -115,10 +115,32 @@ async def _due(connection: AsyncConnection, now: datetime) -> list[uuid.UUID]:
     return list(rows.all())
 
 
-async def delete_holdings_now(owner_engine: AsyncEngine, user_id: uuid.UUID, now: datetime) -> None:
+async def _lock_if_still_due(
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime
+) -> bool:
+    """Locks the person's deletion row if it's still waiting and due. An Undo (or a new
+    request starting the grace over) between `_due` and here leaves nothing to lock, and an
+    Undo after it waits for the lock, then finds the deletion done: "too late", not
+    "cancelled" over holdings already gone."""
+    locked = await connection.scalar(
+        select(holding_deletions.c.user_id)
+        .where(
+            holding_deletions.c.user_id == user_id,
+            holding_deletions.c.deleted_at.is_(None),
+            holding_deletions.c.delete_after <= now,
+        )
+        .with_for_update()
+    )
+    return locked is not None
+
+
+async def delete_holdings_now(owner_engine: AsyncEngine, user_id: uuid.UUID, now: datetime) -> bool:
     """One person's holdings, amounts, drafts and own kinds (D61), in one transaction; the
-    person stays. The kinds go after the holdings, which link to them."""
+    person stays. The kinds go after the holdings, which link to them. False when the
+    deletion was undone or started over meanwhile, so nothing was deleted."""
     async with owner_engine.begin() as connection:
+        if not await _lock_if_still_due(connection, user_id, now):
+            return False
         await connection.execute(delete(holding_drafts).where(holding_drafts.c.user_id == user_id))
         await connection.execute(
             delete(holdings).where(holdings.c.user_id == user_id)
@@ -131,6 +153,7 @@ async def delete_holdings_now(owner_engine: AsyncEngine, user_id: uuid.UUID, now
             .where(holding_deletions.c.user_id == user_id)
             .values(deleted_at=now)
         )
+    return True
 
 
 async def purge_due_holdings(
@@ -141,11 +164,14 @@ async def purge_due_holdings(
         room = await _room_today(connection, now)
         due = await _due(connection, now)
     still_due = len(due) - len(due[:room])
+    deleted: list[uuid.UUID] = []
     for user_id in due[:room]:
-        await delete_holdings_now(owner_engine, user_id, now)
+        if not await delete_holdings_now(owner_engine, user_id, now):
+            continue  # undone or started over since the list was read
+        deleted.append(user_id)
         if on_deleted is not None:
             on_deleted(user_id, still_due)
-    return due[:room]
+    return deleted
 
 
 @dataclass(frozen=True)

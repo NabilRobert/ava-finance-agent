@@ -10,7 +10,8 @@ import asyncio
 
 import httpx
 import typer
-from aiogram import Bot, Dispatcher
+from aiogram import Bot, Dispatcher, F
+from aiogram.enums import ChatType
 from aiogram.fsm.storage.memory import MemoryStorage
 
 from ava.telemetry import configure_tracing, inject_trace_context
@@ -47,8 +48,16 @@ async def publish_commands(bot: Bot) -> None:
 
 
 def build_dispatcher(context: BotContext) -> Dispatcher:
-    """Buttons first: a corrected amount must reach its handler before the plain-text one."""
+    """Buttons first: a corrected amount must reach its handler before the plain-text one.
+
+    Private chats only. Everything the bot says is one person's: a sign-in link, their
+    money, their draft's buttons. In a group, `/web`'s one-time link would reach every
+    member, and anyone could tap another member's ✅ or 🗑. Group messages and taps are
+    left unanswered, before any router sees them.
+    """
     dispatcher = Dispatcher(storage=MemoryStorage())
+    dispatcher.message.filter(F.chat.type == ChatType.PRIVATE)
+    dispatcher.callback_query.filter(F.message.chat.type == ChatType.PRIVATE)
     dispatcher.include_routers(
         buttons.buttons_router(),
         assets.assets_router(),

@@ -13,6 +13,7 @@ from ava.content.tables import ledger_entries, users
 from ava.deletion import delete_owner_now
 from ava.deletion_list import export_deleted, plan_reapply, reapply_deleted
 from ava.file_store import FileStore
+from ava.holding_deletion import delete_holdings_now
 from ava.metadata.records import Owner
 from ava.metadata.tables import deletions
 from ava.metadata.vocabulary import OwnerKind
@@ -91,6 +92,34 @@ async def test_the_owner_job_deletes_the_holdings_but_not_the_person(
     assert alerts.sent == [
         f"🗑 Yosan deleted the holdings of a person ({user_id.hex[:6]}), as they asked."
     ]
+
+
+async def test_an_undo_after_the_job_listed_the_deletion_keeps_the_holdings(
+    databases: Databases,
+) -> None:
+    """The owner job reads what's due, then deletes each in turn: an Undo in between wins."""
+    user_id = await _person_with_gold(databases)
+    await _ask(databases, user_id)
+    await deletion_due_in(databases.owner, user_id, -timedelta(minutes=1))
+    async with ava_client(databases.app) as client:
+        undone = await client.delete(f"/v1/people/{user_id}/holdings/deletion", headers=headers())
+    assert undone.json() == {"cancelled": True}
+    is_deleted = await delete_holdings_now(databases.owner, user_id, datetime.now(UTC))
+    assert not is_deleted
+    assert await _count(databases, holdings, user_id) == 1
+
+
+async def test_switching_assets_back_on_undoes_a_pending_deletion(
+    databases: Databases, tmp_path: Path
+) -> None:
+    user_id = await _person_with_gold(databases)
+    await _ask(databases, user_id)
+    async with ava_client(databases.app) as client:
+        await client.post(f"/v1/people/{user_id}/assets", json=ON, headers=headers())
+    await deletion_due_in(databases.owner, user_id, -timedelta(minutes=1))
+    run = await run_deletions(owner_settings(databases.owner, tmp_path), CollectedAlerts())
+    assert run.holdings_deleted == 0
+    assert await _count(databases, holdings, user_id) == 1
 
 
 async def test_holdings_wait_when_the_day_s_cap_is_used(

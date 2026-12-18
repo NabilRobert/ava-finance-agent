@@ -6,7 +6,9 @@ yen needs different handling from the rupiah rules:
 
 - a bare small number ("kopi 500") is ¥500, offered as a draft to confirm, not
   the rupiah question "Rp500 or Rp500.000?";
-- a plain number over MAX_ENTRY_YEN is refused, though it fits the rupiah limit.
+- a plain number over MAX_ENTRY_YEN is refused, though it fits the rupiah limit;
+- several amounts are offered as written ("kopi 500 roti 300": ¥500 or ¥300), and amounts
+  that name different currencies ("rp 50.000 1200") ask which currency was meant.
 
 A mark in the message ("Rp", "¥") and implied rupiah ("25rb") are left as read:
 the text decided, and the draft shows the currency so the person confirms it.
@@ -62,6 +64,11 @@ def _written_in_yen(entry: ParsedEntry) -> ReadEntry:
 
 
 def _asked_in_yen(entry: AmbiguousEntry) -> ReadEntry:
+    if entry.currencies_disagree:
+        # "beli rp 50.000 1200": one amount is rupiah, one has no mark. Calling both yen
+        # would offer Rp50.000 as ¥50,000, so the person says which currency they meant.
+        unclear = Ambiguous(AmbiguityReason.UNCLEAR_CURRENCY)
+        return replace(entry, ambiguity=unclear, currency=Currency.JPY)
     literal = _literal_if_small(entry.ambiguity)
     if isinstance(literal, int):
         return ParsedEntry(
@@ -73,9 +80,12 @@ def _asked_in_yen(entry: AmbiguousEntry) -> ReadEntry:
             said_date=entry.said_date,
             said_time=entry.said_time,
         )
-    within_limit = tuple(
-        candidate for candidate in entry.ambiguity.candidates if candidate <= MAX_ENTRY_YEN
-    )
+    # Several bare amounts are offered as written: "500" is ¥500 at a yen home, never the
+    # rupiah habit's 500.000. Only for SEVERAL_AMOUNTS: any other doubt keeps its own
+    # candidates, and a foreign currency ("makan 100 usd") has none, so it stays refused.
+    is_several = entry.ambiguity.reason is AmbiguityReason.SEVERAL_AMOUNTS
+    readings = entry.literal_candidates if is_several else entry.ambiguity.candidates
+    within_limit = tuple(candidate for candidate in readings if candidate <= MAX_ENTRY_YEN)
     ambiguity = Ambiguous(entry.ambiguity.reason, within_limit)
     return replace(entry, ambiguity=ambiguity, currency=Currency.JPY)
 

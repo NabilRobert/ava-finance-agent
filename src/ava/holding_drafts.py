@@ -22,10 +22,11 @@ from sqlalchemy import RowMapping, func, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
-from ava.custom_holding_kinds import kind_rows
+from ava.custom_holding_kinds import LIST_NAME, kind_rows
 from ava.gates import Admission, RefusedError
 from ava.holding_kind_choice import CUSTOM_KIND, kind_name
 from ava.metadata.vocabulary import Feature, HoldingSide, RefusalReason, RequestKind, StepKind
+from ava.own_lists import take_turn
 from ava.owners import owner_home_currency, owner_now
 from ava.parsing.holdings import ASK_KIND, HoldingRead, OwnKinds, read_holding
 from ava.parsing.identifiers import holding_text_is_sensitive
@@ -183,6 +184,10 @@ async def _read(
         if holding_text_is_sensitive(request.text):
             return {"status": "sensitive_number"}  # never stored, not even as a draft
         home = await owner_home_currency(connection, request.admission)
+        # The kinds' turn first: a kind's deletion under way finishes before they're read,
+        # and one starting later waits for this draft and forgets the kind in it. Without
+        # it, a draft could name a kind just deleted, and its ✅ would fail (no such kind).
+        await take_turn(connection, LIST_NAME, request.admission.user_id)
         own = await kind_rows(connection, request.admission.user_id)
         read = read_holding(request.text, home.value, _names_and_sides(own))
     if read is None or read == ASK_KIND:

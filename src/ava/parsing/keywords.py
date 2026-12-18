@@ -4,6 +4,8 @@ Whole words only, matched on the lowered message. Per-person keywords (C3)
 arrive with the ledger in slice 2 and sit on top of these starter lists.
 """
 
+import re
+import unicodedata
 from typing import Final
 
 DEFAULT_SPENDING_CATEGORY: Final = "Lainnya"
@@ -71,8 +73,25 @@ NUMBER_WORDS: Final = frozenset(
     "seratus setengah seperempat".split()
 )
 
-# Currencies Ava doesn't read. Yen is read (amount.py), so it isn't here.
-FOREIGN_CURRENCY_PATTERN: Final = r"[$€£]|\b(?:usd|sgd|myr|eur|rm|dollar|dolar|ringgit|euro)\b"
+# Currencies Ava doesn't read. Yen is read (amount.py), so it isn't here. Every Unicode
+# currency sign but the yen signs (₩ ₫ ₹ ฿ € $ …), 元 (yuan), the codes people around
+# Indonesia and Japan meet, and a few unmistakable names. Without them "makan ₩5000" would
+# be drafted as Rp5.000. Words that are also everyday Indonesian are left out: "dong"
+# ("bayar dong 50rb"), "rs" (rumah sakit), "won".
+_KEPT_SIGNS: Final = "¥￥"
+_FOREIGN_SIGNS: Final = "".join(
+    char
+    for char in map(chr, range(0x10000))  # every currency sign sits in the first plane
+    if unicodedata.category(char) == "Sc" and char not in _KEPT_SIGNS
+)
+_FOREIGN_CODES: Final = (
+    "usd sgd myr eur gbp aud nzd cad chf hkd twd cny rmb krw vnd thb php inr sar aed"
+)
+_FOREIGN_NAMES: Final = "rm dollar dolar ringgit euro yuan renminbi baht rupee rupees peso pesos"
+FOREIGN_CURRENCY_PATTERN: Final = (
+    rf"[{re.escape(_FOREIGN_SIGNS)}元]"
+    rf"|\b(?:{'|'.join((_FOREIGN_CODES + ' ' + _FOREIGN_NAMES).split())})\b"
+)
 # "2 x 25rb" and "@25rb": the total still needs working out.
 PER_ITEM_PATTERN: Final = (
     r"@|(?<![a-z])[0-9]+ ?[x\u00d7](?![a-z])|(?<![a-z0-9])[x\u00d7] ?[0-9]"

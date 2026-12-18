@@ -9,6 +9,7 @@ import type { CustomKind } from './customKinds'
 import type { HoldingKind, HoldingSide } from './holdingKinds'
 import type { Currency } from './money'
 import type { Lang } from './preferences'
+import { forgetOnSignOut } from './session'
 
 export type ChoiceChannel = 'web' | 'bot'
 
@@ -181,3 +182,8 @@ export async function chooseAssets(isOn: boolean, noticeVersion: number): Promis
   await postJson(BASE, { is_on: isOn, notice_version: noticeVersion })
   assetsState.choice = await getJson<AssetsChoice>(BASE)
 }
+
+// Whether the last person had assets on is theirs, not the next person's.
+forgetOnSignOut(() => {
+  assetsState.choice = null
+})

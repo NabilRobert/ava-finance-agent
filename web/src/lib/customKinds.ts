@@ -27,6 +27,7 @@ import {
 import { deleteJson, getJson, patchJson, postJson } from './api'
 import { familyLook } from './categories'
 import { HOLDING_KINDS, kindLook, type HoldingKind, type HoldingSide, type KindLook } from './holdingKinds'
+import { forgetOnSignOut } from './session'
 import type { Translate } from './holdingLines'
 
 export interface CustomKind {
@@ -186,3 +187,15 @@ export function choiceOf(holding: KindOf): string {
 export function isFixedChoice(choice: string): choice is HoldingKind {
   return isHoldingKind(choice)
 }
+
+// The last person's own asset kinds never show for the next one.
+forgetOnSignOut(() => {
+  Object.assign(customKinds, {
+    list: [],
+    fixed: { owned: [], owed: [] },
+    colours: [],
+    icons: [],
+    maxCustom: 0,
+    hasFailed: false,
+  })
+})
