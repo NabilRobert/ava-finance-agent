@@ -233,6 +233,22 @@ async def test_a_short_question_is_asked_again_after_the_person_changes_language
     assert (answers.calls, again["is_cached"]) == (2, False)
 
 
+async def test_a_question_is_asked_again_after_the_home_currency_changes(
+    databases: Databases,
+) -> None:
+    """Answers name sums in the home currency: one kept in rupiah must not come back
+    after the person switches their home to yen."""
+    user_id = await add_person(databases.app)
+    services, answers = _counting_services()
+    await _ask(databases, user_id, services, "berapa total pengeluaran saya?")
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            update(users).where(users.c.user_id == user_id).values(home_currency="JPY")
+        )
+    again = await _ask(databases, user_id, services, "berapa total pengeluaran saya?")
+    assert (answers.calls, again["is_cached"]) == (2, False)
+
+
 async def test_deletion_removes_the_owners_cached_answers(
     databases: Databases, tmp_path: Path
 ) -> None:

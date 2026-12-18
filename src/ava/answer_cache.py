@@ -30,6 +30,9 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.asset_tables import prices
 from ava.content.cache_tables import answer_cache, owner_data_versions
 from ava.metadata.records import Owner
+from ava.metadata.vocabulary import OwnerKind
+from ava.owners import home_currency_of
+from ava.parsing.amount import Currency
 
 CACHE_LIFETIME = timedelta(hours=1)
 NEVER_CHANGED = 0  # an owner with no version row has never had an entry or attachment
@@ -76,6 +79,13 @@ async def newest_price_fetch(connection: AsyncConnection) -> str:
     return newest.isoformat() if newest is not None else NO_PRICES_YET
 
 
+async def _home_currency(connection: AsyncConnection, owner: Owner) -> str:
+    """The person's home currency; a business ledger stays rupiah for now (D39)."""
+    if owner.kind != OwnerKind.USER:
+        return Currency.IDR.value
+    return (await home_currency_of(connection, owner.owner_id) or Currency.IDR).value
+
+
 async def cache_key(
     connection: AsyncConnection, owner: Owner, asked_in: AskedIn, today: date, question: str
 ) -> CacheKey:
@@ -84,6 +94,8 @@ async def cache_key(
     parts = (
         asked_in.context,
         asked_in.language,
+        # Answers name sums in the home currency: changing it mustn't serve the old one.
+        await _home_currency(connection, owner),
         today.isoformat(),
         str(version),
         fetched,
