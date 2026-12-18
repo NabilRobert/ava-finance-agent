@@ -45,6 +45,7 @@ class SheetLines:
     entries_not_now_reply: str
     entries_on: str
     entries_off: str
+    entries_unchanged: str
     replace_button: str
     replace_question: str
     replace_yes: str
@@ -91,6 +92,7 @@ EN = SheetLines(
     entries_not_now_reply="Alright. The Entries tab stays off.",
     entries_on="The Entries tab is on. It shows up in the sheet within a few minutes.",
     entries_off="The Entries tab is off. What's written stays in the sheet.",
+    entries_unchanged="The Entries tab didn't change. Try again in a moment.",
     replace_button="Replace sheet",
     replace_question=(
         "Replace the sheet? The current one keeps updating until a new empty sheet passes "
@@ -154,6 +156,7 @@ ID = SheetLines(
     entries_not_now_reply="Baik. Tab Catatan tetap mati.",
     entries_on="Tab Catatan dinyalakan. Muncul di sheet dalam beberapa menit.",
     entries_off="Tab Catatan dimatikan. Isinya tetap di sheet.",
+    entries_unchanged="Tab Catatan tidak berubah. Coba lagi sebentar lagi.",
     replace_button="Ganti sheet",
     replace_question=(
         "Ganti sheet? Sheet yang sekarang tetap diperbarui sampai sheet baru yang kosong "
@@ -218,6 +221,7 @@ JA = SheetLines(
     entries_not_now_reply="わかりました。記録タブはオフのままです。",
     entries_on="記録タブをオンにしました。数分でシートに表示されます。",
     entries_off="記録タブをオフにしました。書き込まれた内容はシートに残ります。",
+    entries_unchanged="記録タブは変わっていません。少ししてからもう一度試してください。",
     replace_button="シートを替える",
     replace_question=(
         "シートを替えますか? 新しい空のシートがすべての確認に通るまで、"

@@ -9,6 +9,8 @@ it was tapped on then offers 📒 on again. Switching on is tapped on the notice
 its own, so the /sheet message above keeps its old button until /sheet is asked again.
 """
 
+from typing import Any
+
 from aiogram import Router
 from aiogram.types import CallbackQuery
 
@@ -31,11 +33,23 @@ async def _send_notice(tapped: Tapped, sheet: Sheet, lines: SheetLines, language
     await tapped.shown.answer(reply_markup=buttons, **sendable(notice_message(str(notice["text"]))))
 
 
+def _why_refused(found: dict[str, Any], lines: SheetLines) -> str | None:
+    """What stands in the switch's way, from a fresh read of the sheet: the sheet off on this
+    server, assets off, or no sheet connected. None when nothing does."""
+    if found["http_status"] != OK:
+        return lines.unavailable
+    if not found["assets_on"]:
+        return lines.assets_first
+    if not found["is_on"] or found["connection"] is None:
+        return lines.gone
+    return None
+
+
 async def on_entries_on(
     callback: CallbackQuery, context: BotContext, callback_data: EntriesOn, tapped: Tapped
 ) -> None:
-    """📒 shows the notice; Nyalakan agrees to that version. A version changed meanwhile
-    shows the current notice instead, and a sheet disconnected meanwhile says so."""
+    """📒 shows the notice; Nyalakan agrees to that version. Refused, it says why; with
+    nothing else in the way, the notice changed meanwhile, so the current one shows."""
     lines = sheet_lines_for(callback.from_user)
     sheet = Sheet(context.client)
     await callback.answer()
@@ -49,23 +63,32 @@ async def on_entries_on(
     await tapped.shown.edit_reply_markup(reply_markup=None)
     if answer["http_status"] == OK:
         await tapped.shown.answer(lines.entries_on)
-    elif (await sheet.state(tapped.user_id)).get("connection") is None:
-        await tapped.shown.answer(lines.gone)
+        return
+    reason = _why_refused(await sheet.state(tapped.user_id), lines)
+    if reason is not None:
+        await tapped.shown.answer(reason)
     else:
         await _send_notice(tapped, sheet, lines, language_of(callback.from_user))
 
 
 async def on_entries_off(callback: CallbackQuery, context: BotContext, tapped: Tapped) -> None:
-    """Off at once. Already off (an old 📒 tapped again), Yosan changes nothing."""
+    """Off at once. Already off (an old 📒 tapped again), Yosan changes nothing. Refused, it
+    says why and the button stays as it was."""
     lines = sheet_lines_for(callback.from_user)
     sheet = Sheet(context.client)
     found = await sheet.state(tapped.user_id)
-    connection = found.get("connection")
-    if connection is None:
-        await callback.answer(lines.gone, show_alert=True)
+    reason = _why_refused(found, lines)
+    if reason is None:
+        version = int(found["entries_notice_version"])
+        answer = await sheet.switch_entries(tapped.user_id, False, version)
+        if answer["http_status"] != OK:
+            reason = _why_refused(await sheet.state(tapped.user_id), lines)
+            reason = reason or lines.entries_unchanged
+    if reason is not None:
+        await callback.answer(reason, show_alert=True)
         return
-    await sheet.switch_entries(tapped.user_id, False, int(found["entries_notice_version"]))
     await callback.answer(lines.entries_off)
+    connection = found["connection"]
     is_paused = connection["status"] == "paused"
     buttons = connected_buttons(str(connection["link"]), lines, is_paused, False)
     await tapped.shown.edit_reply_markup(reply_markup=buttons)

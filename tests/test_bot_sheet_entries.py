@@ -1,9 +1,11 @@
 """The Catatan tabs' switch on Telegram's /sheet (sheet 2.1, section 2), as scripted
 conversations against a fake Telegram and a fake Google: on only through its own notice,
-Nanti saja changing nothing, a changed notice shown again, and off at once. What Yosan does
-with each choice is tests/test_sheet_entries*.py's."""
+Nanti saja changing nothing, a changed notice shown again, off at once, and a refusal said
+as it is. What Yosan does with each choice is tests/test_sheet_entries*.py's."""
 
+import uuid
 from collections.abc import AsyncGenerator
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -38,6 +40,17 @@ async def _entries_choices(talk: Conversation) -> list[tuple[bool, str]]:
     )
     async with talk.databases.owner.connect() as connection:
         return [(row.is_on, row.channel) for row in await connection.execute(query)]
+
+
+async def _switch_assets_off(talk: Conversation) -> None:
+    """Assets off behind the bot's back (on the web, say): the sheet can't change now."""
+    async with talk.databases.owner.begin() as connection:
+        await connection.execute(
+            feature_choices.insert().values(
+                choice_id=uuid.uuid4(), user_id=await talk.user_id(), feature=Feature.ASSETS,
+                is_on=False, notice_version=1, channel="web", chosen_at=datetime.now(UTC),
+            )
+        )  # fmt: skip
 
 
 async def _switch_on(talk: Conversation) -> None:
@@ -99,3 +112,25 @@ async def test_an_old_off_button_tapped_again_saves_no_second_choice(
     await talk.person.tap("shcatoff")
     await talk.person.tap("shcatoff")
     assert await _entries_choices(talk) == [(True, "bot"), (False, "bot")]
+
+
+async def test_nyalakan_refused_says_why_instead_of_showing_the_notice_again(
+    talk: Conversation,
+) -> None:
+    await talk.person.say("/sheet")
+    await talk.person.tap(button(talk, "shcaton:ask"))
+    await _switch_assets_off(talk)
+    await talk.person.tap(f"shcaton:yes:{NOTICE_VERSION}")
+    assert talk.seen()[-1] == EN.assets_first
+    assert await _entries_choices(talk) == []
+
+
+async def test_off_refused_says_why_and_keeps_the_button(talk: Conversation) -> None:
+    await _switch_on(talk)
+    await talk.person.say("/sheet")
+    await _switch_assets_off(talk)
+    await talk.person.tap("shcatoff")
+    answered = [sent for sent in talk.session.sent if isinstance(sent, AnswerCallbackQuery)]
+    assert answered[-1].text == EN.assets_first
+    assert "shcatoff" in last_buttons(talk.session)
+    assert await _entries_choices(talk) == [(True, "bot")]
