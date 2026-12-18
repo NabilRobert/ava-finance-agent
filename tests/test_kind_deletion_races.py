@@ -3,7 +3,8 @@ saved, a draft picking it, or another deletion moving holdings into it. Each end
 the two had run one after the other: no deadlock, and no draft left naming a deleted kind.
 
 Each test holds one transaction open at the step that matters, as the overlapping tests in
-tests/test_own_lists_races.py do, so the timing is the same on every run.
+tests/test_own_lists_races.py do, until the other is waiting on its lock in Postgres
+(tests/waiting.py: wait_until_blocked), so the timing is the same on every run.
 """
 
 import asyncio
@@ -25,9 +26,7 @@ from ava.owner_scope import scope_to
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
 from tests.holding_api import STOCKS, add_holding, add_kind, person_with_assets
-
-# Long enough for the other transaction to reach the database and wait there.
-HELD_SECONDS = 0.3
+from tests.waiting import wait_until_blocked
 
 
 async def _scoped(connection: AsyncConnection, user_id: uuid.UUID) -> None:
@@ -74,12 +73,13 @@ async def test_a_kind_deleted_while_its_draft_is_saved_waits_for_the_save(
         await _scoped(saving, user_id)
         merged = await _locked_draft(saving, draft_id)
         deleting = asyncio.create_task(_deleted(databases.app, user_id, kind_id, "other"))
-        await asyncio.sleep(HELD_SECONDS)
+        await wait_until_blocked(databases.owner, "the deletion to wait for the draft")
         await insert_holding(saving, merged, datetime.now(UTC))
         await saving.commit()
+    outcome = await deleting  # before reading: until it commits, the holding keeps the kind
     async with databases.owner.connect() as connection:
         saved = (await connection.execute(select(holdings.c.kind, holdings.c.custom_kind_id))).one()
-    assert await deleting == "done"
+    assert outcome == "done"
     assert (saved.kind, saved.custom_kind_id) == ("other", None)
 
 
@@ -97,7 +97,7 @@ async def test_a_kind_picked_for_a_draft_while_it_is_deleted_is_unknown(
             body = {"user_id": str(user_id), "custom_kind_id": kind_id}
             path = f"/v1/holdings/drafts/{draft_id}"
             picking = asyncio.create_task(client.patch(path, json=body, headers=headers()))
-            await asyncio.sleep(HELD_SECONDS)
+            await wait_until_blocked(databases.owner, "the pick to wait for the deletion")
             await deleting.commit()
         picked = await picking
     async with databases.owner.connect() as connection:
@@ -125,6 +125,7 @@ async def test_two_kinds_deleted_into_each_other_at_once_take_turns(
             _deleted(databases.app, user_id, second, first),
             return_exceptions=True,
         )
-        await asyncio.sleep(HELD_SECONDS)
+        # One waits on the link's lock, the other on the first's turn.
+        await wait_until_blocked(databases.owner, "both deletions to wait", sessions=2)
         await using_both.commit()
     assert sorted(map(str, await outcomes)) == ["done", "move_to_not_fitting"]

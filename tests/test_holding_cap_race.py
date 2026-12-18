@@ -1,5 +1,5 @@
 """The 100-open-holdings cap (AS26) under two adds at once, as from a ✅ on Telegram and the
-web's Add form together. The first add's transaction stays open while the second runs, as in
+web's Add form together. The first add's transaction stays open until the second waits, as in
 tests/test_own_lists_races.py: without taking turns both count 99 and both insert."""
 
 import asyncio
@@ -19,9 +19,7 @@ from ava.owner_scope import scope_to
 from tests.ava_client import add_person
 from tests.conftest import Databases
 from tests.holding_fixtures import add_gold
-
-# Long enough for the second add to reach the database while the first is still open.
-FIRST_ADD_HELD_SECONDS = 0.3
+from tests.waiting import wait_until_blocked
 
 
 async def _scoped(connection: AsyncConnection, user_id: uuid.UUID) -> None:
@@ -59,7 +57,7 @@ async def test_two_holdings_added_at_once_at_ninety_nine_stop_at_the_cap(
         await _scoped(first, user_id)
         await _add(first, user_id)
         second = asyncio.create_task(_add_in_own_transaction(databases.app, user_id))
-        await asyncio.sleep(FIRST_ADD_HELD_SECONDS)
+        await wait_until_blocked(databases.owner, "the second add to wait its turn")
         await first.commit()
     outcome = await second
     async with databases.owner.connect() as connection:
