@@ -7,8 +7,9 @@ import uuid
 from datetime import UTC, datetime
 
 import httpx
+from sqlalchemy import select
 
-from ava.content.sheet_tables import SheetLanguage
+from ava.content.sheet_tables import SheetLanguage, sheet_connections
 from ava.sheet.render import render_parts
 from ava.sheet.stopped import StoppedSheet, stopped_requests
 from ava.sheet.update import update_sheet
@@ -115,3 +116,14 @@ async def test_after_ganti_sheet_putuskan_writes_the_line_on_the_new_sheet(
         await client.post(sheet_path(user_id, "/choice"), json=SHEET_OFF, headers=CALLER)
     new_tabs = {tab.tab_id for tab in sheets.sheets[NEW_SHEET_ID].tabs}
     assert _tabs_given_the_line(sheets, NEW_SHEET_ID) == new_tabs
+
+
+async def test_ganti_sheet_forgets_the_old_sheets_catatan_tabs(databases: Databases) -> None:
+    sheets = FakeSheets()
+    async with sheet_client(databases.app, sheets) as client:
+        user_id = await _catatan_written_then_off(databases, client, sheets)
+        assert await connect(client, sheets, user_id, NEW_SHEET_ID) == "connected"
+    async with databases.owner.connect() as connection:
+        row = (await connection.execute(select(sheet_connections))).mappings().one()
+    catatan = (row["entries_tab_id"], row["monthly_tab_id"], row["entries_written_hash"])
+    assert catatan == (None, None, None)

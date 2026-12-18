@@ -90,6 +90,9 @@ sheet_connections = Table(
     Column("monthly_tab_id", Integer, nullable=True),
     Column("entries_written_hash", LargeBinary, nullable=True),
 )
+# A replaced sheet starts without the old one's Catatan tabs: kept, every later write (the
+# stopped line too) would name tabs the new sheet doesn't have, and Google refuses those.
+NO_ENTRIES_TABS = {"entries_tab_id": None, "monthly_tab_id": None, "entries_written_hash": None}
 
 sheet_link_codes = Table(
     "sheet_link_codes",
