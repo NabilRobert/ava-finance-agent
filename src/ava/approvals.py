@@ -186,6 +186,10 @@ async def decide(connection: AsyncConnection, user_id: uuid.UUID, approve: bool)
     await connection.execute(
         delete(approval_requests).where(approval_requests.c.user_id == user_id)
     )
+    if not approve and changed.rowcount > 0:
+        # A newcomer who came through a business's invite also waits there, under their
+        # name: declined, they keep no name anywhere, and nobody sees them waiting.
+        await connection.execute(delete(join_requests).where(join_requests.c.user_id == user_id))
     return changed.rowcount > 0
 
 

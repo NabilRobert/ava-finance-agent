@@ -87,10 +87,17 @@ async def my_businesses(
         return {"businesses": await businesses_of(connection, user_id)}
 
 
-@router.post("/v1/businesses/{business_id}/invites")
-async def new_invite(request: Request, business_id: uuid.UUID, body: InviteBody) -> dict[str, str]:
+@router.post("/v1/businesses/{business_id}/invites", response_model=None)
+async def new_invite(
+    request: Request, business_id: uuid.UUID, body: InviteBody, caller_key: CallerKey = None
+) -> dict[str, str] | JSONResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
+        # The owner's own gates first: someone who owes the new agreement, or is waiting
+        # to be deleted, brings nobody in (G3, G4).
+        refusal = await refusal_of(connection, Admission(caller_key, None, body.user_id, None))
+        if refusal is not None:
+            return refusal
         token = await create_invite(connection, body.user_id, business_id, datetime.now(UTC))
     if token is None:
         raise HTTPException(

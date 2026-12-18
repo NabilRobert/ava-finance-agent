@@ -147,7 +147,7 @@ async def change_draft(
     connection: AsyncConnection, admission: Admission, draft_id: uuid.UUID, change: DraftChange
 ) -> dict[str, Any]:
     """Keeps the change on the draft and returns the draft as it now reads."""
-    # Like discarding, changing runs no gate (a stranger's change finds nothing), so it scopes.
+    # Like discarding: the route checks the gates but scopes no rows, so this scopes them.
     await scope_to(connection, owner_of(admission), admission.user_id)
     draft = (
         (

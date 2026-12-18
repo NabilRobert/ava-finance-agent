@@ -233,6 +233,11 @@ async def change(
     )
     try:
         async with state.engine.begin() as connection:
+            # The gates as for a new draft: nothing changes for someone waiting to be
+            # deleted, or in a business being deleted (G3, G4).
+            refusal = await refusal_of(connection, admission)
+            if refusal is not None:
+                return refusal
             return await change_draft(connection, admission, draft_id, change)
     except DraftChangeError as problem:
         status_code = CHANGE_PROBLEM_STATUS.get(problem.status, UNPROCESSABLE)
@@ -250,6 +255,9 @@ async def discard(
     state = state_of(request)
     admission = Admission(caller_key, None, user_id, business_id)
     async with state.engine.begin() as connection:
+        refusal = await refusal_of(connection, admission)  # as for changing, above
+        if refusal is not None:
+            return refusal
         is_discarded = await discard_draft(connection, admission, draft_id)
         if is_discarded:
             await mark_draft(connection, user_id, draft_id, DraftOutcome.DISCARDED)
