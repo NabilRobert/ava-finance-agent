@@ -15,6 +15,7 @@ import logging
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -26,7 +27,9 @@ from ava.sheet.google import SheetsClient, SheetsError
 from ava.sheet.render.cells import Cell, Request, write
 from ava.sheet.render.entry_words import ENTRY_WORDS
 from ava.sheet.render.page import TITLE_COLUMN
+from ava.sheet.render.view import SheetView
 from ava.sheet.render.words import WORDS
+from ava.sheet.restored_tabs import our_tabs
 from ava.sheet.sealing import open_sheet_id
 from ava.telemetry import tracer
 
@@ -69,6 +72,23 @@ async def stopped_sheet(
         language=SheetLanguage(row["language"]),
         time_zone=row["time_zone"],
     )
+
+
+class LateStop(StrEnum):
+    """What was switched off while a queue write was on its way to Google (update.py): its
+    stopped line now lies under that write, so it goes on again."""
+
+    SHEET = "sheet"  # Putuskan or Ganti sheet: every tab
+    ENTRIES = "entries"  # only the Catatan tabs
+
+
+def late_stopped_sheet(sheet_id: str, view: SheetView, late: LateStop) -> StoppedSheet:
+    """The tabs the late write covered, as drawn: all of Yosan's, or the Catatan pair."""
+    if late == LateStop.ENTRIES and view.entries is not None:
+        tab_ids = (view.entries.entries_tab_id, view.entries.monthly_tab_id)
+        return StoppedSheet(sheet_id, tab_ids, view.language, view.time_zone, True)
+    tab_ids = tuple(tab_id for _, tab_id in our_tabs(view))
+    return StoppedSheet(sheet_id, tab_ids, view.language, view.time_zone)
 
 
 def stopped_requests(sheet: StoppedSheet, now: datetime) -> list[Request]:

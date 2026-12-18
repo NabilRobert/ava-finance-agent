@@ -8,7 +8,7 @@ Logs and spans name the outcome and Google's error kind only.
 
 import logging
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
 
@@ -28,10 +28,10 @@ from ava.sheet.drawing import SheetSetup, read_view
 from ava.sheet.due import postpone
 from ava.sheet.google import SheetsClient, SheetsError, SheetsErrorKind
 from ava.sheet.render.view import SheetView
-from ava.sheet.restored_tabs import our_tabs, restore_tabs
+from ava.sheet.restored_tabs import restore_tabs
 from ava.sheet.sealing import open_sheet_id
 from ava.sheet.services import SheetServices
-from ava.sheet.stopped import StoppedSheet, write_stopped_line
+from ava.sheet.stopped import LateStop, late_stopped_sheet, write_stopped_line
 from ava.telemetry import tracer
 from ava.worth_store import is_switched_on
 
@@ -237,27 +237,43 @@ async def _update(
         drawn = await _draw_and_write(engine, services.sheets, user_id, target, render)
     except SheetsError as error:
         return await _record_refusal(engine, user_id, target, now, error)
-    async with engine.begin() as connection:
-        await scope_to(connection, _person(user_id), user_id)
-        is_connected = await _is_still_connected(connection, user_id, target)
-        if drawn.is_new and is_connected:
-            await _record_written(connection, user_id, target, drawn, now)
-        await _drop_if_unchanged(connection, user_id, target.queued_version)
-    if drawn.is_new and not is_connected:
-        return await _stop_after_late_write(services.sheets, target, drawn, now)
+    late = await _record_after_write(engine, user_id, target, drawn, now)
+    if late is not None:
+        return await _stop_after_late_write(services.sheets, target, drawn, late, now)
     return Outcome.WRITTEN if drawn.is_new else Outcome.SKIPPED_SAME
 
 
+async def _record_after_write(
+    engine: AsyncEngine, user_id: uuid.UUID, target: Target, drawn: Drawn, now: datetime
+) -> LateStop | None:
+    """The write recorded, unless what it wrote was switched off meanwhile. Catatan off
+    keeps the connection, so its tabs' hash isn't recorded: the next switch on rewrites
+    them."""
+    async with engine.begin() as connection:
+        await scope_to(connection, _person(user_id), user_id)
+        is_connected = await _is_still_connected(connection, user_id, target)
+        entries_ended = drawn.are_entries_sent and not await is_switched_on(
+            connection, user_id, Feature.GOOGLE_SHEET_ENTRIES
+        )
+        recorded = replace(drawn, entries_digest=None) if entries_ended else drawn
+        if drawn.is_new and is_connected:
+            await _record_written(connection, user_id, target, recorded, now)
+        await _drop_if_unchanged(connection, user_id, target.queued_version)
+    if not drawn.is_new:
+        return None
+    if not is_connected:
+        return LateStop.SHEET
+    return LateStop.ENTRIES if entries_ended else None
+
+
 async def _stop_after_late_write(
-    sheets: SheetsClient, target: Target, drawn: Drawn, now: datetime
+    sheets: SheetsClient, target: Target, drawn: Drawn, late: LateStop, now: datetime
 ) -> Outcome:
-    """Putuskan or Ganti sheet landed while this write was on its way to Google: the
-    stopped line they wrote is now under fresh-looking numbers, so it goes on again."""
-    view = drawn.view
-    tab_ids = tuple(tab_id for _, tab_id in our_tabs(view))
-    stopped = StoppedSheet(target.sheet_id, tab_ids, view.language, view.time_zone)
+    """The stopped line written by Putuskan, Ganti sheet or Catatan off is now under
+    fresh-looking rows, so it goes on again. Catatan off leaves the sheet connected."""
+    stopped = late_stopped_sheet(target.sheet_id, drawn.view, late)
     await write_stopped_line(sheets, stopped, now)
-    return Outcome.GONE
+    return Outcome.WRITTEN if stopped.is_entries_only else Outcome.GONE
 
 
 async def update_sheet(

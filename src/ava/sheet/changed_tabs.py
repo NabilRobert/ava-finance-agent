@@ -27,6 +27,7 @@ class Drawn:
     digest: bytes  # Ringkasan and Aset & Hutang
     entries_digest: bytes | None  # Catatan and Per bulan; None while they are off
     is_new: bool
+    are_entries_sent: bool = False  # Catatan and Per bulan were in this write
 
 
 def tabs_hash(requests: list[dict[str, Any]]) -> bytes:
@@ -48,7 +49,8 @@ def requests_to_send(
     sends_entries = view.entries is not None and (
         entries_digest != written[1] or restored.entries_copied
     )
-    drawn = Drawn(view, digest, entries_digest, is_new=sends_holdings or sends_entries)
+    is_new = sends_holdings or sends_entries
+    drawn = Drawn(view, digest, entries_digest, is_new, are_entries_sent=sends_entries)
     if not drawn.is_new:
         return drawn, []
     parts = render(view)
