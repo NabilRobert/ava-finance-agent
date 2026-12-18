@@ -16,20 +16,14 @@ import logging
 from collections.abc import Awaitable, Callable
 
 from aiogram import Bot
-from aiogram.exceptions import (
-    TelegramAPIError,
-    TelegramNetworkError,
-    TelegramRetryAfter,
-    TelegramServerError,
-)
 
 from ava_client import AvaClient
 from ava_client.sheet import Sheet
+from bot.delivery import Delivery, deliver
 from bot.sheet_cards import lost_buttons, lost_text
 from bot.sheet_lines import sheet_lines_in
 
 CHECK_EVERY_SECONDS = 60
-FOR_NOW = (TelegramRetryAfter, TelegramNetworkError, TelegramServerError)  # tried next minute
 log = logging.getLogger(__name__)
 
 
@@ -40,14 +34,12 @@ async def send_lost_notices(bot: Bot, client: AvaClient) -> int:
     for loss in await sheet.lost():
         lines = sheet_lines_in(loss["language"])
         text = lost_text(loss["lost_reason"], lines)
-        try:
-            await bot.send_message(loss["telegram_user_id"], text, reply_markup=lost_buttons(lines))
-            delivered += 1
-        except FOR_NOW as error:
-            log.info("a lost-sheet message waits for the next round: %s", type(error).__name__)
+        sending = bot.send_message(loss["telegram_user_id"], text, reply_markup=lost_buttons(lines))
+        outcome = await deliver(sending, "a lost-sheet message")
+        if outcome == Delivery.LATER:
             continue
-        except TelegramAPIError as error:
-            log.info("a lost-sheet message can't be sent: %s", type(error).__name__)
+        if outcome == Delivery.SENT:
+            delivered += 1
         await sheet.told(loss["user_id"], loss["lost_at"])
     return delivered
 
