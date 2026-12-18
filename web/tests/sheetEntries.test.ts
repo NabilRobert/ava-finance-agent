@@ -85,6 +85,12 @@ describe('the Catatan switch', () => {
     expect(card.find('[data-test=sheet-entries]').exists()).toBe(false)
   })
 
+  it('leaves a lost sheet without the switched-off note', async () => {
+    const lost = { ...STATE, connection: { ...CONNECTED, status: 'lost' as const, lost_reason: 'not_found' as const } }
+    const card = await cardWith(lost)
+    expect(card.find('[data-test=read-sheet-notice]').exists()).toBe(false)
+  })
+
   it('is not offered before a sheet is connected', async () => {
     const card = await cardWith({ ...STATE, connection: null })
     expect(card.find('[data-test=sheet-entries]').exists()).toBe(false)

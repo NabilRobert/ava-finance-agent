@@ -143,17 +143,17 @@ onMounted(() => void loadSheet())
         @replace="dialog = 'replace'"
         @disconnect="dialog = 'disconnect'"
       />
-      <SheetEntriesSwitch
-        v-if="connection && !showsSteps && connection.status !== 'lost'"
-        :is-on="state.entries_on"
-        :notice-version="state.entries_notice_version"
-      />
       <template v-else>
         <p class="m-0 text-sm leading-normal text-muted">{{ $t('sheet.offNote') }}</p>
         <button type="button" class="btn btn-primary" data-test="read-sheet-notice" @click="dialog = 'notice'">
           {{ $t('sheet.read') }}
         </button>
       </template>
+      <SheetEntriesSwitch
+        v-if="connection && !showsSteps && connection.status !== 'lost'"
+        :is-on="state.entries_on"
+        :notice-version="state.entries_notice_version"
+      />
     </template>
     <NoticeOptIn
       v-if="dialog === 'notice'"
