@@ -16,6 +16,7 @@ from ava.metadata.records import Owner
 from ava.metadata.vocabulary import Feature, OwnerKind
 from ava.owner_scope import scope_to
 from ava.sheet.render import SheetParts, render_parts
+from ava.sheet.render.holding_rows import FIRST_ROW
 from ava.sheet.render.view import SheetView
 from ava.sheet.update import Outcome, update_sheet
 from tests.conftest import Databases
@@ -131,6 +132,21 @@ async def test_with_catatan_on_a_receipt_deleted_makes_the_sheet_due(databases: 
             delete(attachments).where(attachments.c.attachment_id == receipt_id)
         )
     assert await _queued(databases, person.user_id) is not None
+
+
+async def test_empty_rows_the_person_deleted_from_catatan_dont_pause_the_sheet(
+    databases: Databases,
+) -> None:
+    sheets = FakeSheets()
+    person = await _person_with_entries_on(databases, sheets)
+    services = services_for(sheets)
+    await add_entry(databases, person.user_id, "Kopi")
+    await update_sheet(databases.app, services, person.user_id, NOW, render_parts)
+    catatan = sheets.sheets[person.sheet_id].tabs[2].tab_id
+    sheets.sheets[person.sheet_id].row_counts[catatan] = FIRST_ROW + 1  # just the one entry
+    await add_entry(databases, person.user_id, "Teh")
+    outcome = await update_sheet(databases.app, services, person.user_id, NOW, render_parts)
+    assert outcome == Outcome.WRITTEN
 
 
 async def test_switched_on_both_tabs_are_copied_in_recorded_and_protected_once(

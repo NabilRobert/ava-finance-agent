@@ -32,6 +32,7 @@ __all__ = ["SheetParts", "SheetView", "protect_entries", "render_parts", "render
 FROZEN_COLUMNS = 2  # Jenis and Nama stay in view while the person scrolls right
 ENTRIES_FROZEN_COLUMNS = 1  # Catatan's date
 TEMPLATE_ROWS = 1000  # Google's default grid, which the imported template tabs keep
+TEMPLATE_COLUMNS = 26  # A to Z; the widest tab uses up to I
 PROTECTED_ROWS = 1  # from the header row down: the title rows stay the person's to touch
 
 
@@ -48,17 +49,24 @@ class SheetParts:
 def _tab_properties(
     tab_id: int, title: str, tab_colour: str, frozen: tuple[int, int], rows_needed: int = 0
 ) -> Request:
-    """The name, colour and frozen rows and columns; the grid grown first when the rows won't
-    fit, since writing past a tab's last row fails the whole batch."""
+    """The name, colour and frozen rows and columns, and the grid's size at every write: at
+    least the template's, more when the rows won't fit. Writing past a tab's last row or
+    column fails the whole batch, so a grid the person shrank (empty rows deleted) is put
+    back rather than pausing the sheet."""
     frozen_rows, frozen_columns = frozen
-    grid: dict[str, Any] = {"hideGridlines": True, "frozenRowCount": frozen_rows}
-    fields = "title,tabColorStyle,gridProperties.hideGridlines,gridProperties.frozenRowCount"
+    grid: dict[str, Any] = {
+        "hideGridlines": True,
+        "frozenRowCount": frozen_rows,
+        "rowCount": max(rows_needed, TEMPLATE_ROWS),
+        "columnCount": TEMPLATE_COLUMNS,
+    }
+    fields = (
+        "title,tabColorStyle,gridProperties.hideGridlines,gridProperties.frozenRowCount,"
+        "gridProperties.rowCount,gridProperties.columnCount"
+    )
     if frozen_rows:
         grid["frozenColumnCount"] = frozen_columns
         fields += ",gridProperties.frozenColumnCount"
-    if rows_needed > TEMPLATE_ROWS:
-        grid["rowCount"] = rows_needed
-        fields += ",gridProperties.rowCount"
     properties: dict[str, Any] = {
         "sheetId": tab_id,
         "title": title,
