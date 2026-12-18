@@ -14,6 +14,9 @@ never a cell or a sheet id.
 Yosan's own credentials refused (the token grant, or a 401 for the token) is logged as an
 error and raised as UNAVAILABLE, not REJECTED: a revoked key or a skewed clock is fixed on
 Yosan's side, and every sheet should then carry on, not stay paused.
+
+A key file that is empty, isn't JSON or isn't a service-account key stops start-up with a
+MissingSecretError naming the file's path and the setting to fix, never any of its contents.
 """
 
 import json
@@ -29,6 +32,8 @@ from urllib.parse import quote
 import httpx
 from google.auth import crypt, jwt
 
+from ava.settings import MissingSecretError
+
 SCOPE = "https://www.googleapis.com/auth/spreadsheets"
 API = "https://sheets.googleapis.com/v4/spreadsheets"
 JWT_BEARER = "urn:ietf:params:oauth:grant-type:jwt-bearer"
@@ -41,6 +46,20 @@ UNAUTHORIZED = 401
 FORBIDDEN = 403
 TOO_MANY_REQUESTS = 429
 SERVER_ERROR = 500
+# The fields Yosan reads from the key; Google's JSON key always has them.
+KEY_FIELDS = ("private_key", "client_email", "token_uri")
+KEY_FILE_EMPTY = (
+    "GOOGLE_SHEETS_KEY_FILE ({path}) is empty: set GOOGLE_SHEETS_KEY_HOST_FILE to the "
+    "service-account JSON key, see docs/deploy.md, Google Sheet"
+)
+KEY_FILE_NOT_JSON = (
+    "GOOGLE_SHEETS_KEY_FILE ({path}) isn't JSON: set GOOGLE_SHEETS_KEY_HOST_FILE to the "
+    "service-account JSON key, see docs/deploy.md, Google Sheet"
+)
+KEY_FILE_NOT_SERVICE_ACCOUNT = (
+    "GOOGLE_SHEETS_KEY_FILE ({path}) isn't a service-account key ({problem}): download a new "
+    "JSON key for the service account, see docs/deploy.md, Google Sheet"
+)
 
 log = logging.getLogger(__name__)
 
@@ -109,9 +128,8 @@ class GoogleSheets:
     """The real client. One per API process; it keeps one access token at a time."""
 
     def __init__(self, key_file: Path, http: httpx.AsyncClient | None = None) -> None:
-        info = json.loads(key_file.read_text(encoding="utf-8"))
-        # google-auth ships no types for its signer: kept as an opaque object.
-        self._signer = cast(object, crypt.RSASigner.from_service_account_info(info))  # pyright: ignore[reportUnknownMemberType]
+        info = _service_account_info(key_file)
+        self._signer = _signer_for(info, key_file)
         self._email: str = info["client_email"]
         self._token_url: str = info["token_uri"]
         self._http = http or httpx.AsyncClient(timeout=TIMEOUT_SECONDS)
@@ -198,3 +216,42 @@ def _credentials_refused(status: int) -> SheetsError:
         status,
     )
     return SheetsError(SheetsErrorKind.UNAVAILABLE, status, None)
+
+
+def _service_account_info(key_file: Path) -> dict[str, Any]:
+    """The key file's JSON, refused with what to fix when it can't be a service-account key."""
+    raw = key_file.read_bytes()
+    if not raw.strip():
+        raise MissingSecretError(KEY_FILE_EMPTY.format(path=key_file))
+    info = _parse_json(raw)
+    if info is None:
+        raise MissingSecretError(KEY_FILE_NOT_JSON.format(path=key_file))
+    if not isinstance(info, dict):
+        raise _not_a_service_account(key_file, "not a JSON object")
+    info = cast(dict[str, Any], info)
+    missing = [field for field in KEY_FIELDS if not isinstance(info.get(field), str)]
+    if missing:
+        raise _not_a_service_account(key_file, "no " + ", no ".join(missing))
+    return info
+
+
+def _parse_json(raw: bytes) -> object | None:
+    # None rather than raising inside the except: the parser's error keeps the whole text
+    # (JSONDecodeError.doc), and a chained error would carry the key into tracebacks.
+    try:
+        return json.loads(raw)
+    except ValueError:  # JSONDecodeError, or UnicodeDecodeError for a binary file
+        return None
+
+
+def _signer_for(info: dict[str, Any], key_file: Path) -> object:
+    # google-auth ships no types for its signer: kept as an opaque object.
+    try:
+        return cast(object, crypt.RSASigner.from_service_account_info(info))  # pyright: ignore[reportUnknownMemberType]
+    except ValueError:
+        pass  # raised below, outside the except: google-auth's message can quote the key
+    raise _not_a_service_account(key_file, "its private_key can't be read")
+
+
+def _not_a_service_account(key_file: Path, problem: str) -> MissingSecretError:
+    return MissingSecretError(KEY_FILE_NOT_SERVICE_ACCOUNT.format(path=key_file, problem=problem))
