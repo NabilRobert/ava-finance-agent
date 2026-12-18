@@ -4,6 +4,10 @@ The session lives in a signed, HTTP-only cookie (Starlette's SessionMiddleware):
 Ava's user id, the Telegram id, and a CSRF token. A newcomer who hasn't accepted
 the agreement yet (D35) has no user id: the cookie holds their verified Telegram
 id and name instead, and only the agreement's routes and signing out accept it.
+A session lasts a week from signing in, however often it's used (D22): Starlette re-signs
+the cookie on every answer, so its own max_age counts from the last visit, and a copied
+cookie would never end. `signed_in_at` is the moment of signing in, and every check of the
+session drops one older than `SESSION_WEEK_SECONDS`.
 A change (any method but GET) must send that token back in `X-CSRF-Token`; a page
 on another site can send the cookie but can't read the token. Signing in has no
 token yet, so it needs `X-Requested-With: ava` instead, which a plain cross-site
@@ -12,6 +16,7 @@ form can't send.
 
 import hmac
 import secrets
+import time
 from dataclasses import dataclass
 from typing import Annotated
 
@@ -21,6 +26,7 @@ from web.login import TelegramLogin
 from web.state import web_state
 
 CSRF_TOKEN_BYTES = 32
+SESSION_WEEK_SECONDS = 7 * 24 * 60 * 60  # then sign in with Telegram again (D22)
 AVA_HEADER_VALUE = "ava"
 
 
@@ -36,7 +42,10 @@ def start_session(request: Request, user_id: str, telegram_user_id: int) -> str:
     request.session.clear()
     csrf_token = secrets.token_urlsafe(CSRF_TOKEN_BYTES)
     request.session.update(
-        user_id=user_id, telegram_user_id=telegram_user_id, csrf_token=csrf_token
+        user_id=user_id,
+        telegram_user_id=telegram_user_id,
+        csrf_token=csrf_token,
+        signed_in_at=int(time.time()),
     )
     return csrf_token
 
@@ -55,11 +64,21 @@ def start_newcomer_session(request: Request, login: TelegramLogin) -> str:
         display_name=login.display_name,
         username=login.username,
         csrf_token=csrf_token,
+        signed_in_at=int(time.time()),
     )
     return csrf_token
 
 
+def drop_expired_session(request: Request) -> None:
+    """Clears a session signed in over a week ago, or one from before `signed_in_at` was kept."""
+    signed_in_at = request.session.get("signed_in_at")
+    is_current = isinstance(signed_in_at, int) and time.time() - signed_in_at < SESSION_WEEK_SECONDS
+    if not is_current:
+        request.session.clear()
+
+
 def signed_in(request: Request) -> SignedIn:
+    drop_expired_session(request)
     user_id = request.session.get("user_id")
     telegram_user_id = request.session.get("telegram_user_id")
     if not isinstance(user_id, str) or not isinstance(telegram_user_id, int):
@@ -97,6 +116,7 @@ def checked_login(
     Returns the Telegram id. For accepting the agreement and signing out, which a
     newcomer who hasn't accepted must be able to do.
     """
+    drop_expired_session(request)
     telegram_user_id = request.session.get("telegram_user_id")
     if not isinstance(telegram_user_id, int):
         raise HTTPException(status_code=401, detail="sign in with Telegram first")

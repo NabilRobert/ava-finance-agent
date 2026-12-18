@@ -1777,7 +1777,8 @@ flowchart LR
   picked), a `web/public/favicon-<name>.svg`, its label in `account.styles` in
   each language, and the theme in `THEME_CSS` in `web/tests/contrast.test.ts`.
 - **Change how long a sign-in or a session lasts:** `MAX_LOGIN_AGE` in
-  `src/web/login.py`, `SESSION_MAX_AGE_SECONDS` in `src/web/app.py`; invite
+  `src/web/login.py`, `SESSION_WEEK_SECONDS` in `src/web/sessions.py` (counted from
+  signing in, not the last visit); invite
   links: `INVITE_LIFETIME` in `src/ava/businesses.py`.
 - **Change a gate or add a refusal reason:** `src/ava/gates.py`, the reason in
   `vocabulary.py` with a migration, and its HTTP status in `api.py`.
