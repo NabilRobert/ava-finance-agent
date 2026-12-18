@@ -16,6 +16,9 @@ from ava.worth import Holding, Worth
 NOT_COPIED = -1
 
 
+OWN_TITLE = "{name} (Yosan)"  # Yosan's tab beside one of the person's with its name
+
+
 @dataclass(frozen=True)
 class EntryRow:
     """One personal entry, as the Catatan tab shows it."""
@@ -55,3 +58,15 @@ class SheetView:
     summary_tab_id: int
     holdings_tab_id: int
     entries: EntriesView | None = None  # None while the Catatan tabs are off
+    # The titles of the person's own tabs, read just before the write (restored_tabs.py).
+    taken_titles: frozenset[str] = frozenset()
+
+    def tab_title(self, name: str) -> str:
+        """`name`, or "name (Yosan)" when one of the person's own tabs has it: Google refuses
+        two tabs with one title, in any case, and would fail the whole write."""
+        taken = {title.casefold() for title in self.taken_titles}
+        title, number = name, 1
+        while title.casefold() in taken:
+            title = OWN_TITLE.format(name=name) if number == 1 else f"{name} (Yosan {number})"
+            number += 1
+        return title

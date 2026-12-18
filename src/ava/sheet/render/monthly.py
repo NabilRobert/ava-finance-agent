@@ -160,11 +160,12 @@ def monthly_requests(
 ) -> list[Request]:
     """Everything the Per bulan tab shows, written into a tab cleared just before."""
     tab_id = entries.monthly_tab_id
-    note = words.monthly_note.format(tab=words.entries_tab)
+    catatan = view.tab_title(words.entries_tab)
+    note = words.monthly_note.format(tab=catatan)
     lines = (words.monthly_tab, updated_line(view, sheet_words), note)
     requests = top_requests(tab_id, palette, WIDTH, lines)
     requests += _helper_cells(tab_id, words)
-    look = BlockLook(words, palette, sheet_words.separator, quoted_tab(words.entries_tab))
+    look = BlockLook(words, palette, sheet_words.separator, quoted_tab(catatan))
     heading_row = FIRST_ROW
     for currency in entries.currencies:
         requests += _block(tab_id, heading_row, currency, entries, look)

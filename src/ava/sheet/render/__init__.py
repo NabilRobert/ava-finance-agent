@@ -10,7 +10,8 @@ SheetView; nothing here reads the database or calls Google.
 
 The locale goes first so the formulas after it are read with its argument separator, and
 a locale changed by hand in File, Settings is put back. The tabs are renamed before any
-formula names one.
+formula names one, and a name one of the person's own tabs has is given as "… (Yosan)"
+(`SheetView.tab_title`), the formulas naming it the same way.
 """
 
 from dataclasses import dataclass
@@ -81,10 +82,12 @@ def _holdings_part(view: SheetView) -> list[Request]:
     palette = palette_for(view.theme)
     rows_needed = FIRST_ROW + len(view.holdings)
     return [
-        _tab_properties(view.summary_tab_id, words.summary_tab, palette.brand, (0, 0)),
+        _tab_properties(
+            view.summary_tab_id, view.tab_title(words.summary_tab), palette.brand, (0, 0)
+        ),
         _tab_properties(
             view.holdings_tab_id,
-            words.holdings_tab,
+            view.tab_title(words.holdings_tab),
             palette.brand,
             (FIRST_ROW, FROZEN_COLUMNS),
             rows_needed,
@@ -104,12 +107,14 @@ def _entries_part(view: SheetView, entries: EntriesView) -> list[Request]:
     return [
         _tab_properties(
             entries.entries_tab_id,
-            words.entries_tab,
+            view.tab_title(words.entries_tab),
             palette.brand,
             (FIRST_ROW, ENTRIES_FROZEN_COLUMNS),
             rows_needed,
         ),
-        _tab_properties(entries.monthly_tab_id, words.monthly_tab, palette.brand, (0, 0)),
+        _tab_properties(
+            entries.monthly_tab_id, view.tab_title(words.monthly_tab), palette.brand, (0, 0)
+        ),
         clear(entries.entries_tab_id),
         clear(entries.monthly_tab_id),
         *entries_requests(view, entries, sheet_words, palette, words),

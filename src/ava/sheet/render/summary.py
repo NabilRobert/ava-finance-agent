@@ -180,7 +180,7 @@ def summary_requests(view: SheetView, words: SheetWords, palette: Palette) -> li
     sheet = Sheet(
         tab_id=view.summary_tab_id,
         separator=words.separator,
-        holdings_tab=quoted_tab(words.holdings_tab),
+        holdings_tab=quoted_tab(view.tab_title(words.holdings_tab)),
         money=money_pattern(view.home),
         symbol=CURRENCY_SYMBOLS[view.home],
         palette=palette,

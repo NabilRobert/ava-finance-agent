@@ -4,6 +4,8 @@ after Ganti sheet). Each comes from the theme's template, which carries the logo
 
 A tab copied in is blank but for the logo; the update right after it fills it, and records
 its id before writing so a failed write leaves no stray copy (src/ava/sheet/update.py).
+The sheet's tabs are read here anyway, so the titles of the person's own tabs are noted for
+the render: Yosan's tabs never take one of them (SheetView.tab_title).
 """
 
 from dataclasses import dataclass, replace
@@ -54,8 +56,13 @@ def _with_tab(view: SheetView, index: int, tab_id: int) -> SheetView:
 async def restore_tabs(
     sheets: SheetsClient, sheet_id: str, template_id: str | None, view: SheetView
 ) -> RestoredTabs:
-    """The view with a fresh copy of each of Yosan's tabs that isn't in the sheet."""
-    present = {tab.tab_id for tab in (await sheets.read_spreadsheet(sheet_id)).tabs}
+    """The view with a fresh copy of each of Yosan's tabs that isn't in the sheet, and the
+    titles of the person's own tabs, which Yosan's mustn't take."""
+    tabs = (await sheets.read_spreadsheet(sheet_id)).tabs
+    present = {tab.tab_id for tab in tabs}
+    ours = {tab_id for _, tab_id in our_tabs(view)}
+    taken = frozenset(tab.title for tab in tabs if tab.tab_id not in ours)
+    view = replace(view, taken_titles=taken)
     copied: set[int] = set()
     for index, tab_id in our_tabs(view):
         if tab_id in present:
