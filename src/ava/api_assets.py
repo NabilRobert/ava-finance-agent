@@ -25,6 +25,7 @@ from ava.assets_notice import NOTICE_VERSION, notice_text
 from ava.content.asset_tables import feature_choices
 from ava.fields import NoticeVersion
 from ava.gates import Admission
+from ava.holding_deletion import cancel_deletion
 from ava.metadata.vocabulary import AgreementChannel, Feature
 from ava.worth_store import newest_choice
 
@@ -83,6 +84,10 @@ async def record_choice(
         refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
         if refusal is not None:
             return refusal
+        if body.is_on:
+            # Back on during the grace: the pending deletion would take every holding,
+            # the ones added from now on too, so switching on undoes it.
+            await cancel_deletion(connection, user_id)
         await connection.execute(
             feature_choices.insert().values(
                 choice_id=uuid.uuid4(),
