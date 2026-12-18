@@ -190,7 +190,7 @@ async def test_rates_are_read_as_decimals_never_floats() -> None:
     assert rates["IDR"] == Decimal("16000.123456789123")  # every digit, as sent
 
 
-@pytest.mark.parametrize("price", ["Infinity", "NaN", "-Infinity"])
+@pytest.mark.parametrize("price", ["Infinity", "NaN", "-Infinity", "1e25", "1e-25", "0"])
 async def test_a_gold_price_that_isnt_a_real_number_is_refused(price: str) -> None:
     """Refused as a source error, so the backup serves; it never reaches the sums."""
     quote = {"quote_currency": "USD", "unit": "troy_ounce", "price": price}

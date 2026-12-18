@@ -50,10 +50,21 @@ def _table(value: object, what: str) -> dict[str, object]:
     return cast(dict[str, object], value)
 
 
+# The biggest quote believed: real ones are near 16,000 (rupiah per dollar) and 4,000
+# (dollars per ounce of gold), or their inverses. Past it, the prices worked out from it no
+# longer fit the price column (Numeric(30, 12), 18 whole digits), and the fetch would fail,
+# taking the good half of the quotes with it, instead of falling back to the other source.
+MAX_QUOTE = Decimal(10) ** 9
+MIN_QUOTE = 1 / MAX_QUOTE
+
+
 def _positive(value: object, what: str) -> Decimal:
-    """A real price: "Infinity" or "NaN" would pass as a Decimal, then break every sum."""
-    if not isinstance(value, Decimal) or not value.is_finite() or value <= 0:
-        raise SourceError(f"{what} is missing or not a positive number: {value!r}")
+    """A believable quote: finite, and within MIN_QUOTE and MAX_QUOTE. "Infinity", "NaN"
+    and "1e25" all pass as Decimals, then break every sum after them."""
+    if not isinstance(value, Decimal) or not value.is_finite():
+        raise SourceError(f"{what} is missing or not a number: {value!r}")
+    if not MIN_QUOTE <= value <= MAX_QUOTE:
+        raise SourceError(f"{what} is out of any believable range: {value!r}")
     return value
 
 
