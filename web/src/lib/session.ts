@@ -26,6 +26,9 @@ export function forgetOnSignOut(forget: () => void): void {
 }
 
 function forgetThePerson(): void {
+  // The business switch and the Rp / ¥ pick were the last person's: the next one starts
+  // on their own entries, or they'd read a business they're not in.
+  Object.assign(session, { businesses: [], businessId: null, currency: null })
   for (const forget of forgetters) forget()
 }
 

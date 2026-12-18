@@ -6,6 +6,7 @@
 import { reactive } from 'vue'
 import { fetchDeletion, askDeletion, loadAssetsChoice, undoDeletion, type DeletionFacts } from './assets'
 import { useBusyAction } from './busyAction'
+import { forgetOnSignOut } from './session'
 
 export const DELETE_STEPS = 4 // on the web; the fifth is the bot's reminder
 export const BACKUP_DAYS = 7 // a deleted holding leaves the backups within a week (rule 9)
@@ -55,3 +56,8 @@ export function cancelDeletion(): Promise<boolean> {
     await loadDeletionFacts()
   })
 }
+
+// The last person's pending holdings deletion never shows for the next one.
+forgetOnSignOut(() => {
+  Object.assign(deletionState, { facts: null, isJustUndone: false, problem: '' })
+})
