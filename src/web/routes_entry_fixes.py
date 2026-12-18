@@ -19,7 +19,7 @@ from ava.fields import BoundedDay
 from bot.fix_notice import fix_notice
 from bot.replies import lines_in
 from web.routes_business import admin_headers
-from web.sessions import Person, admin_only
+from web.sessions import Change, Person, admin_only
 from web.state import WebState, forwarded, web_state
 
 router = APIRouter()
@@ -54,7 +54,7 @@ async def _tell_owner(state: WebState, admin: Person, fixed: dict[str, Any]) -> 
 
 @router.patch("/api/admin/entries/{entry_id}")
 async def fix_entry(
-    request: Request, person: Person, entry_id: uuid.UUID, body: EntryFix
+    request: Request, person: Change, entry_id: uuid.UUID, body: EntryFix
 ) -> JSONResponse:
     admin_only(person)
     state = web_state(request)

@@ -70,3 +70,13 @@ async def test_only_the_admin_may_fix(pair: tuple[Web, Web]) -> None:
     )
     assert refused.status_code == 403
     assert someone.told == []
+
+
+async def test_a_fix_without_the_sessions_csrf_token_is_refused(pair: tuple[Web, Web]) -> None:
+    console, someone = pair
+    request_id, entry_id = await _saved(someone)
+    refused = await console.browser.patch(
+        f"/api/admin/entries/{entry_id}", json={"request_id": request_id, "category": "Hiburan"}
+    )
+    assert refused.status_code == 403
+    assert console.told == []
