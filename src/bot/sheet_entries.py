@@ -56,7 +56,7 @@ async def on_entries_on(
 
 
 async def on_entries_off(callback: CallbackQuery, context: BotContext, tapped: Tapped) -> None:
-    """Off at once. Already off (an old 📒 tapped again) writes no second stopped line."""
+    """Off at once. Already off (an old 📒 tapped again), Yosan changes nothing."""
     lines = sheet_lines_for(callback.from_user)
     sheet = Sheet(context.client)
     found = await sheet.state(tapped.user_id)
@@ -64,8 +64,7 @@ async def on_entries_off(callback: CallbackQuery, context: BotContext, tapped: T
     if connection is None:
         await callback.answer(lines.gone, show_alert=True)
         return
-    if found["entries_on"]:
-        await sheet.switch_entries(tapped.user_id, False, int(found["entries_notice_version"]))
+    await sheet.switch_entries(tapped.user_id, False, int(found["entries_notice_version"]))
     await callback.answer(lines.entries_off)
     is_paused = connection["status"] == "paused"
     buttons = connected_buttons(str(connection["link"]), lines, is_paused, False)

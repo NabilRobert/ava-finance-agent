@@ -106,6 +106,26 @@ async def test_switching_off_stops_only_the_catatan_tabs(databases: Databases) -
     assert await _entries_choices(databases) == [True, False]
 
 
+async def test_switching_off_again_writes_nothing_more_to_google(databases: Databases) -> None:
+    sheets = FakeSheets()
+    async with sheet_client(databases.app, sheets) as client:
+        user_id = await agreed_person(databases, client)
+        await connect(client, sheets, user_id)
+        await client.post(sheet_path(user_id, "/entries"), json=ENTRIES_ON, headers=CALLER)
+        await update_sheet(
+            databases.app, services_like(sheets), user_id, datetime.now(UTC), render_parts
+        )
+        await client.post(sheet_path(user_id, "/entries"), json=ENTRIES_OFF, headers=CALLER)
+        writes_after_off = len(sheets.writes())
+        again = [
+            await client.post(sheet_path(user_id, "/entries"), json=ENTRIES_OFF, headers=CALLER)
+            for _ in range(3)
+        ]
+    assert [answer.status_code for answer in again] == [200, 200, 200]
+    assert len(sheets.writes()) == writes_after_off
+    assert await _entries_choices(databases) == [True, False]
+
+
 async def test_disconnecting_the_sheet_switches_catatan_off_too(databases: Databases) -> None:
     sheets = FakeSheets()
     async with sheet_client(databases.app, sheets) as client:
