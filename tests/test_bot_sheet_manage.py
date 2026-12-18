@@ -13,6 +13,7 @@ from aiogram.methods import AnswerCallbackQuery
 from ava.content.sheet_tables import sheet_connections, sheet_updates
 from ava.sheet.render import render_parts
 from ava.sheet.update import Outcome, update_sheet
+from bot.people import BotContext
 from bot.sheet_lines import EN
 from bot.sheet_notices import send_lost_notices
 from tests.bot_conversation import Conversation
@@ -52,6 +53,16 @@ async def test_a_connected_sheet_shows_its_link_and_buttons(
     assert link_to(SHEET_ID) in shown and EN.not_written_yet in shown
     for prefix in ("shref", "shlang", "shrep:ask", "shoff:ask"):
         assert any(data.startswith(prefix) for data in buttons), prefix
+
+
+async def test_a_connected_sheet_says_it_is_read_only_and_links_the_web_page(
+    talk: Conversation, sheets: FakeSheets
+) -> None:
+    await connected(talk, sheets)
+    await talk.person.say("/sheet")
+    shown = talk.seen()[-1]
+    assert EN.read_only in shown
+    assert f"{EN.web_page}\n{BotContext.web_url}/sheet" in shown
 
 
 async def test_perbarui_sekarang_queues_the_sheet(talk: Conversation, sheets: FakeSheets) -> None:

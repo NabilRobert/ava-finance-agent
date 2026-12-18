@@ -27,6 +27,8 @@ SECONDS_PER_MINUTE = 60
 # Google failing this long is said on the card (design, "Google isn't answering"); shorter
 # blips pass unseen, as on the web (web/src/lib/sheet.ts: isGoogleDown).
 GOOGLE_DOWN_AFTER = timedelta(hours=24)
+# The web's own Google Sheet page (web/src/lib/pages.ts), which also has the Catatan switch.
+SHEET_PAGE_PATH = "/sheet"
 
 
 def _button(text: str, data: str) -> InlineKeyboardButton:
@@ -59,9 +61,17 @@ def is_google_down(failing_since: str | None, now: datetime) -> bool:
     return now - datetime.fromisoformat(failing_since) >= GOOGLE_DOWN_AFTER
 
 
-def connected_message(state: dict[str, Any], lines: SheetLines, language: str) -> Text:
+def sheet_page_url(web_url: str) -> str:
+    return f"{web_url.rstrip('/')}{SHEET_PAGE_PATH}"
+
+
+def connected_message(
+    state: dict[str, Any], lines: SheetLines, language: str, web_url: str
+) -> Text:
     """The sheet's link and when it was last written; a paused sheet or Google failing for a
-    day says so under it."""
+    day says so under it. Then that the sheet is read-only (Yosan never reads it back), and
+    the web's Google Sheet page. The page is a link in the text, not a button: Telegram
+    refuses a button to a local address, as a test run's web has."""
     sheet = state["connection"]
     written = sheet.get("written_at")
     if written:
@@ -73,6 +83,7 @@ def connected_message(state: dict[str, Any], lines: SheetLines, language: str) -
         parts += ["\n\n", lines.paused]
     elif is_google_down(sheet.get("failing_since"), datetime.now(UTC)):
         parts += ["\n\n", lines.google_down]
+    parts += ["\n\n", lines.read_only, "\n\n", lines.web_page, "\n", sheet_page_url(web_url)]
     return Text(*parts)
 
 

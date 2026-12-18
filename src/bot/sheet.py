@@ -5,7 +5,8 @@
 - the sheet not agreed: its notice and switch;
 - agreed, nothing connected: the walkthrough, one step at a time, then the link is waited
   for (bot/sheet_walk.py, bot/sheet_steps.py);
-- connected: the link, the last update and its buttons (bot/sheet_manage.py);
+- connected: the link, the last update, that the sheet is read-only, the web's Google
+  Sheet page, and its buttons (bot/sheet_manage.py);
 - lost: what happened, with 🔁 Coba lagi.
 
 Silent, like `/aset`, until assets open (BOT_ASSETS_OPEN).
@@ -56,7 +57,7 @@ async def on_sheet(message: Message, context: BotContext, state: FSMContext, use
     elif found["connection"] is None:
         await start_steps(message, state, message.from_user)
     else:
-        await _show_connection(message, found, lines)
+        await _show_connection(message, found, lines, context.web_url)
 
 
 async def _send_notice(reply_to: Message, sheet: Sheet, who: User | None) -> None:
@@ -66,13 +67,15 @@ async def _send_notice(reply_to: Message, sheet: Sheet, who: User | None) -> Non
     await reply_to.answer(reply_markup=buttons, **sendable(notice_message(str(notice["text"]))))
 
 
-async def _show_connection(message: Message, found: dict[str, Any], lines: SheetLines) -> None:
+async def _show_connection(
+    message: Message, found: dict[str, Any], lines: SheetLines, web_url: str
+) -> None:
     sheet = found["connection"]
     if sheet["status"] == "lost":
         text = lost_text(sheet.get("lost_reason"), lines)
         await message.answer(text, reply_markup=lost_buttons(lines))
         return
-    shown = connected_message(found, lines, language_of(message.from_user))
+    shown = connected_message(found, lines, language_of(message.from_user), web_url)
     buttons = connected_buttons(str(sheet["link"]), lines, sheet["status"] == "paused")
     await message.answer(reply_markup=buttons, **sendable(shown))
 
