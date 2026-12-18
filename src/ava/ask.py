@@ -23,6 +23,7 @@ from pydantic_ai import Agent
 from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.toolsets import AbstractToolset
+from pydantic_ai.usage import RunUsage
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.answer_cache import AskedIn, CacheKey, cache_key, find_answer
@@ -166,6 +167,9 @@ async def _generate(
             answer.append(prepared.fixed_answer)
             yield prepared.fixed_answer
             return
+        # PydanticAI adds to this one object as it calls the model, so what a failed run
+        # paid for is still known, even when it fails while opening (tool calls).
+        spent = RunUsage()
         try:
             deadline = Deadline(ANSWER_DEADLINE_SECONDS)
             async with AsyncExitStack() as stack:
@@ -176,6 +180,7 @@ async def _generate(
                     deps=prepared.deps,
                     model_settings=ModelSettings(timeout=GENERATE_TIMEOUT_SECONDS),
                     usage_limits=ANSWER_LIMITS,
+                    usage=spent,
                 )
                 run = await deadline.wait(stack.enter_async_context(streaming))
                 # The model writes [[entries]]; Yosan fills in the rows (answer_tables.py).
@@ -187,12 +192,14 @@ async def _generate(
                 if rest := filler.finish():
                     answer.append(rest)
                     yield rest
-            spent = run.usage
-            usage.append(ModelUsage(services.model_name, spent.input_tokens, spent.output_tokens))
         except StepFailedError:
             raise
         except Exception as error:
             raise StepFailedError(model_error_type(error)) from error
+        finally:
+            # Counted even when the answer fails: the calls made were paid for, and the
+            # spending cap (N1) must see them.
+            usage.append(ModelUsage(services.model_name, spent.input_tokens, spent.output_tokens))
 
 
 async def answer_stream(
