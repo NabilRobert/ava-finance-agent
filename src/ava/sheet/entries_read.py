@@ -8,8 +8,9 @@ scoped to the person: entries and attachments sit behind row-level security.
 
 import uuid
 from datetime import date
+from typing import Any
 
-from sqlalchemy import exists, select
+from sqlalchemy import Row, Select, exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.chat_tables import ChatChannel
@@ -43,16 +44,11 @@ def currencies_home_first(rows: list[EntryRow], home: str) -> list[str]:
     return ([home] if has_home else []) + others
 
 
-async def read_entries(
-    connection: AsyncConnection,
-    user_id: uuid.UUID,
-    home: str,
-    today: date,
-    tab_ids: tuple[int, int],
-) -> EntriesView:
-    since = window_start(today)
+def _entries_since(user_id: uuid.UUID, since: date) -> Select[*tuple[Any, ...]]:
+    """The person's own entries from `since`, newest first, each with whether it has a
+    receipt."""
     has_receipt = exists().where(attachments.c.entry_id == ledger_entries.c.entry_id)
-    found = await connection.execute(
+    return (
         select(
             ledger_entries.c.occurred_on,
             ledger_entries.c.occurred_time,
@@ -76,20 +72,32 @@ async def read_entries(
             ledger_entries.c.entry_id,
         )
     )
-    rows = [
-        EntryRow(
-            occurred_on=row.occurred_on,
-            occurred_time=row.occurred_time,
-            name=row.transaction_name,
-            category=row.category,
-            direction=EntryDirection(row.direction),
-            amount_minor=row.amount_minor,
-            currency=row.currency,
-            has_receipt=bool(row.has_receipt),
-            source=None if row.source is None else ChatChannel(row.source),
-        )
-        for row in found.all()
-    ]
+
+
+def _entry_row(row: Row[Any]) -> EntryRow:
+    return EntryRow(
+        occurred_on=row.occurred_on,
+        occurred_time=row.occurred_time,
+        name=row.transaction_name,
+        category=row.category,
+        direction=EntryDirection(row.direction),
+        amount_minor=row.amount_minor,
+        currency=row.currency,
+        has_receipt=bool(row.has_receipt),
+        source=None if row.source is None else ChatChannel(row.source),
+    )
+
+
+async def read_entries(
+    connection: AsyncConnection,
+    user_id: uuid.UUID,
+    home: str,
+    today: date,
+    tab_ids: tuple[int, int],
+) -> EntriesView:
+    since = window_start(today)
+    found = await connection.execute(_entries_since(user_id, since))
+    rows = [_entry_row(row) for row in found.all()]
     return EntriesView(
         entries_tab_id=tab_ids[0],
         monthly_tab_id=tab_ids[1],
