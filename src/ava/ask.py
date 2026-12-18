@@ -12,8 +12,9 @@ language Yosan doesn't answer in is refused at the gate step (D41, languages.py)
 
 The router reads each question first (D64, ask_router.py). A fixed reply (advice,
 secrets, someone else's money, off topic, about Yosan) is sent with no model: it skips
-the cache, the cap and the line (ask_routes.py). Everything else, follow-ups included,
-goes to the agent as before.
+the cache, the cap and the line. A holdings question gets its rows from code, then one
+model call with no tools writes the answer (ask_routes.py). Everything else, follow-ups
+included, goes to the agent as before.
 """
 
 import asyncio
@@ -25,6 +26,7 @@ from typing import Any
 
 from pydantic_ai import Agent
 from pydantic_ai.models import Model
+from pydantic_ai.result import StreamedRunResult
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.toolsets import AbstractToolset
 from pydantic_ai.usage import RunUsage
@@ -32,10 +34,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.answer_cache import AskedIn, CacheKey, cache_key, find_answer
 from ava.answer_tables import TableFiller
-from ava.ask_agent import ANSWER_LIMITS, build_ask_agent
+from ava.ask_agent import ANSWER_LIMITS, ROWS_LIMITS, build_ask_agent, build_rows_agent
 from ava.ask_record import conclude, finish_request, send_cached
-from ava.ask_router import route_question
-from ava.ask_routes import fixed_line
+from ava.ask_router import TO_AGENT, Routed, route_question
+from ava.ask_routes import fixed_line, holdings_rows, rows_prompt
 from ava.ask_tools import AskDeps, ask_toolset
 from ava.budget import ensure_budget
 from ava.categoriser import Categoriser
@@ -74,10 +76,12 @@ class AskServices:
     limits: PersonLimits = field(default_factory=PersonLimits)  # per person (D38, rule 12)
     # Built from the model and the toolset, once (src/ava/ask_agent.py).
     agent: Agent[AskDeps, str] = field(init=False, repr=False, compare=False)
+    rows_agent: Agent[AskDeps, str] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         # Frozen: the one way to set a field derived from the others.
         object.__setattr__(self, "agent", build_ask_agent(self.model, self.toolset))
+        object.__setattr__(self, "rows_agent", build_rows_agent(self.model))
 
 
 # Loads the thread's earlier turns (D37), called once the gates have let the person in.
@@ -105,6 +109,7 @@ class PreparedAsk:
     earlier: Sequence[RememberedTurn] = ()
     # A fixed route's line (D64), sent without the model.
     fixed_answer: str | None = None
+    routed: Routed = TO_AGENT
 
 
 async def prepare(
@@ -164,7 +169,7 @@ async def _look_up_or_line_up(
     if cached is None:
         await ensure_budget(connection, services.spend_cap_usd)
         ticket = services.shedder.admit()
-    return PreparedAsk(deps, today, idempotency_key, key, cached, ticket, earlier)
+    return PreparedAsk(deps, today, idempotency_key, key, cached, ticket, earlier, None, routed)
 
 
 async def _generate(
@@ -182,15 +187,8 @@ async def _generate(
         try:
             deadline = Deadline(ANSWER_DEADLINE_SECONDS)
             async with AsyncExitStack() as stack:
+                streaming = await _open_stream(prepared, services, text, deadline, spent)
                 # Tool calls happen while the stream opens, so the opening is bounded too.
-                streaming = services.agent.run_stream(
-                    text,
-                    message_history=as_message_history(prepared.earlier),
-                    deps=prepared.deps,
-                    model_settings=ModelSettings(timeout=GENERATE_TIMEOUT_SECONDS),
-                    usage_limits=ANSWER_LIMITS,
-                    usage=spent,
-                )
                 run = await deadline.wait(stack.enter_async_context(streaming))
                 # The model writes [[entries]]; Yosan fills in the rows (answer_tables.py).
                 filler = TableFiller(prepared.deps.pulled_rows)
@@ -209,6 +207,25 @@ async def _generate(
             # Counted even when the answer fails: the calls made were paid for, and the
             # spending cap (N1) must see them.
             usage.append(ModelUsage(services.model_name, spent.input_tokens, spent.output_tokens))
+
+
+async def _open_stream(
+    prepared: PreparedAsk, services: AskServices, text: str, deadline: Deadline, spent: RunUsage
+) -> AbstractAsyncContextManager[StreamedRunResult[AskDeps, str]]:
+    """The agent's run, or for a holdings route code can answer, the rows agent's single
+    call with the rows looked up first (D64)."""
+    rows = await deadline.wait(holdings_rows(prepared.deps, prepared.routed))
+    agent, limits, prompt = services.agent, ANSWER_LIMITS, text
+    if rows is not None:
+        agent, limits, prompt = services.rows_agent, ROWS_LIMITS, rows_prompt(text, rows)
+    return agent.run_stream(
+        prompt,
+        message_history=as_message_history(prepared.earlier),
+        deps=prepared.deps,
+        model_settings=ModelSettings(timeout=GENERATE_TIMEOUT_SECONDS),
+        usage_limits=limits,
+        usage=spent,
+    )
 
 
 async def answer_stream(

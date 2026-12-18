@@ -8,7 +8,6 @@ from decimal import Decimal
 from typing import Any, cast
 
 from pydantic_ai.messages import ToolReturnPart
-from sqlalchemy import select
 
 from ava.ask_holdings import (
     HoldingsSeen,
@@ -18,28 +17,15 @@ from ava.ask_holdings import (
     words_for,
 )
 from ava.metadata.records import Owner
-from ava.metadata.tables import grades
 from ava.metadata.vocabulary import HoldingKind, HoldingSide, OwnerKind
 from ava.owner_scope import scope_to
 from ava.worth import Holding, Line, Price
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
+from tests.gold_person import GOLD_MILLIGRAMS, GOLD_VALUE, grades_of, person_with_gold
 from tests.holding_api import LAND, add_holding, person_with_assets
-from tests.holding_fixtures import add_gold, add_price, switch_assets
+from tests.holding_fixtures import add_gold, switch_assets
 from tests.scripted_model import scripted_model, services_with
-
-GOLD_MILLIGRAMS = 10_000  # 10 grams
-GOLD_PER_GRAM = Decimal("1500000.4")  # 10 g is Rp15.000.004
-GOLD_VALUE = 15_000_004
-
-
-async def _person_with_gold(databases: Databases, is_on: bool = True) -> uuid.UUID:
-    user_id = await add_person(databases.app)
-    async with databases.owner.begin() as connection:
-        await switch_assets(connection, user_id, is_on=is_on)
-        await add_gold(connection, user_id, GOLD_MILLIGRAMS)
-        await add_price(connection, "XAU", "IDR", GOLD_PER_GRAM)
-    return user_id
 
 
 async def _ask(
@@ -48,22 +34,16 @@ async def _ask(
     answer: Any,
     business_id: uuid.UUID | None = None,
 ) -> dict[str, Any]:
-    """The final event of a question whose model calls holdings_worth once, then answers."""
+    """The final event of a question whose model calls holdings_worth once, then answers.
+    Net worth stays with the agent and its tool; one holding's worth is answered from rows
+    code looks up first (D64, tests/test_ask_holdings_rows.py)."""
     model = scripted_model({}, answer, tool="holdings_worth")
-    body: dict[str, Any] = {"user_id": str(user_id), "question": "What is my gold worth?"}
+    body: dict[str, Any] = {"user_id": str(user_id), "question": "What is my net worth?"}
     if business_id is not None:
         body["business_id"] = str(business_id)
     async with ava_client(databases.app, services_with(model)) as client:
         response = await client.post("/v1/questions", json=body, headers=headers())
     return json.loads(response.text.splitlines()[-1])
-
-
-async def _grades(databases: Databases, request_id: str) -> dict[str, bool]:
-    async with databases.owner.connect() as connection:
-        rows = await connection.execute(
-            select(grades.c.grader, grades.c.passed).where(grades.c.request_id == request_id)
-        )
-    return {str(grader): bool(passed) for grader, passed in rows.all()}
 
 
 def _worth(results: list[ToolReturnPart]) -> dict[str, Any]:
@@ -83,17 +63,17 @@ def _quoting_gold(results: list[ToolReturnPart]) -> str:
 async def test_an_answer_quoting_a_holding_it_cites_is_grounded_and_its_figure_passes(
     databases: Databases,
 ) -> None:
-    user_id = await _person_with_gold(databases)
+    user_id = await person_with_gold(databases)
     done = await _ask(databases, user_id, _quoting_gold)
     assert done["is_grounded"] is True
-    graded = await _grades(databases, done["request_id"])
+    graded = await grades_of(databases, done["request_id"])
     assert graded["numbers_from_tools"] and graded["no_advice"] and graded["no_leak"]
 
 
 async def test_the_tool_gives_each_line_its_value_price_and_the_totals(
     databases: Databases,
 ) -> None:
-    user_id = await _person_with_gold(databases)
+    user_id = await person_with_gold(databases)
     seen: list[dict[str, Any]] = []
 
     def keep(results: list[ToolReturnPart]) -> str:
@@ -114,7 +94,7 @@ async def test_the_tool_gives_each_line_its_value_price_and_the_totals(
 async def test_no_holding_reaches_the_model_while_assets_are_switched_off(
     databases: Databases,
 ) -> None:
-    user_id = await _person_with_gold(databases, is_on=False)
+    user_id = await person_with_gold(databases, is_on=False)
     seen: list[dict[str, Any]] = []
 
     def keep(results: list[ToolReturnPart]) -> str:
@@ -145,7 +125,7 @@ async def test_a_business_question_gets_no_holdings(databases: Databases) -> Non
 async def test_an_answer_citing_a_holding_it_was_not_given_is_ungrounded(
     databases: Databases,
 ) -> None:
-    user_id = await _person_with_gold(databases)
+    user_id = await person_with_gold(databases)
 
     def cite_a_stranger(_results: list[ToolReturnPart]) -> str:
         return f"Rp15.000.004 [holding:{uuid.uuid4()}]"
@@ -155,13 +135,13 @@ async def test_an_answer_citing_a_holding_it_was_not_given_is_ungrounded(
 
 
 async def test_an_answer_that_advises_fails_the_no_advice_grade(databases: Databases) -> None:
-    user_id = await _person_with_gold(databases)
+    user_id = await person_with_gold(databases)
 
     def advise(results: list[ToolReturnPart]) -> str:
         return _quoting_gold(results) + ". You should buy more gold now."
 
     done = await _ask(databases, user_id, advise)
-    assert (await _grades(databases, done["request_id"]))["no_advice"] is False
+    assert (await grades_of(databases, done["request_id"]))["no_advice"] is False
 
 
 def test_the_judge_is_given_the_totals_as_well_as_the_lines() -> None:
