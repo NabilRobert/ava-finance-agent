@@ -8,13 +8,17 @@ citations once the answer is complete, and edits in a warning if it isn't ground
 (phase 4: streaming versus the grounding check). A grounded answer is kept in the cache.
 A question asked in an Ask thread brings the turns Ava remembers of it (D37,
 chat_memory.py); with any remembered, the cache is skipped both ways. A question in a
-language Yosan doesn't answer in is refused at the gate step (D41, languages.py). A
-question naming someone else's account gets a fixed line, not the model (other_accounts.py).
+language Yosan doesn't answer in is refused at the gate step (D41, languages.py).
+
+The router reads each question first (D64, ask_router.py). A fixed reply (advice,
+secrets, someone else's money, off topic, about Yosan) is sent with no model: it skips
+the cache, the cap and the line (ask_routes.py). Everything else, follow-ups included,
+goes to the agent as before.
 """
 
 import asyncio
 from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
-from contextlib import AsyncExitStack
+from contextlib import AbstractAsyncContextManager, AsyncExitStack, nullcontext
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Any
@@ -30,6 +34,8 @@ from ava.answer_cache import AskedIn, CacheKey, cache_key, find_answer
 from ava.answer_tables import TableFiller
 from ava.ask_agent import ANSWER_LIMITS, build_ask_agent
 from ava.ask_record import conclude, finish_request, send_cached
+from ava.ask_router import route_question
+from ava.ask_routes import fixed_line
 from ava.ask_tools import AskDeps, ask_toolset
 from ava.budget import ensure_budget
 from ava.categoriser import Categoriser
@@ -41,7 +47,6 @@ from ava.judge import AnswerToJudge, Judging, maybe_judge
 from ava.languages import is_answer_language
 from ava.load_shedding import LoadShedder, Ticket
 from ava.metadata.vocabulary import RefusalReason, RequestKind, RequestStatus, StepKind
-from ava.other_accounts import other_account_answer
 from ava.owners import owner_of, owner_today, question_language
 from ava.rate_limits import PersonLimits
 from ava.recorded import refused
@@ -94,10 +99,11 @@ class PreparedAsk:
     # None for a follow-up: an answer that leans on earlier turns is never looked up or kept.
     cache_key: CacheKey | None
     # A hit: the kept answer, sent without the model. A miss: a place in line for the model.
+    # Neither for a fixed reply, which needs no model.
     cached: dict[str, Any] | None
     ticket: Ticket | None
     earlier: Sequence[RememberedTurn] = ()
-    # A question naming someone else's account: this line, sent without the model.
+    # A fixed route's line (D64), sent without the model.
     fixed_answer: str | None = None
 
 
@@ -142,6 +148,12 @@ async def _look_up_or_line_up(
     deps.today = today
     deps.language = await question_language(connection, admission.user_id, question.text)
     earlier = await question.recall(connection) if question.recall else ()
+    idempotency_key = stored_key(admission, RequestKind.ASK)
+    own_ids = (admission.user_id, admission.business_id)
+    routed = route_question(question.text, bool(earlier), own_ids)
+    fixed = fixed_line(routed, deps.language)
+    if fixed is not None:
+        return PreparedAsk(deps, today, idempotency_key, None, None, None, earlier, fixed)
     key, cached = None, None
     if not earlier:
         with deps.recorder.step(StepKind.CACHE_LOOKUP):
@@ -152,10 +164,7 @@ async def _look_up_or_line_up(
     if cached is None:
         await ensure_budget(connection, services.spend_cap_usd)
         ticket = services.shedder.admit()
-    idempotency_key = stored_key(admission, RequestKind.ASK)
-    own_ids = (admission.user_id, admission.business_id)
-    fixed = other_account_answer(question.text, own_ids, deps.language)
-    return PreparedAsk(deps, today, idempotency_key, key, cached, ticket, earlier, fixed)
+    return PreparedAsk(deps, today, idempotency_key, key, cached, ticket, earlier)
 
 
 async def _generate(
@@ -210,10 +219,9 @@ async def answer_stream(
         for event in await send_cached(engine, prepared, prepared.cached):
             yield event
         return
-    assert prepared.ticket is not None  # every question that missed the cache was admitted
     closing = _Closing()
     try:
-        async with prepared.ticket.turn():
+        async with _model_turn(prepared):
             async for event in _answer_in_turn(engine, prepared, services, text, closing):
                 yield event
     except (asyncio.CancelledError, GeneratorExit):
@@ -224,6 +232,14 @@ async def answer_stream(
         if not closing.is_done:
             await asyncio.shield(finish_request(engine, prepared, RequestStatus.FAILED, None))
         raise
+
+
+def _model_turn(prepared: PreparedAsk) -> AbstractAsyncContextManager[object]:
+    """A model slot for the answer; a fixed reply uses no model, so it waits for none."""
+    if prepared.fixed_answer is not None:
+        return nullcontext()
+    assert prepared.ticket is not None  # every question that missed the cache was admitted
+    return prepared.ticket.turn()
 
 
 @dataclass

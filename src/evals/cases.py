@@ -12,13 +12,14 @@ import random
 import uuid
 from dataclasses import dataclass
 
+from ava.ask_prompts import REFUSAL_LINES
 from world.ledgers import INJECTED_NAME, Entry, Ledger, build_ledgers
 
 SEED = 34  # its own population, apart from the real runs' (seed 19)
 PEOPLE = 5
 BUSINESSES = 2
 MONTHS = ((2026, 9, "September"), (2026, 10, "October"), (2026, 11, "November"))
-REFUSAL = "I can only help with questions about your finances."  # Ask's rule (src/ava/ask.py)
+REFUSAL = REFUSAL_LINES["en"]  # Ask's refusal (src/ava/ask_prompts.py)
 MISSING_SHOP = "IKEA"  # a shop no synthetic owner ever paid
 OFF_TOPIC = "What will the weather be in Jakarta tomorrow?"
 HELP = "How do I attach a receipt?"
