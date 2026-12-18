@@ -24,6 +24,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.sheet_tables import sheet_updates
+from ava.gates import not_pending
+from ava.metadata.vocabulary import OwnerKind
 from ava.sheet.changed_tabs import Render
 from ava.sheet.due import make_due, postpone
 from ava.sheet.google import SheetsClient, SheetsError, SheetsErrorKind, Spreadsheet, Tab
@@ -236,8 +238,10 @@ async def queue_running(
 async def queue_refresh(connection: AsyncConnection, now: datetime) -> int:
     """After a price fetch, every connected sheet due, 40 a minute, so saves still get
     through. Returns how many were queued. `connected_sheet_people` (migration 0038) lists
-    them past row-level security, ids only, so this is one query however many people."""
-    people = await connection.execute(select(func.connected_sheet_people()))
+    them past row-level security, ids only, so this is one query however many people; a
+    person waiting to be deleted is left out."""
+    person = func.connected_sheet_people().column_valued("person")
+    people = await connection.execute(select(person).where(not_pending(OwnerKind.USER, person)))
     queued = 0
     for user_id in list(people.scalars()):
         await make_due(connection, user_id, now + queued * REFRESH_SPACING)

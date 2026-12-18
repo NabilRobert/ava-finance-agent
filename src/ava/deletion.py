@@ -96,10 +96,13 @@ async def pending_deadline(connection: AsyncConnection, owner: Owner) -> datetim
 
 
 async def cancel_deletion(connection: AsyncConnection, owner: Owner) -> bool:
-    """Undoes a deletion during its grace period; False if there was none."""
+    """Undoes a deletion during its grace period; False if there was none. A person's sheet
+    is made due: the grace period skipped its writes (src/ava/sheet/update.py)."""
     result = await connection.execute(
         delete(pending_deletions).where(_is_owner(pending_deletions, owner))
     )
+    if result.rowcount > 0 and owner.kind == OwnerKind.USER:
+        await connection.execute(select(func.mark_sheet_due(owner.owner_id)))
     return result.rowcount > 0
 
 

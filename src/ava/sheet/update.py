@@ -20,6 +20,7 @@ from ava.content.sheet_tables import (
     sheet_connections,
     sheet_updates,
 )
+from ava.gates import is_pending_deletion
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import Feature, OwnerKind
 from ava.owner_scope import scope_to
@@ -81,6 +82,8 @@ async def _read_target(
     row = found.mappings().first()
     if row is None or row["status"] != SheetStatus.CONNECTED:
         return None
+    if await is_pending_deletion(connection, user_id):
+        return None  # nothing of theirs goes to Google in the grace period; undoing re-queues
     if not await is_switched_on(connection, user_id, Feature.ASSETS):
         return None  # the sheet needs assets on (D57), and holdings aren't read while off
     setup = SheetSetup.of(row)
