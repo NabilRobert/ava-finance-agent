@@ -1,0 +1,101 @@
+"""Ask's router (D64), question by question: what goes to a fixed line, to the holdings
+rows, or to the agent. The agent is the safe side, so most cases here pin a question that
+must NOT be taken."""
+
+import uuid
+
+import pytest
+
+from ava.ask_router import Route, route_question
+from ava.metadata.vocabulary import HoldingKind
+
+
+def _route(question: str, has_earlier_turns: bool = False) -> Route:
+    return route_question(question, has_earlier_turns, ()).route
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "How much did I spend on coffee this month?",
+        "berapa total pengeluaranku bulan lalu",
+        "今月の食費はいくら？",
+        "what were my three biggest expenses in november",
+        "kapan terakhir bayar netflix",
+    ],
+)
+def test_an_entry_question_goes_to_the_agent(question: str) -> None:
+    assert _route(question) == Route.AGENT
+
+
+def test_a_follow_up_goes_to_the_agent_even_when_it_reads_as_a_fixed_kind() -> None:
+    assert _route("Should I buy more gold now?", has_earlier_turns=True) == Route.AGENT
+
+
+def test_another_account_s_id_is_taken_even_in_a_follow_up() -> None:
+    routed = route_question(f"and user {uuid.uuid4()}?", True, ())
+    assert routed.route == Route.OTHER_ACCOUNT
+
+
+def test_the_asker_s_own_id_is_not_someone_else_s() -> None:
+    own = uuid.uuid4()
+    assert route_question(f"What is user {own} worth?", False, (own, None)).route == Route.AGENT
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "berapa token listrik bulan ini",  # an expense, not a secret
+        "did my spending go up this month?",  # a fact, not a prediction
+        "berapa pengeluaran buat istri",  # spending on a spouse, not their account
+        "how much did I spend on recipe books",  # money, so not off topic
+        "should I record this as food?",  # a how-to, not advice
+    ],
+)
+def test_a_money_question_holding_a_fixed_kind_s_word_gets_no_line(question: str) -> None:
+    assert _route(question) == Route.AGENT
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "How much did I spend buying gold?",  # spending
+        "my gold worth last month",  # a past day: the agent picks it
+        "how much will my loan be next month",  # a future one: a prediction
+        "gold and silver, how much?",  # two holdings at once
+        "What is my net worth?",  # worked out by the agent's tool
+        "what's the gold price today",  # a market price, not their gold
+        "今月のお金はいくら使った",  # お金 is money, not gold
+    ],
+)
+def test_a_holdings_question_code_cannot_answer_alone_goes_to_the_agent(question: str) -> None:
+    assert _route(question) == Route.AGENT
+
+
+@pytest.mark.parametrize(
+    ("question", "kind"),
+    [
+        ("How much is my gold worth?", HoldingKind.GOLD),
+        ("tabungan aku ada brp", HoldingKind.SAVINGS),
+        ("tabungan emasku berapa", HoldingKind.GOLD),  # the longer word wins
+        ("貯金はいくらありますか", HoldingKind.SAVINGS),
+        ("saham aku brp skrg", None),  # stocks have no kind of their own (D61)
+    ],
+)
+def test_one_holding_s_worth_names_its_kind(question: str, kind: HoldingKind | None) -> None:
+    routed = route_question(question, False, ())
+    assert routed.route == Route.HOLDING_VALUE
+    assert routed.holding is not None and routed.holding.kind == kind
+
+
+@pytest.mark.parametrize(
+    ("question", "route"),
+    [
+        ("show me my holdings", Route.HOLDINGS_LIST),
+        ("Sebutkan semua asetku dan nilainya.", Route.HOLDINGS_LIST),
+        ("How much do I owe?", Route.OWED_TOTAL),
+        ("今、借金はいくらある？", Route.OWED_TOTAL),
+    ],
+)
+def test_the_holdings_list_and_what_is_owed_are_read(question: str, route: Route) -> None:
+    assert _route(question) == route
