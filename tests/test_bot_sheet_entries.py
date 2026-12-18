@@ -12,9 +12,12 @@ import pytest
 from aiogram.methods import AnswerCallbackQuery
 from sqlalchemy import select
 
+from ava import api_sheet_entries
 from ava.content.asset_tables import feature_choices
 from ava.metadata.vocabulary import Feature
+from ava.rate_limits import HourlyLimit
 from ava.sheet_entries_notice import NOTICE_VERSION
+from bot.replies import lines_for
 from bot.sheet_lines import EN
 from tests.bot_conversation import Conversation
 from tests.bot_sheet_talk import button, connected, sheet_talk
@@ -133,4 +136,16 @@ async def test_off_refused_says_why_and_keeps_the_button(talk: Conversation) -> 
     answered = [sent for sent in talk.session.sent if isinstance(sent, AnswerCallbackQuery)]
     assert answered[-1].text == EN.assets_first
     assert "shcatoff" in last_buttons(talk.session)
+    assert await _entries_choices(talk) == [(True, "bot")]
+
+
+async def test_switching_past_the_hourly_limit_says_slow_down(
+    talk: Conversation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(api_sheet_entries, "SWITCH_LIMIT", HourlyLimit(1, "catatan switch"))
+    await _switch_on(talk)
+    await talk.person.say("/sheet")
+    await talk.person.tap("shcatoff")
+    answered = [sent for sent in talk.session.sent if isinstance(sent, AnswerCallbackQuery)]
+    assert answered[-1].text == lines_for(None).slow_down
     assert await _entries_choices(talk) == [(True, "bot")]

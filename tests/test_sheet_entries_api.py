@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy import select
 
+from ava.api_sheet_entries import SWITCHES_PER_HOUR
 from ava.content.asset_tables import feature_choices
 from ava.content.sheet_tables import sheet_connections, sheet_updates
 from ava.metadata.vocabulary import Feature
@@ -124,6 +125,27 @@ async def test_switching_off_again_writes_nothing_more_to_google(databases: Data
     assert [answer.status_code for answer in again] == [200, 200, 200]
     assert len(sheets.writes()) == writes_after_off
     assert await _entries_choices(databases) == [True, False]
+
+
+async def test_switching_on_and_off_over_and_over_stops_at_the_hourly_limit(
+    databases: Databases,
+) -> None:
+    sheets = FakeSheets()
+    async with sheet_client(databases.app, sheets) as client:
+        user_id = await agreed_person(databases, client)
+        await connect(client, sheets, user_id)
+        await update_sheet(
+            databases.app, services_like(sheets), user_id, datetime.now(UTC), render_parts
+        )
+        path = sheet_path(user_id, "/entries")
+        for _ in range(SWITCHES_PER_HOUR // 2):
+            await client.post(path, json=ENTRIES_ON, headers=CALLER)
+            await client.post(path, json=ENTRIES_OFF, headers=CALLER)
+        writes_at_the_limit = len(sheets.writes())
+        over = await client.post(path, json=ENTRIES_ON, headers=CALLER)
+    assert (over.status_code, over.json()["reason"]) == (429, "rate_limited")
+    assert len(sheets.writes()) == writes_at_the_limit
+    assert len(await _entries_choices(databases)) == SWITCHES_PER_HOUR
 
 
 async def test_disconnecting_the_sheet_switches_catatan_off_too(databases: Databases) -> None:

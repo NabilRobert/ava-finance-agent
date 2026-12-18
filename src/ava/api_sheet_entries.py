@@ -12,7 +12,9 @@ switching on again rewrites the same two tabs: a second copy would share their n
 Google refuses, failing the whole write. Each switch forgets their last write's hash, so the
 next update rewrites them even when no entry changed (the stopped line goes again). A switch
 to where it already is changes nothing: the stopped line is a Google write straight from the
-request, and repeated taps on off would spend the quota every sheet shares.
+request, and repeated taps on off would spend the quota every sheet shares. For the same
+reason a person switches at most `SWITCHES_PER_HOUR` times an hour (429 `rate_limited`
+after): plenty to undo a mistake, a wall for a script flipping it on and off.
 Reading the switch is GET /v1/people/{user_id}/sheet (`entries_on`, in api_sheet.py).
 """
 
@@ -28,12 +30,14 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement import Language
-from ava.api_shared import CallerKey, refusal_of, state_of
+from ava.api_shared import CallerKey, refusal_of, refused_read, state_of
 from ava.api_sheet import STALE_NOTICE, admission_for, not_ready, sheet_services_of
 from ava.content.sheet_tables import sheet_connections
 from ava.feature_choice import Choice, save_choice
 from ava.fields import NoticeVersion
-from ava.metadata.vocabulary import AgreementChannel, Feature
+from ava.gates import RefusedError
+from ava.metadata.vocabulary import AgreementChannel, Feature, RefusalReason
+from ava.rate_limits import HourlyLimit
 from ava.sheet.due import make_due
 from ava.sheet.stopped import StoppedSheet, stopped_sheet, write_stopped_line
 from ava.sheet.templates import ENTRIES_INDEX
@@ -42,6 +46,8 @@ from ava.worth_store import is_switched_on
 
 router = APIRouter()
 CONFLICT = 409
+SWITCHES_PER_HOUR = 10
+SWITCH_LIMIT = HourlyLimit(SWITCHES_PER_HOUR, "catatan switch")
 NOT_CONNECTED = "no sheet is connected: connect one first, then switch Catatan on"
 
 
@@ -103,6 +109,8 @@ async def choose_entries(
             return JSONResponse({"detail": NOT_CONNECTED}, status_code=CONFLICT)
         if await is_switched_on(connection, user_id, Feature.GOOGLE_SHEET_ENTRIES) == body.is_on:
             return {"is_on": body.is_on, "notice_version": NOTICE_VERSION}  # nothing to change
+        if not SWITCH_LIMIT.admit(user_id):
+            return refused_read(RefusedError(RefusalReason.RATE_LIMITED))
         await _forget_entries_write(connection, user_id)
         if body.is_on:
             await make_due(connection, user_id, now)
