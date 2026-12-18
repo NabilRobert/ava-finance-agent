@@ -1362,6 +1362,11 @@ flowchart LR
     `ava deletions-reapply` switches off again anyone whose restored newest choice is an
     "on" from before then (`switch_off_again`): the connection, queue row and codes go, and
     the sheet and Catatan choices are recorded off at the original time.
+13. **Off with assets, and in the export.** Switching assets off, or asking for the
+    holdings' deletion (D57), switches the sheet off too, the same way as Putuskan
+    (`src/ava/sheet/switch_off.py: switch_sheet_off_with_assets`). A person's export
+    gains `google-sheet.csv` while a sheet is connected: its status, link and since when
+    (`src/ava/sheet/export.py`).
 
 ## Glossary
 

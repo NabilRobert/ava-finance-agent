@@ -27,6 +27,8 @@ from ava.fields import NoticeVersion
 from ava.gates import Admission
 from ava.holding_deletion import cancel_deletion
 from ava.metadata.vocabulary import AgreementChannel, Feature
+from ava.sheet.stopped import StoppedSheet, write_stopped_line
+from ava.sheet.switch_off import switch_sheet_off_with_assets
 from ava.worth_store import newest_choice
 
 router = APIRouter()
@@ -80,6 +82,7 @@ async def record_choice(
             detail=f"the assets notice is now version {NOTICE_VERSION}: show it again",
         )
     state = state_of(request)
+    stopped: StoppedSheet | None = None
     async with state.engine.begin() as connection:
         refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
         if refusal is not None:
@@ -88,6 +91,10 @@ async def record_choice(
             # Back on during the grace: the pending deletion would take every holding,
             # the ones added from now on too, so switching on undoes it.
             await cancel_deletion(connection, user_id)
+        else:  # the sheet needs assets on, so it goes off with them (design, section 4)
+            stopped = await switch_sheet_off_with_assets(
+                connection, state.sheet, user_id, body.channel
+            )
         await connection.execute(
             feature_choices.insert().values(
                 choice_id=uuid.uuid4(),
@@ -99,4 +106,6 @@ async def record_choice(
                 chosen_at=datetime.now(UTC),
             )
         )
+    if state.sheet is not None and stopped is not None:
+        await write_stopped_line(state.sheet.sheets, stopped, datetime.now(UTC))
     return {"is_on": body.is_on, "notice_version": NOTICE_VERSION}

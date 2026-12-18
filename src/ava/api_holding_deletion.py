@@ -35,6 +35,8 @@ from ava.holding_deletion import (
 )
 from ava.metadata.vocabulary import AgreementChannel, Feature
 from ava.owners import person_zone
+from ava.sheet.stopped import write_stopped_line
+from ava.sheet.switch_off import switch_sheet_off_with_assets
 
 router = APIRouter()
 
@@ -84,10 +86,13 @@ async def ask_deletion(
     """After the typed word (step 3): assets go off at once, the holdings in 3 days."""
     state = state_of(request)
     now = datetime.now(UTC)
+    channel = (body or DeletionBody()).channel
     async with state.engine.begin() as connection:
         refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
         if refusal is not None:
             return refusal
+        # The sheet needs assets on, so it goes off with them (design, section 4).
+        stopped = await switch_sheet_off_with_assets(connection, state.sheet, user_id, channel)
         await connection.execute(
             feature_choices.insert().values(
                 choice_id=uuid.uuid4(),
@@ -95,12 +100,14 @@ async def ask_deletion(
                 feature=Feature.ASSETS,
                 is_on=False,
                 notice_version=NOTICE_VERSION,
-                channel=(body or DeletionBody()).channel,
+                channel=channel,
                 chosen_at=now,
             )
         )
         deadline = await request_deletion(connection, user_id, now)
         delete_on = await _day_of(connection, user_id, deadline)
+    if state.sheet is not None and stopped is not None:
+        await write_stopped_line(state.sheet.sheets, stopped, now)
     return {"delete_after": _when(deadline), "delete_on": delete_on}
 
 
