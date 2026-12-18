@@ -1306,8 +1306,10 @@ flowchart LR
    buttons (`src/bot/sheet_manage.py`). The connected sheet's message
    (`src/bot/sheet_cards.py: connected_message`) also says the sheet is read-only (Yosan
    never reads it back, so an edit there is written over) and links the web's `/sheet`
-   page, which has the Catatan switch; the web says the same under Buka sheet
-   (`SheetConnected.vue`) and in the Aset page's sheet row (`SheetLink.vue`). The walkthrough (`src/bot/sheet_walk.py`) is an
+   page; the web says the same under Buka sheet (`SheetConnected.vue`) and in the Aset
+   page's sheet row (`SheetLink.vue`). Its 📒 button is the Catatan tabs' switch
+   (`src/bot/sheet_entries.py`): on shows the tabs' own notice and agrees to that version,
+   off is at once, both through `POST .../sheet/entries` like the web's switch. The walkthrough (`src/bot/sheet_walk.py`) is an
    intro, then one message per step with ✅ Sudah; step 2 shows Yosan's address and step
    3 makes the code (`src/bot/sheet_steps.py: show_step`), so its 30 minutes start when
    it's needed. A pasted link goes to `check_link`; a refusal resends the step that fixes

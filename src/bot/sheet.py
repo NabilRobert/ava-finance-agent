@@ -6,7 +6,7 @@
 - agreed, nothing connected: the walkthrough, one step at a time, then the link is waited
   for (bot/sheet_walk.py, bot/sheet_steps.py);
 - connected: the link, the last update, that the sheet is read-only, the web's Google
-  Sheet page, and its buttons (bot/sheet_manage.py);
+  Sheet page, and its buttons (bot/sheet_manage.py; 📒 Catatan in bot/sheet_entries.py);
 - lost: what happened, with 🔁 Coba lagi.
 
 Silent, like `/aset`, until assets open (BOT_ASSETS_OPEN).
@@ -33,6 +33,7 @@ from bot.sheet_cards import (
     lost_text,
     switch_buttons,
 )
+from bot.sheet_entries import sheet_entries_router
 from bot.sheet_lines import SheetLines, sheet_lines_for
 from bot.sheet_manage import sheet_manage_router
 from bot.sheet_steps import LINK, check_link, is_waiting_for_link, show_step, start_steps
@@ -76,7 +77,8 @@ async def _show_connection(
         await message.answer(text, reply_markup=lost_buttons(lines))
         return
     shown = connected_message(found, lines, language_of(message.from_user), web_url)
-    buttons = connected_buttons(str(sheet["link"]), lines, sheet["status"] == "paused")
+    is_paused = sheet["status"] == "paused"
+    buttons = connected_buttons(str(sheet["link"]), lines, is_paused, bool(found["entries_on"]))
     await message.answer(reply_markup=buttons, **sendable(shown))
 
 
@@ -147,4 +149,5 @@ def sheet_router() -> Router:
     approved.message(idle, F.text, ~F.text.startswith("/"), is_waiting_for_link)(on_link)
     router.include_router(approved)
     router.include_router(sheet_manage_router())
+    router.include_router(sheet_entries_router())
     return router

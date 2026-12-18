@@ -39,6 +39,12 @@ class SheetLines:
     language_button: str
     pick_language: str
     language_set: str  # {language}
+    entries_on_button: str
+    entries_off_button: str
+    entries_yes: str
+    entries_not_now_reply: str
+    entries_on: str
+    entries_off: str
     replace_button: str
     replace_question: str
     replace_yes: str
@@ -79,6 +85,12 @@ EN = SheetLines(
     language_button="🌐 Sheet language",
     pick_language="Which language should the sheet use?",
     language_set="The sheet is now in {language}. It changes at the next update.",
+    entries_on_button="📒 Switch the Entries tab on",
+    entries_off_button="📒 Switch the Entries tab off",
+    entries_yes="Switch on",
+    entries_not_now_reply="Alright. The Entries tab stays off.",
+    entries_on="The Entries tab is on. It shows up in the sheet within a few minutes.",
+    entries_off="The Entries tab is off. What's written stays in the sheet.",
     replace_button="Replace sheet",
     replace_question=(
         "Replace the sheet? The current one keeps updating until a new empty sheet passes "
@@ -136,6 +148,12 @@ ID = SheetLines(
     language_button="🌐 Bahasa sheet",
     pick_language="Sheet pakai bahasa apa?",
     language_set="Sheet sekarang dalam {language}. Berubah di pembaruan berikutnya.",
+    entries_on_button="📒 Nyalakan tab Catatan",
+    entries_off_button="📒 Matikan tab Catatan",
+    entries_yes="Nyalakan",
+    entries_not_now_reply="Baik. Tab Catatan tetap mati.",
+    entries_on="Tab Catatan dinyalakan. Muncul di sheet dalam beberapa menit.",
+    entries_off="Tab Catatan dimatikan. Isinya tetap di sheet.",
     replace_button="Ganti sheet",
     replace_question=(
         "Ganti sheet? Sheet yang sekarang tetap diperbarui sampai sheet baru yang kosong "
@@ -194,6 +212,12 @@ JA = SheetLines(
     language_button="🌐 シートの言語",
     pick_language="シートの言語を選んでください。",
     language_set="シートの言語を{language}にしました。次の更新で変わります。",
+    entries_on_button="📒 記録タブをオンにする",
+    entries_off_button="📒 記録タブをオフにする",
+    entries_yes="オンにする",
+    entries_not_now_reply="わかりました。記録タブはオフのままです。",
+    entries_on="記録タブをオンにしました。数分でシートに表示されます。",
+    entries_off="記録タブをオフにしました。書き込まれた内容はシートに残ります。",
     replace_button="シートを替える",
     replace_question=(
         "シートを替えますか? 新しい空のシートがすべての確認に通るまで、"

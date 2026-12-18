@@ -1,6 +1,7 @@
 """The Google Sheet's messages and buttons on Telegram (A6a): the switch, the connected sheet
-with its buttons, and a lost one. The words are bot/sheet_lines.py's; this only lays them
-out. Connecting is the walkthrough's (bot/sheet_walk.py).
+with its buttons (the Catatan tabs' switch among them, sheet 2.1), and a lost one. The words
+are bot/sheet_lines.py's; this only lays them out. Connecting is the walkthrough's
+(bot/sheet_walk.py).
 """
 
 from datetime import UTC, datetime, timedelta
@@ -14,6 +15,8 @@ from bot import replies
 from bot.layout import day_label
 from bot.sheet_button_data import (
     DisconnectSheet,
+    EntriesOff,
+    EntriesOn,
     RefreshSheet,
     ReplaceSheet,
     RetrySheet,
@@ -87,12 +90,22 @@ def connected_message(
     return Text(*parts)
 
 
-def connected_buttons(link: str, lines: SheetLines, is_paused: bool) -> InlineKeyboardMarkup:
+def entries_button(is_on: bool, lines: SheetLines) -> InlineKeyboardButton:
+    """📒 the Catatan tabs' switch (sheet 2.1): it names what a tap does."""
+    if is_on:
+        return _button(lines.entries_off_button, EntriesOff().pack())
+    return _button(lines.entries_on_button, EntriesOn(step=Step.ASK).pack())
+
+
+def connected_buttons(
+    link: str, lines: SheetLines, is_paused: bool, entries_on: bool
+) -> InlineKeyboardMarkup:
     """A paused sheet has no 🔄: Yosan won't write it until its own request is fixed."""
     rows = [[InlineKeyboardButton(text=lines.open_button, url=link)]]
     if not is_paused:
         rows.append([_button(lines.refresh_button, RefreshSheet().pack())])
     rows += [
+        [entries_button(entries_on, lines)],
         [_button(lines.language_button, SheetLanguage().pack())],
         [
             _button(lines.replace_button, ReplaceSheet(step=Step.ASK).pack()),
@@ -100,6 +113,14 @@ def connected_buttons(link: str, lines: SheetLines, is_paused: bool) -> InlineKe
         ],
     ]
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def entries_notice_buttons(notice_version: int, lines: SheetLines) -> InlineKeyboardMarkup:
+    yes = EntriesOn(step=Step.YES, notice_version=notice_version).pack()
+    no = EntriesOn(step=Step.NO).pack()
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[_button(lines.entries_yes, yes), _button(lines.not_now, no)]]
+    )
 
 
 def lost_text(lost_reason: str | None, lines: SheetLines) -> str:
