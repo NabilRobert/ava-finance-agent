@@ -22,10 +22,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Final
 
-from sqlalchemy import delete, exists, select
+from sqlalchemy import Table, delete, exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.content.asset_tables import holding_deletions, holdings
+from ava.content.asset_tables import (
+    custom_holding_kinds,
+    holding_deletions,
+    holding_drafts,
+    holdings,
+)
 from ava.content.tables import businesses, pending_deletions, users
 from ava.deletion import delete_owner_now
 from ava.file_store import FileStore
@@ -167,7 +172,7 @@ async def plan_reapply(owner_engine: AsyncEngine, path: Path) -> ReapplyPlan:
         restored_holdings = [
             (user_id, deleted_at)
             for user_id, deleted_at in read_holding_deletions(path)
-            if await connection.scalar(select(exists().where(*_made_before(user_id, deleted_at))))
+            if await _any_made_before(connection, user_id, deleted_at)
         ]
     return ReapplyPlan(len(owners), restored, unexpected, restored_holdings)
 
@@ -180,10 +185,31 @@ async def reapply_deleted(owner_engine: AsyncEngine, plan: ReapplyPlan, files: F
         await delete_owner_now(owner_engine, owner, datetime.now(UTC), files)
     for user_id, deleted_at in plan.restored_holdings:  # amounts go with their holdings
         async with owner_engine.begin() as connection:
-            await connection.execute(delete(holdings).where(*_made_before(user_id, deleted_at)))
+            for table in HOLDINGS_TABLES:
+                await connection.execute(
+                    delete(table).where(*_made_before(table, user_id, deleted_at))
+                )
     return len(plan.restored) + len(plan.restored_holdings)
 
 
-def _made_before(user_id: uuid.UUID, deleted_at: datetime) -> list[Any]:
-    """A person's holdings made before their holdings were deleted: back from a restore."""
-    return [holdings.c.user_id == user_id, holdings.c.created_at <= deleted_at]
+# What a holdings deletion takes (D57, D61), in the order it deletes them: drafts, then the
+# holdings, then the person's own kinds, which the holdings link to. A restore can bring
+# back any of them.
+HOLDINGS_TABLES: Final[tuple[Table, ...]] = (holding_drafts, holdings, custom_holding_kinds)
+
+
+async def _any_made_before(
+    connection: AsyncConnection, user_id: uuid.UUID, deleted_at: datetime
+) -> bool:
+    for table in HOLDINGS_TABLES:
+        found = await connection.scalar(
+            select(exists().where(*_made_before(table, user_id, deleted_at)))
+        )
+        if found:
+            return True
+    return False
+
+
+def _made_before(table: Table, user_id: uuid.UUID, deleted_at: datetime) -> list[Any]:
+    """A person's rows made before their holdings were deleted: back from a restore."""
+    return [table.c.user_id == user_id, table.c.created_at <= deleted_at]
