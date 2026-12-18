@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.change_problems import ChangeProblemError
@@ -128,3 +128,50 @@ async def test_two_kinds_deleted_into_each_other_at_once_take_turns(
         await asyncio.sleep(HELD_SECONDS)
         await using_both.commit()
     assert sorted(map(str, await outcomes)) == ["done", "move_to_not_fitting"]
+
+
+# pg_locks, not pg_stat_activity: the latter hides other roles' waits from a non-superuser.
+WAITING_ON_A_LOCK = text("SELECT count(*) FROM pg_locks WHERE NOT granted")
+POLL_SECONDS = 0.05
+GIVE_UP_AFTER = 100  # polls: five seconds
+
+
+async def _wait_until_blocked_or_done(databases: Databases, task: asyncio.Task[Any]) -> None:
+    """Polls until the draft waits on a lock (behind the deletion) or has already finished
+    (it didn't wait): either way the deletion may commit now."""
+    for _ in range(GIVE_UP_AFTER):
+        if task.done():
+            return
+        async with databases.owner.connect() as connection:
+            if await connection.scalar(WAITING_ON_A_LOCK):
+                return
+        await asyncio.sleep(POLL_SECONDS)
+    raise AssertionError("the draft neither finished nor waited for the kind's deletion")
+
+
+async def test_a_draft_made_during_a_kind_deletion_never_names_the_kind(
+    databases: Databases,
+) -> None:
+    async with ava_client(databases.app) as client:
+        user_id = await person_with_assets(databases, client)
+        kind_id = await _kind_id(client, user_id, "saham")
+        body = {"user_id": str(user_id), "text": "saham bbca 10jt"}
+        async with databases.app.connect() as deleting:
+            await deleting.begin()
+            await _scoped(deleting, user_id)
+            await delete_kind(deleting, user_id, uuid.UUID(kind_id), "other")
+            drafting = asyncio.create_task(
+                client.post("/v1/holdings/drafts", json=body, headers=headers())
+            )
+            await _wait_until_blocked_or_done(databases, drafting)
+            await deleting.commit()
+        drafted = (await drafting).json()
+    # The kind is gone by the time the draft reads the kinds: it asks for one, or names none.
+    assert drafted["status"] == "ask_kind" or "custom_kind_id" not in (drafted.get("changes") or {})
+    async with databases.owner.connect() as connection:
+        named = await connection.scalar(
+            select(holding_drafts.c.draft_id).where(
+                holding_drafts.c.changes["custom_kind_id"].astext == kind_id
+            )
+        )
+    assert named is None
