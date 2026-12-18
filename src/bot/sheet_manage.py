@@ -106,8 +106,8 @@ async def on_disconnect(
 
 
 async def on_retry(callback: CallbackQuery, context: BotContext, tapped: Tapped) -> None:
-    """🔁 on a lost sheet: one write now. Still refused, the lost message stays with its
-    buttons; the answer says what's still wrong."""
+    """🔁 on a lost or paused sheet: one write now. Still refused, the lost message stays with
+    its buttons; the answer says what's still wrong."""
     lines = sheet_lines_for(callback.from_user)
     await callback.answer()
     answer = await Sheet(context.client).retry(tapped.user_id)
@@ -115,7 +115,7 @@ async def on_retry(callback: CallbackQuery, context: BotContext, tapped: Tapped)
     if status == "connected":
         await tapped.shown.edit_text(lines.back)
     elif status == "paused":
-        await tapped.shown.edit_text(lines.paused)
+        await tapped.shown.answer(lines.still_paused)
     elif answer.get("problem") == "google_busy":
         busy = walk_lines_for(callback.from_user).refused["google_busy"]
         await tapped.shown.answer(busy, reply_markup=lost_buttons(lines))

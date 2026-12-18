@@ -152,7 +152,8 @@ export default {
     refreshedRecently: 'It was updated less than a minute ago. Try again in a minute.',
     replace: 'Replace sheet',
     disconnect: 'Disconnect',
-    paused: "Yosan couldn't update your sheet. We've been told.",
+    paused: "Yosan couldn't update your sheet. We've been told; you can try again below.",
+    stillPaused: "Still not working. We've been told and are looking into it.",
     googleDown: "Google isn't answering; Yosan keeps trying.",
     lostNotFound:
       "Yosan can't open your sheet any more. It may have been deleted or unshared. Share it again as Editor and tap Try again, or connect a new one.",

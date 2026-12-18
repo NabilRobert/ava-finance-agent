@@ -58,6 +58,7 @@ class SheetLines:
     lost_not_found: str
     lost_forbidden: str
     paused: str
+    still_paused: str
     google_down: str
     back: str
     gone: str
@@ -120,7 +121,8 @@ EN = SheetLines(
         "Yosan can't write to your sheet any more: it's shared as Viewer. Change it back to "
         "Editor and tap 🔁 Try again, or connect a new one."
     ),
-    paused="Yosan couldn't update your sheet. We've been told.",
+    paused="Yosan couldn't update your sheet. We've been told; you can tap 🔁 Try again.",
+    still_paused="Still not working. We've been told and are looking into it.",
     google_down="Google isn't answering; Yosan keeps trying.",
     back="✅ Your sheet is back. Yosan updates it again.",
     gone="That sheet is no longer connected. Type /sheet to see where things are.",
@@ -184,7 +186,11 @@ ID = SheetLines(
         "Yosan tidak bisa menulis ke sheet kamu lagi: sheet dibagikan sebagai Viewer. Ubah "
         "lagi ke Editor lalu ketuk 🔁 Coba lagi, atau sambungkan sheet baru."
     ),
-    paused="Yosan tidak bisa memperbarui sheet kamu. Kami sudah diberi tahu.",
+    paused=(
+        "Yosan tidak bisa memperbarui sheet kamu. Kami sudah diberi tahu; "
+        "kamu bisa tekan 🔁 Coba lagi."
+    ),
+    still_paused="Masih belum bisa. Kami sudah diberi tahu dan sedang memeriksanya.",
     google_down="Google tidak menjawab; Yosan terus mencoba.",
     back="✅ Sheet kamu kembali. Yosan memperbaruinya lagi.",
     gone="Sheet itu sudah tidak tersambung. Ketik /sheet untuk melihat keadaannya.",
@@ -249,7 +255,11 @@ JA = SheetLines(
         "Yosanはあなたのシートに書き込めなくなりました。閲覧者として共有されています。"
         "編集者に戻して 🔁 もう一度 をタップするか、新しいシートをつないでください。"
     ),
-    paused="Yosanはあなたのシートを更新できませんでした。担当者に連絡済みです。",
+    paused=(
+        "Yosanはあなたのシートを更新できませんでした。担当者に連絡済みです。"
+        "🔁 もう一度 で試せます。"
+    ),
+    still_paused="まだうまくいきません。担当者に連絡済みで、確認しています。",
     google_down="Googleが応答していません。Yosanは試し続けています。",
     back="✅ シートが戻りました。Yosanがまた更新します。",
     gone="そのシートはもうつながっていません。/sheet で状況を確認できます。",

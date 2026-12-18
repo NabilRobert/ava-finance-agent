@@ -3,7 +3,7 @@ and the bot's one message for a lost sheet. Connecting is src/ava/api_sheet.py.
 
 POST  /v1/people/{user_id}/sheet/refresh     Perbarui sekarang: due now, once a minute at most
 PATCH /v1/people/{user_id}/sheet             Bahasa sheet, or the web's theme
-POST  /v1/people/{user_id}/sheet/retry       🔁 Coba lagi on a lost sheet: one write, now
+POST  /v1/people/{user_id}/sheet/retry       🔁 Coba lagi on a lost or paused sheet: one write
 GET   /v1/sheet/lost                         losses not told yet, for the bot
 POST  /v1/people/{user_id}/sheet/lost-told   the bot told this loss: never again
 
@@ -38,7 +38,7 @@ TOO_MANY_REQUESTS = 429
 NO_SHEET = "no sheet is connected: connect one first"
 LOST = "the sheet is lost: share it again with Yosan, then use Coba lagi"
 PAUSED = "the sheet is paused: Google refused Yosan's own request, and the admin is told"
-NOT_LOST = "the sheet isn't lost: there's nothing to try again"
+NOT_LOST = "the sheet isn't lost or paused: there's nothing to try again"
 REFRESHED_RECENTLY = "the sheet was refreshed less than a minute ago: wait a little"
 
 

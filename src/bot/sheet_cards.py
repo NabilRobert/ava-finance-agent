@@ -100,9 +100,12 @@ def entries_button(is_on: bool, lines: SheetLines) -> InlineKeyboardButton:
 def connected_buttons(
     link: str, lines: SheetLines, is_paused: bool, entries_on: bool
 ) -> InlineKeyboardMarkup:
-    """A paused sheet has no 🔄: Yosan won't write it until its own request is fixed."""
+    """A paused sheet has 🔁 in place of 🔄: the queue won't write it, but one try now may
+    go through once Yosan's own request is fixed."""
     rows = [[InlineKeyboardButton(text=lines.open_button, url=link)]]
-    if not is_paused:
+    if is_paused:
+        rows.append([_button(lines.retry_button, RetrySheet().pack())])
+    else:
         rows.append([_button(lines.refresh_button, RefreshSheet().pack())])
     rows += [
         [entries_button(entries_on, lines)],

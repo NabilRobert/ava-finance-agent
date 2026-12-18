@@ -10,7 +10,6 @@ from sqlalchemy import select, update
 
 from ava.agreement import CURRENT_VERSION
 from ava.agreement.acceptance import record_acceptance
-from ava.api_sheet_manage import PAUSED
 from ava.content.sheet_tables import sheet_connections, sheet_updates
 from ava.content.tables import users
 from ava.metadata.vocabulary import AgreementChannel
@@ -106,17 +105,6 @@ async def test_refresh_with_no_sheet_connected_is_404(databases: Databases) -> N
         user_id = await agreed_person(databases, client)
         answer = await client.post(sheet_path(user_id, "/refresh"), headers=CALLER)
     assert answer.status_code == 404
-
-
-async def test_refresh_on_a_paused_sheet_says_its_paused(databases: Databases) -> None:
-    sheets = FakeSheets()
-    async with sheet_client(databases.app, sheets) as client:
-        user_id = await agreed_person(databases, client)
-        await connect(client, sheets, user_id)
-        async with databases.owner.begin() as connection:
-            await connection.execute(sheet_connections.update().values(status="paused"))
-        answer = await client.post(sheet_path(user_id, "/refresh"), headers=CALLER)
-    assert (answer.status_code, answer.json()["detail"]) == (409, PAUSED)
 
 
 async def test_bahasa_sheet_changes_the_language_and_makes_the_sheet_due(

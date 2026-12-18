@@ -1328,7 +1328,8 @@ flowchart LR
    Aset page. The Aset page has a row leading there (`components/sheet/SheetLink.vue`).
 9. **Managing it.** `src/ava/api_sheet_manage.py`: Perbarui sekarang (`.../sheet/refresh`,
    once a minute, `make_due`), Bahasa sheet (`PATCH .../sheet`), and Coba lagi on a lost
-   sheet (`.../sheet/retry`, `src/ava/sheet/retry.py: try_again`, one write now).
+   or paused sheet (`.../sheet/retry`, `src/ava/sheet/retry.py: try_again`, one write now:
+   a paused sheet comes back once Yosan's own request is fixed, or stays paused).
    Disconnecting, or connecting a new sheet in its place, writes one line on the old
    sheet (`src/ava/sheet/stopped.py: write_stopped_line`) and changes nothing else.
 10. **A lost sheet, told once.** `src/bot/sheet_notices.py: run_lost_sheet_notices` runs

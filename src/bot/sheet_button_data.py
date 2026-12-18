@@ -34,7 +34,7 @@ class RecheckLink(CallbackData, prefix="shchk"):
 
 
 class RetrySheet(CallbackData, prefix="shrty"):
-    """🔁 on a lost sheet: shared again, so one write now."""
+    """🔁 on a lost or paused sheet: one write now."""
 
 
 class RefreshSheet(CallbackData, prefix="shref"):

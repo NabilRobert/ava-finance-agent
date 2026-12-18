@@ -158,7 +158,8 @@ export default {
     refreshedRecently: 'Baru diperbarui kurang dari semenit lalu. Coba lagi sebentar lagi.',
     replace: 'Ganti sheet',
     disconnect: 'Putuskan',
-    paused: 'Yosan tidak bisa memperbarui sheet kamu. Kami sudah diberi tahu.',
+    paused: 'Yosan tidak bisa memperbarui sheet kamu. Kami sudah diberi tahu; kamu bisa coba lagi di bawah.',
+    stillPaused: 'Masih belum bisa. Kami sudah diberi tahu dan sedang memeriksanya.',
     googleDown: 'Google tidak menjawab; Yosan terus mencoba.',
     lostNotFound:
       'Yosan tidak bisa membuka sheet kamu lagi. Mungkin sudah dihapus atau tidak dibagikan lagi. Bagikan lagi sebagai Editor lalu ketuk Coba lagi, atau sambungkan sheet baru.',
