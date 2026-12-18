@@ -115,6 +115,12 @@ class AmbiguousEntry:
     is_currency_implied: bool = False
     said_date: SaidDate | None = None
     said_time: SaidTime | None = None
+    # The amounts name different currencies ("rp 50.000 1200"): plain digits and a rupiah
+    # mark side by side. Rupiah can settle on rupiah; a yen home must ask (home_currency.py).
+    currencies_disagree: bool = False
+    # Each amount as written, without the rupiah habit of reading a bare "500" as Rp500.000:
+    # the choices for a yen home, where that thousandfold reading means nothing.
+    literal_candidates: tuple[int, ...] = ()
 
 
 def _candidates_of(amounts: list[FoundAmount]) -> tuple[int, ...]:
@@ -122,6 +128,20 @@ def _candidates_of(amounts: list[FoundAmount]) -> tuple[int, ...]:
     for amount in amounts:
         readings = (amount.value,) if isinstance(amount.value, int) else amount.value.candidates
         candidates.extend(readings)
+    return tuple(candidates)
+
+
+def _literal_candidates_of(amounts: list[FoundAmount]) -> tuple[int, ...]:
+    """Each amount as written: a bare small number is itself, not also its thousandfold."""
+    candidates: list[int] = []
+    for amount in amounts:
+        value = amount.value
+        if isinstance(value, int):
+            candidates.append(value)
+        elif value.reason is AmbiguityReason.BELOW_MIN_UNITLESS:
+            candidates.append(value.candidates[0])
+        else:
+            candidates.extend(value.candidates)
     return tuple(candidates)
 
 
@@ -231,7 +251,14 @@ def read_message(text: str) -> ParsedEntry | AmbiguousEntry | None:
     currency, is_currency_implied = _currency_of(money)
     shared = (direction, category, description, currency, is_currency_implied)
     if isinstance(verdict, Ambiguous):
-        return AmbiguousEntry(verdict, *shared, said_date, said_time)
+        return AmbiguousEntry(
+            verdict,
+            *shared,
+            said_date,
+            said_time,
+            currencies_disagree=len({amount.currency for amount in money}) > 1,
+            literal_candidates=_literal_candidates_of(money),
+        )
     return ParsedEntry(verdict, *shared, said_date, said_time)
 
 
