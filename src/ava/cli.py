@@ -94,6 +94,7 @@ def deletions_reapply(
     plan, deleted = asyncio.run(run_reapply(AvaSettings(), is_confirmed=yes))
     typer.echo(f"{plan.listed} owners on the list; {len(plan.restored)} came back")
     typer.echo(f"{len(plan.restored_holdings)} people's deleted holdings came back")
+    typer.echo(f"{len(plan.restored_sheets)} people's switched-off sheets came back on")
     for owner in plan.unexpected:
         tag = owner.owner_id.hex[:TAG_LENGTH]
         typer.echo(f"  check {owner.kind} {tag}: alive, with no deletion pending")

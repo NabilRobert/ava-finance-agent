@@ -1357,6 +1357,11 @@ flowchart LR
     (`written_hash`, `entries_written_hash`), so a price refresh doesn't rewrite Catatan.
     Switching off writes the stopped line on those two tabs only and keeps their ids, so
     switching on again rewrites the same tabs. Each entry's Sumber is its `source` (D63).
+12. **After a restore.** Switching the sheet off is listed as `sheet:<id>:<when>`
+    (`src/ava/deletion_list.py: export_deleted`, from `src/ava/sheet/restore.py: sheet_offs`).
+    `ava deletions-reapply` switches off again anyone whose restored newest choice is an
+    "on" from before then (`switch_off_again`): the connection, queue row and codes go, and
+    the sheet and Catatan choices are recorded off at the original time.
 
 ## Glossary
 
