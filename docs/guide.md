@@ -1338,8 +1338,10 @@ flowchart LR
     `POST /v1/people/{id}/sheet/entries` (`src/ava/api_sheet_entries.py`), a
     `google_sheet_entries` row in `feature_choices` (D49), off by default. The web's switch
     is `web/src/components/sheet/SheetEntriesSwitch.vue` on the sheet card. While on,
-    migration 0041's trigger `sheet_entries_changed` makes the sheet due on any entry
-    change, `drawing.py: read_view` adds the entries (`entries_read.py: read_entries`,
+    migration 0041's triggers make the sheet due on any entry change
+    (`sheet_entries_changed`) and on a receipt attached or deleted
+    (`sheet_receipt_changed`, since Catatan marks receipts), both through
+    `mark_entries_sheet_due`; `drawing.py: read_view` adds the entries (`entries_read.py: read_entries`,
     business entries never), and the update copies the two tabs from the theme's
     template (index 2 and 3) with a warning-only protection, once. Catatan is drawn by
     `render/entries.py`, Per bulan by `render/monthly.py`: SUMIFS formulas over Catatan,

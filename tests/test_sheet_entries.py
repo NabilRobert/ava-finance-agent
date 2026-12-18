@@ -6,12 +6,12 @@ window are written; and an entry keeps where it came from (D63)."""
 import uuid
 from datetime import UTC, date, datetime
 
-from sqlalchemy import RowMapping, select
+from sqlalchemy import RowMapping, delete, select
 
 from ava.content.asset_tables import feature_choices
 from ava.content.chat_tables import ChatChannel
 from ava.content.sheet_tables import sheet_connections, sheet_updates
-from ava.content.tables import ledger_entries
+from ava.content.tables import attachments, ledger_entries
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import Feature, OwnerKind
 from ava.owner_scope import scope_to
@@ -41,16 +41,40 @@ async def add_entry(
     name: str,
     on: date = date(2026, 12, 1),
     **more: object,
-) -> None:
+) -> uuid.UUID:
     """An entry saved the way the app saves one: Yosan's login, scoped to the person."""
+    entry_id = uuid.uuid4()
     async with databases.app.begin() as connection:
         await scope_to(connection, Owner(kind=OwnerKind.USER, owner_id=user_id), user_id)
         await connection.execute(
             ledger_entries.insert().values(
-                entry_id=uuid.uuid4(), user_id=user_id, transaction_name=name,
+                entry_id=entry_id, user_id=user_id, transaction_name=name,
                 amount_minor=25_000, currency="IDR", occurred_on=on, **more,
             )
         )  # fmt: skip
+    return entry_id
+
+
+async def _attach_receipt(
+    databases: Databases, user_id: uuid.UUID, entry_id: uuid.UUID
+) -> uuid.UUID:
+    receipt_id = uuid.uuid4()
+    async with databases.app.begin() as connection:
+        await scope_to(connection, Owner(kind=OwnerKind.USER, owner_id=user_id), user_id)
+        await connection.execute(
+            attachments.insert().values(
+                attachment_id=receipt_id, request_id=uuid.uuid4(), entry_id=entry_id,
+                owner_kind=OwnerKind.USER, owner_id=user_id, document_type="receipt",
+                media_type="image/webp", size_bytes=1, created_at=datetime.now(UTC),
+            )
+        )  # fmt: skip
+    return receipt_id
+
+
+async def _drop_queue(databases: Databases) -> None:
+    """The sheet's write ran: nothing is due any more."""
+    async with databases.owner.begin() as connection:
+        await connection.execute(delete(sheet_updates))
 
 
 async def _queued(databases: Databases, user_id: uuid.UUID) -> RowMapping | None:
@@ -84,6 +108,28 @@ async def test_with_catatan_off_an_entry_change_queues_nothing(databases: Databa
 async def test_with_catatan_on_an_entry_change_makes_the_sheet_due(databases: Databases) -> None:
     person = await _person_with_entries_on(databases, FakeSheets())
     await add_entry(databases, person.user_id, "Kopi")
+    assert await _queued(databases, person.user_id) is not None
+
+
+async def test_with_catatan_on_a_receipt_attached_later_makes_the_sheet_due(
+    databases: Databases,
+) -> None:
+    person = await _person_with_entries_on(databases, FakeSheets())
+    entry_id = await add_entry(databases, person.user_id, "Kopi")
+    await _drop_queue(databases)
+    await _attach_receipt(databases, person.user_id, entry_id)
+    assert await _queued(databases, person.user_id) is not None
+
+
+async def test_with_catatan_on_a_receipt_deleted_makes_the_sheet_due(databases: Databases) -> None:
+    person = await _person_with_entries_on(databases, FakeSheets())
+    entry_id = await add_entry(databases, person.user_id, "Kopi")
+    receipt_id = await _attach_receipt(databases, person.user_id, entry_id)
+    await _drop_queue(databases)
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            delete(attachments).where(attachments.c.attachment_id == receipt_id)
+        )
     assert await _queued(databases, person.user_id) is not None
 
 
