@@ -32,6 +32,8 @@ const STATE: SheetState = {
   assets_on: true,
   is_on: true,
   notice_version: 1,
+  entries_on: false,
+  entries_notice_version: 1,
   address: 'yosan-sheets@example.iam.gserviceaccount.com',
   time_zone: 'Asia/Jakarta',
   connection: CONNECTED,
@@ -123,6 +125,13 @@ describe('the sheet card', () => {
     expect(card.get('[data-test=sheet-updated]').text()).toMatch(/^Updated 14 Dec/)
   })
 
+  it('while connected says the sheet is read-only and changes belong in Yosan', async () => {
+    const card = await cardWith(STATE)
+    const note = card.get('[data-test=sheet-read-only]').text()
+    expect(note).toContain("Yosan doesn't read changes made there")
+    expect(note).toContain('Change your entries and assets in Yosan')
+  })
+
   it('before the first write says it is being filled in', async () => {
     const card = await cardWith({ ...STATE, connection: { ...CONNECTED, written_at: null } })
     expect(card.get('[data-test=sheet-updated]').text()).toBe('Being filled in: it shows your assets in a moment.')
@@ -150,6 +159,29 @@ describe('the sheet card', () => {
     expect(card.get('[data-test=sheet-status]').text()).toContain('Paused')
     expect(card.get('[data-test=sheet-paused]').attributes('role')).toBe('status')
     expect(card.find('[data-test=refresh-sheet]').exists()).toBe(false)
+  })
+
+  it('a paused sheet offers Coba lagi, and a write that goes through brings it back', async () => {
+    const card = await cardWith({ ...STATE, connection: { ...CONNECTED, status: 'paused' } })
+    expect(card.get('[data-test=sheet-paused]').text()).toContain('you can try again below')
+    const post = vi.spyOn(api, 'postJson').mockResolvedValue({ status: 'connected' })
+    answering(STATE)
+    await card.get('[data-test=retry-sheet]').trigger('click')
+    await flushPromises()
+    expect(post).toHaveBeenCalledWith('/api/sheet/retry')
+    expect(card.text()).toContain('Your sheet is back')
+    expect(card.find('[data-test=retry-sheet]').exists()).toBe(false)
+  })
+
+  it("Coba lagi on a still-paused sheet says it's still refused", async () => {
+    const paused = { ...STATE, connection: { ...CONNECTED, status: 'paused' as const } }
+    const card = await cardWith(paused)
+    vi.spyOn(api, 'postJson').mockResolvedValue({ status: 'paused' })
+    await card.get('[data-test=retry-sheet]').trigger('click')
+    await flushPromises()
+    expect(card.text()).toContain('Still not working.')
+    expect(card.find('[data-test=sheet-paused]').exists()).toBe(true)
+    expect(card.find('[data-test=retry-sheet]').exists()).toBe(true)
   })
 
   it('when lost because shared as Viewer says to make it Editor, and Coba lagi brings it back', async () => {

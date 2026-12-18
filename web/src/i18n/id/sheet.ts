@@ -23,6 +23,10 @@ export default {
     },
     offNote: 'Lihat aset kamu di Google Sheet milikmu sendiri, diperbarui otomatis.',
     read: 'Baca & nyalakan',
+    // The sheet is Yosan's copy: what's typed there never reaches Yosan and is written over.
+    readOnly:
+      'Sheet ini hanya untuk dilihat. Yosan tidak membaca perubahan di sheet dan akan menimpanya di pembaruan berikutnya. Ubah catatan dan aset di Yosan, nanti sheet ikut berubah.',
+    readOnlyShort: 'Hanya untuk dilihat. Ubah asetmu di sini, bukan di sheet.',
     optIn: {
       kicker: 'Pemberitahuan Google Sheet · v{version}',
       title: 'Nyalakan Google Sheet?',
@@ -32,6 +36,27 @@ export default {
       later: 'Nanti saja',
       switching: 'Menyalakan…',
       failed: 'Google Sheet belum bisa dinyalakan.',
+      failedNote: 'Tidak ada yang berubah. Coba lagi sebentar lagi.',
+      unavailable: 'Pemberitahuan belum bisa dimuat.',
+      unavailableNote: 'Yosan sedang tidak bisa dihubungi. Coba lagi sebentar lagi.',
+    },
+    // The Catatan and Per bulan tabs' own switch on a connected sheet (sheet 2.1).
+    entries: {
+      title: 'Tab Catatan',
+      note: 'Catatan pribadimu tahun ini dan tahun lalu, plus jumlah per bulan.',
+      switchLabel: 'Tab Catatan di sheet',
+      on: 'Tab Catatan dinyalakan. Muncul di sheet dalam beberapa menit.',
+      off: 'Tab Catatan dimatikan. Isinya tetap di sheet.',
+    },
+    entriesOptIn: {
+      kicker: 'Pemberitahuan Catatan · v{version}',
+      title: 'Nyalakan tab Catatan?',
+      version: 'Versi {version}',
+      language: 'Bahasa',
+      switchOn: 'Nyalakan',
+      later: 'Nanti saja',
+      switching: 'Menyalakan…',
+      failed: 'Tab Catatan belum bisa dinyalakan.',
       failedNote: 'Tidak ada yang berubah. Coba lagi sebentar lagi.',
       unavailable: 'Pemberitahuan belum bisa dimuat.',
       unavailableNote: 'Yosan sedang tidak bisa dihubungi. Coba lagi sebentar lagi.',
@@ -133,7 +158,8 @@ export default {
     refreshedRecently: 'Baru diperbarui kurang dari semenit lalu. Coba lagi sebentar lagi.',
     replace: 'Ganti sheet',
     disconnect: 'Putuskan',
-    paused: 'Yosan tidak bisa memperbarui sheet kamu. Kami sudah diberi tahu.',
+    paused: 'Yosan tidak bisa memperbarui sheet kamu. Kami sudah diberi tahu; kamu bisa coba lagi di bawah.',
+    stillPaused: 'Masih belum bisa. Kami sudah diberi tahu dan sedang memeriksanya.',
     googleDown: 'Google tidak menjawab; Yosan terus mencoba.',
     lostNotFound:
       'Yosan tidak bisa membuka sheet kamu lagi. Mungkin sudah dihapus atau tidak dibagikan lagi. Bagikan lagi sebagai Editor lalu ketuk Coba lagi, atau sambungkan sheet baru.',

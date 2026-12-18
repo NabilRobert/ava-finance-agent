@@ -30,7 +30,7 @@ Every decision, with its status; add a row with each new one.
 | [D19](#d19-ava-is-its-own-product-reached-on-telegram-and-the-web-settled-2026-12-04) | Ava is its own product, reached on Telegram and the web | settled 2026-12-04 |
 | [D20](#d20-entries-come-in-as-a-message-ava-drafts-and-the-person-confirms-settled-2026-12-04) | Entries come in as a message Ava drafts and the person confirms | settled 2026-12-04; addendum 2026-12-04, 2026-12-08 |
 | [D21](#d21-a-telegram-account-is-an-ava-user-on-the-bot-and-the-web-settled-2026-12-04) | A Telegram account is an Ava user, on the bot and the web | settled 2026-12-04 |
-| [D22](#d22-aiogram-3-for-the-bot-vue-3-with-a-thin-web-back-end-settled-2026-12-04) | aiogram 3 for the bot; Vue 3 with a thin web back end | settled 2026-12-04; addendum 2026-12-04, 2026-12-07 |
+| [D22](#d22-aiogram-3-for-the-bot-vue-3-with-a-thin-web-back-end-settled-2026-12-04) | aiogram 3 for the bot; Vue 3 with a thin web back end | settled 2026-12-04; addendum 2026-12-04, 2026-12-07, 2026-12-18 |
 | [D23](#d23-businesses-by-invite-link-and-arthur-approves-every-newcomer-settled-2026-12-04) | Businesses by invite link, and Arthur approves every newcomer | settled 2026-12-04; addendum 2026-12-04, 2026-12-05, 2026-12-08 |
 | [D24](#d24-the-answer-cache-keys-on-a-data-version-kept-by-the-database-settled-in-design-2026-12-03-built-slice-6-2026-12-04) | The answer cache keys on a data version kept by the database | settled in design 2026-12-03; built slice 6, 2026-12-04 |
 | [D25](#d25-load-shedding-from-the-speed-bar-in-avas-process-built-slice-6-2026-12-04) | Load shedding from the speed bar, in Ava's process | built slice 6, 2026-12-04 |
@@ -601,6 +601,14 @@ caller key. Both front ends are clients of the same Ava API (D19).
   page must be closed to everyone else. vue-router (the Vue team's own, MIT) does
   that, with the pages listed once in `web/src/lib/pages.ts`. Beat: keeping tabs and
   writing the URL handling by hand.
+- **Addendum (2026-12-18): a web session ends a week after signing in.** The bug hunt
+  (bug 20) found the week counted from the last visit: Starlette re-signs the session
+  cookie on every answer, so a session used every few days, or a copied cookie on a
+  shared computer, never ended. The session now keeps `signed_in_at`, and
+  `src/web/sessions.py: drop_expired_session` clears it 7 days later, however often it's
+  used. Sessions from before this carry no time, so everyone signs in once after the
+  deploy. Rejected: keeping the rolling week and changing the comment, since a copied
+  cookie would live on.
 
 ## D23: Businesses by invite link, and Arthur approves every newcomer (settled 2026-12-04)
 
@@ -2023,3 +2031,25 @@ as an optional feature (D49). The design, section by section, is
   secret reaches only `ava`, and nobody pastes the JSON);
 - gold prices from the CC0 backup for the sheet (the price shown wouldn't be the one the
   value was worked out with).
+
+## D63: An entry keeps where it came from, Telegram or the web (settled 2026-12-17)
+
+The sheet's Catatan tab (sheet 2.1) shows each entry's source, and nothing recorded it.
+`ledger_entries` and `entry_drafts` gain `source`, `telegram` or `web`, the same words as
+an Ask thread's channel (`ChatChannel`), so there is one list of places a person writes.
+
+- **Set at the draft, carried to the entry.** A text draft takes the channel its request
+  names (the bot sends `telegram`, the web's Ask thread `web`); a draft from the web's
+  entry form is always `web`. Confirming copies it to the entry (`confirm.py`).
+- **Blank when unknown.** Entries from before this, and a request that names no channel,
+  have none, and the sheet leaves the cell blank: no guess is written as fact.
+- **Not shown elsewhere yet.** Only the sheet reads it; Proses Yosan and the web may later.
+
+**Considered:**
+- a new list of sources (`bot`, `web`, `form`), which would sit beside `ChatChannel` and
+  drift from it;
+- working it out from the Ask thread a draft came from (form drafts have none, and a
+  draft's exchange can be deleted);
+- leaving the column out of Catatan (section 2 asks for it, to tell a typed entry from one
+  sent on Telegram).
+

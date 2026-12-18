@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.categories import Categorising, choose_category
 from ava.categories import Entry as CategoryEntry
+from ava.content.chat_tables import ChatChannel
 from ava.content.tables import entry_drafts
 from ava.draft_changes import draft_as_shown
 from ava.gates import Admission
@@ -52,6 +53,7 @@ class DraftRequest:
     admission: Admission
     text: str
     direction: EntryDirection | None = None  # picked by the person; None: read from the words
+    source: ChatChannel | None = None  # where it was written (D63); None: not said
 
 
 @dataclass(frozen=True)
@@ -148,7 +150,8 @@ async def _read_message(
     direction = request.direction or _direction_of(parsed)
     entry = CategoryEntry(owner_of(request.admission), name, direction)
     filing = Filing(direction, await choose_category(connection, recorder, entry, categorising))
-    shown = await _store(connection, recorder, _draft_row(parsed, request.admission, now, filing))
+    row = {**_draft_row(parsed, request.admission, now, filing), "source": request.source}
+    shown = await _store(connection, recorder, row)
     # "makan 25rb" from a person whose home is yen: the draft asks them to confirm rupiah (D39).
     needs_confirming = parsed.is_currency_implied and parsed.currency is not home
     return {**shown, "confirm_currency": needs_confirming}
@@ -194,6 +197,7 @@ async def _store_form(
         "occurred_on": request.occurred_on,
         "occurred_time": request.occurred_time
         or to_the_minute(await owner_now(connection, request.admission.user_id)),
+        "source": ChatChannel.WEB,  # only the web has the form (D63)
     }
     return await _store(connection, recorder, row)
 

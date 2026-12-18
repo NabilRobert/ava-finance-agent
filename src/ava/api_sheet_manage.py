@@ -3,7 +3,7 @@ and the bot's one message for a lost sheet. Connecting is src/ava/api_sheet.py.
 
 POST  /v1/people/{user_id}/sheet/refresh     Perbarui sekarang: due now, once a minute at most
 PATCH /v1/people/{user_id}/sheet             Bahasa sheet, or the web's theme
-POST  /v1/people/{user_id}/sheet/retry       🔁 Coba lagi on a lost sheet: one write, now
+POST  /v1/people/{user_id}/sheet/retry       🔁 Coba lagi on a lost or paused sheet: one write
 GET   /v1/sheet/lost                         losses not told yet, for the bot
 POST  /v1/people/{user_id}/sheet/lost-told   the bot told this loss: never again
 
@@ -28,7 +28,7 @@ from ava.api_sheet import admission_for, not_ready, sheet_services_of
 from ava.content.sheet_tables import SheetLanguage, SheetStatus, SheetTheme, sheet_connections
 from ava.sheet.due import make_due
 from ava.sheet.notices import lost_to_tell, mark_told
-from ava.sheet.render import render_update
+from ava.sheet.render import render_parts
 from ava.sheet.retry import RetryAnswer, reopen, try_again
 
 router = APIRouter()
@@ -38,7 +38,7 @@ TOO_MANY_REQUESTS = 429
 NO_SHEET = "no sheet is connected: connect one first"
 LOST = "the sheet is lost: share it again with Yosan, then use Coba lagi"
 PAUSED = "the sheet is paused: Google refused Yosan's own request, and the admin is told"
-NOT_LOST = "the sheet isn't lost: there's nothing to try again"
+NOT_LOST = "the sheet isn't lost or paused: there's nothing to try again"
 REFRESHED_RECENTLY = "the sheet was refreshed less than a minute ago: wait a little"
 
 
@@ -143,7 +143,7 @@ async def retry(
         now = datetime.now(UTC)  # one moment for both: the loss a failed retry finds is told
         if not await reopen(connection, user_id, now):
             return _refused(CONFLICT, NOT_LOST)
-    answer = await try_again(engine, services, user_id, now, render_update)
+    answer = await try_again(engine, services, user_id, now, render_parts)
     if answer in (RetryAnswer.CONNECTED, RetryAnswer.PAUSED):
         return {"status": answer.value}
     return {"status": "problem", "problem": answer.value}

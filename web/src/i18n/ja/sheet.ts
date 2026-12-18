@@ -17,6 +17,10 @@ export default {
     pills: { off: 'オフ', notConnected: '未接続', connected: '接続済み', lost: '開けません', paused: '一時停止中' },
     offNote: '資産を自分のGoogleスプレッドシートで見られます。自動で更新されます。',
     read: '読んでオンにする',
+    // The sheet is Yosan's copy: what's typed there never reaches Yosan and is written over.
+    readOnly:
+      'シートは閲覧専用です。シートでの変更はYosanには届かず、次の更新で上書きされます。記録や資産はYosanで変更すると、シートにも反映されます。',
+    readOnlyShort: '閲覧専用です。資産の変更はシートではなくここで行ってください。',
     optIn: {
       kicker: 'Googleスプレッドシートのお知らせ · v{version}',
       title: 'Googleスプレッドシートをオンにしますか?',
@@ -26,6 +30,27 @@ export default {
       later: 'あとで',
       switching: 'オンにしています…',
       failed: 'Googleスプレッドシートをオンにできませんでした。',
+      failedNote: '何も変わっていません。少ししてからもう一度試してください。',
+      unavailable: 'お知らせを読み込めませんでした。',
+      unavailableNote: '今はYosanにつながりません。少ししてからもう一度試してください。',
+    },
+    // The Catatan and Per bulan tabs' own switch on a connected sheet (sheet 2.1).
+    entries: {
+      title: '記録タブ',
+      note: '今年と昨年の個人の記録と、月ごとの合計。',
+      switchLabel: 'シートの記録タブ',
+      on: '記録タブをオンにしました。数分でシートに表示されます。',
+      off: '記録タブをオフにしました。書き込まれた内容はシートに残ります。',
+    },
+    entriesOptIn: {
+      kicker: '記録のお知らせ · v{version}',
+      title: '記録タブをオンにしますか?',
+      version: 'バージョン {version}',
+      language: '言語',
+      switchOn: 'オンにする',
+      later: 'あとで',
+      switching: 'オンにしています…',
+      failed: '記録タブをオンにできませんでした。',
       failedNote: '何も変わっていません。少ししてからもう一度試してください。',
       unavailable: 'お知らせを読み込めませんでした。',
       unavailableNote: '今はYosanにつながりません。少ししてからもう一度試してください。',
@@ -128,7 +153,8 @@ export default {
     refreshedRecently: '1分以内に更新したばかりです。少ししてからもう一度試してください。',
     replace: 'シートを替える',
     disconnect: '切断',
-    paused: 'Yosanはあなたのシートを更新できませんでした。担当者に連絡済みです。',
+    paused: 'Yosanはあなたのシートを更新できませんでした。担当者に連絡済みです。下からもう一度試せます。',
+    stillPaused: 'まだうまくいきません。担当者に連絡済みで、確認しています。',
     googleDown: 'Googleが応答していません。Yosanは試し続けています。',
     lostNotFound:
       'Yosanはあなたのシートを開けなくなりました。削除されたか、共有が外された可能性があります。編集者としてもう一度共有して「もう一度」をタップするか、新しいシートをつないでください。',

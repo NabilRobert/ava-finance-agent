@@ -981,8 +981,11 @@ flowchart LR
 4. **The message** (`summary_message`) is a fixed template from `src/bot/lines_*.py`
    (`summary_*`), in the language Telegram last gave for the person (`users.language`,
    kept by `approvals.py: register_telegram_user`). No model is called.
-5. **The bot marks it sent** (`POST /v1/daily-summaries/{id}/sent`), also when the
-   person has blocked the bot, so nobody is retried every minute.
+5. **The bot marks it sent** (`POST /v1/daily-summaries/{id}/sent`), also when Telegram
+   can't reach the person for good (blocked, chat gone), so nobody is retried every minute.
+   A busy Telegram leaves that one summary for the next minute. Each person is sent on
+   their own (`src/bot/delivery.py: deliver`), so one failure never stops the people after
+   them; the holdings reminder and the lost-sheet message work the same way.
 6. **Settings:** `/summary on|off` on Telegram, and the Account page's row
    (`web/src/components/account/DailySummaryRow.vue` → `/api/daily-summary` →
    `PUT /v1/people/{id}/daily-summary`) for on/off and the time.
@@ -1294,15 +1297,26 @@ flowchart LR
    (`PacedSheets`): 50 a minute, and a 429 holds everything for a minute.
 7. **One update.** `update.py: update_sheet` reads the person's holdings and worth (D54)
    in their scope (`drawing.py: read_view`), copies back a tab they deleted and records
-   its id before writing (so a failed write leaves no stray copy), renders both tabs
-   (`render/__init__.py: render_update`), skips a write that hashes the same as the
-   last, and sends one `batchUpdate`. Not found or read-only marks the sheet `lost`;
+   its id before writing (so a failed write leaves no stray copy,
+   `restored_tabs.py: restore_tabs`), renders the tabs in parts
+   (`render/__init__.py: render_parts`), sends only a part that doesn't hash the same as
+   its last write (`changed_tabs.py: requests_to_send`), and sends one `batchUpdate`.
+   Google refuses a whole batch for a missing tab, a title two tabs share, or a write past
+   a tab's last row, so each write sets every tab's grid size, and a name one of the
+   person's own tabs has becomes "… (Yosan)" (`render/view.py: SheetView.tab_title`);
+   `tests/sheet_fakes.py` refuses the same. Not found or read-only marks the sheet `lost`;
    Yosan's own mistake (400) pauses it; Google being busy or down retries it, and so does
    Google refusing Yosan's own key or token (`google.py: _credentials_refused` logs it),
    so the sheets carry on once the key or the clock is fixed.
 8. **On Telegram.** `/sheet` (`src/bot/sheet.py: on_sheet`) answers for where the person
    is: the notice and its switch, the connect walkthrough, or the connected sheet's
-   buttons (`src/bot/sheet_manage.py`). The walkthrough (`src/bot/sheet_walk.py`) is an
+   buttons (`src/bot/sheet_manage.py`). The connected sheet's message
+   (`src/bot/sheet_cards.py: connected_message`) also says the sheet is read-only (Yosan
+   never reads it back, so an edit there is written over) and links the web's `/sheet`
+   page; the web says the same under Buka sheet (`SheetConnected.vue`) and in the Aset
+   page's sheet row (`SheetLink.vue`). Its 📒 button is the Catatan tabs' switch
+   (`src/bot/sheet_entries.py`): on shows the tabs' own notice and agrees to that version,
+   off is at once, both through `POST .../sheet/entries` like the web's switch. The walkthrough (`src/bot/sheet_walk.py`) is an
    intro, then one message per step with ✅ Sudah; step 2 shows Yosan's address and step
    3 makes the code (`src/bot/sheet_steps.py: show_step`), so its 30 minutes start when
    it's needed. A pasted link goes to `check_link`; a refusal resends the step that fixes
@@ -1317,7 +1331,8 @@ flowchart LR
    Aset page. The Aset page has a row leading there (`components/sheet/SheetLink.vue`).
 9. **Managing it.** `src/ava/api_sheet_manage.py`: Perbarui sekarang (`.../sheet/refresh`,
    once a minute, `make_due`), Bahasa sheet (`PATCH .../sheet`), and Coba lagi on a lost
-   sheet (`.../sheet/retry`, `src/ava/sheet/retry.py: try_again`, one write now).
+   or paused sheet (`.../sheet/retry`, `src/ava/sheet/retry.py: try_again`, one write now:
+   a paused sheet comes back once Yosan's own request is fixed, or stays paused).
    Disconnecting, or connecting a new sheet in its place, writes one line on the old
    sheet (`src/ava/sheet/stopped.py: write_stopped_line`) and changes nothing else.
 10. **A lost sheet, told once.** `src/bot/sheet_notices.py: run_lost_sheet_notices` runs
@@ -1325,6 +1340,23 @@ flowchart LR
     (`src/ava/sheet/notices.py: lost_to_tell`, through migration 0040's
     `lost_sheets_to_tell`) and sends each person one message with 🔁, then marks it told
     (`lost_told_at`). A new loss later is told again.
+11. **The Catatan tabs (sheet 2.1).** A connected sheet can also show the person's own
+    entries from this year and last (Catatan) and their totals by month (Per bulan),
+    switched on under their own notice: `GET /v1/sheet/entries-notice` and
+    `POST /v1/people/{id}/sheet/entries` (`src/ava/api_sheet_entries.py`), a
+    `google_sheet_entries` row in `feature_choices` (D49), off by default. The web's switch
+    is `web/src/components/sheet/SheetEntriesSwitch.vue` on the sheet card. While on,
+    migration 0041's triggers make the sheet due on any entry change
+    (`sheet_entries_changed`) and on a receipt attached or deleted
+    (`sheet_receipt_changed`, since Catatan marks receipts), both through
+    `mark_entries_sheet_due`; `drawing.py: read_view` adds the entries (`entries_read.py: read_entries`,
+    business entries never), and the update copies the two tabs from the theme's
+    template (index 2 and 3) with a warning-only protection, once. Catatan is drawn by
+    `render/entries.py`, Per bulan by `render/monthly.py`: SUMIFS formulas over Catatan,
+    so they always agree with its rows. Each pair of tabs has its own hash
+    (`written_hash`, `entries_written_hash`), so a price refresh doesn't rewrite Catatan.
+    Switching off writes the stopped line on those two tabs only and keeps their ids, so
+    switching on again rewrites the same tabs. Each entry's Sumber is its `source` (D63).
 
 ## Glossary
 
@@ -1334,6 +1366,8 @@ flowchart LR
 | Connect walkthrough | Connecting a sheet one step at a time for people new to Google Sheets: make an empty sheet, share it with Yosan, type the code in A1, send the link; a refusal goes back to the step that fixes it | `web/src/lib/sheetWalk.ts`, `src/bot/sheet_walk.py` |
 | Lost sheet | A connected sheet Yosan can no longer write, because Google said not found or no edit access; Yosan stops, tells the person once on Telegram, and waits for 🔁 Coba lagi | `src/ava/sheet/notices.py`, `src/ava/sheet/retry.py` |
 | Stopped line | The one line Yosan writes on a sheet it stops updating (disconnected or replaced): "Yosan stopped updating this sheet on …"; the rest stays the person's | `src/ava/sheet/stopped.py` |
+| Catatan tabs | A connected sheet's Catatan (the person's entries, this year and last, newest first) and Per bulan (spending, income and the difference by month, as formulas over Catatan), switched on apart from the sheet under their own notice, at most 10 switches an hour per person | `src/ava/api_sheet_entries.py`, `src/ava/sheet/render/entries.py`, `src/ava/sheet/render/monthly.py` |
+| Entry source | Where an entry was written, `telegram` or `web`, kept on the entry since D63; blank for older entries | `src/ava/content/tables.py: ledger_entries.source` |
 | Sheet queue | One row per person whose Google Sheet is due an update; a database trigger fills it, and a paced loop in Yosan's API drains it | `src/ava/content/sheet_tables.py: sheet_updates`, `src/ava/sheet/queue.py` |
 | Sealed sheet id | The sheet's Google id, encrypted with the person's own data key, so the operator can't open the sheet and deleting the key shreds it | `src/ava/sheet/sealing.py` |
 | Yosan | The assistant's name, as people see it (D40). Its code, commands, settings and database logins still say `ava`: `src/ava`, the `ava` command, `AVA_*`, `ava_app` | `src/bot/lines_*.py`, `web/src/i18n/` |
@@ -1774,7 +1808,8 @@ flowchart LR
   picked), a `web/public/favicon-<name>.svg`, its label in `account.styles` in
   each language, and the theme in `THEME_CSS` in `web/tests/contrast.test.ts`.
 - **Change how long a sign-in or a session lasts:** `MAX_LOGIN_AGE` in
-  `src/web/login.py`, `SESSION_MAX_AGE_SECONDS` in `src/web/app.py`; invite
+  `src/web/login.py`, `SESSION_WEEK_SECONDS` in `src/web/sessions.py` (counted from
+  signing in, not the last visit); invite
   links: `INVITE_LIFETIME` in `src/ava/businesses.py`.
 - **Change a gate or add a refusal reason:** `src/ava/gates.py`, the reason in
   `vocabulary.py` with a migration, and its HTTP status in `api.py`.

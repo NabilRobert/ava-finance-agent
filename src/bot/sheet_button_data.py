@@ -34,7 +34,7 @@ class RecheckLink(CallbackData, prefix="shchk"):
 
 
 class RetrySheet(CallbackData, prefix="shrty"):
-    """🔁 on a lost sheet: shared again, so one write now."""
+    """🔁 on a lost or paused sheet: one write now."""
 
 
 class RefreshSheet(CallbackData, prefix="shref"):
@@ -53,3 +53,15 @@ class ReplaceSheet(CallbackData, prefix="shrep"):
 
 class DisconnectSheet(CallbackData, prefix="shoff"):
     step: Step
+
+
+class EntriesOn(CallbackData, prefix="shcaton"):
+    """📒 Nyalakan tab Catatan: its notice (`step` ask), then Nyalakan under the version shown
+    (yes) or Nanti saja (no)."""
+
+    step: Step
+    notice_version: int = 0
+
+
+class EntriesOff(CallbackData, prefix="shcatoff"):
+    """📒 Matikan tab Catatan: off at once, as on the web; what's written stays."""

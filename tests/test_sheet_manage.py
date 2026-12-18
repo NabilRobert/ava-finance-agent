@@ -1,6 +1,6 @@
 """Keeping a connected sheet up (src/ava/api_sheet_manage.py): Perbarui sekarang, Bahasa sheet,
-🔁 Coba lagi on a lost sheet, the bot's one message per loss, and the "stopped" line written
-on Putuskan and Ganti sheet (src/ava/sheet/stopped.py)."""
+🔁 Coba lagi on a lost sheet, and the bot's one message per loss. The "stopped" line written
+on Putuskan and Ganti sheet is tests/test_sheet_stopped.py's."""
 
 import uuid
 from datetime import UTC, datetime
@@ -10,12 +10,10 @@ from sqlalchemy import select, update
 
 from ava.agreement import CURRENT_VERSION
 from ava.agreement.acceptance import record_acceptance
-from ava.api_sheet_manage import PAUSED
-from ava.content.sheet_tables import SheetLanguage, sheet_connections, sheet_updates
+from ava.content.sheet_tables import sheet_connections, sheet_updates
 from ava.content.tables import users
 from ava.metadata.vocabulary import AgreementChannel
-from ava.sheet.render import render_update
-from ava.sheet.stopped import StoppedSheet, stopped_requests
+from ava.sheet.render import render_parts
 from ava.sheet.update import Outcome, update_sheet
 from tests.conftest import Databases
 from tests.sheet_api_client import (
@@ -30,7 +28,6 @@ from tests.sheet_api_client import (
 )
 from tests.sheet_fakes import EDITOR, VIEWER, FakeSheets
 
-NEW_SHEET_ID = "1ANewEmptySheet_abcdefghijklmnopqrstuvwxyz0"
 TELEGRAM_ID = 424242
 
 
@@ -53,7 +50,7 @@ async def _connected(
 async def _write_once(databases: Databases, sheets: FakeSheets, user_id: uuid.UUID) -> None:
     """The queue's first write, so the sheet has a last write on record."""
     services = services_like(sheets)
-    outcome = await update_sheet(databases.app, services, user_id, datetime.now(UTC), render_update)
+    outcome = await update_sheet(databases.app, services, user_id, datetime.now(UTC), render_parts)
     assert outcome == Outcome.WRITTEN
 
 
@@ -63,7 +60,7 @@ async def _lose(
     """The person changes the sharing in Google, then the queue's next update finds it."""
     sheets.sheets[SHEET_ID].shared_as = shared_as
     services = services_like(sheets)
-    outcome = await update_sheet(databases.app, services, user_id, datetime.now(UTC), render_update)
+    outcome = await update_sheet(databases.app, services, user_id, datetime.now(UTC), render_parts)
     assert outcome == Outcome.LOST
 
 
@@ -108,17 +105,6 @@ async def test_refresh_with_no_sheet_connected_is_404(databases: Databases) -> N
         user_id = await agreed_person(databases, client)
         answer = await client.post(sheet_path(user_id, "/refresh"), headers=CALLER)
     assert answer.status_code == 404
-
-
-async def test_refresh_on_a_paused_sheet_says_its_paused(databases: Databases) -> None:
-    sheets = FakeSheets()
-    async with sheet_client(databases.app, sheets) as client:
-        user_id = await agreed_person(databases, client)
-        await connect(client, sheets, user_id)
-        async with databases.owner.begin() as connection:
-            await connection.execute(sheet_connections.update().values(status="paused"))
-        answer = await client.post(sheet_path(user_id, "/refresh"), headers=CALLER)
-    assert (answer.status_code, answer.json()["detail"]) == (409, PAUSED)
 
 
 async def test_bahasa_sheet_changes_the_language_and_makes_the_sheet_due(
@@ -236,17 +222,6 @@ async def test_a_new_loss_after_sharing_again_is_told_again(databases: Databases
     assert str(again[0]["lost_at"]) > str(first["lost_at"])
 
 
-async def test_putuskan_writes_the_stopped_line_on_the_sheet(databases: Databases) -> None:
-    sheets = FakeSheets()
-    async with sheet_client(databases.app, sheets) as client:
-        user_id = await _connected(databases, client, sheets)
-        before = len(sheets.sheets[SHEET_ID].batches)
-        await client.post(sheet_path(user_id, "/choice"), json=SHEET_OFF, headers=CALLER)
-    last = sheets.sheets[SHEET_ID].batches[-1]
-    assert len(sheets.sheets[SHEET_ID].batches) == before + 1
-    assert "berhenti memperbarui" in str(last)
-
-
 async def test_putuskan_on_a_lost_sheet_still_disconnects(databases: Databases) -> None:
     sheets = FakeSheets()
     async with sheet_client(databases.app, sheets) as client:
@@ -255,27 +230,6 @@ async def test_putuskan_on_a_lost_sheet_still_disconnects(databases: Databases) 
         answer = await client.post(sheet_path(user_id, "/choice"), json=SHEET_OFF, headers=CALLER)
         read = (await client.get(sheet_path(user_id), headers=CALLER)).json()
     assert (answer.status_code, read["connection"]) == (200, None)
-
-
-async def test_ganti_sheet_writes_the_stopped_line_on_the_old_sheet_only(
-    databases: Databases,
-) -> None:
-    sheets = FakeSheets()
-    async with sheet_client(databases.app, sheets) as client:
-        user_id = await _connected(databases, client, sheets)
-        assert await connect(client, sheets, user_id, NEW_SHEET_ID) == "connected"
-        read = (await client.get(sheet_path(user_id), headers=CALLER)).json()
-    assert "berhenti memperbarui" in str(sheets.sheets[SHEET_ID].batches[-1])
-    assert "berhenti memperbarui" not in str(sheets.sheets[NEW_SHEET_ID].batches)
-    assert NEW_SHEET_ID in read["connection"]["link"]
-
-
-def test_the_stopped_line_follows_the_sheets_language_and_time_zone() -> None:
-    sheet = StoppedSheet(SHEET_ID, (1, 2), SheetLanguage.JA, "Asia/Tokyo")
-    late_evening_in_jakarta = datetime(2026, 12, 14, 16, 30, tzinfo=UTC)  # 15 Dec in Tokyo
-    requests = stopped_requests(sheet, late_evening_in_jakarta)
-    assert [request["updateCells"]["start"]["sheetId"] for request in requests] == [1, 2]
-    assert "2026年12月15日" in str(requests[0])
 
 
 async def test_google_failing_shows_since_when_on_the_read(databases: Databases) -> None:

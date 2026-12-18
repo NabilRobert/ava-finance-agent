@@ -17,6 +17,10 @@ export default {
     pills: { off: 'Off', notConnected: 'Not connected', connected: 'Connected', lost: "Can't open", paused: 'Paused' },
     offNote: 'See your assets in a Google Sheet of your own, kept up to date by itself.',
     read: 'Read & switch on',
+    // The sheet is Yosan's copy: what's typed there never reaches Yosan and is written over.
+    readOnly:
+      "The sheet is for reading only. Yosan doesn't read changes made there, and writes over them at the next update. Change your entries and assets in Yosan, and the sheet follows.",
+    readOnlyShort: 'Read-only. Change your assets here, not in the sheet.',
     optIn: {
       kicker: 'Google Sheet notice · v{version}',
       title: 'Switch the Google Sheet on?',
@@ -26,6 +30,27 @@ export default {
       later: 'Not now',
       switching: 'Switching on…',
       failed: "The Google Sheet couldn't be switched on.",
+      failedNote: 'Nothing changed. Try again in a moment.',
+      unavailable: "The notice couldn't load.",
+      unavailableNote: "Yosan can't be reached right now. Try again in a moment.",
+    },
+    // The Catatan and Per bulan tabs' own switch on a connected sheet (sheet 2.1).
+    entries: {
+      title: 'Entries tab',
+      note: 'Your personal entries from this year and last, with totals by month.',
+      switchLabel: 'Entries tab in the sheet',
+      on: 'The Entries tab is on. It shows up in the sheet within a few minutes.',
+      off: "The Entries tab is off. What's written stays in the sheet.",
+    },
+    entriesOptIn: {
+      kicker: 'Entries notice · v{version}',
+      title: 'Switch the Entries tab on?',
+      version: 'Version {version}',
+      language: 'Language',
+      switchOn: 'Switch on',
+      later: 'Not now',
+      switching: 'Switching on…',
+      failed: "The Entries tab couldn't be switched on.",
       failedNote: 'Nothing changed. Try again in a moment.',
       unavailable: "The notice couldn't load.",
       unavailableNote: "Yosan can't be reached right now. Try again in a moment.",
@@ -127,7 +152,8 @@ export default {
     refreshedRecently: 'It was updated less than a minute ago. Try again in a minute.',
     replace: 'Replace sheet',
     disconnect: 'Disconnect',
-    paused: "Yosan couldn't update your sheet. We've been told.",
+    paused: "Yosan couldn't update your sheet. We've been told; you can try again below.",
+    stillPaused: "Still not working. We've been told and are looking into it.",
     googleDown: "Google isn't answering; Yosan keeps trying.",
     lostNotFound:
       "Yosan can't open your sheet any more. It may have been deleted or unshared. Share it again as Editor and tap Try again, or connect a new one.",

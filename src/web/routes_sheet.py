@@ -9,6 +9,8 @@ POST  /api/sheet/check            Periksa: the pasted link checked, connected wh
 POST  /api/sheet/refresh          Perbarui sekarang
 PATCH /api/sheet                  Bahasa sheet, or the theme picked on this browser
 POST  /api/sheet/retry            Coba lagi on a lost sheet
+GET   /api/sheet/entries/notice?language  the Catatan tabs' notice (sheet 2.1)
+POST  /api/sheet/entries          the Catatan tabs on (under the notice shown) or off
 
 The browser never names a person: the id comes from the session, and a write needs the
 change header (`Change`). Yosan's status and body come back as they are (`forwarded`), so
@@ -102,3 +104,18 @@ async def change_settings(request: Request, person: Change, body: SheetSettings)
 @router.post("/api/sheet/retry")
 async def retry(request: Request, person: Change) -> JSONResponse:
     return await _passed(request, "POST", _path(person, "/retry"))
+
+
+@router.get("/api/sheet/entries/notice")
+async def read_entries_notice(
+    request: Request, _person: Person, language: Annotated[Language, Query()] = "id"
+) -> JSONResponse:
+    ava = web_state(request).ava
+    params = {"language": language}
+    return forwarded(await ava.call("GET", "/v1/sheet/entries-notice", params=params))
+
+
+@router.post("/api/sheet/entries")
+async def choose_entries(request: Request, person: Change, body: SheetChoice) -> JSONResponse:
+    choice = {**body.model_dump(mode="json"), "channel": WEB_CHANNEL}
+    return await _passed(request, "POST", _path(person, "/entries"), choice)

@@ -29,6 +29,7 @@ from web.sessions import (
     Change,
     LoginChange,
     Person,
+    drop_expired_session,
     from_ava_page,
     start_newcomer_session,
     start_session,
@@ -95,6 +96,7 @@ async def _signed_in_person(request: Request) -> dict[str, Any] | None:
     A newcomer who hasn't accepted the agreement is answered from their cookie (D35);
     once Ava knows them (they accepted here or on the bot), the session gets their id.
     """
+    drop_expired_session(request)
     telegram_user_id = request.session.get("telegram_user_id")
     if not isinstance(telegram_user_id, int):
         return None

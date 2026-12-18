@@ -11,7 +11,7 @@ idempotency key) never counts: it is answered before the limit is checked.
 import uuid
 from typing import Final
 
-from limits import RateLimitItem, RateLimitItemPerMinute
+from limits import RateLimitItem, RateLimitItemPerHour, RateLimitItemPerMinute
 from limits.storage import MemoryStorage
 from limits.strategies import MovingWindowRateLimiter
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -58,3 +58,16 @@ class PersonLimits:
     async def _admit(self, limit: RateLimitItem, user_id: uuid.UUID, kind: str) -> None:
         if not self._limiter.hit(limit, str(user_id), kind):
             raise RefusedError(RefusalReason.RATE_LIMITED)
+
+
+class HourlyLimit:
+    """At most `per_hour` of one kind of request per person in any hour, in memory like the
+    limits above."""
+
+    def __init__(self, per_hour: int, kind: str) -> None:
+        self._limit = RateLimitItemPerHour(per_hour)
+        self._kind = kind
+        self._limiter = MovingWindowRateLimiter(MemoryStorage())
+
+    def admit(self, user_id: uuid.UUID) -> bool:
+        return self._limiter.hit(self._limit, str(user_id), self._kind)
