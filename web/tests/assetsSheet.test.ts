@@ -59,6 +59,11 @@ describe('the way to the Google Sheet on the Aset page', () => {
     expect(sheetLinkOn(page)).toBe('/sheet')
   })
 
+  it('says the sheet is read-only, so holdings are changed here', async () => {
+    const page = await pageWith(aWorth([aLine({ holding_id: 'land', kind: 'property', name: 'Land' })]))
+    expect(page.get('[data-test=sheet-read-only]').text()).toBe('Read-only. Change your assets here, not in the sheet.')
+  })
+
   it('is on the empty page too, under the ways to start', async () => {
     const page = await pageWith(aWorth([]))
     expect(sheetLinkOn(page)).toBe('/sheet')

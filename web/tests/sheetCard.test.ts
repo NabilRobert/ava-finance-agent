@@ -125,6 +125,13 @@ describe('the sheet card', () => {
     expect(card.get('[data-test=sheet-updated]').text()).toMatch(/^Updated 14 Dec/)
   })
 
+  it('while connected says the sheet is read-only and changes belong in Yosan', async () => {
+    const card = await cardWith(STATE)
+    const note = card.get('[data-test=sheet-read-only]').text()
+    expect(note).toContain("Yosan doesn't read changes made there")
+    expect(note).toContain('Change your entries and assets in Yosan')
+  })
+
   it('before the first write says it is being filled in', async () => {
     const card = await cardWith({ ...STATE, connection: { ...CONNECTED, written_at: null } })
     expect(card.get('[data-test=sheet-updated]').text()).toBe('Being filled in: it shows your assets in a moment.')

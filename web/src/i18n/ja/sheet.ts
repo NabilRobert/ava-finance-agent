@@ -17,6 +17,10 @@ export default {
     pills: { off: 'オフ', notConnected: '未接続', connected: '接続済み', lost: '開けません', paused: '一時停止中' },
     offNote: '資産を自分のGoogleスプレッドシートで見られます。自動で更新されます。',
     read: '読んでオンにする',
+    // The sheet is Yosan's copy: what's typed there never reaches Yosan and is written over.
+    readOnly:
+      'シートは閲覧専用です。シートでの変更はYosanには届かず、次の更新で上書きされます。記録や資産はYosanで変更すると、シートにも反映されます。',
+    readOnlyShort: '閲覧専用です。資産の変更はシートではなくここで行ってください。',
     optIn: {
       kicker: 'Googleスプレッドシートのお知らせ · v{version}',
       title: 'Googleスプレッドシートをオンにしますか?',

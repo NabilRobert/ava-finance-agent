@@ -2,7 +2,8 @@
 // A connected sheet (boards SheetConnected, SheetPaused, SheetLost): Buka sheet, its
 // language, Perbarui sekarang, and Ganti sheet or Putuskan, each asked first by the card.
 // Paused (Yosan's own mistake) or Google failing for a day says so above. A lost sheet (not
-// found or no edit access) says what to fix, with Coba lagi: one write now.
+// found or no edit access) says what to fix, with Coba lagi: one write now. Under Buka sheet,
+// a lock note says the sheet is read-only: Yosan never reads it back and writes over edits.
 import { ExternalLink, RefreshCw, RotateCw, Repeat2, Unlink } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -92,6 +93,7 @@ async function retry(): Promise<void> {
         data-test="open-sheet"
         >{{ $t('sheet.open') }}<ExternalLink class="size-[18px]" aria-hidden="true"
       /></a>
+      <NoteBox kind="lock" :text="$t('sheet.readOnly')" data-test="sheet-read-only" />
       <div class="flex flex-col gap-1.5">
         <span class="field-label">{{ $t('sheet.language') }}</span>
         <SegmentedControl

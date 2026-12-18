@@ -23,6 +23,10 @@ export default {
     },
     offNote: 'Lihat aset kamu di Google Sheet milikmu sendiri, diperbarui otomatis.',
     read: 'Baca & nyalakan',
+    // The sheet is Yosan's copy: what's typed there never reaches Yosan and is written over.
+    readOnly:
+      'Sheet ini hanya untuk dilihat. Yosan tidak membaca perubahan di sheet dan akan menimpanya di pembaruan berikutnya. Ubah catatan dan aset di Yosan, nanti sheet ikut berubah.',
+    readOnlyShort: 'Hanya untuk dilihat. Ubah asetmu di sini, bukan di sheet.',
     optIn: {
       kicker: 'Pemberitahuan Google Sheet · v{version}',
       title: 'Nyalakan Google Sheet?',

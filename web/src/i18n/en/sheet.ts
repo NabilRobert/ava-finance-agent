@@ -17,6 +17,10 @@ export default {
     pills: { off: 'Off', notConnected: 'Not connected', connected: 'Connected', lost: "Can't open", paused: 'Paused' },
     offNote: 'See your assets in a Google Sheet of your own, kept up to date by itself.',
     read: 'Read & switch on',
+    // The sheet is Yosan's copy: what's typed there never reaches Yosan and is written over.
+    readOnly:
+      "The sheet is for reading only. Yosan doesn't read changes made there, and writes over them at the next update. Change your entries and assets in Yosan, and the sheet follows.",
+    readOnlyShort: 'Read-only. Change your assets here, not in the sheet.',
     optIn: {
       kicker: 'Google Sheet notice · v{version}',
       title: 'Switch the Google Sheet on?',

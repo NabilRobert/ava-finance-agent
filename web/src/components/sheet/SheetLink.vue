@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The Aset page's way to the Google Sheet (a decision of 2026-12-17): one row, as More's,
 // that opens the sheet's own page. The sheet itself lives there, so the holdings stay first.
-import { ChevronRight, Sheet as SheetIcon } from 'lucide-vue-next'
+// A lock line says the sheet is read-only, so holdings are changed here, not there.
+import { ChevronRight, Lock, Sheet as SheetIcon } from 'lucide-vue-next'
 </script>
 
 <template>
@@ -16,6 +17,9 @@ import { ChevronRight, Sheet as SheetIcon } from 'lucide-vue-next'
     <span class="flex min-w-0 flex-1 flex-col">
       <span class="text-base font-semibold">{{ $t('sheet.title') }}</span>
       <span class="text-[13px] text-muted">{{ $t('sheet.offNote') }}</span>
+      <span class="mt-0.5 flex items-center gap-1 text-[13px] text-muted" data-test="sheet-read-only">
+        <Lock class="size-3.5 shrink-0" aria-hidden="true" />{{ $t('sheet.readOnlyShort') }}
+      </span>
     </span>
     <ChevronRight class="size-[18px] text-muted" aria-hidden="true" />
   </RouterLink>
