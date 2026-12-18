@@ -12,6 +12,7 @@ from ava.parsing.message import (
     Direction,
     ParsedEntry,
     parse_message,
+    read_message,
 )
 
 FUZZ_SEED = 20261102
@@ -130,11 +131,34 @@ def test_a_price_per_item_asks_and_never_offers_a_total_it_cannot_know(text: str
     assert ambiguity.candidates == ()
 
 
-@pytest.mark.parametrize("text", ["$2500", "100 usd", "5000 yen", "50 ringgit"])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "$2500",
+        "100 usd",
+        "5000 yen",
+        "50 ringgit",
+        "makan ₩5000",
+        "makan 100000 vnd",
+        "makan 50 cny",
+        "makan 300 ₹",
+        "makan 120 baht",
+        "makan 30元",
+    ],
+)
 def test_a_foreign_currency_is_refused_because_v1_is_rupiah_only(text: str) -> None:
     ambiguity = asked(text).ambiguity
     assert ambiguity.reason is AmbiguityReason.FOREIGN_CURRENCY
     assert ambiguity.candidates == ()
+
+
+@pytest.mark.parametrize("text", ["bayar dong 50rb", "bayar rs 500rb", "makan ¥1200"])
+def test_everyday_words_and_the_yen_sign_are_not_foreign_currency(text: str) -> None:
+    result = read_message(text)
+    assert not (
+        isinstance(result, AmbiguousEntry)
+        and result.ambiguity.reason is AmbiguityReason.FOREIGN_CURRENCY
+    )
 
 
 @pytest.mark.parametrize("text", ["kopi ٢٥", "kopi ２５ｒｂ", "halo ٢"])
