@@ -1,5 +1,6 @@
 """The Google Sheet through Yosan's API (A6a, D62): its opt-in, connecting a sheet, the buttons
-on a connected one, and the losses the bot tells once.
+on a connected one (the Catatan tabs' switch among them, sheet 2.1), and the losses the bot
+tells once.
 
 Kept apart from AvaClient, like Holdings; it uses the client's own `call`, so the caller key
 and a fresh idempotency key go with every request. Yosan's answers come back as they are:
@@ -35,6 +36,16 @@ class Sheet:
     async def switch(self, user_id: str, is_on: bool, notice_version: int) -> dict[str, Any]:
         body = {"is_on": is_on, "notice_version": notice_version, "channel": "bot"}
         return await self._json("POST", f"/v1/people/{user_id}/sheet/choice", body)
+
+    async def entries_notice(self, language: str) -> dict[str, Any]:
+        return await self._json("GET", "/v1/sheet/entries-notice", params={"language": language})
+
+    async def switch_entries(
+        self, user_id: str, is_on: bool, notice_version: int
+    ) -> dict[str, Any]:
+        """The Catatan and Per bulan tabs on (under the notice shown) or off."""
+        body = {"is_on": is_on, "notice_version": notice_version, "channel": "bot"}
+        return await self._json("POST", f"/v1/people/{user_id}/sheet/entries", body)
 
     async def new_code(self, user_id: str) -> dict[str, Any]:
         return await self._json("POST", f"/v1/people/{user_id}/sheet/code")

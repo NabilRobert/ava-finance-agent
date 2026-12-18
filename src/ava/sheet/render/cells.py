@@ -10,7 +10,7 @@ over one bad mask.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, time
 from decimal import Decimal
 from typing import Any
 
@@ -18,6 +18,7 @@ from ava.asset_units import CURRENCY_DIGITS, CURRENCY_SYMBOLS
 from ava.sheet.render.palette import colour
 
 SERIAL_DAY_ZERO = date(1899, 12, 30)  # a Sheets date serial counts days from here
+SECONDS_PER_DAY = 24 * 60 * 60  # a Sheets time is a fraction of a day
 FONT = "Arial"
 BODY_POINTS = 10
 PIXELS_PER_POINT = 96 / 72
@@ -32,7 +33,7 @@ class Formula:
     text: str
 
 
-type Value = str | int | Decimal | date | Formula | None
+type Value = str | int | Decimal | date | time | Formula | None
 
 
 @dataclass(frozen=True)
@@ -42,13 +43,17 @@ class Cell:
 
 
 def typed(value: Value) -> dict[str, Any]:
-    """A Sheets ExtendedValue: text as text, numbers as numbers, dates as serials."""
+    """A Sheets ExtendedValue: text as text, numbers as numbers, dates as serials, a time of
+    day as its fraction of the day."""
     if isinstance(value, Formula):
         return {"formulaValue": value.text}
     if isinstance(value, str):
         return {"stringValue": value}
     if isinstance(value, date):
         return {"numberValue": (value - SERIAL_DAY_ZERO).days}
+    if isinstance(value, time):
+        seconds = value.hour * 3600 + value.minute * 60 + value.second
+        return {"numberValue": seconds / SECONDS_PER_DAY}
     if isinstance(value, Decimal):
         return {"numberValue": float(value)}
     return {"numberValue": value}
@@ -159,6 +164,22 @@ def write(tab_id: int, top: int, left: int, rows: Sequence[Sequence[Cell]]) -> R
             "start": {"sheetId": tab_id, "rowIndex": top, "columnIndex": left},
             "rows": [{"values": [cell_data(cell) for cell in row]} for row in rows],
             "fields": fields,
+        }
+    }
+
+
+def text_colours(tab_id: int, top: int, column: int, colours: Sequence[str]) -> Request:
+    """One column's text colours, cell by cell from `top`, and nothing else of the cells:
+    for a colour that follows each row's value, which no per-range look can."""
+    rows = [
+        {"values": [{"userEnteredFormat": {"textFormat": {"foregroundColorStyle": colour(hex)}}}]}
+        for hex in colours
+    ]
+    return {
+        "updateCells": {
+            "start": {"sheetId": tab_id, "rowIndex": top, "columnIndex": column},
+            "rows": rows,
+            "fields": "userEnteredFormat.textFormat.foregroundColorStyle",
         }
     }
 

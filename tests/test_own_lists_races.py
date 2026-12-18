@@ -2,9 +2,10 @@
 one-name rule hold when two changes overlap, as they do from two open tabs, or the bot and
 the web together.
 
-Each test leaves the first change's transaction open while the second runs, then commits
-the first. Without taking turns, the second counts and checks names before the first has
-committed: both pass at 19, and the same name reaches the unique index (an error, a 500).
+Each test leaves the first change's transaction open until the second waits on its turn
+(tests/waiting.py: wait_until_blocked), then commits the first. Without taking turns, the
+second counts and checks names before the first has committed: both pass at 19, and the
+same name reaches the unique index (an error, a 500).
 """
 
 import asyncio
@@ -24,9 +25,7 @@ from ava.metadata.vocabulary import EntryDirection, HoldingSide, OwnerKind
 from ava.owner_scope import scope_to
 from tests.ava_client import add_person
 from tests.conftest import Databases
-
-# Long enough for the second change to reach the database while the first is still open.
-FIRST_CHANGE_HELD_SECONDS = 0.3
+from tests.waiting import wait_until_blocked
 
 Change = Callable[[AsyncConnection], Awaitable[object]]
 
@@ -47,15 +46,17 @@ async def _in_own_transaction(engine: AsyncEngine, user_id: uuid.UUID, change: C
 
 
 async def _overlapping(
-    engine: AsyncEngine, user_id: uuid.UUID, first: Change, second: Change
+    databases: Databases, user_id: uuid.UUID, first: Change, second: Change
 ) -> str:
-    """The first change stays open while the second runs, then commits; the second's outcome."""
+    """The first change stays open until the second waits for it, then commits; the second's
+    outcome."""
+    engine = databases.app
     async with engine.connect() as first_connection:
         await first_connection.begin()
         await scope_to(first_connection, _owner(user_id), user_id)
         await first(first_connection)
         second_change = asyncio.create_task(_in_own_transaction(engine, user_id, second))
-        await asyncio.sleep(FIRST_CHANGE_HELD_SECONDS)
+        await wait_until_blocked(databases.owner, "the second change to wait its turn")
         await first_connection.commit()
     return await second_change
 
@@ -85,7 +86,7 @@ async def test_two_kinds_added_at_once_at_nineteen_stop_at_the_cap(databases: Da
     for number in range(MAX_CUSTOM_KINDS - 1):
         await _in_own_transaction(databases.app, user_id, _add_kind(user_id, f"saham {number}"))
     first, second = _add_kind(user_id, "kripto"), _add_kind(user_id, "reksa dana")
-    outcome = await _overlapping(databases.app, user_id, first, second)
+    outcome = await _overlapping(databases, user_id, first, second)
     stored = await _stored(databases, custom_holding_kinds)
     assert (outcome, stored) == ("too_many", MAX_CUSTOM_KINDS)
 
@@ -97,7 +98,7 @@ async def test_two_categories_added_at_once_at_nineteen_stop_at_the_cap(
     for number in range(MAX_CUSTOM_CATEGORIES - 1):
         await _in_own_transaction(databases.app, user_id, _add_category(user_id, f"kopi {number}"))
     first, second = _add_category(user_id, "teh"), _add_category(user_id, "jus")
-    outcome = await _overlapping(databases.app, user_id, first, second)
+    outcome = await _overlapping(databases, user_id, first, second)
     stored = await _stored(databases, custom_categories)
     assert (outcome, stored) == ("too_many", MAX_CUSTOM_CATEGORIES)
 
@@ -105,7 +106,7 @@ async def test_two_categories_added_at_once_at_nineteen_stop_at_the_cap(
 async def test_one_kind_name_added_twice_at_once_is_refused_as_taken(databases: Databases) -> None:
     user_id = await add_person(databases.app)
     first, second = _add_kind(user_id, "emas batangan"), _add_kind(user_id, "EMAS BATANGAN")
-    assert await _overlapping(databases.app, user_id, first, second) == "name_taken"
+    assert await _overlapping(databases, user_id, first, second) == "name_taken"
 
 
 async def test_a_kind_renamed_to_a_name_being_added_is_refused_as_taken(
@@ -121,7 +122,7 @@ async def test_a_kind_renamed_to_a_name_being_added_is_refused_as_taken(
         return await change_kind(connection, user_id, kripto["kind_id"], changes)
 
     first = _add_kind(user_id, "obligasi")
-    assert await _overlapping(databases.app, user_id, first, rename) == "name_taken"
+    assert await _overlapping(databases, user_id, first, rename) == "name_taken"
 
 
 async def test_one_category_name_added_twice_at_once_is_refused_as_taken(
@@ -129,4 +130,4 @@ async def test_one_category_name_added_twice_at_once_is_refused_as_taken(
 ) -> None:
     user_id = await add_person(databases.app)
     first, second = _add_category(user_id, "teh"), _add_category(user_id, "TEH")
-    assert await _overlapping(databases.app, user_id, first, second) == "name_taken"
+    assert await _overlapping(databases, user_id, first, second) == "name_taken"

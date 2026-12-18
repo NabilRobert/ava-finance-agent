@@ -44,6 +44,8 @@ export interface SheetState {
   assets_on: boolean
   is_on: boolean // the sheet's own notice agreed
   notice_version: number
+  entries_on: boolean // the Catatan tabs' own notice agreed (sheet 2.1)
+  entries_notice_version: number
   address: string // Yosan's service account, to share the sheet with
   time_zone: string
   connection: SheetConnection | null
@@ -104,6 +106,14 @@ export async function chooseSheet(isOn: boolean, noticeVersion: number): Promise
   await postJson(BASE, { is_on: isOn, notice_version: noticeVersion })
   sheetState.code = null
   sheetState.isReplacing = false
+  await readSheet()
+}
+
+export const fetchEntriesNotice = (language: Lang) => getJson<Notice>(`${BASE}/entries/notice`, { language })
+
+// The Catatan tabs on (under the notice version shown) or off; the card reads the switch again.
+export async function chooseEntries(isOn: boolean, noticeVersion: number): Promise<void> {
+  await postJson(`${BASE}/entries`, { is_on: isOn, notice_version: noticeVersion })
   await readSheet()
 }
 

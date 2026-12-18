@@ -208,6 +208,6 @@ def test_rows_past_the_templates_grid_grow_it_before_anything_is_written() -> No
     assert index < first_write
 
 
-def test_rows_that_fit_leave_the_grid_alone() -> None:
+def test_rows_that_fit_still_set_the_templates_grid_so_a_shrunk_one_is_put_back() -> None:
     _, row_count = _row_count_change(_render())
-    assert row_count is None
+    assert row_count == TEMPLATE_ROWS

@@ -69,6 +69,7 @@ from ava.api_shared import (
     state_of,
 )
 from ava.api_sheet import router as sheet_router
+from ava.api_sheet_entries import router as sheet_entries_router
 from ava.api_sheet_manage import router as sheet_manage_router
 from ava.api_signin import router as signin_router
 from ava.api_summaries import router as summaries_router
@@ -255,6 +256,7 @@ ROUTERS = (
     holding_edits_router,  # after deletion and kinds: neither is a holding id
     sheet_router,
     sheet_manage_router,
+    sheet_entries_router,
 )
 
 

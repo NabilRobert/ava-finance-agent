@@ -16,9 +16,9 @@ per person (`take_turn`), so two at once can't both pass the emptiness check and
 On success the theme's two template tabs are copied in, the original empty tab is deleted,
 and the person's `sheet_connections` row is written (or replaced: "Ganti sheet") with the
 sheet's id sealed. The tabs are filled in the same request that deletes the empty tab, so the
-template's made-up rows never show; the queue still writes once more (`make_due`), which
-also covers a change made while the check ran. An earlier
-sheet is simply let go here; its "stopped" line is the caller's to add (section 4).
+template's made-up rows never show; the queue still writes once more (`make_due`), which also
+covers a change made while the check ran. An earlier sheet is let go here, its Catatan tab
+ids with it (`NO_ENTRIES_TABS`); its "stopped" line is the caller's to add (section 4).
 """
 
 import uuid
@@ -36,6 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.sheet_tables import (
     DEFAULT_THEME,
+    NO_ENTRIES_TABS,
     SheetLanguage,
     SheetStatus,
     SheetTheme,
@@ -288,6 +289,7 @@ async def _save(
         "written_at": None,
         "lost_at": None,
         "written_hash": None,
+        **NO_ENTRIES_TABS,
     }
     added = insert(sheet_connections).values(user_id=check.user_id, **values)
     await connection.execute(

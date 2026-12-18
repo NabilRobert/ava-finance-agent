@@ -16,6 +16,8 @@ const SHEET_OFF: SheetState = {
   assets_on: true,
   is_on: false,
   notice_version: 1,
+  entries_on: false,
+  entries_notice_version: 1,
   address: 'yosan-sheets@example.iam.gserviceaccount.com',
   time_zone: 'Asia/Jakarta',
   connection: null,
@@ -55,6 +57,11 @@ describe('the way to the Google Sheet on the Aset page', () => {
   it('leads to the sheet page beside the holdings while assets are on', async () => {
     const page = await pageWith(aWorth([aLine({ holding_id: 'land', kind: 'property', name: 'Land' })]))
     expect(sheetLinkOn(page)).toBe('/sheet')
+  })
+
+  it('says the sheet is read-only, so holdings are changed here', async () => {
+    const page = await pageWith(aWorth([aLine({ holding_id: 'land', kind: 'property', name: 'Land' })]))
+    expect(page.get('[data-test=sheet-read-only]').text()).toBe('Read-only. Change your assets here, not in the sheet.')
   })
 
   it('is on the empty page too, under the ways to start', async () => {

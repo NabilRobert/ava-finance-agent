@@ -4,6 +4,7 @@ anyone's sheet. No call leaves the test: httpx's MockTransport answers, and the 
 RSA key made here."""
 
 import json
+import traceback
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,6 +16,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from sqlalchemy import select
 
 from ava.content.sheet_tables import sheet_connections, sheet_updates
+from ava.settings import MissingSecretError
 from ava.sheet.google import GoogleSheets, SheetsError, SheetsErrorKind, error_for
 from ava.sheet.services import SheetServices
 from ava.sheet.update import Outcome, update_sheet
@@ -144,3 +146,45 @@ async def test_a_refused_access_token_puts_the_sheet_off_and_is_fetched_again(
     with pytest.raises(SheetsError):
         await google.read_spreadsheet("next-sheet")
     assert len(grants) == 2
+
+
+def _key_refusal(folder: Path, content: str) -> tuple[str, str]:
+    """The refusal's message, and everything a traceback of it would print."""
+    path = folder / "key.json"
+    path.write_text(content, encoding="utf-8")
+    with pytest.raises(MissingSecretError) as refused:
+        GoogleSheets(path)
+    printed = "".join(traceback.format_exception(refused.value))
+    assert str(path) in str(refused.value)
+    return str(refused.value), printed
+
+
+def test_an_empty_key_file_says_which_setting_to_fix(tmp_path: Path) -> None:
+    message, _ = _key_refusal(tmp_path, "")
+    assert "is empty" in message
+    assert "GOOGLE_SHEETS_KEY_HOST_FILE" in message
+
+
+def test_a_key_file_that_isnt_json_says_so_without_quoting_it(tmp_path: Path) -> None:
+    content = "not-json-SECRET-7KQ4MX"
+    message, printed = _key_refusal(tmp_path, content)
+    assert "isn't JSON" in message
+    assert "SECRET" not in printed
+
+
+def test_a_key_without_a_private_key_names_the_missing_field(tmp_path: Path) -> None:
+    info = {"client_email": "SECRET@example.iam.gserviceaccount.com", "token_uri": GRANT_ADDRESS}
+    message, printed = _key_refusal(tmp_path, json.dumps(info))
+    assert "no private_key" in message
+    assert "SECRET" not in printed
+
+
+def test_an_unreadable_private_key_is_refused_without_quoting_it(tmp_path: Path) -> None:
+    info = {
+        "private_key": "-----BEGIN PRIVATE KEY-----\nSECRET\n-----END PRIVATE KEY-----\n",
+        "client_email": "yosan-sheets-test@example.iam.gserviceaccount.com",
+        "token_uri": GRANT_ADDRESS,
+    }
+    message, printed = _key_refusal(tmp_path, json.dumps(info))
+    assert "private_key can't be read" in message
+    assert "SECRET" not in printed

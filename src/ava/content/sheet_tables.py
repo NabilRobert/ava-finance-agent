@@ -85,7 +85,14 @@ sheet_connections = Table(
     Column("written_hash", LargeBinary, nullable=True),
     # The loss told on Telegram (its lost_at): each loss is told once (migration 0040).
     Column("lost_told_at", DateTime(timezone=True), nullable=True),
+    # The Catatan and Per bulan tabs (migration 0041): empty while off or not yet copied.
+    Column("entries_tab_id", Integer, nullable=True),
+    Column("monthly_tab_id", Integer, nullable=True),
+    Column("entries_written_hash", LargeBinary, nullable=True),
 )
+# A replaced sheet starts without the old one's Catatan tabs: kept, every later write (the
+# stopped line too) would name tabs the new sheet doesn't have, and Google refuses those.
+NO_ENTRIES_TABS = {"entries_tab_id": None, "monthly_tab_id": None, "entries_written_hash": None}
 
 sheet_link_codes = Table(
     "sheet_link_codes",

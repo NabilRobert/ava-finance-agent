@@ -102,7 +102,7 @@ def apply(requests: list[dict[str, Any]], tabs: dict[int, Grid] | None = None) -
                 key = (start["rowIndex"] + row_offset, start["columnIndex"] + column_offset)
                 if "userEnteredValue" in cell:
                     grid[key] = cell["userEnteredValue"]
-                else:
+                elif "userEnteredValue" in update["fields"]:  # a look-only write keeps values
                     grid.pop(key, None)
     return tabs
 

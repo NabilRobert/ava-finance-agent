@@ -11,8 +11,10 @@ import pytest
 from aiogram.methods import AnswerCallbackQuery
 
 from ava.content.sheet_tables import sheet_connections, sheet_updates
-from ava.sheet.render import render_update
+from ava.sheet.google import SheetsErrorKind
+from ava.sheet.render import render_parts
 from ava.sheet.update import Outcome, update_sheet
+from bot.people import BotContext
 from bot.sheet_lines import EN
 from bot.sheet_notices import send_lost_notices
 from tests.bot_conversation import Conversation
@@ -54,6 +56,16 @@ async def test_a_connected_sheet_shows_its_link_and_buttons(
         assert any(data.startswith(prefix) for data in buttons), prefix
 
 
+async def test_a_connected_sheet_says_it_is_read_only_and_links_the_web_page(
+    talk: Conversation, sheets: FakeSheets
+) -> None:
+    await connected(talk, sheets)
+    await talk.person.say("/sheet")
+    shown = talk.seen()[-1]
+    assert EN.read_only in shown
+    assert f"{EN.web_page}\n{BotContext.web_url}/sheet" in shown
+
+
 async def test_perbarui_sekarang_queues_the_sheet(talk: Conversation, sheets: FakeSheets) -> None:
     await connected(talk, sheets)
     async with talk.databases.owner.begin() as connection:
@@ -63,19 +75,41 @@ async def test_perbarui_sekarang_queues_the_sheet(talk: Conversation, sheets: Fa
     assert await talk.count(sheet_updates) == 1
 
 
-async def test_a_paused_sheet_has_no_refresh_and_an_old_refresh_says_its_paused(
-    talk: Conversation, sheets: FakeSheets
-) -> None:
+async def _paused_card(talk: Conversation, sheets: FakeSheets) -> None:
     await connected(talk, sheets)
     async with talk.databases.owner.begin() as connection:
         await connection.execute(sheet_connections.update().values(status="paused"))
     await talk.person.say("/sheet")
+
+
+async def test_a_paused_sheet_has_coba_lagi_for_refresh_and_an_old_refresh_says_its_paused(
+    talk: Conversation, sheets: FakeSheets
+) -> None:
+    await _paused_card(talk, sheets)
     buttons = last_buttons(talk.session)
     await talk.person.tap("shref")  # from a message shown before it was paused
     answered = [sent for sent in talk.session.sent if isinstance(sent, AnswerCallbackQuery)]
     assert EN.paused in talk.seen()[-1]
     assert not any(data.startswith("shref") for data in buttons)
+    assert "shrty" in buttons
     assert answered[-1].text == EN.paused
+
+
+async def test_coba_lagi_on_a_paused_sheet_brings_it_back(
+    talk: Conversation, sheets: FakeSheets
+) -> None:
+    await _paused_card(talk, sheets)
+    await talk.person.tap("shrty")
+    assert talk.seen()[-1] == EN.back
+
+
+async def test_coba_lagi_on_a_sheet_google_still_refuses_says_so(
+    talk: Conversation, sheets: FakeSheets
+) -> None:
+    await _paused_card(talk, sheets)
+    sheets.fail_on("batch_update", SheetsErrorKind.REJECTED)
+    await talk.person.tap("shrty")
+    assert talk.seen()[-1] == EN.still_paused
 
 
 async def test_bahasa_sheet_sets_the_sheets_language(
@@ -123,7 +157,7 @@ async def test_unsharing_sends_one_message_and_coba_lagi_brings_it_back(
     sheets.sheets[SHEET_ID].shared_as = None
     services = services_like(sheets)
     lost = await update_sheet(
-        talk.databases.app, services, user_id, datetime.now(UTC), render_update
+        talk.databases.app, services, user_id, datetime.now(UTC), render_parts
     )
     bot = talk.person.bot
     first = await send_lost_notices(bot, talk.client)

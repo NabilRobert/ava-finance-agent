@@ -4,7 +4,8 @@
 // their Desktop twins): the header as the Assets section's, the state's pill on its own row
 // (with "Diperbarui …" beside it once written), then the state. Off: what it is and "Baca &
 // nyalakan", which opens the sheet's notice. Agreed: the walkthrough (SheetWalkthrough).
-// Connected or lost: SheetConnected. Ganti sheet and Putuskan are asked first (SheetConfirm);
+// Connected or lost: SheetConnected, and while connected the Catatan tabs' switch
+// (SheetEntriesSwitch, sheet 2.1). Ganti sheet and Putuskan are asked first (SheetConfirm);
 // Ganti shows the walkthrough over the sheet still being written. The card shows only while
 // assets are on, and not at all on a server without a Google key.
 import { CircleAlert, CircleCheck, CirclePause, Sheet as SheetIcon, Clock } from 'lucide-vue-next'
@@ -16,6 +17,7 @@ import { chooseSheet, fetchSheetNotice, loadSheet, sheetState } from '@/lib/shee
 import ErrorState from '@/components/ErrorState.vue'
 import StatusToast from '@/components/StatusToast.vue'
 import SheetConnected from './SheetConnected.vue'
+import SheetEntriesSwitch from './SheetEntriesSwitch.vue'
 import SheetWalkthrough from './SheetWalkthrough.vue'
 
 // Loaded when first opened, so the page itself loads less.
@@ -147,6 +149,11 @@ onMounted(() => void loadSheet())
           {{ $t('sheet.read') }}
         </button>
       </template>
+      <SheetEntriesSwitch
+        v-if="connection && !showsSteps && connection.status !== 'lost'"
+        :is-on="state.entries_on"
+        :notice-version="state.entries_notice_version"
+      />
     </template>
     <NoticeOptIn
       v-if="dialog === 'notice'"

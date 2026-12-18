@@ -44,6 +44,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
+from ava.content.chat_tables import ChatChannel
 from ava.metadata.vocabulary import ApprovalStatus, DocumentType, EntryDirection, OwnerKind
 from ava.parsing.amount import Currency
 from ava.schema import metadata, stored_values
@@ -58,6 +59,18 @@ def _approval_status() -> Enum:
         native_enum=False,
         create_constraint=True,
         length=20,
+        values_callable=stored_values,
+    )
+
+
+def _source() -> Enum:
+    """Where an entry was written (D63): the channel names the Ask thread uses (D37)."""
+    return Enum(
+        ChatChannel,
+        name="entry_source",
+        native_enum=False,
+        create_constraint=True,
+        length=10,
         values_callable=stored_values,
     )
 
@@ -249,6 +262,8 @@ ledger_entries = Table(
     # saved_at; edited_at stays empty until the first change.
     Column("saved_at", DateTime(timezone=True), nullable=True, server_default=func.now()),
     Column("edited_at", DateTime(timezone=True), nullable=True),
+    # Where it was written, from the draft (D63, migration 0041); empty on older entries.
+    Column("source", _source(), nullable=True),
     CheckConstraint("(user_id IS NULL) != (business_id IS NULL)", name="entry_has_one_owner"),
 )
 
@@ -276,6 +291,7 @@ entry_drafts = Table(
     # The person's changes before ✅ (migration 0028); the columns above stay as read.
     Column("changes", JSONB, nullable=True),
     Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("source", _source(), nullable=True),  # D63: carried to the entry
 )
 
 owner_keys = Table(

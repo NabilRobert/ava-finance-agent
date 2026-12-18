@@ -192,7 +192,7 @@ async def test_a_passing_sheet_gets_the_templates_tabs_in_place_of_its_own(
     sheet = sheets.add_sheet(SHEET_ID, a1=f" {code.lower()} ")
     result = await _check(databases, _services(sheets), user_id)
     assert result == CheckResult(None)
-    assert [tab.title for tab in sheet.tabs] == ["Copy of Ringkasan", "Copy of Aset & Hutang"]
+    assert [tab.title for tab in sheet.tabs] == ["Ringkasan", "Aset & Hutang"]
 
 
 async def test_a_passing_sheet_has_the_templates_rows_cleared_and_filled_before_connected(

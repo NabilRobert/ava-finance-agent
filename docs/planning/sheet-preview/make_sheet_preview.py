@@ -16,11 +16,12 @@ What an .xlsx can't show: Google's "warning only" protection on the columns Yosa
 (the header's comment says so instead).
 
 `--template` writes the theme's template instead, `yosan-sheet-template-<theme>.xlsx`: the
-same two tabs with the logo and no values (`write_blank_tab`). Yosan copies a template's
-tabs into a person's sheet, logo included (design, section 5), so a template holds no
-made-up rows: they would show if a write failed. Import it into Google Sheets as a native
-Google Sheet (File, Import, or upload and File, Save as Google Sheets), never as an .xlsx
-opened in Sheets.
+same two tabs, then Catatan and Per bulan (sheet 2.1), each with the logo and no values
+(`write_blank_tab`), in the order src/ava/sheet/templates.py copies them by. Yosan
+copies a template's tabs into a person's sheet, logo included (design, section 5), so a
+template holds no made-up rows: they would show if a write failed. Import it into Google
+Sheets as a native Google Sheet (File, Import, or upload and File, Save as Google Sheets),
+never as an .xlsx opened in Sheets.
 """
 
 import sys
@@ -215,13 +216,18 @@ def _kinds_with_value(side: str) -> list[str]:
     return list(dict.fromkeys(row.kind for row in rows))
 
 
+# After Ringkasan, in the order src/ava/sheet/templates.py copies them by (index 1 to 3).
+TEMPLATE_TAIL = ("Aset & Hutang", "Catatan", "Per bulan")
+
+
 def write_template(theme: str) -> Path:
     workbook = Workbook()
     summary = workbook.active
     assert summary is not None
     summary.title = "Ringkasan"
     write_blank_tab(summary, theme)
-    write_blank_tab(workbook.create_sheet("Aset & Hutang"), theme)
+    for title in TEMPLATE_TAIL:
+        write_blank_tab(workbook.create_sheet(title), theme)
     output = FOLDER / f"yosan-sheet-template-{theme}.xlsx"
     workbook.save(output)
     return output

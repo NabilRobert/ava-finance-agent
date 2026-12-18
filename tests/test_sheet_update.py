@@ -19,6 +19,7 @@ from ava.sheet.connect import CheckLimit, SheetCheck, check_sheet
 from ava.sheet.due import make_due
 from ava.sheet.google import SheetsError, SheetsErrorKind
 from ava.sheet.link import new_code
+from ava.sheet.render import SheetParts
 from ava.sheet.render.view import SheetView
 from ava.sheet.update import Outcome, update_sheet
 from tests.conftest import Databases
@@ -240,7 +241,7 @@ async def test_a_formula_like_name_reaches_the_render_as_plain_text(
         await add_savings(connection, person.user_id, "=SUM(1)", 5_000)
     seen: list[SheetView] = []
 
-    def render(view: SheetView) -> list[dict[str, Any]]:
+    def render(view: SheetView) -> SheetParts:
         seen.append(view)
         return note_render(view)
 

@@ -12,6 +12,8 @@ const SHEET_OFF: SheetState = {
   assets_on: true,
   is_on: false,
   notice_version: 1,
+  entries_on: false,
+  entries_notice_version: 1,
   address: 'yosan-sheets@example.iam.gserviceaccount.com',
   time_zone: 'Asia/Jakarta',
   connection: null,
