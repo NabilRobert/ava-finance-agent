@@ -2,9 +2,10 @@
 
 `run_daily_summaries` runs beside the bot's polling: every minute it asks Ava which
 summaries are due, sends each in the person's language (kept from their last message),
-and tells Ava it went. Someone who blocked the bot is marked as sent too, so the bot
-doesn't try them again every minute. `/summary on` and `/summary off` switch it; the time
-is set on the web's Account page.
+and tells Ava it went. Each is sent on its own (`bot.delivery`): someone Telegram can't reach for
+good is marked as sent too, so the bot doesn't try them every minute, and a busy Telegram
+leaves that summary for the next minute without holding up the rest. `/summary on` and
+`/summary off` switch it; the time is set on the web's Account page.
 
     **Yesterday · Sat 6 Dec**
     Spent                                         Rp185.000
@@ -21,7 +22,6 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from aiogram import Bot
-from aiogram.exceptions import TelegramForbiddenError
 from aiogram.filters import CommandObject
 from aiogram.types import Message
 from aiogram.utils.formatting import Bold, Pre, Text
@@ -29,6 +29,7 @@ from aiogram.utils.formatting import Bold, Pre, Text
 from ava_client import AvaClient
 from bot import replies
 from bot.cell import box, sendable
+from bot.delivery import Delivery, deliver
 from bot.figures import laid_out
 from bot.layout import CARD_SEPARATOR, day_label
 from bot.lines import Lines
@@ -71,12 +72,13 @@ async def send_due_summaries(bot: Bot, client: AvaClient) -> int:
     delivered = 0
     for summary in await client.due_summaries():
         lines = replies.LINES.get(summary["language"] or "en", replies.LINES["en"])
-        try:
-            content = sendable(summary_message(summary, lines))
-            await bot.send_message(summary["telegram_user_id"], **content)
+        content = sendable(summary_message(summary, lines))
+        sending = bot.send_message(summary["telegram_user_id"], **content)
+        outcome = await deliver(sending, "a daily summary")
+        if outcome == Delivery.LATER:
+            continue
+        if outcome == Delivery.SENT:
             delivered += 1
-        except TelegramForbiddenError:
-            log.info("a person has blocked the bot; their summary is skipped")
         await client.summary_sent(summary["user_id"], summary["day"])
     return delivered
 

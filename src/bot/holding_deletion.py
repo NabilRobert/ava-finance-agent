@@ -19,7 +19,6 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from aiogram import Bot, F, Router
-from aiogram.exceptions import TelegramForbiddenError
 from aiogram.filters import StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
@@ -36,6 +35,7 @@ from ava_client.holdings import Holdings
 from bot import replies
 from bot.approval import Tapped, approved_router
 from bot.asset_button_data import OffStep, SwitchOff
+from bot.delivery import Delivery, deliver
 from bot.holding_deletion_lines import DeletionLines, deletion_lines_for, deletion_lines_in
 from bot.layout import day_label
 from bot.lines import Lines
@@ -148,13 +148,14 @@ async def send_due_reminders(bot: Bot, client: AvaClient) -> int:
         lines = deletion_lines_in(reminder["language"])
         day_lines = replies.LINES.get(reminder["language"] or "en", replies.LINES["en"])
         text = lines.reminder.format(date=day_label(str(reminder["delete_on"]), day_lines))
-        try:
-            await bot.send_message(
-                reminder["telegram_user_id"], text, reply_markup=undo_buttons(lines)
-            )
+        sending = bot.send_message(
+            reminder["telegram_user_id"], text, reply_markup=undo_buttons(lines)
+        )
+        outcome = await deliver(sending, "a holdings reminder")  # one failure can't stop the rest
+        if outcome == Delivery.LATER:
+            continue
+        if outcome == Delivery.SENT:
             delivered += 1
-        except TelegramForbiddenError:
-            log.info("a person has blocked the bot; their holdings reminder is skipped")
         await holdings.reminded(reminder["user_id"])
     return delivered
 

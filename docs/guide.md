@@ -981,8 +981,11 @@ flowchart LR
 4. **The message** (`summary_message`) is a fixed template from `src/bot/lines_*.py`
    (`summary_*`), in the language Telegram last gave for the person (`users.language`,
    kept by `approvals.py: register_telegram_user`). No model is called.
-5. **The bot marks it sent** (`POST /v1/daily-summaries/{id}/sent`), also when the
-   person has blocked the bot, so nobody is retried every minute.
+5. **The bot marks it sent** (`POST /v1/daily-summaries/{id}/sent`), also when Telegram
+   can't reach the person for good (blocked, chat gone), so nobody is retried every minute.
+   A busy Telegram leaves that one summary for the next minute. Each person is sent on
+   their own (`src/bot/delivery.py: deliver`), so one failure never stops the people after
+   them; the holdings reminder and the lost-sheet message work the same way.
 6. **Settings:** `/summary on|off` on Telegram, and the Account page's row
    (`web/src/components/account/DailySummaryRow.vue` → `/api/daily-summary` →
    `PUT /v1/people/{id}/daily-summary`) for on/off and the time.
@@ -1774,7 +1777,8 @@ flowchart LR
   picked), a `web/public/favicon-<name>.svg`, its label in `account.styles` in
   each language, and the theme in `THEME_CSS` in `web/tests/contrast.test.ts`.
 - **Change how long a sign-in or a session lasts:** `MAX_LOGIN_AGE` in
-  `src/web/login.py`, `SESSION_MAX_AGE_SECONDS` in `src/web/app.py`; invite
+  `src/web/login.py`, `SESSION_WEEK_SECONDS` in `src/web/sessions.py` (counted from
+  signing in, not the last visit); invite
   links: `INVITE_LIFETIME` in `src/ava/businesses.py`.
 - **Change a gate or add a refusal reason:** `src/ava/gates.py`, the reason in
   `vocabulary.py` with a migration, and its HTTP status in `api.py`.

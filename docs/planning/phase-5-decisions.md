@@ -30,7 +30,7 @@ Every decision, with its status; add a row with each new one.
 | [D19](#d19-ava-is-its-own-product-reached-on-telegram-and-the-web-settled-2026-12-04) | Ava is its own product, reached on Telegram and the web | settled 2026-12-04 |
 | [D20](#d20-entries-come-in-as-a-message-ava-drafts-and-the-person-confirms-settled-2026-12-04) | Entries come in as a message Ava drafts and the person confirms | settled 2026-12-04; addendum 2026-12-04, 2026-12-08 |
 | [D21](#d21-a-telegram-account-is-an-ava-user-on-the-bot-and-the-web-settled-2026-12-04) | A Telegram account is an Ava user, on the bot and the web | settled 2026-12-04 |
-| [D22](#d22-aiogram-3-for-the-bot-vue-3-with-a-thin-web-back-end-settled-2026-12-04) | aiogram 3 for the bot; Vue 3 with a thin web back end | settled 2026-12-04; addendum 2026-12-04, 2026-12-07 |
+| [D22](#d22-aiogram-3-for-the-bot-vue-3-with-a-thin-web-back-end-settled-2026-12-04) | aiogram 3 for the bot; Vue 3 with a thin web back end | settled 2026-12-04; addendum 2026-12-04, 2026-12-07, 2026-12-18 |
 | [D23](#d23-businesses-by-invite-link-and-arthur-approves-every-newcomer-settled-2026-12-04) | Businesses by invite link, and Arthur approves every newcomer | settled 2026-12-04; addendum 2026-12-04, 2026-12-05, 2026-12-08 |
 | [D24](#d24-the-answer-cache-keys-on-a-data-version-kept-by-the-database-settled-in-design-2026-12-03-built-slice-6-2026-12-04) | The answer cache keys on a data version kept by the database | settled in design 2026-12-03; built slice 6, 2026-12-04 |
 | [D25](#d25-load-shedding-from-the-speed-bar-in-avas-process-built-slice-6-2026-12-04) | Load shedding from the speed bar, in Ava's process | built slice 6, 2026-12-04 |
@@ -601,6 +601,14 @@ caller key. Both front ends are clients of the same Ava API (D19).
   page must be closed to everyone else. vue-router (the Vue team's own, MIT) does
   that, with the pages listed once in `web/src/lib/pages.ts`. Beat: keeping tabs and
   writing the URL handling by hand.
+- **Addendum (2026-12-18): a web session ends a week after signing in.** The bug hunt
+  (bug 20) found the week counted from the last visit: Starlette re-signs the session
+  cookie on every answer, so a session used every few days, or a copied cookie on a
+  shared computer, never ended. The session now keeps `signed_in_at`, and
+  `src/web/sessions.py: drop_expired_session` clears it 7 days later, however often it's
+  used. Sessions from before this carry no time, so everyone signs in once after the
+  deploy. Rejected: keeping the rolling week and changing the comment, since a copied
+  cookie would live on.
 
 ## D23: Businesses by invite link, and Arthur approves every newcomer (settled 2026-12-04)
 

@@ -48,11 +48,12 @@ from web import (
     routes_sheet,
 )
 from web.routes_health import AVA_HEALTH_PATH
+from web.sessions import SESSION_WEEK_SECONDS
 from web.settings import WebSettings
 from web.state import BAD_GATEWAY, YOSAN_FAILED, NotifyAdmin, StartSetup, TellPerson, WebState
 
 SESSION_COOKIE = "ava_session"
-SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60  # a week, then sign in with Telegram again
+SESSION_MAX_AGE_SECONDS = SESSION_WEEK_SECONDS  # the cookie's own limit, from the last visit
 SERVICE_NAME = "ava-web"  # the name the pipeline's watcher looks for (AVA_WATCHED_SERVICES)
 NOT_FOUND = 404
 AVA_TIMEOUT_SECONDS = 60.0  # a streamed answer stays open while Ava writes
