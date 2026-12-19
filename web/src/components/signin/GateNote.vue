@@ -2,12 +2,13 @@
 // What the sign-in page says when there's no way in yet, the design's gate cards (board
 // SignInUnreachable): a thank-you card while an account waits for approval; an alert card that
 // rises in, its icon settling with a ring, for an account Yosan isn't for or Yosan being out of
-// reach (with "Coba lagi" when `canRetry`); a quiet line for a used sign-in link, which sits
-// inside the sign-in form.
+// reach (with "Coba lagi" when `canRetry`), or a sign-in link that can't be used any more
+// (`gone`, board LinkGone); a quiet line for a used sign-in link, which sits inside the
+// sign-in form.
 import { Ban, CloudOff, Hourglass, Link2Off, RotateCw } from 'lucide-vue-next'
 
-type Kind = 'waiting' | 'link' | 'declined' | 'unreachable'
-const ICONS = { waiting: Hourglass, link: Link2Off, declined: Ban, unreachable: CloudOff }
+type Kind = 'waiting' | 'link' | 'declined' | 'unreachable' | 'gone'
+const ICONS = { waiting: Hourglass, link: Link2Off, declined: Ban, unreachable: CloudOff, gone: Link2Off }
 
 defineProps<{ kind: Kind; text: string; title?: string; canRetry?: boolean }>()
 defineEmits<{ retry: [] }>()

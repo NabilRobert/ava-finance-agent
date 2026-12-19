@@ -102,7 +102,7 @@ async def redeem_signin_token(
     await connection.execute(
         delete(web_signin_tokens).where(web_signin_tokens.c.user_id == stored.user_id)
     )
-    return await _person(connection, stored.user_id)
+    return await signed_in_person(connection, stored.user_id)
 
 
 async def _count_wrong_code(connection: AsyncConnection, user_id: uuid.UUID) -> WrongCode | None:
@@ -120,7 +120,9 @@ async def _count_wrong_code(connection: AsyncConnection, user_id: uuid.UUID) -> 
     return WrongCode(int(tries_left))
 
 
-async def _person(connection: AsyncConnection, user_id: uuid.UUID) -> SignedInPerson | None:
+async def signed_in_person(
+    connection: AsyncConnection, user_id: uuid.UUID
+) -> SignedInPerson | None:
     row = (
         await connection.execute(
             select(users.c.telegram_user_id, users.c.approval_status).where(
@@ -138,6 +140,7 @@ async def _person(connection: AsyncConnection, user_id: uuid.UUID) -> SignedInPe
 class LinkPreview:
     display_name: str | None
     username: str | None
+    tries_left: int  # wrong codes the link still takes
 
 
 async def preview_signin_token(
@@ -148,9 +151,11 @@ async def preview_signin_token(
     only ever goes to that person's own chat (D30)."""
     row = (
         await connection.execute(
-            select(users.c.display_name, users.c.username)
+            select(users.c.display_name, users.c.username, web_signin_tokens.c.tries_left)
             .join(web_signin_tokens, web_signin_tokens.c.user_id == users.c.user_id)
             .where(_live_link(token, now))
         )
     ).one_or_none()
-    return None if row is None else LinkPreview(row.display_name, row.username)
+    if row is None:
+        return None
+    return LinkPreview(row.display_name, row.username, int(row.tries_left))

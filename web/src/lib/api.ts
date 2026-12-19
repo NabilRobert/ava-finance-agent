@@ -110,14 +110,20 @@ export function login(user: TelegramLoginUser): Promise<SignedIn> {
   return signIn('/api/login', user)
 }
 
-// A one-time link from the bot's /web (D30): spent here, after the person's tap.
-export function loginWithLink(token: string): Promise<SignedIn> {
-  return signIn('/api/login/link', { token })
+// A one-time link from the bot's /web (D77): the token from the address with the code from
+// the chat. A wrong code is an ApiError 401 whose body says the tries left; a link that is
+// used, expired or locked is a 410.
+export function loginWithLink(token: string, code: string): Promise<SignedIn> {
+  return signIn('/api/login/link', { token, code })
 }
 
+// Whose link it is, and the limits the page shows, all from the server.
 export interface LinkPreview {
   display_name: string | null
   username: string | null
+  tries_left: number
+  code_digits: number
+  minutes: number
 }
 
 // Whose name a link shows, before the tap; the link stays unspent (D36).

@@ -70,7 +70,13 @@ async def test_a_link_shows_whose_it_is_without_spending_it(web: Web) -> None:
         "/api/login/link", json={**token, "code": link.code}, headers=FROM_AVA
     )
     spent = await web.browser.post("/api/login/link/preview", json=token, headers=FROM_AVA)
-    assert preview.json() == {"display_name": "Rina Wulandari", "username": "rinawu"}
+    assert preview.json() == {
+        "display_name": "Rina Wulandari",
+        "username": "rinawu",
+        "tries_left": 5,
+        "code_digits": 6,
+        "minutes": 5,
+    }
     assert signed_in.status_code == 200  # previewing spent nothing
     assert spent.status_code == 410
 

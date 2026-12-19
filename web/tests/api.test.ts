@@ -60,10 +60,14 @@ describe('the api client', () => {
     expect(headersOf(fetchMock)['X-Requested-With']).toBe('ava')
   })
 
-  it("spends a bot link's token at its own address, from this page", async () => {
+  it("sends a bot link's token with the chat's code, at its own address, from this page", async () => {
     const fetchMock = answering(200, { status: 'approved', csrf_token: 'x' })
-    await loginWithLink('token-from-the-link')
+    await loginWithLink('token-from-the-link', '482931')
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/login/link')
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
+      token: 'token-from-the-link',
+      code: '482931',
+    })
     expect(headersOf(fetchMock)['X-Requested-With']).toBe('ava')
   })
 })

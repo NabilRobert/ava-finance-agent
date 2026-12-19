@@ -622,13 +622,18 @@ flowchart TD
    registered yet: their verified login waits in the cookie alone
    (`sessions.py: start_newcomer_session`) until they accept the agreement
    (step 16).
-   **Or a link from the bot (D30):** `/web` in Telegram (`src/bot/handlers.py:
-   on_web`) asks Yosan for a one-time token (`src/ava/web_signin.py:
-   create_signin_token`, 10 minutes, one per person) and sends
-   `<AVA_WEB_URL>/#signin=<token>` with no link preview. The page reads the
-   token (`web/src/lib/signin.ts`) but spends it only when the person taps
-   "Sign in to Yosan": `POST /api/login/link` → `redeem_signin_token`, which
-   deletes it. It works on localhost, where Telegram's button doesn't.
+   **Or a link from the bot (D30, D77):** `/web` in Telegram (`src/bot/handlers.py:
+   on_web`) asks Yosan for a one-time token and a 6-digit code
+   (`src/ava/web_signin.py: create_signin_token`, 5 minutes, one per person) and
+   sends `<AVA_WEB_URL>/#signin=<token>` with the code under it, no link preview.
+   The link alone signs nobody in. The page reads the token
+   (`web/src/lib/signin.ts`) and opens `web/src/components/signin/LinkSignIn.vue`,
+   which asks `POST /api/login/link/preview` whose link it is and its limits (code
+   length, minutes, tries left), so none is typed into the page. The person types
+   the code into `CodeInput.vue`; a full code posts `POST /api/login/link` →
+   `redeem_signin_token`. A wrong code costs a try (401 with the tries left); the
+   fifth, a used link or an expired one shows LinkGone (410) with the way to a new
+   link. It works on localhost, where Telegram's button doesn't.
 3. **The session** (`src/web/sessions.py: start_session`): a signed,
    HTTP-only cookie holds Yosan's user id, the Telegram id and a CSRF token.
    `GET /api/me` tells the page who is signed in and hands it the token;
@@ -1406,6 +1411,7 @@ flowchart LR
 | Word | Meaning | In the code |
 |---|---|---|
 | A1 code | Six characters a person types in cell A1 of the sheet they share, proving it's theirs; lasts 30 minutes, kept only as a keyed hash | `src/ava/sheet/link.py` |
+| CodeInput | The row of one-digit boxes for a short code: typing moves on, a paste fills every box, the first box takes the phone's code autofill; the page decides what a full code does | `web/src/components/CodeInput.vue` |
 | Connect walkthrough | Connecting a sheet one step at a time for people new to Google Sheets: make an empty sheet, share it with Yosan, type the code in A1, send the link; a refusal goes back to the step that fixes it | `web/src/lib/sheetWalk.ts`, `src/bot/sheet_walk.py` |
 | Lost sheet | A connected sheet Yosan can no longer write, because Google said not found or no edit access; Yosan stops, tells the person once on Telegram, and waits for 🔁 Coba lagi | `src/ava/sheet/notices.py`, `src/ava/sheet/retry.py` |
 | Stopped line | The one line Yosan writes on a sheet it stops updating (disconnected or replaced): "Yosan stopped updating this sheet on …"; the rest stays the person's | `src/ava/sheet/stopped.py` |

@@ -709,3 +709,20 @@
     transition: transform 0.35s cubic-bezier(0.3, 0.7, 0.4, 1.4);
   }
 }
+
+/* CodeInput refusing a code (sign-in boards: CodeWrong, LinkCodeWrong): the boxes shake once. */
+@media (prefers-reduced-motion: no-preference) {
+  .ci-shake {
+    animation: ci-shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+  @keyframes ci-shake {
+    20%,
+    60% {
+      transform: translateX(-6px);
+    }
+    40%,
+    80% {
+      transform: translateX(6px);
+    }
+  }
+}

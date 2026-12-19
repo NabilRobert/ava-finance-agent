@@ -8,7 +8,7 @@ GET  /v1/people/{user_id}/reach          where to send a sign-in notice, and in 
 """
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
@@ -24,6 +24,7 @@ from ava.setup import reach_of
 from ava.web_sessions import end_sessions
 from ava.web_signin import (
     SIGNIN_CODE_DIGITS,
+    SIGNIN_LIFETIME,
     WrongCode,
     create_signin_token,
     preview_signin_token,
@@ -81,13 +82,20 @@ async def redeem_signin_link(request: Request, body: RedeemBody) -> Any:
 
 
 @router.post("/v1/signin-links/preview")
-async def preview_signin_link(request: Request, body: PreviewBody) -> dict[str, str | None]:
+async def preview_signin_link(request: Request, body: PreviewBody) -> dict[str, str | int | None]:
+    """Whose link it is, and the limits the page shows, so none is typed into the page."""
     state = state_of(request)
     async with state.engine.connect() as connection:
         preview = await preview_signin_token(connection, body.token, datetime.now(UTC))
     if preview is None:
         raise HTTPException(status_code=410, detail=LINK_GONE)
-    return {"display_name": preview.display_name, "username": preview.username}
+    return {
+        "display_name": preview.display_name,
+        "username": preview.username,
+        "tries_left": preview.tries_left,
+        "code_digits": SIGNIN_CODE_DIGITS,
+        "minutes": SIGNIN_LIFETIME // timedelta(minutes=1),
+    }
 
 
 @router.post("/v1/people/{user_id}/sessions/end")
