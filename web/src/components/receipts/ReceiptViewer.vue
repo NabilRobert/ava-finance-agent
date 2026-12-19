@@ -7,7 +7,7 @@
 import { ArrowLeft, FileText, Image, Lock, Plus, X } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { failureMessage } from '@/lib/failure'
+import { receiptFailureMessage } from '@/lib/failure'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
 import {
@@ -60,7 +60,7 @@ async function send(work: () => Promise<void>): Promise<void> {
     isConfirming.value = false
     emit('changed')
   } catch (error) {
-    problem.value = failureMessage(error, 'attach.refusedNote')
+    problem.value = receiptFailureMessage(error)
   } finally {
     isSending.value = false
   }

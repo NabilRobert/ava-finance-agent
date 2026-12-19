@@ -56,6 +56,8 @@ export default {
     confirmDelete: 'Hapus struk ini? Tidak bisa dibatalkan.',
     tooMany: 'Maks. 5 struk per catatan; sisanya tidak dilampirkan.',
     tooBig: 'File yang melebihi batas tidak dilampirkan (foto {photo}, PDF {pdf}).',
+    quotaReached: 'Sudah banyak struk yang disimpan dalam sehari terakhir. Tambahkan lagi besok.',
+    storageFull: 'Struk belum bisa disimpan sekarang. Catatannya aman; coba lagi nanti.',
     ready: '{n} struk siap. Dilampirkan saat disimpan.',
     working: 'Mengirim…',
   },

@@ -57,6 +57,8 @@ const records: typeof recordsId = {
     confirmDelete: 'Delete this receipt? This can’t be undone.',
     tooMany: 'At most 5 receipts per entry; the rest weren’t attached.',
     tooBig: 'Files over the limit weren’t attached (photos {photo}, PDFs {pdf}).',
+    quotaReached: 'You’ve kept a lot of receipts in the last day. Add more tomorrow.',
+    storageFull: 'Receipts can’t be kept right now. The entry is fine; try again later.',
     ready: '{n} receipts ready. They’re attached when you save.',
     working: 'Sending…',
   },

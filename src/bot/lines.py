@@ -59,7 +59,9 @@ class Lines:
     which_amount: str  # {name}
     saved_heading: str
     saved_with_photo_heading: str
-    photo_not_kept: str  # the entry saved, its photo refused or lost (D68)
+    # The entry saved, its photo refused or lost (D68). Never "send it again": a bot photo
+    # always starts a new draft, so re-sending would record the spending twice.
+    photo_not_kept: str
     already_saved_heading: str
     not_saved_heading: str
     # A day on a card: date_pattern with {weekday} {day} {month}, from these names.

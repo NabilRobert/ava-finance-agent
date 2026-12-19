@@ -12,3 +12,15 @@ export function failureMessage(error: unknown, refusedKey = 'common.refused'): s
   if (error.reason === 'assets_off') return t('common.assetsOff') // what to do, not the code
   return t(refusedKey, { reason: error.reason })
 }
+
+// Attaching to a saved entry (D68): rate_limited there is the day's receipt quota, not a
+// burst, and overloaded is the server's disk, not the file.
+const RECEIPT_REFUSALS: Record<string, string> = {
+  rate_limited: 'receipt.quotaReached',
+  overloaded: 'receipt.storageFull',
+}
+
+export function receiptFailureMessage(error: unknown): string {
+  const key = error instanceof ApiError ? RECEIPT_REFUSALS[error.reason] : undefined
+  return key ? i18n.global.t(key) : failureMessage(error, 'attach.refusedNote')
+}

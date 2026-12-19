@@ -15,6 +15,8 @@ from ava.files import MAX_PDF_BYTES, PDF, FileRefusedError, check_file
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import RefusalReason
 from bot.lines_en import EN
+from bot.lines_id import ID
+from bot.lines_ja import JA
 from tests.ava_client import add_person, attach_form, ava_client, headers, jpeg
 from tests.bot_conversation import is_saved_card, talk_to_bot
 from tests.conftest import Databases
@@ -123,3 +125,13 @@ async def test_the_bot_says_when_a_photo_was_not_kept_but_the_entry_was(
         assert is_saved_card(card, "Saved", "struk indomaret", "Rp85.000")
         assert card.endswith(EN.photo_not_kept)
         assert await talk.count(attachments) == 0
+
+
+@pytest.mark.parametrize(
+    "photo_not_kept", [EN.photo_not_kept, ID.photo_not_kept, JA.photo_not_kept]
+)
+def test_a_photo_not_kept_points_to_the_web_never_to_sending_it_again(photo_not_kept: str) -> None:
+    """A bot photo always starts a new draft, so "send it again" would record the spending
+    twice (bug 55); the web adds a photo to the saved entry."""
+    assert "/web" in photo_not_kept
+    assert "again" not in photo_not_kept and "lagi" not in photo_not_kept

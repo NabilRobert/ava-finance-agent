@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
+import { receiptFailureMessage } from '@/lib/failure'
 import {
   MAX_RECEIPT_BYTES,
   MAX_RECEIPT_PDF_BYTES,
@@ -179,5 +180,21 @@ describe('how many receipts an entry takes', () => {
 
   it('says the limits as the messages show them', () => {
     expect(receiptLimits('en')).toEqual({ photo: '10 MB', pdf: '2 MB' })
+  })
+})
+
+describe('receiptFailureMessage', () => {
+  it('words the day’s quota as tomorrow, not as a burst', () => {
+    expect(receiptFailureMessage(new api.ApiError(429, 'rate_limited'))).toMatch(/tomorrow/)
+  })
+
+  it('words the disk floor as the server, not as the file', () => {
+    const said = receiptFailureMessage(new api.ApiError(503, 'overloaded'))
+    expect(said).toMatch(/can’t be kept right now/)
+    expect(said).not.toMatch(/only photos or PDFs/)
+  })
+
+  it('leaves every other refusal to failureMessage', () => {
+    expect(receiptFailureMessage(new api.ApiError(415, 'unsupported_file_type'))).toMatch(/only photos or PDFs/)
   })
 })

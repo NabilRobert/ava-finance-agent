@@ -4,7 +4,7 @@
 import { FileText, LoaderCircle, Paperclip } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { failureMessage } from '@/lib/failure'
+import { receiptFailureMessage } from '@/lib/failure'
 import {
   MAX_RECEIPTS,
   attachReceipts,
@@ -35,7 +35,7 @@ async function send(work: () => Promise<void>): Promise<void> {
     await work()
     emit('changed')
   } catch (error) {
-    problem.value = failureMessage(error, 'attach.refusedNote')
+    problem.value = receiptFailureMessage(error)
   } finally {
     isSending.value = false
   }
