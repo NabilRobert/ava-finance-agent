@@ -47,8 +47,11 @@ class CodeAnswer(BaseModel):
 
 
 class PasswordSignIn(BaseModel):
+    """Behind Turnstile like a code request (bug 63), so guesses can't be scripted."""
+
     email: str = Field(max_length=MAX_EMAIL_TYPED)
     password: str = Field(min_length=1, max_length=MAX_PASSWORD_LENGTH)
+    turnstile_token: str = Field(min_length=1, max_length=MAX_TURNSTILE_TOKEN)
 
 
 class NewPassword(BaseModel):
@@ -93,9 +96,11 @@ async def sign_in_with_code(request: Request, body: CodeAnswer) -> dict[str, Any
 async def sign_in_with_password(
     request: Request, body: PasswordSignIn
 ) -> dict[str, Any] | JSONResponse:
-    answer = await web_state(request).ava.call(
-        "POST", "/v1/password-signin", body=body.model_dump()
-    )
+    state = web_state(request)
+    if not await state.check_turnstile(body.turnstile_token, _visitor(request)):
+        raise HTTPException(status_code=403, detail=TURNSTILE_REFUSED)
+    sign_in = body.model_dump(exclude={"turnstile_token"})
+    answer = await state.ava.call("POST", "/v1/password-signin", body=sign_in)
     if answer.status_code != OK:
         return forwarded(answer)
     return await _signed_in(request, answer.json())

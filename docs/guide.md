@@ -654,10 +654,12 @@ flowchart TD
    `AvaState.email_sender` (`email_sender.py`); until the sending domain is set up
    there is none, and asking answers 503. The code signs in, or opens a new pending
    account with no Telegram (`email_accounts.py: sign_in_by_email`). A password is
-   optional (`passwords.py`: Argon2id, OWASP's lighter profile, at most two hashed at
-   once so sign-ins can't fill the server's memory; 10 characters or more); five
-   wrong ones in 15 minutes pause it until an email code is used. Every answer says
-   the same thing whether or not an address has an account.
+   optional (`passwords.py`: Argon2id, OWASP's lighter profile, hashed on its own two
+   threads so sign-ins can't fill the server's memory or hold up receipt writes; 10
+   characters or more). `POST /api/login/password` passes Turnstile first, like a code
+   request. Five wrong ones in 15 minutes pause it until an email code is used, and a
+   paused password answers exactly like a wrong one (bug 63). Every answer says the
+   same thing whether or not an address has an account.
    **The email screens (D82):** the page shows them only when `/api/me` says
    `email_signin`, which is true once `EMAIL_SIGNIN_ON` is set and a Turnstile site key
    exists (`src/web/routes_account.py: me`; the page reads it with
@@ -668,8 +670,10 @@ flowchart TD
    resets the widget after each send, and holds the button for the minutes a 429
    gives). `TurnstileBox.vue` loads Cloudflare's script only then
    (`web/src/lib/turnstile.ts`), and the CSP allows challenges.cloudflare.com
-   (`src/web/app.py`). "Pakai kata sandi" swaps in `PasswordField.vue`; a paused
-   password (423) offers a code instead. `signin/EmailCode.vue` takes the code, says
+   (`src/web/app.py`). "Pakai kata sandi" swaps in `PasswordField.vue`, which sends
+   Turnstile's token too; a wrong (or paused) password points to an email code. When
+   the sender refuses for now (Resend's daily quota, reason `sending_paused`), Ava
+   rolls the code back and the page says to try later or use Telegram (D85). `signin/EmailCode.vue` takes the code, says
    the tries a wrong one leaves, offers a new code when one is gone (410, or no tries
    left) and lets one be sent again after `RESEND_WAIT_SECONDS`. Every refusal's words
    come from `emailSignin.ts: emailFailureMessage`, by status.
