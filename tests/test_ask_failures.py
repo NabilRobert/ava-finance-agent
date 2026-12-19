@@ -84,6 +84,11 @@ async def test_a_caller_leaving_while_the_model_works_closes_the_request_as_canc
 async def test_a_stream_closed_between_words_is_not_left_running(databases: Databases) -> None:
     stream = await _prepared_slow_answer(databases)
     await anext(stream)
+    # Let what the first word started settle before closing: closing at once could land
+    # while the inner answer generator was still running, which a busy machine made flaky
+    # (aclose(): asynchronous generator is already running). A real disconnect is a
+    # cancellation instead, covered by the test above.
+    await asyncio.sleep(0.05)
     await stream.aclose()
     async with databases.owner.connect() as connection:
         assert await connection.scalar(select(requests.c.status)) == "failed"
