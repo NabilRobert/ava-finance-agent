@@ -2,15 +2,18 @@
 
 Images (JPEG, PNG, WebP, HEIC) and PDFs, up to 10 MB. The type is judged from
 the file's content, never its name. Images are shrunk to 1600 px on the
-longest side as WebP; re-encoding also drops EXIF data such as the location a
-photo was taken. PDFs are kept as sent and never opened or rendered in v1.
+longest side as WebP, turned upright first as the photo's EXIF says (a phone stores
+an upright photo sideways and marks the turn); re-encoding also drops EXIF data such
+as the location a photo was taken. Checking reads only the header, so a photo cut off
+part way is found when it's shrunk, and refused there like any unreadable file.
+PDFs are kept as sent and never opened or rendered in v1.
 """
 
 import io
 from dataclasses import dataclass
 
 import pillow_heif
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from ava.metadata.vocabulary import RefusalReason
 
@@ -56,8 +59,17 @@ def check_file(raw: bytes) -> CheckedFile:
 
 
 def shrink_image(raw: bytes) -> bytes:
-    """At most 1600 px on the longest side, as WebP, without EXIF."""
-    with Image.open(io.BytesIO(raw)) as image:
+    """Upright, at most 1600 px on the longest side, as WebP, without EXIF. A file that
+    can't be decoded (cut off, or corrupt past its header) is refused, not a crash."""
+    try:
+        return _shrunk(raw)
+    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError):
+        raise FileRefusedError(RefusalReason.UNSUPPORTED_FILE_TYPE) from None
+
+
+def _shrunk(raw: bytes) -> bytes:
+    with Image.open(io.BytesIO(raw)) as opened:
+        image = ImageOps.exif_transpose(opened)
         image.thumbnail((MAX_IMAGE_SIDE, MAX_IMAGE_SIDE))
         if image.mode not in ("RGB", "RGBA"):
             image = image.convert("RGBA" if "A" in image.getbands() else "RGB")

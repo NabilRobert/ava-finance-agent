@@ -135,7 +135,8 @@ async def _seal_file(
     content, media_type = checked.content, checked.media_type
     if media_type.startswith("image/"):
         with recorder.step(StepKind.SHRINK):
-            content, media_type = shrink_image(content), WEBP
+            # In a thread: decoding a 10 MB photo would hold up every other request.
+            content, media_type = await asyncio.to_thread(shrink_image, content), WEBP
     attachment_id, owner = uuid.uuid4(), owner_of(request.admission)
     with recorder.step(StepKind.ENCRYPT):
         data_key = await owner_data_key(connection, keys.master_key, owner)

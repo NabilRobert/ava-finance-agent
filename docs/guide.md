@@ -194,7 +194,9 @@ flowchart TD
    the person's entry limit, and one that exists must be the caller's own, in the
    scope they asked in, or the attach is refused as `entry_not_found` (404). It
    then checks the file by its content
-   (`src/ava/files.py: check_file`), shrinks an image to 1600 px WebP, seals
+   (`src/ava/files.py: check_file`), turns an image upright as its EXIF says and
+   shrinks it to 1600 px WebP in a worker thread (`shrink_image`, which refuses a
+   photo cut off part way as `unsupported_file_type`), seals
    it with the owner's data key (`src/ava/crypto.py`), writes the sealed file
    to the server's disk (`src/ava/file_store.py`, `AVA_FILES_DIR`) and its row
    to Postgres, and remembers the result under the idempotency key. If the
