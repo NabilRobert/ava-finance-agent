@@ -14,6 +14,7 @@ file first and is renamed into place, so a crash never leaves half a file.
 
 import logging
 import os
+import shutil
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,6 +47,15 @@ class FileStore:
             file.flush()
             os.fsync(file.fileno())
         temporary.replace(path)
+
+    def free_bytes(self) -> int:
+        """Free space on the disk the files are on (the same disk as Postgres on the VPS).
+        Measured at the nearest folder that exists: the root may not be made yet, and a
+        broken one is for `write` to report, as a failed store."""
+        folder = self.root
+        while not folder.is_dir() and folder != folder.parent:
+            folder = folder.parent
+        return shutil.disk_usage(folder).free
 
     def read(self, attachment_id: uuid.UUID) -> Sealed:
         stored = self.path_for(attachment_id).read_bytes()

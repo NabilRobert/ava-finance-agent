@@ -58,11 +58,23 @@ async def _save(bot: Bot, context: BotContext, saving: Saving) -> Text:
     if entry.get("status") != "saved":
         return layout.gone_card(entry, saving.lines)
     file_id = context.photos.pop(draft_id, None)
-    if file_id is not None:
-        downloaded = await bot.download(file_id)
-        if downloaded is not None:
-            await context.client.attach(user_id, entry, Upload(downloaded.read()))
-    return layout.saved_card(entry, file_id is not None, saving.lines)
+    if file_id is None:
+        return layout.saved_card(entry, False, saving.lines)
+    if await _attach_photo(bot, context, user_id, entry, file_id):
+        return layout.saved_card(entry, True, saving.lines)
+    # Refused (the day's quota or the disk's floor, D68) or lost: the entry still counts.
+    return Text(layout.saved_card(entry, False, saving.lines), "\n\n", saving.lines.photo_not_kept)
+
+
+async def _attach_photo(
+    bot: Bot, context: BotContext, user_id: str, entry: dict[str, Any], file_id: str
+) -> bool:
+    """True once Yosan kept the photo."""
+    downloaded = await bot.download(file_id)
+    if downloaded is None:
+        return False
+    response = await context.client.attach(user_id, entry, Upload(downloaded.read()))
+    return response.is_success  # refusals and failures come back as 4xx and 5xx
 
 
 async def on_save(

@@ -59,6 +59,7 @@ class Lines:
     which_amount: str  # {name}
     saved_heading: str
     saved_with_photo_heading: str
+    photo_not_kept: str  # the entry saved, its photo refused or lost (D68)
     already_saved_heading: str
     not_saved_heading: str
     # A day on a card: date_pattern with {weekday} {day} {month}, from these names.

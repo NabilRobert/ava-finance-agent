@@ -2112,3 +2112,32 @@ intent model. That is stage 2, not planned yet.
 - Libraries: a multilingual embedding model with a threshold would read wording the
   tables miss, but needs a model download and serving on the small server; keyword tables
   meet the bar for these kinds at $0, so they come first.
+
+## D68: Room for receipts: PDFs up to 2 MB, 50 MB a day per owner, and a disk floor (settled 2026-12-19)
+
+With open sign-up, nothing stopped one account, or many, from filling the server's disk
+with receipts. Photos are shrunk before they're kept (about 80 KB for a receipt, 723 KB for
+pure noise, the worst case), but PDFs were kept as sent, up to 10 MB each. A full disk
+stops Postgres and every other app on the shared server. So uploads stop first:
+
+- **PDFs up to 2 MB** (photos stay at 10 MB, since they're shrunk). A shop's or bank's
+  receipt PDF is rarely past 500 KB. Nothing has to open the PDF to enforce it.
+- **50 MB of kept receipts per owner in any 24 hours** (`src/ava/receipt_room.py`), about
+  600 photos or 25 of the largest PDFs. Past it: `rate_limited` (429). Rolling, so no time
+  zone decides when it resets. The sum reads the `attachments_owner` index (0043).
+- **A floor of 3 GB free on the files' disk**, the server's own rule for builds. Below it,
+  every receipt is refused as `overloaded` (503) and a warning is logged, while entries,
+  questions and the database go on.
+- **The bot says when a photo wasn't kept.** It used to say "Saved with the photo" even
+  when the attach failed.
+- **No new refusal reasons:** `rate_limited` and `overloaded` already read right ("your
+  limit", "the server can't now"), and a new one would need a migration.
+
+**Considered:**
+- compressing every file before it's sealed (photos are already WebP; PDFs are compressed
+  inside, so a 0-15% gain);
+- shrinking PDFs by opening them (Ghostscript is AGPL, and v1 never opens a stranger's
+  PDF);
+- a total quota per person (it ends a long-time user's receipts one day; a daily one bounds
+  the rate, which is what fills a disk);
+- the disk alerts alone (DiskAlmostFull warns, but doesn't stop anything).

@@ -83,6 +83,7 @@ EN = Lines(
     which_amount="{name}: which amount did you mean?",
     saved_heading="Saved",
     saved_with_photo_heading="Saved with the photo",
+    photo_not_kept="The photo wasn't kept this time. Send it again later.",
     already_saved_heading="Already saved",
     not_saved_heading="Not saved",
     date_pattern="{weekday} {day} {month}",
