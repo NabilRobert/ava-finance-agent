@@ -2224,3 +2224,122 @@ stops Postgres and every other app on the shared server. So uploads stop first:
 - a total quota per person (it ends a long-time user's receipts one day; a daily one bounds
   the rate, which is what fills a disk);
 - the disk alerts alone (DiskAlmostFull warns, but doesn't stop anything).
+
+
+## D69: Two ways in, a chat app or email; every account gets a verified email and a chat (amends D21) (settled 2026-12-19)
+
+Yosan 2.2 opens sign-up (D74), so an account no longer starts only from Telegram. People
+sign up in a chat app (Telegram, or WhatsApp once it ships) or on the web with an email,
+and either way adds the other. Every account has a chat, because every notice (setup,
+daily summary, fixes, deletion) goes through it; a web sign-up connects one before the
+account opens, through a one-time `t.me/<bot>?start=connect_<token>` link that the person
+confirms in the bot (`chat_connect_codes`, a long token rather than 6 digits, so it can't
+be guessed against everyone's). A Telegram that already has an account is refused: there is
+no account merging in 2.2. Every account is also asked for a verified email, gently: new
+accounts add it right after the agreement, and existing people see a card on Home and are
+never locked out. An account with no chat 7 days after accepting is deleted.
+
+**Considered:** Telegram's login button for connecting (only on the @BotFather domain,
+fails in in-app browsers, never opens the bot chat); email optional for Telegram-first
+people (duplicate accounts stay possible); enforcing the email for everyone (locks people
+out of their own records).
+
+## D70: Email sign-in by code, an optional password, a sender behind an interface (settled 2026-12-19)
+
+One email box serves sign-up and sign-in: Yosan always emails a 6-digit code (5 minutes,
+one use, 5 tries, at most 3 per address per 15 minutes, kept as keyed hashes), and the page
+shows the same "check your email" screen whatever the address, so it never reveals who has
+an account. A password is optional: at least 10 characters, no composition rules (NIST SP
+800-63B), hashed with Argon2id (`argon2-cffi`), paused after 5 wrong tries in 15 minutes
+with an email code offered instead. One account per email; Gmail's dots and `+` aliases
+count once. The sender sits behind an interface with a fake for tests and local runs; the
+real one (Resend, or a Gmail-based sender, on a subdomain of the web's domain) waits for
+the domain to be set up, and Yosan refuses to send while it is unset.
+
+**Considered:** separate sign-in and sign-up tabs (an unknown email either reveals who uses
+Yosan or gets a vague error); codes only (an optional password was asked for); a
+leaked-password check (sends part of the hash to a third party).
+
+## D71: The agreement names email, Cloudflare and the sender, with no re-accept (settled 2026-12-19)
+
+A new agreement version adds an Email clause (the address and a password hash are kept, for
+signing in only; the sender is named, and data leaves Indonesia), names Cloudflare
+(Turnstile sees visitors' IP address and browser), and changes "a free invite-only test" to
+a free open test. It doesn't need re-accepting (D49); Telegram-first people opt in when they
+connect an email (D51). The text waits for a lawyer's reading and a native Japanese reader
+before sign-up opens.
+
+**Considered:** everyone re-accepts (D49 keeps that for big changes); no change (the privacy
+notice would be wrong).
+
+## D72: Web sessions end through a "signed out before" time (amends D22) (settled 2026-12-19)
+
+`users.sessions_valid_after` holds one time per person. The web back end sends each
+session's user id and sign-in second in `X-Web-Session`, and Ava's middleware refuses one
+signed in before that time with a 401 and `X-Session-Ended` (`src/ava/web_sessions.py`);
+the web clears its cookie (`src/web/state.py: session_ended`). A session from the same
+second survives, so a password change can sign its own browser in again at once. It is set
+by "Not me" under a sign-in notice, "Sign out everywhere", a password change and the admin's
+Block. The cookie stays stateless, as D22 chose.
+
+**Considered:** a sessions table (lists devices and ends one session, but reverses D22 and
+adds a table, a clean-up job and a lookup per request; it can come later).
+
+## D73: /web sends a link plus a code, with a sign-in notice and "Not me" (amends D30) (settled 2026-12-19)
+
+The bot's /web message carries the link (its own 192-bit token after `#signin=`) and a
+6-digit code with a copy button (`CopyTextButton`), sent with `protect_content` so it can't
+be forwarded. The page needs both; 5 wrong codes end the link, and it lasts 5 minutes, down
+from 10 (`src/ava/web_signin.py`). The token stays in the address until the code is
+submitted, so Telegram's "Open in browser" carries an unused link to the person's own
+browser. Every new web sign-in sends a Telegram notice naming the browser and system
+(`ua-parser`, never the address) with "Not me: sign out everywhere"
+(`src/web/signin_notice.py`, `src/bot/signin.py`).
+
+**Considered:** a code alone (6 digits could be guessed against everyone's active codes);
+the link alone (a leaked link signs in); a Telegram Mini App (the session would stay inside
+Telegram).
+
+## D74: Open sign-up for personal use; the admin is told and can Block (amends D23) (settled 2026-12-19)
+
+The admin no longer approves people. A newcomer from Telegram is let in the moment they
+accept the agreement (`src/ava/approvals.py: register_telegram_user`), and migration 0046 lets
+in everyone still waiting and drops `approval_requests`. The admin gets each newcomer's
+notice as information, with a Block button, and a daily "New today: N" at 21:00 Jakarta time,
+sent only on days with newcomers (`src/bot/decisions.py`, `src/bot/newcomer_count.py`). Block
+shuts the account (`declined`), ends its web sessions (D72) and forgets its name (D36); the bot
+then stays silent to them. The bot holds `AVA_ADMIN_KEY` for these taps and checks the
+admin's Telegram id itself. What holds spending and abuse instead of approval: Cloudflare
+Turnstile on sending a code (stubbed behind a setting until its keys exist), a daily question
+limit per person (30, part of the capacity work), the rate limits, the email code, and a real
+chat per account.
+
+**Considered:** keeping approval (Yosan can't open to people the admin doesn't know); an
+account ceiling or invite codes (fully open was chosen); a daily sign-up limit instead of a
+CAPTCHA; no notices to the admin.
+
+## D75: The admin approves each business; its owner approves joiners (amends D23) (settled 2026-12-19)
+
+Anyone may create a business again (this undoes the D23 addendum of 2026-12-08); it waits
+for the admin, who approves or declines from the buttons under its Telegram notice or the
+Admin page. A person opening an invite link waits for that business's owner instead of the
+admin: the owner gets a notice in their own language with Let in and Decline
+(`src/bot/decisions.py`), and the owner-checked routes `GET /v1/businesses/{id}/join-requests`
+and `POST /v1/businesses/{id}/members/{member_id}` decide only for the owner of that approved
+business (`src/ava/businesses.py: owns_approved_business`). Telegram caps a button's data at
+64 bytes, so the buttons carry ids as 22-character base64url strings.
+
+**Considered:** the admin approves every membership too (with open sign-up every join would
+land on the admin); approving a person once for all businesses (no check per business).
+
+## D76: The sign-in screens are drawn as boards first and built from reusable components (settled 2026-12-19)
+
+As D58 did for Assets: every new screen (the sign-in page, the code boxes, the password
+field, Connect Telegram, Account's email and password, the error states) is drawn on phone
+and desktop in all five themes, light and dark, and the boards are approved before building.
+New parts are generic and take props (`CodeInput`, `PasswordField`, `EmailField`), emit
+events, and never call the API themselves; the form logic lives in `web/src/lib/`, the text
+in the i18n files, and the limits come from the server.
+
+**Considered:** building straight from `WelcomeLayout` and `GateNote` (new parts would get no
+designed look per theme).

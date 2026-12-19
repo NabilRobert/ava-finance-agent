@@ -118,8 +118,10 @@ them on 127.0.0.1:8001 behind the gateway, with `AVA_GATEWAY_KEY` set.
 
 The Telegram bot needs `TELEGRAM_BOT_TOKEN` (from @BotFather) and
 `AVA_ADMIN_TELEGRAM_ID` (the one account told about newcomers) in `.env`, and a
-running Yosan; newcomers wait until approved in the web app's admin console
-(or with `uv run ava approvals`):
+running Yosan. Newcomers are let in once they accept the agreement; with
+`AVA_ADMIN_KEY` set for the bot too, the admin can Block one, approve new
+businesses from Telegram, and gets a daily count (`uv run ava people block ID`
+also blocks):
 
 ```bash
 uv run ava-bot run

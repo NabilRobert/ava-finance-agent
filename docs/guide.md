@@ -386,8 +386,8 @@ the same client, `src/ava_client`.
 flowchart TD
     msg[Telegram message] --> who["src/bot/people.py: approved_user"]
     who -- agreement not accepted --> terms["src/bot/agreement.py: show_agreement<br/>summary + Accept / Decline"]
-    terms -- Accept, new account --> admin[notice to Arthur only]
-    who -- pending --> wait[“waiting for approval”]
+    terms -- Accept, new account --> admin["notice to the admin only, with Block<br/>src/bot/decisions.py"]
+    who -- blocked --> silent[no reply]
     who -- approved --> draft["POST /v1/entries/drafts (src/ava/drafts.py)"]
     draft -- draft --> buttons["draft card: Save / Change amount / Change category / Change name / Don't save"]
     buttons -- a change --> change["PATCH /v1/entries/drafts/{id} (src/ava/draft_changes.py)<br/>nothing saved: the card again"]
@@ -409,9 +409,10 @@ for it. A question Yosan won't answer because of its language gets
    Anyone who hasn't accepted the newest agreement sees its summary first,
    with Accept and Decline (`src/bot/agreement.py: show_agreement`, D35); Yosan
    keeps nothing about a newcomer until they tap Accept
-   (`src/bot/buttons.py: on_accept`). Accepting registers them as a pending user,
-   and the bot tells the admin, only the admin; a pending person gets a
-   "waiting" reply and nothing else (D23). The handlers only an approved person
+   (`src/bot/buttons.py: on_accept`). Accepting registers them and lets them in at
+   once (open sign-up, D74), and the bot tells the admin, only the admin, with a
+   Block button (`src/bot/decisions.py: tell_admin_of_newcomer`); a blocked person
+   gets no reply at all. The handlers only an approved person
    may reach (messages, photos, `/help`, `/web`, `/new`, `/summary`, a draft's
    buttons) sit on a router from `src/bot/approval.py`, whose middleware runs
    `approved_user` once after a handler's filters have picked it: one reply that
@@ -748,8 +749,9 @@ flowchart TD
    opens `AddHoldingSheet.vue` (checks in `lib/holdingForm.ts`), a row opens
    `HoldingDrawer.vue`, and switching off with delete walks `AssetsDeleteSheet.vue`
    (`lib/holdingDeletion.ts`) from Account's `AssetsAccountSection.vue`.
-   **Admin** (`pages/AdminPage.vue`, state in `lib/approvals.ts`): the pending
-   count (`components/admin/PendingHero.vue`), the queue (`ApprovalList.vue`,
+   **Admin** (`pages/AdminPage.vue`, state in `lib/approvals.ts`): the new
+   businesses waiting (people need no approval since D74; the page is redrawn
+   from the sign-in boards), the count (`components/admin/PendingHero.vue`), the queue (`ApprovalList.vue`,
    where a decision Ava refused keeps its row with "Coba lagi"), the people
    approved, and on a desktop the graders and Proses Yosan's last 7 days.
    **Proses Yosan** (`pages/ActivityPage.vue`): the filters
@@ -1023,20 +1025,20 @@ flowchart LR
    gates) and renders it with the bot's own `summary_message`, so it shows the real
    message's words.
 
-## The flow of the first setup: four buttons after approval (D43)
+## The flow of the first setup: four buttons after accepting (D43, D74)
 
 ```mermaid
 flowchart LR
-    approve["web: admin approves<br/>routes_business.py: decide_user"] --> start["src/web/app.py: telegram_setup_starter<br/>first question on Telegram"]
+    approve["web: newcomer accepts<br/>routes_agreement.py: accept"] --> start["src/web/messengers.py: telegram_setup_starter<br/>first question on Telegram"]
     start --> steps["src/bot/setup.py: on_setup<br/>language → currency → time → zone"]
     steps --> save["PUT /v1/people/{id}/setup<br/>src/ava/setup.py: finish_setup"]
     visit["web: next visit<br/>App.vue → SetupScreen.vue"] --> save
 ```
 
-1. **Approval starts it.** When the admin approves someone
-   (`src/web/routes_business.py: decide_user`), Yosan's answer carries the person's
-   Telegram id and language (`src/ava/setup.py: reach_of`), and the web sends the
-   first question with its buttons (`src/web/app.py: telegram_setup_starter`).
+1. **Accepting starts it.** Sign-up is open (D74), so a newcomer is let in the moment
+   they accept. On the web (`src/web/routes_agreement.py: accept`) the first question
+   goes to Telegram at once (`src/web/messengers.py: telegram_setup_starter`); on
+   Telegram the welcome comes first and the setup is offered beside the next reply.
 2. **Four steps, all buttons** (`src/bot/setup.py`): the language, the currency spent
    in, the summary's time (a few common times, or none) and the time zone (WIB, WITA,
    WIT, JST). Each tap edits the same message to the next question; the answers so far
@@ -1462,7 +1464,8 @@ flowchart LR
 | User agreement | The terms and privacy notice a person accepts before Yosan keeps anything about them; a new version that changes how data is used asks again (D35) | `src/ava/agreement/`, `src/bot/agreement.py`, `web/src/components/agreement/` |
 | Acceptance | The record that a person accepted a version, where (bot or web) and when; the gates refuse a Telegram person without one for the newest version that needs it (`agreement_needed`) | `agreement_acceptances`, `src/ava/agreement/acceptance.py` |
 | Operator | Who the agreement names as responsible for the data (UU PDP), set in the server's `.env`, never the repo | `AVA_OPERATOR_NAME`, `AVA_OPERATOR_CONTACT` |
-| Approval | A newcomer from Telegram is a pending user until Arthur approves them; the gates refuse them (`awaiting_approval`) until then, and a decline clears the Telegram name and username kept on their user row (D36) | `src/ava/approvals.py`, `ava approvals` |
+| Open sign-up | A newcomer from Telegram is let in when they accept the agreement (D74). The admin hears of each one, with a Block button, and gets a daily "New today: N" | `src/ava/approvals.py`, `src/bot/decisions.py`, `src/bot/newcomer_count.py` |
+| Block | The admin's answer to abuse: the account shuts (`declined`), its web sessions end, and its Telegram name and username are forgotten (D36). The bot then stays silent to them | `src/ava/approvals.py: block_person`, `ava people block` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `recorded.py`, `api_entries.py` |
 | Draft change | A change to a draft's name, amount, category, day or time before ✅. It waits in the draft's `changes` beside what Yosan read, the card comes back to be confirmed, and ✅ saves it; the grade still compares the reading with what was kept | `src/ava/draft_changes.py`, `confirm.py: Corrections.over` |
 | Entry time | The time of day an entry happened, on the person's clock: written in the message ("jam 19.30"), typed on the form (it starts at the moment the form opened; "Pakai waktu sekarang" sets it again), or the moment the message came in. Entries from before migration 0028 have none | `ledger_entries.occurred_time`, `parsing/times.py`, `drafts.py: _when` |
@@ -1486,7 +1489,7 @@ flowchart LR
 | Title number | A small number that is part of an entry's name, not its money: "part 2", or the 15 in "iphone 15 12.000.000". The rules leave it in the name | `src/ava/parsing/money_numbers.py: _is_title_number`, `NUMBER_LABEL_WORDS` in `keywords.py` |
 | Parser corpus | Hand-labelled messages with the answer a careful reader gives: `dev.jsonl` pins behaviour, `holdout.jsonl` is only scored as a whole and never tuned on | `src/ava/parsing/corpus/`, `tests/test_corpus.py` |
 | Fake Telegram | The tests' stand-in for Telegram's Bot API: it records what the bot sends and answers like Telegram, so whole conversations run with no network | `tests/fake_telegram.py` |
-| Business | Entries kept together for a shop or team. It waits for Arthur's approval, and so does each member who joins | `src/ava/businesses.py`, `api_people.py` |
+| Business | Entries kept together for a shop or team. Anyone can make one; it waits for the admin's approval, and each member who joins waits for its owner (D75), who decides from Telegram buttons | `src/ava/businesses.py`, `api_people.py`, `src/bot/decisions.py` |
 | Invite link | `t.me/<bot>?start=join_<token>`: opens the bot, which asks to join the business (only the admin can create a business for now, D23). Yosan keeps only the token's hash, and links expire after 7 days | `businesses.py: create_invite, join_business` |
 | Admin key | A second secret for Yosan's approval routes. Only the web back end holds it, and sends it only for the admin, so the bot's key can't let anyone in | `AVA_ADMIN_KEY`, `api_shared.py: require_admin` |
 | Telegram login check | Telegram signs the login widget's data with a key made from the bot's token; the web back end checks the signature and that it's under an hour old | `src/web/login.py` |
@@ -1763,9 +1766,10 @@ flowchart LR
   `src/ava/answer_tables.py`; what the model is asked to write (brevity,
   `[[entries]]`, totals lines) is the `FORMAT:` part of `RULES` in
   `src/ava/ask_prompts.py`.
-- **Approve newcomers, businesses and members:** the Admin page of the web app.
-  Newcomers can also be approved with `ava approvals list`, then
-  `ava approvals approve <id>` (or `decline`).
+- **Approve businesses, Block someone:** the buttons under the admin's Telegram
+  notices (`src/bot/decisions.py`), or the Admin page of the web app. `ava people
+  block <id>` blocks from the server. A business's owner decides on joiners from
+  the buttons under their own notice.
 - **Add a web page or route:** the route in `src/web/routes_*.py` (forward
   to Yosan with `state.ava.call`), the page in `web/src/pages/`, and one line in
   `web/src/lib/pages.ts` (its address, label, icon and audience; add its name
@@ -1961,8 +1965,9 @@ flowchart LR
   need `eval`, and its redirect mode puts the login in a URL that lands in
   logs. The page calls `Telegram.Login.auth` with the bot's public id
   instead; the part of the token after the colon never leaves the server.
-- **The admin's own account starts as pending too.** The console still
-  opens for the admin's Telegram id, so Arthur approves himself there first.
+- **A Telegram button carries at most 64 bytes of data.** The joiner buttons hold
+  two ids, so ids travel as 22-character base64url strings
+  (`src/bot/decisions.py: short_id`), not 36-character UUIDs.
 
 - **In aiogram the first matching handler wins.** Commands are registered
   before the plain-text handler, or "/undo" would be read as a message
