@@ -1,0 +1,112 @@
+"""Puts the WhatsApp service together, and the `ava-whatsapp` command that runs it (D72).
+
+    ava-whatsapp run    # needs WAHA_URL, WAHA_API_KEY, WAHA_WEBHOOK_HMAC_KEY, AVA_CALLER_KEY
+
+WAHA posts each message to POST /webhook; Yosan answers through WAHA's API. Ava is reached
+only through `ava_client`, like the bot and the web (D19). The service binds to this machine
+or the compose network only: WAHA is its one caller.
+"""
+
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
+import httpx
+import typer
+import uvicorn
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, Response
+
+from ava.files import MAX_FILE_BYTES
+from ava.telemetry import (
+    FASTAPI_OWN_TELEMETRY_OFF,
+    configure_tracing,
+    heartbeat,
+    inject_trace_context,
+    instrument_app,
+)
+from ava_client import AvaClient
+from pipeline.alerts import Alerts, alerts_from
+from pipeline.settings import Settings as PipelineSettings
+from whatsapp import webhook
+from whatsapp.ban_watch import BanWatch, session_check
+from whatsapp.context import ChatContext
+from whatsapp.settings import CheckedSettings, WhatsAppSettings
+from whatsapp.waha import WahaGateway
+
+SERVICE_NAME = "ava-whatsapp"
+WAHA_TIMEOUT_SECONDS = 10.0  # sends happen inside the webhook, so a hung call can't hold it
+ANSWER_TIMEOUT_SECONDS = 60.0  # an answer streams from Ava for a while, as the bot's does
+WEBHOOK_PATH = "/webhook"
+HEALTH_PATH = "/health"
+
+app = typer.Typer(no_args_is_help=True, help="Yosan's WhatsApp service, behind WAHA.")
+
+
+@app.callback()
+def main() -> None:
+    """Without this, Typer makes a lone command the root, and `ava-whatsapp run` fails."""
+
+
+def create_whatsapp_app(
+    settings: CheckedSettings,
+    waha_transport: httpx.AsyncBaseTransport | None = None,
+    ava_transport: httpx.AsyncBaseTransport | None = None,
+    alerts: Alerts | None = None,
+) -> FastAPI:
+    """The app. Tests pass stand-ins for WAHA, Ava and the alerts, so none is needed."""
+    waha_http = httpx.AsyncClient(transport=waha_transport, timeout=WAHA_TIMEOUT_SECONDS)
+    ava_http = httpx.AsyncClient(
+        transport=ava_transport,
+        base_url=settings.ava_url,
+        timeout=ANSWER_TIMEOUT_SECONDS,
+        event_hooks={"request": [inject_trace_context]},
+    )
+    gateway = WahaGateway(
+        waha_http,
+        settings.waha_url,
+        settings.waha_api_key,
+        settings.waha_session,
+        settings.webhook_key,
+        MAX_FILE_BYTES,  # Ava's own limit for a receipt
+    )
+    context = ChatContext(AvaClient(ava_http, settings.caller_key), gateway, settings.web_url)
+    watch = BanWatch(alerts or alerts_from(PipelineSettings()))
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
+        async with heartbeat(session_check(gateway)):  # W2: stops while WAHA isn't WORKING
+            yield
+        await waha_http.aclose()
+        await ava_http.aclose()
+
+    whatsapp = FastAPI(
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        telemetry=FASTAPI_OWN_TELEMETRY_OFF,
+    )
+    instrument_app(whatsapp)
+
+    @whatsapp.get(HEALTH_PATH)
+    async def health() -> JSONResponse:
+        return JSONResponse({"status": "ok"})
+
+    @whatsapp.post(WEBHOOK_PATH)
+    async def receive(request: Request) -> Response:
+        return await webhook.receive(request, context, watch)
+
+    return whatsapp
+
+
+@app.command()
+def run(host: str = "127.0.0.1", port: int = 8090) -> None:
+    """Answers WhatsApp messages until stopped. Inside compose, WAHA reaches it by name."""
+    provider = configure_tracing(SERVICE_NAME)
+    try:
+        whatsapp = create_whatsapp_app(WhatsAppSettings().checked())
+        # No access log: a line per message would say who wrote when; the traces say enough.
+        uvicorn.run(whatsapp, host=host, port=port, access_log=False)
+    finally:
+        if provider is not None:
+            provider.shutdown()

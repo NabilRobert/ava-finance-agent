@@ -1,0 +1,138 @@
+"""Connecting a chat from WhatsApp's side (D71, W3): "HUBUNGKAN <code>", the masked account,
+"ya", and the limits on chats no account has connected."""
+
+from bot import replies
+from tests.conftest import Databases
+from tests.whatsapp_fixtures import new_lid
+from tests.whatsapp_people import (
+    connect_directly,
+    connected_person,
+    ready_person,
+    whatsapp_id_of,
+)
+from tests.whatsapp_talk import talk
+from whatsapp.lines import EN, ID, JA
+
+STRANGER_REPLIES = 3  # the bot's newcomer limit: 3 replies per 10 minutes
+
+
+async def test_a_code_then_ya_connects_the_chat_after_showing_the_masked_account(
+    databases: Databases,
+) -> None:
+    user_id, lid = await ready_person(databases.app), new_lid()
+    async with talk(databases.app) as chat:
+        code = await chat.new_code(user_id)
+        [question] = await chat.say(lid, f"HUBUNGKAN {code}")
+        assert await whatsapp_id_of(databases.app, user_id) is None
+        [connected] = await chat.say(lid, "ya")
+    assert "@r***a" in question
+    assert connected == ID.connected
+    assert await whatsapp_id_of(databases.app, user_id) == lid
+
+
+async def test_the_question_is_asked_in_the_language_the_connect_word_was_typed_in(
+    databases: Databases,
+) -> None:
+    user_id = await ready_person(databases.app, language="en")
+    async with talk(databases.app) as chat:
+        [question] = await chat.say(new_lid(), f"connect {await chat.new_code(user_id)}")
+    assert question.startswith(EN.connect_ask.split("{")[0])
+
+
+async def test_connected_is_said_in_the_accounts_own_language(databases: Databases) -> None:
+    user_id, lid = await ready_person(databases.app, language="ja"), new_lid()
+    async with talk(databases.app) as chat:
+        await chat.say(lid, f"HUBUNGKAN {await chat.new_code(user_id)}")
+        [connected] = await chat.say(lid, "ya")
+    assert connected == JA.connected
+
+
+async def test_a_message_between_the_code_and_ya_leaves_the_chat_unconnected(
+    databases: Databases,
+) -> None:
+    user_id, lid = await ready_person(databases.app), new_lid()
+    async with talk(databases.app) as chat:
+        await chat.say(lid, f"HUBUNGKAN {await chat.new_code(user_id)}")
+        await chat.say(lid, "kopi 35rb")
+        assert await whatsapp_id_of(databases.app, user_id) is None
+        await chat.say(lid, "ya")  # Ava still holds the claim, so this ya confirms it
+    assert await whatsapp_id_of(databases.app, user_id) == lid
+
+
+async def test_a_wrong_code_says_so_and_connects_nothing(databases: Databases) -> None:
+    user_id, lid = await ready_person(databases.app), new_lid()
+    async with talk(databases.app) as chat:
+        [reply] = await chat.say(lid, "HUBUNGKAN 000000")
+        await chat.say(lid, "ya")
+    assert reply == ID.connect_unknown
+    assert await whatsapp_id_of(databases.app, user_id) is None
+
+
+async def test_after_five_wrong_codes_a_chat_hears_too_many_once_then_nothing(
+    databases: Databases,
+) -> None:
+    lid = new_lid()
+    async with talk(databases.app) as chat:
+        wrong = [await chat.say(lid, "HUBUNGKAN 000000") for _ in range(5)]
+        sixth = await chat.say(lid, "HUBUNGKAN 000000")
+        seventh = await chat.say(lid, "HUBUNGKAN 000000")
+    assert wrong == [[ID.connect_unknown]] * 5
+    assert (sixth, seventh) == ([ID.too_many_codes], [])
+
+
+async def test_a_right_code_is_refused_once_the_chat_has_spent_its_tries(
+    databases: Databases,
+) -> None:
+    user_id, lid = await ready_person(databases.app), new_lid()
+    async with talk(databases.app) as chat:
+        for _ in range(5):
+            await chat.say(lid, "HUBUNGKAN 000000")
+        await chat.say(lid, f"HUBUNGKAN {await chat.new_code(user_id)}")
+        await chat.say(lid, "ya")
+    assert await whatsapp_id_of(databases.app, user_id) is None
+
+
+async def test_a_chat_connected_to_one_account_cannot_be_claimed_by_another(
+    databases: Databases,
+) -> None:
+    first, lid = await ready_person(databases.app), new_lid()
+    second = await ready_person(databases.app, telegram_user_id=5151, username="budi")
+    await connect_directly(databases.app, first, lid)
+    async with talk(databases.app) as chat:
+        [reply] = await chat.say(lid, f"HUBUNGKAN {await chat.new_code(second)}")
+    assert reply == ID.connect_taken
+    assert await whatsapp_id_of(databases.app, second) is None
+
+
+async def test_an_unconnected_chat_hears_how_to_connect_three_times_then_nothing(
+    databases: Databases,
+) -> None:
+    lid = new_lid()
+    async with talk(databases.app) as chat:
+        heard = [await chat.say(lid, "halo") for _ in range(STRANGER_REPLIES + 1)]
+    assert heard == [[ID.stranger]] * STRANGER_REPLIES + [[]]
+
+
+async def test_an_unconnected_chat_is_told_in_the_language_of_a_word_it_typed(
+    databases: Databases,
+) -> None:
+    async with talk(databases.app) as chat:
+        assert await chat.say(new_lid(), "help") == [EN.stranger]
+
+
+async def test_the_reply_goes_back_to_the_chat_that_wrote(databases: Databases) -> None:
+    lid = new_lid()
+    async with talk(databases.app) as chat:
+        await chat.say(lid, "halo")
+    assert chat.waha.sent_to == [lid]
+
+
+async def test_a_draft_written_after_the_connect_question_is_saved_by_ya(
+    databases: Databases,
+) -> None:
+    user_id, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        await chat.say(lid, f"HUBUNGKAN {await chat.new_code(user_id)}")
+        await chat.say(lid, "kopi 35rb")
+        [saved] = await chat.say(lid, "ya")
+    assert replies.LINES["id"].saved_heading in saved

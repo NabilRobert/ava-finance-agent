@@ -1,0 +1,132 @@
+"""The few lines only WhatsApp needs, in Indonesian, English and Japanese (D69).
+
+Everything both chats say (a draft's card, "Saved", the limits, the sign-in link, the daily
+summary) comes from the bot's own lines (src/bot/lines_*.py), so Telegram and WhatsApp say
+the same things. These cover what Telegram does with buttons or doesn't need: the typed
+words under a draft, connecting by a code, and a chat no account has connected yet.
+`{yes}`, `{edit}` and `{cancel}` are filled with the person's typed words (words.py).
+"""
+
+from dataclasses import dataclass
+from typing import Final
+
+from bot.language import Language
+
+
+@dataclass(frozen=True)
+class WhatsAppLines:
+    draft_words: str  # under a draft's card: {yes} {edit} {cancel}
+    pick_amount: str  # under "which amount?": the numbered amounts follow
+    nothing_open: str
+    write_again: str  # after {edit}
+    connect_ask: str  # {account} {yes}
+    connect_unknown: str
+    connect_taken: str
+    too_many_codes: str
+    connected: str
+    stranger: str
+    agreement_owed: str  # {link}
+    web_needs_telegram: str
+    photo_not_attached: str
+    summary_footer: str  # replaces the bot's, which names /summary
+    help: str  # {yes} {edit} {cancel} {web}
+
+
+ID: Final = WhatsAppLines(
+    draft_words=(
+        "Balas *{yes}* untuk simpan, *{edit}* untuk menulis ulang, *{cancel}* untuk batal."
+    ),
+    pick_amount="Balas dengan nomornya:",
+    nothing_open="Tidak ada draf yang menunggu. Tulis catatannya, misalnya kopi 35rb.",
+    write_again="Oke, draf itu kubuang. Tulis lagi catatannya seperti seharusnya.",
+    connect_ask="Hubungkan WhatsApp ini ke akun Yosan {account}? Balas *{yes}*.",
+    connect_unknown=(
+        "Kode itu salah atau sudah kedaluwarsa. Buat yang baru di web Yosan "
+        "(Akun → Hubungkan WhatsApp) atau lewat /web di bot Telegram."
+    ),
+    connect_taken="WhatsApp ini sudah terhubung ke akun Yosan lain.",
+    too_many_codes="Terlalu banyak kode yang salah. Coba lagi dalam satu jam.",
+    connected="Terhubung ✅ Catat dari sini, misalnya kopi 35rb.",
+    stranger=(
+        "WhatsApp ini belum terhubung ke Yosan. Buka web Yosan (Akun → Hubungkan WhatsApp) "
+        "atau kirim /web ke bot Yosan di Telegram, lalu kirim kodenya ke sini."
+    ),
+    agreement_owed="Perjanjian Yosan berubah. Baca dan setujui dulu di web atau Telegram: {link}",
+    web_needs_telegram=(
+        "Untuk saat ini tautan masuk dikirim lewat Telegram: kirim /web ke bot Yosan."
+    ),
+    photo_not_attached="Fotonya tidak bisa dilampirkan, tapi catatannya tersimpan.",
+    summary_footer="Ubah atau matikan ringkasan ini di halaman Akun.",
+    help=(
+        "Tulis pengeluaranmu seperti cerita ke teman (kopi 35rb), kirim foto struk dengan "
+        "keterangan, atau tanya soal uangmu.\n"
+        "Di bawah draf: *{yes}* simpan, *{edit}* tulis ulang, *{cancel}* batal.\n"
+        "*{web}*: tautan masuk ke aplikasi web."
+    ),
+)
+
+EN: Final = WhatsAppLines(
+    draft_words="Reply *{yes}* to save, *{edit}* to write it again, *{cancel}* to drop it.",
+    pick_amount="Reply with its number:",
+    nothing_open="No draft is waiting. Write the entry, for example kopi 35rb.",
+    write_again="OK, that draft is gone. Write the entry again as it should read.",
+    connect_ask="Connect this WhatsApp to the Yosan account {account}? Reply *{yes}*.",
+    connect_unknown=(
+        "That code is wrong or expired. Make a new one on Yosan's web app "
+        "(Account → Connect WhatsApp) or under /web in the Telegram bot."
+    ),
+    connect_taken="This WhatsApp is already connected to another Yosan account.",
+    too_many_codes="Too many wrong codes. Try again in an hour.",
+    connected="Connected ✅ Record from here, for example kopi 35rb.",
+    stranger=(
+        "This WhatsApp isn't connected to Yosan yet. Open Yosan's web app (Account → Connect "
+        "WhatsApp) or send /web to the Yosan bot on Telegram, then send the code here."
+    ),
+    agreement_owed=(
+        "Yosan's agreement has changed. Read and accept it on the web or Telegram first: {link}"
+    ),
+    web_needs_telegram="Sign-in links come through Telegram for now: send /web to the Yosan bot.",
+    photo_not_attached="The photo couldn't be attached, but the entry is saved.",
+    summary_footer="Change or turn off this summary on the Account page.",
+    help=(
+        "Write what you spent as you'd tell a friend (kopi 35rb), send a receipt photo with "
+        "a caption, or ask about your money.\n"
+        "Under a draft: *{yes}* saves, *{edit}* writes it again, *{cancel}* drops it.\n"
+        "*{web}*: a sign-in link for the web app."
+    ),
+)
+
+JA: Final = WhatsAppLines(
+    draft_words="保存は *{yes}*、書き直しは *{edit}*、取り消しは *{cancel}* と返信してください。",
+    pick_amount="番号で返信してください：",
+    nothing_open="待っている下書きはありません。「kopi 35rb」のように書いてください。",
+    write_again="その下書きは消しました。正しい内容でもう一度書いてください。",
+    connect_ask=(
+        "このWhatsAppをYosanのアカウント {account} につなぎますか？ *{yes}* と返信してください。"
+    ),
+    connect_unknown=(
+        "そのコードは違うか、期限切れです。YosanのWeb（アカウント → WhatsAppをつなぐ）か、"
+        "Telegramのボットの /web で新しいコードを作ってください。"
+    ),
+    connect_taken="このWhatsAppは、すでに別のYosanアカウントにつながっています。",
+    too_many_codes="間違ったコードが多すぎます。1時間後にもう一度どうぞ。",
+    connected="つながりました ✅ ここから記録できます。例：kopi 35rb",
+    stranger=(
+        "このWhatsAppはまだYosanにつながっていません。YosanのWeb（アカウント → WhatsAppを"
+        "つなぐ）を開くか、TelegramのYosanボットに /web を送り、コードをここに送ってください。"
+    ),
+    agreement_owed="Yosanの規約が変わりました。先にWebかTelegramで読んで同意してください：{link}",
+    web_needs_telegram=(
+        "サインインのリンクは今のところTelegramで届きます。Yosanボットに /web を送ってください。"
+    ),
+    photo_not_attached="写真は添付できませんでしたが、記録は保存しました。",
+    summary_footer="このまとめはアカウントのページで変更や停止ができます。",
+    help=(
+        "使ったお金を友だちに話すように書くか（kopi 35rb）、説明つきでレシートの写真を送るか、"
+        "お金について質問してください。\n"
+        "下書きには *{yes}* で保存、*{edit}* で書き直し、*{cancel}* で取り消し。\n"
+        "*{web}*：Webアプリのサインインリンク。"
+    ),
+)
+
+LINES: Final[dict[Language, WhatsAppLines]] = {"id": ID, "en": EN, "ja": JA}
