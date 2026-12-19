@@ -133,8 +133,9 @@ async def _word(context: ChatContext, user_id: str, word: Word, voice: Voice) ->
 
 
 async def _signin_link(context: ChatContext, user_id: str, voice: Voice) -> str:
-    """The same one-time link and code as Telegram's /web (D30, D77). Ava makes links only for people with
-    Telegram until email sign-in arrives (2.2), so a WhatsApp-only person is told so."""
+    """The same one-time link and code as Telegram's /web (D30, D77). Ava makes links only
+    for people with Telegram until email sign-in arrives (2.2), so a WhatsApp-only person is
+    told so."""
     try:
         link = await context.client.signin_link(user_id)
     except httpx.HTTPStatusError:
