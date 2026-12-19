@@ -1,6 +1,7 @@
 """Exporting an owner's data (D38, rule 7, after the tracker's `tracker/ledger/export.py` on
 main): every entry as CSV and every receipt as a file, in one ZIP; for a person, their
-holdings and their history too (src/ava/holdings_export.py).
+holdings and their history too (src/ava/holdings_export.py), and the connected Google Sheet,
+if any (src/ava/sheet/export.py).
 
 The receipts are opened with the owner's data key, as when they view one, and named by
 the entry's date (no sent file name is kept, D18). A name that starts like a spreadsheet
@@ -29,6 +30,7 @@ from ava.holdings_export import holdings_files
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.receipts import EXTENSIONS, DamagedFileError, open_damaged_or_not
+from ava.sheet.export import SHEET_FILE, sheet_file
 from ava.spreadsheet_text import safe_for_spreadsheets
 
 # saved_at and edited_at are ISO 8601 with their UTC offset; empty for entries from before
@@ -139,6 +141,9 @@ async def build_export(
         if owner.kind == OwnerKind.USER:  # holdings are a person's, never a business's
             for name, text in (await holdings_files(connection, owner.owner_id)).items():
                 archive.writestr(name, text)
+            sheet = await sheet_file(connection, master_key, owner.owner_id)
+            if sheet is not None:
+                archive.writestr(SHEET_FILE, sheet)
         await _add_receipts(connection, owner, archive, (master_key, files))
     spool.seek(0)
     return spool

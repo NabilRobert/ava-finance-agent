@@ -22,7 +22,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement import Language
@@ -31,7 +31,6 @@ from ava.content.sheet_tables import (
     SheetLanguage,
     SheetTheme,
     sheet_connections,
-    sheet_link_codes,
     sheet_updates,
 )
 from ava.content.tables import users
@@ -45,6 +44,7 @@ from ava.sheet.link import new_code, sheet_link
 from ava.sheet.sealing import open_sheet_id
 from ava.sheet.services import KEY_FILE_MISSING, SheetServices
 from ava.sheet.stopped import StoppedSheet, stopped_sheet, write_stopped_line
+from ava.sheet.switch_off import disconnect
 from ava.sheet_entries_notice import NOTICE_VERSION as ENTRIES_NOTICE_VERSION
 from ava.sheet_notice import NOTICE_VERSION, notice_text
 from ava.worth_store import is_switched_on
@@ -149,21 +149,6 @@ async def read_sheet(
         }
 
 
-async def _disconnect(connection: AsyncConnection, user_id: uuid.UUID) -> None:
-    for table in (sheet_connections, sheet_updates, sheet_link_codes):
-        await connection.execute(delete(table).where(table.c.user_id == user_id))
-
-
-async def _end_entries(
-    connection: AsyncConnection, user_id: uuid.UUID, channel: AgreementChannel
-) -> None:
-    """Disconnecting ends the Catatan tabs too (sheet 2.1): a sheet connected later starts
-    without them until they are switched on again, under their notice."""
-    if await is_switched_on(connection, user_id, Feature.GOOGLE_SHEET_ENTRIES):
-        off = Choice(Feature.GOOGLE_SHEET_ENTRIES, False, ENTRIES_NOTICE_VERSION, channel)
-        await save_choice(connection, user_id, off, datetime.now(UTC))
-
-
 @router.post("/v1/people/{user_id}/sheet/choice", response_model=None)
 async def record_choice(
     request: Request, user_id: uuid.UUID, body: ChoiceBody, caller_key: CallerKey = None
@@ -186,10 +171,7 @@ async def record_choice(
         if body.is_on and not await is_switched_on(connection, user_id, Feature.ASSETS):
             return refused_read(RefusedError(RefusalReason.ASSETS_OFF))
         if not body.is_on:
-            if services is not None:
-                stopped = await stopped_sheet(connection, services.master_key, user_id)
-            await _disconnect(connection, user_id)
-            await _end_entries(connection, user_id, body.channel)
+            stopped = await disconnect(connection, services, user_id, body.channel)
         choice = Choice(Feature.GOOGLE_SHEET, body.is_on, body.notice_version, body.channel)
         await save_choice(connection, user_id, choice, datetime.now(UTC))
     if services is not None and stopped is not None:
