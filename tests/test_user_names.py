@@ -3,12 +3,13 @@ forgotten when they're declined, and shown on a sign-in link without spending it
 
 import uuid
 from collections.abc import AsyncGenerator
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
 from ava.agreement import CURRENT_VERSION
-from ava.approvals import decide
+from ava.approvals import block_person
 from ava_client import Accepting, AvaClient
 from tests.ava_client import CALLER_KEY
 from tests.conftest import Databases
@@ -50,7 +51,7 @@ async def test_a_declined_person_keeps_no_name(web: Web, databases: Databases) -
     )
     assert person.user_id is not None
     async with databases.app.begin() as connection:
-        await decide(connection, uuid.UUID(person.user_id), approve=False)
+        await block_person(connection, uuid.UUID(person.user_id), datetime.now(UTC))
     await client.person(TELEGRAM_ID, "Rina Wulandari", "rinawu")  # writes to the bot again
     found = await _found(web)
     assert (found["status"], found["display_name"], found["username"]) == ("declined", None, None)

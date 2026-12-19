@@ -16,9 +16,10 @@ from aiogram.fsm.storage.memory import MemoryStorage
 
 from ava.telemetry import configure_tracing, inject_trace_context
 from ava_client import AvaClient
-from bot import assets, buttons, handlers, replies, sheet, signin
+from bot import assets, buttons, decisions, handlers, replies, sheet, signin
 from bot.daily_summary import run_daily_summaries
 from bot.holding_deletion import run_holding_reminders
+from bot.newcomer_count import run_newcomer_count
 from bot.people import BotContext
 from bot.reply_limit import ReplyLimit
 from bot.settings import BotSettings
@@ -61,6 +62,7 @@ def build_dispatcher(context: BotContext) -> Dispatcher:
     dispatcher.include_routers(
         buttons.buttons_router(),
         signin.signin_router(),
+        decisions.decisions_router(),
         assets.assets_router(),
         sheet.sheet_router(),  # its link wait before the plain-text handler
         handlers.messages_router(),
@@ -77,6 +79,16 @@ def _required(value: str | None, name: str) -> str:
     return value
 
 
+def _newcomer_counts(
+    bot: Bot, context: BotContext, settings: BotSettings
+) -> asyncio.Task[None] | None:
+    """The admin's daily count, when the bot knows the admin and holds the admin key."""
+    if settings.admin_telegram_id is None or settings.admin_key is None:
+        return None
+    admin = (settings.admin_telegram_id, settings.admin_key)
+    return asyncio.create_task(run_newcomer_count(bot, context.client, admin))
+
+
 async def _run(settings: BotSettings) -> None:
     token = _required(settings.telegram_bot_token, "TELEGRAM_BOT_TOKEN")
     caller_key = _required(settings.caller_key, "AVA_CALLER_KEY")
@@ -88,6 +100,7 @@ async def _run(settings: BotSettings) -> None:
         context = BotContext(
             AvaClient(http, caller_key),
             settings.admin_telegram_id,
+            admin_key=settings.admin_key,
             web_url=settings.web_url,
             assets_open=settings.assets_open,
         )
@@ -99,6 +112,7 @@ async def _run(settings: BotSettings) -> None:
         summaries = asyncio.create_task(run_daily_summaries(bot, context.client))  # D42
         reminders = asyncio.create_task(run_holding_reminders(bot, context.client))  # D57
         lost_sheets = asyncio.create_task(run_lost_sheet_notices(bot, context.client))  # D62
+        counts = _newcomer_counts(bot, context, settings)  # D74
         try:
             dispatcher = build_dispatcher(context)
             await publish_commands(bot)
@@ -107,6 +121,8 @@ async def _run(settings: BotSettings) -> None:
             summaries.cancel()
             reminders.cancel()
             lost_sheets.cancel()
+            if counts is not None:
+                counts.cancel()
             await bot.session.close()
 
 

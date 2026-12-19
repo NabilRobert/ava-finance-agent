@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import func, select
 
 from ava.agreement import CURRENT_VERSION
-from ava.approvals import TelegramPerson, decide, register_telegram_user
+from ava.approvals import TelegramPerson, register_telegram_user
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import users
 from ava_client import Accepting, AvaClient
@@ -55,8 +55,8 @@ async def test_accepting_registers_the_newcomer_and_tells_the_admin_once(
     await web.sign_in(PERSON_ID, accept=False)
     accepted = await web.accept_agreement()
     me = await _me(web)
-    assert accepted.json() == {"status": "pending"}
-    assert (me["status"], me["needs_agreement"]) == ("pending", False)
+    assert accepted.json() == {"status": "approved"}
+    assert (me["status"], me["needs_agreement"]) == ("approved", False)
     assert len(web.notices) == 1
     async with databases.owner.connect() as connection:
         channel = await connection.scalar(select(agreement_acceptances.c.channel))
@@ -94,8 +94,7 @@ async def test_someone_from_before_accepts_and_keeps_their_name(
 ) -> None:
     async with databases.app.begin() as connection:
         person = TelegramPerson(PERSON_ID, "Rina Wulandari", "rinawu")
-        registration = await register_telegram_user(connection, person, datetime.now(UTC))
-        await decide(connection, registration.user_id, approve=True)
+        await register_telegram_user(connection, person, datetime.now(UTC))
     signed_in = await web.sign_in(PERSON_ID, accept=False)
     refused = await web.browser.get("/api/entries")
     accepted = await web.accept_agreement()
@@ -112,7 +111,7 @@ async def test_accepting_on_the_bot_counts_on_the_web(web: Web) -> None:
     bot_client = AvaClient(web.ava, CALLER_KEY)
     await bot_client.person(PERSON_ID, "Tester", "tester888", accepting=Accepting(CURRENT_VERSION))
     me = await _me(web)
-    assert (me["status"], me["needs_agreement"]) == ("pending", False)
+    assert (me["status"], me["needs_agreement"]) == ("approved", False)
 
 
 async def test_accepting_in_two_places_tells_the_admin_once(web: Web) -> None:
@@ -121,7 +120,7 @@ async def test_accepting_in_two_places_tells_the_admin_once(web: Web) -> None:
     bot_client = AvaClient(web.ava, CALLER_KEY)
     await bot_client.person(PERSON_ID, "Tester", "tester888", accepting=Accepting(CURRENT_VERSION))
     accepted = await web.accept_agreement()
-    assert accepted.json() == {"status": "pending"}
+    assert accepted.json() == {"status": "approved"}
     assert web.notices == []  # the bot's own notice goes through the bot, not this web app
 
 

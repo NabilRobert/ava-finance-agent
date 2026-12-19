@@ -22,13 +22,6 @@ async def pair(databases: Databases, tmp_path: Path) -> AsyncGenerator[tuple[Web
     ):
         await console.sign_in(ADMIN_TELEGRAM_ID)
         await someone.sign_in(SOMEONE_TELEGRAM_ID)
-        waiting = (await console.browser.get("/api/admin/approvals")).json()
-        for person in waiting["users"]:
-            await console.browser.post(
-                f"/api/admin/approvals/users/{person['user_id']}",
-                json={"approve": True},
-                headers=console.change_headers(),
-            )
         yield console, someone
 
 

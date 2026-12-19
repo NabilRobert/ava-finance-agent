@@ -17,7 +17,6 @@ class Lines:
     welcome: str
     # People not yet let in get these fixed lines and nothing else: no call to the model,
     # and after a few messages not even these (newcomer_limit.py).
-    waiting: str
     still_waiting: str
     # The commands Telegram suggests when someone types "/", set when the bot starts.
     commands: tuple[tuple[str, str], ...]

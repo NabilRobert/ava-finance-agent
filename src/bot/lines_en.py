@@ -10,7 +10,6 @@ EN = Lines(
         "Send /web to use Yosan in your browser.\n\n"
         "Please don't send PINs, passwords or card numbers."
     ),
-    waiting="Thanks! You're not verified yet. Please contact the owner to get verified.",
     still_waiting="You're not verified yet. Please contact the owner to get verified.",
     commands=(
         ("start", "Start, or see the welcome again"),
@@ -36,7 +35,7 @@ EN = Lines(
         "send /web from there.\n{link}\n\nCode: {code}"
     ),
     copy_code="Copy code",
-    join_requested="Asked to join the business. You can use it as soon as you're approved.",
+    join_requested="Asked to join the business. You can use it as soon as its owner lets you in.",
     already_member="You've already asked to join that business, or you're in it.",
     invite_invalid=(
         "That invite link doesn't work any more. Ask the business's owner for a new one."

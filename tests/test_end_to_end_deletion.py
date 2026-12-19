@@ -27,7 +27,7 @@ from pipeline.ingest.compaction import rewrite_lake
 from pipeline.ingest.run import IngestTarget, ingest
 from pipeline.ingest.warehouse import WAREHOUSE_CONFIG, open_warehouse
 from pipeline.transform import build_marts
-from tests.ava_client import ADMIN_KEY, CALLER_KEY, headers, jpeg
+from tests.ava_client import CALLER_KEY, headers, jpeg
 from tests.conftest import Databases
 from tests.web_harness import ava_http
 
@@ -45,12 +45,6 @@ async def _approved_person(ava: httpx.AsyncClient, telegram_id: int) -> str:
     user_id = str(
         (await ava.post("/v1/people/telegram", json=person, headers=CALLER)).json()["user_id"]
     )
-    decision = await ava.post(
-        f"/v1/admin/approvals/users/{user_id}",
-        json={"approve": True},
-        headers={**CALLER, "X-Admin-Key": ADMIN_KEY},
-    )
-    assert decision.status_code == 200
     return user_id
 
 

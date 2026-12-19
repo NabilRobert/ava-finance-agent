@@ -148,7 +148,7 @@ async def test_a_failed_round_does_not_stop_the_loop() -> None:
 async def _approved(talk: Conversation) -> Conversation:
     await talk.person.say("/start")
     await talk.person.tap(last_buttons(talk.session)[0])
-    await talk.approve()
+    await talk.set_up()
     return talk
 
 

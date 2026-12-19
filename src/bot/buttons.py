@@ -37,6 +37,7 @@ from bot.button_data import (
     ShowCategories,
 )
 from bot.cell import sendable
+from bot.decisions import ask_to_join, tell_admin_of_newcomer
 from bot.draft_edits import (
     Editing,
     Saving,
@@ -48,7 +49,7 @@ from bot.draft_edits import (
     on_rename,
     saving_of,
 )
-from bot.people import BotContext, ask_to_join, known_user, tell_admin_of_newcomer
+from bot.people import BotContext, known_user
 
 
 async def _save(bot: Bot, context: BotContext, saving: Saving) -> Text:
@@ -159,8 +160,6 @@ async def on_accept(
     await tell_admin_of_newcomer(bot, who, person, context)
     if invite_token:
         await message.answer(await ask_to_join(bot, context, who, person, invite_token))
-    elif person.status == "pending":
-        await message.answer(replies.lines_for(who).waiting)
     elif person.status == "approved":
         await message.answer(**sendable(layout.welcome(replies.lines_for(who))))
 

@@ -1,9 +1,9 @@
 """What the bot does with each message and button (D20, D21, D23, D35).
 
 Every message first asks Ava who the person is: someone who hasn't accepted
-the agreement sees it first (D35), and only accepting registers a newcomer, as
-a pending user Arthur, and only Arthur, is told about; a pending person gets
-nothing but a "waiting" reply. An approved person's message is read into a draft entry;
+the agreement sees it first (D35), and only accepting registers a newcomer, who
+is let in at once (open sign-up, D74); the admin, and only the admin, is told
+(bot/decisions.py). An approved person's message is read into a draft entry;
 if it isn't an entry, it is asked as a question and the answer streams into
 one message. A photo with a caption drafts its entry and is attached when the
 person saves it. Nothing is saved without a ✅.
@@ -29,7 +29,8 @@ from bot.approval import approved_router
 from bot.assets import offer_holding
 from bot.cell import sendable
 from bot.daily_summary import on_summary
-from bot.people import BotContext, approved_user, ask_to_join, known_user
+from bot.decisions import ask_to_join
+from bot.people import BotContext, approved_user, known_user
 from bot.typed_waits import end_typed_wait
 
 INVITE_PREFIX = "join_"  # an invite link is t.me/<bot>?start=join_<token> (D23)

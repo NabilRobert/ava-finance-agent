@@ -144,7 +144,7 @@ async def web_for(ava: httpx.AsyncClient) -> AsyncGenerator[Web]:
     notices: list[str] = []
     setups_sent: list[tuple[int, str | None]] = []
 
-    async def record(text: str) -> None:
+    async def record(text: str, _buttons: Any) -> None:
         notices.append(text)
 
     async def record_setup(telegram_user_id: int, language: str | None) -> None:
@@ -176,16 +176,29 @@ async def web_for(ava: httpx.AsyncClient) -> AsyncGenerator[Web]:
 
 
 async def approve_everyone(admin: Web) -> None:
-    """The admin approves every person, business and member waiting."""
+    """The admin approves every business waiting and, as the owner of their own businesses,
+    lets in everyone waiting to join them. People need no approval since open sign-up (D74)."""
     waiting = (await admin.browser.get("/api/admin/approvals")).json()
-    paths = [f"users/{person['user_id']}" for person in waiting["users"]]
-    paths += [f"businesses/{business['business_id']}" for business in waiting["businesses"]]
-    paths += [f"members/{m['business_id']}/{m['user_id']}" for m in waiting["members"]]
-    for path in paths:
-        response = await admin.browser.post(
-            f"/api/admin/approvals/{path}", json={"approve": True}, headers=admin.change_headers()
+    for business in waiting["businesses"]:
+        path = f"/api/admin/approvals/businesses/{business['business_id']}"
+        decided = await admin.browser.post(
+            path, json={"approve": True}, headers=admin.change_headers()
         )
-        assert response.status_code == 200
+        assert decided.status_code == 200
+    for business in (await admin.browser.get("/api/businesses")).json()["businesses"]:
+        await _let_in_joiners(admin, str(business["business_id"]))
+
+
+async def _let_in_joiners(owner: Web, business_id: str) -> None:
+    listed = await owner.browser.get(f"/api/businesses/{business_id}/join-requests")
+    if listed.status_code != 200:
+        return  # not this person's business to decide on
+    for joiner in listed.json()["join_requests"]:
+        path = f"/api/businesses/{business_id}/members/{joiner['user_id']}"
+        decided = await owner.browser.post(
+            path, json={"approve": True}, headers=owner.change_headers()
+        )
+        assert decided.status_code == 200
 
 
 async def sign_in_approved(web: Web, admin: Web, telegram_id: int) -> None:

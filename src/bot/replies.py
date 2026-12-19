@@ -76,23 +76,41 @@ def newcomer_notice(
 ) -> str:
     """What the admin is told about a newcomer: enough to recognise them (D23), no more.
 
-    Arthur chose this on 2026-12-05. It stays in his Telegram chat after Yosan forgets the
+    Chosen on 2026-12-05. It stays in the admin's Telegram chat after Yosan forgets the
     name, and it is never more: no IP or device, which Telegram doesn't give bots anyway.
     Sent as plain text (no parse mode), since the name is whatever the newcomer typed.
+    Personal use is open (D74), so it is information, with Block for abuse.
     """
     handle = f"@{username}" if username else "none"
     return (
-        "Someone new is waiting for approval.\n"
+        "Someone new joined Yosan.\n"
         f"Name: {display_name}\n"
         f"Username: {handle}\n"
         f"Telegram id: {telegram_user_id}\n"
         f"Yosan user id: {user_id}\n"
-        "Approve or decline in the admin console on Yosan's web app."
+        "Block them below only for abuse: the account shuts and its web sessions end."
     )
 
 
-MEMBER_NOTICE = "Someone asked to join a business. Check the admin console on Yosan's web app."
-BUSINESS_NOTICE = "A new business is waiting for approval. Check the admin console on the web app."
+def business_notice(name: str) -> str:
+    """A new business waits for the admin (D75). Plain text: the name is the maker's."""
+    return f"A new business is waiting for approval: {name}"
+
+
+def newcomers_today(count: int) -> str:
+    return f"New today: {count}"
+
+
+# The admin's buttons and answers (bot/decisions.py), in English like the notices above.
+BLOCK_BUTTON = "🚫 Block"
+APPROVE_BUTTON = "✅ Approve"
+DECLINE_BUTTON = "❌ Decline"
+ADMIN_ONLY = "Only the admin can do that (and the bot needs AVA_ADMIN_KEY)."
+BLOCKED = "Blocked: the account is shut and its web sessions ended."
+ALREADY_BLOCKED = "Already blocked, or no such person."
+ALREADY_DECIDED = "That was already decided."
+BUSINESS_APPROVED = "Business approved."
+BUSINESS_DECLINED = "Business declined."
 
 
 def money(amount_minor: int, currency: str = "IDR") -> str:

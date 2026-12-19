@@ -95,7 +95,7 @@ onMounted(async () => {
   if (!viewer.value.isAdmin) return
   try {
     const waiting = await getJson<Approvals>('/api/admin/approvals')
-    waitingCount.value = waiting.users.length + waiting.businesses.length + waiting.members.length
+    waitingCount.value = waiting.businesses.length
   } catch {
     waitingCount.value = 0 // only the count is missing; the Admin row still opens
   }

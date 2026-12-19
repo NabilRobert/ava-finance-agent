@@ -49,7 +49,7 @@ async def test_the_home_currency_needs_the_caller_key(databases: Databases) -> N
     assert response.is_client_error
 
 
-async def test_a_newcomer_waiting_for_approval_may_set_it(databases: Databases) -> None:
+async def test_a_newcomer_may_set_it_straight_away(databases: Databases) -> None:
     newcomer = TelegramPerson(telegram_user_id=4242, display_name="New", username=None)
     async with ava_client(databases.app) as client:
         person = await client.post(
@@ -57,6 +57,6 @@ async def test_a_newcomer_waiting_for_approval_may_set_it(databases: Databases) 
             json={**newcomer.__dict__, "accepted_version": CURRENT_VERSION, "channel": "bot"},
             headers=headers(),
         )
-        assert person.json()["status"] == "pending"
+        assert person.json()["status"] == "approved"
         changed = await _put(client, uuid.UUID(person.json()["user_id"]), "JPY")
     assert changed.json() == {"home_currency": "JPY"}

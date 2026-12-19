@@ -29,7 +29,7 @@ async def _accepted(talk: Conversation) -> None:
 
 async def _approved(talk: Conversation) -> None:
     await _accepted(talk)
-    await talk.approve()
+    await talk.set_up()
 
 
 async def _set_home(talk: Conversation, home: Currency) -> None:

@@ -7,6 +7,7 @@ from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 
 import httpx
+from aiogram.types import InlineKeyboardMarkup
 
 from tests.web_harness import signed_login, web_settings
 from web.app import create_web_app
@@ -28,7 +29,7 @@ async def browser_for(ava: AvaHandler) -> AsyncGenerator[httpx.AsyncClient]:
     """The web back end in front of a fake Ava; an unhandled error comes back as a 500."""
     ava_http = httpx.AsyncClient(transport=httpx.MockTransport(ava), base_url="http://ava")
 
-    async def ignore(_text: str) -> None:
+    async def ignore(_text: str, _buttons: InlineKeyboardMarkup) -> None:
         return None
 
     app = create_web_app(web_settings(), ava_http, ignore)

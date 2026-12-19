@@ -1,33 +1,49 @@
-"""Ava's routes for businesses and Arthur's approvals (D23).
+"""Ava's routes for businesses, the owner's joiners, and the admin's decisions (D23, 2.2).
 
-POST /v1/businesses                                   make a business; it waits for Arthur
+POST /v1/businesses                                   make a business; it waits for the admin
 GET  /v1/businesses?user_id=                          the businesses a person belongs to
 POST /v1/businesses/{business_id}/invites             an owner's invite link token
 POST /v1/businesses/join                              someone opened an invite link
-GET  /v1/admin/approvals                              everything waiting for Arthur
-POST /v1/admin/approvals/users/{user_id}              approve or decline a newcomer
-POST /v1/admin/approvals/businesses/{business_id}     ... a new business
-POST /v1/admin/approvals/members/{business_id}/{user_id}  ... a member joining
+GET  /v1/businesses/{business_id}/join-requests?user_id=   who waits to join (owner only)
+POST /v1/businesses/{business_id}/members/{member_id}      the owner lets one in, or not
+GET  /v1/admin/approvals                              the businesses waiting for the admin
+GET  /v1/admin/newcomers?hours=                       how many accounts opened lately
+POST /v1/admin/approvals/businesses/{business_id}     approve or decline a new business
+POST /v1/admin/people/{user_id}/block                 Block someone for abuse
 
-The admin routes need `X-Admin-Key` as well as the caller key. Only the web
-back end holds the admin key, and it lets only Arthur's Telegram id use it.
+The admin routes need `X-Admin-Key` as well as the caller key. The web back end and
+the bot hold it, and each lets only the admin's Telegram id use it.
 """
 
 import uuid
 from dataclasses import asdict
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api_shared import AdminKey, CallerKey, refusal_of, require_admin, state_of
-from ava.approvals import decide, decide_business, decide_member, list_all_pending
-from ava.businesses import Joiner, businesses_of, create_business, create_invite, join_business
+from ava.approvals import (
+    block_person,
+    count_newcomers,
+    decide_business,
+    decide_member,
+    pending_businesses,
+)
+from ava.businesses import (
+    Joiner,
+    businesses_of,
+    create_business,
+    create_invite,
+    join_business,
+    join_requests_of,
+    owns_approved_business,
+)
 from ava.fields import BusinessName, PersonName, Username
 from ava.gates import Admission
-from ava.setup import reach_of
 
 
 def admin_only(request: Request, admin_key: AdminKey = None) -> None:
@@ -37,7 +53,7 @@ def admin_only(request: Request, admin_key: AdminKey = None) -> None:
 
 
 router = APIRouter()
-admin_router = APIRouter(prefix="/v1/admin/approvals", dependencies=[Depends(admin_only)])
+admin_router = APIRouter(prefix="/v1/admin", dependencies=[Depends(admin_only)])
 # How each outcome of opening an invite link reads over HTTP.
 JOIN_STATUS = {"requested": 200, "already_member": 200, "invalid_invite": 404, "unknown_user": 404}
 
@@ -60,6 +76,10 @@ class JoinBody(BaseModel):
 
 class DecisionBody(BaseModel):
     approve: bool
+
+
+class OwnerDecisionBody(DecisionBody):
+    user_id: uuid.UUID  # the owner deciding
 
 
 @router.post("/v1/businesses", response_model=None)
@@ -115,16 +135,57 @@ async def join(request: Request, body: JoinBody) -> JSONResponse:
     return JSONResponse(asdict(result), status_code=JOIN_STATUS[result.status])
 
 
-@admin_router.get("")
-async def waiting_for_arthur(request: Request) -> dict[str, list[dict[str, Any]]]:
+async def _owner_may_decide(
+    connection: AsyncConnection, owner_id: uuid.UUID, business_id: uuid.UUID, caller_key: str | None
+) -> JSONResponse | None:
+    """The owner's own gates (G3), then ownership of this approved business."""
+    refusal = await refusal_of(connection, Admission(caller_key, None, owner_id, None))
+    if refusal is not None:
+        return refusal
+    if not await owns_approved_business(connection, owner_id, business_id):
+        raise HTTPException(
+            status_code=403, detail="only the owner of an approved business decides on joiners"
+        )
+    return None
+
+
+@router.get("/v1/businesses/{business_id}/join-requests", response_model=None)
+async def waiting_to_join(
+    request: Request,
+    business_id: uuid.UUID,
+    user_id: Annotated[uuid.UUID, Query()],
+    caller_key: CallerKey = None,
+) -> dict[str, Any] | JSONResponse:
     state = state_of(request)
     async with state.engine.connect() as connection:
-        pending = await list_all_pending(connection)
-    return {
-        "users": [asdict(person) for person in pending.users],
-        "businesses": [asdict(business) for business in pending.businesses],
-        "members": [asdict(member) for member in pending.members],
-    }
+        refusal = await _owner_may_decide(connection, user_id, business_id, caller_key)
+        if refusal is not None:
+            return refusal
+        return {"join_requests": await join_requests_of(connection, business_id)}
+
+
+@router.post("/v1/businesses/{business_id}/members/{member_id}", response_model=None)
+async def decide_joiner(
+    request: Request,
+    business_id: uuid.UUID,
+    member_id: uuid.UUID,
+    body: OwnerDecisionBody,
+    caller_key: CallerKey = None,
+) -> dict[str, str] | JSONResponse:
+    state = state_of(request)
+    async with state.engine.begin() as connection:
+        refusal = await _owner_may_decide(connection, body.user_id, business_id, caller_key)
+        if refusal is not None:
+            return refusal
+        return _decided(await decide_member(connection, business_id, member_id, body.approve))
+
+
+@admin_router.get("/approvals")
+async def waiting_for_the_admin(request: Request) -> dict[str, list[dict[str, Any]]]:
+    state = state_of(request)
+    async with state.engine.connect() as connection:
+        waiting = await pending_businesses(connection)
+    return {"businesses": [asdict(business) for business in waiting]}
 
 
 def _decided(changed: bool) -> dict[str, str]:
@@ -133,21 +194,17 @@ def _decided(changed: bool) -> dict[str, str]:
     return {"status": "decided"}
 
 
-@admin_router.post("/users/{user_id}")
-async def decide_user(
-    request: Request, user_id: uuid.UUID, body: DecisionBody
-) -> dict[str, object]:
-    """An approval also says where to reach the person, so the web can start their setup
-    on Telegram at once (D43)."""
+@admin_router.get("/newcomers")
+async def newcomers(
+    request: Request, hours: Annotated[int, Query(ge=1, le=24 * 7)] = 24
+) -> dict[str, int]:
     state = state_of(request)
-    async with state.engine.begin() as connection:
-        decided: dict[str, object] = {**_decided(await decide(connection, user_id, body.approve))}
-        if body.approve:
-            decided.update(await reach_of(connection, user_id))
-    return decided
+    since = datetime.now(UTC) - timedelta(hours=hours)
+    async with state.engine.connect() as connection:
+        return {"count": await count_newcomers(connection, since)}
 
 
-@admin_router.post("/businesses/{business_id}")
+@admin_router.post("/approvals/businesses/{business_id}")
 async def decide_new_business(
     request: Request, business_id: uuid.UUID, body: DecisionBody
 ) -> dict[str, str]:
@@ -156,10 +213,11 @@ async def decide_new_business(
         return _decided(await decide_business(connection, business_id, body.approve))
 
 
-@admin_router.post("/members/{business_id}/{user_id}")
-async def decide_joining_member(
-    request: Request, business_id: uuid.UUID, user_id: uuid.UUID, body: DecisionBody
-) -> dict[str, str]:
+@admin_router.post("/people/{user_id}/block")
+async def block(request: Request, user_id: uuid.UUID) -> dict[str, str]:
+    """Shuts the account, ends its web sessions and forgets its name."""
     state = state_of(request)
     async with state.engine.begin() as connection:
-        return _decided(await decide_member(connection, business_id, user_id, body.approve))
+        if not await block_person(connection, user_id, datetime.now(UTC)):
+            raise HTTPException(status_code=404, detail="no such person, or already blocked")
+    return {"status": "blocked"}

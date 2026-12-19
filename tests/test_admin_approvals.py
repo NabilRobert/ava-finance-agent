@@ -1,4 +1,4 @@
-"""Arthur's approval routes (D23): a second key, held only by the web back end."""
+"""The admin's routes (D23, D74, D75): a second key, held by the web back end and the bot."""
 
 import uuid
 
@@ -10,52 +10,55 @@ from tests.conftest import Databases
 
 PERSON = {
     "telegram_user_id": 515151,
-    "display_name": "Waiting Person",
-    "username": "waiting",
+    "display_name": "New Person",
+    "username": "newcomer",
     "accepted_version": CURRENT_VERSION,  # D35: accepted before registering
 }
 
 
-async def _waiting_person(client: httpx.AsyncClient) -> str:
+async def _newcomer(client: httpx.AsyncClient) -> str:
     response = await client.post(
         "/v1/people/telegram", json=PERSON, headers={"X-Caller-Key": CALLER_KEY}
     )
     return str(response.json()["user_id"])
 
 
-async def test_the_approval_routes_need_the_admin_key(databases: Databases) -> None:
+async def test_the_admin_routes_need_the_admin_key(databases: Databases) -> None:
     async with ava_client(databases.app) as client:
         without = await client.get("/v1/admin/approvals", headers=admin_headers(None))
         wrong = await client.get("/v1/admin/approvals", headers=admin_headers("wrong"))
         caller_only = await client.post(
-            f"/v1/admin/approvals/members/{uuid.uuid4()}/{uuid.uuid4()}",
-            json={"approve": True},
+            f"/v1/admin/people/{uuid.uuid4()}/block",
             headers={"X-Admin-Key": admin_headers()["X-Admin-Key"]},
         )
     assert (without.status_code, wrong.status_code, caller_only.status_code) == (401, 401, 401)
 
 
-async def test_everything_waiting_is_listed_together(databases: Databases) -> None:
+async def test_only_new_businesses_wait_for_the_admin(databases: Databases) -> None:
     owner_id = await add_person(databases.app)
     async with ava_client(databases.app) as client:
-        user_id = await _waiting_person(client)
+        await _newcomer(client)
         await client.post(
             "/v1/businesses",
             json={"user_id": str(owner_id), "name": "Toko"},
             headers={"X-Caller-Key": CALLER_KEY},
         )
         waiting = (await client.get("/v1/admin/approvals", headers=admin_headers())).json()
-    assert [person["user_id"] for person in waiting["users"]] == [user_id]
-    assert [business["name"] for business in waiting["businesses"]] == ["Toko"]
-    assert waiting["members"] == []
+    assert waiting == {"businesses": [waiting["businesses"][0]]}
+    assert waiting["businesses"][0]["name"] == "Toko"
 
 
-async def test_approving_a_newcomer_lets_them_in_once(databases: Databases) -> None:
+async def test_blocking_works_once(databases: Databases) -> None:
     async with ava_client(databases.app) as client:
-        user_id = await _waiting_person(client)
-        path = f"/v1/admin/approvals/users/{user_id}"
-        first = await client.post(path, json={"approve": True}, headers=admin_headers())
-        second = await client.post(path, json={"approve": True}, headers=admin_headers())
-        waiting = (await client.get("/v1/admin/approvals", headers=admin_headers())).json()
+        user_id = await _newcomer(client)
+        path = f"/v1/admin/people/{user_id}/block"
+        first = await client.post(path, headers=admin_headers())
+        second = await client.post(path, headers=admin_headers())
     assert (first.status_code, second.status_code) == (200, 404)
-    assert waiting["users"] == []
+
+
+async def test_the_newcomer_count_covers_the_last_day(databases: Databases) -> None:
+    async with ava_client(databases.app) as client:
+        await _newcomer(client)
+        counted = await client.get("/v1/admin/newcomers", headers=admin_headers())
+    assert counted.json() == {"count": 1}

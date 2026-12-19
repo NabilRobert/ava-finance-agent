@@ -25,7 +25,7 @@ SAVINGS = "tabungan di BCA, untuk dana darurat"
 @pytest.fixture
 async def talk(databases: Databases, tmp_path: Path) -> AsyncGenerator[Conversation]:
     async with talk_to_bot(databases, tmp_path, assets_open=True) as conversation:
-        await conversation.agree_and_approve()
+        await conversation.agree_and_set_up()
         await conversation.person.say("/aset")
         await conversation.person.tap(_button(conversation, "aon:1:"))  # switch assets on
         await conversation.person.say("tabungan 5jt")

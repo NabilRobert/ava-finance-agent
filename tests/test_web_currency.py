@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from tests.conftest import Databases
-from tests.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, web_for
+from tests.web_harness import Web, ava_http, web_for
 
 PERSON_ID = 4242
 
@@ -19,17 +19,8 @@ async def web(databases: Databases, tmp_path: Path) -> AsyncGenerator[Web]:
 
 
 async def _approved(web: Web) -> None:
-    """Signs the person in, then has the admin approve them from a second browser."""
+    """Signs the person in; they are let in at once (D74)."""
     await web.sign_in(PERSON_ID)
-    async with web_for(web.ava) as admin:
-        await admin.sign_in(ADMIN_TELEGRAM_ID)
-        waiting = (await admin.browser.get("/api/admin/approvals")).json()
-        for person in waiting["users"]:
-            await admin.browser.post(
-                f"/api/admin/approvals/users/{person['user_id']}",
-                json={"approve": True},
-                headers=admin.change_headers(),
-            )
 
 
 async def _choose(web: Web, currency: str) -> dict[str, Any]:

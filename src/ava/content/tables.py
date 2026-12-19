@@ -1,12 +1,12 @@
 """Ava's content tables. Only Ava's own login may read them; the pipeline's can't.
 
 - users, businesses, memberships: who may act for whom (I1-I3, G3, G4). A
-  user arriving from Telegram is known by their Telegram id (D21) and waits
-  for Arthur's approval (D23). Their Telegram name is kept to show back to
-  them (D36).
-- approval_requests, join_requests: what Arthur needs to recognise a
-  newcomer or a joining member (their Telegram name), kept only until he
-  decides. A new business and a joining member wait for him too (D23).
+  user arriving from Telegram is known by their Telegram id (D21) and is let
+  in on accepting (open sign-up, 2.2). Their Telegram name is kept to show
+  back to them (D36).
+- join_requests: what a business's owner needs to recognise a joining member
+  (their Telegram name), kept only until the owner decides. A new business
+  waits for the admin (D23).
 - business_invites: the hash of each invite link's token, never the token.
 - ledger_entries: Ava's own entries (D17), money out or in.
 - entry_drafts: a message read into an entry, waiting for the person's ✅
@@ -144,16 +144,6 @@ users = Table(
     Column("language_chosen", Boolean, nullable=False, server_default=false()),
     # "Sign out everywhere": a web session that signed in before this moment no longer works.
     Column("sessions_valid_after", DateTime(timezone=True), nullable=True),
-)
-
-approval_requests = Table(
-    "approval_requests",
-    metadata,
-    Column("user_id", Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), primary_key=True),
-    # Only so Arthur can recognise who is asking; deleted with the row once he decides.
-    Column("display_name", String(200), nullable=False),
-    Column("username", String(64), nullable=True),
-    Column("requested_at", DateTime(timezone=True), nullable=False),
 )
 
 businesses = Table(

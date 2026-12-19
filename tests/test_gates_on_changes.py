@@ -9,7 +9,6 @@ import httpx
 from sqlalchemy import select, update
 
 from ava.content.tables import join_requests, users
-from ava.metadata.vocabulary import ApprovalStatus
 from tests.ava_client import add_person, admin_headers, ava_client, headers
 from tests.conftest import Databases
 
@@ -72,27 +71,19 @@ async def test_an_owner_who_owes_the_agreement_cannot_make_an_invite_link(
     assert (invited.status_code, invited.json()["reason"]) == (403, "agreement_needed")
 
 
-async def test_a_declined_newcomer_keeps_no_name_in_a_business_waiting_list(
+async def test_a_blocked_joiner_keeps_no_name_in_a_business_waiting_list(
     databases: Databases,
 ) -> None:
     owner_id, joiner_id = await add_person(databases.app), await add_person(databases.app)
-    async with databases.owner.begin() as connection:
-        await connection.execute(
-            update(users)
-            .where(users.c.user_id == joiner_id)
-            .values(approval_status=ApprovalStatus.PENDING)
-        )
     async with ava_client(databases.app) as client:
         business_id = await _approved_business(client, owner_id)
         token = (await _invite(client, owner_id, business_id)).json()["token"]
         body = {"user_id": str(joiner_id), "token": token, "display_name": "Nama", "username": "n"}
         await client.post("/v1/businesses/join", json=body, headers=CALLER)
-        path = f"/v1/admin/approvals/users/{joiner_id}"
-        await client.post(path, json={"approve": False}, headers=admin_headers())
-        waiting = (await client.get("/v1/admin/approvals", headers=admin_headers())).json()
+        path = f"/v1/admin/people/{joiner_id}/block"
+        await client.post(path, headers=admin_headers())
     async with databases.owner.connect() as connection:
         kept = await connection.scalars(
             select(join_requests.c.display_name).where(join_requests.c.user_id == joiner_id)
         )
         assert kept.all() == []
-    assert waiting["members"] == []

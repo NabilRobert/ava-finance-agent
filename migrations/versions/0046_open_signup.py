@@ -8,10 +8,10 @@
 - `chat_connect_codes`: the one-time token behind "Connect Telegram".
 - `web_signin_tokens` gains the link's second half, a 6-digit code, and the wrong tries
   left. Links already sent have no code, so they are dropped: send /web again.
-- Personal accounts no longer wait for the admin. Everyone still `pending` is let in and
-  their approval requests are deleted; they had already accepted the agreement on
+- Personal accounts no longer wait for the admin (D74). Everyone still `pending` is let
+  in and `approval_requests` is dropped; they had already accepted the agreement on
   Telegram. From here on, `pending` on a person means a web sign-up that hasn't connected
-  a chat yet. Businesses and memberships keep their own `pending`.
+  a chat yet. Businesses and memberships keep their own `pending` (D75).
 
 Written by hand. Numbered 0046 because 0043 to 0045 are taken by branches not yet
 merged (owner indexes, capacity, WhatsApp): set `down_revision` to whichever of them
@@ -80,11 +80,21 @@ def upgrade() -> None:
     op.add_column("web_signin_tokens", sa.Column("code_hash", KEYED_HASH, nullable=False))
     op.add_column("web_signin_tokens", sa.Column("tries_left", sa.Integer(), nullable=False))
     op.execute("UPDATE users SET approval_status = 'approved' WHERE approval_status = 'pending'")
-    op.execute("DELETE FROM approval_requests")
+    op.drop_table("approval_requests")
 
 
 def downgrade() -> None:
     # The people let in stay in: nobody is put back in a queue they already left.
+    op.create_table(
+        "approval_requests",
+        sa.Column("user_id", sa.Uuid(), nullable=False),
+        sa.Column("display_name", sa.String(length=200), nullable=False),
+        sa.Column("username", sa.String(length=64), nullable=True),
+        sa.Column("requested_at", sa.DateTime(timezone=True), nullable=False),
+        sa.ForeignKeyConstraint(["user_id"], ["users.user_id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("user_id"),
+    )
+    op.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON approval_requests TO ava_app")
     op.drop_column("web_signin_tokens", "tries_left")
     op.drop_column("web_signin_tokens", "code_hash")
     for table in reversed(NEW_TABLES):

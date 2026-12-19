@@ -13,7 +13,6 @@ ID = Lines(
         "Kirim /web untuk memakai Yosan di browser.\n\n"
         "Jangan kirim PIN, kata sandi, atau nomor kartu."
     ),
-    waiting="Terima kasih! Kamu belum diverifikasi. Hubungi pemiliknya agar diverifikasi.",
     still_waiting="Kamu belum diverifikasi. Hubungi pemiliknya agar diverifikasi.",
     commands=(
         ("start", "Mulai, atau lihat sambutan lagi"),
@@ -39,7 +38,9 @@ ID = Lines(
         "kirim /web dari sana.\n{link}\n\nKode: {code}"
     ),
     copy_code="Salin kode",
-    join_requested="Permintaan bergabung terkirim. Kamu bisa memakainya begitu disetujui.",
+    join_requested=(
+        "Permintaan bergabung terkirim. Kamu bisa memakainya begitu pemiliknya mengizinkan."
+    ),
     already_member="Kamu sudah minta bergabung ke usaha itu, atau sudah menjadi anggotanya.",
     invite_invalid="Tautan undangan itu sudah tidak berlaku. Minta yang baru ke pemilik usahanya.",
     sensitive=(

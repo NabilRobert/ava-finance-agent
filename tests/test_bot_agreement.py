@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from ava.agreement import CURRENT_VERSION
-from ava.approvals import TelegramPerson, decide, register_telegram_user
+from ava.approvals import TelegramPerson, register_telegram_user
 from ava.content.tables import users
 from bot import agreement
 from bot.layout import welcome
@@ -31,8 +31,7 @@ async def _from_before_the_agreement(talk: Conversation) -> None:
     """Someone registered and approved before the agreement existed: no acceptance yet."""
     async with talk.databases.app.begin() as connection:
         person = TelegramPerson(PERSON_ID, "Tester", "tester")
-        registration = await register_telegram_user(connection, person, datetime.now(UTC))
-        await decide(connection, registration.user_id, approve=True)
+        await register_telegram_user(connection, person, datetime.now(UTC))
 
 
 async def test_start_shows_the_agreement_and_keeps_nothing(talk: Conversation) -> None:
@@ -64,12 +63,14 @@ async def test_a_newcomer_who_declines_leaves_no_trace(talk: Conversation) -> No
     assert await talk.count(users) == 0
 
 
-async def test_accepting_registers_and_tells_the_admin_once(talk: Conversation) -> None:
+async def test_accepting_lets_the_newcomer_in_and_tells_the_admin_once(
+    talk: Conversation,
+) -> None:
     await talk.person.say("/start")
     await talk.person.tap(f"terms:yes:{CURRENT_VERSION}")
     assert talk.seen()[-2:] == [
         f"…\n\n{agreement.ACCEPTED['en'].format(version=CURRENT_VERSION)}",
-        EN.waiting,
+        f"{EN.greeting}\n{EN.welcome}",
     ]
     assert talk.admin_saw() == [await talk.newcomer_notice()]
 

@@ -33,12 +33,12 @@ NO_MESSENGERS = Messengers()
 def telegram_notifier(bot: Bot | None, admin_telegram_id: int | None) -> NotifyAdmin:
     """Messages the admin, and only the admin; a failed notice never fails the request."""
 
-    async def notify(text: str) -> None:
+    async def notify(text: str, buttons: InlineKeyboardMarkup) -> None:
         if bot is None or admin_telegram_id is None:
             return
         try:
             # Plain text: a notice carries a name the newcomer typed.
-            await bot.send_message(admin_telegram_id, text, parse_mode=None)
+            await bot.send_message(admin_telegram_id, text, parse_mode=None, reply_markup=buttons)
         except TelegramAPIError as error:
             log.warning("The admin notice wasn't sent: %s", type(error).__name__)
 

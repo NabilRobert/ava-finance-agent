@@ -12,7 +12,8 @@ from ava_client import AvaClient
 from web.settings import WebSettings
 
 # Sends one line to the admin's Telegram, and only to them (D23).
-NotifyAdmin = Callable[[str], Awaitable[None]]
+# Every admin notice carries the admin's buttons (Block, or Approve and Decline).
+NotifyAdmin = Callable[[str, InlineKeyboardMarkup], Awaitable[None]]
 # Sends a newly approved person the first setup's first step on Telegram (D43): their
 # Telegram id and the language to ask in.
 StartSetup = Callable[[int, str | None], Awaitable[None]]

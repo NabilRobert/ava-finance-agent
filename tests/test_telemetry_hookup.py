@@ -8,6 +8,7 @@ import asyncio
 import uuid
 
 import httpx
+from aiogram.types import InlineKeyboardMarkup
 from fastapi import FastAPI
 from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
@@ -53,7 +54,7 @@ def _fake_ava(status_code: int) -> httpx.AsyncClient:
     return httpx.AsyncClient(transport=httpx.MockTransport(answer), base_url="http://ava")
 
 
-async def _record(_text: str) -> None:
+async def _record(_text: str, _buttons: InlineKeyboardMarkup) -> None:
     return None
 
 

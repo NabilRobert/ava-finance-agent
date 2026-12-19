@@ -31,7 +31,7 @@ async def _approved_in(talk: Conversation, language_code: str) -> None:
     talk.person.user = talk.person.user.model_copy(update={"language_code": language_code})
     await talk.person.say("/start")
     await talk.person.tap(last_buttons(talk.session)[0])  # the agreement's Accept
-    await talk.approve()
+    await talk.set_up()
 
 
 def test_every_language_fills_every_line_with_the_same_slots() -> None:
