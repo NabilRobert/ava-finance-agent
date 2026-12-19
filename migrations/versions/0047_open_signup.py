@@ -8,16 +8,16 @@
 - `chat_connect_codes`: the one-time token behind "Connect Telegram".
 - `web_signin_tokens` gains the link's second half, a 6-digit code, and the wrong tries
   left. Links already sent have no code, so they are dropped: send /web again.
-- Personal accounts no longer wait for the admin (D74). Everyone still `pending` is let
+- Personal accounts no longer wait for the admin (D78). Everyone still `pending` is let
   in and `approval_requests` is dropped; they had already accepted the agreement on
   Telegram. From here on, `pending` on a person means a web sign-up that hasn't connected
-  a chat yet. Businesses and memberships keep their own `pending` (D75).
+  a chat yet. Businesses and memberships keep their own `pending` (D79).
 
-Written by hand. Numbered 0046 because 0044 and 0045 are taken by branches not yet
-merged (capacity, WhatsApp): set `down_revision` to whichever of them merges last
-before this one.
+Written by hand. Numbered 0047: it merges after the foreign-key indexes (0044), the
+capacity fixes (0045) and WhatsApp (0046), so its `down_revision` is 0046 once this
+branch sits on theirs; until then it follows 0043, the last one on main.
 
-Revision ID: 0046
+Revision ID: 0047
 Revises: 0043
 """
 
@@ -26,7 +26,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0046"
+revision: str = "0047"
 down_revision: str | None = "0043"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None

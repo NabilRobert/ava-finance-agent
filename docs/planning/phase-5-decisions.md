@@ -2303,7 +2303,7 @@ Telegram).
 ## D78: Open sign-up for personal use; the admin is told and can Block (amends D23) (settled 2026-12-19)
 
 The admin no longer approves people. A newcomer from Telegram is let in the moment they
-accept the agreement (`src/ava/approvals.py: register_telegram_user`), and migration 0046 lets
+accept the agreement (`src/ava/approvals.py: register_telegram_user`), and migration 0047 lets
 in everyone still waiting and drops `approval_requests`. The admin gets each newcomer's
 notice as information, with a Block button, and a daily "New today: N" at 21:00 Jakarta time,
 sent only on days with newcomers (`src/bot/decisions.py`, `src/bot/newcomer_count.py`). Block
