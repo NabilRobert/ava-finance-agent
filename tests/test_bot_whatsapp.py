@@ -4,10 +4,12 @@ the wa.me link that sends it, while Yosan has a number and the person hasn't con
 from collections.abc import AsyncGenerator
 from pathlib import Path
 
+import httpx
 import pytest
 from sqlalchemy import func, select
 
 from ava.content.whatsapp_tables import whatsapp_connect_codes
+from ava_client.whatsapp import WhatsApp
 from bot.lines_en import EN
 from bot.whatsapp_connect import ConnectWhatsApp
 from tests.bot_conversation import Conversation, talk_to_bot
@@ -58,3 +60,15 @@ async def test_web_offers_nothing_while_yosan_has_no_whatsapp_number(
         await conversation.agree_and_approve()
         await conversation.person.say("/web")
     assert BUTTON not in last_buttons(conversation.session)
+
+
+async def test_web_still_sends_its_link_when_whatsapp_cannot_be_looked_up(
+    talk: Conversation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def failing(*_: object) -> dict[str, object]:
+        raise httpx.ConnectError("Ava is restarting")
+
+    monkeypatch.setattr(WhatsApp, "connection", failing)
+    await talk.person.say("/web")
+    assert "#signin=" in talk.seen()[-1]
+    assert BUTTON not in last_buttons(talk.session)

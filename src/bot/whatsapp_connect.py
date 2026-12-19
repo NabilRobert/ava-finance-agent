@@ -6,6 +6,9 @@ that opens Yosan's chat with "HUBUNGKAN <code>" typed in, plus the code for typi
 hand. Sending it and replying "YA" happens on WhatsApp (src/whatsapp/connecting.py).
 """
 
+import logging
+
+import httpx
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import (
     CallbackQuery,
@@ -21,6 +24,7 @@ from bot.lines import Lines
 from bot.people import BotContext
 
 OK = 200
+log = logging.getLogger(__name__)
 
 
 class ConnectWhatsApp(CallbackData, prefix="wa"):
@@ -30,8 +34,13 @@ class ConnectWhatsApp(CallbackData, prefix="wa"):
 async def connect_button(
     context: BotContext, user_id: str, lines: Lines
 ) -> InlineKeyboardMarkup | None:
-    """The button for /web's message, or None when it has nothing to offer."""
-    connection = await WhatsApp(context.client).connection(user_id)
+    """The button for /web's message, or None when it has nothing to offer. A failed look
+    only hides the button: the sign-in link beside it matters more."""
+    try:
+        connection = await WhatsApp(context.client).connection(user_id)
+    except httpx.HTTPError as error:
+        log.warning("whatsapp_button_unavailable error_type=%s", type(error).__name__)
+        return None
     if not connection["is_on"] or connection["connected_at"] is not None:
         return None
     button = InlineKeyboardButton(
