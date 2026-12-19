@@ -391,9 +391,11 @@ URL, so a link can't make the server call anywhere else.
 **"Delete my data"** removes all of the above with the person. Deleting their key makes
 the sealed sheet id unreadable, backups included.
 
-**After a restore (rule 9):** switching off adds `sheet:<user_id>:<when>` to the deletion
-list, and `ava deletions-reapply` removes connections from before then, so a restored
-backup can't start writing to a sheet someone disconnected. The restore drill checks it.
+**After a restore (rule 9):** switching the sheet, Catatan or assets off adds
+`choice:<feature>:<user_id>:<when>` to the deletion list (older lists hold
+`sheet:<user_id>:<when>`), and `ava deletions-reapply` switches each off again when the
+restored choice is an "on" from before then, so a restored backup can't start writing to a
+sheet, or Catatan tabs, someone switched off. The restore drill checks it.
 
 **Housekeeping:** expired A1 codes go in the daily purge. Perbarui sekarang works at most
 once a minute per person, so one person can't use up the shared quota.

@@ -149,7 +149,7 @@ async def test_a_restore_brings_back_no_deleted_holding_but_keeps_new_ones(
     await deletion_due_in(databases.owner, user_id, -timedelta(minutes=1))
     settings = owner_settings(databases.owner, tmp_path)
     await run_deletions(settings, CollectedAlerts())
-    list_line = settings.deletion_list.read_text()
+    listed = settings.deletion_list.read_text().splitlines()
     async with databases.owner.begin() as connection:  # as if a backup from before came back
         old = await add_gold(connection, user_id, 10_000)
         await connection.execute(
@@ -167,10 +167,11 @@ async def test_a_restore_brings_back_no_deleted_holding_but_keeps_new_ones(
         )
     plan = await plan_reapply(databases.owner, settings.deletion_list)
     await reapply_deleted(databases.owner, plan, FileStore(tmp_path))
-    assert list_line.startswith(f"holdings:{user_id}:")
+    # The deletion switched assets off too, which is listed beside it (choice:assets:…).
+    assert any(line.startswith(f"holdings:{user_id}:") for line in listed)
     assert len(plan.restored_holdings) == 1
     assert await _count(databases, holdings, user_id) == 1  # the new one stays
-    assert await export_deleted(databases.owner, settings.deletion_list) == 1
+    assert await export_deleted(databases.owner, settings.deletion_list) == len(listed)  # no new
 
 
 async def test_a_reminder_is_due_the_day_before_and_only_once(databases: Databases) -> None:
