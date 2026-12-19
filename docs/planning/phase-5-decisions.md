@@ -2490,3 +2490,55 @@ part of the lawyer review the sign-in plan already needs.
   be shared.
 - Only growing the starter lists by hand: private, but it never improves by itself.
 
+
+## D82: Email sign-in shows on the page only once it is switched on (settled 2026-12-19)
+
+**Context.** The email back end (D74) is built, but no sending domain is set up yet, so a
+code can't reach anyone. A page that offered email now would answer every try with an
+error.
+
+**Decision.** The web setting `EMAIL_SIGNIN_ON` (off by default) decides it. `/api/me` says
+`email_signin`, true only when the setting is on and a Turnstile site key is set. Until
+then the sign-in page shows only Telegram and the bot's /web link, and Account shows no
+email or password rows; Home's add-email card stays away and fetches nothing. When it is
+on, the email form leads the sign-in page and Telegram follows as the quiet way.
+
+**Considered.**
+- Showing email whenever a Turnstile key exists: a key is set before the domain is, and
+  the page would offer codes it can't send.
+- Asking Ava whether a sender exists: one more call on every visit, for a fact that only
+  changes when the owner changes the settings.
+
+## D83: Connect Telegram waits on the account, and the bot tells a refusal (settled 2026-12-19)
+
+**Context.** Only the bot sees the person's answer to "Connect this Telegram?" (D73). The
+board had a ConnectTelegramRefused screen, but the web can't know about a "Not me" or a
+Telegram that already has its own account.
+
+**Decision.** Once the link is opened, the page asks `/api/me` every 3 seconds until the
+account is let in (D78), then shows whose Telegram it now has. The bot tells a refusal
+itself, in the words it already has. On the page the link runs out after the server's
+minutes and a new one can be made. The page's button and steps use the bot's own words
+("Hubungkan Telegram", "Hubungkan"), not the board's "Buka Telegram" and "Jawab Ya", so the
+bot's "tap Connect Telegram on the page again" points at a real button.
+
+**Considered.**
+- A web push (WebSocket or server-sent events) when the bot hears back: a connection held
+  open for one rare moment, more than the small server needs.
+- Storing the refusal for the page to read: a new table for a message the bot already
+  sends where the person is looking.
+
+## D84: Removing a password and its date wait; Telegram can't be disconnected (settled 2026-12-19)
+
+**Context.** Account's board shows a password row with "Diatur <date>" and "Hapus", and a
+Telegram row with "Bukan kamu? Putuskan". The back end has no route to remove a password,
+keeps no date for it, and has no way to disconnect a chat.
+
+**Decision.** Account shows whether a password is set ("Sudah diatur") and lets it be set
+or changed; removing it and its date are left for a later change that adds them to the
+server. Telegram can't be disconnected while it is the account's only chat, which the row
+says, as the board's own note does. "Bukan kamu?" on the connected screen isn't built: the
+masked email in the bot's question (D73) is where a wrong account is caught.
+
+**Considered.** Building the buttons with routes in this change: it grows a screens-only
+change into new account rules that need their own review.

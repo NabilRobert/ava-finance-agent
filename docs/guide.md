@@ -613,6 +613,10 @@ flowchart TD
     person -- newcomer --> agree["src/web/routes_agreement.py: accept<br/>registered + accepted, admin told"]
     person -- known --> cookie["src/web/sessions.py: start_session<br/>signed HTTP-only cookie + CSRF token"]
     agree --> cookie
+    email["web/src/components/signin/EmailStart.vue<br/>email + TurnstileBox (once switched on, D82)"] --> code["POST /api/login/email/code<br/>src/web/routes_email.py"]
+    code --> codepage["web/src/components/signin/EmailCode.vue<br/>CodeInput"]
+    codepage --> emaillogin["POST /api/login/email<br/>src/ava/email_accounts.py: sign_in_by_email"]
+    emaillogin --> cookie
     cookie --> list["GET /api/entries<br/>src/web/routes_entries.py"]
     list --> ava["GET /v1/entries<br/>src/ava/api_entries.py: list_entries"]
     ava --> gates["src/ava/gates.py: check_people (G3, G4)"] --> rows[("ledger_entries")]
@@ -640,7 +644,7 @@ flowchart TD
    fifth, a used link or an expired one shows LinkGone (410) with the way to a new
    link. It works on localhost, where Telegram's button doesn't.
    **Or an email (D74, open sign-up D78):** the routes are in
-   `src/web/routes_email.py`; the page's email screens are the next slice. Asking
+   `src/web/routes_email.py`. Asking
    for a code (`POST /api/login/email/code`) first passes Cloudflare Turnstile
    (`src/web/turnstile.py`, which refuses when its check can't be made), then Yosan
    (`src/ava/api_email.py`) checks the address (`email_address.py: checked_email`),
@@ -654,6 +658,21 @@ flowchart TD
    once so sign-ins can't fill the server's memory; 10 characters or more); five
    wrong ones in 15 minutes pause it until an email code is used. Every answer says
    the same thing whether or not an address has an account.
+   **The email screens (D82):** the page shows them only when `/api/me` says
+   `email_signin`, which is true once `EMAIL_SIGNIN_ON` is set and a Turnstile site key
+   exists (`src/web/routes_account.py: me`; the page reads it with
+   `web/src/lib/emailSignin.ts: emailSiteKeyOf`). Until then the page shows only
+   Telegram and the /web link. When on, `SignIn.vue` puts
+   `signin/EmailStart.vue` first: `EmailField.vue`, then "Lanjut dengan email", which
+   asks for a code through `web/src/lib/useCodeRequest.ts` (it holds Turnstile's token,
+   resets the widget after each send, and holds the button for the minutes a 429
+   gives). `TurnstileBox.vue` loads Cloudflare's script only then
+   (`web/src/lib/turnstile.ts`), and the CSP allows challenges.cloudflare.com
+   (`src/web/app.py`). "Pakai kata sandi" swaps in `PasswordField.vue`; a paused
+   password (423) offers a code instead. `signin/EmailCode.vue` takes the code, says
+   the tries a wrong one leaves, offers a new code when one is gone (410, or no tries
+   left) and lets one be sent again after `RESEND_WAIT_SECONDS`. Every refusal's words
+   come from `emailSignin.ts: emailFailureMessage`, by status.
    **Connect Telegram (D73):** an email account stays pending until it has a chat.
    `POST /api/account/telegram` gets a 5-minute token (`src/ava/chat_connect.py`) and
    the page opens `t.me/<bot>?start=connect_<token>`. The bot
@@ -662,6 +681,19 @@ flowchart TD
    the first setup. A Telegram that already has its own account is refused (no
    merging in 2.2). One that never connects is deleted 7 days after it was opened or
    last accepted the agreement, by the daily purge (`src/ava/unconnected.py`).
+   On the page (`App.vue`), a pending account with `has_telegram` false sees
+   `signin/ConnectTelegram.vue` instead of the waiting note. Once the link is opened it
+   asks `/api/me` every `CHECK_EVERY_MS` until the account is let in, then shows whose
+   Telegram it is. Only the bot sees a refusal and says it there; on the page the link
+   runs out and a new one can be made (D83).
+   **Afterwards, on Account:** `account/SignInSecurity.vue` reads
+   `GET /api/account/sign-in-ways` (email, password set or not, the password's minimum,
+   Telegram). While email is on it adds or changes the email (`account/EmailChange.vue`:
+   a code, then `POST /api/account/email`) and sets a password
+   (`account/PasswordForm.vue`: `PUT /api/account/password`, which signs other browsers
+   out and gives this one a fresh CSRF token). It always offers "sign out on every
+   device" (`POST /api/sessions/end`). Home's `home/AddEmailCard.vue` asks an account
+   with no email to add one, until this browser says "Nanti".
 3. **The session** (`src/web/sessions.py: start_session`): a signed,
    HTTP-only cookie holds Yosan's user id, the Telegram id (none yet for an email
    account) and a CSRF token. It is stamped with `session_from`, which Yosan sends
@@ -1519,6 +1551,8 @@ flowchart LR
 | Email key | An address folded to the inbox it reaches: lower case, and for Gmail no dots and nothing after `+`, so one inbox can't open two accounts or dodge the code limit | `src/ava/email_address.py: email_key` |
 | Turnstile | Cloudflare's free check that a person, not a script, asks for an email code; it refuses when the check can't be made | `src/web/turnstile.py` |
 | session_from | The second a new web session counts from: now, or just after the last password change if that is later, so a sign-in in the same second isn't ended by it | `src/ava/web_signin.py: signed_in_person` |
+| Email sign-in switch | `EMAIL_SIGNIN_ON` in the web's settings: off until a sending domain exists, so the page shows only Telegram and /web; `/api/me` says `email_signin` (D82) | `src/web/settings.py`, `web/src/lib/emailSignin.ts: emailSiteKeyOf` |
+| Code request | Asking for an email code behind Turnstile, shared by sign-in, "send again" and Account's add-email: one token per send, and a wait after "too many codes" | `web/src/lib/useCodeRequest.ts` |
 | Connect Telegram | How an email account gets its chat: a 5-minute link opens the bot, which asks with the masked email before linking; until then the account waits, and after 7 days unconnected it is deleted | `src/ava/chat_connect.py`, `src/bot/connect_chat.py`, `src/ava/unconnected.py` |
 | Trusted proxies | Who may name the visitor in `X-Forwarded-For` (`WEB_TRUSTED_PROXIES`): loopback locally, Docker's bridge on the server, where Caddy comes from; anyone else's header is ignored | `src/web/settings.py`, `src/web/app.py` |
 | Connect walkthrough | Connecting a sheet one step at a time for people new to Google Sheets: make an empty sheet, share it with Yosan, type the code in A1, send the link; a refusal goes back to the step that fixes it | `web/src/lib/sheetWalk.ts`, `src/bot/sheet_walk.py` |
@@ -2001,6 +2035,13 @@ flowchart LR
   `UNCONNECTED_LIFETIME` (`src/ava/unconnected.py`), which the agreement's email
   clause states, so change both. The bot's Connect words are in
   `src/bot/connect_lines.py`.
+- **Turn on email sign-in on the page:** set `EMAIL_SIGNIN_ON=true` and the Turnstile keys
+  in the web's `.env`, once the sending domain works (D82). The screens' words are in
+  `web/src/i18n/<language>/email.ts`; the pause before "send again" is
+  `RESEND_WAIT_SECONDS` in `web/src/components/signin/EmailCode.vue`, and how often
+  Connect Telegram checks is `CHECK_EVERY_MS` in `signin/ConnectTelegram.vue`. Keep the
+  page's Connect words in step with the bot's (`src/bot/connect_lines.py`), since the
+  bot names the page's button.
 - **Change a gate or add a refusal reason:** `src/ava/gates.py`, the reason in
   `vocabulary.py` with a migration, and its HTTP status in `api.py`.
 - **Change what Yosan's model may do:** its tools in `src/ava/ask_tools.py`
