@@ -24,6 +24,7 @@ from tests.ava_client import (
     jpeg,
 )
 from tests.conftest import Databases
+from tests.test_files import cut_off_jpeg
 
 
 async def _post(
@@ -196,3 +197,19 @@ async def test_an_integrity_error_that_is_not_a_repeat_is_raised_as_itself(
     with pytest.raises(IntegrityError):
         await _post(databases, attach_form(user_id), headers(), tmp_path)
     assert not list(tmp_path.rglob("*.sealed"))
+
+
+async def test_a_cut_off_photo_is_refused_and_recorded(databases: Databases) -> None:
+    user_id = await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        response = await client.post(
+            "/v1/attachments",
+            data=attach_form(user_id),
+            files={"file": ("receipt.jpg", cut_off_jpeg(), "image/jpeg")},
+            headers=headers(),
+        )
+    assert response.json()["status"] == "refused"
+    async with databases.owner.connect() as connection:
+        recorded = (await connection.execute(select(requests.c.status))).scalar_one()
+    assert recorded == "refused"
+    assert await _count(databases, attachments) == 0

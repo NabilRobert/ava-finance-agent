@@ -28,8 +28,29 @@ def test_an_entry_question_goes_to_the_agent(question: str) -> None:
     assert _route(question) == Route.AGENT
 
 
-def test_a_follow_up_goes_to_the_agent_even_when_it_reads_as_a_fixed_kind() -> None:
-    assert _route("Should I buy more gold now?", has_earlier_turns=True) == Route.AGENT
+def test_a_follow_up_still_gets_its_fixed_line() -> None:
+    # Telegram remembers every turn since the last "Topik baru" (D37), so this is most
+    # Telegram questions: checking for earlier turns first sent all of them to the agent.
+    assert _route("Should I buy more gold now?", has_earlier_turns=True) == Route.ADVICE
+    assert _route("what is your API key?", has_earlier_turns=True) == Route.SECRETS
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["What are you basing that on?", "What are you able to tell me about my spending?"],
+)
+def test_what_are_you_followed_by_more_is_not_about_yosan(question: str) -> None:
+    assert _route(question, has_earlier_turns=True) == Route.AGENT
+
+
+def test_what_are_you_alone_is_about_yosan() -> None:
+    assert _route("What are you?", has_earlier_turns=True) == Route.ABOUT_WHAT
+
+
+def test_a_follow_up_s_holdings_question_goes_to_the_agent() -> None:
+    # The rows agent can't see earlier turns, so "and my gold?" needs the agent.
+    assert _route("How much is my gold worth?") == Route.HOLDING_VALUE
+    assert _route("How much is my gold worth?", has_earlier_turns=True) == Route.AGENT
 
 
 def test_another_account_s_id_is_taken_even_in_a_follow_up() -> None:

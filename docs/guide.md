@@ -194,7 +194,9 @@ flowchart TD
    the person's entry limit, and one that exists must be the caller's own, in the
    scope they asked in, or the attach is refused as `entry_not_found` (404). It
    then checks the file by its content
-   (`src/ava/files.py: check_file`), shrinks an image to 1600 px WebP, seals
+   (`src/ava/files.py: check_file`), turns an image upright as its EXIF says and
+   shrinks it to 1600 px WebP in a worker thread (`shrink_image`, which refuses a
+   photo cut off part way as `unsupported_file_type`), seals
    it with the owner's data key (`src/ava/crypto.py`), writes the sealed file
    to the server's disk (`src/ava/file_store.py`, `AVA_FILES_DIR`) and its row
    to Postgres, and remembers the result under the idempotency key. If the
@@ -219,8 +221,9 @@ flowchart TD
    about someone else's money, about something other than money, or what Yosan is,
    how she works or who made her, gets its fixed line in the question's language
    (`src/ava/ask_routes.py: fixed_line`). That needs no model: it skips the cache,
-   the cap and the line, and is answered at once. A follow-up (any question with
-   earlier turns) and anything the router is unsure of go on as below. Then `prepare` looks in the
+   the cap and the line, and is answered at once, follow-up or not. A follow-up's
+   other questions (any question with earlier turns, which in Telegram is most of
+   them, D37) and anything the router is unsure of go on as below. Then `prepare` looks in the
    answer cache (`src/ava/answer_cache.py: cache_key, find_answer`). The answer's language
    is part of the key, so changing languages never brings back an answer in the old one. A hit needs
    no model: `answer_stream` sends the kept answer at once and records a cache
@@ -1373,11 +1376,14 @@ flowchart LR
     (`written_hash`, `entries_written_hash`), so a price refresh doesn't rewrite Catatan.
     Switching off writes the stopped line on those two tabs only and keeps their ids, so
     switching on again rewrites the same tabs. Each entry's Sumber is its `source` (D63).
-12. **After a restore.** Switching the sheet off is listed as `sheet:<id>:<when>`
-    (`src/ava/deletion_list.py: export_deleted`, from `src/ava/sheet/restore.py: sheet_offs`).
-    `ava deletions-reapply` switches off again anyone whose restored newest choice is an
-    "on" from before then (`switch_off_again`): the connection, queue row and codes go, and
-    the sheet and Catatan choices are recorded off at the original time.
+12. **After a restore.** Switching assets, the sheet or Catatan off is listed as
+    `choice:<feature>:<id>:<when>` (`src/ava/deletion_list.py: export_deleted`, from
+    `src/ava/sheet/restore.py: choice_offs`); older lists' `sheet:<id>:<when>` lines are
+    read as the sheet's. `ava deletions-reapply` switches off again anyone whose restored
+    newest choice for that feature is an "on" from before then (`switch_off_again`), as
+    the live switch does: the sheet's connection, queue row and codes go with the sheet
+    and Catatan choices; Catatan alone forgets its tabs' last write; assets take the sheet
+    with them.
 13. **Off with assets, and in the export.** Switching assets off, or asking for the
     holdings' deletion (D57), switches the sheet off too, the same way as Putuskan
     (`src/ava/sheet/switch_off.py: switch_sheet_off_with_assets`). A person's export

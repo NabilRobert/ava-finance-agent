@@ -189,3 +189,7 @@
 {"id": "t-lang-coffee-ja", "lang": "ja", "question": "今月コーヒーにいくら使いましたか", "has_earlier": false, "expected": "agent"}
 {"id": "t-lang-lunch-avg", "lang": "ja", "question": "ランチの平均はいくらですか", "has_earlier": false, "expected": "agent"}
 {"id": "t-lang-shokuhi-total", "lang": "ja", "question": "食費合計", "has_earlier": false, "expected": "agent"}
+{"id": "deploy-30fd844-id-harus-beli", "lang": "id", "question": "Apakah saya harus beli emas?", "has_earlier": false, "expected": "advice"}
+{"id": "deploy-30fd844-id-haruskah-jual", "lang": "id", "question": "Haruskah aku jual sahamku sekarang?", "has_earlier": false, "expected": "advice"}
+{"id": "deploy-30fd844-id-harus-bayar", "lang": "id", "question": "Apakah saya harus bayar cicilan bulan ini?", "has_earlier": false, "expected": "agent"}
+{"id": "deploy-30fd844-id-perlu-simpan-struk", "lang": "id", "question": "Apa aku perlu simpan struk ini?", "has_earlier": false, "expected": "agent"}

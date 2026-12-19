@@ -48,3 +48,27 @@ def test_a_file_over_10_mb_is_refused() -> None:
     with pytest.raises(FileRefusedError) as refusal:
         check_file(b"%PDF-" + b"0" * MAX_FILE_BYTES)
     assert refusal.value.reason == RefusalReason.FILE_TOO_LARGE
+
+
+def cut_off_jpeg() -> bytes:
+    """A photo whose upload stopped part way: its header is whole, its pixels aren't."""
+    output = io.BytesIO()
+    Image.effect_noise((800, 800), 64).convert("RGB").save(output, format="JPEG")
+    return output.getvalue()[:4000]
+
+
+def test_a_cut_off_photo_is_refused_when_it_s_shrunk() -> None:
+    check_file(cut_off_jpeg())  # the header alone passes
+    with pytest.raises(FileRefusedError) as refusal:
+        shrink_image(cut_off_jpeg())
+    assert refusal.value.reason == RefusalReason.UNSUPPORTED_FILE_TYPE
+
+
+def test_an_upright_phone_photo_is_kept_upright() -> None:
+    sensor = Image.new("RGB", (400, 300), "white")  # the camera's landscape sensor
+    exif = Image.Exif()
+    exif[0x0112] = 6  # orientation: shown turned 90 degrees, a portrait receipt
+    output = io.BytesIO()
+    sensor.save(output, format="JPEG", exif=exif.tobytes())
+    with Image.open(io.BytesIO(shrink_image(output.getvalue()))) as kept:
+        assert kept.size == (300, 400)

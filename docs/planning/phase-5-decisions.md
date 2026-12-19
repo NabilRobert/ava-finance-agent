@@ -2090,6 +2090,12 @@ sent to a fixed line ("my password manager", "my wife's birthday present", "simp
 ini", "cicilan bulan ini"). The phrases were narrowed so a fixed kind needs its shape, not
 just a word, and the 13 are a third set, `hunt.jsonl`, with 0 wrong allowed. Two more
 wordings found after that fix ("API keys" I paid for, a loan payment "per month") joined it.
+The first deploy (30fd844) showed the router never ran in Telegram: it sent every question
+with earlier turns to the agent before reading it, and Telegram remembers every turn since
+the last "Topik baru" (D37). Fixed lines are now checked first, follow-up or not; only a
+follow-up's holdings question still goes to the agent, since the rows agent can't see the
+earlier turns. The eval asks each fixed-line question again as a follow-up, and four
+Indonesian questions from that deploy ("Apakah saya harus beli emas?") joined the dev set.
 
 **Entry questions stay with the agent.** In the study's check (2026-12-18), keyword rules
 read 9% of held-out questions wrong even when names came only from the person's own list,

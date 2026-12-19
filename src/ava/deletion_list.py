@@ -9,9 +9,11 @@ the server is the likeliest reason to restore. After any restore, `ava deletions
 shows who on the list came back, and deletes them again once confirmed with `--yes`.
 The file holds owner kinds and ids, nothing else. Deleting someone's holdings but not them
 (D57) adds a `holdings:<user id>:<when>` line: a restore brings back holdings made before
-that time, which `deletions-reapply` deletes again; ones added since stay. Switching the
-Google Sheet off adds a `sheet:<user id>:<when>` line: a restored connection from before
-then is switched off again (src/ava/sheet/restore.py).
+that time, which `deletions-reapply` deletes again; ones added since stay. Switching an
+opt-in off (assets, the Google Sheet, its Catatan tabs) adds a
+`choice:<feature>:<user id>:<when>` line: a restored "on" from before then is switched off
+again (src/ava/sheet/restore.py). Lists from before Catatan and assets were covered hold
+`sheet:<user id>:<when>` lines, still read as the sheet's.
 
 A deletion made after the last copy and before a restore is the one gap: copy often.
 """
@@ -38,15 +40,17 @@ from ava.deletion import delete_owner_now
 from ava.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import deletions
-from ava.metadata.vocabulary import OwnerKind
-from ava.sheet.restore import is_switched_on_again, sheet_offs, switch_off_again
+from ava.metadata.vocabulary import Feature, OwnerKind
+from ava.sheet.restore import ChoiceOff, choice_offs, is_switched_on_again, switch_off_again
 
 LIST_FILE_MODE: Final = 0o640  # the owner account copies it off through the folder's group
 _UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 LINE = re.compile(rf"^(user|business):({_UUID})$")
 _WHEN = r"(\d{4}-\d\d-\d\dT[0-9:.]+\+00:00)"
 HOLDINGS_LINE = re.compile(rf"^holdings:({_UUID}):{_WHEN}$")
-SHEET_LINE = re.compile(rf"^sheet:({_UUID}):{_WHEN}$")
+SHEET_LINE = re.compile(rf"^sheet:({_UUID}):{_WHEN}$")  # before choice: lines, the sheet's
+_FEATURES = "|".join(feature.value for feature in Feature)
+CHOICE_LINE = re.compile(rf"^choice:({_FEATURES}):({_UUID}):{_WHEN}$")
 
 
 class DeletionListError(Exception):
@@ -61,7 +65,9 @@ def _listed_lines(path: Path) -> set[str]:
         entry = line.strip()
         if not entry:
             continue
-        if not any(pattern.match(entry) for pattern in (LINE, HOLDINGS_LINE, SHEET_LINE)):
+        if not any(
+            pattern.match(entry) for pattern in (LINE, HOLDINGS_LINE, SHEET_LINE, CHOICE_LINE)
+        ):
             raise DeletionListError(f"{path} line {number} isn't an owner: fix or remove it")
         lines.add(entry)
     return lines
@@ -101,13 +107,19 @@ def read_holding_deletions(path: Path) -> list[tuple[uuid.UUID, datetime]]:
     return _dated(path, HOLDINGS_LINE)
 
 
-def read_sheet_offs(path: Path) -> list[tuple[uuid.UUID, datetime]]:
-    """Each time someone switched the sheet off, from the `sheet:` lines."""
-    return _dated(path, SHEET_LINE)
+def read_choice_offs(path: Path) -> list[ChoiceOff]:
+    """Each time someone switched a feature off, from the `choice:` lines and the older
+    `sheet:` ones; a sheet off listed both ways counts once."""
+    offs = {(Feature.GOOGLE_SHEET, user_id, when) for user_id, when in _dated(path, SHEET_LINE)}
+    for line in sorted(_listed_lines(path)):
+        found = CHOICE_LINE.match(line)
+        if found:
+            offs.add((Feature(found[1]), uuid.UUID(found[2]), datetime.fromisoformat(found[3])))
+    return sorted(offs)
 
 
 async def export_deleted(owner_engine: AsyncEngine, path: Path) -> int:
-    """Adds the database's deleted owners, deleted holdings and sheets switched off to the
+    """Adds the database's deleted owners, deleted holdings and switches turned off to the
     file, keeping any already there."""
     async with owner_engine.connect() as connection:
         rows = await connection.execute(select(deletions.c.owner_kind, deletions.c.owner_id))
@@ -122,8 +134,8 @@ async def export_deleted(owner_engine: AsyncEngine, path: Path) -> int:
             for user_id, deleted_at in holdings_rows.all()
         }
         in_database |= {
-            f"sheet:{user_id}:{off_at.astimezone(UTC).isoformat()}"
-            for user_id, off_at in await sheet_offs(connection)
+            f"choice:{feature}:{user_id}:{off_at.astimezone(UTC).isoformat()}"
+            for feature, user_id, off_at in await choice_offs(connection)
         }
     lines = _listed_lines(path) | in_database
     _write(path, lines)
@@ -142,16 +154,14 @@ class ReapplyPlan:
     restored_holdings: list[tuple[uuid.UUID, datetime]] = field(
         default_factory=list[tuple[uuid.UUID, datetime]]
     )
-    # People whose sheet was switched off and is on again: (person, switched off at).
-    restored_sheets: list[tuple[uuid.UUID, datetime]] = field(
-        default_factory=list[tuple[uuid.UUID, datetime]]
-    )
+    # Switches turned off and on again: (feature, person, switched off at).
+    restored_choices: list[ChoiceOff] = field(default_factory=list[ChoiceOff])
 
     @property
     def is_anything_back(self) -> bool:
-        """Someone, someone's deleted holdings, or a sheet switched off: what a restore
+        """Someone, someone's deleted holdings, or a switch turned off: what a restore
         must not keep."""
-        return bool(self.restored or self.restored_holdings or self.restored_sheets)
+        return bool(self.restored or self.restored_holdings or self.restored_choices)
 
 
 def _principal_exists(owner: Owner) -> Any:
@@ -197,12 +207,10 @@ async def plan_reapply(owner_engine: AsyncEngine, path: Path) -> ReapplyPlan:
             for user_id, deleted_at in read_holding_deletions(path)
             if await _any_made_before(connection, user_id, deleted_at)
         ]
-        restored_sheets = [
-            (user_id, off_at)
-            for user_id, off_at in read_sheet_offs(path)
-            if await is_switched_on_again(connection, user_id, off_at)
+        restored_choices = [
+            off for off in read_choice_offs(path) if await is_switched_on_again(connection, off)
         ]
-    return ReapplyPlan(len(owners), restored, unexpected, restored_holdings, restored_sheets)
+    return ReapplyPlan(len(owners), restored, unexpected, restored_holdings, restored_choices)
 
 
 async def reapply_deleted(owner_engine: AsyncEngine, plan: ReapplyPlan, files: FileStore) -> int:
@@ -217,10 +225,10 @@ async def reapply_deleted(owner_engine: AsyncEngine, plan: ReapplyPlan, files: F
                 await connection.execute(
                     delete(table).where(*_made_before(table, user_id, deleted_at))
                 )
-    for user_id, off_at in plan.restored_sheets:
+    for off in plan.restored_choices:
         async with owner_engine.begin() as connection:
-            await switch_off_again(connection, user_id, off_at)
-    return len(plan.restored) + len(plan.restored_holdings) + len(plan.restored_sheets)
+            await switch_off_again(connection, off)
+    return len(plan.restored) + len(plan.restored_holdings) + len(plan.restored_choices)
 
 
 # What a holdings deletion takes (D57, D61), in the order it deletes them: drafts, then the
