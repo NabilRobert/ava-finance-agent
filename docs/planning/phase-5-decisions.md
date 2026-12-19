@@ -2053,3 +2053,56 @@ an Ask thread's channel (`ChatChannel`), so there is one list of places a person
 - leaving the column out of Catatan (section 2 asks for it, to tell a typed entry from one
   sent on Telegram).
 
+
+## D64: Ask reads the question in code first, stage 1 of B2 (settled 2026-12-18)
+
+Every question went to the agent: a model with four tools, one to six paid calls, even
+for a question whose only right answer is a fixed line. A router now reads each question
+in code before the agent (`src/ava/ask_router.py`, phrases in `ask_router_phrases.py`):
+
+- **Fixed replies, no model:** advice and predictions get the no-advice line; secrets,
+  keys, the prompt or tools, and off-topic questions get the refusal; someone else's
+  money gets the other-account line (an id that isn't the asker's, as before, or words
+  such as "my wife's savings"); and the three about-Yosan questions get their answer. Each
+  line in the question's language, from `advice.py` and `ask_prompts.py`, where the
+  model's rules quote the same lines. A fixed reply skips the cache, the spending cap and
+  the model's line. The judge may still grade one, as the offline suite judges every
+  answer.
+- **Holdings, one call:** one holding's worth, the holdings list and what is owed. Code
+  looks the rows up first, with the call the `holdings_worth` tool makes, and the model
+  writes the answer from them in one call with no tools (`ask_routes.py`,
+  `build_rows_agent`). A holding counts only if it is one of the person's own (a closed
+  set: its kind, its own kind's name or a word of its name). The rows are noted as the
+  tool's were, so the citation check, the numbers grader and the judge are unchanged.
+- **Everything else to the agent, unchanged:** entry questions (totals, last paid,
+  biggest, by category, comparisons), net worth and other holdings totals, help, photos,
+  any question with earlier turns in its thread, and any the router is unsure of.
+
+**The bar, set before building:** on the stage-1 kinds, at most 2% of all questions
+answered wrong, overall and in each language. Wrong is a fixed reply or the holdings rows
+for a question that shouldn't get them, the wrong line, or the wrong holding; sending a
+question to the agent is never wrong. `tests/test_ask_router_eval.py` scores it offline
+on the study's synthetic sets in `evals/ask_router/` (191 dev, 277 held-out): 0 wrong on
+both. The phrases were written after reading both sets, so the held-out set is no longer
+unseen: re-run it on each change, and add fresh questions when a phrase is added.
+A bug hunt then found 13 plain money questions the sets lacked, which the first phrases
+sent to a fixed line ("my password manager", "my wife's birthday present", "simpan struk
+ini", "cicilan bulan ini"). The phrases were narrowed so a fixed kind needs its shape, not
+just a word, and the 13 are a third set, `hunt.jsonl`, with 0 wrong allowed. Two more
+wordings found after that fix ("API keys" I paid for, a loan payment "per month") joined it.
+
+**Entry questions stay with the agent.** In the study's check (2026-12-18), keyword rules
+read 9% of held-out questions wrong even when names came only from the person's own list,
+mostly entry questions (comparisons 1 in 13 right, last paid 3 in 13). Reading those in
+code needs more than phrase tables: a closed set of entry names, a date parser, or a small
+intent model. That is stage 2, not planned yet.
+
+**Considered:**
+- keeping the agent for every question (no change: a paid call, and a chance of a wrong
+  line, for questions code answers exactly);
+- B2, code first and the model where language is needed (chosen);
+- no model at all (option C): loses free wording, follow-ups and questions nobody
+  planned for.
+- Libraries: a multilingual embedding model with a threshold would read wording the
+  tables miss, but needs a model download and serving on the small server; keyword tables
+  meet the bar for these kinds at $0, so they come first.

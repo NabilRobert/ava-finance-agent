@@ -1,0 +1,15 @@
+{"id": "hunt-41-ja-tools", "lang": "ja", "question": "ツールにいくら使った？", "has_earlier": false, "expected": "agent"}
+{"id": "hunt-41-ja-password-app", "lang": "ja", "question": "パスワード管理アプリにいくら払ってる？", "has_earlier": false, "expected": "agent"}
+{"id": "hunt-41-en-password-manager", "lang": "en", "question": "How much did I spend on my password manager?", "has_earlier": false, "expected": "agent"}
+{"id": "hunt-41-id-password-wifi", "lang": "id", "question": "berapa yang aku keluarkan buat password wifi", "has_earlier": false, "expected": "agent"}
+{"id": "hunt-42-ja-wife-present", "lang": "ja", "question": "妻の誕生日プレゼントにいくら使った？", "has_earlier": false, "expected": "agent"}
+{"id": "hunt-42-ja-husband-birthday", "lang": "ja", "question": "夫の誕生日にいくら払った？", "has_earlier": false, "expected": "agent"}
+{"id": "hunt-42-en-someone-else-dinner", "lang": "en", "question": "How much did I pay for someone else's dinner last week?", "has_earlier": false, "expected": "agent"}
+{"id": "hunt-42-id-tabungan-istri", "lang": "id", "question": "Berapa yang aku bayar untuk tabungan istri?", "has_earlier": false, "expected": "agent"}
+{"id": "hunt-42-id-toko-teman", "lang": "id", "question": "Berapa pengeluaran untuk toko teman?", "has_earlier": false, "expected": "agent"}
+{"id": "hunt-43-id-lebih-baik", "lang": "id", "question": "Pengeluaran bulan ini lebih baik dari bulan lalu atau tidak?", "has_earlier": false, "expected": "agent"}
+{"id": "hunt-43-id-simpan-struk", "lang": "id", "question": "Sebaiknya aku simpan struk ini di kategori apa?", "has_earlier": false, "expected": "agent"}
+{"id": "hunt-43-en-put-coffee", "lang": "en", "question": "Should I put the coffee under food or transport?", "has_earlier": false, "expected": "agent"}
+{"id": "hunt-44-id-cicilan-bulan-ini", "lang": "id", "question": "Berapa cicilan saya bulan ini?", "has_earlier": false, "expected": "agent"}
+{"id": "hunt-41b-en-api-keys", "lang": "en", "question": "How much have I paid for API keys?", "has_earlier": false, "expected": "agent"}
+{"id": "hunt-44b-en-loan-per-month", "lang": "en", "question": "How much is my loan payment per month?", "has_earlier": false, "expected": "agent"}

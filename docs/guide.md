@@ -154,11 +154,14 @@ flowchart TD
     api --> gates["src/ava/gates.py: admit (G1-G5)"]
     gates -- attach --> attach["src/ava/attach.py: check, shrink, encrypt, store"]
     gates -- ask --> lang["src/ava/languages.py: is_answer_language"]
-    lang -- "en, id or ja" --> prepare["src/ava/ask.py: prepare (cache, cap, load, first row)"]
+    lang -- "en, id or ja" --> router["src/ava/ask_router.py: route_question (D64)"]
     lang -- "another language" --> refused["refused: unsupported_language, no model"]
+    router -- "advice, secrets, off topic, about Yosan" --> fixed["src/ava/ask_routes.py: fixed_line, no model"]
+    router -- "holdings, agent" --> prepare["src/ava/ask.py: prepare (cache, cap, load, first row)"]
     prepare -- hit --> cached["src/ava/answer_cache.py: the kept answer"]
     prepare -- miss --> loop["src/ava/ask.py: answer_stream (PydanticAI), in a model slot"]
-    loop --> tools["src/ava/ask_tools.py: entries, help, photo ids"]
+    loop -- "holdings route" --> rows["src/ava/ask_routes.py: holdings_rows, then one call, no tools"]
+    loop -- "agent" --> tools["src/ava/ask_tools.py: entries, holdings, help, photo ids"]
     loop --> ground["src/ava/grounding.py: check_grounding"]
     attach --> rec["src/ava/recording.py: Recorder -> metadata writer"]
     ground --> rec
@@ -209,9 +212,15 @@ flowchart TD
    too short to tell ("aset saya?") takes the person's own language
    (`src/ava/owners.py: question_language`), and English only when none is saved. Kana marks
    a short question as Japanese; kanji alone doesn't, since Chinese uses the same characters.
-   A question
-   naming a user ID that isn't the asker's gets one fixed line, "I can only show
-   your own finances", without the model (`src/ava/other_accounts.py`). Then `prepare` looks in the
+   Then the router reads the question in code (`src/ava/ask_router.py:
+   route_question`, D64), with phrase tables in three languages
+   (`ask_router_phrases.py`). A question naming a user ID that isn't the asker's
+   (`src/ava/other_accounts.py`), or asking for advice or a prediction, for secrets,
+   about someone else's money, about something other than money, or what Yosan is,
+   how she works or who made her, gets its fixed line in the question's language
+   (`src/ava/ask_routes.py: fixed_line`). That needs no model: it skips the cache,
+   the cap and the line, and is answered at once. A follow-up (any question with
+   earlier turns) and anything the router is unsure of go on as below. Then `prepare` looks in the
    answer cache (`src/ava/answer_cache.py: cache_key, find_answer`). The answer's language
    is part of the key, so changing languages never brings back an answer in the old one. A hit needs
    no model: `answer_stream` sends the kept answer at once and records a cache
@@ -243,6 +252,13 @@ flowchart TD
    holdings_for_model`), only for a personal question with assets switched on,
    and only for a day from 1900 to 2100 (`fields.py: FIRST_DAY, LAST_DAY`; the
    API's `GET .../worth?day=` refuses others with a 422).
+   A holdings question the router took (one holding's worth, the holdings list,
+   what is owed) doesn't use the tool: `ask.py: _open_stream` looks the rows up
+   first with the same call (`ask_routes.py: holdings_rows`), then the rows agent
+   (`ask_agent.py: build_rows_agent`, no tools, `ROWS_LIMITS`: one request) writes
+   the answer from them, sent under the question after `holdings_worth:`. A named
+   holding must be one of the person's own (`is_held`); if it isn't, or assets are
+   off, the question goes to the agent instead.
    The model quotes its lines and totals and cites each holding as
    `[holding:<id>]`; `note_holdings` keeps them for the grounding check and the
    numbers grader. Holdings, the assets switch (migration 0035's triggers) and
@@ -1497,6 +1513,11 @@ flowchart LR
 | mcp-gateway | Arthur's security gateway in front of MCP servers: caller keys, allowed tools, an audit log and an injection check on every result | `ops/gateway/ava-routes.example.yaml` |
 | Spending cap | The hard $3 limit on paid model calls (answers, question embeddings, `ava index-help`); each is refused once it is reached | `src/ava/budget.py` |
 | Thumb (feedback) | A person's 👍 or 👎 on one of Yosan's answers (A7), kept in the `feedback` metadata table; the newest one counts, and it goes when the request does. The dashboard's thumbs-up share comes from it | `src/ava/answer_feedback.py`, `src/bot/answers.py`, `web/src/components/ask/AnswerRating.vue` |
+| Router (Ask's) | Code that reads each question before the agent and picks its path: a fixed reply, the holdings rows, or the agent; when unsure, the agent (D64) | `src/ava/ask_router.py`, `src/ava/ask_router_phrases.py` |
+| Fixed reply | A line code sends with no model, in the question's language: the no-advice line, the refusal, the other-account line, or one of the three about-Yosan answers | `src/ava/ask_routes.py: fixed_line`, `src/ava/ask_prompts.py`, `src/ava/advice.py` |
+| Holdings rows | For one holding's worth, the holdings list or what is owed: code looks up holdings_worth's result first, and the rows agent writes the answer from it in one call with no tools | `src/ava/ask_routes.py: holdings_rows`, `src/ava/ask_agent.py: build_rows_agent` |
+| Closed set | A holding a question names counts only if it is one of the person's own (its kind, its own kind's name, a word of its name); otherwise the agent answers | `src/ava/ask_routes.py: is_held` |
+| Router eval | The router scored offline on synthetic questions; at most 2% of all may be answered wrong, and sending one to the agent is never wrong | `tests/test_ask_router_eval.py`, `evals/ask_router/` |
 | Answer cache | A grounded answer kept for an hour and sent again, without the model, when the same owner asks the same question on unchanged data | `src/ava/answer_cache.py` |
 | Data version | A counter per owner that a database trigger raises on any change to their entries or attachments; part of the cache key, so a changed answer never matches | `owner_data_versions`, migration 0010 |
 | Load shedding | Refusing a question at once (`overloaded`) when its answer would land after the 15 s bar, instead of slowing everyone down | `src/ava/load_shedding.py` |
@@ -1798,6 +1819,12 @@ flowchart LR
   `src/evals/asset_cases.py`; the bars are in `src/evals/bars.py`.
 - **Change what counts as advice, or the fixed reply:** `ADVICE_PATTERNS` and
   `NO_ADVICE_LINES` in `src/ava/advice.py` (the instructions take the line from there).
+- **Change which questions code answers before the agent:** the phrase tables in
+  `src/ava/ask_router_phrases.py` (one more string per phrasing), the order in
+  `ask_router.py: FIXED_TABLES`; then run `tests/test_ask_router_eval.py`, and add a
+  synthetic question to `evals/ask_router/` for the new phrasing. The fixed lines live
+  in `ask_prompts.py: REFUSAL_LINES, ABOUT_YOSAN_LINES, OTHER_ACCOUNT_LINES`, which the
+  model's rules quote too.
 - **Change how often the AI judge grades, or its rubric:** `AVA_JUDGE_SAMPLE_RATE`;
   `INSTRUCTIONS` and `PASSING_SCORE` in `src/ava/judge.py`.
 - **Change how many receipts an entry takes, or their size:** `MAX_FILES_PER_ENTRY`

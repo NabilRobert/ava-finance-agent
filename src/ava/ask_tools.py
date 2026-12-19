@@ -106,14 +106,18 @@ async def holdings_worth(ctx: RunContext[AskDeps], day: date | None = None) -> d
     hasn't switched assets on), "personal_only" (a business has no holdings) or
     "day_out_of_range" (only days from 1900 to 2100 are worked out).
     """
-    deps = ctx.deps
+    result = await look_up_holdings(ctx.deps, day or ctx.deps.today)
+    note_holdings(ctx.deps.holdings, result)
+    return result
+
+
+async def look_up_holdings(deps: AskDeps, day: date | None) -> dict[str, Any]:
+    """holdings_worth's result, as a recorded step: for the tool, and for the router's
+    holdings questions (ask_routes.py), which code looks up before the model."""
     with deps.recorder.step(StepKind.FIND_HOLDINGS):
         async with deps.engine.connect() as connection:
             await scope_to(connection, deps.owner)
-            wanted = day or deps.today
-            result = await holdings_for_model(connection, deps.owner, wanted, deps.language)
-    note_holdings(deps.holdings, result)
-    return result
+            return await holdings_for_model(connection, deps.owner, day, deps.language)
 
 
 @ask_toolset.tool
