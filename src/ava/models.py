@@ -65,5 +65,11 @@ def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
             else ask_toolset
         ),
         shedder=LoadShedder(slots=LoadSettings().model_slots),
-        limits=PersonLimits(questions=LimitSettings().questions_per_window),
+        limits=_person_limits(LimitSettings()),
+    )
+
+
+def _person_limits(limits: LimitSettings) -> PersonLimits:
+    return PersonLimits(
+        questions=limits.questions_per_window, questions_per_day=limits.questions_per_day
     )

@@ -116,6 +116,7 @@ export default {
     refusals: {
       // Alasan Yosan tidak menjawab (src/ava/metadata/vocabulary.py: RefusalReason)
       budget_exhausted: 'pertanyaan untuk hari ini sudah habis. Tanya lagi besok ya; catatanmu tetap tersimpan.',
+      daily_limit: 'pertanyaanmu untuk hari ini sudah habis. Tanya lagi besok ya; catatanmu tetap tersimpan.',
       rate_limited: 'banyak sekali sekaligus. Tunggu beberapa menit, lalu coba lagi.',
       overloaded: 'sedang sibuk. Coba lagi sebentar lagi.',
       awaiting_approval: 'kamu belum diverifikasi.',

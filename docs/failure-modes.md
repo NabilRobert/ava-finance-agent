@@ -42,6 +42,7 @@ and what evidence we have. The design behind it is phase 4, section 6.
 | `missing_transaction_fields` | An attach without the entry's name and amount, or in a currency other than rupiah (IDR) | 422 |
 | `file_too_large`, `unsupported_file_type` | An upload over the limit, or not an image or PDF | 413, 415 |
 | `budget_exhausted` | Today's slice of the monthly model budget is used (D65); questions are back tomorrow | 503 |
+| `daily_limit` | The person asked their 30 questions today, counted in Postgres (D66); back after their local midnight | 429 |
 | `overloaded` | Too many requests at once (load shedding arrives with slice 6) | 503 |
 
 ## Failures around Yosan

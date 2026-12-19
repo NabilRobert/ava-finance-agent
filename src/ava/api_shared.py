@@ -30,6 +30,7 @@ REFUSAL_STATUS = {
     RefusalReason.AWAITING_APPROVAL: 403,
     RefusalReason.TOO_MANY_FILES: 409,
     RefusalReason.RATE_LIMITED: 429,
+    RefusalReason.DAILY_LIMIT: 429,
     RefusalReason.AGREEMENT_NEEDED: 403,
     RefusalReason.UNSUPPORTED_LANGUAGE: 422,
     RefusalReason.ENTRY_NOT_FOUND: 404,

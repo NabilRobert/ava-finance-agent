@@ -117,6 +117,7 @@ const pages: typeof pagesId = {
     refusals: {
       // Yosan が答えない理由 (src/ava/metadata/vocabulary.py: RefusalReason)
       budget_exhausted: '今日お答えできる質問はここまでです。また明日お聞きください。記録は保存できます。',
+      daily_limit: '今日の質問の上限に達しました。また明日お聞きください。記録は保存できます。',
       rate_limited: '一度にたくさん届きました。数分おいてからもう一度お試しください。',
       overloaded: 'いま混み合っています。少しおいてからお試しください。',
       awaiting_approval: 'まだ確認が済んでいません。',

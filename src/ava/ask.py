@@ -128,6 +128,9 @@ async def prepare(
                 repeat = await admit(connection, admission, services.caller_key, RequestKind.ASK)
                 if repeat is None:
                     await services.limits.admit_question(admission.user_id)
+                    await services.limits.admit_daily_question(
+                        connection, admission.user_id, datetime.now(UTC)
+                    )
                     _check_language(question.text)
             if repeat is not None:
                 return repeat

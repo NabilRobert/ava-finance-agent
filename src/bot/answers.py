@@ -78,6 +78,7 @@ def _final_text(streamed: _Streamed, event: dict[str, object], lines: Lines) -> 
         "rate_limited": lines.slow_down,
         "unsupported_language": lines.other_language,  # D41: the model never saw it
         "budget_exhausted": lines.questions_tomorrow,  # today's slice is used (D65)
+        "daily_limit": lines.questions_tomorrow,  # the person's 30 for today (D66)
     }
     return Text(refusals.get(str(event.get("reason")), lines.answer_failed))
 

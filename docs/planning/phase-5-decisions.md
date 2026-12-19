@@ -2140,3 +2140,22 @@ question limit (D66) and the budget are the only brakes on spending once the bot
 is lifted (D67), so both ship first. The web now words each refusal instead of showing its
 code.
 
+## D66: 30 questions a day per person, counted in Postgres (settled 2026-12-19)
+
+**Context.** Open sign-up (2.2, Q15) caps each person at 30 questions a day. Yosan's other
+per-person limits live in memory, and every deploy restarts Ava, so a daily count kept
+there would hand everyone 30 more on each deploy (the capacity check's C3).
+
+**Decision.** The day's questions are counted from the `requests` table: asks by the
+person, not refused, since their own local midnight (their time zone, D43), on the
+existing `requests_user_id` index. Past 30 (`AVA_QUESTIONS_PER_DAY`), a question is refused
+with its own reason, `daily_limit` (429, migration 0045), so the bot and the web say
+questions are back tomorrow instead of "wait a few minutes". The 10-per-10-minutes burst
+guard stays in memory: a restart only gives one more window.
+
+**Alternatives.**
+- In memory like the others: reset by every deploy.
+- Reuse `rate_limited`: the person would be told to wait minutes, not until tomorrow.
+- A counter column on the person: one more write per question, and the requests table
+  already holds the answer.
+

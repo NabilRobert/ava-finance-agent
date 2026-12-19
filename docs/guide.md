@@ -1794,7 +1794,9 @@ flowchart LR
   `src/ava/rate_limits.py` (checked at the gate of a question and an export, and
   when a draft or an attach adds an entry, so a question costs no entry; past it,
   `rate_limited`, 429), with `AVA_QUESTIONS_PER_WINDOW` to lift the
-  question limit for a benchmark; `REPLIES_PER_MINUTE` in
+  question limit for a benchmark; `QUESTIONS_PER_DAY` (30, `AVA_QUESTIONS_PER_DAY`),
+  counted in Postgres from the person's local midnight by `questions_asked_today`, so a
+  restart can't reset it (past it, `daily_limit`, 429, "back tomorrow", D66); `REPLIES_PER_MINUTE` in
   `src/bot/reply_limit.py`; how often the bot answers people not yet let in
   (`PER_PERSON`, and `ALL_NEWCOMERS`, half the cap) in `src/bot/newcomer_limit.py`.
 - **Change how long old rows are kept, or the daily deletion cap:**

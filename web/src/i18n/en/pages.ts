@@ -116,6 +116,7 @@ const pages: typeof pagesId = {
     refusals: {
       // Yosan's reasons for not answering (src/ava/metadata/vocabulary.py: RefusalReason)
       budget_exhausted: "that's all the questions for today. Ask again tomorrow; your entries still save.",
+      daily_limit: "that's your questions for today. Ask again tomorrow; your entries still save.",
       rate_limited: "that's a lot at once. Give it a few minutes and try again.",
       overloaded: 'busy right now. Try again in a minute.',
       awaiting_approval: "you're not verified yet.",
