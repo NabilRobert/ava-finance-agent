@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// What a visitor sees: sign in, the agreement (D35), a "waiting for approval" note, the
-// first setup once approved (D43), or Ava's pages; /terms shows the agreement to anyone.
+// What a visitor sees: sign in, the agreement (D35), Connect Telegram for an email sign-up
+// with no chat yet (D73), a "waiting for approval" note, the first setup once approved
+// (D43), or Ava's pages; /terms shows the agreement to anyone.
 // The admin also gets the Admin page, even while their own account waits, so they
 // can approve themselves (D23). A page someone may not open sends them to their landing.
 // While their deletion is pending, Yosan uses none of their data, so every page but
@@ -17,6 +18,7 @@ import AgreementScreen from '@/components/agreement/AgreementScreen.vue'
 import SetupScreen from '@/components/setup/SetupScreen.vue'
 import TermsPage from '@/pages/TermsPage.vue'
 import { TERMS } from '@/router'
+import ConnectTelegram from '@/components/signin/ConnectTelegram.vue'
 import GateNote from '@/components/signin/GateNote.vue'
 import WelcomeLayout from '@/components/signin/WelcomeLayout.vue'
 
@@ -92,6 +94,10 @@ watch(
     @done="refresh"
   />
   <SetupScreen v-else-if="viewer.isApproved && session.me.needs_setup" @done="refresh" />
+  <ConnectTelegram
+    v-else-if="!hasPages && session.me.status === 'pending' && session.me.has_telegram === false"
+    @connected="refresh"
+  />
   <WelcomeLayout v-else-if="!hasPages && session.me.status === 'pending'" data-test="waiting">
     <GateNote kind="waiting" :title="$t('signin.thanks')" :text="$t('signin.waiting')" />
   </WelcomeLayout>
