@@ -42,6 +42,7 @@ from ava.api_assets import router as assets_router
 from ava.api_categories import router as categories_router
 from ava.api_chat import kept_answer, recall_for
 from ava.api_chat import router as chat_router
+from ava.api_chat_connect import router as chat_connect_router
 from ava.api_currency import router as currency_router
 from ava.api_email import router as email_router
 from ava.api_entries import router as entries_router
@@ -248,6 +249,7 @@ ROUTERS = (
     signin_router,
     email_router,
     account_router,
+    chat_connect_router,
     chat_router,
     agreement_router,
     currency_router,

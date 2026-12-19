@@ -96,6 +96,9 @@ async def _signed_in_person(request: Request) -> dict[str, Any] | None:
     response.raise_for_status()
     person = response.json()
     request.session["user_id"] = person["user_id"]
+    if telegram_user_id is None and person.get("telegram_user_id") is not None:
+        # Connected in the bot since (D73): from now on the session is a Telegram one too.
+        request.session["telegram_user_id"] = int(person["telegram_user_id"])
     return person
 
 

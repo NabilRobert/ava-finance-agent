@@ -28,6 +28,7 @@ from bot.answers import CHANNEL, stream_answer
 from bot.approval import approved_router
 from bot.assets import offer_holding
 from bot.cell import sendable
+from bot.connect_chat import CONNECT_PREFIX, ask_to_connect
 from bot.daily_summary import on_summary
 from bot.decisions import ask_to_join
 from bot.people import BotContext, approved_user, known_user
@@ -61,6 +62,9 @@ async def on_start(message: Message, bot: Bot, context: BotContext, command: Com
         return
     if command.args and command.args.startswith(INVITE_PREFIX):
         await _join(message, bot, context, command.args.removeprefix(INVITE_PREFIX))
+        return
+    if command.args and command.args.startswith(CONNECT_PREFIX):
+        await ask_to_connect(message, context, command.args.removeprefix(CONNECT_PREFIX))
         return
     if await approved_user(message.from_user, message, context) is not None:
         await message.answer(**sendable(layout.welcome(replies.lines_for(message.from_user))))

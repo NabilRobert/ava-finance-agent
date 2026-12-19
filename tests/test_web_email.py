@@ -10,6 +10,7 @@ import httpx
 import pytest
 
 from ava.email_sender import FakeEmailSender
+from tests.ava_client import headers
 from tests.conftest import Databases
 from tests.web_harness import Web, ava_http, web_for
 
@@ -126,3 +127,26 @@ async def test_the_page_gets_the_public_turnstile_key_only(email_web: EmailWeb) 
     me = (await email_web.web.browser.get("/api/me")).json()
     assert "turnstile_site_key" in me
     assert not any("secret" in key for key in me)
+
+
+async def test_connecting_telegram_lets_the_email_sign_up_in(email_web: EmailWeb) -> None:
+    await email_web.sign_in()
+    await email_web.web.accept_agreement()
+    link = await email_web.web.browser.post(
+        "/api/account/telegram", headers=email_web.web.change_headers()
+    )
+    token = link.json()["url"].removeprefix("https://t.me/ava_test_bot?start=connect_")
+    await _bot_confirms(email_web, token, telegram_user_id=5151)
+    me = (await email_web.web.browser.get("/api/me")).json()
+    assert link.json()["minutes"] == 5
+    assert me["has_telegram"] is True
+    assert me["status"] == "approved"
+
+
+async def _bot_confirms(email_web: EmailWeb, token: str, telegram_user_id: int) -> None:
+    """What bot/connect_chat.py sends Ava when the person opens the link and taps Connect."""
+    who = {"token": token, "telegram_user_id": telegram_user_id}
+    ava = email_web.web.ava
+    await ava.post("/v1/chat-connect/claim", json=who, headers=headers())
+    confirm = {**who, "approve": True, "display_name": "Rina"}
+    await ava.post("/v1/chat-connect/confirm", json=confirm, headers=headers())

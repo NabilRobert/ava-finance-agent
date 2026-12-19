@@ -5,6 +5,7 @@ POST /api/login/email        the code signs in, or opens a new account
 POST /api/login/password     email and password, for people who set one
 POST /api/account/email      a signed-in person adds or changes their email, by code
 PUT  /api/account/password   set or change the password; other browsers are signed out
+POST /api/account/telegram   the one-time t.me link for Connect Telegram (D73)
 
 Signing in has no CSRF token yet, so those routes need `X-Requested-With: ava` (D22).
 Turnstile guards the one route that sends email (and costs the sender's daily quota).
@@ -116,3 +117,16 @@ async def change_password(
     session_from = int(answer.json()["session_from"])
     csrf_token = start_session(request, person.user_id, person.telegram_user_id, session_from)
     return {"status": "changed", "csrf_token": csrf_token}
+
+
+@router.post("/api/account/telegram", response_model=None)
+async def connect_telegram(request: Request, person: Change) -> dict[str, Any] | JSONResponse:
+    """The page opens the link; the person confirms in the bot (bot/connect_chat.py), and
+    the page sees `has_telegram` turn true in /api/me."""
+    state = web_state(request)
+    bot = state.settings.require(state.settings.telegram_bot_username, "TELEGRAM_BOT_USERNAME")
+    answer = await state.ava.call("POST", f"/v1/people/{person.user_id}/chat-connect")
+    if answer.status_code != OK:
+        return forwarded(answer)
+    token = answer.json()["token"]
+    return {"url": f"https://t.me/{bot}?start=connect_{token}", "minutes": answer.json()["minutes"]}
