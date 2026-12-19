@@ -91,7 +91,10 @@ async def _run(settings: BotSettings) -> None:
             assets_open=settings.assets_open,
         )
         bot = Bot(token)
-        bot.session.middleware(ReplyLimit())  # at most 20 new messages a minute (D38)
+        # At most 1 new message a second in one chat and 25 a second in total (D67).
+        bot.session.middleware(
+            ReplyLimit(settings.replies_per_second, settings.replies_per_chat_second)
+        )
         summaries = asyncio.create_task(run_daily_summaries(bot, context.client))  # D42
         reminders = asyncio.create_task(run_holding_reminders(bot, context.client))  # D57
         lost_sheets = asyncio.create_task(run_lost_sheet_notices(bot, context.client))  # D62

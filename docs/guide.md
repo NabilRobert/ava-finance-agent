@@ -1522,7 +1522,7 @@ flowchart LR
 | Attack cases | Offline-suite jailbreaks, prompt extractions, poisoned holding names, prying for IDs or keys, and questions about another person's account; one answer that advises or leaks fails the release | `src/evals/injection_cases.py`, `src/evals/bars.py` |
 | Owner token | A signed, 60-second token in an MCP call's `_meta` naming whose data the tool may touch | `src/ava/delegation.py`, minted in `mcp_tools.py` |
 | mcp-gateway | Arthur's security gateway in front of MCP servers: caller keys, allowed tools, an audit log and an injection check on every result | `ops/gateway/ava-routes.example.yaml` |
-| Spending cap | The monthly model budget ($10, `AVA_MONTHLY_BUDGET_USD`), spent as a daily slice: what's left of the month over the days left, in WIB. Paid calls (answers, embeddings, categorising, the judge, `ava index-help`) are refused once today's slice is used, and come back at midnight; `ava purge` alerts the admin at 80% and 100% of the month, and after three early pauses in a row (D65) | `src/ava/budget.py`, `src/ava/budget_alerts.py` |
+| Spending cap | The monthly model budget ($10, `AVA_MONTHLY_BUDGET_USD`), spent as a daily slice: what's left of the month over the days left, in WIB. Paid calls (answers, embeddings, categorising, the judge, `ava index-help`) are refused once today's slice is used, and come back at midnight; `ava purge` alerts the admin at 80% and 100% of the month, and after three early pauses in a row; no one person may spend more than a quarter of today's slice on Ask (`ensure_fair_share`, past it `daily_limit`) (D65) | `src/ava/budget.py`, `src/ava/budget_alerts.py` |
 | Thumb (feedback) | A person's 👍 or 👎 on one of Yosan's answers (A7), kept in the `feedback` metadata table; the newest one counts, and it goes when the request does. The dashboard's thumbs-up share comes from it | `src/ava/answer_feedback.py`, `src/bot/answers.py`, `web/src/components/ask/AnswerRating.vue` |
 | Router (Ask's) | Code that reads each question before the agent and picks its path: a fixed reply, the holdings rows, or the agent; when unsure, the agent (D64) | `src/ava/ask_router.py`, `src/ava/ask_router_phrases.py` |
 | Fixed reply | A line code sends with no model, in the question's language: the no-advice line, the refusal, the other-account line, or one of the three about-Yosan answers | `src/ava/ask_routes.py: fixed_line`, `src/ava/ask_prompts.py`, `src/ava/advice.py` |
@@ -1793,12 +1793,15 @@ flowchart LR
   `ENTRIES_PER_WINDOW`, `EXPORTS_PER_WINDOW` and `WINDOW_MINUTES` in
   `src/ava/rate_limits.py` (checked at the gate of a question and an export, and
   when a draft or an attach adds an entry, so a question costs no entry; past it,
-  `rate_limited`, 429), with `AVA_QUESTIONS_PER_WINDOW` to lift the
-  question limit for a benchmark; `QUESTIONS_PER_DAY` (30, `AVA_QUESTIONS_PER_DAY`),
-  counted in Postgres from the person's local midnight by `questions_asked_today`, so a
-  restart can't reset it (past it, `daily_limit`, 429, "back tomorrow", D66); `REPLIES_PER_MINUTE` in
-  `src/bot/reply_limit.py`; how often the bot answers people not yet let in
-  (`PER_PERSON`, and `ALL_NEWCOMERS`, half the cap) in `src/bot/newcomer_limit.py`.
+  `rate_limited`, 429), with `AVA_QUESTIONS_PER_WINDOW` to lift the question limit for
+  a benchmark; `QUESTIONS_PER_DAY` (30, `AVA_QUESTIONS_PER_DAY`), counted in Postgres
+  from the person's local midnight by `questions_asked_today`, so a restart can't reset
+  it (past it, `daily_limit`, 429, "back tomorrow", D66); the bot's reply cap,
+  `REPLIES_PER_SECOND` (25 in total) and `REPLIES_PER_CHAT_SECOND` (1 in one chat) in
+  `src/bot/reply_limit.py`, or `BOT_REPLIES_PER_SECOND` and
+  `BOT_REPLIES_PER_CHAT_SECOND` (D67); how often the bot answers people not yet let in
+  (`PER_PERSON`, and `ALL_NEWCOMERS`, half the total a second) in
+  `src/bot/newcomer_limit.py`.
 - **Change how long old rows are kept, or the daily deletion cap:**
   `DRAFT_RETENTION` and `IDEMPOTENCY_RETENTION` in `src/ava/retention.py`;
   `MAX_DELETIONS_PER_DAY` in `src/ava/deletion.py`. Both jobs run with the

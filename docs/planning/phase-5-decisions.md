@@ -2129,6 +2129,12 @@ covers both and needs no migration. Spend days are WIB days. The daily owner job
 (`ava purge`) alerts the admin at 80% and 100% of the month, and when the slice ran out
 before 18:00 on each of the last three days, a sign to raise the budget.
 
+No one person may spend more than a quarter of today's slice on Ask: past it, that
+person is refused as `daily_limit` ("back tomorrow") and everyone else keeps asking. Their
+spend is summed from their requests' steps. Without it, one account's 30 questions at the
+worst-case cost (about $0.03 each, up to 6 model calls with memory) could use up the
+whole day's slice and pause Ask for everyone (found by the capacity check).
+
 **Alternatives.**
 - One pot for the month: an early rush stops Ask for weeks.
 - A lower limit per person: it still runs out as more people join.
@@ -2158,4 +2164,33 @@ guard stays in memory: a restart only gives one more window.
 - Reuse `rate_limited`: the person would be told to wait minutes, not until tomorrow.
 - A counter column on the person: one more write per question, and the requests table
   already holds the answer.
+
+## D67: The bot's reply cap follows Telegram's limits, per chat and in total (amends D38 rule 12) (settled 2026-12-19)
+
+**Context.** The bot sent at most 20 new messages a minute, for everyone together. The
+number came from the WhatsApp-based tracker, where bursts get numbers banned. The capacity
+check (C1) found it the first ceiling Yosan hits: with 200 questions in one minute, the
+last person waited about 9 minutes, far below what Ava itself handles (about 45 questions
+a minute). The 00:01 summaries also held up live replies for N/20 minutes.
+
+**Decision.** Telegram's documented limits are about 1 message a second in one chat and
+about 30 a second across all chats. The bot now sends at most 1 a second in any one chat
+(which also stops a runaway loop aimed at one person) and at most 25 a second in total, a
+margin under 30 (`BOT_REPLIES_PER_CHAT_SECOND`, `BOT_REPLIES_PER_SECOND`). A chat waits
+under its own lock and the shared count is held only briefly, so a chat at its limit never
+holds up another. Telegram's own "slow down" (429 with `retry_after`) is waited out and the
+message sent once more. Streamed edits still don't count. Newcomers together keep at most
+half the total.
+
+**Alternatives.**
+- Only raising the one number: one chat could still take the whole budget, and a loop at
+  one person isn't stopped.
+- A library such as `aiolimiter`: the existing window needed a second window, not a new
+  dependency.
+- Telegram's paid broadcasts (`allow_paid_broadcast`): they cost Stars, and aren't needed
+  at these numbers.
+
+**Consequences.** Once replies stop queueing, the monthly budget (D65) and the daily
+question limit (D66) are the only brakes on spending, so they ship with it. WhatsApp keeps
+its own slow pace, set in its build.
 

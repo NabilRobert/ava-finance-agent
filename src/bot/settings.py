@@ -3,6 +3,8 @@
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from bot.reply_limit import REPLIES_PER_CHAT_SECOND, REPLIES_PER_SECOND
+
 
 class BotSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
@@ -18,3 +20,10 @@ class BotSettings(BaseSettings):
     # Whether /aset lets people switch assets on (D51). Off until slice A3 ships the web
     # side, so assets open on Telegram and the web together (the assets slice plan).
     assets_open: bool = Field(default=False, validation_alias="BOT_ASSETS_OPEN")
+    # The reply cap (D67, reply_limit.py): in total and in one chat, per second.
+    replies_per_second: int = Field(
+        default=REPLIES_PER_SECOND, gt=0, validation_alias="BOT_REPLIES_PER_SECOND"
+    )
+    replies_per_chat_second: int = Field(
+        default=REPLIES_PER_CHAT_SECOND, gt=0, validation_alias="BOT_REPLIES_PER_CHAT_SECOND"
+    )
