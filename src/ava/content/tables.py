@@ -188,6 +188,7 @@ memberships = Table(
         server_default=ApprovalStatus.APPROVED.value,
     ),
     PrimaryKeyConstraint("user_id", "business_id"),
+    Index("memberships_business", "business_id"),  # deletes look rows up by it (migration 0044)
 )
 
 # The web sign-in link the bot sends on /web (D30): at most one per person, replaced by
@@ -228,6 +229,7 @@ business_invites = Table(
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("expires_at", DateTime(timezone=True), nullable=False),
     Index("business_invites_business", "business_id"),  # migration 0043
+    Index("business_invites_creator", "created_by"),  # deletes look rows up by it (migration 0044)
 )
 
 join_requests = Table(
@@ -244,6 +246,7 @@ join_requests = Table(
     Column("username", String(64), nullable=True),
     Column("requested_at", DateTime(timezone=True), nullable=False),
     PrimaryKeyConstraint("user_id", "business_id"),
+    Index("join_requests_business", "business_id"),  # deletes look rows up by it (migration 0044)
 )
 
 ledger_entries = Table(
@@ -338,6 +341,7 @@ attachments = Table(
     # The sealed bytes are on the server's disk, named by attachment_id (D18).
     Column("created_at", DateTime(timezone=True), nullable=False),
     Index("attachments_owner", "owner_kind", "owner_id", "created_at"),  # migration 0043
+    Index("attachments_entry", "entry_id"),  # deletes look rows up by it (migration 0044)
 )
 
 idempotency_keys = Table(

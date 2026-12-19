@@ -159,6 +159,7 @@ holding_drafts = Table(
     Column("changes", JSONB, nullable=True),  # the person's changes before ✅, as entry_drafts
     Column("created_at", DateTime(timezone=True), nullable=False),
     Index("holding_drafts_owner", "user_id"),  # migration 0043
+    Index("holding_drafts_holding", "holding_id"),  # deletes look rows up by it (migration 0044)
 )
 
 # One table for every opt-in (D51); the newest row per person and feature is the setting.
