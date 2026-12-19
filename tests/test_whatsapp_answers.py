@@ -1,0 +1,39 @@
+"""Ask's refusals on WhatsApp (D69): the same lines as Telegram's, from one table
+(`bot.answers.refusal_line`), so a refusal added for the bot reads the same here."""
+
+from collections.abc import AsyncIterator
+from dataclasses import dataclass
+from typing import cast
+
+import pytest
+
+from whatsapp.answers import answer
+from whatsapp.context import ChatContext, voice_for
+
+
+@dataclass
+class RefusingAva:
+    reason: str
+
+    async def ask(self, *_: object, **__: object) -> AsyncIterator[dict[str, object]]:
+        yield {"type": "refused", "reason": self.reason}
+
+
+@dataclass
+class Context:
+    client: RefusingAva
+
+
+@pytest.mark.parametrize(
+    ("reason", "line"),
+    [
+        ("rate_limited", "slow_down"),
+        ("awaiting_approval", "still_waiting"),
+        ("unsupported_language", "other_language"),
+        ("something_new", "answer_failed"),
+    ],
+)
+async def test_a_refused_question_gets_the_bots_line_for_its_reason(reason: str, line: str) -> None:
+    voice = voice_for("en")
+    context = cast(ChatContext, Context(RefusingAva(reason)))
+    assert await answer(context, "person", "how much on coffee?", voice) == getattr(voice.bot, line)
