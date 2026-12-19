@@ -94,6 +94,7 @@ from ava.sheet.queue import queue_running
 from ava.sheet.services import sheet_services
 from ava.telemetry import FASTAPI_OWN_TELEMETRY_OFF, database_check, heartbeat, instrument_app
 from ava.upload_limit import refuse_oversized_uploads
+from ava.web_sessions import refuse_ended_sessions
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -300,6 +301,7 @@ def create_app(
         sheet,
     )
     app.middleware("http")(refuse_oversized_uploads("/v1/attachments"))
+    app.middleware("http")(refuse_ended_sessions(database))
     # Every router behind the caller's key, so a new route fails closed; /health alone is
     # open, for compose's healthcheck.
     for each in ROUTERS:

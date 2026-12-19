@@ -141,12 +141,18 @@ async def on_new_topic(message: Message, context: BotContext, user_id: str) -> N
 
 
 async def on_web(message: Message, context: BotContext, user_id: str) -> None:
-    """A one-time link that signs this person in on the web app (D30)."""
-    token = await context.client.signin_link(user_id)
+    """A one-time link and code that sign this person in on the web app (D30, 2.2).
+
+    Protected: Telegram won't let it be forwarded, saved or copied as a message, so it
+    stays in this chat. Another device sends /web from there."""
+    link = await context.client.signin_link(user_id)
+    lines = replies.lines_for(message.from_user)
     await message.answer(
-        replies.signin_link(context.web_url, token, replies.lines_for(message.from_user)),
+        replies.signin_link(context.web_url, link, lines),
         parse_mode=None,
-        # Telegram would open the link to draw a preview; the page needs a tap anyway.
+        reply_markup=replies.copy_code_button(link.code, lines),
+        protect_content=True,
+        # Telegram would open the link to draw a preview; the page needs the code anyway.
         link_preview_options=LinkPreviewOptions(is_disabled=True),
     )
 

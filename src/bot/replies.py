@@ -12,8 +12,15 @@ import uuid
 from typing import Any
 
 from aiogram.filters.callback_data import CallbackData
-from aiogram.types import BotCommand, InlineKeyboardButton, InlineKeyboardMarkup, User
+from aiogram.types import (
+    BotCommand,
+    CopyTextButton,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    User,
+)
 
+from ava_client.signin import SigninLink
 from bot.button_data import (
     DeleteAnswer,
     DropDraft,
@@ -51,9 +58,17 @@ def bot_commands(lines: Lines) -> list[BotCommand]:
     return [BotCommand(command=name, description=text) for name, text in lines.commands]
 
 
-def signin_link(web_url: str, token: str, lines: Lines) -> str:
-    """After `#`, so the token never reaches a server log or a link preview (D30)."""
-    return lines.signin_link.format(link=f"{web_url.rstrip('/')}/#signin={token}")
+def signin_link(web_url: str, link: SigninLink, lines: Lines) -> str:
+    """The token after `#`, so it never reaches a server log or a link preview (D30); the
+    code as plain text under it, which the page asks for once the link is open."""
+    address = f"{web_url.rstrip('/')}/#signin={link.token}"
+    return lines.signin_link.format(link=address, code=link.code)
+
+
+def copy_code_button(code: str, lines: Lines) -> InlineKeyboardMarkup:
+    """One tap copies the code (Telegram's CopyTextButton), so it can be pasted on the page."""
+    button = InlineKeyboardButton(text=lines.copy_code, copy_text=CopyTextButton(text=code))
+    return InlineKeyboardMarkup(inline_keyboard=[[button]])
 
 
 def newcomer_notice(

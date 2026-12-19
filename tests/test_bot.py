@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from aiogram import Bot
 from aiogram.methods import SendMessage, SetMyCommands
-from aiogram.types import LinkPreviewOptions
+from aiogram.types import InlineKeyboardMarkup, LinkPreviewOptions
 from sqlalchemy import func, select
 
 from ava.agreement import CURRENT_VERSION
@@ -222,9 +222,7 @@ def test_a_newcomer_without_a_username_is_still_named_in_the_notice() -> None:
     assert "Telegram id: 42" in notice and "Yosan user id: 0000-ava-id" in notice
 
 
-async def test_web_sends_an_approved_person_a_one_time_link_with_no_preview(
-    talk: Conversation,
-) -> None:
+async def _web_link_message(talk: Conversation) -> SendMessage:
     await _approved(talk)
     await talk.person.say("/web")
     [link_message] = [
@@ -232,9 +230,31 @@ async def test_web_sends_an_approved_person_a_one_time_link_with_no_preview(
         for method in talk.session.sent
         if isinstance(method, SendMessage) and "#signin=" in str(method.text)
     ]
-    assert str(link_message.text).split("\n")[-1].startswith("http://127.0.0.1:8080/#signin=")
+    return link_message
+
+
+async def test_web_sends_an_approved_person_a_one_time_link_with_no_preview(
+    talk: Conversation,
+) -> None:
+    link_message = await _web_link_message(talk)
+    lines = str(link_message.text).split("\n")
+    assert any(line.startswith("http://127.0.0.1:8080/#signin=") for line in lines)
     preview = link_message.link_preview_options
     assert isinstance(preview, LinkPreviewOptions) and preview.is_disabled is True
+
+
+async def test_the_web_link_comes_with_its_code_and_a_copy_button(talk: Conversation) -> None:
+    link_message = await _web_link_message(talk)
+    code = str(link_message.text).rsplit(" ", 1)[-1]
+    assert isinstance(link_message.reply_markup, InlineKeyboardMarkup)
+    [[button]] = link_message.reply_markup.inline_keyboard
+    assert code.isdigit() and len(code) == 6
+    assert button.copy_text is not None and button.copy_text.text == code
+
+
+async def test_the_web_link_message_cannot_be_forwarded(talk: Conversation) -> None:
+    link_message = await _web_link_message(talk)
+    assert link_message.protect_content is True
 
 
 async def test_web_gives_a_waiting_person_no_link(talk: Conversation) -> None:

@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 from ava_client import Accepting
 from bot.replies import newcomer_notice
 from web.sessions import LoginChange
+from web.signin_notice import send_signin_notice
 from web.state import forwarded, web_state
 
 router = APIRouter()
@@ -72,4 +73,5 @@ async def accept(
         name, username = str(request.session["display_name"]), request.session.get("username")
         await state.notify_admin(newcomer_notice(name, username, telegram_user_id, person.user_id))
     request.session["user_id"] = person.user_id
+    await send_signin_notice(request, person.user_id)  # the session is a real one from now
     return {"status": person.status}

@@ -4,6 +4,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 import httpx
+from aiogram.types import InlineKeyboardMarkup
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
@@ -22,7 +23,18 @@ StartSetup = Callable[[int, str | None], Awaitable[None]]
 TellPerson = Callable[[int, str], Awaitable[None]]
 
 
+# Sends one person a line with buttons under it on Telegram: the sign-in notice and its
+# "Not me" (web/signin_notice.py).
+TellWithButtons = Callable[[int, str, InlineKeyboardMarkup], Awaitable[None]]
+
+
 async def _no_message(_telegram_user_id: int, _text: str) -> None:
+    return None
+
+
+async def _no_buttons_message(
+    _telegram_user_id: int, _text: str, _buttons: InlineKeyboardMarkup
+) -> None:
     return None
 
 
@@ -37,6 +49,32 @@ class WebState:
     notify_admin: NotifyAdmin
     start_setup: StartSetup = _no_setup_message
     tell_person: TellPerson = _no_message
+    tell_with_buttons: TellWithButtons = _no_buttons_message
+
+
+ENDED_HEADER = "X-Session-Ended"  # Ava's mark on a session signed out everywhere
+
+
+class SessionEndedError(Exception):
+    """Ava refused this request's session: it was signed out everywhere, or blocked."""
+
+
+async def _raise_if_session_ended(response: httpx.Response) -> None:
+    if response.headers.get(ENDED_HEADER):
+        raise SessionEndedError
+
+
+def watch_for_ended_sessions(http: httpx.AsyncClient) -> None:
+    """A response hook on the client to Ava, so every route, however it calls Ava, stops at
+    an ended session instead of reading the 401 as its own answer."""
+    hooks = http.event_hooks
+    http.event_hooks = {**hooks, "response": [*hooks["response"], _raise_if_session_ended]}
+
+
+async def session_ended(request: Request, _error: Exception) -> JSONResponse:
+    """Signed out everywhere (or blocked): this browser's cookie goes too."""
+    request.session.clear()
+    return JSONResponse({"detail": "signed out everywhere: sign in again"}, status_code=401)
 
 
 def web_state(request: Request) -> WebState:

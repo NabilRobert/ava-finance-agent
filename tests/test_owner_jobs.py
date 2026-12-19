@@ -166,7 +166,11 @@ async def test_the_purge_drops_only_what_outlived_its_use(databases: Databases) 
             )
         await connection.execute(
             web_signin_tokens.insert().values(
-                user_id=person, token_hash="x" * 64, expires_at=now - timedelta(minutes=1)
+                user_id=person,
+                token_hash="x" * 64,
+                expires_at=now - timedelta(minutes=1),
+                code_hash="y" * 64,
+                tries_left=5,
             )
         )
     result = await purge_expired(databases.owner, now)

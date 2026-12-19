@@ -16,7 +16,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 
 from ava.telemetry import configure_tracing, inject_trace_context
 from ava_client import AvaClient
-from bot import assets, buttons, handlers, replies, sheet
+from bot import assets, buttons, handlers, replies, sheet, signin
 from bot.daily_summary import run_daily_summaries
 from bot.holding_deletion import run_holding_reminders
 from bot.people import BotContext
@@ -60,6 +60,7 @@ def build_dispatcher(context: BotContext) -> Dispatcher:
     dispatcher.callback_query.filter(F.message.chat.type == ChatType.PRIVATE)
     dispatcher.include_routers(
         buttons.buttons_router(),
+        signin.signin_router(),
         assets.assets_router(),
         sheet.sheet_router(),  # its link wait before the plain-text handler
         handlers.messages_router(),

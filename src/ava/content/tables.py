@@ -142,6 +142,8 @@ users = Table(
     # language was picked there (then Telegram's code never overwrites it).
     Column("setup_done_at", DateTime(timezone=True), nullable=True),
     Column("language_chosen", Boolean, nullable=False, server_default=false()),
+    # "Sign out everywhere": a web session that signed in before this moment no longer works.
+    Column("sessions_valid_after", DateTime(timezone=True), nullable=True),
 )
 
 approval_requests = Table(
@@ -200,6 +202,10 @@ web_signin_tokens = Table(
     # SHA-256 of the link's token: a leaked table can't be turned back into links.
     Column("token_hash", String(64), nullable=False, unique=True),
     Column("expires_at", DateTime(timezone=True), nullable=False),
+    # The link's second half, the 6-digit code shown under it in the chat (keyed hash), and
+    # the wrong codes left before the link dies.
+    Column("code_hash", String(64), nullable=False),
+    Column("tries_left", Integer, nullable=False),
 )
 
 # Words a person (or business) taught Ava by changing a draft's category (D31):

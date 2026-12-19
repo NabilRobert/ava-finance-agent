@@ -15,6 +15,7 @@ from alembic import context
 from sqlalchemy import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
+import ava.content.account_tables
 import ava.content.agreement_tables
 import ava.content.asset_tables
 import ava.content.cache_tables

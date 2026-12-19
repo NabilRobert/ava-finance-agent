@@ -1,0 +1,77 @@
+"""What the bot says about signing in to the web (2.2), in English, Indonesian and Japanese.
+
+Kept apart from the other lines files so each stays small; one record per language, every
+field filled, so a line missing from one fails the type check. The sign-in notice is sent
+by the web back end (web/signin_notice.py) and "Not me" is answered by the bot
+(bot/signin.py); both read these lines. A native Japanese reader should check the ja lines,
+as with D41.
+"""
+
+from dataclasses import dataclass
+
+from aiogram.types import User
+
+from bot.language import language_of
+
+
+@dataclass(frozen=True)
+class SigninLines:
+    notice: str  # {browser} {time}
+    not_me: str  # the button that signs out everywhere
+    signed_out: str  # the notice after "Not me"
+    browser_on_system: str  # {browser} {system}
+    unknown_browser: str
+    time_format: str  # strftime, in the person's own time zone
+
+
+EN = SigninLines(
+    notice=("New sign-in to Yosan on the web: {browser}, {time}. Not you? Tap the button below."),
+    not_me="Not me: sign out everywhere",
+    signed_out=(
+        "Signed out everywhere: every browser has to sign in again. "
+        "Send /web here to sign in yourself."
+    ),
+    browser_on_system="{browser} on {system}",
+    unknown_browser="an unknown browser",
+    time_format="%d/%m %H:%M",
+)
+
+ID = SigninLines(
+    notice=(
+        "Ada yang masuk ke Yosan di web: {browser}, {time}. Bukan kamu? Ketuk tombol di bawah."
+    ),
+    not_me="Bukan saya: keluar di semua perangkat",
+    signed_out=(
+        "Sudah keluar di semua perangkat: setiap browser harus masuk lagi. "
+        "Kirim /web di sini untuk masuk sendiri."
+    ),
+    browser_on_system="{browser} di {system}",
+    unknown_browser="browser yang tidak dikenal",
+    time_format="%d/%m %H:%M",
+)
+
+JA = SigninLines(
+    notice=(
+        "Yosan のウェブに新しいログインがありました：{browser}、{time}。"
+        "心当たりがなければ下のボタンを押してください。"
+    ),
+    not_me="自分ではない：すべてログアウト",
+    signed_out=(
+        "すべての端末からログアウトしました。どのブラウザも再ログインが必要です。"
+        "ご自身でログインするには、ここで /web を送ってください。"
+    ),
+    browser_on_system="{system} の {browser}",
+    unknown_browser="不明なブラウザ",
+    time_format="%m/%d %H:%M",
+)
+
+SIGNIN_LINES = {"en": EN, "id": ID, "ja": JA}
+
+
+def signin_lines_in(language: str | None) -> SigninLines:
+    """English for a language Ava didn't keep or doesn't know."""
+    return SIGNIN_LINES.get(language or "", EN)
+
+
+def signin_lines_for(who: User | None) -> SigninLines:
+    return SIGNIN_LINES[language_of(who)]

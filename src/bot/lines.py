@@ -25,7 +25,8 @@ class Lines:
     slow_down: str  # rate_limited (D38)
     other_language: str  # unsupported_language: a question in another language (D41)
     questions_tomorrow: str  # budget_exhausted: today's slice of the month is used (D65)
-    signin_link: str  # {link}
+    signin_link: str  # {link} {code}
+    copy_code: str  # the button that copies the /web code
     join_requested: str
     already_member: str
     invite_invalid: str

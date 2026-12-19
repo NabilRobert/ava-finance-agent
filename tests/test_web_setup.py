@@ -12,7 +12,7 @@ from bot.lines_ja import JA
 from tests.conftest import Databases
 from tests.fake_telegram import FAKE_TOKEN, FakeSession, last_buttons
 from tests.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, web_for
-from web.app import telegram_setup_starter
+from web.messengers import telegram_setup_starter
 
 PERSON_ID = 4242
 

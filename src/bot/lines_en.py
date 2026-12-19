@@ -31,9 +31,11 @@ EN = Lines(
         "Please ask again in one of them."
     ),
     signin_link=(
-        "Here's your sign-in link for Yosan's web app. It works once, for 10 minutes, "
-        "and signs in whoever opens it, so don't share it:\n{link}"
+        "Here's your sign-in link for Yosan on the web. Open the link, then paste this code. "
+        "Both work once, for 5 minutes. This message can't be forwarded: on another device, "
+        "send /web from there.\n{link}\n\nCode: {code}"
     ),
+    copy_code="Copy code",
     join_requested="Asked to join the business. You can use it as soon as you're approved.",
     already_member="You've already asked to join that business, or you're in it.",
     invite_invalid=(

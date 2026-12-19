@@ -34,9 +34,11 @@ ID = Lines(
         "Coba tanyakan lagi dalam salah satunya."
     ),
     signin_link=(
-        "Ini tautan masuk ke aplikasi web Yosan. Hanya bisa dipakai sekali, selama 10 menit, "
-        "dan memasukkan siapa pun yang membukanya, jadi jangan dibagikan:\n{link}"
+        "Ini link masuk ke Yosan di web. Buka link-nya, lalu tempel kode ini. Keduanya "
+        "berlaku sekali, selama 5 menit. Pesan ini tidak bisa diteruskan: di perangkat lain, "
+        "kirim /web dari sana.\n{link}\n\nKode: {code}"
     ),
+    copy_code="Salin kode",
     join_requested="Permintaan bergabung terkirim. Kamu bisa memakainya begitu disetujui.",
     already_member="Kamu sudah minta bergabung ke usaha itu, atau sudah menjadi anggotanya.",
     invite_invalid="Tautan undangan itu sudah tidak berlaku. Minta yang baru ke pemilik usahanya.",

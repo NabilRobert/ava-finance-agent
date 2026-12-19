@@ -7,7 +7,9 @@ id and name instead, and only the agreement's routes and signing out accept it.
 A session lasts a week from signing in, however often it's used (D22): Starlette re-signs
 the cookie on every answer, so its own max_age counts from the last visit, and a copied
 cookie would never end. `signed_in_at` is the moment of signing in, and every check of the
-session drops one older than `SESSION_WEEK_SECONDS`.
+session drops one older than `SESSION_WEEK_SECONDS`. Every call to Ava for a signed-in
+person also carries the session (`carry_session`), and Ava refuses one that was signed out
+everywhere since (ava/web_sessions.py); the web then clears the cookie (web/app.py).
 A change (any method but GET) must send that token back in `X-CSRF-Token`; a page
 on another site can send the cookie but can't read the token. Signing in has no
 token yet, so it needs `X-Requested-With: ava` instead, which a plain cross-site
@@ -22,6 +24,7 @@ from typing import Annotated
 
 from fastapi import Depends, Header, HTTPException, Request
 
+from ava_client.signin import WEB_SESSION
 from web.login import TelegramLogin
 from web.state import web_state
 
@@ -77,8 +80,20 @@ def drop_expired_session(request: Request) -> None:
         request.session.clear()
 
 
-def signed_in(request: Request) -> SignedIn:
+def carry_session(request: Request) -> None:
+    """Names this request's session on every call to Ava it makes, so Ava can refuse one
+    that was signed out everywhere. A newcomer's session (no user id yet) carries none."""
+    user_id = request.session.get("user_id")
+    signed_in_at = request.session.get("signed_in_at")
+    if isinstance(user_id, str) and isinstance(signed_in_at, int):
+        WEB_SESSION.set(f"{user_id} {signed_in_at}")
+
+
+async def signed_in(request: Request) -> SignedIn:
+    """Async on purpose: a plain function would run in a worker thread, and the session it
+    sets for Ava's calls (`carry_session`) wouldn't reach the route."""
     drop_expired_session(request)
+    carry_session(request)
     user_id = request.session.get("user_id")
     telegram_user_id = request.session.get("telegram_user_id")
     if not isinstance(user_id, str) or not isinstance(telegram_user_id, int):

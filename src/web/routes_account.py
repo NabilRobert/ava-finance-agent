@@ -1,8 +1,6 @@
 """Signing in with Telegram, who is signed in, signing out, and deleting one's data.
 
 POST   /api/login     Telegram's widget data → a session (D21); newcomers accept (D35)
-POST   /api/login/link  a one-time link from the bot's /web → a session (D30)
-POST   /api/login/link/preview  whose name a link shows, without spending it (D36)
 GET    /api/me        who is signed in (their name too), their status, the agreement, the CSRF token
 POST   /api/logout    end the session
 POST   /api/home-currency  change the currency plain amounts are read in (D39)
@@ -29,15 +27,16 @@ from web.sessions import (
     Change,
     LoginChange,
     Person,
+    carry_session,
     drop_expired_session,
     from_ava_page,
     start_newcomer_session,
     start_session,
 )
-from web.state import forwarded, web_state
+from web.signin_notice import send_signin_notice
+from web.state import SessionEndedError, forwarded, web_state
 
 router = APIRouter()
-MAX_SIGNIN_TOKEN_LENGTH = 64  # Ava's tokens are 32 characters
 NOT_FOUND = 404
 OK = 200
 DEFAULT_CURRENCY = "IDR"
@@ -61,33 +60,8 @@ async def login(request: Request, data: Annotated[dict[str, str | int], Body()])
         csrf_token = start_newcomer_session(request, person)
         return {"status": registered.status, "csrf_token": csrf_token}
     csrf_token = start_session(request, registered.user_id, person.telegram_user_id)
+    await send_signin_notice(request, registered.user_id)
     return {"status": registered.status, "csrf_token": csrf_token}
-
-
-class SigninLinkBody(BaseModel):
-    token: str = Field(min_length=1, max_length=MAX_SIGNIN_TOKEN_LENGTH)
-
-
-@router.post("/api/login/link", dependencies=[Depends(from_ava_page)])
-async def login_with_link(request: Request, body: SigninLinkBody) -> dict[str, str]:
-    """Spends the link's token: the page posts it after a tap, never on opening."""
-    state = web_state(request)
-    person = await state.ava.redeem_signin(body.token)
-    if person is None:
-        raise HTTPException(
-            status_code=401,
-            detail="this sign-in link is used or expired: send /web to the bot for a new one",
-        )
-    csrf_token = start_session(request, str(person["user_id"]), int(person["telegram_user_id"]))
-    return {"status": str(person["status"]), "csrf_token": csrf_token}
-
-
-@router.post("/api/login/link/preview", dependencies=[Depends(from_ava_page)])
-async def preview_link(request: Request, body: SigninLinkBody) -> JSONResponse:
-    """ "Masuk sebagai …" before the tap; the token stays unspent (D36)."""
-    path = "/v1/signin-links/preview"
-    response = await web_state(request).ava.call("POST", path, body={"token": body.token})
-    return forwarded(response)
 
 
 async def _signed_in_person(request: Request) -> dict[str, Any] | None:
@@ -97,10 +71,16 @@ async def _signed_in_person(request: Request) -> dict[str, Any] | None:
     once Ava knows them (they accepted here or on the bot), the session gets their id.
     """
     drop_expired_session(request)
+    carry_session(request)
     telegram_user_id = request.session.get("telegram_user_id")
     if not isinstance(telegram_user_id, int):
         return None
-    response = await web_state(request).ava.call("GET", f"/v1/people/telegram/{telegram_user_id}")
+    path = f"/v1/people/telegram/{telegram_user_id}"
+    try:
+        response = await web_state(request).ava.call("GET", path)
+    except SessionEndedError:
+        request.session.clear()  # signed out everywhere: this page shows sign-in again
+        return None
     if response.status_code == NOT_FOUND:
         if "user_id" not in request.session:
             return unaccepted_newcomer(request)

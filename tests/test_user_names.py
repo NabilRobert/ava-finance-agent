@@ -62,14 +62,13 @@ async def test_a_link_shows_whose_it_is_without_spending_it(web: Web) -> None:
         TELEGRAM_ID, "Rina Wulandari", "rinawu", accepting=Accepting(CURRENT_VERSION)
     )
     assert person.user_id is not None
-    token = await client.signin_link(person.user_id)
-    preview = await web.browser.post(
-        "/api/login/link/preview", json={"token": token}, headers=FROM_AVA
+    link = await client.signin_link(person.user_id)
+    token = {"token": link.token}
+    preview = await web.browser.post("/api/login/link/preview", json=token, headers=FROM_AVA)
+    signed_in = await web.browser.post(
+        "/api/login/link", json={**token, "code": link.code}, headers=FROM_AVA
     )
-    signed_in = await web.browser.post("/api/login/link", json={"token": token}, headers=FROM_AVA)
-    spent = await web.browser.post(
-        "/api/login/link/preview", json={"token": token}, headers=FROM_AVA
-    )
+    spent = await web.browser.post("/api/login/link/preview", json=token, headers=FROM_AVA)
     assert preview.json() == {"display_name": "Rina Wulandari", "username": "rinawu"}
     assert signed_in.status_code == 200  # previewing spent nothing
     assert spent.status_code == 410

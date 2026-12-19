@@ -27,6 +27,7 @@ from tests.scripted_model import scripted_model, services_with
 from tests.sheet_api_client import services_like
 from tests.sheet_fakes import FakeSheets
 from web.app import create_web_app
+from web.messengers import Messengers
 from web.settings import WebSettings
 
 BOT_TOKEN = "42:TEST-WEB-TOKEN"
@@ -50,6 +51,9 @@ def signed_login(telegram_id: int, age_seconds: int = 0, **fields: Any) -> dict[
     return data
 
 
+Told = tuple[int, str, Any]
+
+
 @dataclass
 class Web:
     browser: httpx.AsyncClient
@@ -60,6 +64,15 @@ class Web:
     setups_sent: list[tuple[int, str | None]] = field(default_factory=list[tuple[int, str | None]])
     # (Telegram id, text) of each line sent to one person, such as a fix notice.
     told: list[tuple[int, str]] = field(default_factory=list[tuple[int, str]])
+    browser_transport: httpx.AsyncBaseTransport | None = None
+    # (Telegram id, text, buttons) of each message with buttons, such as a sign-in notice.
+    told_with_buttons: list[Told] = field(default_factory=list[Told])
+
+    def copied_browser(self) -> httpx.AsyncClient:
+        """Another browser holding this one's cookie, as a copied cookie would be."""
+        return httpx.AsyncClient(
+            transport=self.browser_transport, base_url="https://web", cookies=self.browser.cookies
+        )
 
     async def sign_in(self, telegram_id: int, accept: bool = True) -> dict[str, Any]:
         """Signs in, and accepts the agreement as a newcomer would (D35) unless told not to."""
@@ -142,10 +155,24 @@ async def web_for(ava: httpx.AsyncClient) -> AsyncGenerator[Web]:
     async def record_told(telegram_user_id: int, text: str) -> None:
         told.append((telegram_user_id, text))
 
-    app = create_web_app(settings, ava, record, record_setup, record_told)
+    with_buttons: list[Told] = []
+
+    async def record_buttons(telegram_user_id: int, text: str, buttons: Any) -> None:
+        with_buttons.append((telegram_user_id, text, buttons))
+
+    messengers = Messengers(record_setup, record_told, record_buttons)
+    app = create_web_app(settings, ava, record, messengers)
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="https://web") as browser:
-        yield Web(browser, ava, notices, setups_sent=setups_sent, told=told)
+        yield Web(
+            browser,
+            ava,
+            notices,
+            setups_sent=setups_sent,
+            told=told,
+            told_with_buttons=with_buttons,
+            browser_transport=transport,
+        )
 
 
 async def approve_everyone(admin: Web) -> None:
