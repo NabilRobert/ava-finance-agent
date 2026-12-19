@@ -36,6 +36,7 @@ class OpenDraft:
     card: str  # the card's plain text: "Not saved" keeps it in view
     amount_choices: tuple[int, ...] = ()  # set while Yosan asks which amount was meant
     photo: Photo | None = None
+    choices_text: str = ""  # "Reply with its number:" and the amounts, as sent
 
 
 @dataclass

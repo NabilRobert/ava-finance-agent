@@ -2233,7 +2233,8 @@ in for buttons ("ya" saves, "ubah" drops the draft to be written again, "batal" 
 their en and ja forms too), from one table (`src/whatsapp/words.py`). A word counts only
 when it is the whole message, so "ya ampun kopi 35rb" is an entry. "hapus" isn't a cancel
 word: it would sound like deleting data. An unclear amount lists the choices and a number
-picks one.
+picks one. A number up to 9 that isn't on the list gets the list again ("3" of two would be
+an entry of Rp 3); a larger one is an entry, as a typed number is on Telegram.
 
 - **Replies only (W1).** Yosan never starts a WhatsApp chat: only the webhook sends, after
   an inbound message (`src/whatsapp/webhook.py`), at most 20 a minute for everyone together,

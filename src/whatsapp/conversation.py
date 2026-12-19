@@ -26,6 +26,9 @@ from whatsapp.formatting import as_whatsapp
 from whatsapp.gateway import IncomingMessage, Sender
 from whatsapp.words import Typed, Word, read_word
 
+# Choices are numbered 1 to 9 at most, so a bare number up to 9 is a choice, never an amount.
+LARGEST_CHOICE_NUMBER = 9
+
 
 async def handle(context: ChatContext, message: IncomingMessage, sender: Sender) -> list[str]:
     typed = read_word(message.text)
@@ -104,13 +107,18 @@ async def _answer(
 async def _picked_amount(
     context: ChatContext, user_id: str, text: str, voice: Voice
 ) -> list[str] | None:
-    """A bare number while Yosan asks which amount: the choice. None for anything else."""
+    """A bare number while Yosan asks which amount: the choice, or the choices again for a
+    small number past them ("3" of two would be an entry of Rp 3). None for anything else,
+    so a large number is an entry, as a typed number is on Telegram."""
     open_draft = context.state.drafts.get(user_id)
-    choices = open_draft.amount_choices if open_draft else ()
     number = text.strip()
-    if open_draft is None or not number.isdigit() or not 1 <= int(number) <= len(choices):
+    if open_draft is None or not open_draft.amount_choices or not number.isdigit():
         return None
-    return await drafts.pick_amount(context, user_id, int(number), open_draft, voice)
+    if 1 <= int(number) <= len(open_draft.amount_choices):
+        return await drafts.pick_amount(context, user_id, int(number), open_draft, voice)
+    if int(number) <= LARGEST_CHOICE_NUMBER:
+        return [open_draft.choices_text]
+    return None
 
 
 async def _word(context: ChatContext, user_id: str, word: Word, voice: Voice) -> list[str]:

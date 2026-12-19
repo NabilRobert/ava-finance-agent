@@ -83,6 +83,37 @@ async def test_an_unclear_amount_lists_the_choices_and_a_number_picks_one(
     assert [row.amount_minor for row in await _entries(databases)] == [25000]
 
 
+async def test_a_small_number_past_the_choices_asks_again_instead_of_drafting(
+    databases: Databases,
+) -> None:
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        [choices] = await chat.say(lid, "kopi 25")
+        [asked_again] = await chat.say(lid, "3")
+        await chat.say(lid, "2")
+        await chat.say(lid, "ya")
+    assert asked_again.startswith(ID.pick_amount) and choices.endswith(asked_again)
+    assert [row.amount_minor for row in await _entries(databases)] == [25000]
+
+
+async def test_a_large_number_while_choosing_is_read_as_a_new_entry(databases: Databases) -> None:
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        await chat.say(lid, "kopi 25")
+        [card] = await chat.say(lid, "30000")
+    assert "*ya*" in card and ID.pick_amount not in card
+
+
+async def test_a_small_number_with_no_choices_open_is_not_taken_as_one(
+    databases: Databases,
+) -> None:
+    _, lid = await connected_person(databases.app)
+    async with talk(databases.app) as chat:
+        await chat.say(lid, "kopi 35rb")
+        heard = await chat.say(lid, "7")
+    assert heard and all(heard)
+
+
 async def test_help_lists_the_typed_words_in_the_persons_language(databases: Databases) -> None:
     _, lid = await connected_person(databases.app)
     async with talk(databases.app) as chat:

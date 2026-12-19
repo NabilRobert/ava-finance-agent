@@ -2,8 +2,9 @@
 
 "kopi 35rb" gets the same card as on Telegram (src/bot/layout.py), with the words under it:
 "ya" saves, "ubah" drops it to be written again, "batal" drops it. When Yosan can't tell the
-amount, it lists the choices and a number picks one. A photo with a caption drafts its
-entry and is fetched from WAHA only when the draft is saved, then attached as on Telegram.
+amount, it lists the choices and a number picks one (conversation.py reads the number). A
+photo with a caption drafts its entry and is fetched from WAHA only when the draft is saved,
+then attached as on Telegram.
 Nothing is saved without "ya". Photos never go to a model (Ava stores them sealed, D18).
 """
 
@@ -64,9 +65,12 @@ def shown_draft(
         why = _why_not(draft, voice)
         return [why] if why else []
     card = _card(draft, voice)
-    choices = tuple(draft["amount_choices"]) if draft["amount_minor"] is None else ()
+    is_choosing = draft["amount_minor"] is None
+    choices = tuple(draft["amount_choices"]) if is_choosing else ()
+    choices_text = _choices(draft, voice) if is_choosing else ""
     plain = layout.draft_card(draft, voice.bot).render()[0]
-    context.state.keep_draft(user_id, OpenDraft(str(draft["draft_id"]), plain, choices, photo))
+    kept = OpenDraft(str(draft["draft_id"]), plain, choices, photo, choices_text)
+    context.state.keep_draft(user_id, kept)
     return [card]
 
 
