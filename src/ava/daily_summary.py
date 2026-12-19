@@ -3,6 +3,8 @@
 The bot asks every minute which summaries are due (`due_summaries`), sends each one as a
 fixed template in the person's language, and marks it sent (`mark_sent`). No model is
 involved: the numbers come straight from the person's own entries, so it costs no tokens.
+At most DUE_PER_REQUEST come back per request, and the bot asks again until nothing new
+is left, so the 00:01 rush never makes one request outlast the bot's 60 s timeout.
 
 A time before noon covers the day before ("00:01" sums up the day that just ended); a
 time from noon on covers the day so far. Only the latest day is ever sent, so a bot that
@@ -27,6 +29,9 @@ from ava.owner_scope import owner_for, scope_to
 
 NOON = time(12)
 TOP_CATEGORIES = 3
+# About 0.4 s of work with the ledger's owner index (2,000 summaries measured 3.7 s, the
+# 2.2 capacity check): far inside the bot's 60 s timeout, and few rounds at 00:01.
+DUE_PER_REQUEST = 200
 
 
 @dataclass(frozen=True)
@@ -69,8 +74,11 @@ def covered_day(local_now: datetime, at: time) -> date | None:
     return today if at >= NOON else today - timedelta(days=1)
 
 
-async def due_summaries(connection: AsyncConnection, now: datetime) -> list[DaySummary]:
-    """Everyone whose time has come and whose latest day hasn't been summed up yet."""
+async def due_summaries(
+    connection: AsyncConnection, now: datetime, limit: int = DUE_PER_REQUEST
+) -> list[DaySummary]:
+    """Up to `limit` of those whose time has come and whose latest day hasn't been summed up
+    yet, in the same order every time, so the ones not yet marked sent come first again."""
     people = await connection.execute(
         select(
             users.c.user_id,
@@ -79,12 +87,14 @@ async def due_summaries(connection: AsyncConnection, now: datetime) -> list[DayS
             users.c.time_zone,
             users.c.summary_time,
             users.c.summary_sent_for,
-        ).where(
+        )
+        .where(
             users.c.approval_status == ApprovalStatus.APPROVED,
             users.c.summary_enabled,
             users.c.telegram_user_id.is_not(None),
             not_pending(OwnerKind.USER, users.c.user_id),  # nothing during the grace period
         )
+        .order_by(users.c.user_id)
     )
     due: list[DaySummary] = []
     for person in people.all():
@@ -93,6 +103,8 @@ async def due_summaries(connection: AsyncConnection, now: datetime) -> list[DayS
             continue
         if await has_accepted(connection, person.user_id):  # nothing is read before (D35)
             due.append(await _summary_of(connection, person, day))
+        if len(due) == limit:
+            break
     return due
 
 
