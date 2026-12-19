@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.types import Scope
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from ava.telemetry import (
     FASTAPI_OWN_TELEMETRY_OFF,
@@ -179,6 +180,8 @@ def create_web_app(
         check_turnstile or cloudflare_check(settings.turnstile_secret_key),
     )
     _add_sessions(web, settings)
+    # The visitor's own address for Turnstile and limits (request.client), named by Caddy.
+    web.add_middleware(ProxyHeadersMiddleware, trusted_hosts=settings.trusted_proxies)
     web.middleware("http")(_security_headers)
     web.middleware("http")(refuse_oversized_uploads("/api/attachments"))
     web.exception_handler(httpx.TransportError)(_ava_unreachable)

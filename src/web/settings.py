@@ -33,6 +33,10 @@ class WebSettings(BaseSettings):
     # agent-observability's viewer, for the admin dashboard's trace links (D33); the same
     # address the pipeline's watcher reads.
     traces_url: str | None = Field(default=None, validation_alias="AVA_TRACES_QUERY_URL")
+    # Who may name the visitor in X-Forwarded-For: the proxy in front (Caddy). On the server
+    # Caddy arrives through Docker's published port, from the bridge, so compose sets the
+    # bridge's range. Anyone else's X-Forwarded-For is ignored, so it can't be forged.
+    trusted_proxies: str = Field(default="127.0.0.1", validation_alias="WEB_TRUSTED_PROXIES")
     # Cloudflare Turnstile in front of email codes (D74): the site key is public (the page's
     # widget), the secret is not. Local runs use Cloudflare's published test keys.
     turnstile_site_key: str | None = Field(default=None, validation_alias="TURNSTILE_SITE_KEY")
