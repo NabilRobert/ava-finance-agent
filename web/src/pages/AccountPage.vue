@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The person's settings (boards Account, DesktopAccount): who they are on a brand card, then
 // one card of settings rows: language, light or dark, and the theme for this browser, their
-// home currency (D39), the daily summary (D42) and the export; signing out, and deleting
+// home currency (D39), the daily summary (D42), WhatsApp (D71) and the export; signing out, and deleting
 // everything Yosan keeps about them (with 3 days to undo). Assets, an opt-in (D51), sit under
 // the person on a phone and beside the settings on a wide screen (AssetsAccountSection). The
 // Google Sheet's card is on the Aset page, beside the holdings it shows.
@@ -23,6 +23,7 @@ import CategoryManager from '@/components/categories/CategoryManager.vue'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
 import DeletionPending from '@/components/account/DeletionPending.vue'
 import StyleRow from '@/components/account/StyleRow.vue'
+import WhatsAppRow from '@/components/account/WhatsAppRow.vue'
 import PersonAvatar from '@/components/PersonAvatar.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import SettingRow from '@/components/account/SettingRow.vue'
@@ -139,6 +140,7 @@ onMounted(() => {
           </template>
         </SettingRow>
         <DailySummaryRow />
+        <WhatsAppRow />
         <SettingRow :label="$t('account.export')" data-test="export-row">
           <template #aside>
             <span class="text-[12.5px] leading-[1.45] text-muted md:text-[13px]">{{ $t('account.exportNote') }}</span>

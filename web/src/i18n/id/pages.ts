@@ -129,7 +129,7 @@ export default {
     historyEmpty: 'Pertanyaan dan catatanmu muncul di sini, juga yang dari Telegram.',
     today: 'Hari ini',
     yesterday: 'Kemarin',
-    viaTelegram: 'lewat Telegram',
+    via: { telegram: 'lewat Telegram', whatsapp: 'lewat WhatsApp' },
     discarded: 'Tidak dicatat.',
     receipt: 'Struk',
     canAnswer: 'Yosan bisa menjawab',

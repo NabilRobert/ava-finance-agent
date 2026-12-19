@@ -46,6 +46,7 @@ from web import (
     routes_health,
     routes_receipts,
     routes_sheet,
+    routes_whatsapp,
 )
 from web.routes_health import AVA_HEALTH_PATH
 from web.sessions import SESSION_WEEK_SECONDS
@@ -138,6 +139,7 @@ ROUTE_MODULES = (
     routes_health,
     routes_assets,
     routes_sheet,
+    routes_whatsapp,
 )
 
 

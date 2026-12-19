@@ -1,0 +1,91 @@
+// WhatsApp on Account (D71, W3): hidden while Yosan has no number; Connect shows the wa.me
+// link and the code; the row notices the chat's "YA" by itself; Disconnect asks first.
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as api from '@/lib/api'
+import { CONNECTED_CHECK_MS, type ConnectCode } from '@/lib/whatsapp'
+import WhatsAppRow from '@/components/account/WhatsAppRow.vue'
+
+vi.mock('@/lib/api', async (original) => ({
+  ...(await original<typeof import('@/lib/api')>()),
+  getJson: vi.fn(),
+  postJson: vi.fn(),
+  deleteJson: vi.fn(),
+}))
+
+const NOT_CONNECTED = { is_on: true, connected_at: null }
+const CONNECTED = { is_on: true, connected_at: '2026-12-19T10:00:00+00:00' }
+
+function codeFor(minutesLeft: number): ConnectCode {
+  return {
+    code: '482913',
+    message: 'HUBUNGKAN 482913',
+    link: 'https://wa.me/628000000001?text=HUBUNGKAN%20482913',
+    number: '628000000001',
+    minutes: 5,
+    expires_at: new Date(Date.now() + minutesLeft * 60_000).toISOString(),
+  }
+}
+
+async function row(state: object) {
+  vi.mocked(api.getJson).mockResolvedValue(state)
+  const view = mount(WhatsAppRow)
+  await flushPromises()
+  return view
+}
+
+beforeEach(() => vi.clearAllMocks())
+afterEach(() => vi.useRealTimers())
+
+describe('WhatsApp on Account', () => {
+  it('stays hidden while Yosan has no WhatsApp number', async () => {
+    const view = await row({ is_on: false, connected_at: null })
+    expect(view.find('[data-test=whatsapp-row]').exists()).toBe(false)
+  })
+
+  it('connect shows the link that sends the code, and the code to type by hand', async () => {
+    vi.mocked(api.postJson).mockResolvedValue(codeFor(5))
+    const view = await row(NOT_CONNECTED)
+    await view.get('[data-test=whatsapp-connect]').trigger('click')
+    await flushPromises()
+    expect(api.postJson).toHaveBeenCalledWith('/api/whatsapp/code')
+    expect(view.get('[data-test=whatsapp-link]').attributes('href')).toBe(codeFor(5).link)
+    expect(view.get('[data-test=whatsapp-code]').text()).toContain('HUBUNGKAN 482913')
+  })
+
+  it('notices by itself when the chat has connected', async () => {
+    vi.useFakeTimers()
+    vi.mocked(api.postJson).mockResolvedValue(codeFor(5))
+    const view = await row(NOT_CONNECTED)
+    await view.get('[data-test=whatsapp-connect]').trigger('click')
+    await flushPromises()
+    vi.mocked(api.getJson).mockResolvedValue(CONNECTED)
+    await vi.advanceTimersByTimeAsync(CONNECTED_CHECK_MS)
+    expect(view.find('[data-test=whatsapp-code]').exists()).toBe(false)
+    expect(view.find('[data-test=whatsapp-connected]').exists()).toBe(true)
+  })
+
+  it('stops asking once the code has run out', async () => {
+    vi.useFakeTimers()
+    vi.mocked(api.postJson).mockResolvedValue(codeFor(0))
+    const view = await row(NOT_CONNECTED)
+    await view.get('[data-test=whatsapp-connect]').trigger('click')
+    await flushPromises()
+    const asked = vi.mocked(api.getJson).mock.calls.length
+    await vi.advanceTimersByTimeAsync(CONNECTED_CHECK_MS * 3)
+    expect(vi.mocked(api.getJson).mock.calls.length).toBe(asked)
+    expect(view.find('[data-test=whatsapp-connect]').exists()).toBe(true)
+  })
+
+  it('disconnect asks first, then disconnects', async () => {
+    vi.mocked(api.deleteJson).mockResolvedValue({ status: 'disconnected' })
+    const view = await row(CONNECTED)
+    await view.get('[data-test=whatsapp-disconnect]').trigger('click')
+    expect(api.deleteJson).not.toHaveBeenCalled()
+    vi.mocked(api.getJson).mockResolvedValue(NOT_CONNECTED)
+    await view.get('[data-test=confirm]').trigger('click')
+    await flushPromises()
+    expect(api.deleteJson).toHaveBeenCalledWith('/api/whatsapp')
+    expect(view.find('[data-test=whatsapp-connect]').exists()).toBe(true)
+  })
+})

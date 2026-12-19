@@ -130,7 +130,7 @@ const pages: typeof pagesId = {
     historyEmpty: 'あなたの質問と記録がここに表示されます。Telegram からのものも含みます。',
     today: '今日',
     yesterday: '昨日',
-    viaTelegram: 'Telegram 経由',
+    via: { telegram: 'Telegram 経由', whatsapp: 'WhatsApp 経由' },
     discarded: '記録しませんでした。',
     receipt: 'レシート',
     canAnswer: 'Yosan が答えられること',

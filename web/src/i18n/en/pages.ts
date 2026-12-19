@@ -129,7 +129,7 @@ const pages: typeof pagesId = {
     historyEmpty: 'Your questions and entries show up here, Telegram ones too.',
     today: 'Today',
     yesterday: 'Yesterday',
-    viaTelegram: 'via Telegram',
+    via: { telegram: 'via Telegram', whatsapp: 'via WhatsApp' },
     discarded: 'Not noted.',
     receipt: 'Receipt',
     canAnswer: 'Yosan can answer',
