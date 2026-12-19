@@ -135,6 +135,8 @@ holding_amounts = Table(
     Column("edited_at", DateTime(timezone=True), nullable=True),
 )
 Index("holding_amounts_by_day", holding_amounts.c.holding_id, holding_amounts.c.on_day)
+# A person's history, newest day first (migration 0043).
+Index("holding_amounts_owner_day", holding_amounts.c.user_id, holding_amounts.c.on_day)
 
 holding_drafts = Table(
     "holding_drafts",
@@ -156,6 +158,7 @@ holding_drafts = Table(
     Column("on_day", Date, nullable=False),
     Column("changes", JSONB, nullable=True),  # the person's changes before ✅, as entry_drafts
     Column("created_at", DateTime(timezone=True), nullable=False),
+    Index("holding_drafts_owner", "user_id"),  # migration 0043
 )
 
 # One table for every opt-in (D51); the newest row per person and feature is the setting.

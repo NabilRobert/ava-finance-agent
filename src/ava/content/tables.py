@@ -227,6 +227,7 @@ business_invites = Table(
     Column("created_by", Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("expires_at", DateTime(timezone=True), nullable=False),
+    Index("business_invites_business", "business_id"),  # migration 0043
 )
 
 join_requests = Table(
@@ -296,6 +297,9 @@ entry_drafts = Table(
     Column("changes", JSONB, nullable=True),
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("source", _source(), nullable=True),  # D63: carried to the entry
+    # Each owner's drafts, as ledger_entries' policy reads them (migration 0043).
+    Index("entry_drafts_user", "user_id", "business_id"),
+    Index("entry_drafts_business", "business_id"),
 )
 
 owner_keys = Table(
@@ -333,6 +337,7 @@ attachments = Table(
     Column("size_bytes", Integer, nullable=False),
     # The sealed bytes are on the server's disk, named by attachment_id (D18).
     Column("created_at", DateTime(timezone=True), nullable=False),
+    Index("attachments_owner", "owner_kind", "owner_id", "created_at"),  # migration 0043
 )
 
 idempotency_keys = Table(

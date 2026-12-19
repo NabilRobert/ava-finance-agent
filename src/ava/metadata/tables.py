@@ -183,3 +183,4 @@ Index("steps_request_id", steps.c.request_id)
 Index("grades_request_id", grades.c.request_id)
 Index("requests_user_id", requests.c.user_id)
 Index("requests_business_id", requests.c.business_id)
+Index("deletions_owner", deletions.c.owner_kind, deletions.c.owner_id)  # migration 0043
