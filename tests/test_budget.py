@@ -1,14 +1,24 @@
 """The monthly model budget, spent as a daily slice (src/ava/budget.py, D65): each day may
 spend what's left of the month over the days left, today included, in WIB."""
 
-from datetime import UTC, date, datetime
+import uuid
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
-from ava.budget import add_spend, budget_today, ensure_budget, spend_day, spent_this_month
+from ava.budget import (
+    add_spend,
+    budget_today,
+    ensure_budget,
+    ensure_fair_share,
+    spend_day,
+    spent_this_month,
+)
 from ava.content.tables import model_spend
 from ava.gates import RefusedError
+from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import RefusalReason
+from tests.ava_client import add_person
 from tests.conftest import Databases
 
 BUDGET_USD = 10.0
@@ -79,3 +89,42 @@ async def test_spend_is_kept_on_its_wib_day(databases: Databases) -> None:
         await add_spend(connection, late_evening_utc, 5)
     async with databases.app.connect() as connection:
         assert await spent_this_month(connection, NEW_YEARS_DAY) == 5
+
+
+async def _spent_by(databases: Databases, user_id: uuid.UUID, at: datetime, microusd: int) -> None:
+    """One answered question of theirs that cost `microusd`, as recorded."""
+    request_id = uuid.uuid4()
+    async with databases.owner.begin() as connection:
+        await connection.execute(
+            requests.insert().values(
+                request_id=request_id,
+                user_id=user_id,
+                kind="ask",
+                status="succeeded",
+                started_at=at,
+                schema_version=1,
+                updated_at=at,
+            )
+        )
+        await connection.execute(
+            steps.insert().values(
+                step_id=uuid.uuid4(), request_id=request_id, attempt=1, step_kind="generate",
+                status="succeeded", latency_ms=1, input_tokens=1, output_tokens=1,
+                estimated_cost_microusd=microusd, started_at=at, schema_version=1, updated_at=at,
+            )
+        )  # fmt: skip
+
+
+async def test_one_person_past_a_quarter_of_today_s_slice_is_stopped_for_today(
+    databases: Databases,
+) -> None:
+    heavy, someone_else = await add_person(databases.app), await add_person(databases.app)
+    slice_today = 10 * DOLLAR // 31
+    await _spent_by(databases, heavy, NEW_YEARS_DAY, slice_today // 4 + 1)
+    async with databases.owner.connect() as connection:
+        with pytest.raises(RefusedError) as refused:
+            await ensure_fair_share(connection, BUDGET_USD, heavy, NEW_YEARS_DAY)
+        assert refused.value.reason == RefusalReason.DAILY_LIMIT
+        await ensure_fair_share(connection, BUDGET_USD, someone_else, NEW_YEARS_DAY)
+        tomorrow = NEW_YEARS_DAY + timedelta(days=1)
+        await ensure_fair_share(connection, BUDGET_USD, heavy, tomorrow)

@@ -10,11 +10,16 @@ an early rush pauses Ask until midnight instead of for the rest of the month. On
 slice is used, every model call is refused as `budget_exhausted`, and people are told
 questions are back tomorrow. That's also true when the month runs out: the last day's
 slice is all that's left. Entries still save; categorising falls back to Lainnya.
+
+No one person may spend more than a quarter of today's slice on Ask (`ensure_fair_share`):
+past it they're refused as `daily_limit`, "back tomorrow", and everyone else keeps
+asking. Their spend is summed from their requests' steps, which carry each call's cost.
 """
 
 import calendar
+import uuid
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Final
 from zoneinfo import ZoneInfo
 
@@ -24,10 +29,12 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import model_spend
 from ava.gates import RefusedError
+from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import RefusalReason
 
 MICROUSD_PER_USD: Final = 1_000_000
 BUDGET_ZONE: Final = ZoneInfo("Asia/Jakarta")  # the operator's days (WIB)
+FAIR_SHARE: Final = 0.25  # of today's slice, for any one person's questions
 
 
 @dataclass(frozen=True)
@@ -96,6 +103,27 @@ async def ensure_budget(connection: AsyncConnection, budget_usd: float, now: dat
     """Refuses before any model call once today's slice is used."""
     if (await budget_today(connection, budget_usd, now)).is_used_up:
         raise RefusedError(RefusalReason.BUDGET_EXHAUSTED)
+
+
+async def person_spent_today(connection: AsyncConnection, user_id: uuid.UUID, now: datetime) -> int:
+    """What the person's own requests cost today (WIB), from their steps."""
+    day_start = datetime.combine(spend_day(now), time(0), BUDGET_ZONE)
+    total = await connection.scalar(
+        select(func.coalesce(func.sum(steps.c.estimated_cost_microusd), 0))
+        .join(requests, requests.c.request_id == steps.c.request_id)
+        .where(requests.c.user_id == user_id, steps.c.started_at >= day_start)
+    )
+    return int(total or 0)
+
+
+async def ensure_fair_share(
+    connection: AsyncConnection, budget_usd: float, user_id: uuid.UUID, now: datetime
+) -> None:
+    """Refuses a person who has spent their share of today's slice, so one account can't
+    pause Ask for everyone."""
+    today = await budget_today(connection, budget_usd, now)
+    if await person_spent_today(connection, user_id, now) >= today.slice * FAIR_SHARE:
+        raise RefusedError(RefusalReason.DAILY_LIMIT)
 
 
 async def add_spend(connection: AsyncConnection, now: datetime, microusd: int) -> None:
