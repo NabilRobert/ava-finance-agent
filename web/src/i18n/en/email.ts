@@ -14,7 +14,7 @@ export default {
       badEmail: "This email address can't be used. Check it again.",
       notReady: "Email sign-in isn't available yet. Use Telegram for now.",
       checkFailed: "Cloudflare's check didn't pass. Try again.",
-      checkPending: "Waiting for Cloudflare's check…",
+      sending: 'Sending the code…',
     },
     password: {
       label: 'Password',

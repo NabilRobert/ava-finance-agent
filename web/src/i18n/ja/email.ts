@@ -15,7 +15,7 @@ export default {
       badEmail: 'このメールアドレスは使えません。もう一度ご確認ください。',
       notReady: 'メールでのサインインはまだ使えません。今は Telegram をお使いください。',
       checkFailed: 'Cloudflare の確認が通りませんでした。もう一度お試しください。',
-      checkPending: 'Cloudflare の確認を待っています…',
+      sending: 'コードを送っています…',
     },
     password: {
       label: 'パスワード',

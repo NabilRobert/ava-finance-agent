@@ -14,7 +14,7 @@ export default {
       badEmail: 'Alamat email ini tidak bisa dipakai. Periksa lagi.',
       notReady: 'Masuk dengan email belum tersedia. Pakai Telegram dulu.',
       checkFailed: 'Pemeriksaan Cloudflare belum lolos. Coba lagi.',
-      checkPending: 'Menunggu pemeriksaan Cloudflare…',
+      sending: 'Mengirim kode…',
     },
     password: {
       label: 'Kata sandi',

@@ -83,6 +83,7 @@ watch(
     v-else-if="!session.me.signed_in"
     :bot-id="session.me.bot_id"
     :bot-username="session.me.bot_username"
+    :email-site-key="session.me.email_signin ? session.me.turnstile_site_key : null"
     @signed-in="refresh"
   />
   <AgreementScreen
