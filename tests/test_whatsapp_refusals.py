@@ -1,5 +1,6 @@
-"""Ask's refusals on WhatsApp (D69): the same lines as Telegram's, from one table
-(`bot.answers.refusal_line`), so a refusal added for the bot reads the same here."""
+"""Refusals on WhatsApp (D69) read as the bot's: Ask's from the bot's one table
+(`bot.answers.refusal_line`), and an entry's from Ava's limits and gates. A unit test, since
+reaching Ava's real limit takes more replies than the 20-a-minute send window allows."""
 
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -9,6 +10,7 @@ import pytest
 
 from whatsapp.answers import answer
 from whatsapp.context import ChatContext, voice_for
+from whatsapp.drafts import shown_draft
 
 
 @dataclass
@@ -37,3 +39,13 @@ async def test_a_refused_question_gets_the_bots_line_for_its_reason(reason: str,
     voice = voice_for("en")
     context = cast(ChatContext, Context(RefusingAva(reason)))
     assert await answer(context, "person", "how much on coffee?", voice) == getattr(voice.bot, line)
+
+
+@pytest.mark.parametrize(
+    ("reason", "line"), [("rate_limited", "slow_down"), ("awaiting_approval", "still_waiting")]
+)
+def test_a_refused_entry_gets_the_bots_line_for_its_reason(reason: str, line: str) -> None:
+    voice = voice_for("en")
+    context = cast(ChatContext, Context(RefusingAva(reason)))
+    refused = {"status": "refused", "reason": reason}
+    assert shown_draft(context, "person", refused, voice, None) == [getattr(voice.bot, line)]
