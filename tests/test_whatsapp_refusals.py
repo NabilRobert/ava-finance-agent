@@ -32,6 +32,8 @@ class Context:
         ("rate_limited", "slow_down"),
         ("awaiting_approval", "still_waiting"),
         ("unsupported_language", "other_language"),
+        ("budget_exhausted", "questions_tomorrow"),  # D65: today's slice is used
+        ("daily_limit", "questions_tomorrow"),  # D66: the person's 30 for today
         ("something_new", "answer_failed"),
     ],
 )
