@@ -122,16 +122,19 @@ def checked_change(
     return person
 
 
-def checked_login(
+async def checked_login(
     request: Request,
     csrf_token: Annotated[str | None, Header(alias="X-CSRF-Token")] = None,
 ) -> int:
     """A change from any verified Telegram login, kept by Ava or not yet (D35).
 
     Returns the Telegram id. For accepting the agreement and signing out, which a
-    newcomer who hasn't accepted must be able to do.
+    newcomer who hasn't accepted must be able to do. Async for the same reason as
+    `signed_in`: the session it names for Ava (bug 60, so a session signed out everywhere
+    can't accept the agreement) must reach the route.
     """
     drop_expired_session(request)
+    carry_session(request)
     telegram_user_id = request.session.get("telegram_user_id")
     if not isinstance(telegram_user_id, int):
         raise HTTPException(status_code=401, detail="sign in with Telegram first")

@@ -12,8 +12,11 @@ from collections.abc import AsyncGenerator
 from pathlib import Path
 
 import pytest
+from sqlalchemy import func, select
 
 import web.sessions as sessions
+from ava.agreement import CURRENT_VERSION
+from ava.content.agreement_tables import agreement_acceptances
 from tests.conftest import Databases
 from tests.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, web_for
 
@@ -48,6 +51,28 @@ async def test_signing_out_everywhere_ends_a_copied_cookie(
     assert ended.status_code == 200
     assert refused.status_code == 401
     assert me["signed_in"] is False
+
+
+async def _acceptances(databases: Databases) -> int:
+    async with databases.owner.connect() as connection:
+        count = await connection.scalar(select(func.count()).select_from(agreement_acceptances))
+    return count or 0
+
+
+async def test_an_ended_session_cannot_accept_the_agreement(
+    web: Web, databases: Databases, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Bug 60: consent is given in the person's name, so a copied cookie that was signed out
+    everywhere mustn't give it, even when a newer agreement is owed."""
+    await _sign_in_a_minute_ago(web, monkeypatch)
+    async with web.copied_browser() as other:
+        await web.browser.post("/api/sessions/end", headers=web.change_headers())
+        async with databases.owner.begin() as connection:
+            await connection.execute(agreement_acceptances.delete())  # a newer one is owed
+        body = {"version": CURRENT_VERSION}
+        accepted = await other.post("/api/agreement", json=body, headers=web.change_headers())
+    assert accepted.status_code == 401
+    assert await _acceptances(databases) == 0
 
 
 async def test_the_browser_that_signs_out_everywhere_is_signed_out_too(
