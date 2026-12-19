@@ -140,7 +140,7 @@ describe('signing in with a password', () => {
     vi.mocked(email.loginWithPassword).mockResolvedValue(SIGNED_IN)
     const page = await openSignIn()
     await tryPassword(page)
-    expect(email.loginWithPassword).toHaveBeenCalledWith(RINA, 'kopi susu tiap pagi')
+    expect(email.loginWithPassword).toHaveBeenCalledWith(RINA, 'kopi susu tiap pagi', 'token-1')
     expect(page.emitted('signed-in')).toHaveLength(1)
   })
 
@@ -152,18 +152,20 @@ describe('signing in with a password', () => {
     expect(page.emitted('signed-in')).toBeUndefined()
   })
 
-  it('offers an email code once the password is paused', async () => {
-    vi.mocked(email.loginWithPassword).mockRejectedValue(refusal(423))
-    vi.mocked(email.askEmailCode).mockResolvedValue(SENT)
+  it('a wrong password points to an email code, since a paused one reads the same', async () => {
+    vi.mocked(email.loginWithPassword).mockRejectedValue(refusal(401))
     const page = await openSignIn()
     await tryPassword(page)
-    expect(page.get('[data-test=password-paused]').text()).toContain('Too many tries')
-    await page
-      .findAll('button')
-      .find((button) => button.text() === 'Send a code to my email')
-      ?.trigger('click')
+    expect(page.text()).toContain('After a few tries, sign in with an email code instead.')
+  })
+
+  it("spends Cloudflare's token on each password try, and the next try gets a fresh one", async () => {
+    vi.mocked(email.loginWithPassword).mockRejectedValue(refusal(401))
+    const page = await openSignIn()
+    await tryPassword(page)
+    await page.get('[data-test=email-start]').trigger('submit')
     await flushPromises()
-    expect(page.find('[data-test=code-form]').exists()).toBe(true)
+    expect(vi.mocked(email.loginWithPassword).mock.calls.map((call) => call[2])).toEqual(['token-1', 'token-2'])
   })
 })
 

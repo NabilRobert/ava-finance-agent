@@ -1,35 +1,30 @@
 <script setup lang="ts">
 // The email half of the sign-in page (boards SignIn, SignInPassword, PasswordWrong,
-// PasswordPaused, TooManyCodes; D74). An email gets a code by default; "use a password"
-// swaps in the password box. Five wrong passwords pause the password, and the way on is a
-// code, sent from here. Cloudflare's check sits under the form in both ways, so a code can
-// go at once. The code page comes next (`code-sent`); a password signs in straight away.
+// TooManyCodes; D74). An email gets a code by default; "use a password" swaps in the
+// password box. Cloudflare's check sits under the form in both ways: a code request and a
+// password each spend its token. Five wrong passwords pause the password, but the server
+// answers that like any wrong one (bug 63, D85), so the words always point to a code.
+// The code page comes next (`code-sent`); a password signs in straight away.
 import { ArrowRight, KeyRound } from 'lucide-vue-next'
 import { ref } from 'vue'
-import { ApiError } from '@/lib/api'
+import { useI18n } from 'vue-i18n'
 import { useBusyAction } from '@/lib/busyAction'
-import { emailFailureMessage, loginWithPassword, PAUSED, type CodeSent } from '@/lib/emailSignin'
+import { emailFailureMessage, loginWithPassword, type CodeSent } from '@/lib/emailSignin'
 import { useCodeRequest } from '@/lib/useCodeRequest'
 import BusyLabel from '../BusyLabel.vue'
 import EmailField from '../EmailField.vue'
 import FieldProblem from '../FieldProblem.vue'
-import NoteBox from '../NoteBox.vue'
 import PasswordField from '../PasswordField.vue'
 import TurnstileBox from '../TurnstileBox.vue'
 
 const props = defineProps<{ siteKey: string; startEmail?: string }>() // the last address, to fix a typo
 const emit = defineEmits<{ 'code-sent': [email: string, sent: CodeSent]; 'signed-in': [] }>()
+const { t } = useI18n()
 const email = ref(props.startEmail ?? '')
 const password = ref('')
 const isPasswordWay = ref(false)
-const isPaused = ref(false)
-const { isSending, problem: codeProblem, canSend, onToken, send } = useCodeRequest()
-const { isBusy: isSigningIn, problem: passwordProblem, run } = useBusyAction(wordsFor)
-
-function wordsFor(error: unknown): string {
-  isPaused.value = error instanceof ApiError && error.status === PAUSED
-  return isPaused.value ? '' : emailFailureMessage(error) // the paused note says it instead
-}
+const { isSending, problem: codeProblem, canSend, onToken, send, token, resetCheck } = useCodeRequest()
+const { isBusy: isSigningIn, problem: passwordProblem, run } = useBusyAction(emailFailureMessage)
 
 async function sendCode(): Promise<void> {
   if (!email.value) return
@@ -38,13 +33,21 @@ async function sendCode(): Promise<void> {
 }
 
 async function signInWithPassword(): Promise<void> {
-  if (!email.value || !password.value || isSigningIn.value) return
-  if (await run(() => loginWithPassword(email.value, password.value))) emit('signed-in')
+  const checkToken = token.value
+  if (!email.value || !password.value || isSigningIn.value || checkToken === null) return
+  const isSignedIn = await run(() => loginWithPassword(email.value, password.value, checkToken))
+  resetCheck() // a token is good for one try
+  if (isSignedIn) emit('signed-in')
+}
+
+function onCheckFailed(): void {
+  const words = t('email.start.checkFailed')
+  if (isPasswordWay.value) passwordProblem.value = words
+  else codeProblem.value = words
 }
 
 function useCodeWay(): void {
   isPasswordWay.value = false
-  isPaused.value = false
   password.value = ''
   passwordProblem.value = ''
 }
@@ -59,14 +62,12 @@ function onSubmit(): void {
     <EmailField v-model="email" :label="$t('email.field.label')" />
     <template v-if="isPasswordWay">
       <PasswordField v-model="password" :label="$t('email.password.label')" :error="passwordProblem || undefined" />
-      <template v-if="isPaused">
-        <NoteBox kind="lock" warn :text="$t('email.password.paused')" data-test="password-paused" />
-        <button type="button" class="btn btn-primary" :disabled="!canSend || !email" @click="sendCode">
-          <BusyLabel :busy="isSending" :label="$t('email.password.sendCode')" :busy-label="$t('email.start.sending')" />
-        </button>
-        <FieldProblem v-if="codeProblem" :text="codeProblem" />
-      </template>
-      <button v-else type="submit" class="btn btn-primary" :disabled="!email || !password || isSigningIn">
+      <button
+        type="submit"
+        class="btn btn-primary"
+        :disabled="!email || !password || isSigningIn || token === null"
+        data-test="password-sign-in"
+      >
         <BusyLabel :busy="isSigningIn" :label="$t('email.password.signIn')" :busy-label="$t('loading.signingIn')" />
       </button>
       <button type="button" class="w-fit text-left text-[15px] text-plum-ink" @click="useCodeWay">
@@ -87,11 +88,6 @@ function onSubmit(): void {
         <KeyRound class="size-4" aria-hidden="true" />{{ $t('email.start.usePassword') }}
       </button>
     </template>
-    <TurnstileBox
-      ref="turnstile"
-      :site-key="siteKey"
-      @token="onToken"
-      @failed="codeProblem = $t('email.start.checkFailed')"
-    />
+    <TurnstileBox ref="turnstile" :site-key="siteKey" @token="onToken" @failed="onCheckFailed" />
   </form>
 </template>

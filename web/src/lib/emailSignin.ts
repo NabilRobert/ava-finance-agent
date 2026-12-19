@@ -3,7 +3,7 @@
 // code, the password's minimum) comes back from the server; the screens only show it.
 //
 // Refusals arrive as ApiError: 401 a wrong code (body.tries_left) or a wrong password, 410 a
-// code that is used or expired, 423 a paused password, 429 too many codes
+// code that is used or expired (a paused password reads as a wrong one), 429 too many codes
 // (body.minutes_left), 403 Turnstile's check failed, 409 an email another account has,
 // 422 an address that can't be used, 503 no sender yet, or the sender refused for now
 // (reason sending_paused: try later or use Telegram).
@@ -14,7 +14,6 @@ import type { Lang } from './preferences'
 import type { Me } from './types'
 
 export const WRONG = 401
-export const PAUSED = 423
 export const GONE = 410
 export const TOO_MANY = 429
 export const TAKEN = 409
@@ -49,8 +48,8 @@ export function loginWithEmailCode(email: string, code: string, language: Lang):
   return signIn('/api/login/email', { email, code, language })
 }
 
-export function loginWithPassword(email: string, password: string): Promise<SignedIn> {
-  return signIn('/api/login/password', { email, password })
+export function loginWithPassword(email: string, password: string, turnstileToken: string): Promise<SignedIn> {
+  return signIn('/api/login/password', { email, password, turnstile_token: turnstileToken })
 }
 
 export function signInWays(): Promise<SignInWays> {
@@ -77,7 +76,6 @@ const REFUSAL_KEYS: Record<number, string> = {
   [CHECK_FAILED]: 'email.start.checkFailed',
   [BAD_ADDRESS]: 'email.start.badEmail',
   [NOT_READY]: 'email.start.notReady',
-  [PAUSED]: 'email.password.paused',
   [TAKEN]: 'email.account.taken',
   [GONE]: 'email.code.expired',
 }

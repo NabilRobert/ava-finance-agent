@@ -2544,3 +2544,27 @@ masked email in the bot's question (D73) is where a wrong account is caught.
 
 **Considered.** Building the buttons with routes in this change: it grows a screens-only
 change into new account rules that need their own review.
+
+## D85: A refused send says "try later", and a paused password reads as a wrong one (settled 2026-12-19)
+
+**Context.** The launch email sender is Resend's free plan: 100 emails a day and 3,000 a
+month, shared with two other sites, with Yosan's sending domain still to be added (its
+address goes in settings). The plan will sometimes refuse. Separately, bug 63 changed the
+password route: a paused password now answers 401 like a wrong one, and the route passes
+Turnstile first, so the page's 423 "paused" board no longer has an answer to show.
+
+**Decision.** A sender raises `SendingRefused` when the provider refuses (its rate limit
+or quota). Ava sends inside the code's transaction, so the refusal rolls the code back and
+the inbox's three codes in 15 minutes aren't spent, and answers 503 with reason
+`sending_paused`. The page says to try again later or sign in with Telegram. Nothing
+retries. On the page, the password spends Turnstile's token like a code request does (a
+fresh one each try), the PasswordPaused board is dropped, and the wrong-password words say
+that after a few tries an email code is the way in.
+
+**Considered.**
+- Retrying the send with a backoff: it spends a quota that is already gone, and the
+  person waits without knowing why.
+- Keeping the issued code after a refused send: an outage would lock an inbox out for 15
+  minutes once it is over.
+- A separate "paused" message after the fifth try counted on the page: the page can't know
+  the server's count across browsers, and saying it would undo bug 63's fix.

@@ -2,8 +2,9 @@
 // code page's "send again" and Account's add-email, which would each write it otherwise.
 // The page puts a TurnstileBox in its template with ref="turnstile" and @token="onToken":
 // a token is good for one send, so the widget is reset after each. When the server says
-// too many codes (429), sending waits out the minutes it gives.
-import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
+// too many codes (429), sending waits out the minutes it gives. The sign-in page's password
+// spends the same token (`token`, then `resetCheck`), since password sign-in passes the check too.
+import { computed, onBeforeUnmount, readonly, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { askEmailCode, emailFailureMessage, numberIn, TOO_MANY, type CodeSent } from './emailSignin'
 import { ApiError } from './api'
@@ -23,6 +24,11 @@ export function useCodeRequest() {
 
   function onToken(value: string | null): void {
     token.value = value
+  }
+
+  function resetCheck(): void {
+    token.value = null
+    turnstile.value?.reset()
   }
 
   function waitAfter(error: unknown): void {
@@ -45,11 +51,11 @@ export function useCodeRequest() {
       return null
     } finally {
       isSending.value = false
-      turnstile.value?.reset()
+      resetCheck()
     }
   }
 
   onBeforeUnmount(() => clearTimeout(waitTimer))
 
-  return { isSending, isWaiting, problem, canSend, onToken, send }
+  return { isSending, isWaiting, problem, canSend, onToken, send, token: readonly(token), resetCheck }
 }
