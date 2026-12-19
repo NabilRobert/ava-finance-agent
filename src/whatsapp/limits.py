@@ -7,7 +7,8 @@ had before D67 moved Telegram to Telegram's own limits:
 - a chat no account has connected gets at most 3 replies per 10 minutes (the bot's
   NewcomerLimit), and all of them together half the replies, then silence;
 - a chat may send 5 wrong connect codes an hour (a code is 6 digits, so guessing one is
-  slow), then gets one "too many" reply an hour.
+  slow), then gets one "too many" reply an hour; those replies count toward the strangers'
+  half too, so many numbers sending made-up codes can't crowd out connected people.
 
 Each person's own limits on questions and entries (10 questions per 10 minutes, 30 a day,
 30 entries per 10 minutes) are Ava's, so they hold on WhatsApp as on Telegram. Counts live
@@ -70,3 +71,10 @@ class ChatLimits:
 
     def may_say_too_many(self, whatsapp_id: str) -> bool:
         return self.codes.hit(TOO_MANY_NOTICES, "notice", whatsapp_id)
+
+    def may_answer_a_wrong_code(self) -> bool:
+        """Counts a wrong-code reply toward the strangers' total only: the wrong-code limits
+        above already hold each chat, more loosely than NewcomerLimit's 3 per 10 minutes,
+        so a person who mistypes a code still hears why."""
+        strangers = self.strangers
+        return strangers.limiter.hit(strangers.all_newcomers, "all")

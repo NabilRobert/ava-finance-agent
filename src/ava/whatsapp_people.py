@@ -37,13 +37,18 @@ class WhatsAppPerson:
     status: str  # approved, pending or declined (D23)
     needs_agreement: bool  # a newer agreement is owed: accepted on the web or Telegram
     language: str | None  # the one they chose, else Telegram's; English when unknown
+    # Whether "web" can give them a sign-in link: Ava makes links only for people with
+    # Telegram until email sign-in (api_signin.py), so advice to use the web is left out.
+    has_web_link: bool
 
 
 async def whatsapp_person(connection: AsyncConnection, user_id: uuid.UUID) -> WhatsAppPerson:
     """What the WhatsApp service needs to know to answer this person."""
     row = (
         await connection.execute(
-            select(users.c.approval_status, users.c.language).where(users.c.user_id == user_id)
+            select(users.c.approval_status, users.c.language, users.c.telegram_user_id).where(
+                users.c.user_id == user_id
+            )
         )
     ).one()
     return WhatsAppPerson(
@@ -51,6 +56,7 @@ async def whatsapp_person(connection: AsyncConnection, user_id: uuid.UUID) -> Wh
         ApprovalStatus(row.approval_status).value,
         not await has_accepted(connection, user_id),
         row.language,
+        row.telegram_user_id is not None,
     )
 
 

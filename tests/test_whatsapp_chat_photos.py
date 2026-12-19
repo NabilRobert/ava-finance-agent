@@ -66,6 +66,19 @@ async def test_a_photo_that_cannot_be_fetched_leaves_the_entry_saved_and_says_so
     assert (await _count(databases, ledger_entries), await _count(databases, attachments)) == (1, 0)
 
 
+async def test_a_whatsapp_only_person_is_not_sent_to_a_web_link_they_cannot_get(
+    databases: Databases,
+) -> None:
+    """Bug 62: without Telegram, "web" gives no link yet, so the advice leaves it out, and
+    still never says to send the photo again (it would record the spending twice)."""
+    _, lid = await connected_person(databases.app, telegram_user_id=None)
+    async with talk(databases.app) as chat:
+        chat.waha.file_url = "http://elsewhere.example/photo.jpeg"
+        await chat.send(photo_event(lid, "kopi 35rb", "image/jpeg"))
+        heard = await chat.say(lid, "ya")
+    assert heard[-1] == ID.photo_not_attached_no_web
+
+
 async def test_a_file_that_is_not_a_photo_gets_no_reply(databases: Databases) -> None:
     _, lid = await connected_person(databases.app)
     async with talk(databases.app) as chat:

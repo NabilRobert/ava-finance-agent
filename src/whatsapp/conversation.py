@@ -41,7 +41,7 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     person = await context.whatsapp.person(sender.whatsapp_id, sender.phone)
     if person["user_id"] is None:
         return await _not_connected(context, sender, typed)
-    voice = voice_for(person.get("language"))
+    voice = voice_for(person.get("language"), bool(person["has_web_link"]))
     held_back = _held_back(context, person, voice)
     if held_back is not None:
         return held_back
