@@ -19,14 +19,16 @@ async def claim(context: ChatContext, typed: Typed, sender: Sender) -> list[str]
     voice = Voice(typed.language)
     limits = context.limits
     if not limits.may_try_code(sender.whatsapp_id):
-        return [voice.own.too_many_codes] if limits.may_say_too_many(sender.whatsapp_id) else []
+        if limits.may_say_too_many(sender.whatsapp_id) and limits.may_answer_a_wrong_code():
+            return [voice.own.too_many_codes]
+        return []
     assert typed.code is not None  # read_word gives CONNECT only with a code
     claimed = await context.whatsapp.claim(typed.code, sender.whatsapp_id, sender.phone)
     if claimed.get("status") == "taken":
         return [voice.own.connect_taken]
     if claimed.get("status") != "ask":
         limits.count_wrong_code(sender.whatsapp_id)
-        return [voice.own.connect_unknown]
+        return [voice.own.connect_unknown] if limits.may_answer_a_wrong_code() else []
     context.state.ask_to_connect(sender.whatsapp_id)
     question = voice.own.connect_ask.format(account=claimed["account"], yes=voice.word(Word.YES))
     return [question]
