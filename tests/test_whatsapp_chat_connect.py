@@ -5,6 +5,7 @@ from bot import replies
 from tests.conftest import Databases
 from tests.whatsapp_fixtures import new_lid
 from tests.whatsapp_people import (
+    add_email,
     connect_directly,
     connected_person,
     ready_person,
@@ -29,6 +30,25 @@ async def test_a_code_then_ya_connects_the_chat_after_showing_the_masked_account
     assert "@r***a" in question
     assert connected == ID.connected
     assert await whatsapp_id_of(databases.app, user_id) == lid
+
+
+async def test_an_account_without_a_telegram_username_is_asked_about_by_its_email(
+    databases: Databases,
+) -> None:
+    user_id = await ready_person(databases.app, telegram_user_id=None, username=None)
+    await add_email(databases.app, user_id, "rina.putri@gmail.com")
+    async with talk(databases.app) as chat:
+        [question] = await chat.say(new_lid(), f"HUBUNGKAN {await chat.new_code(user_id)}")
+    assert "r***@gmail.com" in question
+    assert "Rina" not in question
+
+
+async def test_a_telegram_username_is_still_shown_before_an_email(databases: Databases) -> None:
+    user_id = await ready_person(databases.app)
+    await add_email(databases.app, user_id, "rina.putri@gmail.com")
+    async with talk(databases.app) as chat:
+        [question] = await chat.say(new_lid(), f"HUBUNGKAN {await chat.new_code(user_id)}")
+    assert "@r***a" in question
 
 
 async def test_the_question_is_asked_in_the_language_the_connect_word_was_typed_in(

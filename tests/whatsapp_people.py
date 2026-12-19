@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.agreement import CURRENT_VERSION
 from ava.agreement.acceptance import record_acceptance
+from ava.content.account_tables import account_emails
 from ava.content.tables import ledger_entries, users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
@@ -40,6 +41,16 @@ async def ready_person(
         if has_accepted:
             await record_acceptance(connection, user_id, CURRENT_VERSION, AgreementChannel.BOT, now)
     return user_id
+
+
+async def add_email(engine: AsyncEngine, user_id: uuid.UUID, email: str) -> None:
+    """A verified sign-in email, as sign-in's email screens keep it (D74)."""
+    async with engine.begin() as connection:
+        await connection.execute(
+            account_emails.insert().values(
+                user_id=user_id, email=email, email_key=email.lower(), verified_at=datetime.now(UTC)
+            )
+        )
 
 
 async def set_status(engine: AsyncEngine, user_id: uuid.UUID, status: ApprovalStatus) -> None:

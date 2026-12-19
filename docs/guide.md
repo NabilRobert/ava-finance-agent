@@ -1469,7 +1469,8 @@ flowchart LR
 3. **Claim, then "ya".** `conversation.py: handle` reads typed words first (`words.py:
    read_word`). "HUBUNGKAN <code>" goes to `connecting.py: claim` → `POST /v1/whatsapp/claims`:
    the first chat to send a live code holds it, and Yosan asks back with the account masked
-   ("@r***a"). A chat may send 5 wrong codes an hour (`limits.py: ChatLimits`). "ya" →
+   ("@r***a", or "r***@gmail.com" for an account with no Telegram username). A chat may
+   send 5 wrong codes an hour (`limits.py: ChatLimits`). "ya" →
    `POST /v1/whatsapp/confirmations` (`confirm_connect`) writes `whatsapp_accounts`, keyed
    on the LID. A phone already on another account is refused under either of its ids, its
    LID or its number (`whatsapp_connect.py: _is_on_another_account`, bugs 59 and 59b).

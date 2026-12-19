@@ -269,10 +269,16 @@ async def test_ya_after_the_five_minutes_connects_nothing(databases: Databases) 
 
 
 @pytest.mark.parametrize(
-    ("display_name", "username", "masked"),
-    [("Rina", "rina", "@r***a"), ("Rina", None, "R***a"), ("A", None, "A***"), (None, None, "***")],
+    ("display_name", "username", "email", "masked"),
+    [
+        ("Rina", "rina", "rina@gmail.com", "@r***a"),
+        ("Rina", None, "rina@gmail.com", "r***@gmail.com"),
+        ("Rina", None, None, "R***a"),
+        ("A", None, None, "A***"),
+        (None, None, None, "***"),
+    ],
 )
-def test_the_account_is_masked_to_its_ends(
-    display_name: str | None, username: str | None, masked: str
+def test_the_account_is_masked_username_first_then_email_then_name(
+    display_name: str | None, username: str | None, email: str | None, masked: str
 ) -> None:
-    assert masked_account(display_name, username) == masked
+    assert masked_account(display_name, username, email) == masked
