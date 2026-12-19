@@ -21,7 +21,7 @@ from pydantic_ai import RunContext
 from pydantic_ai.mcp import CallToolFunc, MCPToolset, ProcessToolCallback
 
 from ava.ask_holdings import note_holdings
-from ava.ask_tools import AskDeps
+from ava.ask_tools import AskDeps, note_found
 from ava.delegation import LANGUAGE_META_KEY, META_KEY, mint
 from ava.entries import entry_ids_from
 from ava.metadata.vocabulary import ErrorType, StepKind
@@ -54,6 +54,7 @@ def _keep_retrieved(deps: AskDeps, name: str, result: Any) -> None:
         if not rows:
             raise StepFailedError(ErrorType.EMPTY_RETRIEVAL)
         deps.retrieved_entry_ids.update(uuid.UUID(row["entry_id"]) for row in rows)
+        note_found(deps, rows, result.get("totals_minor_units", {}))
     elif name == "holdings_worth":
         note_holdings(deps.holdings, result)
     elif name == "list_photos":
