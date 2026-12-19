@@ -19,8 +19,11 @@ export interface Me {
   language?: Lang | null // the language chosen in that setup, on Telegram or here
   delete_after?: string | null // when an asked-for deletion takes effect (ISO); null when none
   csrf_token?: string
+  has_telegram?: boolean // false for an email sign-up until it connects a chat (D73)
   bot_username: string | null
   bot_id: string | null
+  turnstile_site_key?: string | null // public: Cloudflare's widget key (D74)
+  email_signin?: boolean // the page offers email only once a sending domain exists (D82)
 }
 
 // Someone the admin approved (GET /api/admin/people): only the admin's own name comes back.

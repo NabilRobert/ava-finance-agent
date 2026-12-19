@@ -84,6 +84,10 @@ export async function patchJson<T>(path: string, body: unknown): Promise<T> {
   return (await (await send('PATCH', path, body)).json()) as T
 }
 
+export async function putJson<T>(path: string, body: unknown): Promise<T> {
+  return (await (await send('PUT', path, body)).json()) as T
+}
+
 export async function postForm<T>(path: string, form: FormData): Promise<T> {
   return (await (await send('POST', path, form)).json()) as T
 }
@@ -92,10 +96,10 @@ export async function deleteJson<T>(path: string, query?: Query): Promise<T> {
   return (await (await send('DELETE', path, undefined, query)).json()) as T
 }
 
-type SignedIn = { status: string; csrf_token: string }
+export type SignedIn = { status: string; csrf_token: string }
 
 // Signing in has no session yet, so no CSRF token: X-Requested-With proves it came from this page.
-async function signIn(path: string, body: unknown): Promise<SignedIn> {
+export async function signIn<T = SignedIn>(path: string, body: unknown): Promise<T> {
   const response = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'ava' },
@@ -103,7 +107,7 @@ async function signIn(path: string, body: unknown): Promise<SignedIn> {
     credentials: 'same-origin',
   })
   if (!response.ok) throw await errorOf(response)
-  return (await response.json()) as SignedIn
+  return (await response.json()) as T
 }
 
 export function login(user: TelegramLoginUser): Promise<SignedIn> {
