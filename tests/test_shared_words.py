@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import delete, select
 
+from ava.businesses import create_business
 from ava.content.tables import category_words, shared_category_words, users
 from ava.shared_words import rebuild_shared_words
 from tests.ava_client import add_person, ava_client
@@ -103,3 +104,19 @@ async def test_a_person_s_own_word_still_wins_over_a_shared_one(databases: Datab
     async with ava_client(databases.app, services_for(FakeCategoriser())) as client:
         draft = await draft_entry(client, me, "mixue 25rb")
     assert draft["category"] == "Hiburan"
+
+
+async def test_one_person_with_two_businesses_is_still_one_person(databases: Databases) -> None:
+    """Bug 65: a business's words come from its members, so only people count."""
+    rina = await add_person(databases.app)
+    async with databases.owner.begin() as connection:
+        shop = await create_business(connection, rina, "Toko Rina", NOW)
+        stall = await create_business(connection, rina, "Warung Rina", NOW)
+        for kind, owner_id in (("user", rina), ("business", shop), ("business", stall)):
+            await connection.execute(
+                category_words.insert().values(
+                    owner_kind=kind, owner_id=owner_id, word="dokterrina",
+                    category="Kesehatan", updated_at=NOW,
+                )
+            )  # fmt: skip
+    assert await _rebuild(databases) == {}

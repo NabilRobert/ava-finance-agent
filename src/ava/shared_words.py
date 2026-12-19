@@ -8,7 +8,9 @@ words and the starter lists, before the model's guess).
 
 Privacy: only words at least 3 people agree on are shared, so one person's private words
 (a name, a shop) never reach anyone else. Only built-in categories count: a person's own
-categories (D60) are theirs. The table holds no owner, and the daily owner job
+categories (D60) are theirs. Only people count, never businesses: a business's words come
+from its members, so one person with two businesses would otherwise count as three (bug
+65). The table holds no owner, and the daily owner job
 (`ava purge`) rebuilds it from scratch, so a deleted person's words drop out at the next
 rebuild.
 """
@@ -21,6 +23,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import category_words, shared_category_words
+from ava.metadata.vocabulary import OwnerKind
 from ava.parsing.keywords import DEFAULT_SPENDING_CATEGORY, SPENDING_CATEGORIES
 
 MIN_PEOPLE: Final = 3  # fewer could single out one person's words
@@ -30,11 +33,14 @@ SHAREABLE_CATEGORIES: Final = tuple(
 
 
 async def _agreement(connection: AsyncConnection) -> dict[str, list[tuple[str, int]]]:
-    """For each word, each built-in category and how many different owners filed it there."""
+    """For each word, each built-in category and how many different people filed it there."""
     people = func.count(func.distinct(category_words.c.owner_id))
     rows = await connection.execute(
         select(category_words.c.word, category_words.c.category, people)
-        .where(category_words.c.category.in_(SHAREABLE_CATEGORIES))
+        .where(
+            category_words.c.owner_kind == OwnerKind.USER,
+            category_words.c.category.in_(SHAREABLE_CATEGORIES),
+        )
         .group_by(category_words.c.word, category_words.c.category)
         .having(people >= MIN_PEOPLE)
     )

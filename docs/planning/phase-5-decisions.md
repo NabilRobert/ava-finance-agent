@@ -2480,7 +2480,9 @@ out at the next rebuild.
 
 **Privacy.** Three people, not one or two, so one person's private words (a name, a shop
 near home) never reach anyone else. A person's own categories (D60) are never shared,
-since their names are personal. Learning from people's corrections for everyone is a
+since their names are personal. Only people count toward the 3, never businesses: a
+business's words come from its members, so one person with two businesses would otherwise
+count as three (bug 65). Learning from people's corrections for everyone is a
 new use of their data (D49): the agreement should say so before open sign-up, which is
 part of the lawyer review the sign-in plan already needs.
 
