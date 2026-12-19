@@ -76,7 +76,7 @@ async function saveWithCode(): Promise<void> {
       <NoteBox kind="info" :text="$t('email.code.spam')" />
     </form>
     <form v-else class="flex flex-col gap-3" @submit.prevent="sendCode">
-      <EmailField v-model="email" :label="$t('email.field.label')" :disabled="isSending" />
+      <EmailField v-model="email" :label="$t('email.account.newEmail')" :disabled="isSending" />
       <NoteBox kind="lock" :text="$t('email.account.stored')" />
       <FieldProblem v-if="sendProblem || saveProblem" :text="sendProblem || saveProblem" />
       <button type="submit" class="btn btn-primary h-11 w-fit rounded-[14px]" :disabled="!canSend || !email">

@@ -75,6 +75,7 @@ export default {
       emailWhy: 'With an email you can sign in on the web without Telegram.',
       stored:
         "What's kept: this address, and your password as a hash if you set one. Only for signing in and codes, never newsletters.",
+      newEmail: 'New email address',
       sendCode: 'Send code',
       verified: 'Verified',
       taken: 'This email belongs to another account.',

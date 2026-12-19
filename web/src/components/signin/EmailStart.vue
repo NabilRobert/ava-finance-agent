@@ -17,9 +17,9 @@ import NoteBox from '../NoteBox.vue'
 import PasswordField from '../PasswordField.vue'
 import TurnstileBox from '../TurnstileBox.vue'
 
-defineProps<{ siteKey: string }>()
+const props = defineProps<{ siteKey: string; startEmail?: string }>() // the last address, to fix a typo
 const emit = defineEmits<{ 'code-sent': [email: string, sent: CodeSent]; 'signed-in': [] }>()
-const email = ref('')
+const email = ref(props.startEmail ?? '')
 const password = ref('')
 const isPasswordWay = ref(false)
 const isPaused = ref(false)

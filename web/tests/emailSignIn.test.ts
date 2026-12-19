@@ -213,12 +213,14 @@ describe('the code page', () => {
     expect(page.text()).toContain('A new code is on its way.')
   })
 
-  it('goes back to the email form to change the address', async () => {
+  it('goes back to the email form, keeping the address, to change it', async () => {
     const page = await codePage()
     await page
       .findAll('button')
       .find((button) => button.text() === 'Change email')
       ?.trigger('click')
     expect(page.find('[data-test=email-start]').exists()).toBe(true)
+    // the address comes back, so a typo is fixed rather than typed again
+    expect((page.get('input[type=email]').element as HTMLInputElement).value).toBe(RINA)
   })
 })

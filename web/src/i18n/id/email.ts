@@ -75,6 +75,7 @@ export default {
       emailWhy: 'Dengan email kamu bisa masuk ke web tanpa Telegram.',
       stored:
         'Yang disimpan: alamat email ini, dan kata sandi sebagai hash kalau kamu mengaturnya. Hanya untuk masuk dan kode, tanpa buletin.',
+      newEmail: 'Alamat email baru',
       sendCode: 'Kirim kode',
       verified: 'Terverifikasi',
       taken: 'Email ini sudah dipakai akun lain.',

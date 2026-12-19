@@ -34,6 +34,7 @@ const route = useRoute()
 const router = useRouter()
 const linkToken = ref<string | null>(null) // from the bot's /web link, until signed in or left
 const codeFor = ref<{ email: string; sent: CodeSent } | null>(null) // an emailed code's page
+const lastEmail = ref('') // back from the code page, the form keeps the address
 const bot = computed(() => (props.botUsername ? `@${props.botUsername}` : 'bot Yosan'))
 const botSteps = computed(() => [
   { title: t('signin.steps.open', { bot: bot.value }) },
@@ -82,6 +83,11 @@ async function signedBy(user: TelegramLoginUser | false): Promise<void> {
   }
 }
 
+function backToEmail(): void {
+  lastEmail.value = codeFor.value?.email ?? ''
+  codeFor.value = null
+}
+
 function signIn(): void {
   if (!props.botId || !window.Telegram) return
   window.Telegram.Login.auth({ bot_id: props.botId, request_access: 'write' }, signedBy)
@@ -103,13 +109,14 @@ function signIn(): void {
     :sent="codeFor.sent"
     :site-key="emailSiteKey"
     @signed-in="emit('signed-in')"
-    @change-email="codeFor = null"
+    @change-email="backToEmail"
   />
   <WelcomeLayout v-else :kicker="$t('signin.kicker')" :head="$t('signin.head')">
     <div class="flex flex-col gap-[22px]">
       <template v-if="emailSiteKey">
         <EmailStart
           :site-key="emailSiteKey"
+          :start-email="lastEmail"
           @code-sent="(email, sent) => (codeFor = { email, sent })"
           @signed-in="emit('signed-in')"
         />
