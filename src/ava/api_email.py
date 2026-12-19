@@ -12,6 +12,7 @@ proved an inbox with its code learns that it is another account's (409).
 """
 
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -37,7 +38,7 @@ from ava.email_codes import (
     issue_email_code,
     spend_email_code,
 )
-from ava.email_sender import CodeEmail
+from ava.email_sender import CodeEmail, EmailSender, SendingRefused
 from ava.passwords import MAX_PASSWORD_LENGTH, hash_password, is_acceptable
 from ava.web_sessions import end_sessions
 from ava.web_signin import SignedInPerson, WrongCode
@@ -47,6 +48,7 @@ NO_SENDER = (
     "email sign-in isn't set up: the email sender needs its domain (RESEND_API_KEY and "
     "AVA_EMAIL_FROM), so sign in with Telegram for now"
 )
+SENDING_PAUSED = "Yosan can't send codes right now: try again later, or sign in with Telegram"
 NOT_AN_EMAIL = "that isn't an email address: check it and try again"
 CODE_GONE = "that code is used or expired: ask for a new one"
 WRONG_CODE = "that code is wrong: check the latest email from Yosan"
@@ -106,20 +108,35 @@ async def _spend(state: AvaState, connection: Any, body: CodeAnswer) -> bool | W
     return await spend_email_code(connection, key, inbox, body.code, datetime.now(UTC))
 
 
+async def _issue_and_send(
+    state: AvaState, sender: EmailSender, email: CodeEmail
+) -> str | TooManyCodes:
+    """A new code, sent inside the transaction: a refused send (SendingRefused) leaves the
+    block and rolls the code back, so a sending outage doesn't spend the inbox's few codes."""
+    key = email_code_key(state.keys.master_key)
+    async with state.engine.begin() as connection:
+        code = await issue_email_code(connection, key, email_key(email.to), datetime.now(UTC))
+        if not isinstance(code, TooManyCodes):
+            await sender.send_code(replace(email, code=code))
+    return code
+
+
 @router.post("/v1/email-codes", status_code=202)
 async def send_email_code(request: Request, body: CodeRequest) -> Any:
     state = state_of(request)
     if state.email_sender is None:
         raise HTTPException(status_code=503, detail=NO_SENDER)
     address = _address(body.email)
-    key = email_code_key(state.keys.master_key)
-    async with state.engine.begin() as connection:
-        code = await issue_email_code(connection, key, email_key(address), datetime.now(UTC))
+    minutes = EMAIL_CODE_LIFETIME // timedelta(minutes=1)
+    email = CodeEmail(address, "", minutes, body.language)  # the code is filled in once issued
+    try:
+        code = await _issue_and_send(state, state.email_sender, email)
+    except SendingRefused:
+        paused = {"detail": SENDING_PAUSED, "reason": "sending_paused"}
+        return JSONResponse(paused, status_code=503)
     if isinstance(code, TooManyCodes):
         detail = {"detail": "too many codes", "minutes_left": code.minutes_left}
         return JSONResponse(detail, status_code=429)
-    minutes = EMAIL_CODE_LIFETIME // timedelta(minutes=1)
-    await state.email_sender.send_code(CodeEmail(address, code, minutes, body.language))
     return {"status": "sent", "minutes": minutes, "code_digits": EMAIL_CODE_DIGITS}
 
 

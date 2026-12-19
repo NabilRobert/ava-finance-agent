@@ -12,6 +12,7 @@ export default {
       alreadyBot: 'Sudah pakai bot?',
       tooMany: 'Terlalu banyak kode. Coba lagi dalam {minutes} menit.',
       badEmail: 'Alamat email ini tidak bisa dipakai. Periksa lagi.',
+      sendingPaused: 'Yosan belum bisa mengirim kode sekarang. Coba lagi nanti, atau masuk dengan Telegram.',
       notReady: 'Masuk dengan email belum tersedia. Pakai Telegram dulu.',
       checkFailed: 'Pemeriksaan Cloudflare belum lolos. Coba lagi.',
       sending: 'Mengirim kode…',

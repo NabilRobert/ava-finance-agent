@@ -106,6 +106,16 @@ describe('the sign-in page with email sign-in on', () => {
     expect(page.get('[data-test=send-code]').attributes('disabled')).toBeDefined()
   })
 
+  it("says to try later or use Telegram when codes can't be sent", async () => {
+    vi.mocked(email.askEmailCode).mockRejectedValue(new ApiError(503, 'sending_paused'))
+    const page = await openSignIn()
+    await askForCode(page)
+    expect(page.get('[data-test=code-problem]').text()).toBe(
+      "Yosan can't send codes right now. Try again later, or sign in with Telegram.",
+    )
+    expect(email.askEmailCode).toHaveBeenCalledTimes(1) // no retrying
+  })
+
   it("says so when Cloudflare's check fails", async () => {
     vi.mocked(email.askEmailCode).mockRejectedValue(refusal(403))
     const page = await openSignIn()

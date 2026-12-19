@@ -12,6 +12,7 @@ export default {
       alreadyBot: 'Already use the bot?',
       tooMany: 'Too many codes. Try again in {minutes} minutes.',
       badEmail: "This email address can't be used. Check it again.",
+      sendingPaused: "Yosan can't send codes right now. Try again later, or sign in with Telegram.",
       notReady: "Email sign-in isn't available yet. Use Telegram for now.",
       checkFailed: "Cloudflare's check didn't pass. Try again.",
       sending: 'Sending the code…',

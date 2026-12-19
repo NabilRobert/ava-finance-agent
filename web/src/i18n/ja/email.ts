@@ -13,6 +13,8 @@ export default {
       alreadyBot: 'ボットをお使いですか？',
       tooMany: 'コードの送信が多すぎます。{minutes}分後にもう一度お試しください。',
       badEmail: 'このメールアドレスは使えません。もう一度ご確認ください。',
+      sendingPaused:
+        '今はコードを送れません。しばらくしてからもう一度お試しいただくか、Telegram でサインインしてください。',
       notReady: 'メールでのサインインはまだ使えません。今は Telegram をお使いください。',
       checkFailed: 'Cloudflare の確認が通りませんでした。もう一度お試しください。',
       sending: 'コードを送っています…',

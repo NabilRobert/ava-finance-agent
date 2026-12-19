@@ -5,7 +5,8 @@
 // Refusals arrive as ApiError: 401 a wrong code (body.tries_left) or a wrong password, 410 a
 // code that is used or expired, 423 a paused password, 429 too many codes
 // (body.minutes_left), 403 Turnstile's check failed, 409 an email another account has,
-// 422 an address that can't be used, 503 no sender yet.
+// 422 an address that can't be used, 503 no sender yet, or the sender refused for now
+// (reason sending_paused: try later or use Telegram).
 import { i18n } from '@/i18n'
 import { ApiError, getJson, postJson, putJson, signIn, type SignedIn } from './api'
 import { failureMessage } from './failure'
@@ -20,6 +21,7 @@ export const TAKEN = 409
 export const CHECK_FAILED = 403
 export const BAD_ADDRESS = 422
 export const NOT_READY = 503
+const SENDING_PAUSED = 'sending_paused' // a 503 reason: the sender refused for now
 
 export interface CodeSent {
   minutes: number
@@ -90,6 +92,7 @@ export function numberIn(error: unknown, field: string): number | null {
 export function emailFailureMessage(error: unknown): string {
   const { t } = i18n.global
   if (!(error instanceof ApiError)) return failureMessage(error)
+  if (error.reason === SENDING_PAUSED) return t('email.start.sendingPaused') // Resend's quota
   if (error.status === TOO_MANY) return t('email.start.tooMany', { minutes: numberIn(error, 'minutes_left') ?? 1 })
   if (error.status === WRONG) {
     const tries = numberIn(error, 'tries_left')

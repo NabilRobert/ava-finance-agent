@@ -108,6 +108,17 @@ async def test_a_fourth_code_in_15_minutes_is_refused_with_the_wait(inbox: Inbox
     assert len(inbox.sender.sent) == 3
 
 
+async def test_a_refused_send_says_try_later_and_spends_no_code(inbox: Inbox) -> None:
+    inbox.sender.is_refusing = True  # Resend's quota is spent
+    refused = [await inbox.ask_code() for _ in range(4)]
+    inbox.sender.is_refusing = False
+    later = await inbox.ask_code()
+    assert {answer.status_code for answer in refused} == {503}
+    assert refused[0].json()["reason"] == "sending_paused"
+    assert "Telegram" in refused[0].json()["detail"]
+    assert later.status_code == 202  # the refused tries didn't use up the inbox's 3 codes
+
+
 async def test_known_and_unknown_emails_get_the_same_answer(inbox: Inbox) -> None:
     await inbox.sign_up()
     known = await inbox.ask_code()
