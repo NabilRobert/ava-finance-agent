@@ -12,6 +12,7 @@ import { useI18n } from 'vue-i18n'
 import { totalsByCategory } from '@/lib/categories'
 import { currenciesIn, shownCurrency } from '@/lib/currency'
 import { loadMonthly, loadRange, type MonthlyTotals } from '@/lib/entries'
+import { emailSiteKeyOf } from '@/lib/emailSignin'
 import { failureMessage } from '@/lib/failure'
 import { percentChange } from '@/lib/highlights'
 import { monthName, monthSpan, rangeLabel } from '@/lib/dates'
@@ -22,6 +23,7 @@ import CategoryDonut from '@/components/CategoryDonut.vue'
 import CurrencySwitch from '@/components/CurrencySwitch.vue'
 import EntryRows from '@/components/EntryRows.vue'
 import ErrorState from '@/components/ErrorState.vue'
+import AddEmailCard from '@/components/home/AddEmailCard.vue'
 import BusinessCard from '@/components/home/BusinessCard.vue'
 import BusinessDays from '@/components/home/BusinessDays.vue'
 import HomeEmpty from '@/components/home/HomeEmpty.vue'
@@ -220,6 +222,7 @@ watch(() => session.businessId, loadAll)
           :is-loading="!list"
         />
         <HomeShortcuts :class="isBusiness ? '' : 'max-md:hidden'" :is-business="isBusiness" />
+        <AddEmailCard v-if="!isBusiness" :is-email-on="emailSiteKeyOf(session.me) !== null" />
         <InsightNudge v-if="isBusiness" class="md:hidden" :has-news="soFarChange !== null" />
         <Transition name="charts-fold">
           <BusinessDays v-if="isBusiness && session.businessId && !isChartsHidden" :business-id="session.businessId" />

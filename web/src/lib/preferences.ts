@@ -23,6 +23,7 @@ const THEME_KEY = 'ava-theme'
 const STYLE_KEY = 'ava-style-picked'
 const SEEN_RELEASE_KEY = 'ava-seen-release' // the newest "what's new" this browser has shown
 const CHARTS_HIDDEN_KEY = 'ava-charts-hidden' // '1' when the overview's charts are hidden
+const EMAIL_CARD_KEY = 'ava-email-card-later' // '1' once Home's add-email card got "Later"
 // Each theme has its own logo, so the tab's icon follows the theme too.
 const FAVICONS: Record<Style, string> = {
   mot: '/favicon-mot.svg',
@@ -114,4 +115,13 @@ export function savedChartsHidden(): boolean {
 
 export function saveChartsHidden(isHidden: boolean): void {
   write(CHARTS_HIDDEN_KEY, isHidden ? '1' : '0')
+}
+
+// Whether this browser put off Home's add-email card (D82). Account still offers it.
+export function isEmailCardPutOff(): boolean {
+  return read(EMAIL_CARD_KEY) === '1'
+}
+
+export function putOffEmailCard(): void {
+  write(EMAIL_CARD_KEY, '1')
 }
