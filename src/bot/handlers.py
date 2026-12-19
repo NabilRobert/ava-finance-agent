@@ -31,6 +31,7 @@ from bot.cell import sendable
 from bot.daily_summary import on_summary
 from bot.people import BotContext, approved_user, ask_to_join, known_user
 from bot.typed_waits import end_typed_wait
+from bot.whatsapp_connect import connect_button
 
 INVITE_PREFIX = "join_"  # an invite link is t.me/<bot>?start=join_<token> (D23)
 # A token as Yosan makes them (secrets.token_urlsafe): at most 32 URL-safe characters. Any
@@ -141,10 +142,13 @@ async def on_new_topic(message: Message, context: BotContext, user_id: str) -> N
 
 
 async def on_web(message: Message, context: BotContext, user_id: str) -> None:
-    """A one-time link that signs this person in on the web app (D30)."""
+    """A one-time link that signs this person in on the web app (D30), and a button to
+    connect WhatsApp while it's on and not yet connected (D71)."""
     token = await context.client.signin_link(user_id)
+    lines = replies.lines_for(message.from_user)
     await message.answer(
-        replies.signin_link(context.web_url, token, replies.lines_for(message.from_user)),
+        replies.signin_link(context.web_url, token, lines),
+        reply_markup=await connect_button(context, user_id, lines),
         parse_mode=None,
         # Telegram would open the link to draw a preview; the page needs a tap anyway.
         link_preview_options=LinkPreviewOptions(is_disabled=True),

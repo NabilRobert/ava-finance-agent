@@ -1,7 +1,7 @@
 """Ava's WhatsApp routes (D69-D71), behind the caller key like every route.
 
 For the web and the bot, about a signed-in person:
-POST   /v1/people/{user_id}/whatsapp/codes   a connect code and Yosan's number (W3)
+POST   /v1/people/{user_id}/whatsapp/codes   a connect code, Yosan's number and a wa.me link
 GET    /v1/people/{user_id}/whatsapp         whether WhatsApp is on, and when it connected
 DELETE /v1/people/{user_id}/whatsapp         disconnect it
 
@@ -85,6 +85,7 @@ async def new_code(
         "expires_at": code.expires_at.isoformat(),
         "minutes": int(CONNECT_CODE_LIFETIME.total_seconds() // SECONDS_PER_MINUTE),
         "number": state.whatsapp_number,
+        "link": code.chat_link(state.whatsapp_number),
     }
 
 

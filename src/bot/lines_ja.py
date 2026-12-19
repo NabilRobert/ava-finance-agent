@@ -34,6 +34,13 @@ JA = Lines(
         "Yosan のウェブアプリへのサインインリンクです。1回だけ、10分間使えます。"
         "開いた人がサインインできてしまうので、他の人に渡さないでください：\n{link}"
     ),
+    connect_whatsapp_button="WhatsApp をつなぐ",
+    whatsapp_code=(
+        "WhatsApp を使っているスマホでこのリンクを開き、メッセージを送ってください：\n{link}\n\n"
+        "または Yosan の番号に HUBUNGKAN {code} と送ってください。"
+        "コードは{minutes}分間、1回だけ使えます。"
+    ),
+    whatsapp_off="WhatsApp はまだ使えません。",
     join_requested="事業への参加を申し込みました。承認され次第使えます。",
     already_member="その事業にはすでに参加を申し込んでいるか、参加しています。",
     invite_invalid="その招待リンクはもう使えません。事業のオーナーに新しいリンクをもらってください。",

@@ -18,6 +18,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
+from urllib.parse import quote
 
 from sqlalchemy import delete, exists, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -33,6 +34,7 @@ CODE_DIGITS = 6
 CODE_TRIES = 5  # fresh codes drawn before giving up on one nobody else holds
 MASK = "***"
 CONNECT_WORD = "HUBUNGKAN"  # the message is "HUBUNGKAN 482913" (W3)
+CHAT_LINK = "https://wa.me/{number}?text={text}"  # WhatsApp's own link to a chat, text typed
 
 
 class ClaimStatus(StrEnum):
@@ -50,6 +52,10 @@ class ConnectCode:
     def message(self) -> str:
         """What the person sends to Yosan's number; the web and the bot fill it in."""
         return f"{CONNECT_WORD} {self.code}"
+
+    def chat_link(self, number: str) -> str:
+        """Opens a chat with Yosan's number with the message typed in, ready to send."""
+        return CHAT_LINK.format(number=number, text=quote(self.message))
 
 
 @dataclass(frozen=True)

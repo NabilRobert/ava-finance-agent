@@ -69,6 +69,14 @@ async def test_a_code_is_six_digits_for_five_minutes_with_yosans_number(
     assert (answer["minutes"], answer["number"]) == (5, NUMBER)
 
 
+async def test_the_code_comes_with_a_link_that_opens_the_chat_with_it_typed(
+    databases: Databases, ava: httpx.AsyncClient
+) -> None:
+    user_id = await ready_person(databases.app)
+    answer = (await ava.post(f"/v1/people/{user_id}/whatsapp/codes", headers=headers())).json()
+    assert answer["link"] == f"https://wa.me/{NUMBER}?text=HUBUNGKAN%20{answer['code']}"
+
+
 async def test_no_code_while_whatsapp_is_off(databases: Databases) -> None:
     user_id = await ready_person(databases.app)
     async with ava_client(databases.app) as ava:

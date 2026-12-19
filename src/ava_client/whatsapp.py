@@ -22,8 +22,15 @@ class WhatsApp:
         return {"http_status": response.status_code, **response.json()}
 
     async def new_code(self, user_id: str) -> dict[str, Any]:
-        """A connect code (6 digits, 5 minutes) and Yosan's number; 404 while WhatsApp is off."""
+        """A connect code (6 digits, 5 minutes), Yosan's number and the wa.me link that sends
+        the code; 404 while WhatsApp is off."""
         return await self._json("POST", f"/v1/people/{user_id}/whatsapp/codes")
+
+    async def connection(self, user_id: str) -> dict[str, Any]:
+        """`is_on`: Yosan has a WhatsApp number; `connected_at`: when this person connected."""
+        response = await self._client.call("GET", f"/v1/people/{user_id}/whatsapp")
+        response.raise_for_status()
+        return response.json()
 
     async def claim(self, code: str, whatsapp_id: str, phone: str | None) -> dict[str, Any]:
         body = {"code": code, "whatsapp_id": whatsapp_id, "phone": phone}

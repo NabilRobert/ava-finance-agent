@@ -34,6 +34,12 @@ EN = Lines(
         "Here's your sign-in link for Yosan's web app. It works once, for 10 minutes, "
         "and signs in whoever opens it, so don't share it:\n{link}"
     ),
+    connect_whatsapp_button="Connect WhatsApp",
+    whatsapp_code=(
+        "Open this link on the phone with your WhatsApp and send the message:\n{link}\n\n"
+        "Or send HUBUNGKAN {code} to Yosan's number. The code works once, for {minutes} minutes."
+    ),
+    whatsapp_off="WhatsApp isn't available yet.",
     join_requested="Asked to join the business. You can use it as soon as you're approved.",
     already_member="You've already asked to join that business, or you're in it.",
     invite_invalid=(
