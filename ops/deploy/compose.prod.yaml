@@ -1,5 +1,5 @@
 # Ava on the server (slice 7, D27): Postgres, Ava's API, the bot, the web
-# back end, and the pipeline (Dagster's code server and daemon, D7). Run from this folder with
+# back end, WhatsApp behind WAHA (off until its number is linked), and the pipeline (Dagster's code server and daemon, D7). Run from this folder with
 # the secrets in ./.env (env.example) and ./owner.env (owner.env.example). The database
 # passwords and the owner's login live only in owner.env, read by the database, `migrate`
 # and `jobs`: the app containers never hold a login that can delete people or skip
@@ -152,6 +152,62 @@ services:
       # instead (AVA_WEB_PUBLISH in .env, e.g. 172.18.0.1:8093).
       - "${AVA_WEB_PUBLISH:-127.0.0.1:8080}:8080"
     # Measured: 185 MB once loaded, 160 MB serving at rest; 160 MB was its limit.
+    mem_limit: 320m
+
+  # WhatsApp (D69-D72): WAHA holds the linked number and calls `whatsapp` on this network;
+  # `whatsapp` answers through Ava's API. Both are off until the number is linked: start them
+  # with COMPOSE_PROFILES=whatsapp in .env (docs/deploy.md, WhatsApp). WAHA connects out to
+  # WhatsApp only; its port is on loopback, for linking over an SSH tunnel.
+  waha:
+    profiles: [whatsapp]
+    image: devlikeapro/waha:gows-2026.10.1@sha256:1f7faeb0227ad5edb5711f7058bfce807ea65e5f92234af0778e4db140f6eb46
+    restart: unless-stopped
+    ports:
+      # Loopback only. Not 3000: the finance tracker's WAHA may hold that on a shared server.
+      - "${AVA_WAHA_PUBLISH:-127.0.0.1:3010}:3000"
+    environment:
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      # sha512:<hex of the key>, so the plain key isn't in this container's environment.
+      WAHA_API_KEY: ${WAHA_API_KEY_SHA512:-}
+      WAHA_DASHBOARD_ENABLED: "False"
+      WHATSAPP_SWAGGER_ENABLED: "False"
+      # Both panels are off, but unset, WAHA makes up passwords and prints them to its log.
+      WAHA_DASHBOARD_USERNAME: disabled
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_UNUSED_PANEL_PASSWORD:-}
+      WHATSAPP_SWAGGER_USERNAME: disabled
+      WHATSAPP_SWAGGER_PASSWORD: ${WAHA_UNUSED_PANEL_PASSWORD:-}
+      WAHA_LOG_LEVEL: warn
+      # Events carry no media: WAHA would otherwise decrypt every photo, strangers' too, into
+      # /tmp before the webhook runs. The API fetches one when "ya" saves its entry (D69).
+      WHATSAPP_DOWNLOAD_MEDIA: "false"
+      WAHA_EVENTS_DOWNLOAD_MEDIA: "false"
+      WAHA_API_DOWNLOAD_MEDIA: "true"
+    volumes:
+      # The linked WhatsApp account: owner-only, never in git (.gitignore) or a backup.
+      - ./waha-sessions:/app/.sessions
+    # The image runs as root by default; the finance tracker runs it as this user with a
+    # read-only root and no capabilities. ./waha-sessions must be owned by 10001.
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+
+  whatsapp:
+    <<: *app
+    profiles: [whatsapp]
+    depends_on:
+      <<: *after_ava
+      waha:
+        condition: service_started
+    environment:
+      AVA_URL: http://ava:8000
+      WAHA_URL: http://waha:3000
+    command: ["ava-whatsapp", "run", "--host", "0.0.0.0", "--port", "8090"]
+    # No port: only WAHA calls it, on this network. Sized like the bot, which loads the same
+    # modules (aiogram's formatting, the lines, the client); measure once it runs.
     mem_limit: 320m
 
   # Dagster in two containers (D7), the way Dagster deploys it. `pipeline-code` holds the
