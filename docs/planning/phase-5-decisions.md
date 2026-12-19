@@ -2129,9 +2129,11 @@ covers both and needs no migration. Spend days are WIB days. The daily owner job
 (`ava purge`) alerts the admin at 80% and 100% of the month, and when the slice ran out
 before 18:00 on each of the last three days, a sign to raise the budget.
 
-No one person may spend more than a quarter of today's slice on Ask: past it, that
-person is refused as `daily_limit` ("back tomorrow") and everyone else keeps asking. Their
-spend is summed from their requests' steps. Without it, one account's 30 questions at the
+No one person may spend more than a quarter of today's slice, their questions and the
+categorising of their entries together, summed from their requests' steps. Past it,
+their questions are refused as `daily_limit` ("back tomorrow") and their entries go to
+Lainnya without a model call, while everyone else keeps going (bug 58: entries first
+skipped it). Without it, one account's 30 questions at the
 worst-case cost (about $0.03 each, up to 6 model calls with memory) could use up the
 whole day's slice and pause Ask for everyone (found by the capacity check).
 
