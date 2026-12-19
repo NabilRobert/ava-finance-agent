@@ -425,9 +425,13 @@ for it. A question Yosan won't answer because of its language gets
    (`drafts.py: _when`, `owners.py: owner_now`).
    **The category** comes from `src/ava/categories.py: choose_category`, in
    this order: words the owner taught Yosan (`category_words`), the starter
-   word lists (`parsing/keywords.py`), a model's guess from the entry's name
-   when the lists can't place a spending entry (`src/ava/categoriser.py`, its own
-   `categorise` step, under the monthly budget, 6-second limit), then Lainnya (D31).
+   word lists (`parsing/keywords.py`), words 3 or more different people filed under
+   the same built-in category (`src/ava/shared_words.py: shared_category`, D81;
+   `ava purge` rebuilds them daily with `rebuild_shared_words`), a model's guess from
+   the entry's name when none of those place a spending entry (`src/ava/categoriser.py`,
+   its own `categorise` step, under the monthly budget, 6-second limit), then Lainnya
+   (D31). Every shared word is a model call saved, so categorising gets cheaper as
+   people teach Yosan.
    Every step chooses from the built-ins plus the owner's own categories (D60,
    `src/ava/custom_categories.py: choices_for`), with Lainnya kept last because the
    model's guess falls back to the last choice.
@@ -1709,7 +1713,8 @@ flowchart LR
 - **Add a category or a keyword:** the word lists in `src/ava/parsing/keywords.py`
   (`SPENDING_KEYWORDS`; `SPENDING_CATEGORIES` follows from it, and the bot, the
   web and the model all offer that list). The model's instructions and its
-  time limit are in `src/ava/categoriser.py`.
+  time limit are in `src/ava/categoriser.py`. How many people must agree before a
+  word is shared: `MIN_PEOPLE` in `src/ava/shared_words.py` (D81).
 - **Change the page size or the lookback:** `PAGE_SIZE` and `LOOKBACK` in
   `src/pipeline/ingest/run.py`.
 - **Add a table to the ingest:** add it to `INGEST_ORDER` in

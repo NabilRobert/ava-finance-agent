@@ -2,9 +2,10 @@
 
 1. words the owner taught Ava by changing a draft's category ("avengers" -> Hiburan);
 2. the starter word lists (src/ava/parsing/keywords.py);
-3. for spending the lists can't place, a model's guess from the entry's name (categoriser.py),
-   choosing from the built-ins and the owner's own categories (D60);
-4. otherwise Lainnya.
+3. for spending the lists can't place, words 3 or more people agree on (shared_words.py, D81);
+4. then a model's guess from the entry's name (categoriser.py), choosing from the built-ins
+   and the owner's own categories (D60);
+5. otherwise Lainnya.
 
 The person can always change it on the draft; a change is remembered for next time.
 """
@@ -32,6 +33,7 @@ from ava.parsing.keywords import (
 )
 from ava.parsing.message import Direction, read_category
 from ava.recording import Recorder, StepFailedError
+from ava.shared_words import shared_category
 
 if TYPE_CHECKING:
     from ava.rate_limits import PersonLimits
@@ -119,9 +121,14 @@ async def choose_category(
     if remembered is not None:
         return remembered
     rules = read_category(words, Direction(entry.direction.value))
-    if rules != DEFAULT_SPENDING_CATEGORY or categorising.categoriser is None:
+    if rules != DEFAULT_SPENDING_CATEGORY:
         return rules
     choices = await choices_for(connection, entry.owner, EntryDirection.SPENDING)
+    shared = await shared_category(connection, words)
+    if shared in choices:
+        return shared  # D81: saves a model call
+    if categorising.categoriser is None:
+        return rules
     guess = await _guess(connection, recorder, Guessing(entry.name, choices), categorising)
     return guess or DEFAULT_SPENDING_CATEGORY
 
