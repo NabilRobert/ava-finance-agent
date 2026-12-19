@@ -118,7 +118,7 @@ async def test_the_bot_says_when_a_photo_was_not_kept_but_the_entry_was(
 ) -> None:
     monkeypatch.setattr(receipt_room, "MIN_FREE_DISK_BYTES", 1 << 62)
     async with talk_to_bot(databases, tmp_path) as talk:
-        await talk.agree_and_approve()
+        await talk.agree_and_set_up()
         await talk.person.send_photo(caption="struk indomaret 85rb")
         await talk.person.tap(last_buttons(talk.session)[0])
         card = talk.seen()[-1]
