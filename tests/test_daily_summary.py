@@ -97,6 +97,20 @@ async def test_a_summary_goes_once_and_never_to_someone_who_turned_it_off(
     assert not due & {sent, switched_off, later}
 
 
+async def test_due_summaries_come_a_page_at_a_time_in_the_same_order(
+    databases: Databases,
+) -> None:
+    people = sorted([await _person(databases) for _ in range(3)])
+    async with databases.app.begin() as connection:
+        first = [each.user_id for each in await due_summaries(connection, JAKARTA_SECOND_MINUTE, 2)]
+        again = [each.user_id for each in await due_summaries(connection, JAKARTA_SECOND_MINUTE, 2)]
+        for user_id in first:
+            await mark_sent(connection, user_id, YESTERDAY)
+        rest = [each.user_id for each in await due_summaries(connection, JAKARTA_SECOND_MINUTE, 2)]
+    assert first == again == people[:2]
+    assert rest == people[2:]
+
+
 async def test_nobody_gets_one_before_accepting_the_terms(databases: Databases) -> None:
     me = await _person(databases)
     async with databases.owner.begin() as connection:

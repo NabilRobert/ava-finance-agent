@@ -68,19 +68,36 @@ def _blocks(summary: dict[str, Any], lines: Lines) -> list[list[str]]:
 
 
 async def send_due_summaries(bot: Bot, client: AvaClient) -> int:
-    """Sends every due summary; how many reached Telegram."""
-    delivered = 0
-    for summary in await client.due_summaries():
-        lines = replies.LINES.get(summary["language"] or "en", replies.LINES["en"])
-        content = sendable(summary_message(summary, lines))
-        sending = bot.send_message(summary["telegram_user_id"], **content)
-        outcome = await deliver(sending, "a daily summary")
-        if outcome == Delivery.LATER:
-            continue
-        if outcome == Delivery.SENT:
-            delivered += 1
-        await client.summary_sent(summary["user_id"], summary["day"])
-    return delivered
+    """Sends every due summary; how many reached Telegram.
+
+    Ava hands them over a page at a time (ava/daily_summary.py: DUE_PER_REQUEST), so this
+    asks again until a page brings nothing it hasn't already tried this round. A summary
+    Telegram put off (LATER) comes back first on the next page; remembering what was tried
+    stops the round there instead of sending it twice or asking for ever."""
+    delivered, tried = 0, set[tuple[str, str]]()
+    while True:
+        page = [each for each in await client.due_summaries() if _key(each) not in tried]
+        if not page:
+            return delivered
+        for summary in page:
+            tried.add(_key(summary))
+            delivered += await _send_one(bot, client, summary)
+
+
+def _key(summary: dict[str, Any]) -> tuple[str, str]:
+    return summary["user_id"], summary["day"]
+
+
+async def _send_one(bot: Bot, client: AvaClient, summary: dict[str, Any]) -> int:
+    """1 when it reached Telegram. Marked sent unless Telegram said to try later."""
+    lines = replies.LINES.get(summary["language"] or "en", replies.LINES["en"])
+    content = sendable(summary_message(summary, lines))
+    sending = bot.send_message(summary["telegram_user_id"], **content)
+    outcome = await deliver(sending, "a daily summary")
+    if outcome == Delivery.LATER:
+        return 0
+    await client.summary_sent(summary["user_id"], summary["day"])
+    return 1 if outcome == Delivery.SENT else 0
 
 
 async def run_daily_summaries(

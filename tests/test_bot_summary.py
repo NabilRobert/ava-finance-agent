@@ -101,6 +101,29 @@ async def test_due_summaries_go_in_each_persons_language_and_are_marked_sent() -
     assert client.sent == [("u1", "2026-12-07"), ("u2", "2026-12-07")]
 
 
+class PagedClient:
+    """Ava's due list two at a time, each page without what was already marked sent."""
+
+    def __init__(self, due: list[dict[str, Any]]) -> None:
+        self.due, self.pages = due, 0
+
+    async def due_summaries(self) -> list[dict[str, Any]]:
+        self.pages += 1
+        return self.due[:2]
+
+    async def summary_sent(self, user_id: str, day: str) -> None:
+        self.due = [each for each in self.due if (each["user_id"], each["day"]) != (user_id, day)]
+
+
+async def test_the_bot_asks_for_the_next_page_until_every_due_summary_is_sent() -> None:
+    due = [_summary(user_id=f"u{number}", telegram_user_id=number) for number in range(1, 6)]
+    client, bot = PagedClient(due), FakeBot()
+    delivered = await send_due_summaries(cast(Bot, bot), cast(AvaClient, client))
+    assert delivered == 5
+    assert [chat for chat, _ in bot.messages] == [1, 2, 3, 4, 5]
+    assert client.pages == 4  # three pages of summaries, then an empty one
+
+
 async def test_someone_who_blocked_the_bot_is_marked_so_they_are_not_retried() -> None:
     client = FakeClient([_summary(telegram_user_id=BLOCKED_CHAT)])
     delivered = await send_due_summaries(cast(Bot, FakeBot()), cast(AvaClient, client))

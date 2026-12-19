@@ -988,7 +988,10 @@ flowchart LR
 
 1. **The loop** (`src/bot/daily_summary.py: run_daily_summaries`) starts with the bot
    (`src/bot/app.py: _run`) and asks Yosan every minute which summaries are due. A
-   failed round is logged and the next minute tries again.
+   failed round is logged and the next minute tries again. Yosan answers at most 200 at
+   a time (`DUE_PER_REQUEST`), so `send_due_summaries` asks again until a page brings
+   nothing it hasn't already tried that round: at 00:01, when most people are due at
+   once, no single request comes near the bot's 60 s timeout.
 2. **Who is due** (`src/ava/daily_summary.py: due_summaries`): approved people on
    Telegram who accepted the terms, have the summary on, and whose chosen time
    (`users.summary_time`, default 00:01) has come in their own time zone.
@@ -996,6 +999,8 @@ flowchart LR
    from noon on covers the day so far. `users.summary_sent_for` makes it go once.
 3. **The numbers** (`_summary_of`): the person's own entries of that day, scoped with
    `scope_to`: totals per currency, the entry count and the top 3 spending categories.
+   The index `ledger_entries_user_day` (migration 0042) finds that day's rows without
+   reading anyone else's.
    A day with no entries still goes, as a short nudge.
 4. **The message** (`summary_message`) is a fixed template from `src/bot/lines_*.py`
    (`summary_*`), in the language Telegram last gave for the person (`users.language`,
