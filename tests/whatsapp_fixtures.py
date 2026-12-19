@@ -119,6 +119,7 @@ class FakeWaha:
     failures_left: int = 0
     is_down: bool = False
     is_lookup_down: bool = False
+    is_unlocked: bool = False  # started without WAHA_API_KEY: answers anyone
 
     def pair(self, lid: str, phone: str) -> None:
         self.pairs.append((lid, phone))
@@ -151,6 +152,8 @@ class FakeWaha:
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
+        if request.headers.get("X-Api-Key") != API_KEY and not self.is_unlocked:
+            return httpx.Response(401)
         path = request.url.raw_path.decode()
         if "/lids/" in path:
             return self._lookup(httpx.URL(path.replace("%40", "@")).path)

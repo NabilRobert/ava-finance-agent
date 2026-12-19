@@ -45,6 +45,7 @@ MESSAGE_EVENT: Final = "message"
 STATUS_EVENT: Final = "session.status"
 STOPPED_STATUSES: Final = frozenset({"STOPPED", "FAILED"})
 FILES_PATH: Final = "/api/files/"  # where WAHA serves a downloaded file
+HTTP_UNAUTHORIZED: Final = 401
 HTTP_NOT_FOUND: Final = 404
 HTTP_SERVER_ERROR: Final = 500
 SEND_ATTEMPTS: Final = 3  # The webhook waits on these, so they stay few.
@@ -119,6 +120,11 @@ class WahaGateway:
         )
         response.raise_for_status()
         return str(response.json()["status"])
+
+    async def demands_api_key(self) -> bool:
+        """True when WAHA refuses a call made without the key, as it must."""
+        response = await self.client.get(f"{self.base_url}/api/sessions")
+        return response.status_code == HTTP_UNAUTHORIZED
 
     def _key(self) -> dict[str, str]:
         return {API_KEY_HEADER: self.api_key}

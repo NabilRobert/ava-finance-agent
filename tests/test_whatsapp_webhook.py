@@ -1,5 +1,6 @@
 """The webhook's door (D72): signed or refused, capped, replay-safe, and quiet for groups and
-Yosan's own messages. A failure answers 500 so WAHA sends the event again."""
+Yosan's own messages. A failure answers 500 so WAHA sends the event again. The service won't
+start beside a WAHA that answers without its API key."""
 
 import json
 import time
@@ -7,9 +8,17 @@ import time
 import pytest
 
 from tests.conftest import Databases
-from tests.whatsapp_fixtures import new_lid, new_message_id, signature_for, text_event
+from tests.whatsapp_fixtures import (
+    FakeWaha,
+    gateway_for,
+    new_lid,
+    new_message_id,
+    signature_for,
+    text_event,
+)
 from tests.whatsapp_talk import talk
 from whatsapp import conversation
+from whatsapp.app import WahaUnlockedError, require_locked_waha
 from whatsapp.lines import ID
 from whatsapp.webhook import MAX_BODY_BYTES, MAX_EVENT_AGE
 
@@ -108,3 +117,12 @@ async def test_health_answers_and_the_api_docs_are_off(databases: Databases) -> 
         docs = [(await chat.service.get(path)).status_code for path in ("/docs", "/openapi.json")]
     assert health.status_code == 200
     assert docs == [404, 404]
+
+
+async def test_the_service_starts_beside_a_waha_that_demands_its_key() -> None:
+    await require_locked_waha(gateway_for(FakeWaha()))
+
+
+async def test_the_service_refuses_to_start_beside_a_waha_without_a_key() -> None:
+    with pytest.raises(WahaUnlockedError, match="WAHA_API_KEY_SHA512"):
+        await require_locked_waha(gateway_for(FakeWaha(is_unlocked=True)))

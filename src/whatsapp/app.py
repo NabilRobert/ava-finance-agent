@@ -42,6 +42,21 @@ HEALTH_PATH = "/health"
 app = typer.Typer(no_args_is_help=True, help="Yosan's WhatsApp service, behind WAHA.")
 
 
+class WahaUnlockedError(RuntimeError):
+    """WAHA answered a call that carried no API key."""
+
+
+async def require_locked_waha(gateway: WahaGateway) -> None:
+    """Refuses to start beside a WAHA without its key: anything on its network could drive
+    the number. Compose can't demand the key without breaking `up` for everyone while
+    WhatsApp is off, so the check is here (D72)."""
+    if not await gateway.demands_api_key():
+        raise WahaUnlockedError(
+            "WAHA answers without an API key: set WAHA_API_KEY_SHA512 in .env "
+            "(docs/deploy.md, WhatsApp), then restart waha"
+        )
+
+
 @app.callback()
 def main() -> None:
     """Without this, Typer makes a lone command the root, and `ava-whatsapp run` fails."""
@@ -74,6 +89,7 @@ def create_whatsapp_app(
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
+        await require_locked_waha(gateway)
         async with heartbeat(session_check(gateway)):  # W2: stops while WAHA isn't WORKING
             yield
         await waha_http.aclose()
