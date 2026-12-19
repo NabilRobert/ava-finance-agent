@@ -2461,3 +2461,32 @@ in the i18n files, and the limits come from the server.
 
 **Considered:** building straight from `WelcomeLayout` and `GateNote` (new parts would get no
 designed look per theme).
+
+## D81: Category words 3 or more people agree on are shared with everyone (settled 2026-12-19)
+
+**Context.** A spending entry the starter word lists can't place costs a model call to
+categorise (D31). Each person's corrections teach Yosan words (`category_words`), but
+only for that person, so every newcomer pays for the same guesses again. The goal is
+for categorising to get cheaper as Yosan learns.
+
+**Decision.** When 3 or more different people filed the same word under the same built-in
+spending category ("mixue" -> Makan), it goes in `shared_category_words`. Anyone's entry
+with that word then gets that category without a model call: after the person's own
+words and the starter lists, before the model's guess. If people split over a word, the
+category most chose wins, and a tie shares nothing. The daily owner job (`ava purge`)
+rebuilds the table from scratch. The table holds only the word, the category and how
+many agree: no owner, so it can't point back to anyone, and a deleted person's words drop
+out at the next rebuild.
+
+**Privacy.** Three people, not one or two, so one person's private words (a name, a shop
+near home) never reach anyone else. A person's own categories (D60) are never shared,
+since their names are personal. Learning from people's corrections for everyone is a
+new use of their data (D49): the agreement should say so before open sign-up, which is
+part of the lawyer review the sign-in plan already needs.
+
+**Alternatives.**
+- Sharing every word one person teaches: leaks private words.
+- Answer caching across people: answers hold each person's own numbers, so they can't
+  be shared.
+- Only growing the starter lists by hand: private, but it never improves by itself.
+

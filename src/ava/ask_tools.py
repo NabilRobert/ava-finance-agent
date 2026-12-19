@@ -80,15 +80,20 @@ async def find_my_entries(
         # Recorded as a failed step, but answered: "nothing found" is a fair answer.
         return EntrySearch(rows=[]).as_tool_result()
     deps.retrieved_entry_ids.update(uuid.UUID(str(row["entry_id"])) for row in found.rows)
-    _note_amounts(deps, found)
+    note_found(deps, found.rows, found.totals)
     return found.as_tool_result()
 
 
-def _note_amounts(deps: AskDeps, found: EntrySearch) -> None:
-    deps.pulled_rows.extend(found.rows)
-    for row in found.rows:
+def note_found(
+    deps: AskDeps, rows: list[dict[str, object]], totals: dict[str, dict[str, int]]
+) -> None:
+    """What a search found, kept for the answer: its rows fill the entries table, and the
+    amounts and totals are what the grounding check accepts. In-process and over MCP alike
+    (mcp_tools.py), so the table is never empty over MCP (bug 26)."""
+    deps.pulled_rows.extend(rows)
+    for row in rows:
         deps.entry_amounts[uuid.UUID(str(row["entry_id"]))] = int(str(row["amount_minor"]))
-    for per_currency in found.totals.values():
+    for per_currency in totals.values():
         deps.totals_seen.update(per_currency.values())
 
 

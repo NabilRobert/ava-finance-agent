@@ -25,6 +25,7 @@ from ava.holding_deletion import purge_due_holdings
 from ava.metadata.records import Owner
 from ava.retention import PurgeResult, purge_expired
 from ava.settings import AvaSettings
+from ava.shared_words import rebuild_shared_words
 from pipeline.alerts import Alerts, alerts_from
 from pipeline.settings import Settings as PipelineSettings
 
@@ -82,12 +83,15 @@ async def run_deletions(settings: AvaSettings, alerts: Alerts | None = None) -> 
 
 
 async def run_purge(settings: AvaSettings, alerts: Alerts | None = None) -> PurgeResult:
-    """Drops what was needed only for a while, then sends any budget alert (D65)."""
+    """Drops what was needed only for a while, rebuilds the shared category words (D81),
+    then sends any budget alert (D65)."""
     sender = alerts or alerts_from(PipelineSettings())
     engine = make_engine(_owner_url(settings))
     try:
         now = datetime.now(UTC)
         result = await purge_expired(engine, now)
+        async with engine.begin() as connection:
+            await rebuild_shared_words(connection, now)
         async with engine.connect() as connection:
             for text in await budget_alerts(connection, settings.monthly_budget_usd, now):
                 sender.send(text)

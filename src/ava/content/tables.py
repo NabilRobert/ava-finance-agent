@@ -210,6 +210,18 @@ category_words = Table(
     Column("updated_at", DateTime(timezone=True), nullable=False),
 )
 
+# Words 3 or more different people filed under the same built-in spending category
+# (D81): no owner, rebuilt daily from category_words by src/ava/shared_words.py.
+shared_category_words = Table(
+    "shared_category_words",
+    metadata,
+    Column("word", String(40), primary_key=True),
+    Column("category", String(40), nullable=False),
+    Column("people", Integer, nullable=False),
+    Column("built_at", DateTime(timezone=True), nullable=False),
+    CheckConstraint("people >= 3", name="shared_by_three_or_more"),
+)
+
 business_invites = Table(
     "business_invites",
     metadata,

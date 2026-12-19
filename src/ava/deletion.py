@@ -25,12 +25,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 
-from sqlalchemy import ColumnElement, Table, and_, delete, func, select
+from sqlalchemy import ColumnElement, Table, and_, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.answer_cache import forget_answers, forget_owner
 from ava.content.category_tables import custom_categories
+from ava.content.fix_tables import entry_fixes
 from ava.content.tables import (
     attachments,
     businesses,
@@ -121,6 +122,13 @@ async def _delete_content(connection: AsyncConnection, owner: Owner) -> list[uui
         await connection.execute(
             delete(users).where(users.c.user_id == owner.owner_id)
         )  # memberships cascade
+        # The business keeps its entries and the admin's fixes to them, not who the member
+        # was (bug 35); their own fixes go with their entries below.
+        await connection.execute(
+            update(entry_fixes)
+            .where(entry_fixes.c.user_id == owner.owner_id, entry_fixes.c.business_id.is_not(None))
+            .values(user_id=None)
+        )
     else:
         entry_owner = ledger_entries.c.business_id == owner.owner_id
         owned_requests = owned_requests.where(requests.c.business_id == owner.owner_id)
