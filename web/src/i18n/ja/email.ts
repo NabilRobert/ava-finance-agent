@@ -95,6 +95,10 @@ export default {
       connected: '接続中',
       onlyChat: 'つながっている唯一のチャットなので、切断できません。',
       notConnected: '未接続',
+      signOutAll: 'すべての端末でサインアウト',
+      signOutAllNote: 'この端末を含むすべてのウェブのセッションが終了します。Telegram はつながったままです。',
+      signOutAllConfirm: 'この端末を含むすべての端末で Yosan からサインアウトしますか？',
+      signOutAllYes: 'すべてサインアウト',
     },
     homeCard: {
       title: 'メールを追加',

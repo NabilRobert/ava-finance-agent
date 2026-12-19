@@ -10,6 +10,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { PAGES, landingFor, mayOpen, type Viewer } from '@/lib/pages'
 import { refreshCustomCategories } from '@/lib/customCategories'
+import { emailSiteKeyOf } from '@/lib/emailSignin'
 import { loadMe, session } from '@/lib/session'
 import { signinTokenFrom } from '@/lib/signin'
 import AppShell from '@/layout/AppShell.vue'
@@ -85,7 +86,7 @@ watch(
     v-else-if="!session.me.signed_in"
     :bot-id="session.me.bot_id"
     :bot-username="session.me.bot_username"
-    :email-site-key="session.me.email_signin ? session.me.turnstile_site_key : null"
+    :email-site-key="emailSiteKeyOf(session.me)"
     @signed-in="refresh"
   />
   <AgreementScreen

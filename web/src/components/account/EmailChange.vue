@@ -1,0 +1,91 @@
+<script setup lang="ts">
+// Adding or changing the account's email (board AddEmail; D74). First the address, with
+// what is kept and Cloudflare's check; then the emailed code, which saves it. An address
+// another account has is refused when the code is typed (the server checks it then), and
+// a gone code goes back to the address with its reason.
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { ApiError } from '@/lib/api'
+import { emailFailureMessage, numberIn, saveEmail, WRONG, type CodeSent } from '@/lib/emailSignin'
+import type { Lang } from '@/lib/preferences'
+import { useCodeRequest } from '@/lib/useCodeRequest'
+import BusyLabel from '../BusyLabel.vue'
+import CodeInput from '../CodeInput.vue'
+import EmailField from '../EmailField.vue'
+import FieldProblem from '../FieldProblem.vue'
+import NoteBox from '../NoteBox.vue'
+import TurnstileBox from '../TurnstileBox.vue'
+
+defineProps<{ siteKey: string }>()
+const emit = defineEmits<{ saved: [email: string]; cancel: [] }>()
+const { locale } = useI18n()
+const email = ref('')
+const sent = ref<CodeSent | null>(null)
+const code = ref('')
+const isSaving = ref(false)
+const saveProblem = ref('')
+const { isSending, problem: sendProblem, canSend, onToken, send } = useCodeRequest()
+const isWrongCode = computed(() => saveProblem.value !== '' && code.value === '')
+
+async function sendCode(): Promise<void> {
+  if (!email.value) return
+  saveProblem.value = ''
+  sent.value = await send(email.value)
+}
+
+// Only a wrong code with tries left stays on the code; a gone code or a taken address doesn't.
+function canTryAgain(error: unknown): boolean {
+  return error instanceof ApiError && error.status === WRONG && (numberIn(error, 'tries_left') ?? 0) > 0
+}
+
+async function saveWithCode(): Promise<void> {
+  if (!sent.value || code.value.length !== sent.value.code_digits || isSaving.value) return
+  isSaving.value = true
+  try {
+    await saveEmail(email.value, code.value, locale.value as Lang)
+    emit('saved', email.value)
+  } catch (error) {
+    saveProblem.value = emailFailureMessage(error)
+    if (!canTryAgain(error)) sent.value = null // back to the address, with the reason
+    code.value = ''
+  } finally {
+    isSaving.value = false
+  }
+}
+</script>
+
+<template>
+  <div class="flex flex-col gap-3 pt-1" data-test="email-change">
+    <form v-if="sent" class="flex flex-col gap-3" data-test="email-code" @submit.prevent="saveWithCode">
+      <i18n-t keypath="email.code.sent" tag="p" class="m-0 text-[14px] leading-normal text-pretty" scope="global">
+        <template #email
+          ><b>{{ email }}</b></template
+        >
+        <template #digits>{{ sent.code_digits }}</template>
+        <template #minutes>{{ sent.minutes }}</template>
+      </i18n-t>
+      <CodeInput
+        v-model="code"
+        :length="sent.code_digits"
+        :label="$t('email.code.group', { length: sent.code_digits })"
+        :error="isWrongCode"
+        :disabled="isSaving"
+        @complete="saveWithCode"
+      />
+      <FieldProblem v-if="saveProblem" :text="saveProblem" />
+      <NoteBox kind="info" :text="$t('email.code.spam')" />
+    </form>
+    <form v-else class="flex flex-col gap-3" @submit.prevent="sendCode">
+      <EmailField v-model="email" :label="$t('email.field.label')" :disabled="isSending" />
+      <NoteBox kind="lock" :text="$t('email.account.stored')" />
+      <FieldProblem v-if="sendProblem || saveProblem" :text="sendProblem || saveProblem" />
+      <button type="submit" class="btn btn-primary h-11 w-fit rounded-[14px]" :disabled="!canSend || !email">
+        <BusyLabel :busy="isSending" :label="$t('email.account.sendCode')" :busy-label="$t('email.start.sending')" />
+      </button>
+    </form>
+    <TurnstileBox ref="turnstile" :site-key="siteKey" @token="onToken" />
+    <button type="button" class="w-fit text-[14px] text-muted" @click="emit('cancel')">
+      {{ $t('email.account.cancel') }}
+    </button>
+  </div>
+</template>

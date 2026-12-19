@@ -10,6 +10,7 @@ import { i18n } from '@/i18n'
 import { ApiError, getJson, postJson, putJson, signIn, type SignedIn } from './api'
 import { failureMessage } from './failure'
 import type { Lang } from './preferences'
+import type { Me } from './types'
 
 export const WRONG = 401
 export const PAUSED = 423
@@ -31,6 +32,11 @@ export interface SignInWays {
   password_min_length: number
   has_telegram: boolean
   username: string | null
+}
+
+// Turnstile's key while email sign-in is on (D82), else null: the email forms show only then.
+export function emailSiteKeyOf(me: Me | null): string | null {
+  return me?.email_signin ? (me.turnstile_site_key ?? null) : null
 }
 
 export function askEmailCode(email: string, language: Lang, turnstileToken: string): Promise<CodeSent> {

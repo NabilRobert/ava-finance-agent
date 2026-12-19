@@ -93,6 +93,10 @@ export default {
       connected: 'Tersambung',
       onlyChat: 'Satu-satunya chat yang tersambung, jadi tidak bisa diputus.',
       notConnected: 'Belum tersambung',
+      signOutAll: 'Keluar di semua perangkat',
+      signOutAllNote: 'Semua sesi web berakhir, termasuk yang ini. Telegram tetap tersambung.',
+      signOutAllConfirm: 'Keluar dari Yosan di semua perangkat, termasuk yang ini?',
+      signOutAllYes: 'Keluar di semua perangkat',
     },
     homeCard: {
       title: 'Tambahkan email',

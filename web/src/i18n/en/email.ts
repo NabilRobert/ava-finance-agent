@@ -93,6 +93,10 @@ export default {
       connected: 'Connected',
       onlyChat: "Your only connected chat, so it can't be disconnected.",
       notConnected: 'Not connected',
+      signOutAll: 'Sign out on every device',
+      signOutAllNote: 'Every web session ends, this one too. Telegram stays connected.',
+      signOutAllConfirm: 'Sign out of Yosan on every device, this one too?',
+      signOutAllYes: 'Sign out everywhere',
     },
     homeCard: {
       title: 'Add your email',
