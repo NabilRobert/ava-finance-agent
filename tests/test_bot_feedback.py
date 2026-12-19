@@ -28,7 +28,7 @@ async def talk(databases: Databases, tmp_path: Path) -> AsyncGenerator[Conversat
 async def _approved(talk: Conversation) -> None:
     await talk.person.say("/start")
     await talk.person.tap(last_buttons(talk.session)[0])  # "I agree"
-    await talk.approve()
+    await talk.set_up()
 
 
 async def _kept_ratings(talk: Conversation) -> list[str]:

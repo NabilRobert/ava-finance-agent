@@ -26,7 +26,7 @@ async def sheet_talk(
 ) -> AsyncGenerator[Conversation]:
     """An approved person talking to a bot whose assets are open, Google faked by `sheets`."""
     async with talk_to_bot(databases, tmp_path, assets_open=True, sheets=sheets) as conversation:
-        await conversation.agree_and_approve()
+        await conversation.agree_and_set_up()
         yield conversation
 
 

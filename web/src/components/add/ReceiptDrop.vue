@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // Picking receipts (photos or PDFs) before the entry exists: drop them here or choose
-// them, up to five and 10 MB each. They are attached once the draft is saved.
+// them, up to five, within lib/receipts.ts's limits. They are attached once the draft is saved.
 import { FileUp } from 'lucide-vue-next'
 import { ref } from 'vue'
-import { withinLimits } from '@/lib/receipts'
+import { useI18n } from 'vue-i18n'
+import { receiptLimits, withinLimits } from '@/lib/receipts'
 
 const ACCEPTED = 'image/*,application/pdf'
 
+const { locale } = useI18n()
 const files = defineModel<File[]>({ default: () => [] })
 const isOver = ref(false)
 const problem = ref('')
@@ -44,7 +46,7 @@ function chosen(event: Event): void {
       <span v-else
         >{{ $t('add.dropHint') }} <span class="font-semibold text-plum-ink">{{ $t('add.chooseFile') }}</span></span
       >
-      <span v-if="problem" class="text-sm text-neg" role="alert">{{ $t(problem) }}</span>
+      <span v-if="problem" class="text-sm text-neg" role="alert">{{ $t(problem, receiptLimits(locale)) }}</span>
     </span>
     <input type="file" :accept="ACCEPTED" multiple class="sr-only" @change="chosen" />
   </label>

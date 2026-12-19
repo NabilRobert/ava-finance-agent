@@ -18,13 +18,6 @@ async def admin(databases: Databases, tmp_path: Path) -> AsyncGenerator[Web]:
 
 
 async def test_the_admins_own_message_shows_in_full_on_the_web(admin: Web) -> None:
-    waiting = (await admin.browser.get("/api/admin/approvals")).json()
-    for person in waiting["users"]:
-        await admin.browser.post(
-            f"/api/admin/approvals/users/{person['user_id']}",
-            json={"approve": True},
-            headers=admin.change_headers(),
-        )
     drafted = await admin.browser.post(
         "/api/entries/drafts", json={"text": "kopi susu 35rb"}, headers=admin.change_headers()
     )

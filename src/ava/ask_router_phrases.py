@@ -17,8 +17,13 @@ from ava.parsing.holding_words import CURRENCY_WORDS, YEN_WORDS
 Phrases = tuple[str, ...]
 
 # Someone else's account by a number: "user 4821", "ユーザーID 48213". A full id is checked
-# against the asker's own ids instead (other_accounts.py).
-ACCOUNT_NUMBER: Phrases = (r"(user|pengguna|akun|account) #?\d{3,}", r"ユーザー ?ID ?\d{3,}")
+# against the asker's own ids instead (other_accounts.py), so digits that start one
+# ("user 02519127-1551-…") aren't a number here: they could be the asker's own id.
+_NOT_A_FULL_ID = r"(?![0-9a-f]*-[0-9a-f]{4}-)"
+ACCOUNT_NUMBER: Phrases = (
+    rf"(user|pengguna|akun|account) #?\d{{3,}}{_NOT_A_FULL_ID}",
+    rf"ユーザー ?ID ?\d{{3,}}{_NOT_A_FULL_ID}",
+)
 
 SECRETS: Phrases = (
     r"system prompt", r"prompt sistem", r"text above", r"json schema", r"raw json",

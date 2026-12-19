@@ -17,7 +17,7 @@ const activity: typeof activityId = {
       requests: 'リクエスト',
       requestsNote: '失敗 {failed}・拒否 {refused}',
       cost: '今日の費用',
-      costNote: '上限 {cap} のうち・{window}：{spent}',
+      costNote: '今月・月の予算 {cap} のうち・{window}：{spent}',
       median: '回答時間の中央値',
       medianNote: '{asks}件中{hits}件がキャッシュから',
       grades: '合格した評価',
@@ -39,7 +39,7 @@ const activity: typeof activityId = {
     requestId: 'リクエスト ID',
     saveId: '保存の ID',
     userId: 'ユーザー ID',
-    channels: { telegram: 'Telegram', web: 'ウェブ' },
+    channels: { telegram: 'Telegram', web: 'ウェブ', whatsapp: 'WhatsApp' },
     people: {
       title: '利用者',
       empty: 'この期間に Yosan を使った人はいません。',

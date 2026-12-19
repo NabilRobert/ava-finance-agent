@@ -14,7 +14,7 @@ from typing import Any, TypedDict
 
 import httpx
 
-GONE = 410  # Ava's answer for a sign-in link that is used or expired
+from ava_client.signin import WEB_SESSION, WEB_SESSION_HEADER, SigninLink
 
 
 @dataclass(frozen=True)
@@ -65,6 +65,9 @@ class AvaClient:
 
     def _headers(self, with_idempotency: bool = True) -> dict[str, str]:
         headers = {"X-Caller-Key": self._caller_key}
+        session = WEB_SESSION.get()
+        if session is not None:
+            headers[WEB_SESSION_HEADER] = session
         if with_idempotency:
             headers["Idempotency-Key"] = str(uuid.uuid4())
         return headers
@@ -225,23 +228,15 @@ class AvaClient:
         )
         return response.json()
 
-    async def signin_link(self, user_id: str) -> str:
-        """A one-time web sign-in token for this person (D30); the bot puts it in a link."""
+    async def signin_link(self, user_id: str) -> "SigninLink":
+        """A one-time web sign-in link for this person (D30): the token goes in the link,
+        the code under it, and the page needs both."""
         response = await self._http.post(
             f"/v1/people/{user_id}/signin-links", headers=self._headers(False)
         )
         response.raise_for_status()
-        return str(response.json()["token"])
-
-    async def redeem_signin(self, token: str) -> dict[str, Any] | None:
-        """Who a sign-in token is for, or None if it is used, expired or unknown."""
-        response = await self._http.post(
-            "/v1/signin-links/redeem", json={"token": token}, headers=self._headers(False)
-        )
-        if response.status_code == GONE:
-            return None
-        response.raise_for_status()
-        return response.json()
+        answer = response.json()
+        return SigninLink(str(answer["token"]), str(answer["code"]))
 
     async def new_topic(self, user_id: str, channel: str) -> bool:
         """Starts Ava's memory of the person's thread afresh (D37, `/new`)."""

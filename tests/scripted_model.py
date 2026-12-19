@@ -74,12 +74,12 @@ def slow_model(pause_seconds: float) -> FunctionModel:
     return FunctionModel(stream_function=stream)
 
 
-def services_with(model: FunctionModel, spend_cap_usd: float = 3.0) -> AskServices:
+def services_with(model: FunctionModel, monthly_budget_usd: float = 10.0) -> AskServices:
     return AskServices(
         model=model,
         model_name="gpt-5.4-mini",
         embedder=FakeEmbedder(),
         embedding_model="text-embedding-3-small",
         caller_key=CALLER_KEY,
-        spend_cap_usd=spend_cap_usd,
+        monthly_budget_usd=monthly_budget_usd,
     )

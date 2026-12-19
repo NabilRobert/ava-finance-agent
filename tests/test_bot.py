@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from aiogram import Bot
 from aiogram.methods import SendMessage, SetMyCommands
-from aiogram.types import LinkPreviewOptions
+from aiogram.types import InlineKeyboardMarkup, LinkPreviewOptions
 from sqlalchemy import func, select
 
 from ava.agreement import CURRENT_VERSION
@@ -44,25 +44,27 @@ async def _accepted(talk: Conversation) -> Conversation:
 
 async def _approved(talk: Conversation) -> Conversation:
     await _accepted(talk)
-    await talk.approve()
+    await talk.set_up()
     return talk
 
 
-async def test_a_newcomer_waits_and_only_the_admin_is_told(talk: Conversation) -> None:
-    await _accepted(talk)
-    await talk.person.say("kopi 35rb")
-    assert talk.seen()[-2:] == [EN.waiting, EN.still_waiting]
-    assert talk.admin_saw() == [await talk.newcomer_notice()]  # once, and to Arthur only
-    assert await talk.count(ledger_entries) == 0
-
-
-async def test_a_newcomer_who_keeps_writing_gets_silence_after_three_replies(
+async def test_a_newcomer_is_let_in_at_once_and_only_the_admin_is_told(
     talk: Conversation,
 ) -> None:
-    await _accepted(talk)  # /start's agreement is the first of the three
+    await _accepted(talk)
+    await talk.person.say("kopi 35rb")
+    assert EN.still_waiting not in talk.seen()
+    assert talk.admin_saw() == [await talk.newcomer_notice()]  # once, and to the admin only
+
+
+async def test_someone_who_keeps_writing_without_accepting_gets_silence_after_three_replies(
+    talk: Conversation,
+) -> None:
+    await talk.person.say("/start")  # the first of the three agreements shown
     for text in ("halo", "halo?", "halo??"):
         await talk.person.say(text)
-    assert talk.seen().count(EN.still_waiting) == 2  # the third "halo" gets nothing
+    agreements = [text for text in talk.seen() if text.startswith("Before we start")]
+    assert len(agreements) == 3  # the third "halo" gets nothing
 
 
 async def test_help_lists_every_command_the_bot_answers(talk: Conversation) -> None:
@@ -178,7 +180,9 @@ async def _invite_token(databases: Databases) -> str:
     return token
 
 
-async def test_an_invite_link_asks_to_join_and_tells_only_the_admin(talk: Conversation) -> None:
+async def test_an_invite_link_asks_to_join_and_the_admin_hears_only_of_the_newcomer(
+    talk: Conversation,
+) -> None:
     token = await _invite_token(talk.databases)
     await talk.person.say(f"/start join_{token}")
     accept = last_buttons(talk.session)[0]
@@ -187,7 +191,8 @@ async def test_an_invite_link_asks_to_join_and_tells_only_the_admin(talk: Conver
     )  # the invite rides along with the agreement
     await talk.person.tap(accept)
     assert talk.seen()[-1] == EN.join_requested
-    assert talk.admin_saw() == [await talk.newcomer_notice(), replies.MEMBER_NOTICE]
+    # The owner decides on the joiner (bot/decisions.py); this owner has no Telegram.
+    assert talk.admin_saw() == [await talk.newcomer_notice()]
 
 
 async def test_a_broken_invite_link_is_explained(talk: Conversation) -> None:
@@ -202,8 +207,11 @@ def test_the_bot_holds_no_model_or_database_keys() -> None:
         "admin_telegram_id",
         "ava_url",
         "caller_key",
+        "admin_key",  # only for the admin's own taps: Block, a new business (D78, D79)
         "web_url",  # an address for /web's link, not a secret
         "assets_open",  # the release switch for /aset (BOT_ASSETS_OPEN), not a secret
+        "replies_per_second",  # the reply cap's numbers (D67), not secrets
+        "replies_per_chat_second",
     }
 
 
@@ -220,9 +228,7 @@ def test_a_newcomer_without_a_username_is_still_named_in_the_notice() -> None:
     assert "Telegram id: 42" in notice and "Yosan user id: 0000-ava-id" in notice
 
 
-async def test_web_sends_an_approved_person_a_one_time_link_with_no_preview(
-    talk: Conversation,
-) -> None:
+async def _web_link_message(talk: Conversation) -> SendMessage:
     await _approved(talk)
     await talk.person.say("/web")
     [link_message] = [
@@ -230,15 +236,31 @@ async def test_web_sends_an_approved_person_a_one_time_link_with_no_preview(
         for method in talk.session.sent
         if isinstance(method, SendMessage) and "#signin=" in str(method.text)
     ]
-    assert str(link_message.text).split("\n")[-1].startswith("http://127.0.0.1:8080/#signin=")
+    return link_message
+
+
+async def test_web_sends_an_approved_person_a_one_time_link_with_no_preview(
+    talk: Conversation,
+) -> None:
+    link_message = await _web_link_message(talk)
+    lines = str(link_message.text).split("\n")
+    assert any(line.startswith("http://127.0.0.1:8080/#signin=") for line in lines)
     preview = link_message.link_preview_options
     assert isinstance(preview, LinkPreviewOptions) and preview.is_disabled is True
 
 
-async def test_web_gives_a_waiting_person_no_link(talk: Conversation) -> None:
-    await _accepted(talk)
-    await talk.person.say("/web")
-    assert talk.seen()[-1] == EN.still_waiting
+async def test_the_web_link_comes_with_its_code_and_a_copy_button(talk: Conversation) -> None:
+    link_message = await _web_link_message(talk)
+    code = str(link_message.text).rsplit(" ", 1)[-1]
+    assert isinstance(link_message.reply_markup, InlineKeyboardMarkup)
+    [[button]] = link_message.reply_markup.inline_keyboard
+    assert code.isdigit() and len(code) == 6
+    assert button.copy_text is not None and button.copy_text.text == code
+
+
+async def test_the_web_link_message_cannot_be_forwarded(talk: Conversation) -> None:
+    link_message = await _web_link_message(talk)
+    assert link_message.protect_content is True
 
 
 async def test_a_changed_category_is_confirmed_before_it_is_saved(talk: Conversation) -> None:

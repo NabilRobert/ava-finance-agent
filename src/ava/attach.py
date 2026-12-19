@@ -1,7 +1,8 @@
 """Attaching a file to an entry (A1-A3): gate, check, shrink, encrypt, store.
 
 The sealed file goes to the server's disk (src/ava/file_store.py, D18) and its
-row to Postgres; a file whose row doesn't commit is removed again.
+row to Postgres; a file whose row doesn't commit is removed again. The disk's floor and
+the owner's daily quota come first (src/ava/receipt_room.py, D68).
 
 No model is involved (D10), so this takes milliseconds and runs in the request.
 Every attempt is recorded as metadata, refusals included.
@@ -34,6 +35,7 @@ from ava.metadata.vocabulary import (
 )
 from ava.owners import owner_of
 from ava.rate_limits import PersonLimits
+from ava.receipt_room import check_disk, check_quota
 from ava.recorded import failed, refused
 from ava.recording import Recorder, StepFailedError
 
@@ -196,8 +198,12 @@ async def attach(
                 repeat = await admit(connection, admission, keys.caller_key, RequestKind.ATTACH)
             if repeat is not None:
                 return repeat
+            check_disk(files)
             await _check_room(connection, request)
             sealed_file = await _seal_file(connection, recorder, request, keys)
+            await check_quota(
+                connection, sealed_file.owner, sealed_file.size_bytes, datetime.now(UTC)
+            )
             uncommitted_file = sealed_file.attachment_id
             response = await _store(connection, recorder, request, sealed_file, files)
             await remember_result(

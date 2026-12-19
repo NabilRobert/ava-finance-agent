@@ -1,11 +1,10 @@
-"""Per-person limits and the bot's reply cap (D38, rule 12)."""
+"""Per-person limits (D38, rule 12) and the newcomers' share of the bot's replies."""
 
 import uuid
 from dataclasses import replace
 from typing import Any
 
 import httpx
-from aiogram.methods import EditMessageText, SendMessage
 from sqlalchemy import select
 
 from ava.metadata.tables import requests
@@ -13,7 +12,7 @@ from ava.rate_limits import PersonLimits
 from bot.answers import _final_text, _Streamed  # pyright: ignore[reportPrivateUsage]
 from bot.lines_en import EN
 from bot.newcomer_limit import NewcomerLimit
-from bot.reply_limit import REPLIES_PER_MINUTE, ReplyLimit
+from bot.reply_limit import REPLIES_PER_SECOND
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
 from tests.scripted_model import scripted_model, services_with
@@ -73,45 +72,7 @@ def test_the_bot_says_to_slow_down_when_ava_refuses_for_the_limit() -> None:
     assert _final_text(streamed, refusal, EN).as_kwargs()["text"] == EN.slow_down
 
 
-class FakeClock:
-    def __init__(self) -> None:
-        self.now = 1000.0
-        self.waits: list[float] = []
-
-    def __call__(self) -> float:
-        return self.now
-
-    async def sleep(self, seconds: float) -> None:
-        self.waits.append(seconds)
-        self.now += seconds
-
-
-async def _send(limit: ReplyLimit, method: Any) -> None:
-    async def make_request(_bot: Any, _method: Any) -> None:
-        return None
-
-    await limit(make_request, None, method)  # type: ignore[arg-type]
-
-
-async def test_the_bot_waits_once_it_has_sent_its_minutes_worth() -> None:
-    clock = FakeClock()
-    limit = ReplyLimit(per_minute=2, clock=clock, sleep=clock.sleep)
-    message = SendMessage(chat_id=1, text="hi")
-    for _ in range(3):
-        await _send(limit, message)
-    assert clock.waits == [60.0]
-
-
-async def test_edits_that_stream_an_answer_do_not_count() -> None:
-    clock = FakeClock()
-    limit = ReplyLimit(per_minute=1, clock=clock, sleep=clock.sleep)
-    for _ in range(5):
-        await _send(limit, EditMessageText(chat_id=1, message_id=1, text="..."))
-    await _send(limit, SendMessage(chat_id=1, text="hi"))
-    assert clock.waits == []
-
-
 def test_newcomers_together_get_at_most_half_the_bots_replies() -> None:
     newcomers = NewcomerLimit()
     answered = [newcomers.may_reply(telegram_id) for telegram_id in range(30)]
-    assert answered.count(True) == REPLIES_PER_MINUTE // 2
+    assert answered.count(True) == REPLIES_PER_SECOND // 2

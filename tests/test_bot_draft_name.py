@@ -21,7 +21,7 @@ async def talk(databases: Databases, tmp_path: Path) -> AsyncGenerator[Conversat
     async with talk_to_bot(databases, tmp_path) as conversation:
         await conversation.person.say("/start")
         await conversation.person.tap(last_buttons(conversation.session)[0])  # "I agree"
-        await conversation.approve()
+        await conversation.set_up()
         yield conversation
 
 

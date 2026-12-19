@@ -6,6 +6,7 @@ import tempfile
 import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from ava.api import create_app
 from ava.ask import AskServices
 from ava.content.tables import businesses, memberships, users
+from ava.email_sender import EmailSender
 from ava.settings import AvaSettings
 
 CALLER_KEY = "test-caller-key"
@@ -32,8 +34,10 @@ async def ava_client(
     services: AskServices | None = None,
     files_dir: Path | None = None,
     operator: tuple[str | None, str | None] = (OPERATOR_NAME, OPERATOR_CONTACT),
+    email_sender: EmailSender | None = None,
 ) -> AsyncGenerator[httpx.AsyncClient]:
-    """Files go to `files_dir`, or to a folder removed afterwards when the test doesn't look."""
+    """Files go to `files_dir`, or to a folder removed afterwards when the test doesn't look.
+    Email codes go to `email_sender` (a FakeEmailSender); without one, Ava has no sender."""
     with tempfile.TemporaryDirectory() as scratch:
         settings = AvaSettings(
             caller_key=CALLER_KEY,
@@ -44,6 +48,7 @@ async def ava_client(
             operator_contact=operator[1],
         )
         app = create_app(settings, engine, services or _offline_services())
+        app.state.ava = replace(app.state.ava, email_sender=email_sender)
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://ava"
         ) as client:

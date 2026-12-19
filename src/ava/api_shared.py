@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.ask import AskServices
 from ava.attach import AttachKeys
+from ava.email_sender import EmailSender
 from ava.fields import MAX_IDEMPOTENCY_KEY_CHARS
 from ava.file_store import FileStore
 from ava.gates import Admission, RefusedError, check_people
@@ -30,6 +31,7 @@ REFUSAL_STATUS = {
     RefusalReason.AWAITING_APPROVAL: 403,
     RefusalReason.TOO_MANY_FILES: 409,
     RefusalReason.RATE_LIMITED: 429,
+    RefusalReason.DAILY_LIMIT: 429,
     RefusalReason.AGREEMENT_NEEDED: 403,
     RefusalReason.UNSUPPORTED_LANGUAGE: 422,
     RefusalReason.ENTRY_NOT_FOUND: 404,
@@ -93,6 +95,8 @@ class AvaState:
     admin_key: str | None = None  # None: the approval routes are off
     operator: Operator = field(default_factory=lambda: Operator(None, None))
     sheet: SheetServices | None = None  # None: no Google key, so no sheet (D62)
+    email_sender: EmailSender | None = None  # None: no sending domain yet (D74)
+    whatsapp_number: str | None = None  # None: WhatsApp is off (D70)
 
 
 def state_of(request: Request) -> AvaState:

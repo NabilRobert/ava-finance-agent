@@ -17,7 +17,7 @@ const activity: typeof activityId = {
       requests: 'Requests',
       requestsNote: '{failed} failed · {refused} refused',
       cost: 'Spent today',
-      costNote: 'of the {cap} cap · {window}: {spent}',
+      costNote: 'this month, of the {cap} monthly budget · {window}: {spent}',
       median: 'Median answer',
       medianNote: '{hits} of {asks} from the cache',
       grades: 'Grades passed',
@@ -39,7 +39,7 @@ const activity: typeof activityId = {
     requestId: 'Request id',
     saveId: 'Save id',
     userId: 'User id',
-    channels: { telegram: 'Telegram', web: 'Web' },
+    channels: { telegram: 'Telegram', web: 'Web', whatsapp: 'WhatsApp' },
     people: {
       title: 'People',
       empty: 'No one used Yosan in this window.',

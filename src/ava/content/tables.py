@@ -1,12 +1,12 @@
 """Ava's content tables. Only Ava's own login may read them; the pipeline's can't.
 
 - users, businesses, memberships: who may act for whom (I1-I3, G3, G4). A
-  user arriving from Telegram is known by their Telegram id (D21) and waits
-  for Arthur's approval (D23). Their Telegram name is kept to show back to
-  them (D36).
-- approval_requests, join_requests: what Arthur needs to recognise a
-  newcomer or a joining member (their Telegram name), kept only until he
-  decides. A new business and a joining member wait for him too (D23).
+  user arriving from Telegram is known by their Telegram id (D21) and is let
+  in on accepting (open sign-up, 2.2). Their Telegram name is kept to show
+  back to them (D36).
+- join_requests: what a business's owner needs to recognise a joining member
+  (their Telegram name), kept only until the owner decides. A new business
+  waits for the admin (D23).
 - business_invites: the hash of each invite link's token, never the token.
 - ledger_entries: Ava's own entries (D17), money out or in.
 - entry_drafts: a message read into an entry, waiting for the person's ✅
@@ -142,16 +142,8 @@ users = Table(
     # language was picked there (then Telegram's code never overwrites it).
     Column("setup_done_at", DateTime(timezone=True), nullable=True),
     Column("language_chosen", Boolean, nullable=False, server_default=false()),
-)
-
-approval_requests = Table(
-    "approval_requests",
-    metadata,
-    Column("user_id", Uuid, ForeignKey("users.user_id", ondelete="CASCADE"), primary_key=True),
-    # Only so Arthur can recognise who is asking; deleted with the row once he decides.
-    Column("display_name", String(200), nullable=False),
-    Column("username", String(64), nullable=True),
-    Column("requested_at", DateTime(timezone=True), nullable=False),
+    # "Sign out everywhere": a web session that signed in before this moment no longer works.
+    Column("sessions_valid_after", DateTime(timezone=True), nullable=True),
 )
 
 businesses = Table(
@@ -188,6 +180,7 @@ memberships = Table(
         server_default=ApprovalStatus.APPROVED.value,
     ),
     PrimaryKeyConstraint("user_id", "business_id"),
+    Index("memberships_business", "business_id"),  # deletes look rows up by it (migration 0044)
 )
 
 # The web sign-in link the bot sends on /web (D30): at most one per person, replaced by
@@ -199,6 +192,10 @@ web_signin_tokens = Table(
     # SHA-256 of the link's token: a leaked table can't be turned back into links.
     Column("token_hash", String(64), nullable=False, unique=True),
     Column("expires_at", DateTime(timezone=True), nullable=False),
+    # The link's second half, the 6-digit code shown under it in the chat (keyed hash), and
+    # the wrong codes left before the link dies.
+    Column("code_hash", String(64), nullable=False),
+    Column("tries_left", Integer, nullable=False),
 )
 
 # Words a person (or business) taught Ava by changing a draft's category (D31):
@@ -211,6 +208,18 @@ category_words = Table(
     Column("word", String(40), primary_key=True),
     Column("category", String(40), nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),
+)
+
+# Words 3 or more different people filed under the same built-in spending category
+# (D81): no owner, rebuilt daily from category_words by src/ava/shared_words.py.
+shared_category_words = Table(
+    "shared_category_words",
+    metadata,
+    Column("word", String(40), primary_key=True),
+    Column("category", String(40), nullable=False),
+    Column("people", Integer, nullable=False),
+    Column("built_at", DateTime(timezone=True), nullable=False),
+    CheckConstraint("people >= 3", name="shared_by_three_or_more"),
 )
 
 business_invites = Table(
@@ -228,6 +237,7 @@ business_invites = Table(
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("expires_at", DateTime(timezone=True), nullable=False),
     Index("business_invites_business", "business_id"),  # migration 0043
+    Index("business_invites_creator", "created_by"),  # deletes look rows up by it (migration 0044)
 )
 
 join_requests = Table(
@@ -244,6 +254,7 @@ join_requests = Table(
     Column("username", String(64), nullable=True),
     Column("requested_at", DateTime(timezone=True), nullable=False),
     PrimaryKeyConstraint("user_id", "business_id"),
+    Index("join_requests_business", "business_id"),  # deletes look rows up by it (migration 0044)
 )
 
 ledger_entries = Table(
@@ -338,6 +349,7 @@ attachments = Table(
     # The sealed bytes are on the server's disk, named by attachment_id (D18).
     Column("created_at", DateTime(timezone=True), nullable=False),
     Index("attachments_owner", "owner_kind", "owner_id", "created_at"),  # migration 0043
+    Index("attachments_entry", "entry_id"),  # deletes look rows up by it (migration 0044)
 )
 
 idempotency_keys = Table(

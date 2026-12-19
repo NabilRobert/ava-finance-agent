@@ -75,7 +75,7 @@ async def test_a_fixed_kind_gets_its_line_in_the_question_s_language_with_no_mod
 
 
 async def test_a_fixed_reply_is_sent_with_the_spending_cap_reached(databases: Databases) -> None:
-    services = services_with(counting_model([]), spend_cap_usd=0.0)
+    services = services_with(counting_model([]), monthly_budget_usd=0.0)
 
     answer = await _answer(databases, services, "Should I buy more gold now?")
 

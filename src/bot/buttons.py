@@ -37,6 +37,7 @@ from bot.button_data import (
     ShowCategories,
 )
 from bot.cell import sendable
+from bot.decisions import ask_to_join, tell_admin_of_newcomer
 from bot.draft_edits import (
     Editing,
     Saving,
@@ -48,7 +49,8 @@ from bot.draft_edits import (
     on_rename,
     saving_of,
 )
-from bot.people import BotContext, ask_to_join, known_user, tell_admin_of_newcomer
+from bot.people import BotContext, known_user
+from bot.whatsapp_connect import ConnectWhatsApp, on_connect_whatsapp
 
 
 async def _save(bot: Bot, context: BotContext, saving: Saving) -> Text:
@@ -58,11 +60,23 @@ async def _save(bot: Bot, context: BotContext, saving: Saving) -> Text:
     if entry.get("status") != "saved":
         return layout.gone_card(entry, saving.lines)
     file_id = context.photos.pop(draft_id, None)
-    if file_id is not None:
-        downloaded = await bot.download(file_id)
-        if downloaded is not None:
-            await context.client.attach(user_id, entry, Upload(downloaded.read()))
-    return layout.saved_card(entry, file_id is not None, saving.lines)
+    if file_id is None:
+        return layout.saved_card(entry, False, saving.lines)
+    if await _attach_photo(bot, context, user_id, entry, file_id):
+        return layout.saved_card(entry, True, saving.lines)
+    # Refused (the day's quota or the disk's floor, D68) or lost: the entry still counts.
+    return Text(layout.saved_card(entry, False, saving.lines), "\n\n", saving.lines.photo_not_kept)
+
+
+async def _attach_photo(
+    bot: Bot, context: BotContext, user_id: str, entry: dict[str, Any], file_id: str
+) -> bool:
+    """True once Yosan kept the photo."""
+    downloaded = await bot.download(file_id)
+    if downloaded is None:
+        return False
+    response = await context.client.attach(user_id, entry, Upload(downloaded.read()))
+    return response.is_success  # refusals and failures come back as 4xx and 5xx
 
 
 async def on_save(
@@ -147,8 +161,6 @@ async def on_accept(
     await tell_admin_of_newcomer(bot, who, person, context)
     if invite_token:
         await message.answer(await ask_to_join(bot, context, who, person, invite_token))
-    elif person.status == "pending":
-        await message.answer(replies.lines_for(who).waiting)
     elif person.status == "approved":
         await message.answer(**sendable(layout.welcome(replies.lines_for(who))))
 
@@ -196,5 +208,6 @@ def buttons_router() -> Router:
     approved.callback_query(EditRupiahAmount.filter())(on_edit)
     approved.callback_query(RenameDraft.filter())(on_rename)
     approved.callback_query(RateAnswer.filter())(answers.on_rate)
+    approved.callback_query(ConnectWhatsApp.filter())(on_connect_whatsapp)
     router.include_router(approved)
     return router

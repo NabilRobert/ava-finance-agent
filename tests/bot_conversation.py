@@ -15,7 +15,6 @@ from aiogram import Bot
 from sqlalchemy import func, select
 
 from ava.api import create_app
-from ava.approvals import decide
 from ava.content.tables import users
 from ava.settings import AvaSettings
 from ava.setup import SetupChoices, finish_setup
@@ -23,7 +22,13 @@ from ava_client import AvaClient
 from bot import replies
 from bot.app import build_dispatcher
 from bot.people import BotContext
-from tests.ava_client import CALLER_KEY, MASTER_KEY, OPERATOR_CONTACT, OPERATOR_NAME
+from tests.ava_client import (
+    ADMIN_KEY,
+    CALLER_KEY,
+    MASTER_KEY,
+    OPERATOR_CONTACT,
+    OPERATOR_NAME,
+)
 from tests.conftest import Databases
 from tests.fake_telegram import FAKE_TOKEN, FakeSession, Person, last_buttons, texts_to
 from tests.scripted_model import scripted_model, services_with
@@ -59,6 +64,7 @@ class Conversation:
     session: FakeSession
     databases: Databases
     client: AvaClient  # the bot's own client, for loops that run beside polling
+    admin: Person  # the admin's own chat with the same bot, for Block and new businesses
 
     def seen(self) -> list[str]:
         return texts_to(self.session, PERSON_ID)
@@ -78,20 +84,20 @@ class Conversation:
         """The notice the admin should get about this conversation's person."""
         return replies.newcomer_notice("Tester", "tester", PERSON_ID, str(await self.user_id()))
 
-    async def approve(self, is_set_up: bool = True) -> None:
-        """Approves the person; unless `is_set_up` is False, their first setup (D43) counts
-        as done too, so tests about other things don't meet its question."""
+    async def set_up(self, is_set_up: bool = True) -> None:
+        """The person is let in on accepting (D78); unless `is_set_up` is False, their first
+        setup (D43) counts as done too, so tests about other things don't meet its question."""
+        if not is_set_up:
+            return
         user_id = await self.user_id()
         async with self.databases.app.begin() as connection:
-            await decide(connection, user_id, approve=True)
-            if is_set_up:
-                await finish_setup(connection, user_id, SetupChoices(), datetime.now(UTC))
+            await finish_setup(connection, user_id, SetupChoices(), datetime.now(UTC))
 
-    async def agree_and_approve(self) -> None:
-        """/start, "I agree", then approved and set up: a person ready to use the bot."""
+    async def agree_and_set_up(self) -> None:
+        """/start, "I agree", then set up: a person ready to use the bot."""
         await self.person.say("/start")
         await self.person.tap(last_buttons(self.session)[0])
-        await self.approve()
+        await self.set_up()
 
     async def count(self, table: Any) -> int:
         async with self.databases.owner.connect() as connection:
@@ -109,6 +115,7 @@ async def talk_to_bot(
     """With `sheets`, Yosan has a Google key and FakeSheets is its Google (A6a)."""
     settings = AvaSettings(
         caller_key=CALLER_KEY,
+        admin_key=ADMIN_KEY,
         master_key=MASTER_KEY,
         files_dir=files_dir,
         operator_name=operator[0],
@@ -122,9 +129,14 @@ async def talk_to_bot(
     transport = httpx.ASGITransport(app=ava)
     async with httpx.AsyncClient(transport=transport, base_url="http://ava") as http:
         context = BotContext(
-            AvaClient(http, CALLER_KEY), admin_telegram_id=ADMIN_ID, assets_open=assets_open
+            AvaClient(http, CALLER_KEY),
+            admin_telegram_id=ADMIN_ID,
+            admin_key=ADMIN_KEY,
+            assets_open=assets_open,
         )
         session = FakeSession()
         bot = Bot(FAKE_TOKEN, session=session)
-        person = Person(build_dispatcher(context), bot, PERSON_ID, "Tester")
-        yield Conversation(person, session, databases, context.client)
+        dispatcher = build_dispatcher(context)
+        person = Person(dispatcher, bot, PERSON_ID, "Tester")
+        admin = Person(dispatcher, bot, ADMIN_ID, "Admin")
+        yield Conversation(person, session, databases, context.client, admin)

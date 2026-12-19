@@ -1,19 +1,17 @@
 <script setup lang="ts">
 // Sign in with Telegram (D21): Telegram's own script opens its login popup and hands
 // back data it signed; the server checks that signature and its age. A link from the
-// bot's /web (D30) signs in with one more tap instead.
-import { ArrowRight, Clock, Send } from 'lucide-vue-next'
+// bot's /web (D77) opens LinkSignIn, where the code from the chat signs in.
+import { Send } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { login, loginWithLink, previewLink, type LinkPreview } from '@/lib/api'
-import { handle } from '@/lib/person'
+import { login } from '@/lib/api'
 import { signinTokenFrom } from '@/lib/signin'
 import type { TelegramLoginUser } from '@/lib/telegram'
-import BusyLabel from './BusyLabel.vue'
-import PersonAvatar from './PersonAvatar.vue'
 import StepList from './StepList.vue'
 import GateNote from './signin/GateNote.vue'
+import LinkSignIn from './signin/LinkSignIn.vue'
 import WelcomeLayout from './signin/WelcomeLayout.vue'
 
 const TELEGRAM_SCRIPT = 'https://telegram.org/js/telegram-widget.js?22'
@@ -25,10 +23,7 @@ const problem = ref('')
 const isReady = ref(Boolean(window.Telegram))
 const route = useRoute()
 const router = useRouter()
-// A link from the bot is spent only on a tap: a link preview opening the page spends nothing.
-const linkToken = ref<string | null>(null)
-const whose = ref<LinkPreview | null>(null) // "Masuk sebagai …", read without spending the link
-const isSigningIn = ref(false)
+const linkToken = ref<string | null>(null) // from the bot's /web link, until signed in or left
 const bot = computed(() => (props.botUsername ? `@${props.botUsername}` : 'bot Yosan'))
 const botSteps = computed(() => [
   { title: t('signin.steps.open', { bot: bot.value }) },
@@ -43,17 +38,6 @@ async function takeLinkFromAddress(): Promise<void> {
   linkToken.value = signinTokenFrom(route.hash)
   if (!linkToken.value) return
   await router.replace({ hash: '' }) // off the address bar and the history
-  await showWhose(linkToken.value)
-}
-
-// A used or expired link says so at once, rather than after a tap.
-async function showWhose(token: string): Promise<void> {
-  try {
-    whose.value = await previewLink(token)
-  } catch {
-    problem.value = t('signin.linkUsed')
-    linkToken.value = null
-  }
 }
 
 function loadTelegramScript(): void {
@@ -88,20 +72,6 @@ async function signedBy(user: TelegramLoginUser | false): Promise<void> {
   }
 }
 
-// On success the button keeps saying "Masuk…" until the app swaps this page out.
-async function signInWithLink(): Promise<void> {
-  if (!linkToken.value) return
-  isSigningIn.value = true
-  try {
-    await loginWithLink(linkToken.value)
-    emit('signed-in')
-  } catch {
-    problem.value = t('signin.linkUsed')
-    linkToken.value = null
-    isSigningIn.value = false
-  }
-}
-
 function signIn(): void {
   if (!props.botId || !window.Telegram) return
   window.Telegram.Login.auth({ bot_id: props.botId, request_access: 'write' }, signedBy)
@@ -109,30 +79,14 @@ function signIn(): void {
 </script>
 
 <template>
-  <WelcomeLayout v-if="linkToken" :kicker="$t('signin.linkKicker')" :head="$t('signin.linkHead')">
-    <div class="flex flex-col gap-[18px]">
-      <div v-if="whose?.display_name" class="card flex items-center gap-3.5 rounded-[18px] p-4" data-test="link-person">
-        <PersonAvatar :name="whose.display_name" />
-        <span class="flex min-w-0 flex-col">
-          <span class="text-sm text-muted">{{ $t('signin.signingInAs') }}</span>
-          <span class="truncate text-xl font-semibold">{{ whose.display_name }}</span>
-          <span v-if="whose.username" class="text-sm text-muted">{{ handle(whose.username) }}</span>
-        </span>
-      </div>
-      <button class="btn btn-primary" :disabled="isSigningIn" @click="signInWithLink">
-        <BusyLabel :busy="isSigningIn" :label="$t('signin.linkButton')" :busy-label="$t('loading.signingIn')" />
-        <ArrowRight v-if="!isSigningIn" class="size-5" aria-hidden="true" />
-      </button>
-      <span class="flex items-center gap-2 text-[15px] text-muted"
-        ><Clock class="size-4" aria-hidden="true" />{{ $t('signin.linkNote') }}</span
-      >
-      <button class="w-fit text-left text-[15px] text-plum-ink" @click="linkToken = null">
-        {{ $t('signin.notYou') }}
-      </button>
-      <span class="text-sm leading-normal text-pretty text-muted">{{ $t('signin.notInvited') }}</span>
-      <GateNote v-if="problem" kind="link" :text="problem" />
-    </div>
-  </WelcomeLayout>
+  <LinkSignIn
+    v-if="linkToken"
+    :key="linkToken"
+    :token="linkToken"
+    :bot-username="botUsername"
+    @signed-in="emit('signed-in')"
+    @leave="linkToken = null"
+  />
   <WelcomeLayout v-else :kicker="$t('signin.kicker')" :head="$t('signin.head')">
     <div class="flex flex-col gap-[22px]">
       <button class="btn btn-primary" :disabled="!isReady || !botId" @click="signIn">
@@ -152,7 +106,7 @@ function signIn(): void {
       >
         {{ $t('signin.openBot', { bot }) }}
       </a>
-      <span class="text-sm leading-normal text-pretty text-muted">{{ $t('signin.notInvited') }}</span>
+      <span class="text-sm leading-normal text-pretty text-muted">{{ $t('signin.newHere') }}</span>
       <GateNote v-if="problem" kind="link" :text="problem" />
     </div>
   </WelcomeLayout>

@@ -5,20 +5,20 @@ gets a reply (the agreement, or "still waiting"). The bot's reply cap (reply_lim
 is shared by everyone and waits rather than drops, so one stranger's flood would delay
 every approved person's answers. Past these limits the bot stays silent to newcomers
 instead: at most 3 replies per person per 10 minutes, and all newcomers together at
-most half the cap, so approved people always keep the other half.
+most half the cap a second, so approved people always keep the other half.
 """
 
 from dataclasses import dataclass, field
 from typing import Final
 
-from limits import RateLimitItemPerMinute
+from limits import RateLimitItem, RateLimitItemPerMinute, RateLimitItemPerSecond
 from limits.storage import MemoryStorage
 from limits.strategies import MovingWindowRateLimiter
 
-from bot.reply_limit import REPLIES_PER_MINUTE
+from bot.reply_limit import REPLIES_PER_SECOND
 
 PER_PERSON: Final = RateLimitItemPerMinute(3, 10)  # 3 replies per 10 minutes
-ALL_NEWCOMERS: Final = RateLimitItemPerMinute(REPLIES_PER_MINUTE // 2)
+ALL_NEWCOMERS: Final = RateLimitItemPerSecond(REPLIES_PER_SECOND // 2)
 
 
 def _limiter() -> MovingWindowRateLimiter:
@@ -28,11 +28,12 @@ def _limiter() -> MovingWindowRateLimiter:
 @dataclass
 class NewcomerLimit:
     limiter: MovingWindowRateLimiter = field(default_factory=_limiter)
+    all_newcomers: RateLimitItem = ALL_NEWCOMERS  # WhatsApp passes its own slower pace
 
-    def may_reply(self, telegram_id: int) -> bool:
-        """Counts the reply when it may be sent."""
-        if not self.limiter.test(ALL_NEWCOMERS, "all"):
+    def may_reply(self, who: int | str) -> bool:
+        """Counts the reply when it may be sent. `who` is a Telegram id or a WhatsApp chat."""
+        if not self.limiter.test(self.all_newcomers, "all"):
             return False
-        if not self.limiter.hit(PER_PERSON, "person", str(telegram_id)):
+        if not self.limiter.hit(PER_PERSON, "person", str(who)):
             return False
-        return self.limiter.hit(ALL_NEWCOMERS, "all")
+        return self.limiter.hit(self.all_newcomers, "all")

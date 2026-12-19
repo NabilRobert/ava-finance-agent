@@ -5,6 +5,7 @@ poll) leaving a trace."""
 from collections.abc import Callable
 
 import httpx
+from aiogram.types import InlineKeyboardMarkup
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import SpanKind
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
@@ -116,5 +117,5 @@ async def test_web_ready_is_503_when_yosan_cannot_be_reached() -> None:
     assert (response.status_code, response.json()) == (503, {"status": "yosan unreachable"})
 
 
-async def _record(_text: str) -> None:
+async def _record(_text: str, _buttons: InlineKeyboardMarkup) -> None:
     return None

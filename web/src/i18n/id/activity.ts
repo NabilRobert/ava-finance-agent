@@ -15,7 +15,7 @@ export default {
       requests: 'Permintaan',
       requestsNote: '{failed} gagal · {refused} ditolak',
       cost: 'Biaya hari ini',
-      costNote: 'dari batas {cap} · {window}: {spent}',
+      costNote: 'bulan ini, dari anggaran bulanan {cap} · {window}: {spent}',
       median: 'Median jawaban',
       medianNote: '{hits} dari {asks} dari cache',
       grades: 'Lolos penilaian',
@@ -37,7 +37,7 @@ export default {
     requestId: 'ID permintaan',
     saveId: 'ID simpan',
     userId: 'ID pengguna',
-    channels: { telegram: 'Telegram', web: 'Web' },
+    channels: { telegram: 'Telegram', web: 'Web', whatsapp: 'WhatsApp' },
     people: {
       title: 'Orang',
       empty: 'Belum ada yang memakai Yosan di rentang ini.',

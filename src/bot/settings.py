@@ -3,6 +3,8 @@
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from bot.reply_limit import REPLIES_PER_CHAT_SECOND, REPLIES_PER_SECOND
+
 
 class BotSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
@@ -11,6 +13,9 @@ class BotSettings(BaseSettings):
     telegram_bot_token: str | None = Field(default=None, validation_alias="TELEGRAM_BOT_TOKEN")
     # The only Telegram account that hears about newcomers (D23); never in the repo.
     admin_telegram_id: int | None = Field(default=None, validation_alias="AVA_ADMIN_TELEGRAM_ID")
+    # Ava's admin key, used only for the admin's own taps: Block, and deciding a new
+    # business (bot/decisions.py). Without it those buttons answer that it's missing.
+    admin_key: str | None = Field(default=None, validation_alias="AVA_ADMIN_KEY")
     ava_url: str = Field(default="http://127.0.0.1:8000", validation_alias="AVA_URL")
     caller_key: str | None = Field(default=None, validation_alias="AVA_CALLER_KEY")
     # The web app's address, for /web's sign-in link (D30): https://<domain> on the server.
@@ -18,3 +23,10 @@ class BotSettings(BaseSettings):
     # Whether /aset lets people switch assets on (D51). Off until slice A3 ships the web
     # side, so assets open on Telegram and the web together (the assets slice plan).
     assets_open: bool = Field(default=False, validation_alias="BOT_ASSETS_OPEN")
+    # The reply cap (D67, reply_limit.py): in total and in one chat, per second.
+    replies_per_second: int = Field(
+        default=REPLIES_PER_SECOND, gt=0, validation_alias="BOT_REPLIES_PER_SECOND"
+    )
+    replies_per_chat_second: int = Field(
+        default=REPLIES_PER_CHAT_SECOND, gt=0, validation_alias="BOT_REPLIES_PER_CHAT_SECOND"
+    )

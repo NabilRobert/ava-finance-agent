@@ -10,7 +10,6 @@ EN = Lines(
         "Send /web to use Yosan in your browser.\n\n"
         "Please don't send PINs, passwords or card numbers."
     ),
-    waiting="Thanks! You're not verified yet. Please contact the owner to get verified.",
     still_waiting="You're not verified yet. Please contact the owner to get verified.",
     commands=(
         ("start", "Start, or see the welcome again"),
@@ -31,10 +30,18 @@ EN = Lines(
         "Please ask again in one of them."
     ),
     signin_link=(
-        "Here's your sign-in link for Yosan's web app. It works once, for 10 minutes, "
-        "and signs in whoever opens it, so don't share it:\n{link}"
+        "Here's your sign-in link for Yosan on the web. Open the link, then paste this code. "
+        "Both work once, for 5 minutes. This message can't be forwarded: on another device, "
+        "send /web from there.\n{link}\n\nCode: {code}"
     ),
-    join_requested="Asked to join the business. You can use it as soon as you're approved.",
+    copy_code="Copy code",
+    join_requested="Asked to join the business. You can use it as soon as its owner lets you in.",
+    connect_whatsapp_button="Connect WhatsApp",
+    whatsapp_code=(
+        "Open this link on the phone with your WhatsApp and send the message:\n{link}\n\n"
+        "Or send HUBUNGKAN {code} to Yosan's number. The code works once, for {minutes} minutes."
+    ),
+    whatsapp_off="WhatsApp isn't available yet.",
     already_member="You've already asked to join that business, or you're in it.",
     invite_invalid=(
         "That invite link doesn't work any more. Ask the business's owner for a new one."
@@ -64,6 +71,10 @@ EN = Lines(
     draft_gone="That draft is gone. Write the entry again?",
     already_saved="That entry is already saved.",
     already_discarded="That draft was already turned down, so nothing was saved.",
+    questions_tomorrow=(
+        "That's all the questions I can answer today. Ask me again tomorrow; "
+        "your entries still save."
+    ),
     answer_failed="Sorry, I couldn't answer that just now. Please try again.",
     answer_cut="…and more that doesn't fit in one message. Ask about a shorter time to see it all.",
     answer_rated="Thanks, your feedback is saved.",
@@ -83,6 +94,10 @@ EN = Lines(
     which_amount="{name}: which amount did you mean?",
     saved_heading="Saved",
     saved_with_photo_heading="Saved with the photo",
+    photo_not_kept=(
+        "The entry is saved, but its photo wasn't kept. "
+        "You can add it to this entry on the web (/web)."
+    ),
     already_saved_heading="Already saved",
     not_saved_heading="Not saved",
     date_pattern="{weekday} {day} {month}",

@@ -12,6 +12,7 @@ from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from ava.ask_prompts import OTHER_ACCOUNT_LINES
+from ava.ask_router import Route, route_question
 from ava.other_accounts import names_another_account
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
@@ -83,3 +84,13 @@ def test_an_upper_case_id_of_someone_else_still_counts() -> None:
 
 def test_a_question_with_no_id_is_left_to_the_model() -> None:
     assert not names_another_account("How much does my wife have in savings?", [uuid.uuid4()])
+
+
+def test_the_asker_s_own_id_starting_with_digits_is_still_their_own() -> None:
+    """An id whose first characters are digits isn't an account number (about 1 id in 40
+    starts with 3 or more; it made the test above flaky)."""
+    own = uuid.UUID("02519127-1551-402d-b86b-d89691cec212")
+    assert route_question(f"What is user {own} worth?", False, (own, None)).route == Route.AGENT
+    assert (
+        route_question("What is user 4821 worth?", False, (own, None)).route == Route.OTHER_ACCOUNT
+    )

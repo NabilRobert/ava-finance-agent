@@ -39,7 +39,7 @@ from ava.ask_record import conclude, finish_request, send_cached
 from ava.ask_router import TO_AGENT, Routed, route_question
 from ava.ask_routes import fixed_line, holdings_rows, rows_prompt
 from ava.ask_tools import AskDeps, ask_toolset
-from ava.budget import ensure_budget
+from ava.budget import ensure_budget, ensure_fair_share
 from ava.categoriser import Categoriser
 from ava.chat_memory import RememberedTurn, as_message_history, for_the_judge
 from ava.deadline import Deadline
@@ -66,7 +66,7 @@ class AskServices:
     embedder: Embedder
     embedding_model: str
     caller_key: str
-    spend_cap_usd: float
+    monthly_budget_usd: float
     # In-process by default; through mcp-gateway when AVA_TOOLS_URL is set (src/ava/mcp_tools.py).
     toolset: AbstractToolset[AskDeps] = ask_toolset
     shedder: LoadShedder = field(default_factory=LoadShedder)
@@ -128,6 +128,9 @@ async def prepare(
                 repeat = await admit(connection, admission, services.caller_key, RequestKind.ASK)
                 if repeat is None:
                     await services.limits.admit_question(admission.user_id)
+                    await services.limits.admit_daily_question(
+                        connection, admission.user_id, datetime.now(UTC)
+                    )
                     _check_language(question.text)
             if repeat is not None:
                 return repeat
@@ -167,7 +170,9 @@ async def _look_up_or_line_up(
             cached = await find_answer(connection, key, datetime.now(UTC))
     ticket = None
     if cached is None:
-        await ensure_budget(connection, services.spend_cap_usd)
+        now = datetime.now(UTC)
+        await ensure_budget(connection, services.monthly_budget_usd, now)
+        await ensure_fair_share(connection, services.monthly_budget_usd, deps.recorder.user_id, now)
         ticket = services.shedder.admit()
     return PreparedAsk(deps, today, idempotency_key, key, cached, ticket, earlier, None, routed)
 

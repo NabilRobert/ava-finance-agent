@@ -30,6 +30,7 @@ class ChatKind(StrEnum):
 class ChatChannel(StrEnum):
     TELEGRAM = "telegram"
     WEB = "web"
+    WHATSAPP = "whatsapp"  # D71
 
 
 class DraftOutcome(StrEnum):
@@ -78,4 +79,7 @@ chat_messages = Table(
     Column("created_at", DateTime(timezone=True), nullable=False),
     Index("chat_messages_thread", "user_id", "business_id", "created_at"),
     Index("chat_messages_draft", "draft_id"),
+    # Deletes look rows up by these (migration 0044).
+    Index("chat_messages_entry", "entry_id"),
+    Index("chat_messages_business", "business_id"),
 )

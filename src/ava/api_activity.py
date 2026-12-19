@@ -61,7 +61,7 @@ async def activity(
     async with state.engine.connect() as connection:
         return {
             "since": since,
-            "spend_cap_usd": state.services.spend_cap_usd,
+            "monthly_budget_usd": state.services.monthly_budget_usd,
             "summary": await summary(connection, since),
             "people": await people_summary(connection, since, activity_filter.viewer_user_id),
             "requests": await recent(connection, query, viewer),

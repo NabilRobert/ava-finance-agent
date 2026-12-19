@@ -35,9 +35,9 @@ class FakeCategoriser:
         return Guess(self.category, USAGE)
 
 
-def services_for(categoriser: FakeCategoriser, spend_cap_usd: float = 3.0) -> AskServices:
+def services_for(categoriser: FakeCategoriser, monthly_budget_usd: float = 3.0) -> AskServices:
     return dataclasses.replace(
-        services_with(failing_model(), spend_cap_usd), categoriser=categoriser
+        services_with(failing_model(), monthly_budget_usd), categoriser=categoriser
     )
 
 

@@ -1,5 +1,6 @@
-"""The daily jobs that run with the owner's login (D38, rules 7 and 8): `ava purge` and
-`ava purge-deletions`, plus `ava deletions-reapply` after a restore. Run the daily two
+"""The daily jobs that run with the owner's login (D38, rules 7 and 8): `ava purge` (which
+also sends the budget alerts, budget_alerts.py) and `ava purge-deletions`, plus
+`ava deletions-reapply` after a restore. Run the daily two
 from cron or a systemd timer (docs/deploy.md).
 
 After each deletion run the deletion list is brought up to date (src/ava/deletion_list.py),
@@ -15,6 +16,7 @@ import uuid
 from dataclasses import replace
 from datetime import UTC, datetime
 
+from ava.budget_alerts import budget_alerts
 from ava.deletion import MAX_DELETIONS_PER_DAY, DeletionRun, purge_due_deletions
 from ava.deletion_list import ReapplyPlan, export_deleted, plan_reapply, reapply_deleted
 from ava.engines import make_engine
@@ -23,6 +25,7 @@ from ava.holding_deletion import purge_due_holdings
 from ava.metadata.records import Owner
 from ava.retention import PurgeResult, purge_expired
 from ava.settings import AvaSettings
+from ava.shared_words import rebuild_shared_words
 from pipeline.alerts import Alerts, alerts_from
 from pipeline.settings import Settings as PipelineSettings
 
@@ -79,10 +82,20 @@ async def run_deletions(settings: AvaSettings, alerts: Alerts | None = None) -> 
         await engine.dispose()
 
 
-async def run_purge(settings: AvaSettings) -> PurgeResult:
+async def run_purge(settings: AvaSettings, alerts: Alerts | None = None) -> PurgeResult:
+    """Drops what was needed only for a while, rebuilds the shared category words (D81),
+    then sends any budget alert (D65)."""
+    sender = alerts or alerts_from(PipelineSettings())
     engine = make_engine(_owner_url(settings))
     try:
-        return await purge_expired(engine, datetime.now(UTC))
+        now = datetime.now(UTC)
+        result = await purge_expired(engine, now)
+        async with engine.begin() as connection:
+            await rebuild_shared_words(connection, now)
+        async with engine.connect() as connection:
+            for text in await budget_alerts(connection, settings.monthly_budget_usd, now):
+                sender.send(text)
+        return result
     finally:
         await engine.dispose()
 

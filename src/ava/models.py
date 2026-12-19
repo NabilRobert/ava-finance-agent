@@ -49,7 +49,7 @@ def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
         categoriser=ModelCategoriser(model, settings.answer_model),
         judging=Judging(
             ModelJudge(model, settings.answer_model),
-            settings.spend_cap_usd,
+            settings.monthly_budget_usd,
             settings.judge_sample_rate,
         ),
         model_name=settings.answer_model,
@@ -58,12 +58,18 @@ def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
         ),
         embedding_model=settings.embedding_model,
         caller_key=caller_key,
-        spend_cap_usd=settings.spend_cap_usd,
+        monthly_budget_usd=settings.monthly_budget_usd,
         toolset=(
             gateway_toolset(settings.tools_url, settings.gateway_key, settings.token_secret())
             if settings.tools_url
             else ask_toolset
         ),
         shedder=LoadShedder(slots=LoadSettings().model_slots),
-        limits=PersonLimits(questions=LimitSettings().questions_per_window),
+        limits=_person_limits(LimitSettings()),
+    )
+
+
+def _person_limits(limits: LimitSettings) -> PersonLimits:
+    return PersonLimits(
+        questions=limits.questions_per_window, questions_per_day=limits.questions_per_day
     )

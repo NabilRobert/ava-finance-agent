@@ -99,7 +99,7 @@ class Judging:
     """What judging one answer needs: the judge, the cap, and how often to judge."""
 
     judge: Judge
-    spend_cap_usd: float
+    monthly_budget_usd: float
     sample_rate: float
 
 
@@ -128,7 +128,7 @@ async def finish_judging() -> None:
 async def judge_answer(engine: AsyncEngine, judging: Judging, item: AnswerToJudge) -> None:
     async with engine.connect() as connection:
         try:
-            await ensure_budget(connection, judging.spend_cap_usd)
+            await ensure_budget(connection, judging.monthly_budget_usd, datetime.now(UTC))
         except RefusedError:
             return  # the day's cap is spent: this answer goes unjudged
     grades: list[Grade] = []
@@ -151,4 +151,4 @@ async def _save(engine: AsyncEngine, recorder: Recorder, grades: list[Grade]) ->
     async with engine.begin() as connection:
         await record_steps(connection, [step])
         await record_grades(connection, [grade.record(recorder.request_id) for grade in grades])
-        await add_spend(connection, datetime.now(UTC).date(), step.estimated_cost_microusd)
+        await add_spend(connection, datetime.now(UTC), step.estimated_cost_microusd)

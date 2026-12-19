@@ -13,7 +13,6 @@ ID = Lines(
         "Kirim /web untuk memakai Yosan di browser.\n\n"
         "Jangan kirim PIN, kata sandi, atau nomor kartu."
     ),
-    waiting="Terima kasih! Kamu belum diverifikasi. Hubungi pemiliknya agar diverifikasi.",
     still_waiting="Kamu belum diverifikasi. Hubungi pemiliknya agar diverifikasi.",
     commands=(
         ("start", "Mulai, atau lihat sambutan lagi"),
@@ -34,10 +33,21 @@ ID = Lines(
         "Coba tanyakan lagi dalam salah satunya."
     ),
     signin_link=(
-        "Ini tautan masuk ke aplikasi web Yosan. Hanya bisa dipakai sekali, selama 10 menit, "
-        "dan memasukkan siapa pun yang membukanya, jadi jangan dibagikan:\n{link}"
+        "Ini link masuk ke Yosan di web. Buka link-nya, lalu tempel kode ini. Keduanya "
+        "berlaku sekali, selama 5 menit. Pesan ini tidak bisa diteruskan: di perangkat lain, "
+        "kirim /web dari sana.\n{link}\n\nKode: {code}"
     ),
-    join_requested="Permintaan bergabung terkirim. Kamu bisa memakainya begitu disetujui.",
+    copy_code="Salin kode",
+    join_requested=(
+        "Permintaan bergabung terkirim. Kamu bisa memakainya begitu pemiliknya mengizinkan."
+    ),
+    connect_whatsapp_button="Hubungkan WhatsApp",
+    whatsapp_code=(
+        "Buka tautan ini di ponsel yang memakai WhatsApp-mu dan kirim pesannya:\n{link}\n\n"
+        "Atau kirim HUBUNGKAN {code} ke nomor Yosan. "
+        "Kodenya hanya bisa dipakai sekali, selama {minutes} menit."
+    ),
+    whatsapp_off="WhatsApp belum tersedia.",
     already_member="Kamu sudah minta bergabung ke usaha itu, atau sudah menjadi anggotanya.",
     invite_invalid="Tautan undangan itu sudah tidak berlaku. Minta yang baru ke pemilik usahanya.",
     sensitive=(
@@ -68,6 +78,10 @@ ID = Lines(
     draft_gone="Draf itu sudah tidak ada. Tulis catatannya lagi?",
     already_saved="Catatan itu sudah tersimpan.",
     already_discarded="Draf itu sudah ditolak, jadi tidak ada yang disimpan.",
+    questions_tomorrow=(
+        "Untuk hari ini aku sudah tidak bisa menjawab pertanyaan lagi. Tanya lagi besok ya; "
+        "catatanmu tetap tersimpan."
+    ),
     answer_failed="Maaf, aku belum bisa menjawab itu sekarang. Coba lagi ya.",
     answer_cut=(
         "…dan masih ada lagi yang tidak muat dalam satu pesan. "
@@ -91,6 +105,10 @@ ID = Lines(
     which_amount="{name}: jumlah yang mana maksudmu?",
     saved_heading="Tersimpan",
     saved_with_photo_heading="Tersimpan dengan fotonya",
+    photo_not_kept=(
+        "Catatannya tersimpan, tapi fotonya tidak. "
+        "Kamu bisa menambahkannya ke catatan ini di web (/web)."
+    ),
     already_saved_heading="Sudah tersimpan",
     not_saved_heading="Tidak disimpan",
     date_pattern="{weekday}, {day} {month}",

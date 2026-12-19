@@ -47,13 +47,13 @@ const STORY: ActivityRequest = {
 }
 const ACTIVITY: Activity = {
   since: '2026-12-08T00:00:00Z',
-  spend_cap_usd: 3,
+  monthly_budget_usd: 3,
   traces_url: null,
   summary: {
     requests: [],
     refusals: {},
     cost_microusd: 0,
-    spent_today_microusd: 0,
+    spent_this_month_microusd: 0,
     answer_median_ms: null,
     cache_hits: 0,
     asks: 0,

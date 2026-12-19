@@ -68,16 +68,16 @@ async def test_signing_in_needs_avas_own_page(web: Web) -> None:
     assert response.status_code == 403
 
 
-async def test_a_newcomer_waits_and_only_the_admin_is_told_once(
+async def test_a_newcomer_is_let_in_and_only_the_admin_is_told_once(
     web: Web, databases: Databases
 ) -> None:
     first = await web.sign_in(PERSON_ID)
     await web.sign_in(PERSON_ID)
     me = (await web.browser.get("/api/me")).json()
     entries = await web.browser.get("/api/entries")
-    assert first["status"] == "pending"
-    assert (me["signed_in"], me["status"], me["is_admin"]) == (True, "pending", False)
-    assert (entries.status_code, entries.json()["reason"]) == (403, "awaiting_approval")
+    assert first["status"] == "approved"
+    assert (me["signed_in"], me["status"], me["is_admin"]) == (True, "approved", False)
+    assert entries.status_code == 200
     async with databases.app.connect() as connection:
         user_id = await connection.scalar(
             select(users.c.user_id).where(users.c.telegram_user_id == PERSON_ID)
@@ -89,7 +89,8 @@ async def test_a_newcomer_waits_and_only_the_admin_is_told_once(
 async def test_signed_out_requests_are_refused(web: Web) -> None:
     me = (await web.browser.get("/api/me")).json()
     entries = await web.browser.get("/api/entries")
-    assert me == {"signed_in": False, "bot_username": "ava_test_bot", "bot_id": "42"}
+    bot = {"bot_username": "ava_test_bot", "bot_id": "42", "turnstile_site_key": None}
+    assert me == {"signed_in": False, **bot}
     assert entries.status_code == 401
 
 

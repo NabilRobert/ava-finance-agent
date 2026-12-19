@@ -7,6 +7,7 @@
 // marker is a line across the thread instead (D37).
 import { CircleAlert, FileText, RotateCw } from 'lucide-vue-next'
 import { computed, defineAsyncComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { citedEntryIds } from '@/lib/citations'
 import type { ChatTurn } from '@/lib/chat'
 import type { Rating } from '@/lib/chatThread'
@@ -27,6 +28,12 @@ const DOT_DELAYS = ['0s', '0.2s', '0.4s']
 const props = defineProps<{ turn: ChatTurn; waiting?: boolean; businessId: string | null }>()
 defineEmits<{ saved: [entry: SavedEntry]; discarded: []; rate: [rating: Rating]; retry: [] }>()
 const sources = computed(() => citedEntryIds(props.turn.answer))
+const { t, te } = useI18n()
+// Yosan's refusal reason (src/ava/metadata/vocabulary.py) in words; one without words stays as sent.
+const refusalLine = computed(() => {
+  const key = `ask.refusals.${props.turn.refusal}`
+  return te(key) ? t(key) : props.turn.refusal
+})
 const hasReply = computed(() =>
   Boolean(
     props.turn.answer ||
@@ -69,7 +76,8 @@ const hasReply = computed(() =>
         <p class="m-0 px-2 py-2 text-[15px] leading-snug">{{ turn.text }}</p>
       </div>
       <span class="text-xs text-muted"
-        >{{ turn.askedAt }}<template v-if="turn.channel === 'telegram'"> · {{ $t('ask.viaTelegram') }}</template></span
+        >{{ turn.askedAt
+        }}<template v-if="turn.channel !== 'web'"> · {{ $t(`ask.via.${turn.channel}`) }}</template></span
       >
     </div>
 
@@ -108,7 +116,7 @@ const hasReply = computed(() =>
           @rate="$emit('rate', $event)"
         />
         <p v-if="turn.refusal" class="m-0 text-[17px] leading-normal">
-          <i class="text-muted">{{ $t('common.refusedLabel') }}</i> {{ turn.refusal }}
+          <i class="text-muted">{{ $t('common.refusedLabel') }}</i> {{ refusalLine }}
         </p>
         <template v-if="turn.draft">
           <p class="m-0 rounded-xl border border-line bg-card px-[18px] py-2.5 text-[17px]">

@@ -1,0 +1,95 @@
+"""A WhatsApp chat end to end, offline: signed events into the service's webhook, Ava on the
+test database behind it, and a fake WAHA that keeps what Yosan sent back.
+
+    async with talk(databases.app) as chat:
+        replies = await chat.say(LID, "kopi 35rb")
+
+Nothing here reaches a network, a model or a real number.
+"""
+
+import json
+import tempfile
+import uuid
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Final
+
+import httpx
+from pydantic_ai.models.function import FunctionModel
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from ava.api import create_app
+from ava.settings import AvaSettings
+from tests.ava_client import ADMIN_KEY, CALLER_KEY, MASTER_KEY, headers
+from tests.scripted_model import failing_model, services_with
+from tests.whatsapp_fixtures import FakeWaha, checked_settings, signed_headers, text_event
+from whatsapp.app import create_whatsapp_app
+
+NUMBER: Final = "628000000001"  # Yosan's number, invented
+
+
+class RecordedAlerts:
+    def __init__(self) -> None:
+        self.texts: list[str] = []
+
+    def send(self, text: str) -> None:
+        self.texts.append(text)
+
+
+@dataclass
+class Talk:
+    service: httpx.AsyncClient  # the WhatsApp service, as WAHA calls it
+    ava: httpx.AsyncClient  # Ava's API, as the web calls it
+    waha: FakeWaha
+    alerts: RecordedAlerts = field(default_factory=RecordedAlerts)
+
+    async def post(self, event: dict[str, Any]) -> httpx.Response:
+        body = json.dumps(event).encode()
+        return await self.service.post("/webhook", content=body, headers=signed_headers(body))
+
+    async def send(self, event: dict[str, Any]) -> list[str]:
+        """The texts Yosan sent back for this one event."""
+        before = len(self.waha.texts)
+        response = await self.post(event)
+        assert response.status_code == 200, response.status_code
+        return self.waha.texts[before:]
+
+    async def say(self, chat: str, text: str) -> list[str]:
+        return await self.send(text_event(chat, text))
+
+    async def new_code(self, user_id: uuid.UUID) -> str:
+        """The code the web's "Connect WhatsApp" shows."""
+        response = await self.ava.post(f"/v1/people/{user_id}/whatsapp/codes", headers=headers())
+        assert response.status_code == 200, response.text
+        return str(response.json()["code"])
+
+
+@asynccontextmanager
+async def talk(engine: AsyncEngine, model: FunctionModel | None = None) -> AsyncGenerator[Talk]:
+    """The service and Ava wired together. `model` answers questions; by default it fails."""
+    with tempfile.TemporaryDirectory() as scratch:
+        settings = AvaSettings(
+            caller_key=CALLER_KEY,
+            admin_key=ADMIN_KEY,
+            master_key=MASTER_KEY,
+            files_dir=Path(scratch),
+            whatsapp_number=NUMBER,
+        )
+        ava_app = create_app(settings, engine, services_with(model or failing_model()))
+        ava_transport = httpx.ASGITransport(app=ava_app)
+        waha, alerts = FakeWaha(), RecordedAlerts()
+        service_app = create_whatsapp_app(
+            checked_settings(CALLER_KEY),
+            waha_transport=waha.transport(),
+            ava_transport=ava_transport,
+            alerts=alerts,
+        )
+        async with (
+            httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=service_app), base_url="http://whatsapp"
+            ) as service,
+            httpx.AsyncClient(transport=ava_transport, base_url="http://ava") as ava,
+        ):
+            yield Talk(service, ava, waha, alerts)

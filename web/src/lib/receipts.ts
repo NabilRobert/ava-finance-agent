@@ -52,7 +52,19 @@ export async function replaceReceipt(entry: Entry, old: Receipt, file: File, bus
 }
 
 export const MAX_RECEIPTS = 5 // per entry (src/ava/files.py: MAX_FILES_PER_ENTRY)
-export const MAX_RECEIPT_BYTES = 10 * 1024 * 1024 // per file (src/ava/files.py: MAX_FILE_BYTES)
+export const MAX_RECEIPT_BYTES = 10 * 1024 * 1024 // a photo (src/ava/files.py: MAX_FILE_BYTES)
+export const MAX_RECEIPT_PDF_BYTES = 2 * 1024 * 1024 // a PDF, kept as sent (src/ava/files.py: MAX_PDF_BYTES, D68)
+const PDF_TYPE = 'application/pdf'
+
+// The most a picked file may weigh: a PDF less than a photo, which Ava shrinks.
+export function maxBytesFor(file: File): number {
+  return file.type === PDF_TYPE ? MAX_RECEIPT_PDF_BYTES : MAX_RECEIPT_BYTES
+}
+
+// The limits as the messages say them ("10 MB"), for receipt.tooBig and the attach menu.
+export function receiptLimits(lang: Lang): { photo: string; pdf: string } {
+  return { photo: fileSize(MAX_RECEIPT_BYTES, lang), pdf: fileSize(MAX_RECEIPT_PDF_BYTES, lang) }
+}
 
 export interface PickedFiles {
   files: File[]
@@ -60,9 +72,9 @@ export interface PickedFiles {
   problem: '' | 'receipt.tooBig' | 'receipt.tooMany'
 }
 
-// The picked files an entry can still take: none over 10 MB, and five in all.
+// The picked files an entry can still take: none over its type's limit, and five in all.
 export function withinLimits(picked: File[], alreadyKept: number): PickedFiles {
-  const small = picked.filter((file) => file.size <= MAX_RECEIPT_BYTES)
+  const small = picked.filter((file) => file.size <= maxBytesFor(file))
   const room = Math.max(0, MAX_RECEIPTS - alreadyKept)
   const files = small.slice(0, room)
   if (small.length < picked.length) return { files, problem: 'receipt.tooBig' }

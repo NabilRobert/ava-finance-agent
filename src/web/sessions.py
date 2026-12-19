@@ -7,7 +7,9 @@ id and name instead, and only the agreement's routes and signing out accept it.
 A session lasts a week from signing in, however often it's used (D22): Starlette re-signs
 the cookie on every answer, so its own max_age counts from the last visit, and a copied
 cookie would never end. `signed_in_at` is the moment of signing in, and every check of the
-session drops one older than `SESSION_WEEK_SECONDS`.
+session drops one older than `SESSION_WEEK_SECONDS`. Every call to Ava for a signed-in
+person also carries the session (`carry_session`), and Ava refuses one that was signed out
+everywhere since (ava/web_sessions.py); the web then clears the cookie (web/app.py).
 A change (any method but GET) must send that token back in `X-CSRF-Token`; a page
 on another site can send the cookie but can't read the token. Signing in has no
 token yet, so it needs `X-Requested-With: ava` instead, which a plain cross-site
@@ -22,6 +24,7 @@ from typing import Annotated
 
 from fastapi import Depends, Header, HTTPException, Request
 
+from ava_client.signin import WEB_SESSION
 from web.login import TelegramLogin
 from web.state import web_state
 
@@ -33,19 +36,22 @@ AVA_HEADER_VALUE = "ava"
 @dataclass(frozen=True)
 class SignedIn:
     user_id: str
-    telegram_user_id: int
+    telegram_user_id: int | None  # None for an email sign-up that hasn't connected Telegram
     is_admin: bool
 
 
-def start_session(request: Request, user_id: str, telegram_user_id: int) -> str:
-    """A fresh session for this person; returns its CSRF token."""
+def start_session(
+    request: Request, user_id: str, telegram_user_id: int | None, signed_in_at: int | None = None
+) -> str:
+    """A fresh session for this person; returns its CSRF token. `signed_in_at` is now,
+    unless Ava gave a later second (a password change's cut-off)."""
     request.session.clear()
     csrf_token = secrets.token_urlsafe(CSRF_TOKEN_BYTES)
     request.session.update(
         user_id=user_id,
         telegram_user_id=telegram_user_id,
         csrf_token=csrf_token,
-        signed_in_at=int(time.time()),
+        signed_in_at=signed_in_at or int(time.time()),
     )
     return csrf_token
 
@@ -77,16 +83,32 @@ def drop_expired_session(request: Request) -> None:
         request.session.clear()
 
 
-def signed_in(request: Request) -> SignedIn:
-    drop_expired_session(request)
+def carry_session(request: Request) -> None:
+    """Names this request's session on every call to Ava it makes, so Ava can refuse one
+    that was signed out everywhere. A newcomer's session (no user id yet) carries none."""
     user_id = request.session.get("user_id")
-    telegram_user_id = request.session.get("telegram_user_id")
-    if not isinstance(user_id, str) or not isinstance(telegram_user_id, int):
-        raise HTTPException(status_code=401, detail="sign in with Telegram first")
+    signed_in_at = request.session.get("signed_in_at")
+    if isinstance(user_id, str) and isinstance(signed_in_at, int):
+        WEB_SESSION.set(f"{user_id} {signed_in_at}")
+
+
+async def signed_in(request: Request) -> SignedIn:
+    """Async on purpose: a plain function would run in a worker thread, and the session it
+    sets for Ava's calls (`carry_session`) wouldn't reach the route."""
+    drop_expired_session(request)
+    carry_session(request)
+    user_id = request.session.get("user_id")
+    if not isinstance(user_id, str):
+        raise HTTPException(status_code=401, detail="sign in first")
+    telegram_user_id = telegram_id_of(request)
     admin_id = web_state(request).settings.admin_telegram_id
-    return SignedIn(
-        user_id, telegram_user_id, admin_id is not None and admin_id == telegram_user_id
-    )
+    is_admin = admin_id is not None and admin_id == telegram_user_id
+    return SignedIn(user_id, telegram_user_id, is_admin)
+
+
+def telegram_id_of(request: Request) -> int | None:
+    telegram_user_id = request.session.get("telegram_user_id")
+    return telegram_user_id if isinstance(telegram_user_id, int) else None
 
 
 def _check_csrf(request: Request, csrf_token: str | None) -> None:
@@ -107,19 +129,23 @@ def checked_change(
     return person
 
 
-def checked_login(
+async def checked_login(
     request: Request,
     csrf_token: Annotated[str | None, Header(alias="X-CSRF-Token")] = None,
-) -> int:
-    """A change from any verified Telegram login, kept by Ava or not yet (D35).
+) -> int | None:
+    """A change from any signed-in session: a Telegram login Ava doesn't keep yet (D35),
+    or a person Ava keeps, Telegram or email (D73).
 
-    Returns the Telegram id. For accepting the agreement and signing out, which a
-    newcomer who hasn't accepted must be able to do.
+    Returns the Telegram id, None for an email sign-up without one. For accepting the
+    agreement and signing out, which a newcomer who hasn't accepted must be able to do.
+    Async for the same reason as `signed_in`: the session it names for Ava (bug 60, so a
+    session signed out everywhere can't accept the agreement) must reach the route.
     """
     drop_expired_session(request)
-    telegram_user_id = request.session.get("telegram_user_id")
-    if not isinstance(telegram_user_id, int):
-        raise HTTPException(status_code=401, detail="sign in with Telegram first")
+    carry_session(request)
+    telegram_user_id = telegram_id_of(request)
+    if telegram_user_id is None and not isinstance(request.session.get("user_id"), str):
+        raise HTTPException(status_code=401, detail="sign in first")
     _check_csrf(request, csrf_token)
     return telegram_user_id
 
@@ -139,4 +165,4 @@ def admin_only(person: SignedIn) -> SignedIn:
 
 Person = Annotated[SignedIn, Depends(signed_in)]
 Change = Annotated[SignedIn, Depends(checked_change)]
-LoginChange = Annotated[int, Depends(checked_login)]
+LoginChange = Annotated[int | None, Depends(checked_login)]

@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from ava.agreement import CURRENT_VERSION
 from ava.content.tables import users
-from tests.ava_client import CALLER_KEY, admin_headers, ava_client
+from tests.ava_client import CALLER_KEY, ava_client
 from tests.conftest import Databases
 
 CALLER = {"X-Caller-Key": CALLER_KEY}
@@ -20,17 +20,16 @@ def _telegram_person(telegram_user_id: int, language: str = "en") -> dict[str, A
 
 
 async def _approved(client: httpx.AsyncClient, telegram_user_id: int) -> dict[str, Any]:
-    """Accepts the agreement as a newcomer, then the admin approves; returns the approval."""
+    """Accepts the agreement as a newcomer, let in at once (D78); returns where to reach
+    them, as the web reads it to send the setup."""
     joined = await client.post(
         "/v1/people/telegram",
         json=_telegram_person(telegram_user_id) | {"accepted_version": CURRENT_VERSION},
         headers=CALLER,
     )
     user_id = joined.json()["user_id"]
-    approval = await client.post(
-        f"/v1/admin/approvals/users/{user_id}", json={"approve": True}, headers=admin_headers()
-    )
-    return {"user_id": user_id, **approval.json()}
+    reach = await client.get(f"/v1/people/{user_id}/reach", headers=CALLER)
+    return {"user_id": user_id, **reach.json()}
 
 
 async def _person(client: httpx.AsyncClient, telegram_user_id: int, **changes: str) -> Any:
@@ -94,7 +93,7 @@ async def test_a_language_chosen_in_the_setup_wins_over_telegrams(databases: Dat
     assert later["chosen_language"] == "id"
 
 
-async def test_an_approval_says_where_to_send_the_setup(databases: Databases) -> None:
+async def test_a_newcomer_s_reach_says_where_to_send_the_setup(databases: Databases) -> None:
     async with ava_client(databases.app) as client:
         approval = await _approved(client, 504)
     assert (approval["telegram_user_id"], approval["language"]) == (504, "en")

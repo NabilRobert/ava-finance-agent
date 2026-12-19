@@ -30,14 +30,14 @@ function requestsTile(activity: Activity): Tile {
 }
 
 function costTile(activity: Activity): Tile {
-  const cap = activity.spend_cap_usd * MICROUSD_PER_USD
-  const spentToday = activity.summary.spent_today_microusd
+  const cap = activity.monthly_budget_usd * MICROUSD_PER_USD
+  const spentThisMonth = activity.summary.spent_this_month_microusd
   const note = t('activity.stats.costNote', {
     cap: dollars(cap),
     window: props.windowLabel,
     spent: dollars(activity.summary.cost_microusd),
   })
-  return { key: 'cost', value: dollars(spentToday), note, isWarning: spentToday > cap * NEAR_THE_CAP }
+  return { key: 'cost', value: dollars(spentThisMonth), note, isWarning: spentThisMonth > cap * NEAR_THE_CAP }
 }
 
 function gradesTile(activity: Activity): Tile {

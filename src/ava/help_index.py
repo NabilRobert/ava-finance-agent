@@ -75,7 +75,7 @@ async def rebuild_help_index(
     """Re-embeds every help page under the spending cap; returns how many chunks were stored."""
     chunks = load_help_chunks()
     async with engine.connect() as connection:
-        await ensure_budget(connection, cap_usd)
+        await ensure_budget(connection, cap_usd, datetime.now(UTC))
     vectors = await embedder.embed([chunk.body for chunk in chunks])
     rows = [
         {
@@ -92,7 +92,7 @@ async def rebuild_help_index(
         await connection.execute(delete(help_chunks))
         await connection.execute(insert(help_chunks), rows)
         cost = estimate_cost_microusd(embedding_model, tokens, 0)
-        await add_spend(connection, datetime.now(UTC).date(), cost)
+        await add_spend(connection, datetime.now(UTC), cost)
     return len(rows)
 
 

@@ -15,12 +15,12 @@ vi.mock('@/lib/api', async (original) => ({
 // Proses Yosan with nothing in it: the Admin page reads the last 7 days on a desktop.
 const QUIET_WEEK = {
   since: '2026-12-02T00:00:00Z',
-  spend_cap_usd: 5,
+  monthly_budget_usd: 5,
   summary: {
     requests: [],
     refusals: {},
     cost_microusd: 0,
-    spent_today_microusd: 0,
+    spent_this_month_microusd: 0,
     answer_median_ms: null,
     cache_hits: 0,
     asks: 0,

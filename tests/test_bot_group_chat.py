@@ -17,7 +17,7 @@ GROUP = Chat(id=-1001234, type="supergroup", title="Family")
 @pytest.fixture
 async def talk(databases: Databases, tmp_path: Path) -> AsyncGenerator[Conversation]:
     async with talk_to_bot(databases, tmp_path) as conversation:
-        await conversation.agree_and_approve()
+        await conversation.agree_and_set_up()
         yield conversation
 
 

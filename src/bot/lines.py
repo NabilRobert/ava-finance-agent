@@ -17,14 +17,18 @@ class Lines:
     welcome: str
     # People not yet let in get these fixed lines and nothing else: no call to the model,
     # and after a few messages not even these (newcomer_limit.py).
-    waiting: str
     still_waiting: str
     # The commands Telegram suggests when someone types "/", set when the bot starts.
     commands: tuple[tuple[str, str], ...]
     help_intro: str
     slow_down: str  # rate_limited (D38)
     other_language: str  # unsupported_language: a question in another language (D41)
-    signin_link: str  # {link}
+    questions_tomorrow: str  # budget_exhausted: today's slice of the month is used (D65)
+    signin_link: str  # {link} {code}
+    copy_code: str  # the button that copies the /web code
+    connect_whatsapp_button: str  # under /web's link, while WhatsApp is on (D71)
+    whatsapp_code: str  # {code} {minutes} {link}
+    whatsapp_off: str
     join_requested: str
     already_member: str
     invite_invalid: str
@@ -59,6 +63,9 @@ class Lines:
     which_amount: str  # {name}
     saved_heading: str
     saved_with_photo_heading: str
+    # The entry saved, its photo refused or lost (D68). Never "send it again": a bot photo
+    # always starts a new draft, so re-sending would record the spending twice.
+    photo_not_kept: str
     already_saved_heading: str
     not_saved_heading: str
     # A day on a card: date_pattern with {weekday} {day} {month}, from these names.

@@ -2,10 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import { ApiError } from '@/lib/api'
-import { createMemoryHistory } from 'vue-router'
 import AddEntry from '@/components/AddEntry.vue'
-import SignIn from '@/components/SignIn.vue'
-import { createAvaRouter } from '@/router'
 import DeleteMyData from '@/components/account/DeleteMyData.vue'
 import AccountPage from '@/pages/AccountPage.vue'
 import AddPage from '@/pages/AddPage.vue'
@@ -25,7 +22,6 @@ vi.mock('@/lib/api', async (original) => ({
   patchJson: vi.fn(),
   deleteJson: vi.fn(),
   postForm: vi.fn(),
-  previewLink: vi.fn(),
 }))
 
 const DRAFT: Draft = {
@@ -148,29 +144,6 @@ describe('adding an entry', () => {
     await flushPromises()
     expect(form.get('[data-test=note]').text()).toContain('card or account number')
     expect(form.emitted('draft')).toBeUndefined()
-  })
-})
-
-describe('a sign-in link from the bot', () => {
-  it('offers its button, says whose it is, and takes the token off the address bar', async () => {
-    vi.mocked(api.previewLink).mockResolvedValue({ display_name: 'Rina Wulandari', username: 'rinawu' })
-    const router = createAvaRouter(createMemoryHistory())
-    await router.push('/#signin=abcDEF123_-abcDEF123_-abcDEF12')
-    const page = mount(SignIn, { props: { botId: '42', botUsername: 'ava_bot' }, global: { plugins: [router] } })
-    await flushPromises()
-    expect(page.text()).toContain('Sign in to Yosan')
-    expect(page.get('[data-test=link-person]').text()).toContain('Signing in asRina Wulandari@rinawu')
-    expect(router.currentRoute.value.hash).toBe('')
-  })
-
-  it('says at once when the link is already used', async () => {
-    vi.mocked(api.previewLink).mockRejectedValue(new api.ApiError(410, 'gone'))
-    const router = createAvaRouter(createMemoryHistory())
-    await router.push('/#signin=abcDEF123_-abcDEF123_-abcDEF12')
-    const page = mount(SignIn, { props: { botId: '42', botUsername: 'ava_bot' }, global: { plugins: [router] } })
-    await flushPromises()
-    expect(page.text()).not.toContain('Sign in to Yosan')
-    expect(page.find('[data-test=link-person]').exists()).toBe(false)
   })
 })
 

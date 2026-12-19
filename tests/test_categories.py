@@ -88,7 +88,7 @@ async def test_a_failed_guess_leaves_lainnya_and_the_draft_still_works(
 
 async def test_no_guess_once_the_cap_is_reached(databases: Databases) -> None:
     user_id, model = await add_person(databases.app), FakeCategoriser()
-    async with ava_client(databases.app, services_for(model, spend_cap_usd=0)) as client:
+    async with ava_client(databases.app, services_for(model, monthly_budget_usd=0)) as client:
         draft = await draft_entry(client, user_id, "avengers doomsday 48rb")
     assert (draft["status"], draft["category"]) == ("draft", "Lainnya")  # not refused
     assert model.asked == []

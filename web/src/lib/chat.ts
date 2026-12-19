@@ -16,7 +16,7 @@ import {
   type Rating,
   turnFromMessage,
 } from './chatThread'
-import { failureMessage } from './failure'
+import { failureMessage, savedReceiptMessage } from './failure'
 import { attachReceipts } from './receipts'
 import type { Draft, SavedEntry } from './types'
 
@@ -132,8 +132,8 @@ async function saved(chat: Chat, turn: ChatTurn, entry: SavedEntry): Promise<voi
   turn.savedName = entry.transaction_name
   try {
     await attachReceipts(entry, turn.files, chat.businessId())
-  } catch {
-    turn.problem = i18n.global.t('add.receiptRefused')
+  } catch (error) {
+    turn.problem = savedReceiptMessage(error)
   }
 }
 

@@ -2,9 +2,10 @@
 
 1. words the owner taught Ava by changing a draft's category ("avengers" -> Hiburan);
 2. the starter word lists (src/ava/parsing/keywords.py);
-3. for spending the lists can't place, a model's guess from the entry's name (categoriser.py),
-   choosing from the built-ins and the owner's own categories (D60);
-4. otherwise Lainnya.
+3. for spending the lists can't place, words 3 or more people agree on (shared_words.py, D81);
+4. then a model's guess from the entry's name (categoriser.py), choosing from the built-ins
+   and the owner's own categories (D60);
+5. otherwise Lainnya.
 
 The person can always change it on the draft; a change is remembered for next time.
 """
@@ -18,7 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.budget import add_spend, ensure_budget
+from ava.budget import add_spend, ensure_budget, ensure_fair_share
 from ava.categoriser import Categoriser
 from ava.content.tables import category_words
 from ava.custom_categories import choices_for
@@ -32,6 +33,7 @@ from ava.parsing.keywords import (
 )
 from ava.parsing.message import Direction, read_category
 from ava.recording import Recorder, StepFailedError
+from ava.shared_words import shared_category
 
 if TYPE_CHECKING:
     from ava.rate_limits import PersonLimits
@@ -99,7 +101,7 @@ class Categorising:
     """What choosing a category needs beyond the entry: the model, if any, and the cap."""
 
     categoriser: Categoriser | None
-    spend_cap_usd: float
+    monthly_budget_usd: float
     # The person's entry limit (D38, rule 12), counted when a draft is made; None in tests.
     limits: "PersonLimits | None" = None
 
@@ -119,9 +121,14 @@ async def choose_category(
     if remembered is not None:
         return remembered
     rules = read_category(words, Direction(entry.direction.value))
-    if rules != DEFAULT_SPENDING_CATEGORY or categorising.categoriser is None:
+    if rules != DEFAULT_SPENDING_CATEGORY:
         return rules
     choices = await choices_for(connection, entry.owner, EntryDirection.SPENDING)
+    shared = await shared_category(connection, words)
+    if shared in choices:
+        return shared  # D81: saves a model call
+    if categorising.categoriser is None:
+        return rules
     guess = await _guess(connection, recorder, Guessing(entry.name, choices), categorising)
     return guess or DEFAULT_SPENDING_CATEGORY
 
@@ -138,14 +145,17 @@ class Guessing:
 async def _guess(
     connection: AsyncConnection, recorder: Recorder, guessing: Guessing, categorising: Categorising
 ) -> str | None:
-    """The model's category, or None if it failed, timed out or the cap is reached.
+    """The model's category, or None if it failed, timed out, the cap is reached or the
+    person has spent their share of today (D65: entries count toward it too).
 
     A missing guess never stops the draft: the entry goes in Lainnya, and the person
     can change it. A failed call is still recorded, so the dashboard counts it.
     """
     assert categorising.categoriser is not None  # checked by the caller
+    now = datetime.now(UTC)
     try:
-        await ensure_budget(connection, categorising.spend_cap_usd)
+        await ensure_budget(connection, categorising.monthly_budget_usd, now)
+        await ensure_fair_share(connection, categorising.monthly_budget_usd, recorder.user_id, now)
     except RefusedError:
         return None
     try:
@@ -154,7 +164,5 @@ async def _guess(
             usage.append(guess.usage)
     except StepFailedError:
         return None
-    await add_spend(
-        connection, datetime.now(UTC).date(), recorder.steps[-1].estimated_cost_microusd
-    )
+    await add_spend(connection, datetime.now(UTC), recorder.steps[-1].estimated_cost_microusd)
     return guess.category

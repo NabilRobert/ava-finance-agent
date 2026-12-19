@@ -1,7 +1,7 @@
-"""Businesses (D23): made on the web, approved by Arthur, joined by invite link.
+"""Businesses (D23, D79): made by anyone on the web, approved by the admin, joined by invite link.
 
-Nothing in a business works until Arthur approves it, and a member who
-opened an invite link waits for him too. Ava keeps only each link token's hash.
+Nothing in a business works until the admin approves it, and a member who
+opened an invite link waits for its owner. Ava keeps only each link token's hash.
 """
 
 import uuid
@@ -33,6 +33,18 @@ async def _approve(client: httpx.AsyncClient, path: str) -> None:
     assert response.status_code == 200
 
 
+async def _decide_joiner(
+    client: httpx.AsyncClient,
+    owner_id: uuid.UUID,
+    business_id: str,
+    member_id: uuid.UUID,
+    approve: bool = True,
+) -> httpx.Response:
+    body = {"user_id": str(owner_id), "approve": approve}
+    path = f"/v1/businesses/{business_id}/members/{member_id}"
+    return await client.post(path, json=body, headers=CALLER)
+
+
 async def _invite(
     client: httpx.AsyncClient, user_id: uuid.UUID, business_id: str
 ) -> httpx.Response:
@@ -58,7 +70,7 @@ async def _approved_business(client: httpx.AsyncClient, owner_id: uuid.UUID) -> 
     return business_id
 
 
-async def test_a_new_business_waits_for_arthur(databases: Databases) -> None:
+async def test_a_new_business_waits_for_the_admin(databases: Databases) -> None:
     owner_id = await add_person(databases.app)
     async with ava_client(databases.app) as client:
         business_id = await _new_business(client, owner_id)
@@ -76,30 +88,97 @@ async def test_only_the_owner_of_an_approved_business_can_invite(databases: Data
         assert (await _invite(client, stranger_id, business_id)).status_code == 403
         token = (await _invite(client, owner_id, business_id)).json()["token"]
         await _join(client, stranger_id, token)
-        await _approve(client, f"members/{business_id}/{stranger_id}")
+        await _decide_joiner(client, owner_id, business_id, stranger_id)
         assert (await _invite(client, stranger_id, business_id)).status_code == 403  # a member
 
 
-async def test_a_joining_member_waits_for_arthur(databases: Databases) -> None:
+async def test_a_joining_member_waits_for_the_owner(databases: Databases) -> None:
     owner_id, joiner_id = await add_person(databases.app), await add_person(databases.app)
     async with ava_client(databases.app) as client:
         business_id = await _approved_business(client, owner_id)
         token = (await _invite(client, owner_id, business_id)).json()["token"]
         joined = (await _join(client, joiner_id, token)).json()
-        assert joined == {"status": "requested", "is_new": True}
+        assert (joined["status"], joined["is_new"]) == ("requested", True)
         assert await _draft_status(client, joiner_id, business_id) == (403, "not_a_member")
-        await _approve(client, f"members/{business_id}/{joiner_id}")
+        assert (await _decide_joiner(client, owner_id, business_id, joiner_id)).status_code == 200
         assert (await _draft_status(client, joiner_id, business_id))[0] == 200
 
 
-async def test_joining_twice_tells_arthur_once(databases: Databases) -> None:
+async def test_a_join_request_says_where_to_tell_the_owner(databases: Databases) -> None:
+    owner_id, joiner_id = await add_person(databases.app), await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        business_id = await _approved_business(client, owner_id)
+        token = (await _invite(client, owner_id, business_id)).json()["token"]
+        async with databases.owner.begin() as connection:
+            await connection.execute(
+                update(users)
+                .where(users.c.user_id == owner_id)
+                .values(telegram_user_id=777001, language="ja")
+            )
+        joined = (await _join(client, joiner_id, token)).json()
+    assert joined == {
+        "status": "requested",
+        "is_new": True,
+        "business_id": business_id,
+        "business_name": "Warung Test",
+        "owner_telegram_id": 777001,
+        "owner_language": "ja",
+    }
+
+
+async def test_only_the_owner_decides_on_joiners(databases: Databases) -> None:
+    owner_id, joiner_id = await add_person(databases.app), await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        business_id = await _approved_business(client, owner_id)
+        token = (await _invite(client, owner_id, business_id)).json()["token"]
+        await _join(client, joiner_id, token)
+        by_joiner = await _decide_joiner(client, joiner_id, business_id, joiner_id)
+        listed_by_joiner = await client.get(
+            f"/v1/businesses/{business_id}/join-requests",
+            params={"user_id": str(joiner_id)},
+            headers=CALLER,
+        )
+    assert (by_joiner.status_code, listed_by_joiner.status_code) == (403, 403)
+
+
+async def test_the_owner_sees_who_waits_to_join(databases: Databases) -> None:
+    owner_id, joiner_id = await add_person(databases.app), await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        business_id = await _approved_business(client, owner_id)
+        token = (await _invite(client, owner_id, business_id)).json()["token"]
+        await _join(client, joiner_id, token)
+        listed = await client.get(
+            f"/v1/businesses/{business_id}/join-requests",
+            params={"user_id": str(owner_id)},
+            headers=CALLER,
+        )
+    waiting = listed.json()["join_requests"]
+    assert [(each["user_id"], each["display_name"]) for each in waiting] == [
+        (str(joiner_id), "Joiner")
+    ]
+
+
+async def test_deciding_a_joiner_twice_finds_nothing_the_second_time(
+    databases: Databases,
+) -> None:
+    owner_id, joiner_id = await add_person(databases.app), await add_person(databases.app)
+    async with ava_client(databases.app) as client:
+        business_id = await _approved_business(client, owner_id)
+        token = (await _invite(client, owner_id, business_id)).json()["token"]
+        await _join(client, joiner_id, token)
+        first = await _decide_joiner(client, owner_id, business_id, joiner_id)
+        second = await _decide_joiner(client, owner_id, business_id, joiner_id, approve=False)
+    assert (first.status_code, second.status_code) == (200, 404)
+
+
+async def test_joining_twice_tells_the_owner_once(databases: Databases) -> None:
     owner_id, joiner_id = await add_person(databases.app), await add_person(databases.app)
     async with ava_client(databases.app) as client:
         business_id = await _approved_business(client, owner_id)
         token = (await _invite(client, owner_id, business_id)).json()["token"]
         await _join(client, joiner_id, token)
         again = (await _join(client, joiner_id, token)).json()
-    assert again == {"status": "already_member", "is_new": False}
+    assert (again["status"], again["is_new"]) == ("already_member", False)
 
 
 async def test_a_wrong_or_expired_invite_is_refused(databases: Databases) -> None:
@@ -145,11 +224,7 @@ async def test_declining_a_member_forgets_their_name(databases: Databases) -> No
         business_id = await _approved_business(client, owner_id)
         token = (await _invite(client, owner_id, business_id)).json()["token"]
         await _join(client, joiner_id, token)
-        response = await client.post(
-            f"/v1/admin/approvals/members/{business_id}/{joiner_id}",
-            json={"approve": False},
-            headers=admin_headers(),
-        )
+        response = await _decide_joiner(client, owner_id, business_id, joiner_id, approve=False)
         assert response.status_code == 200
         assert await _draft_status(client, joiner_id, business_id) == (403, "not_a_member")
         assert (await _join(client, joiner_id, token)).json()["status"] == "requested"

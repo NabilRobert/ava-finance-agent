@@ -17,7 +17,8 @@ entry_fixes = Table(
     Column(
         "entry_id", Uuid, ForeignKey("ledger_entries.entry_id", ondelete="CASCADE"), nullable=False
     ),
-    Column("user_id", Uuid, nullable=False),  # the entry's owner, for the policy
+    # The entry's owner, for the policy; empty once a business member is deleted (bug 35).
+    Column("user_id", Uuid, nullable=True),
     Column("business_id", Uuid, nullable=True),
     Column("admin_id", Uuid, nullable=False),
     Column("fixed_at", DateTime(timezone=True), nullable=False),

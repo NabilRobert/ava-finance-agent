@@ -82,7 +82,7 @@ async def finish_request(
         await scope_to(connection, prepared.deps.owner)  # the cached answer is the owner's
         await recorder.save(connection, recorder.request_record(status, cache_hit=is_hit))
         await record_grades(connection, [grade.record(recorder.request_id) for grade in grades])
-        await add_spend(connection, now.date(), spent)
+        await add_spend(connection, now, spent)
         if done is None:
             return
         # Two copies of one question can both pass G5 and both answer; the second one's key
