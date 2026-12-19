@@ -133,10 +133,10 @@ async def _word(context: ChatContext, user_id: str, word: Word, voice: Voice) ->
 
 
 async def _signin_link(context: ChatContext, user_id: str, voice: Voice) -> str:
-    """The same one-time link as Telegram's /web (D30). Ava makes links only for people with
+    """The same one-time link and code as Telegram's /web (D30, D77). Ava makes links only for people with
     Telegram until email sign-in arrives (2.2), so a WhatsApp-only person is told so."""
     try:
-        token = await context.client.signin_link(user_id)
+        link = await context.client.signin_link(user_id)
     except httpx.HTTPStatusError:
         return voice.own.web_needs_telegram
-    return replies.signin_link(context.web_url, token, voice.bot)
+    return replies.signin_link(context.web_url, link, voice.bot)  # the link and its code
