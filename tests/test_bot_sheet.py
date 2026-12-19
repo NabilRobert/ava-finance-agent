@@ -223,7 +223,7 @@ async def test_an_everyday_message_while_waiting_is_still_an_entry(talk: Convers
 
 async def test_sheet_says_nothing_until_assets_open(databases: Databases, tmp_path: Path) -> None:
     async with talk_to_bot(databases, tmp_path, sheets=FakeSheets()) as closed:
-        await closed.agree_and_approve()
+        await closed.agree_and_set_up()
         before = len(closed.seen())
         await closed.person.say("/sheet")
         assert len(closed.seen()) == before
@@ -233,7 +233,7 @@ async def test_without_a_google_key_sheet_says_it_isnt_available(
     databases: Databases, tmp_path: Path
 ) -> None:
     async with talk_to_bot(databases, tmp_path, assets_open=True) as no_key:
-        await no_key.agree_and_approve()
+        await no_key.agree_and_set_up()
         await no_key.person.say("/sheet")
         assert no_key.seen()[-1] == EN.unavailable
 

@@ -1,11 +1,14 @@
-"""Businesses (D23): made on the web, approved by Arthur, joined by invite link.
+"""Businesses (D23, amended in 2.2): made by anyone on the web, approved by the admin,
+joined by invite link, and each joiner approved by the business's owner.
 
 - `create_business`: a pending business, with its maker as its owner. Nothing
-  in it works until Arthur approves it (G4 checks the business too).
+  in it works until the admin approves it (G4 checks the business too).
 - `create_invite`: the owner of an approved business gets a link token.
   Ava keeps only the token's hash, and the link expires.
 - `join_business`: someone who opened the link in Telegram becomes a pending
-  member. Their Telegram name is kept only until Arthur decides.
+  member. Their Telegram name is kept only until the owner decides, and the
+  result says where to tell the owner.
+- `join_requests_of`: who is waiting to join, for the owner's page.
 - `businesses_of`: the businesses a person belongs to, for the web's switcher.
 """
 
@@ -40,7 +43,13 @@ class Joiner:
 @dataclass(frozen=True)
 class JoinResult:
     status: str  # requested, already_member, invalid_invite or unknown_user
-    is_new: bool = False  # True only when a request was made: the moment to tell Arthur
+    is_new: bool = False  # True only when a request was made: the moment to tell the owner
+    # Set with a new request, for the owner's notice: the business, and where to reach
+    # its owner on Telegram (None when the owner has no Telegram).
+    business_id: str | None = None
+    business_name: str | None = None
+    owner_telegram_id: int | None = None
+    owner_language: str | None = None
 
 
 def token_hash(token: str) -> str:
@@ -75,18 +84,7 @@ async def create_invite(
 ) -> str | None:
     """A new invite token, or None unless this person owns this approved business (and
     neither is waiting to be deleted)."""
-    is_owner = await connection.scalar(
-        select(
-            exists().where(
-                memberships.c.user_id == user_id,
-                memberships.c.business_id == business_id,
-                memberships.c.role == OWNER,
-                businesses.c.business_id == memberships.c.business_id,
-                businesses.c.approval_status == ApprovalStatus.APPROVED,
-            )
-        ).where(not_pending(OwnerKind.USER, user_id), not_pending(OwnerKind.BUSINESS, business_id))
-    )
-    if not is_owner:
+    if not await owns_approved_business(connection, user_id, business_id):
         return None
     token = secrets.token_urlsafe(INVITE_TOKEN_BYTES)
     await connection.execute(
@@ -99,6 +97,28 @@ async def create_invite(
         )
     )
     return token
+
+
+async def owns_approved_business(
+    connection: AsyncConnection, user_id: uuid.UUID, business_id: uuid.UUID
+) -> bool:
+    """Whether this person owns this business, the admin approved it, and neither waits to
+    be deleted: who may invite, and who decides on joiners."""
+    return bool(
+        await connection.scalar(
+            select(
+                exists().where(
+                    memberships.c.user_id == user_id,
+                    memberships.c.business_id == business_id,
+                    memberships.c.role == OWNER,
+                    businesses.c.business_id == memberships.c.business_id,
+                    businesses.c.approval_status == ApprovalStatus.APPROVED,
+                )
+            ).where(
+                not_pending(OwnerKind.USER, user_id), not_pending(OwnerKind.BUSINESS, business_id)
+            )
+        )
+    )
 
 
 async def _invited_business(
@@ -148,7 +168,52 @@ async def join_business(
             requested_at=now,
         )
     )
-    return JoinResult("requested", is_new=True)
+    return await _new_request(connection, business_id)
+
+
+async def _new_request(connection: AsyncConnection, business_id: uuid.UUID) -> JoinResult:
+    """A new join request, with where to tell the business's owner."""
+    owner = (
+        await connection.execute(
+            select(businesses.c.name, users.c.telegram_user_id, users.c.language)
+            .join(memberships, memberships.c.business_id == businesses.c.business_id)
+            .join(users, users.c.user_id == memberships.c.user_id)
+            .where(businesses.c.business_id == business_id, memberships.c.role == OWNER)
+        )
+    ).first()
+    return JoinResult(
+        "requested",
+        is_new=True,
+        business_id=str(business_id),
+        business_name=None if owner is None else owner.name,
+        owner_telegram_id=None if owner is None else owner.telegram_user_id,
+        owner_language=None if owner is None else owner.language,
+    )
+
+
+async def join_requests_of(
+    connection: AsyncConnection, business_id: uuid.UUID
+) -> list[dict[str, str | None]]:
+    """Who asked to join this business, oldest first: the owner's list of joiners."""
+    result = await connection.execute(
+        select(
+            join_requests.c.user_id,
+            join_requests.c.display_name,
+            join_requests.c.username,
+            join_requests.c.requested_at,
+        )
+        .where(join_requests.c.business_id == business_id)
+        .order_by(join_requests.c.requested_at)
+    )
+    return [
+        {
+            "user_id": str(row.user_id),
+            "display_name": row.display_name,
+            "username": row.username,
+            "requested_at": row.requested_at.isoformat(),
+        }
+        for row in result
+    ]
 
 
 async def businesses_of(connection: AsyncConnection, user_id: uuid.UUID) -> list[dict[str, str]]:

@@ -6,20 +6,20 @@ ava purge-deletions       # delete owners past their 3-day grace, 2 a day (owner
 ava purge                 # drop old drafts, idempotency keys and expired links (owner login)
 ava deletions-reapply     # after a restore: show who on the deletion list came back; --yes deletes
 ava fetch-prices          # currencies, gold and silver in rupiah and yen (cron, every 6 hours)
-ava approvals list        # newcomers waiting for Arthur (D23)
-ava approvals approve ID  # let one in; `decline ID` turns one away
+ava people block ID       # Block someone for abuse: the account shuts and its sessions end
 """
 
 import asyncio
 import uuid
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
 
 import typer
 import uvicorn
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api import create_app
-from ava.approvals import decide, list_pending
+from ava.approvals import block_person
 from ava.engines import make_engine
 from ava.help_index import OpenAICompatibleEmbedder, rebuild_help_index
 from ava.mcp_server import build_mcp_server
@@ -31,8 +31,8 @@ from ava.telemetry import configure_tracing
 SERVICE_NAME = "ava"  # the name the pipeline's watcher looks for (AVA_WATCHED_SERVICES)
 
 app = typer.Typer(no_args_is_help=True, help="Ava, the document and question agent.")
-approvals_app = typer.Typer(no_args_is_help=True, help="Newcomers waiting for approval (D23).")
-app.add_typer(approvals_app, name="approvals")
+people_app = typer.Typer(no_args_is_help=True, help="People: personal use is open (2.2).")
+app.add_typer(people_app, name="people")
 
 
 @app.command()
@@ -83,6 +83,11 @@ def purge() -> None:
         f"{result.signin_links} sign-in links, {result.invites} invites, "
         f"{result.cached_answers} cached answers, {result.chat_messages} Ask messages, "
         f"closed {result.stale_requests} abandoned requests"
+    )
+    sign_ups = result.sign_ups
+    typer.echo(
+        f"purged {sign_ups.email_codes} email codes, {sign_ups.connect_links} connect links, "
+        f"{sign_ups.unconnected_accounts} email accounts never connected to Telegram"
     )
 
 
@@ -138,32 +143,14 @@ async def _with_connection[T](
         await engine.dispose()
 
 
-@approvals_app.command(name="list")
-def approvals_list() -> None:
-    pending = asyncio.run(_with_connection(AvaSettings(), list_pending))
-    if not pending:
-        typer.echo("nobody is waiting")
-    for person in pending:
-        handle = f" @{person.username}" if person.username else ""
-        since = f"{person.requested_at:%Y-%m-%d %H:%M}"
-        typer.echo(f"{person.user_id}  {person.display_name}{handle}  since {since}")
-
-
-@approvals_app.command(name="approve")
-def approvals_approve(user_id: uuid.UUID) -> None:
-    _decide(user_id, approve=True)
-
-
-@approvals_app.command(name="decline")
-def approvals_decline(user_id: uuid.UUID) -> None:
-    _decide(user_id, approve=False)
-
-
-def _decide(user_id: uuid.UUID, approve: bool) -> None:
+@people_app.command(name="block")
+def people_block(user_id: uuid.UUID) -> None:
+    """Shuts the account, ends its web sessions and forgets its name (D36)."""
+    now = datetime.now(UTC)
     changed = asyncio.run(
-        _with_connection(AvaSettings(), lambda connection: decide(connection, user_id, approve))
+        _with_connection(AvaSettings(), lambda connection: block_person(connection, user_id, now))
     )
     if not changed:
-        typer.echo(f"{user_id} is not waiting for approval", err=True)
+        typer.echo(f"{user_id} is not a person Yosan knows, or is already blocked", err=True)
         raise typer.Exit(code=1)
-    typer.echo(f"{user_id} {'approved' if approve else 'declined'}")
+    typer.echo(f"{user_id} blocked")

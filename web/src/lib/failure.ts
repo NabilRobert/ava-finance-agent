@@ -12,3 +12,24 @@ export function failureMessage(error: unknown, refusedKey = 'common.refused'): s
   if (error.reason === 'assets_off') return t('common.assetsOff') // what to do, not the code
   return t(refusedKey, { reason: error.reason })
 }
+
+// Attaching to a saved entry (D68): rate_limited there is the day's receipt quota, not a
+// burst, and overloaded is the server's disk, not the file.
+const RECEIPT_REFUSALS: Record<string, string> = {
+  rate_limited: 'receipt.quotaReached',
+  overloaded: 'receipt.storageFull',
+}
+
+export function receiptFailureMessage(error: unknown): string {
+  const key = error instanceof ApiError ? RECEIPT_REFUSALS[error.reason] : undefined
+  return key ? i18n.global.t(key) : failureMessage(error, 'attach.refusedNote')
+}
+
+// After an entry is saved (Ask, the Add page), its receipts were refused: the entry stands.
+// The day's quota and a full disk are told as what they are (bugs 56b, 57b); anything else
+// is the file itself, too large or of the wrong type.
+export function savedReceiptMessage(error: unknown): string {
+  const { t } = i18n.global
+  const key = error instanceof ApiError ? RECEIPT_REFUSALS[error.reason] : undefined
+  return key ? t('add.savedThen', { why: t(key) }) : t('add.receiptRefused')
+}

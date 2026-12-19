@@ -7,7 +7,7 @@
 import { ArrowLeft, FileText, Image, Lock, Plus, X } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { failureMessage } from '@/lib/failure'
+import { receiptFailureMessage } from '@/lib/failure'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
 import {
@@ -18,6 +18,7 @@ import {
   isPhoto,
   kindKey,
   replaceReceipt,
+  receiptLimits,
   withinLimits,
 } from '@/lib/receipts'
 import type { Entry, Receipt } from '@/lib/types'
@@ -59,7 +60,7 @@ async function send(work: () => Promise<void>): Promise<void> {
     isConfirming.value = false
     emit('changed')
   } catch (error) {
-    problem.value = failureMessage(error, 'attach.refusedNote')
+    problem.value = receiptFailureMessage(error)
   } finally {
     isSending.value = false
   }
@@ -68,13 +69,13 @@ async function send(work: () => Promise<void>): Promise<void> {
 async function add(picked: File[]): Promise<void> {
   const kept = withinLimits(picked, receipts.value.length)
   await send(() => attachReceipts(props.entry, kept.files, props.businessId))
-  if (kept.problem) problem.value = t(kept.problem)
+  if (kept.problem) problem.value = t(kept.problem, receiptLimits(lang.value))
 }
 
 async function replace(receipt: Receipt, picked: File[]): Promise<void> {
   const file = withinLimits(picked.slice(0, 1), 0).files[0]
   if (!file) {
-    problem.value = t('receipt.tooBig')
+    problem.value = t('receipt.tooBig', receiptLimits(lang.value))
     return
   }
   await send(() => replaceReceipt(props.entry, receipt, file, props.businessId))

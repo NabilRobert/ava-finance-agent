@@ -1,4 +1,4 @@
-// Japanese: every message, from its fourteen files.
+// Japanese: every message, from its fifteen files.
 import activity from './activity'
 import agreement from './agreement'
 import app from './app'
@@ -12,6 +12,7 @@ import range from './range'
 import records from './records'
 import setup from './setup'
 import sheet from './sheet'
+import whatsapp from './whatsapp'
 import whatsNew from './whatsnew'
 
 export default {
@@ -29,4 +30,5 @@ export default {
   ...assets,
   ...assetKinds,
   ...sheet,
+  ...whatsapp,
 }

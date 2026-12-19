@@ -2129,9 +2129,11 @@ covers both and needs no migration. Spend days are WIB days. The daily owner job
 (`ava purge`) alerts the admin at 80% and 100% of the month, and when the slice ran out
 before 18:00 on each of the last three days, a sign to raise the budget.
 
-No one person may spend more than a quarter of today's slice on Ask: past it, that
-person is refused as `daily_limit` ("back tomorrow") and everyone else keeps asking. Their
-spend is summed from their requests' steps. Without it, one account's 30 questions at the
+No one person may spend more than a quarter of today's slice, their questions and the
+categorising of their entries together, summed from their requests' steps. Past it,
+their questions are refused as `daily_limit` ("back tomorrow") and their entries go to
+Lainnya without a model call, while everyone else keeps going (bug 58: entries first
+skipped it). Without it, one account's 30 questions at the
 worst-case cost (about $0.03 each, up to 6 model calls with memory) could use up the
 whole day's slice and pause Ask for everyone (found by the capacity check).
 
@@ -2193,6 +2195,272 @@ half the total.
 **Consequences.** Once replies stop queueing, the monthly budget (D65) and the daily
 question limit (D66) are the only brakes on spending, so they ship with it. WhatsApp keeps
 its own slow pace, set in its build.
+
+## D68: Room for receipts: PDFs up to 2 MB, 50 MB a day per owner, and a disk floor (settled 2026-12-19)
+
+With open sign-up, nothing stopped one account, or many, from filling the server's disk
+with receipts. Photos are shrunk before they're kept (about 80 KB for a receipt, 723 KB for
+pure noise, the worst case), but PDFs were kept as sent, up to 10 MB each. A full disk
+stops Postgres and every other app on the shared server. So uploads stop first:
+
+- **PDFs up to 2 MB** (photos stay at 10 MB, since they're shrunk). A shop's or bank's
+  receipt PDF is rarely past 500 KB. Nothing has to open the PDF to enforce it.
+- **50 MB of kept receipts per owner in any 24 hours** (`src/ava/receipt_room.py`), about
+  600 photos or 25 of the largest PDFs. Past it: `rate_limited` (429). Rolling, so no time
+  zone decides when it resets. The sum reads the `attachments_owner` index (0043).
+- **A floor of 3 GB free on the files' disk**, the server's own rule for builds. Below it,
+  every receipt is refused as `overloaded` (503) and a warning is logged, while entries,
+  questions and the database go on.
+- **The bot says when a photo wasn't kept.** It used to say "Saved with the photo" even
+  when the attach failed.
+- **No new refusal reasons:** `rate_limited` and `overloaded` already read right ("your
+  limit", "the server can't now"), and a new one would need a migration.
+
+**Considered:**
+- compressing every file before it's sealed (photos are already WebP; PDFs are compressed
+  inside, so a 0-15% gain);
+- shrinking PDFs by opening them (Ghostscript is AGPL, and v1 never opens a stranger's
+  PDF);
+- a total quota per person (it ends a long-time user's receipts one day; a daily one bounds
+  the rate, which is what fills a disk);
+- the disk alerts alone (DiskAlmostFull warns, but doesn't stop anything).
+
+## D69: WhatsApp through WAHA, a full chat that only replies (amends D19) (settled 2026-12-19)
+
+Yosan gains a third way in. Everything a person starts on Telegram works on WhatsApp:
+entries with their drafts, Ask, receipt photos and the web sign-in link. Typed words stand
+in for buttons ("ya" saves, "ubah" drops the draft to be written again, "batal" drops it;
+their en and ja forms too), from one table (`src/whatsapp/words.py`). A word counts only
+when it is the whole message, so "ya ampun kopi 35rb" is an entry. "hapus" isn't a cancel
+word: it would sound like deleting data. An unclear amount lists the choices and a number
+picks one. A number up to 9 that isn't on the list gets the list again ("3" of two would be
+an entry of Rp 3); a larger one is an entry, as a typed number is on Telegram.
+
+- **Replies only (W1).** Yosan never starts a WhatsApp chat: only the webhook sends, after
+  an inbound message (`src/whatsapp/webhook.py`), at most 20 a minute for everyone together,
+  and a test checks no other file sends. Messages Yosan would push go by email once 2.2 has it.
+- **The daily summary (W6).** A WhatsApp-only person gets yesterday's summary with their
+  first message of the day. Someone with Telegram keeps Telegram's timed summary (D42), and
+  WhatsApp never repeats it.
+- **The same words as Telegram.** The replies are the bot's own lines and cards
+  (`src/bot/lines_*.py`, `src/bot/layout.py`), turned into WhatsApp's marks
+  (`src/whatsapp/formatting.py`). The fixed-width box becomes lines of joined columns,
+  since 55 letters wrap on a phone. Only what Telegram does with buttons has its own lines
+  (`src/whatsapp/lines.py`).
+- **The terms risk (W5)** is accepted and is to be said plainly in the agreement: WAHA is
+  unofficial, and WhatsApp may stop it without warning. The `Gateway` interface keeps a
+  move to Meta's Cloud API small.
+- **Photos** are fetched from WAHA only when "ya" saves their entry, under Ava's file
+  limit, and are sealed as on Telegram. They never go to a model. Events carry no media, so
+  strangers' photos are never decrypted.
+- **Groups and old events get nothing.** A redelivered event is answered once.
+
+**Considered:** pushing on WhatsApp too (bulk scheduled messages are what get WAHA numbers
+banned); recording only (WhatsApp-only people couldn't ask); Meta's Cloud API (business
+verification and fees); real buttons (WAHA's reply buttons don't work on personal
+accounts). Libraries: WAHA (chosen: self-hosted, an HTTP API with signed webhooks, already
+running in Project 9), whatsapp-web.js and Baileys (a Node service of our own to run and
+patch), and the Cloud API (as above).
+
+## D70: A dedicated number with a spare, and a ban plan (settled 2026-12-19)
+
+Yosan's WhatsApp is a new prepaid SIM used for nothing else, linked to WAHA as a device,
+never a personal number (W2). A second SIM is kept ready: switching is a settings change
+and a relink. A `session.status` webhook of FAILED, STOPPED or SCAN_QR_CODE alerts the admin through the
+alerts path (`src/pipeline/alerts.py`), at most once per status every 4 hours. The
+service's heartbeat stops while WAHA's session isn't WORKING, so the watcher alerts on a
+WAHA that died without a word (D26). Telegram and the web keep working through a ban. The
+steps, and the drill, are in `docs/deploy.md`, "WhatsApp". The email to WhatsApp people
+waits for email in 2.2.
+
+The chat limits hold the send rate down (`src/whatsapp/limits.py`, on the `limits` library):
+every reply waits for room under 20 a minute for everyone together, the pace the bot kept
+before D67 moved Telegram to Telegram's own limits, since bursts are what get WAHA numbers
+banned. A chat no account has connected gets at most 3 replies per 10 minutes, and all of
+them together half the pace (the bot's NewcomerLimit, given WhatsApp's own total). A chat
+may send 5 wrong connect codes an hour. Each person's limits on questions
+and entries are Ava's, so they hold as on Telegram.
+
+**Considered:** a personal number (a ban would take it, and it would show as Yosan's); one
+SIM with no spare (down until a new number is set up).
+
+## D71: Connect WhatsApp by sending a code; a chat is keyed on its LID (settled 2026-12-19)
+
+"Connect WhatsApp" on the web's Account page, or under Telegram's `/web`, makes a code:
+6 digits, 5 minutes, one use, kept as a SHA-256 hash (W3). It comes with a wa.me link that
+opens Yosan's chat with "HUBUNGKAN 482913" typed in. On a computer the web also shows that link as a QR code
+for the phone to scan (`web/src/components/QrCode.vue`, the `qrcode` library, MIT, loaded only
+when a code is drawn; considered `uqr`, smaller but rarely released, and drawing it in Python
+with `segno`, which would add a field to Ava's API for something only the web shows). The first chat to send a live code
+holds it, and Yosan asks back with the account masked ("@r***a", from the Telegram
+username or name until accounts have emails). "ya" connects it. A chat already on another
+account is refused: no merging. A 6-digit code can be guessed, so wrong codes are limited
+per chat, and the masked account plus the web's "Connected" catch a guess that lands.
+
+A chat is keyed on WhatsApp's LID. The phone number is kept only when WAHA gives it, and no
+route returns it, so the admin never sees it. A row keyed on the number (WAHA didn't know the
+LID when it connected) moves onto the LID the first time that number writes with one. Once
+on a LID, a number given to someone else reaches nobody, since the new holder has a new LID.
+The one gap, accepted as rare: a row still keyed on the number when the number is recycled
+moves to the new holder, with the old account's records. A claim refuses a phone already on
+another account under either id (its LID, or a LID row keeping this phone), so one phone
+never joins two accounts (bugs 59, 59b). The cost: a recycled number's new holder can't
+connect it until the old account disconnects; messages never reach an account by phone,
+only claims are refused by it. The tables are new (`whatsapp_accounts`,
+`whatsapp_connect_codes`, migration 0046), and chat messages and entries can now say
+`whatsapp` (D37, D63).
+
+Slice 1 connects people who already have an account. WhatsApp-first sign-up (the
+agreement in the chat, "SETUJU", an emailed code) waits for email in 2.2. The "web" word
+gives Telegram's one-time link; its code half (sign-in plan Q14) waits for that plan, and a
+WhatsApp-only person is told the link comes through Telegram for now.
+
+**Considered:** typing a phone number on the web and getting a code by WhatsApp (Yosan
+would start the chat, against D69, and it needs the number stored); keying on the phone
+number (a recycled number would reach the wrong person).
+
+## D72: The WhatsApp service is copied from Project 9's channel, with credit (settled 2026-12-19)
+
+`src/whatsapp/gateway.py` and `waha.py`, the LID move and their tests are copied from the
+finance tracker (financed-the-tracker f9482b5; the files' last commit is 3d263a3), and
+the commits name the source (W4). They sit in a new `whatsapp` service shaped like the
+bot: FastAPI takes WAHA's signed webhook (HMAC-SHA-512, failing closed: a missing
+signature 401, a wrong one 403, a body over 256 KB 413, all before parsing), and the
+service calls Ava only through `ava_client` (D19). tenacity retries a send on WAHA's 5xx.
+
+WAHA runs on the server beside Ava (`ops/deploy/compose.prod.yaml`): GOWS, pinned by
+digest, loopback only, its panels off, the hash of its API key, 512 MB, as user 10001 with
+a read-only root, its linked account in a gitignored folder outside the backups. WAHA and
+the service sit behind a `whatsapp` profile, off until the number is linked. Compose can't
+demand WAHA's key without breaking `up` while the profile is off, so the service refuses to
+start beside a WAHA that answers without it.
+
+Bugs found in the copy: none in the copied files. The copy changed on purpose: photos are
+fetched on request (the tracker reads text only), only a path under WAHA's `/api/files/`
+is fetched, and the session's status can be read.
+
+**Considered:** depending on Project 9 as a package (it is frozen, so that means changing
+it); writing the channel fresh (it throws away tested code). Frameworks: FastAPI for the
+webhook (the stack's HTTP choice, as the web back end), over a bare Starlette app.
+
+
+## D73: Two ways in, a chat app or email; every account gets a verified email and a chat (amends D21) (settled 2026-12-19)
+
+Yosan 2.2 opens sign-up (D78), so an account no longer starts only from Telegram. People
+sign up in a chat app (Telegram, or WhatsApp once it ships) or on the web with an email,
+and either way adds the other. Every account has a chat, because every notice (setup,
+daily summary, fixes, deletion) goes through it; a web sign-up connects one before the
+account opens, through a one-time `t.me/<bot>?start=connect_<token>` link that the person
+confirms in the bot (`chat_connect_codes`, a long token rather than 6 digits, so it can't
+be guessed against everyone's). A Telegram that already has an account is refused: there is
+no account merging in 2.2. Every account is also asked for a verified email, gently: new
+accounts add it right after the agreement, and existing people see a card on Home and are
+never locked out. An account with no chat 7 days after accepting is deleted.
+
+**Considered:** Telegram's login button for connecting (only on the @BotFather domain,
+fails in in-app browsers, never opens the bot chat); email optional for Telegram-first
+people (duplicate accounts stay possible); enforcing the email for everyone (locks people
+out of their own records).
+
+## D74: Email sign-in by code, an optional password, a sender behind an interface (settled 2026-12-19)
+
+One email box serves sign-up and sign-in: Yosan always emails a 6-digit code (5 minutes,
+one use, 5 tries, at most 3 per address per 15 minutes, kept as keyed hashes), and the page
+shows the same "check your email" screen whatever the address, so it never reveals who has
+an account. A password is optional: at least 10 characters, no composition rules (NIST SP
+800-63B), hashed with Argon2id (`argon2-cffi`), paused after 5 wrong tries in 15 minutes
+with an email code offered instead. One account per email; Gmail's dots and `+` aliases
+count once. The sender sits behind an interface with a fake for tests and local runs; the
+real one (Resend, or a Gmail-based sender, on a subdomain of the web's domain) waits for
+the domain to be set up, and Yosan refuses to send while it is unset.
+
+**Considered:** separate sign-in and sign-up tabs (an unknown email either reveals who uses
+Yosan or gets a vague error); codes only (an optional password was asked for); a
+leaked-password check (sends part of the hash to a third party).
+
+## D75: The agreement names email, Cloudflare and the sender, with no re-accept (settled 2026-12-19)
+
+A new agreement version adds an Email clause (the address and a password hash are kept, for
+signing in only; the sender is named, and data leaves Indonesia), names Cloudflare
+(Turnstile sees visitors' IP address and browser), and changes "a free invite-only test" to
+a free open test. It doesn't need re-accepting (D49); Telegram-first people opt in when they
+connect an email (D51). The text waits for a lawyer's reading and a native Japanese reader
+before sign-up opens.
+
+**Considered:** everyone re-accepts (D49 keeps that for big changes); no change (the privacy
+notice would be wrong).
+
+## D76: Web sessions end through a "signed out before" time (amends D22) (settled 2026-12-19)
+
+`users.sessions_valid_after` holds one time per person. The web back end sends each
+session's user id and sign-in second in `X-Web-Session`, and Ava's middleware refuses one
+signed in before that time with a 401 and `X-Session-Ended` (`src/ava/web_sessions.py`);
+the web clears its cookie (`src/web/state.py: session_ended`). A session from the same
+second survives, so a password change can sign its own browser in again at once. It is set
+by "Not me" under a sign-in notice, "Sign out everywhere", a password change and the admin's
+Block. The cookie stays stateless, as D22 chose.
+
+**Considered:** a sessions table (lists devices and ends one session, but reverses D22 and
+adds a table, a clean-up job and a lookup per request; it can come later).
+
+## D77: /web sends a link plus a code, with a sign-in notice and "Not me" (amends D30) (settled 2026-12-19)
+
+The bot's /web message carries the link (its own 192-bit token after `#signin=`) and a
+6-digit code with a copy button (`CopyTextButton`), sent with `protect_content` so it can't
+be forwarded. The page needs both; 5 wrong codes end the link, and it lasts 5 minutes, down
+from 10 (`src/ava/web_signin.py`). The token stays in the address until the code is
+submitted, so Telegram's "Open in browser" carries an unused link to the person's own
+browser. Every new web sign-in sends a Telegram notice naming the browser and system
+(`ua-parser`, never the address) with "Not me: sign out everywhere"
+(`src/web/signin_notice.py`, `src/bot/signin.py`).
+
+**Considered:** a code alone (6 digits could be guessed against everyone's active codes);
+the link alone (a leaked link signs in); a Telegram Mini App (the session would stay inside
+Telegram).
+
+## D78: Open sign-up for personal use; the admin is told and can Block (amends D23) (settled 2026-12-19)
+
+The admin no longer approves people. A newcomer from Telegram is let in the moment they
+accept the agreement (`src/ava/approvals.py: register_telegram_user`), and migration 0047 lets
+in everyone still waiting and drops `approval_requests`. The admin gets each newcomer's
+notice as information, with a Block button, and a daily "New today: N" at 21:00 Jakarta time,
+sent only on days with newcomers (`src/bot/decisions.py`, `src/bot/newcomer_count.py`). Block
+shuts the account (`declined`), ends its web sessions (D76) and forgets its name (D36); the bot
+then stays silent to them. The bot holds `AVA_ADMIN_KEY` for these taps and checks the
+admin's Telegram id itself. What holds spending and abuse instead of approval: Cloudflare
+Turnstile on sending a code (stubbed behind a setting until its keys exist), a daily question
+limit per person (30, part of the capacity work), the rate limits, the email code, and a real
+chat per account.
+
+**Considered:** keeping approval (Yosan can't open to people the admin doesn't know); an
+account ceiling or invite codes (fully open was chosen); a daily sign-up limit instead of a
+CAPTCHA; no notices to the admin.
+
+## D79: The admin approves each business; its owner approves joiners (amends D23) (settled 2026-12-19)
+
+Anyone may create a business again (this undoes the D23 addendum of 2026-12-08); it waits
+for the admin, who approves or declines from the buttons under its Telegram notice or the
+Admin page. A person opening an invite link waits for that business's owner instead of the
+admin: the owner gets a notice in their own language with Let in and Decline
+(`src/bot/decisions.py`), and the owner-checked routes `GET /v1/businesses/{id}/join-requests`
+and `POST /v1/businesses/{id}/members/{member_id}` decide only for the owner of that approved
+business (`src/ava/businesses.py: owns_approved_business`). Telegram caps a button's data at
+64 bytes, so the buttons carry ids as 22-character base64url strings.
+
+**Considered:** the admin approves every membership too (with open sign-up every join would
+land on the admin); approving a person once for all businesses (no check per business).
+
+## D80: The sign-in screens are drawn as boards first and built from reusable components (settled 2026-12-19)
+
+As D58 did for Assets: every new screen (the sign-in page, the code boxes, the password
+field, Connect Telegram, Account's email and password, the error states) is drawn on phone
+and desktop in all five themes, light and dark, and the boards are approved before building.
+New parts are generic and take props (`CodeInput`, `PasswordField`, `EmailField`), emit
+events, and never call the API themselves; the form logic lives in `web/src/lib/`, the text
+in the i18n files, and the limits come from the server.
+
+**Considered:** building straight from `WelcomeLayout` and `GateNote` (new parts would get no
+designed look per theme).
 
 ## D81: Category words 3 or more people agree on are shared with everyone (settled 2026-12-19)
 

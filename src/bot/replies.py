@@ -12,8 +12,15 @@ import uuid
 from typing import Any
 
 from aiogram.filters.callback_data import CallbackData
-from aiogram.types import BotCommand, InlineKeyboardButton, InlineKeyboardMarkup, User
+from aiogram.types import (
+    BotCommand,
+    CopyTextButton,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    User,
+)
 
+from ava_client.signin import SigninLink
 from bot.button_data import (
     DeleteAnswer,
     DropDraft,
@@ -51,9 +58,17 @@ def bot_commands(lines: Lines) -> list[BotCommand]:
     return [BotCommand(command=name, description=text) for name, text in lines.commands]
 
 
-def signin_link(web_url: str, token: str, lines: Lines) -> str:
-    """After `#`, so the token never reaches a server log or a link preview (D30)."""
-    return lines.signin_link.format(link=f"{web_url.rstrip('/')}/#signin={token}")
+def signin_link(web_url: str, link: SigninLink, lines: Lines) -> str:
+    """The token after `#`, so it never reaches a server log or a link preview (D30); the
+    code as plain text under it, which the page asks for once the link is open."""
+    address = f"{web_url.rstrip('/')}/#signin={link.token}"
+    return lines.signin_link.format(link=address, code=link.code)
+
+
+def copy_code_button(code: str, lines: Lines) -> InlineKeyboardMarkup:
+    """One tap copies the code (Telegram's CopyTextButton), so it can be pasted on the page."""
+    button = InlineKeyboardButton(text=lines.copy_code, copy_text=CopyTextButton(text=code))
+    return InlineKeyboardMarkup(inline_keyboard=[[button]])
 
 
 def newcomer_notice(
@@ -61,23 +76,41 @@ def newcomer_notice(
 ) -> str:
     """What the admin is told about a newcomer: enough to recognise them (D23), no more.
 
-    Arthur chose this on 2026-12-05. It stays in his Telegram chat after Yosan forgets the
+    Chosen on 2026-12-05. It stays in the admin's Telegram chat after Yosan forgets the
     name, and it is never more: no IP or device, which Telegram doesn't give bots anyway.
     Sent as plain text (no parse mode), since the name is whatever the newcomer typed.
+    Personal use is open (D78), so it is information, with Block for abuse.
     """
     handle = f"@{username}" if username else "none"
     return (
-        "Someone new is waiting for approval.\n"
+        "Someone new joined Yosan.\n"
         f"Name: {display_name}\n"
         f"Username: {handle}\n"
         f"Telegram id: {telegram_user_id}\n"
         f"Yosan user id: {user_id}\n"
-        "Approve or decline in the admin console on Yosan's web app."
+        "Block them below only for abuse: the account shuts and its web sessions end."
     )
 
 
-MEMBER_NOTICE = "Someone asked to join a business. Check the admin console on Yosan's web app."
-BUSINESS_NOTICE = "A new business is waiting for approval. Check the admin console on the web app."
+def business_notice(name: str) -> str:
+    """A new business waits for the admin (D79). Plain text: the name is the maker's."""
+    return f"A new business is waiting for approval: {name}"
+
+
+def newcomers_today(count: int) -> str:
+    return f"New today: {count}"
+
+
+# The admin's buttons and answers (bot/decisions.py), in English like the notices above.
+BLOCK_BUTTON = "🚫 Block"
+APPROVE_BUTTON = "✅ Approve"
+DECLINE_BUTTON = "❌ Decline"
+ADMIN_ONLY = "Only the admin can do that (and the bot needs AVA_ADMIN_KEY)."
+BLOCKED = "Blocked: the account is shut and its web sessions ended."
+ALREADY_BLOCKED = "Already blocked, or no such person."
+ALREADY_DECIDED = "That was already decided."
+BUSINESS_APPROVED = "Business approved."
+BUSINESS_DECLINED = "Business declined."
 
 
 def money(amount_minor: int, currency: str = "IDR") -> str:

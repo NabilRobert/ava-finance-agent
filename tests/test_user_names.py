@@ -3,12 +3,13 @@ forgotten when they're declined, and shown on a sign-in link without spending it
 
 import uuid
 from collections.abc import AsyncGenerator
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
 from ava.agreement import CURRENT_VERSION
-from ava.approvals import decide
+from ava.approvals import block_person
 from ava_client import Accepting, AvaClient
 from tests.ava_client import CALLER_KEY
 from tests.conftest import Databases
@@ -50,7 +51,7 @@ async def test_a_declined_person_keeps_no_name(web: Web, databases: Databases) -
     )
     assert person.user_id is not None
     async with databases.app.begin() as connection:
-        await decide(connection, uuid.UUID(person.user_id), approve=False)
+        await block_person(connection, uuid.UUID(person.user_id), datetime.now(UTC))
     await client.person(TELEGRAM_ID, "Rina Wulandari", "rinawu")  # writes to the bot again
     found = await _found(web)
     assert (found["status"], found["display_name"], found["username"]) == ("declined", None, None)
@@ -62,15 +63,20 @@ async def test_a_link_shows_whose_it_is_without_spending_it(web: Web) -> None:
         TELEGRAM_ID, "Rina Wulandari", "rinawu", accepting=Accepting(CURRENT_VERSION)
     )
     assert person.user_id is not None
-    token = await client.signin_link(person.user_id)
-    preview = await web.browser.post(
-        "/api/login/link/preview", json={"token": token}, headers=FROM_AVA
+    link = await client.signin_link(person.user_id)
+    token = {"token": link.token}
+    preview = await web.browser.post("/api/login/link/preview", json=token, headers=FROM_AVA)
+    signed_in = await web.browser.post(
+        "/api/login/link", json={**token, "code": link.code}, headers=FROM_AVA
     )
-    signed_in = await web.browser.post("/api/login/link", json={"token": token}, headers=FROM_AVA)
-    spent = await web.browser.post(
-        "/api/login/link/preview", json={"token": token}, headers=FROM_AVA
-    )
-    assert preview.json() == {"display_name": "Rina Wulandari", "username": "rinawu"}
+    spent = await web.browser.post("/api/login/link/preview", json=token, headers=FROM_AVA)
+    assert preview.json() == {
+        "display_name": "Rina Wulandari",
+        "username": "rinawu",
+        "tries_left": 5,
+        "code_digits": 6,
+        "minutes": 5,
+    }
     assert signed_in.status_code == 200  # previewing spent nothing
     assert spent.status_code == 410
 

@@ -13,6 +13,9 @@ class BotSettings(BaseSettings):
     telegram_bot_token: str | None = Field(default=None, validation_alias="TELEGRAM_BOT_TOKEN")
     # The only Telegram account that hears about newcomers (D23); never in the repo.
     admin_telegram_id: int | None = Field(default=None, validation_alias="AVA_ADMIN_TELEGRAM_ID")
+    # Ava's admin key, used only for the admin's own taps: Block, and deciding a new
+    # business (bot/decisions.py). Without it those buttons answer that it's missing.
+    admin_key: str | None = Field(default=None, validation_alias="AVA_ADMIN_KEY")
     ava_url: str = Field(default="http://127.0.0.1:8000", validation_alias="AVA_URL")
     caller_key: str | None = Field(default=None, validation_alias="AVA_CALLER_KEY")
     # The web app's address, for /web's sign-in link (D30): https://<domain> on the server.

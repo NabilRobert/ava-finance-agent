@@ -69,10 +69,8 @@ def rating_buttons(request_id: uuid.UUID, chosen: Thumb | None = None) -> Inline
     return InlineKeyboardMarkup(inline_keyboard=[row])
 
 
-def _final_text(streamed: _Streamed, event: dict[str, object], lines: Lines) -> Text:
-    if event.get("type") == "done":
-        answer = answer_text("".join(streamed.pieces), lines)
-        return answer if answer.as_kwargs()["text"] else Text(lines.answer_failed)
+def refusal_line(reason: object, lines: Lines) -> str:
+    """What the chat says when Ava refuses a question; WhatsApp says the same (D69)."""
     refusals = {
         "awaiting_approval": lines.still_waiting,
         "rate_limited": lines.slow_down,
@@ -80,7 +78,14 @@ def _final_text(streamed: _Streamed, event: dict[str, object], lines: Lines) -> 
         "budget_exhausted": lines.questions_tomorrow,  # today's slice is used (D65)
         "daily_limit": lines.questions_tomorrow,  # the person's 30 for today (D66)
     }
-    return Text(refusals.get(str(event.get("reason")), lines.answer_failed))
+    return refusals.get(str(reason), lines.answer_failed)
+
+
+def _final_text(streamed: _Streamed, event: dict[str, object], lines: Lines) -> Text:
+    if event.get("type") == "done":
+        answer = answer_text("".join(streamed.pieces), lines)
+        return answer if answer.as_kwargs()["text"] else Text(lines.answer_failed)
+    return Text(refusal_line(event.get("reason"), lines))
 
 
 async def stream_answer(message: Message, client: AvaClient, user_id: str, question: str) -> None:

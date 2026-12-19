@@ -11,7 +11,7 @@ most half the cap a second, so approved people always keep the other half.
 from dataclasses import dataclass, field
 from typing import Final
 
-from limits import RateLimitItemPerMinute, RateLimitItemPerSecond
+from limits import RateLimitItem, RateLimitItemPerMinute, RateLimitItemPerSecond
 from limits.storage import MemoryStorage
 from limits.strategies import MovingWindowRateLimiter
 
@@ -28,11 +28,12 @@ def _limiter() -> MovingWindowRateLimiter:
 @dataclass
 class NewcomerLimit:
     limiter: MovingWindowRateLimiter = field(default_factory=_limiter)
+    all_newcomers: RateLimitItem = ALL_NEWCOMERS  # WhatsApp passes its own slower pace
 
-    def may_reply(self, telegram_id: int) -> bool:
-        """Counts the reply when it may be sent."""
-        if not self.limiter.test(ALL_NEWCOMERS, "all"):
+    def may_reply(self, who: int | str) -> bool:
+        """Counts the reply when it may be sent. `who` is a Telegram id or a WhatsApp chat."""
+        if not self.limiter.test(self.all_newcomers, "all"):
             return False
-        if not self.limiter.hit(PER_PERSON, "person", str(telegram_id)):
+        if not self.limiter.hit(PER_PERSON, "person", str(who)):
             return False
-        return self.limiter.hit(ALL_NEWCOMERS, "all")
+        return self.limiter.hit(self.all_newcomers, "all")

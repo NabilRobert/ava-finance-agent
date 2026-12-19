@@ -4,6 +4,7 @@ so reloading /entries or opening a shared /ask link draws the app, not a 404."""
 from pathlib import Path
 
 import httpx
+from aiogram.types import InlineKeyboardMarkup
 
 from tests.web_harness import web_settings
 from web.app import create_web_app
@@ -11,7 +12,7 @@ from web.app import create_web_app
 INDEX = "<!doctype html><title>Ava</title>"
 
 
-async def _record(_text: str) -> None:
+async def _record(_text: str, _buttons: InlineKeyboardMarkup) -> None:
     return None
 
 

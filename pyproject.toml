@@ -8,6 +8,8 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "aiogram==3.34.0",
     "alembic==1.20.1",
+    # Hashes the optional web password with Argon2id.
+    "argon2-cffi==25.1.0",
     "asyncpg==0.32.0",
     "cryptography==51.0.1",
     "dagster==1.13.31",
@@ -15,6 +17,8 @@ dependencies = [
     "dbt-duckdb==1.11.1",
     "dlt[duckdb,parquet]==1.33.0",
     "duckdb==2.0.1",
+    # Checks an email's shape (no DNS lookup) before a sign-in code is sent to it (D74).
+    "email-validator==2.4.0",
     "fastapi==0.165.1",
     # Signs the Google Sheet's service-account token (D62); requests go through httpx.
     "google-auth==2.63.3",
@@ -36,7 +40,11 @@ dependencies = [
     "pydantic-settings==2.16.4",
     "python-multipart==0.0.34",
     "sqlalchemy[asyncio]==2.1.9",
+    # Retries the WhatsApp service's sends to WAHA (src/whatsapp/waha.py).
+    "tenacity==9.1.4",
     "typer==0.29.3",
+    # Names the browser in the sign-in notice ("Chrome on Mac"), never the address.
+    "ua-parser==1.0.2",
     "uvicorn==0.55.0",
 ]
 
@@ -45,6 +53,7 @@ ava-pipeline = "pipeline.cli:app"
 ava = "ava.cli:app"
 ava-bot = "bot.app:app"
 ava-web = "web.app:app"
+ava-whatsapp = "whatsapp.app:app"
 
 [project.optional-dependencies]
 bigquery = [
@@ -56,7 +65,7 @@ requires = ["hatchling==1.27.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/ava", "src/world", "src/pipeline", "src/bot", "src/ava_client", "src/web", "src/evals"]
+packages = ["src/ava", "src/world", "src/pipeline", "src/bot", "src/ava_client", "src/whatsapp", "src/web", "src/evals"]
 
 [dependency-groups]
 dev = [

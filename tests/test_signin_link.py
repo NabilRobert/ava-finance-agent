@@ -1,4 +1,5 @@
-"""Web sign-in links from the bot's /web (D30): one person, one use, ten minutes.
+"""Web sign-in links from the bot's /web (D30, 2.2): one person, one use, five minutes, and
+the link works only with the code shown under it in the chat.
 
 Ava makes and spends the tokens; the web back end turns a spent token into a
 session. A token the page never posts (a link preview) spends nothing.
@@ -12,8 +13,14 @@ import pytest
 
 from ava.agreement import CURRENT_VERSION
 from ava.approvals import TelegramPerson, register_telegram_user
-from ava.web_signin import SIGNIN_LIFETIME, create_signin_token, redeem_signin_token
+from ava.web_signin import (
+    SIGNIN_LIFETIME,
+    WrongCode,
+    create_signin_token,
+    redeem_signin_token,
+)
 from ava_client import Accepting, AvaClient
+from ava_client.signin import SigninLink
 from tests.ava_client import CALLER_KEY
 from tests.conftest import Databases
 from tests.web_harness import Web, ava_http, web_for
@@ -28,7 +35,7 @@ async def web(databases: Databases, tmp_path: Path) -> AsyncGenerator[Web]:
         yield harness
 
 
-async def _link_token(web: Web) -> str:
+async def _link(web: Web) -> SigninLink:
     client = AvaClient(web.ava, CALLER_KEY)
     person = await client.person(
         PERSON_ID, "Tester", "tester", accepting=Accepting(CURRENT_VERSION)
@@ -46,47 +53,77 @@ async def _user_id(web: Web) -> str:
     return person.user_id
 
 
-async def test_a_link_signs_its_person_in_on_the_web(web: Web) -> None:
-    token = await _link_token(web)
-    response = await web.browser.post("/api/login/link", json={"token": token}, headers=FROM_AVA)
+def _posted(link: SigninLink, code: str | None = None) -> dict[str, str]:
+    return {"token": link.token, "code": link.code if code is None else code}
+
+
+def _wrong(code: str) -> str:
+    return f"{(int(code) + 1) % 1_000_000:06d}"
+
+
+async def test_a_link_and_its_code_sign_the_person_in_on_the_web(web: Web) -> None:
+    link = await _link(web)
+    response = await web.browser.post("/api/login/link", json=_posted(link), headers=FROM_AVA)
     me = (await web.browser.get("/api/me")).json()
     assert response.status_code == 200
-    assert (me["signed_in"], me["status"]) == (True, "pending")
+    assert me["signed_in"] is True
+
+
+async def test_a_link_without_its_code_signs_nobody_in(web: Web) -> None:
+    link = await _link(web)
+    response = await web.browser.post(
+        "/api/login/link", json=_posted(link, _wrong(link.code)), headers=FROM_AVA
+    )
+    me = (await web.browser.get("/api/me")).json()
+    assert (response.status_code, response.json()["tries_left"]) == (401, 4)
+    assert me["signed_in"] is False
+
+
+async def test_five_wrong_codes_kill_the_link(web: Web) -> None:
+    link = await _link(web)
+    for _ in range(5):
+        await web.browser.post(
+            "/api/login/link", json=_posted(link, _wrong(link.code)), headers=FROM_AVA
+        )
+    right = await web.browser.post("/api/login/link", json=_posted(link), headers=FROM_AVA)
+    assert right.status_code == 410
 
 
 async def test_a_link_works_only_once(web: Web) -> None:
-    token = await _link_token(web)
-    await web.browser.post("/api/login/link", json={"token": token}, headers=FROM_AVA)
-    again = await web.browser.post("/api/login/link", json={"token": token}, headers=FROM_AVA)
-    assert again.status_code == 401
+    link = await _link(web)
+    await web.browser.post("/api/login/link", json=_posted(link), headers=FROM_AVA)
+    again = await web.browser.post("/api/login/link", json=_posted(link), headers=FROM_AVA)
+    assert again.status_code == 410
     assert "send /web" in again.json()["detail"]
 
 
 async def test_a_link_must_be_posted_from_ava_s_page(web: Web) -> None:
-    token = await _link_token(web)
-    response = await web.browser.post("/api/login/link", json={"token": token})
+    link = await _link(web)
+    response = await web.browser.post("/api/login/link", json=_posted(link))
     assert response.status_code == 403
 
 
-async def test_a_link_expires_after_ten_minutes(databases: Databases) -> None:
+async def test_a_link_expires_after_five_minutes(databases: Databases) -> None:
     now = datetime.now(UTC)
     async with databases.app.begin() as connection:
         person = TelegramPerson(PERSON_ID, "Tester", "tester")
         user_id = (await register_telegram_user(connection, person, now)).user_id
-        token = await create_signin_token(connection, user_id, now)
+        link = await create_signin_token(connection, user_id, now)
     late = now + SIGNIN_LIFETIME + timedelta(seconds=1)
+    assert SIGNIN_LIFETIME == timedelta(minutes=5)
     async with databases.app.begin() as connection:
-        assert await redeem_signin_token(connection, token, late) is None
+        assert await redeem_signin_token(connection, link.token, link.code, late) is None
     async with databases.app.begin() as connection:
-        assert await redeem_signin_token(connection, token, now) is not None  # still unused
+        found = await redeem_signin_token(connection, link.token, link.code, now)
+    assert found is not None and not isinstance(found, WrongCode)  # it was still unused
 
 
 async def test_a_new_link_stops_the_older_one(web: Web) -> None:
-    first = await _link_token(web)
-    second = await _link_token(web)
-    old = await web.browser.post("/api/login/link", json={"token": first}, headers=FROM_AVA)
-    new = await web.browser.post("/api/login/link", json={"token": second}, headers=FROM_AVA)
-    assert (old.status_code, new.status_code) == (401, 200)
+    first = await _link(web)
+    second = await _link(web)
+    old = await web.browser.post("/api/login/link", json=_posted(first), headers=FROM_AVA)
+    new = await web.browser.post("/api/login/link", json=_posted(second), headers=FROM_AVA)
+    assert (old.status_code, new.status_code) == (410, 200)
 
 
 async def test_ava_makes_no_link_for_someone_without_telegram(web: Web) -> None:
@@ -100,5 +137,13 @@ async def test_ava_makes_no_link_for_someone_without_telegram(web: Web) -> None:
 async def test_only_the_caller_key_holder_may_make_or_spend_links(web: Web) -> None:
     user_id = await _user_id(web)
     made = await web.ava.post(f"/v1/people/{user_id}/signin-links")
-    spent = await web.ava.post("/v1/signin-links/redeem", json={"token": "x" * 32})
+    spent = await web.ava.post(
+        "/v1/signin-links/redeem", json={"token": "x" * 32, "code": "123456"}
+    )
     assert (made.status_code, spent.status_code) == (401, 401)
+
+
+async def test_signing_in_with_a_link_sends_the_sign_in_notice(web: Web) -> None:
+    link = await _link(web)
+    await web.browser.post("/api/login/link", json=_posted(link), headers=FROM_AVA)
+    assert [told[0] for told in web.told_with_buttons] == [PERSON_ID]

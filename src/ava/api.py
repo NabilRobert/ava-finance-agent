@@ -34,6 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.agreement.acceptance import has_accepted
 from ava.agreement.registration import Acceptance, StaleAgreementError, person_with_agreement
+from ava.api_account import router as account_router
 from ava.api_activity import router as activity_router
 from ava.api_agreement import router as agreement_router
 from ava.api_agreement import stale_agreement
@@ -41,7 +42,9 @@ from ava.api_assets import router as assets_router
 from ava.api_categories import router as categories_router
 from ava.api_chat import kept_answer, recall_for
 from ava.api_chat import router as chat_router
+from ava.api_chat_connect import router as chat_connect_router
 from ava.api_currency import router as currency_router
+from ava.api_email import router as email_router
 from ava.api_entries import router as entries_router
 from ava.api_entry_fixes import router as entry_fixes_router
 from ava.api_entry_totals import router as entry_totals_router
@@ -73,6 +76,7 @@ from ava.api_sheet_entries import router as sheet_entries_router
 from ava.api_sheet_manage import router as sheet_manage_router
 from ava.api_signin import router as signin_router
 from ava.api_summaries import router as summaries_router
+from ava.api_whatsapp import router as whatsapp_router
 from ava.approvals import TelegramPerson, find_telegram_user
 from ava.ask import AskServices, Question, answer_stream, prepare
 from ava.attach import AttachKeys
@@ -94,6 +98,7 @@ from ava.sheet.queue import queue_running
 from ava.sheet.services import sheet_services
 from ava.telemetry import FASTAPI_OWN_TELEMETRY_OFF, database_check, heartbeat, instrument_app
 from ava.upload_limit import refuse_oversized_uploads
+from ava.web_sessions import refuse_ended_sessions
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -243,6 +248,9 @@ ROUTERS = (
     activity_router,
     entry_fixes_router,
     signin_router,
+    email_router,
+    account_router,
+    chat_connect_router,
     chat_router,
     agreement_router,
     currency_router,
@@ -257,6 +265,7 @@ ROUTERS = (
     sheet_router,
     sheet_manage_router,
     sheet_entries_router,
+    whatsapp_router,
 )
 
 
@@ -298,8 +307,10 @@ def create_app(
         settings.admin_key,
         Operator(settings.operator_name, settings.operator_contact),
         sheet,
+        whatsapp_number=settings.whatsapp_number,
     )
     app.middleware("http")(refuse_oversized_uploads("/v1/attachments"))
+    app.middleware("http")(refuse_ended_sessions(database))
     # Every router behind the caller's key, so a new route fails closed; /health alone is
     # open, for compose's healthcheck.
     for each in ROUTERS:

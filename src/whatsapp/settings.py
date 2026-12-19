@@ -1,0 +1,96 @@
+"""The WhatsApp service's settings, which refuse to start rather than run unsafely (D72).
+
+A missing, blank or placeholder secret stops startup, so signature checks can never be
+quietly off. A WAHA address that isn't private stops it too: an exposed WAHA API is someone
+else's control of the number, and bots have done exactly that to exposed WAHA servers.
+
+Adapted from the finance tracker (financed-the-tracker, tracker/channel/settings.py at
+f9482b5): the same checks, read the way Yosan's other services read theirs (pydantic
+settings, from the environment or .env), with Yosan's names.
+"""
+
+import ipaddress
+from dataclasses import dataclass, field
+from typing import Final
+from urllib.parse import urlsplit
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+MIN_SECRET_CHARS: Final = 32  # WAHA's alert asks for 64 for its API key; 32 random is a floor.
+PLACEHOLDER_PREFIX: Final = "change-me"
+
+
+class SettingsError(Exception):
+    """A setting is missing or unsafe. The message says which one and what to do."""
+
+
+class WhatsAppSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    waha_url: str | None = Field(default=None, validation_alias="WAHA_URL")
+    waha_session: str = Field(default="default", validation_alias="WAHA_SESSION")
+    waha_api_key: str | None = Field(default=None, validation_alias="WAHA_API_KEY", repr=False)
+    webhook_key: str | None = Field(
+        default=None, validation_alias="WAHA_WEBHOOK_HMAC_KEY", repr=False
+    )
+    ava_url: str = Field(default="http://127.0.0.1:8000", validation_alias="AVA_URL")
+    caller_key: str | None = Field(default=None, validation_alias="AVA_CALLER_KEY", repr=False)
+    # The web app's address, for the "web" word's sign-in link (D30), as the bot has it.
+    web_url: str = Field(default="http://127.0.0.1:8080", validation_alias="AVA_WEB_URL")
+
+    def checked(self) -> "CheckedSettings":
+        """The settings once every one is present and safe; raises SettingsError otherwise."""
+        waha_url = _required(self.waha_url, "WAHA_URL")
+        if not is_private_address(waha_url):
+            raise SettingsError(
+                "WAHA_URL isn't private: WAHA must only be reachable from this machine."
+            )
+        return CheckedSettings(
+            waha_url=waha_url.rstrip("/"),
+            waha_session=self.waha_session,
+            waha_api_key=_secret(self.waha_api_key, "WAHA_API_KEY"),
+            webhook_key=_secret(self.webhook_key, "WAHA_WEBHOOK_HMAC_KEY"),
+            ava_url=self.ava_url,
+            caller_key=_required(self.caller_key, "AVA_CALLER_KEY"),
+            web_url=self.web_url,
+        )
+
+
+@dataclass(frozen=True)
+class CheckedSettings:
+    """Every value present and checked: what the app is built from."""
+
+    waha_url: str
+    waha_session: str
+    waha_api_key: str = field(repr=False)
+    webhook_key: str = field(repr=False)
+    ava_url: str
+    caller_key: str = field(repr=False)
+    web_url: str
+
+
+def _required(value: str | None, name: str) -> str:
+    if not value or not value.strip():
+        raise SettingsError(f"{name} is not set: add it to .env, or the service won't start.")
+    return value
+
+
+def _secret(value: str | None, name: str) -> str:
+    secret = _required(value, name)
+    if secret.startswith(PLACEHOLDER_PREFIX) or len(secret) < MIN_SECRET_CHARS:
+        raise SettingsError(f"{name} looks like a placeholder: set a random value in .env.")
+    return secret
+
+
+def is_private_address(url: str) -> bool:
+    """True for loopback, a private IP, or a one-word container name such as `waha`."""
+    host = urlsplit(url).hostname
+    if not host:
+        return False
+    if "." not in host and ":" not in host:
+        return True
+    try:
+        return ipaddress.ip_address(host).is_private
+    except ValueError:
+        return False

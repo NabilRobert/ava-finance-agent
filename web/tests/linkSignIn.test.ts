@@ -1,0 +1,80 @@
+// The /web link's page (D77, boards LinkCode, LinkCodeWrong, LinkGone): opening it spends
+// nothing, the code from the chat signs in, and a wrong code or a dead link says what next.
+import { flushPromises, mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory } from 'vue-router'
+import * as api from '@/lib/api'
+import { ApiError } from '@/lib/api'
+import SignIn from '@/components/SignIn.vue'
+import { createAvaRouter } from '@/router'
+
+vi.mock('@/lib/api', async (original) => ({
+  ...(await original<typeof import('@/lib/api')>()),
+  previewLink: vi.fn(),
+  loginWithLink: vi.fn(),
+}))
+
+beforeEach(() => vi.clearAllMocks())
+
+const LINK = '/#signin=abcDEF123_-abcDEF123_-abcDEF12'
+const RINA = { display_name: 'Rina Wulandari', username: 'rinawu', tries_left: 5, code_digits: 6, minutes: 5 }
+
+async function openLink(): Promise<{ page: ReturnType<typeof mount>; router: ReturnType<typeof createAvaRouter> }> {
+  const router = createAvaRouter(createMemoryHistory())
+  await router.push(LINK)
+  const page = mount(SignIn, { props: { botId: '42', botUsername: 'ava_bot' }, global: { plugins: [router] } })
+  await flushPromises()
+  return { page, router }
+}
+
+async function typeCode(page: ReturnType<typeof mount>, code: string): Promise<void> {
+  const boxes = page.findAll('[role=group] input')
+  for (const [index, digit] of [...code].entries()) await boxes[index]?.setValue(digit)
+  await flushPromises()
+}
+
+describe('a sign-in link from the bot', () => {
+  it('says whose it is, asks for the code, and takes the token off the address bar', async () => {
+    vi.mocked(api.previewLink).mockResolvedValue(RINA)
+    const { page, router } = await openLink()
+    expect(page.get('[data-test=link-person]').text()).toContain('Signing in asRina Wulandari@rinawu')
+    expect(page.findAll('[role=group] input')).toHaveLength(6)
+    expect(page.text()).toContain('for 5 minutes')
+    expect(router.currentRoute.value.hash).toBe('')
+    expect(api.loginWithLink).not.toHaveBeenCalled() // opening the page spends nothing
+  })
+
+  it('signs in with the token and the code once every box is filled', async () => {
+    vi.mocked(api.previewLink).mockResolvedValue(RINA)
+    vi.mocked(api.loginWithLink).mockResolvedValue({ status: 'approved', csrf_token: 'x' })
+    const { page } = await openLink()
+    await typeCode(page, '482931')
+    expect(api.loginWithLink).toHaveBeenCalledWith('abcDEF123_-abcDEF123_-abcDEF12', '482931')
+    expect(page.emitted('signed-in')).toHaveLength(1)
+  })
+
+  it('says how many tries are left after a wrong code, and empties the boxes', async () => {
+    vi.mocked(api.previewLink).mockResolvedValue(RINA)
+    vi.mocked(api.loginWithLink).mockRejectedValue(new ApiError(401, 'wrong', { tries_left: 3 }))
+    const { page } = await openLink()
+    await typeCode(page, '000000')
+    expect(page.text()).toContain('That code is wrong. 3 tries left.')
+    expect(page.get('[role=group] input').attributes('aria-invalid')).toBe('true')
+    expect(page.emitted('signed-in')).toBeUndefined()
+  })
+
+  it('shows the way to a new link when the link is already used', async () => {
+    vi.mocked(api.previewLink).mockRejectedValue(new ApiError(410, 'gone'))
+    const { page } = await openLink()
+    expect(page.find('[data-test=link-gone]').exists()).toBe(true)
+    expect(page.find('[role=group]').exists()).toBe(false)
+  })
+
+  it('shows the way to a new link when the last try runs out', async () => {
+    vi.mocked(api.previewLink).mockResolvedValue({ ...RINA, tries_left: 1 })
+    vi.mocked(api.loginWithLink).mockRejectedValue(new ApiError(410, 'gone'))
+    const { page } = await openLink()
+    await typeCode(page, '000000')
+    expect(page.find('[data-test=link-gone]').exists()).toBe(true)
+  })
+})

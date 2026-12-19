@@ -88,12 +88,19 @@ async def finish_setup(
 
 
 async def reach_of(connection: AsyncConnection, user_id: uuid.UUID) -> dict[str, Any]:
-    """Who to send the setup to once approved: their Telegram id and the language to ask in."""
+    """Where to tell the person something on Telegram: their id, the language to write in,
+    and their time zone for any time the message shows (the setup, a sign-in notice)."""
     row = (
         await connection.execute(
-            select(users.c.telegram_user_id, users.c.language).where(users.c.user_id == user_id)
+            select(users.c.telegram_user_id, users.c.language, users.c.time_zone).where(
+                users.c.user_id == user_id
+            )
         )
     ).first()
     if row is None:
-        return {"telegram_user_id": None, "language": None}
-    return {"telegram_user_id": row.telegram_user_id, "language": row.language}
+        return {"telegram_user_id": None, "language": None, "time_zone": None}
+    return {
+        "telegram_user_id": row.telegram_user_id,
+        "language": row.language,
+        "time_zone": row.time_zone,
+    }

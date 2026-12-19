@@ -45,7 +45,7 @@ class DaySummary:
     """One person's day: totals per currency (never mixed, D39) and the biggest spending."""
 
     user_id: uuid.UUID
-    telegram_user_id: int
+    telegram_user_id: int | None  # None for someone on WhatsApp alone (W6)
     language: str | None
     day: date
     is_today: bool  # a time from noon on: the day so far
@@ -102,7 +102,7 @@ async def due_summaries(
         if day is None or (person.summary_sent_for is not None and day <= person.summary_sent_for):
             continue
         if await has_accepted(connection, person.user_id):  # nothing is read before (D35)
-            due.append(await _summary_of(connection, person, day))
+            due.append(await summary_of(connection, person, day))
         if len(due) == limit:
             break
     return due
@@ -125,10 +125,10 @@ async def preview_summary(
         )
     ).one()
     today = now.astimezone(ZoneInfo(person.time_zone)).date()
-    return replace(await _summary_of(connection, person, today), is_today=True)
+    return replace(await summary_of(connection, person, today), is_today=True)
 
 
-async def _summary_of(connection: AsyncConnection, person: Any, day: date) -> DaySummary:
+async def summary_of(connection: AsyncConnection, person: Any, day: date) -> DaySummary:
     await scope_to(connection, owner_for(person.user_id, None))
     # A business's entries carry no user id (confirm.py), so this is personal entries only.
     mine = (ledger_entries.c.user_id == person.user_id, ledger_entries.c.occurred_on == day)

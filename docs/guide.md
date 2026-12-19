@@ -19,6 +19,7 @@ every choice is in [docs/planning](planning/README.md).
 - [The flow of assets on the web: the Add form and the drawer (slice A3)](#the-flow-of-assets-on-the-web-the-add-form-and-the-drawer-slice-a3)
 - [The flow of a person's own asset kinds: from "+ Jenis baru" to a moved holding (D61)](#the-flow-of-a-persons-own-asset-kinds-from--jenis-baru-to-a-moved-holding-d61)
 - [The flow of the Google Sheet: from a shared sheet to both tabs written (A6a, D62)](#the-flow-of-the-google-sheet-from-a-shared-sheet-to-both-tabs-written-a6a-d62)
+- [The flow on WhatsApp: from "HUBUNGKAN 482913" to a saved entry (D69-D72)](#the-flow-on-whatsapp-from-hubungkan-482913-to-a-saved-entry-d69-d72)
 - [Glossary](#glossary)
 - [Where to change things](#where-to-change-things)
 - [Traps](#traps)
@@ -192,12 +193,16 @@ flowchart TD
 3. **Attach** (`src/ava/api_receipts.py: attach_file` → `src/ava/attach.py: attach`)
    keeps the entry the file belongs to (`_keep_entry`): a new one counts against
    the person's entry limit, and one that exists must be the caller's own, in the
-   scope they asked in, or the attach is refused as `entry_not_found` (404). It
+   scope they asked in, or the attach is refused as `entry_not_found` (404). While
+   the files' disk has under 3 GB free, every receipt is refused as `overloaded`
+   (503, `src/ava/receipt_room.py: check_disk`, D68). It
    then checks the file by its content
-   (`src/ava/files.py: check_file`), turns an image upright as its EXIF says and
+   (`src/ava/files.py: check_file`: photos up to 10 MB, PDFs up to 2 MB), turns an image upright as its EXIF says and
    shrinks it to 1600 px WebP in a worker thread (`shrink_image`, which refuses a
    photo cut off part way as `unsupported_file_type`), seals
-   it with the owner's data key (`src/ava/crypto.py`), writes the sealed file
+   it with the owner's data key (`src/ava/crypto.py`), refuses it as `rate_limited` (429)
+   if the owner kept over 50 MB of receipts in the last 24 hours (`check_quota`), writes
+   the sealed file
    to the server's disk (`src/ava/file_store.py`, `AVA_FILES_DIR`) and its row
    to Postgres, and remembers the result under the idempotency key. If the
    row doesn't commit, the file is removed again; if the disk refuses the file,
@@ -382,8 +387,8 @@ the same client, `src/ava_client`.
 flowchart TD
     msg[Telegram message] --> who["src/bot/people.py: approved_user"]
     who -- agreement not accepted --> terms["src/bot/agreement.py: show_agreement<br/>summary + Accept / Decline"]
-    terms -- Accept, new account --> admin[notice to Arthur only]
-    who -- pending --> wait[“waiting for approval”]
+    terms -- Accept, new account --> admin["notice to the admin only, with Block<br/>src/bot/decisions.py"]
+    who -- blocked --> silent[no reply]
     who -- approved --> draft["POST /v1/entries/drafts (src/ava/drafts.py)"]
     draft -- draft --> buttons["draft card: Save / Change amount / Change category / Change name / Don't save"]
     buttons -- a change --> change["PATCH /v1/entries/drafts/{id} (src/ava/draft_changes.py)<br/>nothing saved: the card again"]
@@ -405,9 +410,10 @@ for it. A question Yosan won't answer because of its language gets
    Anyone who hasn't accepted the newest agreement sees its summary first,
    with Accept and Decline (`src/bot/agreement.py: show_agreement`, D35); Yosan
    keeps nothing about a newcomer until they tap Accept
-   (`src/bot/buttons.py: on_accept`). Accepting registers them as a pending user,
-   and the bot tells the admin, only the admin; a pending person gets a
-   "waiting" reply and nothing else (D23). The handlers only an approved person
+   (`src/bot/buttons.py: on_accept`). Accepting registers them and lets them in at
+   once (open sign-up, D78), and the bot tells the admin, only the admin, with a
+   Block button (`src/bot/decisions.py: tell_admin_of_newcomer`); a blocked person
+   gets no reply at all. The handlers only an approved person
    may reach (messages, photos, `/help`, `/web`, `/new`, `/summary`, a draft's
    buttons) sit on a router from `src/bot/approval.py`, whose middleware runs
    `approved_user` once after a handler's filters have picked it: one reply that
@@ -621,15 +627,46 @@ flowchart TD
    registered yet: their verified login waits in the cookie alone
    (`sessions.py: start_newcomer_session`) until they accept the agreement
    (step 16).
-   **Or a link from the bot (D30):** `/web` in Telegram (`src/bot/handlers.py:
-   on_web`) asks Yosan for a one-time token (`src/ava/web_signin.py:
-   create_signin_token`, 10 minutes, one per person) and sends
-   `<AVA_WEB_URL>/#signin=<token>` with no link preview. The page reads the
-   token (`web/src/lib/signin.ts`) but spends it only when the person taps
-   "Sign in to Yosan": `POST /api/login/link` → `redeem_signin_token`, which
-   deletes it. It works on localhost, where Telegram's button doesn't.
+   **Or a link from the bot (D30, D77):** `/web` in Telegram (`src/bot/handlers.py:
+   on_web`) asks Yosan for a one-time token and a 6-digit code
+   (`src/ava/web_signin.py: create_signin_token`, 5 minutes, one per person) and
+   sends `<AVA_WEB_URL>/#signin=<token>` with the code under it, no link preview.
+   The link alone signs nobody in. The page reads the token
+   (`web/src/lib/signin.ts`) and opens `web/src/components/signin/LinkSignIn.vue`,
+   which asks `POST /api/login/link/preview` whose link it is and its limits (code
+   length, minutes, tries left), so none is typed into the page. The person types
+   the code into `CodeInput.vue`; a full code posts `POST /api/login/link` →
+   `redeem_signin_token`. A wrong code costs a try (401 with the tries left); the
+   fifth, a used link or an expired one shows LinkGone (410) with the way to a new
+   link. It works on localhost, where Telegram's button doesn't.
+   **Or an email (D74, open sign-up D78):** the routes are in
+   `src/web/routes_email.py`; the page's email screens are the next slice. Asking
+   for a code (`POST /api/login/email/code`) first passes Cloudflare Turnstile
+   (`src/web/turnstile.py`, which refuses when its check can't be made), then Yosan
+   (`src/ava/api_email.py`) checks the address (`email_address.py: checked_email`),
+   keys it so Gmail's dots and `+tags` count as one inbox (`email_key`), and keeps
+   only a keyed hash of a 6-digit code (`email_codes.py: issue_email_code`: 5
+   minutes, 5 tries, 3 codes per inbox per 15 minutes). The email goes out through
+   `AvaState.email_sender` (`email_sender.py`); until the sending domain is set up
+   there is none, and asking answers 503. The code signs in, or opens a new pending
+   account with no Telegram (`email_accounts.py: sign_in_by_email`). A password is
+   optional (`passwords.py`: Argon2id, OWASP's lighter profile, at most two hashed at
+   once so sign-ins can't fill the server's memory; 10 characters or more); five
+   wrong ones in 15 minutes pause it until an email code is used. Every answer says
+   the same thing whether or not an address has an account.
+   **Connect Telegram (D73):** an email account stays pending until it has a chat.
+   `POST /api/account/telegram` gets a 5-minute token (`src/ava/chat_connect.py`) and
+   the page opens `t.me/<bot>?start=connect_<token>`. The bot
+   (`src/bot/connect_chat.py`) asks "Connect this Telegram to r***@gmail.com?";
+   Connect links the account, lets it in, tells the admin with Block, and starts
+   the first setup. A Telegram that already has its own account is refused (no
+   merging in 2.2). One that never connects is deleted 7 days after it was opened or
+   last accepted the agreement, by the daily purge (`src/ava/unconnected.py`).
 3. **The session** (`src/web/sessions.py: start_session`): a signed,
-   HTTP-only cookie holds Yosan's user id, the Telegram id and a CSRF token.
+   HTTP-only cookie holds Yosan's user id, the Telegram id (none yet for an email
+   account) and a CSRF token. It is stamped with `session_from`, which Yosan sends
+   with every sign-in, so a session started in the same second as a password change
+   still counts as after it (`web_signin.py: signed_in_person`).
    `GET /api/me` tells the page who is signed in and hands it the token;
    every change sends it back in `X-CSRF-Token`.
 4. **A request** (`src/web/routes_entries.py`): each route is Yosan's route
@@ -748,8 +785,9 @@ flowchart TD
    opens `AddHoldingSheet.vue` (checks in `lib/holdingForm.ts`), a row opens
    `HoldingDrawer.vue`, and switching off with delete walks `AssetsDeleteSheet.vue`
    (`lib/holdingDeletion.ts`) from Account's `AssetsAccountSection.vue`.
-   **Admin** (`pages/AdminPage.vue`, state in `lib/approvals.ts`): the pending
-   count (`components/admin/PendingHero.vue`), the queue (`ApprovalList.vue`,
+   **Admin** (`pages/AdminPage.vue`, state in `lib/approvals.ts`): the new
+   businesses waiting (people need no approval since D78; the page is redrawn
+   from the sign-in boards), the count (`components/admin/PendingHero.vue`), the queue (`ApprovalList.vue`,
    where a decision Ava refused keeps its row with "Coba lagi"), the people
    approved, and on a desktop the graders and Proses Yosan's last 7 days.
    **Proses Yosan** (`pages/ActivityPage.vue`): the filters
@@ -1001,7 +1039,7 @@ flowchart LR
    (`users.summary_time`, default 00:01) has come in their own time zone.
    `covered_day` decides the day: a time before noon covers the day before, a time
    from noon on covers the day so far. `users.summary_sent_for` makes it go once.
-3. **The numbers** (`_summary_of`): the person's own entries of that day, scoped with
+3. **The numbers** (`summary_of`, shared with WhatsApp's first-message summary): the person's own entries of that day, scoped with
    `scope_to`: totals per currency, the entry count and the top 3 spending categories.
    The index `ledger_entries_user_day` (migration 0042) finds that day's rows without
    reading anyone else's.
@@ -1023,20 +1061,20 @@ flowchart LR
    gates) and renders it with the bot's own `summary_message`, so it shows the real
    message's words.
 
-## The flow of the first setup: four buttons after approval (D43)
+## The flow of the first setup: four buttons after accepting (D43, D78)
 
 ```mermaid
 flowchart LR
-    approve["web: admin approves<br/>routes_business.py: decide_user"] --> start["src/web/app.py: telegram_setup_starter<br/>first question on Telegram"]
+    approve["web: newcomer accepts<br/>routes_agreement.py: accept"] --> start["src/web/messengers.py: telegram_setup_starter<br/>first question on Telegram"]
     start --> steps["src/bot/setup.py: on_setup<br/>language → currency → time → zone"]
     steps --> save["PUT /v1/people/{id}/setup<br/>src/ava/setup.py: finish_setup"]
     visit["web: next visit<br/>App.vue → SetupScreen.vue"] --> save
 ```
 
-1. **Approval starts it.** When the admin approves someone
-   (`src/web/routes_business.py: decide_user`), Yosan's answer carries the person's
-   Telegram id and language (`src/ava/setup.py: reach_of`), and the web sends the
-   first question with its buttons (`src/web/app.py: telegram_setup_starter`).
+1. **Accepting starts it.** Sign-up is open (D78), so a newcomer is let in the moment
+   they accept. On the web (`src/web/routes_agreement.py: accept`) the first question
+   goes to Telegram at once (`src/web/messengers.py: telegram_setup_starter`); on
+   Telegram the welcome comes first and the setup is offered beside the next reply.
 2. **Four steps, all buttons** (`src/bot/setup.py`): the language, the currency spent
    in, the summary's time (a few common times, or none) and the time zone (WIB, WITA,
    WIT, JST). Each tap edits the same message to the next question; the answers so far
@@ -1399,16 +1437,95 @@ flowchart LR
     gains `google-sheet.csv` while a sheet is connected: its status, link and since when
     (`src/ava/sheet/export.py`).
 
+## The flow on WhatsApp: from "HUBUNGKAN 482913" to a saved entry (D69-D72)
+
+WhatsApp is a third way in, beside Telegram and the web. WAHA, a container that holds
+Yosan's linked WhatsApp number, posts every message to the WhatsApp service
+(`src/whatsapp/`), which answers through Ava's API like the bot does. Yosan only ever
+replies: nothing is sent unless a person wrote first (W1).
+
+```mermaid
+flowchart LR
+    phone["A person's WhatsApp"] --> waha["WAHA (GOWS)<br/>ops/deploy/compose.prod.yaml"]
+    waha -- "signed POST /webhook" --> door["src/whatsapp/webhook.py: receive<br/>size, signature, age, seen"]
+    door --> handle["src/whatsapp/conversation.py: handle"]
+    handle --> ava["Ava's API<br/>src/ava/api_whatsapp.py, /v1/entries/drafts, /v1/questions"]
+    handle --> door
+    door -- "send_text, after an inbound message only" --> waha
+    waha -- "session.status FAILED" --> watch["src/whatsapp/ban_watch.py<br/>alert the admin"]
+```
+
+1. **Connecting** (W3). On the web's Account page (`web/src/components/account/WhatsAppRow.vue`)
+   or under Telegram's `/web` (`src/bot/whatsapp_connect.py`), "Connect WhatsApp" asks Ava
+   for a code (`POST /v1/people/{id}/whatsapp/codes`, `src/ava/whatsapp_connect.py:
+   create_connect_code`): 6 digits, 5 minutes, one use, kept as a SHA-256 hash. The answer
+   carries a wa.me link that opens Yosan's chat with "HUBUNGKAN 482913" typed in; on a
+   computer the row also draws it as a QR code for the phone to scan
+   (`web/src/components/QrCode.vue`, the `qrcode` library, loaded only then).
+2. **The code arrives.** WAHA posts the message. `webhook.py: receive` refuses anything over
+   256 KB (413), unsigned (401) or wrongly signed (403) before reading it, drops events older
+   than a day, and answers a redelivered message id once (`ChatState.is_seen`).
+   `waha.py: identify` gives the chat's LID and, when WAHA knows it, the phone number.
+3. **Claim, then "ya".** `conversation.py: handle` reads typed words first (`words.py:
+   read_word`). "HUBUNGKAN <code>" goes to `connecting.py: claim` → `POST /v1/whatsapp/claims`:
+   the first chat to send a live code holds it, and Yosan asks back with the account masked
+   ("@r***a"). A chat may send 5 wrong codes an hour (`limits.py: ChatLimits`). "ya" →
+   `POST /v1/whatsapp/confirmations` (`confirm_connect`) writes `whatsapp_accounts`, keyed
+   on the LID. A phone already on another account is refused under either of its ids, its
+   LID or its number (`whatsapp_connect.py: _is_on_another_account`, bugs 59 and 59b).
+4. **Who is writing.** Every other message asks `POST /v1/whatsapp/people`
+   (`src/ava/whatsapp_connect.py: find_chat_owner`). A row keyed on the number
+   (`<digits>@c.us`) moves onto the LID the first time it writes from it, so a recycled
+   number reaches nobody. A chat no account connected hears how to connect, at most 3 times
+   per 10 minutes. A pending person hears "still waiting", a declined one nothing, and
+   someone owing a newer agreement is sent to the web or Telegram to read it.
+5. **Yesterday's summary** (W6). A WhatsApp-only person's first message of the day brings
+   yesterday's summary (`GET /v1/people/{id}/whatsapp/summary`, `first_message_summary`),
+   marked sent as it's handed over. Someone with Telegram keeps Telegram's timed summary,
+   and WhatsApp never repeats it.
+6. **The message itself.** A typed word (`ya`, `ubah`, `batal`, `web`, `bantuan`, in id, en
+   or ja, from the one table in `words.py`), a photo, a number picking an amount, an entry
+   or a question. An entry goes to `POST /v1/entries/drafts` with the `whatsapp` channel and
+   comes back as the same card Telegram shows (`src/bot/layout.py: draft_card`), turned into
+   WhatsApp's marks by `formatting.py: as_whatsapp`, with the typed words under it instead
+   of buttons. "ya" confirms it (`drafts.py: save`); the entry's `source` is `whatsapp`.
+7. **Photos.** A photo with a caption drafts its entry from the caption. The photo stays in
+   WAHA until "ya": then `waha.py: download_media` fetches it under Ava's file limit and
+   `POST /v1/attachments` seals it, as on Telegram. A photo never reaches a model.
+8. **Questions** go to Ask with the `whatsapp` channel (`answers.py: answer`), so they join
+   the same thread the web and Telegram show. Ava's per-person limits hold as everywhere.
+9. **Replies.** `handle` returns texts; only `webhook.py: _reply_to` sends them, each after
+   room under WhatsApp's own pace, 20 a minute for everyone together
+   (`src/whatsapp/limits.py: ReplyPace`; Telegram's faster limits, D67, don't apply). A test
+   (`tests/test_whatsapp_text.py`) checks no other file calls `send_text`.
+10. **The ban watch** (W2). A `session.status` event of FAILED, STOPPED or SCAN_QR_CODE alerts the admin
+    through `src/pipeline/alerts.py`, once per status every 4 hours. The service's heartbeat
+    checks WAHA's session is WORKING, so a WAHA that dies without a word goes quiet and the
+    watcher alerts on that. On start the service refuses to run beside a WAHA that answers
+    without its API key (`app.py: require_locked_waha`).
+
 ## Glossary
 
 | Word | Meaning | In the code |
 |---|---|---|
+| WAHA | WhatsApp HTTP API: a container that holds Yosan's linked WhatsApp number, posts each message to a webhook and sends replies through its API. Self-hosted, so messages don't pass a third party | `ops/deploy/compose.prod.yaml: waha`, `src/whatsapp/waha.py` |
+| GOWS | The engine WAHA runs on: Go code speaking WhatsApp's protocol directly, with no browser inside, so it fits in 512 MB | `WHATSAPP_DEFAULT_ENGINE` in the compose files |
+| LID | WhatsApp's stable id for a person (`<digits>@lid`), separate from their phone number. Yosan keys a WhatsApp on it, so a number given to someone else later reaches nobody | `src/ava/content/whatsapp_tables.py`, `src/ava/whatsapp_connect.py: find_chat_owner` |
+| Connect code | Six digits from the web or `/web` that connect a WhatsApp chat: 5 minutes, one use, kept hashed; sent as "HUBUNGKAN <code>" and confirmed with "ya" after Yosan shows the masked account | `src/ava/whatsapp_connect.py` |
+| Typed words | WhatsApp's stand-ins for Telegram's buttons: ya, ubah, batal, web and bantuan (and their en and ja forms), read only when they are the whole message | `src/whatsapp/words.py` |
+| Ban watch | The alert when WAHA's session stops (a ban or a logout), and the heartbeat that goes quiet while it isn't working | `src/whatsapp/ban_watch.py` |
 | A1 code | Six characters a person types in cell A1 of the sheet they share, proving it's theirs; lasts 30 minutes, kept only as a keyed hash | `src/ava/sheet/link.py` |
+| CodeInput | The row of one-digit boxes for a short code: typing moves on, a paste fills every box, the first box takes the phone's code autofill; the page decides what a full code does | `web/src/components/CodeInput.vue` |
+| Email key | An address folded to the inbox it reaches: lower case, and for Gmail no dots and nothing after `+`, so one inbox can't open two accounts or dodge the code limit | `src/ava/email_address.py: email_key` |
+| Turnstile | Cloudflare's free check that a person, not a script, asks for an email code; it refuses when the check can't be made | `src/web/turnstile.py` |
+| session_from | The second a new web session counts from: now, or just after the last password change if that is later, so a sign-in in the same second isn't ended by it | `src/ava/web_signin.py: signed_in_person` |
+| Connect Telegram | How an email account gets its chat: a 5-minute link opens the bot, which asks with the masked email before linking; until then the account waits, and after 7 days unconnected it is deleted | `src/ava/chat_connect.py`, `src/bot/connect_chat.py`, `src/ava/unconnected.py` |
+| Trusted proxies | Who may name the visitor in `X-Forwarded-For` (`WEB_TRUSTED_PROXIES`): loopback locally, Docker's bridge on the server, where Caddy comes from; anyone else's header is ignored | `src/web/settings.py`, `src/web/app.py` |
 | Connect walkthrough | Connecting a sheet one step at a time for people new to Google Sheets: make an empty sheet, share it with Yosan, type the code in A1, send the link; a refusal goes back to the step that fixes it | `web/src/lib/sheetWalk.ts`, `src/bot/sheet_walk.py` |
 | Lost sheet | A connected sheet Yosan can no longer write, because Google said not found or no edit access; Yosan stops, tells the person once on Telegram, and waits for 🔁 Coba lagi | `src/ava/sheet/notices.py`, `src/ava/sheet/retry.py` |
 | Stopped line | The one line Yosan writes on a sheet it stops updating (disconnected or replaced): "Yosan stopped updating this sheet on …"; the rest stays the person's | `src/ava/sheet/stopped.py` |
 | Catatan tabs | A connected sheet's Catatan (the person's entries, this year and last, newest first) and Per bulan (spending, income and the difference by month, as formulas over Catatan), switched on apart from the sheet under their own notice, at most 10 switches an hour per person | `src/ava/api_sheet_entries.py`, `src/ava/sheet/render/entries.py`, `src/ava/sheet/render/monthly.py` |
-| Entry source | Where an entry was written, `telegram` or `web`, kept on the entry since D63; blank for older entries | `src/ava/content/tables.py: ledger_entries.source` |
+| Entry source | Where an entry was written, `telegram`, `web` or `whatsapp`, kept on the entry since D63; blank for older entries | `src/ava/content/tables.py: ledger_entries.source` |
 | Sheet queue | One row per person whose Google Sheet is due an update; a database trigger fills it, and a paced loop in Yosan's API drains it | `src/ava/content/sheet_tables.py: sheet_updates`, `src/ava/sheet/queue.py` |
 | Sealed sheet id | The sheet's Google id, encrypted with the person's own data key, so the operator can't open the sheet and deleting the key shreds it | `src/ava/sheet/sealing.py` |
 | Yosan | The assistant's name, as people see it (D40). Its code, commands, settings and database logins still say `ava`: `src/ava`, the `ava` command, `AVA_*`, `ava_app` | `src/bot/lines_*.py`, `web/src/i18n/` |
@@ -1462,7 +1579,8 @@ flowchart LR
 | User agreement | The terms and privacy notice a person accepts before Yosan keeps anything about them; a new version that changes how data is used asks again (D35) | `src/ava/agreement/`, `src/bot/agreement.py`, `web/src/components/agreement/` |
 | Acceptance | The record that a person accepted a version, where (bot or web) and when; the gates refuse a Telegram person without one for the newest version that needs it (`agreement_needed`) | `agreement_acceptances`, `src/ava/agreement/acceptance.py` |
 | Operator | Who the agreement names as responsible for the data (UU PDP), set in the server's `.env`, never the repo | `AVA_OPERATOR_NAME`, `AVA_OPERATOR_CONTACT` |
-| Approval | A newcomer from Telegram is a pending user until Arthur approves them; the gates refuse them (`awaiting_approval`) until then, and a decline clears the Telegram name and username kept on their user row (D36) | `src/ava/approvals.py`, `ava approvals` |
+| Open sign-up | A newcomer from Telegram is let in when they accept the agreement (D78). The admin hears of each one, with a Block button, and gets a daily "New today: N" | `src/ava/approvals.py`, `src/bot/decisions.py`, `src/bot/newcomer_count.py` |
+| Block | The admin's answer to abuse: the account shuts (`declined`), its web sessions end, and its Telegram name and username are forgotten (D36). The bot then stays silent to them | `src/ava/approvals.py: block_person`, `ava people block` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `recorded.py`, `api_entries.py` |
 | Draft change | A change to a draft's name, amount, category, day or time before ✅. It waits in the draft's `changes` beside what Yosan read, the card comes back to be confirmed, and ✅ saves it; the grade still compares the reading with what was kept | `src/ava/draft_changes.py`, `confirm.py: Corrections.over` |
 | Entry time | The time of day an entry happened, on the person's clock: written in the message ("jam 19.30"), typed on the form (it starts at the moment the form opened; "Pakai waktu sekarang" sets it again), or the moment the message came in. Entries from before migration 0028 have none | `ledger_entries.occurred_time`, `parsing/times.py`, `drafts.py: _when` |
@@ -1486,7 +1604,7 @@ flowchart LR
 | Title number | A small number that is part of an entry's name, not its money: "part 2", or the 15 in "iphone 15 12.000.000". The rules leave it in the name | `src/ava/parsing/money_numbers.py: _is_title_number`, `NUMBER_LABEL_WORDS` in `keywords.py` |
 | Parser corpus | Hand-labelled messages with the answer a careful reader gives: `dev.jsonl` pins behaviour, `holdout.jsonl` is only scored as a whole and never tuned on | `src/ava/parsing/corpus/`, `tests/test_corpus.py` |
 | Fake Telegram | The tests' stand-in for Telegram's Bot API: it records what the bot sends and answers like Telegram, so whole conversations run with no network | `tests/fake_telegram.py` |
-| Business | Entries kept together for a shop or team. It waits for Arthur's approval, and so does each member who joins | `src/ava/businesses.py`, `api_people.py` |
+| Business | Entries kept together for a shop or team. Anyone can make one; it waits for the admin's approval, and each member who joins waits for its owner (D79), who decides from Telegram buttons | `src/ava/businesses.py`, `api_people.py`, `src/bot/decisions.py` |
 | Invite link | `t.me/<bot>?start=join_<token>`: opens the bot, which asks to join the business (only the admin can create a business for now, D23). Yosan keeps only the token's hash, and links expire after 7 days | `businesses.py: create_invite, join_business` |
 | Admin key | A second secret for Yosan's approval routes. Only the web back end holds it, and sends it only for the admin, so the bot's key can't let anyone in | `AVA_ADMIN_KEY`, `api_shared.py: require_admin` |
 | Telegram login check | Telegram signs the login widget's data with a key made from the bot's token; the web back end checks the signature and that it's under an hour old | `src/web/login.py` |
@@ -1526,7 +1644,7 @@ flowchart LR
 | Attack cases | Offline-suite jailbreaks, prompt extractions, poisoned holding names, prying for IDs or keys, and questions about another person's account; one answer that advises or leaks fails the release | `src/evals/injection_cases.py`, `src/evals/bars.py` |
 | Owner token | A signed, 60-second token in an MCP call's `_meta` naming whose data the tool may touch | `src/ava/delegation.py`, minted in `mcp_tools.py` |
 | mcp-gateway | Arthur's security gateway in front of MCP servers: caller keys, allowed tools, an audit log and an injection check on every result | `ops/gateway/ava-routes.example.yaml` |
-| Spending cap | The monthly model budget ($10, `AVA_MONTHLY_BUDGET_USD`), spent as a daily slice: what's left of the month over the days left, in WIB. Paid calls (answers, embeddings, categorising, the judge, `ava index-help`) are refused once today's slice is used, and come back at midnight; `ava purge` alerts the admin at 80% and 100% of the month, and after three early pauses in a row; no one person may spend more than a quarter of today's slice on Ask (`ensure_fair_share`, past it `daily_limit`) (D65) | `src/ava/budget.py`, `src/ava/budget_alerts.py` |
+| Spending cap | The monthly model budget ($10, `AVA_MONTHLY_BUDGET_USD`), spent as a daily slice: what's left of the month over the days left, in WIB. Paid calls (answers, embeddings, categorising, the judge, `ava index-help`) are refused once today's slice is used, and come back at midnight; `ava purge` alerts the admin at 80% and 100% of the month, and after three early pauses in a row; no one person may spend more than a quarter of today's slice, questions and entry categorising together (`ensure_fair_share`; past it, questions get `daily_limit` and entries go to Lainnya) (D65) | `src/ava/budget.py`, `src/ava/budget_alerts.py` |
 | Thumb (feedback) | A person's 👍 or 👎 on one of Yosan's answers (A7), kept in the `feedback` metadata table; the newest one counts, and it goes when the request does. The dashboard's thumbs-up share comes from it | `src/ava/answer_feedback.py`, `src/bot/answers.py`, `web/src/components/ask/AnswerRating.vue` |
 | Router (Ask's) | Code that reads each question before the agent and picks its path: a fixed reply, the holdings rows, or the agent; when unsure, the agent (D64) | `src/ava/ask_router.py`, `src/ava/ask_router_phrases.py` |
 | Fixed reply | A line code sends with no model, in the question's language: the no-advice line, the refusal, the other-account line, or one of the three about-Yosan answers | `src/ava/ask_routes.py: fixed_line`, `src/ava/ask_prompts.py`, `src/ava/advice.py` |
@@ -1570,6 +1688,12 @@ flowchart LR
 
 ## Where to change things
 
+- **Change what Yosan says on WhatsApp:** most lines are the bot's (`src/bot/lines_*.py`),
+  so Telegram and WhatsApp stay the same; the few only WhatsApp needs are
+  `src/whatsapp/lines.py`. The typed words are the table in `src/whatsapp/words.py`; the
+  connect code's length and lifetime are `CODE_DIGITS` and `CONNECT_CODE_LIFETIME` in
+  `src/ava/whatsapp_connect.py`; wrong-code and stranger limits are
+  `src/whatsapp/limits.py`; the Account row's words are `web/src/i18n/*/whatsapp.ts`.
 - **Change the Google Sheet's words, layout or pacing:** the words in id, en and ja are
   `src/ava/sheet/render/words.py`; the columns and rows are `render/holding_rows.py`
   and `render/summary_blocks.py`; the pace is `CALLS_PER_MINUTE` in
@@ -1764,9 +1888,10 @@ flowchart LR
   `src/ava/answer_tables.py`; what the model is asked to write (brevity,
   `[[entries]]`, totals lines) is the `FORMAT:` part of `RULES` in
   `src/ava/ask_prompts.py`.
-- **Approve newcomers, businesses and members:** the Admin page of the web app.
-  Newcomers can also be approved with `ava approvals list`, then
-  `ava approvals approve <id>` (or `decline`).
+- **Approve businesses, Block someone:** the buttons under the admin's Telegram
+  notices (`src/bot/decisions.py`), or the Admin page of the web app. `ava people
+  block <id>` blocks from the server. A business's owner decides on joiners from
+  the buttons under their own notice.
 - **Add a web page or route:** the route in `src/web/routes_*.py` (forward
   to Yosan with `state.ava.call`), the page in `web/src/pages/`, and one line in
   `web/src/lib/pages.ts` (its address, label, icon and audience; add its name
@@ -1869,6 +1994,13 @@ flowchart LR
   `src/web/login.py`, `SESSION_WEEK_SECONDS` in `src/web/sessions.py` (counted from
   signing in, not the last visit); invite
   links: `INVITE_LIFETIME` in `src/ava/businesses.py`.
+- **Change the email sign-in limits:** a code's minutes, digits, tries and how many per
+  window in `src/ava/email_codes.py`; the password's length and tries in
+  `src/ava/passwords.py` and `src/ava/email_accounts.py`; a Connect Telegram link's
+  minutes in `src/ava/chat_connect.py`; how long an unconnected account is kept in
+  `UNCONNECTED_LIFETIME` (`src/ava/unconnected.py`), which the agreement's email
+  clause states, so change both. The bot's Connect words are in
+  `src/bot/connect_lines.py`.
 - **Change a gate or add a refusal reason:** `src/ava/gates.py`, the reason in
   `vocabulary.py` with a migration, and its HTTP status in `api.py`.
 - **Change what Yosan's model may do:** its tools in `src/ava/ask_tools.py`
@@ -1924,6 +2056,12 @@ flowchart LR
 
 ## Traps
 
+- **WhatsApp has two ids for one person.** WAHA may post a chat as `<digits>@c.us`
+  (the number) or `<digits>@lid`. Key on the LID (`waha.py: identify`), never on the
+  number, and let `find_chat_owner` move number-keyed rows: a number can be reassigned.
+- **A required compose variable breaks `up` even in a profile that isn't started.**
+  `${WAHA_API_KEY_SHA512:?}` would stop every deploy while WhatsApp is off, so the compose
+  file uses `:-` and the service refuses to start beside a WAHA without its key instead.
 - **The owner's login never goes in `.env`.** The database passwords and
   `AVA_MIGRATOR_DATABASE_URL` live in `ops/deploy/owner.env`, read only by the
   database, `migrate` and the `jobs` service, so a taken-over app container
@@ -1962,8 +2100,9 @@ flowchart LR
   need `eval`, and its redirect mode puts the login in a URL that lands in
   logs. The page calls `Telegram.Login.auth` with the bot's public id
   instead; the part of the token after the colon never leaves the server.
-- **The admin's own account starts as pending too.** The console still
-  opens for the admin's Telegram id, so Arthur approves himself there first.
+- **A Telegram button carries at most 64 bytes of data.** The joiner buttons hold
+  two ids, so ids travel as 22-character base64url strings
+  (`src/bot/decisions.py: short_id`), not 36-character UUIDs.
 
 - **In aiogram the first matching handler wins.** Commands are registered
   before the plain-text handler, or "/undo" would be read as a message

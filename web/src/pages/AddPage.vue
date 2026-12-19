@@ -6,6 +6,7 @@ import { LoaderCircle } from 'lucide-vue-next'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getJson } from '@/lib/api'
+import { savedReceiptMessage } from '@/lib/failure'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
 import { attachReceipts } from '@/lib/receipts'
@@ -48,8 +49,8 @@ watch(() => session.businessId, loadEarlier)
 async function attach(entry: SavedEntry, files: File[]): Promise<void> {
   try {
     await attachReceipts(entry, files, session.businessId)
-  } catch {
-    problem.value = 'add.receiptRefused' // the entry is saved; only the receipt was refused
+  } catch (error) {
+    problem.value = savedReceiptMessage(error) // the entry is saved; only the receipt was refused
   }
 }
 
@@ -101,7 +102,7 @@ async function saved(entry: SavedEntry): Promise<void> {
           {{ $t('add.draftEmpty') }}
         </p>
       </section>
-      <ProblemNote v-if="problem" :text="$t(problem)" />
+      <ProblemNote v-if="problem" :text="problem" />
       <section class="flex flex-col gap-0.5 pt-2" data-test="just-saved">
         <div class="flex items-baseline justify-between gap-3">
           <span class="kicker">{{ $t('add.justSaved') }}</span>

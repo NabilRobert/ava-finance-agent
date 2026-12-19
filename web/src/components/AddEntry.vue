@@ -12,7 +12,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { postJson } from '@/lib/api'
 import { failureMessage } from '@/lib/failure'
-import { withinLimits } from '@/lib/receipts'
+import { receiptLimits, withinLimits } from '@/lib/receipts'
 import type { Draft, Entry } from '@/lib/types'
 import BusyLabel from './BusyLabel.vue'
 import NoteBox, { type NoteKind } from './NoteBox.vue'
@@ -34,7 +34,7 @@ const props = defineProps<{ businessId: string | null }>()
 // the form. reading: Ava is turning the message into a draft.
 const emit = defineEmits<{ draft: [draft: Draft, raw: string, category: string]; reading: [isReading: boolean] }>()
 const files = defineModel<File[]>('files', { default: () => [] })
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const message = ref('')
 const note = ref<{ kind: NoteKind; text: string } | null>(null)
 const isReading = ref(false)
@@ -160,7 +160,7 @@ function pick(event: Event): void {
         <span class="truncate text-on-brand-muted italic">{{ $t('add.example') }}</span>
       </div>
     </form>
-    <ProblemNote v-if="fileProblem" :text="$t(fileProblem)" />
+    <ProblemNote v-if="fileProblem" :text="t(fileProblem, receiptLimits(locale))" />
     <NoteBox v-if="note" :kind="note.kind" :text="note.text" data-test="note" />
     <section
       class="flex flex-col gap-3.5 md:card md:px-6 md:py-[22px]"

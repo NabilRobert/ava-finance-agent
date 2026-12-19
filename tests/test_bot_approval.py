@@ -1,16 +1,17 @@
-"""Approved-only handlers sit behind one check (bot/approval.py): a person not let in gets
-the one reply that says why, for each command, message, photo or draft button, and no
-second handler answers too; an unknown command gets no reply at all."""
+"""Approved-only handlers sit behind one check (bot/approval.py). Sign-up is open (D78), so
+a newcomer reaches them as soon as they accept; a blocked person gets no reply at all, for
+each command, message, photo or draft button, and no second handler answers instead."""
 
 import uuid
 from collections.abc import AsyncGenerator
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from sqlalchemy import select
 
+from ava.approvals import block_person
 from ava.content.tables import entry_drafts
-from bot.lines_en import EN
 from tests.bot_conversation import Conversation, talk_to_bot
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
@@ -19,12 +20,19 @@ APPROVED_ONLY = ["/help", "/web", "/new", "/summary on", "kopi 35rb", "berapa bu
 
 
 @pytest.fixture
-async def pending(databases: Databases, tmp_path: Path) -> AsyncGenerator[Conversation]:
-    """Someone who accepted the agreement and is waiting for the admin's approval."""
+async def accepted(databases: Databases, tmp_path: Path) -> AsyncGenerator[Conversation]:
+    """Someone who has just accepted the agreement, and so is let in."""
     async with talk_to_bot(databases, tmp_path) as talk:
         await talk.person.say("/start")
         await talk.person.tap(last_buttons(talk.session)[0])
         yield talk
+
+
+@pytest.fixture
+async def blocked(accepted: Conversation) -> Conversation:
+    async with accepted.databases.app.begin() as connection:
+        await block_person(connection, await accepted.user_id(), datetime.now(UTC))
+    return accepted
 
 
 def _replies_after(talk: Conversation, before: int) -> list[str]:
@@ -32,39 +40,39 @@ def _replies_after(talk: Conversation, before: int) -> list[str]:
 
 
 @pytest.mark.parametrize("text", APPROVED_ONLY)
-async def test_a_pending_person_gets_one_waiting_reply_for_each_message(
-    pending: Conversation, text: str
+async def test_a_blocked_person_gets_no_reply_to_any_message(
+    blocked: Conversation, text: str
 ) -> None:
-    before = len(pending.seen())
-    await pending.person.say(text)
-    assert _replies_after(pending, before) == [EN.still_waiting]
+    before = len(blocked.seen())
+    await blocked.person.say(text)
+    assert _replies_after(blocked, before) == []
 
 
-async def test_a_pending_person_s_photo_gets_one_waiting_reply(pending: Conversation) -> None:
-    before = len(pending.seen())
-    await pending.person.send_photo("kopi 35rb")
-    assert _replies_after(pending, before) == [EN.still_waiting]
+async def test_a_blocked_person_s_photo_gets_no_reply(blocked: Conversation) -> None:
+    before = len(blocked.seen())
+    await blocked.person.send_photo("kopi 35rb")
+    assert _replies_after(blocked, before) == []
 
 
-async def test_a_pending_person_tapping_a_draft_button_gets_one_waiting_reply(
-    pending: Conversation,
+async def test_a_blocked_person_tapping_a_draft_button_gets_no_reply(
+    blocked: Conversation,
 ) -> None:
-    before = len(pending.seen())
-    await pending.person.tap(f"save:{uuid.uuid4()}")
-    assert _replies_after(pending, before) == [EN.still_waiting]
+    before = len(blocked.seen())
+    await blocked.person.tap(f"save:{uuid.uuid4()}")
+    assert _replies_after(blocked, before) == []
 
 
-async def test_an_unknown_command_gets_no_reply_and_no_check(pending: Conversation) -> None:
-    before = len(pending.seen())
-    await pending.person.say("/nonsense")
-    assert _replies_after(pending, before) == []
+async def test_an_unknown_command_gets_no_reply_and_no_check(accepted: Conversation) -> None:
+    before = len(accepted.seen())
+    await accepted.person.say("/nonsense")
+    assert _replies_after(accepted, before) == []
 
 
-async def test_an_approved_person_reaches_the_handler_with_their_user_id(
-    pending: Conversation,
+async def test_a_newcomer_reaches_the_handler_with_their_user_id_at_once(
+    accepted: Conversation,
 ) -> None:
-    await pending.approve()
-    await pending.person.say("kopi 35rb")
-    async with pending.databases.owner.connect() as connection:
+    await accepted.set_up()
+    await accepted.person.say("kopi 35rb")
+    async with accepted.databases.owner.connect() as connection:
         owner = await connection.scalar(select(entry_drafts.c.user_id))
-    assert owner == await pending.user_id()
+    assert owner == await accepted.user_id()

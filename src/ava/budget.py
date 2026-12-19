@@ -11,9 +11,11 @@ slice is used, every model call is refused as `budget_exhausted`, and people are
 questions are back tomorrow. That's also true when the month runs out: the last day's
 slice is all that's left. Entries still save; categorising falls back to Lainnya.
 
-No one person may spend more than a quarter of today's slice on Ask (`ensure_fair_share`):
-past it they're refused as `daily_limit`, "back tomorrow", and everyone else keeps
-asking. Their spend is summed from their requests' steps, which carry each call's cost.
+No one person may spend more than a quarter of today's slice (`ensure_fair_share`), their
+questions and the categorising of their entries together, summed from their requests'
+steps, which carry each call's cost. Past it their questions are refused as `daily_limit`
+("back tomorrow") and their entries go to Lainnya without a model call, while everyone
+else keeps going.
 """
 
 import calendar

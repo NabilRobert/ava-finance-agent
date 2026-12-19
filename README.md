@@ -16,8 +16,9 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 |---|---|
 | `src/ava/` | Yosan: the API, gates, the user agreement, attach, ask (PydanticAI with owner-locked tools), the Ask thread shared by the bot and the web, deletion, encryption, its MCP server and its metadata |
 | `src/bot/` | Yosan's Telegram bot (aiogram): a client of Yosan's API, with the agreement, drafts, questions, photos, invite links and deletion |
+| `src/whatsapp/` | Yosan on WhatsApp behind WAHA: a signed webhook, typed words for the bot's buttons, the bot's own lines and cards, replies only, and the ban watch ([flow](docs/guide.md#the-flow-on-whatsapp-from-hubungkan-482913-to-a-saved-entry-d69-d72)) |
 | `src/web/` | The web back end (FastAPI): Telegram login, the agreement, the session cookie, CSRF, and Yosan's API behind it |
-| `src/ava_client/` | The one client both front ends use to call Yosan's API |
+| `src/ava_client/` | The one client the front ends (bot, web, WhatsApp) use to call Yosan's API |
 | `web/` | The web app (Vue 3, TypeScript, Tailwind, Vite, Vitest, vue-router, vue-i18n): one page each for Home, Entries, Add, Ask, Insights, Businesses, Activity, Admin, Account, More, About and Terms, in Indonesian, English or Japanese; a sidebar on desktop and a bottom bar on phones |
 | `src/world/` | The seeded synthetic world: metadata as Yosan would record it, and people with entries for Yosan's real runs |
 | `src/evals/` | The offline suite: questions with known answers, asked of a real Yosan and graded (Inspect AI, D34); `make evals` |
@@ -27,7 +28,8 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 | `dashboard/` | The Evidence dashboard: one page per morning question, built from the marts |
 | `migrations/`, `ops/db/`, `ops/gateway/` | Database migrations, roles, the compose stack's database, and mcp-gateway's entries for Yosan |
 | `ops/dagster/`, `ops/label-studio/` | Dagster's instance settings, and the labelling screen for the failed runs |
-| `ops/deploy/` | Yosan, the bot and the web app on the server: compose file, Caddy block, secrets template ([runbook](docs/deploy.md)) |
+| `ops/deploy/` | Yosan, the bot, the web app and WhatsApp on the server: compose file, Caddy block, secrets template ([runbook](docs/deploy.md)) |
+| `ops/waha/` | WAHA's session settings, and WAHA on a laptop for a test phone |
 | `ops/backup/` | Encrypted nightly backups on the server, the Mac's daily pull of them and the deletion list, and the restore drill ([how](docs/backups.md)) |
 | `ops/terraform/` | BigQuery's two datasets, for the sandbox (ADR-001) |
 | `compose.yaml`, `Dockerfile` | The whole pipeline on a laptop |
@@ -118,8 +120,10 @@ them on 127.0.0.1:8001 behind the gateway, with `AVA_GATEWAY_KEY` set.
 
 The Telegram bot needs `TELEGRAM_BOT_TOKEN` (from @BotFather) and
 `AVA_ADMIN_TELEGRAM_ID` (the one account told about newcomers) in `.env`, and a
-running Yosan; newcomers wait until approved in the web app's admin console
-(or with `uv run ava approvals`):
+running Yosan. Newcomers are let in once they accept the agreement; with
+`AVA_ADMIN_KEY` set for the bot too, the admin can Block one, approve new
+businesses from Telegram, and gets a daily count (`uv run ava people block ID`
+also blocks):
 
 ```bash
 uv run ava-bot run

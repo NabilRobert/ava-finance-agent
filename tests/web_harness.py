@@ -20,6 +20,7 @@ import httpx
 
 from ava.agreement import CURRENT_VERSION
 from ava.api import create_app
+from ava.email_sender import EmailSender
 from ava.settings import AvaSettings
 from tests.ava_client import ADMIN_KEY, CALLER_KEY, MASTER_KEY, OPERATOR_CONTACT, OPERATOR_NAME
 from tests.conftest import Databases
@@ -27,7 +28,9 @@ from tests.scripted_model import scripted_model, services_with
 from tests.sheet_api_client import services_like
 from tests.sheet_fakes import FakeSheets
 from web.app import create_web_app
+from web.messengers import Messengers
 from web.settings import WebSettings
+from web.turnstile import TurnstileCheck
 
 BOT_TOKEN = "42:TEST-WEB-TOKEN"
 SESSION_SECRET = "test-session-secret-at-least-32-bytes-long"
@@ -50,6 +53,9 @@ def signed_login(telegram_id: int, age_seconds: int = 0, **fields: Any) -> dict[
     return data
 
 
+Told = tuple[int, str, Any]
+
+
 @dataclass
 class Web:
     browser: httpx.AsyncClient
@@ -60,6 +66,15 @@ class Web:
     setups_sent: list[tuple[int, str | None]] = field(default_factory=list[tuple[int, str | None]])
     # (Telegram id, text) of each line sent to one person, such as a fix notice.
     told: list[tuple[int, str]] = field(default_factory=list[tuple[int, str]])
+    browser_transport: httpx.AsyncBaseTransport | None = None
+    # (Telegram id, text, buttons) of each message with buttons, such as a sign-in notice.
+    told_with_buttons: list[Told] = field(default_factory=list[Told])
+
+    def copied_browser(self) -> httpx.AsyncClient:
+        """Another browser holding this one's cookie, as a copied cookie would be."""
+        return httpx.AsyncClient(
+            transport=self.browser_transport, base_url="https://web", cookies=self.browser.cookies
+        )
 
     async def sign_in(self, telegram_id: int, accept: bool = True) -> dict[str, Any]:
         """Signs in, and accepts the agreement as a newcomer would (D35) unless told not to."""
@@ -89,9 +104,13 @@ def _answer(results: list[Any]) -> str:
 
 @asynccontextmanager
 async def ava_http(
-    databases: Databases, files_dir: Path, sheets: FakeSheets | None = None
+    databases: Databases,
+    files_dir: Path,
+    sheets: FakeSheets | None = None,
+    email_sender: EmailSender | None = None,
 ) -> AsyncGenerator[httpx.AsyncClient]:
-    """With `sheets`, Yosan has a Google key and FakeSheets is its Google (A6a)."""
+    """With `sheets`, Yosan has a Google key and FakeSheets is its Google (A6a). With
+    `email_sender` (a FakeEmailSender), email codes go there (D74)."""
     settings = AvaSettings(
         caller_key=CALLER_KEY,
         admin_key=ADMIN_KEY,
@@ -104,6 +123,7 @@ async def ava_http(
     if sheets is not None:
         sheets.add_template()
         ava.state.ava = replace(ava.state.ava, sheet=services_like(sheets))
+    ava.state.ava = replace(ava.state.ava, email_sender=email_sender)
     transport = httpx.ASGITransport(app=ava)
     async with httpx.AsyncClient(transport=transport, base_url="http://ava") as http:
         yield http
@@ -125,13 +145,20 @@ def web_settings() -> WebSettings:
     )
 
 
+async def passing_turnstile(_token: str, _visitor: str | None) -> bool:
+    return True
+
+
 @asynccontextmanager
-async def web_for(ava: httpx.AsyncClient) -> AsyncGenerator[Web]:
+async def web_for(
+    ava: httpx.AsyncClient, check_turnstile: TurnstileCheck = passing_turnstile
+) -> AsyncGenerator[Web]:
+    """Turnstile passes unless the test hands in its own check."""
     settings = web_settings()
     notices: list[str] = []
     setups_sent: list[tuple[int, str | None]] = []
 
-    async def record(text: str) -> None:
+    async def record(text: str, _buttons: Any) -> None:
         notices.append(text)
 
     async def record_setup(telegram_user_id: int, language: str | None) -> None:
@@ -142,23 +169,50 @@ async def web_for(ava: httpx.AsyncClient) -> AsyncGenerator[Web]:
     async def record_told(telegram_user_id: int, text: str) -> None:
         told.append((telegram_user_id, text))
 
-    app = create_web_app(settings, ava, record, record_setup, record_told)
+    with_buttons: list[Told] = []
+
+    async def record_buttons(telegram_user_id: int, text: str, buttons: Any) -> None:
+        with_buttons.append((telegram_user_id, text, buttons))
+
+    messengers = Messengers(record_setup, record_told, record_buttons)
+    app = create_web_app(settings, ava, record, messengers, check_turnstile)
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="https://web") as browser:
-        yield Web(browser, ava, notices, setups_sent=setups_sent, told=told)
+        yield Web(
+            browser,
+            ava,
+            notices,
+            setups_sent=setups_sent,
+            told=told,
+            told_with_buttons=with_buttons,
+            browser_transport=transport,
+        )
 
 
 async def approve_everyone(admin: Web) -> None:
-    """The admin approves every person, business and member waiting."""
+    """The admin approves every business waiting and, as the owner of their own businesses,
+    lets in everyone waiting to join them. People need no approval since open sign-up (D78)."""
     waiting = (await admin.browser.get("/api/admin/approvals")).json()
-    paths = [f"users/{person['user_id']}" for person in waiting["users"]]
-    paths += [f"businesses/{business['business_id']}" for business in waiting["businesses"]]
-    paths += [f"members/{m['business_id']}/{m['user_id']}" for m in waiting["members"]]
-    for path in paths:
-        response = await admin.browser.post(
-            f"/api/admin/approvals/{path}", json={"approve": True}, headers=admin.change_headers()
+    for business in waiting["businesses"]:
+        path = f"/api/admin/approvals/businesses/{business['business_id']}"
+        decided = await admin.browser.post(
+            path, json={"approve": True}, headers=admin.change_headers()
         )
-        assert response.status_code == 200
+        assert decided.status_code == 200
+    for business in (await admin.browser.get("/api/businesses")).json()["businesses"]:
+        await _let_in_joiners(admin, str(business["business_id"]))
+
+
+async def _let_in_joiners(owner: Web, business_id: str) -> None:
+    listed = await owner.browser.get(f"/api/businesses/{business_id}/join-requests")
+    if listed.status_code != 200:
+        return  # not this person's business to decide on
+    for joiner in listed.json()["join_requests"]:
+        path = f"/api/businesses/{business_id}/members/{joiner['user_id']}"
+        decided = await owner.browser.post(
+            path, json={"approve": True}, headers=owner.change_headers()
+        )
+        assert decided.status_code == 200
 
 
 async def sign_in_approved(web: Web, admin: Web, telegram_id: int) -> None:

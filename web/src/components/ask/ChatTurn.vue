@@ -76,7 +76,8 @@ const hasReply = computed(() =>
         <p class="m-0 px-2 py-2 text-[15px] leading-snug">{{ turn.text }}</p>
       </div>
       <span class="text-xs text-muted"
-        >{{ turn.askedAt }}<template v-if="turn.channel === 'telegram'"> · {{ $t('ask.viaTelegram') }}</template></span
+        >{{ turn.askedAt
+        }}<template v-if="turn.channel !== 'web'"> · {{ $t(`ask.via.${turn.channel}`) }}</template></span
       >
     </div>
 

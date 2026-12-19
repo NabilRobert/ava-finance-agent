@@ -19,7 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.budget import add_spend, ensure_budget
+from ava.budget import add_spend, ensure_budget, ensure_fair_share
 from ava.categoriser import Categoriser
 from ava.content.tables import category_words
 from ava.custom_categories import choices_for
@@ -145,14 +145,17 @@ class Guessing:
 async def _guess(
     connection: AsyncConnection, recorder: Recorder, guessing: Guessing, categorising: Categorising
 ) -> str | None:
-    """The model's category, or None if it failed, timed out or the cap is reached.
+    """The model's category, or None if it failed, timed out, the cap is reached or the
+    person has spent their share of today (D65: entries count toward it too).
 
     A missing guess never stops the draft: the entry goes in Lainnya, and the person
     can change it. A failed call is still recorded, so the dashboard counts it.
     """
     assert categorising.categoriser is not None  # checked by the caller
+    now = datetime.now(UTC)
     try:
-        await ensure_budget(connection, categorising.monthly_budget_usd, datetime.now(UTC))
+        await ensure_budget(connection, categorising.monthly_budget_usd, now)
+        await ensure_fair_share(connection, categorising.monthly_budget_usd, recorder.user_id, now)
     except RefusedError:
         return None
     try:

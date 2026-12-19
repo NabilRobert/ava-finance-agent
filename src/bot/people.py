@@ -2,17 +2,17 @@
 
 Anyone who hasn't accepted the newest agreement sees it before anything else, and
 a newcomer is registered only when they accept, so Ava keeps nothing of theirs
-before that. The admin, and only the admin, hears of a newcomer then. An approved
+before that; they are let in at once (open sign-up), and the admin hears of them
+(bot/decisions.py). An approved
 person who hasn't answered the first setup (D43) is offered it once per run, beside
 the reply to what they wrote.
 """
 
 from dataclasses import dataclass, field
 
-from aiogram import Bot
 from aiogram.types import Message, User
 
-from ava_client import AvaClient, Person
+from ava_client import AvaClient
 from bot import replies
 from bot.agreement import AgreementPrompt, show_agreement
 from bot.known_kinds import KnownKinds
@@ -25,6 +25,8 @@ from bot.setup import offer_setup
 class BotContext:
     client: AvaClient
     admin_telegram_id: int | None
+    # Sent with the admin's own taps only (bot/decisions.py); None leaves them refused.
+    admin_key: str | None = None
     # Photos waiting for their draft's ✅, by draft id: Telegram's file id, not the photo.
     photos: dict[str, str] = field(default_factory=dict[str, str])
     # Assets (bot/assets.py): a message waiting for "spending or holding?", by a short token,
@@ -55,14 +57,6 @@ def keep_newest[Value](kept: dict[str, Value], key: str, value: Value, limit: in
         kept.pop(next(iter(kept)))
 
 
-async def tell_admin_of_newcomer(bot: Bot, who: User, person: Person, context: BotContext) -> None:
-    """The first time someone accepts, the admin, and only the admin, hears who it is."""
-    if not person.is_new or person.user_id is None or context.admin_telegram_id is None:
-        return
-    notice = replies.newcomer_notice(who.full_name, who.username, who.id, person.user_id)
-    await bot.send_message(context.admin_telegram_id, notice, parse_mode=None)
-
-
 async def approved_user(who: User, reply_to: Message, context: BotContext) -> str | None:
     """Ava's user id if approved and the agreement accepted; otherwise replies and returns None.
 
@@ -74,16 +68,12 @@ async def approved_user(who: User, reply_to: Message, context: BotContext) -> st
     remember_chosen(who.id, person.chosen_language)
     if person.status == "declined":
         return None  # declined by the admin: the bot stays silent
-    is_newcomer = person.needs_agreement or person.status == "pending"
-    if is_newcomer and not context.newcomers.may_reply(who.id):
+    if person.needs_agreement and not context.newcomers.may_reply(who.id):
         return None  # past the newcomer limit: silent, so the shared reply cap stays free
     if person.needs_agreement:
         # Already in Yosan: a newer version is owed, so they're told what changed.
         prompt = AgreementPrompt(is_renewal=person.user_id is not None)
         await show_agreement(reply_to, who, context.client, context.web_url, prompt)
-        return None
-    if person.status == "pending":
-        await reply_to.answer(replies.lines_for(who).still_waiting)
         return None
     if person.needs_setup and who.id not in context.offered_setup:
         context.offered_setup.add(who.id)
@@ -102,18 +92,3 @@ async def known_user(who: User, context: BotContext) -> str | None:
     )
     remember_chosen(who.id, person.chosen_language)
     return person.user_id if person.status == "approved" else None
-
-
-async def ask_to_join(bot: Bot, context: BotContext, who: User, person: Person, token: str) -> str:
-    """Someone with an invite link asks to join its business; returns the reply (D23).
-
-    The admin is told when the request is new.
-    """
-    lines = replies.lines_for(who)
-    if person.user_id is None:
-        return lines.invite_invalid
-    joined = await context.client.join(person.user_id, token, who.full_name, who.username)
-    if joined.get("is_new") and context.admin_telegram_id is not None:
-        await bot.send_message(context.admin_telegram_id, replies.MEMBER_NOTICE)
-    join_replies = {"requested": lines.join_requested, "already_member": lines.already_member}
-    return join_replies.get(str(joined.get("status")), lines.invite_invalid)

@@ -1,9 +1,9 @@
 """What the bot does with each message and button (D20, D21, D23, D35).
 
 Every message first asks Ava who the person is: someone who hasn't accepted
-the agreement sees it first (D35), and only accepting registers a newcomer, as
-a pending user Arthur, and only Arthur, is told about; a pending person gets
-nothing but a "waiting" reply. An approved person's message is read into a draft entry;
+the agreement sees it first (D35), and only accepting registers a newcomer, who
+is let in at once (open sign-up, D78); the admin, and only the admin, is told
+(bot/decisions.py). An approved person's message is read into a draft entry;
 if it isn't an entry, it is asked as a question and the answer streams into
 one message. A photo with a caption drafts its entry and is attached when the
 person saves it. Nothing is saved without a ✅.
@@ -19,7 +19,7 @@ import re
 from aiogram import Bot, F, Router
 from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
 from aiogram.fsm.context import FSMContext
-from aiogram.types import LinkPreviewOptions, Message
+from aiogram.types import InlineKeyboardMarkup, LinkPreviewOptions, Message
 
 from ava.businesses import INVITE_TOKEN_BYTES
 from bot import layout, replies
@@ -28,9 +28,13 @@ from bot.answers import CHANNEL, stream_answer
 from bot.approval import approved_router
 from bot.assets import offer_holding
 from bot.cell import sendable
+from bot.connect_chat import CONNECT_PREFIX, ask_to_connect
 from bot.daily_summary import on_summary
-from bot.people import BotContext, approved_user, ask_to_join, known_user
+from bot.decisions import ask_to_join
+from bot.lines import Lines
+from bot.people import BotContext, approved_user, known_user
 from bot.typed_waits import end_typed_wait
+from bot.whatsapp_connect import connect_button
 
 INVITE_PREFIX = "join_"  # an invite link is t.me/<bot>?start=join_<token> (D23)
 # A token as Yosan makes them (secrets.token_urlsafe): at most 32 URL-safe characters. Any
@@ -60,6 +64,9 @@ async def on_start(message: Message, bot: Bot, context: BotContext, command: Com
         return
     if command.args and command.args.startswith(INVITE_PREFIX):
         await _join(message, bot, context, command.args.removeprefix(INVITE_PREFIX))
+        return
+    if command.args and command.args.startswith(CONNECT_PREFIX):
+        await ask_to_connect(message, context, command.args.removeprefix(CONNECT_PREFIX))
         return
     if await approved_user(message.from_user, message, context) is not None:
         await message.answer(**sendable(layout.welcome(replies.lines_for(message.from_user))))
@@ -140,13 +147,31 @@ async def on_new_topic(message: Message, context: BotContext, user_id: str) -> N
         await message.answer(replies.lines_for(message.from_user).new_topic)
 
 
+async def _web_buttons(
+    context: BotContext, user_id: str, code: str, lines: Lines
+) -> InlineKeyboardMarkup:
+    """Copy code, and under it Connect WhatsApp when there is one to offer."""
+    rows = replies.copy_code_button(code, lines).inline_keyboard
+    whatsapp = await connect_button(context, user_id, lines)
+    if whatsapp is not None:
+        rows = [*rows, *whatsapp.inline_keyboard]
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
 async def on_web(message: Message, context: BotContext, user_id: str) -> None:
-    """A one-time link that signs this person in on the web app (D30)."""
-    token = await context.client.signin_link(user_id)
+    """A one-time link and code that sign this person in on the web app (D30, 2.2), and a
+    button to connect WhatsApp while it's on and not yet connected (D71).
+
+    Protected: Telegram won't let it be forwarded, saved or copied as a message, so it
+    stays in this chat. Another device sends /web from there."""
+    link = await context.client.signin_link(user_id)
+    lines = replies.lines_for(message.from_user)
     await message.answer(
-        replies.signin_link(context.web_url, token, replies.lines_for(message.from_user)),
+        replies.signin_link(context.web_url, link, lines),
         parse_mode=None,
-        # Telegram would open the link to draw a preview; the page needs a tap anyway.
+        reply_markup=await _web_buttons(context, user_id, link.code, lines),
+        protect_content=True,
+        # Telegram would open the link to draw a preview; the page needs the code anyway.
         link_preview_options=LinkPreviewOptions(is_disabled=True),
     )
 

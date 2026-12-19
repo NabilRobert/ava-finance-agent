@@ -15,9 +15,9 @@ from sqlalchemy import func, select
 import ava.agreement.acceptance
 import ava.agreement.registration
 from ava.agreement import CURRENT_VERSION, TEXTS_DIR, AgreementVersion, required_version
-from ava.approvals import TelegramPerson, decide, register_telegram_user
+from ava.approvals import TelegramPerson, register_telegram_user
 from ava.content.agreement_tables import agreement_acceptances
-from ava.content.tables import approval_requests, users
+from ava.content.tables import users
 from tests.ava_client import (
     OPERATOR_CONTACT,
     OPERATOR_NAME,
@@ -61,7 +61,6 @@ async def _approved_person_from_before(databases: Databases) -> uuid.UUID:
     async with databases.app.begin() as connection:
         person = TelegramPerson(TELEGRAM_ID, "Test Person", "test_person")
         registration = await register_telegram_user(connection, person, datetime.now(UTC))
-        await decide(connection, registration.user_id, approve=True)
     return registration.user_id
 
 
@@ -75,7 +74,6 @@ async def test_a_newcomer_who_has_not_accepted_is_not_stored(databases: Database
         "needs_agreement": True,
     }
     assert await _count(databases, users) == 0
-    assert await _count(databases, approval_requests) == 0
 
 
 async def test_accepting_registers_the_newcomer_and_records_the_version(
@@ -84,7 +82,7 @@ async def test_accepting_registers_the_newcomer_and_records_the_version(
     async with ava_client(databases.app) as client:
         answer = (await _person(client, accepted_version=CURRENT_VERSION, channel="web")).json()
     assert (answer["status"], answer["is_new"], answer["needs_agreement"]) == (
-        "pending",
+        "approved",
         True,
         False,
     )

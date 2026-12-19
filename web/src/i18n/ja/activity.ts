@@ -39,7 +39,7 @@ const activity: typeof activityId = {
     requestId: 'リクエスト ID',
     saveId: '保存の ID',
     userId: 'ユーザー ID',
-    channels: { telegram: 'Telegram', web: 'ウェブ' },
+    channels: { telegram: 'Telegram', web: 'ウェブ', whatsapp: 'WhatsApp' },
     people: {
       title: '利用者',
       empty: 'この期間に Yosan を使った人はいません。',

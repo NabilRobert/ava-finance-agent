@@ -1,33 +1,34 @@
-"""Businesses and the admin console (D23).
+"""Businesses and the admin console (D23, amended by D78 and D79).
 
 GET  /api/businesses                                  the person's businesses
-POST /api/businesses                                  make one (the admin only, for now)
+POST /api/businesses                                  make one; it waits for the admin
 POST /api/businesses/{id}/invites                     an invite link to share
+GET  /api/businesses/{id}/join-requests               who waits to join (the owner)
+POST /api/businesses/{id}/members/{member_id}         let one in, or not (the owner)
 GET  /api/admin/activity                              what Ava did (admin only, D33)
-GET  /api/admin/people                                everyone approved (admin only)
-GET  /api/admin/approvals                             everything waiting (admin only)
-POST /api/admin/approvals/users/{user_id}             decide a newcomer (admin only)
+GET  /api/admin/people                                everyone let in (admin only)
+GET  /api/admin/approvals                             new businesses waiting (admin only)
 POST /api/admin/approvals/businesses/{business_id}    decide a business (admin only)
-POST /api/admin/approvals/members/{business_id}/{user_id}   decide a member (admin only)
+POST /api/admin/people/{user_id}/block                Block someone for abuse (admin only)
 
 The admin is the one Telegram id in the server's settings; the admin key
-goes to Ava only on their requests.
+goes to Ava only on their requests. An owner's decisions need no admin key:
+Ava checks that the person deciding owns that approved business.
 """
 
 import uuid
-from typing import Annotated, Any
+from typing import Annotated
 
-import httpx
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from bot.replies import BUSINESS_NOTICE
+from bot.decisions import business_buttons
+from bot.replies import business_notice
 from web.sessions import Change, Person, admin_only
 from web.state import WebState, forwarded, web_state
 
 router = APIRouter()
-FORBIDDEN = 403
 INVITE_LINK = "https://t.me/{bot}?start=join_{token}"
 
 
@@ -47,17 +48,14 @@ async def my_businesses(request: Request, person: Person) -> JSONResponse:
 
 @router.post("/api/businesses")
 async def new_business(request: Request, person: Change, body: NewBusiness) -> JSONResponse:
-    # The admin alone makes businesses for now (D23 addendum, 2026-12-08); others join one
-    # through an owner's invite link. Checked here, not only hidden on the page.
-    if not person.is_admin:
-        raise HTTPException(
-            status_code=FORBIDDEN, detail="only the admin can create a business for now"
-        )
+    """Anyone may make a business (D79); it works once the admin approves it from the
+    notice's buttons on Telegram."""
     state = web_state(request)
     ava_body = {"user_id": person.user_id, "name": body.name}
     response = await state.ava.call("POST", "/v1/businesses", body=ava_body)
     if response.is_success:
-        await state.notify_admin(BUSINESS_NOTICE)
+        business_id = str(response.json()["business_id"])
+        await state.notify_admin(business_notice(body.name), business_buttons(business_id))
     return forwarded(response)
 
 
@@ -70,6 +68,22 @@ async def new_invite(request: Request, person: Change, business_id: uuid.UUID) -
         return forwarded(response)
     bot = state.settings.require(state.settings.telegram_bot_username, "TELEGRAM_BOT_USERNAME")
     return JSONResponse({"link": INVITE_LINK.format(bot=bot, token=response.json()["token"])})
+
+
+@router.get("/api/businesses/{business_id}/join-requests")
+async def waiting_to_join(request: Request, person: Person, business_id: uuid.UUID) -> JSONResponse:
+    path = f"/v1/businesses/{business_id}/join-requests"
+    params = {"user_id": person.user_id}
+    return forwarded(await web_state(request).ava.call("GET", path, params=params))
+
+
+@router.post("/api/businesses/{business_id}/members/{member_id}")
+async def decide_joiner(
+    request: Request, person: Change, business_id: uuid.UUID, member_id: uuid.UUID, body: Decision
+) -> JSONResponse:
+    path = f"/v1/businesses/{business_id}/members/{member_id}"
+    owner_body = {"approve": body.approve, "user_id": person.user_id}
+    return forwarded(await web_state(request).ava.call("POST", path, body=owner_body))
 
 
 def admin_headers(state: WebState) -> dict[str, str]:
@@ -124,45 +138,24 @@ async def waiting(request: Request, person: Person) -> JSONResponse:
     return forwarded(await state.ava.call("GET", path, extra_headers=admin_headers(state)))
 
 
-async def _decide(request: Request, path: str, decision: Decision) -> httpx.Response:
-    state = web_state(request)
-    return await state.ava.call(
-        "POST",
-        f"/v1/admin/approvals/{path}",
-        body=decision.model_dump(),
-        extra_headers=admin_headers(state),
-    )
-
-
-@router.post("/api/admin/approvals/users/{user_id}")
-async def decide_user(
-    request: Request, person: Change, user_id: uuid.UUID, decision: Decision
-) -> JSONResponse:
-    admin_only(person)
-    answer = await _decide(request, f"users/{user_id}", decision)
-    if decision.approve and answer.is_success:
-        await _start_setup(web_state(request), answer.json())
-    return forwarded(answer)
-
-
-async def _start_setup(state: WebState, approval: dict[str, Any]) -> None:
-    """The person just let in gets the first setup on Telegram at once (D43)."""
-    telegram_user_id = approval.get("telegram_user_id")
-    if isinstance(telegram_user_id, int):
-        await state.start_setup(telegram_user_id, approval.get("language"))
-
-
 @router.post("/api/admin/approvals/businesses/{business_id}")
 async def decide_business(
     request: Request, person: Change, business_id: uuid.UUID, decision: Decision
 ) -> JSONResponse:
     admin_only(person)
-    return forwarded(await _decide(request, f"businesses/{business_id}", decision))
+    state = web_state(request)
+    path = f"/v1/admin/approvals/businesses/{business_id}"
+    return forwarded(
+        await state.ava.call(
+            "POST", path, body=decision.model_dump(), extra_headers=admin_headers(state)
+        )
+    )
 
 
-@router.post("/api/admin/approvals/members/{business_id}/{user_id}")
-async def decide_member(
-    request: Request, person: Change, business_id: uuid.UUID, user_id: uuid.UUID, decision: Decision
-) -> JSONResponse:
+@router.post("/api/admin/people/{user_id}/block")
+async def block(request: Request, person: Change, user_id: uuid.UUID) -> JSONResponse:
+    """Shuts the account and ends its web sessions; for abuse only (D78)."""
     admin_only(person)
-    return forwarded(await _decide(request, f"members/{business_id}/{user_id}", decision))
+    state = web_state(request)
+    path = f"/v1/admin/people/{user_id}/block"
+    return forwarded(await state.ava.call("POST", path, extra_headers=admin_headers(state)))

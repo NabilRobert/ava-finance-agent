@@ -14,7 +14,7 @@ export type Rating = 'up' | 'down' // a thumb on an answer (A7)
 export interface ChatMessage {
   message_id: string
   kind: ChatKind
-  channel: 'telegram' | 'web'
+  channel: 'telegram' | 'web' | 'whatsapp'
   created_at: string
   request_id: string | null
   draft_id: string | null
@@ -31,7 +31,7 @@ export interface ChatTurn {
   id: number
   messageId: string | null // null until Ava has kept it
   kind: ChatKind
-  channel: 'telegram' | 'web'
+  channel: 'telegram' | 'web' | 'whatsapp'
   day: string // "2026-12-06", in this browser's time zone
   text: string
   askedAt: string // "09.12"

@@ -29,7 +29,7 @@ async def talk(databases: Databases, tmp_path: Path) -> AsyncGenerator[Conversat
 async def _approved_not_set_up(talk: Conversation) -> None:
     await talk.person.say("/start")
     await talk.person.tap(last_buttons(talk.session)[0])  # "I agree"
-    await talk.approve(is_set_up=False)
+    await talk.set_up(is_set_up=False)
 
 
 def _buttons_under(talk: Conversation, text: str) -> list[str]:

@@ -1,0 +1,31 @@
+# WAHA on a laptop, for trying Yosan's WhatsApp with a test phone (docs/deploy.md, WhatsApp).
+# Ava and `ava-whatsapp run` run on the laptop itself; WAHA calls the service back at
+# host.docker.internal:8090 (change the webhook url in session.example.json to that).
+# Never link the real Yosan number here.
+#   docker compose -f ops/waha/compose.dev.yaml --env-file .env up -d
+#   docker compose -f ops/waha/compose.dev.yaml down     # when done: one heavy job at a time
+name: yosan-waha-dev
+
+services:
+  waha:
+    image: devlikeapro/waha:gows-2026.10.1@sha256:1f7faeb0227ad5edb5711f7058bfce807ea65e5f92234af0778e4db140f6eb46
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      WAHA_API_KEY: ${WAHA_API_KEY_SHA512:-}
+      WAHA_DASHBOARD_ENABLED: "False"
+      WHATSAPP_SWAGGER_ENABLED: "False"
+      WAHA_DASHBOARD_USERNAME: disabled
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_UNUSED_PANEL_PASSWORD:-}
+      WHATSAPP_SWAGGER_USERNAME: disabled
+      WHATSAPP_SWAGGER_PASSWORD: ${WAHA_UNUSED_PANEL_PASSWORD:-}
+      WHATSAPP_DOWNLOAD_MEDIA: "false"
+      WAHA_EVENTS_DOWNLOAD_MEDIA: "false"
+      WAHA_API_DOWNLOAD_MEDIA: "true"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # The test phone's session, gitignored like the server's.
+      - ./dev-sessions:/app/.sessions
+    mem_limit: 512m

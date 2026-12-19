@@ -8,7 +8,7 @@ deleted person's words drop out at the next rebuild. Yosan's login only reads it
 Written by hand.
 
 Revision ID: 0048
-Revises: 0045 (re-pointed at sign-in's 0047 when both are on the shared branch)
+Revises: 0047
 """
 
 from collections.abc import Sequence
@@ -17,7 +17,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0048"
-down_revision: str | None = "0045"
+down_revision: str | None = "0047"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

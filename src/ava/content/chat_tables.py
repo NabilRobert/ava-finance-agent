@@ -30,6 +30,7 @@ class ChatKind(StrEnum):
 class ChatChannel(StrEnum):
     TELEGRAM = "telegram"
     WEB = "web"
+    WHATSAPP = "whatsapp"  # D71
 
 
 class DraftOutcome(StrEnum):
