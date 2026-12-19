@@ -195,6 +195,20 @@ async def test_a_phone_kept_on_its_number_cannot_join_another_account_by_its_lid
     assert await whatsapp_id_of(databases.app, first) == LID
 
 
+async def test_a_phone_on_its_lid_cannot_join_another_account_by_its_number(
+    databases: Databases, ava: httpx.AsyncClient
+) -> None:
+    """Bug 59b: the same phone writing as <number>@c.us (WAHA couldn't look its LID up) is
+    still the first account's phone, so a second account's code is refused."""
+    first = await ready_person(databases.app, telegram_user_id=1)
+    second = await ready_person(databases.app, telegram_user_id=2)
+    await connect_directly(databases.app, first, LID, phone="628111")
+    assert (await _claim(ava, await _code(ava, second), "628111@c.us"))["status"] == "taken"
+    assert (await _confirm(ava, "628111@c.us")).status_code != 200
+    assert await whatsapp_id_of(databases.app, second) is None
+    assert await whatsapp_id_of(databases.app, first) == LID
+
+
 async def test_an_account_declined_meanwhile_is_not_connected(
     databases: Databases, ava: httpx.AsyncClient
 ) -> None:

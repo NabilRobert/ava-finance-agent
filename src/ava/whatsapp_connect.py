@@ -17,7 +17,8 @@ is connected as `<number>@c.us`; once WAHA learns the LID, their messages arrive
 would match nobody. The LID then takes that row's place: the move hands the account to
 whoever holds the number at that moment, which is also what connecting by number meant. A
 person already on a LID is never moved, so a recycled number reaches nothing. A claim moves
-the row first too, so the same phone can't join a second account by its LID (bug 59).
+the row first too, and also refuses a phone kept on another account's LID, so one phone
+never joins two accounts by either id (bugs 59, 59b).
 
 Adapted from the finance tracker (financed-the-tracker,
 migrations/versions/0005_move_to_lid.py at f9482b5): the same move and the same second
@@ -160,6 +161,25 @@ async def _keep_phone(connection: AsyncConnection, user_id: uuid.UUID, phone: st
     )
 
 
+async def _is_on_another_account(
+    connection: AsyncConnection, chat: WhatsAppChat, user_id: uuid.UUID
+) -> bool:
+    """Whether this chat's phone already belongs to an account other than `user_id`, under
+    either of its ids: a number-keyed row moves onto this LID first (bug 59), and a row on a
+    LID with this phone counts too, for the same phone writing as its number while WAHA
+    can't look its LID up (bug 59b). Matching by phone only refuses a claim: messages never
+    reach an account by phone, so a recycled number still reaches nobody."""
+    owner = await find_chat_owner(connection, chat)
+    if owner is not None:
+        return owner != user_id
+    if chat.phone is None:
+        return False
+    phone_owner = select(whatsapp_accounts.c.user_id).where(
+        whatsapp_accounts.c.phone == chat.phone, whatsapp_accounts.c.user_id != user_id
+    )
+    return bool(await connection.scalar(select(exists(phone_owner))))
+
+
 async def claim_connect_code(
     connection: AsyncConnection, code: str, chat: WhatsAppChat, now: datetime
 ) -> Claim:
@@ -178,10 +198,7 @@ async def claim_connect_code(
     ).first()
     if found is None:
         return Claim(ClaimStatus.UNKNOWN)
-    # The chat's owner, after moving a number-keyed row onto this LID: the same phone, kept
-    # on its number while WAHA didn't know the LID, must not join a second account (bug 59).
-    owner = await find_chat_owner(connection, chat)
-    if owner is not None and owner != found.user_id:
+    if await _is_on_another_account(connection, chat, found.user_id):
         return Claim(ClaimStatus.TAKEN)
     # A chat answers one question at a time: an earlier code it sent is let go.
     await connection.execute(

@@ -2298,10 +2298,17 @@ account is refused: no merging. A 6-digit code can be guessed, so wrong codes ar
 per chat, and the masked account plus the web's "Connected" catch a guess that lands.
 
 A chat is keyed on WhatsApp's LID. The phone number is kept only when WAHA gives it, and no
-route returns it, so the admin never sees it. A row keyed on the number moves onto the LID
-the first time that person writes, so a number given to someone else later reaches
-nobody. The tables are new (`whatsapp_accounts`, `whatsapp_connect_codes`, migration
-0046), and chat messages and entries can now say `whatsapp` (D37, D63).
+route returns it, so the admin never sees it. A row keyed on the number (WAHA didn't know the
+LID when it connected) moves onto the LID the first time that number writes with one. Once
+on a LID, a number given to someone else reaches nobody, since the new holder has a new LID.
+The one gap, accepted as rare: a row still keyed on the number when the number is recycled
+moves to the new holder, with the old account's records. A claim refuses a phone already on
+another account under either id (its LID, or a LID row keeping this phone), so one phone
+never joins two accounts (bugs 59, 59b). The cost: a recycled number's new holder can't
+connect it until the old account disconnects; messages never reach an account by phone,
+only claims are refused by it. The tables are new (`whatsapp_accounts`,
+`whatsapp_connect_codes`, migration 0046), and chat messages and entries can now say
+`whatsapp` (D37, D63).
 
 Slice 1 connects people who already have an account. WhatsApp-first sign-up (the
 agreement in the chat, "SETUJU", an emailed code) waits for email in 2.2. The "web" word
