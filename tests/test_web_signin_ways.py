@@ -9,6 +9,7 @@ import httpx
 import pytest
 
 from ava.email_sender import FakeEmailSender
+from ava.passwords import MIN_PASSWORD_LENGTH
 from tests.conftest import Databases
 from tests.test_web_email import PASSWORD, EmailWeb
 from tests.web_harness import ava_http, web_for, web_settings
@@ -73,6 +74,7 @@ async def test_the_account_shows_its_own_sign_in_ways(email_web: EmailWeb) -> No
     assert before == {
         "email": "rina@example.com",
         "has_password": False,
+        "password_min_length": MIN_PASSWORD_LENGTH,
         "has_telegram": False,
         "username": None,
     }

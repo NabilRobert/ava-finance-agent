@@ -143,6 +143,7 @@ async def sign_in_ways(request: Request, person: Person) -> dict[str, Any] | JSO
     return {
         "email": account["email"],
         "has_password": account["has_password"],
+        "password_min_length": account["password_min_length"],
         "has_telegram": account["telegram_user_id"] is not None,
         "username": account["username"],
     }
