@@ -1,7 +1,14 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
-import { MAX_RECEIPT_BYTES, fileSize, receiptUrl, withinLimits } from '@/lib/receipts'
+import {
+  MAX_RECEIPT_BYTES,
+  MAX_RECEIPT_PDF_BYTES,
+  fileSize,
+  receiptLimits,
+  receiptUrl,
+  withinLimits,
+} from '@/lib/receipts'
 import type { Entry, Receipt } from '@/lib/types'
 import CategoryMenu from '@/components/entries/CategoryMenu.vue'
 import EntryDrawer from '@/components/entries/EntryDrawer.vue'
@@ -148,7 +155,8 @@ describe('how a receipt reads', () => {
 })
 
 describe('how many receipts an entry takes', () => {
-  const file = (name: string, size = 1000): File => new File([new Uint8Array(size)], name)
+  const file = (name: string, size = 1000, type = 'image/jpeg'): File =>
+    new File([new Uint8Array(size)], name, { type })
 
   it('keeps up to five in all, counting the ones already kept', () => {
     const picked = ['a', 'b', 'c'].map((name) => file(name))
@@ -160,5 +168,16 @@ describe('how many receipts an entry takes', () => {
     const small = file('small')
     const kept = withinLimits([file('big', MAX_RECEIPT_BYTES + 1), small], 0)
     expect(kept).toEqual({ files: [small], problem: 'receipt.tooBig' })
+  })
+
+  it('leaves out a PDF over 2 MB but keeps a photo of the same size', () => {
+    const size = MAX_RECEIPT_PDF_BYTES + 1
+    const photo = file('photo', size)
+    const kept = withinLimits([file('pdf', size, 'application/pdf'), photo], 0)
+    expect(kept).toEqual({ files: [photo], problem: 'receipt.tooBig' })
+  })
+
+  it('says the limits as the messages show them', () => {
+    expect(receiptLimits('en')).toEqual({ photo: '10 MB', pdf: '2 MB' })
   })
 })

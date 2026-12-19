@@ -13,6 +13,7 @@ import {
   kindKey,
   receiptUrl,
   replaceReceipt,
+  receiptLimits,
   withinLimits,
 } from '@/lib/receipts'
 import type { Entry, Receipt } from '@/lib/types'
@@ -44,7 +45,7 @@ async function replace(receipt: Receipt, picked: File[]): Promise<void> {
   const kept = withinLimits(picked.slice(0, 1), 0)
   const file = kept.files[0]
   if (!file) {
-    problem.value = t(kept.problem || 'attach.refusedNote')
+    problem.value = t(kept.problem || 'attach.refusedNote', receiptLimits(locale.value))
     return
   }
   await send(() => replaceReceipt(props.entry, receipt, file, props.businessId))
@@ -53,7 +54,7 @@ async function replace(receipt: Receipt, picked: File[]): Promise<void> {
 async function attach(picked: File[]): Promise<void> {
   const kept = withinLimits(picked, props.entry.receipts?.length ?? 0)
   await send(() => attachReceipts(props.entry, kept.files, props.businessId))
-  if (kept.problem) problem.value = t(kept.problem)
+  if (kept.problem) problem.value = t(kept.problem, receiptLimits(locale.value))
 }
 </script>
 

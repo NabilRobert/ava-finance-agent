@@ -56,7 +56,7 @@ const records: typeof recordsId = {
     onlyMembers: 'これを見られるのはこの事業のメンバーだけです。Yosan は中身を読みません。',
     confirmDelete: 'このレシートを削除しますか？元に戻せません。',
     tooMany: '1つの記録につきレシートは5件までです。残りは添付されませんでした。',
-    tooBig: '10 MB を超えるファイルは添付されませんでした。',
+    tooBig: '上限を超えるファイルは添付されませんでした（写真 {photo}、PDF {pdf}）。',
     ready: 'レシート{n}件の準備ができました。保存するときに添付されます。',
     working: '送信中…',
   },

@@ -1,17 +1,17 @@
 <script setup lang="ts">
 // Where a question or an entry is written, with receipts to send along: a paperclip
 // opening the design's menu (a photo, the camera, a PDF), chips for the files picked,
-// up to five per message and 10 MB each, as Ava allows.
+// up to five per message, within lib/receipts.ts's limits, as Ava allows.
 import { ArrowUp, Camera, FileText, Image, Paperclip, X } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MAX_RECEIPT_BYTES, MAX_RECEIPTS } from '@/lib/receipts'
+import { fileSize, maxBytesFor, MAX_RECEIPTS, receiptLimits } from '@/lib/receipts'
 import { isPhoneScreen } from '@/lib/screen'
 import ProblemNote from '@/components/ProblemNote.vue'
 
 defineProps<{ busy: boolean }>()
 const emit = defineEmits<{ send: [text: string, files: File[]] }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const text = ref('')
 const files = ref<File[]>([])
 const note = ref('')
@@ -48,7 +48,8 @@ function add(event: Event): void {
   isMenuOpen.value = false
   note.value = ''
   for (const file of (event.target as HTMLInputElement).files ?? []) {
-    if (file.size > MAX_RECEIPT_BYTES) note.value = t('ask.tooBig', { name: file.name })
+    if (file.size > maxBytesFor(file))
+      note.value = t('ask.tooBig', { name: file.name, size: fileSize(maxBytesFor(file), locale.value) })
     else if (files.value.length < MAX_RECEIPTS) files.value = [...files.value, file]
   }
 }
@@ -111,7 +112,7 @@ defineExpose({ focus: () => input.value?.focus() })
             <component :is="item.icon" class="size-5 text-brand-ink" aria-hidden="true" />
             <span class="flex flex-col leading-tight"
               ><span class="text-base">{{ $t(item.title) }}</span
-              ><span class="text-[13px] text-muted">{{ $t(item.note) }}</span></span
+              ><span class="text-[13px] text-muted">{{ $t(item.note, receiptLimits(locale)) }}</span></span
             >
             <input type="file" class="sr-only" :accept="item.accept" :capture="item.capture" multiple @change="add" />
           </label>

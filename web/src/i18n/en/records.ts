@@ -56,7 +56,7 @@ const records: typeof recordsId = {
     onlyMembers: 'Only this business’s members can see this. Yosan doesn’t read it.',
     confirmDelete: 'Delete this receipt? This can’t be undone.',
     tooMany: 'At most 5 receipts per entry; the rest weren’t attached.',
-    tooBig: 'Files over 10 MB weren’t attached.',
+    tooBig: 'Files over the limit weren’t attached (photos {photo}, PDFs {pdf}).',
     ready: '{n} receipts ready. They’re attached when you save.',
     working: 'Sending…',
   },

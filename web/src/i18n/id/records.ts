@@ -55,7 +55,7 @@ export default {
     onlyMembers: 'Hanya anggota usaha ini yang bisa melihat. Yosan tidak membaca isinya.',
     confirmDelete: 'Hapus struk ini? Tidak bisa dibatalkan.',
     tooMany: 'Maks. 5 struk per catatan; sisanya tidak dilampirkan.',
-    tooBig: 'File lebih dari 10 MB tidak dilampirkan.',
+    tooBig: 'File yang melebihi batas tidak dilampirkan (foto {photo}, PDF {pdf}).',
     ready: '{n} struk siap. Dilampirkan saat disimpan.',
     working: 'Mengirim…',
   },

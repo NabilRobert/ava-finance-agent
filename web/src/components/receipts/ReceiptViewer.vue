@@ -18,6 +18,7 @@ import {
   isPhoto,
   kindKey,
   replaceReceipt,
+  receiptLimits,
   withinLimits,
 } from '@/lib/receipts'
 import type { Entry, Receipt } from '@/lib/types'
@@ -68,13 +69,13 @@ async function send(work: () => Promise<void>): Promise<void> {
 async function add(picked: File[]): Promise<void> {
   const kept = withinLimits(picked, receipts.value.length)
   await send(() => attachReceipts(props.entry, kept.files, props.businessId))
-  if (kept.problem) problem.value = t(kept.problem)
+  if (kept.problem) problem.value = t(kept.problem, receiptLimits(lang.value))
 }
 
 async function replace(receipt: Receipt, picked: File[]): Promise<void> {
   const file = withinLimits(picked.slice(0, 1), 0).files[0]
   if (!file) {
-    problem.value = t('receipt.tooBig')
+    problem.value = t('receipt.tooBig', receiptLimits(lang.value))
     return
   }
   await send(() => replaceReceipt(props.entry, receipt, file, props.businessId))
