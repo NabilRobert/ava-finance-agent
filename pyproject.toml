@@ -8,6 +8,8 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "aiogram==3.34.0",
     "alembic==1.20.1",
+    # Hashes the optional web password with Argon2id.
+    "argon2-cffi==25.1.0",
     "asyncpg==0.32.0",
     "cryptography==51.0.1",
     "dagster==1.13.31",
@@ -37,6 +39,8 @@ dependencies = [
     "python-multipart==0.0.34",
     "sqlalchemy[asyncio]==2.1.9",
     "typer==0.29.3",
+    # Names the browser in the sign-in notice ("Chrome on Mac"), never the address.
+    "ua-parser==1.0.2",
     "uvicorn==0.55.0",
 ]
 
