@@ -634,8 +634,34 @@ flowchart TD
    `redeem_signin_token`. A wrong code costs a try (401 with the tries left); the
    fifth, a used link or an expired one shows LinkGone (410) with the way to a new
    link. It works on localhost, where Telegram's button doesn't.
+   **Or an email (D74, open sign-up D78):** the routes are in
+   `src/web/routes_email.py`; the page's email screens are the next slice. Asking
+   for a code (`POST /api/login/email/code`) first passes Cloudflare Turnstile
+   (`src/web/turnstile.py`, which refuses when its check can't be made), then Yosan
+   (`src/ava/api_email.py`) checks the address (`email_address.py: checked_email`),
+   keys it so Gmail's dots and `+tags` count as one inbox (`email_key`), and keeps
+   only a keyed hash of a 6-digit code (`email_codes.py: issue_email_code`: 5
+   minutes, 5 tries, 3 codes per inbox per 15 minutes). The email goes out through
+   `AvaState.email_sender` (`email_sender.py`); until the sending domain is set up
+   there is none, and asking answers 503. The code signs in, or opens a new pending
+   account with no Telegram (`email_accounts.py: sign_in_by_email`). A password is
+   optional (`passwords.py`: Argon2id, OWASP's lighter profile, at most two hashed at
+   once so sign-ins can't fill the server's memory; 10 characters or more); five
+   wrong ones in 15 minutes pause it until an email code is used. Every answer says
+   the same thing whether or not an address has an account.
+   **Connect Telegram (D73):** an email account stays pending until it has a chat.
+   `POST /api/account/telegram` gets a 5-minute token (`src/ava/chat_connect.py`) and
+   the page opens `t.me/<bot>?start=connect_<token>`. The bot
+   (`src/bot/connect_chat.py`) asks "Connect this Telegram to r***@gmail.com?";
+   Connect links the account, lets it in, tells the admin with Block, and starts
+   the first setup. A Telegram that already has its own account is refused (no
+   merging in 2.2). One that never connects is deleted 7 days after it was opened or
+   last accepted the agreement, by the daily purge (`src/ava/unconnected.py`).
 3. **The session** (`src/web/sessions.py: start_session`): a signed,
-   HTTP-only cookie holds Yosan's user id, the Telegram id and a CSRF token.
+   HTTP-only cookie holds Yosan's user id, the Telegram id (none yet for an email
+   account) and a CSRF token. It is stamped with `session_from`, which Yosan sends
+   with every sign-in, so a session started in the same second as a password change
+   still counts as after it (`web_signin.py: signed_in_person`).
    `GET /api/me` tells the page who is signed in and hands it the token;
    every change sends it back in `X-CSRF-Token`.
 4. **A request** (`src/web/routes_entries.py`): each route is Yosan's route
@@ -1412,6 +1438,11 @@ flowchart LR
 |---|---|---|
 | A1 code | Six characters a person types in cell A1 of the sheet they share, proving it's theirs; lasts 30 minutes, kept only as a keyed hash | `src/ava/sheet/link.py` |
 | CodeInput | The row of one-digit boxes for a short code: typing moves on, a paste fills every box, the first box takes the phone's code autofill; the page decides what a full code does | `web/src/components/CodeInput.vue` |
+| Email key | An address folded to the inbox it reaches: lower case, and for Gmail no dots and nothing after `+`, so one inbox can't open two accounts or dodge the code limit | `src/ava/email_address.py: email_key` |
+| Turnstile | Cloudflare's free check that a person, not a script, asks for an email code; it refuses when the check can't be made | `src/web/turnstile.py` |
+| session_from | The second a new web session counts from: now, or just after the last password change if that is later, so a sign-in in the same second isn't ended by it | `src/ava/web_signin.py: signed_in_person` |
+| Connect Telegram | How an email account gets its chat: a 5-minute link opens the bot, which asks with the masked email before linking; until then the account waits, and after 7 days unconnected it is deleted | `src/ava/chat_connect.py`, `src/bot/connect_chat.py`, `src/ava/unconnected.py` |
+| Trusted proxies | Who may name the visitor in `X-Forwarded-For` (`WEB_TRUSTED_PROXIES`): loopback locally, Docker's bridge on the server, where Caddy comes from; anyone else's header is ignored | `src/web/settings.py`, `src/web/app.py` |
 | Connect walkthrough | Connecting a sheet one step at a time for people new to Google Sheets: make an empty sheet, share it with Yosan, type the code in A1, send the link; a refusal goes back to the step that fixes it | `web/src/lib/sheetWalk.ts`, `src/bot/sheet_walk.py` |
 | Lost sheet | A connected sheet Yosan can no longer write, because Google said not found or no edit access; Yosan stops, tells the person once on Telegram, and waits for 🔁 Coba lagi | `src/ava/sheet/notices.py`, `src/ava/sheet/retry.py` |
 | Stopped line | The one line Yosan writes on a sheet it stops updating (disconnected or replaced): "Yosan stopped updating this sheet on …"; the rest stays the person's | `src/ava/sheet/stopped.py` |
@@ -1878,6 +1909,13 @@ flowchart LR
   `src/web/login.py`, `SESSION_WEEK_SECONDS` in `src/web/sessions.py` (counted from
   signing in, not the last visit); invite
   links: `INVITE_LIFETIME` in `src/ava/businesses.py`.
+- **Change the email sign-in limits:** a code's minutes, digits, tries and how many per
+  window in `src/ava/email_codes.py`; the password's length and tries in
+  `src/ava/passwords.py` and `src/ava/email_accounts.py`; a Connect Telegram link's
+  minutes in `src/ava/chat_connect.py`; how long an unconnected account is kept in
+  `UNCONNECTED_LIFETIME` (`src/ava/unconnected.py`), which the agreement's email
+  clause states, so change both. The bot's Connect words are in
+  `src/bot/connect_lines.py`.
 - **Change a gate or add a refusal reason:** `src/ava/gates.py`, the reason in
   `vocabulary.py` with a migration, and its HTTP status in `api.py`.
 - **Change what Yosan's model may do:** its tools in `src/ava/ask_tools.py`
