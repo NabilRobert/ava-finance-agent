@@ -1,0 +1,100 @@
+"""People for the WhatsApp tests: approved, the agreement accepted, with or without Telegram."""
+
+import uuid
+from datetime import UTC, date, datetime
+
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from ava.agreement import CURRENT_VERSION
+from ava.agreement.acceptance import record_acceptance
+from ava.content.tables import ledger_entries, users
+from ava.content.whatsapp_tables import whatsapp_accounts
+from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
+from tests.whatsapp_fixtures import new_lid
+
+TELEGRAM_ID = 4242
+
+
+async def ready_person(
+    engine: AsyncEngine,
+    telegram_user_id: int | None = TELEGRAM_ID,
+    username: str | None = "rina",
+    language: str | None = "id",
+    has_accepted: bool = True,
+) -> uuid.UUID:
+    """Someone let in: approved and, unless told otherwise, the newest agreement accepted."""
+    user_id, now = uuid.uuid4(), datetime.now(UTC)
+    async with engine.begin() as connection:
+        await connection.execute(
+            users.insert().values(
+                user_id=user_id,
+                created_at=now,
+                telegram_user_id=telegram_user_id,
+                display_name="Rina",
+                username=username,
+                language=language,
+                setup_done_at=now,
+            )
+        )
+        if has_accepted:
+            await record_acceptance(connection, user_id, CURRENT_VERSION, AgreementChannel.BOT, now)
+    return user_id
+
+
+async def set_status(engine: AsyncEngine, user_id: uuid.UUID, status: ApprovalStatus) -> None:
+    async with engine.begin() as connection:
+        await connection.execute(
+            update(users).where(users.c.user_id == user_id).values(approval_status=status)
+        )
+
+
+async def connect_directly(
+    engine: AsyncEngine, user_id: uuid.UUID, whatsapp_id: str, phone: str | None = None
+) -> None:
+    """A WhatsApp already connected, without the code's round trip."""
+    async with engine.begin() as connection:
+        await connection.execute(
+            whatsapp_accounts.insert().values(
+                user_id=user_id,
+                whatsapp_id=whatsapp_id,
+                phone=phone,
+                connected_at=datetime.now(UTC),
+            )
+        )
+
+
+async def connected_person(
+    engine: AsyncEngine, telegram_user_id: int | None = TELEGRAM_ID, has_accepted: bool = True
+) -> tuple[uuid.UUID, str]:
+    """A ready person with a WhatsApp chat connected: their id and the chat's LID."""
+    user_id = await ready_person(
+        engine, telegram_user_id=telegram_user_id, has_accepted=has_accepted
+    )
+    lid = new_lid()
+    await connect_directly(engine, user_id, lid)
+    return user_id, lid
+
+
+async def whatsapp_id_of(engine: AsyncEngine, user_id: uuid.UUID) -> str | None:
+    async with engine.connect() as connection:
+        return await connection.scalar(
+            select(whatsapp_accounts.c.whatsapp_id).where(whatsapp_accounts.c.user_id == user_id)
+        )
+
+
+async def spent_on(owner_engine: AsyncEngine, user_id: uuid.UUID, day: date) -> None:
+    """A coffee saved on `day`; written as the owner, past row-level security."""
+    async with owner_engine.begin() as connection:
+        await connection.execute(
+            ledger_entries.insert().values(
+                entry_id=uuid.uuid4(),
+                user_id=user_id,
+                transaction_name="kopi",
+                amount_minor=35_000,
+                currency="IDR",
+                direction="spending",
+                occurred_on=day,
+                category="Makan",
+            )
+        )

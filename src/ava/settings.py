@@ -83,6 +83,9 @@ class AvaSettings(BaseSettings):
     sheet_template_dun: str | None = None
     sheet_template_ddo: str | None = None
     sheet_template_ff4: str | None = None
+    # Yosan's WhatsApp number, digits only with the country code (D70): "Connect WhatsApp"
+    # opens wa.me/<number>. Server settings, never the repo; unset, WhatsApp stays off.
+    whatsapp_number: str | None = Field(default=None, pattern=r"^\d{8,15}$")
 
     @field_validator("model_base_url", "embedding_base_url")
     @classmethod
