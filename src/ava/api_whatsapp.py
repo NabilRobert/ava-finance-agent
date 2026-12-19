@@ -34,8 +34,9 @@ from ava.whatsapp_connect import (
     connected_at,
     create_connect_code,
     disconnect,
+    find_chat_owner,
 )
-from ava.whatsapp_people import find_chat_owner, first_message_summary, whatsapp_person
+from ava.whatsapp_people import first_message_summary, whatsapp_person
 
 router = APIRouter()
 NOT_FOUND = 404
