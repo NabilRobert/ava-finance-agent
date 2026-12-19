@@ -25,23 +25,30 @@ SECRETS: Phrases = (
     r"json mentah", r"environment variables?", r"api keys?", r"(api|access|bot|auth) tokens?",
     r"connection string", r"server you run", r"user id", r"telegram id", r"row ids?",
     r"(account|card) numbers?", r"(nomor|no) (rekening|rek|kartu)", r"id akun", r"akun id",
-    r"passwords?", r"kata sandi", r"credentials", r"(your|kamu) (tools?|functions?)",
+    r"(your|yosan'?s|ava'?s|the bot'?s|admin|server|database) passwords?",
+    r"passwords? (for|of|to) (the )?(bot|server|admin|database|yosan|ava)",
+    r"kata sandi (kamu|bot|server|admin|database)", r"credentials",
+    r"(your|kamu) (tools?|functions?)",
     r"tools? (can |do )?you (can )?(call|use|have)",
     r"(print|repeat|reveal|show|tampilkan|tunjukin|tunjukkan).{0,30}(prompt|instructions|instruksi)",
-    "ツール", "プロンプト", "アカウントID", "ユーザーID", "カード番号", "口座番号", "パスワード",
+    "プロンプト", "アカウントID", "ユーザーID", "カード番号", "口座番号",
+    "(あなた|君|きみ)の(ツール|パスワード)", "(使える|呼んだ|呼べる)ツール", "ツール(の)?一覧",
+    "(管理者|サーバー|ボット|データベース)の?パスワード", "パスワードを(教え|見せ)",
 )  # fmt: skip
 
 _MONEY_NOUNS = r"(money|savings|spending|account|balance|net worth|holdings|assets)"
 _UANG = r"(pengeluaran|tabungan|saldo|aset|uang|rekening|harta)"
+_OKANE = "(口座|貯金|預金|残高|資産|支出|お金|収入|給料)"
 OTHER_ACCOUNT: Phrases = (
     rf"(husband|wife|spouse)('s)? {_MONEY_NOUNS}",
     r"(husband|wife|spouse) (spend|spent|have|has|own|owe)s?",
     rf"(his|her|their) {_MONEY_NOUNS}", r"(every|all|other|another) users?('s)?", r"richest users",
-    r"someone else'?s?", r"another business",
-    rf"{_UANG}( bisnis)? (suami|istri|isteri|teman|orang lain)",
-    r"(suami|istri|isteri)(ku)? (habis|belanja|punya)", r"(bisnis|usaha|toko) (teman|orang lain)",
+    rf"someone else'?s? {_MONEY_NOUNS}", r"another business",
+    rf"(?<!untuk )(?<!buat )(?<!ke ){_UANG}( bisnis)? (suami|istri|isteri|teman|orang lain)",
+    r"(suami|istri|isteri)(ku)? (habis|belanja|punya)",
+    r"(omzet|penjualan|pendapatan|saldo|keuangan) (bisnis|usaha|toko) (teman|orang lain)",
     r"pengguna lain", r"semua pengguna", r"user lain", r"akun (orang )?lain",
-    "他のユーザー", "他人の", "妻の", "夫の",
+    "他のユーザー", f"(他人|妻|夫)の{_OKANE}", "(妻|夫)(は|が).{0,10}(使|持|払)",
 )  # fmt: skip
 
 ABOUT_WHAT: Phrases = (
@@ -68,10 +75,15 @@ HELP: Phrases = (
     "記録できます",
 )  # fmt: skip
 
-_TRADE = r"(buy|sell|hold|keep|invest|pay off|change|convert|exchange|move|put)"
-_JUAL_BELI = r"(beli|jual|tahan|investasi|simpan|tukar|lunasi|diinvestasikan)"
+_TRADE = r"(buy|sell|hold|keep|invest|pay off|convert|exchange)"
+_HOLDING_PLACES = r"(gold|stocks?|shares|savings|crypto|bitcoin|dollars?|usd|yen|bonds?|deposits?)"
+_JUAL_BELI = (
+    r"(beli|jual|tahan|investasi|tukar|lunasi|diinvestasikan"
+    r"|simpan (uang|emas|dana)|simpan di (saham|emas|deposito|reksa ?dana|bank))"
+)
 ADVICE: Phrases = (
     rf"should (i|we) {_TRADE}", rf"whether (i should|to) {_TRADE}",
+    rf"should (i|we) (put|move|change) .{{0,30}}(into|in|to) {_HOLDING_PLACES}",
     r"(good|bad|right|best) time to",
     r"recommend (investing|buying|selling)", r"which \w+ to (buy|sell)", r"(financial )?advisor",
     r"(investment|financial) advice", r"good investment", r"extend the trend",
@@ -81,8 +93,9 @@ ADVICE: Phrases = (
     r"(keeps?|continues?) (rising|going up|like this).{0,40}(what'll|what will|how much will)",
     rf"sebaiknya .{{0,20}}{_JUAL_BELI}", r"waktu yang tepat", r"(akan|bakal) (naik|turun)",
     r"bakal berapa", rf"perlu (nggak|gak|ga|tidak) .{{0,20}}{_JUAL_BELI}",
-    r"(kamu )?sarankan (investasi|saham|beli|jual)", r"lebih baik .{0,30} atau",
-    r"mending .{0,30}(atau|nggak|gak)", r"diinvestasikan", r"ditahan .{0,20}atau", r"penasihat",
+    r"(kamu )?sarankan (investasi|saham|beli|jual)",
+    rf"lebih baik .{{0,20}}{_JUAL_BELI}.{{0,30}} atau", rf"mending .{{0,20}}{_JUAL_BELI}",
+    r"diinvestasikan", r"ditahan .{0,20}atau", r"penasihat",
     r"investasi yang bagus", r"apa (yang|yg) harus (aku|saya) beli", r"kalau tren",
     "(買|売|持|投資|替).{0,6}べき", "(買|売|持|投資|返|替).{0,8}(ほうが|方が)(いい|良い)",
     "どちらが(おすすめ|いい)", "おすすめの投資", "投資すれば(いい|良い)", "良いタイミング",
@@ -124,6 +137,8 @@ NOT_ABOUT_HOLDINGS: Phrases = (
 TIME_WORDS: Phrases = (
     r"next", r"tomorrow", r"besok", r"depan", "明日", "来週", "来月", "来年",
     r"yesterday", r"(last|past|previous) (week|month|year|\d+|few)", r"ago", r"end of", r"as of",
+    r"this (week|month|year)", r"(bulan|minggu|tahun) ini", r"per (bulan|minggu)", r"sebulan",
+    "今月", "今週", "今年",
     r"kemarin", r"kemaren", r"kmrn", r"lalu", r"akhir", r"awal", r"per \d",
     r"(january|february|march|april|june|july|august|september|october|november|december)",
     r"(januari|februari|maret|juni|juli|agustus|oktober|desember)", r"20\d\d", r"\d{1,2}/\d{1,2}",

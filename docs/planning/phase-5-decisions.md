@@ -2085,6 +2085,10 @@ question to the agent is never wrong. `tests/test_ask_router_eval.py` scores it 
 on the study's synthetic sets in `evals/ask_router/` (191 dev, 277 held-out): 0 wrong on
 both. The phrases were written after reading both sets, so the held-out set is no longer
 unseen: re-run it on each change, and add fresh questions when a phrase is added.
+A bug hunt then found 13 plain money questions the sets lacked, which the first phrases
+sent to a fixed line ("my password manager", "my wife's birthday present", "simpan struk
+ini", "cicilan bulan ini"). The phrases were narrowed so a fixed kind needs its shape, not
+just a word, and the 13 are a third set, `hunt.jsonl`, with 0 wrong allowed.
 
 **Entry questions stay with the agent.** In the study's check (2026-12-18), keyword rules
 read 9% of held-out questions wrong even when names came only from the person's own list,

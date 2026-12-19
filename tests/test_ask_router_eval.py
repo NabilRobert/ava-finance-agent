@@ -3,7 +3,10 @@
 The sets in evals/ask_router/ are synthetic questions from the 2026-12-18 no-model study,
 labelled with the path each should take. dev.jsonl gathers the Ask questions of the
 repo's eval sets and tests (191); heldout.jsonl was written apart by three agents, one per
-language, with slang, typos and follow-ups (277). Both are scored only as a whole.
+language, with slang, typos and follow-ups (277). hunt.jsonl holds the plain money
+questions a bug hunt found the router misreading (bugs 41 to 44: a password manager, a
+wife's birthday present, "simpan struk", "cicilan bulan ini"), written after the phrases,
+so it is the one set no phrase was tuned on. Each is scored only as a whole.
 
 A question is answered wrong when the router sends it to a fixed line or the holdings rows
 and it shouldn't go there, or to the wrong line, or names the wrong holding. Sending a
@@ -20,7 +23,7 @@ import pytest
 from ava.ask_router import Route, Routed, route_question
 
 EVAL_SETS = Path(__file__).parents[1] / "evals" / "ask_router"
-SET_NAMES = ("dev", "heldout")
+SET_NAMES = ("dev", "heldout", "hunt")
 LANGUAGES = ("en", "id", "ja")
 MAX_WRONG_SHARE = 0.02  # D64: set before the router was built
 OWN_KIND = "own_kind"  # the label for a holding with no kind of its own: stocks (D61)
