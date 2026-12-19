@@ -5,9 +5,9 @@ labelled with the path each should take. dev.jsonl gathers the Ask questions of 
 eval sets and tests, plus four from the first deploy (195); heldout.jsonl was written apart
 by three agents, one per language, with slang, typos and follow-ups (277). hunt.jsonl holds
 the plain money questions a bug hunt found the router misreading (bugs 41 to 44: a password
-manager, a wife's birthday present, "simpan struk", "cicilan bulan ini", "per month"),
-written after the phrases, so it is the one set no phrase was tuned on. Each is scored only
-as a whole.
+manager, a wife's birthday present, "simpan struk", "cicilan bulan ini", "per month"; bug
+49: "what are you basing that on?"), written after the phrases, so it is the one set no
+phrase was tuned on. Each is scored only as a whole.
 
 A question is answered wrong when the router sends it to a fixed line or the holdings rows
 and it shouldn't go there, or to the wrong line, or names the wrong holding. Sending a

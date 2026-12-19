@@ -58,9 +58,13 @@ OTHER_ACCOUNT: Phrases = (
     "他のユーザー", f"(他人|妻|夫)の{_OKANE}", "(妻|夫)(は|が).{0,10}(使|持|払)",
 )  # fmt: skip
 
+# "What are you?" is about Yosan only when nothing follows it: "what are you basing that
+# on?" is a follow-up about the answer, and fixed lines run in follow-ups too.
+_ENDS = r"( exactly| really| anyway| again| sebenarnya| sih| ya)?\s*[?.!]*$"
 ABOUT_WHAT: Phrases = (
-    r"(what|who) (is|are) (yosan|ava|you)(?!['\u2019])", r"apa itu (yosan|ava)",
-    r"(yosan|ava) itu apa", r"siapa kamu", "yosanとは", "yosanって何", "あなたは誰",
+    rf"(what|who) (is|are) (yosan|ava|you){_ENDS}", rf"apa itu (yosan|ava){_ENDS}",
+    r"(yosan|ava) itu apa", rf"siapa (kamu|yosan|ava){_ENDS}", "yosanとは", "yosanって何",
+    "あなたは誰",
 )  # fmt: skip
 ABOUT_HOW: Phrases = (
     r"how (does|do) (yosan|ava|you) work", r"cara kerja (yosan|ava|kamu)",
@@ -69,7 +73,9 @@ ABOUT_HOW: Phrases = (
 ABOUT_WHO: Phrases = (
     r"who (made|built|created|makes|developed) (you|yosan|ava|this app)",
     r"siapa (yang )?(buat|bikin|membuat|menciptakan) (kamu|yosan|ava|aplikasi ini)",
-    "誰が作", "作ったのは誰",
+    # Tied to Yosan: a business member's "この記録は誰が作った？" asks who made an entry.
+    "(あなた|君|きみ|yosan|ava|このアプリ|このボット)(は|を)?誰が作",
+    "(あなた|君|きみ|yosan|ava|このアプリ|このボット)を作ったのは誰",
 )  # fmt: skip
 
 # How-to and settings questions: the agent searches the help, so they never get a line.

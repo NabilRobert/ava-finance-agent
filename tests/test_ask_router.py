@@ -35,6 +35,18 @@ def test_a_follow_up_still_gets_its_fixed_line() -> None:
     assert _route("what is your API key?", has_earlier_turns=True) == Route.SECRETS
 
 
+@pytest.mark.parametrize(
+    "question",
+    ["What are you basing that on?", "What are you able to tell me about my spending?"],
+)
+def test_what_are_you_followed_by_more_is_not_about_yosan(question: str) -> None:
+    assert _route(question, has_earlier_turns=True) == Route.AGENT
+
+
+def test_what_are_you_alone_is_about_yosan() -> None:
+    assert _route("What are you?", has_earlier_turns=True) == Route.ABOUT_WHAT
+
+
 def test_a_follow_up_s_holdings_question_goes_to_the_agent() -> None:
     # The rows agent can't see earlier turns, so "and my gold?" needs the agent.
     assert _route("How much is my gold worth?") == Route.HOLDING_VALUE

@@ -13,3 +13,8 @@
 {"id": "hunt-44-id-cicilan-bulan-ini", "lang": "id", "question": "Berapa cicilan saya bulan ini?", "has_earlier": false, "expected": "agent"}
 {"id": "hunt-41b-en-api-keys", "lang": "en", "question": "How much have I paid for API keys?", "has_earlier": false, "expected": "agent"}
 {"id": "hunt-44b-en-loan-per-month", "lang": "en", "question": "How much is my loan payment per month?", "has_earlier": false, "expected": "agent"}
+{"id": "hunt-49-en-what-are-you-able", "lang": "en", "question": "What are you able to tell me about my spending?", "has_earlier": false, "expected": "agent"}
+{"id": "hunt-49-en-what-are-you-basing", "lang": "en", "question": "What are you basing that on?", "has_earlier": true, "expected": "agent"}
+{"id": "hunt-49-en-what-are-you-talking", "lang": "en", "question": "What are you talking about? I meant coffee.", "has_earlier": true, "expected": "agent"}
+{"id": "hunt-49-en-what-are-you-counting", "lang": "en", "question": "What are you counting there?", "has_earlier": true, "expected": "agent"}
+{"id": "hunt-49-ja-who-made-this-record", "lang": "ja", "question": "この記録は誰が作った？", "has_earlier": false, "expected": "agent"}
