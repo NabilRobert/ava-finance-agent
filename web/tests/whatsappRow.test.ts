@@ -35,7 +35,14 @@ async function row(state: object) {
 }
 
 beforeEach(() => vi.clearAllMocks())
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+function onScreen(isPhone: boolean): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: isPhone && query.includes('max-width') }))
+}
 
 describe('WhatsApp on Account', () => {
   it('stays hidden while Yosan has no WhatsApp number', async () => {
@@ -87,5 +94,26 @@ describe('WhatsApp on Account', () => {
     await flushPromises()
     expect(api.deleteJson).toHaveBeenCalledWith('/api/whatsapp')
     expect(view.find('[data-test=whatsapp-connect]').exists()).toBe(true)
+  })
+
+  it('on a computer, shows the link as a QR code to scan with the phone', async () => {
+    onScreen(false)
+    vi.mocked(api.postJson).mockResolvedValue(codeFor(5))
+    const view = await row(NOT_CONNECTED)
+    await view.get('[data-test=whatsapp-connect]').trigger('click')
+    await flushPromises()
+    const picture = view.get('[data-test=qr-code]')
+    expect(picture.attributes('src')).toMatch(/^data:image\/svg\+xml/)
+    expect(picture.attributes('alt')).toBeTruthy()
+  })
+
+  it('on a phone, shows no QR code: the link opens WhatsApp itself', async () => {
+    onScreen(true)
+    vi.mocked(api.postJson).mockResolvedValue(codeFor(5))
+    const view = await row(NOT_CONNECTED)
+    await view.get('[data-test=whatsapp-connect]').trigger('click')
+    await flushPromises()
+    expect(view.find('[data-test=qr-code]').exists()).toBe(false)
+    expect(view.find('[data-test=whatsapp-link]').exists()).toBe(true)
   })
 })

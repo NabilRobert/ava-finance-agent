@@ -8,6 +8,8 @@ export default {
     connect: 'Connect',
     open: 'Open WhatsApp',
     byHand: 'Or send {message} to {number}. The code works once, for {minutes} minutes.',
+    scan: 'On a computer? Scan this with your phone camera to open WhatsApp.',
+    qrLabel: 'QR code that opens WhatsApp with the code typed in',
     waiting: 'Then reply YA in WhatsApp. This page notices by itself.',
     connected: 'Connected',
     disconnect: 'Disconnect',

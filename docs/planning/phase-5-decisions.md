@@ -2288,7 +2288,10 @@ SIM with no spare (down until a new number is set up).
 
 "Connect WhatsApp" on the web's Account page, or under Telegram's `/web`, makes a code:
 6 digits, 5 minutes, one use, kept as a SHA-256 hash (W3). It comes with a wa.me link that
-opens Yosan's chat with "HUBUNGKAN 482913" typed in. The first chat to send a live code
+opens Yosan's chat with "HUBUNGKAN 482913" typed in. On a computer the web also shows that link as a QR code
+for the phone to scan (`web/src/components/QrCode.vue`, the `qrcode` library, MIT, loaded only
+when a code is drawn; considered `uqr`, smaller but rarely released, and drawing it in Python
+with `segno`, which would add a field to Ava's API for something only the web shows). The first chat to send a live code
 holds it, and Yosan asks back with the account masked ("@r***a", from the Telegram
 username or name until accounts have emails). "ya" connects it. A chat already on another
 account is refused: no merging. A 6-digit code can be guessed, so wrong codes are limited

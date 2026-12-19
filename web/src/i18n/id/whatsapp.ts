@@ -8,6 +8,8 @@ export default {
     connect: 'Hubungkan',
     open: 'Buka WhatsApp',
     byHand: 'Atau kirim {message} ke {number}. Kodenya hanya bisa dipakai sekali, selama {minutes} menit.',
+    scan: 'Di komputer? Pindai ini dengan kamera ponsel untuk membuka WhatsApp.',
+    qrLabel: 'Kode QR yang membuka WhatsApp dengan kodenya sudah terketik',
     waiting: 'Lalu balas YA di WhatsApp. Halaman ini akan tahu sendiri.',
     connected: 'Terhubung',
     disconnect: 'Putuskan',

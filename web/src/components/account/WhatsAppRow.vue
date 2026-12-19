@@ -2,9 +2,11 @@
 // WhatsApp on Account (D71, W3): connect it with a one-use code, see that it's connected, or
 // disconnect it. Hidden while Yosan has no WhatsApp number. "Connect" shows the wa.me link
 // that opens Yosan's chat with the code typed in, and the code itself for typing by hand;
-// the row then asks every few seconds until the chat's "YA" lands or the code runs out.
+// the row then asks every few seconds until the chat's "YA" lands or the code runs out. On a
+// computer it also shows the link as a QR code, since WhatsApp lives on the phone.
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { failureMessage } from '@/lib/failure'
+import { isPhoneScreen } from '@/lib/screen'
 import {
   CONNECTED_CHECK_MS,
   disconnectWhatsApp,
@@ -15,12 +17,14 @@ import {
   type WhatsAppState,
 } from '@/lib/whatsapp'
 import ConfirmBox from '@/components/ConfirmBox.vue'
+import QrCode from '@/components/QrCode.vue'
 import SettingRow from './SettingRow.vue'
 
 const state = ref<WhatsAppState | null>(null)
 const code = ref<ConnectCode | null>(null)
 const problem = ref('')
 const isAsking = ref(false) // the disconnect question is open
+const isPhone = ref(false) // read when a code is made: a phone opens the link, not a QR code
 const isConnected = computed(() => Boolean(state.value?.connected_at))
 let timer: ReturnType<typeof setInterval> | undefined
 
@@ -53,6 +57,7 @@ async function attempt(action: () => Promise<void>): Promise<void> {
 
 const connect = () =>
   attempt(async () => {
+    isPhone.value = isPhoneScreen()
     code.value = await newConnectCode()
     stopChecking()
     timer = setInterval(() => void attempt(checkConnected), CONNECTED_CHECK_MS)
@@ -112,6 +117,10 @@ onUnmounted(stopChecking)
           data-test="whatsapp-link"
           >{{ $t('whatsapp.open') }}</a
         >
+        <template v-if="!isPhone">
+          <QrCode :text="code.link" :label="$t('whatsapp.qrLabel')" />
+          <span class="text-[13px] leading-[1.45] text-muted">{{ $t('whatsapp.scan') }}</span>
+        </template>
         <span class="text-[13px] leading-[1.45] text-muted">{{
           $t('whatsapp.byHand', { message: code.message, number: `+${code.number}`, minutes: code.minutes })
         }}</span>

@@ -8,6 +8,8 @@ export default {
     connect: 'つなぐ',
     open: 'WhatsApp を開く',
     byHand: 'または {number} に {message} と送ってください。コードは{minutes}分間、1回だけ使えます。',
+    scan: 'パソコンで見ていますか？スマホのカメラでこれを読み取るとWhatsAppが開きます。',
+    qrLabel: 'コードが入力された状態でWhatsAppを開くQRコード',
     waiting: 'そのあと WhatsApp で YA と返信してください。このページは自動で気づきます。',
     connected: 'つながっています',
     disconnect: '切る',
