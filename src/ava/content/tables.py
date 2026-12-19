@@ -29,6 +29,7 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     Integer,
     LargeBinary,
     PrimaryKeyConstraint,
@@ -265,6 +266,9 @@ ledger_entries = Table(
     # Where it was written, from the draft (D63, migration 0041); empty on older entries.
     Column("source", _source(), nullable=True),
     CheckConstraint("(user_id IS NULL) != (business_id IS NULL)", name="entry_has_one_owner"),
+    # Each owner's entries by day (migration 0042): without them every lookup read the table.
+    Index("ledger_entries_user_day", "user_id", "occurred_on"),
+    Index("ledger_entries_business_day", "business_id", "occurred_on"),
 )
 
 entry_drafts = Table(
