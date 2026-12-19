@@ -192,12 +192,16 @@ flowchart TD
 3. **Attach** (`src/ava/api_receipts.py: attach_file` → `src/ava/attach.py: attach`)
    keeps the entry the file belongs to (`_keep_entry`): a new one counts against
    the person's entry limit, and one that exists must be the caller's own, in the
-   scope they asked in, or the attach is refused as `entry_not_found` (404). It
+   scope they asked in, or the attach is refused as `entry_not_found` (404). While
+   the files' disk has under 3 GB free, every receipt is refused as `overloaded`
+   (503, `src/ava/receipt_room.py: check_disk`, D68). It
    then checks the file by its content
-   (`src/ava/files.py: check_file`), turns an image upright as its EXIF says and
+   (`src/ava/files.py: check_file`: photos up to 10 MB, PDFs up to 2 MB), turns an image upright as its EXIF says and
    shrinks it to 1600 px WebP in a worker thread (`shrink_image`, which refuses a
    photo cut off part way as `unsupported_file_type`), seals
-   it with the owner's data key (`src/ava/crypto.py`), writes the sealed file
+   it with the owner's data key (`src/ava/crypto.py`), refuses it as `rate_limited` (429)
+   if the owner kept over 50 MB of receipts in the last 24 hours (`check_quota`), writes
+   the sealed file
    to the server's disk (`src/ava/file_store.py`, `AVA_FILES_DIR`) and its row
    to Postgres, and remembers the result under the idempotency key. If the
    row doesn't commit, the file is removed again; if the disk refuses the file,

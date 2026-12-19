@@ -95,6 +95,10 @@ ID = Lines(
     which_amount="{name}: jumlah yang mana maksudmu?",
     saved_heading="Tersimpan",
     saved_with_photo_heading="Tersimpan dengan fotonya",
+    photo_not_kept=(
+        "Catatannya tersimpan, tapi fotonya tidak. "
+        "Kamu bisa menambahkannya ke catatan ini di web (/web)."
+    ),
     already_saved_heading="Sudah tersimpan",
     not_saved_heading="Tidak disimpan",
     date_pattern="{weekday}, {day} {month}",

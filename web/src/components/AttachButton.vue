@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Attaching receipts (photos or PDFs, up to five, 10 MB each) to an entry; Ava encrypts and keeps it, and no model
+// Attaching receipts (photos or PDFs, up to five, within lib/receipts.ts's limits) to an entry; Ava encrypts and keeps it, and no model
 // ever reads it (D18). The design's four states: a muted paperclip, a spinner while it
 // sends (the clip sways), a check once attached (the clip drops on), and a ban if refused.
 import { Ban, Check, LoaderCircle, Paperclip } from 'lucide-vue-next'

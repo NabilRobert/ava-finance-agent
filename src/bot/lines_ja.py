@@ -83,6 +83,9 @@ JA = Lines(
     which_amount="{name}：どの金額ですか？",
     saved_heading="保存しました",
     saved_with_photo_heading="写真付きで保存しました",
+    photo_not_kept=(
+        "記録は保存しましたが、写真は保存できませんでした。ウェブ（/web）でこの記録に追加できます。"
+    ),
     already_saved_heading="保存済み",
     not_saved_heading="保存しませんでした",
     date_pattern="{month}月{day}日({weekday})",
