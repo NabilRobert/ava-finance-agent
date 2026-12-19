@@ -36,6 +36,7 @@ class Voice:
     """One person's words: the bot's lines, WhatsApp's own, and the typed words to show."""
 
     language: Language
+    has_web_link: bool = True  # False while "web" can't give them a link (no Telegram yet)
 
     @property
     def bot(self) -> Lines:
@@ -49,8 +50,8 @@ class Voice:
         return shown(word, self.language)
 
 
-def voice_for(language: str | None) -> Voice:
+def voice_for(language: str | None, has_web_link: bool = True) -> Voice:
     for known in LANGUAGES:
         if language == known:
-            return Voice(known)
-    return Voice(DEFAULT_LANGUAGE)
+            return Voice(known, has_web_link)
+    return Voice(DEFAULT_LANGUAGE, has_web_link)
