@@ -76,10 +76,14 @@ SERVICE_NAME = "ava-web"  # the name the pipeline's watcher looks for (AVA_WATCH
 NOT_FOUND = 404
 AVA_TIMEOUT_SECONDS = 60.0  # a streamed answer stays open while Ava writes
 # Telegram's login script comes from telegram.org; its popup talks to oauth.telegram.org.
+# Cloudflare Turnstile (D74) loads its script and draws its check in a frame, both from
+# challenges.cloudflare.com.
 SECURITY_HEADERS = {
     "Content-Security-Policy": (
-        "default-src 'self'; script-src 'self' https://telegram.org; "
-        "frame-src https://oauth.telegram.org; img-src 'self' data:; "
+        "default-src 'self'; script-src 'self' https://telegram.org "
+        "https://challenges.cloudflare.com; "
+        "frame-src https://oauth.telegram.org https://challenges.cloudflare.com; "
+        "img-src 'self' data:; "
         "style-src 'self' 'unsafe-inline'; connect-src 'self' https://oauth.telegram.org; "
         "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     ),

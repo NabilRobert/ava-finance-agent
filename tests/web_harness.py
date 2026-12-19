@@ -141,6 +141,7 @@ def web_settings() -> WebSettings:
             "WEB_STATIC_DIR": "does-not-exist",
             # Set here, or a developer's .env (false for local http) would leak into tests.
             "WEB_COOKIE_SECURE": True,
+            "EMAIL_SIGNIN_ON": False,
         }
     )
 
