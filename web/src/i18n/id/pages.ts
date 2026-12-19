@@ -113,6 +113,15 @@ export default {
     filesNeedEntry: 'Struk disimpan bersama catatan. Tulis catatannya juga, mis. “belanja 87rb”.',
     newChat: 'Topik baru',
     topicStarted: 'Topik baru · Yosan mulai dari awal',
+    refusals: {
+      // Alasan Yosan tidak menjawab (src/ava/metadata/vocabulary.py: RefusalReason)
+      budget_exhausted: 'pertanyaan untuk hari ini sudah habis. Tanya lagi besok ya; catatanmu tetap tersimpan.',
+      rate_limited: 'banyak sekali sekaligus. Tunggu beberapa menit, lalu coba lagi.',
+      overloaded: 'sedang sibuk. Coba lagi sebentar lagi.',
+      awaiting_approval: 'kamu belum diverifikasi.',
+      agreement_needed: 'setujui perjanjian terbaru dulu.',
+      unsupported_language: 'tanya dalam bahasa Indonesia, Inggris, atau Jepang.',
+    },
     table: { entry: 'Catatan', date: 'Tanggal', amount: 'Jumlah' }, // a list of entries in an answer
     history: 'Riwayat',
     historyEmpty: 'Pertanyaan dan catatanmu muncul di sini, juga yang dari Telegram.',

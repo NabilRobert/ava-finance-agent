@@ -11,7 +11,7 @@ vi.mock('@/lib/api', async (original) => ({
 
 const ACTIVITY: Activity = {
   since: '2026-12-05T12:00:00Z',
-  spend_cap_usd: 3,
+  monthly_budget_usd: 3,
   traces_url: 'http://viewer:16686',
   summary: {
     requests: [
@@ -20,7 +20,7 @@ const ACTIVITY: Activity = {
     ],
     refusals: {},
     cost_microusd: 4200,
-    spent_today_microusd: 4200,
+    spent_this_month_microusd: 4200,
     answer_median_ms: 2400,
     cache_hits: 1,
     asks: 4,

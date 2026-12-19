@@ -10,7 +10,7 @@ its id, whatever its age.
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import ColumnElement, Float, cast, func, or_, select
@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.activity_category import CATEGORY_SCAN, category_of, everyone_shown
 from ava.activity_details import shown_details, shown_people
-from ava.budget import spent_microusd
+from ava.budget import spent_this_month
 from ava.metadata.tables import feedback, grades, requests, steps
 
 TAG_LENGTH = 6  # "3f2a6c": tells requests apart without naming anyone
@@ -116,7 +116,7 @@ async def summary(connection: AsyncConnection, since: datetime) -> dict[str, Any
         "requests": await _counts(connection, since),
         "refusals": await _refusals(connection, since),
         "cost_microusd": int(cost or 0),
-        "spent_today_microusd": await spent_microusd(connection),
+        "spent_this_month_microusd": await spent_this_month(connection, datetime.now(UTC)),
         "answer_median_ms": None if answer_median is None else round(answer_median),
         "cache_hits": cache_hits,
         "asks": asks,

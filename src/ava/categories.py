@@ -99,7 +99,7 @@ class Categorising:
     """What choosing a category needs beyond the entry: the model, if any, and the cap."""
 
     categoriser: Categoriser | None
-    spend_cap_usd: float
+    monthly_budget_usd: float
     # The person's entry limit (D38, rule 12), counted when a draft is made; None in tests.
     limits: "PersonLimits | None" = None
 
@@ -145,7 +145,7 @@ async def _guess(
     """
     assert categorising.categoriser is not None  # checked by the caller
     try:
-        await ensure_budget(connection, categorising.spend_cap_usd)
+        await ensure_budget(connection, categorising.monthly_budget_usd, datetime.now(UTC))
     except RefusedError:
         return None
     try:
@@ -154,7 +154,5 @@ async def _guess(
             usage.append(guess.usage)
     except StepFailedError:
         return None
-    await add_spend(
-        connection, datetime.now(UTC).date(), recorder.steps[-1].estimated_cost_microusd
-    )
+    await add_spend(connection, datetime.now(UTC), recorder.steps[-1].estimated_cost_microusd)
     return guess.category

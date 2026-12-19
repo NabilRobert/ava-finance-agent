@@ -64,6 +64,10 @@ EN = Lines(
     draft_gone="That draft is gone. Write the entry again?",
     already_saved="That entry is already saved.",
     already_discarded="That draft was already turned down, so nothing was saved.",
+    questions_tomorrow=(
+        "That's all the questions I can answer today. Ask me again tomorrow; "
+        "your entries still save."
+    ),
     answer_failed="Sorry, I couldn't answer that just now. Please try again.",
     answer_cut="…and more that doesn't fit in one message. Ask about a shorter time to see it all.",
     answer_rated="Thanks, your feedback is saved.",

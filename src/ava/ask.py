@@ -66,7 +66,7 @@ class AskServices:
     embedder: Embedder
     embedding_model: str
     caller_key: str
-    spend_cap_usd: float
+    monthly_budget_usd: float
     # In-process by default; through mcp-gateway when AVA_TOOLS_URL is set (src/ava/mcp_tools.py).
     toolset: AbstractToolset[AskDeps] = ask_toolset
     shedder: LoadShedder = field(default_factory=LoadShedder)
@@ -167,7 +167,7 @@ async def _look_up_or_line_up(
             cached = await find_answer(connection, key, datetime.now(UTC))
     ticket = None
     if cached is None:
-        await ensure_budget(connection, services.spend_cap_usd)
+        await ensure_budget(connection, services.monthly_budget_usd, datetime.now(UTC))
         ticket = services.shedder.admit()
     return PreparedAsk(deps, today, idempotency_key, key, cached, ticket, earlier, None, routed)
 

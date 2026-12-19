@@ -113,6 +113,15 @@ const pages: typeof pagesId = {
     filesNeedEntry: 'Receipts are kept with an entry. Write the entry too, e.g. “belanja 87rb”.',
     newChat: 'New topic',
     topicStarted: 'New topic · Yosan starts afresh',
+    refusals: {
+      // Yosan's reasons for not answering (src/ava/metadata/vocabulary.py: RefusalReason)
+      budget_exhausted: "that's all the questions for today. Ask again tomorrow; your entries still save.",
+      rate_limited: "that's a lot at once. Give it a few minutes and try again.",
+      overloaded: 'busy right now. Try again in a minute.',
+      awaiting_approval: "you're not verified yet.",
+      agreement_needed: 'accept the newest agreement first.',
+      unsupported_language: 'ask in Indonesian, English or Japanese.',
+    },
     table: { entry: 'Entry', date: 'Date', amount: 'Amount' }, // a list of entries in an answer
     history: 'History',
     historyEmpty: 'Your questions and entries show up here, Telegram ones too.',

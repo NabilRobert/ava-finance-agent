@@ -17,7 +17,7 @@ const activity: typeof activityId = {
       requests: 'リクエスト',
       requestsNote: '失敗 {failed}・拒否 {refused}',
       cost: '今日の費用',
-      costNote: '上限 {cap} のうち・{window}：{spent}',
+      costNote: '今月・月の予算 {cap} のうち・{window}：{spent}',
       median: '回答時間の中央値',
       medianNote: '{asks}件中{hits}件がキャッシュから',
       grades: '合格した評価',

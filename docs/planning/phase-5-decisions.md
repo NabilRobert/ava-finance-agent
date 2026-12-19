@@ -2112,3 +2112,31 @@ intent model. That is stage 2, not planned yet.
 - Libraries: a multilingual embedding model with a threshold would read wording the
   tables miss, but needs a model download and serving on the small server; keyword tables
   meet the bar for these kinds at $0, so they come first.
+
+## D65: A $10 monthly model budget, spent as a daily slice (amends N1 and D15) (settled 2026-12-19)
+
+**Context.** The $3 cap counted every dollar ever spent, which suited the test period. The
+capacity check for open sign-up (2.2, C2) found it would run out in about two days of open
+use, after which Ask refuses everyone until someone raises it by hand.
+
+**Decision.** The budget is $10 a month (`AVA_MONTHLY_BUDGET_USD`), counted from the 1st at
+00:00 WIB. Each day may spend what's left of the month divided by the days left, today
+included (about $0.32 on the 1st of a 31-day month). Once today's slice is used, every paid
+call is refused as `budget_exhausted`, people are told questions are back tomorrow (bot and
+web, id, en, ja), and entries still save, with categorising falling back to Lainnya. The
+month running out is the same case: the last day's slice is all that's left, so one reason
+covers both and needs no migration. Spend days are WIB days. The daily owner job
+(`ava purge`) alerts the admin at 80% and 100% of the month, and when the slice ran out
+before 18:00 on each of the last three days, a sign to raise the budget.
+
+**Alternatives.**
+- One pot for the month: an early rush stops Ask for weeks.
+- A lower limit per person: it still runs out as more people join.
+- The alerts in the pipeline's watcher: its read-only login can't see `model_spend`, and a
+  grant only for this adds a privilege for a daily check.
+
+**Consequences.** The admin page shows this month's spend against the budget. The 30-a-day
+question limit (D66) and the budget are the only brakes on spending once the bot's queue
+is lifted (D67), so both ship first. The web now words each refusal instead of showing its
+code.
+

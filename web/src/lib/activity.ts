@@ -99,7 +99,7 @@ export interface ActivitySummary {
   requests: { kind: string; status: string; count: number }[]
   refusals: Record<string, number>
   cost_microusd: number
-  spent_today_microusd: number
+  spent_this_month_microusd: number
   answer_median_ms: number | null
   cache_hits: number
   asks: number
@@ -109,7 +109,7 @@ export interface ActivitySummary {
 
 export interface Activity {
   since: string
-  spend_cap_usd: number
+  monthly_budget_usd: number
   summary: ActivitySummary
   requests: ActivityRequest[]
   people: PersonCount[]

@@ -15,7 +15,7 @@ export default {
       requests: 'Permintaan',
       requestsNote: '{failed} gagal · {refused} ditolak',
       cost: 'Biaya hari ini',
-      costNote: 'dari batas {cap} · {window}: {spent}',
+      costNote: 'bulan ini, dari anggaran bulanan {cap} · {window}: {spent}',
       median: 'Median jawaban',
       medianNote: '{hits} dari {asks} dari cache',
       grades: 'Lolos penilaian',

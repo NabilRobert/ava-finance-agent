@@ -66,7 +66,7 @@ async def _judge_grades(databases: Databases) -> list[tuple[bool, int | None]]:
 
 async def test_a_sampled_answer_is_judged_on_what_the_model_saw(databases: Databases) -> None:
     judge = FakeJudge(score=5)
-    await _ask(databases, Judging(judge, spend_cap_usd=3.0, sample_rate=1.0))
+    await _ask(databases, Judging(judge, monthly_budget_usd=3.0, sample_rate=1.0))
     assert await _judge_grades(databases) == [(True, 5)]
     assert judge.seen == [("Berapa internet bulan Maret?", 1, "Kamu bayar Rp350.000.")]
     async with databases.owner.connect() as connection:
@@ -79,24 +79,24 @@ async def test_a_sampled_answer_is_judged_on_what_the_model_saw(databases: Datab
 
 
 async def test_a_score_below_four_fails(databases: Databases) -> None:
-    await _ask(databases, Judging(FakeJudge(score=3), spend_cap_usd=3.0, sample_rate=1.0))
+    await _ask(databases, Judging(FakeJudge(score=3), monthly_budget_usd=3.0, sample_rate=1.0))
     assert await _judge_grades(databases) == [(False, 3)]
 
 
 async def test_an_answer_outside_the_sample_is_not_judged(databases: Databases) -> None:
     judge = FakeJudge(score=5)
-    await _ask(databases, Judging(judge, spend_cap_usd=3.0, sample_rate=0.0))
+    await _ask(databases, Judging(judge, monthly_budget_usd=3.0, sample_rate=0.0))
     assert (judge.seen, await _judge_grades(databases)) == ([], [])
 
 
 async def test_nothing_is_judged_once_the_cap_is_spent(databases: Databases) -> None:
     judge = FakeJudge(score=5)
-    await _ask(databases, Judging(judge, spend_cap_usd=0.0, sample_rate=1.0))
+    await _ask(databases, Judging(judge, monthly_budget_usd=0.0, sample_rate=1.0))
     assert judge.seen == []
 
 
 async def test_a_failed_judgement_is_a_failed_step_and_no_grade(databases: Databases) -> None:
-    await _ask(databases, Judging(FakeJudge(score=None), spend_cap_usd=3.0, sample_rate=1.0))
+    await _ask(databases, Judging(FakeJudge(score=None), monthly_budget_usd=3.0, sample_rate=1.0))
     async with databases.owner.connect() as connection:
         status = await connection.scalar(select(steps.c.status).where(steps.c.step_kind == "judge"))
     assert (status, await _judge_grades(databases)) == ("failed", [])

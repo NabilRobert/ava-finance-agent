@@ -114,6 +114,15 @@ const pages: typeof pagesId = {
     filesNeedEntry: 'レシートは記録と一緒に保管されます。記録も書いてください。例：「belanja 87rb」',
     newChat: '新しい話題',
     topicStarted: '新しい話題・Yosan は最初から考えます',
+    refusals: {
+      // Yosan が答えない理由 (src/ava/metadata/vocabulary.py: RefusalReason)
+      budget_exhausted: '今日お答えできる質問はここまでです。また明日お聞きください。記録は保存できます。',
+      rate_limited: '一度にたくさん届きました。数分おいてからもう一度お試しください。',
+      overloaded: 'いま混み合っています。少しおいてからお試しください。',
+      awaiting_approval: 'まだ確認が済んでいません。',
+      agreement_needed: '先に最新の同意事項に同意してください。',
+      unsupported_language: 'インドネシア語、英語、日本語でお聞きください。',
+    },
     table: { entry: '項目', date: '日付', amount: '金額' }, // a list of entries in an answer
     history: '履歴',
     historyEmpty: 'あなたの質問と記録がここに表示されます。Telegram からのものも含みます。',

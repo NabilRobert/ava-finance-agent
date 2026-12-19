@@ -24,6 +24,7 @@ class Lines:
     help_intro: str
     slow_down: str  # rate_limited (D38)
     other_language: str  # unsupported_language: a question in another language (D41)
+    questions_tomorrow: str  # budget_exhausted: today's slice of the month is used (D65)
     signin_link: str  # {link}
     join_requested: str
     already_member: str

@@ -60,7 +60,7 @@ async def _index(settings: AvaSettings, embedder: OpenAICompatibleEmbedder) -> i
     engine = make_engine(settings.require(settings.app_database_url, "AVA_APP_DATABASE_URL"))
     try:
         return await rebuild_help_index(
-            engine, embedder, settings.embedding_model, settings.spend_cap_usd
+            engine, embedder, settings.embedding_model, settings.monthly_budget_usd
         )
     finally:
         await engine.dispose()

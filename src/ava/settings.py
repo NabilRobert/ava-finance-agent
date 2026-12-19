@@ -63,7 +63,8 @@ class AvaSettings(BaseSettings):
     # answers on a local Ollama and embeds on SumoPod (Arthur, 2026-12-04). Unset, the same.
     embedding_base_url: str | None = None
     model_api_key: str | None = Field(default=None, validation_alias="SUMOPOD_API_KEY")
-    spend_cap_usd: float = 3.0
+    # Spent as a daily slice: what's left of the month over the days left (D65, budget.py).
+    monthly_budget_usd: float = 10.0
     # The share of answers a model judges after they're sent (D33), under the same cap.
     judge_sample_rate: float = Field(default=0.1, ge=0.0, le=1.0)
     # Where Ava's own loop reaches its tools: mcp-gateway's Ava route, with Ava's

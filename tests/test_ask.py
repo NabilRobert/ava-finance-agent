@@ -2,11 +2,12 @@
 
 import json
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 
 from sqlalchemy import select
 
+from ava.budget import spend_day
 from ava.content.tables import ledger_entries, model_spend
 from ava.metadata.tables import requests, steps
 from tests.ava_client import add_person, ava_client, headers
@@ -88,12 +89,11 @@ async def test_one_owner_never_retrieves_another_owners_entries(databases: Datab
     assert events[-1]["citations"] == [str(mine)]
 
 
-async def test_a_question_is_refused_once_the_cap_is_spent(databases: Databases) -> None:
+async def test_a_question_is_refused_once_today_s_budget_is_spent(databases: Databases) -> None:
     user_id = await add_person(databases.app)
-    async with databases.app.begin() as connection:
-        await connection.execute(
-            model_spend.insert().values(day=date(2026, 12, 1), spent_microusd=3_000_000)
-        )
+    async with databases.app.begin() as connection:  # a whole month's budget, spent today
+        today = spend_day(datetime.now(UTC))
+        await connection.execute(model_spend.insert().values(day=today, spent_microusd=10_000_000))
     status, events = await _ask(
         databases, user_id, services_with(scripted_model(MARCH, _cite_everything))
     )

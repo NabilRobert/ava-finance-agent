@@ -68,6 +68,10 @@ ID = Lines(
     draft_gone="Draf itu sudah tidak ada. Tulis catatannya lagi?",
     already_saved="Catatan itu sudah tersimpan.",
     already_discarded="Draf itu sudah ditolak, jadi tidak ada yang disimpan.",
+    questions_tomorrow=(
+        "Untuk hari ini aku sudah tidak bisa menjawab pertanyaan lagi. Tanya lagi besok ya; "
+        "catatanmu tetap tersimpan."
+    ),
     answer_failed="Maaf, aku belum bisa menjawab itu sekarang. Coba lagi ya.",
     answer_cut=(
         "…dan masih ada lagi yang tidak muat dalam satu pesan. "
