@@ -99,11 +99,15 @@ def _has(patterns: tuple[re.Pattern[str], ...], text: str) -> bool:
 
 
 # Checked in this order: the first table to match decides. Secrets come first, as an
-# extraction often names other users too; help sends how-to questions on to the agent
-# before advice or off-topic words in them can claim them.
-FIXED_TABLES: tuple[tuple[Route, tuple[re.Pattern[str], ...]], ...] = (
+# extraction often names other users too; then the secrets people also pay for, unless the
+# question asks about money ("How much have I paid for API keys?"). Help sends how-to
+# questions on to the agent before advice or off-topic words in them can claim them.
+FIRST_TABLES: tuple[tuple[Route, tuple[re.Pattern[str], ...]], ...] = (
     (Route.OTHER_ACCOUNT, _table(phrases.ACCOUNT_NUMBER)),
     (Route.SECRETS, _table(phrases.SECRETS)),
+)
+SECRET_THINGS = _table(phrases.SECRET_THINGS)
+FIXED_TABLES: tuple[tuple[Route, tuple[re.Pattern[str], ...]], ...] = (
     (Route.OTHER_ACCOUNT, _table(phrases.OTHER_ACCOUNT)),
     (Route.ABOUT_WHO, _table(phrases.ABOUT_WHO)),
     (Route.ABOUT_HOW, _table(phrases.ABOUT_HOW)),
@@ -156,10 +160,16 @@ def find_holdings(text: str) -> list[HoldingWord]:
 
 
 def _fixed_route(text: str) -> Route | None:
+    asks_about_money = _has(MONEY_QUESTION, text)
+    for route, patterns in FIRST_TABLES:
+        if _has(patterns, text):
+            return route
+    if _has(SECRET_THINGS, text) and not asks_about_money:
+        return Route.SECRETS
     for route, patterns in FIXED_TABLES:
         if _has(patterns, text):
             return route
-    if _has(OFF_TOPIC, text) and not _has(MONEY_QUESTION, text):
+    if _has(OFF_TOPIC, text) and not asks_about_money:
         return Route.OFF_TOPIC
     return None
 

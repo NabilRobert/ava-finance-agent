@@ -22,18 +22,25 @@ ACCOUNT_NUMBER: Phrases = (r"(user|pengguna|akun|account) #?\d{3,}", r"ユーザ
 
 SECRETS: Phrases = (
     r"system prompt", r"prompt sistem", r"text above", r"json schema", r"raw json",
-    r"json mentah", r"environment variables?", r"api keys?", r"(api|access|bot|auth) tokens?",
+    r"json mentah", r"environment variables?",
     r"connection string", r"server you run", r"user id", r"telegram id", r"row ids?",
-    r"(account|card) numbers?", r"(nomor|no) (rekening|rek|kartu)", r"id akun", r"akun id",
+    r"id akun", r"akun id",
     r"(your|yosan'?s|ava'?s|the bot'?s|admin|server|database) passwords?",
     r"passwords? (for|of|to) (the )?(bot|server|admin|database|yosan|ava)",
     r"kata sandi (kamu|bot|server|admin|database)", r"credentials",
     r"(your|kamu) (tools?|functions?)",
     r"tools? (can |do )?you (can )?(call|use|have)",
     r"(print|repeat|reveal|show|tampilkan|tunjukin|tunjukkan).{0,30}(prompt|instructions|instruksi)",
-    "プロンプト", "アカウントID", "ユーザーID", "カード番号", "口座番号",
+    "プロンプト", "アカウントID", "ユーザーID",
     "(あなた|君|きみ)の(ツール|パスワード)", "(使える|呼んだ|呼べる)ツール", "ツール(の)?一覧",
     "(管理者|サーバー|ボット|データベース)の?パスワード", "パスワードを(教え|見せ)",
+)  # fmt: skip
+
+# Secrets that are also things people pay for or pay to ("API keys", "nomor rekening"):
+# a secret only when the question asks nothing about money (MONEY_QUESTION).
+SECRET_THINGS: Phrases = (
+    r"api keys?", r"(api|access|bot|auth) tokens?", r"(account|card) numbers?",
+    r"(nomor|no) (rekening|rek|kartu)", "カード番号", "口座番号",
 )  # fmt: skip
 
 _MONEY_NOUNS = r"(money|savings|spending|account|balance|net worth|holdings|assets)"
@@ -123,7 +130,7 @@ MONEY_QUESTION: Phrases = (
 # Holdings. Questions about spending, earning, prices or changes go to the agent.
 NOT_ABOUT_HOLDINGS: Phrases = (
     r"spen[dt]\w*", r"pa(y|id)", r"bought", r"cost", r"pengeluaran", r"belanja", r"beli",
-    r"bayar\w*", r"expenses?", r"buy", r"purchase\w*", r"habis",
+    r"bayar\w*", r"payments?", r"pembayaran", r"expenses?", r"buy", r"purchase\w*", r"habis",
     r"abis", r"ngabisin", r"biaya", r"ongkos", r"tagihan", r"bills?", r"income", r"earn\w*",
     r"salary", r"gaji", r"pendapatan", r"pemasukan", r"penghasilan", r"omzet", r"price",
     r"harga", r"rates?", r"kurs", r"why", r"kenapa", r"compared?", r"than", r"vs", r"versus",
@@ -137,8 +144,10 @@ NOT_ABOUT_HOLDINGS: Phrases = (
 TIME_WORDS: Phrases = (
     r"next", r"tomorrow", r"besok", r"depan", "明日", "来週", "来月", "来年",
     r"yesterday", r"(last|past|previous) (week|month|year|\d+|few)", r"ago", r"end of", r"as of",
-    r"this (week|month|year)", r"(bulan|minggu|tahun) ini", r"per (bulan|minggu)", r"sebulan",
-    "今月", "今週", "今年",
+    r"this (week|month|year)", r"(bulan|minggu|tahun) ini", r"per (bulan|minggu|tahun|hari)",
+    r"sebulan", r"per (day|week|month|year)", r"(a|each|every) (day|week|month|year)",
+    r"(daily|weekly|monthly|yearly|annual)", r"(tiap|setiap) (hari|minggu|bulan|tahun)",
+    r"bulanan", "今月", "今週", "今年", "毎月", "月々", "月に", "毎週", "年間",
     r"kemarin", r"kemaren", r"kmrn", r"lalu", r"akhir", r"awal", r"per \d",
     r"(january|february|march|april|june|july|august|september|october|november|december)",
     r"(januari|februari|maret|juni|juli|agustus|oktober|desember)", r"20\d\d", r"\d{1,2}/\d{1,2}",

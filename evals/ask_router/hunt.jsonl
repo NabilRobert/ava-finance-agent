@@ -11,3 +11,5 @@
 {"id": "hunt-43-id-simpan-struk", "lang": "id", "question": "Sebaiknya aku simpan struk ini di kategori apa?", "has_earlier": false, "expected": "agent"}
 {"id": "hunt-43-en-put-coffee", "lang": "en", "question": "Should I put the coffee under food or transport?", "has_earlier": false, "expected": "agent"}
 {"id": "hunt-44-id-cicilan-bulan-ini", "lang": "id", "question": "Berapa cicilan saya bulan ini?", "has_earlier": false, "expected": "agent"}
+{"id": "hunt-41b-en-api-keys", "lang": "en", "question": "How much have I paid for API keys?", "has_earlier": false, "expected": "agent"}
+{"id": "hunt-44b-en-loan-per-month", "lang": "en", "question": "How much is my loan payment per month?", "has_earlier": false, "expected": "agent"}
