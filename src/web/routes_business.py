@@ -1,4 +1,4 @@
-"""Businesses and the admin console (D23, amended by D74 and D75).
+"""Businesses and the admin console (D23, amended by D78 and D79).
 
 GET  /api/businesses                                  the person's businesses
 POST /api/businesses                                  make one; it waits for the admin
@@ -48,7 +48,7 @@ async def my_businesses(request: Request, person: Person) -> JSONResponse:
 
 @router.post("/api/businesses")
 async def new_business(request: Request, person: Change, body: NewBusiness) -> JSONResponse:
-    """Anyone may make a business (D75); it works once the admin approves it from the
+    """Anyone may make a business (D79); it works once the admin approves it from the
     notice's buttons on Telegram."""
     state = web_state(request)
     ava_body = {"user_id": person.user_id, "name": body.name}
@@ -154,7 +154,7 @@ async def decide_business(
 
 @router.post("/api/admin/people/{user_id}/block")
 async def block(request: Request, person: Change, user_id: uuid.UUID) -> JSONResponse:
-    """Shuts the account and ends its web sessions; for abuse only (D74)."""
+    """Shuts the account and ends its web sessions; for abuse only (D78)."""
     admin_only(person)
     state = web_state(request)
     path = f"/v1/admin/people/{user_id}/block"

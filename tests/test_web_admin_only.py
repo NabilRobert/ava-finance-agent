@@ -28,7 +28,7 @@ async def admin(web: Web) -> AsyncGenerator[Web]:
 
 
 async def _signed_in(web: Web) -> str:
-    """Signs the person in (let in at once, D74); returns their Ava user id."""
+    """Signs the person in (let in at once, D78); returns their Ava user id."""
     await web.sign_in(PERSON_ID)
     found = await web.ava.get(f"/v1/people/telegram/{PERSON_ID}", headers=headers())
     return str(found.json()["user_id"])

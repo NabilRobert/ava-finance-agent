@@ -1,4 +1,4 @@
-"""Who decides what from Telegram buttons (src/bot/decisions.py, D74, D75): the admin's
+"""Who decides what from Telegram buttons (src/bot/decisions.py, D78, D79): the admin's
 Block and new-business buttons, and a business owner letting a joiner in."""
 
 import uuid

@@ -112,7 +112,7 @@ async def _run(settings: BotSettings) -> None:
         summaries = asyncio.create_task(run_daily_summaries(bot, context.client))  # D42
         reminders = asyncio.create_task(run_holding_reminders(bot, context.client))  # D57
         lost_sheets = asyncio.create_task(run_lost_sheet_notices(bot, context.client))  # D62
-        counts = _newcomer_counts(bot, context, settings)  # D74
+        counts = _newcomer_counts(bot, context, settings)  # D78
         try:
             dispatcher = build_dispatcher(context)
             await publish_commands(bot)

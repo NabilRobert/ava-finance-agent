@@ -410,7 +410,7 @@ for it. A question Yosan won't answer because of its language gets
    with Accept and Decline (`src/bot/agreement.py: show_agreement`, D35); Yosan
    keeps nothing about a newcomer until they tap Accept
    (`src/bot/buttons.py: on_accept`). Accepting registers them and lets them in at
-   once (open sign-up, D74), and the bot tells the admin, only the admin, with a
+   once (open sign-up, D78), and the bot tells the admin, only the admin, with a
    Block button (`src/bot/decisions.py: tell_admin_of_newcomer`); a blocked person
    gets no reply at all. The handlers only an approved person
    may reach (messages, photos, `/help`, `/web`, `/new`, `/summary`, a draft's
@@ -750,7 +750,7 @@ flowchart TD
    `HoldingDrawer.vue`, and switching off with delete walks `AssetsDeleteSheet.vue`
    (`lib/holdingDeletion.ts`) from Account's `AssetsAccountSection.vue`.
    **Admin** (`pages/AdminPage.vue`, state in `lib/approvals.ts`): the new
-   businesses waiting (people need no approval since D74; the page is redrawn
+   businesses waiting (people need no approval since D78; the page is redrawn
    from the sign-in boards), the count (`components/admin/PendingHero.vue`), the queue (`ApprovalList.vue`,
    where a decision Ava refused keeps its row with "Coba lagi"), the people
    approved, and on a desktop the graders and Proses Yosan's last 7 days.
@@ -1025,7 +1025,7 @@ flowchart LR
    gates) and renders it with the bot's own `summary_message`, so it shows the real
    message's words.
 
-## The flow of the first setup: four buttons after accepting (D43, D74)
+## The flow of the first setup: four buttons after accepting (D43, D78)
 
 ```mermaid
 flowchart LR
@@ -1035,7 +1035,7 @@ flowchart LR
     visit["web: next visit<br/>App.vue → SetupScreen.vue"] --> save
 ```
 
-1. **Accepting starts it.** Sign-up is open (D74), so a newcomer is let in the moment
+1. **Accepting starts it.** Sign-up is open (D78), so a newcomer is let in the moment
    they accept. On the web (`src/web/routes_agreement.py: accept`) the first question
    goes to Telegram at once (`src/web/messengers.py: telegram_setup_starter`); on
    Telegram the welcome comes first and the setup is offered beside the next reply.
@@ -1464,7 +1464,7 @@ flowchart LR
 | User agreement | The terms and privacy notice a person accepts before Yosan keeps anything about them; a new version that changes how data is used asks again (D35) | `src/ava/agreement/`, `src/bot/agreement.py`, `web/src/components/agreement/` |
 | Acceptance | The record that a person accepted a version, where (bot or web) and when; the gates refuse a Telegram person without one for the newest version that needs it (`agreement_needed`) | `agreement_acceptances`, `src/ava/agreement/acceptance.py` |
 | Operator | Who the agreement names as responsible for the data (UU PDP), set in the server's `.env`, never the repo | `AVA_OPERATOR_NAME`, `AVA_OPERATOR_CONTACT` |
-| Open sign-up | A newcomer from Telegram is let in when they accept the agreement (D74). The admin hears of each one, with a Block button, and gets a daily "New today: N" | `src/ava/approvals.py`, `src/bot/decisions.py`, `src/bot/newcomer_count.py` |
+| Open sign-up | A newcomer from Telegram is let in when they accept the agreement (D78). The admin hears of each one, with a Block button, and gets a daily "New today: N" | `src/ava/approvals.py`, `src/bot/decisions.py`, `src/bot/newcomer_count.py` |
 | Block | The admin's answer to abuse: the account shuts (`declined`), its web sessions end, and its Telegram name and username are forgotten (D36). The bot then stays silent to them | `src/ava/approvals.py: block_person`, `ava people block` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `recorded.py`, `api_entries.py` |
 | Draft change | A change to a draft's name, amount, category, day or time before ✅. It waits in the draft's `changes` beside what Yosan read, the card comes back to be confirmed, and ✅ saves it; the grade still compares the reading with what was kept | `src/ava/draft_changes.py`, `confirm.py: Corrections.over` |
@@ -1489,7 +1489,7 @@ flowchart LR
 | Title number | A small number that is part of an entry's name, not its money: "part 2", or the 15 in "iphone 15 12.000.000". The rules leave it in the name | `src/ava/parsing/money_numbers.py: _is_title_number`, `NUMBER_LABEL_WORDS` in `keywords.py` |
 | Parser corpus | Hand-labelled messages with the answer a careful reader gives: `dev.jsonl` pins behaviour, `holdout.jsonl` is only scored as a whole and never tuned on | `src/ava/parsing/corpus/`, `tests/test_corpus.py` |
 | Fake Telegram | The tests' stand-in for Telegram's Bot API: it records what the bot sends and answers like Telegram, so whole conversations run with no network | `tests/fake_telegram.py` |
-| Business | Entries kept together for a shop or team. Anyone can make one; it waits for the admin's approval, and each member who joins waits for its owner (D75), who decides from Telegram buttons | `src/ava/businesses.py`, `api_people.py`, `src/bot/decisions.py` |
+| Business | Entries kept together for a shop or team. Anyone can make one; it waits for the admin's approval, and each member who joins waits for its owner (D79), who decides from Telegram buttons | `src/ava/businesses.py`, `api_people.py`, `src/bot/decisions.py` |
 | Invite link | `t.me/<bot>?start=join_<token>`: opens the bot, which asks to join the business (only the admin can create a business for now, D23). Yosan keeps only the token's hash, and links expire after 7 days | `businesses.py: create_invite, join_business` |
 | Admin key | A second secret for Yosan's approval routes. Only the web back end holds it, and sends it only for the admin, so the bot's key can't let anyone in | `AVA_ADMIN_KEY`, `api_shared.py: require_admin` |
 | Telegram login check | Telegram signs the login widget's data with a key made from the bot's token; the web back end checks the signature and that it's under an hour old | `src/web/login.py` |

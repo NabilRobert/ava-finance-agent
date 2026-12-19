@@ -1,4 +1,4 @@
-"""Approved-only handlers sit behind one check (bot/approval.py). Sign-up is open (D74), so
+"""Approved-only handlers sit behind one check (bot/approval.py). Sign-up is open (D78), so
 a newcomer reaches them as soon as they accept; a blocked person gets no reply at all, for
 each command, message, photo or draft button, and no second handler answers instead."""
 

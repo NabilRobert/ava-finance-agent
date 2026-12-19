@@ -1,4 +1,4 @@
-"""The admin's daily "New today: N" (src/bot/newcomer_count.py, D74)."""
+"""The admin's daily "New today: N" (src/bot/newcomer_count.py, D78)."""
 
 from datetime import UTC, datetime
 from pathlib import Path

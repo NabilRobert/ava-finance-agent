@@ -1,4 +1,4 @@
-"""Who decides what, from Telegram buttons (2.2, D74, D75).
+"""Who decides what, from Telegram buttons (2.2, D78, D79).
 
 - A newcomer is let in at once (open sign-up). The admin hears of each one, with a Block
   button for abuse: the account shuts and its web sessions end.

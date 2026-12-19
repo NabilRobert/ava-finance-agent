@@ -1,6 +1,6 @@
 """What a business's owner is told about a joiner (2.2), in English, Indonesian and Japanese.
 
-The owner, not the admin, now decides who joins their business (D75). One record per
+The owner, not the admin, now decides who joins their business (D79). One record per
 language, every field filled, so a line missing from one fails the type check. A native
 Japanese reader should check the ja lines, as with D41. The admin's own notices stay in
 English, like the rest of the admin's messages (bot/replies.py).

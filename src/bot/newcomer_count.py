@@ -1,4 +1,4 @@
-"""The admin's daily count of new accounts (D74): "New today: N", once a day.
+"""The admin's daily count of new accounts (D78): "New today: N", once a day.
 
 Sign-up is open, so the admin hears of each newcomer as it happens (bot/decisions.py) and
 gets this count each evening to see the trend at a glance. A day with no newcomers sends

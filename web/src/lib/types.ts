@@ -188,7 +188,7 @@ export interface WaitingMember extends WaitingUser {
   business_name: string
 }
 
-// Since open sign-up (D74, D75) Ava sends only the new businesses; people are let in at
+// Since open sign-up (D78, D79) Ava sends only the new businesses; people are let in at
 // once and joiners wait for their business's owner. The other two lists stay optional
 // until the Admin page is redrawn from the sign-in boards.
 export interface Approvals {

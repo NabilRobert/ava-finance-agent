@@ -79,7 +79,7 @@ def newcomer_notice(
     Chosen on 2026-12-05. It stays in the admin's Telegram chat after Yosan forgets the
     name, and it is never more: no IP or device, which Telegram doesn't give bots anyway.
     Sent as plain text (no parse mode), since the name is whatever the newcomer typed.
-    Personal use is open (D74), so it is information, with Block for abuse.
+    Personal use is open (D78), so it is information, with Block for abuse.
     """
     handle = f"@{username}" if username else "none"
     return (
@@ -93,7 +93,7 @@ def newcomer_notice(
 
 
 def business_notice(name: str) -> str:
-    """A new business waits for the admin (D75). Plain text: the name is the maker's."""
+    """A new business waits for the admin (D79). Plain text: the name is the maker's."""
     return f"A new business is waiting for approval: {name}"
 
 

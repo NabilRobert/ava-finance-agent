@@ -2,7 +2,7 @@
 
 Every message first asks Ava who the person is: someone who hasn't accepted
 the agreement sees it first (D35), and only accepting registers a newcomer, who
-is let in at once (open sign-up, D74); the admin, and only the admin, is told
+is let in at once (open sign-up, D78); the admin, and only the admin, is told
 (bot/decisions.py). An approved person's message is read into a draft entry;
 if it isn't an entry, it is asked as a question and the answer streams into
 one message. A photo with a caption drafts its entry and is attached when the

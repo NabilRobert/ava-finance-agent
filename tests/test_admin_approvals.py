@@ -1,4 +1,4 @@
-"""The admin's routes (D23, D74, D75): a second key, held by the web back end and the bot."""
+"""The admin's routes (D23, D78, D79): a second key, held by the web back end and the bot."""
 
 import uuid
 

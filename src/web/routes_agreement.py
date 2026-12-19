@@ -74,7 +74,7 @@ async def accept(
         name, username = str(request.session["display_name"]), request.session.get("username")
         notice = newcomer_notice(name, username, telegram_user_id, person.user_id)
         await state.notify_admin(notice, block_button(person.user_id))
-        # Let in at once (D74), so the first setup starts on Telegram now (D43).
+        # Let in at once (D78), so the first setup starts on Telegram now (D43).
         await state.start_setup(telegram_user_id, None)
     request.session["user_id"] = person.user_id
     await send_signin_notice(request, person.user_id)  # the session is a real one from now

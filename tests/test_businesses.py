@@ -1,4 +1,4 @@
-"""Businesses (D23, D75): made by anyone on the web, approved by the admin, joined by invite link.
+"""Businesses (D23, D79): made by anyone on the web, approved by the admin, joined by invite link.
 
 Nothing in a business works until the admin approves it, and a member who
 opened an invite link waits for its owner. Ava keeps only each link token's hash.

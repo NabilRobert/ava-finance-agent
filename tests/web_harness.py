@@ -177,7 +177,7 @@ async def web_for(ava: httpx.AsyncClient) -> AsyncGenerator[Web]:
 
 async def approve_everyone(admin: Web) -> None:
     """The admin approves every business waiting and, as the owner of their own businesses,
-    lets in everyone waiting to join them. People need no approval since open sign-up (D74)."""
+    lets in everyone waiting to join them. People need no approval since open sign-up (D78)."""
     waiting = (await admin.browser.get("/api/admin/approvals")).json()
     for business in waiting["businesses"]:
         path = f"/api/admin/approvals/businesses/{business['business_id']}"

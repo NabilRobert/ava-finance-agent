@@ -85,7 +85,7 @@ class Conversation:
         return replies.newcomer_notice("Tester", "tester", PERSON_ID, str(await self.user_id()))
 
     async def set_up(self, is_set_up: bool = True) -> None:
-        """The person is let in on accepting (D74); unless `is_set_up` is False, their first
+        """The person is let in on accepting (D78); unless `is_set_up` is False, their first
         setup (D43) counts as done too, so tests about other things don't meet its question."""
         if not is_set_up:
             return

@@ -1,4 +1,4 @@
-"""Newcomers from Telegram are let in at once (open sign-up, D74); the admin can Block one."""
+"""Newcomers from Telegram are let in at once (open sign-up, D78); the admin can Block one."""
 
 import uuid
 from datetime import UTC, datetime

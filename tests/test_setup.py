@@ -20,7 +20,7 @@ def _telegram_person(telegram_user_id: int, language: str = "en") -> dict[str, A
 
 
 async def _approved(client: httpx.AsyncClient, telegram_user_id: int) -> dict[str, Any]:
-    """Accepts the agreement as a newcomer, let in at once (D74); returns where to reach
+    """Accepts the agreement as a newcomer, let in at once (D78); returns where to reach
     them, as the web reads it to send the setup."""
     joined = await client.post(
         "/v1/people/telegram",

@@ -20,7 +20,7 @@ async def web(databases: Databases, tmp_path: Path) -> AsyncGenerator[Web]:
 
 
 async def _approved(web: Web) -> None:
-    """Signs the person in; they are let in at once (D74)."""
+    """Signs the person in; they are let in at once (D78)."""
     await web.sign_in(PERSON_ID)
 
 

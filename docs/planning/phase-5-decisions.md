@@ -2226,9 +2226,9 @@ stops Postgres and every other app on the shared server. So uploads stop first:
 - the disk alerts alone (DiskAlmostFull warns, but doesn't stop anything).
 
 
-## D69: Two ways in, a chat app or email; every account gets a verified email and a chat (amends D21) (settled 2026-12-19)
+## D73: Two ways in, a chat app or email; every account gets a verified email and a chat (amends D21) (settled 2026-12-19)
 
-Yosan 2.2 opens sign-up (D74), so an account no longer starts only from Telegram. People
+Yosan 2.2 opens sign-up (D78), so an account no longer starts only from Telegram. People
 sign up in a chat app (Telegram, or WhatsApp once it ships) or on the web with an email,
 and either way adds the other. Every account has a chat, because every notice (setup,
 daily summary, fixes, deletion) goes through it; a web sign-up connects one before the
@@ -2244,7 +2244,7 @@ fails in in-app browsers, never opens the bot chat); email optional for Telegram
 people (duplicate accounts stay possible); enforcing the email for everyone (locks people
 out of their own records).
 
-## D70: Email sign-in by code, an optional password, a sender behind an interface (settled 2026-12-19)
+## D74: Email sign-in by code, an optional password, a sender behind an interface (settled 2026-12-19)
 
 One email box serves sign-up and sign-in: Yosan always emails a 6-digit code (5 minutes,
 one use, 5 tries, at most 3 per address per 15 minutes, kept as keyed hashes), and the page
@@ -2260,7 +2260,7 @@ the domain to be set up, and Yosan refuses to send while it is unset.
 Yosan or gets a vague error); codes only (an optional password was asked for); a
 leaked-password check (sends part of the hash to a third party).
 
-## D71: The agreement names email, Cloudflare and the sender, with no re-accept (settled 2026-12-19)
+## D75: The agreement names email, Cloudflare and the sender, with no re-accept (settled 2026-12-19)
 
 A new agreement version adds an Email clause (the address and a password hash are kept, for
 signing in only; the sender is named, and data leaves Indonesia), names Cloudflare
@@ -2272,7 +2272,7 @@ before sign-up opens.
 **Considered:** everyone re-accepts (D49 keeps that for big changes); no change (the privacy
 notice would be wrong).
 
-## D72: Web sessions end through a "signed out before" time (amends D22) (settled 2026-12-19)
+## D76: Web sessions end through a "signed out before" time (amends D22) (settled 2026-12-19)
 
 `users.sessions_valid_after` holds one time per person. The web back end sends each
 session's user id and sign-in second in `X-Web-Session`, and Ava's middleware refuses one
@@ -2285,7 +2285,7 @@ Block. The cookie stays stateless, as D22 chose.
 **Considered:** a sessions table (lists devices and ends one session, but reverses D22 and
 adds a table, a clean-up job and a lookup per request; it can come later).
 
-## D73: /web sends a link plus a code, with a sign-in notice and "Not me" (amends D30) (settled 2026-12-19)
+## D77: /web sends a link plus a code, with a sign-in notice and "Not me" (amends D30) (settled 2026-12-19)
 
 The bot's /web message carries the link (its own 192-bit token after `#signin=`) and a
 6-digit code with a copy button (`CopyTextButton`), sent with `protect_content` so it can't
@@ -2300,14 +2300,14 @@ browser. Every new web sign-in sends a Telegram notice naming the browser and sy
 the link alone (a leaked link signs in); a Telegram Mini App (the session would stay inside
 Telegram).
 
-## D74: Open sign-up for personal use; the admin is told and can Block (amends D23) (settled 2026-12-19)
+## D78: Open sign-up for personal use; the admin is told and can Block (amends D23) (settled 2026-12-19)
 
 The admin no longer approves people. A newcomer from Telegram is let in the moment they
 accept the agreement (`src/ava/approvals.py: register_telegram_user`), and migration 0046 lets
 in everyone still waiting and drops `approval_requests`. The admin gets each newcomer's
 notice as information, with a Block button, and a daily "New today: N" at 21:00 Jakarta time,
 sent only on days with newcomers (`src/bot/decisions.py`, `src/bot/newcomer_count.py`). Block
-shuts the account (`declined`), ends its web sessions (D72) and forgets its name (D36); the bot
+shuts the account (`declined`), ends its web sessions (D76) and forgets its name (D36); the bot
 then stays silent to them. The bot holds `AVA_ADMIN_KEY` for these taps and checks the
 admin's Telegram id itself. What holds spending and abuse instead of approval: Cloudflare
 Turnstile on sending a code (stubbed behind a setting until its keys exist), a daily question
@@ -2318,7 +2318,7 @@ chat per account.
 account ceiling or invite codes (fully open was chosen); a daily sign-up limit instead of a
 CAPTCHA; no notices to the admin.
 
-## D75: The admin approves each business; its owner approves joiners (amends D23) (settled 2026-12-19)
+## D79: The admin approves each business; its owner approves joiners (amends D23) (settled 2026-12-19)
 
 Anyone may create a business again (this undoes the D23 addendum of 2026-12-08); it waits
 for the admin, who approves or declines from the buttons under its Telegram notice or the
@@ -2332,7 +2332,7 @@ business (`src/ava/businesses.py: owns_approved_business`). Telegram caps a butt
 **Considered:** the admin approves every membership too (with open sign-up every join would
 land on the admin); approving a person once for all businesses (no check per business).
 
-## D76: The sign-in screens are drawn as boards first and built from reusable components (settled 2026-12-19)
+## D80: The sign-in screens are drawn as boards first and built from reusable components (settled 2026-12-19)
 
 As D58 did for Assets: every new screen (the sign-in page, the code boxes, the password
 field, Connect Telegram, Account's email and password, the error states) is drawn on phone
