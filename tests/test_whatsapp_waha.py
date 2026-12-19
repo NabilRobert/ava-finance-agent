@@ -108,12 +108,14 @@ def test_an_event_for_another_session_is_ignored() -> None:
     assert read(event) is None
 
 
-@pytest.mark.parametrize("status", ["STOPPED", "FAILED"])
+# SCAN_QR_CODE is Yosan's addition: a session with its files restarts as STARTING, then
+# WORKING, so one asking for a QR code has come unlinked.
+@pytest.mark.parametrize("status", ["STOPPED", "FAILED", "SCAN_QR_CODE"])
 def test_a_stopped_session_is_reported(status: str) -> None:
     assert read(status_event(status)) == ChannelStopped(status)
 
 
-@pytest.mark.parametrize("status", ["WORKING", "STARTING", "SCAN_QR_CODE"])
+@pytest.mark.parametrize("status", ["WORKING", "STARTING"])
 def test_a_healthy_status_is_not_reported(status: str) -> None:
     assert read(status_event(status)) is None
 

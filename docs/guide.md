@@ -1458,7 +1458,7 @@ flowchart LR
    room under WhatsApp's own pace, 20 a minute for everyone together
    (`src/whatsapp/limits.py: ReplyPace`; Telegram's faster limits, D67, don't apply). A test
    (`tests/test_whatsapp_text.py`) checks no other file calls `send_text`.
-10. **The ban watch** (W2). A `session.status` event of FAILED or STOPPED alerts the admin
+10. **The ban watch** (W2). A `session.status` event of FAILED, STOPPED or SCAN_QR_CODE alerts the admin
     through `src/pipeline/alerts.py`, once per status every 4 hours. The service's heartbeat
     checks WAHA's session is WORKING, so a WAHA that dies without a word goes quiet and the
     watcher alerts on that. On start the service refuses to run beside a WAHA that answers

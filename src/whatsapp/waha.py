@@ -43,7 +43,9 @@ LID_SUFFIX: Final = "@lid"
 PHONE_SUFFIX: Final = "@c.us"
 MESSAGE_EVENT: Final = "message"
 STATUS_EVENT: Final = "session.status"
-STOPPED_STATUSES: Final = frozenset({"STOPPED", "FAILED"})
+# SCAN_QR_CODE too: a session waiting for its QR code isn't linked, whatever unlinked it
+# (Yosan's addition; the tracker watched only STOPPED and FAILED).
+STOPPED_STATUSES: Final = frozenset({"STOPPED", "FAILED", "SCAN_QR_CODE"})
 FILES_PATH: Final = "/api/files/"  # where WAHA serves a downloaded file
 HTTP_UNAUTHORIZED: Final = 401
 HTTP_NOT_FOUND: Final = 404
@@ -114,7 +116,8 @@ class WahaGateway:
         return Media(content, str(media.get("mimetype") or "application/octet-stream"))
 
     async def session_status(self) -> str:
-        """WORKING while the number is linked; FAILED or STOPPED after a ban or a logout."""
+        """WORKING while the number is linked; FAILED, STOPPED or SCAN_QR_CODE after a ban or a
+        logout."""
         response = await self.client.get(
             f"{self.base_url}/api/sessions/{quote(self.session, safe='')}", headers=self._key()
         )

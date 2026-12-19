@@ -1,9 +1,10 @@
 """The ban watch (W2): tell the admin when WAHA's session stops working.
 
 WhatsApp can disable the number at any time. WAHA reports it two ways, and both are watched:
-- a `session.status` webhook of FAILED or STOPPED (a ban, a logout, a protocol change) sends
-  the admin one alert through Yosan's alerts path (pipeline/alerts.py: the admin's Telegram,
-  or the log without a token), at most once per status every 4 hours, as Alertmanager repeats;
+- a `session.status` webhook of FAILED, STOPPED or SCAN_QR_CODE (a ban, a logout, a
+  protocol change) sends the admin one alert through Yosan's alerts path
+  (pipeline/alerts.py: the admin's Telegram, or the log without a token), at most once per
+  status every 4 hours, as Alertmanager repeats;
 - the service's heartbeat (ava/telemetry.py) checks WAHA's session is WORKING, so a WAHA that
   died without a word stops the heartbeats, and the watcher alerts on that (D26).
 

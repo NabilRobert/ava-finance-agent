@@ -2266,7 +2266,7 @@ patch), and the Cloud API (as above).
 
 Yosan's WhatsApp is a new prepaid SIM used for nothing else, linked to WAHA as a device,
 never a personal number (W2). A second SIM is kept ready: switching is a settings change
-and a relink. A `session.status` webhook of FAILED or STOPPED alerts the admin through the
+and a relink. A `session.status` webhook of FAILED, STOPPED or SCAN_QR_CODE alerts the admin through the
 alerts path (`src/pipeline/alerts.py`), at most once per status every 4 hours. The
 service's heartbeat stops while WAHA's session isn't WORKING, so the watcher alerts on a
 WAHA that died without a word (D26). Telegram and the web keep working through a ban. The

@@ -17,6 +17,12 @@ async def test_a_failed_session_alerts_the_admin_once(databases: Databases) -> N
     assert chat.alerts.texts == [alert_text("FAILED")]
 
 
+async def test_a_session_waiting_for_its_qr_code_alerts_the_admin(databases: Databases) -> None:
+    async with talk(databases.app) as chat:
+        await chat.send(status_event("SCAN_QR_CODE"))
+    assert chat.alerts.texts == [alert_text("SCAN_QR_CODE")]
+
+
 async def test_a_working_session_alerts_nobody(databases: Databases) -> None:
     async with talk(databases.app) as chat:
         await chat.send(status_event("WORKING"))

@@ -265,8 +265,8 @@ number, and keep a second one ready (the ban plan, below).
 6. **Watch it:** add `ava-whatsapp` to `AVA_WATCHED_SERVICES`, so its heartbeat going quiet
    alerts like Yosan's and the bot's.
 
-**The ban plan.** WhatsApp can disable the number at any time. A FAILED or STOPPED session
-alerts the admin on Telegram (once per status every 4 hours), and the heartbeat stops.
+**The ban plan.** WhatsApp can disable the number at any time. A FAILED, STOPPED or
+SCAN_QR_CODE session alerts the admin (linking in step 4 sends one such alert, expected) on Telegram (once per status every 4 hours), and the heartbeat stops.
 Telegram and the web keep working. Then: check the phone; if the number is banned, link the
 spare SIM through step 4, change `AVA_WHATSAPP_NUMBER`, and run step 3. Connections are
 keyed on each person's LID, which doesn't depend on Yosan's number, so they should carry
