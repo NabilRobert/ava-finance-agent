@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 
 from ava_client import AvaClient
 from web.settings import WebSettings
+from web.turnstile import REFUSE_EVERY_CHECK, TurnstileCheck
 
 # Sends one line to the admin's Telegram, and only to them (D23).
 # Every admin notice carries the admin's buttons (Block, or Approve and Decline).
@@ -51,6 +52,7 @@ class WebState:
     start_setup: StartSetup = _no_setup_message
     tell_person: TellPerson = _no_message
     tell_with_buttons: TellWithButtons = _no_buttons_message
+    check_turnstile: TurnstileCheck = REFUSE_EVERY_CHECK
 
 
 ENDED_HEADER = "X-Session-Ended"  # Ava's mark on a session signed out everywhere

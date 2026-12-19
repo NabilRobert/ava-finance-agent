@@ -36,19 +36,22 @@ AVA_HEADER_VALUE = "ava"
 @dataclass(frozen=True)
 class SignedIn:
     user_id: str
-    telegram_user_id: int
+    telegram_user_id: int | None  # None for an email sign-up that hasn't connected Telegram
     is_admin: bool
 
 
-def start_session(request: Request, user_id: str, telegram_user_id: int) -> str:
-    """A fresh session for this person; returns its CSRF token."""
+def start_session(
+    request: Request, user_id: str, telegram_user_id: int | None, signed_in_at: int | None = None
+) -> str:
+    """A fresh session for this person; returns its CSRF token. `signed_in_at` is now,
+    unless Ava gave a later second (a password change's cut-off)."""
     request.session.clear()
     csrf_token = secrets.token_urlsafe(CSRF_TOKEN_BYTES)
     request.session.update(
         user_id=user_id,
         telegram_user_id=telegram_user_id,
         csrf_token=csrf_token,
-        signed_in_at=int(time.time()),
+        signed_in_at=signed_in_at or int(time.time()),
     )
     return csrf_token
 
@@ -95,13 +98,17 @@ async def signed_in(request: Request) -> SignedIn:
     drop_expired_session(request)
     carry_session(request)
     user_id = request.session.get("user_id")
-    telegram_user_id = request.session.get("telegram_user_id")
-    if not isinstance(user_id, str) or not isinstance(telegram_user_id, int):
-        raise HTTPException(status_code=401, detail="sign in with Telegram first")
+    if not isinstance(user_id, str):
+        raise HTTPException(status_code=401, detail="sign in first")
+    telegram_user_id = telegram_id_of(request)
     admin_id = web_state(request).settings.admin_telegram_id
-    return SignedIn(
-        user_id, telegram_user_id, admin_id is not None and admin_id == telegram_user_id
-    )
+    is_admin = admin_id is not None and admin_id == telegram_user_id
+    return SignedIn(user_id, telegram_user_id, is_admin)
+
+
+def telegram_id_of(request: Request) -> int | None:
+    telegram_user_id = request.session.get("telegram_user_id")
+    return telegram_user_id if isinstance(telegram_user_id, int) else None
 
 
 def _check_csrf(request: Request, csrf_token: str | None) -> None:
@@ -125,19 +132,20 @@ def checked_change(
 async def checked_login(
     request: Request,
     csrf_token: Annotated[str | None, Header(alias="X-CSRF-Token")] = None,
-) -> int:
-    """A change from any verified Telegram login, kept by Ava or not yet (D35).
+) -> int | None:
+    """A change from any signed-in session: a Telegram login Ava doesn't keep yet (D35),
+    or a person Ava keeps, Telegram or email (D73).
 
-    Returns the Telegram id. For accepting the agreement and signing out, which a
-    newcomer who hasn't accepted must be able to do. Async for the same reason as
-    `signed_in`: the session it names for Ava (bug 60, so a session signed out everywhere
-    can't accept the agreement) must reach the route.
+    Returns the Telegram id, None for an email sign-up without one. For accepting the
+    agreement and signing out, which a newcomer who hasn't accepted must be able to do.
+    Async for the same reason as `signed_in`: the session it names for Ava (bug 60, so a
+    session signed out everywhere can't accept the agreement) must reach the route.
     """
     drop_expired_session(request)
     carry_session(request)
-    telegram_user_id = request.session.get("telegram_user_id")
-    if not isinstance(telegram_user_id, int):
-        raise HTTPException(status_code=401, detail="sign in with Telegram first")
+    telegram_user_id = telegram_id_of(request)
+    if telegram_user_id is None and not isinstance(request.session.get("user_id"), str):
+        raise HTTPException(status_code=401, detail="sign in first")
     _check_csrf(request, csrf_token)
     return telegram_user_id
 
@@ -157,4 +165,4 @@ def admin_only(person: SignedIn) -> SignedIn:
 
 Person = Annotated[SignedIn, Depends(signed_in)]
 Change = Annotated[SignedIn, Depends(checked_change)]
-LoginChange = Annotated[int, Depends(checked_login)]
+LoginChange = Annotated[int | None, Depends(checked_login)]

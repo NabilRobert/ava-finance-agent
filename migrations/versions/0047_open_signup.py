@@ -2,7 +2,8 @@
 
 - `users` gains `sessions_valid_after`: "sign out everywhere" sets it, and a web session
   that signed in before it stops working.
-- `account_emails`: one verified email per account, an optional Argon2id password hash.
+- `account_emails`: one verified email per account, an optional Argon2id password hash
+  and its wrong tries in the current 15 minutes.
   `email_key` (case and Gmail aliases folded) is unique: one account per inbox.
 - `email_codes`: the 6-digit code mailed to an address, kept as keyed hashes only.
 - `chat_connect_codes`: the one-time token behind "Connect Telegram".
@@ -44,6 +45,8 @@ def _create_tables() -> None:
         sa.Column("verified_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("password_hash", sa.String(length=200), nullable=True),
         sa.Column("password_set_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("password_failures", sa.Integer(), server_default=sa.text("0"), nullable=False),
+        sa.Column("password_window_started_at", sa.DateTime(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(["user_id"], ["users.user_id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("user_id"),
         sa.UniqueConstraint("email_key"),

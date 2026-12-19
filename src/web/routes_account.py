@@ -32,6 +32,7 @@ from web.sessions import (
     from_ava_page,
     start_newcomer_session,
     start_session,
+    telegram_id_of,
 )
 from web.signin_notice import send_signin_notice
 from web.state import SessionEndedError, forwarded, web_state
@@ -65,17 +66,23 @@ async def login(request: Request, data: Annotated[dict[str, str | int], Body()])
 
 
 async def _signed_in_person(request: Request) -> dict[str, Any] | None:
-    """Ava's current answer for the session's Telegram id, or None after a deletion.
+    """Ava's current answer for the session's person, or None after a deletion.
 
-    A newcomer who hasn't accepted the agreement is answered from their cookie (D35);
-    once Ava knows them (they accepted here or on the bot), the session gets their id.
+    A Telegram sign-in is looked up by its Telegram id; a newcomer who hasn't accepted the
+    agreement is answered from their cookie (D35), and once Ava knows them the session
+    gets their id. An email sign-up has no Telegram id until it connects one, so it is
+    looked up by user id (D73).
     """
     drop_expired_session(request)
     carry_session(request)
-    telegram_user_id = request.session.get("telegram_user_id")
-    if not isinstance(telegram_user_id, int):
+    telegram_user_id = telegram_id_of(request)
+    user_id = request.session.get("user_id")
+    if telegram_user_id is not None:
+        path = f"/v1/people/telegram/{telegram_user_id}"
+    elif isinstance(user_id, str):
+        path = f"/v1/people/{user_id}/account"
+    else:
         return None
-    path = f"/v1/people/telegram/{telegram_user_id}"
     try:
         response = await web_state(request).ava.call("GET", path)
     except SessionEndedError:
@@ -107,11 +114,12 @@ async def me(request: Request) -> dict[str, Any]:
     bot = {
         "bot_username": settings.telegram_bot_username,
         "bot_id": _bot_id(settings.telegram_bot_token),
+        "turnstile_site_key": settings.turnstile_site_key,  # public, for the page's widget
     }
     person = await _signed_in_person(request)
     if person is None:
         return {"signed_in": False, **bot}
-    telegram_user_id = request.session["telegram_user_id"]
+    telegram_user_id = telegram_id_of(request)
     return {
         "signed_in": True,
         "status": person["status"],
@@ -122,7 +130,8 @@ async def me(request: Request) -> dict[str, Any]:
         "username": person.get("username"),
         "home_currency": await _home_currency(request, person),
         "delete_after": await _pending_deletion(request, person),
-        "is_admin": settings.admin_telegram_id == telegram_user_id,
+        "is_admin": telegram_user_id is not None and settings.admin_telegram_id == telegram_user_id,
+        "has_telegram": telegram_user_id is not None,
         "csrf_token": request.session["csrf_token"],
         **bot,
     }

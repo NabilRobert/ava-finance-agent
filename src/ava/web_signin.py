@@ -14,7 +14,7 @@ import hmac
 import secrets
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import ColumnElement, and_, delete, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -34,6 +34,10 @@ class SignedInPerson:
     user_id: uuid.UUID
     telegram_user_id: int | None
     status: str
+    # The second to stamp the new web session with: now, or the account's "signed out
+    # before" cut-off when that is later (a password change ends sessions up to the next
+    # whole second), so a sign-in right after the change isn't ended at once.
+    session_from: int
 
 
 @dataclass(frozen=True)
@@ -125,15 +129,18 @@ async def signed_in_person(
 ) -> SignedInPerson | None:
     row = (
         await connection.execute(
-            select(users.c.telegram_user_id, users.c.approval_status).where(
-                users.c.user_id == user_id
-            )
+            select(
+                users.c.telegram_user_id, users.c.approval_status, users.c.sessions_valid_after
+            ).where(users.c.user_id == user_id)
         )
     ).one_or_none()
     if row is None:
         return None
     telegram_user_id = None if row.telegram_user_id is None else int(row.telegram_user_id)
-    return SignedInPerson(user_id, telegram_user_id, str(row.approval_status))
+    session_from = int(datetime.now(UTC).timestamp())
+    if row.sessions_valid_after is not None:
+        session_from = max(session_from, int(row.sessions_valid_after.timestamp()))
+    return SignedInPerson(user_id, telegram_user_id, str(row.approval_status), session_from)
 
 
 @dataclass(frozen=True)

@@ -3,7 +3,8 @@ one-time codes that prove them (sign-up and sign-in plan, 2.2).
 
 - account_emails: one verified email per account. `email` is kept as typed (trimmed) and
   is where codes go; `email_key` folds case and Gmail's aliases, so one inbox can't make
-  two accounts. The password, when one is set, is an Argon2id hash. Deleting the account
+  two accounts. The password, when one is set, is an Argon2id hash; 5 wrong ones in 15
+  minutes pause it. Deleting the account
   deletes the row (A8).
 - email_codes: the 6-digit code mailed to an address, at most one per address. The
   address is kept only as a keyed hash, so a code asked for by someone who never accepts
@@ -12,7 +13,17 @@ one-time codes that prove them (sign-up and sign-in plan, 2.2).
   and later WhatsApp's code. A chat claims it, then confirms; only then is it linked.
 """
 
-from sqlalchemy import BigInteger, Column, DateTime, ForeignKey, Integer, String, Table, Uuid
+from sqlalchemy import (
+    BigInteger,
+    Column,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Table,
+    Uuid,
+    text,
+)
 
 from ava.schema import metadata
 
@@ -28,6 +39,9 @@ account_emails = Table(
     Column("verified_at", DateTime(timezone=True), nullable=False),
     Column("password_hash", String(200), nullable=True),
     Column("password_set_at", DateTime(timezone=True), nullable=True),
+    # Wrong passwords in the current 15-minute window; the fifth pauses the password there.
+    Column("password_failures", Integer, nullable=False, server_default=text("0")),
+    Column("password_window_started_at", DateTime(timezone=True), nullable=True),
 )
 
 email_codes = Table(

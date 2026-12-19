@@ -20,6 +20,7 @@ import httpx
 
 from ava.agreement import CURRENT_VERSION
 from ava.api import create_app
+from ava.email_sender import EmailSender
 from ava.settings import AvaSettings
 from tests.ava_client import ADMIN_KEY, CALLER_KEY, MASTER_KEY, OPERATOR_CONTACT, OPERATOR_NAME
 from tests.conftest import Databases
@@ -29,6 +30,7 @@ from tests.sheet_fakes import FakeSheets
 from web.app import create_web_app
 from web.messengers import Messengers
 from web.settings import WebSettings
+from web.turnstile import TurnstileCheck
 
 BOT_TOKEN = "42:TEST-WEB-TOKEN"
 SESSION_SECRET = "test-session-secret-at-least-32-bytes-long"
@@ -102,9 +104,13 @@ def _answer(results: list[Any]) -> str:
 
 @asynccontextmanager
 async def ava_http(
-    databases: Databases, files_dir: Path, sheets: FakeSheets | None = None
+    databases: Databases,
+    files_dir: Path,
+    sheets: FakeSheets | None = None,
+    email_sender: EmailSender | None = None,
 ) -> AsyncGenerator[httpx.AsyncClient]:
-    """With `sheets`, Yosan has a Google key and FakeSheets is its Google (A6a)."""
+    """With `sheets`, Yosan has a Google key and FakeSheets is its Google (A6a). With
+    `email_sender` (a FakeEmailSender), email codes go there (D74)."""
     settings = AvaSettings(
         caller_key=CALLER_KEY,
         admin_key=ADMIN_KEY,
@@ -117,6 +123,7 @@ async def ava_http(
     if sheets is not None:
         sheets.add_template()
         ava.state.ava = replace(ava.state.ava, sheet=services_like(sheets))
+    ava.state.ava = replace(ava.state.ava, email_sender=email_sender)
     transport = httpx.ASGITransport(app=ava)
     async with httpx.AsyncClient(transport=transport, base_url="http://ava") as http:
         yield http
@@ -138,8 +145,15 @@ def web_settings() -> WebSettings:
     )
 
 
+async def passing_turnstile(_token: str, _visitor: str | None) -> bool:
+    return True
+
+
 @asynccontextmanager
-async def web_for(ava: httpx.AsyncClient) -> AsyncGenerator[Web]:
+async def web_for(
+    ava: httpx.AsyncClient, check_turnstile: TurnstileCheck = passing_turnstile
+) -> AsyncGenerator[Web]:
+    """Turnstile passes unless the test hands in its own check."""
     settings = web_settings()
     notices: list[str] = []
     setups_sent: list[tuple[int, str | None]] = []
@@ -161,7 +175,7 @@ async def web_for(ava: httpx.AsyncClient) -> AsyncGenerator[Web]:
         with_buttons.append((telegram_user_id, text, buttons))
 
     messengers = Messengers(record_setup, record_told, record_buttons)
-    app = create_web_app(settings, ava, record, messengers)
+    app = create_web_app(settings, ava, record, messengers, check_turnstile)
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="https://web") as browser:
         yield Web(

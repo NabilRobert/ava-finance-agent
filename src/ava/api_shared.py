@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.ask import AskServices
 from ava.attach import AttachKeys
+from ava.email_sender import EmailSender
 from ava.fields import MAX_IDEMPOTENCY_KEY_CHARS
 from ava.file_store import FileStore
 from ava.gates import Admission, RefusedError, check_people
@@ -94,6 +95,7 @@ class AvaState:
     admin_key: str | None = None  # None: the approval routes are off
     operator: Operator = field(default_factory=lambda: Operator(None, None))
     sheet: SheetServices | None = None  # None: no Google key, so no sheet (D62)
+    email_sender: EmailSender | None = None  # None: no sending domain yet (D74)
 
 
 def state_of(request: Request) -> AvaState:

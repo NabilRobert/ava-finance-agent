@@ -33,6 +33,10 @@ class WebSettings(BaseSettings):
     # agent-observability's viewer, for the admin dashboard's trace links (D33); the same
     # address the pipeline's watcher reads.
     traces_url: str | None = Field(default=None, validation_alias="AVA_TRACES_QUERY_URL")
+    # Cloudflare Turnstile in front of email codes (D74): the site key is public (the page's
+    # widget), the secret is not. Local runs use Cloudflare's published test keys.
+    turnstile_site_key: str | None = Field(default=None, validation_alias="TURNSTILE_SITE_KEY")
+    turnstile_secret_key: str | None = Field(default=None, validation_alias="TURNSTILE_SECRET_KEY")
 
     def require(self, value: str | None, name: str) -> str:
         if not value:

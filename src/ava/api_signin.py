@@ -78,6 +78,7 @@ async def redeem_signin_link(request: Request, body: RedeemBody) -> Any:
         "user_id": str(person.user_id),
         "telegram_user_id": person.telegram_user_id,
         "status": person.status,
+        "session_from": person.session_from,
     }
 
 

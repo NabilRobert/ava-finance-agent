@@ -3,10 +3,11 @@
 GET  /api/agreement?language=id   the current version and its text, for anyone (the /terms page)
 POST /api/agreement               accept that version
 
-A newcomer accepts with the verified login their cookie holds: Ava registers them
-and records the acceptance together, and only then is the admin told (D23). Someone
-already in Ava (an older version, or from before the agreement) accepts by user id,
-so their name and status stay as they are.
+A Telegram newcomer accepts with the verified login their cookie holds: Ava registers
+them and records the acceptance together, and only then is the admin told (D23). Someone
+already in Ava (an older version, from before the agreement, or an email sign-up, whose
+code opened the account) accepts by user id, so their name and status stay as they are.
+An email sign-up's admin notice waits until they connect Telegram (D73).
 """
 
 from typing import Annotated, Any
@@ -60,6 +61,7 @@ async def accept(
         path = f"/v1/people/{user_id}/agreement"
         acceptance = {"version": body.version, "channel": "web"}
         return forwarded(await state.ava.call("POST", path, body=acceptance))
+    assert telegram_user_id is not None  # checked_login: no user id means a Telegram login
     try:
         person = await state.ava.person(
             telegram_user_id,

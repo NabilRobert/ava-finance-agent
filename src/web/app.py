@@ -38,6 +38,7 @@ from web import (
     routes_business,
     routes_categories,
     routes_chat,
+    routes_email,
     routes_entries,
     routes_entry_fixes,
     routes_health,
@@ -65,6 +66,7 @@ from web.state import (
     session_ended,
     watch_for_ended_sessions,
 )
+from web.turnstile import TurnstileCheck, cloudflare_check
 
 SESSION_COOKIE = "ava_session"
 SESSION_MAX_AGE_SECONDS = SESSION_WEEK_SECONDS  # the cookie's own limit, from the last visit
@@ -97,6 +99,7 @@ log = logging.getLogger(__name__)
 ROUTE_MODULES = (
     routes_account,
     routes_signin,
+    routes_email,
     routes_agreement,
     routes_entries,
     routes_categories,
@@ -134,9 +137,10 @@ def create_web_app(
     ava_http: httpx.AsyncClient | None = None,
     notify_admin: NotifyAdmin | None = None,
     given: Messengers = NO_MESSENGERS,
+    check_turnstile: TurnstileCheck | None = None,
 ) -> FastAPI:
-    """Tests pass Ava's client and recorders for the notices; otherwise they come from
-    settings."""
+    """Tests pass Ava's client, recorders for the notices and a Turnstile check; otherwise
+    they come from settings."""
     http = ava_http or _ava_http(settings)
     watch_for_ended_sessions(http)
     bot = (
@@ -172,6 +176,7 @@ def create_web_app(
         given.start_setup or telegram_setup_starter(bot),
         given.tell_person or telegram_teller(bot),
         given.tell_with_buttons or telegram_button_teller(bot),
+        check_turnstile or cloudflare_check(settings.turnstile_secret_key),
     )
     _add_sessions(web, settings)
     web.middleware("http")(_security_headers)

@@ -40,7 +40,9 @@ async def login_with_link(request: Request, body: SigninLinkBody) -> JSONRespons
         return forwarded(answer)
     person = answer.json()
     user_id = str(person["user_id"])
-    csrf_token = start_session(request, user_id, person["telegram_user_id"])
+    csrf_token = start_session(
+        request, user_id, person["telegram_user_id"], person.get("session_from")
+    )
     await send_signin_notice(request, user_id)
     return JSONResponse({"status": str(person["status"]), "csrf_token": csrf_token})
 

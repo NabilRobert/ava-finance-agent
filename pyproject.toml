@@ -17,6 +17,8 @@ dependencies = [
     "dbt-duckdb==1.11.1",
     "dlt[duckdb,parquet]==1.33.0",
     "duckdb==2.0.1",
+    # Checks an email's shape (no DNS lookup) before a sign-in code is sent to it (D74).
+    "email-validator==2.4.0",
     "fastapi==0.165.1",
     # Signs the Google Sheet's service-account token (D62); requests go through httpx.
     "google-auth==2.63.3",
