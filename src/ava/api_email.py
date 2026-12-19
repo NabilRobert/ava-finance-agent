@@ -22,7 +22,6 @@ from pydantic import BaseModel, Field
 from ava.agreement import Language
 from ava.api_shared import AvaState, state_of
 from ava.email_accounts import (
-    PasswordPaused,
     set_email,
     set_password_hash,
     sign_in_by_email,
@@ -50,8 +49,8 @@ NO_SENDER = (
 NOT_AN_EMAIL = "that isn't an email address: check it and try again"
 CODE_GONE = "that code is used or expired: ask for a new one"
 WRONG_CODE = "that code is wrong: check the latest email from Yosan"
-WRONG_PASSWORD = "wrong email or password"  # noqa: S105 (a message, not a password)
-PAUSED = "too many wrong passwords: sign in with an email code for now"
+# Also the answer after 5 wrong tries, which pause the password (bug 63), hence the way on.
+WRONG_PASSWORD = "wrong email or password: after a few tries, sign in with an email code"  # noqa: S105
 TAKEN = "that email is already another Yosan account's: sign in with it instead"
 TOO_SHORT = "a password needs at least 10 characters"
 NO_EMAIL = "add an email before setting a password"
@@ -143,8 +142,6 @@ async def password_signin(request: Request, body: PasswordSignIn) -> Any:
         person = await sign_in_by_password(
             connection, _address(body.email), body.password, datetime.now(UTC)
         )
-    if isinstance(person, PasswordPaused):
-        raise HTTPException(status_code=423, detail=PAUSED)
     if person is None:
         raise HTTPException(status_code=401, detail=WRONG_PASSWORD)
     return _person_body(person)

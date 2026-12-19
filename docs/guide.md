@@ -650,10 +650,12 @@ flowchart TD
    `AvaState.email_sender` (`email_sender.py`); until the sending domain is set up
    there is none, and asking answers 503. The code signs in, or opens a new pending
    account with no Telegram (`email_accounts.py: sign_in_by_email`). A password is
-   optional (`passwords.py`: Argon2id, OWASP's lighter profile, at most two hashed at
-   once so sign-ins can't fill the server's memory; 10 characters or more); five
-   wrong ones in 15 minutes pause it until an email code is used. Every answer says
-   the same thing whether or not an address has an account.
+   optional (`passwords.py`: Argon2id, OWASP's lighter profile, hashed on its own two
+   threads so sign-ins can't fill the server's memory or hold up receipt writes; 10
+   characters or more). `POST /api/login/password` passes Turnstile first, like a code
+   request. Five wrong ones in 15 minutes pause it until an email code is used, and a
+   paused password answers exactly like a wrong one (bug 63). Every answer says the
+   same thing whether or not an address has an account.
    **Connect Telegram (D73):** an email account stays pending until it has a chat.
    `POST /api/account/telegram` gets a 5-minute token (`src/ava/chat_connect.py`) and
    the page opens `t.me/<bot>?start=connect_<token>`. The bot

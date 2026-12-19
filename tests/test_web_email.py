@@ -86,6 +86,13 @@ async def test_turnstile_refusing_sends_no_code(databases: Databases, tmp_path: 
     assert sender.sent == []
 
 
+async def test_turnstile_refusing_checks_no_password(databases: Databases, tmp_path: Path) -> None:
+    async with ava_http(databases, tmp_path) as ava, web_for(ava, _refusing_turnstile) as web:
+        body = {"email": RINA, "password": PASSWORD, "turnstile_token": "a-bot's-token"}
+        refused = await web.browser.post("/api/login/password", json=body, headers=FROM_AVA)
+    assert refused.status_code == 403  # Ava never sees the guess (bug 63)
+
+
 async def test_signing_in_needs_the_page_header(email_web: EmailWeb) -> None:
     body = {"email": RINA, "turnstile_token": "token"}
     refused = await email_web.web.browser.post("/api/login/email/code", json=body)
@@ -100,7 +107,7 @@ async def test_a_password_signs_in_after_it_is_set(email_web: EmailWeb) -> None:
     )
     email_web.web.csrf_token = changed.json()["csrf_token"]
     await email_web.web.browser.post("/api/logout", headers=email_web.web.change_headers())
-    body = {"email": RINA, "password": PASSWORD}
+    body = {"email": RINA, "password": PASSWORD, "turnstile_token": "token-from-the-widget"}
     signed_in = await email_web.web.browser.post("/api/login/password", json=body, headers=FROM_AVA)
     assert changed.status_code == 200
     assert signed_in.status_code == 200

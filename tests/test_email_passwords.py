@@ -78,8 +78,18 @@ async def test_five_wrong_passwords_pause_even_the_right_one(
     for _ in range(5):
         await _sign_in(client, WRONG)
     paused = await _sign_in(client, PASSWORD)
-    assert paused.status_code == 423
+    assert paused.status_code == 401
     assert "email code" in paused.json()["detail"]
+
+
+async def test_six_tries_do_not_tell_a_known_email_from_an_unknown_one(
+    signed_up: tuple[httpx.AsyncClient, str],
+) -> None:
+    client, _ = signed_up
+    known = [await _sign_in(client, WRONG) for _ in range(6)]
+    unknown = [await _sign_in(client, WRONG, "nobody@example.com") for _ in range(6)]
+    assert [answer.status_code for answer in known] == [answer.status_code for answer in unknown]
+    assert known[-1].json() == unknown[-1].json()
 
 
 async def test_a_right_code_lifts_the_pause(signed_up: tuple[httpx.AsyncClient, str]) -> None:

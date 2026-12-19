@@ -37,10 +37,6 @@ class EmailSignIn:
     is_new: bool  # the code opened this account just now
 
 
-class PasswordPaused:
-    """Too many wrong passwords lately: sign in with a code for now."""
-
-
 async def _account_of(connection: AsyncConnection, address: str) -> uuid.UUID | None:
     return await connection.scalar(
         select(account_emails.c.user_id).where(account_emails.c.email_key == email_key(address))
@@ -118,9 +114,10 @@ async def set_password_hash(
 
 async def sign_in_by_password(
     connection: AsyncConnection, address: str, password: str, now: datetime
-) -> SignedInPerson | PasswordPaused | None:
-    """The person a right password signs in, PasswordPaused, or None for a wrong password
-    or an unknown email: the two read the same and take the same time."""
+) -> SignedInPerson | None:
+    """The person a right password signs in, or None for a wrong password, a paused one or
+    an unknown email: all three read the same and take the same time. A paused one is not
+    told apart (bug 63), or six tries would show which emails have an account."""
     row = (
         await connection.execute(
             select(account_emails)
@@ -132,7 +129,8 @@ async def sign_in_by_password(
         await password_matches(None, password)  # the same time as a wrong password
         return None
     if _is_paused(row.password_failures, row.password_window_started_at, now):
-        return PasswordPaused()
+        await password_matches(None, password)  # the same time, and the right one won't do
+        return None
     if not await password_matches(row.password_hash, password):
         await _count_wrong_password(connection, row.user_id, row.password_window_started_at, now)
         return None
