@@ -1,5 +1,5 @@
-"""Email sign-ups that never connect Telegram are deleted after 7 days (plan Q13), by the
-daily purge; nobody else is touched."""
+"""Email sign-ups that never connect a chat are deleted after 7 days (plan Q13), by the
+daily purge; nobody else is touched (bug 66: not an approved person, not a WhatsApp chat)."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -9,7 +9,8 @@ from sqlalchemy import select
 from ava.content.account_tables import account_emails
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import users
-from ava.metadata.vocabulary import AgreementChannel
+from ava.content.whatsapp_tables import whatsapp_accounts
+from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
 from ava.retention import purge_expired
 from ava.unconnected import UNCONNECTED_LIFETIME
 from tests.ava_client import add_person
@@ -27,7 +28,10 @@ async def _email_account(
     async with databases.app.begin() as connection:
         await connection.execute(
             users.insert().values(
-                user_id=user_id, created_at=opened, telegram_user_id=telegram_user_id
+                user_id=user_id,
+                created_at=opened,
+                telegram_user_id=telegram_user_id,
+                approval_status=ApprovalStatus.PENDING,  # as an email sign-up starts
             )
         )
         await connection.execute(
@@ -85,6 +89,32 @@ async def test_a_person_with_no_email_and_no_telegram_is_kept(databases: Databas
     async with databases.app.begin() as connection:
         await connection.execute(
             users.update().where(users.c.user_id == user_id).values(created_at=LONG_AGO)
+        )
+    await purge_expired(databases.owner, NOW)
+    assert await _still_there(databases, user_id)
+
+
+async def test_an_approved_person_with_an_email_and_no_telegram_is_kept(
+    databases: Databases,
+) -> None:
+    user_id = await _email_account(databases, LONG_AGO)
+    async with databases.app.begin() as connection:
+        await connection.execute(
+            users.update()
+            .where(users.c.user_id == user_id)
+            .values(approval_status=ApprovalStatus.APPROVED)
+        )
+    await purge_expired(databases.owner, NOW)
+    assert await _still_there(databases, user_id)
+
+
+async def test_an_email_account_whose_chat_is_whatsapp_is_kept(databases: Databases) -> None:
+    user_id = await _email_account(databases, LONG_AGO)
+    async with databases.app.begin() as connection:
+        await connection.execute(
+            whatsapp_accounts.insert().values(
+                user_id=user_id, whatsapp_id="123@lid", connected_at=LONG_AGO
+            )
         )
     await purge_expired(databases.owner, NOW)
     assert await _still_there(databases, user_id)
