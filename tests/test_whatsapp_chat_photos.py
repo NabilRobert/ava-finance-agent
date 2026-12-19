@@ -62,7 +62,7 @@ async def test_a_photo_that_cannot_be_fetched_leaves_the_entry_saved_and_says_so
         await chat.send(photo_event(lid, "kopi 35rb", "image/jpeg"))
         saved, not_attached = await chat.say(lid, "ya")
     assert replies.LINES["id"].saved_heading in saved
-    assert not_attached == ID.photo_not_attached
+    assert not_attached == ID.photo_not_attached.format(web="web")
     assert (await _count(databases, ledger_entries), await _count(databases, attachments)) == (1, 0)
 
 

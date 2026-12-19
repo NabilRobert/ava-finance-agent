@@ -27,7 +27,7 @@ class WhatsAppLines:
     stranger: str
     agreement_owed: str  # {link}
     web_needs_telegram: str
-    photo_not_attached: str
+    photo_not_attached: str  # {web}; as the bot's photo_not_kept (D68): never "send it again"
     summary_footer: str  # replaces the bot's, which names /summary
     help: str  # {yes} {edit} {cancel} {web}
 
@@ -55,7 +55,10 @@ ID: Final = WhatsAppLines(
     web_needs_telegram=(
         "Untuk saat ini tautan masuk dikirim lewat Telegram: kirim /web ke bot Yosan."
     ),
-    photo_not_attached="Fotonya tidak bisa dilampirkan, tapi catatannya tersimpan.",
+    photo_not_attached=(
+        "Catatannya tersimpan, tapi fotonya tidak. "
+        "Kamu bisa menambahkannya ke catatan ini di web (kirim {web})."
+    ),
     summary_footer="Ubah atau matikan ringkasan ini di halaman Akun.",
     help=(
         "Tulis pengeluaranmu seperti cerita ke teman (kopi 35rb), kirim foto struk dengan "
@@ -86,7 +89,10 @@ EN: Final = WhatsAppLines(
         "Yosan's agreement has changed. Read and accept it on the web or Telegram first: {link}"
     ),
     web_needs_telegram="Sign-in links come through Telegram for now: send /web to the Yosan bot.",
-    photo_not_attached="The photo couldn't be attached, but the entry is saved.",
+    photo_not_attached=(
+        "The entry is saved, but its photo wasn't kept. "
+        "You can add it to this entry on the web (send {web})."
+    ),
     summary_footer="Change or turn off this summary on the Account page.",
     help=(
         "Write what you spent as you'd tell a friend (kopi 35rb), send a receipt photo with "
@@ -119,7 +125,10 @@ JA: Final = WhatsAppLines(
     web_needs_telegram=(
         "サインインのリンクは今のところTelegramで届きます。Yosanボットに /web を送ってください。"
     ),
-    photo_not_attached="写真は添付できませんでしたが、記録は保存しました。",
+    photo_not_attached=(
+        "記録は保存しましたが、写真は保存できませんでした。"
+        "ウェブ（{web} と送信）でこの記録に追加できます。"
+    ),
     summary_footer="このまとめはアカウントのページで変更や停止ができます。",
     help=(
         "使ったお金を友だちに話すように書くか（kopi 35rb）、説明つきでレシートの写真を送るか、"

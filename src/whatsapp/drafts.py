@@ -114,7 +114,9 @@ async def save(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
         return [as_whatsapp(layout.saved_card(entry, False, voice.bot))]
     is_attached = await _attach(context, user_id, entry, open_draft.photo)
     card = as_whatsapp(layout.saved_card(entry, is_attached, voice.bot))
-    return [card] if is_attached else [card, voice.own.photo_not_attached]
+    if is_attached:
+        return [card]
+    return [card, voice.own.photo_not_attached.format(web=voice.word(Word.WEB))]
 
 
 async def _attach(context: ChatContext, user_id: str, entry: dict[str, Any], photo: Photo) -> bool:
