@@ -19,7 +19,7 @@ import re
 from aiogram import Bot, F, Router
 from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
 from aiogram.fsm.context import FSMContext
-from aiogram.types import LinkPreviewOptions, Message
+from aiogram.types import InlineKeyboardMarkup, LinkPreviewOptions, Message
 
 from ava.businesses import INVITE_TOKEN_BYTES
 from bot import layout, replies
@@ -31,8 +31,10 @@ from bot.cell import sendable
 from bot.connect_chat import CONNECT_PREFIX, ask_to_connect
 from bot.daily_summary import on_summary
 from bot.decisions import ask_to_join
+from bot.lines import Lines
 from bot.people import BotContext, approved_user, known_user
 from bot.typed_waits import end_typed_wait
+from bot.whatsapp_connect import connect_button
 
 INVITE_PREFIX = "join_"  # an invite link is t.me/<bot>?start=join_<token> (D23)
 # A token as Yosan makes them (secrets.token_urlsafe): at most 32 URL-safe characters. Any
@@ -145,8 +147,20 @@ async def on_new_topic(message: Message, context: BotContext, user_id: str) -> N
         await message.answer(replies.lines_for(message.from_user).new_topic)
 
 
+async def _web_buttons(
+    context: BotContext, user_id: str, code: str, lines: Lines
+) -> InlineKeyboardMarkup:
+    """Copy code, and under it Connect WhatsApp when there is one to offer."""
+    rows = replies.copy_code_button(code, lines).inline_keyboard
+    whatsapp = await connect_button(context, user_id, lines)
+    if whatsapp is not None:
+        rows = [*rows, *whatsapp.inline_keyboard]
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
 async def on_web(message: Message, context: BotContext, user_id: str) -> None:
-    """A one-time link and code that sign this person in on the web app (D30, 2.2).
+    """A one-time link and code that sign this person in on the web app (D30, 2.2), and a
+    button to connect WhatsApp while it's on and not yet connected (D71).
 
     Protected: Telegram won't let it be forwarded, saved or copied as a message, so it
     stays in this chat. Another device sends /web from there."""
@@ -155,7 +169,7 @@ async def on_web(message: Message, context: BotContext, user_id: str) -> None:
     await message.answer(
         replies.signin_link(context.web_url, link, lines),
         parse_mode=None,
-        reply_markup=replies.copy_code_button(link.code, lines),
+        reply_markup=await _web_buttons(context, user_id, link.code, lines),
         protect_content=True,
         # Telegram would open the link to draw a preview; the page needs the code anyway.
         link_preview_options=LinkPreviewOptions(is_disabled=True),

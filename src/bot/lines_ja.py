@@ -36,6 +36,13 @@ JA = Lines(
     ),
     copy_code="コードをコピー",
     join_requested="事業への参加を申し込みました。オーナーが承認すると使えます。",
+    connect_whatsapp_button="WhatsApp をつなぐ",
+    whatsapp_code=(
+        "WhatsApp を使っているスマホでこのリンクを開き、メッセージを送ってください：\n{link}\n\n"
+        "または Yosan の番号に HUBUNGKAN {code} と送ってください。"
+        "コードは{minutes}分間、1回だけ使えます。"
+    ),
+    whatsapp_off="WhatsApp はまだ使えません。",
     already_member="その事業にはすでに参加を申し込んでいるか、参加しています。",
     invite_invalid="その招待リンクはもう使えません。事業のオーナーに新しいリンクをもらってください。",
     sensitive="カード番号か口座番号のようなので、何も保存しませんでした。番号を外してもう一度お試しください。",

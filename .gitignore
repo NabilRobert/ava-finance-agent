@@ -10,6 +10,9 @@ credentials*.json
 service-account*.json
 # The Google Sheet's key on the server (docs/deploy.md, Google Sheet).
 ops/deploy/secrets/
+# WAHA's linked WhatsApp accounts, on the server and a laptop (docs/deploy.md, WhatsApp).
+ops/deploy/waha-sessions/
+ops/waha/dev-sessions/
 
 # Private notes
 HANDOVER*.md

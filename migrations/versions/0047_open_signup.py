@@ -14,12 +14,10 @@
   Telegram. From here on, `pending` on a person means a web sign-up that hasn't connected
   a chat yet. Businesses and memberships keep their own `pending` (D79).
 
-Written by hand. Numbered 0047 for its place after WhatsApp (0046). WhatsApp isn't on
-the shared branch yet, so this follows the capacity fixes (0045); whichever of the two
-lands second points its `down_revision` at the other.
+Written by hand. Numbered 0047: it follows WhatsApp (0046) on the shared branch.
 
 Revision ID: 0047
-Revises: 0045
+Revises: 0046
 """
 
 from collections.abc import Sequence
@@ -28,7 +26,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0047"
-down_revision: str | None = "0045"
+down_revision: str | None = "0046"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -46,6 +46,7 @@ from web import (
     routes_receipts,
     routes_sheet,
     routes_signin,
+    routes_whatsapp,
 )
 from web.messengers import (
     NO_MESSENGERS,
@@ -111,6 +112,7 @@ ROUTE_MODULES = (
     routes_health,
     routes_assets,
     routes_sheet,
+    routes_whatsapp,
 )
 
 

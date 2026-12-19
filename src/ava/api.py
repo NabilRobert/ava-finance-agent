@@ -76,6 +76,7 @@ from ava.api_sheet_entries import router as sheet_entries_router
 from ava.api_sheet_manage import router as sheet_manage_router
 from ava.api_signin import router as signin_router
 from ava.api_summaries import router as summaries_router
+from ava.api_whatsapp import router as whatsapp_router
 from ava.approvals import TelegramPerson, find_telegram_user
 from ava.ask import AskServices, Question, answer_stream, prepare
 from ava.attach import AttachKeys
@@ -264,6 +265,7 @@ ROUTERS = (
     sheet_router,
     sheet_manage_router,
     sheet_entries_router,
+    whatsapp_router,
 )
 
 
@@ -305,6 +307,7 @@ def create_app(
         settings.admin_key,
         Operator(settings.operator_name, settings.operator_contact),
         sheet,
+        whatsapp_number=settings.whatsapp_number,
     )
     app.middleware("http")(refuse_oversized_uploads("/v1/attachments"))
     app.middleware("http")(refuse_ended_sessions(database))

@@ -36,6 +36,12 @@ EN = Lines(
     ),
     copy_code="Copy code",
     join_requested="Asked to join the business. You can use it as soon as its owner lets you in.",
+    connect_whatsapp_button="Connect WhatsApp",
+    whatsapp_code=(
+        "Open this link on the phone with your WhatsApp and send the message:\n{link}\n\n"
+        "Or send HUBUNGKAN {code} to Yosan's number. The code works once, for {minutes} minutes."
+    ),
+    whatsapp_off="WhatsApp isn't available yet.",
     already_member="You've already asked to join that business, or you're in it.",
     invite_invalid=(
         "That invite link doesn't work any more. Ask the business's owner for a new one."

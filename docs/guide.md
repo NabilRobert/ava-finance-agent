@@ -19,6 +19,7 @@ every choice is in [docs/planning](planning/README.md).
 - [The flow of assets on the web: the Add form and the drawer (slice A3)](#the-flow-of-assets-on-the-web-the-add-form-and-the-drawer-slice-a3)
 - [The flow of a person's own asset kinds: from "+ Jenis baru" to a moved holding (D61)](#the-flow-of-a-persons-own-asset-kinds-from--jenis-baru-to-a-moved-holding-d61)
 - [The flow of the Google Sheet: from a shared sheet to both tabs written (A6a, D62)](#the-flow-of-the-google-sheet-from-a-shared-sheet-to-both-tabs-written-a6a-d62)
+- [The flow on WhatsApp: from "HUBUNGKAN 482913" to a saved entry (D69-D72)](#the-flow-on-whatsapp-from-hubungkan-482913-to-a-saved-entry-d69-d72)
 - [Glossary](#glossary)
 - [Where to change things](#where-to-change-things)
 - [Traps](#traps)
@@ -1034,7 +1035,7 @@ flowchart LR
    (`users.summary_time`, default 00:01) has come in their own time zone.
    `covered_day` decides the day: a time before noon covers the day before, a time
    from noon on covers the day so far. `users.summary_sent_for` makes it go once.
-3. **The numbers** (`_summary_of`): the person's own entries of that day, scoped with
+3. **The numbers** (`summary_of`, shared with WhatsApp's first-message summary): the person's own entries of that day, scoped with
    `scope_to`: totals per currency, the entry count and the top 3 spending categories.
    The index `ledger_entries_user_day` (migration 0042) finds that day's rows without
    reading anyone else's.
@@ -1432,10 +1433,80 @@ flowchart LR
     gains `google-sheet.csv` while a sheet is connected: its status, link and since when
     (`src/ava/sheet/export.py`).
 
+## The flow on WhatsApp: from "HUBUNGKAN 482913" to a saved entry (D69-D72)
+
+WhatsApp is a third way in, beside Telegram and the web. WAHA, a container that holds
+Yosan's linked WhatsApp number, posts every message to the WhatsApp service
+(`src/whatsapp/`), which answers through Ava's API like the bot does. Yosan only ever
+replies: nothing is sent unless a person wrote first (W1).
+
+```mermaid
+flowchart LR
+    phone["A person's WhatsApp"] --> waha["WAHA (GOWS)<br/>ops/deploy/compose.prod.yaml"]
+    waha -- "signed POST /webhook" --> door["src/whatsapp/webhook.py: receive<br/>size, signature, age, seen"]
+    door --> handle["src/whatsapp/conversation.py: handle"]
+    handle --> ava["Ava's API<br/>src/ava/api_whatsapp.py, /v1/entries/drafts, /v1/questions"]
+    handle --> door
+    door -- "send_text, after an inbound message only" --> waha
+    waha -- "session.status FAILED" --> watch["src/whatsapp/ban_watch.py<br/>alert the admin"]
+```
+
+1. **Connecting** (W3). On the web's Account page (`web/src/components/account/WhatsAppRow.vue`)
+   or under Telegram's `/web` (`src/bot/whatsapp_connect.py`), "Connect WhatsApp" asks Ava
+   for a code (`POST /v1/people/{id}/whatsapp/codes`, `src/ava/whatsapp_connect.py:
+   create_connect_code`): 6 digits, 5 minutes, one use, kept as a SHA-256 hash. The answer
+   carries a wa.me link that opens Yosan's chat with "HUBUNGKAN 482913" typed in.
+2. **The code arrives.** WAHA posts the message. `webhook.py: receive` refuses anything over
+   256 KB (413), unsigned (401) or wrongly signed (403) before reading it, drops events older
+   than a day, and answers a redelivered message id once (`ChatState.is_seen`).
+   `waha.py: identify` gives the chat's LID and, when WAHA knows it, the phone number.
+3. **Claim, then "ya".** `conversation.py: handle` reads typed words first (`words.py:
+   read_word`). "HUBUNGKAN <code>" goes to `connecting.py: claim` → `POST /v1/whatsapp/claims`:
+   the first chat to send a live code holds it, and Yosan asks back with the account masked
+   ("@r***a"). A chat may send 5 wrong codes an hour (`limits.py: ChatLimits`). "ya" →
+   `POST /v1/whatsapp/confirmations` (`confirm_connect`) writes `whatsapp_accounts`, keyed
+   on the LID; a chat already on another account is refused.
+4. **Who is writing.** Every other message asks `POST /v1/whatsapp/people`
+   (`src/ava/whatsapp_connect.py: find_chat_owner`). A row keyed on the number
+   (`<digits>@c.us`) moves onto the LID the first time it writes from it, so a recycled
+   number reaches nobody. A chat no account connected hears how to connect, at most 3 times
+   per 10 minutes. A pending person hears "still waiting", a declined one nothing, and
+   someone owing a newer agreement is sent to the web or Telegram to read it.
+5. **Yesterday's summary** (W6). A WhatsApp-only person's first message of the day brings
+   yesterday's summary (`GET /v1/people/{id}/whatsapp/summary`, `first_message_summary`),
+   marked sent as it's handed over. Someone with Telegram keeps Telegram's timed summary,
+   and WhatsApp never repeats it.
+6. **The message itself.** A typed word (`ya`, `ubah`, `batal`, `web`, `bantuan`, in id, en
+   or ja, from the one table in `words.py`), a photo, a number picking an amount, an entry
+   or a question. An entry goes to `POST /v1/entries/drafts` with the `whatsapp` channel and
+   comes back as the same card Telegram shows (`src/bot/layout.py: draft_card`), turned into
+   WhatsApp's marks by `formatting.py: as_whatsapp`, with the typed words under it instead
+   of buttons. "ya" confirms it (`drafts.py: save`); the entry's `source` is `whatsapp`.
+7. **Photos.** A photo with a caption drafts its entry from the caption. The photo stays in
+   WAHA until "ya": then `waha.py: download_media` fetches it under Ava's file limit and
+   `POST /v1/attachments` seals it, as on Telegram. A photo never reaches a model.
+8. **Questions** go to Ask with the `whatsapp` channel (`answers.py: answer`), so they join
+   the same thread the web and Telegram show. Ava's per-person limits hold as everywhere.
+9. **Replies.** `handle` returns texts; only `webhook.py: _reply_to` sends them, each after
+   room under WhatsApp's own pace, 20 a minute for everyone together
+   (`src/whatsapp/limits.py: ReplyPace`; Telegram's faster limits, D67, don't apply). A test
+   (`tests/test_whatsapp_text.py`) checks no other file calls `send_text`.
+10. **The ban watch** (W2). A `session.status` event of FAILED, STOPPED or SCAN_QR_CODE alerts the admin
+    through `src/pipeline/alerts.py`, once per status every 4 hours. The service's heartbeat
+    checks WAHA's session is WORKING, so a WAHA that dies without a word goes quiet and the
+    watcher alerts on that. On start the service refuses to run beside a WAHA that answers
+    without its API key (`app.py: require_locked_waha`).
+
 ## Glossary
 
 | Word | Meaning | In the code |
 |---|---|---|
+| WAHA | WhatsApp HTTP API: a container that holds Yosan's linked WhatsApp number, posts each message to a webhook and sends replies through its API. Self-hosted, so messages don't pass a third party | `ops/deploy/compose.prod.yaml: waha`, `src/whatsapp/waha.py` |
+| GOWS | The engine WAHA runs on: Go code speaking WhatsApp's protocol directly, with no browser inside, so it fits in 512 MB | `WHATSAPP_DEFAULT_ENGINE` in the compose files |
+| LID | WhatsApp's stable id for a person (`<digits>@lid`), separate from their phone number. Yosan keys a WhatsApp on it, so a number given to someone else later reaches nobody | `src/ava/content/whatsapp_tables.py`, `src/ava/whatsapp_connect.py: find_chat_owner` |
+| Connect code | Six digits from the web or `/web` that connect a WhatsApp chat: 5 minutes, one use, kept hashed; sent as "HUBUNGKAN <code>" and confirmed with "ya" after Yosan shows the masked account | `src/ava/whatsapp_connect.py` |
+| Typed words | WhatsApp's stand-ins for Telegram's buttons: ya, ubah, batal, web and bantuan (and their en and ja forms), read only when they are the whole message | `src/whatsapp/words.py` |
+| Ban watch | The alert when WAHA's session stops (a ban or a logout), and the heartbeat that goes quiet while it isn't working | `src/whatsapp/ban_watch.py` |
 | A1 code | Six characters a person types in cell A1 of the sheet they share, proving it's theirs; lasts 30 minutes, kept only as a keyed hash | `src/ava/sheet/link.py` |
 | CodeInput | The row of one-digit boxes for a short code: typing moves on, a paste fills every box, the first box takes the phone's code autofill; the page decides what a full code does | `web/src/components/CodeInput.vue` |
 | Email key | An address folded to the inbox it reaches: lower case, and for Gmail no dots and nothing after `+`, so one inbox can't open two accounts or dodge the code limit | `src/ava/email_address.py: email_key` |
@@ -1447,7 +1518,7 @@ flowchart LR
 | Lost sheet | A connected sheet Yosan can no longer write, because Google said not found or no edit access; Yosan stops, tells the person once on Telegram, and waits for 🔁 Coba lagi | `src/ava/sheet/notices.py`, `src/ava/sheet/retry.py` |
 | Stopped line | The one line Yosan writes on a sheet it stops updating (disconnected or replaced): "Yosan stopped updating this sheet on …"; the rest stays the person's | `src/ava/sheet/stopped.py` |
 | Catatan tabs | A connected sheet's Catatan (the person's entries, this year and last, newest first) and Per bulan (spending, income and the difference by month, as formulas over Catatan), switched on apart from the sheet under their own notice, at most 10 switches an hour per person | `src/ava/api_sheet_entries.py`, `src/ava/sheet/render/entries.py`, `src/ava/sheet/render/monthly.py` |
-| Entry source | Where an entry was written, `telegram` or `web`, kept on the entry since D63; blank for older entries | `src/ava/content/tables.py: ledger_entries.source` |
+| Entry source | Where an entry was written, `telegram`, `web` or `whatsapp`, kept on the entry since D63; blank for older entries | `src/ava/content/tables.py: ledger_entries.source` |
 | Sheet queue | One row per person whose Google Sheet is due an update; a database trigger fills it, and a paced loop in Yosan's API drains it | `src/ava/content/sheet_tables.py: sheet_updates`, `src/ava/sheet/queue.py` |
 | Sealed sheet id | The sheet's Google id, encrypted with the person's own data key, so the operator can't open the sheet and deleting the key shreds it | `src/ava/sheet/sealing.py` |
 | Yosan | The assistant's name, as people see it (D40). Its code, commands, settings and database logins still say `ava`: `src/ava`, the `ava` command, `AVA_*`, `ava_app` | `src/bot/lines_*.py`, `web/src/i18n/` |
@@ -1610,6 +1681,12 @@ flowchart LR
 
 ## Where to change things
 
+- **Change what Yosan says on WhatsApp:** most lines are the bot's (`src/bot/lines_*.py`),
+  so Telegram and WhatsApp stay the same; the few only WhatsApp needs are
+  `src/whatsapp/lines.py`. The typed words are the table in `src/whatsapp/words.py`; the
+  connect code's length and lifetime are `CODE_DIGITS` and `CONNECT_CODE_LIFETIME` in
+  `src/ava/whatsapp_connect.py`; wrong-code and stranger limits are
+  `src/whatsapp/limits.py`; the Account row's words are `web/src/i18n/*/whatsapp.ts`.
 - **Change the Google Sheet's words, layout or pacing:** the words in id, en and ja are
   `src/ava/sheet/render/words.py`; the columns and rows are `render/holding_rows.py`
   and `render/summary_blocks.py`; the pace is `CALLS_PER_MINUTE` in
@@ -1971,6 +2048,12 @@ flowchart LR
 
 ## Traps
 
+- **WhatsApp has two ids for one person.** WAHA may post a chat as `<digits>@c.us`
+  (the number) or `<digits>@lid`. Key on the LID (`waha.py: identify`), never on the
+  number, and let `find_chat_owner` move number-keyed rows: a number can be reassigned.
+- **A required compose variable breaks `up` even in a profile that isn't started.**
+  `${WAHA_API_KEY_SHA512:?}` would stop every deploy while WhatsApp is off, so the compose
+  file uses `:-` and the service refuses to start beside a WAHA without its key instead.
 - **The owner's login never goes in `.env`.** The database passwords and
   `AVA_MIGRATOR_DATABASE_URL` live in `ops/deploy/owner.env`, read only by the
   database, `migrate` and the `jobs` service, so a taken-over app container

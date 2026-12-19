@@ -41,6 +41,13 @@ ID = Lines(
     join_requested=(
         "Permintaan bergabung terkirim. Kamu bisa memakainya begitu pemiliknya mengizinkan."
     ),
+    connect_whatsapp_button="Hubungkan WhatsApp",
+    whatsapp_code=(
+        "Buka tautan ini di ponsel yang memakai WhatsApp-mu dan kirim pesannya:\n{link}\n\n"
+        "Atau kirim HUBUNGKAN {code} ke nomor Yosan. "
+        "Kodenya hanya bisa dipakai sekali, selama {minutes} menit."
+    ),
+    whatsapp_off="WhatsApp belum tersedia.",
     already_member="Kamu sudah minta bergabung ke usaha itu, atau sudah menjadi anggotanya.",
     invite_invalid="Tautan undangan itu sudah tidak berlaku. Minta yang baru ke pemilik usahanya.",
     sensitive=(

@@ -24,6 +24,7 @@ import ava.content.chat_tables
 import ava.content.fix_tables
 import ava.content.sheet_tables
 import ava.content.tables
+import ava.content.whatsapp_tables
 import ava.metadata.tables  # noqa: F401 -- importing registers the tables
 from ava.schema import metadata
 

@@ -2225,6 +2225,124 @@ stops Postgres and every other app on the shared server. So uploads stop first:
   the rate, which is what fills a disk);
 - the disk alerts alone (DiskAlmostFull warns, but doesn't stop anything).
 
+## D69: WhatsApp through WAHA, a full chat that only replies (amends D19) (settled 2026-12-19)
+
+Yosan gains a third way in. Everything a person starts on Telegram works on WhatsApp:
+entries with their drafts, Ask, receipt photos and the web sign-in link. Typed words stand
+in for buttons ("ya" saves, "ubah" drops the draft to be written again, "batal" drops it;
+their en and ja forms too), from one table (`src/whatsapp/words.py`). A word counts only
+when it is the whole message, so "ya ampun kopi 35rb" is an entry. "hapus" isn't a cancel
+word: it would sound like deleting data. An unclear amount lists the choices and a number
+picks one. A number up to 9 that isn't on the list gets the list again ("3" of two would be
+an entry of Rp 3); a larger one is an entry, as a typed number is on Telegram.
+
+- **Replies only (W1).** Yosan never starts a WhatsApp chat: only the webhook sends, after
+  an inbound message (`src/whatsapp/webhook.py`), at most 20 a minute for everyone together,
+  and a test checks no other file sends. Messages Yosan would push go by email once 2.2 has it.
+- **The daily summary (W6).** A WhatsApp-only person gets yesterday's summary with their
+  first message of the day. Someone with Telegram keeps Telegram's timed summary (D42), and
+  WhatsApp never repeats it.
+- **The same words as Telegram.** The replies are the bot's own lines and cards
+  (`src/bot/lines_*.py`, `src/bot/layout.py`), turned into WhatsApp's marks
+  (`src/whatsapp/formatting.py`). The fixed-width box becomes lines of joined columns,
+  since 55 letters wrap on a phone. Only what Telegram does with buttons has its own lines
+  (`src/whatsapp/lines.py`).
+- **The terms risk (W5)** is accepted and is to be said plainly in the agreement: WAHA is
+  unofficial, and WhatsApp may stop it without warning. The `Gateway` interface keeps a
+  move to Meta's Cloud API small.
+- **Photos** are fetched from WAHA only when "ya" saves their entry, under Ava's file
+  limit, and are sealed as on Telegram. They never go to a model. Events carry no media, so
+  strangers' photos are never decrypted.
+- **Groups and old events get nothing.** A redelivered event is answered once.
+
+**Considered:** pushing on WhatsApp too (bulk scheduled messages are what get WAHA numbers
+banned); recording only (WhatsApp-only people couldn't ask); Meta's Cloud API (business
+verification and fees); real buttons (WAHA's reply buttons don't work on personal
+accounts). Libraries: WAHA (chosen: self-hosted, an HTTP API with signed webhooks, already
+running in Project 9), whatsapp-web.js and Baileys (a Node service of our own to run and
+patch), and the Cloud API (as above).
+
+## D70: A dedicated number with a spare, and a ban plan (settled 2026-12-19)
+
+Yosan's WhatsApp is a new prepaid SIM used for nothing else, linked to WAHA as a device,
+never a personal number (W2). A second SIM is kept ready: switching is a settings change
+and a relink. A `session.status` webhook of FAILED, STOPPED or SCAN_QR_CODE alerts the admin through the
+alerts path (`src/pipeline/alerts.py`), at most once per status every 4 hours. The
+service's heartbeat stops while WAHA's session isn't WORKING, so the watcher alerts on a
+WAHA that died without a word (D26). Telegram and the web keep working through a ban. The
+steps, and the drill, are in `docs/deploy.md`, "WhatsApp". The email to WhatsApp people
+waits for email in 2.2.
+
+The chat limits hold the send rate down (`src/whatsapp/limits.py`, on the `limits` library):
+every reply waits for room under 20 a minute for everyone together, the pace the bot kept
+before D67 moved Telegram to Telegram's own limits, since bursts are what get WAHA numbers
+banned. A chat no account has connected gets at most 3 replies per 10 minutes, and all of
+them together half the pace (the bot's NewcomerLimit, given WhatsApp's own total). A chat
+may send 5 wrong connect codes an hour. Each person's limits on questions
+and entries are Ava's, so they hold as on Telegram.
+
+**Considered:** a personal number (a ban would take it, and it would show as Yosan's); one
+SIM with no spare (down until a new number is set up).
+
+## D71: Connect WhatsApp by sending a code; a chat is keyed on its LID (settled 2026-12-19)
+
+"Connect WhatsApp" on the web's Account page, or under Telegram's `/web`, makes a code:
+6 digits, 5 minutes, one use, kept as a SHA-256 hash (W3). It comes with a wa.me link that
+opens Yosan's chat with "HUBUNGKAN 482913" typed in. On a computer the web also shows that link as a QR code
+for the phone to scan (`web/src/components/QrCode.vue`, the `qrcode` library, MIT, loaded only
+when a code is drawn; considered `uqr`, smaller but rarely released, and drawing it in Python
+with `segno`, which would add a field to Ava's API for something only the web shows). The first chat to send a live code
+holds it, and Yosan asks back with the account masked ("@r***a", from the Telegram
+username or name until accounts have emails). "ya" connects it. A chat already on another
+account is refused: no merging. A 6-digit code can be guessed, so wrong codes are limited
+per chat, and the masked account plus the web's "Connected" catch a guess that lands.
+
+A chat is keyed on WhatsApp's LID. The phone number is kept only when WAHA gives it, and no
+route returns it, so the admin never sees it. A row keyed on the number (WAHA didn't know the
+LID when it connected) moves onto the LID the first time that number writes with one. Once
+on a LID, a number given to someone else reaches nobody, since the new holder has a new LID.
+The one gap, accepted as rare: a row still keyed on the number when the number is recycled
+moves to the new holder, with the old account's records. A claim refuses a phone already on
+another account under either id (its LID, or a LID row keeping this phone), so one phone
+never joins two accounts (bugs 59, 59b). The cost: a recycled number's new holder can't
+connect it until the old account disconnects; messages never reach an account by phone,
+only claims are refused by it. The tables are new (`whatsapp_accounts`,
+`whatsapp_connect_codes`, migration 0046), and chat messages and entries can now say
+`whatsapp` (D37, D63).
+
+Slice 1 connects people who already have an account. WhatsApp-first sign-up (the
+agreement in the chat, "SETUJU", an emailed code) waits for email in 2.2. The "web" word
+gives Telegram's one-time link; its code half (sign-in plan Q14) waits for that plan, and a
+WhatsApp-only person is told the link comes through Telegram for now.
+
+**Considered:** typing a phone number on the web and getting a code by WhatsApp (Yosan
+would start the chat, against D69, and it needs the number stored); keying on the phone
+number (a recycled number would reach the wrong person).
+
+## D72: The WhatsApp service is copied from Project 9's channel, with credit (settled 2026-12-19)
+
+`src/whatsapp/gateway.py` and `waha.py`, the LID move and their tests are copied from the
+finance tracker (financed-the-tracker f9482b5; the files' last commit is 3d263a3), and
+the commits name the source (W4). They sit in a new `whatsapp` service shaped like the
+bot: FastAPI takes WAHA's signed webhook (HMAC-SHA-512, failing closed: a missing
+signature 401, a wrong one 403, a body over 256 KB 413, all before parsing), and the
+service calls Ava only through `ava_client` (D19). tenacity retries a send on WAHA's 5xx.
+
+WAHA runs on the server beside Ava (`ops/deploy/compose.prod.yaml`): GOWS, pinned by
+digest, loopback only, its panels off, the hash of its API key, 512 MB, as user 10001 with
+a read-only root, its linked account in a gitignored folder outside the backups. WAHA and
+the service sit behind a `whatsapp` profile, off until the number is linked. Compose can't
+demand WAHA's key without breaking `up` while the profile is off, so the service refuses to
+start beside a WAHA that answers without it.
+
+Bugs found in the copy: none in the copied files. The copy changed on purpose: photos are
+fetched on request (the tracker reads text only), only a path under WAHA's `/api/files/`
+is fetched, and the session's status can be read.
+
+**Considered:** depending on Project 9 as a package (it is frozen, so that means changing
+it); writing the channel fresh (it throws away tested code). Frameworks: FastAPI for the
+webhook (the stack's HTTP choice, as the web back end), over a bare Starlette app.
+
 
 ## D73: Two ways in, a chat app or email; every account gets a verified email and a chat (amends D21) (settled 2026-12-19)
 

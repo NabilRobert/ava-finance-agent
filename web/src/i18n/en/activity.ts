@@ -39,7 +39,7 @@ const activity: typeof activityId = {
     requestId: 'Request id',
     saveId: 'Save id',
     userId: 'User id',
-    channels: { telegram: 'Telegram', web: 'Web' },
+    channels: { telegram: 'Telegram', web: 'Web', whatsapp: 'WhatsApp' },
     people: {
       title: 'People',
       empty: 'No one used Yosan in this window.',

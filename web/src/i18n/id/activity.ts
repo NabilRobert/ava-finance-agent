@@ -37,7 +37,7 @@ export default {
     requestId: 'ID permintaan',
     saveId: 'ID simpan',
     userId: 'ID pengguna',
-    channels: { telegram: 'Telegram', web: 'Web' },
+    channels: { telegram: 'Telegram', web: 'Web', whatsapp: 'WhatsApp' },
     people: {
       title: 'Orang',
       empty: 'Belum ada yang memakai Yosan di rentang ini.',

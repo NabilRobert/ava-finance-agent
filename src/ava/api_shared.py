@@ -96,6 +96,7 @@ class AvaState:
     operator: Operator = field(default_factory=lambda: Operator(None, None))
     sheet: SheetServices | None = None  # None: no Google key, so no sheet (D62)
     email_sender: EmailSender | None = None  # None: no sending domain yet (D74)
+    whatsapp_number: str | None = None  # None: WhatsApp is off (D70)
 
 
 def state_of(request: Request) -> AvaState:

@@ -50,6 +50,7 @@ from bot.draft_edits import (
     saving_of,
 )
 from bot.people import BotContext, known_user
+from bot.whatsapp_connect import ConnectWhatsApp, on_connect_whatsapp
 
 
 async def _save(bot: Bot, context: BotContext, saving: Saving) -> Text:
@@ -207,5 +208,6 @@ def buttons_router() -> Router:
     approved.callback_query(EditRupiahAmount.filter())(on_edit)
     approved.callback_query(RenameDraft.filter())(on_rename)
     approved.callback_query(RateAnswer.filter())(answers.on_rate)
+    approved.callback_query(ConnectWhatsApp.filter())(on_connect_whatsapp)
     router.include_router(approved)
     return router

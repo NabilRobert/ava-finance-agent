@@ -26,6 +26,9 @@ class Lines:
     questions_tomorrow: str  # budget_exhausted: today's slice of the month is used (D65)
     signin_link: str  # {link} {code}
     copy_code: str  # the button that copies the /web code
+    connect_whatsapp_button: str  # under /web's link, while WhatsApp is on (D71)
+    whatsapp_code: str  # {code} {minutes} {link}
+    whatsapp_off: str
     join_requested: str
     already_member: str
     invite_invalid: str
