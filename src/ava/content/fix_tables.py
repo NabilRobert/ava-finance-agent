@@ -24,4 +24,7 @@ entry_fixes = Table(
     # {"category": {"before": "Makan", "after": "Hiburan"}, ...}
     Column("changes", JSONB, nullable=False),
     Index("entry_fixes_entry", "entry_id", "fixed_at"),
+    # Each owner's fixes, as the policy reads them (migration 0043).
+    Index("entry_fixes_user", "user_id", "business_id"),
+    Index("entry_fixes_business", "business_id"),
 )
