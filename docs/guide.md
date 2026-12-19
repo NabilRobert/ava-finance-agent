@@ -219,8 +219,9 @@ flowchart TD
    about someone else's money, about something other than money, or what Yosan is,
    how she works or who made her, gets its fixed line in the question's language
    (`src/ava/ask_routes.py: fixed_line`). That needs no model: it skips the cache,
-   the cap and the line, and is answered at once. A follow-up (any question with
-   earlier turns) and anything the router is unsure of go on as below. Then `prepare` looks in the
+   the cap and the line, and is answered at once, follow-up or not. A follow-up's
+   other questions (any question with earlier turns, which in Telegram is most of
+   them, D37) and anything the router is unsure of go on as below. Then `prepare` looks in the
    answer cache (`src/ava/answer_cache.py: cache_key, find_answer`). The answer's language
    is part of the key, so changing languages never brings back an answer in the old one. A hit needs
    no model: `answer_stream` sends the kept answer at once and records a cache

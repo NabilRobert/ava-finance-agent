@@ -194,14 +194,19 @@ def _holdings_route(text: str) -> Routed:
 def route_question(
     question: str, has_earlier_turns: bool, own_ids: Iterable[uuid.UUID | None]
 ) -> Routed:
-    """The path for one question. Another account's id always gets the other-account line,
-    even in a follow-up; otherwise a follow-up leans on earlier turns: the agent."""
+    """The path for one question. A fixed line is right whatever came before (advice is
+    refused in a follow-up too), so it's checked first. Holdings rows can't see earlier
+    turns, so a follow-up's holdings question goes to the agent, which can.
+
+    Telegram remembers every turn since the last "Topik baru" (D37), so most Telegram
+    questions arrive with earlier turns: checking them first sent everything to the agent.
+    """
     if names_another_account(question, own_ids):
         return Routed(Route.OTHER_ACCOUNT)
-    if has_earlier_turns:
-        return TO_AGENT
     text = unicodedata.normalize("NFKC", question).strip()
     fixed = _fixed_route(text)
     if fixed is not None:
         return Routed(fixed)
+    if has_earlier_turns:
+        return TO_AGENT
     return _holdings_route(text)

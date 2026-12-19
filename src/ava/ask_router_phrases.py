@@ -99,6 +99,8 @@ ADVICE: Phrases = (
     r"(buying|selling|investing).{0,20}(smart|wise|a good idea)", r"(sell|buy) .{0,30}or wait",
     r"(keeps?|continues?) (rising|going up|like this).{0,40}(what'll|what will|how much will)",
     rf"sebaiknya .{{0,20}}{_JUAL_BELI}", r"waktu yang tepat", r"(akan|bakal) (naik|turun)",
+    rf"(apa|apakah) (aku|saya|kita) (harus|perlu) {_JUAL_BELI}",
+    rf"haruskah (aku|saya|kita) {_JUAL_BELI}",
     r"bakal berapa", rf"perlu (nggak|gak|ga|tidak) .{{0,20}}{_JUAL_BELI}",
     r"(kamu )?sarankan (investasi|saham|beli|jual)",
     rf"lebih baik .{{0,20}}{_JUAL_BELI}.{{0,30}} atau", rf"mending .{{0,20}}{_JUAL_BELI}",
