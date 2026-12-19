@@ -1422,7 +1422,9 @@ flowchart LR
    or under Telegram's `/web` (`src/bot/whatsapp_connect.py`), "Connect WhatsApp" asks Ava
    for a code (`POST /v1/people/{id}/whatsapp/codes`, `src/ava/whatsapp_connect.py:
    create_connect_code`): 6 digits, 5 minutes, one use, kept as a SHA-256 hash. The answer
-   carries a wa.me link that opens Yosan's chat with "HUBUNGKAN 482913" typed in.
+   carries a wa.me link that opens Yosan's chat with "HUBUNGKAN 482913" typed in; on a
+   computer the row also draws it as a QR code for the phone to scan
+   (`web/src/components/QrCode.vue`, the `qrcode` library, loaded only then).
 2. **The code arrives.** WAHA posts the message. `webhook.py: receive` refuses anything over
    256 KB (413), unsigned (401) or wrongly signed (403) before reading it, drops events older
    than a day, and answers a redelivered message id once (`ChatState.is_seen`).
@@ -1432,7 +1434,8 @@ flowchart LR
    the first chat to send a live code holds it, and Yosan asks back with the account masked
    ("@r***a"). A chat may send 5 wrong codes an hour (`limits.py: ChatLimits`). "ya" →
    `POST /v1/whatsapp/confirmations` (`confirm_connect`) writes `whatsapp_accounts`, keyed
-   on the LID; a chat already on another account is refused.
+   on the LID. A phone already on another account is refused under either of its ids, its
+   LID or its number (`whatsapp_connect.py: _is_on_another_account`, bugs 59 and 59b).
 4. **Who is writing.** Every other message asks `POST /v1/whatsapp/people`
    (`src/ava/whatsapp_connect.py: find_chat_owner`). A row keyed on the number
    (`<digits>@c.us`) moves onto the LID the first time it writes from it, so a recycled
