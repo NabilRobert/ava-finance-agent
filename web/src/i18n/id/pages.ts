@@ -52,6 +52,7 @@ export default {
     saved: 'Tersimpan: {name}.',
     dropHint: 'Tarik foto atau PDF struk ke sini, atau',
     chooseFile: 'pilih file',
+    savedThen: 'Tersimpan. {why}', // struk ditolak setelah catatannya tersimpan
     receiptRefused:
       'Tersimpan, tapi struknya ditolak: terlalu besar atau jenisnya tidak didukung. Lampirkan lagi dari Catatan.',
     pickFile: 'Lampirkan struk',

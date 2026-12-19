@@ -53,6 +53,7 @@ const pages: typeof pagesId = {
     saved: 'Saved: {name}.',
     dropHint: 'Drop a photo or PDF of the receipt here, or',
     chooseFile: 'choose a file',
+    savedThen: 'Saved. {why}', // a receipt refused after its entry was saved
     receiptRefused:
       'Saved, but the receipt was refused: too large or an unsupported type. Attach it again from Entries.',
     pickFile: 'Attach receipt',

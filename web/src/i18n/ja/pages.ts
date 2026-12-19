@@ -54,6 +54,7 @@ const pages: typeof pagesId = {
     saved: '保存しました：{name}。',
     dropHint: 'レシートの写真か PDF をここにドロップするか、',
     chooseFile: 'ファイルを選択',
+    savedThen: '保存しました。{why}', // 記録の保存後にレシートが受け付けられなかったとき
     receiptRefused:
       '保存しましたが、レシートは受け付けられませんでした（大きすぎるか、対応していない形式です）。「記録」からもう一度添付してください。',
     pickFile: 'レシートを添付',
