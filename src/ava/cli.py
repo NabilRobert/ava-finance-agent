@@ -84,6 +84,11 @@ def purge() -> None:
         f"{result.cached_answers} cached answers, {result.chat_messages} Ask messages, "
         f"closed {result.stale_requests} abandoned requests"
     )
+    sign_ups = result.sign_ups
+    typer.echo(
+        f"purged {sign_ups.email_codes} email codes, {sign_ups.connect_links} connect links, "
+        f"{sign_ups.unconnected_accounts} email accounts never connected to Telegram"
+    )
 
 
 @app.command(name="deletions-reapply")

@@ -8,7 +8,9 @@ mattered for a while:
 - a draft nobody saved or turned down within a week;
 - an idempotency key a month old, long past any retry of its request;
 - a sign-in link or an invite link past its expiry, and a cached answer past its hour;
-- an Ask message older than 90 days (D37, `chat.py: forget_old_messages`).
+- an Ask message older than 90 days (D37, `chat.py: forget_old_messages`);
+- an email code past its window and a Connect Telegram link past its expiry (D74, D73);
+- an email sign-up that never connected Telegram, 7 days on (`unconnected.py`, plan Q13).
 
 It also closes, as failed, a request still `running` an hour after it started: a question
 whose caller left before its answer began, or whose stream broke on a database error,
@@ -23,15 +25,25 @@ from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.chat import forget_old_messages
+from ava.content.account_tables import chat_connect_codes
 from ava.content.cache_tables import answer_cache
 from ava.content.tables import business_invites, entry_drafts, idempotency_keys, web_signin_tokens
+from ava.email_codes import forget_old_codes
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import RequestStatus
+from ava.unconnected import forget_unconnected_accounts
 
 DRAFT_RETENTION: Final = timedelta(days=7)  # its buttons in Telegram then say it's gone
 IDEMPOTENCY_RETENTION: Final = timedelta(days=30)  # the tracker kept bare message ids as long
 # An answer has 30 s (ask.py: ANSWER_DEADLINE_SECONDS); a request running an hour is abandoned.
 STALE_REQUEST_AGE: Final = timedelta(hours=1)
+
+
+@dataclass(frozen=True)
+class SignUpLeftovers:
+    email_codes: int
+    connect_links: int
+    unconnected_accounts: int
 
 
 @dataclass(frozen=True)
@@ -43,6 +55,18 @@ class PurgeResult:
     cached_answers: int
     chat_messages: int
     stale_requests: int
+    sign_ups: SignUpLeftovers
+
+
+async def forget_sign_up_leftovers(connection: AsyncConnection, now: datetime) -> SignUpLeftovers:
+    connect_links = await connection.execute(
+        delete(chat_connect_codes).where(chat_connect_codes.c.expires_at <= now)
+    )
+    return SignUpLeftovers(
+        await forget_old_codes(connection, now),
+        connect_links.rowcount,
+        await forget_unconnected_accounts(connection, now),
+    )
 
 
 async def purge_expired(owner_engine: AsyncEngine, now: datetime) -> PurgeResult:
@@ -66,6 +90,7 @@ async def purge_expired(owner_engine: AsyncEngine, now: datetime) -> PurgeResult
         )
         chat_messages = await forget_old_messages(connection, now)
         stale_requests = await close_stale_requests(connection, now)
+        sign_ups = await forget_sign_up_leftovers(connection, now)
     return PurgeResult(
         drafts.rowcount,
         keys.rowcount,
@@ -74,6 +99,7 @@ async def purge_expired(owner_engine: AsyncEngine, now: datetime) -> PurgeResult
         answers.rowcount,
         chat_messages,
         stale_requests,
+        sign_ups,
     )
 
 
