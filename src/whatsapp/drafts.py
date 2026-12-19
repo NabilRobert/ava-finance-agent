@@ -116,6 +116,8 @@ async def save(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
     card = as_whatsapp(layout.saved_card(entry, is_attached, voice.bot))
     if is_attached:
         return [card]
+    if not voice.has_web_link:
+        return [card, voice.own.photo_not_attached_no_web]
     return [card, voice.own.photo_not_attached.format(web=voice.word(Word.WEB))]
 
 

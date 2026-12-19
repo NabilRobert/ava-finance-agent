@@ -28,6 +28,7 @@ class WhatsAppLines:
     agreement_owed: str  # {link}
     web_needs_telegram: str
     photo_not_attached: str  # {web}; as the bot's photo_not_kept (D68): never "send it again"
+    photo_not_attached_no_web: str  # the same, for someone "web" can't give a link to yet
     summary_footer: str  # replaces the bot's, which names /summary
     help: str  # {yes} {edit} {cancel} {web}
 
@@ -59,6 +60,7 @@ ID: Final = WhatsAppLines(
         "Catatannya tersimpan, tapi fotonya tidak. "
         "Kamu bisa menambahkannya ke catatan ini di web (kirim {web})."
     ),
+    photo_not_attached_no_web="Catatannya tersimpan, tapi fotonya tidak.",
     summary_footer="Ubah atau matikan ringkasan ini di halaman Akun.",
     help=(
         "Tulis pengeluaranmu seperti cerita ke teman (kopi 35rb), kirim foto struk dengan "
@@ -93,6 +95,7 @@ EN: Final = WhatsAppLines(
         "The entry is saved, but its photo wasn't kept. "
         "You can add it to this entry on the web (send {web})."
     ),
+    photo_not_attached_no_web="The entry is saved, but its photo wasn't kept.",
     summary_footer="Change or turn off this summary on the Account page.",
     help=(
         "Write what you spent as you'd tell a friend (kopi 35rb), send a receipt photo with "
@@ -129,6 +132,7 @@ JA: Final = WhatsAppLines(
         "記録は保存しましたが、写真は保存できませんでした。"
         "ウェブ（{web} と送信）でこの記録に追加できます。"
     ),
+    photo_not_attached_no_web="記録は保存しましたが、写真は保存できませんでした。",
     summary_footer="このまとめはアカウントのページで変更や停止ができます。",
     help=(
         "使ったお金を友だちに話すように書くか（kopi 35rb）、説明つきでレシートの写真を送るか、"
