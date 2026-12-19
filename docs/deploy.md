@@ -2,7 +2,8 @@
 
 Yosan, its Telegram bot and its web app run on one server with Docker
 (`ops/deploy/compose.prod.yaml`): Postgres with pgvector (D27), Yosan's API, the
-bot, the web back end, and the pipeline (Dagster's code server and daemon, D7). Arthur runs the server steps; nothing here names the
+bot, the web back end, WhatsApp behind WAHA (off until its number is linked), and the
+pipeline (Dagster's code server and daemon, D7). Arthur runs the server steps; nothing here names the
 server. `ava.example.com` stands for the web app's real name.
 
 ## What is reachable
@@ -11,6 +12,8 @@ server. `ava.example.com` stands for the web app's real name.
 |---|---|---|
 | Web app | the internet, HTTPS only | the server's Caddy → `AVA_WEB_PUBLISH` (`127.0.0.1:8080`, or the Docker bridge's address when Caddy runs in a container) |
 | Bot | nowhere | it connects out to Telegram (polling) |
+| WAHA | loopback only, while WhatsApp is on | `AVA_WAHA_PUBLISH` (`127.0.0.1:3010`), for linking over an SSH tunnel; it connects out to WhatsApp |
+| WhatsApp service | the compose network only | `http://whatsapp:8090/webhook`, called by WAHA alone, signed |
 | SSH | the internet | the server's own `sshd`, outside compose; the backup pull's key may only read the backup folder ([backups](backups.md)) |
 | Yosan's API | the compose network only | `http://ava:8000` |
 | Postgres | the compose network only | `db:5432`, one login per job |
@@ -217,6 +220,63 @@ server uses its own service account, not the one on a laptop.
 updating; nothing is deleted. **Rotating the key:** a new key through step 1, step 4, then
 disable the old key in the console, wait a day and delete it.
 
+## WhatsApp
+
+WhatsApp (D69-D72) is off until Yosan's number is linked: the `waha` and `whatsapp`
+services sit behind the `whatsapp` profile, the web shows no WhatsApp row, and `/web`
+offers no button. WAHA connects out to WhatsApp only. Its port is on loopback
+(`AVA_WAHA_PUBLISH`, `127.0.0.1:3010`), for linking over an SSH tunnel; the WhatsApp
+service has no port, and only WAHA calls it. Use a SIM bought for Yosan, never a personal
+number, and keep a second one ready (the ban plan, below).
+
+1. **The folder for the linked account**, on the server in `ops/deploy`:
+   ```bash
+   mkdir -p waha-sessions && sudo chown 10001:10001 waha-sessions && chmod 700 waha-sessions
+   git check-ignore -v waha-sessions/x
+   ```
+   It holds the WhatsApp login: never in git (`check-ignore` must name `.gitignore`) or a
+   backup (the backup scripts read only the database and `/app/data/files`).
+2. **`.env`:** the lines under "WhatsApp through WAHA" in `env.example`, uncommented and
+   filled in. Make each key with `openssl rand -base64 32`; the hash WAHA holds is
+   `sha512:` then `printf %s "$WAHA_API_KEY" | sha512sum | cut -d' ' -f1`.
+3. **Start it:** `docker compose -f compose.prod.yaml up -d` starts `waha` and `whatsapp`
+   with the profile on. `logs whatsapp` must not say "WAHA answers without an API key".
+4. **Link the number**, from the Mac, over a tunnel:
+   ```bash
+   ssh -L 3010:127.0.0.1:3010 <server>
+   ```
+   Copy `ops/waha/session.example.json` to the Mac's scratch folder, put
+   `WAHA_WEBHOOK_HMAC_KEY` in place of `change-me`, and create the session with it
+   (`POST http://127.0.0.1:3010/api/sessions`, header `X-Api-Key: <WAHA_API_KEY>`). Fetch the
+   QR code (`GET /api/default/auth/qr`, same header), scan it from WhatsApp on Yosan's phone
+   (Linked devices), then delete the copied file. The session's status turns WORKING.
+5. **Check it with a second phone** (each of these needs the linked number; none ran
+   before it was linked):
+   - "halo" from an unconnected phone gets the how-to-connect reply; `logs whatsapp` shows
+     no `whatsapp_webhook_malformed` (the event shapes in `tests/whatsapp_fixtures.py` come
+     from WAHA's docs, not a live session);
+   - a code from the web's Account page, sent with the wa.me link, then "ya", connects; the
+     row turns to Connected by itself;
+   - `kopi 35rb`, then `ya`, saves; a captioned receipt photo, then `ya`, saves with the
+     photo attached (WAHA's API download, with event downloads off);
+   - `web` answers with a sign-in link; a question gets an answer;
+   - `docker stats` after a few messages: WAHA under 512 MB, the service under 320 MB
+     (both caps are first guesses).
+6. **Watch it:** add `ava-whatsapp` to `AVA_WATCHED_SERVICES`, so its heartbeat going quiet
+   alerts like Yosan's and the bot's.
+
+**The ban plan.** WhatsApp can disable the number at any time. A FAILED or STOPPED session
+alerts the admin on Telegram (once per status every 4 hours), and the heartbeat stops.
+Telegram and the web keep working. Then: check the phone; if the number is banned, link the
+spare SIM through step 4, change `AVA_WHATSAPP_NUMBER`, and run step 3. Connections are
+keyed on each person's LID, which doesn't depend on Yosan's number, so they should carry
+over: check with one person, who connects again with a new code if not. **The drill**, once
+before people use it: log Yosan's phone out of Linked devices and check the alert arrives.
+
+**Turning it off:** comment out `COMPOSE_PROFILES` and `AVA_WHATSAPP_NUMBER`, then
+`docker compose -f compose.prod.yaml up -d --remove-orphans`. Connections stay in the
+database; nothing is deleted.
+
 ## When something is wrong
 
 - **The web app says Yosan can't be reached:** `docker compose -f
@@ -228,6 +288,9 @@ disable the old key in the console, wait a day and delete it.
 - **The pipeline doesn't run:** step 8's `schedule list` should say RUNNING for both.
   Then `docker compose -f compose.prod.yaml logs pipeline-code pipeline`: a daemon that
   can't reach the code server says so every minute.
+- **WhatsApp doesn't answer:** `logs whatsapp waha`. WAHA's webhooks refused with 401 or
+  403: the session's HMAC key isn't `WAHA_WEBHOOK_HMAC_KEY`. A session not WORKING: see the
+  ban plan.
 - **Nobody hears about newcomers:** `AVA_ADMIN_TELEGRAM_ID` in `.env`, and the
   admin must have started the bot once (Telegram lets a bot message only
   people who did).
