@@ -137,9 +137,6 @@ max-complexity = 10
 # Library exception: Dagster reads the assets' return annotations at run time, and
 # MaterializeResult[Any] is how they say "no type check" (see the comment in the file).
 "src/pipeline/orchestration/assets.py" = ["TID251"]
-# Not yet converted from `Any` (the readability plan's shrinking list): each line goes when
-# its area's refactor names the types. Never add a file here.
-"src/ava/sheet/google_json.py" = ["TID251"]
 
 [tool.pyright]
 include = ["src", "tests", "migrations", "scripts"]
