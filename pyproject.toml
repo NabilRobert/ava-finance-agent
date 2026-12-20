@@ -140,8 +140,6 @@ max-complexity = 10
 # Not yet converted from `Any` (the readability plan's shrinking list): each line goes when
 # its area's refactor names the types. Never add a file here.
 "src/ava/sheet/google_json.py" = ["TID251"]
-"src/bot/{buttons,layout,replies}.py" = ["TID251"]
-"src/whatsapp/drafts.py" = ["TID251"]
 
 [tool.pyright]
 include = ["src", "tests", "migrations", "scripts"]
