@@ -44,9 +44,9 @@ from ava.api.shared import (
 )
 from ava.fields import BoundedDay
 from ava.gates import Admission, RefusedError
+from ava.holdings.changes import HoldingDraftChange
 from ava.holdings.confirm import (
     ConfirmRequest,
-    HoldingDraftChange,
     change_holding_draft,
     confirm_holding_draft,
     discard_holding_draft,
