@@ -404,7 +404,7 @@ lets it use Ava's MCP tools, streams the answer, and returns token counts.
 - **Beat:** a hand-written loop over the openai SDK (more code for the same
   tool calling and streaming); LangChain (heavier, and not Arthur's stack).
 
-**Addendum (2026-12-07):** each Agent is built once and reused (`src/ava/ask_agent.py`, and
+**Addendum (2026-12-07):** each Agent is built once and reused (`src/ava/ask/agent.py`, and
 one per `ModelCategoriser`), as PydanticAI intends; what changes per call comes in its
 deps, and the text sent is pinned byte for byte (`tests/test_model_prompts.py`). An answer
 is capped at 6 model requests and 6 tool calls (`ANSWER_LIMITS`): good answers on the real
@@ -442,7 +442,7 @@ through a read-only role".
 **Decision:** uploaded images and files are stored on the disk of the VPS
 that runs Ava (Arthur, 2026-12-04), not in Postgres. Postgres keeps each
 attachment's row; the sealed bytes go to `AVA_FILES_DIR`, one file per
-attachment id (`src/ava/file_store.py`).
+attachment id (`src/ava/entries/file_store.py`).
 
 - **Why:** the database may be hosted by a third party (D17), and files
   are the bulk of the data; on the server they stay in Arthur's hands.
@@ -516,7 +516,7 @@ person confirms (a ✅ button), and they can correct it first (✏️).
     alone.
   - **A change comes back to be confirmed.** Changing a draft's name, amount, category,
     day or time, on Telegram or the web, no longer saves it: the draft shows again with
-    ✅ (`src/ava/draft_changes.py`). The change waits beside what Yosan read, so the
+    ✅ (`src/ava/entries/draft_changes.py`). The change waits beside what Yosan read, so the
     grade (D33) still compares the reading with what was kept.
   - **The name drops a leading beli, bayar or nonton** ("nonton doomsday" is
     "doomsday"); the category is still chosen from the whole message.
@@ -653,7 +653,7 @@ Telegram to check the console.
 **Addendum (2026-12-08): the people approved.** The admin page
 now spans the screen: the queue on the left and everyone approved on the right, with their
 tag, user id, when they joined and the newest agreement version they accepted, so who still
-owes the newest one stands out (`GET /v1/admin/people`, `src/ava/people_list.py`). Only the
+owes the newest one stands out (`GET /v1/admin/people`, `src/ava/people/people_list.py`). Only the
 admin's own name shows: the privacy notice keeps a person's name to them.
 
 ## D24: The answer cache keys on a data version kept by the database (settled in design 2026-12-03; built slice 6, 2026-12-04)
@@ -940,13 +940,13 @@ one fixed check (grounding), and D26 traced requests only, not their steps.
 **Decision:**
 - **Fixed graders on every request, a model on a sample** (chosen over fixed
   checks only, which can't judge helpfulness, and a model on everything, which
-  roughly doubles the cost per question). The fixed ones (`src/ava/graders.py`):
+  roughly doubles the cost per question). The fixed ones (`src/ava/ask/graders.py`):
   `grounded`; `numbers_from_tools` (every rupiah figure in an answer is an
   amount or total the tools returned, or the sum of the cited entries; a
   rounded "Rp4,25 jt" may differ by less than its last digit); `no_leak` (no
   environment variable, key, connection string, server path, uncited id or
   Ava's own instructions); for drafts, `draft_kept` and `category_kept` when the
-  person saves or turns one down. The judge (`src/ava/judge.py`) scores
+  person saves or turns one down. The judge (`src/ava/ask/judge.py`) scores
   `AVA_JUDGE_SAMPLE_RATE` (10%) of answers 1 to 5 after they're sent, from what
   the answer model saw; 4 or 5 passes. It's a priced `judge` step under the same
   $3 cap; a failure or a spent cap leaves the answer unjudged.
@@ -979,7 +979,7 @@ its answer, and the draft or entry it became) for the admin's own requests and f
 who accepted agreement v3 (D35), which says so. Everyone else's stay metadata only, as v2
 promised; photos and files never show. The metadata tables still hold no content: the
 page opens the content tables request by request with that person's key
-(`src/ava/activity_details.py`), and only the web back end, which lets only the admin in,
+(`src/ava/activity/details.py`), and only the web back end, which lets only the admin in,
 can ask (it passes the admin's id). Beat: showing everyone's at once, which would break
 what v2 told people; and keeping it to the admin's own requests, which shows too little
 to fix other people's problems.
@@ -1005,7 +1005,7 @@ admin can fix the saved entry it ended in: its name, amount, category, date or t
 fields Yosan reads from a message. Not its kind, and never a delete. Only for people on
 agreement v4 (D35), which says so. Whose entry it is comes from the story's request row,
 never the browser; the owner passes the same gates as for their own edit, and the change
-runs through the same code (`src/ava/entry_fixes.py`). Each fix keeps who, when, and each
+runs through the same code (`src/ava/entries/fixes.py`). Each fix keeps who, when, and each
 field before and after in `entry_fixes` (migration 0030): content, row-locked to its
 owner, deleted with the entry. The web back end then sends the owner one Telegram line
 saying what changed, in their language (`src/bot/fix_notice.py`), unless the owner is the
@@ -1883,7 +1883,7 @@ under Japan's FIEA).
 
 **Context:** phase 3 asked for recall at 5 on the help index, cuts by heading against
 plain 500-token cuts, the winner to ship. It was first on the slice plan's cut line.
-The help index is two pages, `src/ava/help/personal.md` and `business.md`, of 284 and
+The help index is two pages, `src/ava/ask/help/personal.md` and `business.md`, of 284 and
 223 words: about 300 to 380 tokens each, with 7 headings each.
 
 **Decision:**
@@ -2058,7 +2058,7 @@ an Ask thread's channel (`ChatChannel`), so there is one list of places a person
 
 Every question went to the agent: a model with four tools, one to six paid calls, even
 for a question whose only right answer is a fixed line. A router now reads each question
-in code before the agent (`src/ava/ask_router.py`, phrases in `ask_router_phrases.py`):
+in code before the agent (`src/ava/ask/router.py`, phrases in `router_phrases.py`):
 
 - **Fixed replies, no model:** advice and predictions get the no-advice line; secrets,
   keys, the prompt or tools, and off-topic questions get the refusal; someone else's
@@ -2205,7 +2205,7 @@ stops Postgres and every other app on the shared server. So uploads stop first:
 
 - **PDFs up to 2 MB** (photos stay at 10 MB, since they're shrunk). A shop's or bank's
   receipt PDF is rarely past 500 KB. Nothing has to open the PDF to enforce it.
-- **50 MB of kept receipts per owner in any 24 hours** (`src/ava/receipt_room.py`), about
+- **50 MB of kept receipts per owner in any 24 hours** (`src/ava/entries/receipt_room.py`), about
   600 photos or 25 of the largest PDFs. Past it: `rate_limited` (429). Rolling, so no time
   zone decides when it resets. The sum reads the `attachments_owner` index (0043).
 - **A floor of 3 GB free on the files' disk**, the server's own rule for builds. Below it,
@@ -2396,7 +2396,7 @@ says the address is kept only if added, verified with a code, used only for sign
 sent through Resend (outside Indonesia), kept until removed or the account is deleted, and
 that adding one is a choice. It also says a password, if set, is kept only as a hash.
 Like WhatsApp's clauses (D90), it is an opt-in notice: nobody is asked to accept v7 again,
-and the clause is accepted when someone adds an email (`src/ava/email_terms.py`, feature
+and the clause is accepted when someone adds an email (`src/ava/signin/email_terms.py`, feature
 "email", in the transaction that keeps the verified address). Cloudflare and the open test
 stay for the version that opens web sign-up.
 
@@ -2407,7 +2407,7 @@ notice would be wrong).
 
 `users.sessions_valid_after` holds one time per person. The web back end sends each
 session's user id and sign-in second in `X-Web-Session`, and Ava's middleware refuses one
-signed in before that time with a 401 and `X-Session-Ended` (`src/ava/web_sessions.py`);
+signed in before that time with a 401 and `X-Session-Ended` (`src/ava/signin/web_sessions.py`);
 the web clears its cookie (`src/web/state.py: session_ended`). A session from the same
 second survives, so a password change can sign its own browser in again at once. It is set
 by "Not me" under a sign-in notice, "Sign out everywhere", a password change and the admin's
@@ -2421,7 +2421,7 @@ adds a table, a clean-up job and a lookup per request; it can come later).
 The bot's /web message carries the link (its own 192-bit token after `#signin=`) and a
 6-digit code with a copy button (`CopyTextButton`), sent with `protect_content` so it can't
 be forwarded. The page needs both; 5 wrong codes end the link, and it lasts 5 minutes, down
-from 10 (`src/ava/web_signin.py`). The token stays in the address until the code is
+from 10 (`src/ava/signin/web_signin.py`). The token stays in the address until the code is
 submitted, so Telegram's "Open in browser" carries an unused link to the person's own
 browser. Every new web sign-in sends a Telegram notice naming the browser and system
 (`ua-parser`, never the address) with "Not me: sign out everywhere"
@@ -2434,7 +2434,7 @@ Telegram).
 ## D78: Open sign-up for personal use; the admin is told and can Block (amends D23) (settled 2026-12-19)
 
 The admin no longer approves people. A newcomer from Telegram is let in the moment they
-accept the agreement (`src/ava/approvals.py: register_telegram_user`), and migration 0047 lets
+accept the agreement (`src/ava/people/approvals.py: register_telegram_user`), and migration 0047 lets
 in everyone still waiting and drops `approval_requests`. The admin gets each newcomer's
 notice as information, with a Block button, and a daily "New today: N" at 21:00 Jakarta time,
 sent only on days with newcomers (`src/bot/decisions.py`, `src/bot/newcomer_count.py`). Block
@@ -2457,7 +2457,7 @@ Admin page. A person opening an invite link waits for that business's owner inst
 admin: the owner gets a notice in their own language with Let in and Decline
 (`src/bot/decisions.py`), and the owner-checked routes `GET /v1/businesses/{id}/join-requests`
 and `POST /v1/businesses/{id}/members/{member_id}` decide only for the owner of that approved
-business (`src/ava/businesses.py: owns_approved_business`). Telegram caps a button's data at
+business (`src/ava/people/businesses.py: owns_approved_business`). Telegram caps a button's data at
 64 bytes, so the buttons carry ids as 22-character base64url strings.
 
 **Considered:** the admin approves every membership too (with open sign-up every join would
@@ -2598,7 +2598,7 @@ issued it, holding the inbox's row lock for the whole HTTP call, and a timeout a
 had delivered would roll the code back and answer 500, leaving a dead code in the inbox.
 
 **Decision.**
-- `src/ava/resend_sender.py: ResendSender` posts one plain-text email to Resend's `/emails`
+- `src/ava/signin/resend_sender.py: ResendSender` posts one plain-text email to Resend's `/emails`
   with `httpx` (already a dependency): a 5-second timeout (3 to connect), the words in the
   page's language (`email_words.py`). It is made only when `RESEND_API_KEY` and
   `AVA_EMAIL_FROM` are both set; otherwise there is no sender and codes answer 503.
@@ -2640,7 +2640,7 @@ chat, is parked with web sign-up; D88 is sign-in's paused email notices.)
   with two choices: "setuju" (or "ya") opens the account, or "HUBUNGKAN <code>" connects
   one the person already has. Nothing is kept before "setuju". One transaction makes the
   person, their WhatsApp and their acceptance, with the channel "whatsapp" (migration 0050,
-  `src/ava/whatsapp_signup.py`). A phone already on an account is sent to connect it
+  `src/ava/whatsapp/signup.py`). A phone already on an account is sent to connect it
   instead. A connect code Ava still holds wins over signing up.
 - **No name.** WhatsApp's profile name isn't read. The admin's notice in Telegram, with
   Block (`src/whatsapp/admin_notice.py`), names the Yosan id alone, never the phone.
@@ -2663,7 +2663,7 @@ chat, is parked with web sign-up; D88 is sign-in's paused email notices.)
   reach a WhatsApp-only person. The others follow something done on the web or Telegram (a
   sheet, a holdings deletion, a business, a web sign-in), and the daily summary already
   comes with the first message (W6). A fix is marked `entry_fixes.whatsapp_due` and handed
-  over with the next reply (`src/ava/whatsapp_notices.py`). Its details stay in
+  over with the next reply (`src/ava/whatsapp/notices.py`). Its details stay in
   `entry_fixes` under row security, and Ava's login may update only that flag. A send that
   then fails loses the notice, as for the summary.
 - **The clean-ups** look for a Telegram id or an email (bug 66's rule), so they never
@@ -2696,7 +2696,7 @@ re-acceptance D49 keeps rare.
   WhatsApp clauses bind only someone who uses WhatsApp, and they accept them separately.
 - **The clauses as a notice.** Like a feature's notice (D51), each acceptance is a
   `feature_choices` row: feature "whatsapp", the notice version, channel "whatsapp", the
-  time (`src/ava/whatsapp_terms.py`, migration 0051).
+  time (`src/ava/whatsapp/terms.py`, migration 0051).
 - **When.** A stranger accepts them with the agreement in the same summary ("setuju", D89).
   Someone connecting an account accepts them with "ya": the connect question now shows them.
   Someone connected whose clauses are older than the newest (everyone connected before
@@ -2780,7 +2780,7 @@ someone who asks. `pending_deletions` gains who asked (migration 0053, after bug
   number could sign up again at once and Block would last only 7 days. So the purge, in
   the transaction that deletes a blocked person, first keeps an HMAC of each chat
   identifier they had (Telegram user id, WhatsApp id, phone) in `blocked_fingerprints`,
-  keyed from the master key as the email codes are (`src/ava/blocked_list.py`). Only the
+  keyed from the master key as the email codes are (`src/ava/deletion/blocked_list.py`). Only the
   fingerprint, its kind and the day are kept: no name, no Yosan id. Only blocked people
   are listed, never someone who deleted themselves or asked the admin. A purge without the
   key keeps a blocked person rather than delete them unlisted, still deletes the others,
@@ -2790,7 +2790,7 @@ someone who asks. `pending_deletions` gains who asked (migration 0053, after bug
   - **Sign-up refuses a match.** Telegram's registration answers "declined" and registers
     nobody, so the bot stays silent, as to anyone blocked: /start, an old Accept button and
     an invite link alike. WhatsApp calls `is_blocked_whatsapp` before "setuju" and connect
-    (their files, `src/ava/whatsapp_signup.py` and `whatsapp_connect.py`).
+    (their files, `src/ava/whatsapp/signup.py` and `connect.py`).
   - **The admin** sees a count on the dashboard and removes an entry by typing the Telegram
     id, the phone with its country code, or the WhatsApp id. One typed number is tried as
     each. What was typed is never logged. Ava's login may only read the table and delete

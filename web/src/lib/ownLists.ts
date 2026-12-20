@@ -57,7 +57,7 @@ export interface OwnListAdapter {
 }
 
 // What Yosan answers, as {"detail": reason}, when it won't keep a change to either list
-// (src/ava/api_problems.py): the same reasons for categories and asset kinds.
+// (src/ava/api/problems.py): the same reasons for categories and asset kinds.
 export const OWN_LIST_PROBLEMS: readonly string[] = [
   'bad_name',
   'name_taken',
