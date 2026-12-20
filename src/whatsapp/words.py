@@ -43,9 +43,14 @@ WORDS: Final[dict[Word, dict[Language, tuple[str, ...]]]] = {
     # Yosan fills this word in for the person (Ava's connect message), so it comes from there.
     Word.CONNECT: {"id": (CONNECT_WORD.lower(),), "en": ("connect",), "ja": ("接続",)},
     Word.AGREE: {"id": ("setuju",), "en": ("agree", "i agree"), "ja": ("同意", "同意する")},
-    # Two words, so an entry or a question that mentions deleting never asks to delete.
-    Word.DELETE: {"id": ("hapus data",), "en": ("delete my data",), "ja": ("データ削除",)},
-    Word.UNDO: {"id": ("urungkan",), "en": ("undo",), "ja": ("元に戻す",)},
+    # Two words, so an entry or a question that mentions deleting never asks to delete. The
+    # agreement names /delete and /undo (v7), so Telegram's commands work here too (bug 79).
+    Word.DELETE: {
+        "id": ("hapus data", "/delete"),
+        "en": ("delete my data", "/delete"),
+        "ja": ("データ削除", "/delete"),
+    },
+    Word.UNDO: {"id": ("urungkan", "/undo"), "en": ("undo", "/undo"), "ja": ("元に戻す", "/undo")},
     Word.SUMMARY_OFF: {"id": ("ringkasan mati",), "en": ("summary off",), "ja": ("まとめオフ",)},
     Word.SUMMARY_ON: {"id": ("ringkasan nyala",), "en": ("summary on",), "ja": ("まとめオン",)},
 }
