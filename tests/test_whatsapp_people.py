@@ -14,6 +14,7 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.content.tables import users
+from ava.entries.daily_summary import DaySummaryJson
 from ava.whatsapp.connect import WhatsAppChat, find_chat_owner
 from ava.whatsapp.people import first_message_summary
 from tests.conftest import Databases
@@ -77,9 +78,7 @@ async def test_a_second_message_during_the_move_still_finds_the_person(
     assert await second_message == user_id
 
 
-async def _summary(
-    engine: AsyncEngine, user_id: uuid.UUID, now: datetime
-) -> dict[str, object] | None:
+async def _summary(engine: AsyncEngine, user_id: uuid.UUID, now: datetime) -> DaySummaryJson | None:
     async with engine.begin() as connection:
         found = await first_message_summary(connection, user_id, now)
     return found.as_json() if found else None

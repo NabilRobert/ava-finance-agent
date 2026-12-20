@@ -12,12 +12,17 @@ daily_summary.py.
 
 import uuid
 from datetime import UTC, date, datetime, time
-from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from ava.api.people_models import (
+    DaySummaryResponse,
+    DueSummariesResponse,
+    SummarySentResponse,
+    SummarySettingsResponse,
+)
 from ava.api.shared import CallerKey, refusal_of, state_of
 from ava.entries.daily_summary import (
     SummarySettings,
@@ -42,8 +47,8 @@ class SummarySettingsBody(BaseModel):
     at: time | None = None  # "21:30"; seconds are dropped
 
 
-def _as_json(settings: SummarySettings) -> dict[str, Any]:
-    return {"is_enabled": settings.is_enabled, "at": settings.at.strftime("%H:%M")}
+def _as_json(settings: SummarySettings) -> SummarySettingsResponse:
+    return SummarySettingsResponse(is_enabled=settings.is_enabled, at=settings.at.strftime("%H:%M"))
 
 
 def _unknown_person() -> HTTPException:
@@ -51,25 +56,26 @@ def _unknown_person() -> HTTPException:
 
 
 @router.get("/v1/daily-summaries/due")
-async def due(request: Request) -> dict[str, Any]:
+async def due(request: Request) -> DueSummariesResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
         summaries = await due_summaries(connection, datetime.now(UTC))
-    return {"summaries": [summary.as_json() for summary in summaries]}
+    shown = [DaySummaryResponse.model_validate(summary.as_json()) for summary in summaries]
+    return DueSummariesResponse(summaries=shown)
 
 
 @router.post("/v1/daily-summaries/{user_id}/sent")
-async def sent(request: Request, user_id: uuid.UUID, body: SentBody) -> dict[str, str]:
+async def sent(request: Request, user_id: uuid.UUID, body: SentBody) -> SummarySentResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
         is_marked = await mark_sent(connection, user_id, body.day)
     if not is_marked:
         raise _unknown_person()
-    return {"status": "sent"}
+    return SummarySentResponse(status="sent")
 
 
 @router.get("/v1/people/{user_id}/daily-summary")
-async def read_settings(request: Request, user_id: uuid.UUID) -> dict[str, Any]:
+async def read_settings(request: Request, user_id: uuid.UUID) -> SummarySettingsResponse:
     state = state_of(request)
     async with state.engine.connect() as connection:
         settings = await summary_settings(connection, user_id)
@@ -81,7 +87,7 @@ async def read_settings(request: Request, user_id: uuid.UUID) -> dict[str, Any]:
 @router.put("/v1/people/{user_id}/daily-summary")
 async def change_settings(
     request: Request, user_id: uuid.UUID, body: SummarySettingsBody
-) -> dict[str, Any]:
+) -> SummarySettingsResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
         if await is_pending_deletion(connection, user_id):
@@ -92,7 +98,7 @@ async def change_settings(
     return _as_json(settings)
 
 
-@router.get("/v1/people/{user_id}/daily-summary/preview")
+@router.get("/v1/people/{user_id}/daily-summary/preview", response_model=DaySummaryResponse)
 async def preview(
     request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
 ) -> JSONResponse:
@@ -103,4 +109,5 @@ async def preview(
         if refusal is not None:
             return refusal
         summary = await preview_summary(connection, user_id, datetime.now(UTC))
-    return JSONResponse(summary.as_json())
+    shown = DaySummaryResponse.model_validate(summary.as_json())
+    return JSONResponse(shown.model_dump(mode="json"))

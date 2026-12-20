@@ -15,10 +15,10 @@ summed here.
 import uuid
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
-from typing import Any
+from typing import TypedDict
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select, update
+from sqlalchemy import ColumnElement, Row, and_, func, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement.acceptance import has_accepted
@@ -40,20 +40,49 @@ class SummarySettings:
     at: time
 
 
+class CurrencyTotal(TypedDict):
+    """One currency's sums for the day, never mixed with another's (D39)."""
+
+    currency: str
+    spent_minor: int
+    income_minor: int
+
+
+class TopSpending(TypedDict):
+    """One of the day's biggest spending categories, in one currency."""
+
+    category: str
+    currency: str
+    amount_minor: int
+
+
+class DaySummaryJson(TypedDict):
+    """A day's summary as the routes send it."""
+
+    user_id: str
+    telegram_user_id: int | None  # None for someone on WhatsApp alone (W6)
+    language: str | None  # None: no language known; the front end uses English
+    day: str  # "2026-12-06"
+    is_today: bool  # a time from noon on: the day so far
+    entry_count: int
+    totals: list[CurrencyTotal]
+    top_spending: list[TopSpending]
+
+
 @dataclass(frozen=True)
 class DaySummary:
     """One person's day: totals per currency (never mixed, D39) and the biggest spending."""
 
     user_id: uuid.UUID
     telegram_user_id: int | None  # None for someone on WhatsApp alone (W6)
-    language: str | None
+    language: str | None  # None: no language known; the front end uses English
     day: date
     is_today: bool  # a time from noon on: the day so far
     entry_count: int
-    totals: list[dict[str, Any]]  # {"currency", "spent_minor", "income_minor"}
-    top_spending: list[dict[str, Any]]  # {"category", "currency", "amount_minor"}
+    totals: list[CurrencyTotal]
+    top_spending: list[TopSpending]
 
-    def as_json(self) -> dict[str, Any]:
+    def as_json(self) -> DaySummaryJson:
         return {
             "user_id": str(self.user_id),
             "telegram_user_id": self.telegram_user_id,
@@ -64,6 +93,32 @@ class DaySummary:
             "totals": self.totals,
             "top_spending": self.top_spending,
         }
+
+
+# Any row a select returns, whatever its columns: ava/whatsapp/people.py reads its own.
+type AnyRow = Row[*tuple[object, ...]]
+
+
+@dataclass(frozen=True)
+class SummaryPerson:
+    """Who a summary is for, from the `users` row its caller read."""
+
+    user_id: uuid.UUID
+    telegram_user_id: int | None  # None for someone on WhatsApp alone (W6)
+    language: str | None  # None: no language known; the front end uses English
+    summary_time: time  # when it's sent; from noon on it covers the day so far
+
+    @classmethod
+    def of(cls, row: AnyRow) -> "SummaryPerson":
+        """The four columns of a row that selected them (and maybe more)."""
+        return cls(row.user_id, row.telegram_user_id, row.language, row.summary_time)
+
+
+class SettingsChanges(TypedDict, total=False):
+    """The `users` columns a settings change writes; a field left out stays as it is."""
+
+    summary_enabled: bool
+    summary_time: time
 
 
 def covered_day(local_now: datetime, at: time) -> date | None:
@@ -102,7 +157,7 @@ async def due_summaries(
         if day is None or (person.summary_sent_for is not None and day <= person.summary_sent_for):
             continue
         if await has_accepted(connection, person.user_id):  # nothing is read before (D35)
-            due.append(await summary_of(connection, person, day))
+            due.append(await summary_of(connection, SummaryPerson.of(person), day))
         if len(due) == limit:
             break
     return due
@@ -125,52 +180,65 @@ async def preview_summary(
         )
     ).one()
     today = now.astimezone(ZoneInfo(person.time_zone)).date()
-    return replace(await summary_of(connection, person, today), is_today=True)
+    return replace(await summary_of(connection, SummaryPerson.of(person), today), is_today=True)
 
 
-async def summary_of(connection: AsyncConnection, person: Any, day: date) -> DaySummary:
+async def summary_of(
+    connection: AsyncConnection, person: SummaryPerson | AnyRow, day: date
+) -> DaySummary:
+    # A row is still what ava/whatsapp/people.py passes, until its own types land (A5).
+    if not isinstance(person, SummaryPerson):
+        person = SummaryPerson.of(person)
     await scope_to(connection, owner_for(person.user_id, None))
     # A business's entries carry no user id (confirm.py), so this is personal entries only.
-    mine = (ledger_entries.c.user_id == person.user_id, ledger_entries.c.occurred_on == day)
+    persons_entries_that_day = and_(
+        ledger_entries.c.user_id == person.user_id, ledger_entries.c.occurred_on == day
+    )
     return DaySummary(
         person.user_id,
         person.telegram_user_id,
         person.language,
         day,
         person.summary_time >= NOON,
-        await connection.scalar(select(func.count()).where(*mine)) or 0,
-        await _totals(connection, mine),
-        await _top_spending(connection, mine),
+        await connection.scalar(select(func.count()).where(persons_entries_that_day)) or 0,
+        await _totals(connection, persons_entries_that_day),
+        await _top_spending(connection, persons_entries_that_day),
     )
 
 
-async def _totals(connection: AsyncConnection, mine: tuple[Any, ...]) -> list[dict[str, Any]]:
+async def _totals(
+    connection: AsyncConnection, that_day: ColumnElement[bool]
+) -> list[CurrencyTotal]:
     rows = await connection.execute(
         select(
             ledger_entries.c.currency,
             ledger_entries.c.direction,
             func.sum(ledger_entries.c.amount_minor),
         )
-        .where(*mine)
+        .where(that_day)
         .group_by(ledger_entries.c.currency, ledger_entries.c.direction)
         .order_by(ledger_entries.c.currency)
     )
-    by_currency: dict[str, dict[str, Any]] = {}
+    by_currency: dict[str, CurrencyTotal] = {}
     for currency, direction, total in rows.all():
         sums = by_currency.setdefault(
             currency, {"currency": currency, "spent_minor": 0, "income_minor": 0}
         )
-        key = "income_minor" if direction == EntryDirection.INCOME else "spent_minor"
-        sums[key] = int(total)
+        if direction == EntryDirection.INCOME:
+            sums["income_minor"] = int(total)
+        else:
+            sums["spent_minor"] = int(total)
     return list(by_currency.values())
 
 
-async def _top_spending(connection: AsyncConnection, mine: tuple[Any, ...]) -> list[dict[str, Any]]:
+async def _top_spending(
+    connection: AsyncConnection, that_day: ColumnElement[bool]
+) -> list[TopSpending]:
     total = func.sum(ledger_entries.c.amount_minor).label("total")
     rows = await connection.execute(
         select(ledger_entries.c.category, ledger_entries.c.currency, total)
         .where(
-            *mine,
+            that_day,
             ledger_entries.c.direction == EntryDirection.SPENDING,
             ledger_entries.c.category.is_not(None),
         )
@@ -207,7 +275,7 @@ async def change_summary_settings(
     connection: AsyncConnection, user_id: uuid.UUID, is_enabled: bool | None, at: time | None
 ) -> SummarySettings | None:
     """Changes what was given; None when there is no such person."""
-    changes: dict[str, Any] = {}
+    changes: SettingsChanges = {}
     if is_enabled is not None:
         changes["summary_enabled"] = is_enabled
     if at is not None:
