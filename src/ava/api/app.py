@@ -59,6 +59,13 @@ from ava.api.holdings import router as holdings_router
 from ava.api.people import admin_router
 from ava.api.people import router as people_router
 from ava.api.people_list import router as people_list_router
+from ava.api.people_models import (
+    DeletionCancelledResponse,
+    DeletionRequestedResponse,
+    FoundPersonResponse,
+    PendingDeletionResponse,
+    TelegramPersonResponse,
+)
 from ava.api.problems import answer_problems
 from ava.api.receipts import router as receipts_router
 from ava.api.saved_entries import router as saved_entries_router
@@ -164,41 +171,46 @@ async def ask_question(
 
 
 @router.post("/v1/deletions")
-async def ask_for_deletion(request: Request, body: DeletionRequest) -> dict[str, str]:
+async def ask_for_deletion(request: Request, body: DeletionRequest) -> DeletionRequestedResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
         owner = Owner(kind=body.owner_kind, owner_id=body.owner_id)
         if not await owner_exists(connection, owner):
             raise HTTPException(status_code=404, detail="no such owner to delete")
         deadline = await request_deletion(connection, owner, datetime.now(UTC))
-    return {"status": "pending", "delete_after": deadline.isoformat()}
+    return DeletionRequestedResponse(status="pending", delete_after=deadline.isoformat())
 
 
 @router.get("/v1/deletions/{owner_kind}/{owner_id}")
 async def pending_deletion(
     request: Request, owner_kind: OwnerKind, owner_id: uuid.UUID
-) -> dict[str, str | None]:
+) -> PendingDeletionResponse:
     """The deadline of a pending deletion, or null: the web shows it on Account."""
     state = state_of(request)
     async with state.engine.connect() as connection:
         deadline = await pending_deadline(connection, Owner(kind=owner_kind, owner_id=owner_id))
-    return {"delete_after": deadline.isoformat() if deadline else None}
+    return PendingDeletionResponse(delete_after=deadline.isoformat() if deadline else None)
 
 
 @router.delete("/v1/deletions/{owner_kind}/{owner_id}")
 async def undo_deletion(
     request: Request, owner_kind: OwnerKind, owner_id: uuid.UUID
-) -> dict[str, str]:
+) -> DeletionCancelledResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
         cancelled = await cancel_deletion(connection, Owner(kind=owner_kind, owner_id=owner_id))
     if not cancelled:
         raise HTTPException(status_code=404, detail="no deletion is pending for this owner")
-    return {"status": "cancelled"}
+    return DeletionCancelledResponse(status="cancelled")
 
 
-@router.post("/v1/people/telegram")
-async def person_for_telegram(request: Request, body: TelegramPersonBody) -> dict[str, object]:
+@router.post(
+    "/v1/people/telegram",
+    response_model=TelegramPersonResponse,
+    # Someone blocked or not yet registered gets no setup fields, as before.
+    response_model_exclude_unset=True,
+)
+async def person_for_telegram(request: Request, body: TelegramPersonBody) -> TelegramPersonResponse:
     """Registered only with an acceptance (D35); pending until Arthur approves (D23).
 
     `is_new` tells the front end to notify him.
@@ -211,16 +223,17 @@ async def person_for_telegram(request: Request, body: TelegramPersonBody) -> dic
     try:
         async with state.engine.begin() as connection:
             now, key = datetime.now(UTC), state.keys.master_key
-            return await person_with_agreement(connection, person, acceptance, now, key)
+            found = await person_with_agreement(connection, person, acceptance, now, key)
     except StaleAgreementError:
         raise stale_agreement() from None
+    return TelegramPersonResponse.model_validate(found)
 
 
 @router.get("/v1/people/telegram/{telegram_user_id}")
 async def find_person(
     request: Request,
     telegram_user_id: Annotated[int, Path(gt=0, le=BIGINT_MAX)],
-) -> dict[str, object]:
+) -> FoundPersonResponse:
     """For the web, which asks on every visit whether its signed-in person is let in yet."""
     state = state_of(request)
     async with state.engine.connect() as connection:
@@ -229,14 +242,15 @@ async def find_person(
             raise HTTPException(status_code=404, detail="no Ava user for this Telegram account")
         needs_agreement = not await has_accepted(connection, found.user_id)
         setup = await setup_state(connection, found.user_id)
-    return {
-        "user_id": str(found.user_id),
-        "status": found.status.value,
-        "display_name": found.display_name,
-        "username": found.username,
-        "needs_agreement": needs_agreement,
-        **setup,
-    }
+    return FoundPersonResponse(
+        user_id=str(found.user_id),
+        status=found.status.value,
+        display_name=found.display_name,
+        username=found.username,
+        needs_agreement=needs_agreement,
+        needs_setup=setup["needs_setup"],
+        chosen_language=setup["chosen_language"],
+    )
 
 
 ROUTERS = (

@@ -6,9 +6,160 @@ is built from its model (`model_dump(mode="json")`). ava_client mirrors the ones
 ends read as TypedDicts of the same name (ava_client/people.py).
 """
 
+import uuid
+from datetime import datetime
 from typing import Literal
 
+from ava.agreement import Language
 from ava.api.draft_models import ResponseModel
+
+
+class TelegramPersonResponse(ResponseModel):
+    """Who a Telegram account is in Ava, and what they still owe (POST /v1/people/telegram).
+
+    Someone blocked or not yet registered gets the first four fields alone: the route
+    leaves out what isn't set (`response_model_exclude_unset`)."""
+
+    user_id: str | None  # None: not registered, blocked or waiting for their acceptance
+    status: str  # approved, pending, declined, or unregistered (not accepted yet)
+    is_new: bool  # registered just now: the front end tells the admin
+    needs_agreement: bool  # owes an acceptance of the current version
+    needs_setup: bool | None = None  # approved, and hasn't been through the setup yet
+    chosen_language: str | None = None  # a language chosen in the setup; None: none chosen
+
+
+class FoundPersonResponse(ResponseModel):
+    """A registered Telegram account, as the web checks it on every visit."""
+
+    user_id: str
+    status: str  # approved, pending or declined
+    display_name: str | None  # None once declined: a declined person keeps no name
+    username: str | None  # None when the account has no Telegram username
+    needs_agreement: bool
+    needs_setup: bool
+    chosen_language: str | None  # None: no language chosen in the setup
+
+
+class AgreementResponse(ResponseModel):
+    """The current agreement's version and text, in one language."""
+
+    version: int
+    language: Language
+    text: str
+
+
+class AgreementAcceptedResponse(ResponseModel):
+    """The person accepted the current version."""
+
+    user_id: str
+    needs_agreement: bool  # always false: they just accepted
+
+
+class NewBusinessResponse(ResponseModel):
+    """A new business, waiting for the admin."""
+
+    business_id: str
+    business_status: Literal["pending"]
+
+
+class BusinessResponse(ResponseModel):
+    """One business a person belongs to, with their role and standing in it."""
+
+    business_id: str
+    name: str
+    role: str  # owner or member
+    business_status: str  # pending, approved or declined: the admin's decision
+    membership_status: str  # pending, approved or declined: the owner's decision
+
+
+class BusinessesResponse(ResponseModel):
+    """The businesses a person belongs to, by name."""
+
+    businesses: list[BusinessResponse]
+
+
+class InviteResponse(ResponseModel):
+    """An owner's invite link token."""
+
+    token: str
+
+
+class JoinResponse(ResponseModel):
+    """What came of opening an invite link; the HTTP status says it too (404 for the last
+    two)."""
+
+    status: Literal["requested", "already_member", "invalid_invite", "unknown_user"]
+    is_new: bool  # a request was made just now: the moment to tell the owner
+    business_id: str | None  # set with a new request, for the owner's notice
+    business_name: str | None
+    owner_telegram_id: int | None  # None also when the owner has no Telegram
+    owner_language: str | None
+
+
+class JoinRequestResponse(ResponseModel):
+    """Someone who asked to join a business."""
+
+    user_id: str
+    display_name: str | None
+    username: str | None  # None when they have no Telegram username
+    requested_at: str
+
+
+class JoinRequestsResponse(ResponseModel):
+    """Who waits to join a business, oldest first."""
+
+    join_requests: list[JoinRequestResponse]
+
+
+class DecidedResponse(ResponseModel):
+    """The owner's or the admin's decision is kept."""
+
+    status: Literal["decided"]
+
+
+class PendingBusinessResponse(ResponseModel):
+    """A new business waiting for the admin."""
+
+    business_id: uuid.UUID
+    name: str
+    requested_at: datetime
+
+
+class PendingBusinessesResponse(ResponseModel):
+    """Every business waiting for the admin."""
+
+    businesses: list[PendingBusinessResponse]
+
+
+class CountResponse(ResponseModel):
+    """How many: accounts opened lately, or entries on the blocked list."""
+
+    count: int
+
+
+class RemovedResponse(ResponseModel):
+    """How many blocked-list entries the typed id matched and removed."""
+
+    removed: int
+
+
+class DeletionRequestedResponse(ResponseModel):
+    """The owner's data will be deleted after the grace period, unless it's undone."""
+
+    status: Literal["pending"]
+    delete_after: str
+
+
+class PendingDeletionResponse(ResponseModel):
+    """When a pending deletion happens."""
+
+    delete_after: str | None  # None: no deletion is pending
+
+
+class DeletionCancelledResponse(ResponseModel):
+    """The pending deletion is undone."""
+
+    status: Literal["cancelled"]
 
 
 class CurrencyTotalResponse(ResponseModel):

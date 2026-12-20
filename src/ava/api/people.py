@@ -22,13 +22,25 @@ import logging
 import uuid
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.api.people_models import (
+    BusinessesResponse,
+    CountResponse,
+    DecidedResponse,
+    InviteResponse,
+    JoinRequestsResponse,
+    JoinResponse,
+    NewBusinessResponse,
+    PendingBusinessesResponse,
+    PendingBusinessResponse,
+    RemovedResponse,
+)
 from ava.api.shared import AdminKey, CallerKey, refusal_of, require_admin, state_of
 from ava.deletion.blocked_list import blocked_list_key, count_blocked, remove_blocked
 from ava.fields import BusinessName, PersonName, Username
@@ -87,35 +99,36 @@ class OwnerDecisionBody(DecisionBody):
     user_id: uuid.UUID  # the owner deciding
 
 
-@router.post("/v1/businesses", response_model=None)
+@router.post("/v1/businesses", response_model=NewBusinessResponse)
 async def new_business(
     request: Request, body: NewBusinessBody, caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> NewBusinessResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
         refusal = await refusal_of(connection, Admission(caller_key, None, body.user_id, None))
         if refusal is not None:
             return refusal
         business_id = await create_business(connection, body.user_id, body.name, datetime.now(UTC))
-    return {"business_id": str(business_id), "business_status": "pending"}
+    return NewBusinessResponse(business_id=str(business_id), business_status="pending")
 
 
-@router.get("/v1/businesses", response_model=None)
+@router.get("/v1/businesses", response_model=BusinessesResponse)
 async def my_businesses(
     request: Request, user_id: Annotated[uuid.UUID, Query()], caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> BusinessesResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.connect() as connection:
         refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
         if refusal is not None:
             return refusal
-        return {"businesses": await businesses_of(connection, user_id)}
+        found = await businesses_of(connection, user_id)
+    return BusinessesResponse.model_validate({"businesses": found})
 
 
-@router.post("/v1/businesses/{business_id}/invites", response_model=None)
+@router.post("/v1/businesses/{business_id}/invites", response_model=InviteResponse)
 async def new_invite(
     request: Request, business_id: uuid.UUID, body: InviteBody, caller_key: CallerKey = None
-) -> dict[str, str] | JSONResponse:
+) -> InviteResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
         # The owner's own gates first: someone who owes the new agreement, or is waiting
@@ -128,16 +141,17 @@ async def new_invite(
         raise HTTPException(
             status_code=403, detail="only the owner of an approved business can invite"
         )
-    return {"token": token}
+    return InviteResponse(token=token)
 
 
-@router.post("/v1/businesses/join")
+@router.post("/v1/businesses/join", response_model=JoinResponse)
 async def join(request: Request, body: JoinBody) -> JSONResponse:
     state = state_of(request)
     joiner = Joiner(body.user_id, body.display_name, body.username)
     async with state.engine.begin() as connection:
         result = await join_business(connection, joiner, body.token, datetime.now(UTC))
-    return JSONResponse(asdict(result), status_code=JOIN_STATUS[result.status])
+    answer = JoinResponse.model_validate(asdict(result))
+    return JSONResponse(answer.model_dump(mode="json"), status_code=JOIN_STATUS[answer.status])
 
 
 async def _owner_may_decide(
@@ -154,29 +168,30 @@ async def _owner_may_decide(
     return None
 
 
-@router.get("/v1/businesses/{business_id}/join-requests", response_model=None)
+@router.get("/v1/businesses/{business_id}/join-requests", response_model=JoinRequestsResponse)
 async def waiting_to_join(
     request: Request,
     business_id: uuid.UUID,
     user_id: Annotated[uuid.UUID, Query()],
     caller_key: CallerKey = None,
-) -> dict[str, Any] | JSONResponse:
+) -> JoinRequestsResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.connect() as connection:
         refusal = await _owner_may_decide(connection, user_id, business_id, caller_key)
         if refusal is not None:
             return refusal
-        return {"join_requests": await join_requests_of(connection, business_id)}
+        waiting = await join_requests_of(connection, business_id)
+    return JoinRequestsResponse.model_validate({"join_requests": waiting})
 
 
-@router.post("/v1/businesses/{business_id}/members/{member_id}", response_model=None)
+@router.post("/v1/businesses/{business_id}/members/{member_id}", response_model=DecidedResponse)
 async def decide_joiner(
     request: Request,
     business_id: uuid.UUID,
     member_id: uuid.UUID,
     body: OwnerDecisionBody,
     caller_key: CallerKey = None,
-) -> dict[str, str] | JSONResponse:
+) -> DecidedResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
         refusal = await _owner_may_decide(connection, body.user_id, business_id, caller_key)
@@ -186,33 +201,34 @@ async def decide_joiner(
 
 
 @admin_router.get("/approvals")
-async def waiting_for_the_admin(request: Request) -> dict[str, list[dict[str, Any]]]:
+async def waiting_for_the_admin(request: Request) -> PendingBusinessesResponse:
     state = state_of(request)
     async with state.engine.connect() as connection:
         waiting = await pending_businesses(connection)
-    return {"businesses": [asdict(business) for business in waiting]}
+    shown = [PendingBusinessResponse.model_validate(asdict(business)) for business in waiting]
+    return PendingBusinessesResponse(businesses=shown)
 
 
-def _decided(changed: bool) -> dict[str, str]:
+def _decided(changed: bool) -> DecidedResponse:
     if not changed:
         raise HTTPException(status_code=404, detail="nothing like that is waiting for approval")
-    return {"status": "decided"}
+    return DecidedResponse(status="decided")
 
 
 @admin_router.get("/newcomers")
 async def newcomers(
     request: Request, hours: Annotated[int, Query(ge=1, le=24 * 7)] = 24
-) -> dict[str, int]:
+) -> CountResponse:
     state = state_of(request)
     since = datetime.now(UTC) - timedelta(hours=hours)
     async with state.engine.connect() as connection:
-        return {"count": await count_newcomers(connection, since)}
+        return CountResponse(count=await count_newcomers(connection, since))
 
 
 @admin_router.post("/approvals/businesses/{business_id}")
 async def decide_new_business(
     request: Request, business_id: uuid.UUID, body: DecisionBody
-) -> dict[str, str]:
+) -> DecidedResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
         return _decided(await decide_business(connection, business_id, body.approve))
@@ -224,18 +240,18 @@ class BlockedListRemoval(BaseModel):
 
 
 @admin_router.get("/blocked-list")
-async def blocked_list(request: Request) -> dict[str, int]:
+async def blocked_list(request: Request) -> CountResponse:
     """Only a count: the entries are fingerprints, which name nobody (D91)."""
     async with state_of(request).engine.connect() as connection:
-        return {"count": await count_blocked(connection)}
+        return CountResponse(count=await count_blocked(connection))
 
 
 @admin_router.post("/blocked-list/removals")
-async def remove_from_blocked_list(request: Request, body: BlockedListRemoval) -> dict[str, int]:
+async def remove_from_blocked_list(request: Request, body: BlockedListRemoval) -> RemovedResponse:
     """Lets the account the typed id names sign up again. What was typed is never logged."""
     state = state_of(request)
     key = blocked_list_key(state.keys.master_key)
     async with state.engine.begin() as connection:
         removed = await remove_blocked(connection, key, body.identifier)
     log.info("the admin removed %d blocked-list entries", removed)
-    return {"removed": removed}
+    return RemovedResponse(removed=removed)
