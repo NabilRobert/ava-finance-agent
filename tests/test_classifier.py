@@ -8,7 +8,9 @@ import duckdb
 import pytest
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from typer.testing import CliRunner
 
+from pipeline import cli
 from pipeline.classifier.evaluate import Verdict, judge, macro_f1
 from pipeline.classifier.labels import all_labels, read_label_studio_export, rule_label
 from pipeline.classifier.model import Spend, SpendCapReachedError, build_agent, classify
@@ -144,3 +146,12 @@ async def test_only_labelled_runs_are_scored_and_the_report_holds_no_content() -
     assert evaluation.verdict.classifier_ships
     assert "r0" not in text and QUESTION not in text
     assert set(all_labels()) >= {"nothing_found", "model_slow", "other"}
+
+
+def test_classify_eval_without_labels_says_how_to_make_them(tmp_path: Path) -> None:
+    runs = tmp_path / "failed_runs.json"
+    runs.write_text("[]")
+    missing = tmp_path / "labels.json"
+    arguments = ["classify-eval", "--labels", str(missing), "--runs", str(runs)]
+    result = CliRunner().invoke(cli.app, arguments)
+    assert (result.exit_code, "export them as JSON" in result.output) == (1, True)

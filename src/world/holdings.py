@@ -34,12 +34,14 @@ from world.runs import (
 HOLDING_SHARE = 0.08  # of all requests: holdings change far less often than spending
 DRAFT_SHARE = 0.55  # of holding requests; the rest are the ✅ that saves one
 ASSETS_OFF_RATE = 0.04  # a holding message from someone who never switched assets on
-TOO_MANY_HOLDINGS_RATE = 0.01  # of drafts that read as a holding
+TOO_MANY_HOLDINGS_RATE = 0.01  # of drafts that read as a holding, and of confirms
 NOT_A_HOLDING_RATE = 0.1  # of drafts: "not a holding", "which kind?", or a card number
 STORE_FAILURE_RATE = 0.005
-# not_a_member is a business request's refusal (G4, gates.py), and holdings are personal.
+# Gates a holding request never meets: not_a_member is a business request's (G4), and
+# missing_transaction_fields checks an entry's transaction (G2), which no holding carries.
+NEVER_FOR_HOLDINGS = (RefusalReason.NOT_A_MEMBER, RefusalReason.MISSING_TRANSACTION_FIELDS)
 PERSONAL_GATE_REFUSALS = tuple(
-    reason for reason in GATE_REFUSALS if reason != RefusalReason.NOT_A_MEMBER
+    reason for reason in GATE_REFUSALS if reason not in NEVER_FOR_HOLDINGS
 )
 
 
@@ -70,6 +72,16 @@ def _draft(run: Run) -> Outcome:
     return Outcome(kind, _store(run))
 
 
+def _confirm(run: Run) -> Outcome:
+    """Save the holding. A new one past 100 is refused inside the store step
+    (holding_confirm.py: insert_holding), which then records the step with no error."""
+    kind = RequestKind.HOLDING_CONFIRM
+    if run.chance(TOO_MANY_HOLDINGS_RATE):
+        run.add(StepKind.STORE, run.latency_ms(20))
+        return Outcome(kind, RequestStatus.REFUSED, RefusalReason.TOO_MANY_HOLDINGS)
+    return Outcome(kind, _store(run))
+
+
 def simulate_holding_run(rng: random.Random, caller: Caller, started_at: datetime) -> SimulatedRun:
     """One holding draft or confirm by a person, never with a business."""
     personal = Caller(caller.user_id, None)
@@ -82,5 +94,5 @@ def simulate_holding_run(rng: random.Random, caller: Caller, started_at: datetim
     elif kind == RequestKind.HOLDING_DRAFT:
         outcome = _draft(run)
     else:
-        outcome = Outcome(kind, _store(run))
+        outcome = _confirm(run)
     return SimulatedRun(finished_request(run, personal, started_at, outcome), run.steps, None)

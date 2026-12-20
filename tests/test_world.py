@@ -73,16 +73,32 @@ def test_holding_requests_are_never_refused_as_not_a_member() -> None:
     assert RefusalReason.MISSING_KEY in reasons  # the other gates still refuse
 
 
-def test_too_many_holdings_refuses_a_draft_only_after_reading_it() -> None:
-    refused = [
+def _too_many(kind: RequestKind) -> list[SimulatedRun]:
+    return [
         run
         for run in _holding_runs()
         if run.request.refusal_reason == RefusalReason.TOO_MANY_HOLDINGS
+        and run.request.kind == kind
     ]
-    assert {run.request.kind for run in refused} == {RequestKind.HOLDING_DRAFT}
+
+
+def test_too_many_holdings_refuses_a_draft_only_after_reading_it() -> None:
+    refused = _too_many(RequestKind.HOLDING_DRAFT)
     assert {tuple(step.step_kind for step in run.steps) for run in refused} == {
         (StepKind.GATE, StepKind.PARSE)
     }
+
+
+def test_too_many_holdings_refuses_a_confirm_inside_its_store_step() -> None:
+    refused = _too_many(RequestKind.HOLDING_CONFIRM)
+    assert {tuple(step.step_kind for step in run.steps) for run in refused} == {
+        (StepKind.GATE, StepKind.STORE)
+    }
+
+
+def test_holding_requests_are_never_refused_for_transaction_fields() -> None:
+    reasons = {run.request.refusal_reason for run in _holding_runs()}
+    assert RefusalReason.MISSING_TRANSACTION_FIELDS not in reasons
 
 
 async def test_the_world_fetches_each_price_group_4_times_a_day(databases: Databases) -> None:
