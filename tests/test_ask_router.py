@@ -6,7 +6,7 @@ import uuid
 
 import pytest
 
-from ava.ask_router import Route, route_question
+from ava.ask.router import Route, route_question
 from ava.metadata.vocabulary import HoldingKind
 
 

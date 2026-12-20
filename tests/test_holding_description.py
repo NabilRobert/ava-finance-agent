@@ -12,7 +12,7 @@ import httpx
 import pytest
 from sqlalchemy import update
 
-from ava.ask_holdings import holdings_for_model
+from ava.ask.holdings import holdings_for_model
 from ava.content.asset_tables import holdings
 from ava.fields import MAX_HOLDING_DESCRIPTION_CHARS
 from ava.metadata.records import Owner

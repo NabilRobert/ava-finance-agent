@@ -3,14 +3,14 @@
 Kept apart from bot/lines.py (the rest of the bot's words): one record per language, every
 field filled, so a line missing from one fails the type check. Lines with `{slots}` are
 filled in by bot/asset_cards.py. The fixed kinds' names are Yosan's own list
-(src/ava/holding_kind_names.py), which a person's own kind may not take (D61).
+(src/ava/holdings/kind_names.py), which a person's own kind may not take (D61).
 """
 
 from dataclasses import dataclass
 
 from aiogram.types import User
 
-from ava.holding_kind_names import FIXED_KIND_NAMES
+from ava.holdings.kind_names import FIXED_KIND_NAMES
 from bot.language import Language, language_of
 
 

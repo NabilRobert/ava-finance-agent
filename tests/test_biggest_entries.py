@@ -1,10 +1,10 @@
 """The entries tool can list the biggest entries first: "my three biggest expenses" in a
-month of more entries than it shows must still find them (src/ava/entries.py)."""
+month of more entries than it shows must still find them (src/ava/entries/search.py)."""
 
 import uuid
 from datetime import date, timedelta
 
-from ava.entries import MAX_ENTRY_ROWS, EntryQuery, find_entries
+from ava.entries.search import MAX_ENTRY_ROWS, EntryQuery, find_entries
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from tests.conftest import Databases

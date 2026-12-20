@@ -14,7 +14,7 @@ from datetime import date, time
 from decimal import Decimal
 from typing import Any
 
-from ava.asset_units import CURRENCY_DIGITS, CURRENCY_SYMBOLS
+from ava.holdings.asset_units import CURRENCY_DIGITS, CURRENCY_SYMBOLS
 from ava.sheet.render.palette import colour
 
 SERIAL_DAY_ZERO = date(1899, 12, 30)  # a Sheets date serial counts days from here

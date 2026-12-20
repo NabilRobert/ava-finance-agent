@@ -9,8 +9,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from ava.email_sender import FakeEmailSender
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.signin.email_sender import FakeEmailSender
 from tests.ava_client import headers
 from tests.conftest import Databases
 from tests.web_harness import Web, ava_http, web_for

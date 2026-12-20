@@ -3,7 +3,7 @@ own language (D41), so an Indonesian or Japanese answer isn't followed by Englis
 
 import pytest
 
-from ava.grounding import ungrounded_warning
+from ava.ask.grounding import ungrounded_warning
 
 
 @pytest.mark.parametrize(

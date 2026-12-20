@@ -9,7 +9,7 @@ import pytest
 from typer.testing import CliRunner
 
 from ava import cli
-from ava.deletion_list import ReapplyPlan
+from ava.deletion.restore_list import ReapplyPlan
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.settings import AvaSettings

@@ -70,7 +70,7 @@ def _blocks(summary: dict[str, Any], lines: Lines) -> list[list[str]]:
 async def send_due_summaries(bot: Bot, client: AvaClient) -> int:
     """Sends every due summary; how many reached Telegram.
 
-    Ava hands them over a page at a time (ava/daily_summary.py: DUE_PER_REQUEST), so this
+    Ava hands them over a page at a time (ava/entries/daily_summary.py: DUE_PER_REQUEST), so this
     asks again until a page brings nothing it hasn't already tried this round. A summary
     Telegram put off (LATER) comes back first on the next page; remembering what was tried
     stops the round there instead of sending it twice or asking for ever."""

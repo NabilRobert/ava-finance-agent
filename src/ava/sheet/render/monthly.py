@@ -15,7 +15,7 @@ beside them instead.
 from dataclasses import dataclass
 from datetime import date
 
-from ava.asset_units import CURRENCY_SYMBOLS
+from ava.holdings.asset_units import CURRENCY_SYMBOLS
 from ava.metadata.vocabulary import EntryDirection
 from ava.sheet.render.cells import (
     Cell,

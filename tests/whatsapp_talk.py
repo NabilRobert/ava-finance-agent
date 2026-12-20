@@ -21,7 +21,7 @@ from pydantic_ai.models.function import FunctionModel
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.agreement import CURRENT_VERSION
-from ava.api import create_app
+from ava.api.app import create_app
 from ava.settings import AvaSettings
 from bot.language import Language
 from tests.ava_client import (

@@ -10,7 +10,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from opentelemetry.trace import SpanKind
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
-from ava.api import create_app
+from ava.api.app import create_app
 from ava.settings import AvaSettings
 from tests.ava_client import CALLER_KEY, MASTER_KEY
 from tests.conftest import Databases

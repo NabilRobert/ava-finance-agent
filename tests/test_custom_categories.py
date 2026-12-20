@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 
-from ava.custom_categories import MAX_CUSTOM_CATEGORIES
+from ava.entries.custom_categories import MAX_CUSTOM_CATEGORIES
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
 

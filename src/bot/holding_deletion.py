@@ -10,7 +10,7 @@ at once. Deleting goes through the five steps, each with "Keep my holdings" to s
 5. a reminder the day before, with Undo, sent by `run_holding_reminders` beside polling.
 
 Yosan keeps the deadline and deletes nothing itself: the owner job does, after the grace
-(src/ava/holding_deletion.py).
+(src/ava/holdings/deletion.py).
 """
 
 import asyncio

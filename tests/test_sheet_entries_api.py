@@ -1,4 +1,4 @@
-"""The Catatan tabs' routes (src/ava/api_sheet_entries.py; sheet 2.1, D49): on only for a
+"""The Catatan tabs' routes (src/ava/api/sheet_entries.py; sheet 2.1, D49): on only for a
 connected sheet under the current notice, off with a stopped line on those two tabs only,
 read back on the sheet's own GET, and ended with the sheet itself."""
 
@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy import select
 
-from ava.api_sheet_entries import SWITCHES_PER_HOUR
+from ava.api.sheet_entries import SWITCHES_PER_HOUR
 from ava.content.asset_tables import feature_choices
 from ava.content.sheet_tables import sheet_connections, sheet_updates
 from ava.metadata.vocabulary import Feature

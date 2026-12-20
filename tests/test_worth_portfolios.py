@@ -1,7 +1,7 @@
 """About 50 synthetic portfolios with a fixed price table (assets phase 3: "net worth
 differs from the worked answer: 0 difference").
 
-The answers come from a reference written apart from src/ava/worth.py, in exact fractions
+The answers come from a reference written apart from src/ava/holdings/worth.py, in exact fractions
 (fractions.Fraction), with its own month count and rounding; a yearly rate goes through
 exp(m/12 x ln(1 + r)) instead of repeated monthly powers. Every line, every total and
 every month end must match it exactly. All made up; no real holdings (N4).
@@ -13,9 +13,9 @@ from datetime import UTC, date, datetime
 from decimal import Decimal, localcontext
 from fractions import Fraction
 
-from ava.asset_units import CURRENCY_DIGITS
+from ava.holdings.asset_units import CURRENCY_DIGITS
+from ava.holdings.worth import Holding, Price, worth_history
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
-from ava.worth import Holding, Price, worth_history
 
 SEED = 20261213
 PORTFOLIOS = 50
@@ -94,7 +94,7 @@ def _portfolios() -> list[list[Holding]]:
     return [[_holding(rng) for _ in range(rng.randint(1, 12))] for _ in range(PORTFOLIOS)]
 
 
-# The reference: written apart from src/ava/worth.py, in exact fractions.
+# The reference: written apart from src/ava/holdings/worth.py, in exact fractions.
 
 
 def _whole(amount: int, unit: str) -> Fraction:

@@ -1,6 +1,6 @@
 """The Catatan and Per bulan tabs' switch on Telegram (sheet 2.1, section 2), as on the web's
 sheet card (web/src/components/sheet/SheetEntriesSwitch.vue), through the same route
-(src/ava/api_sheet_entries.py).
+(src/ava/api/sheet_entries.py).
 
 📒 on a connected sheet's /sheet message names what a tap does. Switching on shows the tabs'
 own notice first and agrees to the version shown (D49); Nanti saja changes nothing.
@@ -26,7 +26,7 @@ from bot.sheet_cards import connected_buttons, entries_notice_buttons
 from bot.sheet_lines import SheetLines, sheet_lines_for
 
 OK = 200
-RATE_LIMITED = "rate_limited"  # too many switches this hour (api_sheet_entries.py)
+RATE_LIMITED = "rate_limited"  # too many switches this hour (api/sheet_entries.py)
 
 
 async def _send_notice(tapped: Tapped, sheet: Sheet, lines: SheetLines, language: str) -> None:

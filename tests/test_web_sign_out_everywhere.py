@@ -1,5 +1,5 @@
-"""Signing out everywhere, and the sign-in notice that offers it (2.2, src/ava/web_sessions.py,
-src/web/signin_notice.py).
+"""Signing out everywhere, and the sign-in notice that offers it (2.2,
+src/ava/signin/web_sessions.py, src/web/signin_notice.py).
 
 A copied cookie used to work for its whole week. Now "sign out everywhere" sets the
 person's "signed out before" time, and Ava refuses any session that signed in earlier.

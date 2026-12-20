@@ -12,9 +12,9 @@ from sqlalchemy import select
 
 from ava.content.account_tables import account_emails
 from ava.content.asset_tables import feature_choices
-from ava.email_sender import FakeEmailSender
-from ava.email_terms import NOTICE_VERSION
 from ava.metadata.vocabulary import Feature
+from ava.signin.email_sender import FakeEmailSender
+from ava.signin.email_terms import NOTICE_VERSION
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
 from tests.email_people import add_email_by_code, ask_add_code

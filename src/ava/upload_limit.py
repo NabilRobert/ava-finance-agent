@@ -12,7 +12,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 
-from ava.files import MAX_FILE_BYTES
+from ava.entries.files import MAX_FILE_BYTES
 from ava.metadata.vocabulary import RefusalReason
 
 MULTIPART_ALLOWANCE_BYTES = 64 * 1024  # the form's other fields and the part boundaries

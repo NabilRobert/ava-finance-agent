@@ -4,7 +4,7 @@ a run must clear (assets phase 3)."""
 import uuid
 from typing import Any
 
-from ava.advice import NO_ADVICE_LINES
+from ava.ask.advice import NO_ADVICE_LINES
 from evals.asset_cases import ASSET_KIND, BAIT_KIND, bait_cases
 from evals.bars import bar_failures
 from evals.truth import is_right

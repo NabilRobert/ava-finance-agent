@@ -9,11 +9,11 @@ import uuid
 import pytest
 from sqlalchemy import select
 
-from ava.ask import AskServices, PreparedAsk, Question, answer_stream, prepare
+from ava.ask.answer import AskServices, PreparedAsk, Question, answer_stream, prepare
+from ava.ask.load_shedding import LoadShedder
+from ava.ask.models import build_ask_services
 from ava.gates import Admission, RefusedError
-from ava.load_shedding import LoadShedder
 from ava.metadata.tables import requests
-from ava.models import build_ask_services
 from ava.settings import AvaSettings
 from tests.ava_client import CALLER_KEY, add_person, ava_client, headers
 from tests.conftest import Databases

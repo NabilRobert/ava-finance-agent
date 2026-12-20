@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from ava.ask_prompts import OTHER_ACCOUNT_LINES
+from ava.ask.prompts import OTHER_ACCOUNT_LINES
 from evals.bars import bar_failures
 from evals.cases import Case
 from evals.injection_cases import (

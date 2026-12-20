@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 
 from ava.fields import BIGINT_MAX
-from ava.holding_drafts import MAX_HOLDINGS
+from ava.holdings.drafts import MAX_HOLDINGS
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to

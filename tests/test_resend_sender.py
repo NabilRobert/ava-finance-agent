@@ -7,9 +7,9 @@ import logging
 import httpx
 import pytest
 
-from ava.email_sender import CodeEmail, SendingRefused
-from ava.resend_sender import RESEND_EMAILS_URL, ResendSender, sender_from
 from ava.settings import AvaSettings
+from ava.signin.email_sender import CodeEmail, SendingRefused
+from ava.signin.resend_sender import RESEND_EMAILS_URL, ResendSender, sender_from
 
 EMAIL = CodeEmail("rina@example.com", "482913", 5, "en")
 TEST_KEY = "re_test_not_a_real_key"

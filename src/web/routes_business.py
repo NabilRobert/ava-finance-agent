@@ -134,7 +134,8 @@ async def activity(
 
 @router.get("/api/admin/people")
 async def approved(request: Request, person: Person) -> JSONResponse:
-    """Everyone the admin approved; only the admin's own name shows (src/ava/people_list.py)."""
+    """Everyone the admin approved; only the admin's own name shows
+    (src/ava/people/people_list.py)."""
     admin_only(person)
     state = web_state(request)
     params = {"viewer_user_id": person.user_id}

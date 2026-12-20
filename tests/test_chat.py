@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 from sqlalchemy import func, select
 
-from ava.chat import (
+from ava.ask.chat import (
     MAX_LISTED_MESSAGES,
     Exchange,
     Thread,
@@ -18,8 +18,8 @@ from ava.chat import (
 )
 from ava.content.chat_tables import ChatChannel, ChatKind, chat_messages
 from ava.content.tables import memberships
-from ava.deletion import GRACE_PERIOD, purge_due_deletions
-from ava.file_store import FileStore
+from ava.deletion.owners import GRACE_PERIOD, purge_due_deletions
+from ava.entries.file_store import FileStore
 from ava.metadata.vocabulary import OwnerKind
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases

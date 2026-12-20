@@ -25,9 +25,9 @@ from inspect_ai import eval_async  # pyright: ignore[reportUnknownVariableType]
 from inspect_ai.log import EvalLog
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava.api import create_app
-from ava.ask import AskServices
-from ava.models import build_ask_services
+from ava.api.app import create_app
+from ava.ask.answer import AskServices
+from ava.ask.models import build_ask_services
 from ava.rate_limits import PersonLimits
 from ava.settings import AvaSettings
 from evals.asset_cases import asset_cases, bait_cases

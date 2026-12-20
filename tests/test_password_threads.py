@@ -7,7 +7,7 @@ import concurrent.futures
 import os
 import time
 
-from ava import passwords
+from ava.signin import passwords
 
 # asyncio's own default pool size, as on the server.
 DEFAULT_POOL = min(32, (os.cpu_count() or 1) + 4)

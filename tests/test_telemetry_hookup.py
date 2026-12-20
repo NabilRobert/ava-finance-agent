@@ -14,7 +14,7 @@ from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import SpanKind
 
-from ava.api import create_app
+from ava.api.app import create_app
 from ava.cli import SERVICE_NAME as AVA_SERVICE
 from ava.settings import AvaSettings
 from ava.telemetry import HEARTBEAT_HEALTHY, HEARTBEAT_SPAN

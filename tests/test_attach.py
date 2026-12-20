@@ -9,10 +9,10 @@ import pytest
 from sqlalchemy import Table, func, select, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
-import ava.attach
+import ava.entries.attach
 from ava.content.tables import attachments, owner_keys
 from ava.crypto import open_sealed, unwrap_data_key
-from ava.file_store import FileStore
+from ava.entries.file_store import FileStore
 from ava.metadata.tables import requests, steps
 from tests.ava_client import (
     CALLER_KEY,
@@ -178,7 +178,7 @@ async def test_a_file_whose_row_fails_to_commit_is_removed(
     async def fail_to_remember(*_arguments: object) -> None:
         raise RuntimeError("the database went away")
 
-    monkeypatch.setattr(ava.attach, "remember_result", fail_to_remember)
+    monkeypatch.setattr(ava.entries.attach, "remember_result", fail_to_remember)
     user_id = await add_person(databases.app)
     with pytest.raises(RuntimeError):
         await _post(databases, attach_form(user_id), headers(), tmp_path)
@@ -192,7 +192,7 @@ async def test_an_integrity_error_that_is_not_a_repeat_is_raised_as_itself(
     async def break_a_constraint(*_arguments: object) -> None:
         raise IntegrityError("INSERT ...", {}, Exception("null value in a not-null column"))
 
-    monkeypatch.setattr(ava.attach, "remember_result", break_a_constraint)
+    monkeypatch.setattr(ava.entries.attach, "remember_result", break_a_constraint)
     user_id = await add_person(databases.app)
     with pytest.raises(IntegrityError):
         await _post(databases, attach_form(user_id), headers(), tmp_path)

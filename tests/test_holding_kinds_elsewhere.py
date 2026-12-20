@@ -9,13 +9,13 @@ from pathlib import Path
 
 from sqlalchemy import delete, func, select
 
-from ava.ask_holdings import holdings_for_model
+from ava.ask.holdings import holdings_for_model
 from ava.content.asset_tables import custom_holding_kinds, holdings
 from ava.content.tables import users
-from ava.holdings_export import HOLDINGS_FILE, holdings_files
+from ava.deletion.owner_jobs import run_deletions
+from ava.holdings.export import HOLDINGS_FILE, holdings_files
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_jobs import run_deletions
 from ava.owner_scope import scope_to
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases

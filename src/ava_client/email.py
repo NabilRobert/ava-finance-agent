@@ -1,5 +1,5 @@
 """What Ava's email routes answer (D74, D92), as the web back end reads them. Each mirrors the
-Pydantic model of the same name in `ava/api_email.py` or `ava/api_account_email.py`."""
+Pydantic model of the same name in `ava/api/email.py` or `ava/api/account_email.py`."""
 
 from typing import Literal, TypedDict
 

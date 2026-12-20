@@ -9,7 +9,7 @@ the cookie on every answer, so its own max_age counts from the last visit, and a
 cookie would never end. `signed_in_at` is the moment of signing in, and every check of the
 session drops one older than `SESSION_WEEK_SECONDS`. Every call to Ava for a signed-in
 person also carries the session (`carry_session`), and Ava refuses one that was signed out
-everywhere since (ava/web_sessions.py); the web then clears the cookie (web/app.py).
+everywhere since (ava/signin/web_sessions.py); the web then clears the cookie (web/app.py).
 A change (any method but GET) must send that token back in `X-CSRF-Token`; a page
 on another site can send the cookie but can't read the token. Signing in has no
 token yet, so it needs `X-Requested-With: ava` instead, which a plain cross-site

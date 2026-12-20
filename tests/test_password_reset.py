@@ -10,10 +10,10 @@ import httpx
 import pytest
 from sqlalchemy import Table, func, select
 
-from ava import email_codes
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
-from ava.email_sender import FakeEmailSender
+from ava.signin import email_codes
+from ava.signin.email_sender import FakeEmailSender
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
 from tests.email_people import add_email_by_code

@@ -1,4 +1,4 @@
-"""The people the admin approved (src/ava/people_list.py): everyone approved, the newest
+"""The people the admin approved (src/ava/people/people_list.py): everyone approved, the newest
 agreement version each accepted, and a name for the admin looking and for people on v5,
 whose privacy notice says the operator sees it (D48)."""
 

@@ -8,12 +8,12 @@ from typing import Any
 
 from sqlalchemy import func, select, update
 
-from ava.answer_cache import clean_question, data_version
-from ava.ask import AskServices
+from ava.ask.answer import AskServices
+from ava.ask.answer_cache import clean_question, data_version
 from ava.content.cache_tables import answer_cache
 from ava.content.tables import attachments, ledger_entries, memberships, users
-from ava.deletion import purge_due_deletions, request_deletion
-from ava.file_store import FileStore
+from ava.deletion.owners import purge_due_deletions, request_deletion
+from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import OwnerKind

@@ -9,8 +9,8 @@ from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 from sqlalchemy import select
 
+from ava.ask.help_index import rebuild_help_index
 from ava.content.tables import help_chunks
-from ava.help_index import rebuild_help_index
 from ava.metadata.tables import steps
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases

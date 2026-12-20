@@ -7,8 +7,8 @@ import httpx
 from sqlalchemy import select
 
 from ava.agreement import CURRENT_VERSION
-from ava.approvals import block_person
 from ava.content.tables import users
+from ava.people.approvals import block_person
 from tests.ava_client import CALLER_KEY, ava_client, headers
 from tests.conftest import Databases
 from tests.scripted_model import scripted_model, services_with

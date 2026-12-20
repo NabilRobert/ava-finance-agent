@@ -1,5 +1,5 @@
 """Yosan's app with a fake Google, and people who connect a sheet through its routes, for the
-tests of the sheet's routes (src/ava/api_sheet.py, api_sheet_manage.py).
+tests of the sheet's routes (src/ava/api/sheet.py, api/sheet_manage.py).
 
 `sheet_client` is the app with FakeSheets as Google, or with no Google key when given None.
 `services_like` builds the same services the app holds, for running an update the way the
@@ -18,7 +18,7 @@ import httpx
 from sqlalchemy import Table, func, select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava.api import create_app
+from ava.api.app import create_app
 from ava.content.sheet_tables import SheetTheme
 from ava.settings import AvaSettings
 from ava.sheet.services import SheetServices

@@ -9,8 +9,8 @@ from datetime import date
 import pytest
 from mcp.types import RequestParamsMeta
 
-from ava.ask_holdings import holdings_for_model
-from ava.delegation import LANGUAGE_META_KEY, META_KEY, mint
+from ava.ask.delegation import LANGUAGE_META_KEY, META_KEY, mint
+from ava.ask.holdings import holdings_for_model
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to

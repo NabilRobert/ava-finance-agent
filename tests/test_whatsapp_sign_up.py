@@ -18,8 +18,8 @@ from ava.content.agreement_tables import agreement_acceptances
 from ava.content.fix_tables import entry_fixes
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
-from ava.retention import purge_expired
-from ava.whatsapp_terms import NOTICE_VERSION as TERMS_VERSION
+from ava.deletion.retention import purge_expired
+from ava.whatsapp.terms import NOTICE_VERSION as TERMS_VERSION
 from tests.ava_client import admin_headers, ava_client, headers
 from tests.conftest import Databases
 from tests.whatsapp_fixtures import new_lid

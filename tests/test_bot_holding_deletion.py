@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from ava.content.asset_tables import holding_amounts, holdings
-from ava.owner_jobs import run_deletions
+from ava.deletion.owner_jobs import run_deletions
 from ava_client.holdings import Holdings
 from bot.asset_button_data import OffStep, SwitchOff
 from bot.asset_lines import ID as ASSETS_ID

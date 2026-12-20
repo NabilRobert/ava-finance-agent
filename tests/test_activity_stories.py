@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 from sqlalchemy import update
 
-from ava.activity_category import everyone_shown
+from ava.activity.category import everyone_shown
 from ava.agreement.acceptance import record_acceptance
 from ava.content.tables import users
 from ava.metadata.vocabulary import AgreementChannel

@@ -21,7 +21,7 @@ from aiogram.types import (
     User,
 )
 
-from ava.deletion import BLOCK_GRACE
+from ava.deletion.owners import BLOCK_GRACE
 from ava_client.signin import SigninLink
 from bot.button_data import (
     DeleteAnswer,

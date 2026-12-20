@@ -11,7 +11,7 @@ from sqlalchemy import update
 from ava.agreement import CURRENT_VERSION
 from ava.agreement.acceptance import record_acceptance
 from ava.content.tables import users
-from ava.daily_summary import due_summaries
+from ava.entries.daily_summary import due_summaries
 from ava.metadata.vocabulary import AgreementChannel
 from tests.ava_client import CALLER_KEY, add_person, ava_client
 from tests.conftest import Databases

@@ -2,7 +2,7 @@
 
 PATCH /api/admin/entries/{entry_id}   fix it, then tell its owner on Telegram
 
-Yosan checks whose entry it is and whether they're on v4 (src/ava/entry_fixes.py). This
+Yosan checks whose entry it is and whether they're on v4 (src/ava/entries/fixes.py). This
 route adds the admin's own id from the session and, once the fix is saved, sends the
 owner one line saying what changed (bot/fix_notice.py), unless the owner is the admin.
 """

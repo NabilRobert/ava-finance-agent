@@ -1,0 +1,223 @@
+"""Entries from a message (D20): the rules draft it, the person confirms it.
+
+`draft_entry` reads a message with the parser copied from the finance tracker
+(src/ava/parsing), in the owner's home currency (D39): a person's own ledger
+reads rupiah and yen, a business ledger rupiah only. A sure amount becomes a
+draft; an ambiguous one
+becomes a draft with the amounts to choose from; no amount means it isn't an
+entry, and the front end asks it as a question instead. A card or account
+number is refused and nothing of the message is stored. `draft_from_form`
+drafts the web form's entry as typed, with no parsing. A draft's day and time are the
+ones the message writes ("tgl 16 dec", "jam 19.30"), else the person's today and now. Either way the
+category comes from categories.py: the owner's remembered words, the word
+lists, and a model's guess only when those can't place it (D31).
+
+Confirming or discarding a draft is in confirm.py. Drafting is a recorded
+request, so the pipeline sees how many drafts are confirmed or corrected.
+"""
+
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, time
+from functools import partial
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
+
+from ava.content.chat_tables import ChatChannel
+from ava.content.tables import entry_drafts
+from ava.entries.categories import Categorising, choose_category
+from ava.entries.categories import Entry as CategoryEntry
+from ava.entries.draft_changes import draft_as_shown
+from ava.gates import Admission
+from ava.metadata.vocabulary import EntryDirection, RequestKind, StepKind
+from ava.owner_scope import owner_for
+from ava.owners import owner_home_currency, owner_now, owner_of
+from ava.parsing.amount import AmbiguityReason, Currency
+from ava.parsing.home_currency import apply_home_currency
+from ava.parsing.message import (
+    AmbiguousEntry,
+    Direction,
+    ParsedEntry,
+    name_from,
+    parse_message,
+    read_message,
+)
+from ava.parsing.sensitive import looks_sensitive
+from ava.recorded import Gate, Work, recorded_request
+from ava.recording import Recorder
+
+
+@dataclass(frozen=True)
+class DraftRequest:
+    admission: Admission
+    text: str
+    direction: EntryDirection | None = None  # picked by the person; None: read from the words
+    source: ChatChannel | None = None  # where it was written (D63); None: not said
+
+
+@dataclass(frozen=True)
+class FormDraftRequest:
+    """An entry typed into the web form: nothing to read, so nothing to guess."""
+
+    admission: Admission
+    transaction_name: str
+    amount_minor: int
+    direction: EntryDirection
+    occurred_on: date
+    currency: Currency | None = None  # None: the owner's home currency (D39)
+    occurred_time: time | None = None  # None: now, on the person's clock
+
+
+def _direction_of(parsed: ParsedEntry | AmbiguousEntry) -> EntryDirection:
+    return (
+        EntryDirection.INCOME if parsed.direction == Direction.INCOME else EntryDirection.SPENDING
+    )
+
+
+def to_the_minute(moment: datetime) -> time:
+    return moment.time().replace(second=0, microsecond=0)
+
+
+def _when(parsed: ParsedEntry | AmbiguousEntry, now: datetime) -> tuple[date, time]:
+    """The day and time the message writes, resolved on the person's clock; else now."""
+    said_day = parsed.said_date.on(now.date()) if parsed.said_date else None
+    said_time = parsed.said_time.at if parsed.said_time else None
+    return said_day or now.date(), said_time or to_the_minute(now)
+
+
+@dataclass(frozen=True)
+class Filing:
+    """Where the draft goes: spending or income, and its category."""
+
+    direction: EntryDirection
+    category: str
+
+
+def _draft_row(
+    parsed: ParsedEntry | AmbiguousEntry, admission: Admission, now: datetime, filing: Filing
+) -> dict[str, Any]:
+    occurred_on, occurred_time = _when(parsed, now)
+    return {
+        "draft_id": uuid.uuid4(),
+        "user_id": admission.user_id,
+        "business_id": admission.business_id,
+        "transaction_name": name_from(parsed.description) or parsed.category,
+        "amount_minor": parsed.amount_minor if isinstance(parsed, ParsedEntry) else None,
+        "amount_choices": None
+        if isinstance(parsed, ParsedEntry)
+        else list(parsed.ambiguity.candidates),
+        # Only a business ledger's reading leaves no currency, and it is rupiah (D39).
+        "currency": parsed.currency or Currency.IDR,
+        "direction": filing.direction,
+        "category": filing.category,
+        "occurred_on": occurred_on,
+        "occurred_time": occurred_time,
+    }
+
+
+def _read_for_owner(
+    admission: Admission, text: str, home: Currency
+) -> ParsedEntry | AmbiguousEntry | None:
+    """A business ledger stays rupiah, refusing yen (D39); a person's own ledger reads yen."""
+    if admission.business_id is not None:
+        return parse_message(text)
+    result = read_message(text)
+    return None if result is None else apply_home_currency(result, home)
+
+
+async def _read_message(
+    connection: AsyncConnection,
+    recorder: Recorder,
+    request: DraftRequest,
+    categorising: Categorising,
+) -> dict[str, Any]:
+    with recorder.step(StepKind.PARSE):
+        if looks_sensitive(request.text):
+            return {"status": "sensitive_number"}  # never stored, not even as a draft
+        home = await owner_home_currency(connection, request.admission)
+        parsed = _read_for_owner(request.admission, request.text, home)
+    if parsed is None:
+        return {"status": "not_an_entry"}
+    if isinstance(parsed, AmbiguousEntry) and not parsed.ambiguity.candidates:
+        # Nothing to offer: a question ("...?") goes on as a question, the rest is explained.
+        if parsed.ambiguity.reason == AmbiguityReason.NOT_A_TRANSACTION:
+            return {"status": "not_an_entry"}
+        return {"status": "unreadable", "why": parsed.ambiguity.reason.value}
+    await _count_entry(request.admission, categorising)
+    now = await owner_now(connection, request.admission.user_id)
+    name = parsed.description or parsed.category
+    direction = request.direction or _direction_of(parsed)
+    entry = CategoryEntry(owner_of(request.admission), name, direction)
+    filing = Filing(direction, await choose_category(connection, recorder, entry, categorising))
+    row = {**_draft_row(parsed, request.admission, now, filing), "source": request.source}
+    shown = await _store(connection, recorder, row)
+    # "makan 25rb" from a person whose home is yen: the draft asks them to confirm rupiah (D39).
+    needs_confirming = parsed.is_currency_implied and parsed.currency is not home
+    return {**shown, "confirm_currency": needs_confirming}
+
+
+async def _count_entry(admission: Admission, categorising: Categorising) -> None:
+    """The entry limit (D38) counts drafts made, not messages: a question or a message that
+    isn't an entry costs nothing here. A repeat never gets this far (G5)."""
+    if categorising.limits is not None:
+        await categorising.limits.admit_entry(admission.user_id)
+
+
+async def _store(
+    connection: AsyncConnection, recorder: Recorder, row: dict[str, Any]
+) -> dict[str, Any]:
+    with recorder.step(StepKind.STORE):
+        await connection.execute(
+            entry_drafts.insert().values(
+                **row, request_id=recorder.request_id, created_at=datetime.now(UTC)
+            )
+        )
+    return await draft_as_shown(connection, owner_for(row["user_id"], row["business_id"]), row)
+
+
+async def _store_form(
+    connection: AsyncConnection,
+    recorder: Recorder,
+    request: FormDraftRequest,
+    categorising: Categorising,
+) -> dict[str, Any]:
+    await _count_entry(request.admission, categorising)
+    entry = CategoryEntry(owner_of(request.admission), request.transaction_name, request.direction)
+    row = {
+        "draft_id": uuid.uuid4(),
+        "user_id": request.admission.user_id,
+        "business_id": request.admission.business_id,
+        "transaction_name": request.transaction_name,
+        "amount_minor": request.amount_minor,
+        "amount_choices": None,
+        "currency": request.currency or await owner_home_currency(connection, request.admission),
+        "direction": request.direction,
+        "category": await choose_category(connection, recorder, entry, categorising),
+        "occurred_on": request.occurred_on,
+        "occurred_time": request.occurred_time
+        or to_the_minute(await owner_now(connection, request.admission.user_id)),
+        "source": ChatChannel.WEB,  # only the web has the form (D63)
+    }
+    return await _store(connection, recorder, row)
+
+
+async def draft_entry(
+    engine: AsyncEngine, request: DraftRequest, caller_key: str, categorising: Categorising
+) -> dict[str, Any]:
+    work = partial(_read_message, request=request, categorising=categorising)
+    gate = Gate(request.admission, caller_key)
+    return await _recorded_draft(engine, gate, work)
+
+
+async def draft_from_form(
+    engine: AsyncEngine, request: FormDraftRequest, caller_key: str, categorising: Categorising
+) -> dict[str, Any]:
+    work = partial(_store_form, request=request, categorising=categorising)
+    gate = Gate(request.admission, caller_key)
+    return await _recorded_draft(engine, gate, work)
+
+
+async def _recorded_draft(engine: AsyncEngine, gate: Gate, work: Work) -> dict[str, Any]:
+    recorder = Recorder(gate.admission.user_id, gate.admission.business_id, RequestKind.DRAFT)
+    return await recorded_request(engine, gate, recorder, work)

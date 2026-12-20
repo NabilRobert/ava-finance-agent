@@ -17,7 +17,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Final
 
-from ava.whatsapp_connect import CONNECT_CODE_LIFETIME
+from ava.whatsapp.connect import CONNECT_CODE_LIFETIME
 from bot.language import Language
 from bot.people import keep_newest
 

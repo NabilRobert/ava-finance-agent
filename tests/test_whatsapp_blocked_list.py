@@ -9,12 +9,12 @@ from pathlib import Path
 from sqlalchemy import func, select
 
 from ava.agreement import CURRENT_VERSION
-from ava.approvals import block_person
-from ava.blocked_list import blocked_list_key
 from ava.content.tables import users
-from ava.deletion import purge_due_deletions
-from ava.file_store import FileStore
-from ava.whatsapp_terms import NOTICE_VERSION
+from ava.deletion.blocked_list import blocked_list_key
+from ava.deletion.owners import purge_due_deletions
+from ava.entries.file_store import FileStore
+from ava.people.approvals import block_person
+from ava.whatsapp.terms import NOTICE_VERSION
 from tests.ava_client import MASTER_KEY, headers
 from tests.conftest import Databases
 from tests.whatsapp_fixtures import new_lid

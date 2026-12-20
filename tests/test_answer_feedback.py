@@ -1,4 +1,4 @@
-"""Thumbs up or down on an answer (A7; src/ava/answer_feedback.py, src/ava/api_feedback.py):
+"""Thumbs up or down on an answer (A7; src/ava/ask/answer_feedback.py, src/ava/api/feedback.py):
 only the person's own answered question, in its scope; the newest thumb counts; the Ask
 thread shows it again."""
 
@@ -8,7 +8,7 @@ from typing import Any
 
 from sqlalchemy import select
 
-from ava.chat import Exchange, Thread, keep_exchange, read_thread
+from ava.ask.chat import Exchange, Thread, keep_exchange, read_thread
 from ava.content.chat_tables import ChatChannel, ChatKind
 from ava.metadata.tables import feedback
 from ava.metadata.vocabulary import RequestStatus

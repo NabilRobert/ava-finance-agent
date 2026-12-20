@@ -21,7 +21,7 @@ from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava.advice import NO_ADVICE_LINES
+from ava.ask.advice import NO_ADVICE_LINES
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from evals.cases import Case
 from world.portfolios import Portfolio, SeededHolding, seed_portfolios

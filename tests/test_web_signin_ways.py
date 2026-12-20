@@ -8,9 +8,9 @@ from typing import Any
 import httpx
 import pytest
 
-from ava.email_sender import FakeEmailSender
-from ava.email_terms import NOTICE_VERSION as EMAIL_NOTICE_VERSION
-from ava.passwords import MIN_PASSWORD_LENGTH
+from ava.signin.email_sender import FakeEmailSender
+from ava.signin.email_terms import NOTICE_VERSION as EMAIL_NOTICE_VERSION
+from ava.signin.passwords import MIN_PASSWORD_LENGTH
 from tests.conftest import Databases
 from tests.test_web_email import PASSWORD, RINA, EmailWeb
 from tests.web_harness import ava_http, web_for, web_settings

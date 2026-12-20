@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from ava.agreement import CURRENT_VERSION
-from ava.approvals import block_person
+from ava.people.approvals import block_person
 from ava_client import Accepting, AvaClient
 from tests.ava_client import CALLER_KEY
 from tests.conftest import Databases

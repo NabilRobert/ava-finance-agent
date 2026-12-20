@@ -1,8 +1,8 @@
 """An update's card starts from the holding's own kind, and only from the person's own
-holding (src/ava/holding_drafts.py: kept_on_update). Row-level security keeps others out
+holding (src/ava/holdings/drafts.py: kept_on_update). Row-level security keeps others out
 today; the query names the person too, as every other holding query does."""
 
-from ava.holding_drafts import kept_on_update
+from ava.holdings.drafts import kept_on_update
 from tests.ava_client import add_person
 from tests.conftest import Databases
 from tests.holding_fixtures import add_gold

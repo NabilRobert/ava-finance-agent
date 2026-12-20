@@ -10,7 +10,7 @@ from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 from sqlalchemy import func, select
 
-from ava.ask_agent import MAX_MODEL_REQUESTS, MAX_TOOL_CALLS
+from ava.ask.agent import MAX_MODEL_REQUESTS, MAX_TOOL_CALLS
 from ava.metadata.tables import requests, steps
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases

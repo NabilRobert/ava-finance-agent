@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
 
-from ava.whatsapp_connect import CONNECT_WORD
+from ava.whatsapp.connect import CONNECT_WORD
 from bot.language import Language
 
 

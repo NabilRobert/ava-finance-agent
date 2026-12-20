@@ -20,10 +20,10 @@ from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 from sqlalchemy import select
 
-from ava.ask import AskServices
+from ava.ask.answer import AskServices
+from ava.ask.mcp_server import build_mcp_server
+from ava.ask.mcp_tools import GATEWAY_INJECTION_NOTICE, gateway_toolset
 from ava.content.tables import attachments, ledger_entries
-from ava.mcp_server import build_mcp_server
-from ava.mcp_tools import GATEWAY_INJECTION_NOTICE, gateway_toolset
 from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import OwnerKind
 from tests.ava_client import add_person, ava_client, headers

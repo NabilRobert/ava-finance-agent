@@ -14,10 +14,10 @@ import httpx
 from aiogram import Bot
 from sqlalchemy import func, select
 
-from ava.api import create_app
+from ava.api.app import create_app
 from ava.content.tables import users
+from ava.people.setup import SetupChoices, finish_setup
 from ava.settings import AvaSettings
-from ava.setup import SetupChoices, finish_setup
 from ava_client import AvaClient
 from bot import replies
 from bot.app import build_dispatcher

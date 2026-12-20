@@ -13,15 +13,20 @@ import httpx
 import pytest
 from sqlalchemy import select, update
 
-from ava import deletion
-from ava.api_people_list import PERSON_ASKED
-from ava.approvals import block_person, unblock_person
-from ava.blocked_list import blocked_list_key
+from ava.api.people_list import PERSON_ASKED
 from ava.content.tables import users
-from ava.deletion import GRACE_PERIOD, pending_deadline, purge_due_deletions, request_deletion
-from ava.file_store import FileStore
+from ava.deletion import owners as deletion
+from ava.deletion.blocked_list import blocked_list_key
+from ava.deletion.owners import (
+    GRACE_PERIOD,
+    pending_deadline,
+    purge_due_deletions,
+    request_deletion,
+)
+from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
+from ava.people.approvals import block_person, unblock_person
 from tests.ava_client import CALLER_KEY, MASTER_KEY, add_person, admin_headers, ava_client
 from tests.conftest import Databases
 

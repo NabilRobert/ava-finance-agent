@@ -9,12 +9,12 @@ from typing import Any
 import pytest
 
 from ava.content.sheet_tables import SheetLanguage, SheetTheme
+from ava.holdings.worth import Holding, Price, worth_on
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.sheet.render import render_update
 from ava.sheet.render.holding_rows import FIRST_ROW
 from ava.sheet.render.palette import colour, palette_for
 from ava.sheet.render.words import WORDS
-from ava.worth import Holding, Price, worth_on
 from tests.test_sheet_render_grid import (
     HOLDINGS_TAB,
     SUMMARY_TAB,

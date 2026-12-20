@@ -17,7 +17,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 from sqlalchemy import func, select
 
-from ava.chat_memory import MEMORY_TOKEN_BUDGET, RememberedTurn, for_the_judge, within_budget
+from ava.ask.chat_memory import MEMORY_TOKEN_BUDGET, RememberedTurn, for_the_judge, within_budget
 from ava.content.cache_tables import answer_cache
 from ava.content.tables import ledger_entries
 from ava.metadata.tables import requests

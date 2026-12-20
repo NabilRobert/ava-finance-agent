@@ -16,7 +16,7 @@ shown. After a restart the service has forgotten, and the summary is shown again
 
 import httpx
 
-from ava.whatsapp_terms import NOTICE_VERSION as TERMS_VERSION
+from ava.whatsapp.terms import NOTICE_VERSION as TERMS_VERSION
 from bot.agreement import RENEWED, newest_change, terms_url
 from bot.language import Language
 from whatsapp.chat_state import AgreementShown

@@ -17,8 +17,8 @@ None means the draft asks for the amount. "1e3" is never an amount, as for entri
 import re
 from decimal import Decimal, InvalidOperation
 
-from ava.asset_units import CURRENCY_DIGITS, METAL_OF_KIND, MILLIGRAMS_PER_GRAM
 from ava.fields import BIGINT_MAX
+from ava.holdings.asset_units import CURRENCY_DIGITS, METAL_OF_KIND, MILLIGRAMS_PER_GRAM
 from ava.metadata.vocabulary import HoldingKind
 from ava.parsing.amount import (
     MILLION_OR_BILLION_UNIT,

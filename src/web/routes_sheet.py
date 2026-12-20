@@ -32,7 +32,7 @@ from web.sessions import Change, Person, SignedIn
 from web.state import forwarded, web_state
 
 router = APIRouter()
-MAX_LINK_CHARS = 2000  # as Yosan's own check (src/ava/api_sheet.py)
+MAX_LINK_CHARS = 2000  # as Yosan's own check (src/ava/api/sheet.py)
 
 
 class SheetChoice(BaseModel):

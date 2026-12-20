@@ -1,6 +1,6 @@
 """Which languages Yosan answers in (D41): English, Indonesian and Japanese.
 
-`ask.py: prepare` checks a question here, after the gates and before the cache or the
+`ask/answer.py: prepare` checks a question here, after the gates and before the cache or the
 model. A question in another language is refused as `unsupported_language`, so it costs
 no tokens. The check leans hard towards letting people in: a short, numeric or mixed
 message ("kopi 35rb", "berapa?") always passes, and a question is refused only when the

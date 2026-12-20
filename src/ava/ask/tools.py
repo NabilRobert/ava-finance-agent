@@ -1,0 +1,154 @@
+"""The tools Ava's model may call while answering, each locked to the asking owner (A5, A9).
+
+The owner, the recorder and what was retrieved live in AskDeps, which the
+model never sees or sets: it only chooses filters. Every call is a recorded
+step. The same functions are served over MCP for other clients (D11).
+"""
+
+import uuid
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Any
+
+from pydantic_ai import FunctionToolset, RunContext
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from ava.ask.help_index import Embedder, search_help
+from ava.ask.holdings import HoldingsSeen, holdings_for_model, note_holdings
+from ava.entries.search import EntryQuery, EntrySearch, entry_ids_from, find_entries, photos_for
+from ava.metadata.records import Owner
+from ava.metadata.vocabulary import ErrorType, StepKind
+from ava.owner_scope import scope_to
+from ava.pricing import estimate_tokens
+from ava.recording import ModelUsage, Recorder, StepFailedError
+
+
+@dataclass
+class AskDeps:
+    engine: AsyncEngine
+    owner: Owner
+    context: str  # personal or business
+    recorder: Recorder
+    embedder: Embedder
+    embedding_model: str
+    # The person's today, for the instructions (ask/agent.py); set once the gates pass.
+    today: date | None = None
+    language: str = "en"  # the question's ("en", "id" or "ja"), named in the instructions
+    retrieved_entry_ids: set[uuid.UUID] = field(default_factory=set[uuid.UUID])
+    # Each pulled entry's amount, and every total the tool gave: what an answer's rupiah
+    # figures are graded against (src/ava/ask/graders.py).
+    entry_amounts: dict[uuid.UUID, int] = field(default_factory=dict[uuid.UUID, int])
+    totals_seen: set[int] = field(default_factory=set[int])
+    # The pulled entries themselves, for the AI judge only (src/ava/ask/judge.py); never stored.
+    pulled_rows: list[dict[str, object]] = field(default_factory=list[dict[str, object]])
+    photo_ids: list[str] = field(default_factory=list[str])
+    # What holdings_worth returned: the holdings an answer may cite and its figures (A4).
+    holdings: HoldingsSeen = field(default_factory=HoldingsSeen)
+
+
+ask_toolset = FunctionToolset[AskDeps]()
+
+
+@ask_toolset.tool
+async def find_my_entries(
+    ctx: RunContext[AskDeps],
+    date_from: date | None = None,
+    date_to: date | None = None,
+    name_contains: str | None = None,
+    biggest_first: bool = False,
+) -> dict[str, object]:
+    """The owner's entries between two dates (inclusive), optionally whose name contains a word.
+
+    Returns the newest entries, or the biggest amounts of each currency first when
+    biggest_first is set (use it for the biggest or largest entries), and the totals per
+    direction (spending, income) and currency. Amounts are whole units of the entry's own
+    currency (IDR or JPY). Cite each entry you use as [entry:<entry_id>].
+    """
+    deps = ctx.deps
+    try:
+        with deps.recorder.step(StepKind.FIND_ENTRIES):
+            async with deps.engine.connect() as connection:
+                await scope_to(connection, deps.owner)
+                found = await find_entries(
+                    connection,
+                    deps.owner,
+                    EntryQuery(date_from, date_to, name_contains, biggest_first=biggest_first),
+                )
+            if not found.rows:
+                raise StepFailedError(ErrorType.EMPTY_RETRIEVAL)
+    except StepFailedError:
+        # Recorded as a failed step, but answered: "nothing found" is a fair answer.
+        return EntrySearch(rows=[]).as_tool_result()
+    deps.retrieved_entry_ids.update(uuid.UUID(str(row["entry_id"])) for row in found.rows)
+    note_found(deps, found.rows, found.totals)
+    return found.as_tool_result()
+
+
+def note_found(
+    deps: AskDeps, rows: list[dict[str, object]], totals: dict[str, dict[str, int]]
+) -> None:
+    """What a search found, kept for the answer: its rows fill the entries table, and the
+    amounts and totals are what the grounding check accepts. In-process and over MCP alike
+    (mcp_tools.py), so the table is never empty over MCP (bug 26)."""
+    deps.pulled_rows.extend(rows)
+    for row in rows:
+        deps.entry_amounts[uuid.UUID(str(row["entry_id"]))] = int(str(row["amount_minor"]))
+    for per_currency in totals.values():
+        deps.totals_seen.update(per_currency.values())
+
+
+@ask_toolset.tool
+async def holdings_worth(ctx: RunContext[AskDeps], day: date | None = None) -> dict[str, Any]:
+    """What the user owns and owes (their holdings) and their net worth on a day, today if
+    no day is given, worked out by Yosan in their home currency.
+
+    Each line is one holding: its own amount, its value, the price used and its time, and
+    marks such as "estimate" or "no price yet", already in the user's language. Quote the
+    values, totals and marks as given, word for word; never add them up, convert or
+    translate them yourself. Cite each holding you use as [holding:<holding_id>].
+    For the holding worth the most, use the line of biggest_owned_holding_id (estimates
+    count). A status other than "ok" means there are no holdings to show: "assets_off" (the user
+    hasn't switched assets on), "personal_only" (a business has no holdings) or
+    "day_out_of_range" (only days from 1900 to 2100 are worked out).
+    """
+    result = await look_up_holdings(ctx.deps, day or ctx.deps.today)
+    note_holdings(ctx.deps.holdings, result)
+    return result
+
+
+async def look_up_holdings(deps: AskDeps, day: date | None) -> dict[str, Any]:
+    """holdings_worth's result, as a recorded step: for the tool, and for the router's
+    holdings questions (ask/routes.py), which code looks up before the model."""
+    with deps.recorder.step(StepKind.FIND_HOLDINGS):
+        async with deps.engine.connect() as connection:
+            await scope_to(connection, deps.owner)
+            return await holdings_for_model(connection, deps.owner, day, deps.language)
+
+
+@ask_toolset.tool
+async def search_my_help(ctx: RunContext[AskDeps], topic: str) -> list[str]:
+    """Ava's help and money tips for this context, most relevant first."""
+    deps = ctx.deps
+    with deps.recorder.step(StepKind.SEARCH_HELP) as usage:
+        [vector] = await deps.embedder.embed([topic])
+        usage.append(ModelUsage(deps.embedding_model, estimate_tokens(topic), 0))
+        async with deps.engine.connect() as connection:
+            chunks = await search_help(connection, vector, deps.context)
+    return [chunk.body for chunk in chunks]
+
+
+@ask_toolset.tool
+async def list_photos(ctx: RunContext[AskDeps], entry_ids: list[str]) -> list[dict[str, str]]:
+    """Ids of the files attached to these entries. Ava sends the files to the user itself."""
+    deps = ctx.deps
+    wanted = [
+        entry_id for entry_id in entry_ids_from(entry_ids) if entry_id in deps.retrieved_entry_ids
+    ]
+    with deps.recorder.step(StepKind.LIST_PHOTOS):
+        async with deps.engine.connect() as connection:
+            await scope_to(connection, deps.owner)
+            photos = await photos_for(connection, deps.owner, wanted)
+    deps.photo_ids.extend(str(photo["attachment_id"]) for photo in photos)
+    return [
+        {"attachment_id": str(p["attachment_id"]), "entry_id": str(p["entry_id"])} for p in photos
+    ]

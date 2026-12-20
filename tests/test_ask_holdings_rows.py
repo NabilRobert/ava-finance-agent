@@ -10,9 +10,9 @@ from typing import Any
 from pydantic_ai.messages import ModelMessage, ModelRequest, UserPromptPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-from ava.ask_prompts import LANGUAGE_RULE, ROWS_HEADING, ROWS_RULE
-from ava.ask_router import HoldingWord
-from ava.ask_routes import is_held
+from ava.ask.prompts import LANGUAGE_RULE, ROWS_HEADING, ROWS_RULE
+from ava.ask.router import HoldingWord
+from ava.ask.routes import is_held
 from ava.metadata.vocabulary import HoldingKind
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
