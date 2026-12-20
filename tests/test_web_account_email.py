@@ -11,6 +11,7 @@ import pytest
 
 from ava.email_sender import FakeEmailSender
 from ava.email_terms import NOTICE_VERSION
+from bot.signin import NotMePassword
 from tests.conftest import Databases
 from tests.web_harness import Web, ava_http, web_for
 from tests.whatsapp_people import TELEGRAM_ID, ready_person
@@ -110,6 +111,7 @@ async def test_forgot_password_keeps_this_browser_signs_out_others_and_tells_tel
     told = page.web.told_with_buttons[-1]
     assert told[0] == TELEGRAM_ID
     assert told[1].startswith("Kata sandi Yosan kamu diganti di web")  # Rina's Indonesian
+    assert told[2].inline_keyboard[0][0].callback_data == NotMePassword().pack()
 
 
 async def test_a_password_needs_an_email_on_the_server(page: AccountPage) -> None:
@@ -117,3 +119,17 @@ async def test_a_password_needs_an_email_on_the_server(page: AccountPage) -> Non
         "/api/account/password", json={"password": NEW_PASSWORD}, headers=page.web.change_headers()
     )
     assert refused.status_code == 409
+
+
+async def test_a_password_set_on_account_is_told_with_the_password_not_me(
+    page: AccountPage,
+) -> None:
+    await page.add()
+    changed = await page.web.browser.put(
+        "/api/account/password", json={"password": NEW_PASSWORD}, headers=page.web.change_headers()
+    )
+    telegram_user_id, text, buttons = page.web.told_with_buttons[-1]
+    assert changed.status_code == 200
+    assert telegram_user_id == TELEGRAM_ID
+    assert text.startswith("Kata sandi Yosan kamu diganti di web")
+    assert buttons.inline_keyboard[0][0].callback_data == NotMePassword().pack()

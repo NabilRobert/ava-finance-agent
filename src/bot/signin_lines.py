@@ -19,6 +19,8 @@ class SigninLines:
     notice: str  # {browser} {time}
     reset_notice: str  # {browser} {time}: forgot password was used on the web (D92)
     not_me: str  # the button that signs out everywhere
+    reset_not_me: str  # under a password notice: signs out everywhere and removes it
+    reset_undone: str  # the answer after that button
     signed_out: str  # the notice after "Not me"
     browser_on_system: str  # {browser} {system}
     unknown_browser: str
@@ -32,6 +34,11 @@ EN = SigninLines(
         "Not you? Tap the button below."
     ),
     not_me="Not me: sign out everywhere",
+    reset_not_me="Not me: sign out everywhere and remove the password",
+    reset_undone=(
+        "Done: every browser is signed out and the password is removed. "
+        "Sign in with an email code to set a new one."
+    ),
     signed_out=(
         "Signed out everywhere: every browser has to sign in again. "
         "Send /web here to sign in yourself."
@@ -50,6 +57,11 @@ ID = SigninLines(
         "Bukan kamu? Ketuk tombol di bawah."
     ),
     not_me="Bukan saya: keluar di semua perangkat",
+    reset_not_me="Bukan saya: keluar di semua perangkat dan hapus kata sandi",
+    reset_undone=(
+        "Selesai: semua browser sudah keluar dan kata sandinya dihapus. "
+        "Masuk dengan kode email untuk membuat yang baru."
+    ),
     signed_out=(
         "Sudah keluar di semua perangkat: setiap browser harus masuk lagi. "
         "Kirim /web di sini untuk masuk sendiri."
@@ -69,6 +81,11 @@ JA = SigninLines(
         "心当たりがなければ下のボタンを押してください。"
     ),
     not_me="自分ではない：すべてログアウト",
+    reset_not_me="自分ではない：すべてログアウトしてパスワードを削除",
+    reset_undone=(
+        "すべてのブラウザをログアウトし、パスワードを削除しました。"
+        "メールのコードでサインインして、新しいパスワードを設定してください。"
+    ),
     signed_out=(
         "すべての端末からログアウトしました。どのブラウザも再ログインが必要です。"
         "ご自身でログインするには、ここで /web を送ってください。"

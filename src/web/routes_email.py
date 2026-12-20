@@ -35,7 +35,14 @@ from ava_client.email import (
     SessionsEndedResponse,
     SignedInResponse,
 )
-from web.sessions import Change, Person, SignedIn, from_ava_page, start_session
+from web.sessions import (
+    Change,
+    Person,
+    SignedIn,
+    carry_session,
+    from_ava_page,
+    start_session,
+)
 from web.signin_notice import send_password_changed_notice, send_signin_notice
 from web.state import forwarded, web_state
 
@@ -250,14 +257,18 @@ async def change_password(
     if answer.status_code != OK:
         return forwarded(answer)
     ended: SessionsEndedResponse = answer.json()
-    return _kept_signed_in(request, person, ended["session_from"], "changed")
+    kept = _kept_signed_in(request, person, ended["session_from"], "changed")
+    await send_password_changed_notice(request, person.user_id)  # with "Not me"
+    return kept
 
 
 def _kept_signed_in(
     request: Request, person: SignedIn, session_from: int, status: Literal["changed", "removed"]
 ) -> SessionKeptResponse:
-    """Ava ended every session; this browser starts a fresh one after the cut-off."""
+    """Ava ended every session; this browser starts a fresh one after the cut-off, and the
+    rest of this request's calls to Ava carry it, since Ava now refuses the old one."""
     csrf_token = start_session(request, person.user_id, person.telegram_user_id, session_from)
+    carry_session(request)
     return SessionKeptResponse(status=status, csrf_token=csrf_token)
 
 
