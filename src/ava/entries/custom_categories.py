@@ -17,11 +17,12 @@ filters by the owner.
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Final
+from typing import Final
 
-from sqlalchemy import Table, delete, func, literal, select, true, update
+from sqlalchemy import ColumnElement, Row, Table, delete, func, literal, select, true, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.api.ledger_models import CustomCategoryResponse
 from ava.category_names import tidy_name
 from ava.change_problems import ChangeProblemError
 from ava.content.category_tables import MAX_CATEGORY_NAME_CHARS, custom_categories
@@ -63,7 +64,7 @@ class NewCategory:
     icon: str | None = None  # None: the tag
 
 
-def _owned(owner: Owner) -> list[Any]:
+def _owned(owner: Owner) -> list[ColumnElement[bool]]:
     return [
         custom_categories.c.owner_kind == owner.kind,
         custom_categories.c.owner_id == owner.owner_id,
@@ -96,22 +97,18 @@ async def choices_for(
     return (*named, *await custom_names(connection, owner, direction), catch_all)
 
 
-async def list_custom(connection: AsyncConnection, owner: Owner) -> list[dict[str, Any]]:
+async def list_custom(connection: AsyncConnection, owner: Owner) -> list[CustomCategoryResponse]:
     rows = await connection.execute(
         select(custom_categories)
         .where(*_owned(owner))
         .order_by(func.lower(custom_categories.c.name))
     )
-    return [
-        {
-            "category_id": str(row.category_id),
-            "name": row.name,
-            "direction": row.direction.value,
-            "colour": row.colour,
-            "icon": row.icon,
-        }
-        for row in rows.all()
-    ]
+    return [_category_of(row) for row in rows.all()]
+
+
+def _category_of(row: Row[tuple[object, ...]]) -> CustomCategoryResponse:
+    """A row of `custom_categories` as the API shows it."""
+    return CustomCategoryResponse.model_validate(row, from_attributes=True)
 
 
 async def _check_name(
@@ -136,7 +133,7 @@ async def _check_name(
 
 async def add_category(
     connection: AsyncConnection, owner: Owner, new: NewCategory
-) -> dict[str, Any]:
+) -> CustomCategoryResponse:
     name = tidy_name(new.name)
     await take_turn(connection, LIST_NAME, owner.owner_id)
     await _check_name(connection, owner, name)
@@ -164,11 +161,15 @@ async def add_category(
             created_at=datetime.now(UTC),
         )
     )
-    return {"category_id": str(category_id), "name": name, "direction": new.direction.value,
-            "colour": colour, "icon": icon}  # fmt: skip
+    return CustomCategoryResponse(
+        category_id=category_id, name=name, direction=new.direction, colour=colour, icon=icon
+    )
 
 
-async def _owned_row(connection: AsyncConnection, owner: Owner, category_id: uuid.UUID) -> Any:
+async def _owned_row(
+    connection: AsyncConnection, owner: Owner, category_id: uuid.UUID
+) -> CustomCategoryResponse:
+    """The owner's category, locked until the transaction ends."""
     row = (
         await connection.execute(
             select(custom_categories)
@@ -178,10 +179,10 @@ async def _owned_row(connection: AsyncConnection, owner: Owner, category_id: uui
     ).first()
     if row is None:
         raise NoSuchCategoryError
-    return row
+    return _category_of(row)
 
 
-def _filed_by(table: Table, owner: Owner) -> list[Any]:
+def _filed_by(table: Table, owner: Owner) -> list[ColumnElement[bool]]:
     """Rows of the owner in a table that files by owner kind and id, or by user and business."""
     if "owner_kind" in table.c:
         return [table.c.owner_kind == owner.kind, table.c.owner_id == owner.owner_id]
@@ -215,7 +216,7 @@ async def change_category(
     owner: Owner,
     category_id: uuid.UUID,
     changes: CategoryChanges,
-) -> dict[str, Any]:
+) -> CustomCategoryResponse:
     """A new name (what was filed under the old one follows it), colour or icon."""
     await take_turn(connection, LIST_NAME, owner.owner_id)
     row = await _owned_row(connection, owner, category_id)
@@ -231,8 +232,9 @@ async def change_category(
     )
     if name != row.name:
         await _move_filed(connection, owner, row.name, name)
-    return {"category_id": str(category_id), "name": name, "direction": row.direction.value,
-            "colour": colour, "icon": icon}  # fmt: skip
+    return CustomCategoryResponse(
+        category_id=category_id, name=name, direction=row.direction, colour=colour, icon=icon
+    )
 
 
 async def delete_category(

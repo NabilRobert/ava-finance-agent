@@ -10,13 +10,14 @@ Both keys, as on every admin route (src/ava/api/people.py: admin_only).
 
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
 from ava.activity.overview import ActivityQuery, AdminViewer, recent, summary
 from ava.activity.people import people_summary
+from ava.api.ledger_models import ActivityResponse
 from ava.api.people import admin_only
 from ava.api.shared import state_of
 from ava.metadata.vocabulary import RequestKind
@@ -40,10 +41,10 @@ class ActivityFilter(BaseModel):
     category: str | None = Field(default=None, max_length=MAX_CATEGORY_CHARS)
 
 
-@router.get("")
+@router.get("", response_model=ActivityResponse)
 async def activity(
     request: Request, activity_filter: Annotated[ActivityFilter, Query()]
-) -> dict[str, Any]:
+) -> ActivityResponse:
     state = state_of(request)
     since = datetime.now(UTC) - timedelta(hours=activity_filter.hours)
     query = ActivityQuery(
@@ -59,10 +60,10 @@ async def activity(
     if activity_filter.viewer_user_id is not None:
         viewer = AdminViewer(activity_filter.viewer_user_id, state.keys.master_key)
     async with state.engine.connect() as connection:
-        return {
-            "since": since,
-            "monthly_budget_usd": state.services.monthly_budget_usd,
-            "summary": await summary(connection, since),
-            "people": await people_summary(connection, since, activity_filter.viewer_user_id),
-            "requests": await recent(connection, query, viewer),
-        }
+        return ActivityResponse(
+            since=since,
+            monthly_budget_usd=state.services.monthly_budget_usd,
+            summary=await summary(connection, since),
+            people=await people_summary(connection, since, activity_filter.viewer_user_id),
+            requests=await recent(connection, query, viewer),
+        )

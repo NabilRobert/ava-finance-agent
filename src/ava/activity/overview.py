@@ -11,18 +11,34 @@ import uuid
 from collections import defaultdict
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from typing import Any
 
-from sqlalchemy import ColumnElement, Float, cast, func, or_, select
+from sqlalchemy import ColumnElement, Table, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.activity.category import CATEGORY_SCAN, category_of, everyone_shown
-from ava.activity.details import shown_details, shown_people
+from ava.activity.details import (
+    RequestRow,
+    RequestSelect,
+    latency_ms,
+    listed_requests,
+    shown_details,
+    shown_people,
+)
+from ava.api.ledger_models import (
+    ActivitySummaryResponse,
+    GradeRateResponse,
+    GradeResponse,
+    RequestActivityResponse,
+    RequestCountResponse,
+    RequestDetails,
+    ShownPersonResponse,
+    StepResponse,
+    ThreadDetailsResponse,
+)
 from ava.budget import spent_this_month
 from ava.metadata.tables import feedback, grades, requests, steps
 
 TAG_LENGTH = 6  # "3f2a6c": tells requests apart without naming anyone
-MILLISECONDS = 1000
 
 
 @dataclass(frozen=True)
@@ -40,18 +56,15 @@ class ActivityQuery:
         return self.category is not None and self.request_id is None
 
 
-def _latency_ms() -> ColumnElement[float]:
-    seconds = func.extract("epoch", requests.c.finished_at - requests.c.started_at)
-    return cast(seconds * MILLISECONDS, Float)
-
-
-async def _counts(connection: AsyncConnection, since: datetime) -> list[dict[str, Any]]:
+async def _counts(connection: AsyncConnection, since: datetime) -> list[RequestCountResponse]:
     rows = await connection.execute(
         select(requests.c.kind, requests.c.status, func.count())
         .where(requests.c.started_at >= since)
         .group_by(requests.c.kind, requests.c.status)
     )
-    return [{"kind": kind, "status": status, "count": count} for kind, status, count in rows]
+    return [
+        RequestCountResponse(kind=kind, status=status, count=count) for kind, status, count in rows
+    ]
 
 
 async def _refusals(connection: AsyncConnection, since: datetime) -> dict[str, int]:
@@ -63,7 +76,7 @@ async def _refusals(connection: AsyncConnection, since: datetime) -> dict[str, i
     return {str(reason): count for reason, count in rows}
 
 
-async def _grade_rates(connection: AsyncConnection, since: datetime) -> list[dict[str, Any]]:
+async def _grade_rates(connection: AsyncConnection, since: datetime) -> list[GradeRateResponse]:
     passed = func.count().filter(grades.c.passed)
     rows = await connection.execute(
         select(grades.c.grader, func.count(), passed, func.avg(grades.c.score))
@@ -72,12 +85,12 @@ async def _grade_rates(connection: AsyncConnection, since: datetime) -> list[dic
         .group_by(grades.c.grader)
     )
     return [
-        {
-            "grader": grader,
-            "graded": total,
-            "passed": passed_count,
-            "average_score": None if average is None else round(float(average), 2),
-        }
+        GradeRateResponse(
+            grader=grader,
+            graded=total,
+            passed=passed_count,
+            average_score=None if average is None else round(float(average), 2),
+        )
         for grader, total, passed_count, average in rows
     ]
 
@@ -92,8 +105,8 @@ async def _feedback(connection: AsyncConnection, since: datetime) -> dict[str, i
     return {str(rating): count for rating, count in rows}
 
 
-async def summary(connection: AsyncConnection, since: datetime) -> dict[str, Any]:
-    median = func.percentile_cont(0.5).within_group(_latency_ms())
+async def summary(connection: AsyncConnection, since: datetime) -> ActivitySummaryResponse:
+    median = func.percentile_cont(0.5).within_group(latency_ms())
     answer_median = await connection.scalar(
         select(median).where(
             requests.c.kind == "ask",
@@ -112,17 +125,17 @@ async def summary(connection: AsyncConnection, since: datetime) -> dict[str, Any
         )
     )
     cache_hits, asks = hits.one()
-    return {
-        "requests": await _counts(connection, since),
-        "refusals": await _refusals(connection, since),
-        "cost_microusd": int(cost or 0),
-        "spent_this_month_microusd": await spent_this_month(connection, datetime.now(UTC)),
-        "answer_median_ms": None if answer_median is None else round(answer_median),
-        "cache_hits": cache_hits,
-        "asks": asks,
-        "grades": await _grade_rates(connection, since),
-        "feedback": await _feedback(connection, since),
-    }
+    return ActivitySummaryResponse(
+        requests=await _counts(connection, since),
+        refusals=await _refusals(connection, since),
+        cost_microusd=int(cost or 0),
+        spent_this_month_microusd=await spent_this_month(connection, datetime.now(UTC)),
+        answer_median_ms=None if answer_median is None else round(answer_median),
+        cache_hits=cache_hits,
+        asks=asks,
+        grades=await _grade_rates(connection, since),
+        feedback=await _feedback(connection, since),
+    )
 
 
 def _problem() -> ColumnElement[bool]:
@@ -134,17 +147,21 @@ def _problem() -> ColumnElement[bool]:
     return or_(requests.c.status.in_(("failed", "refused")), failed_grade)
 
 
-def _rows_by_id(request_ids: list[uuid.UUID]) -> Any:
-    return select(requests, _latency_ms().label("latency_ms")).where(
-        requests.c.request_id.in_(request_ids)
-    )
+async def _request_rows_of(
+    connection: AsyncConnection, statement: RequestSelect
+) -> list[RequestRow]:
+    return [RequestRow(*row) for row in await connection.execute(statement)]
+
+
+def _rows_by_id(request_ids: list[uuid.UUID]) -> RequestSelect:
+    return listed_requests().where(requests.c.request_id.in_(request_ids))
 
 
 async def _request_rows(
     connection: AsyncConnection, query: ActivityQuery, only_people: set[uuid.UUID] | None = None
-) -> list[Any]:
+) -> list[RequestRow]:
     if query.request_id is not None:
-        return list((await connection.execute(_rows_by_id([query.request_id]))).mappings())
+        return await _request_rows_of(connection, _rows_by_id([query.request_id]))
     conditions: list[ColumnElement[bool]] = [requests.c.started_at >= query.since]
     if only_people is not None:
         conditions.append(requests.c.user_id.in_(only_people))
@@ -155,27 +172,28 @@ async def _request_rows(
     if query.only_problems:
         conditions.append(_problem())
     statement = (
-        select(requests, _latency_ms().label("latency_ms"))
+        listed_requests()
         .where(*conditions)
         .order_by(requests.c.started_at.desc())
         .limit(query.limit)
     )
-    return list((await connection.execute(statement)).mappings())
+    return await _request_rows_of(connection, statement)
 
 
-async def _children(
-    connection: AsyncConnection, table: Any, request_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, list[dict[str, Any]]]:
-    """Each request's steps or grades, in the order they happened."""
+async def _children[Child: (StepResponse, GradeResponse)](
+    connection: AsyncConnection, table: Table, child: type[Child], request_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[Child]]:
+    """Each request's steps or grades, in the order they happened. The model leaves out the
+    bookkeeping column `schema_version`, which isn't one of its fields."""
     rows = await connection.execute(
         select(table)
         .where(table.c.request_id.in_(request_ids))
         .order_by(table.c.updated_at if table is grades else table.c.started_at)
     )
-    by_request: dict[uuid.UUID, list[dict[str, Any]]] = defaultdict(list)
+    by_request: dict[uuid.UUID, list[Child]] = defaultdict(list)
     for row in rows.mappings():
-        kept = {key: value for key, value in row.items() if key not in ("schema_version",)}
-        by_request[row["request_id"]].append(kept)
+        found = child.model_validate(dict(row))
+        by_request[found.request_id].append(found)
     return by_request
 
 
@@ -192,24 +210,30 @@ class AdminViewer:
 
 
 async def _linked_saves(
-    connection: AsyncConnection, rows: list[Any], details: dict[uuid.UUID, dict[str, Any]]
-) -> list[Any]:
+    connection: AsyncConnection, rows: list[RequestRow], details: dict[uuid.UUID, RequestDetails]
+) -> list[RequestRow]:
     """The save requests of the drafts in `rows` that aren't listed: a looked-up draft
     brings its save along, so its whole story shows."""
-    listed = {str(row["request_id"]) for row in rows}
+    listed = {row.request_id for row in rows}
     wanted: list[uuid.UUID] = []
     for row in rows:  # the listed drafts only: `details` may hold some the filter dropped
-        saved_by = details.get(row["request_id"], {}).get("confirm_request_id")
+        found = details.get(row.request_id)
+        saved_by = found.confirm_request_id if isinstance(found, ThreadDetailsResponse) else None
         if saved_by and saved_by not in listed:
-            wanted.append(uuid.UUID(saved_by))
+            wanted.append(saved_by)
     if not wanted:
         return []
-    return list((await connection.execute(_rows_by_id(wanted))).mappings())
+    return await _request_rows_of(connection, _rows_by_id(wanted))
+
+
+type Found = tuple[
+    list[RequestRow], dict[uuid.UUID, ShownPersonResponse], dict[uuid.UUID, RequestDetails]
+]
 
 
 async def _found(
     connection: AsyncConnection, query: ActivityQuery, viewer: AdminViewer | None
-) -> tuple[list[Any], dict[uuid.UUID, Any], dict[uuid.UUID, Any]]:
+) -> Found:
     """The listed requests, who among them shows by name, and the details that may show."""
     if viewer is None:  # metadata only: nothing to find a category in
         return ([] if query.is_by_category else await _request_rows(connection, query)), {}, {}
@@ -218,12 +242,12 @@ async def _found(
         rows = await _request_rows(connection, replace(query, limit=CATEGORY_SCAN), shown)
     else:
         rows = await _request_rows(connection, query)
-    user_ids = {row["user_id"] for row in rows if row["user_id"] is not None}
+    user_ids = {row.user_id for row in rows if row.user_id is not None}
     people = await shown_people(connection, viewer.user_id, user_ids)
     details = await shown_details(connection, viewer.master_key, set(people), rows)
     if query.is_by_category:
         matching = [
-            row for row in rows if category_of(details.get(row["request_id"], {})) == query.category
+            row for row in rows if category_of(details.get(row.request_id)) == query.category
         ]
         rows = matching[: query.limit]
     return rows, people, details
@@ -231,29 +255,30 @@ async def _found(
 
 async def recent(
     connection: AsyncConnection, query: ActivityQuery, viewer: AdminViewer | None = None
-) -> list[dict[str, Any]]:
+) -> list[RequestActivityResponse]:
     rows, people, details = await _found(connection, query, viewer)
     if query.request_id is not None or query.is_by_category:
         rows += await _linked_saves(connection, rows, details)
-    request_ids = [row["request_id"] for row in rows]
-    step_rows = await _children(connection, steps, request_ids)
-    grade_rows = await _children(connection, grades, request_ids)
+    request_ids = [row.request_id for row in rows]
+    step_rows = await _children(connection, steps, StepResponse, request_ids)
+    grade_rows = await _children(connection, grades, GradeResponse, request_ids)
     return [
-        {
-            "request_id": row["request_id"],
-            "kind": row["kind"],
-            "status": row["status"],
-            "refusal_reason": row["refusal_reason"],
-            "cache_hit": row["cache_hit"],
-            "started_at": row["started_at"],
-            "latency_ms": None if row["latency_ms"] is None else round(row["latency_ms"]),
-            "trace_id": row["trace_id"],
-            "who": _tag(row["user_id"]),
-            "person": people.get(row["user_id"]),  # name and id, only where it may show
-            "for_business": row["business_id"] is not None,
-            "steps": step_rows.get(row["request_id"], []),
-            "grades": grade_rows.get(row["request_id"], []),
-            "details": details.get(row["request_id"]),  # only where it may show (activity_details)
-        }
+        RequestActivityResponse(
+            request_id=row.request_id,
+            kind=row.kind,
+            status=row.status,
+            refusal_reason=row.refusal_reason,
+            cache_hit=row.cache_hit,
+            started_at=row.started_at,
+            latency_ms=None if row.latency_ms is None else round(row.latency_ms),
+            trace_id=row.trace_id,
+            who=_tag(row.user_id),
+            # Name and id, and the details, only where they may show (activity/details.py).
+            person=people.get(row.user_id) if row.user_id else None,
+            for_business=row.business_id is not None,
+            steps=step_rows.get(row.request_id, []),
+            grades=grade_rows.get(row.request_id, []),
+            details=details.get(row.request_id),
+        )
         for row in rows
     ]

@@ -8,12 +8,21 @@ GET /v1/entries/highlights   counts, the biggest entries and money per weekday
 
 import uuid
 from datetime import date
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, model_validator
 
+from ava.api.ledger_models import (
+    CategoryTotalResponse,
+    EntryCountResponse,
+    EntryResponse,
+    HighlightsResponse,
+    PeriodTotalResponse,
+    TotalsResponse,
+    WeekdayTotalResponse,
+)
 from ava.api.shared import CallerKey, refusal_of, state_of
 from ava.entries.highlights import biggest_entries, entry_counts, weekday_totals
 from ava.entries.totals import DayRange, Grain, category_totals, first_entry_day, period_totals
@@ -59,10 +68,10 @@ class TotalsFilter(RangeFilter):
         return self
 
 
-@router.get("/v1/entries/totals", response_model=None)
+@router.get("/v1/entries/totals", response_model=TotalsResponse)
 async def totals_for_range(
     request: Request, totals_filter: Annotated[TotalsFilter, Query()], caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> TotalsResponse | JSONResponse:
     days = totals_filter.days
     admission = totals_filter.admission(caller_key)
     async with state_of(request).engine.connect() as connection:
@@ -71,18 +80,20 @@ async def totals_for_range(
             return refusal
         owner = owner_of(admission)
         first_day = await first_entry_day(connection, owner)
-        return {
-            "grain": totals_filter.grain.value,
-            "periods": await period_totals(connection, owner, days, totals_filter.grain),
-            "categories": await category_totals(connection, owner, days),
-            "first_day": first_day.isoformat() if first_day else None,
-        }
+        periods = await period_totals(connection, owner, days, totals_filter.grain)
+        categories = await category_totals(connection, owner, days)
+    return TotalsResponse(
+        grain=totals_filter.grain,
+        periods=[PeriodTotalResponse.model_validate(period) for period in periods],
+        categories=[CategoryTotalResponse.model_validate(total) for total in categories],
+        first_day=first_day,
+    )
 
 
-@router.get("/v1/entries/highlights", response_model=None)
+@router.get("/v1/entries/highlights", response_model=HighlightsResponse)
 async def highlights_for_range(
     request: Request, range_filter: Annotated[RangeFilter, Query()], caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> HighlightsResponse | JSONResponse:
     days = range_filter.days
     admission = range_filter.admission(caller_key)
     async with state_of(request).engine.connect() as connection:
@@ -90,8 +101,11 @@ async def highlights_for_range(
         if refusal is not None:
             return refusal
         owner = owner_of(admission)
-        return {
-            "counts": await entry_counts(connection, owner, days),
-            "biggest": await biggest_entries(connection, owner, days),
-            "weekdays": await weekday_totals(connection, owner, days),
-        }
+        counts = await entry_counts(connection, owner, days)
+        biggest = await biggest_entries(connection, owner, days)
+        weekdays = await weekday_totals(connection, owner, days)
+    return HighlightsResponse(
+        counts=[EntryCountResponse.model_validate(count) for count in counts],
+        biggest=[EntryResponse.model_validate(entry) for entry in biggest],
+        weekdays=[WeekdayTotalResponse.model_validate(total) for total in weekdays],
+    )

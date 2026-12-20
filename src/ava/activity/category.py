@@ -7,12 +7,13 @@ category's list, even when they match: finding them there would tell what they s
 """
 
 import uuid
-from typing import Any
 
+from pydantic import JsonValue
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.activity.details import SHOWN_FROM_VERSION
+from ava.api.ledger_models import DraftDetailsResponse, RequestDetails
 from ava.content.agreement_tables import agreement_acceptances
 
 # Requests read to fill a page of one category: the route's most (api/activity.py:
@@ -30,12 +31,24 @@ async def everyone_shown(connection: AsyncConnection, admin_id: uuid.UUID) -> se
     return set(rows.scalars()) | {admin_id}
 
 
-def category_of(found: dict[str, Any]) -> str | None:
-    """The category a request came to: the saved entry's, else the waiting draft's (with
-    the admin's changes), else the one Yosan read from the message."""
-    for part in ("entry", "draft", "read"):
-        shape: dict[str, Any] = found.get(part) or {}
-        category = shape.get("category")
+def _categories_in(found: RequestDetails) -> list[JsonValue]:
+    """The categories a request's parts name: the saved entry's, the waiting draft's (with
+    the admin's changes), then the one Yosan read from the message."""
+    if isinstance(found, DraftDetailsResponse):
+        return [found.draft.get("category")]
+    return [
+        found.entry.category if found.entry else None,
+        found.draft.get("category") if found.draft else None,
+        found.read.get("category") if found.read else None,
+    ]
+
+
+def category_of(found: RequestDetails | None) -> str | None:
+    """The category a request came to: the first its parts name; None for a request that
+    may not show in full, or that names none yet."""
+    if found is None:
+        return None
+    for category in _categories_in(found):
         if category:
             return str(category)
     return None

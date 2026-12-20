@@ -267,7 +267,8 @@ ledger_entries = Table(
     Column("user_id", Uuid, nullable=True),
     Column("business_id", Uuid, nullable=True),
     Column("transaction_name", String(200), nullable=False),
-    Column("amount_minor", BigInteger, nullable=False),  # whole minor units, never a float
+    # Whole rupiah or yen; cents only for currencies that have them (D39): Rp25.000 is 25000.
+    Column("amount_minor", BigInteger, nullable=False),
     Column("currency", String(3), nullable=False),
     Column("occurred_on", Date, nullable=False),
     # The time of day, in the person's own time (migration 0028); empty on older entries.
@@ -299,7 +300,8 @@ entry_drafts = Table(
         nullable=True,
     ),
     Column("transaction_name", String(200), nullable=False),
-    # None while the amount is ambiguous: the person picks one of `amount_choices`.
+    # Whole rupiah or yen; cents only for currencies that have them (D39). None while the
+    # amount is ambiguous: the person picks one of `amount_choices`.
     Column("amount_minor", BigInteger, nullable=True),
     Column("amount_choices", JSONB, nullable=True),
     Column("currency", String(3), nullable=False),

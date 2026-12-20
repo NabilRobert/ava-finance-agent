@@ -10,7 +10,7 @@ import { useI18n } from 'vue-i18n'
 import { switchLang } from '@/i18n'
 import { postJson } from '@/lib/api'
 import { failureMessage } from '@/lib/failure'
-import type { Currency } from '@/lib/money'
+import { CURRENCIES, DEFAULT_CURRENCY, type Currency } from '@/lib/money'
 import { LANG_NAMES, LANGS, type Lang } from '@/lib/preferences'
 import { session } from '@/lib/session'
 import BusyLabel from '@/components/BusyLabel.vue'
@@ -28,7 +28,7 @@ const ZONES: Zone[] = ['WIB', 'WITA', 'WIT', 'JST']
 const emit = defineEmits<{ done: [] }>()
 const { t, locale } = useI18n()
 const language = computed<Lang>({ get: () => locale.value, set: switchLang })
-const currency = ref<Currency>(session.me?.home_currency ?? 'IDR')
+const currency = ref<Currency>(session.me?.home_currency ?? DEFAULT_CURRENCY)
 const summary = ref<SummaryState>('on')
 const at = ref('00:01')
 const zone = ref<Zone>('WIB')
@@ -37,9 +37,7 @@ const isSaving = ref(false)
 const isSaved = ref(false)
 
 const languages = LANGS.map((value) => ({ value, label: LANG_NAMES[value] }))
-const currencies = computed(() =>
-  (['IDR', 'JPY'] as Currency[]).map((value) => ({ value, label: t(`setup.currencies.${value}`) })),
-)
+const currencies = computed(() => CURRENCIES.map((value) => ({ value, label: t(`setup.currencies.${value}`) })))
 const summaryStates = computed(() =>
   (['on', 'off'] as SummaryState[]).map((value) => ({ value, label: t(`setup.summaryStates.${value}`) })),
 )

@@ -18,6 +18,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Respon
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, model_validator
 
+from ava.api.ledger_models import AttachedResponse, DeletedResponse
 from ava.api.shared import (
     CallerKey,
     IdempotencyKey,
@@ -87,13 +88,13 @@ async def open_file(
     return Response(opened.content, media_type=opened.media_type, headers=headers)
 
 
-@router.delete("/v1/attachments/{attachment_id}", response_model=None)
+@router.delete("/v1/attachments/{attachment_id}", response_model=DeletedResponse)
 async def delete_file(
     request: Request,
     attachment_id: uuid.UUID,
     whose: Annotated[Whose, Query()],
     caller_key: CallerKey = None,
-) -> dict[str, str] | JSONResponse:
+) -> DeletedResponse | JSONResponse:
     state = state_of(request)
     admission = Admission(caller_key, None, whose.user_id, whose.business_id)
     async with state.engine.begin() as connection:
@@ -103,7 +104,7 @@ async def delete_file(
         if not await delete_receipt(connection, owner_of(admission), attachment_id):
             raise HTTPException(status_code=404, detail=NOT_THEIRS)
     await asyncio.to_thread(state.files.delete_after_commit, attachment_id)
-    return {"status": "deleted"}
+    return DeletedResponse()
 
 
 class AttachForm(BaseModel):
@@ -125,7 +126,9 @@ class AttachForm(BaseModel):
         return self
 
 
-@router.post("/v1/attachments")
+# Answered as JSONResponse, so the status can follow a refusal's reason (result_response);
+# the model documents the answer when the file is kept.
+@router.post("/v1/attachments", response_model=AttachedResponse)
 async def attach_file(
     request: Request,
     form: Annotated[AttachForm, Form()],

@@ -12,13 +12,14 @@ import asyncio
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
-from typing import Any
 
+from pydantic import JsonValue
 from sqlalchemy import and_, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
+from ava.api.ledger_models import AttachedResponse
 from ava.content.tables import attachments, ledger_entries
 from ava.crypto import Sealed, owner_data_key, seal
 from ava.entries.file_store import FileStore
@@ -152,7 +153,7 @@ async def _store(
     request: AttachRequest,
     sealed_file: _SealedFile,
     files: FileStore,
-) -> dict[str, Any]:
+) -> AttachedResponse:
     """The file to the server's disk, then its row; the caller removes the file if the row fails."""
     transaction = request.admission.transaction
     assert transaction is not None and transaction.entry_id is not None  # checked by G2
@@ -176,17 +177,14 @@ async def _store(
                 created_at=datetime.now(UTC),
             )
         )
-    return {
-        "request_id": str(recorder.request_id),
-        "attachment_id": str(sealed_file.attachment_id),
-        "status": "attached",
-    }
+    return AttachedResponse(request_id=recorder.request_id, attachment_id=sealed_file.attachment_id)
 
 
 async def attach(
     engine: AsyncEngine, request: AttachRequest, keys: AttachKeys, files: FileStore
-) -> dict[str, Any]:
-    """Returns the result; a refusal comes back as {"status": "refused", "reason": ...}."""
+) -> dict[str, JsonValue]:
+    """Returns the result as JSON: AttachedResponse's fields, the first copy's result for a
+    repeat, or a refusal as {"status": "refused", "reason": ...} (ava/recorded.py)."""
     admission = request.admission
     recorder = Recorder(
         admission.user_id, admission.business_id, RequestKind.ATTACH, request.document_type
@@ -205,7 +203,8 @@ async def attach(
                 connection, sealed_file.owner, sealed_file.size_bytes, datetime.now(UTC)
             )
             uncommitted_file = sealed_file.attachment_id
-            response = await _store(connection, recorder, request, sealed_file, files)
+            attached = await _store(connection, recorder, request, sealed_file, files)
+            response = attached.model_dump(mode="json")
             await remember_result(
                 connection, admission, RequestKind.ATTACH, recorder.request_id, response
             )

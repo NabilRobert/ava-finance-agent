@@ -10,7 +10,14 @@ import { useI18n } from 'vue-i18n'
 import { postJson } from '@/lib/api'
 import { categoriesFor } from '@/lib/categories'
 import { failureMessage } from '@/lib/failure'
-import { amountFromInput, CURRENCIES, currencySymbol, type Currency } from '@/lib/money'
+import {
+  AMOUNT_EXAMPLES,
+  amountFromInput,
+  CURRENCIES,
+  currencySymbol,
+  DEFAULT_CURRENCY,
+  type Currency,
+} from '@/lib/money'
 import { localClock, localIsoDate } from '@/lib/month'
 import { session } from '@/lib/session'
 import type { Draft, Entry } from '@/lib/types'
@@ -29,10 +36,10 @@ const time = ref(localClock())
 const direction = ref<Entry['direction']>('spending')
 const category = ref('') // '' lets Ava pick, as it does for a message
 // A person's own notes may be in yen (D39); a business's stay rupiah.
-const currency = ref<Currency>(props.businessId ? 'IDR' : (session.me?.home_currency ?? 'IDR'))
+const currency = ref<Currency>(props.businessId ? DEFAULT_CURRENCY : (session.me?.home_currency ?? DEFAULT_CURRENCY))
 watch(
   () => props.businessId,
-  (businessId) => (currency.value = businessId ? 'IDR' : (session.me?.home_currency ?? 'IDR')),
+  (businessId) => (currency.value = businessId ? DEFAULT_CURRENCY : (session.me?.home_currency ?? DEFAULT_CURRENCY)),
 )
 const directions = computed(() => [
   { value: 'spending' as const, label: t('common.spending') },
@@ -98,7 +105,7 @@ async function submit(): Promise<void> {
           v-model="amount"
           class="min-w-0 flex-1 bg-transparent focus:outline-none"
           inputmode="numeric"
-          :placeholder="currency === 'JPY' ? '1,200' : '25.000'"
+          :placeholder="AMOUNT_EXAMPLES[currency]"
         />
       </span>
     </label>
