@@ -12,7 +12,7 @@ from aiogram.utils.formatting import Bold, Italic, Pre, Text
 from ava.holdings.asset_units import CURRENCY_DIGITS, METALS, MILLIGRAMS_PER_GRAM
 from ava.holdings.kind_names import fixed_kinds_for
 from ava.metadata.vocabulary import HoldingSide
-from ava_client.holdings import HoldingDraftResponse, WorthLineResponse, WorthResponse
+from ava_client.holding_types import HoldingDraftResponse, WorthLineResponse, WorthResponse
 from bot.asset_button_data import (
     DescribeHolding,
     DropHolding,

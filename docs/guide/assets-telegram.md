@@ -43,7 +43,7 @@ flowchart LR
    updates it; several ask which. ✅ refuses an update counted in another unit than its
    holding (`unit_not_for_holding`): "aset antam 3jt" is rupiah, not grams of gold. A kind picked with 🏷️ that the unit no longer fits
    (gold on "tabungan 5jt", Lainnya on "emas 10 gram") takes the kind's own unit and
-   drops the amount, so the card asks for it again (`ava/holdings/confirm.py: refit_unit`,
+   drops the amount, so the card asks for it again (`ava/holdings/changes.py: refit_unit`,
    using `asset_units.py: unit_fits`). ✅ calls `src/ava/holdings/confirm.py:
    confirm_holding_draft`, which adds an amount dated the day of the ✅ (a draft
    confirmed after midnight isn't back-dated, AS13) and never rewrites one, and keeps

@@ -24,7 +24,7 @@ flowchart LR
 2. **Adding a holding.** The Add form posts to `POST /v1/people/{id}/holdings`
    (`src/ava/api/holding_edits.py: add`). It's a recorded `holding_confirm` request like
    ✅ (`src/ava/holdings/saves.py: add_holding`): the draft's checks
-   (`ava/holdings/confirm.py: check_change`, which also refuses a kind of the other side,
+   (`ava/holdings/changes.py: check_change`, which also refuses a kind of the other side,
    `kind_not_for_side`: a loan is owed, the rest owned; checked when either is changed,
    and again at a draft's ✅), the unit fitting the kind
    (`ava/holdings/edits.py: check_fits`), at most 100 open (adds take turns per person,

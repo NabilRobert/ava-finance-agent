@@ -17,7 +17,7 @@ flowchart TD
     answer --> keepQ["src/ava/api/chat.py: kept_answer"]
     keepE --> rows[("chat_messages<br/>sealed with the person's key")]
     keepQ --> rows
-    rows --> read["GET /v1/chat (after=…)<br/>src/ava/ask/chat.py: read_thread"]
+    rows --> read["GET /v1/chat (after=…)<br/>src/ava/ask/chat_read.py: read_thread"]
     read --> poll["web/src/lib/chat.ts: load, catchUp<br/>every 5 s while Ask is in view"]
 ```
 
@@ -50,7 +50,7 @@ flowchart TD
    their key; `ava purge-deletions` also deletes rows older than 90 days
    (`forget_old_messages`).
 6. **The web reads the thread** (`GET /api/chat` → `GET /v1/chat`,
-   `src/ava/ask/chat.py: read_thread`): the newest 200 exchanges, then only those
+   `src/ava/ask/chat_read.py: read_thread`): the newest 200 exchanges, then only those
    after the newest one it has seen. `web/src/lib/chat.ts: follow` asks every
    5 seconds while the page is in view; `catchUp` matches its own turns by
    request or draft id, so nothing shows twice. `web/src/lib/chatThread.ts`

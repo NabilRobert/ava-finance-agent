@@ -30,7 +30,8 @@ from aiogram.types import (
 )
 
 from ava_client import AvaClient
-from ava_client.holdings import HoldingDeletionResponse, Holdings
+from ava_client.holding_types import HoldingDeletionResponse
+from ava_client.holdings import Holdings
 from bot import replies
 from bot.approval import Tapped, approved_router
 from bot.asset_button_data import OffStep, SwitchOff

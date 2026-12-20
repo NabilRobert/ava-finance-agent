@@ -8,7 +8,8 @@ from datetime import UTC, datetime
 import httpx
 from sqlalchemy import select
 
-from ava.ask.chat import Exchange, Thread, keep_exchange, read_thread
+from ava.ask.chat import Exchange, Thread, keep_exchange
+from ava.ask.chat_read import read_thread
 from ava.content.chat_tables import ChatChannel, ChatKind
 from ava.metadata.tables import feedback
 from ava.metadata.vocabulary import RequestStatus

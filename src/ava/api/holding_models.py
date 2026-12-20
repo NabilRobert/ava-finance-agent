@@ -2,7 +2,7 @@
 
 Each is its route's `response_model`, so FastAPI documents it; a route that answers with a
 JSONResponse (a status other than 200, or a refusal beside it) builds its body with
-`model_dump(mode="json")`. src/ava_client/holdings.py mirrors each as a TypedDict of the
+`model_dump(mode="json")`. src/ava_client/holding_types.py mirrors each as a TypedDict of the
 same name for the bot. A recorded request's answer is kept as it was sent (src/ava/
 recorded.py), so the drafts, ✅ and the web's saves (src/ava/holdings/) build theirs from
 here too. The assets switch's and the deletion's answers sit with their routes

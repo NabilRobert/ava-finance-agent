@@ -1,6 +1,6 @@
 """The admin activity page's JSON (GET /v1/admin/activity), as the tests read it.
 
-The shapes follow the response models in src/ava/api/ledger_models.py (ActivityResponse and
+The shapes follow the response models in src/ava/api/activity_models.py (ActivityResponse and
 the models under it), cut down to the fields the tests read. A request's details differ by
 kind and leave out what is missing; these list them all as plain keys, because each test
 reads only the details its request has, and a missing one fails it with a KeyError.

@@ -20,15 +20,15 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.api.holding_models import HoldingAddedResponse, RecordedAnswer
 from ava.gates import Admission
+from ava.holdings.changes import HoldingDraftChange, check_change
 from ava.holdings.confirm import (
     ChangeProblemError,
     DatedAmount,
-    HoldingDraftChange,
-    check_change,
     insert_amount,
     insert_holding,
 )
-from ava.holdings.drafts import HoldingDraft, assets_on_or_refuse
+from ava.holdings.draft_types import HoldingDraft
+from ava.holdings.drafts import assets_on_or_refuse
 from ava.holdings.edits import (
     HoldingRef,
     check_added_today,

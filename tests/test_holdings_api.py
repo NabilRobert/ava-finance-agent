@@ -11,7 +11,7 @@ from ava.holdings.drafts import MAX_HOLDINGS
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
-from ava_client.holdings import HoldingDraftReadResponse
+from ava_client.holding_types import HoldingDraftReadResponse
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
 from tests.holding_api import LAND, add_holding

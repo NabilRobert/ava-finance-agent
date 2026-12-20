@@ -8,7 +8,7 @@ import httpx
 from sqlalchemy import select, update
 
 from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
-from ava_client.holdings import HoldingDraftReadResponse
+from ava_client.holding_types import HoldingDraftReadResponse
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
 from tests.holding_api import (

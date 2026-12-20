@@ -6,7 +6,8 @@
 - `holdings.py`: the holdings tool; `help_index.py` and `help/`: Yosan's own help pages.
 - `answer_cache.py`, `deadline.py`, `load_shedding.py`: speed and cost limits.
 - `grounding.py`, `record.py`, `graders.py`, `judge.py`: checking and grading an answer.
-- `chat.py`, `chat_memory.py`: the Ask thread and what Yosan remembers of it.
+- `chat.py`, `chat_read.py`, `chat_memory.py`: the Ask thread, reading it back, and what
+  Yosan remembers of it.
 - `advice.py`, `other_accounts.py`: the fixed lines for advice and other people's data.
 - `answer_feedback.py`, `answer_tables.py`: thumbs up or down, and the entries table.
 - `mcp_server.py`, `mcp_tools.py`, `delegation.py`: the tools over MCP (D11).
