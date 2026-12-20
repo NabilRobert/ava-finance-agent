@@ -11,7 +11,7 @@ from tests.whatsapp_people import (
     ready_person,
     whatsapp_id_of,
 )
-from tests.whatsapp_talk import talk
+from tests.whatsapp_talk import is_agreement, talk
 from whatsapp.limits import REPLIES_PER_MINUTE
 from whatsapp.lines import EN, ID, JA
 
@@ -125,13 +125,14 @@ async def test_a_chat_connected_to_one_account_cannot_be_claimed_by_another(
     assert await whatsapp_id_of(databases.app, second) is None
 
 
-async def test_an_unconnected_chat_hears_how_to_connect_three_times_then_nothing(
+async def test_an_unconnected_chat_is_shown_the_agreement_three_times_then_nothing(
     databases: Databases,
 ) -> None:
     lid = new_lid()
     async with talk(databases.app) as chat:
         heard = [await chat.say(lid, "halo") for _ in range(STRANGER_REPLIES + 1)]
-    assert heard == [[ID.stranger]] * STRANGER_REPLIES + [[]]
+    assert all(is_agreement(each) for each in heard[:STRANGER_REPLIES])
+    assert heard[STRANGER_REPLIES] == []
 
 
 async def test_wrong_codes_share_the_strangers_half_of_the_replies(databases: Databases) -> None:
@@ -139,7 +140,7 @@ async def test_wrong_codes_share_the_strangers_half_of_the_replies(databases: Da
     crowd of numbers sending made-up codes can't crowd out connected people."""
     async with talk(databases.app) as chat:
         for _ in range(REPLIES_PER_MINUTE // 2):
-            assert await chat.say(new_lid(), "halo") == [ID.stranger]
+            assert is_agreement(await chat.say(new_lid(), "halo"))
         heard = await chat.say(new_lid(), "HUBUNGKAN 000000")
     assert heard == []
 
@@ -148,7 +149,7 @@ async def test_an_unconnected_chat_is_told_in_the_language_of_a_word_it_typed(
     databases: Databases,
 ) -> None:
     async with talk(databases.app) as chat:
-        assert await chat.say(new_lid(), "help") == [EN.stranger]
+        assert is_agreement(await chat.say(new_lid(), "help"), "en")
 
 
 async def test_the_reply_goes_back_to_the_chat_that_wrote(databases: Databases) -> None:

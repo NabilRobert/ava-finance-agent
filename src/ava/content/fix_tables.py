@@ -5,7 +5,7 @@ like the entry it belongs to: row-level security keeps it in its owner's scope
 (migration 0030), and deleting the entry deletes its fixes.
 """
 
-from sqlalchemy import Column, DateTime, ForeignKey, Index, Table, Uuid
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Index, Table, Uuid, false
 from sqlalchemy.dialects.postgresql import JSONB
 
 from ava.schema import metadata
@@ -24,6 +24,8 @@ entry_fixes = Table(
     Column("fixed_at", DateTime(timezone=True), nullable=False),
     # {"category": {"before": "Makan", "after": "Hiburan"}, ...}
     Column("changes", JSONB, nullable=False),
+    # Owed to someone whose only chat is WhatsApp: told with their next reply (D89).
+    Column("whatsapp_due", Boolean, nullable=False, server_default=false()),
     Index("entry_fixes_entry", "entry_id", "fixed_at"),
     # Each owner's fixes, as the policy reads them (migration 0043).
     Index("entry_fixes_user", "user_id", "business_id"),

@@ -4,13 +4,13 @@
 "Reply YA", and "YA" connects. Ava keeps the code and who claimed it; the service only
 remembers that it asked, so the chat's "ya" connects rather than saves a draft.
 
-A chat no account has connected hears how to connect, at most a few times (the bot's
-newcomer limit), and nothing else: WhatsApp-first sign-up waits for email codes (2.2).
+A chat no account has connected is shown the agreement instead, to sign up in the chat
+(signing_up.py, D89); connecting is for an account the person already has.
 """
 
 from whatsapp.context import ChatContext, Voice, voice_for
 from whatsapp.gateway import Sender
-from whatsapp.words import FALLBACK_LANGUAGE, Typed, Word
+from whatsapp.words import Typed, Word
 
 GONE = 410
 
@@ -23,6 +23,7 @@ async def claim(context: ChatContext, typed: Typed, sender: Sender) -> list[str]
             return [voice.own.too_many_codes]
         return []
     assert typed.code is not None  # read_word gives CONNECT only with a code
+    context.state.take_agreement(sender.whatsapp_id)  # connecting, not signing up
     claimed = await context.whatsapp.claim(typed.code, sender.whatsapp_id, sender.phone)
     if claimed.get("status") == "taken":
         return [voice.own.connect_taken]
@@ -44,8 +45,13 @@ async def confirm(context: ChatContext, sender: Sender, typed_in: Voice) -> list
     return [voice_for(person.get("language")).own.connected]
 
 
-def stranger(context: ChatContext, sender: Sender, typed: Typed | None) -> list[str]:
-    """How to connect, in the language of a word they typed, else Indonesian."""
-    if not context.limits.strangers.may_reply(sender.whatsapp_id):
-        return []
-    return [Voice(typed.language if typed else FALLBACK_LANGUAGE).own.stranger]
+async def confirm_held_claim(context: ChatContext, sender: Sender) -> list[str] | None:
+    """A "ya" whose connect question the service forgot (a restart, or a message in
+    between) still finishes the connect while Ava holds this chat's claim; None when it
+    holds none."""
+    confirmed = await context.whatsapp.confirm(sender.whatsapp_id)
+    if confirmed["http_status"] == GONE:
+        return None
+    context.state.take_agreement(sender.whatsapp_id)
+    person = await context.whatsapp.person(sender.whatsapp_id, sender.phone)
+    return [voice_for(person.get("language")).own.connected]

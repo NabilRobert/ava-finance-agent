@@ -2617,3 +2617,51 @@ had delivered would roll the code back and answer 500, leaving a dead code in th
   code that no longer works, the failure this change exists to remove.
 - Keeping the send inside the transaction: the row lock would wait on Resend, and a
   second request for the same inbox would queue behind it.
+
+## D89: WhatsApp signs people up in the chat, like Telegram (settled 2026-12-20)
+
+Web sign-up and sign-in stay off until further notice. WhatsApp works like the Telegram bot
+instead: a stranger who messages Yosan's number accepts the agreement in the chat, and their
+personal account opens at once (D78's open sign-up). (D87, WhatsApp as a web sign-up's first
+chat, is parked with web sign-up; D88 is sign-in's paused email notices.)
+
+- **Signing up.** A chat no account owns is shown the agreement's summary, in one message,
+  with two choices: "setuju" (or "ya") opens the account, or "HUBUNGKAN <code>" connects
+  one the person already has. Nothing is kept before "setuju". One transaction makes the
+  person, their WhatsApp and their acceptance, with the channel "whatsapp" (migration 0050,
+  `src/ava/whatsapp_signup.py`). A phone already on an account is sent to connect it
+  instead. A connect code Ava still holds wins over signing up.
+- **No name.** WhatsApp's profile name isn't read. The admin's notice in Telegram, with
+  Block (`src/whatsapp/admin_notice.py`), names the Yosan id alone, never the phone.
+- **The same gates.** The strangers' share (3 replies per chat per 10 minutes, all
+  strangers half of 20 a minute) holds the summary. Questions, entries and the budget are
+  Ava's limits, so they hold as on Telegram.
+- **What the web and Telegram do, in the chat.** A WhatsApp-only person can reach neither,
+  so the chat shows a newer agreement to accept. "hapus data" then "ya" deletes everything
+  after 3 days, and "urungkan" undoes it, as /delete and /undo. "ringkasan mati" and
+  "ringkasan nyala" switch the daily summary. Help says the web needs Telegram:
+  `has_web_link` stays Telegram's.
+- **Notices without writing first.** Of the bot's pushes, only the admin's entry fixes can
+  reach a WhatsApp-only person. The others follow something done on the web or Telegram (a
+  sheet, a holdings deletion, a business, a web sign-in), and the daily summary already
+  comes with the first message (W6). A fix is marked `entry_fixes.whatsapp_due` and handed
+  over with the next reply (`src/ava/whatsapp_notices.py`). Its details stay in
+  `entry_fixes` under row security, and Ava's login may update only that flag. A send that
+  then fails loses the notice, as for the summary.
+- **The clean-ups** look for a Telegram id or an email (bug 66's rule), so they never
+  delete a chat sign-up; a test runs every purge a month on.
+
+The summary's wording (`src/whatsapp/sign_up_lines.py`) and the agreement naming WhatsApp
+wait for the lawyer (`docs/planning/agreement-whatsapp-draft.md`). The v6 text says Yosan
+keeps no phone number. So the `whatsapp` profile stays off until a new version is published.
+
+**Considered:**
+
+- Connecting only, as before: a person without Telegram couldn't use Yosan.
+- Reading WhatsApp's profile name for the admin, as Telegram's: more than the admin needs to
+  Block, and one more thing kept.
+- A queue table for every notice: only entry fixes can reach these people today, and a flag
+  on the fix keeps its details where row security already holds them.
+- Summary and choices as two messages: the strangers' share counts replies, so strangers
+  could use the whole pace that keeps the number from a ban.
+

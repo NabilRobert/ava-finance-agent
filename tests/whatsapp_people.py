@@ -1,7 +1,7 @@
 """People for the WhatsApp tests: approved, the agreement accepted, with or without Telegram."""
 
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -15,6 +15,7 @@ from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
 from tests.whatsapp_fixtures import new_lid
 
 TELEGRAM_ID = 4242
+JOINED_DAYS_AGO = 7  # before yesterday, so yesterday's summary is theirs to get
 
 
 async def ready_person(
@@ -24,13 +25,14 @@ async def ready_person(
     language: str | None = "id",
     has_accepted: bool = True,
 ) -> uuid.UUID:
-    """Someone let in: approved and, unless told otherwise, the newest agreement accepted."""
+    """Someone let in a week ago: approved and, unless told otherwise, the newest agreement
+    accepted."""
     user_id, now = uuid.uuid4(), datetime.now(UTC)
     async with engine.begin() as connection:
         await connection.execute(
             users.insert().values(
                 user_id=user_id,
-                created_at=now,
+                created_at=now - timedelta(days=JOINED_DAYS_AGO),
                 telegram_user_id=telegram_user_id,
                 display_name="Rina",
                 username=username,

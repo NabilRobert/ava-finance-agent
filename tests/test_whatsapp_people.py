@@ -85,6 +85,16 @@ async def _summary(
     return found.as_json() if found else None
 
 
+async def test_someone_who_joined_today_gets_no_summary_of_yesterday(
+    databases: Databases,
+) -> None:
+    """A stranger who signs up in the chat today has no yesterday at Yosan (D89)."""
+    user_id, now = await ready_person(databases.app, telegram_user_id=None), datetime.now(UTC)
+    async with databases.owner.begin() as connection:
+        await connection.execute(update(users).values(created_at=now))
+    assert await _summary(databases.app, user_id, now) is None
+
+
 async def test_a_whatsapp_only_person_gets_yesterday_once(databases: Databases) -> None:
     user_id, now = await ready_person(databases.app, telegram_user_id=None), datetime.now(UTC)
     yesterday = now.date() - timedelta(days=1)

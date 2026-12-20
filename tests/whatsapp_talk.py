@@ -20,14 +20,31 @@ import httpx
 from pydantic_ai.models.function import FunctionModel
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from ava.agreement import CURRENT_VERSION
 from ava.api import create_app
 from ava.settings import AvaSettings
-from tests.ava_client import ADMIN_KEY, CALLER_KEY, MASTER_KEY, headers
+from bot.language import Language
+from tests.ava_client import (
+    ADMIN_KEY,
+    CALLER_KEY,
+    MASTER_KEY,
+    OPERATOR_CONTACT,
+    OPERATOR_NAME,
+    headers,
+)
 from tests.scripted_model import failing_model, services_with
 from tests.whatsapp_fixtures import FakeWaha, checked_settings, signed_headers, text_event
 from whatsapp.app import create_whatsapp_app
+from whatsapp.sign_up_lines import SIGN_UP_LINES
 
 NUMBER: Final = "628000000001"  # Yosan's number, invented
+
+
+def is_agreement(texts: list[str], language: Language = "id") -> bool:
+    """One reply: the agreement's summary, headed in bold, with the choices under it (D89)."""
+    summary = SIGN_UP_LINES[language].summary
+    heading = summary.partition("\n")[0].format(version=CURRENT_VERSION)
+    return len(texts) == 1 and texts[0].startswith(f"*{heading}*")
 
 
 class RecordedAlerts:
@@ -38,12 +55,23 @@ class RecordedAlerts:
         self.texts.append(text)
 
 
+class RecordedNewcomers:
+    """The admin's newcomer notices, as Yosan ids, instead of Telegram (D89)."""
+
+    def __init__(self) -> None:
+        self.told: list[str] = []
+
+    async def tell(self, user_id: str) -> None:
+        self.told.append(user_id)
+
+
 @dataclass
 class Talk:
     service: httpx.AsyncClient  # the WhatsApp service, as WAHA calls it
     ava: httpx.AsyncClient  # Ava's API, as the web calls it
     waha: FakeWaha
     alerts: RecordedAlerts = field(default_factory=RecordedAlerts)
+    newcomers: RecordedNewcomers = field(default_factory=RecordedNewcomers)
 
     async def post(self, event: dict[str, Any]) -> httpx.Response:
         body = json.dumps(event).encode()
@@ -76,15 +104,18 @@ async def talk(engine: AsyncEngine, model: FunctionModel | None = None) -> Async
             master_key=MASTER_KEY,
             files_dir=Path(scratch),
             whatsapp_number=NUMBER,
+            operator_name=OPERATOR_NAME,
+            operator_contact=OPERATOR_CONTACT,
         )
         ava_app = create_app(settings, engine, services_with(model or failing_model()))
         ava_transport = httpx.ASGITransport(app=ava_app)
-        waha, alerts = FakeWaha(), RecordedAlerts()
+        waha, alerts, newcomers = FakeWaha(), RecordedAlerts(), RecordedNewcomers()
         service_app = create_whatsapp_app(
             checked_settings(CALLER_KEY),
             waha_transport=waha.transport(),
             ava_transport=ava_transport,
             alerts=alerts,
+            newcomers=newcomers,
         )
         async with (
             httpx.AsyncClient(
@@ -92,4 +123,4 @@ async def talk(engine: AsyncEngine, model: FunctionModel | None = None) -> Async
             ) as service,
             httpx.AsyncClient(transport=ava_transport, base_url="http://ava") as ava,
         ):
-            yield Talk(service, ava, waha, alerts)
+            yield Talk(service, ava, waha, alerts, newcomers)

@@ -1,0 +1,102 @@
+"""A stranger signs up in Yosan's WhatsApp chat (D89), as a Telegram newcomer does (D78).
+
+The chat shows the agreement's summary, and "setuju" sends back the version it showed.
+The same "setuju" renews the agreement for someone whose chat already has an account and
+who owes a newer version: a WhatsApp-only person can't reach the web or Telegram to read
+it there. For a stranger, nothing is kept until then: one transaction makes the person
+(approved at once: personal use is open), their WhatsApp and their acceptance, so a
+refused sign-up leaves nothing.
+
+No name is kept. Telegram gives a name and a username; WhatsApp's profile name isn't read,
+so the admin's notice names the Yosan id alone. The phone number is kept as a connect
+keeps it (D71): only when WhatsApp gives it, and never shown to the admin.
+"""
+
+import uuid
+from dataclasses import dataclass
+from datetime import datetime
+from enum import StrEnum
+
+from sqlalchemy import insert, text
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from ava.agreement import CURRENT_VERSION
+from ava.agreement.acceptance import record_acceptance
+from ava.agreement.registration import StaleAgreementError
+from ava.approvals import DEFAULT_TIME_ZONE
+from ava.content.tables import users
+from ava.content.whatsapp_tables import whatsapp_accounts
+from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
+from ava.whatsapp_connect import WhatsAppChat, find_chat_owner, is_on_another_account
+
+# One sign-up at a time per phone (or per chat, when WhatsApp gives no phone), so two
+# "setuju"s sent together make one person. Released at commit or rollback.
+TAKE_TURN = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
+
+
+class SignUpStatus(StrEnum):
+    JOINED = "joined"  # a new person, let in now
+    KNOWN = "known"  # the chat already belongs to an account: its acceptance is recorded
+    TAKEN = "taken"  # this phone is on another account, which connects it with a code
+
+
+@dataclass(frozen=True)
+class SignUp:
+    status: SignUpStatus
+    user_id: uuid.UUID | None  # none when TAKEN
+
+
+@dataclass(frozen=True)
+class Signing:
+    """A "setuju" from a chat: the agreement version it was shown, and the language it
+    was shown in, which becomes the person's."""
+
+    chat: WhatsAppChat
+    version: int
+    language: str
+
+
+async def sign_up_chat(connection: AsyncConnection, signing: Signing, now: datetime) -> SignUp:
+    """Makes the person behind this chat with their acceptance, or records the acceptance
+    of the account the chat already belongs to.
+
+    Raises StaleAgreementError when the version shown isn't the current one: nobody accepts
+    a text they weren't shown.
+    """
+    if signing.version != CURRENT_VERSION:
+        raise StaleAgreementError
+    chat = signing.chat
+    await connection.execute(
+        TAKE_TURN, {"key": f"whatsapp-sign-up:{chat.phone or chat.whatsapp_id}"}
+    )
+    owner = await find_chat_owner(connection, chat)
+    if owner is not None:
+        await record_acceptance(connection, owner, signing.version, AgreementChannel.WHATSAPP, now)
+        return SignUp(SignUpStatus.KNOWN, owner)
+    user_id = uuid.uuid4()
+    if await is_on_another_account(connection, chat, user_id):
+        return SignUp(SignUpStatus.TAKEN, None)
+    await _add_person(connection, user_id, signing.language, now)
+    await connection.execute(
+        insert(whatsapp_accounts).values(
+            user_id=user_id, whatsapp_id=chat.whatsapp_id, phone=chat.phone, connected_at=now
+        )
+    )
+    await record_acceptance(connection, user_id, signing.version, AgreementChannel.WHATSAPP, now)
+    return SignUp(SignUpStatus.JOINED, user_id)
+
+
+async def _add_person(
+    connection: AsyncConnection, user_id: uuid.UUID, language: str, now: datetime
+) -> None:
+    """An approved person with no Telegram: the chat is the one they have (D78)."""
+    await connection.execute(
+        insert(users).values(
+            user_id=user_id,
+            telegram_user_id=None,
+            approval_status=ApprovalStatus.APPROVED,
+            time_zone=DEFAULT_TIME_ZONE,
+            created_at=now,
+            language=language,
+        )
+    )

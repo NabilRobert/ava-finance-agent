@@ -141,6 +141,7 @@ class AgreementChannel(StrEnum):
 
     BOT = "bot"
     WEB = "web"
+    WHATSAPP = "whatsapp"  # typed "setuju" in Yosan's chat (D89, migration 0050)
 
 
 class HoldingSide(StrEnum):

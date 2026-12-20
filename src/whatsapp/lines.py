@@ -3,7 +3,8 @@
 Everything both chats say (a draft's card, "Saved", the limits, the sign-in link, the daily
 summary) comes from the bot's own lines (src/bot/lines_*.py), so Telegram and WhatsApp say
 the same things. These cover what Telegram does with buttons or doesn't need: the typed
-words under a draft, connecting by a code, and a chat no account has connected yet.
+words under a draft and connecting by a code. Signing up in the chat and the typed
+commands have their own (sign_up_lines.py).
 `{yes}`, `{edit}` and `{cancel}` are filled with the person's typed words (words.py).
 """
 
@@ -24,8 +25,6 @@ class WhatsAppLines:
     connect_taken: str
     too_many_codes: str
     connected: str
-    stranger: str
-    agreement_owed: str  # {link}
     web_needs_telegram: str
     photo_not_attached: str  # {web}; as the bot's photo_not_kept (D68): never "send it again"
     photo_not_attached_no_web: str  # the same, for someone "web" can't give a link to yet
@@ -49,11 +48,6 @@ ID: Final = WhatsAppLines(
     connect_taken="WhatsApp ini sudah terhubung ke akun Yosan lain.",
     too_many_codes="Terlalu banyak kode yang salah. Coba lagi dalam satu jam.",
     connected="Terhubung ✅ Catat dari sini, misalnya kopi 35rb.",
-    stranger=(
-        "WhatsApp ini belum terhubung ke Yosan. Buka web Yosan (Akun → Hubungkan WhatsApp) "
-        "atau kirim /web ke bot Yosan di Telegram, lalu kirim kodenya ke sini."
-    ),
-    agreement_owed="Perjanjian Yosan berubah. Baca dan setujui dulu di web atau Telegram: {link}",
     web_needs_telegram=(
         "Untuk saat ini tautan masuk dikirim lewat Telegram: kirim /web ke bot Yosan."
     ),
@@ -84,13 +78,6 @@ EN: Final = WhatsAppLines(
     connect_taken="This WhatsApp is already connected to another Yosan account.",
     too_many_codes="Too many wrong codes. Try again in an hour.",
     connected="Connected ✅ Record from here, for example kopi 35rb.",
-    stranger=(
-        "This WhatsApp isn't connected to Yosan yet. Open Yosan's web app (Account → Connect "
-        "WhatsApp) or send /web to the Yosan bot on Telegram, then send the code here."
-    ),
-    agreement_owed=(
-        "Yosan's agreement has changed. Read and accept it on the web or Telegram first: {link}"
-    ),
     web_needs_telegram="Sign-in links come through Telegram for now: send /web to the Yosan bot.",
     photo_not_attached=(
         "The entry is saved, but its photo wasn't kept. "
@@ -121,11 +108,6 @@ JA: Final = WhatsAppLines(
     connect_taken="このWhatsAppは、すでに別のYosanアカウントにつながっています。",
     too_many_codes="間違ったコードが多すぎます。1時間後にもう一度どうぞ。",
     connected="つながりました ✅ ここから記録できます。例：kopi 35rb",
-    stranger=(
-        "このWhatsAppはまだYosanにつながっていません。YosanのWeb（アカウント → WhatsAppを"
-        "つなぐ）を開くか、TelegramのYosanボットに /web を送り、コードをここに送ってください。"
-    ),
-    agreement_owed="Yosanの規約が変わりました。先にWebかTelegramで読んで同意してください：{link}",
     web_needs_telegram=(
         "サインインのリンクは今のところTelegramで届きます。Yosanボットに /web を送ってください。"
     ),

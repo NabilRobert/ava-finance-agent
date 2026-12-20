@@ -16,10 +16,9 @@ from tests.whatsapp_fixtures import (
     signature_for,
     text_event,
 )
-from tests.whatsapp_talk import talk
+from tests.whatsapp_talk import is_agreement, talk
 from whatsapp import conversation
 from whatsapp.app import WahaUnlockedError, require_locked_waha
-from whatsapp.lines import ID
 from whatsapp.webhook import MAX_BODY_BYTES, MAX_EVENT_AGE
 
 GROUP = "120363000000000000@g.us"
@@ -73,7 +72,8 @@ async def test_an_event_sent_twice_is_answered_once(databases: Databases) -> Non
     async with talk(databases.app) as chat:
         first = await chat.send(event)
         again = await chat.send(event)
-    assert (first, again) == ([ID.stranger], [])
+    assert is_agreement(first)
+    assert again == []
 
 
 async def test_a_group_message_gets_no_reply(databases: Databases) -> None:
@@ -100,7 +100,7 @@ async def test_a_failure_answers_500_and_the_retry_is_answered(
         monkeypatch.setattr(conversation, "handle", real_handle)
         retried = await chat.send(event)
     assert failed.status_code == 500
-    assert retried == [ID.stranger]
+    assert is_agreement(retried)
 
 
 async def test_a_reply_waha_cannot_send_still_answers_200(databases: Databases) -> None:
