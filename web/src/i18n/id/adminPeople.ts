@@ -1,0 +1,31 @@
+// Bahasa Indonesia, daftar orang dan alat pengaman admin (D91; AdminPage.vue,
+// ApprovedPeople.vue, PersonActions.vue). {days} dan {blockDays} dari masa tenggang Ava.
+export default {
+  adminPeople: {
+    heading: 'Orang ({n})',
+    filter: 'Tampilkan',
+    filters: { all: 'Semua', active: 'Aktif', blocked: 'Diblokir', deleting: 'Sedang dihapus' },
+    noneShown: 'Tidak ada orang di sini.',
+    blocked: 'Diblokir',
+    deletedAfter: 'Data dihapus setelah {when}',
+    actionsFor: 'Tindakan untuk {who}',
+    actions: {
+      block: 'Blokir',
+      unblock: 'Buka blokir',
+      delete: 'Hapus data',
+      sooner: 'Hapus lebih cepat',
+      undo: 'Batalkan penghapusan',
+    },
+    confirm: {
+      block:
+        'Blokir {who}? Akunnya langsung ditutup dan datanya dihapus setelah {blockDays} hari kecuali Anda membuka blokirnya. Mereka tidak diberi tahu.',
+      unblock: 'Buka blokir {who}? Akunnya dibuka lagi dan penghapusannya dibatalkan.',
+      delete:
+        'Hapus data {who}? Yosan langsung berhenti memakainya dan menghapusnya setelah {days} hari. Anda bisa membatalkannya sebelum itu.',
+      sooner:
+        'Hapus data {who} lebih cepat? Data dihapus setelah {days} hari. Membuka blokir tetap menyimpannya sampai saat itu.',
+      undo: 'Simpan data {who}? Penghapusannya dibatalkan.',
+    },
+    typeToConfirm: 'Ketik {word} untuk memastikan',
+  },
+}

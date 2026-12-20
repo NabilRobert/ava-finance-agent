@@ -6,10 +6,13 @@ POST /api/businesses/{id}/invites                     an invite link to share
 GET  /api/businesses/{id}/join-requests               who waits to join (the owner)
 POST /api/businesses/{id}/members/{member_id}         let one in, or not (the owner)
 GET  /api/admin/activity                              what Ava did (admin only, D33)
-GET  /api/admin/people                                everyone let in (admin only)
+GET  /api/admin/people                                everyone let in or blocked (admin only)
 GET  /api/admin/approvals                             new businesses waiting (admin only)
 POST /api/admin/approvals/businesses/{business_id}    decide a business (admin only)
-POST /api/admin/people/{user_id}/block                Block someone for abuse (admin only)
+POST /api/admin/people/{user_id}/block                Block: deleted 7 days later (admin, D91)
+POST /api/admin/people/{user_id}/unblock              Unblock while the data exists (admin)
+POST /api/admin/people/{user_id}/deletion             Delete data someone asked for (admin)
+DELETE /api/admin/people/{user_id}/deletion           Undo that (admin; not for the blocked)
 
 The admin is the one Telegram id in the server's settings; the admin key
 goes to Ava only on their requests. An owner's decisions need no admin key:
@@ -17,6 +20,7 @@ Ava checks that the person deciding owns that approved business.
 """
 
 import uuid
+from enum import StrEnum
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
@@ -38,6 +42,14 @@ class NewBusiness(BaseModel):
 
 class Decision(BaseModel):
     approve: bool
+
+
+class SafetyAction(StrEnum):
+    """The admin's tools on one person (D91); each names Ava's route."""
+
+    BLOCK = "block"
+    UNBLOCK = "unblock"
+    DELETION = "deletion"
 
 
 @router.get("/api/businesses")
@@ -152,10 +164,24 @@ async def decide_business(
     )
 
 
-@router.post("/api/admin/people/{user_id}/block")
-async def block(request: Request, person: Change, user_id: uuid.UUID) -> JSONResponse:
-    """Shuts the account and ends its web sessions; for abuse only (D78)."""
+@router.post("/api/admin/people/{user_id}/{action}")
+async def act_on_person(
+    request: Request, person: Change, user_id: uuid.UUID, action: SafetyAction
+) -> JSONResponse:
+    """Block (for abuse, D78), Unblock, or Delete data (D91). The admin's own user id goes
+    along, so Ava refuses any of them aimed at the admin's own account."""
     admin_only(person)
     state = web_state(request)
-    path = f"/v1/admin/people/{user_id}/block"
-    return forwarded(await state.ava.call("POST", path, extra_headers=admin_headers(state)))
+    path = f"/v1/admin/people/{user_id}/{action.value}"
+    body = {"actor_user_id": person.user_id}
+    return forwarded(
+        await state.ava.call("POST", path, body=body, extra_headers=admin_headers(state))
+    )
+
+
+@router.delete("/api/admin/people/{user_id}/deletion")
+async def undo_deletion(request: Request, person: Change, user_id: uuid.UUID) -> JSONResponse:
+    admin_only(person)
+    state = web_state(request)
+    path = f"/v1/admin/people/{user_id}/deletion"
+    return forwarded(await state.ava.call("DELETE", path, extra_headers=admin_headers(state)))

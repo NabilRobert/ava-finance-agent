@@ -3,11 +3,13 @@
 // waiting on the brand card, the approval queue by kind with "approve all", and the people
 // already approved with the agreement version each accepted. On a desktop the left column
 // adds the graders and the right one Proses Yosan's last 7 days, linking to it. Only the
-// admin's Telegram account can open it; the server checks that, not this page.
+// admin's Telegram account can open it; the server checks that, not this page. The people
+// list carries blocked people too, filterable, with each row's safety tools (D91).
 import { Activity as ActivityIcon, Check, Clock } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { WEEK_HOURS, loadActivity, type Activity } from '@/lib/activity'
+import { PEOPLE_FILTERS, isShown, sendAction, type PeopleFilter, type SafetyAction } from '@/lib/adminPeople'
 import { APPROVAL_KINDS, useApprovals, type ApprovalKind } from '@/lib/approvals'
 import { failureMessage } from '@/lib/failure'
 import { isPhoneScreen } from '@/lib/screen'
@@ -49,6 +51,27 @@ const summary = computed(() =>
     members: lists.value.members.length,
   }),
 )
+const peopleFilter = ref<PeopleFilter>('all')
+const peopleFilters = computed(() =>
+  PEOPLE_FILTERS.map((value) => ({ value, label: t(`adminPeople.filters.${value}`) })),
+)
+const shownPeople = computed(() => (approved.value?.people ?? []).filter((p) => isShown(p, peopleFilter.value)))
+const actingOn = ref('') // the person a safety action is on its way for
+const actionProblem = ref<{ userId: string; message: string } | null>(null)
+
+// One safety action, then the list again, so the row shows what Ava now holds.
+async function act(userId: string, action: SafetyAction): Promise<void> {
+  actingOn.value = userId
+  actionProblem.value = null
+  try {
+    await sendAction(userId, action)
+    await approvals.load()
+  } catch (error) {
+    actionProblem.value = { userId, message: failureMessage(error) }
+  } finally {
+    actingOn.value = ''
+  }
+}
 // The admin's own account can be waiting too: they still review everyone else (D23).
 const isSelfWaiting = computed(() => session.me?.status === 'pending')
 
@@ -136,11 +159,27 @@ onMounted(() => Promise.all([load(), loadWeek()]))
       </section>
       <section class="flex flex-col gap-2.5 md:gap-3.5">
         <h2 class="m-0 text-[21px] md:text-[22px]">
-          {{ approved ? $t('admin.approved', { n: approved.people.length }) : $t('admin.approvedLoading') }}
+          {{ approved ? $t('adminPeople.heading', { n: approved.people.length }) : $t('admin.approvedLoading') }}
         </h2>
         <LoadingBlock v-if="!approved" kind="rows" :rows="4" />
         <p v-else-if="!approved.people.length" class="m-0 text-muted">{{ $t('admin.noneApproved') }}</p>
-        <ApprovedPeople v-else :people="approved.people" :newest-version="approved.newest_version" :new-id="newId" />
+        <template v-else>
+          <SegmentedControl v-model="peopleFilter" :options="peopleFilters" :label="$t('adminPeople.filter')" stretch />
+          <p v-if="!shownPeople.length" class="m-0 text-muted" data-test="none-shown">
+            {{ $t('adminPeople.noneShown') }}
+          </p>
+          <ApprovedPeople
+            v-else
+            :people="shownPeople"
+            :newest-version="approved.newest_version"
+            :new-id="newId"
+            :grace-days="approved.grace_days"
+            :block-grace-days="approved.block_grace_days"
+            :busy-id="actingOn"
+            :problem="actionProblem"
+            @act="act"
+          />
+        </template>
       </section>
     </div>
   </div>

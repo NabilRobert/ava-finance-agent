@@ -16,9 +16,11 @@ export type ApprovalKind = 'people' | 'businesses' | 'members'
 export const APPROVAL_KINDS: ApprovalKind[] = ['people', 'businesses', 'members']
 const USER_PATH = 'users/' // an approval path for a person: users/<user id>
 
-interface ApprovedList {
+export interface ApprovedList {
   people: ApprovedPerson[]
   newest_version: number
+  grace_days: number // Delete data's grace (D91)
+  block_grace_days: number // a Block's, before its deletion
 }
 
 function when(requestedAt: string): string {

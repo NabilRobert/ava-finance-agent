@@ -26,7 +26,8 @@ export interface Me {
   email_signin?: boolean // the page offers email only once a sending domain exists (D82)
 }
 
-// Someone the admin approved (GET /api/admin/people): only the admin's own name comes back.
+// Someone on the admin's list (GET /api/admin/people), approved or blocked (D91): only the
+// admin's own name comes back.
 export interface ApprovedPerson {
   user_id: string
   who: string // the short tag from their id
@@ -36,6 +37,8 @@ export interface ApprovedPerson {
   is_you: boolean
   display_name: string | null
   username: string | null
+  status: 'approved' | 'blocked'
+  delete_after: string | null // when their data goes, if a deletion is pending
 }
 
 // A receipt kept with an entry (D32): what it is, never what it says.

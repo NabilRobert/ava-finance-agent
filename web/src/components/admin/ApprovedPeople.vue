@@ -1,30 +1,60 @@
 <script setup lang="ts">
-// The people the admin approved, newest first (boards AdminPhone, DesktopAdmin, AdminSuccess):
+// The people on the admin's list, newest first (boards AdminPhone, DesktopAdmin, AdminSuccess):
 // their tag (or the admin's own name, marked "Anda"), user id, when they joined, and the
 // agreement version they accepted, in the accent colour when it isn't the newest, so it's
 // clear who still owes it. Names stay with their owner, as the privacy notice says. newId:
 // the person just approved, who drops in on the income tint with their name marked.
+// The safety tools (D91): a blocked person is marked, a pending deletion shows its day, and
+// each row's menu asks for a confirm here before `act` goes to the page.
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ConfirmBox from '@/components/ConfirmBox.vue'
+import PersonActions from '@/components/admin/PersonActions.vue'
+import { TYPED_ACTIONS, actionsFor, type SafetyAction } from '@/lib/adminPeople'
 import { dayWithYear } from '@/lib/month'
 import { handle } from '@/lib/person'
 import type { Lang } from '@/lib/preferences'
 import type { ApprovedPerson } from '@/lib/types'
 
-defineProps<{ people: ApprovedPerson[]; newestVersion: number; newId?: string }>()
-const { locale } = useI18n()
+const props = defineProps<{
+  people: ApprovedPerson[]
+  newestVersion: number
+  newId?: string
+  graceDays: number
+  blockGraceDays: number
+  busyId?: string // a safety action on its way for this person
+  problem?: { userId: string; message: string } | null
+}>()
+const emit = defineEmits<{ act: [userId: string, action: SafetyAction] }>()
+const { locale, t } = useI18n()
+const asking = ref<{ person: ApprovedPerson; action: SafetyAction } | null>(null)
+
+const day = (iso: string): string => dayWithYear(iso.slice(0, 10), locale.value as Lang)
+
+function question(person: ApprovedPerson, action: SafetyAction): string {
+  const who = person.display_name ?? person.who
+  return t(`adminPeople.confirm.${action}`, { who, days: props.graceDays, blockDays: props.blockGraceDays })
+}
+
+function confirm(): void {
+  if (asking.value === null) return
+  emit('act', asking.value.person.user_id, asking.value.action)
+  asking.value = null
+}
 </script>
 
 <template>
-  <ul class="card m-0 flex list-none flex-col overflow-hidden rounded-[22px] p-0" data-test="approved-people">
+  <ul class="card m-0 flex list-none flex-col rounded-[22px] p-0" data-test="approved-people">
     <li
       v-for="person in people"
       :key="person.user_id"
-      class="flex flex-col gap-0.5 border-t border-line px-4 py-3 text-[13px] text-muted first:border-t-0 md:gap-[3px] md:px-[18px] md:py-3.5"
+      class="flex flex-col gap-0.5 border-t border-line px-4 py-3 text-[13px] text-muted first:rounded-t-[22px] first:border-t-0 last:rounded-b-[22px] md:gap-[3px] md:px-[18px] md:py-3.5"
       :class="
         person.user_id === newId ? 'ok-drop bg-(--cat-teal-tint)/50 shadow-[inset_4px_0_0_var(--color-teal)]' : ''
       "
+      :data-test="`person-${person.who}`"
     >
-      <span class="flex flex-wrap items-baseline gap-x-2">
+      <span class="flex flex-wrap items-center gap-x-2">
         <span class="text-[15px] font-bold text-ink">
           <span v-if="person.user_id === newId" class="relative isolate"
             >{{ person.display_name ?? person.who
@@ -38,17 +68,46 @@ const { locale } = useI18n()
         <span v-if="person.is_you" class="rounded-[10px] bg-sunk px-2 py-px text-xs font-bold">{{
           $t('admin.you')
         }}</span>
+        <span
+          v-if="person.status === 'blocked'"
+          class="rounded-[10px] bg-neg px-2 py-px text-xs font-bold text-card"
+          data-test="blocked-badge"
+          >{{ $t('adminPeople.blocked') }}</span
+        >
         <span class="ml-auto" :class="person.agreement_version === newestVersion ? '' : 'font-bold text-plum-ink'">
           {{
             person.agreement_version ? $t('admin.agreed', { version: person.agreement_version }) : $t('admin.notAgreed')
           }}
         </span>
+        <PersonActions
+          v-if="actionsFor(person).length"
+          :who="person.display_name ?? person.who"
+          :actions="actionsFor(person)"
+          :busy="busyId === person.user_id"
+          @choose="(action) => (asking = { person, action })"
+        />
       </span>
       <span class="truncate font-mono text-[11px] md:text-xs">{{ person.user_id }}</span>
       <span>
-        {{ $t('admin.joined', { when: dayWithYear(person.joined_at.slice(0, 10), locale as Lang) }) }}
+        {{ $t('admin.joined', { when: day(person.joined_at) }) }}
         <template v-if="!person.has_telegram"> · {{ $t('admin.webOnly') }}</template>
       </span>
+      <span v-if="person.delete_after" class="font-semibold text-neg" data-test="deleted-after">
+        {{ $t('adminPeople.deletedAfter', { when: day(person.delete_after) }) }}
+      </span>
+      <ConfirmBox
+        v-if="asking?.person.user_id === person.user_id"
+        class="mt-2"
+        :message="question(person, asking.action)"
+        :confirm-label="$t(`adminPeople.actions.${asking.action}`)"
+        :typed-word="TYPED_ACTIONS.includes(asking.action) ? person.who : undefined"
+        :typed-label="$t('adminPeople.typeToConfirm', { word: person.who })"
+        @confirm="confirm"
+        @cancel="asking = null"
+      />
+      <p v-if="problem?.userId === person.user_id" class="m-0 text-sm text-neg" role="alert">
+        {{ problem.message }}
+      </p>
     </li>
   </ul>
 </template>

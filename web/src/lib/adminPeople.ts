@@ -1,0 +1,40 @@
+// The admin's people list (D91): the filter, which safety tools each row offers, and sending
+// one. Block deletes the account after its grace unless the admin unblocks it; Delete data
+// is for someone who asked, with Undo, except for a blocked person, whose way back is
+// Unblock (so they get "delete sooner"). Ava refuses all of them on the admin's own
+// account; the row offers none there either.
+import { deleteJson, postJson } from './api'
+import type { ApprovedPerson } from './types'
+
+export type PeopleFilter = 'all' | 'active' | 'blocked' | 'deleting'
+export const PEOPLE_FILTERS: PeopleFilter[] = ['all', 'active', 'blocked', 'deleting']
+
+export type SafetyAction = 'block' | 'unblock' | 'delete' | 'sooner' | 'undo'
+// The ones that delete: confirmed by typing the person's tag, not one tap.
+export const TYPED_ACTIONS: SafetyAction[] = ['delete', 'sooner']
+
+const ROUTES: Record<Exclude<SafetyAction, 'undo'>, string> = {
+  block: 'block',
+  unblock: 'unblock',
+  delete: 'deletion',
+  sooner: 'deletion',
+}
+
+export function isShown(person: ApprovedPerson, filter: PeopleFilter): boolean {
+  if (filter === 'blocked') return person.status === 'blocked'
+  if (filter === 'deleting') return person.delete_after !== null
+  if (filter === 'active') return person.status === 'approved' && person.delete_after === null
+  return true
+}
+
+export function actionsFor(person: ApprovedPerson): SafetyAction[] {
+  if (person.is_you) return []
+  if (person.status === 'blocked') return ['unblock', 'sooner']
+  return person.delete_after ? ['undo', 'block'] : ['block', 'delete']
+}
+
+export async function sendAction(userId: string, action: SafetyAction): Promise<void> {
+  const path = `/api/admin/people/${userId}`
+  if (action === 'undo') await deleteJson(`${path}/deletion`)
+  else await postJson(`${path}/${ROUTES[action]}`)
+}

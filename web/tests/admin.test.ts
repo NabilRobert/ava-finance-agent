@@ -25,13 +25,15 @@ const APPROVED: ApprovedPerson = {
   is_you: false,
   display_name: null,
   username: null,
+  status: 'approved',
+  delete_after: null,
 }
 
 // The 7-day activity is the dashboard's extra; these tests serve none, as when it fails.
 function serveAdmin(waiting: unknown, people: ApprovedPerson[] = []): void {
   vi.mocked(api.getJson).mockImplementation(async (path: string) => {
     if (path === '/api/admin/activity') throw new Error('no activity here')
-    return path === '/api/admin/people' ? { people, newest_version: 4 } : waiting
+    return path === '/api/admin/people' ? { people, newest_version: 4, grace_days: 3, block_grace_days: 7 } : waiting
   })
 }
 
@@ -71,7 +73,7 @@ describe('the admin console', () => {
     expect(list.text()).toContain('Sample Admin')
     expect(list.text()).toContain('c3c3c3')
     expect(list.text()).toContain('Agreed to v2')
-    expect(console.text()).toContain('Approved (2)')
+    expect(console.text()).toContain('People (2)')
   })
 
   it('shows the @username of someone whose agreement lets the admin see it', async () => {
