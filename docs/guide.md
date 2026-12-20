@@ -1514,17 +1514,29 @@ flowchart LR
    send 5 wrong codes an hour (`limits.py: ChatLimits`). "ya" →
    `POST /v1/whatsapp/confirmations` (`confirm_connect`) writes `whatsapp_accounts`, keyed
    on the LID. A phone already on another account is refused under either of its ids, its
-   LID or its number (`whatsapp_connect.py: _is_on_another_account`, bugs 59 and 59b).
+   LID or its number (`whatsapp_connect.py: is_on_another_account`, bugs 59 and 59b).
 4. **Who is writing.** Every other message asks `POST /v1/whatsapp/people`
    (`src/ava/whatsapp_connect.py: find_chat_owner`). A row keyed on the number
    (`<digits>@c.us`) moves onto the LID the first time it writes from it, so a recycled
-   number reaches nobody. A chat no account connected hears how to connect, at most 3 times
-   per 10 minutes. A pending person hears "still waiting", a declined one nothing, and
-   someone owing a newer agreement is sent to the web or Telegram to read it.
+   number reaches nobody. A pending person hears "still waiting", a declined one nothing,
+   and someone owing a newer agreement is shown it in the chat to accept with "setuju".
+   Someone whose deletion is pending hears how to undo it (`urungkan`).
+   **Signing up in the chat** (D89). A chat no account owns gets the agreement's summary in
+   one message, at most 3 times per 10 minutes (`signing_up.py: show_agreement`), with two
+   choices: "setuju" (or "ya") opens an account, or a connect code links one. "setuju"
+   sends the version it showed to `POST /v1/whatsapp/sign-ups`
+   (`src/ava/whatsapp_signup.py: sign_up_chat`). One transaction makes the person (approved
+   at once), their WhatsApp and their acceptance. A phone already on an account is sent to
+   connect instead, and a code Ava still holds for the chat wins over signing up. The admin
+   hears of the newcomer in Telegram with Block (`admin_notice.py`). "hapus data", "ya",
+   "urungkan" and "ringkasan mati/nyala" do in the chat what /delete, /undo and the
+   summary switch do (`commands.py`). There is no web link: help says the web needs Telegram.
 5. **Yesterday's summary** (W6). A WhatsApp-only person's first message of the day brings
    yesterday's summary (`GET /v1/people/{id}/whatsapp/summary`, `first_message_summary`),
    marked sent as it's handed over. Someone with Telegram keeps Telegram's timed summary,
-   and WhatsApp never repeats it.
+   and WhatsApp never repeats it. Someone who joined today gets none. The admin's fixes to a
+   WhatsApp-only person's entries come with the next reply too
+   (`GET /v1/people/{id}/whatsapp/notices`, `src/ava/whatsapp_notices.py: take_due_fixes`).
 6. **The message itself.** A typed word (`ya`, `ubah`, `batal`, `web`, `bantuan`, in id, en
    or ja, from the one table in `words.py`), a photo, a number picking an amount, an entry
    or a question. An entry goes to `POST /v1/entries/drafts` with the `whatsapp` channel and
@@ -1554,6 +1566,8 @@ flowchart LR
 | GOWS | The engine WAHA runs on: Go code speaking WhatsApp's protocol directly, with no browser inside, so it fits in 512 MB | `WHATSAPP_DEFAULT_ENGINE` in the compose files |
 | LID | WhatsApp's stable id for a person (`<digits>@lid`), separate from their phone number. Yosan keys a WhatsApp on it, so a number given to someone else later reaches nobody | `src/ava/content/whatsapp_tables.py`, `src/ava/whatsapp_connect.py: find_chat_owner` |
 | Connect code | Six digits from the web or `/web` that connect a WhatsApp chat: 5 minutes, one use, kept hashed; sent as "HUBUNGKAN <code>" and confirmed with "ya" after Yosan shows the masked account | `src/ava/whatsapp_connect.py` |
+| Chat sign-up | A stranger accepting the agreement in Yosan's WhatsApp chat with "setuju", which opens a personal account at once, with no Telegram or email (D89) | `src/ava/whatsapp_signup.py`, `src/whatsapp/signing_up.py` |
+| Due fix | An admin's fix to a WhatsApp-only person's entry, marked `entry_fixes.whatsapp_due` and handed over with their next reply, since Yosan never writes first on WhatsApp | `src/ava/whatsapp_notices.py` |
 | Typed words | WhatsApp's stand-ins for Telegram's buttons: ya, ubah, batal, web and bantuan (and their en and ja forms), read only when they are the whole message | `src/whatsapp/words.py` |
 | Ban watch | The alert when WAHA's session stops (a ban or a logout), and the heartbeat that goes quiet while it isn't working | `src/whatsapp/ban_watch.py` |
 | A1 code | Six characters a person types in cell A1 of the sheet they share, proving it's theirs; lasts 30 minutes, kept only as a keyed hash | `src/ava/sheet/link.py` |
@@ -1735,7 +1749,8 @@ flowchart LR
 
 - **Change what Yosan says on WhatsApp:** most lines are the bot's (`src/bot/lines_*.py`),
   so Telegram and WhatsApp stay the same; the few only WhatsApp needs are
-  `src/whatsapp/lines.py`. The typed words are the table in `src/whatsapp/words.py`; the
+  `src/whatsapp/lines.py`, and sign-up's and leaving's are `src/whatsapp/sign_up_lines.py`
+  (the agreement summary there waits for the lawyer). The typed words are the table in `src/whatsapp/words.py`; the
   connect code's length and lifetime are `CODE_DIGITS` and `CONNECT_CODE_LIFETIME` in
   `src/ava/whatsapp_connect.py`; wrong-code and stranger limits are
   `src/whatsapp/limits.py`; the Account row's words are `web/src/i18n/*/whatsapp.ts`.

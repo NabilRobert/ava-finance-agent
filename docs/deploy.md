@@ -252,9 +252,11 @@ number, and keep a second one ready (the ban plan, below).
    (Linked devices), then delete the copied file. The session's status turns WORKING.
 5. **Check it with a second phone** (each of these needs the linked number; none ran
    before it was linked):
-   - "halo" from an unconnected phone gets the how-to-connect reply; `logs whatsapp` shows
+   - "halo" from an unconnected phone gets the agreement's summary; `logs whatsapp` shows
      no `whatsapp_webhook_malformed` (the event shapes in `tests/whatsapp_fixtures.py` come
      from WAHA's docs, not a live session);
+   - "setuju" opens an account (D89), and the admin's Telegram gets the newcomer notice
+     with Block; then "hapus data", "ya" and "urungkan" delete and undo;
    - a code from the web's Account page, sent with the wa.me link, then "ya", connects; the
      row turns to Connected by itself;
    - `kopi 35rb`, then `ya`, saves; a captioned receipt photo, then `ya`, saves with the
@@ -266,12 +268,18 @@ number, and keep a second one ready (the ban plan, below).
    alerts like Yosan's and the bot's.
 
 **The ban plan.** WhatsApp can disable the number at any time. A FAILED, STOPPED or
-SCAN_QR_CODE session alerts the admin (linking in step 4 sends one such alert, expected) on Telegram (once per status every 4 hours), and the heartbeat stops.
-Telegram and the web keep working. Then: check the phone; if the number is banned, link the
+SCAN_QR_CODE session alerts the admin (linking in step 4 sends one such alert, expected) on
+Telegram (once per status every 4 hours), and the heartbeat stops. Telegram and the web keep
+working, but people who signed up in the WhatsApp chat (D89) have no other way in, and Yosan
+can't tell them a new number: it never writes first, and they gave no email. Their accounts
+stay. Put the spare number wherever people found Yosan's. Then: check the phone; if the number is banned, link the
 spare SIM through step 4, change `AVA_WHATSAPP_NUMBER`, and run step 3. Connections are
 keyed on each person's LID, which doesn't depend on Yosan's number, so they should carry
-over: check with one person, who connects again with a new code if not. **The drill**, once
-before people use it: log Yosan's phone out of Linked devices and check the alert arrives.
+over: check with one person, who connects again with a new code if not. A chat sign-up has
+no code to make, so check that one is recognised on the spare number too. **The drill**,
+once before people use it: log Yosan's phone out of Linked devices and check the alert
+arrives. More strangers mean more replies, but they share half of WhatsApp's 20 a minute
+(D70), so the pace the drill assumes doesn't change.
 
 **Turning it off:** comment out `COMPOSE_PROFILES` and `AVA_WHATSAPP_NUMBER`, then
 `docker compose -f compose.prod.yaml up -d --remove-orphans`. Connections stay in the
