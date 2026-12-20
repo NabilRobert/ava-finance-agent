@@ -513,7 +513,7 @@ for it. A question Yosan won't answer because of its language gets
    `people.py: ask_to_join`); the person waits, and the admin is told. A
    newcomer accepts the agreement first; the token rides along in the Accept
    button's data, so accepting still joins.
-8. **The admin's notice** (`src/bot/people.py: tell_admin_of_newcomer`, and
+8. **The admin's notice** (`src/bot/decisions.py: tell_admin_of_newcomer`, and
    `src/web/routes_agreement.py: accept` on the web) is sent once, when a newcomer
    accepts the agreement and so first exists in Yosan, built by `src/bot/replies.py: newcomer_notice`: their name,
    @username, Telegram id and Yosan user id (D23 addendum). Never an IP or device.
@@ -1939,7 +1939,7 @@ a deletion the person asked for themselves; only their /undo takes that back.
 
 - **Change the daily summary's wording or default time:** the `summary_*` lines in
   `src/bot/lines_*.py`; the default time is `summary_time`'s server default in
-  migration 0025. What it sums is `src/ava/daily_summary.py: _summary_of`.
+  migration 0025. What it sums is `src/ava/daily_summary.py: summary_of`.
 - **Change the first setup's questions or time zones:** the codes in
   `src/ava/setup.py: TIME_ZONES` (and the same list in `api_setup.py`,
   `src/bot/setup.py`, `src/web/routes_account.py: SetupBody` and `SetupScreen.vue`); the
