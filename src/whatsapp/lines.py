@@ -31,6 +31,10 @@ class WhatsAppLines:
     summary_footer: str  # replaces the bot's, which names /summary
     help: str  # {yes} {edit} {cancel}
     help_web: str  # {web}; added below help only for someone "web" can give a link to
+    # {not_me}: a WhatsApp-only person's password was changed on the web (D92). Not named
+    # password_*, which the secrets lint reads as a hard-coded password.
+    sign_in_changed: str
+    not_me_unasked: str  # "Not me" typed when no password notice is open
 
 
 ID: Final = WhatsAppLines(
@@ -63,6 +67,8 @@ ID: Final = WhatsAppLines(
         "Di bawah draf: *{yes}* simpan, *{edit}* tulis ulang, *{cancel}* batal."
     ),
     help_web="*{web}*: tautan masuk ke aplikasi web.",
+    sign_in_changed="Kata sandi Yosan Anda diganti di web. Bukan Anda? Balas *{not_me}*.",
+    not_me_unasked="Tidak ada perubahan kata sandi yang perlu dijawab.",
 )
 
 EN: Final = WhatsAppLines(
@@ -91,6 +97,8 @@ EN: Final = WhatsAppLines(
         "Under a draft: *{yes}* saves, *{edit}* writes it again, *{cancel}* drops it."
     ),
     help_web="*{web}*: a sign-in link for the web app.",
+    sign_in_changed="Your Yosan password was changed on the web. Not you? Reply *{not_me}*.",
+    not_me_unasked="There's no password change to answer.",
 )
 
 JA: Final = WhatsAppLines(
@@ -123,6 +131,11 @@ JA: Final = WhatsAppLines(
         "下書きには *{yes}* で保存、*{edit}* で書き直し、*{cancel}* で取り消し。"
     ),
     help_web="*{web}*：Webアプリのサインインリンク。",
+    sign_in_changed=(
+        "Yosan のパスワードがウェブで変更されました。心当たりがなければ *{not_me}* と"
+        "返信してください。"
+    ),
+    not_me_unasked="答えるべきパスワードの変更はありません。",
 )
 
 LINES: Final[dict[Language, WhatsAppLines]] = {"id": ID, "en": EN, "ja": JA}

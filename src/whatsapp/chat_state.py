@@ -62,6 +62,8 @@ class ChatState:
     agreement_shown: dict[str, AgreementShown] = field(default_factory=dict[str, AgreementShown])
     asked_to_delete: dict[str, float] = field(default_factory=dict[str, float])
     seen: dict[str, None] = field(default_factory=dict[str, None])
+    # People told their password changed (D92), whose "Not me" is still open.
+    owed_not_me: dict[str, None] = field(default_factory=dict[str, None])
 
     def keep_draft(self, user_id: str, draft: OpenDraft) -> None:
         keep_newest(self.drafts, user_id, draft, MAX_PEOPLE)
@@ -93,6 +95,16 @@ class ChatState:
         """Whether this person was just asked; the question closes either way."""
         asked_at = self.asked_to_delete.pop(user_id, None)
         return asked_at is not None and self.clock() - asked_at < DELETE_QUESTION_SECONDS
+
+    def ask_not_me(self, user_id: str) -> None:
+        keep_newest(self.owed_not_me, user_id, None, MAX_PEOPLE)
+
+    def take_not_me_question(self, user_id: str) -> bool:
+        """Whether this person was told of a password change; the question closes either way.
+        A restart forgets it, and they are told there's nothing to answer."""
+        is_owed = user_id in self.owed_not_me
+        self.owed_not_me.pop(user_id, None)
+        return is_owed
 
     def is_seen(self, message_id: str) -> bool:
         return message_id in self.seen
