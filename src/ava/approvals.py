@@ -19,7 +19,7 @@ from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.content.tables import businesses, join_requests, memberships, users
+from ava.content.tables import businesses, join_requests, memberships, pending_deletions, users
 from ava.deletion import BLOCK_GRACE, cancel_deletion, request_deletion
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ApprovalStatus, DeletionRequester, OwnerKind
@@ -159,7 +159,18 @@ async def unblock_person(connection: AsyncConnection, user_id: uuid.UUID) -> boo
     deletion the Block scheduled cancelled. One the person or the admin asked for stays
     (bug 74): the admin's has its own Undo, the person's only their /undo. Their name comes
     back the next time they write; the web sessions the Block ended stay ended. False if
-    they aren't blocked or are gone."""
+    they aren't blocked or are gone.
+
+    The pending row is locked before the person, the order the purge takes them in, so an
+    Unblock racing the purge waits for it rather than deadlock (bug 75)."""
+    await connection.execute(
+        select(pending_deletions.c.owner_id)
+        .where(
+            pending_deletions.c.owner_kind == OwnerKind.USER,
+            pending_deletions.c.owner_id == user_id,
+        )
+        .with_for_update()
+    )
     changed = await connection.execute(
         update(users)
         .where(users.c.user_id == user_id, users.c.approval_status == ApprovalStatus.DECLINED)

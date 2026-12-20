@@ -16,6 +16,7 @@ from ava.approvals import block_person
 from ava.blocked_list import (
     Identifier,
     IdentifierKind,
+    MissingBlockedKeyError,
     blocked_list_key,
     is_blocked,
     is_blocked_whatsapp,
@@ -24,7 +25,7 @@ from ava.blocked_list import (
 from ava.content.blocked_tables import blocked_fingerprints
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
-from ava.deletion import MissingBlockedKeyError, purge_due_deletions, request_deletion
+from ava.deletion import purge_due_deletions, request_deletion
 from ava.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind

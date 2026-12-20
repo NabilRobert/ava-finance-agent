@@ -104,6 +104,28 @@ async def list_if_blocked(
     return True
 
 
+class MissingBlockedKeyError(RuntimeError):
+    """Deleting a blocked person without listing them would let them sign up again."""
+
+
+async def list_or_refuse(
+    connection: AsyncConnection, key: bytes | None, user_id: uuid.UUID, today: date
+) -> None:
+    """The purge's step before deleting a person: lists them if they're blocked, and
+    refuses to go on for a blocked person without the key (src/ava/deletion.py)."""
+    if key is not None:
+        await list_if_blocked(connection, key, user_id, today)
+        return
+    status = await connection.scalar(
+        select(users.c.approval_status).where(users.c.user_id == user_id)
+    )
+    if status == ApprovalStatus.DECLINED:
+        raise MissingBlockedKeyError(
+            "a blocked person is due for deletion but the purge has no blocked-list key: "
+            "set AVA_MASTER_KEY for the jobs and run it again"
+        )
+
+
 async def is_blocked(
     connection: AsyncConnection, key: bytes, identifiers: Iterable[Identifier]
 ) -> bool:

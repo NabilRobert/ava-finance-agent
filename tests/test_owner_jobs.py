@@ -88,16 +88,16 @@ async def test_a_run_that_fails_midway_still_lists_and_alerts_what_it_deleted(
     databases: Databases, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     await _people_asking_to_leave(databases, 2, datetime.now(UTC) - GRACE_PERIOD * 2)
-    real_delete = deletion.delete_owner_now
+    real_delete = deletion.delete_owner_if_due
     calls: list[Owner] = []
 
-    async def fails_on_the_second(engine: Any, owner: Owner, *rest: Any) -> None:
+    async def fails_on_the_second(engine: Any, owner: Owner, *rest: Any) -> bool:
         calls.append(owner)
         if len(calls) == 2:
             raise ConnectionError("the database went away")
-        await real_delete(engine, owner, *rest)
+        return await real_delete(engine, owner, *rest)
 
-    monkeypatch.setattr(deletion, "delete_owner_now", fails_on_the_second)
+    monkeypatch.setattr(deletion, "delete_owner_if_due", fails_on_the_second)
     settings, alerts = _settings(databases, tmp_path), CollectedAlerts()
     with pytest.raises(ConnectionError):
         await run_deletions(settings, alerts)

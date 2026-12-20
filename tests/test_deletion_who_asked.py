@@ -1,17 +1,25 @@
 """Who asked for a deletion (D91, bugs 74 and 75). A person's own request withdraws their
 consent (D35): neither the admin's Unblock nor their Undo cancels it, only the person's
-/undo."""
+/undo. And the daily purge deletes no one whose deletion was cancelled after it read the
+day's list, even by an Unblock racing it."""
 
+import asyncio
 import base64
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
 
 import httpx
-from sqlalchemy import update
+import pytest
+from sqlalchemy import select, update
 
+from ava import deletion
 from ava.api_people_list import PERSON_ASKED
+from ava.approvals import block_person, unblock_person
 from ava.blocked_list import blocked_list_key
 from ava.content.tables import users
-from ava.deletion import pending_deadline, request_deletion
+from ava.deletion import GRACE_PERIOD, pending_deadline, purge_due_deletions, request_deletion
+from ava.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from tests.ava_client import CALLER_KEY, MASTER_KEY, add_person, admin_headers, ava_client
@@ -41,6 +49,14 @@ async def _asked_themselves(databases: Databases, owner: Owner) -> datetime:
 async def _pending(databases: Databases, owner: Owner) -> datetime | None:
     async with databases.app.connect() as connection:
         return await pending_deadline(connection, owner)
+
+
+async def _exists(databases: Databases, owner: Owner) -> bool:
+    async with databases.owner.connect() as connection:
+        found = await connection.scalar(
+            select(users.c.user_id).where(users.c.user_id == owner.owner_id)
+        )
+    return found is not None
 
 
 async def _admin(client: httpx.AsyncClient, owner: Owner, method: str, action: str) -> int:
@@ -113,3 +129,66 @@ async def test_the_people_list_says_when_the_person_asked_themselves(
         listed = await client.get("/v1/admin/people", headers=admin_headers())
     [row] = [row for row in listed.json()["people"] if row["user_id"] == str(owner.owner_id)]
     assert row["deletion_requested_by"] == "person"
+
+
+async def test_an_unblock_after_the_purge_read_the_list_keeps_the_person(
+    databases: Databases, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner = await _approved_person(databases)
+    async with databases.app.begin() as connection:
+        await block_person(connection, owner.owner_id, datetime.now(UTC))
+    read_due = deletion._due  # pyright: ignore[reportPrivateUsage]
+
+    async def due_then_unblocked(connection: Any, now: datetime) -> list[Owner]:
+        due = await read_due(connection, now)
+        async with databases.app.begin() as admin:
+            await unblock_person(admin, owner.owner_id)
+        return due
+
+    monkeypatch.setattr(deletion, "_due", due_then_unblocked)
+    later = datetime.now(UTC) + AFTER_THE_BLOCK
+    run = await purge_due_deletions(databases.owner, later, FileStore(tmp_path), blocked_key=KEY)
+    assert (run.deleted, await _exists(databases, owner)) == ([], True)
+
+
+async def test_an_unblock_during_the_deletion_waits_and_then_finds_nobody(
+    databases: Databases,
+) -> None:
+    """Unblock takes the pending row's lock before the person's, as the purge does, so it
+    waits for the purge rather than deadlock with it."""
+    owner = await _approved_person(databases)
+    async with databases.app.begin() as connection:
+        await block_person(connection, owner.owner_id, datetime.now(UTC) - AFTER_THE_BLOCK)
+    now = datetime.now(UTC)
+    async with databases.owner.begin() as purge:
+        assert await deletion._lock_if_still_due(purge, owner, now)  # pyright: ignore[reportPrivateUsage]
+
+        async def unblock() -> bool:
+            async with databases.app.begin() as admin:
+                return await unblock_person(admin, owner.owner_id)
+
+        waiting = asyncio.create_task(unblock())
+        await asyncio.sleep(LOCK_WAIT)
+        assert not waiting.done()
+        await deletion._delete_owner(purge, owner, now, KEY)  # pyright: ignore[reportPrivateUsage]
+    assert await waiting is False
+    assert not await _exists(databases, owner)
+
+
+async def test_a_persons_undo_after_the_purge_read_the_list_keeps_them(
+    databases: Databases, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner = await _approved_person(databases)
+    async with databases.app.begin() as connection:
+        await request_deletion(connection, owner, datetime.now(UTC) - 2 * GRACE_PERIOD)
+    read_due = deletion._due  # pyright: ignore[reportPrivateUsage]
+
+    async def due_then_undone(connection: Any, now: datetime) -> list[Owner]:
+        due = await read_due(connection, now)
+        async with databases.app.begin() as person:
+            await deletion.cancel_deletion(person, owner)
+        return due
+
+    monkeypatch.setattr(deletion, "_due", due_then_undone)
+    run = await purge_due_deletions(databases.owner, datetime.now(UTC), FileStore(tmp_path))
+    assert (run.deleted, await _exists(databases, owner)) == ([], True)

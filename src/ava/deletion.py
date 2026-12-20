@@ -31,7 +31,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.answer_cache import forget_answers
-from ava.blocked_list import list_if_blocked
+from ava.blocked_list import list_or_refuse
 from ava.content.tables import (
     businesses,
     pending_deletions,
@@ -145,26 +145,6 @@ async def cancel_deletion(
     return result.rowcount > 0
 
 
-async def _list_if_blocked(
-    connection: AsyncConnection, user_id: uuid.UUID, now: datetime, key: bytes | None
-) -> None:
-    if key is not None:
-        await list_if_blocked(connection, key, user_id, now.date())
-        return
-    status = await connection.scalar(
-        select(users.c.approval_status).where(users.c.user_id == user_id)
-    )
-    if status == ApprovalStatus.DECLINED:
-        raise MissingBlockedKeyError(
-            "a blocked person is due for deletion but the purge has no blocked-list key: "
-            "set AVA_MASTER_KEY for the jobs and run it again"
-        )
-
-
-class MissingBlockedKeyError(RuntimeError):
-    """Deleting a blocked person without listing them would let them sign up again."""
-
-
 @dataclass(frozen=True)
 class DeletionRun:
     deleted: list[Owner]
@@ -208,12 +188,18 @@ async def purge_due_deletions(
     async with owner_engine.connect() as connection:
         room = max(0, MAX_DELETIONS_PER_DAY - await _deleted_today(connection, now))
         due = await _due(connection, now)
-    still_due = len(due) - len(due[:room])
-    for owner in due[:room]:
-        await delete_owner_now(owner_engine, owner, now, files, blocked_key)
+    deleted: list[Owner] = []
+    tried = 0
+    for owner in due:
+        if len(deleted) == room:
+            break
+        tried += 1
+        if not await delete_owner_if_due(owner_engine, owner, now, files, blocked_key):
+            continue  # undone or unblocked since `_due` read it (bug 75)
+        deleted.append(owner)
         if on_deleted is not None:
-            on_deleted(owner, still_due)
-    return DeletionRun(due[:room], still_due)
+            on_deleted(owner, max(0, len(due) - room))
+    return DeletionRun(deleted, len(due) - tried)
 
 
 async def delete_owner_now(
@@ -224,16 +210,43 @@ async def delete_owner_now(
     blocked_key: bytes | None = None,
 ) -> None:
     """Deletes one owner in one transaction, then their files. No cap, no grace: the
-    callers decide (the daily job above, and re-applying the list after a restore).
+    callers decide (re-applying the list after a restore).
 
     A blocked person goes on the blocked list in the same transaction (D91), so they are
     never deleted without it. Without `blocked_key` that would be lost, so it stops."""
     async with owner_engine.begin() as connection:
-        if owner.kind == OwnerKind.USER:
-            await _list_if_blocked(connection, owner.owner_id, now, blocked_key)
-        attachment_ids = await delete_owner_rows(connection, owner)
-        await delete_owner_metadata(connection, owner, now)
-        await connection.execute(delete(pending_deletions).where(rows_of(pending_deletions, owner)))
+        attachment_ids = await _delete_owner(connection, owner, now, blocked_key)
+    await _remove_files(files, attachment_ids)
+
+
+async def delete_owner_if_due(
+    owner_engine: AsyncEngine,
+    owner: Owner,
+    now: datetime,
+    files: FileStore,
+    blocked_key: bytes | None = None,
+) -> bool:
+    """The daily job's delete: as above, unless the deletion is no longer due (bug 75)."""
+    async with owner_engine.begin() as connection:
+        if not await _lock_if_still_due(connection, owner, now):
+            return False
+        attachment_ids = await _delete_owner(connection, owner, now, blocked_key)
+    await _remove_files(files, attachment_ids)
+    return True
+
+
+async def _delete_owner(
+    connection: AsyncConnection, owner: Owner, now: datetime, blocked_key: bytes | None
+) -> list[uuid.UUID]:
+    if owner.kind == OwnerKind.USER:
+        await list_or_refuse(connection, blocked_key, owner.owner_id, now.date())
+    attachment_ids = await delete_owner_rows(connection, owner)
+    await delete_owner_metadata(connection, owner, now)
+    await connection.execute(delete(pending_deletions).where(rows_of(pending_deletions, owner)))
+    return attachment_ids
+
+
+async def _remove_files(files: FileStore, attachment_ids: list[uuid.UUID]) -> None:
     for attachment_id in attachment_ids:
         try:
             await asyncio.to_thread(files.delete, attachment_id)
@@ -241,3 +254,16 @@ async def delete_owner_now(
             # The rows are gone and the key with them, so what's left can't be read; a
             # failed removal mustn't stop the run before it lists and alerts this owner.
             logger.warning("a deleted owner's file stayed on disk: %s", type(error).__name__)
+
+
+async def _lock_if_still_due(connection: AsyncConnection, owner: Owner, due_by: datetime) -> bool:
+    """Locks the owner's pending row if it's still there and due (bug 75). An /undo or an
+    Unblock between `_due` and here leaves nothing to lock; one after waits for the lock,
+    then finds the owner gone. Unblock locks this row first too, so the two never deadlock
+    (src/ava/approvals.py: unblock_person)."""
+    locked = await connection.scalar(
+        select(pending_deletions.c.owner_id)
+        .where(rows_of(pending_deletions, owner), pending_deletions.c.delete_after <= due_by)
+        .with_for_update()
+    )
+    return locked is not None
