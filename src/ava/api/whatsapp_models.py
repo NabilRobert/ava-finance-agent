@@ -11,6 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from ava.api.ledger_models import FieldChangeResponse
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.whatsapp.connect import ClaimStatus
 from ava.whatsapp.signup import SignUpStatus
@@ -97,14 +98,6 @@ class SignUpResponse(BaseModel):
 
     status: SignUpStatus
     user_id: uuid.UUID | None  # None when taken or blocked
-
-
-class FieldChangeResponse(BaseModel):
-    """One field the admin fixed: its value before and after (an amount in minor units, a
-    date or time as text, a name or category)."""
-
-    before: str | int | None  # None: the field was empty before the fix (no note, no time)
-    after: str | int | None  # None: the fix emptied the field
 
 
 class DueFixResponse(BaseModel):
