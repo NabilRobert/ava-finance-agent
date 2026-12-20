@@ -21,15 +21,16 @@ A password change or removing the email ends every session on Ava's side, this o
 included, so this browser gets a fresh session at once and only the others are signed out.
 """
 
-from typing import Any, Literal
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from ava_client.email import (
-    AccountSignInWays,
+    AccountResponse,
     CodeSentResponse,
+    ConnectTokenResponse,
     EmailVerifiedResponse,
     PersonStatus,
     SessionsEndedResponse,
@@ -110,6 +111,13 @@ class SignInWaysResponse(BaseModel):
     username: str | None  # None when their Telegram has no @name
     email_notice_version: int  # the email clause shown before adding an email
     can_remove_email: bool  # Telegram or WhatsApp is another way in
+
+
+class TelegramLinkResponse(BaseModel):
+    """Connect Telegram's one-time link, which the page opens (D73)."""
+
+    url: str  # https://t.me/<bot>?start=connect_<token>
+    minutes: int  # how long the link works
 
 
 class PasswordSignIn(BaseModel):
@@ -272,8 +280,8 @@ def _kept_signed_in(
     return SessionKeptResponse(status=status, csrf_token=csrf_token)
 
 
-@router.post("/api/account/telegram", response_model=None)
-async def connect_telegram(request: Request, person: Change) -> dict[str, Any] | JSONResponse:
+@router.post("/api/account/telegram", response_model=TelegramLinkResponse)
+async def connect_telegram(request: Request, person: Change) -> TelegramLinkResponse | JSONResponse:
     """The page opens the link; the person confirms in the bot (bot/connect_chat.py), and
     the page sees `has_telegram` turn true in /api/me."""
     state = web_state(request)
@@ -281,8 +289,9 @@ async def connect_telegram(request: Request, person: Change) -> dict[str, Any] |
     answer = await state.ava.call("POST", f"/v1/people/{person.user_id}/chat-connect")
     if answer.status_code != OK:
         return forwarded(answer)
-    token = answer.json()["token"]
-    return {"url": f"https://t.me/{bot}?start=connect_{token}", "minutes": answer.json()["minutes"]}
+    made: ConnectTokenResponse = answer.json()
+    url = f"https://t.me/{bot}?start=connect_{made['token']}"
+    return TelegramLinkResponse(url=url, minutes=made["minutes"])
 
 
 @router.get("/api/account/sign-in-ways", response_model=SignInWaysResponse)
@@ -291,7 +300,7 @@ async def sign_in_ways(request: Request, person: Person) -> SignInWaysResponse |
     answer = await web_state(request).ava.call("GET", f"/v1/people/{person.user_id}/account")
     if answer.status_code != OK:
         return forwarded(answer)
-    account: AccountSignInWays = answer.json()
+    account: AccountResponse = answer.json()
     return SignInWaysResponse(
         email=account["email"],
         has_password=account["has_password"],

@@ -10,15 +10,16 @@ version (D92) and whether a chat is connected, which decides if the email may be
 """
 
 import uuid
-from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import select
 
 from ava.agreement.acceptance import has_accepted
+from ava.api.account_models import AccountResponse
 from ava.api.shared import state_of
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
+from ava.metadata.vocabulary import ApprovalStatus
 from ava.people.setup import setup_state
 from ava.signin.email_accounts import has_chat
 from ava.signin.email_terms import NOTICE_VERSION as EMAIL_NOTICE_VERSION
@@ -27,8 +28,8 @@ from ava.signin.passwords import MIN_PASSWORD_LENGTH
 router = APIRouter()
 
 
-@router.get("/v1/people/{user_id}/account")
-async def account(request: Request, user_id: uuid.UUID) -> dict[str, Any]:
+@router.get("/v1/people/{user_id}/account", response_model=AccountResponse)
+async def account(request: Request, user_id: uuid.UUID) -> AccountResponse:
     state = state_of(request)
     async with state.engine.connect() as connection:
         row = (
@@ -50,17 +51,18 @@ async def account(request: Request, user_id: uuid.UUID) -> dict[str, Any]:
         needs_agreement = not await has_accepted(connection, user_id)
         setup = await setup_state(connection, user_id)
         has_another_way_in = await has_chat(connection, user_id)
-    return {
-        "user_id": str(user_id),
-        "status": str(row.approval_status),
-        "display_name": row.display_name,
-        "username": row.username,
-        "telegram_user_id": None if row.telegram_user_id is None else int(row.telegram_user_id),
-        "email": row.email,
-        "has_password": row.password_hash is not None,
-        "password_min_length": MIN_PASSWORD_LENGTH,  # for the page's hint, never typed there
-        "email_notice_version": EMAIL_NOTICE_VERSION,  # the clause adding an email shows (D92)
-        "has_chat": has_another_way_in,  # Telegram or WhatsApp: the email may be removed
-        "needs_agreement": needs_agreement,
-        **setup,
-    }
+    return AccountResponse(
+        user_id=user_id,
+        status=ApprovalStatus(row.approval_status),
+        display_name=row.display_name,
+        username=row.username,
+        telegram_user_id=None if row.telegram_user_id is None else int(row.telegram_user_id),
+        email=row.email,
+        has_password=row.password_hash is not None,
+        password_min_length=MIN_PASSWORD_LENGTH,
+        email_notice_version=EMAIL_NOTICE_VERSION,
+        has_chat=has_another_way_in,
+        needs_agreement=needs_agreement,
+        needs_setup=setup["needs_setup"],
+        chosen_language=setup["chosen_language"],
+    )
