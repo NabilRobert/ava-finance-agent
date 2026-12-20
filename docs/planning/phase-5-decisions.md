@@ -2853,7 +2853,7 @@ with an email code or a password. Email never opens an account.
   and WhatsApp reads "bukan saya". No email is sent, since v7 keeps the email for sign-in
   codes only. **"Not me"** ends every web session and removes the password, so whoever
   changed it is out and can't use it; the email stays, so the real owner signs in with a
-  code and sets a new one. The log names the Yosan id only (`ava/password_notices.py`).
+  code and sets a new one. The log names the Yosan id only (`ava/signin/password_notices.py`).
 - **A password needs an email,** so it can always be reset: the password lives on the email's
   row, so setting one without a verified email answers 409 on the server, whatever the page
   shows.
