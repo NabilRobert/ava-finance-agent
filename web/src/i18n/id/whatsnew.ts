@@ -5,6 +5,12 @@ export default {
     open: 'Yang baru',
     gotIt: 'Mengerti',
     releases: {
+      '2026-12-20': {
+        terms: {
+          title: 'Ketentuan versi 7',
+          note: 'Ketentuan kini juga mencakup WhatsApp, untuk saat Yosan tersedia di sana, dan akun yang diblokir karena penyalahgunaan. Jika Anda tidak memakai WhatsApp, data yang disimpan tidak berubah, jadi tidak perlu setuju lagi.',
+        },
+      },
       '2026-12-14': {
         terms: {
           title: 'Ketentuan versi 6',

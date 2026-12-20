@@ -8,10 +8,9 @@ account. Each acceptance is a `feature_choices` row (feature "whatsapp", the not
 channel "whatsapp", the time). Nothing WhatsApp-specific is kept before it: the phone is
 written in the same transaction that records the acceptance.
 
-The clauses' text is a draft until the lawyer signs the next agreement version off
-(docs/planning/agreement-whatsapp-draft.md); the chat shows their summary
-(src/whatsapp/sign_up_lines.py). A new version of the clauses is a new number here, and
-everyone connected is shown them again in the chat.
+The clauses are part of agreement v7 (src/ava/agreement/texts/v7.*.md); the chat shows
+their summary (src/whatsapp/sign_up_lines.py). A new version of the clauses is a new
+number here, and everyone connected is shown them again in the chat.
 """
 
 import uuid

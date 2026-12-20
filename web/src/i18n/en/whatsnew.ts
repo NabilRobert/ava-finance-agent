@@ -7,6 +7,12 @@ const whatsNew: typeof whatsNewId = {
     open: "What's new",
     gotIt: 'Got it',
     releases: {
+      '2026-12-20': {
+        terms: {
+          title: 'Terms, version 7',
+          note: "The terms now also cover WhatsApp, for when Yosan opens there, and accounts blocked for abuse. If you don't use WhatsApp, the data kept hasn't changed, so there's nothing to accept again.",
+        },
+      },
       '2026-12-14': {
         terms: {
           title: 'Terms, version 6',

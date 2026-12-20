@@ -7,6 +7,12 @@ const whatsNew: typeof whatsNewId = {
     open: '新着情報',
     gotIt: 'OK',
     releases: {
+      '2026-12-20': {
+        terms: {
+          title: '利用規約 バージョン7',
+          note: '規約に、Yosan が WhatsApp で使えるようになったときのための WhatsApp に関する条項と、不正利用でブロックされたアカウントについての条項が加わりました。WhatsApp を使わない場合、保管するデータは変わらないため、もう一度同意する必要はありません。',
+        },
+      },
       '2026-12-14': {
         terms: {
           title: '利用規約 バージョン6',
