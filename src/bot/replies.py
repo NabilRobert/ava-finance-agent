@@ -9,6 +9,7 @@ whatever the language.
 
 import re
 import uuid
+from datetime import datetime
 from typing import Any
 
 from aiogram.filters.callback_data import CallbackData
@@ -106,7 +107,17 @@ BLOCK_BUTTON = "🚫 Block"
 APPROVE_BUTTON = "✅ Approve"
 DECLINE_BUTTON = "❌ Decline"
 ADMIN_ONLY = "Only the admin can do that (and the bot needs AVA_ADMIN_KEY)."
-BLOCKED = "Blocked: the account is shut and its web sessions ended."
+OWN_ACCOUNT = "That's your own account: Block doesn't work on it."
+
+
+def blocked(delete_after: datetime) -> str:
+    """The Block's answer, with when the data goes unless the admin unblocks it (D91)."""
+    return (
+        "Blocked: the account is shut and its web sessions ended. Its data is deleted after "
+        f"{delete_after:%Y-%m-%d %H:%M} UTC unless you unblock it on the admin page."
+    )
+
+
 ALREADY_BLOCKED = "Already blocked, or no such person."
 ALREADY_DECIDED = "That was already decided."
 BUSINESS_APPROVED = "Business approved."
