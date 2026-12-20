@@ -6,11 +6,12 @@ DELETE /v1/entries/{entry_id}  delete it and its receipts
 
 import asyncio
 import uuid
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 
+from ava.api.ledger_models import DeletedResponse, EntryChangedResponse
 from ava.api.shared import CallerKey, refusal_of, state_of
 from ava.entries.changes import EntryChanges, EntryProblemError, change_entry, delete_entry
 from ava.gates import Admission
@@ -31,10 +32,10 @@ def _entry_problem(problem: EntryProblemError) -> JSONResponse:
     return JSONResponse({"status": problem.status}, status_code=status)
 
 
-@router.patch("/v1/entries/{entry_id}", response_model=None)
+@router.patch("/v1/entries/{entry_id}", response_model=EntryChangedResponse)
 async def change_saved(
     request: Request, entry_id: uuid.UUID, body: EntryChangeBody, caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> EntryChangedResponse | JSONResponse:
     state = state_of(request)
     admission = Admission(caller_key, None, body.user_id, body.business_id)
     changes = EntryChanges(
@@ -54,17 +55,17 @@ async def change_saved(
             changed = await change_entry(connection, owner_of(admission), entry_id, changes)
         except EntryProblemError as problem:
             return _entry_problem(problem)
-    return {"status": "changed", "entry": changed}
+    return EntryChangedResponse(entry=changed)
 
 
-@router.delete("/v1/entries/{entry_id}", response_model=None)
+@router.delete("/v1/entries/{entry_id}", response_model=DeletedResponse)
 async def delete_saved(
     request: Request,
     entry_id: uuid.UUID,
     user_id: Annotated[uuid.UUID, Query()],
     business_id: Annotated[uuid.UUID | None, Query()] = None,
     caller_key: CallerKey = None,
-) -> dict[str, str] | JSONResponse:
+) -> DeletedResponse | JSONResponse:
     state = state_of(request)
     admission = Admission(caller_key, None, user_id, business_id)
     async with state.engine.begin() as connection:
@@ -78,4 +79,4 @@ async def delete_saved(
     # Only after the commit: a rolled-back delete must still find its files.
     for attachment_id in removed_files:
         await asyncio.to_thread(state.files.delete_after_commit, attachment_id)
-    return {"status": "deleted"}
+    return DeletedResponse()

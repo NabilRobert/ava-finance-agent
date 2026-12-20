@@ -99,7 +99,7 @@ async def fix_entry(connection: AsyncConnection, fix: EntryFix) -> dict[str, Any
     if before is None:
         raise EntryProblemError("entry_not_found")
     after = await change_entry(connection, owner, fix.entry_id, fix.changes)
-    changed = changed_fields(before._mapping, after)
+    changed = changed_fields(before.model_dump(), after.model_dump())
     if changed:
         await _record_fix(connection, fix, admission, changed)
     person = (

@@ -9,11 +9,16 @@ TypedDicts in src/ava_client/.
 """
 
 import uuid
-from typing import Literal
+from datetime import date, datetime
+from typing import Annotated, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, PlainSerializer
 
 from ava.metadata.vocabulary import EntryDirection
+
+# A moment written as Python's isoformat ("…+00:00"), as the routes wrote it before these
+# models: Pydantic's own form ends in "Z", which would change every timestamp on the wire.
+type IsoMoment = Annotated[datetime, PlainSerializer(datetime.isoformat, return_type=str)]
 
 
 class CustomCategoryResponse(BaseModel):
@@ -55,3 +60,31 @@ class CategoryDeletedResponse(BaseModel):
 
     status: Literal["deleted"] = "deleted"
     moved: int
+
+
+class DeletedResponse(BaseModel):
+    """The entry or receipt is gone."""
+
+    status: Literal["deleted"] = "deleted"
+
+
+class EntryResponse(BaseModel):
+    """A saved entry as the list shows it: the columns of entries/search.py's ENTRY_COLUMNS."""
+
+    entry_id: uuid.UUID
+    transaction_name: str
+    amount_minor: int  # whole rupiah or yen; cents only for currencies that have them (D39)
+    currency: str  # IDR or JPY today (parsing/amount.py: Currency)
+    occurred_on: date
+    occurred_time: str | None  # "19:30"; None on entries from before migration 0028
+    direction: EntryDirection
+    category: str | None  # None until one is picked ("Pilih kategori")
+    saved_at: IsoMoment | None  # None on entries from before migration 0024
+    edited_at: IsoMoment | None  # None until the entry is first changed
+
+
+class EntryChangedResponse(BaseModel):
+    """The entry after the person's change."""
+
+    status: Literal["changed"] = "changed"
+    entry: EntryResponse
