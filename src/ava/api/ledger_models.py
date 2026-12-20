@@ -80,6 +80,15 @@ class DeletedResponse(BaseModel):
     status: Literal["deleted"] = "deleted"
 
 
+class AttachedResponse(BaseModel):
+    """A receipt kept on its entry (entries/attach.py). A refusal or failure comes back as
+    the recorder writes it (ava/recorded.py), with the HTTP status its reason maps to."""
+
+    request_id: uuid.UUID
+    attachment_id: uuid.UUID
+    status: Literal["attached"] = "attached"
+
+
 class EntryResponse(BaseModel):
     """A saved entry as the list shows it: the columns of entries/search.py's ENTRY_COLUMNS."""
 
