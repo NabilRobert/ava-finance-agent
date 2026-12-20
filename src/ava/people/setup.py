@@ -10,7 +10,7 @@ codes people know; each maps to the zone Ava keeps.
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, time
-from typing import Any, Final
+from typing import Final, TypedDict
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -39,7 +39,33 @@ class SetupChoices:
     time_zone_code: str | None = None
 
 
-async def setup_state(connection: AsyncConnection, user_id: uuid.UUID) -> dict[str, Any]:
+class SetupState(TypedDict):
+    """The setup fields of the person responses (GET /v1/people/telegram/{id} and others)."""
+
+    needs_setup: bool  # approved and neither finished nor skipped the setup
+    chosen_language: str | None  # None until they pick one in the setup or on Account
+
+
+class SetupChanges(TypedDict, total=False):
+    """The `users` columns a setup changes; a step left as it was is absent."""
+
+    language: str
+    language_chosen: bool
+    home_currency: Currency
+    summary_time: time
+    summary_enabled: bool
+    time_zone: str  # the IANA zone kept, from TIME_ZONES
+
+
+class PersonReach(TypedDict):
+    """Where to tell a person something on Telegram (GET /v1/people/{user_id}/reach)."""
+
+    telegram_user_id: int | None  # None without Telegram, or for no such person
+    language: str | None  # None for no such person
+    time_zone: str | None  # None for no such person
+
+
+async def setup_state(connection: AsyncConnection, user_id: uuid.UUID) -> SetupState:
     """For the person responses: whether to offer the setup, and a language they chose."""
     row = (
         await connection.execute(
@@ -60,8 +86,8 @@ async def setup_state(connection: AsyncConnection, user_id: uuid.UUID) -> dict[s
     }
 
 
-def _changes(choices: SetupChoices) -> dict[str, Any]:
-    changes: dict[str, Any] = {}
+def _changes(choices: SetupChoices) -> SetupChanges:
+    changes: SetupChanges = {}
     if choices.language is not None:
         changes.update(language=choices.language, language_chosen=True)
     if choices.home_currency is not None:
@@ -87,7 +113,7 @@ async def finish_setup(
     return finished.rowcount > 0
 
 
-async def reach_of(connection: AsyncConnection, user_id: uuid.UUID) -> dict[str, Any]:
+async def reach_of(connection: AsyncConnection, user_id: uuid.UUID) -> PersonReach:
     """Where to tell the person something on Telegram: their id, the language to write in,
     and their time zone for any time the message shows (the setup, a sign-in notice)."""
     row = (
