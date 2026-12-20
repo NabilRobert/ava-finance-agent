@@ -88,3 +88,22 @@ class EntryChangedResponse(BaseModel):
 
     status: Literal["changed"] = "changed"
     entry: EntryResponse
+
+
+class FieldChangeResponse(BaseModel):
+    """One field the admin fixed: its value before and after. An amount stays a number;
+    a day or a time is text."""
+
+    before: str | int | None  # None: the field was empty before the fix (no category, no time)
+    after: str | int | None  # None: the fix emptied the field
+
+
+class EntryFixedResponse(BaseModel):
+    """The admin's fix to someone's entry, and whom to tell about it on Telegram."""
+
+    status: Literal["fixed"] = "fixed"
+    entry: EntryResponse  # the entry after the fix
+    changes: dict[str, FieldChangeResponse]  # by field name; empty when nothing changed
+    owner_user_id: uuid.UUID
+    telegram_user_id: int | None  # None for someone without Telegram (WhatsApp only)
+    language: str | None  # None until they pick one: the bot's default

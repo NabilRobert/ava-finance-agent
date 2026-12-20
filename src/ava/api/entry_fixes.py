@@ -8,12 +8,12 @@ its record are in src/ava/entries/fixes.py.
 
 import uuid
 from datetime import time
-from typing import Any
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from ava.api.ledger_models import EntryFixedResponse
 from ava.api.people import admin_only
 from ava.api.saved_entries import ENTRY_PROBLEM_STATUS
 from ava.api.shared import refused_read, state_of
@@ -38,10 +38,10 @@ class EntryFixBody(BaseModel):
     occurred_time: time | None = None
 
 
-@router.patch("/{entry_id}", response_model=None)
+@router.patch("/{entry_id}", response_model=EntryFixedResponse)
 async def fix_saved(
     request: Request, entry_id: uuid.UUID, body: EntryFixBody
-) -> dict[str, Any] | JSONResponse:
+) -> EntryFixedResponse | JSONResponse:
     changes = EntryChanges(
         transaction_name=body.transaction_name,
         amount_minor=body.amount_minor,

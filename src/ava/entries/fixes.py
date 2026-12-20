@@ -11,14 +11,13 @@ instead (whatsapp/notices.py, D89).
 """
 
 import uuid
-from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime
-from typing import Any
+from datetime import UTC, date, datetime
 
 from sqlalchemy import insert, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.api.ledger_models import EntryFixedResponse, EntryResponse, FieldChangeResponse
 from ava.content.fix_tables import entry_fixes
 from ava.content.tables import users
 from ava.entries.changes import EntryChanges, EntryProblemError, change_entry, saved_entry
@@ -28,7 +27,9 @@ from ava.metadata.tables import requests
 from ava.owners import owner_of
 from ava.whatsapp.notices import is_whatsapp_only
 
-FIXABLE_FIELDS = ("transaction_name", "amount_minor", "category", "occurred_on", "occurred_time")
+# A fixable field's value as the entry holds it: a name, an amount, a category, a day or a
+# time ("19:30"); None for an empty category or time.
+type FixableValue = str | int | date | None
 
 
 @dataclass(frozen=True)
@@ -39,18 +40,30 @@ class EntryFix:
     changes: EntryChanges
 
 
-def changed_fields(before: Mapping[str, Any], after: Mapping[str, Any]) -> dict[str, Any]:
+def _fixable_fields(entry: EntryResponse) -> dict[str, FixableValue]:
+    """The fields a fix may change, by name: only the ones Yosan reads from a message."""
+    return {
+        "transaction_name": entry.transaction_name,
+        "amount_minor": entry.amount_minor,
+        "category": entry.category,
+        "occurred_on": entry.occurred_on,
+        "occurred_time": entry.occurred_time,
+    }
+
+
+def changed_fields(before: EntryResponse, after: EntryResponse) -> dict[str, FieldChangeResponse]:
     """Each fixable field that differs: {"category": {"before": "Makan", "after": ...}}."""
-    changed: dict[str, Any] = {}
-    for field in FIXABLE_FIELDS:
-        old, new = before[field], after[field]
+    old_values, new_values = _fixable_fields(before), _fixable_fields(after)
+    changed: dict[str, FieldChangeResponse] = {}
+    for field, old in old_values.items():
+        new = new_values[field]
         if str(old) != str(new):
-            changed[field] = {"before": _plain(old), "after": _plain(new)}
+            changed[field] = FieldChangeResponse(before=_json_ready(old), after=_json_ready(new))
     return changed
 
 
-def _plain(value: Any) -> Any:
-    """JSON-ready: amounts stay numbers, dates and times become text."""
+def _json_ready(value: FixableValue) -> str | int | None:
+    """JSON-ready: amounts stay numbers, dates become text."""
     return value if value is None or isinstance(value, int | str) else str(value)
 
 
@@ -68,7 +81,10 @@ async def _admission_for(connection: AsyncConnection, request_id: uuid.UUID) -> 
 
 
 async def _record_fix(
-    connection: AsyncConnection, fix: EntryFix, admission: Admission, changed: dict[str, Any]
+    connection: AsyncConnection,
+    fix: EntryFix,
+    admission: Admission,
+    changed: dict[str, FieldChangeResponse],
 ) -> None:
     is_personal = admission.business_id is None
     whatsapp_due = is_personal and await is_whatsapp_only(connection, admission.user_id)
@@ -80,13 +96,13 @@ async def _record_fix(
             business_id=admission.business_id,
             admin_id=fix.admin_id,
             fixed_at=datetime.now(UTC),
-            changes=changed,
+            changes={field: change.model_dump() for field, change in changed.items()},
             whatsapp_due=whatsapp_due,
         )
     )
 
 
-async def fix_entry(connection: AsyncConnection, fix: EntryFix) -> dict[str, Any]:
+async def fix_entry(connection: AsyncConnection, fix: EntryFix) -> EntryFixedResponse:
     """Applies the fix and records it; returns the entry, what changed, and whom to tell.
 
     Raises RefusedError when the owner may not be served (left, or not on v4 yet), and
@@ -99,7 +115,7 @@ async def fix_entry(connection: AsyncConnection, fix: EntryFix) -> dict[str, Any
     if before is None:
         raise EntryProblemError("entry_not_found")
     after = await change_entry(connection, owner, fix.entry_id, fix.changes)
-    changed = changed_fields(before.model_dump(), after.model_dump())
+    changed = changed_fields(before, after)
     if changed:
         await _record_fix(connection, fix, admission, changed)
     person = (
@@ -109,11 +125,10 @@ async def fix_entry(connection: AsyncConnection, fix: EntryFix) -> dict[str, Any
             )
         )
     ).one()
-    return {
-        "status": "fixed",
-        "entry": after,
-        "changes": changed,
-        "owner_user_id": admission.user_id,
-        "telegram_user_id": person.telegram_user_id,
-        "language": person.language,
-    }
+    return EntryFixedResponse(
+        entry=after,
+        changes=changed,
+        owner_user_id=admission.user_id,
+        telegram_user_id=person.telegram_user_id,
+        language=person.language,
+    )
