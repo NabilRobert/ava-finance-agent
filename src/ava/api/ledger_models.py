@@ -14,6 +14,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, PlainSerializer
 
+from ava.entries.totals import Grain
 from ava.metadata.vocabulary import EntryDirection
 
 # A moment written as Python's isoformat ("…+00:00"), as the routes wrote it before these
@@ -107,3 +108,56 @@ class EntryFixedResponse(BaseModel):
     owner_user_id: uuid.UUID
     telegram_user_id: int | None  # None for someone without Telegram (WhatsApp only)
     language: str | None  # None until they pick one: the bot's default
+
+
+class PeriodTotalResponse(BaseModel):
+    """Money in one day, month or year of the range, for one direction and currency."""
+
+    period: str  # "2026-12-08", "2026-12" or "2026" (entries/totals.py: PERIOD_FORMAT)
+    direction: EntryDirection
+    currency: str
+    total_minor: int  # whole rupiah or yen; cents only for currencies that have them (D39)
+
+
+class CategoryTotalResponse(BaseModel):
+    """Money in one category over the range, for one direction and currency."""
+
+    category: str | None  # None: the entries with no category yet
+    direction: EntryDirection
+    currency: str
+    total_minor: int  # whole rupiah or yen (D39)
+
+
+class TotalsResponse(BaseModel):
+    """Wawasan's bars and category list for a range of days."""
+
+    grain: Grain
+    periods: list[PeriodTotalResponse]
+    categories: list[CategoryTotalResponse]
+    first_day: date | None  # the oldest entry's day, where "all time" starts; None: no entries
+
+
+class EntryCountResponse(BaseModel):
+    """How many entries a range holds, for one direction and currency."""
+
+    direction: EntryDirection
+    currency: str
+    entries: int
+    uncategorised: int  # of those, how many have no category
+
+
+class WeekdayTotalResponse(BaseModel):
+    """Money on one weekday over the range, for one direction and currency."""
+
+    weekday: int  # 1 is Monday, 7 is Sunday, as ISO counts
+    direction: EntryDirection
+    currency: str
+    total_minor: int  # whole rupiah or yen (D39)
+
+
+class HighlightsResponse(BaseModel):
+    """Wawasan's highlights for a range: counts, the biggest entries and money per weekday."""
+
+    counts: list[EntryCountResponse]
+    biggest: list[EntryResponse]  # the largest few per direction and currency, largest first
+    weekdays: list[WeekdayTotalResponse]
