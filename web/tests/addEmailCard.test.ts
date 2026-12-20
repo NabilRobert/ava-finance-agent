@@ -10,7 +10,15 @@ vi.mock('@/lib/emailSignin', async (original) => ({
   signInWays: vi.fn(),
 }))
 
-const NO_EMAIL = { email: null, has_password: false, password_min_length: 10, has_telegram: true, username: 'rinawu' }
+const NO_EMAIL = {
+  email: null,
+  has_password: false,
+  password_min_length: 10,
+  has_telegram: true,
+  username: 'rinawu',
+  email_notice_version: 1,
+  can_remove_email: true,
+}
 
 beforeEach(() => {
   vi.clearAllMocks()

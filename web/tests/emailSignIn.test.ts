@@ -94,7 +94,8 @@ describe('the sign-in page with email sign-in on', () => {
     const page = await openSignIn()
     await askForCode(page)
     expect(email.askEmailCode).toHaveBeenCalledWith(RINA, 'en', 'token-1')
-    expect(page.get('[data-test=code-form]').text()).toContain(`We sent a 6-digit code to ${RINA}`)
+    // The same words whether or not the address is on an account (D92).
+    expect(page.get('[data-test=code-form]').text()).toContain(`If ${RINA} is on a Yosan account, we sent it`)
     expect(page.findAll('[role=group] input')).toHaveLength(6)
   })
 

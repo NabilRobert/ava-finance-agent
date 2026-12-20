@@ -32,6 +32,8 @@ export default {
       kicker: 'Check your email',
       head: 'Enter the code',
       sent: 'We sent a {digits}-digit code to {email}. It works for {minutes} minutes.',
+      sentIfKnown:
+        'If {email} is on a Yosan account, we sent it a {digits}-digit code. It works for {minutes} minutes.',
       group: '{length}-digit code',
       continue: 'Continue',
       wrong: 'Wrong code. {tries} tries left.',
@@ -79,6 +81,13 @@ export default {
       verified: 'Verified',
       taken: 'This email belongs to another account.',
       emailSaved: 'Email saved.',
+      emailRemoved: 'Email removed.',
+      removeEmail: 'Remove',
+      removeEmailConfirm: 'Remove this email? Its password goes too, and every other device is signed out.',
+      removeEmailYes: 'Remove email',
+      clause:
+        'Sending the code accepts the email part of {terms}: your address is used only to sign in and for codes, and you can remove it here.',
+      termsLink: "Yosan's terms",
       password: 'Password',
       passwordSet: 'Set',
       passwordNone: 'Not set',

@@ -35,6 +35,8 @@ export default {
       kicker: 'メールを確認',
       head: 'コードを入力',
       sent: '{email} に{digits}桁のコードを送りました。{minutes}分間有効です。',
+      sentIfKnown:
+        '{email} がYosanのアカウントに登録されていれば、{digits}桁のコードを送りました。{minutes}分間有効です。',
       group: '{length}桁のコード',
       continue: '続ける',
       wrong: 'コードが違います。あと{tries}回試せます。',
@@ -82,6 +84,13 @@ export default {
       verified: '確認済み',
       taken: 'このメールアドレスは別のアカウントで使われています。',
       emailSaved: 'メールを保存しました。',
+      emailRemoved: 'メールを削除しました。',
+      removeEmail: '削除',
+      removeEmailConfirm: 'このメールを削除しますか？パスワードも削除され、ほかのすべての端末はサインアウトされます。',
+      removeEmailYes: 'メールを削除',
+      clause:
+        'コードを送ると、{terms}のメールに関する部分に同意したことになります。アドレスはサインインとコードにのみ使われ、ここで削除できます。',
+      termsLink: 'Yosanの規約',
       password: 'パスワード',
       passwordSet: '設定済み',
       passwordNone: '未設定',

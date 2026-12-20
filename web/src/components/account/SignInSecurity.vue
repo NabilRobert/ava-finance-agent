@@ -2,7 +2,8 @@
 // Account's "Masuk & keamanan" card (board Account; D73, D74, D82): the account's email, its
 // password, its Telegram, and signing out on every device. The email and password rows show
 // only while email sign-in is on (`siteKey`), since a code can't be sent before then. A
-// password needs an email to sign in with. Removing a password and its "set on" date wait
+// password needs an email to sign in with; removing the email takes the password too, and is
+// offered only while Telegram or WhatsApp is another way in (D92). Removing a password and its "set on" date wait
 // for the server (D84); Telegram can't be disconnected while it is the only chat.
 import { LogOut } from 'lucide-vue-next'
 import { onMounted, ref } from 'vue'
@@ -14,10 +15,11 @@ import { handle } from '@/lib/person'
 import ConfirmBox from '../ConfirmBox.vue'
 import ProblemNote from '../ProblemNote.vue'
 import EmailChange from './EmailChange.vue'
+import EmailRemove from './EmailRemove.vue'
 import PasswordForm from './PasswordForm.vue'
 import SettingRow from './SettingRow.vue'
 
-type Opened = 'email' | 'password' | null
+type Opened = 'email' | 'remove-email' | 'password' | null
 
 defineProps<{ siteKey: string | null }>()
 const emit = defineEmits<{ 'signed-out': [] }>()
@@ -45,6 +47,12 @@ function emailSaved(email: string): void {
   if (ways.value) ways.value = { ...ways.value, email }
   opened.value = null
   savedNote.value = 'email.account.emailSaved'
+}
+
+function emailRemoved(): void {
+  if (ways.value) ways.value = { ...ways.value, email: null, has_password: false }
+  opened.value = null
+  savedNote.value = 'email.account.emailRemoved'
 }
 
 function passwordSaved(): void {
@@ -79,8 +87,24 @@ onMounted(load)
           >
             {{ $t(ways.email ? 'email.account.changeEmail' : 'email.account.addEmail') }}
           </button>
+          <button
+            v-if="ways.email && ways.can_remove_email && opened === null"
+            type="button"
+            class="btn btn-quiet h-10 rounded-[14px] text-[13px]"
+            data-test="remove-email"
+            @click="open('remove-email')"
+          >
+            {{ $t('email.account.removeEmail') }}
+          </button>
           <template #below>
-            <EmailChange v-if="opened === 'email'" :site-key="siteKey" @saved="emailSaved" @cancel="open(null)" />
+            <EmailChange
+              v-if="opened === 'email'"
+              :site-key="siteKey"
+              :notice-version="ways.email_notice_version"
+              @saved="emailSaved"
+              @cancel="open(null)"
+            />
+            <EmailRemove v-if="opened === 'remove-email'" @removed="emailRemoved" @cancel="open(null)" />
           </template>
         </SettingRow>
         <SettingRow

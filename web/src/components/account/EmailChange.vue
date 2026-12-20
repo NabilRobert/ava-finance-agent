@@ -1,12 +1,13 @@
 <script setup lang="ts">
-// Adding or changing the account's email (board AddEmail; D74). First the address, with
-// what is kept and Cloudflare's check; then the emailed code, which saves it. An address
+// Adding or changing the account's email (board AddEmail; D74, D92). First the address, with
+// the email clause and Cloudflare's check; sending the code accepts the clause shown
+// (`noticeVersion`), and the emailed code saves the address and records it. An address
 // another account has is refused when the code is typed (the server checks it then), and
 // a gone code goes back to the address with its reason.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError } from '@/lib/api'
-import { emailFailureMessage, numberIn, saveEmail, WRONG, type CodeSent } from '@/lib/emailSignin'
+import { askAddEmailCode, emailFailureMessage, numberIn, saveEmail, WRONG, type CodeSent } from '@/lib/emailSignin'
 import type { Lang } from '@/lib/preferences'
 import { useCodeRequest } from '@/lib/useCodeRequest'
 import BusyLabel from '../BusyLabel.vue'
@@ -16,7 +17,7 @@ import FieldProblem from '../FieldProblem.vue'
 import NoteBox from '../NoteBox.vue'
 import TurnstileBox from '../TurnstileBox.vue'
 
-defineProps<{ siteKey: string }>()
+const props = defineProps<{ siteKey: string; noticeVersion: number }>()
 const emit = defineEmits<{ saved: [email: string]; cancel: [] }>()
 const { locale } = useI18n()
 const email = ref('')
@@ -24,7 +25,13 @@ const sent = ref<CodeSent | null>(null)
 const code = ref('')
 const isSaving = ref(false)
 const saveProblem = ref('')
-const { isSending, problem: sendProblem, canSend, onToken, send } = useCodeRequest()
+const {
+  isSending,
+  problem: sendProblem,
+  canSend,
+  onToken,
+  send,
+} = useCodeRequest((address, language, token) => askAddEmailCode(address, language, token, props.noticeVersion))
 const isWrongCode = computed(() => saveProblem.value !== '' && code.value === '')
 
 async function sendCode(): Promise<void> {
@@ -42,7 +49,7 @@ async function saveWithCode(): Promise<void> {
   if (!sent.value || code.value.length !== sent.value.code_digits || isSaving.value) return
   isSaving.value = true
   try {
-    await saveEmail(email.value, code.value, locale.value as Lang)
+    await saveEmail(email.value, code.value, locale.value as Lang, props.noticeVersion)
     emit('saved', email.value)
   } catch (error) {
     saveProblem.value = emailFailureMessage(error)
@@ -78,6 +85,17 @@ async function saveWithCode(): Promise<void> {
     <form v-else class="flex flex-col gap-3" @submit.prevent="sendCode">
       <EmailField v-model="email" :label="$t('email.account.newEmail')" :disabled="isSending" />
       <NoteBox kind="lock" :text="$t('email.account.stored')" />
+      <i18n-t
+        keypath="email.account.clause"
+        tag="p"
+        class="m-0 text-[13px] leading-normal text-muted"
+        scope="global"
+        data-test="email-clause"
+      >
+        <template #terms
+          ><RouterLink to="/terms" class="font-semibold">{{ $t('email.account.termsLink') }}</RouterLink></template
+        >
+      </i18n-t>
       <FieldProblem v-if="sendProblem || saveProblem" :text="sendProblem || saveProblem" />
       <button type="submit" class="btn btn-primary h-11 w-fit rounded-[14px]" :disabled="!canSend || !email">
         <BusyLabel :busy="isSending" :label="$t('email.account.sendCode')" :busy-label="$t('email.start.sending')" />

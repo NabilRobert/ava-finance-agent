@@ -32,6 +32,8 @@ export default {
       kicker: 'Cek emailmu',
       head: 'Masukkan kodenya',
       sent: 'Kami mengirim kode {digits} angka ke {email}. Berlaku {minutes} menit.',
+      sentIfKnown:
+        'Jika {email} terhubung ke akun Yosan, kami sudah mengirim kode {digits} digit ke sana. Kode berlaku {minutes} menit.',
       group: 'Kode {length} angka',
       continue: 'Lanjut',
       wrong: 'Kodenya salah. Sisa {tries} kali coba.',
@@ -79,6 +81,13 @@ export default {
       verified: 'Terverifikasi',
       taken: 'Email ini sudah dipakai akun lain.',
       emailSaved: 'Email disimpan.',
+      emailRemoved: 'Email dihapus.',
+      removeEmail: 'Hapus',
+      removeEmailConfirm: 'Hapus email ini? Kata sandinya ikut terhapus, dan semua perangkat lain akan keluar.',
+      removeEmailYes: 'Hapus email',
+      clause:
+        'Dengan mengirim kode, kamu menyetujui bagian email di {terms}: alamatmu hanya dipakai untuk masuk dan kode, dan bisa kamu hapus di sini.',
+      termsLink: 'ketentuan Yosan',
       password: 'Kata sandi',
       passwordSet: 'Sudah diatur',
       passwordNone: 'Belum diatur',

@@ -1,14 +1,15 @@
-// Email sign-in and the account's sign-in ways (D73, D74, D82): the calls the email screens
-// make. Every limit (a code's digits and minutes, the tries left, the wait before another
+// Email sign-in and the account's sign-in ways (D73, D74, D82, D92): the calls the email
+// screens make. Email signs into an existing account only; it never opens one (D92). Every limit (a code's digits and minutes, the tries left, the wait before another
 // code, the password's minimum) comes back from the server; the screens only show it.
 //
 // Refusals arrive as ApiError: 401 a wrong code (body.tries_left) or a wrong password, 410 a
 // code that is used or expired (a paused password reads as a wrong one), 429 too many codes
 // (body.minutes_left), 403 Turnstile's check failed, 409 an email another account has,
 // 422 an address that can't be used, 503 no sender yet, or the sender refused for now
-// (reason sending_paused: try later or use Telegram).
+// (reason sending_paused: try later or use Telegram). Adding an email also answers 409 when
+// the email clause the page showed is older than the server's.
 import { i18n } from '@/i18n'
-import { ApiError, getJson, postJson, putJson, signIn, type SignedIn } from './api'
+import { ApiError, deleteJson, getJson, postJson, putJson, signIn, type SignedIn } from './api'
 import { failureMessage } from './failure'
 import type { Lang } from './preferences'
 import type { Me } from './types'
@@ -33,15 +34,32 @@ export interface SignInWays {
   password_min_length: number
   has_telegram: boolean
   username: string | null
+  email_notice_version: number // the email clause shown before adding an email (D92)
+  can_remove_email: boolean // Telegram or WhatsApp is another way in
 }
+
+// One way to ask for a code: the sign-in page's, or Account's add-email.
+export type CodeAsker = (email: string, language: Lang, turnstileToken: string) => Promise<CodeSent>
 
 // Turnstile's key while email sign-in is on (D82), else null: the email forms show only then.
 export function emailSiteKeyOf(me: Me | null): string | null {
   return me?.email_signin ? (me.turnstile_site_key ?? null) : null
 }
 
+// The same answer whether or not the address is on an account: the page can't tell (D92).
 export function askEmailCode(email: string, language: Lang, turnstileToken: string): Promise<CodeSent> {
   return signIn<CodeSent>('/api/login/email/code', { email, language, turnstile_token: turnstileToken })
+}
+
+// A code to the address a signed-in person adds, once they accepted the email clause.
+export function askAddEmailCode(
+  email: string,
+  language: Lang,
+  turnstileToken: string,
+  noticeVersion: number,
+): Promise<CodeSent> {
+  const body = { email, language, turnstile_token: turnstileToken, accepted_notice_version: noticeVersion }
+  return postJson<CodeSent>('/api/account/email/code', body)
 }
 
 export function loginWithEmailCode(email: string, code: string, language: Lang): Promise<SignedIn> {
@@ -56,9 +74,14 @@ export function signInWays(): Promise<SignInWays> {
   return getJson<SignInWays>('/api/account/sign-in-ways')
 }
 
-// A signed-in person's new or changed email, once its code is typed.
-export function saveEmail(email: string, code: string, language: Lang): Promise<unknown> {
-  return postJson('/api/account/email', { email, code, language })
+// A signed-in person's new or changed email, once its code is typed; the clause is recorded.
+export function saveEmail(email: string, code: string, language: Lang, noticeVersion: number): Promise<unknown> {
+  return postJson('/api/account/email', { email, code, language, accepted_notice_version: noticeVersion })
+}
+
+// The email and the password go; like a password change, only this browser stays signed in.
+export function removeEmail(): Promise<{ csrf_token: string }> {
+  return deleteJson('/api/account/email')
 }
 
 // Other browsers are signed out; this one gets a fresh session and its new CSRF token.

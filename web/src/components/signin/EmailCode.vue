@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The emailed code's page (boards CodeSent, CodeWrong, CodeExpired; D74). The code's digits
-// and minutes come from the server's answer to the send. A wrong code says how many tries
+// and minutes come from the server's answer to the send. Its text says "if this email is on
+// an account", since the answer is the same either way (D92). A wrong code says how many tries
 // are left; a used, expired or out-of-tries code offers a new one or another address. A
 // new code can be asked for after a short wait, behind Cloudflare's check like the first.
 import { ArrowRight, Clock, Mail } from 'lucide-vue-next'
@@ -97,7 +98,12 @@ async function sendAgain(): Promise<void> {
         </button>
       </template>
       <form v-else class="flex flex-col gap-3.5" data-test="code-form" @submit.prevent="signIn">
-        <i18n-t keypath="email.code.sent" tag="p" class="m-0 text-[15px] leading-normal text-pretty" scope="global">
+        <i18n-t
+          keypath="email.code.sentIfKnown"
+          tag="p"
+          class="m-0 text-[15px] leading-normal text-pretty"
+          scope="global"
+        >
           <template #email
             ><b>{{ email }}</b></template
           >
