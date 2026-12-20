@@ -13,13 +13,24 @@ Changing and deleting a saved entry are in api/saved_entries.py.
 
 import uuid
 from datetime import date
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api.chat import gone_draft, keep_draft_exchange, record_saved_draft
+from ava.api.draft_models import (
+    ConfirmAnswer,
+    DiscardedResponse,
+    DraftAnswer,
+    DraftProblemResponse,
+    EntriesResponse,
+    GoneDraftResponse,
+    MonthlyResponse,
+    ShownDraftResponse,
+)
 from ava.api.shared import (
     AvaState,
     CallerKey,
@@ -89,7 +100,7 @@ def categorising_of(state: AvaState) -> Categorising:
     return Categorising(services.categoriser, services.monthly_budget_usd, services.limits)
 
 
-@router.post("/v1/entries/drafts")
+@router.post("/v1/entries/drafts", response_model=DraftAnswer)
 async def draft_from_message(
     request: Request,
     body: DraftBody,
@@ -107,10 +118,10 @@ async def draft_from_message(
     return result_response(result)
 
 
-@router.get("/v1/entries", response_model=None)
+@router.get("/v1/entries", response_model=EntriesResponse)
 async def list_entries(
     request: Request, entry_filter: Annotated[EntryFilter, Query()], caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> EntriesResponse | JSONResponse:
     state = state_of(request)
     admission = Admission(caller_key, None, entry_filter.user_id, entry_filter.business_id)
     query = EntryQuery(
@@ -128,7 +139,7 @@ async def list_entries(
 
 async def _with_receipts(
     connection: AsyncConnection, admission: Admission, found: EntrySearch
-) -> dict[str, Any]:
+) -> EntriesResponse:
     """The list as the model's tool sees it, plus each entry's receipts, for the web only."""
     entry_ids = [uuid.UUID(str(row["entry_id"])) for row in found.rows]
     receipts = await receipts_for(connection, owner_of(admission), entry_ids)
@@ -136,17 +147,20 @@ async def _with_receipts(
         {**row, "entry_id": str(entry_id), "receipts": receipts.get(entry_id, [])}
         for row, entry_id in zip(found.rows, entry_ids, strict=True)
     ]
-    return {**found.as_tool_result(), "entries": entries}
+    # The rows hold dates, times and ids as the database gives them: encoded as FastAPI
+    # always encoded this answer, so each keeps its wire form ("+00:00", not Pydantic's "Z").
+    listing = jsonable_encoder({**found.as_tool_result(), "entries": entries})
+    return EntriesResponse.model_validate(listing)
 
 
-@router.get("/v1/entries/monthly", response_model=None)
+@router.get("/v1/entries/monthly", response_model=MonthlyResponse)
 async def entries_by_month(
     request: Request,
     user_id: Annotated[uuid.UUID, Query()],
     business_id: Annotated[uuid.UUID | None, Query()] = None,
     months: Annotated[int, Query(ge=1, le=24)] = 12,
     caller_key: CallerKey = None,
-) -> dict[str, Any] | JSONResponse:
+) -> MonthlyResponse | JSONResponse:
     state = state_of(request)
     admission = Admission(caller_key, None, user_id, business_id)
     async with state.engine.connect() as connection:
@@ -155,10 +169,10 @@ async def entries_by_month(
             return refusal
         since = first_of_month_back(await owner_today(connection, user_id), months)
         totals = await monthly_totals(connection, owner_of(admission), since)
-    return {"since": since.isoformat(), "months": totals}
+    return MonthlyResponse.model_validate({"since": since.isoformat(), "months": totals})
 
 
-@router.post("/v1/entries/drafts/form")
+@router.post("/v1/entries/drafts/form", response_model=DraftAnswer)
 async def draft_from_web_form(
     request: Request,
     body: FormDraftBody,
@@ -173,7 +187,8 @@ async def draft_from_web_form(
             currency = await owner_home_currency(connection, admission)
     if body.amount_minor > MAX_ENTRY_BY_CURRENCY[currency]:
         # The same answer a confirm gives, before a draft is made that could never be saved.
-        return JSONResponse({"status": "amount_out_of_range"}, status_code=UNPROCESSABLE)
+        too_big = DraftProblemResponse(status="amount_out_of_range")
+        return JSONResponse(too_big.model_dump(mode="json", exclude_unset=True), UNPROCESSABLE)
     form = FormDraftRequest(
         admission,
         body.transaction_name,
@@ -189,7 +204,7 @@ async def draft_from_web_form(
     return result_response(result)
 
 
-@router.post("/v1/entries/drafts/{draft_id}/confirm")
+@router.post("/v1/entries/drafts/{draft_id}/confirm", response_model=ConfirmAnswer)
 async def confirm(
     request: Request,
     draft_id: uuid.UUID,
@@ -216,10 +231,10 @@ async def confirm(
     return JSONResponse(result, status_code=problem) if problem else result_response(result)
 
 
-@router.patch("/v1/entries/drafts/{draft_id}", response_model=None)
+@router.patch("/v1/entries/drafts/{draft_id}", response_model=ShownDraftResponse)
 async def change(
     request: Request, draft_id: uuid.UUID, body: DraftChangeBody, caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> ShownDraftResponse | JSONResponse:
     """Keeps the change on the draft, unsaved: the draft comes back to be confirmed again."""
     state = state_of(request)
     admission = Admission(caller_key, None, body.user_id, body.business_id)
@@ -238,20 +253,22 @@ async def change(
             refusal = await refusal_of(connection, admission)
             if refusal is not None:
                 return refusal
-            return await change_draft(connection, admission, draft_id, change)
+            shown = await change_draft(connection, admission, draft_id, change)
+            return ShownDraftResponse.model_validate(shown)
     except DraftChangeError as problem:
         status_code = CHANGE_PROBLEM_STATUS.get(problem.status, UNPROCESSABLE)
-        return JSONResponse({"status": problem.status}, status_code=status_code)
+        refused = DraftProblemResponse(status=problem.status)
+        return JSONResponse(refused.model_dump(mode="json", exclude_unset=True), status_code)
 
 
-@router.delete("/v1/entries/drafts/{draft_id}", response_model=None)
+@router.delete("/v1/entries/drafts/{draft_id}", response_model=DiscardedResponse)
 async def discard(
     request: Request,
     draft_id: uuid.UUID,
     user_id: Annotated[uuid.UUID, Query()],
     business_id: Annotated[uuid.UUID | None, Query()] = None,
     caller_key: CallerKey = None,
-) -> dict[str, str] | JSONResponse:
+) -> DiscardedResponse | JSONResponse:
     state = state_of(request)
     admission = Admission(caller_key, None, user_id, business_id)
     async with state.engine.begin() as connection:
@@ -263,5 +280,8 @@ async def discard(
             await mark_draft(connection, user_id, draft_id, DraftOutcome.DISCARDED)
     if not is_discarded:
         gone = await gone_draft(state, Thread(user_id, business_id), draft_id)
-        return JSONResponse({**gone, "detail": "no such draft of this person's"}, status_code=404)
-    return {"status": "discarded"}
+        answer = GoneDraftResponse.model_validate(
+            {**gone, "detail": "no such draft of this person's"}
+        )
+        return JSONResponse(answer.model_dump(mode="json", exclude_unset=True), status_code=404)
+    return DiscardedResponse(status="discarded")
