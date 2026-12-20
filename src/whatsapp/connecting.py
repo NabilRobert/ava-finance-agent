@@ -1,13 +1,15 @@
 """Connecting a WhatsApp chat to a Yosan account by a code, from the chat's side (D71, W3).
 
-"HUBUNGKAN 482913" asks Ava whose code it is; Yosan answers with the account masked and
-"Reply YA", and "YA" connects. Ava keeps the code and who claimed it; the service only
-remembers that it asked, so the chat's "ya" connects rather than saves a draft.
+"HUBUNGKAN 482913" asks Ava whose code it is; Yosan answers with the account masked,
+"Reply YA", and WhatsApp's clauses (D90), and "YA" connects and accepts them. Ava keeps
+the code and who claimed it; the service only remembers that it asked, so the chat's "ya"
+connects rather than saves a draft.
 
 A chat no account has connected is shown the agreement instead, to sign up in the chat
 (signing_up.py, D89); connecting is for an account the person already has.
 """
 
+from bot.agreement import terms_url
 from whatsapp.context import ChatContext, Voice, voice_for
 from whatsapp.gateway import Sender
 from whatsapp.words import Typed, Word
@@ -31,14 +33,22 @@ async def claim(context: ChatContext, typed: Typed, sender: Sender) -> list[str]
         limits.count_wrong_code(sender.whatsapp_id)
         return [voice.own.connect_unknown] if limits.may_answer_a_wrong_code() else []
     context.state.ask_to_connect(sender.whatsapp_id)
-    question = voice.own.connect_ask.format(account=claimed["account"], yes=voice.word(Word.YES))
-    return [question]
+    yes = voice.word(Word.YES)
+    question = voice.own.connect_ask.format(account=claimed["account"], yes=yes)
+    return [f"{question}\n\n{_whatsapp_terms(context, voice, yes)}"]
+
+
+def _whatsapp_terms(context: ChatContext, voice: Voice, yes: str) -> str:
+    """WhatsApp's clauses under the question, so "ya" accepts what it shows (D90)."""
+    return voice.sign_up.connect_terms.format(
+        yes=yes, whatsapp_terms=voice.sign_up.whatsapp_terms, url=terms_url(context.web_url)
+    )
 
 
 async def confirm(context: ChatContext, sender: Sender, typed_in: Voice) -> list[str]:
     """ "ya" after the question: connected, said in the account's own language."""
     context.state.forget_connect(sender.whatsapp_id)
-    confirmed = await context.whatsapp.confirm(sender.whatsapp_id)
+    confirmed = await context.whatsapp.confirm(sender.whatsapp_id, sender.phone)
     if confirmed["http_status"] == GONE:
         return [typed_in.own.connect_unknown]
     person = await context.whatsapp.person(sender.whatsapp_id, sender.phone)
@@ -49,7 +59,7 @@ async def confirm_held_claim(context: ChatContext, sender: Sender) -> list[str] 
     """A "ya" whose connect question the service forgot (a restart, or a message in
     between) still finishes the connect while Ava holds this chat's claim; None when it
     holds none."""
-    confirmed = await context.whatsapp.confirm(sender.whatsapp_id)
+    confirmed = await context.whatsapp.confirm(sender.whatsapp_id, sender.phone)
     if confirmed["http_status"] == GONE:
         return None
     context.state.take_agreement(sender.whatsapp_id)

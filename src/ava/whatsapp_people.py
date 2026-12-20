@@ -20,6 +20,7 @@ from ava.content.tables import users
 from ava.daily_summary import DaySummary, summary_of
 from ava.gates import is_pending_deletion
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.whatsapp_terms import has_current_terms
 
 _SUMMARY_COLUMNS: tuple[Any, ...] = (
     users.c.user_id,
@@ -36,7 +37,8 @@ _SUMMARY_COLUMNS: tuple[Any, ...] = (
 class WhatsAppPerson:
     user_id: uuid.UUID
     status: str  # approved, pending or declined (D23)
-    needs_agreement: bool  # a newer agreement is owed: accepted on the web or Telegram
+    # A newer agreement, or WhatsApp's clauses (D90), owed: shown and accepted in the chat.
+    needs_agreement: bool
     language: str | None  # the one they chose, else Telegram's; English when unknown
     # Whether "web" can give them a sign-in link: Ava makes links only for people with
     # Telegram until email sign-in (api_signin.py), so advice to use the web is left out.
@@ -56,7 +58,8 @@ async def whatsapp_person(connection: AsyncConnection, user_id: uuid.UUID) -> Wh
     return WhatsAppPerson(
         user_id,
         ApprovalStatus(row.approval_status).value,
-        not await has_accepted(connection, user_id),
+        not await has_accepted(connection, user_id)
+        or not await has_current_terms(connection, user_id),
         row.language,
         row.telegram_user_id is not None,
         await is_pending_deletion(connection, user_id),

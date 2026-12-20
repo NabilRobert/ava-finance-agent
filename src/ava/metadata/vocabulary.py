@@ -173,6 +173,7 @@ class Feature(StrEnum):
     ASSETS = "assets"
     GOOGLE_SHEET = "google_sheet"  # A6, its own opt-in after assets (D62)
     GOOGLE_SHEET_ENTRIES = "google_sheet_entries"  # the Catatan tabs (sheet 2.1), its own opt-in
+    WHATSAPP = "whatsapp"  # WhatsApp's clauses, accepted when starting on WhatsApp (D90)
 
 
 class PriceSource(StrEnum):

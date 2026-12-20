@@ -14,6 +14,7 @@ from tests.whatsapp_people import (
 from tests.whatsapp_talk import is_agreement, talk
 from whatsapp.limits import REPLIES_PER_MINUTE
 from whatsapp.lines import EN, ID, JA
+from whatsapp.sign_up_lines import ID as SIGN_UP_ID
 
 STRANGER_REPLIES = 3  # the bot's newcomer limit: 3 replies per 10 minutes
 
@@ -168,3 +169,12 @@ async def test_a_draft_written_after_the_connect_question_is_saved_by_ya(
         await chat.say(lid, "kopi 35rb")
         [saved] = await chat.say(lid, "ya")
     assert replies.LINES["id"].saved_heading in saved
+
+
+async def test_the_connect_question_carries_whatsapps_clauses(databases: Databases) -> None:
+    """ "ya" accepts WhatsApp's clauses too, so the question shows them (D90)."""
+    user_id, lid = await ready_person(databases.app), new_lid()
+    async with talk(databases.app) as chat:
+        [question] = await chat.say(lid, f"HUBUNGKAN {await chat.new_code(user_id)}")
+    assert SIGN_UP_ID.whatsapp_terms in question
+    assert question.startswith(ID.connect_ask.split("{")[0])

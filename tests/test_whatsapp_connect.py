@@ -265,7 +265,7 @@ async def test_ya_after_the_five_minutes_connects_nothing(databases: Databases) 
         await claim_connect_code(connection, code, WhatsAppChat(LID, None), now)
     late = now + CONNECT_CODE_LIFETIME + timedelta(seconds=1)
     async with databases.app.begin() as connection:
-        assert await confirm_connect(connection, LID, late) is None
+        assert await confirm_connect(connection, WhatsAppChat(LID, None), late) is None
 
 
 @pytest.mark.parametrize(

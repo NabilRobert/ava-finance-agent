@@ -28,6 +28,7 @@ from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
 from ava.whatsapp_connect import WhatsAppChat, find_chat_owner, is_on_another_account
+from ava.whatsapp_terms import NOTICE_VERSION, accept_whatsapp_terms
 
 # One sign-up at a time per phone (or per chat, when WhatsApp gives no phone), so two
 # "setuju"s sent together make one person. Released at commit or rollback.
@@ -48,11 +49,13 @@ class SignUp:
 
 @dataclass(frozen=True)
 class Signing:
-    """A "setuju" from a chat: the agreement version it was shown, and the language it
-    was shown in, which becomes the person's."""
+    """A "setuju" from a chat: the agreement version it was shown, the version of
+    WhatsApp's clauses in it (D90), and the language it was shown in, which becomes the
+    person's."""
 
     chat: WhatsAppChat
     version: int
+    terms_version: int
     language: str
 
 
@@ -60,10 +63,10 @@ async def sign_up_chat(connection: AsyncConnection, signing: Signing, now: datet
     """Makes the person behind this chat with their acceptance, or records the acceptance
     of the account the chat already belongs to.
 
-    Raises StaleAgreementError when the version shown isn't the current one: nobody accepts
-    a text they weren't shown.
+    Raises StaleAgreementError when the agreement or WhatsApp's clauses shown aren't the
+    current ones: nobody accepts a text they weren't shown.
     """
-    if signing.version != CURRENT_VERSION:
+    if signing.version != CURRENT_VERSION or signing.terms_version != NOTICE_VERSION:
         raise StaleAgreementError
     chat = signing.chat
     await connection.execute(
@@ -71,7 +74,7 @@ async def sign_up_chat(connection: AsyncConnection, signing: Signing, now: datet
     )
     owner = await find_chat_owner(connection, chat)
     if owner is not None:
-        await record_acceptance(connection, owner, signing.version, AgreementChannel.WHATSAPP, now)
+        await _accept(connection, owner, signing, now)
         return SignUp(SignUpStatus.KNOWN, owner)
     user_id = uuid.uuid4()
     if await is_on_another_account(connection, chat, user_id):
@@ -82,8 +85,16 @@ async def sign_up_chat(connection: AsyncConnection, signing: Signing, now: datet
             user_id=user_id, whatsapp_id=chat.whatsapp_id, phone=chat.phone, connected_at=now
         )
     )
-    await record_acceptance(connection, user_id, signing.version, AgreementChannel.WHATSAPP, now)
+    await _accept(connection, user_id, signing, now)
     return SignUp(SignUpStatus.JOINED, user_id)
+
+
+async def _accept(
+    connection: AsyncConnection, user_id: uuid.UUID, signing: Signing, now: datetime
+) -> None:
+    """Both texts the summary showed: the agreement, and WhatsApp's clauses (D90)."""
+    await record_acceptance(connection, user_id, signing.version, AgreementChannel.WHATSAPP, now)
+    await accept_whatsapp_terms(connection, user_id, signing.terms_version, now)
 
 
 async def _add_person(

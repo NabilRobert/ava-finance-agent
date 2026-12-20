@@ -18,6 +18,7 @@ from ava.content.fix_tables import entry_fixes
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.retention import purge_expired
+from ava.whatsapp_terms import NOTICE_VERSION as TERMS_VERSION
 from tests.ava_client import admin_headers, ava_client, headers
 from tests.conftest import Databases
 from tests.whatsapp_fixtures import new_lid
@@ -35,7 +36,13 @@ async def ava(databases: Databases) -> AsyncGenerator[httpx.AsyncClient]:
 async def _sign_up(
     ava: httpx.AsyncClient, lid: str, phone: str | None = PHONE, version: int = CURRENT_VERSION
 ) -> httpx.Response:
-    body = {"whatsapp_id": lid, "phone": phone, "accepted_version": version, "language": "id"}
+    body = {
+        "whatsapp_id": lid,
+        "phone": phone,
+        "accepted_version": version,
+        "terms_version": TERMS_VERSION,
+        "language": "id",
+    }
     return await ava.post("/v1/whatsapp/sign-ups", json=body, headers=headers())
 
 

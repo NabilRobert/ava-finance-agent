@@ -6,8 +6,9 @@ name, and WhatsApp (Meta, through an unofficial gateway) carries the messages. *
 wording waits for the lawyer** along with the agreement naming WhatsApp
 (docs/planning/agreement-whatsapp-draft.md): the `whatsapp` profile stays off until then.
 
-Placeholders: {version} {url}, and the typed words {agree} {connect} {delete} {undo}
-{summary_off} {summary_on} {yes}, filled in the person's language (words.py).
+Placeholders: {version} {url} {whatsapp_terms}, and the typed words {agree} {connect}
+{delete} {undo} {summary_off} {summary_on} {yes}, filled in the person's language
+(words.py).
 """
 
 from dataclasses import dataclass
@@ -18,7 +19,10 @@ from bot.language import Language
 
 @dataclass(frozen=True)
 class SignUpLines:
-    summary: str  # the agreement's summary; its first line is the heading
+    summary: str  # {whatsapp_terms}: the agreement's summary; its first line is the heading
+    # WhatsApp's clauses (D90), in the stranger's summary and under the connect question
+    whatsapp_terms: str
+    connect_terms: str  # {yes} {whatsapp_terms} {url}: under "Connect this WhatsApp…?"
     choose: str  # under the summary: {agree}, or {connect} for an existing account
     renew: str  # {agree}: under a newer version, for someone already in
     unavailable: str  # the operator isn't set, so no agreement can be shown
@@ -39,14 +43,12 @@ ID: Final = SignUpLines(
     summary=(
         "Sebelum mulai, mohon setujui ketentuan dan pemberitahuan privasi Yosan "
         "(versi {version}):\n"
-        "• Yosan menyimpan transaksi yang Anda simpan, foto struk (terenkripsi, hanya untuk "
-        "Anda), ID WhatsApp Anda, dan nomor telepon Anda jika WhatsApp memberikannya. Nama "
-        "tidak. Pengelola tidak pernah melihat nomor Anda.\n"
+        "• Yosan menyimpan transaksi yang Anda simpan dan foto struk (terenkripsi, hanya untuk "
+        "Anda).\n"
+        "{whatsapp_terms}\n"
         "• Pertanyaan Anda dan transaksi yang dipakai untuk menjawabnya dikirim ke SumoPod "
         "(model AI), mungkin di luar Indonesia, begitu juga nama transaksi yang kategorinya "
         "perlu ditebak. Foto tidak.\n"
-        "• WhatsApp, yang dijalankan Meta, membawa pesan Anda. Yosan memakai jalur tidak resmi "
-        "ke WhatsApp, jadi WhatsApp bisa menghentikannya tanpa pemberitahuan.\n"
         "• Untuk memperbaiki masalah, pengelola bisa melihat pesan Anda, balasan Yosan, dan "
         "transaksi Anda di halaman admin. Foto dan berkas tidak.\n"
         "• Jika Yosan salah membaca transaksi, pengelola boleh memperbaikinya (tidak pernah "
@@ -56,6 +58,17 @@ ID: Final = SignUpLines(
         "tanggung jawab Anda.\n"
         "• Anda bisa menghapus semuanya kapan saja dengan mengirim *{delete}*.\n"
         "• Anda minimal berusia 18 tahun, atau mendapat izin orang tua atau wali.\n\n"
+        "Baca selengkapnya: {url}"
+    ),
+    whatsapp_terms=(
+        "• Yosan menyimpan ID WhatsApp Anda, dan nomor telepon Anda jika WhatsApp "
+        "memberikannya. Nama tidak. Pengelola tidak pernah melihat nomor Anda.\n"
+        "• WhatsApp, yang dijalankan Meta, membawa pesan Anda. Yosan memakai jalur tidak resmi "
+        "ke WhatsApp, jadi WhatsApp bisa menghentikannya tanpa pemberitahuan."
+    ),
+    connect_terms=(
+        "Dengan membalas *{yes}*, Anda juga menyetujui ketentuan Yosan untuk WhatsApp:\n"
+        "{whatsapp_terms}\n\n"
         "Baca selengkapnya: {url}"
     ),
     choose=(
@@ -91,14 +104,11 @@ ID: Final = SignUpLines(
 EN: Final = SignUpLines(
     summary=(
         "Before we start, please accept Yosan's terms and privacy notice (version {version}):\n"
-        "• Yosan keeps the entries you save, receipt photos (encrypted, only for you), your "
-        "WhatsApp id, and your phone number when WhatsApp gives it. No name. The operator "
-        "never sees your number.\n"
+        "• Yosan keeps the entries you save and receipt photos (encrypted, only for you).\n"
+        "{whatsapp_terms}\n"
         "• Your questions and the entries used to answer them go to SumoPod (an AI model), "
         "possibly outside Indonesia, and so does an entry's name when its category needs "
         "guessing. Photos don't.\n"
-        "• WhatsApp, run by Meta, carries your messages. Yosan reaches WhatsApp through an "
-        "unofficial gateway, so WhatsApp may stop it without warning.\n"
         "• To fix problems, the operator can see your messages, Yosan's replies and your "
         "entries on the admin page. Not your photos or files.\n"
         "• If Yosan read an entry wrong, the operator may fix it (never delete it), and "
@@ -109,6 +119,17 @@ EN: Final = SignUpLines(
         "• You can delete everything at any time by sending *{delete}*.\n"
         "• You're 18 or older, or have a parent's or guardian's consent.\n\n"
         "Read it in full: {url}"
+    ),
+    whatsapp_terms=(
+        "• Yosan keeps your WhatsApp id, and your phone number when WhatsApp gives it. No "
+        "name. The operator never sees your number.\n"
+        "• WhatsApp, run by Meta, carries your messages. Yosan reaches WhatsApp through an "
+        "unofficial gateway, so WhatsApp may stop it without warning."
+    ),
+    connect_terms=(
+        "By replying *{yes}*, you also accept Yosan's terms for WhatsApp:\n"
+        "{whatsapp_terms}\n\n"
+        "Read them in full: {url}"
     ),
     choose=(
         "Reply *{agree}* to accept and start. Nothing is kept until you do.\n"
@@ -143,14 +164,12 @@ JA: Final = SignUpLines(
     summary=(
         "はじめる前に、Yosan の利用規約とプライバシーに関するお知らせ（バージョン{version}）に"
         "同意してください。\n"
-        "• Yosan は、あなたが保存した記録、レシートの写真（暗号化され、あなたにだけ表示）、"
-        "WhatsApp の ID、WhatsApp が渡す場合は電話番号を保管します。名前は保管しません。"
-        "運営者が番号を見ることはありません。\n"
+        "• Yosan は、あなたが保存した記録とレシートの写真（暗号化され、あなたにだけ表示）を"
+        "保管します。\n"
+        "{whatsapp_terms}\n"
         "• 質問と、その回答に使う記録は SumoPod（AI モデル）に送られ、インドネシア国外で"
         "処理されることがあります。カテゴリを推測する必要がある記録の名前も送られます。"
         "写真は送られません。\n"
-        "• メッセージは Meta が運営する WhatsApp が運びます。Yosan は非公式の経路で WhatsApp に"
-        "つないでいるため、WhatsApp が予告なく止めることがあります。\n"
         "• 問題を直すため、運営者は管理画面であなたのメッセージ、Yosan の返信、記録を見ることが"
         "あります。写真とファイルは含まれません。\n"
         "• Yosan が記録を読み間違えたとき、運営者が修正することがあります（削除はしません）。"
@@ -160,6 +179,17 @@ JA: Final = SignUpLines(
         "• *{delete}* と送れば、いつでもすべてを削除できます。\n"
         "• 18歳以上であるか、親または保護者の同意を得ている必要があります。\n"
         "• 正本はインドネシア語版です。\n\n"
+        "全文はこちら：{url}"
+    ),
+    whatsapp_terms=(
+        "• Yosan は WhatsApp の ID と、WhatsApp が渡す場合は電話番号を保管します。名前は"
+        "保管しません。運営者が番号を見ることはありません。\n"
+        "• メッセージは Meta が運営する WhatsApp が運びます。Yosan は非公式の経路で WhatsApp に"
+        "つないでいるため、WhatsApp が予告なく止めることがあります。"
+    ),
+    connect_terms=(
+        "*{yes}* と返信すると、WhatsApp に関する Yosan の規約にも同意したことになります。\n"
+        "{whatsapp_terms}\n\n"
         "全文はこちら：{url}"
     ),
     choose=(

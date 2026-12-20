@@ -12,6 +12,7 @@ from ava.content.account_tables import account_emails
 from ava.content.tables import ledger_entries, users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
+from ava.whatsapp_terms import NOTICE_VERSION, accept_whatsapp_terms
 from tests.whatsapp_fixtures import new_lid
 
 TELEGRAM_ID = 4242
@@ -65,16 +66,16 @@ async def set_status(engine: AsyncEngine, user_id: uuid.UUID, status: ApprovalSt
 async def connect_directly(
     engine: AsyncEngine, user_id: uuid.UUID, whatsapp_id: str, phone: str | None = None
 ) -> None:
-    """A WhatsApp already connected, without the code's round trip."""
+    """A WhatsApp already connected, without the code's round trip: WhatsApp's clauses
+    accepted, as "ya" accepts them (D90)."""
+    now = datetime.now(UTC)
     async with engine.begin() as connection:
         await connection.execute(
             whatsapp_accounts.insert().values(
-                user_id=user_id,
-                whatsapp_id=whatsapp_id,
-                phone=phone,
-                connected_at=datetime.now(UTC),
+                user_id=user_id, whatsapp_id=whatsapp_id, phone=phone, connected_at=now
             )
         )
+        await accept_whatsapp_terms(connection, user_id, NOTICE_VERSION, now)
 
 
 async def connected_person(

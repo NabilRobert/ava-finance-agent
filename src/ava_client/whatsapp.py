@@ -6,9 +6,21 @@ a fresh idempotency key go with every request. Answers come back as they are, wi
 HTTP status beside them, so callers read `status` and `http_status`.
 """
 
-from typing import Any
+from typing import Any, Protocol
 
 from ava_client import AvaClient
+
+
+class SignUpShown(Protocol):
+    """What a chat was shown before "setuju": the agreement's version, the version of
+    WhatsApp's clauses in the same summary (D90), and the summary's language."""
+
+    @property
+    def version(self) -> int: ...
+    @property
+    def terms_version(self) -> int: ...
+    @property
+    def language(self) -> str: ...
 
 
 class WhatsApp:
@@ -36,8 +48,10 @@ class WhatsApp:
         body = {"code": code, "whatsapp_id": whatsapp_id, "phone": phone}
         return await self._json("POST", "/v1/whatsapp/claims", body)
 
-    async def confirm(self, whatsapp_id: str) -> dict[str, Any]:
-        return await self._json("POST", "/v1/whatsapp/confirmations", {"whatsapp_id": whatsapp_id})
+    async def confirm(self, whatsapp_id: str, phone: str | None) -> dict[str, Any]:
+        """ "ya": connects the chat and accepts WhatsApp's clauses; the phone is kept now."""
+        body = {"whatsapp_id": whatsapp_id, "phone": phone}
+        return await self._json("POST", "/v1/whatsapp/confirmations", body)
 
     async def person(self, whatsapp_id: str, phone: str | None) -> dict[str, Any]:
         """The person behind the chat; `user_id` is None when no account connected it."""
@@ -52,15 +66,16 @@ class WhatsApp:
         response.raise_for_status()
         return response.json()["summary"]
 
-    async def sign_up(
-        self, whatsapp_id: str, phone: str | None, version: int, language: str
-    ) -> dict[str, Any]:
-        """A "setuju" (D89): `status` joined, known or taken; 409 for an old version."""
+    async def sign_up(self, chat: tuple[str, str | None], shown: SignUpShown) -> dict[str, Any]:
+        """A "setuju" (D89) from (whatsapp id, phone): `status` joined, known or taken; 409
+        when the agreement or WhatsApp's clauses shown are old."""
+        whatsapp_id, phone = chat
         body = {
             "whatsapp_id": whatsapp_id,
             "phone": phone,
-            "accepted_version": version,
-            "language": language,
+            "accepted_version": shown.version,
+            "terms_version": shown.terms_version,
+            "language": shown.language,
         }
         return await self._json("POST", "/v1/whatsapp/sign-ups", body)
 
