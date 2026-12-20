@@ -9,7 +9,8 @@ For the WhatsApp service, about a chat:
 POST   /v1/whatsapp/claims                   "HUBUNGKAN <code>": whose account, masked
 POST   /v1/whatsapp/confirmations            "YA": connect the chat that claimed a code
 POST   /v1/whatsapp/people                   the person behind a chat (moving it onto its LID)
-POST   /v1/whatsapp/sign-ups                 a stranger's "setuju": their account opens (D89)
+POST   /v1/whatsapp/sign-ups                 "setuju": a stranger's account opens, or a
+                                             connected person's newer agreement is accepted (D89)
 GET    /v1/people/{user_id}/whatsapp/summary yesterday's summary for a WhatsApp-only person (W6)
 POST   /v1/people/{user_id}/whatsapp/notices the admin's fixes owed to them, now told (D89)
 
@@ -157,8 +158,9 @@ async def summary(request: Request, user_id: uuid.UUID) -> dict[str, Any]:
 
 @router.post("/v1/whatsapp/sign-ups")
 async def sign_up(request: Request, body: SignUpBody) -> dict[str, Any]:
-    """`status` is joined (a new person, let in), known (the chat already has an account)
-    or taken (its phone is on another account, which connects it with a code instead)."""
+    """`status` is joined (a new person, let in), known (the chat already has an account,
+    whose acceptance is now recorded) or taken (its phone is on another account, which
+    connects it with a code instead)."""
     signing = Signing(body.chat(), body.accepted_version, body.language)
     try:
         async with state_of(request).engine.begin() as connection:

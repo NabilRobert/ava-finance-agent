@@ -51,3 +51,21 @@ class WhatsApp:
         response = await self._client.call("GET", f"/v1/people/{user_id}/whatsapp/summary")
         response.raise_for_status()
         return response.json()["summary"]
+
+    async def sign_up(
+        self, whatsapp_id: str, phone: str | None, version: int, language: str
+    ) -> dict[str, Any]:
+        """A "setuju" (D89): `status` joined, known or taken; 409 for an old version."""
+        body = {
+            "whatsapp_id": whatsapp_id,
+            "phone": phone,
+            "accepted_version": version,
+            "language": language,
+        }
+        return await self._json("POST", "/v1/whatsapp/sign-ups", body)
+
+    async def notices(self, user_id: str) -> list[dict[str, Any]]:
+        """The admin's fixes owed to a WhatsApp-only person, marked told as they come (D89)."""
+        response = await self._client.call("POST", f"/v1/people/{user_id}/whatsapp/notices")
+        response.raise_for_status()
+        return list(response.json()["fixes"])

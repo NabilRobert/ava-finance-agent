@@ -1,10 +1,12 @@
 """The typed words that stand in for Telegram's buttons on WhatsApp, in one table (D69).
 
 WAHA's reply buttons don't work, so every button becomes a word: "ya" saves the newest draft,
-"ubah" edits it, "batal" drops it (W1). Each word is understood in Indonesian, English and
-Japanese whatever the person's language, since people mix them; Yosan shows the first word
-of their own language. A word must be the whole message, case and spacing aside, so
-"ya ampun mahal" is an entry, not a yes.
+"ubah" edits it, "batal" drops it (W1). Telegram's commands become words too: "setuju"
+accepts the agreement, "hapus data" and "urungkan" are /delete and /undo, and "ringkasan
+mati" and "ringkasan nyala" are /summary off and on (D89). Each word is understood in
+Indonesian, English and Japanese whatever the person's language, since people mix them;
+Yosan shows the first word of their own language. A word must be the whole message, case
+and spacing aside, so "ya ampun mahal" is an entry, not a yes.
 """
 
 import re
@@ -24,6 +26,11 @@ class Word(StrEnum):
     WEB = "web"  # the sign-in link for the web app (D30)
     HELP = "help"
     CONNECT = "connect"  # followed by the 6-digit code (W3)
+    AGREE = "agree"  # accept the agreement shown (D89); "ya" does too, right after it
+    DELETE = "delete"  # ask to delete everything, as /delete
+    UNDO = "undo"  # keep everything after all, within the 3 days, as /undo
+    SUMMARY_OFF = "summary_off"  # as /summary off
+    SUMMARY_ON = "summary_on"  # as /summary on
 
 
 # Per word, per language: the word shown first, then other spellings people type.
@@ -35,6 +42,12 @@ WORDS: Final[dict[Word, dict[Language, tuple[str, ...]]]] = {
     Word.HELP: {"id": ("bantuan",), "en": ("help",), "ja": ("ヘルプ",)},
     # Yosan fills this word in for the person (Ava's connect message), so it comes from there.
     Word.CONNECT: {"id": (CONNECT_WORD.lower(),), "en": ("connect",), "ja": ("接続",)},
+    Word.AGREE: {"id": ("setuju",), "en": ("agree", "i agree"), "ja": ("同意", "同意する")},
+    # Two words, so an entry or a question that mentions deleting never asks to delete.
+    Word.DELETE: {"id": ("hapus data",), "en": ("delete my data",), "ja": ("データ削除",)},
+    Word.UNDO: {"id": ("urungkan",), "en": ("undo",), "ja": ("元に戻す",)},
+    Word.SUMMARY_OFF: {"id": ("ringkasan mati",), "en": ("summary off",), "ja": ("まとめオフ",)},
+    Word.SUMMARY_ON: {"id": ("ringkasan nyala",), "en": ("summary on",), "ja": ("まとめオン",)},
 }
 CODE_PATTERN: Final = re.compile(r"\d{6}")
 FALLBACK_LANGUAGE: Final[Language] = "id"  # the connect message Yosan fills in is Indonesian

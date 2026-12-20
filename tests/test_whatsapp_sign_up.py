@@ -76,6 +76,22 @@ async def test_a_second_setuju_from_the_same_chat_makes_no_second_person(
     assert await _count(databases, users) == 1
 
 
+async def test_a_connected_person_owing_the_agreement_accepts_it_in_the_chat(
+    ava: httpx.AsyncClient, databases: Databases
+) -> None:
+    someone, lid = await ready_person(databases.app, has_accepted=False), new_lid()
+    await connect_directly(databases.app, someone, lid)
+    response = await _sign_up(ava, lid)
+    assert response.json() == {"status": "known", "user_id": str(someone)}
+    async with databases.owner.connect() as connection:
+        accepted = (await connection.execute(select(agreement_acceptances))).one()
+    assert (accepted.user_id, accepted.version, accepted.channel) == (
+        someone,
+        CURRENT_VERSION,
+        "whatsapp",
+    )
+
+
 async def test_an_old_version_keeps_nothing(ava: httpx.AsyncClient, databases: Databases) -> None:
     response = await _sign_up(ava, new_lid(), version=CURRENT_VERSION - 1)
     assert response.status_code == 409

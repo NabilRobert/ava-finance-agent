@@ -8,10 +8,12 @@ from ava_client.whatsapp import WhatsApp
 from bot import replies
 from bot.language import LANGUAGES, Language
 from bot.lines import Lines
+from whatsapp.admin_notice import LoggedNewcomerNotice, NewcomerNotice
 from whatsapp.chat_state import ChatState
 from whatsapp.gateway import Gateway
 from whatsapp.limits import ChatLimits
 from whatsapp.lines import LINES, WhatsAppLines
+from whatsapp.sign_up_lines import SIGN_UP_LINES, SignUpLines
 from whatsapp.words import Word, shown
 
 CHANNEL = "whatsapp"  # where Yosan's Ask thread and entries say a message came from (D37, D63)
@@ -25,6 +27,7 @@ class ChatContext:
     web_url: str
     state: ChatState = field(default_factory=ChatState)
     limits: ChatLimits = field(default_factory=ChatLimits)
+    newcomers: NewcomerNotice = field(default_factory=LoggedNewcomerNotice)  # D89
 
     @property
     def whatsapp(self) -> WhatsApp:
@@ -45,6 +48,10 @@ class Voice:
     @property
     def own(self) -> WhatsAppLines:
         return LINES[self.language]
+
+    @property
+    def sign_up(self) -> SignUpLines:
+        return SIGN_UP_LINES[self.language]
 
     def word(self, word: Word) -> str:
         return shown(word, self.language)

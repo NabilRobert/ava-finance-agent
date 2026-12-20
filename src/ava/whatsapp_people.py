@@ -28,6 +28,7 @@ _SUMMARY_COLUMNS: tuple[Any, ...] = (
     users.c.time_zone,
     users.c.summary_time,
     users.c.summary_sent_for,
+    users.c.created_at,
 )
 
 
@@ -40,6 +41,7 @@ class WhatsAppPerson:
     # Whether "web" can give them a sign-in link: Ava makes links only for people with
     # Telegram until email sign-in (api_signin.py), so advice to use the web is left out.
     has_web_link: bool
+    is_deleting: bool  # their deletion waits out its 3 days; "undo" still keeps everything
 
 
 async def whatsapp_person(connection: AsyncConnection, user_id: uuid.UUID) -> WhatsAppPerson:
@@ -57,14 +59,16 @@ async def whatsapp_person(connection: AsyncConnection, user_id: uuid.UUID) -> Wh
         not await has_accepted(connection, user_id),
         row.language,
         row.telegram_user_id is not None,
+        await is_pending_deletion(connection, user_id),
     )
 
 
 async def first_message_summary(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime
 ) -> DaySummary | None:
-    """Yesterday's summary, once, for a WhatsApp-only person who wants it; None otherwise.
-    The service sends it and marks it sent, as the bot does with Telegram's."""
+    """Yesterday's summary, once, for a WhatsApp-only person who wants it; None otherwise,
+    and none for a day before they joined (someone who signed up in the chat today). The
+    service sends it and marks it sent, as the bot does with Telegram's."""
     person = (
         await connection.execute(
             select(*_SUMMARY_COLUMNS).where(
@@ -77,7 +81,10 @@ async def first_message_summary(
     ).first()
     if person is None or await is_pending_deletion(connection, user_id):
         return None
-    yesterday = now.astimezone(ZoneInfo(person.time_zone)).date() - timedelta(days=1)
+    zone = ZoneInfo(person.time_zone)
+    yesterday = now.astimezone(zone).date() - timedelta(days=1)
+    if person.created_at.astimezone(zone).date() > yesterday:
+        return None
     if person.summary_sent_for is not None and person.summary_sent_for >= yesterday:
         return None
     if not await has_accepted(connection, user_id):

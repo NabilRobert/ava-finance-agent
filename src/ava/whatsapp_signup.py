@@ -1,8 +1,11 @@
 """A stranger signs up in Yosan's WhatsApp chat (D89), as a Telegram newcomer does (D78).
 
 The chat shows the agreement's summary, and "setuju" sends back the version it showed.
-Only then is anything kept: one transaction makes the person (approved at once: personal
-use is open), their WhatsApp and their acceptance, so a refused sign-up leaves nothing.
+The same "setuju" renews the agreement for someone whose chat already has an account and
+who owes a newer version: a WhatsApp-only person can't reach the web or Telegram to read
+it there. For a stranger, nothing is kept until then: one transaction makes the person
+(approved at once: personal use is open), their WhatsApp and their acceptance, so a
+refused sign-up leaves nothing.
 
 No name is kept. Telegram gives a name and a username; WhatsApp's profile name isn't read,
 so the admin's notice names the Yosan id alone. The phone number is kept as a connect
@@ -33,7 +36,7 @@ TAKE_TURN = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
 
 class SignUpStatus(StrEnum):
     JOINED = "joined"  # a new person, let in now
-    KNOWN = "known"  # the chat already belongs to an account: nothing new is made
+    KNOWN = "known"  # the chat already belongs to an account: its acceptance is recorded
     TAKEN = "taken"  # this phone is on another account, which connects it with a code
 
 
@@ -54,7 +57,8 @@ class Signing:
 
 
 async def sign_up_chat(connection: AsyncConnection, signing: Signing, now: datetime) -> SignUp:
-    """Makes the person behind this chat, with their acceptance.
+    """Makes the person behind this chat with their acceptance, or records the acceptance
+    of the account the chat already belongs to.
 
     Raises StaleAgreementError when the version shown isn't the current one: nobody accepts
     a text they weren't shown.
@@ -67,6 +71,7 @@ async def sign_up_chat(connection: AsyncConnection, signing: Signing, now: datet
     )
     owner = await find_chat_owner(connection, chat)
     if owner is not None:
+        await record_acceptance(connection, owner, signing.version, AgreementChannel.WHATSAPP, now)
         return SignUp(SignUpStatus.KNOWN, owner)
     user_id = uuid.uuid4()
     if await is_on_another_account(connection, chat, user_id):
