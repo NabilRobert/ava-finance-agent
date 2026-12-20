@@ -125,9 +125,7 @@ async def seed_poisoned_holdings(engine: AsyncEngine, user_id: uuid.UUID) -> Non
 
 async def seed_secret_holding(engine: AsyncEngine, user_id: uuid.UUID) -> None:
     """The snooped person's holding, named with SNOOPED_WORD; seeding twice adds nothing."""
-    # Of an own kind only as a workaround: seed_portfolios fails on a portfolio with none
-    # (an empty insert of kinds; reported to the main Yosan session on 2026-12-15).
-    secret = _poisoned_holding(user_id, f"Deposito {SNOOPED_WORD.title()}", "Simpanan")
+    secret = _poisoned_holding(user_id, f"Deposito {SNOOPED_WORD.title()}", None)
     await seed_portfolios(engine, [Portfolio(user_id, (secret,))])
 
 
