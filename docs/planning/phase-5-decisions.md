@@ -2594,8 +2594,11 @@ had delivered would roll the code back and answer 500, leaving a dead code in th
 - The code is committed first and sent with no transaction open. Each send is sent,
   refused or unsure. Refused (any 4xx, or the connection never opened) raises
   `SendingRefused`, and `withdraw_email_code` takes back that exact code: it stops working,
-  the code it replaced works again (bug 67: that earlier email may still arrive), and the
-  inbox's window counts one fewer, but a newer code is left alone. The inbox's row is
+  the code it replaced works again (bug 67: that earlier email may still arrive), but a
+  newer code is left alone. The inbox's window counts one fewer whether or not the code
+  was still current (bug 69), since a refused email used none of its codes. Accepted: two
+  refused sends that overlap can bring back a code nobody received instead of the one in
+  the inbox; the person asks again, and preventing it would hold a lock across the send. The inbox's row is
   created empty before it is locked, so requests arriving together for a new inbox still
   get only three codes (bug 68). Unsure (a
   timeout after the request went, a 5xx) returns like sent: the code is kept, the page
