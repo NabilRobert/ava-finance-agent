@@ -2,6 +2,7 @@
 no row lock is held while it does, a timeout after delivery leaves a code that works, and
 only a refused send takes its code back."""
 
+import asyncio
 import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -97,3 +98,22 @@ async def test_a_refused_resend_leaves_the_first_code_working(databases: Databas
         redeemed = await client.post("/v1/email-codes/redeem", json=body, headers=headers())
     assert again.status_code == 503
     assert redeemed.status_code == 200
+
+
+async def test_a_burst_of_refused_sends_gives_every_code_back(databases: Databases) -> None:
+    """Bug 69: overlapping refusals kept their counts, locking the inbox out once Resend
+    was back."""
+    sender = FakeEmailSender(is_refusing=True)
+    async with ava_client(databases.app, email_sender=sender) as client:
+        await asyncio.gather(
+            *(
+                client.post("/v1/email-codes", json={"email": RINA}, headers=headers())
+                for _ in range(10)
+            )
+        )
+        sender.is_refusing = False
+        later = [
+            await client.post("/v1/email-codes", json={"email": RINA}, headers=headers())
+            for _ in range(4)
+        ]
+    assert [answer.status_code for answer in later] == [202, 202, 202, 429]

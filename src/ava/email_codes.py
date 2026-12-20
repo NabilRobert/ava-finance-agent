@@ -123,26 +123,33 @@ async def issue_email_code(
 async def withdraw_email_code(
     connection: AsyncConnection, key: bytes, inbox: str, issued: IssuedCode
 ) -> bool:
-    """Takes back a code whose email was refused (D86): it stops working, the code it
-    replaced works again (bug 67: that email may still arrive), and the inbox's window
-    counts one code fewer, so a sending outage doesn't use up its codes. Only that exact
-    code: if a newer one has replaced it meanwhile, nothing changes. True if taken back."""
+    """Takes back a code whose email was refused (D86). The inbox's window always counts one
+    code fewer, since a refused email used none of its codes, even when a newer request has
+    replaced the code meanwhile (bug 69: refusals that overlapped kept their counts and
+    locked the inbox out). The code itself is undone only if it is still the current one:
+    it stops working and the code it replaced works again (bug 67: that email may still
+    arrive). Accepted: when two refused sends overlap, the later one can bring back the
+    earlier refused code, which nobody received, rather than the one in the inbox; the
+    person asks again. Preventing it would mean holding a lock across the send. True if
+    the code was undone."""
     address_hash = _address_hash(key, inbox)
     replaced = issued.replaced
-    taken_back = await connection.execute(
+    this_inbox = email_codes.c.address_hash == address_hash
+    undone = await connection.execute(
         update(email_codes)
-        .where(
-            email_codes.c.address_hash == address_hash,
-            email_codes.c.code_hash == _code_hash(key, address_hash, issued.code),
-        )
+        .where(this_inbox, email_codes.c.code_hash == _code_hash(key, address_hash, issued.code))
         .values(
             code_hash=replaced.code_hash,
             expires_at=replaced.expires_at,
             tries_left=replaced.tries_left,
-            sent_in_window=func.greatest(email_codes.c.sent_in_window - 1, 0),
         )
     )
-    return taken_back.rowcount == 1
+    await connection.execute(
+        update(email_codes)
+        .where(this_inbox)
+        .values(sent_in_window=func.greatest(email_codes.c.sent_in_window - 1, 0))
+    )
+    return undone.rowcount == 1
 
 
 async def spend_email_code(
