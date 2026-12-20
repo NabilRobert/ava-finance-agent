@@ -5,21 +5,22 @@ may show in full). Only the admin shows by name (activity/details.py: shown_peop
 """
 
 import uuid
-from typing import Any
+from datetime import datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.activity.details import shown_people
 from ava.activity.overview import TAG_LENGTH
+from ava.api.ledger_models import PersonActivityResponse
 from ava.metadata.tables import requests
 
 MAX_PEOPLE = 50  # the most active first; enough for a test version open by invitation
 
 
 async def people_summary(
-    connection: AsyncConnection, since: Any, admin_id: uuid.UUID | None
-) -> list[dict[str, Any]]:
+    connection: AsyncConnection, since: datetime, admin_id: uuid.UUID | None
+) -> list[PersonActivityResponse]:
     """Each person with requests since `since`: their counts, the most active first."""
     saved = func.count().filter(requests.c.kind == "confirm", requests.c.status == "succeeded")
     rows = (
@@ -41,14 +42,14 @@ async def people_summary(
     user_ids = {row["user_id"] for row in counted}
     names = await shown_people(connection, admin_id, user_ids) if admin_id else {}
     return [
-        {
-            "who": row["user_id"].hex[:TAG_LENGTH],
-            "user_id": str(row["user_id"]),
-            "person": names.get(row["user_id"]),
-            "requests": row["requests"],
-            "saved": row["saved"],
-            "refused": row["refused"],
-            "failed": row["failed"],
-        }
+        PersonActivityResponse(
+            who=row["user_id"].hex[:TAG_LENGTH],
+            user_id=row["user_id"],
+            person=names.get(row["user_id"]),
+            requests=row["requests"],
+            saved=row["saved"],
+            refused=row["refused"],
+            failed=row["failed"],
+        )
         for row in counted
     ]

@@ -13,16 +13,29 @@ A request outside the thread (the web form, a receipt) has only its draft while 
 The admin's user id comes from the web back end, which lets only the admin open the page
 and holds both server keys (src/web/routes_business.py: activity). The metadata tables
 still hold no content: this reads the content tables, request by request.
+
+`RequestRow` is a listed request's metadata, which activity/overview.py lists and this
+module opens; it lives here, the module both of them import.
 """
 
 import uuid
 from collections import defaultdict
-from typing import Any
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime
 
-from sqlalchemy import or_, select
+from pydantic import JsonValue
+from sqlalchemy import ColumnElement, Float, RowMapping, Select, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement.acceptance import accepted_required_version, agreed_names_shown
+from ava.api.ledger_models import (
+    DraftDetailsResponse,
+    RequestDetails,
+    ShownEntryResponse,
+    ShownPersonResponse,
+    ThreadDetailsResponse,
+)
 from ava.ask.chat import Thread, open_body, person_key, scope_to_thread
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.chat_tables import chat_messages
@@ -30,9 +43,11 @@ from ava.content.tables import entry_drafts, ledger_entries, users
 from ava.entries.custom_categories import built_in_for
 from ava.entries.draft_changes import shown_draft
 from ava.entries.search import ENTRY_COLUMNS
-from ava.metadata.vocabulary import EntryDirection
+from ava.metadata.tables import requests
+from ava.metadata.vocabulary import EntryDirection, RefusalReason, RequestKind, RequestStatus
 
 SHOWN_FROM_VERSION = 3  # the agreement that tells people the admin page shows their text
+MILLISECONDS = 1000
 MAX_ANSWER_CHARS = 600  # enough to see what went wrong; the thread has the rest
 READ_FIELDS = (
     "status",
@@ -48,56 +63,108 @@ READ_FIELDS = (
 )
 
 
-def _what_was_said(body: dict[str, Any]) -> dict[str, Any]:
+def latency_ms() -> ColumnElement[float]:
+    """How long a request took, from its start to its finish; null while it runs."""
+    seconds = func.extract("epoch", requests.c.finished_at - requests.c.started_at)
+    return cast(seconds * MILLISECONDS, Float)
+
+
+@dataclass(frozen=True)
+class RequestRow:
+    """A row of `requests` as the list reads it, with how long it took."""
+
+    request_id: uuid.UUID
+    user_id: uuid.UUID | None  # None once the person was deleted
+    business_id: uuid.UUID | None  # None for a personal request
+    kind: RequestKind
+    status: RequestStatus
+    refusal_reason: RefusalReason | None  # None unless it was refused
+    cache_hit: bool | None  # None for a request that doesn't look in the answer cache
+    trace_id: str | None
+    started_at: datetime
+    latency_ms: float | None  # None while it hasn't finished
+
+
+# A statement of RequestRow's columns, in its order, as SQLAlchemy types it.
+type RequestSelect = Select[
+    uuid.UUID,
+    uuid.UUID | None,
+    uuid.UUID | None,
+    RequestKind,
+    RequestStatus,
+    RefusalReason | None,
+    bool | None,
+    str | None,
+    datetime,
+    float,
+]
+
+
+def listed_requests() -> RequestSelect:
+    """The columns of a RequestRow, in its order."""
+    return select(
+        requests.c.request_id,
+        requests.c.user_id,
+        requests.c.business_id,
+        requests.c.kind,
+        requests.c.status,
+        requests.c.refusal_reason,
+        requests.c.cache_hit,
+        requests.c.trace_id,
+        requests.c.started_at,
+        latency_ms().label("latency_ms"),
+    )
+
+
+def _exchange_of(body: dict[str, JsonValue], row: RowMapping) -> ThreadDetailsResponse:
     """The message, and Yosan's reply: the draft it read, or its answer (cut short)."""
-    said: dict[str, Any] = {"message": body.get("text")}
-    reply = body.get("reply")
+    text, reply, answer = body.get("text"), body.get("reply"), body.get("answer")
+    read = None
     if isinstance(reply, dict):
-        said["read"] = {name: reply[name] for name in READ_FIELDS if name in reply}
-    answer = body.get("answer")
-    if isinstance(answer, str):
-        said["answer"] = answer[:MAX_ANSWER_CHARS]
-    return said
+        read = {name: reply[name] for name in READ_FIELDS if name in reply}
+    return ThreadDetailsResponse(
+        message=text if isinstance(text, str) else None,
+        read=read,
+        answer=answer[:MAX_ANSWER_CHARS] if isinstance(answer, str) else None,
+        outcome=str(row["outcome"]) if row["outcome"] else None,
+        channel=str(row["channel"]),
+        # The save request of this draft (migration 0029): the story's last step.
+        confirm_request_id=row["confirm_request_id"],
+    )
 
 
 async def _from_thread(
     connection: AsyncConnection, key: bytes, thread: Thread, request_ids: list[uuid.UUID]
-) -> tuple[dict[uuid.UUID, dict[str, Any]], dict[uuid.UUID, uuid.UUID]]:
+) -> tuple[dict[uuid.UUID, ThreadDetailsResponse], dict[uuid.UUID, uuid.UUID]]:
     """Each request's exchange, and which saved entry each one became."""
     rows = await connection.execute(
         select(chat_messages).where(
             chat_messages.c.user_id == thread.user_id, chat_messages.c.request_id.in_(request_ids)
         )
     )
-    details: dict[uuid.UUID, dict[str, Any]] = {}
+    exchanges: dict[uuid.UUID, ThreadDetailsResponse] = {}
     entries: dict[uuid.UUID, uuid.UUID] = {}
     for row in rows.mappings():
         body = open_body(key, row["message_id"], row["sealed_body"]) if row["sealed_body"] else {}
-        saved_by = row["confirm_request_id"]
-        details[row["request_id"]] = {
-            **_what_was_said(body),
-            "outcome": str(row["outcome"]) if row["outcome"] else None,
-            "channel": str(row["channel"]),
-            # The save request of this draft (migration 0029): the story's last step.
-            "confirm_request_id": str(saved_by) if saved_by else None,
-        }
+        exchanges[row["request_id"]] = _exchange_of(body, row)
         if row["entry_id"] is not None:
             entries[row["request_id"]] = row["entry_id"]
-    return details, entries
+    return exchanges, entries
 
 
 async def _saved_entries(
     connection: AsyncConnection, entry_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, dict[str, Any]]:
+) -> dict[uuid.UUID, ShownEntryResponse]:
     rows = await connection.execute(
         select(*ENTRY_COLUMNS).where(ledger_entries.c.entry_id.in_(entry_ids))
     )
-    return {row["entry_id"]: dict(row) for row in rows.mappings()}
+    entries = [ShownEntryResponse.model_validate(row, from_attributes=True) for row in rows]
+    return {entry.entry_id: entry for entry in entries}
 
 
 async def _waiting_drafts(
     connection: AsyncConnection, request_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, dict[str, Any]]:
+) -> dict[uuid.UUID, dict[str, JsonValue]]:
     rows = await connection.execute(
         select(entry_drafts).where(entry_drafts.c.request_id.in_(request_ids))
     )
@@ -111,19 +178,24 @@ async def _waiting_drafts(
 
 async def _thread_details(
     connection: AsyncConnection, master_key: bytes, thread: Thread, request_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, dict[str, Any]]:
+) -> dict[uuid.UUID, RequestDetails]:
     await scope_to_thread(connection, thread)  # row-level security (D38): this thread only
     key = await person_key(connection, master_key, thread.user_id)
-    details, entry_of = await _from_thread(connection, key, thread, request_ids)
+    exchanges, entry_of = await _from_thread(connection, key, thread, request_ids)
     saved = await _saved_entries(connection, list(entry_of.values()))
     drafts = await _waiting_drafts(connection, request_ids)
+    details: dict[uuid.UUID, RequestDetails] = {}
     for request_id in request_ids:
-        found = details.setdefault(request_id, {})
-        if request_id in entry_of and entry_of[request_id] in saved:
-            found["entry"] = saved[entry_of[request_id]]
-        if request_id in drafts:
-            found["draft"] = drafts[request_id]
-    return {request_id: found for request_id, found in details.items() if found}
+        exchange, draft = exchanges.get(request_id), drafts.get(request_id)
+        if exchange is None:  # outside the thread: the draft is all there is, if it waits
+            if draft is not None:
+                details[request_id] = DraftDetailsResponse(draft=draft)
+            continue
+        if request_id in entry_of:
+            exchange.entry = saved.get(entry_of[request_id])
+        exchange.draft = draft
+        details[request_id] = exchange
+    return details
 
 
 async def _who_agreed(connection: AsyncConnection, user_ids: set[uuid.UUID]) -> set[uuid.UUID]:
@@ -139,7 +211,7 @@ async def _who_agreed(connection: AsyncConnection, user_ids: set[uuid.UUID]) -> 
 
 async def shown_people(
     connection: AsyncConnection, admin_id: uuid.UUID, user_ids: set[uuid.UUID]
-) -> dict[uuid.UUID, dict[str, Any]]:
+) -> dict[uuid.UUID, ShownPersonResponse]:
     """Who among `user_ids` may show in full (the admin, and people on v3), by user id, and
     whether the admin may fix their entries: the same gate as their own edits, so they
     must be on the newest agreement (v4, which tells them about fixes; entries/fixes.py).
@@ -162,27 +234,30 @@ async def shown_people(
             agreed_names_shown(users.c.user_id).label("names_agreed"),
         ).where(users.c.user_id.in_(shown))
     )
-    people: dict[uuid.UUID, dict[str, Any]] = {}
+    people: dict[uuid.UUID, ShownPersonResponse] = {}
     for row in rows:
         is_named = row.user_id == admin_id or bool(row.names_agreed)
-        people[row.user_id] = {
-            "user_id": str(row.user_id),
-            "display_name": row.display_name if is_named else None,
-            "username": row.username if is_named else None,
-            "can_fix": bool(row.can_fix),
-        }
+        people[row.user_id] = ShownPersonResponse(
+            user_id=row.user_id,
+            display_name=row.display_name if is_named else None,
+            username=row.username if is_named else None,
+            can_fix=bool(row.can_fix),
+        )
     return people
 
 
 async def shown_details(
-    connection: AsyncConnection, master_key: bytes, shown: set[uuid.UUID], rows: list[Any]
-) -> dict[uuid.UUID, dict[str, Any]]:
+    connection: AsyncConnection,
+    master_key: bytes,
+    shown: set[uuid.UUID],
+    rows: Sequence[RequestRow],
+) -> dict[uuid.UUID, RequestDetails]:
     """The details of the requests in `rows` made by people in `shown`, by request id."""
     by_thread: dict[Thread, list[uuid.UUID]] = defaultdict(list)
     for row in rows:
-        if row["user_id"] in shown:
-            by_thread[Thread(row["user_id"], row["business_id"])].append(row["request_id"])
-    details: dict[uuid.UUID, dict[str, Any]] = {}
+        if row.user_id is not None and row.user_id in shown:
+            by_thread[Thread(row.user_id, row.business_id)].append(row.request_id)
+    details: dict[uuid.UUID, RequestDetails] = {}
     for thread, request_ids in by_thread.items():
         details.update(await _thread_details(connection, master_key, thread, request_ids))
     return details
