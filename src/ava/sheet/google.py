@@ -128,10 +128,10 @@ class GoogleSheets:
     """The real client. One per API process; it keeps one access token at a time."""
 
     def __init__(self, key_file: Path, http: httpx.AsyncClient | None = None) -> None:
-        info = _service_account_info(key_file)
-        self._signer = _signer_for(info, key_file)
-        self._email: str = info["client_email"]
-        self._token_url: str = info["token_uri"]
+        service_account = _service_account_info(key_file)
+        self._signer = _signer_for(service_account, key_file)
+        self._email: str = service_account["client_email"]
+        self._token_url: str = service_account["token_uri"]
         self._http = http or httpx.AsyncClient(timeout=TIMEOUT_SECONDS)
         self._token: str | None = None
         self._token_ends = 0.0
@@ -223,16 +223,16 @@ def _service_account_info(key_file: Path) -> dict[str, Any]:
     raw = key_file.read_bytes()
     if not raw.strip():
         raise MissingSecretError(KEY_FILE_EMPTY.format(path=key_file))
-    info = _parse_json(raw)
-    if info is None:
+    service_account = _parse_json(raw)
+    if service_account is None:
         raise MissingSecretError(KEY_FILE_NOT_JSON.format(path=key_file))
-    if not isinstance(info, dict):
+    if not isinstance(service_account, dict):
         raise _not_a_service_account(key_file, "not a JSON object")
-    info = cast(dict[str, Any], info)
-    missing = [field for field in KEY_FIELDS if not isinstance(info.get(field), str)]
+    service_account = cast(dict[str, Any], service_account)
+    missing = [field for field in KEY_FIELDS if not isinstance(service_account.get(field), str)]
     if missing:
         raise _not_a_service_account(key_file, "no " + ", no ".join(missing))
-    return info
+    return service_account
 
 
 def _parse_json(raw: bytes) -> object | None:
@@ -244,10 +244,10 @@ def _parse_json(raw: bytes) -> object | None:
         return None
 
 
-def _signer_for(info: dict[str, Any], key_file: Path) -> object:
+def _signer_for(service_account: dict[str, Any], key_file: Path) -> object:
     # google-auth ships no types for its signer: kept as an opaque object.
     try:
-        return cast(object, crypt.RSASigner.from_service_account_info(info))  # pyright: ignore[reportUnknownMemberType]
+        return cast(object, crypt.RSASigner.from_service_account_info(service_account))  # pyright: ignore[reportUnknownMemberType]
     except ValueError:
         pass  # raised below, outside the except: google-auth's message can quote the key
     raise _not_a_service_account(key_file, "its private_key can't be read")

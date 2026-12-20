@@ -127,13 +127,13 @@ def _indicators(
     sheet: Sheet, owned: PlacedBlock, owed: PlacedBlock, words: SheetWords, language: str
 ) -> list[Request]:
     """Debt to assets, and the LIKUID rows' sum over TOTAL ASET: no kind name is typed."""
-    row, palette, s = owned.total_row + GAP_ROWS, sheet.palette, sheet.separator
+    row, palette, separator = owned.total_row + GAP_ROWS, sheet.palette, sheet.separator
     owned_total, owed_total = a1(OWNED_LEFT + 1, owned.total_row), a1(OWED_LEFT + 1, owed.total_row)
     liquid_first, liquid_last = owned.spans[0]
     liquid = f"SUM({a1(OWNED_LEFT + 1, liquid_first)}:{a1(OWNED_LEFT + 1, liquid_last)})"
     lines = (
-        (words.debt_ratio, f"=IFERROR({owed_total}/{owned_total}{s}0)"),
-        (words.liquid_share, f"=IFERROR({liquid}/{owned_total}{s}0)"),
+        (words.debt_ratio, f"=IFERROR({owed_total}/{owned_total}{separator}0)"),
+        (words.liquid_share, f"=IFERROR({liquid}/{owned_total}{separator}0)"),
     )
     heading = text_look(palette.link, points=INDICATOR_HEADING_POINTS, bold=True)
     figure = (
