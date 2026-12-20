@@ -27,6 +27,8 @@ async def claim(context: ChatContext, typed: Typed, sender: Sender) -> list[str]
     assert typed.code is not None  # read_word gives CONNECT only with a code
     context.state.take_agreement(sender.whatsapp_id)  # connecting, not signing up
     claimed = await context.whatsapp.claim(typed.code, sender.whatsapp_id, sender.phone)
+    if claimed.get("status") == "blocked":
+        return []  # a deleted blocked person's chat hears nothing (D91)
     if claimed.get("status") == "taken":
         return [voice.own.connect_taken]
     if claimed.get("status") != "ask":

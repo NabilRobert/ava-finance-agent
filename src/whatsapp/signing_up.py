@@ -97,6 +97,8 @@ async def accept(context: ChatContext, sender: Sender, shown: AgreementShown) ->
     signed = await context.whatsapp.sign_up((sender.whatsapp_id, sender.phone), shown)
     if signed["http_status"] == CONFLICT:
         return await show_agreement(context, sender, shown.language)
+    if signed["status"] == "blocked":
+        return []  # listed after the summary was shown (D91): nothing kept, nothing said
     if signed["status"] == "taken":
         return [voice.sign_up.taken.format(connect=voice.word(Word.CONNECT).upper())]
     if shown.is_terms_only:
