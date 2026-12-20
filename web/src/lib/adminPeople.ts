@@ -3,7 +3,7 @@
 // is for someone who asked, with Undo, except for a blocked person, whose way back is
 // Unblock (so they get "delete sooner"). Ava refuses all of them on the admin's own
 // account; the row offers none there either.
-import { deleteJson, postJson } from './api'
+import { deleteJson, getJson, postJson } from './api'
 import type { ApprovedPerson } from './types'
 
 export type PeopleFilter = 'all' | 'active' | 'blocked' | 'deleting'
@@ -37,4 +37,14 @@ export async function sendAction(userId: string, action: SafetyAction): Promise<
   const path = `/api/admin/people/${userId}`
   if (action === 'undo') await deleteJson(`${path}/deletion`)
   else await postJson(`${path}/${ROUTES[action]}`)
+}
+
+// The blocked list (D91): a count, and removing the entry a typed Telegram id, phone or
+// WhatsApp id matches. Its entries are fingerprints, so nothing else can be shown.
+export async function loadBlockedCount(): Promise<number> {
+  return (await getJson<{ count: number }>('/api/admin/blocked-list')).count
+}
+
+export async function removeFromBlockedList(identifier: string): Promise<number> {
+  return (await postJson<{ removed: number }>('/api/admin/blocked-list/removals', { identifier })).removed
 }

@@ -51,6 +51,14 @@ async def test_a_signed_in_person_gets_403_on_every_admin_route(web: Web, admin:
         (await web.browser.get("/api/admin/approvals")).status_code,
         (await web.browser.get("/api/admin/activity")).status_code,
         (await web.browser.get("/api/admin/people")).status_code,
+        (await web.browser.get("/api/admin/blocked-list")).status_code,
+        (
+            await web.browser.post(
+                "/api/admin/blocked-list/removals",
+                json={"identifier": "123"},
+                headers=web.change_headers(),
+            )
+        ).status_code,
         await _post_as(web, f"/api/admin/approvals/businesses/{business_id}", approve),
         await _post_as(web, f"/api/admin/people/{user_id}/block"),
         await _post_as(web, f"/api/admin/people/{user_id}/unblock"),
@@ -91,3 +99,13 @@ async def test_the_console_refuses_the_admins_own_account(admin: Web) -> None:
         for action in ("block", "unblock", "deletion")
     ]
     assert statuses == [409, 409, 409]
+
+
+async def test_the_console_counts_the_blocked_list_and_removes_by_id(admin: Web) -> None:
+    counted = await admin.browser.get("/api/admin/blocked-list")
+    removed = await admin.browser.post(
+        "/api/admin/blocked-list/removals",
+        json={"identifier": "+62 812 0000 0000"},
+        headers=admin.change_headers(),
+    )
+    assert (counted.json(), removed.json()) == ({"count": 0}, {"removed": 0})

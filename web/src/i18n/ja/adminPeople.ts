@@ -27,4 +27,14 @@ export default {
     },
     typeToConfirm: '確認のため {word} と入力してください',
   },
+  blockedList: {
+    title: 'ブロックリスト',
+    loading: '数えています…',
+    count: '削除済みのブロックしたアカウント {n} 件は再登録できません。',
+    label: 'Telegram ID、電話番号（62… から）または WhatsApp ID',
+    remove: 'リストから外す',
+    note: '中身は指紋（ハッシュ）なので一覧にはできません。ID を入力すると、そのアカウントは再登録できるようになります。',
+    removed: '外しました。そのアカウントは再登録できます。',
+    noMatch: 'その ID に当たるものはありません。',
+  },
 }

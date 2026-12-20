@@ -9,13 +9,22 @@ import { Activity as ActivityIcon, Check, Clock } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { WEEK_HOURS, loadActivity, type Activity } from '@/lib/activity'
-import { PEOPLE_FILTERS, isShown, sendAction, type PeopleFilter, type SafetyAction } from '@/lib/adminPeople'
+import {
+  PEOPLE_FILTERS,
+  isShown,
+  loadBlockedCount,
+  removeFromBlockedList,
+  sendAction,
+  type PeopleFilter,
+  type SafetyAction,
+} from '@/lib/adminPeople'
 import { APPROVAL_KINDS, useApprovals, type ApprovalKind } from '@/lib/approvals'
 import { failureMessage } from '@/lib/failure'
 import { isPhoneScreen } from '@/lib/screen'
 import { session } from '@/lib/session'
 import ActivityStats from '@/components/admin/ActivityStats.vue'
 import ApprovedPeople from '@/components/admin/ApprovedPeople.vue'
+import BlockedList from '@/components/admin/BlockedList.vue'
 import GraderRates from '@/components/admin/GraderRates.vue'
 import PendingHero from '@/components/admin/PendingHero.vue'
 import ApprovalList from '@/components/ApprovalList.vue'
@@ -72,6 +81,27 @@ async function act(userId: string, action: SafetyAction): Promise<void> {
     actingOn.value = ''
   }
 }
+const blocked = ref({ count: null as number | null, busy: false, removed: null as number | null, problem: '' })
+
+async function loadBlocked(): Promise<void> {
+  try {
+    blocked.value.count = await loadBlockedCount()
+  } catch (error) {
+    blocked.value.problem = failureMessage(error)
+  }
+}
+
+async function removeBlocked(identifier: string): Promise<void> {
+  blocked.value = { ...blocked.value, busy: true, removed: null, problem: '' }
+  try {
+    blocked.value.removed = await removeFromBlockedList(identifier)
+    await loadBlocked()
+  } catch (error) {
+    blocked.value.problem = failureMessage(error)
+  } finally {
+    blocked.value.busy = false
+  }
+}
 // The admin's own account can be waiting too: they still review everyone else (D23).
 const isSelfWaiting = computed(() => session.me?.status === 'pending')
 
@@ -94,7 +124,7 @@ async function loadWeek(): Promise<void> {
   }
 }
 
-onMounted(() => Promise.all([load(), loadWeek()]))
+onMounted(() => Promise.all([load(), loadWeek(), loadBlocked()]))
 </script>
 
 <template>
@@ -181,6 +211,13 @@ onMounted(() => Promise.all([load(), loadWeek()]))
           />
         </template>
       </section>
+      <BlockedList
+        :count="blocked.count"
+        :busy="blocked.busy"
+        :removed="blocked.removed"
+        :problem="blocked.problem"
+        @remove="removeBlocked"
+      />
     </div>
   </div>
 </template>

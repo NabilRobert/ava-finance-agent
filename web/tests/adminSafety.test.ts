@@ -42,6 +42,7 @@ function serve(people: ApprovedPerson[]): void {
   vi.mocked(api.getJson).mockImplementation(async (path: string) => {
     if (path === '/api/admin/activity') throw new Error('no activity here')
     if (path === '/api/admin/people') return { people, newest_version: 5, grace_days: 3, block_grace_days: 7 }
+    if (path === '/api/admin/blocked-list') return { count: 2 }
     return { users: [], businesses: [], members: [] }
   })
 }
@@ -132,5 +133,31 @@ describe('the safety tools', () => {
     await page.get('[data-test=confirm]').trigger('click')
     await flushPromises()
     expect(page.get('[data-test=person-p1p1p1]').find('[role=alert]').exists()).toBe(true)
+  })
+})
+
+describe('the blocked list', () => {
+  it('shows how many are kept out', async () => {
+    const page = await opened([PERSON])
+    expect(page.get('[data-test=blocked-count]').text()).toContain('2')
+  })
+
+  it('removes the entry a typed id matches and says so', async () => {
+    const page = await opened([PERSON])
+    vi.mocked(api.postJson).mockResolvedValue({ removed: 1 })
+    await page.get('[data-test=blocked-typed]').setValue(' +62 812 3456 7890 ')
+    await page.get('[data-test=blocked-list] form').trigger('submit')
+    await flushPromises()
+    expect(api.postJson).toHaveBeenCalledWith('/api/admin/blocked-list/removals', { identifier: '+62 812 3456 7890' })
+    expect(page.get('[data-test=blocked-list] [role=status]').text()).toContain('can sign up again')
+  })
+
+  it('says when nothing matches', async () => {
+    const page = await opened([PERSON])
+    vi.mocked(api.postJson).mockResolvedValue({ removed: 0 })
+    await page.get('[data-test=blocked-typed]').setValue('999')
+    await page.get('[data-test=blocked-list] form').trigger('submit')
+    await flushPromises()
+    expect(page.get('[data-test=blocked-list] [role=status]').text()).toContain('No entry')
   })
 })

@@ -33,6 +33,7 @@ const APPROVED: ApprovedPerson = {
 function serveAdmin(waiting: unknown, people: ApprovedPerson[] = []): void {
   vi.mocked(api.getJson).mockImplementation(async (path: string) => {
     if (path === '/api/admin/activity') throw new Error('no activity here')
+    if (path === '/api/admin/blocked-list') return { count: 0 }
     return path === '/api/admin/people' ? { people, newest_version: 4, grace_days: 3, block_grace_days: 7 } : waiting
   })
 }

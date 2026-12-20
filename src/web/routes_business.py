@@ -13,6 +13,8 @@ POST /api/admin/people/{user_id}/block                Block: deleted 7 days late
 POST /api/admin/people/{user_id}/unblock              Unblock while the data exists (admin)
 POST /api/admin/people/{user_id}/deletion             Delete data someone asked for (admin)
 DELETE /api/admin/people/{user_id}/deletion           Undo that (admin; not for the blocked)
+GET  /api/admin/blocked-list                          how many the blocked list holds (admin)
+POST /api/admin/blocked-list/removals                 remove the entry a typed id matches
 
 The admin is the one Telegram id in the server's settings; the admin key
 goes to Ava only on their requests. An owner's decisions need no admin key:
@@ -185,3 +187,29 @@ async def undo_deletion(request: Request, person: Change, user_id: uuid.UUID) ->
     state = web_state(request)
     path = f"/v1/admin/people/{user_id}/deletion"
     return forwarded(await state.ava.call("DELETE", path, extra_headers=admin_headers(state)))
+
+
+class BlockedListRemoval(BaseModel):
+    identifier: str = Field(min_length=1, max_length=80)  # Ava checks it again
+
+
+@router.get("/api/admin/blocked-list")
+async def blocked_list(request: Request, person: Person) -> JSONResponse:
+    """A count only: the entries are fingerprints that name nobody (D91)."""
+    admin_only(person)
+    state = web_state(request)
+    path = "/v1/admin/blocked-list"
+    return forwarded(await state.ava.call("GET", path, extra_headers=admin_headers(state)))
+
+
+@router.post("/api/admin/blocked-list/removals")
+async def remove_from_blocked_list(
+    request: Request, person: Change, removal: BlockedListRemoval
+) -> JSONResponse:
+    admin_only(person)
+    state = web_state(request)
+    path = "/v1/admin/blocked-list/removals"
+    body = removal.model_dump()
+    return forwarded(
+        await state.ava.call("POST", path, body=body, extra_headers=admin_headers(state))
+    )

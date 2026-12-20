@@ -28,4 +28,14 @@ export default {
     },
     typeToConfirm: 'Ketik {word} untuk memastikan',
   },
+  blockedList: {
+    title: 'Daftar blokir',
+    loading: 'Menghitung…',
+    count: '{n} akun terblokir yang sudah dihapus tidak bisa mendaftar lagi.',
+    label: 'ID Telegram, nomor (dengan 62…) atau ID WhatsApp',
+    remove: 'Hapus dari daftar',
+    note: 'Isinya sidik jari, jadi tidak bisa ditampilkan: ketik ID-nya agar akun itu bisa mendaftar lagi.',
+    removed: 'Dihapus: akun itu bisa mendaftar lagi.',
+    noMatch: 'Tidak ada yang cocok dengan ID itu.',
+  },
 }

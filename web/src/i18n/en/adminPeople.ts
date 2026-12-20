@@ -1,5 +1,5 @@
 // English, the admin's people list and safety tools (D91; AdminPage.vue, ApprovedPeople.vue,
-// PersonActions.vue). {days} and {blockDays} come from Ava's own grace periods.
+// PersonActions.vue, BlockedList.vue). {days} and {blockDays} come from Ava’s graces.
 export default {
   adminPeople: {
     heading: 'People ({n})',
@@ -26,5 +26,16 @@ export default {
       undo: 'Keep {who}’s data? The deletion is cancelled.',
     },
     typeToConfirm: 'Type {word} to confirm',
+  },
+  blockedList: {
+    title: 'Blocked list',
+    loading: 'Counting…',
+    count:
+      'No deleted blocked account is kept from signing up. | 1 deleted blocked account can’t sign up again. | {n} deleted blocked accounts can’t sign up again.',
+    label: 'Telegram id, phone (with 62…) or WhatsApp id',
+    remove: 'Remove',
+    note: 'Entries are fingerprints, so they can’t be listed: type the id to let that account sign up again.',
+    removed: 'Removed: that account can sign up again.',
+    noMatch: 'No entry matches that id.',
   },
 }
