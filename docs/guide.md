@@ -676,7 +676,12 @@ flowchart TD
    `POST /api/login/password-reset` → `api_email.py: reset_password` →
    `email_accounts.py: reset_password_by_email` sets the password, ends every web session
    (`web_sessions.py: session_cut_off`), lifts a pause and signs this browser in; the web
-   then sends `signin_notice.py: send_password_changed_notice` with "Not me".
+   then sends `signin_notice.py: send_password_changed_notice`, as it does when a
+   password is set or changed on Account. Its "Not me" (`bot/signin.py: NotMePassword`)
+   calls `POST /v1/people/{id}/password/not-me` (`ava/password_notices.py:
+   remove_password_after_not_me`): every session ends and the password goes, the email
+   stays. A WhatsApp-only person's notice waits for their next reply
+   (`queue_password_notice`, read with `take_password_notice`).
    **The email screens (D82):** the page shows them only when `/api/me` says
    `email_signin`, which is true once `EMAIL_SIGNIN_ON` is set and a Turnstile site key
    exists (`src/web/routes_account.py: me`; the page reads it with
@@ -1642,6 +1647,7 @@ a deletion the person asked for themselves; only their /undo takes that back.
 | Connect code | Six digits from the web or `/web` that connect a WhatsApp chat: 5 minutes, one use, kept hashed; sent as "HUBUNGKAN <code>" and confirmed with "ya" after Yosan shows the masked account | `src/ava/whatsapp_connect.py` |
 | Chat sign-up | A stranger accepting the agreement in Yosan's WhatsApp chat with "setuju", which opens a personal account at once, with no Telegram or email (D89) | `src/ava/whatsapp_signup.py`, `src/whatsapp/signing_up.py` |
 | Due fix | An admin's fix to a WhatsApp-only person's entry, marked `entry_fixes.whatsapp_due` and handed over with their next reply, since Yosan never writes first on WhatsApp | `src/ava/whatsapp_notices.py` |
+| Password notice | The message after a password reset or change, with a "Not me" that ends every web session and removes the password. On Telegram at once; for a WhatsApp-only person kept as `users.password_notice_due_at` until their next reply (D92) | `src/ava/password_notices.py`, `src/web/signin_notice.py`, `src/bot/signin.py` |
 | Email clause | What adding an email adds to the agreement (the address kept, only for signing in and codes), shown on Account before the code is sent and recorded with the verified address as a `feature_choices` row (D92). Published in agreement v7 | `src/ava/email_terms.py`, `src/ava/agreement/texts/v7.*.md`, `web/src/components/account/EmailChange.vue` |
 | WhatsApp's clauses | What using WhatsApp adds to the agreement (the WhatsApp id and phone kept, Meta as carrier), accepted only by someone starting on WhatsApp, at chat sign-up or with the connect "ya"; recorded as a `feature_choices` row (D90). Published in agreement v7 | `src/ava/whatsapp_terms.py`, `src/ava/agreement/texts/v7.*.md` |
 | Typed words | WhatsApp's stand-ins for Telegram's buttons: ya, ubah, batal, web and bantuan (and their en and ja forms), read only when they are the whole message | `src/whatsapp/words.py` |

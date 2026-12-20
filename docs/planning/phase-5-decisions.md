@@ -2841,10 +2841,17 @@ with an email code or a password. Email never opens an account.
 - **Forgot password:** "Forgot password?" on the sign-in page sends the same sign-in code
   (same sender, limits and answer for everyone), and the code page then asks for a new
   password (`POST /v1/password-resets`). It sets the password, ends every web session as
-  "sign out everywhere" does, lifts a password pause and signs this browser in; the bot
-  sends a sign-in-style notice saying the password changed, with "Not me". An inbox on no
+  "sign out everywhere" does, lifts a password pause and signs this browser in. An inbox on no
   account reads like a used code and nothing is created; the password is hashed first for
   every address, so the time is the same too.
+- **Password notices:** a reset, or a password set or changed on Account, is told with
+  "Not me". Telegram people get the bot's sign-in-style notice at once. Someone whose only
+  chat is WhatsApp hears with their next reply, since Yosan never writes first there: the
+  notice waits as `users.password_notice_due_at` (migration 0055), like the admin's fixes,
+  and WhatsApp reads "bukan saya". No email is sent, since v7 keeps the email for sign-in
+  codes only. **"Not me"** ends every web session and removes the password, so whoever
+  changed it is out and can't use it; the email stays, so the real owner signs in with a
+  code and sets a new one. The log names the Yosan id only (`ava/password_notices.py`).
 - **A password needs an email,** so it can always be reset: the password lives on the email's
   row, so setting one without a verified email answers 409 on the server, whatever the page
   shows.
@@ -2871,6 +2878,7 @@ with an email code or a password. Email never opens an account.
 - A separate reset code and email: a sign-in code already signs the person in, and a
   signed-in person can change the password, so a second kind of code would add a sender
   path and limits without adding safety.
-- "Not me" on the reset notice also removing the password: the reset needed the inbox, so
-  whoever did it can reset again; ending every session is what the notice can do, and the
-  person then changes their email's own password. Kept as for sign-in.
+- "Not me" on a password notice only ending sessions, as on a sign-in notice: whoever
+  changed the password could sign in again with it. Removing it costs the real owner one
+  email code.
+- An email notice: the clause says the email is used only for sign-in codes.
