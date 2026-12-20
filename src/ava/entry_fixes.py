@@ -5,7 +5,9 @@ owner then passes the same gates as for their own edit (approved, and on the new
 agreement, v4, which tells them about fixes), and the change goes through change_entry,
 as theirs would. Only the fields Yosan reads from a message can change; nothing is
 deleted. Each fix keeps who, when, and every changed field before and after
-(content/fix_tables.py), and the caller learns whom to tell about it on Telegram.
+(content/fix_tables.py), and the caller learns whom to tell about it on Telegram. A
+personal fix for someone whose only chat is WhatsApp is marked to go with their next reply
+instead (whatsapp_notices.py, D89).
 """
 
 import uuid
@@ -24,6 +26,7 @@ from ava.gates import Admission, check_people
 from ava.ids import uuid7
 from ava.metadata.tables import requests
 from ava.owners import owner_of
+from ava.whatsapp_notices import is_whatsapp_only
 
 FIXABLE_FIELDS = ("transaction_name", "amount_minor", "category", "occurred_on", "occurred_time")
 
@@ -67,6 +70,8 @@ async def _admission_for(connection: AsyncConnection, request_id: uuid.UUID) -> 
 async def _record_fix(
     connection: AsyncConnection, fix: EntryFix, admission: Admission, changed: dict[str, Any]
 ) -> None:
+    is_personal = admission.business_id is None
+    whatsapp_due = is_personal and await is_whatsapp_only(connection, admission.user_id)
     await connection.execute(
         insert(entry_fixes).values(
             fix_id=uuid7(),
@@ -76,6 +81,7 @@ async def _record_fix(
             admin_id=fix.admin_id,
             fixed_at=datetime.now(UTC),
             changes=changed,
+            whatsapp_due=whatsapp_due,
         )
     )
 

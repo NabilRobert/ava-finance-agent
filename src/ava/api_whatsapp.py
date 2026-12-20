@@ -9,7 +9,9 @@ For the WhatsApp service, about a chat:
 POST   /v1/whatsapp/claims                   "HUBUNGKAN <code>": whose account, masked
 POST   /v1/whatsapp/confirmations            "YA": connect the chat that claimed a code
 POST   /v1/whatsapp/people                   the person behind a chat (moving it onto its LID)
+POST   /v1/whatsapp/sign-ups                 a stranger's "setuju": their account opens (D89)
 GET    /v1/people/{user_id}/whatsapp/summary yesterday's summary for a WhatsApp-only person (W6)
+POST   /v1/people/{user_id}/whatsapp/notices the admin's fixes owed to them, now told (D89)
 
 No route returns the phone number: the admin never sees it, and the person needn't.
 """
@@ -23,6 +25,9 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from ava.agreement import Language
+from ava.agreement.registration import StaleAgreementError
+from ava.api_agreement import stale_agreement
 from ava.api_shared import CallerKey, refusal_of, state_of
 from ava.gates import Admission
 from ava.whatsapp_connect import (
@@ -36,7 +41,9 @@ from ava.whatsapp_connect import (
     disconnect,
     find_chat_owner,
 )
+from ava.whatsapp_notices import take_due_fixes
 from ava.whatsapp_people import first_message_summary, whatsapp_person
+from ava.whatsapp_signup import Signing, sign_up_chat
 
 router = APIRouter()
 NOT_FOUND = 404
@@ -59,6 +66,11 @@ class ChatBody(BaseModel):
 
 class ClaimBody(ChatBody):
     code: Code
+
+
+class SignUpBody(ChatBody):
+    accepted_version: int = Field(ge=1)
+    language: Language  # the summary's language, which becomes the person's
 
 
 def _whatsapp_off() -> HTTPException:
@@ -141,3 +153,25 @@ async def summary(request: Request, user_id: uuid.UUID) -> dict[str, Any]:
     async with state_of(request).engine.begin() as connection:
         due = await first_message_summary(connection, user_id, datetime.now(UTC))
     return {"summary": due.as_json() if due else None}
+
+
+@router.post("/v1/whatsapp/sign-ups")
+async def sign_up(request: Request, body: SignUpBody) -> dict[str, Any]:
+    """`status` is joined (a new person, let in), known (the chat already has an account)
+    or taken (its phone is on another account, which connects it with a code instead)."""
+    signing = Signing(body.chat(), body.accepted_version, body.language)
+    try:
+        async with state_of(request).engine.begin() as connection:
+            signed = await sign_up_chat(connection, signing, datetime.now(UTC))
+    except StaleAgreementError:
+        raise stale_agreement() from None
+    user_id = None if signed.user_id is None else str(signed.user_id)
+    return {"status": signed.status.value, "user_id": user_id}
+
+
+@router.post("/v1/people/{user_id}/whatsapp/notices")
+async def notices(request: Request, user_id: uuid.UUID) -> dict[str, Any]:
+    """A POST, since handing them over marks them told."""
+    async with state_of(request).engine.begin() as connection:
+        fixes = await take_due_fixes(connection, user_id)
+    return {"fixes": fixes}

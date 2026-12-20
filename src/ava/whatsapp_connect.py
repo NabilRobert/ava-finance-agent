@@ -166,7 +166,7 @@ async def _keep_phone(connection: AsyncConnection, user_id: uuid.UUID, phone: st
     )
 
 
-async def _is_on_another_account(
+async def is_on_another_account(
     connection: AsyncConnection, chat: WhatsAppChat, user_id: uuid.UUID
 ) -> bool:
     """Whether this chat's phone already belongs to an account other than `user_id`, under
@@ -209,7 +209,7 @@ async def claim_connect_code(
     ).first()
     if found is None:
         return Claim(ClaimStatus.UNKNOWN)
-    if await _is_on_another_account(connection, chat, found.user_id):
+    if await is_on_another_account(connection, chat, found.user_id):
         return Claim(ClaimStatus.TAKEN)
     # A chat answers one question at a time: an earlier code it sent is let go.
     await connection.execute(
