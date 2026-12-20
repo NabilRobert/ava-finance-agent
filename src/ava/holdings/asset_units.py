@@ -1,7 +1,9 @@
 """The units a holding is counted in (AS4, AS5, D52): the listed currencies and two metals.
 
-Quantities and typed values are whole minor units: cents of a currency (Yosan's rupiah
-and yen have none, as everywhere else in Yosan), milligrams of a metal. Prices are per
+A holding's `amount_minor` is a whole number in the unit's smallest step: cents for a
+currency that has them (USD 12.50 is 1250), whole rupiah and whole yen (IDR 15,000 is
+15000, as everywhere else in Yosan), and milligrams of a metal (2.5 g of gold is 2500).
+CURRENCY_DIGITS below says how many digits each currency has. Prices are per
 one whole unit: per dollar, per gram. Everything here is exact: no float ever holds a
 price or a rate (AS10).
 """
