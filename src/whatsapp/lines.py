@@ -30,7 +30,8 @@ class WhatsAppLines:
     photo_not_attached: str  # {web}; as the bot's photo_not_kept (D68): never "send it again"
     photo_not_attached_no_web: str  # the same, for someone "web" can't give a link to yet
     summary_footer: str  # replaces the bot's, which names /summary
-    help: str  # {yes} {edit} {cancel} {web}
+    help: str  # {yes} {edit} {cancel}
+    help_web: str  # {web}; added below help only for someone "web" can give a link to
 
 
 ID: Final = WhatsAppLines(
@@ -65,9 +66,9 @@ ID: Final = WhatsAppLines(
     help=(
         "Tulis pengeluaranmu seperti cerita ke teman (kopi 35rb), kirim foto struk dengan "
         "keterangan, atau tanya soal uangmu.\n"
-        "Di bawah draf: *{yes}* simpan, *{edit}* tulis ulang, *{cancel}* batal.\n"
-        "*{web}*: tautan masuk ke aplikasi web."
+        "Di bawah draf: *{yes}* simpan, *{edit}* tulis ulang, *{cancel}* batal."
     ),
+    help_web="*{web}*: tautan masuk ke aplikasi web.",
 )
 
 EN: Final = WhatsAppLines(
@@ -100,9 +101,9 @@ EN: Final = WhatsAppLines(
     help=(
         "Write what you spent as you'd tell a friend (kopi 35rb), send a receipt photo with "
         "a caption, or ask about your money.\n"
-        "Under a draft: *{yes}* saves, *{edit}* writes it again, *{cancel}* drops it.\n"
-        "*{web}*: a sign-in link for the web app."
+        "Under a draft: *{yes}* saves, *{edit}* writes it again, *{cancel}* drops it."
     ),
+    help_web="*{web}*: a sign-in link for the web app.",
 )
 
 JA: Final = WhatsAppLines(
@@ -137,9 +138,9 @@ JA: Final = WhatsAppLines(
     help=(
         "使ったお金を友だちに話すように書くか（kopi 35rb）、説明つきでレシートの写真を送るか、"
         "お金について質問してください。\n"
-        "下書きには *{yes}* で保存、*{edit}* で書き直し、*{cancel}* で取り消し。\n"
-        "*{web}*：Webアプリのサインインリンク。"
+        "下書きには *{yes}* で保存、*{edit}* で書き直し、*{cancel}* で取り消し。"
     ),
+    help_web="*{web}*：Webアプリのサインインリンク。",
 )
 
 LINES: Final[dict[Language, WhatsAppLines]] = {"id": ID, "en": EN, "ja": JA}

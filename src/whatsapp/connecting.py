@@ -19,7 +19,7 @@ async def claim(context: ChatContext, typed: Typed, sender: Sender) -> list[str]
     voice = Voice(typed.language)
     limits = context.limits
     if not limits.may_try_code(sender.whatsapp_id):
-        if limits.may_say_too_many(sender.whatsapp_id) and limits.may_answer_a_wrong_code():
+        if limits.may_say_too_many(sender.whatsapp_id):
             return [voice.own.too_many_codes]
         return []
     assert typed.code is not None  # read_word gives CONNECT only with a code
