@@ -12,10 +12,10 @@ import random
 import re
 import uuid
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import TypedDict
 
 import pytest
 
@@ -26,6 +26,16 @@ from ava.sheet.google_json import Request
 from ava.sheet.render import SheetView, render_update
 from ava.sheet.render.holding_rows import kind_label
 from ava.sheet.render.words import WORDS
+from tests.sheet_json import (
+    CellValue,
+    cell_value_of,
+    int_at,
+    items_at,
+    object_at,
+    object_of,
+    text_at,
+    value_at,
+)
 
 TODAY = date(2026, 12, 14)
 FRESH = datetime(2026, 12, 14, 6, tzinfo=UTC)
@@ -44,14 +54,6 @@ PRICES = {
 CUSTOM_KINDS = ("Saham", "Kripto", "Reksa dana")
 PORTFOLIOS = 15
 SEED = 20261214
-
-
-class CellValue(TypedDict, total=False):
-    """A cell's userEnteredValue as the renderer writes it: one of these keys."""
-
-    stringValue: str
-    numberValue: int | float
-    formulaValue: str
 
 
 # Each tab's cells by (row, column), counted from 0.
@@ -97,24 +99,28 @@ def view_of(
     )
 
 
-def apply(requests: list[Request], tabs: dict[int, Grid] | None = None) -> dict[int, Grid]:
+def apply(requests: Sequence[Request], tabs: dict[int, Grid] | None = None) -> dict[int, Grid]:
     """Each tab's cell values after the requests, as Google would keep them."""
     tabs = tabs if tabs is not None else defaultdict(dict)
     for request in requests:
-        update = request.get("updateCells")
-        if update is None:
+        written = request.get("updateCells")
+        if written is None:
             continue
+        update = object_of(written)
         if "range" in update:
-            tabs[update["range"]["sheetId"]].clear()
+            tabs[int_at(update, "range", "sheetId")].clear()
             continue
-        start, grid = update["start"], tabs[update["start"]["sheetId"]]
-        for row_offset, row in enumerate(update["rows"]):
-            for column_offset, cell in enumerate(row["values"]):
-                key = (start["rowIndex"] + row_offset, start["columnIndex"] + column_offset)
-                if "userEnteredValue" in cell:
-                    grid[key] = cell["userEnteredValue"]
-                elif "userEnteredValue" in update["fields"]:  # a look-only write keeps values
-                    grid.pop(key, None)
+        start, grid = object_at(update, "start"), tabs[int_at(update, "start", "sheetId")]
+        for row_offset, row in enumerate(items_at(update, "rows")):
+            for column_offset, cell in enumerate(items_at(row, "values")):
+                key = (
+                    int_at(start, "rowIndex") + row_offset,
+                    int_at(start, "columnIndex") + column_offset,
+                )
+                if "userEnteredValue" in object_of(cell):
+                    grid[key] = cell_value_of(value_at(cell, "userEnteredValue"))
+                elif "userEnteredValue" in text_at(update, "fields"):
+                    grid.pop(key, None)  # a look-only write keeps values
     return tabs
 
 

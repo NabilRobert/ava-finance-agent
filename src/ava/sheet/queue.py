@@ -13,7 +13,7 @@ import asyncio
 import logging
 import uuid
 from collections import deque
-from collections.abc import AsyncGenerator, Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager, suppress
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -119,7 +119,7 @@ class PacedSheets:
             self._writes, lambda: self._sheets.copy_tab(from_sheet_id, tab_id, to_sheet_id)
         )
 
-    async def batch_update(self, sheet_id: str, requests: list[Request]) -> None:
+    async def batch_update(self, sheet_id: str, requests: Sequence[Request]) -> None:
         await self._paced(self._writes, lambda: self._sheets.batch_update(sheet_id, requests))
 
 

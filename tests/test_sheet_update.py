@@ -3,6 +3,7 @@ what each of Google's refusals does to the connection and the queue (design, sec
 
 import logging
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -17,6 +18,7 @@ from ava.owner_scope import scope_to
 from ava.sheet.connect import CheckLimit, SheetCheck, check_sheet
 from ava.sheet.due import make_due
 from ava.sheet.google import SheetsError, SheetsErrorKind
+from ava.sheet.google_json import Request
 from ava.sheet.link import new_code
 from ava.sheet.render import SheetParts
 from ava.sheet.render.view import SheetView
@@ -42,7 +44,7 @@ NEW_SHEET_ID = "1TheNewSheetAfterGanti_abcdefghijklmnopqrs"
 class RefusingSheets(FakeSheets):
     """Google refusing the write itself (400), naming the failing request."""
 
-    async def batch_update(self, sheet_id: str, requests: list[dict[str, object]]) -> None:
+    async def batch_update(self, sheet_id: str, requests: Sequence[Request]) -> None:
         assert sheet_id in self.sheets and requests  # a real write reached Google
         raise SheetsError(SheetsErrorKind.REJECTED, 400, FAILING_REQUEST)
 
@@ -55,7 +57,7 @@ class SavingDuringWrite(FakeSheets):
         self.app = app
         self.saver: uuid.UUID | None = None
 
-    async def batch_update(self, sheet_id: str, requests: list[dict[str, object]]) -> None:
+    async def batch_update(self, sheet_id: str, requests: Sequence[Request]) -> None:
         await super().batch_update(sheet_id, requests)
         assert self.saver is not None
         async with self.app.begin() as connection:
@@ -73,7 +75,7 @@ class ReplacedDuringWrite(FakeSheets):
         self.old_sheet_error = old_sheet_error
         self.old: Person | None = None
 
-    async def batch_update(self, sheet_id: str, requests: list[dict[str, object]]) -> None:
+    async def batch_update(self, sheet_id: str, requests: Sequence[Request]) -> None:
         old, self.old = self.old, None  # once
         if old is None or sheet_id != old.sheet_id:
             await super().batch_update(sheet_id, requests)

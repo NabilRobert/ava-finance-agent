@@ -2,6 +2,7 @@
 closed holdings and the person's own kinds, the row order, the headers and the update time.
 All data made up."""
 
+from collections.abc import Iterator, Mapping
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import TypedDict, Unpack
@@ -11,15 +12,24 @@ import pytest
 from ava.content.sheet_tables import SheetLanguage, SheetTheme
 from ava.holdings.worth import Holding, Price, PriceBook, Worth, worth_on
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
+from ava.sheet.google_json import JsonValue, Request
 from ava.sheet.render import render_update
 from ava.sheet.render.holding_rows import FIRST_ROW
 from ava.sheet.render.palette import colour, palette_for
 from ava.sheet.render.words import WORDS
+from tests.sheet_json import (
+    CellValue,
+    items_at,
+    items_or_empty,
+    object_at,
+    object_of,
+    object_or_empty,
+    value_at,
+)
 from tests.test_sheet_render_grid import (
     HOLDINGS_TAB,
     SUMMARY_TAB,
     TODAY,
-    CellValue,
     Evaluator,
     Grid,
     apply,
@@ -53,6 +63,14 @@ def _row(holdings: list[Holding], name: str, **view: Unpack[ViewChanges]) -> dic
     return {column: value for (at, column), value in grid.items() if at == row}
 
 
+def _price_cells(requests: list[Request]) -> Iterator[Mapping[str, JsonValue]]:
+    """Every cell written to the price column, row by row."""
+    for request in requests:
+        for row in items_or_empty(request, "updateCells", "rows"):
+            for cell in items_at(row, "values")[PRICE : PRICE + 1]:
+                yield object_of(cell)
+
+
 def test_a_name_starting_with_equals_stays_text() -> None:
     name = '=IMPORTXML("https://example.com", "//a")'
     cells = _row([holding(HoldingKind.CASH, "IDR", 5, name=name)], name)
@@ -67,13 +85,13 @@ def test_a_value_is_written_as_a_number() -> None:
 def test_a_date_is_a_serial_under_a_date_format() -> None:
     requests = render_update(view_of([holding(HoldingKind.CASH, "IDR", 5, name="Dompet")]))
     cells = _row([holding(HoldingKind.CASH, "IDR", 5, name="Dompet")], "Dompet")
-    formats = [
-        request["repeatCell"]["cell"]["userEnteredFormat"]["numberFormat"]
-        for request in requests
-        if "numberFormat"
-        in request.get("repeatCell", {}).get("cell", {}).get("userEnteredFormat", {})
-        and request["repeatCell"]["range"]["startColumnIndex"] == ADDED
-    ]
+    formats: list[JsonValue] = []
+    for request in requests:
+        look = object_or_empty(request, "repeatCell", "cell", "userEnteredFormat")
+        if "numberFormat" not in look:
+            continue
+        if value_at(request, "repeatCell", "range", "startColumnIndex") == ADDED:
+            formats.append(look["numberFormat"])
     assert cells[ADDED] == {"numberValue": 46023}  # 1 Jan 2026, counted from 30 Dec 1899
     assert formats == [{"type": "DATE", "pattern": ID_WORDS.date_pattern}]
 
@@ -97,10 +115,8 @@ def test_a_yen_homes_rupiah_rate_keeps_its_decimals() -> None:
         view_of([holding(HoldingKind.SAVINGS, "IDR", 5, name="BCA")], home="JPY")
     )
     patterns = [
-        cell["userEnteredFormat"]["numberFormat"]["pattern"]
-        for request in requests
-        for row in request.get("updateCells", {}).get("rows", [])
-        for cell in row["values"][PRICE : PRICE + 1]
+        value_at(cell, "userEnteredFormat", "numberFormat", "pattern")
+        for cell in _price_cells(requests)
         if "userEnteredFormat" in cell
     ]
     assert patterns == ["#,##0.00000"]  # 0.00939 rupiah to the yen
@@ -114,12 +130,14 @@ def test_a_closed_holding_has_a_blank_value() -> None:
 def test_a_closed_holding_is_grey_and_italic() -> None:
     closed = holding(HoldingKind.SAVINGS, "IDR", 5, name="Deposito", closed_on=date(2026, 6, 1))
     muted = colour(palette_for(SheetTheme.FF4).muted)
-    looks = [
-        request["repeatCell"]["cell"]["userEnteredFormat"]["textFormat"]
-        for request in render_update(view_of([closed]))
-        if request.get("repeatCell", {}).get("range", {}).get("startRowIndex") == FIRST_ROW
-        and request["repeatCell"]["cell"]["userEnteredFormat"].get("textFormat", {}).get("italic")
-    ]
+    looks: list[Mapping[str, JsonValue]] = []
+    for request in render_update(view_of([closed])):
+        if object_or_empty(request, "repeatCell", "range").get("startRowIndex") != FIRST_ROW:
+            continue
+        look = object_at(request, "repeatCell", "cell", "userEnteredFormat")
+        text_format = object_or_empty(look, "textFormat")
+        if text_format.get("italic"):
+            looks.append(text_format)
     assert looks == [{"italic": True, "foregroundColorStyle": muted}]
 
 

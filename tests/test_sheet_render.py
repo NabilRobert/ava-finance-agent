@@ -6,20 +6,30 @@ import json
 import re
 from collections.abc import Iterator
 from datetime import date
-from typing import cast
 
 import pytest
 
 from ava.content.sheet_tables import SheetLanguage
 from ava.holdings.worth import Holding
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
-from ava.sheet.google_json import Request
+from ava.sheet.google_json import JsonValue, Request
 from ava.sheet.render import TEMPLATE_ROWS, render_update
 from ava.sheet.render.holding_rows import FIRST_ROW
+from tests.sheet_json import (
+    CellValue,
+    cell_value_of,
+    int_at,
+    items_at,
+    items_or_empty,
+    object_at,
+    object_of,
+    object_or_empty,
+    text_at,
+    value_at,
+)
 from tests.test_sheet_render_grid import (
     HOLDINGS_TAB,
     SUMMARY_TAB,
-    CellValue,
     apply,
     holding,
     view_of,
@@ -48,33 +58,32 @@ def _render(language: SheetLanguage = SheetLanguage.ID) -> list[Request]:
 def _values(requests: list[Request]) -> Iterator[tuple[int, int, int, CellValue]]:
     """Every written cell: its tab, row, column and value."""
     for request in requests:
-        update = request.get("updateCells", {})
-        start = update.get("start")
-        for row_offset, row in enumerate(update.get("rows", [])):
-            for column_offset, cell in enumerate(row["values"]):
-                if "userEnteredValue" in cell:
+        update = object_or_empty(request, "updateCells")
+        for row_offset, row in enumerate(items_or_empty(update, "rows")):
+            for column_offset, cell in enumerate(items_at(row, "values")):
+                if "userEnteredValue" in object_of(cell):
+                    start = object_at(update, "start")
                     row_index, column = (
-                        start["rowIndex"] + row_offset,
-                        start["columnIndex"] + column_offset,
+                        int_at(start, "rowIndex") + row_offset,
+                        int_at(start, "columnIndex") + column_offset,
                     )
-                    yield start["sheetId"], row_index, column, cell["userEnteredValue"]
+                    value = cell_value_of(value_at(cell, "userEnteredValue"))
+                    yield int_at(start, "sheetId"), row_index, column, value
 
 
 def _formulas(requests: list[Request]) -> list[str]:
     return [value["formulaValue"] for *_, value in _values(requests) if "formulaValue" in value]
 
 
-def _masks(part: object) -> Iterator[str]:
+def _masks(part: JsonValue) -> Iterator[str]:
     """Every "fields" mask anywhere in the requests."""
-    inner_parts: list[object] = []
-    # isinstance leaves a dict's keys and a list's items unknown to pyright; JSON's are these.
+    inner_parts: list[JsonValue] = []
     if isinstance(part, dict):
-        fields = cast(dict[str, object], part)
-        if "fields" in fields:
-            yield str(fields["fields"])
-        inner_parts = list(fields.values())
+        if "fields" in part:
+            yield str(part["fields"])
+        inner_parts = list(part.values())
     elif isinstance(part, list):
-        inner_parts = cast(list[object], part)
+        inner_parts = part
     for inner in inner_parts:
         yield from _masks(inner)
 
@@ -103,25 +112,28 @@ def test_the_locale_is_set_first_from_the_sheets_language(
 def test_both_tabs_are_renamed_by_id_right_after_the_locale(
     language: SheetLanguage, names: tuple[str, str]
 ) -> None:
-    renames = [request["updateSheetProperties"] for request in _render(language)[1:3]]
+    renames = [object_at(request, "updateSheetProperties") for request in _render(language)[1:3]]
     assert [
-        (rename["properties"]["sheetId"], rename["properties"]["title"]) for rename in renames
+        (value_at(rename, "properties", "sheetId"), value_at(rename, "properties", "title"))
+        for rename in renames
     ] == [
         (SUMMARY_TAB, names[0]),
         (HOLDINGS_TAB, names[1]),
     ]
-    assert all("title" in rename["fields"].split(",") for rename in renames)
+    assert all("title" in text_at(rename, "fields").split(",") for rename in renames)
 
 
 def test_both_tabs_are_cleared_whole_before_anything_is_written() -> None:
-    updates = [request["updateCells"] for request in _render() if "updateCells" in request]
+    updates = [
+        object_at(request, "updateCells") for request in _render() if "updateCells" in request
+    ]
     clears = [update for update in updates if "range" in update]
     assert [update["range"] for update in updates[:2]] == [
         {"sheetId": SUMMARY_TAB},
         {"sheetId": HOLDINGS_TAB},
     ]
     assert len(clears) == 2
-    assert {"userEnteredValue", "userEnteredFormat"} <= set(clears[0]["fields"].split(","))
+    assert {"userEnteredValue", "userEnteredFormat"} <= set(text_at(clears[0], "fields").split(","))
 
 
 def test_a_shorter_write_leaves_no_row_of_a_longer_one() -> None:
@@ -158,12 +170,12 @@ def test_every_written_cell_gets_its_own_text_colour() -> None:
     coloured: set[tuple[int, int, int]] = set()
     for request in requests:
         repeat = request.get("repeatCell")
-        if repeat is None or "foregroundColorStyle" not in repeat["fields"]:
+        if repeat is None or "foregroundColorStyle" not in text_at(repeat, "fields"):
             continue
-        grid = repeat["range"]
-        for row in range(grid["startRowIndex"], grid["endRowIndex"]):
-            for column in range(grid["startColumnIndex"], grid["endColumnIndex"]):
-                coloured.add((grid["sheetId"], row, column))
+        grid = object_at(repeat, "range")
+        for row in range(int_at(grid, "startRowIndex"), int_at(grid, "endRowIndex")):
+            for column in range(int_at(grid, "startColumnIndex"), int_at(grid, "endColumnIndex")):
+                coloured.add((int_at(grid, "sheetId"), row, column))
     written = {(tab, row, column) for tab, row, column, _ in _values(requests)}
     assert written - coloured == set()
 
@@ -194,9 +206,10 @@ def test_a_hundred_holdings_stay_well_under_the_payload_limit() -> None:
 def _row_count_change(requests: list[Request]) -> tuple[int, int | None]:
     """Where the holdings tab's properties come in the batch, and the row count they set."""
     for index, request in enumerate(requests):
-        properties = request.get("updateSheetProperties", {}).get("properties", {})
+        properties = object_or_empty(request, "updateSheetProperties", "properties")
         if properties.get("sheetId") == HOLDINGS_TAB:
-            return index, properties["gridProperties"].get("rowCount")
+            grid = object_at(properties, "gridProperties")
+            return index, int_at(grid, "rowCount") if "rowCount" in grid else None
     raise AssertionError("the holdings tab's properties are missing")
 
 

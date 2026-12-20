@@ -23,7 +23,7 @@ import json
 import logging
 import re
 import time
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -116,7 +116,7 @@ class SheetsClient(Protocol):
 
     async def copy_tab(self, from_sheet_id: str, tab_id: int, to_sheet_id: str) -> Tab: ...
 
-    async def batch_update(self, sheet_id: str, requests: list[Request]) -> None: ...
+    async def batch_update(self, sheet_id: str, requests: Sequence[Request]) -> None: ...
 
 
 def error_for(status: int, body: str) -> SheetsError:
@@ -175,7 +175,7 @@ class GoogleSheets:
         copied: TabProperties = answer.json()
         return Tab(copied["sheetId"], copied["title"], copied["index"])
 
-    async def batch_update(self, sheet_id: str, requests: list[Request]) -> None:
+    async def batch_update(self, sheet_id: str, requests: Sequence[Request]) -> None:
         answer = await self._call("POST", f"/{sheet_id}:batchUpdate", json={"requests": requests})
         answer.json()  # read though unused, so a 2xx answer that isn't JSON still fails the write
 

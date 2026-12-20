@@ -5,6 +5,7 @@ the other lands in between."""
 
 import asyncio
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
 import pytest
@@ -18,6 +19,7 @@ from ava.content.sheet_tables import SheetLanguage, sheet_connections
 from ava.content.tables import users
 from ava.metadata.vocabulary import AgreementChannel
 from ava.sheet.changed_tabs import Render
+from ava.sheet.google_json import Request
 from ava.sheet.render import render_parts
 from ava.sheet.render.entry_words import ENTRY_WORDS
 from ava.sheet.render.words import WORDS
@@ -35,6 +37,7 @@ from tests.sheet_api_client import (
     sheet_path,
 )
 from tests.sheet_fakes import FakeSheets
+from tests.sheet_json import int_at
 
 TELEGRAM_ID = 424242
 ENTRIES_ON = {"is_on": True, "notice_version": 1, "channel": "web"}
@@ -49,7 +52,7 @@ class GatedSheets(FakeSheets):
         self.gate: asyncio.Event | None = None
         self.entered = asyncio.Event()
 
-    async def batch_update(self, sheet_id: str, requests: list[dict[str, object]]) -> None:
+    async def batch_update(self, sheet_id: str, requests: Sequence[Request]) -> None:
         if self.gate is not None:
             gate, self.gate = self.gate, None
             self.entered.set()
@@ -123,7 +126,7 @@ async def test_a_write_landing_after_catatan_off_leaves_its_stopped_line_last(
     last = sheets.sheets[SHEET_ID].batches[-1]
     catatan = {tab.tab_id for tab in sheets.sheets[SHEET_ID].tabs[2:]}
     assert stopped in str(last)
-    assert {request["updateCells"]["start"]["sheetId"] for request in last} == catatan
+    assert {int_at(request, "updateCells", "start", "sheetId") for request in last} == catatan
 
 
 async def _reachable_on_telegram(databases: Databases, user_id: uuid.UUID) -> None:
