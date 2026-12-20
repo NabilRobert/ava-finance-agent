@@ -15,9 +15,8 @@ import hashlib
 import hmac
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any
 
-from sqlalchemy import Row, delete, func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -49,6 +48,17 @@ class ReplacedCode:
 
 
 @dataclass(frozen=True)
+class CodeWindow:
+    """An inbox's `email_codes` row: its current code, and how many were sent in its window."""
+
+    code_hash: str  # empty on a first request's row, so it matches no code
+    expires_at: datetime
+    tries_left: int
+    window_started_at: datetime  # the 15 minutes that CODES_PER_WINDOW counts within
+    sent_in_window: int
+
+
+@dataclass(frozen=True)
 class IssuedCode:
     code: str  # to put in the email; only its keyed hash is stored
     replaced: ReplacedCode
@@ -71,7 +81,7 @@ def _minutes_until(moment: datetime, now: datetime) -> int:
     return max(1, -(-int((moment - now).total_seconds()) // 60))  # rounded up
 
 
-async def _locked_row(connection: AsyncConnection, address_hash: str, now: datetime) -> Row[Any]:
+async def _locked_row(connection: AsyncConnection, address_hash: str, now: datetime) -> CodeWindow:
     """The inbox's row, locked until the transaction ends. A first request makes it, empty
     (no live code, nothing sent yet): with no row, FOR UPDATE locks nothing, and requests
     arriving together would each start their own window and all be sent (bug 68)."""
@@ -87,11 +97,14 @@ async def _locked_row(connection: AsyncConnection, address_hash: str, now: datet
         .values(address_hash=address_hash, **empty)
         .on_conflict_do_nothing(index_elements=["address_hash"])
     )
-    return (
+    row = (
         await connection.execute(
             select(email_codes).where(email_codes.c.address_hash == address_hash).with_for_update()
         )
     ).one()
+    return CodeWindow(
+        row.code_hash, row.expires_at, row.tries_left, row.window_started_at, row.sent_in_window
+    )
 
 
 async def issue_email_code(

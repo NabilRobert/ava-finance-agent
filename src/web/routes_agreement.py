@@ -10,7 +10,7 @@ code opened the account) accepts by user id, so their name and status stay as th
 An email sign-up's admin notice waits until they connect Telegram (D73).
 """
 
-from typing import Annotated, Any
+from typing import Annotated, Final, Literal, TypedDict
 
 import httpx
 from fastapi import APIRouter, Query, Request
@@ -25,14 +25,23 @@ from web.signin_notice import send_signin_notice
 from web.state import forwarded, web_state
 
 router = APIRouter()
-UNREGISTERED = "unregistered"  # Ava's status for a newcomer who hasn't accepted
+UNREGISTERED: Final = "unregistered"  # Ava's status for a newcomer who hasn't accepted
 
 
 class AcceptanceBody(BaseModel):
     version: int = Field(gt=0)
 
 
-def unaccepted_newcomer(request: Request) -> dict[str, Any]:
+class NewcomerJson(TypedDict):
+    """A Telegram newcomer who hasn't accepted the agreement, as their cookie knows them."""
+
+    status: Literal["unregistered"]
+    needs_agreement: bool  # always true: they haven't accepted
+    display_name: str | None  # Telegram's name from their login; None if it gave none
+    username: str | None  # None when their Telegram has no @name
+
+
+def unaccepted_newcomer(request: Request) -> NewcomerJson:
     """What /api/me says of a newcomer who hasn't accepted: their cookie is all there is."""
     return {
         "status": UNREGISTERED,

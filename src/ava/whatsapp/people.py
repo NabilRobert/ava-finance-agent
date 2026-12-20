@@ -9,7 +9,6 @@ repeat it (W6).
 import uuid
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
-from typing import Any
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -21,16 +20,6 @@ from ava.entries.daily_summary import DaySummary, summary_of
 from ava.gates import is_pending_deletion
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.whatsapp.terms import has_current_terms
-
-_SUMMARY_COLUMNS: tuple[Any, ...] = (
-    users.c.user_id,
-    users.c.telegram_user_id,
-    users.c.language,
-    users.c.time_zone,
-    users.c.summary_time,
-    users.c.summary_sent_for,
-    users.c.created_at,
-)
 
 
 @dataclass(frozen=True)
@@ -75,7 +64,15 @@ async def first_message_summary(
     service sends it and marks it sent, as the bot does with Telegram's."""
     person = (
         await connection.execute(
-            select(*_SUMMARY_COLUMNS).where(
+            select(
+                users.c.user_id,
+                users.c.telegram_user_id,
+                users.c.language,
+                users.c.time_zone,
+                users.c.summary_time,
+                users.c.summary_sent_for,
+                users.c.created_at,
+            ).where(
                 users.c.user_id == user_id,
                 users.c.approval_status == ApprovalStatus.APPROVED,
                 users.c.summary_enabled,

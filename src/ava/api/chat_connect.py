@@ -10,13 +10,19 @@ Telegram's, 409 for a Telegram that already has its own account.
 
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from ava.api.account_models import (
+    ChatClaimResponse,
+    ChatConnectedResponse,
+    ChatDeclinedResponse,
+    ConnectTokenResponse,
+)
 from ava.api.shared import state_of
 from ava.fields import BIGINT_MAX, PersonName, Username
+from ava.metadata.vocabulary import ApprovalStatus
 from ava.signin.chat_connect import (
     CONNECT_LIFETIME,
     Claim,
@@ -55,18 +61,18 @@ def _refused(refusal: Refusal) -> HTTPException:
     return HTTPException(status_code=status, detail={"reason": refusal.value, "message": detail})
 
 
-@router.post("/v1/people/{user_id}/chat-connect")
-async def new_connect_token(request: Request, user_id: uuid.UUID) -> dict[str, Any]:
+@router.post("/v1/people/{user_id}/chat-connect", response_model=ConnectTokenResponse)
+async def new_connect_token(request: Request, user_id: uuid.UUID) -> ConnectTokenResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
         token = await create_connect_token(connection, user_id, datetime.now(UTC))
     if token is None:
         raise HTTPException(status_code=409, detail="this account already has a Telegram")
-    return {"token": token, "minutes": CONNECT_LIFETIME // timedelta(minutes=1)}
+    return ConnectTokenResponse(token=token, minutes=CONNECT_LIFETIME // timedelta(minutes=1))
 
 
-@router.post("/v1/chat-connect/claim")
-async def claim(request: Request, body: TokenBody) -> dict[str, str]:
+@router.post("/v1/chat-connect/claim", response_model=ChatClaimResponse)
+async def claim(request: Request, body: TokenBody) -> ChatClaimResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
         claimed = await claim_connect_token(
@@ -74,24 +80,27 @@ async def claim(request: Request, body: TokenBody) -> dict[str, str]:
         )
     if not isinstance(claimed, Claim):
         raise _refused(claimed)
-    return {"masked_email": claimed.masked_email}
+    return ChatClaimResponse(masked_email=claimed.masked_email)
 
 
-@router.post("/v1/chat-connect/confirm")
-async def confirm(request: Request, body: ConfirmBody) -> dict[str, Any]:
+@router.post(
+    "/v1/chat-connect/confirm", response_model=ChatDeclinedResponse | ChatConnectedResponse
+)
+async def confirm(
+    request: Request, body: ConfirmBody
+) -> ChatDeclinedResponse | ChatConnectedResponse:
     state = state_of(request)
     now = datetime.now(UTC)
     async with state.engine.begin() as connection:
         if not body.approve:
             await decline_connect(connection, body.token, body.telegram_user_id, now)
-            return {"status": "declined"}
+            return ChatDeclinedResponse()
         account = TelegramAccount(body.telegram_user_id, body.display_name, body.username)
         connected = await confirm_connect(connection, body.token, account, now)
     if isinstance(connected, Refusal):
         raise _refused(connected)
-    return {
-        "status": "connected",
-        "user_id": str(connected.user_id),
-        "approval_status": connected.status,
-        "language": connected.language,
-    }
+    return ChatConnectedResponse(
+        user_id=connected.user_id,
+        approval_status=ApprovalStatus(connected.status),
+        language=connected.language,
+    )

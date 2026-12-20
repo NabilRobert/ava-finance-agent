@@ -24,10 +24,9 @@ import uuid
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
-from typing import Any
 
 from sqlalchemy import ColumnElement, case, delete, func, or_, select
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.dialects.postgresql import Insert, insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.ask.answer_cache import forget_answers
@@ -78,18 +77,18 @@ async def request_deletion(
     asked, whoever asks after (bug 74), so neither Unblock nor the admin's Undo cancels it."""
     await scope_to(connection, owner)  # or row-level security hides the answers to forget
     await forget_answers(connection, owner)
-    asked = insert(pending_deletions).values(
+    upsert = insert(pending_deletions).values(
         owner_kind=owner.kind,
         owner_id=owner.owner_id,
         requested_at=now,
         delete_after=now + grace,
         requested_by=requested_by,
     )
-    earlier = func.least(pending_deletions.c.delete_after, asked.excluded.delete_after)
+    earlier = func.least(pending_deletions.c.delete_after, upsert.excluded.delete_after)
     await connection.execute(
-        asked.on_conflict_do_update(
+        upsert.on_conflict_do_update(
             index_elements=[pending_deletions.c.owner_kind, pending_deletions.c.owner_id],
-            set_={"delete_after": earlier, "requested_by": _stronger_requester(asked)},
+            set_={"delete_after": earlier, "requested_by": _stronger_requester(upsert)},
         )
     )
     deadline = await connection.scalar(
@@ -100,10 +99,10 @@ async def request_deletion(
     return deadline
 
 
-def _stronger_requester(asked: Any) -> ColumnElement[str]:
+def _stronger_requester(upsert: Insert) -> ColumnElement[str]:
     """The person's request outranks the admin's, which outranks a Block's: Unblock cancels
     only a Block's, the admin's Undo only the admin's."""
-    either = [pending_deletions.c.requested_by, asked.excluded.requested_by]
+    either = [pending_deletions.c.requested_by, upsert.excluded.requested_by]
     return case(
         (or_(*(side == DeletionRequester.PERSON for side in either)), DeletionRequester.PERSON),
         (or_(*(side == DeletionRequester.ADMIN for side in either)), DeletionRequester.ADMIN),

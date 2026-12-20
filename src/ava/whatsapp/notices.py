@@ -14,7 +14,7 @@ telling it twice, as for the summary.
 """
 
 import uuid
-from typing import Any
+from typing import TypedDict
 
 from sqlalchemy import exists, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -26,6 +26,21 @@ from ava.owner_scope import owner_for, scope_to
 
 # A reply carries at most this many; the rest come with the message after.
 MAX_FIXES_PER_REPLY = 5
+
+
+class FieldChange(TypedDict):
+    """One fixed field's value before and after, as `entry_fixes.changes` keeps it."""
+
+    before: str | int | None  # None: the field was empty before the fix
+    after: str | int | None  # None: the fix emptied the field
+
+
+class DueFix(TypedDict):
+    """An admin's fix owed to the person, named as its entry is."""
+
+    transaction_name: str
+    currency: str
+    changes: dict[str, FieldChange]  # by field name: category, amount_minor, ...
 
 
 async def is_whatsapp_only(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
@@ -41,7 +56,7 @@ async def is_whatsapp_only(connection: AsyncConnection, user_id: uuid.UUID) -> b
     return found is not None
 
 
-async def take_due_fixes(connection: AsyncConnection, user_id: uuid.UUID) -> list[dict[str, Any]]:
+async def take_due_fixes(connection: AsyncConnection, user_id: uuid.UUID) -> list[DueFix]:
     """The oldest fixes owed to this person, each with its entry's name and currency, now
     marked told."""
     await scope_to(connection, owner_for(user_id, None), user_id)
@@ -70,6 +85,6 @@ async def take_due_fixes(connection: AsyncConnection, user_id: uuid.UUID) -> lis
         update(entry_fixes).where(entry_fixes.c.fix_id.in_(told)).values(whatsapp_due=False)
     )
     return [
-        {"transaction_name": row.transaction_name, "currency": row.currency, "changes": row.changes}
+        DueFix(transaction_name=row.transaction_name, currency=row.currency, changes=row.changes)
         for row in rows
     ]

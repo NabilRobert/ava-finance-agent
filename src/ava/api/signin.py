@@ -9,13 +9,13 @@ GET  /v1/people/{user_id}/reach          where to send a sign-in notice, and in 
 
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import exists, select
 
+from ava.api.email import SignedInResponse, signed_in_response
 from ava.api.shared import state_of
 from ava.content.tables import users
 from ava.gates import not_pending
@@ -46,6 +46,14 @@ class RedeemBody(PreviewBody):
     code: str = Field(pattern=rf"^[0-9]{{{SIGNIN_CODE_DIGITS}}}$")
 
 
+class ReachResponse(BaseModel):
+    """Where to send a person a sign-in notice on Telegram, and in what words."""
+
+    telegram_user_id: int | None  # None without Telegram, or for no such person
+    language: str | None  # None for no such person
+    time_zone: str | None  # None for no such person
+
+
 @router.post("/v1/people/{user_id}/signin-links")
 async def new_signin_link(request: Request, user_id: uuid.UUID) -> dict[str, str]:
     """The link's token and the code the chat shows under it; the page needs both."""
@@ -62,8 +70,8 @@ async def new_signin_link(request: Request, user_id: uuid.UUID) -> dict[str, str
     return {"token": link.token, "code": link.code}
 
 
-@router.post("/v1/signin-links/redeem")
-async def redeem_signin_link(request: Request, body: RedeemBody) -> Any:
+@router.post("/v1/signin-links/redeem", response_model=SignedInResponse)
+async def redeem_signin_link(request: Request, body: RedeemBody) -> SignedInResponse | JSONResponse:
     """A wrong code answers 401 with the tries left; the fifth kills the link (410)."""
     state = state_of(request)
     async with state.engine.begin() as connection:
@@ -74,12 +82,7 @@ async def redeem_signin_link(request: Request, body: RedeemBody) -> Any:
         return JSONResponse(
             {"detail": WRONG_CODE, "tries_left": person.tries_left}, status_code=401
         )
-    return {
-        "user_id": str(person.user_id),
-        "telegram_user_id": person.telegram_user_id,
-        "status": person.status,
-        "session_from": person.session_from,
-    }
+    return signed_in_response(person)
 
 
 @router.post("/v1/signin-links/preview")
@@ -110,9 +113,9 @@ async def end_every_session(request: Request, user_id: uuid.UUID) -> dict[str, s
     return {"ended_at": now.isoformat()}
 
 
-@router.get("/v1/people/{user_id}/reach")
-async def reach(request: Request, user_id: uuid.UUID) -> dict[str, Any]:
+@router.get("/v1/people/{user_id}/reach", response_model=ReachResponse)
+async def reach(request: Request, user_id: uuid.UUID) -> ReachResponse:
     """The person's Telegram id (None without one), language and time zone."""
     state = state_of(request)
     async with state.engine.connect() as connection:
-        return await reach_of(connection, user_id)
+        return ReachResponse(**await reach_of(connection, user_id))

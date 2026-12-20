@@ -1,5 +1,6 @@
-"""What Ava's email routes answer (D74, D92), as the web back end reads them. Each mirrors the
-Pydantic model of the same name in `ava/api/email.py` or `ava/api/account_email.py`."""
+"""What Ava's email and account routes answer (D73, D74, D92), as the web back end and the bot
+read them. Each mirrors the Pydantic model of the same name in `ava/api/email.py`,
+`ava/api/account_email.py` or `ava/api/account_models.py`."""
 
 from typing import Literal, TypedDict
 
@@ -37,13 +38,52 @@ class SessionsEndedResponse(TypedDict):
     session_from: int
 
 
-class AccountSignInWays(TypedDict):
-    """The sign-in fields of `GET /v1/people/{user_id}/account` that Account's card shows."""
+class AccountResponse(TypedDict):
+    """A person by user id (`GET /v1/people/{user_id}/account`), with the sign-in facts
+    Account's card shows."""
 
+    user_id: str
+    status: PersonStatus
+    display_name: str | None  # None once blocked (D91), or before Telegram gave one
+    username: str | None  # None when their Telegram has no @name
+    telegram_user_id: int | None  # None while no Telegram is connected
     email: str | None  # None until they add one
     has_password: bool
     password_min_length: int
-    telegram_user_id: int | None  # None while no Telegram is connected
-    username: str | None  # None when their Telegram has no @name
     email_notice_version: int  # the email clause shown before adding an email
     has_chat: bool  # Telegram or WhatsApp is connected, so the email may be removed
+    needs_agreement: bool
+    needs_setup: bool  # approved and neither finished nor skipped the first setup (D43)
+    chosen_language: str | None  # None until they pick one in the setup or on Account
+
+
+class ConnectTokenResponse(TypedDict):
+    """A one-time token for t.me/<bot>?start=connect_<token> (Connect Telegram, D73)."""
+
+    token: str
+    minutes: int  # how long the token works
+
+
+class ChatClaimResponse(TypedDict):
+    """The bot claimed the token: whose account it connects, masked."""
+
+    masked_email: str
+
+
+class ChatDeclinedResponse(TypedDict):
+    """Not me: the token is gone and nothing was connected."""
+
+    status: Literal["declined"]
+
+
+class ChatConnectedResponse(TypedDict):
+    """Connect: this Telegram is now the account's, and the person is let in (D78)."""
+
+    status: Literal["connected"]
+    user_id: str
+    approval_status: PersonStatus
+    language: str | None  # None when the account has no language yet
+
+
+# What POST /v1/chat-connect/confirm answers; `status` says which.
+type ChatConfirmResponse = ChatDeclinedResponse | ChatConnectedResponse

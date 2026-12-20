@@ -19,9 +19,8 @@ No route returns the phone number: the admin never sees it, and the person needn
 """
 
 import uuid
-from dataclasses import asdict
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -32,6 +31,21 @@ from ava.agreement import Language
 from ava.agreement.registration import StaleAgreementError
 from ava.api.agreement import stale_agreement
 from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.api.whatsapp_models import (
+    BlockedChatResponse,
+    ChatPersonResponse,
+    ClaimResponse,
+    ConfirmationResponse,
+    ConnectCodeResponse,
+    DisconnectedResponse,
+    DueFixResponse,
+    SignUpResponse,
+    UnconnectedChatResponse,
+    WhatsAppConnectionResponse,
+    WhatsAppNoticesResponse,
+    WhatsAppPersonResponse,
+    WhatsAppSummaryResponse,
+)
 from ava.deletion.blocked_list import is_blocked_whatsapp
 from ava.gates import Admission
 from ava.metadata.vocabulary import ApprovalStatus
@@ -87,10 +101,10 @@ def _whatsapp_off() -> HTTPException:
     )
 
 
-@router.post("/v1/people/{user_id}/whatsapp/codes", response_model=None)
+@router.post("/v1/people/{user_id}/whatsapp/codes", response_model=ConnectCodeResponse)
 async def new_code(
     request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> ConnectCodeResponse | JSONResponse:
     """Only for someone let in: approved, the agreement accepted, no deletion waiting."""
     state = state_of(request)
     if state.whatsapp_number is None:
@@ -100,33 +114,33 @@ async def new_code(
         if refusal is not None:
             return refusal
         code = await create_connect_code(connection, user_id, datetime.now(UTC))
-    return {
-        "code": code.code,
-        "message": code.message,
-        "expires_at": code.expires_at.isoformat(),
-        "minutes": int(CONNECT_CODE_LIFETIME.total_seconds() // SECONDS_PER_MINUTE),
-        "number": state.whatsapp_number,
-        "link": code.chat_link(state.whatsapp_number),
-    }
+    return ConnectCodeResponse(
+        code=code.code,
+        message=code.message,
+        expires_at=code.expires_at.isoformat(),
+        minutes=int(CONNECT_CODE_LIFETIME.total_seconds() // SECONDS_PER_MINUTE),
+        number=state.whatsapp_number,
+        link=code.chat_link(state.whatsapp_number),
+    )
 
 
-@router.get("/v1/people/{user_id}/whatsapp")
-async def read_connection(request: Request, user_id: uuid.UUID) -> dict[str, Any]:
+@router.get("/v1/people/{user_id}/whatsapp", response_model=WhatsAppConnectionResponse)
+async def read_connection(request: Request, user_id: uuid.UUID) -> WhatsAppConnectionResponse:
     state = state_of(request)
     async with state.engine.connect() as connection:
         since = await connected_at(connection, user_id)
-    return {
-        "is_on": state.whatsapp_number is not None,
-        "connected_at": since.isoformat() if since else None,
-    }
+    return WhatsAppConnectionResponse(
+        is_on=state.whatsapp_number is not None,
+        connected_at=since.isoformat() if since else None,
+    )
 
 
-@router.delete("/v1/people/{user_id}/whatsapp")
-async def remove_connection(request: Request, user_id: uuid.UUID) -> dict[str, str]:
+@router.delete("/v1/people/{user_id}/whatsapp", response_model=DisconnectedResponse)
+async def remove_connection(request: Request, user_id: uuid.UUID) -> DisconnectedResponse:
     async with state_of(request).engine.begin() as connection:
         if not await disconnect(connection, user_id):
             raise HTTPException(status_code=NOT_FOUND, detail="no WhatsApp is connected")
-    return {"status": "disconnected"}
+    return DisconnectedResponse()
 
 
 async def _is_blocked_chat(request: Request, connection: AsyncConnection, body: ChatBody) -> bool:
@@ -136,29 +150,29 @@ async def _is_blocked_chat(request: Request, connection: AsyncConnection, body: 
     return await is_blocked_whatsapp(connection, master_key, body.whatsapp_id, body.phone)
 
 
-@router.post("/v1/whatsapp/claims")
-async def claim(request: Request, body: ClaimBody) -> dict[str, Any]:
+@router.post("/v1/whatsapp/claims", response_model=ClaimResponse)
+async def claim(request: Request, body: ClaimBody) -> ClaimResponse:
     """`status` ask, unknown, taken, or blocked (the service stays silent)."""
     async with state_of(request).engine.begin() as connection:
         if await _is_blocked_chat(request, connection, body):
-            return {"status": ClaimStatus.BLOCKED.value, "account": None}
+            return ClaimResponse(status=ClaimStatus.BLOCKED, account=None)
         claimed = await claim_connect_code(connection, body.code, body.chat(), datetime.now(UTC))
-    return {"status": claimed.status.value, "account": claimed.account}
+    return ClaimResponse(status=claimed.status, account=claimed.account)
 
 
-@router.post("/v1/whatsapp/confirmations")
-async def confirm(request: Request, body: ChatBody) -> dict[str, str]:
+@router.post("/v1/whatsapp/confirmations", response_model=ConfirmationResponse)
+async def confirm(request: Request, body: ChatBody) -> ConfirmationResponse:
     async with state_of(request).engine.begin() as connection:
         is_blocked = await _is_blocked_chat(request, connection, body)
         now = datetime.now(UTC)
         user_id = None if is_blocked else await confirm_connect(connection, body.chat(), now)
     if user_id is None:
         raise HTTPException(status_code=GONE, detail="no code waits for this chat's YA")
-    return {"status": "connected", "user_id": str(user_id)}
+    return ConfirmationResponse(user_id=user_id)
 
 
-@router.post("/v1/whatsapp/people")
-async def person(request: Request, body: ChatBody) -> dict[str, Any]:
+@router.post("/v1/whatsapp/people", response_model=ChatPersonResponse)
+async def person(request: Request, body: ChatBody) -> ChatPersonResponse:
     """`user_id` null for a chat no account has connected; `status` declined with it when the
     chat belonged to a blocked person (D91), so the service says nothing, as to anyone
     blocked."""
@@ -166,21 +180,29 @@ async def person(request: Request, body: ChatBody) -> dict[str, Any]:
         user_id = await find_chat_owner(connection, body.chat())
         if user_id is None:
             if await _is_blocked_chat(request, connection, body):
-                return {"user_id": None, "status": ApprovalStatus.DECLINED.value}
-            return {"user_id": None}
+                return BlockedChatResponse()
+            return UnconnectedChatResponse()
         found = await whatsapp_person(connection, user_id)
-    return {**asdict(found), "user_id": str(found.user_id)}
+    return WhatsAppPersonResponse(
+        user_id=found.user_id,
+        status=ApprovalStatus(found.status),
+        needs_agreement=found.needs_agreement,
+        needs_terms=found.needs_terms,
+        language=found.language,
+        has_web_link=found.has_web_link,
+        is_deleting=found.is_deleting,
+    )
 
 
-@router.get("/v1/people/{user_id}/whatsapp/summary")
-async def summary(request: Request, user_id: uuid.UUID) -> dict[str, Any]:
+@router.get("/v1/people/{user_id}/whatsapp/summary", response_model=WhatsAppSummaryResponse)
+async def summary(request: Request, user_id: uuid.UUID) -> WhatsAppSummaryResponse:
     async with state_of(request).engine.begin() as connection:
         due = await first_message_summary(connection, user_id, datetime.now(UTC))
-    return {"summary": due.as_json() if due else None}
+    return WhatsAppSummaryResponse(summary=due.as_json() if due else None)
 
 
-@router.post("/v1/whatsapp/sign-ups")
-async def sign_up(request: Request, body: SignUpBody) -> dict[str, Any]:
+@router.post("/v1/whatsapp/sign-ups", response_model=SignUpResponse)
+async def sign_up(request: Request, body: SignUpBody) -> SignUpResponse:
     """`status` is joined (a new person, let in), known (the chat already has an account,
     whose acceptance is now recorded), taken (its phone is on another account, which
     connects it with a code instead) or blocked (D91: nothing is kept)."""
@@ -188,36 +210,11 @@ async def sign_up(request: Request, body: SignUpBody) -> dict[str, Any]:
     try:
         async with state_of(request).engine.begin() as connection:
             if await _is_blocked_chat(request, connection, body):
-                return {"status": SignUpStatus.BLOCKED.value, "user_id": None}
+                return SignUpResponse(status=SignUpStatus.BLOCKED, user_id=None)
             signed = await sign_up_chat(connection, signing, datetime.now(UTC))
     except StaleAgreementError:
         raise stale_agreement() from None
-    user_id = None if signed.user_id is None else str(signed.user_id)
-    return {"status": signed.status.value, "user_id": user_id}
-
-
-class FieldChangeResponse(BaseModel):
-    """One field the admin fixed: its value before and after (an amount in minor units, a
-    date or time as text, a name or category)."""
-
-    before: str | int | None  # None: the field was empty before the fix (no note, no time)
-    after: str | int | None  # None: the fix emptied the field
-
-
-class DueFixResponse(BaseModel):
-    """An admin's fix to one of the person's entries, named as the entry is."""
-
-    transaction_name: str
-    currency: str
-    changes: dict[str, FieldChangeResponse]
-
-
-class WhatsAppNoticesResponse(BaseModel):
-    """What a WhatsApp-only person is owed with their next reply, now marked told."""
-
-    fixes: list[DueFixResponse]
-    # When their password was changed on the web (D92); None when no change is owed.
-    password_changed_at: datetime | None
+    return SignUpResponse(status=signed.status, user_id=signed.user_id)
 
 
 @router.post("/v1/people/{user_id}/whatsapp/notices", response_model=WhatsAppNoticesResponse)
