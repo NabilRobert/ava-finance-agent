@@ -10,6 +10,7 @@ import json
 import uuid
 from collections.abc import AsyncGenerator, Mapping, Sequence
 from dataclasses import dataclass
+from typing import cast
 
 import httpx
 
@@ -18,6 +19,7 @@ from ava_client.drafts import DraftChanges as DraftChanges
 from ava_client.people import Accepting as Accepting
 from ava_client.people import (
     AgreementJson,
+    DaySummaryJson,
     DeletionRequestedJson,
     JoinJson,
     SummarySettingsJson,
@@ -30,8 +32,16 @@ from ava_client.signin import WEB_SESSION, WEB_SESSION_HEADER, SigninLink
 type FieldValue = str | int | float | bool | None
 type QueryParams = Mapping[str, FieldValue | Sequence[FieldValue]]
 # An answer read as plain JSON: Ava's answers the client passes on without reading
-# them field by field (the draft routes, the answer's stream, the due summaries).
+# them field by field (the draft routes, the answer's stream).
 type JsonObject = dict[str, object]
+
+
+def json_object(value: object) -> JsonObject:
+    """The fields of a JSON object; TypeError for anything else (a list, text, null)."""
+    if not isinstance(value, dict):
+        raise TypeError(type(value).__name__)
+    # isinstance can only say dict, not its key type; a parsed JSON object's keys are text.
+    return cast("JsonObject", value)
 
 
 @dataclass(frozen=True)
@@ -265,7 +275,7 @@ class AvaClient:
         )
         response.raise_for_status()
 
-    async def due_summaries(self) -> list[JsonObject]:
+    async def due_summaries(self) -> list[DaySummaryJson]:
         """Every daily summary whose time has come (D42); the bot sends and marks each."""
         response = await self._http.get("/v1/daily-summaries/due", headers=self._headers(False))
         response.raise_for_status()

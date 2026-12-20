@@ -70,3 +70,32 @@ class SummarySettingsJson(TypedDict):
 
     is_enabled: bool
     at: str  # "21:30"
+
+
+class CurrencyTotalJson(TypedDict):
+    """One currency's sums for the day, never mixed with another's (D39)."""
+
+    currency: str
+    spent_minor: int
+    income_minor: int
+
+
+class TopSpendingJson(TypedDict):
+    """One of the day's biggest spending categories, in one currency."""
+
+    category: str
+    currency: str
+    amount_minor: int
+
+
+class DaySummaryJson(TypedDict):
+    """A day's summary: each due one for the bot, or the first message's on WhatsApp."""
+
+    user_id: str
+    telegram_user_id: int | None  # None for someone on WhatsApp alone (W6)
+    language: str | None  # None: no language known; the front end uses English
+    day: str  # "2026-12-06"
+    is_today: bool  # a time from noon on: the day so far
+    entry_count: int
+    totals: list[CurrencyTotalJson]
+    top_spending: list[TopSpendingJson]

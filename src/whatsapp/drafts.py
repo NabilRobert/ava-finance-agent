@@ -9,12 +9,13 @@ Nothing is saved without "ya". Photos never go to a model (Ava stores them seale
 """
 
 import logging
-from typing import Any
+from collections.abc import Mapping
 
 import httpx
 
-from ava_client import Upload
+from ava_client import JsonObject, Upload
 from bot import layout, replies
+from bot.card_entry import CardEntry, card_entry_of
 from whatsapp.chat_state import OpenDraft, Photo
 from whatsapp.context import CHANNEL, ChatContext, Voice
 from whatsapp.formatting import as_whatsapp
@@ -29,25 +30,25 @@ def _photo_of(message: IncomingMessage) -> Photo | None:
     return Photo(message.chat_id, message.message_id) if message.has_media else None
 
 
-def _choices(draft: dict[str, Any], voice: Voice) -> str:
+def _choices(entry: CardEntry, voice: Voice) -> str:
     amounts = [
-        f"{number}. {replies.money(amount, draft['currency'])}"
-        for number, amount in enumerate(draft["amount_choices"], start=1)
+        f"{number}. {replies.money(amount, entry.currency)}"
+        for number, amount in enumerate(entry.amount_choices, start=1)
     ]
     return "\n".join([voice.own.pick_amount, *amounts])
 
 
-def _card(draft: dict[str, Any], voice: Voice) -> str:
+def _card(draft: Mapping[str, object], entry: CardEntry, voice: Voice) -> str:
     card = as_whatsapp(layout.draft_card(draft, voice.bot))
-    if draft["amount_minor"] is None:
-        return f"{card}\n{_choices(draft, voice)}"
+    if entry.amount_minor is None:
+        return f"{card}\n{_choices(entry, voice)}"
     words = voice.own.draft_words.format(
         yes=voice.word(Word.YES), edit=voice.word(Word.EDIT), cancel=voice.word(Word.CANCEL)
     )
     return f"{card}\n\n{words}"
 
 
-def _why_not(draft: dict[str, Any], voice: Voice) -> str | None:
+def _why_not(draft: Mapping[str, object], voice: Voice) -> str | None:
     """Why a message has no draft, as the bot says it; None for nothing worth saying."""
     if draft.get("status") == "sensitive_number":
         return voice.bot.sensitive
@@ -58,25 +59,28 @@ def _why_not(draft: dict[str, Any], voice: Voice) -> str | None:
 
 
 def shown_draft(
-    context: ChatContext, user_id: str, draft: dict[str, Any], voice: Voice, photo: Photo | None
+    context: ChatContext,
+    user_id: str,
+    draft: Mapping[str, object],
+    voice: Voice,
+    photo: Photo | None,
 ) -> list[str]:
     """The draft's card, kept as the person's open draft; or why there is none."""
     if draft.get("status") not in SHOWN_STATUSES:
         why = _why_not(draft, voice)
         return [why] if why else []
-    card = _card(draft, voice)
-    is_choosing = draft["amount_minor"] is None
-    choices = tuple(draft["amount_choices"]) if is_choosing else ()
-    choices_text = _choices(draft, voice) if is_choosing else ""
+    entry = card_entry_of(draft)
+    card = _card(draft, entry, voice)
+    is_choosing = entry.amount_minor is None
+    choices = entry.amount_choices if is_choosing else ()
+    choices_text = _choices(entry, voice) if is_choosing else ""
     plain = layout.draft_card(draft, voice.bot).render()[0]
     kept = OpenDraft(str(draft["draft_id"]), plain, choices, photo, choices_text)
     context.state.keep_draft(user_id, kept)
     return [card]
 
 
-async def draft_from(
-    context: ChatContext, user_id: str, message: IncomingMessage
-) -> dict[str, Any]:
+async def draft_from(context: ChatContext, user_id: str, message: IncomingMessage) -> JsonObject:
     """The message read as an entry: Ava's draft, or `not_an_entry` for a question."""
     assert message.text is not None  # the caller checked
     return await context.client.draft(user_id, message.text, CHANNEL)
@@ -107,7 +111,7 @@ async def save(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
     open_draft = context.state.take_draft(user_id)
     if open_draft is None:
         return [voice.own.nothing_open]
-    entry: dict[str, Any] = await context.client.confirm(user_id, open_draft.draft_id)
+    entry = await context.client.confirm(user_id, open_draft.draft_id)
     if entry.get("status") != "saved":
         return [as_whatsapp(layout.gone_card(entry, voice.bot))]
     if open_draft.photo is None:
@@ -121,7 +125,7 @@ async def save(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
     return [card, voice.own.photo_not_attached.format(web=voice.word(Word.WEB))]
 
 
-async def _attach(context: ChatContext, user_id: str, entry: dict[str, Any], photo: Photo) -> bool:
+async def _attach(context: ChatContext, user_id: str, entry: JsonObject, photo: Photo) -> bool:
     """Fetches the photo from WAHA and attaches it; False when either fails. The entry stays
     saved either way: losing a record is worse than losing its photo."""
     try:
