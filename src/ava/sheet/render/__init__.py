@@ -16,7 +16,7 @@ formula names one, and a name one of the person's own tabs has is given as "… 
 
 from dataclasses import dataclass
 
-from ava.sheet.google_json import JsonObject, Request
+from ava.sheet.google_json import Request, SheetsJson
 from ava.sheet.render.cells import clear
 from ava.sheet.render.entries import entries_requests
 from ava.sheet.render.entry_words import ENTRY_WORDS
@@ -55,7 +55,7 @@ def _tab_properties(
     column fails the whole batch, so a grid the person shrank (empty rows deleted) is put
     back rather than pausing the sheet."""
     frozen_rows, frozen_columns = frozen
-    grid: JsonObject = {
+    grid: SheetsJson = {
         "hideGridlines": True,
         "frozenRowCount": frozen_rows,
         "rowCount": max(rows_needed, TEMPLATE_ROWS),
@@ -68,7 +68,7 @@ def _tab_properties(
     if frozen_rows:
         grid["frozenColumnCount"] = frozen_columns
         fields += ",gridProperties.frozenColumnCount"
-    properties: JsonObject = {
+    properties: SheetsJson = {
         "sheetId": tab_id,
         "title": title,
         "tabColorStyle": colour(tab_colour),
@@ -124,7 +124,7 @@ def _entries_part(view: SheetView, entries: EntriesView) -> list[Request]:
 
 def render_parts(view: SheetView) -> SheetParts:
     """Every request of one full write, split so a part that didn't change can stay home."""
-    locale: JsonObject = {"properties": {"locale": WORDS[view.language].locale}, "fields": "locale"}
+    locale: SheetsJson = {"properties": {"locale": WORDS[view.language].locale}, "fields": "locale"}
     entries = [] if view.entries is None else _entries_part(view, view.entries)
     return SheetParts({"updateSpreadsheetProperties": locale}, _holdings_part(view), entries)
 

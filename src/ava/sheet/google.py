@@ -35,9 +35,9 @@ from google.auth import crypt, jwt
 
 from ava.settings import MissingSecretError
 from ava.sheet.google_json import (
-    JsonObject,
     Request,
     ServiceAccountKey,
+    SheetsJson,
     SpreadsheetJson,
     TabProperties,
     ValueRangeJson,
@@ -185,7 +185,7 @@ class GoogleSheets:
         path: str,
         *,
         params: Mapping[str, str] | None = None,
-        json: JsonObject | None = None,
+        json: SheetsJson | None = None,
     ) -> httpx.Response:
         """Google's answer to one API request, or the SheetsError it amounts to. The caller
         reads the JSON as the shape it asked for."""
