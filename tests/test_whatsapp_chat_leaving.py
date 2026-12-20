@@ -88,3 +88,18 @@ async def test_someone_waiting_for_approval_hears_only_that(databases: Databases
     async with talk(databases.app) as chat:
         heard = await chat.say(lid, "hapus data")
     assert heard == [BOT_ID.still_waiting]
+
+
+async def test_telegrams_delete_and_undo_commands_work_as_the_agreement_says(
+    databases: Databases,
+) -> None:
+    """v7 tells everyone to undo with /undo, and WhatsApp people too (bug 79)."""
+    lid = new_lid()
+    async with talk(databases.app) as chat:
+        await chat.say(lid, "halo")
+        await chat.say(lid, "setuju")
+        await chat.say(lid, "/delete")
+        await chat.say(lid, "ya")
+        pending = await _count(databases, pending_deletions)
+        await chat.say(lid, "/undo")
+    assert (pending, await _count(databases, pending_deletions)) == (1, 0)

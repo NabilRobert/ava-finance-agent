@@ -1560,7 +1560,7 @@ flowchart LR
    marked sent as it's handed over. Someone with Telegram keeps Telegram's timed summary,
    and WhatsApp never repeats it. Someone who joined today gets none. The admin's fixes to a
    WhatsApp-only person's entries come with the next reply too
-   (`GET /v1/people/{id}/whatsapp/notices`, `src/ava/whatsapp_notices.py: take_due_fixes`).
+   (`POST /v1/people/{id}/whatsapp/notices`, `src/ava/whatsapp_notices.py: take_due_fixes`).
 6. **The message itself.** A typed word (`ya`, `ubah`, `batal`, `web`, `bantuan`, in id, en
    or ja, from the one table in `words.py`), a photo, a number picking an amount, an entry
    or a question. An entry goes to `POST /v1/entries/drafts` with the `whatsapp` channel and
