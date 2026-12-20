@@ -2,13 +2,14 @@
 
 A plain-English map of the code, kept in step with it. Start here: the overview says
 what the parts are, each flow follows one real request through them on its own page,
-and the glossary and "where to change things" stay on this page. The
+and the glossary, the code rules and "where to change things" stay on this page. The
 plan behind every choice is in [docs/planning](planning/README.md).
 
 ## Contents
 
 - [Overview](#overview)
 - [The flows](#the-flows)
+- [Code rules](#code-rules)
 - [Glossary](#glossary)
 - [Where to change things](#where-to-change-things)
 - [Traps](guide/traps.md)
@@ -73,10 +74,85 @@ at each step.
 [Traps](guide/traps.md) lists the mistakes that are easy to make and how the code avoids
 them.
 
+## Code rules
+
+New and changed code follows these, and review checks them. Older code is brought in
+line by separate `refactor:` changes; a feature branch doesn't refactor old code to
+them, it reports what it finds.
+
+### Types: no `Any`
+
+1. Never write `Any` (Python) or `any` (TypeScript). Every value's type says what it
+   holds. ESLint's `no-explicit-any` already checks the web.
+2. JSON coming into the API is a Pydantic model named `…Body` (as `ChatBody` is).
+3. JSON going out of the API is a Pydantic model named `…Response`, set as the route's
+   `response_model`. No new route returns `dict[str, Any]` or uses `response_model=None`.
+4. `ava_client` mirrors each response as a `TypedDict` of the same name. The bot, the web
+   and WhatsApp read those, never an untyped dict.
+5. A database row passed to another function becomes a frozen dataclass built right after
+   the query (for example a `DraftRow`), with its fields listed. A row used only inside
+   the function that queried it may stay as it is.
+6. Keyword arguments get a `TypedDict` (`**changes: Unpack[EntryChanges]`) or become named
+   parameters. No `**kwargs: Any`.
+7. Input whose shape we don't control (webhooks, `json.loads`, key files) is typed `object`
+   and turned into a model straight away. It's never passed on unchecked.
+8. A library that truly forces `Any`: use `object` if pyright accepts it. Otherwise make
+   one exception, with a comment naming the library and why, and list the file in the ruff
+   config.
+9. A fixed set of words is a type, not a `str`: a `Literal[...]` or a `StrEnum`
+   (for example `type PersonStatus = Literal["approved", "pending", "declined"]`).
+   That includes error and status codes.
+10. Every `| None` says what `None` means (`# None until they accept the agreement`).
+11. A `cast()` or `# pyright: ignore` is a hidden `Any`: each carries a comment saying
+    which library and why.
+12. Short type names use `type X = …` (as `worth.py` does), with a comment.
+
+### Names
+
+13. No single letters, even in comprehensions (`for photo in photos`). The only exception
+    is `_` for a value that's thrown away.
+14. No vague names on anything that matters (`data`, `info`, `res`, `obj`, `val`, `tmp`,
+    `mine`, `first`). Name what it is (`person_json`, `service_account`, `given_or_kept`).
+15. Name the object, not the moment: `upsert`, not `asked`.
+16. Booleans read as questions: `is_approved`, `are_assets_open`, `has_passed`. Settings
+    named after an environment variable keep the variable's name.
+17. A function that only *returns* something may be named for what it returns
+    (`summary_of(person, day)`, `line_json(line)`). A function that *changes* something
+    (writes, sends, deletes, charges, notifies) starts with a verb (`save_entry`,
+    `send_code`, `purge_person`). The name tells the reader which calls are safe.
+18. `amount_minor` keeps its name (it's the database column). Wherever it's defined, one
+    line says it holds whole rupiah or yen, and cents only for currencies that have them
+    (D39).
+
+### Values
+
+19. Text never repeats a constant. A message that says "45 minutes" is built from
+    `HEARTBEAT_GRACE`.
+20. A number or limit used twice, or whose origin isn't obvious, is a named constant with
+    a comment saying where it comes from (for example `MAX_NAME_LENGTH = 200`, commented
+    `# holdings.name`).
+
+### Comments and docs
+
+21. A decision code never stands in for the reason. Write the reason in words, then the
+    code: `# Nothing is kept until they accept the agreement (D35).` The glossary's
+    [decision codes](#glossary) row says where each code is looked up.
+22. Every new type (model, dataclass, TypedDict) gets a one-line docstring saying what it
+    represents, and a comment on any field whose meaning isn't obvious.
+23. A folder past about 40 modules is split into packages by feature. Don't add a new
+    top-level module to `src/ava/` where a fitting package exists (`sheet/`, `parsing/`,
+    `content/`).
+
+### The web
+
+24. Currency facts live only in `web/src/lib/money.ts`: symbols, example amounts, hint keys
+    and the currency list. No component compares `=== 'JPY'` or types `Rp` or `¥`.
+
 ## Glossary
 
 | Word | Meaning | In the code |
 |---|---|---|
+| Decision code (D, I, G, A, P, N, AS, W, C) | A number that cites the decision or requirement behind a piece of code; the reason is written in words beside it, and the code says where to read more. `D35` is decision 35 in `docs/planning/phase-5-decisions.md` (D6 and D7 are also ADR-001 and ADR-002). `I1`-`I5`, `G1`-`G5`, `A1`-`A9`, `P1`-`P10` and `N1`-`N8` are the requirements in `docs/planning/phase-2-requirements-constraints.md`: identity, the gates, Yosan, the pipeline and the non-functional ones. `AS1`-`AS28` are the assets requirements in `docs/planning/assets-phase-2-requirements.md`. "Slice A1" to "slice A6" are the assets build slices in `docs/planning/assets-slice-plan.md`, so an A-number about assets usually means a slice. `W1`-`W6` are WhatsApp's requirements and `C1`-`C4` the open sign-up capacity checks, both quoted where the decisions settle them (D65-D72). For any other code, search `phase-5-decisions.md` for it | Comments and docs everywhere; `docs/planning/` |
 | WAHA | WhatsApp HTTP API: a container that holds Yosan's linked WhatsApp number, posts each message to a webhook and sends replies through its API. Self-hosted, so messages don't pass a third party | `ops/deploy/compose.prod.yaml: waha`, `src/whatsapp/waha.py` |
 | GOWS | The engine WAHA runs on: Go code speaking WhatsApp's protocol directly, with no browser inside, so it fits in 512 MB | `WHATSAPP_DEFAULT_ENGINE` in the compose files |
 | LID | WhatsApp's stable id for a person (`<digits>@lid`), separate from their phone number. Yosan keys a WhatsApp on it, so a number given to someone else later reaches nobody | `src/ava/content/whatsapp_tables.py`, `src/ava/whatsapp_connect.py: find_chat_owner` |
