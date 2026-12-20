@@ -13,7 +13,6 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 
-from pydantic import JsonValue
 from sqlalchemy import and_, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
@@ -182,9 +181,12 @@ async def _store(
 
 async def attach(
     engine: AsyncEngine, request: AttachRequest, keys: AttachKeys, files: FileStore
-) -> dict[str, JsonValue]:
+) -> dict[str, object]:
     """Returns the result as JSON: AttachedResponse's fields, the first copy's result for a
-    repeat, or a refusal as {"status": "refused", "reason": ...} (ava/recorded.py)."""
+    repeat, or a refusal as {"status": "refused", "reason": ...} (ava/recorded.py).
+
+    Typed as `dict[str, object]`, the shape the shared gate and recorder hand back, since
+    the repeat and refusal results know no route's fields."""
     admission = request.admission
     recorder = Recorder(
         admission.user_id, admission.business_id, RequestKind.ATTACH, request.document_type

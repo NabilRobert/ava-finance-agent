@@ -11,7 +11,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import JsonValue
 
 from ava.request_fields import CategoryChangeFields, NewCategoryFields
 from ava_client import owned_body
@@ -20,13 +19,16 @@ from web.state import forwarded, web_state
 
 router = APIRouter()
 BusinessId = Annotated[uuid.UUID | None, Query()]
+# A category's body is flat (request_fields.py): text and flags. These are the values
+# ava_client's owned_body takes and returns (its FieldValue).
+type FlatBody = dict[str, str | int | float | bool | None]
 
 
 def _business(business_id: uuid.UUID | None) -> str | None:
     return None if business_id is None else str(business_id)
 
 
-def _body(person_id: str, body: NewCategoryFields | CategoryChangeFields) -> dict[str, JsonValue]:
+def _body(person_id: str, body: NewCategoryFields | CategoryChangeFields) -> FlatBody:
     fields = body.model_dump(mode="json", exclude={"business_id"}, exclude_none=True)
     return owned_body(person_id, _business(body.business_id), **fields)
 
