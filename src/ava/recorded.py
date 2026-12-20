@@ -8,18 +8,19 @@ back, so `refused` records it in a transaction of its own; asking and attaching 
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.entries.files import FileRefusedError
 from ava.gates import Admission, RefusedError, admit, first_result, remember_result
+from ava.json_types import JsonBody, JsonObject, json_fields
 from ava.metadata.vocabulary import RequestStatus, StepKind
 from ava.recording import Recorder
 
-# The part that differs between requests: it gets the open transaction and the recorder.
-Work = Callable[[AsyncConnection, Recorder], Awaitable[dict[str, Any]]]
+# The part that differs between requests: it gets the open transaction and the recorder,
+# and returns the result's own fields (a dict, a TypedDict or a response model).
+type Work = Callable[[AsyncConnection, Recorder], Awaitable[JsonBody]]
 
 
 @dataclass(frozen=True)
@@ -30,7 +31,7 @@ class Gate:
 
 async def recorded_request(
     engine: AsyncEngine, gate: Gate, recorder: Recorder, work: Work
-) -> dict[str, Any]:
+) -> JsonObject:
     admission = gate.admission
     try:
         async with engine.begin() as connection:
@@ -38,9 +39,9 @@ async def recorded_request(
                 repeat = await admit(connection, admission, gate.caller_key, recorder.kind)
             if repeat is not None:
                 return repeat
-            response = {
+            response: JsonObject = {
                 "request_id": str(recorder.request_id),
-                **await work(connection, recorder),
+                **json_fields(await work(connection, recorder)),
             }
             await remember_result(
                 connection, admission, recorder.kind, recorder.request_id, response
@@ -58,7 +59,7 @@ async def recorded_request(
         return first
 
 
-async def failed(engine: AsyncEngine, recorder: Recorder, detail: str) -> dict[str, Any]:
+async def failed(engine: AsyncEngine, recorder: Recorder, detail: str) -> JsonObject:
     """A request that broke on Ava's side, recorded with its failed step; `detail` says what
     to do."""
     async with engine.begin() as connection:
@@ -68,7 +69,7 @@ async def failed(engine: AsyncEngine, recorder: Recorder, detail: str) -> dict[s
 
 async def refused(
     engine: AsyncEngine, recorder: Recorder, refusal: RefusedError | FileRefusedError
-) -> dict[str, Any]:
+) -> JsonObject:
     async with engine.begin() as connection:
         await recorder.save(
             connection, recorder.request_record(RequestStatus.REFUSED, refusal.reason)

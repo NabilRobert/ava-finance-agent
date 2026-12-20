@@ -13,8 +13,9 @@ import statistics
 import uuid
 from collections import Counter
 from pathlib import Path
-from typing import Any
+from typing import TypedDict
 
+from bench_summary import OutcomeJson
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import create_async_engine
 
@@ -27,13 +28,22 @@ MICROUSD_PER_USD = 1_000_000
 PERCENTILE_CUTS = 100  # statistics.quantiles(n=100) gives the 1st..99th percentiles
 
 
+class RealRunsReport(TypedDict):
+    """data/real-runs/outcomes.json, as real_runs.py writes it."""
+
+    photo_statuses: list[int]  # each attached photo's HTTP status
+    planned: int
+    asked: int
+    outcomes: list[OutcomeJson]
+
+
 def _percentile(values: list[float], percent: int) -> str:
     if len(values) < 2:
         return "n/a"
     return f"{statistics.quantiles(values, n=PERCENTILE_CUTS)[percent - 1]:.1f} s"
 
 
-def _outcome_table(outcomes: list[dict[str, Any]]) -> list[str]:
+def _outcome_table(outcomes: list[OutcomeJson]) -> list[str]:
     by_kind: dict[str, Counter[str]] = {}
     for outcome in outcomes:
         label = outcome["final_event"]
@@ -80,10 +90,12 @@ async def _step_failures_and_cost(request_ids: list[uuid.UUID]) -> tuple[list[st
     return lines, int(cost or 0)
 
 
-def _timing(outcomes: list[dict[str, Any]]) -> list[str]:
+def _timing(outcomes: list[OutcomeJson]) -> list[str]:
     answered = [outcome for outcome in outcomes if outcome["final_event"] in ("done", "error")]
-    first_text = [o["seconds_to_first_text"] for o in answered if o["seconds_to_first_text"]]
-    total = [o["seconds_total"] for o in answered]
+    first_text = [
+        outcome["seconds_to_first_text"] for outcome in answered if outcome["seconds_to_first_text"]
+    ]
+    total = [outcome["seconds_total"] for outcome in answered]
     return [
         "| Measure | p50 | p95 |",
         "|---|---|---|",
@@ -93,9 +105,11 @@ def _timing(outcomes: list[dict[str, Any]]) -> list[str]:
 
 
 async def main() -> None:
-    report = json.loads(OUTCOMES.read_text())
-    outcomes: list[dict[str, Any]] = report["outcomes"]
-    request_ids = [uuid.UUID(o["request_id"]) for o in outcomes if o["request_id"]]
+    report: RealRunsReport = json.loads(OUTCOMES.read_text())
+    outcomes = report["outcomes"]
+    request_ids = [
+        uuid.UUID(outcome["request_id"]) for outcome in outcomes if outcome["request_id"]
+    ]
     failures, cost_microusd = await _step_failures_and_cost(request_ids)
     lines = [
         "# Ava's real runs",

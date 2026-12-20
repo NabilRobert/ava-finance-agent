@@ -19,10 +19,10 @@ sharing one updated_at are never skipped or read twice.
 
 import asyncio
 import os
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
 
 import duckdb
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -31,6 +31,10 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 os.environ.setdefault("RUNTIME__DLTHUB_TELEMETRY", "false")
 
 import dlt
+from dlt.common.data_types.typing import TDataType
+from dlt.common.schema.typing import TSchemaContract, TTableSchemaColumns
+from dlt.extract import DltResource
+from dlt.extract.incremental import Incremental
 from dlt.sources.filesystem import filesystem, read_parquet
 from dlt.sources.sql_database import sql_table
 from sqlalchemy import Table
@@ -52,9 +56,14 @@ DLT_LAKE_MARKER = "init"  # the file dlt writes when it creates a filesystem dat
 # dlt's files start with their load id, a number; the compaction's start with "compacted-".
 DLT_FILES = "**/[0-9]*.parquet"
 # dlt's names for the raw tables' column types (sources.py).
-DLT_TYPES = {"VARCHAR": "text", "BOOLEAN": "bool", "BIGINT": "bigint", "TIMESTAMPTZ": "timestamp"}
+DLT_TYPES: dict[str, TDataType] = {
+    "VARCHAR": "text",
+    "BOOLEAN": "bool",
+    "BIGINT": "bigint",
+    "TIMESTAMPTZ": "timestamp",
+}
 # A new column in Yosan's tables is refused, not loaded silently (the schema check).
-FROZEN_COLUMNS: Any = {"tables": "evolve", "columns": "freeze", "data_type": "freeze"}
+FROZEN_COLUMNS: TSchemaContract = {"tables": "evolve", "columns": "freeze", "data_type": "freeze"}
 
 
 @dataclass(frozen=True)
@@ -95,7 +104,7 @@ def _sync_url(source: AsyncEngine) -> str:
     return url.replace("postgresql+asyncpg://", "postgresql+psycopg://", 1)
 
 
-def _cursor(window: _Window) -> Any:
+def _cursor(window: _Window) -> Incremental[datetime]:
     return dlt.sources.incremental(
         "updated_at",
         initial_value=window.since or EARLIEST_BOOKMARK,
@@ -107,7 +116,7 @@ def _cursor(window: _Window) -> Any:
 
 
 @dlt.source(name="ava", max_table_nesting=0, schema_contract=FROZEN_COLUMNS)
-def metadata_tables(credentials: str, window: _Window, page_size: int) -> Any:
+def metadata_tables(credentials: str, window: _Window, page_size: int) -> Iterator[DltResource]:
     """Each metadata table after its cursor, for the lake."""
     for table in INGEST_ORDER:
         yield sql_table(
@@ -122,11 +131,11 @@ def metadata_tables(credentials: str, window: _Window, page_size: int) -> Any:
         ).with_name(table.name)
 
 
-def _column_hints(table: Table) -> dict[str, Any]:
+def _column_hints(table: Table) -> TTableSchemaColumns:
     """Every column's type, from Yosan's table definition: Parquet carries no type for a
     column that is all null in a file, and dlt then never creates it (business_id,
     before any business), which dbt's staging needs."""
-    hints: dict[str, Any] = {
+    hints: TTableSchemaColumns = {
         column.name: {"data_type": DLT_TYPES[raw_column_type(column)], "nullable": True}
         for column in table.columns
     }
@@ -134,10 +143,10 @@ def _column_hints(table: Table) -> dict[str, Any]:
     return hints
 
 
-def lake_files(lake_dir: Path) -> list[Any]:
+def lake_files(lake_dir: Path) -> list[DltResource]:
     """Each table's new lake files, as rows for the warehouse. Arrow batches straight
     through: as Python dicts a week took 21 s and 2 GB (the spike, D45)."""
-    resources: list[Any] = []
+    resources: list[DltResource] = []
     for table in INGEST_ORDER:
         files = filesystem(
             bucket_url=(lake_dir / table.name).as_uri(),
@@ -154,8 +163,10 @@ def lake_files(lake_dir: Path) -> list[Any]:
     return resources
 
 
-def _row_counts(pipeline: Any) -> dict[str, int]:
-    info = pipeline.last_trace.last_normalize_info
+def _row_counts(pipeline: dlt.Pipeline) -> dict[str, int]:
+    trace = pipeline.last_trace
+    assert trace is not None  # the run just before set it; dlt allows None for a pipeline never run
+    info = trace.last_normalize_info
     return dict(info.row_counts) if info is not None else {}
 
 

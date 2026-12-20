@@ -12,6 +12,11 @@ fails the run if any row is left for a deleted owner.
 # dagster-dbt's event stream is only partly typed; the rest of this file is checked.
 # pyright: reportUnknownMemberType=false
 
+# Library exception (Any), in the assets' return annotations only: Dagster reads them at run
+# time to pick each output's dagster type, where Any means "no type check". A result without a
+# value is MaterializeResult[type[NoValueSentinel]], a private class, and the parameter is
+# invariant, so nothing public fits; an alias (`type X = …`) isn't understood at run time.
+
 import asyncio
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -20,6 +25,7 @@ from typing import Any
 
 import dagster as dg
 from dagster_dbt import DbtCliResource, DbtProject, dbt_assets
+from pydantic import BaseModel
 
 from ava.engines import make_engine
 from pipeline.alerts import AlertLog
@@ -46,6 +52,20 @@ RAW_TABLE_KEYS = {
     table.name: dg.AssetKey([DBT_SOURCE, raw_table_name(table)]) for table in INGEST_ORDER
 }
 NEWEST_MART = dg.AssetKey("fct_requests")  # the health check reads it
+WARN = "warn"  # a dbt test's status when it failed at severity warn
+
+
+class DbtTestResult(BaseModel):
+    """One node's result in dbt's run_results.json, with only the fields read here."""
+
+    unique_id: str
+    status: str  # "pass", "warn", "error", "success", …
+
+
+class DbtRunResults(BaseModel):
+    """dbt's run_results.json artifact, read straight into this from dagster-dbt's dict."""
+
+    results: list[DbtTestResult]
 
 
 # What dbt's manifest is made from: an edit to any of these leaves it stale.
@@ -105,8 +125,9 @@ def _raw_tables_asset(retry_policy: dg.RetryPolicy) -> dg.AssetsDefinition:
     return ava_raw_tables
 
 
-def _warned_tests(results: dict[str, Any]) -> list[str]:
-    return [str(result["unique_id"]) for result in results["results"] if result["status"] == "warn"]
+def _warned_tests(run_results: object) -> list[str]:
+    results = DbtRunResults.model_validate(run_results).results
+    return [result.unique_id for result in results if result.status == WARN]
 
 
 # The unit tests (transform/models/unit_tests.yml) check the models' logic on fixed rows, so

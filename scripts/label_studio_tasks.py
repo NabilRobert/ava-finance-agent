@@ -14,12 +14,14 @@ import csv
 import json
 import os
 from pathlib import Path
-from typing import Any
 
 import typer
 from pydantic_ai import Agent
 from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
 from pydantic_ai.providers.openai import OpenAIProvider
+
+from pipeline.classifier.labels import LabelStudioPrediction, LabelStudioResult, LabelStudioTask
+from pipeline.classifier.runs import BenchmarkRun
 
 FAILED_RUNS = Path("data/benchmark/failed_runs.json")
 TASKS = Path("data/label-studio/tasks.json")
@@ -40,7 +42,7 @@ def labels() -> list[str]:
         return [row["rule_label"] for row in csv.DictReader(rules)] + [OTHER]
 
 
-def summary(run: dict[str, Any]) -> str:
+def summary(run: BenchmarkRun) -> str:
     """What Arthur reads: the synthetic question, then each step and how it ended."""
     lines = [
         f"Question ({run['context']}, {run['question_kind']}): {run['question']}",
@@ -65,9 +67,13 @@ def draft_agent() -> Agent[None, str]:
     return Agent(model, output_type=str, instructions=instructions)
 
 
-def _prediction(label: str) -> dict[str, Any]:
-    choice = {"choices": [label]}
-    result = {"from_name": "label", "to_name": "run", "type": "choices", "value": choice}
+def _prediction(label: str) -> LabelStudioPrediction:
+    result: LabelStudioResult = {
+        "from_name": "label",
+        "to_name": "run",
+        "type": "choices",
+        "value": {"choices": [label]},
+    }
     return {"model_version": f"{DRAFT_MODEL} draft", "result": [result]}
 
 
@@ -81,12 +87,12 @@ async def _draft(agent: Agent[None, str], text: str) -> str | None:
     return label if label in labels() else None
 
 
-async def build_tasks(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+async def build_tasks(runs: list[BenchmarkRun]) -> list[LabelStudioTask]:
     agent = draft_agent()
-    tasks: list[dict[str, Any]] = []
+    tasks: list[LabelStudioTask] = []
     for index, run in enumerate(runs[:MAX_RUNS]):
         text = summary(run)
-        task: dict[str, Any] = {"data": {"request_id": run["request_id"], "summary": text}}
+        task: LabelStudioTask = {"data": {"request_id": run["request_id"], "summary": text}}
         label = await _draft(agent, text) if index >= UNDRAFTED else None
         if label is not None:
             task["predictions"] = [_prediction(label)]
@@ -95,7 +101,7 @@ async def build_tasks(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def main() -> None:
-    runs = json.loads(FAILED_RUNS.read_text())
+    runs: list[BenchmarkRun] = json.loads(FAILED_RUNS.read_text())
     tasks = asyncio.run(build_tasks(runs))
     TASKS.parent.mkdir(parents=True, exist_ok=True)
     TASKS.write_text(json.dumps(tasks, indent=1))

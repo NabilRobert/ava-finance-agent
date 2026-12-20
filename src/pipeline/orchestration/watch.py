@@ -20,7 +20,8 @@ The query and the OTLP JSON parsing are adapted from agent-observability
 import json
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from enum import StrEnum
+from typing import NotRequired, TypedDict
 
 import httpx
 
@@ -31,6 +32,10 @@ from pipeline.alerts import REPEAT_INTERVAL, Alerts
 # missed, so one late export doesn't page anyone. Faster detection is Arthur's call.
 HEARTBEAT_GRACE = timedelta(minutes=45)
 ERROR_WINDOW = timedelta(minutes=15)
+SECONDS_PER_MINUTE = 60
+# The windows as the alerts say them ("45 minutes"), so a message never disagrees with them.
+GRACE_TEXT = f"{int(HEARTBEAT_GRACE.total_seconds()) // SECONDS_PER_MINUTE} minutes"
+ERROR_WINDOW_TEXT = f"{int(ERROR_WINDOW.total_seconds()) // SECONDS_PER_MINUTE} minutes"
 # What marks a span as one request: TracingMiddleware's method (Ava, the web) or the bot's
 # update type (bot/telemetry.py).
 REQUEST_ATTRIBUTES = ("http.request.method", "ava_bot.update.type")
@@ -45,33 +50,114 @@ MIN_SERVICES_FOR_A_VIEWER_PROBLEM = 2  # one silent service is that service's pr
 NOT_FOUND = 404
 
 
+class ServiceProblem(StrEnum):
+    """What can be wrong with one service; its alert's key is `<service> <problem>`."""
+
+    DOWN = "down"
+    UNHEALTHY = "unhealthy"
+    ERRORS = "errors"
+
+
+def problem_key(service: str, problem: ServiceProblem) -> str:
+    """The key an alert is kept under in the sensor's cursor (`ava down`)."""
+    return f"{service} {problem}"
+
+
+class OtlpAnyValue(TypedDict, total=False):
+    """One attribute's value in OTLP JSON: exactly one of these is set."""
+
+    intValue: str  # OTLP JSON carries 64-bit integers as strings
+    doubleValue: float
+    stringValue: str
+    boolValue: bool
+
+
+class OtlpKeyValue(TypedDict):
+    """One attribute of a span or a resource."""
+
+    key: str
+    value: OtlpAnyValue
+
+
+class OtlpSpan(TypedDict):
+    """One span, with only the fields the watcher reads."""
+
+    name: str
+    startTimeUnixNano: str  # nanoseconds since 1970, as a string like intValue
+    attributes: NotRequired[list[OtlpKeyValue]]
+
+
+class OtlpScopeSpans(TypedDict):
+    """The spans one instrumentation scope (a tracer) sent."""
+
+    spans: list[OtlpSpan]
+
+
+class OtlpResource(TypedDict, total=False):
+    """The service that sent the spans, as attributes (`service.name`)."""
+
+    attributes: list[OtlpKeyValue]
+
+
+class OtlpResourceSpans(TypedDict):
+    """The spans one service sent."""
+
+    resource: NotRequired[OtlpResource]
+    scopeSpans: list[OtlpScopeSpans]
+
+
+class OtlpResult(TypedDict):
+    """The traces the query found."""
+
+    resourceSpans: list[OtlpResourceSpans]
+
+
+class OtlpTraces(TypedDict):
+    """The viewer's answer to a trace query (Jaeger v3, OTLP JSON)."""
+
+    result: OtlpResult
+
+
+# An attribute's plain value; a kind the watcher doesn't read (an array, a map) stays as sent.
+type AttributeValue = int | float | str | bool | OtlpAnyValue
+
+
 @dataclass(frozen=True)
 class SpanSeen:
+    """One span read back from the viewer."""
+
     service: str
     name: str
     start: datetime
-    attributes: dict[str, Any]
+    attributes: dict[str, AttributeValue]
 
 
-def _otlp_value(value: dict[str, Any]) -> Any:
+def _otlp_value(value: OtlpAnyValue) -> AttributeValue:
     if "intValue" in value:
         return int(value["intValue"])
-    for key in ("doubleValue", "stringValue", "boolValue"):
-        if key in value:
-            return value[key]
+    if "doubleValue" in value:
+        return value["doubleValue"]
+    if "stringValue" in value:
+        return value["stringValue"]
+    if "boolValue" in value:
+        return value["boolValue"]
     return value
 
 
-def parse_otlp_json(body: dict[str, Any]) -> list[SpanSeen]:
+def _attributes_of(pairs: list[OtlpKeyValue]) -> dict[str, AttributeValue]:
+    return {pair["key"]: _otlp_value(pair["value"]) for pair in pairs}
+
+
+def parse_otlp_json(body: OtlpTraces) -> list[SpanSeen]:
     """The spans in a Jaeger v3 trace response."""
     spans: list[SpanSeen] = []
     for resource_spans in body["result"]["resourceSpans"]:
-        resource = resource_spans.get("resource", {}).get("attributes", [])
-        service = str({a["key"]: _otlp_value(a["value"]) for a in resource}.get("service.name", ""))
+        resource = _attributes_of(resource_spans.get("resource", {}).get("attributes", []))
+        service = str(resource.get("service.name", ""))
         for scope_spans in resource_spans["scopeSpans"]:
             for span in scope_spans["spans"]:
                 started = int(span["startTimeUnixNano"]) / NANOSECONDS_PER_SECOND
-                attributes = {a["key"]: _otlp_value(a["value"]) for a in span.get("attributes", [])}
+                attributes = _attributes_of(span.get("attributes", []))
                 spans.append(
                     SpanSeen(
                         service, span["name"], datetime.fromtimestamp(started, UTC), attributes
@@ -110,25 +196,29 @@ def _is_request(span: SpanSeen) -> bool:
 def service_problems(service: str, spans: list[SpanSeen], now: datetime) -> dict[str, str]:
     """Problem key -> alert text, for one service's last 45 minutes of spans."""
     beats = sorted(
-        (s for s in spans if s.name == HEARTBEAT_SPAN and s.start >= now - HEARTBEAT_GRACE),
-        key=lambda s: s.start,
+        (
+            span
+            for span in spans
+            if span.name == HEARTBEAT_SPAN and span.start >= now - HEARTBEAT_GRACE
+        ),
+        key=lambda span: span.start,
     )
     problems: dict[str, str] = {}
     if not beats:
-        problems[f"{service} down"] = (
-            f"🔴 Ava monitoring: {service} sent no heartbeat in 45 minutes."
+        problems[problem_key(service, ServiceProblem.DOWN)] = (
+            f"🔴 Ava monitoring: {service} sent no heartbeat in {GRACE_TEXT}."
         )
     elif beats[-1].attributes.get(HEARTBEAT_HEALTHY) is False:
         failed = beats[-1].attributes.get("error.type", "unknown")
-        problems[f"{service} unhealthy"] = (
+        problems[problem_key(service, ServiceProblem.UNHEALTHY)] = (
             f"🔴 Ava monitoring: {service} is running but its last check failed ({failed})."
         )
-    work = [s for s in spans if _is_request(s) and s.start >= now - ERROR_WINDOW]
-    errors = [s for s in work if "error.type" in s.attributes]
+    work = [span for span in spans if _is_request(span) and span.start >= now - ERROR_WINDOW]
+    errors = [span for span in work if "error.type" in span.attributes]
     if len(errors) >= MIN_ERRORS and len(errors) >= MIN_ERROR_SHARE * len(work):
-        problems[f"{service} errors"] = (
+        problems[problem_key(service, ServiceProblem.ERRORS)] = (
             f"🔴 Ava monitoring: {len(errors)} of {len(work)} {service} requests failed in the "
-            "last 15 minutes."
+            f"last {ERROR_WINDOW_TEXT}."
         )
     return problems
 
@@ -147,12 +237,13 @@ def find_problems(query: TraceQuery, services: list[str], now: datetime) -> dict
 
 def _all_silent_is_the_viewer(problems: dict[str, str], services: list[str]) -> dict[str, str]:
     """Several services silent at once: the viewer restarted, or nothing reaches it."""
-    down = [f"{service} down" for service in services]
-    if len(services) < MIN_SERVICES_FOR_A_VIEWER_PROBLEM or not all(k in problems for k in down):
+    down = [problem_key(service, ServiceProblem.DOWN) for service in services]
+    is_every_service_down = all(key in problems for key in down)
+    if len(services) < MIN_SERVICES_FOR_A_VIEWER_PROBLEM or not is_every_service_down:
         return problems
     rest = {key: text for key, text in problems.items() if key not in down}
     text = (
-        "🟡 Ava monitoring: no service sent a heartbeat in 45 minutes. The trace viewer has "
+        f"🟡 Ava monitoring: no service sent a heartbeat in {GRACE_TEXT}. The trace viewer has "
         "probably restarted (it keeps traces in memory), or the traces aren't reaching it."
     )
     return {**rest, VIEWER_SILENT: text}

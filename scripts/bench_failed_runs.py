@@ -7,21 +7,57 @@ classifier itself will see only the metadata (P8).
 """
 
 import json
+import uuid
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from bench_database import role_url
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy import Row, select
+from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 
 from ava.metadata.tables import requests, steps
+from pipeline.classifier.runs import BenchmarkRun, BenchmarkStep
 from world.questions import Question
 
 OUTPUT = Path("data/benchmark/failed_runs.json")
-STEP_FIELDS = ("step_kind", "attempt", "status", "error_type", "latency_ms", "model")
+STEP_COLUMNS = (
+    steps.c.step_kind,
+    steps.c.attempt,
+    steps.c.status,
+    steps.c.error_type,
+    steps.c.latency_ms,
+    steps.c.model,
+)
 
 
-async def _failed_requests(database: str, ids: list[str]) -> list[dict[str, Any]]:
+@dataclass(frozen=True)
+class _FailedRequest:
+    """A failed request and its steps, as read back before the database is dropped."""
+
+    request_id: uuid.UUID
+    business_id: uuid.UUID | None  # None for a personal request
+    steps: list[BenchmarkStep]
+
+
+def _step_of(row: Row[str, int, str, str | None, int, str | None]) -> BenchmarkStep:
+    return {
+        "step_kind": row.step_kind,
+        "attempt": row.attempt,
+        "status": row.status,
+        "error_type": row.error_type,
+        "latency_ms": row.latency_ms,
+        "model": row.model,
+    }
+
+
+async def _steps_of(connection: AsyncConnection, request_id: uuid.UUID) -> list[BenchmarkStep]:
+    rows = await connection.execute(
+        select(*STEP_COLUMNS).where(steps.c.request_id == request_id).order_by(steps.c.started_at)
+    )
+    return [_step_of(row) for row in rows]
+
+
+async def _failed_requests(database: str, ids: list[str]) -> list[_FailedRequest]:
     engine = create_async_engine(role_url("ava_app", database))
     try:
         async with engine.connect() as connection:
@@ -30,14 +66,10 @@ async def _failed_requests(database: str, ids: list[str]) -> list[dict[str, Any]
                 .where(requests.c.request_id.in_(ids), requests.c.status == "failed")
                 .order_by(requests.c.request_id)
             )
-            runs = [dict(row._mapping) for row in failed]  # pyright: ignore[reportPrivateUsage]
-            for run in runs:
-                rows = await connection.execute(
-                    select(*(steps.c[name] for name in STEP_FIELDS))
-                    .where(steps.c.request_id == run["request_id"])
-                    .order_by(steps.c.started_at)
-                )
-                run["steps"] = [dict(row._mapping) for row in rows]  # pyright: ignore[reportPrivateUsage]
+            runs: list[_FailedRequest] = []
+            for request in failed.all():
+                request_steps = await _steps_of(connection, request.request_id)
+                runs.append(_FailedRequest(request.request_id, request.business_id, request_steps))
     finally:
         await engine.dispose()
     return runs
@@ -46,13 +78,13 @@ async def _failed_requests(database: str, ids: list[str]) -> list[dict[str, Any]
 async def save_failed_runs(database: str, asked: dict[str, Question]) -> int:
     """Writes every failed run among `asked` (request id -> question); returns how many."""
     runs = await _failed_requests(database, list(asked))
-    kept = [
+    kept: list[BenchmarkRun] = [
         {
-            "request_id": str(run["request_id"]),
-            "context": "business" if run["business_id"] else "personal",
-            "question_kind": asked[str(run["request_id"])].kind,
-            "question": asked[str(run["request_id"])].text,
-            "steps": run["steps"],
+            "request_id": str(run.request_id),
+            "context": "business" if run.business_id else "personal",
+            "question_kind": asked[str(run.request_id)].kind,
+            "question": asked[str(run.request_id)].text,
+            "steps": run.steps,
         }
         for run in runs
     ]

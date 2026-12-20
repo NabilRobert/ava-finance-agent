@@ -6,10 +6,8 @@ it. With it, SQLAlchemy tries a connection before handing it out and swaps a dea
 a new one, at the cost of a round trip per checkout (tests/test_engines.py).
 """
 
-from typing import Any
-
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 
-def make_engine(url: str, **options: Any) -> AsyncEngine:
-    return create_async_engine(url, pool_pre_ping=True, **options)
+def make_engine(url: str) -> AsyncEngine:
+    return create_async_engine(url, pool_pre_ping=True)

@@ -15,7 +15,15 @@ from pipeline.classifier.evaluate import Verdict, judge, macro_f1
 from pipeline.classifier.labels import all_labels, read_label_studio_export, rule_label
 from pipeline.classifier.model import Spend, SpendCapReachedError, build_agent, classify
 from pipeline.classifier.run_eval import evaluate, report
-from pipeline.classifier.runs import FailedRun, Step, describe, from_benchmark, load_failed_runs
+from pipeline.classifier.runs import (
+    BenchmarkRun,
+    BenchmarkStep,
+    FailedRun,
+    Step,
+    describe,
+    from_benchmark,
+    load_failed_runs,
+)
 
 QUESTION = "berapa pengeluaran kopi bulan ini?"
 FAILED_ID = "00000000-0000-0000-0000-000000000001"
@@ -40,14 +48,20 @@ def _replying(*replies: str) -> FunctionModel:
     return FunctionModel(reply)
 
 
-def _benchmark_run(request_id: str, error_type: str) -> dict[str, Any]:
-    step = {"step_kind": "find_entries", "attempt": 1, "status": "failed"}
+def _benchmark_run(request_id: str, error_type: str) -> BenchmarkRun:
+    step: BenchmarkStep = {
+        "step_kind": "find_entries",
+        "attempt": 1,
+        "status": "failed",
+        "error_type": error_type,
+        "latency_ms": 12,
+    }
     return {
         "request_id": request_id,
         "context": "personal",
         "question_kind": "total",
         "question": QUESTION,
-        "steps": [{**step, "error_type": error_type, "latency_ms": 12}],
+        "steps": [step],
     }
 
 
