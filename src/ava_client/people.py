@@ -1,0 +1,52 @@
+"""What Ava answers about people, as the front ends read it.
+
+Each TypedDict mirrors the Pydantic response model of the same name without `Response`
+(src/ava/api/people_models.py), so a front end knows the fields without importing Ava.
+"""
+
+from typing import Literal, NotRequired, TypedDict
+
+
+class TelegramPersonJson(TypedDict):
+    """Who a Telegram account is (POST /v1/people/telegram). The setup fields come only
+    for someone registered."""
+
+    user_id: str | None  # None: blocked, or not registered until they accept
+    status: str  # approved, pending, declined, or unregistered
+    is_new: bool
+    needs_agreement: bool
+    needs_setup: NotRequired[bool]
+    chosen_language: NotRequired[str | None]  # None: no language chosen in the setup
+
+
+class AgreementJson(TypedDict):
+    """The current agreement's version and text, in one language."""
+
+    version: int
+    language: str  # id, en or ja
+    text: str
+
+
+class JoinJson(TypedDict):
+    """What came of opening an invite link."""
+
+    status: Literal["requested", "already_member", "invalid_invite", "unknown_user"]
+    is_new: bool  # a request was made just now: the moment to tell the owner
+    business_id: str | None  # set with a new request, for the owner's notice
+    business_name: str | None
+    owner_telegram_id: int | None  # None also when the owner has no Telegram
+    owner_language: str | None
+
+
+class DeletionRequestedJson(TypedDict):
+    """The person's data goes after the grace period, unless they undo it."""
+
+    status: Literal["pending"]
+    delete_after: str
+
+
+class SummarySettingsJson(TypedDict):
+    """Whether the person gets the daily summary, and when."""
+
+    is_enabled: bool
+    at: str  # "21:30"
