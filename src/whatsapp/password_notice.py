@@ -23,6 +23,15 @@ def password_changed_lines(
     return [voice.own.sign_in_changed.format(not_me=voice.word(Word.NOT_ME))]
 
 
+def without_unasked_under_notice(answered: list[str], pushed: list[str], voice: Voice) -> list[str]:
+    """The answer, less "nothing to answer" when the same reply brings the notice: under it,
+    that line would read as "no password changed" (bug 81)."""
+    told = voice.own.sign_in_changed.format(not_me=voice.word(Word.NOT_ME))
+    if told not in pushed:
+        return answered
+    return [line for line in answered if line != voice.own.not_me_unasked]
+
+
 async def remove_password_after_not_me(
     context: ChatContext, user_id: str, voice: Voice
 ) -> list[str]:

@@ -24,6 +24,9 @@ from bot.people import keep_newest
 MAX_PEOPLE: Final = 2000
 MAX_SEEN_MESSAGES: Final = 5000
 DELETE_QUESTION_SECONDS: Final = 5 * 60  # as long as a connect code lives
+# A password notice's "bukan saya" stays open a day: long enough to read the notice and
+# answer, short enough that a stray "bukan saya" weeks later signs nobody out.
+NOT_ME_QUESTION_SECONDS: Final = 24 * 60 * 60
 
 
 @dataclass(frozen=True)
@@ -63,7 +66,7 @@ class ChatState:
     asked_to_delete: dict[str, float] = field(default_factory=dict[str, float])
     seen: dict[str, None] = field(default_factory=dict[str, None])
     # People told their password changed (D92), whose "Not me" is still open.
-    owed_not_me: dict[str, None] = field(default_factory=dict[str, None])
+    owed_not_me: dict[str, float] = field(default_factory=dict[str, float])
 
     def keep_draft(self, user_id: str, draft: OpenDraft) -> None:
         keep_newest(self.drafts, user_id, draft, MAX_PEOPLE)
@@ -97,14 +100,13 @@ class ChatState:
         return asked_at is not None and self.clock() - asked_at < DELETE_QUESTION_SECONDS
 
     def ask_not_me(self, user_id: str) -> None:
-        keep_newest(self.owed_not_me, user_id, None, MAX_PEOPLE)
+        keep_newest(self.owed_not_me, user_id, self.clock(), MAX_PEOPLE)
 
     def take_not_me_question(self, user_id: str) -> bool:
-        """Whether this person was told of a password change; the question closes either way.
-        A restart forgets it, and they are told there's nothing to answer."""
-        is_owed = user_id in self.owed_not_me
-        self.owed_not_me.pop(user_id, None)
-        return is_owed
+        """Whether this person was told of a password change in the last day; the question
+        closes either way. A restart forgets it, and they are told there's nothing to answer."""
+        asked_at = self.owed_not_me.pop(user_id, None)
+        return asked_at is not None and self.clock() - asked_at < NOT_ME_QUESTION_SECONDS
 
     def is_seen(self, message_id: str) -> bool:
         return message_id in self.seen

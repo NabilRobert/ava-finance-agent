@@ -200,8 +200,8 @@ class FieldChangeResponse(BaseModel):
     """One field the admin fixed: its value before and after (an amount in minor units, a
     date or time as text, a name or category)."""
 
-    before: str | int | None
-    after: str | int | None
+    before: str | int | None  # None: the field was empty before the fix (no note, no time)
+    after: str | int | None  # None: the fix emptied the field
 
 
 class DueFixResponse(BaseModel):

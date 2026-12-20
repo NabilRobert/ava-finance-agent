@@ -13,6 +13,7 @@ from bot.signin_lines import signin_lines_in
 from tests.conftest import Databases
 from tests.whatsapp_people import connected_person, set_status
 from tests.whatsapp_talk import talk
+from whatsapp.chat_state import NOT_ME_QUESTION_SECONDS, ChatState
 from whatsapp.lines import ID
 from whatsapp.words import Word, shown
 
@@ -76,7 +77,8 @@ async def test_bukan_saya_before_seeing_the_notice_changes_nothing(
         answer = await chat.say(lid, "bukan saya")
         kept = await _password_hash(databases, user_id)
         again = await chat.say(lid, "bukan saya")
-    assert answer[-2:] == [TOLD, ID.not_me_unasked]  # after yesterday's summary
+    assert answer[-1] == TOLD  # after yesterday's summary
+    assert ID.not_me_unasked not in answer  # under the notice it would deny it (bug 81)
     assert kept == KEPT_HASH
     assert again == [signin_lines_in("id").reset_undone]
 
@@ -92,3 +94,21 @@ async def test_a_blocked_person_hears_no_notice_and_keeps_the_password(
         heard = [await chat.say(lid, text) for text in ("kopi 35rb", "bukan saya")]
     assert heard == [[], []]
     assert await _password_hash(databases, user_id) == KEPT_HASH
+
+
+async def test_bukan_saya_with_no_notice_owed_says_there_is_nothing_to_answer(
+    databases: Databases,
+) -> None:
+    _, lid = await connected_person(databases.app, telegram_user_id=None)
+    async with talk(databases.app) as chat:
+        await chat.say(lid, "halo")  # yesterday's summary comes first
+        answer = await chat.say(lid, "bukan saya")
+    assert answer == [ID.not_me_unasked]
+
+
+def test_a_notices_question_closes_after_a_day() -> None:
+    now = [0.0]
+    state = ChatState(clock=lambda: now[0])
+    state.ask_not_me("person")
+    now[0] = NOT_ME_QUESTION_SECONDS + 1
+    assert state.take_not_me_question("person") is False

@@ -61,7 +61,7 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     pushed = await _first_summary(context, person, voice) + await _due_notices(
         context, user_id, voice
     )
-    return pushed + answered
+    return pushed + password_notice.without_unasked_under_notice(answered, pushed, voice)
 
 
 async def _answer_to_a_question(
