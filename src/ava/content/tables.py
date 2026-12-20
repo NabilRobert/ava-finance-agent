@@ -368,7 +368,10 @@ pending_deletions = Table(
     Column("owner_id", Uuid, nullable=False),
     Column("requested_at", DateTime(timezone=True), nullable=False),
     Column("delete_after", DateTime(timezone=True), nullable=False),
+    # Who asked (D91): Unblock and the admin's Undo cancel only what they made.
+    Column("requested_by", String(16), nullable=False, server_default="person"),
     PrimaryKeyConstraint("owner_kind", "owner_id"),
+    CheckConstraint("requested_by IN ('person', 'admin', 'block')", name="requested_by"),
 )
 
 help_chunks = Table(

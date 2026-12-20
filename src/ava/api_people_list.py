@@ -19,6 +19,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement import CURRENT_VERSION
 from ava.api_people import admin_only
@@ -30,16 +31,18 @@ from ava.deletion import (
     GRACE_PERIOD,
     cancel_deletion,
     owner_exists,
+    pending_deadline,
     request_deletion,
 )
 from ava.metadata.records import Owner
-from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
+from ava.metadata.vocabulary import ApprovalStatus, DeletionRequester, OwnerKind
 from ava.people_list import listed_people
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/admin/people", dependencies=[Depends(admin_only)])
 OWN_ACCOUNT = "the admin can't block, delete or unblock their own account"
 UNBLOCK_INSTEAD = "this person is blocked: Unblock is their way back, not Undo"
+PERSON_ASKED = "this person asked to be deleted: only they can undo it"
 
 
 class AdminAction(BaseModel):
@@ -106,7 +109,8 @@ async def delete_data(
     async with state_of(request).engine.begin() as connection:
         if not await owner_exists(connection, owner):
             raise HTTPException(status_code=404, detail="no such person")
-        deadline = await request_deletion(connection, owner, datetime.now(UTC))
+        now, admin = datetime.now(UTC), DeletionRequester.ADMIN
+        deadline = await request_deletion(connection, owner, now, requested_by=admin)
     log.info("the admin asked to delete %s; due %s", user_id, deadline.isoformat())
     return {"status": "pending", "delete_after": deadline.isoformat()}
 
@@ -120,7 +124,14 @@ async def undo_delete_data(request: Request, user_id: uuid.UUID) -> dict[str, st
         )
         if status == ApprovalStatus.DECLINED:
             raise HTTPException(status_code=409, detail=UNBLOCK_INSTEAD)
-        if not await cancel_deletion(connection, owner):
+        if not await cancel_deletion(connection, owner, (DeletionRequester.ADMIN,)):
+            await _refuse_their_own_request(connection, owner)
             raise HTTPException(status_code=404, detail="no deletion is pending for this person")
     log.info("the admin undid the deletion of %s", user_id)
     return {"status": "cancelled"}
+
+
+async def _refuse_their_own_request(connection: AsyncConnection, owner: Owner) -> None:
+    """The admin's Undo never cancels a deletion the person asked for (bug 74)."""
+    if await pending_deadline(connection, owner) is not None:
+        raise HTTPException(status_code=409, detail=PERSON_ASKED)

@@ -44,6 +44,7 @@ async def listed_people(
             newest_version.label("agreement_version"),
             users.c.approval_status,
             pending_deletions.c.delete_after,
+            pending_deletions.c.requested_by,
         )
         .outerjoin(
             pending_deletions,
@@ -71,4 +72,5 @@ def _shown(row: Any, viewer_id: uuid.UUID | None) -> dict[str, Any]:
         "username": row.username if is_named else None,
         "status": STATUS_SHOWN[ApprovalStatus(row.approval_status)],
         "delete_after": row.delete_after,
+        "deletion_requested_by": row.requested_by,  # the person's own: no Undo (bug 74)
     }

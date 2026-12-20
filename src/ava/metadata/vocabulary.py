@@ -121,6 +121,15 @@ class OwnerKind(StrEnum):
     BUSINESS = "business"
 
 
+class DeletionRequester(StrEnum):
+    """Who asked for a pending deletion (D91). The person's own request withdraws their
+    consent (D35), so only they undo it; Unblock and the admin's Undo cancel only theirs."""
+
+    PERSON = "person"
+    ADMIN = "admin"
+    BLOCK = "block"
+
+
 class ApprovalStatus(StrEnum):
     """Whether Arthur has let a newcomer in (D23). Content only; the pipeline never sees it."""
 

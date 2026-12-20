@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.tables import businesses, join_requests, memberships, users
 from ava.deletion import BLOCK_GRACE, cancel_deletion, request_deletion
 from ava.metadata.records import Owner
-from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
+from ava.metadata.vocabulary import ApprovalStatus, DeletionRequester, OwnerKind
 
 # Telegram doesn't say where someone is. Ava reads rupiah, so its people start on
 # Jakarta time; otherwise "today" would be yesterday before 07:00 there.
@@ -150,13 +150,16 @@ async def block_person(
         return None
     # A request to join a business waits under their name: it goes too.
     await connection.execute(delete(join_requests).where(join_requests.c.user_id == user_id))
-    return await request_deletion(connection, _person(user_id), now, BLOCK_GRACE)
+    owner = _person(user_id)
+    return await request_deletion(connection, owner, now, BLOCK_GRACE, DeletionRequester.BLOCK)
 
 
 async def unblock_person(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
     """The admin's Unblock (D91), while the person still exists: approved again, and the
-    pending deletion cancelled. Their name comes back the next time they write; the web
-    sessions the Block ended stay ended. False if they aren't blocked or are gone."""
+    deletion the Block scheduled cancelled. One the person or the admin asked for stays
+    (bug 74): the admin's has its own Undo, the person's only their /undo. Their name comes
+    back the next time they write; the web sessions the Block ended stay ended. False if
+    they aren't blocked or are gone."""
     changed = await connection.execute(
         update(users)
         .where(users.c.user_id == user_id, users.c.approval_status == ApprovalStatus.DECLINED)
@@ -164,7 +167,8 @@ async def unblock_person(connection: AsyncConnection, user_id: uuid.UUID) -> boo
     )
     if changed.rowcount == 0:
         return False
-    await cancel_deletion(connection, _person(user_id))  # after the status: it refuses blocked
+    blocks_own = (DeletionRequester.BLOCK,)
+    await cancel_deletion(connection, _person(user_id), blocks_own)  # after: refuses blocked
     return True
 
 
