@@ -2838,6 +2838,16 @@ with an email code or a password. Email never opens an account.
   costs no email and none of Resend's quota. A right code for one (only a guess could be)
   reads like a used code (410) and nobody is created. A password for an unknown address
   gets the same 401 as a wrong one (bug 63).
+- **Forgot password:** "Forgot password?" on the sign-in page sends the same sign-in code
+  (same sender, limits and answer for everyone), and the code page then asks for a new
+  password (`POST /v1/password-resets`). It sets the password, ends every web session as
+  "sign out everywhere" does, lifts a password pause and signs this browser in; the bot
+  sends a sign-in-style notice saying the password changed, with "Not me". An inbox on no
+  account reads like a used code and nothing is created; the password is hashed first for
+  every address, so the time is the same too.
+- **A password needs an email,** so it can always be reset: the password lives on the email's
+  row, so setting one without a verified email answers 409 on the server, whatever the page
+  shows.
 - **Removing:** the address and its password go, and every other browser is signed out, as
   after a password change. It is refused (409) while the email is the account's only way
   in, which only an email account from before D92 can be.
@@ -2858,3 +2868,9 @@ with an email code or a password. Email never opens an account.
   opt-in behind. It is recorded with the verified address instead.
 - Removing the email and keeping the password: a password with no email can't be used, and
   would come back to life if an email were added again.
+- A separate reset code and email: a sign-in code already signs the person in, and a
+  signed-in person can change the password, so a second kind of code would add a sender
+  path and limits without adding safety.
+- "Not me" on the reset notice also removing the password: the reset needed the inbox, so
+  whoever did it can reset again; ending every session is what the notice can do, and the
+  person then changes their email's own password. Kept as for sign-in.

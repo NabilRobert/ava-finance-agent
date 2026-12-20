@@ -59,6 +59,7 @@ and what evidence we have. The design behind it is phase 4, section 6.
 | A cross-site request using the session cookie | No CSRF token | Refused (403) |
 | The daily purge has no `AVA_MASTER_KEY` when a blocked person is due (D91) | The admin gets a Telegram alert saying how many wait and what to set | Nobody blocked is deleted unlisted; everyone else due is still deleted |
 | Resend refuses a sign-in code (quota spent) | A warning in Yosan's log; the person sees the same "sent" answer as always (D92) | The code is taken back; they can ask again later or use Telegram. Account's add-email says "try later" (503 `sending_paused`) |
+| Someone resets a password they shouldn't | The bot's "password changed" notice with "Not me" (D92) | It needs the inbox's code; "Not me" signs out everywhere |
 | Someone probes which emails have an account | Nothing to notice: every address gets the same answer, in the same time, with the same limit (D92) | An inbox on no account is sent nothing and costs no quota; a guessed code creates nobody |
 | An Unblock or /undo lands while the purge runs | The purge re-checks each deletion under a lock (D91, bug 75) | The person is kept; an Unblock after the lock waits, then finds them gone (404) |
 

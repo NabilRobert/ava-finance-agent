@@ -670,7 +670,13 @@ flowchart TD
    characters or more). `POST /api/login/password` passes Turnstile first, like a code
    request. Five wrong ones in 15 minutes pause it until an email code is used, and a
    paused password answers exactly like a wrong one (bug 63). Every answer says the
-   same thing whether or not an address has an account.
+   same thing whether or not an address has an account. **Forgot password (D92):**
+   "Lupa kata sandi?" in `signin/EmailStart.vue` asks for the same sign-in code, and
+   `signin/EmailCode.vue` opens in its reset way (`isReset`) with a new-password field.
+   `POST /api/login/password-reset` → `api_email.py: reset_password` →
+   `email_accounts.py: reset_password_by_email` sets the password, ends every web session
+   (`web_sessions.py: session_cut_off`), lifts a pause and signs this browser in; the web
+   then sends `signin_notice.py: send_password_changed_notice` with "Not me".
    **The email screens (D82):** the page shows them only when `/api/me` says
    `email_signin`, which is true once `EMAIL_SIGNIN_ON` is set and a Turnstile site key
    exists (`src/web/routes_account.py: me`; the page reads it with
@@ -2134,6 +2140,8 @@ a deletion the person asked for themselves; only their /undo takes that back.
   `src/web/login.py`, `SESSION_WEEK_SECONDS` in `src/web/sessions.py` (counted from
   signing in, not the last visit); invite
   links: `INVITE_LIFETIME` in `src/ava/businesses.py`.
+- **Change what the bot says after a password reset:** `reset_notice` in
+  `src/bot/signin_lines.py`, one per language (D92).
 - **Change the email sign-in limits:** a code's minutes, digits, tries and how many per
   window in `src/ava/email_codes.py`; the password's length and tries in
   `src/ava/passwords.py` and `src/ava/email_accounts.py`; a Connect Telegram link's
