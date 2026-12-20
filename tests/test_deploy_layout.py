@@ -4,28 +4,46 @@ process away and starts a fresh one every minute (Dagster's RELOAD_WORKSPACE_INT
 which kept a CPU busy and two ~400 MB processes alive at once on the server."""
 
 from pathlib import Path
-from typing import Any
+from typing import TypedDict
 
 import yaml
+
+from tests.compose_yaml import ComposeFile, ComposeService, compose_file
 
 DEPLOY = Path(__file__).resolve().parents[1] / "ops"
 DEFINITIONS_MODULE = "pipeline.orchestration.definitions"
 
 
-def _compose() -> dict[str, Any]:
-    return yaml.safe_load((DEPLOY / "deploy" / "compose.prod.yaml").read_text())
+class GrpcServer(TypedDict):
+    """Where the daemon finds the code server (ops/dagster/workspace.yaml)."""
+
+    host: str
+    port: int
+    location_name: str
 
 
-def _compose_services() -> dict[str, Any]:
+class WorkspaceEntry(TypedDict):
+    grpc_server: GrpcServer
+
+
+class Workspace(TypedDict):
+    load_from: list[WorkspaceEntry]
+
+
+def _compose() -> ComposeFile:
+    return compose_file(DEPLOY / "deploy" / "compose.prod.yaml")
+
+
+def _compose_services() -> dict[str, ComposeService]:
     return _compose()["services"]
 
 
-def _command(service: dict[str, Any]) -> str:
+def _command(service: ComposeService) -> str:
     return " ".join(service["command"])
 
 
-def _workspace_server() -> dict[str, Any]:
-    workspace: dict[str, Any] = yaml.safe_load((DEPLOY / "dagster" / "workspace.yaml").read_text())
+def _workspace_server() -> GrpcServer:
+    workspace: Workspace = yaml.safe_load((DEPLOY / "dagster" / "workspace.yaml").read_text())
     return workspace["load_from"][0]["grpc_server"]
 
 

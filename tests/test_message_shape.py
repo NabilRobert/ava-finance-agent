@@ -7,7 +7,6 @@ check the bot runs before sending; and show that a message failing it is laid ou
 """
 
 import random
-from typing import Any
 
 import pytest
 from aiogram.utils.formatting import Bold, Pre, Text
@@ -23,7 +22,7 @@ from bot.lines_ja import JA
 LANGUAGES = [EN, ID, JA]
 LONG_NAME = "Makan siang di restoran padang sederhana dekat kantor bersama tim"
 JAPANESE_NAME = "新宿駅前のラーメン屋さんで夜ご飯を食べた後のデザート"
-DRAFT: dict[str, Any] = {
+DRAFT: dict[str, object] = {
     "draft_id": "d1",
     "transaction_name": "kopi",
     "amount_minor": 35000,

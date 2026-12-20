@@ -3,7 +3,6 @@
 import time
 from datetime import date
 from itertools import pairwise
-from typing import Any
 
 from aiogram.utils.formatting import Text
 
@@ -20,8 +19,8 @@ DAY = date.today().isoformat()
 SHORT_DAY = layout.short_day(DAY, EN)
 
 
-def _draft(**changes: Any) -> dict[str, Any]:
-    draft: dict[str, Any] = {
+def _draft(**changes: object) -> dict[str, object]:
+    draft: dict[str, object] = {
         "draft_id": "d1",
         "transaction_name": "kopi",
         "amount_minor": 35000,

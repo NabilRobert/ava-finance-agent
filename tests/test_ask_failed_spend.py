@@ -4,7 +4,6 @@ them. Here the model asks for a tool on every call until the usage limit stops t
 
 import json
 from collections.abc import AsyncIterator
-from typing import Any
 
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
@@ -28,7 +27,7 @@ def _calls_a_tool_every_time() -> FunctionModel:
     return FunctionModel(stream_function=stream)
 
 
-async def _ask(databases: Databases) -> list[dict[str, Any]]:
+async def _ask(databases: Databases) -> list[dict[str, object]]:
     user_id = await add_person(databases.app)
     services = services_with(_calls_a_tool_every_time())
     async with ava_client(databases.app, services) as client:

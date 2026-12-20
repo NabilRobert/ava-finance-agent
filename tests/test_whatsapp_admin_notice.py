@@ -1,12 +1,12 @@
 """The admin hears of a newcomer who signed up in the WhatsApp chat, with Block (D89, D23)."""
 
 import logging
-from typing import Any
 
 import pytest
 from aiogram import Bot
 from aiogram.exceptions import TelegramServerError
 from aiogram.methods import SendMessage, TelegramMethod
+from aiogram.methods.base import TelegramType
 
 from bot.decisions import block_button
 from pipeline.settings import Settings
@@ -27,9 +27,9 @@ class DownSession(FakeSession):
     async def make_request(
         self,
         bot: Bot,  # noqa: ARG002 (BaseSession's shape)
-        method: TelegramMethod[Any],
+        method: TelegramMethod[TelegramType],
         timeout: int | None = None,  # noqa: ARG002 (BaseSession's shape)
-    ) -> Any:
+    ) -> TelegramType:
         raise TelegramServerError(method, "Internal Server Error")
 
 

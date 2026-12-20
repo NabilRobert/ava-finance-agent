@@ -3,7 +3,6 @@ on; a ✅ saves a new holding or a new dated amount; a missing kind or amount is
 
 import uuid
 from decimal import Decimal
-from typing import Any
 
 import httpx
 
@@ -12,6 +11,7 @@ from ava.holdings.drafts import MAX_HOLDINGS
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
+from ava_client.holdings import HoldingDraftReadResponse
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
 from tests.holding_api import LAND, add_holding
@@ -27,7 +27,9 @@ async def _person(databases: Databases, client: httpx.AsyncClient, is_on: bool =
     return user_id
 
 
-async def _draft(client: httpx.AsyncClient, user_id: uuid.UUID, text: str) -> dict[str, Any]:
+async def _draft(
+    client: httpx.AsyncClient, user_id: uuid.UUID, text: str
+) -> HoldingDraftReadResponse:
     response = await client.post(
         "/v1/holdings/drafts", json={"user_id": str(user_id), "text": text}, headers=headers()
     )
@@ -47,7 +49,7 @@ async def test_nothing_is_drafted_or_shown_while_assets_are_off(databases: Datab
         user_id = await _person(databases, client, is_on=False)
         drafted = await _draft(client, user_id, "emas 10 gram")
         worth = await client.get(f"/v1/people/{user_id}/worth", headers=headers())
-    assert (drafted["status"], drafted["reason"]) == ("refused", "assets_off")
+    assert (drafted["status"], drafted.get("reason")) == ("refused", "assets_off")
     assert (worth.status_code, worth.json()["reason"]) == (403, "assets_off")
 
 
@@ -125,7 +127,7 @@ async def test_a_101st_holding_is_refused(databases: Databases) -> None:
             for _ in range(MAX_HOLDINGS):
                 await add_gold(connection, user_id, 1_000)
         drafted = await _draft(client, user_id, "tanah 300jt")
-    assert (drafted["status"], drafted["reason"]) == ("refused", "too_many_holdings")
+    assert (drafted["status"], drafted.get("reason")) == ("refused", "too_many_holdings")
 
 
 async def test_a_yearly_rate_is_refused_on_gold_whose_price_already_moves(
@@ -203,7 +205,7 @@ async def test_a_metal_is_refused_as_a_purchase_currency(databases: Databases) -
 
 async def _pick_kind(
     client: httpx.AsyncClient, user_id: uuid.UUID, text: str, kind: str
-) -> tuple[dict[str, Any], httpx.Response]:
+) -> tuple[HoldingDraftReadResponse, httpx.Response]:
     drafted = await _draft(client, user_id, text)
     picked = await client.patch(
         f"/v1/holdings/drafts/{drafted['draft_id']}",

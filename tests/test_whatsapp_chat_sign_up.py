@@ -6,10 +6,9 @@ all work without the web or Telegram."""
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import Row, select
 
 from ava.agreement import CURRENT_VERSION
 from ava.agreement.acceptance import record_acceptance
@@ -42,7 +41,8 @@ async def _signed_up(chat: Talk, lid: str) -> str:
     return user_id
 
 
-async def _person(databases: Databases, user_id: str) -> Any:
+async def _person(databases: Databases, user_id: str) -> Row[*tuple[object, ...]]:
+    """Their users row: every column, read by name."""
     async with databases.owner.connect() as connection:
         query = select(users).where(users.c.user_id == uuid.UUID(user_id))
         return (await connection.execute(query)).one()

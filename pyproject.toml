@@ -90,7 +90,8 @@ target-version = "py312"
 
 [tool.ruff.lint]
 # C901 and PLR09xx: the lean-code limits (complexity 10, few returns, branches, arguments and statements).
-select = ["E", "F", "W", "I", "B", "UP", "S", "ARG", "RUF", "C90", "PLR0911", "PLR0912", "PLR0913", "PLR0915"]
+# TID251: the banned names below (code rule A1: no `Any`).
+select = ["E", "F", "W", "I", "B", "UP", "S", "ARG", "RUF", "C90", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "TID251"]
 # S101: pytest's asserts.
 ignore = ["S101"]
 # Japanese text (D41) uses full-width brackets, colons and the like on purpose.
@@ -98,6 +99,9 @@ allowed-confusables = ["（", "）", "：", "！", "？", "＋", "－", "／", "
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"typing.Any".msg = "Name the type instead: a TypedDict, a dataclass, `object` or a JSON alias (code rule A1)."
 
 [tool.ruff.lint.per-file-ignores]
 # S311: the generator and tests want seeded, repeatable randomness, not secure randomness.
@@ -130,6 +134,14 @@ max-complexity = 10
 "scripts/check_commits.py" = ["S603", "S607"]
 # It runs the venv's own dbt with fixed arguments.
 "src/pipeline/transform.py" = ["S603"]
+# Library exception: Dagster reads the assets' return annotations at run time, and
+# MaterializeResult[Any] is how they say "no type check" (see the comment in the file).
+"src/pipeline/orchestration/assets.py" = ["TID251"]
+# Not yet converted from `Any` (the readability plan's shrinking list): each line goes when
+# its area's refactor names the types. Never add a file here.
+"src/ava/sheet/google_json.py" = ["TID251"]
+"src/bot/{buttons,daily_summary,layout,replies}.py" = ["TID251"]
+"src/whatsapp/drafts.py" = ["TID251"]
 
 [tool.pyright]
 include = ["src", "tests", "migrations", "scripts"]

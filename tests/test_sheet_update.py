@@ -4,7 +4,6 @@ what each of Google's refusals does to the connection and the queue (design, sec
 import logging
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 import pytest
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
@@ -43,7 +42,7 @@ NEW_SHEET_ID = "1TheNewSheetAfterGanti_abcdefghijklmnopqrs"
 class RefusingSheets(FakeSheets):
     """Google refusing the write itself (400), naming the failing request."""
 
-    async def batch_update(self, sheet_id: str, requests: list[dict[str, Any]]) -> None:
+    async def batch_update(self, sheet_id: str, requests: list[dict[str, object]]) -> None:
         assert sheet_id in self.sheets and requests  # a real write reached Google
         raise SheetsError(SheetsErrorKind.REJECTED, 400, FAILING_REQUEST)
 
@@ -56,7 +55,7 @@ class SavingDuringWrite(FakeSheets):
         self.app = app
         self.saver: uuid.UUID | None = None
 
-    async def batch_update(self, sheet_id: str, requests: list[dict[str, Any]]) -> None:
+    async def batch_update(self, sheet_id: str, requests: list[dict[str, object]]) -> None:
         await super().batch_update(sheet_id, requests)
         assert self.saver is not None
         async with self.app.begin() as connection:
@@ -74,7 +73,7 @@ class ReplacedDuringWrite(FakeSheets):
         self.old_sheet_error = old_sheet_error
         self.old: Person | None = None
 
-    async def batch_update(self, sheet_id: str, requests: list[dict[str, Any]]) -> None:
+    async def batch_update(self, sheet_id: str, requests: list[dict[str, object]]) -> None:
         old, self.old = self.old, None  # once
         if old is None or sheet_id != old.sheet_id:
             await super().batch_update(sheet_id, requests)

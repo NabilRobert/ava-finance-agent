@@ -4,12 +4,12 @@ All data made up."""
 
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import TypedDict, Unpack
 
 import pytest
 
 from ava.content.sheet_tables import SheetLanguage, SheetTheme
-from ava.holdings.worth import Holding, Price, worth_on
+from ava.holdings.worth import Holding, Price, PriceBook, Worth, worth_on
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.sheet.render import render_update
 from ava.sheet.render.holding_rows import FIRST_ROW
@@ -19,12 +19,14 @@ from tests.test_sheet_render_grid import (
     HOLDINGS_TAB,
     SUMMARY_TAB,
     TODAY,
+    CellValue,
     Evaluator,
     Grid,
     apply,
     book,
     find,
     holding,
+    text_in,
     view_of,
 )
 
@@ -32,11 +34,19 @@ NAME, VALUE, PRICE, PRICE_DAY, ADDED, NOTE = 1, 6, 7, 8, 12, 14
 ID_WORDS = WORDS[SheetLanguage.ID]
 
 
-def _tabs(holdings: list[Holding], **view: Any) -> dict[int, Grid]:
+class ViewChanges(TypedDict, total=False):
+    """What a test may change on the view it renders (view_of's keyword arguments)."""
+
+    language: SheetLanguage
+    home: str
+    worth: Worth | None
+
+
+def _tabs(holdings: list[Holding], **view: Unpack[ViewChanges]) -> dict[int, Grid]:
     return apply(render_update(view_of(holdings, **view)))
 
 
-def _row(holdings: list[Holding], name: str, **view: Any) -> dict[int, dict[str, Any]]:
+def _row(holdings: list[Holding], name: str, **view: Unpack[ViewChanges]) -> dict[int, CellValue]:
     """The holding's cells on the Aset & Hutang tab, by column."""
     grid = _tabs(holdings, **view)[HOLDINGS_TAB]
     row, _ = find(grid, name)
@@ -142,7 +152,7 @@ def _stale_book(unit: str, home: str, day: date) -> Price | None:
     ids=["estimate", "falling estimate", "stale price", "no price", "nothing to say"],
 )
 def test_yosans_note_says_why_a_value_needs_care(
-    kept: Holding, price_book: Any, note: str | None
+    kept: Holding, price_book: PriceBook, note: str | None
 ) -> None:
     worth = worth_on([kept], price_book, "IDR", TODAY)
     cells = _row([kept], kept.name, worth=worth)
@@ -158,9 +168,7 @@ def test_rows_are_owned_first_then_by_kind_then_name() -> None:
         holding(HoldingKind.OTHER, "IDR", 5, name="Arisan", side=HoldingSide.OWED),
     ]
     grid = _tabs(holdings)[HOLDINGS_TAB]
-    names = [
-        grid[(row, NAME)]["stringValue"] for row in range(FIRST_ROW, FIRST_ROW + len(holdings))
-    ]
+    names = [text_in(grid[(row, NAME)]) for row in range(FIRST_ROW, FIRST_ROW + len(holdings))]
     assert names == ["Dompet", "A tabungan", "b tabungan", "KPR", "Arisan"]
 
 

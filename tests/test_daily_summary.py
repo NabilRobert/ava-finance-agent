@@ -3,7 +3,6 @@ settings the web changes. The bot's side is in test_bot_summary.py."""
 
 import uuid
 from datetime import UTC, date, datetime, time
-from typing import Any
 
 from sqlalchemy import select, update
 
@@ -11,7 +10,13 @@ from ava.agreement import CURRENT_VERSION
 from ava.agreement.acceptance import record_acceptance
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import ledger_entries, users
-from ava.entries.daily_summary import covered_day, due_summaries, mark_sent, preview_summary
+from ava.entries.daily_summary import (
+    DaySummary,
+    covered_day,
+    due_summaries,
+    mark_sent,
+    preview_summary,
+)
 from ava.metadata.vocabulary import AgreementChannel
 from tests.ava_client import CALLER_KEY, add_person, ava_client
 from tests.conftest import Databases
@@ -21,7 +26,7 @@ JAKARTA_SECOND_MINUTE = datetime(2026, 12, 7, 17, 2, tzinfo=UTC)  # 00:02 on the
 YESTERDAY = date(2026, 12, 7)
 
 
-async def _person(databases: Databases, **values: Any) -> uuid.UUID:
+async def _person(databases: Databases, **values: object) -> uuid.UUID:
     """An approved person on Telegram, in Jakarta, who accepted the terms."""
     user_id = await add_person(databases.app)
     async with databases.owner.begin() as connection:
@@ -35,7 +40,7 @@ async def _person(databases: Databases, **values: Any) -> uuid.UUID:
     return user_id
 
 
-async def _entry(databases: Databases, user_id: uuid.UUID | None, **values: Any) -> None:
+async def _entry(databases: Databases, user_id: uuid.UUID | None, **values: object) -> None:
     row = {
         "entry_id": uuid.uuid4(),
         "user_id": user_id,
@@ -50,7 +55,7 @@ async def _entry(databases: Databases, user_id: uuid.UUID | None, **values: Any)
         await connection.execute(ledger_entries.insert().values(**(row | values)))
 
 
-async def _due(databases: Databases, now: datetime = JAKARTA_SECOND_MINUTE) -> list[Any]:
+async def _due(databases: Databases, now: datetime = JAKARTA_SECOND_MINUTE) -> list[DaySummary]:
     async with databases.app.begin() as connection:
         return await due_summaries(connection, now)
 

@@ -5,7 +5,6 @@ than today; a new holding is never back-dated."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 import httpx
 import pytest
@@ -21,7 +20,7 @@ from tests.holding_fixtures import add_gold, switch_assets
 
 ROW = "/amounts/{amount_id}"
 # Each route of a holding: method, the path after the holding, and a body.
-HOLDING_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
+HOLDING_ROUTES: list[tuple[str, str, dict[str, object] | None]] = [
     ("GET", "", None),
     ("PATCH", "", {"name": "emas antam"}),
     ("POST", "/amounts", {"amount_minor": 1}),
@@ -36,7 +35,7 @@ def _days_from_today(days: int) -> str:
 
 
 async def _call(
-    client: httpx.AsyncClient, route: tuple[str, str, dict[str, Any] | None], path: str
+    client: httpx.AsyncClient, route: tuple[str, str, dict[str, object] | None], path: str
 ) -> httpx.Response:
     method, _rest, body = route
     return await client.request(method, path, json=body, headers=headers())
@@ -49,7 +48,7 @@ async def _gold_of(client: httpx.AsyncClient, user_id: uuid.UUID) -> tuple[str, 
 
 @pytest.mark.parametrize("route", HOLDING_ROUTES)
 async def test_a_holding_route_refuses_while_assets_are_off(
-    databases: Databases, route: tuple[str, str, dict[str, Any] | None]
+    databases: Databases, route: tuple[str, str, dict[str, object] | None]
 ) -> None:
     async with ava_client(databases.app) as client:
         user_id = await person_with_assets(databases, client)
@@ -78,7 +77,7 @@ async def test_adding_and_the_history_refuse_while_assets_are_off(
 
 @pytest.mark.parametrize("route", HOLDING_ROUTES)
 async def test_another_persons_holding_is_not_found(
-    databases: Databases, route: tuple[str, str, dict[str, Any] | None]
+    databases: Databases, route: tuple[str, str, dict[str, object] | None]
 ) -> None:
     async with ava_client(databases.app) as client:
         owner = await person_with_assets(databases, client)
@@ -126,7 +125,7 @@ async def test_the_101st_open_holding_is_refused(databases: Databases) -> None:
     ],
 )
 async def test_a_new_holding_that_wont_be_kept_is_refused_with_its_reason(
-    databases: Databases, changes: dict[str, Any], reason: str
+    databases: Databases, changes: dict[str, object], reason: str
 ) -> None:
     async with ava_client(databases.app) as client:
         user_id = await person_with_assets(databases, client)

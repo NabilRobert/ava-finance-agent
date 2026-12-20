@@ -5,7 +5,6 @@ or Google."""
 
 from dataclasses import replace
 from datetime import date, time
-from typing import Any
 
 from ava.content.chat_tables import ChatChannel
 from ava.content.sheet_tables import SheetLanguage, SheetTheme
@@ -14,7 +13,7 @@ from ava.sheet.render import render_parts, render_update
 from ava.sheet.render.holding_rows import FIRST_ROW
 from ava.sheet.render.palette import colour, palette_for
 from ava.sheet.render.view import EntriesView, EntryRow, SheetView
-from tests.test_sheet_render_grid import apply, view_of
+from tests.test_sheet_render_grid import CellValue, apply, text_in, view_of
 
 ENTRIES_TAB, MONTHLY_TAB = 301, 302
 AMOUNT, TYPE, RECEIPT, SOURCE = 5, 4, 7, 8
@@ -25,7 +24,7 @@ def entry_row(
     amount_minor: int,
     currency: str = "IDR",
     direction: EntryDirection = EntryDirection.SPENDING,
-    **changes: Any,
+    **changes: object,
 ) -> EntryRow:
     row = EntryRow(
         occurred_on=date(2026, 12, 14),
@@ -54,7 +53,7 @@ def entries_view(rows: list[EntryRow], language: SheetLanguage = SheetLanguage.I
     return replace(view_of([], language), entries=entries)
 
 
-def _catatan_row(view: SheetView, index: int) -> dict[int, dict[str, Any]]:
+def _catatan_row(view: SheetView, index: int) -> dict[int, CellValue]:
     grid = apply(render_update(view))[ENTRIES_TAB]
     return {column: value for (row, column), value in grid.items() if row == FIRST_ROW + index}
 
@@ -126,7 +125,7 @@ def test_each_currency_has_its_own_block_home_first() -> None:
     view = entries_view([entry_row("Rent", 100, currency="USD"), entry_row("Kopi", 1)])
     grid = apply(render_update(view))[MONTHLY_TAB]
     headings = [
-        value["stringValue"]
+        text_in(value)
         for value in grid.values()
         if value.get("stringValue", "").startswith("PER BULAN")
     ]

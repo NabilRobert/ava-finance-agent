@@ -6,7 +6,7 @@ import uuid
 from datetime import UTC, date, datetime
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import Table, func, select
 
 from ava.content.fix_tables import entry_fixes
 from ava.content.tables import ledger_entries
@@ -48,7 +48,7 @@ async def _member_with_a_fixed_business_entry(databases: Databases) -> uuid.UUID
     return member
 
 
-async def _count(databases: Databases, table: object, user_id: uuid.UUID) -> int:
+async def _count(databases: Databases, table: Table, user_id: uuid.UUID) -> int:
     async with databases.owner.connect() as connection:
         query = select(func.count()).select_from(table).where(table.c.user_id == user_id)  # type: ignore[attr-defined]
         return await connection.scalar(query) or 0

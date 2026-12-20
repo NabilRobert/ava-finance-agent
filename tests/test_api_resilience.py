@@ -5,7 +5,6 @@ so, and a request left running closed by the nightly purge."""
 import uuid
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 import pytest
 from sqlalchemy import select
@@ -61,7 +60,7 @@ async def test_a_stream_that_breaks_on_the_database_ends_with_an_error_event(
     me = await add_person(databases.app)
     services = services_with(scripted_model(None, lambda _results: "You spent nothing."))
 
-    async def broken_conclude(*_args: Any) -> list[dict[str, Any]]:
+    async def broken_conclude(*_args: object) -> list[dict[str, object]]:
         raise ConnectionError("the database went away")
 
     monkeypatch.setattr(ava.ask.answer, "conclude", broken_conclude)

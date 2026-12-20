@@ -4,8 +4,8 @@ thread shows it again."""
 
 import uuid
 from datetime import UTC, datetime
-from typing import Any
 
+import httpx
 from sqlalchemy import select
 
 from ava.ask.chat import Exchange, Thread, keep_exchange, read_thread
@@ -35,7 +35,7 @@ async def _asked(
 
 async def _rate(
     databases: Databases, user_id: uuid.UUID, request_id: uuid.UUID, rating: str, **scope: str
-) -> Any:
+) -> httpx.Response:
     body = {"user_id": str(user_id), "rating": rating, **scope}
     async with ava_client(databases.app) as client:
         return await client.post(

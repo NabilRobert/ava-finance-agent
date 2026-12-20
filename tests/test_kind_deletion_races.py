@@ -10,7 +10,6 @@ tests/test_own_lists_races.py do, until the other is waiting on its lock in Post
 import asyncio
 import uuid
 from datetime import UTC, datetime
-from typing import Any
 
 import httpx
 from sqlalchemy import select, text
@@ -139,7 +138,7 @@ POLL_SECONDS = 0.05
 GIVE_UP_AFTER = 100  # polls: five seconds
 
 
-async def _wait_until_blocked_or_done(databases: Databases, task: asyncio.Task[Any]) -> None:
+async def _wait_until_blocked_or_done(databases: Databases, task: asyncio.Task[object]) -> None:
     """Polls until the draft waits on a lock (behind the deletion) or has already finished
     (it didn't wait): either way the deletion may commit now."""
     for _ in range(GIVE_UP_AFTER):

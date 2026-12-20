@@ -4,12 +4,13 @@ import json
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from typing import Any
 
+from pydantic_ai.messages import ToolReturnPart
 from sqlalchemy import func, select, update
 
 from ava.ask.answer import AskServices
 from ava.ask.answer_cache import clean_question, data_version
+from ava.ask.record import DoneEvent
 from ava.content.cache_tables import answer_cache
 from ava.content.tables import attachments, ledger_entries, memberships, users
 from ava.deletion.owners import purge_due_deletions, request_deletion
@@ -20,7 +21,7 @@ from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
 from tests.ava_client import add_person, attach_form, ava_client, headers, jpeg
 from tests.conftest import Databases
-from tests.scripted_model import scripted_model, services_with
+from tests.scripted_model import found_entries, scripted_model, services_with
 
 MARCH: dict[str, object] = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 QUESTION = "What did I pay in March?"
@@ -32,9 +33,9 @@ class CountingAnswers:
     def __init__(self) -> None:
         self.calls = 0
 
-    def __call__(self, results: list[Any]) -> str:
+    def __call__(self, results: list[ToolReturnPart]) -> str:
         self.calls += 1
-        ids = [entry["entry_id"] for result in results for entry in result.content["entries"]]
+        ids = [entry["entry_id"] for entry in found_entries(results)]
         return "You paid " + " ".join(f"[entry:{entry_id}]" for entry_id in ids)
 
 
@@ -56,7 +57,7 @@ async def _add_entry(databases: Databases, user_id: uuid.UUID) -> uuid.UUID:
 
 async def _ask(
     databases: Databases, user_id: uuid.UUID, services: AskServices, question: str = QUESTION
-) -> dict[str, Any]:
+) -> DoneEvent:
     """The final event of one question."""
     async with ava_client(databases.app, services) as client:
         body = {"user_id": str(user_id), "question": question}

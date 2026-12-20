@@ -6,11 +6,10 @@ A big change to it asks them again; a correction doesn't.
 import re
 import uuid
 from datetime import UTC, datetime
-from typing import Any
 
 import httpx
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import Table, func, select
 
 import ava.agreement.acceptance
 import ava.agreement.registration
@@ -32,13 +31,13 @@ TELEGRAM_ID = 515151
 PERSON = {"telegram_user_id": TELEGRAM_ID, "display_name": "Test Person", "username": "test_person"}
 
 
-async def _person(client: httpx.AsyncClient, **acceptance: Any) -> httpx.Response:
+async def _person(client: httpx.AsyncClient, **acceptance: object) -> httpx.Response:
     return await client.post(
         "/v1/people/telegram", json={**PERSON, **acceptance}, headers=headers()
     )
 
 
-async def _count(databases: Databases, table: Any) -> int:
+async def _count(databases: Databases, table: Table) -> int:
     async with databases.owner.connect() as connection:
         return int(await connection.scalar(select(func.count()).select_from(table)) or 0)
 

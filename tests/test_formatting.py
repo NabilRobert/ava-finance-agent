@@ -5,8 +5,9 @@ Checked through `as_html()`, the HTML Telegram would draw from the text and its 
 
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
-from typing import Any, cast
+from typing import cast
 
+import pytest
 from aiogram import Bot
 from aiogram.methods import EditMessageText
 from aiogram.types import Chat, Message, User
@@ -228,7 +229,7 @@ class _ScriptedClient:
     def __init__(self, answer: str) -> None:
         self.answer = answer
 
-    async def ask(self, *_: object, **__: object) -> AsyncIterator[dict[str, Any]]:
+    async def ask(self, *_: object, **__: object) -> AsyncIterator[dict[str, object]]:
         for start in range(0, len(self.answer), 7):
             yield {"type": "text", "text": self.answer[start : start + 7]}
         yield {"type": "done"}
@@ -250,7 +251,7 @@ async def _edits_while_streaming(answer: str) -> list[EditMessageText]:
 
 
 async def test_every_streamed_edit_is_formatted_and_free_of_markdown_symbols(
-    monkeypatch: Any,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(answers, "EDIT_INTERVAL_SECONDS", 0)
     edits = await _edits_while_streaming(f"You spent **Rp412.500** {CITATION} this week.")

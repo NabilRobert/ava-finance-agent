@@ -5,26 +5,29 @@ promised (D33, 2026-12-08)."""
 import json
 import uuid
 from datetime import UTC, datetime
-from typing import Any
 
 import httpx
 
 from ava.agreement.acceptance import record_acceptance
 from ava.metadata.vocabulary import AgreementChannel
+from tests.activity_json import RequestActivityJson
 from tests.ava_client import add_person, admin_headers, ava_client, headers
 from tests.conftest import Databases
+from tests.entry_json import EntryDraftJson
 from tests.scripted_model import scripted_model, services_with
 
 MESSAGE = "nonton doomsday 90rb tgl 16 dec jam 19.30"
 MARCH: dict[str, object] = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 
 
-async def _draft(client: httpx.AsyncClient, user_id: uuid.UUID, text: str) -> dict[str, Any]:
+async def _draft(client: httpx.AsyncClient, user_id: uuid.UUID, text: str) -> EntryDraftJson:
     body = {"user_id": str(user_id), "text": text, "channel": "web"}
     return (await client.post("/v1/entries/drafts", json=body, headers=headers())).json()
 
 
-async def _requests(client: httpx.AsyncClient, viewer: uuid.UUID | None) -> list[dict[str, Any]]:
+async def _requests(
+    client: httpx.AsyncClient, viewer: uuid.UUID | None
+) -> list[RequestActivityJson]:
     params = {"viewer_user_id": str(viewer)} if viewer else {}
     response = await client.get("/v1/admin/activity", params=params, headers=admin_headers())
     assert response.status_code == 200

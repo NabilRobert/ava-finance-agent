@@ -1,7 +1,6 @@
 """Yosan fills in the entries table the model marks with [[entries]], saving its tokens."""
 
 from datetime import date
-from typing import Any
 
 from ava.ask.answer_tables import MAX_TABLE_ROWS, TableFiller
 from tests.ava_client import add_person
@@ -13,7 +12,9 @@ FORE = "11111111-1111-4111-8111-111111111111"
 KENANGAN = "22222222-2222-4222-8222-222222222222"
 
 
-def _row(entry_id: str, name: str, amount: int, day: str, currency: str = "IDR") -> dict[str, Any]:
+def _row(
+    entry_id: str, name: str, amount: int, day: str, currency: str = "IDR"
+) -> dict[str, object]:
     return {
         "entry_id": entry_id,
         "transaction_name": name,
@@ -90,7 +91,7 @@ async def test_an_answer_with_the_marker_arrives_filled_in_and_grounded(
     entry_id = await _add_entry(databases, user_id)
     model = scripted_model(MARCH, lambda _results: "**Rp350.000** in March.\n\n[[entries]]")
     _, events = await _ask(databases, user_id, services_with(model))
-    answer = "".join(event.get("text", "") for event in events if event["type"] == "text")
+    answer = "".join(str(event.get("text", "")) for event in events if event["type"] == "text")
     assert f"- Internet bill | 12 Mar | Rp350.000 [entry:{entry_id}]" in answer
     assert "[[entries]]" not in answer
     assert (events[-1]["is_grounded"], events[-1]["citations"]) == (True, [str(entry_id)])

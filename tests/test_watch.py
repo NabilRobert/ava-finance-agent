@@ -2,7 +2,6 @@
 
 import json
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 import dagster as dg
 import httpx
@@ -14,6 +13,8 @@ from pipeline.orchestration.resources import PipelineResource
 from pipeline.orchestration.watch import (
     VIEWER_SILENT,
     VIEWER_UNREACHABLE,
+    AttributeValue,
+    OtlpTraces,
     SpanSeen,
     TraceQuery,
     alert_changes,
@@ -36,7 +37,7 @@ class RecordedAlerts:
 REQUEST = {"http.request.method": "POST"}  # what marks a span as one request
 
 
-def _span(name: str, minutes_ago: float, **attributes: Any) -> SpanSeen:
+def _span(name: str, minutes_ago: float, **attributes: AttributeValue) -> SpanSeen:
     return SpanSeen("ava", name, NOW - timedelta(minutes=minutes_ago), attributes)
 
 
@@ -44,7 +45,7 @@ def _beat(minutes_ago: float, healthy: bool = True) -> SpanSeen:
     return _span(HEARTBEAT_SPAN, minutes_ago, **{HEARTBEAT_HEALTHY: healthy})
 
 
-def _otlp(service: str, spans: list[tuple[str, datetime]]) -> dict[str, Any]:
+def _otlp(service: str, spans: list[tuple[str, datetime]]) -> OtlpTraces:
     """A Jaeger v3 answer holding these spans."""
     return {
         "result": {
@@ -109,7 +110,7 @@ def test_five_failures_in_twenty_is_an_error_spike_but_four_is_not() -> None:
 
 def test_the_viewer_query_reads_only_the_services_own_spans() -> None:
     ours = _otlp("ava", [(HEARTBEAT_SPAN, NOW - timedelta(minutes=2))])
-    body = {
+    body: OtlpTraces = {
         "result": {
             "resourceSpans": [
                 *ours["result"]["resourceSpans"],

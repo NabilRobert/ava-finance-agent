@@ -1,10 +1,11 @@
 """The fixed graders (D33): every answer and draft gets a pass or fail, never its text kept."""
 
 import uuid
+from collections.abc import Callable
 from datetime import date
-from typing import Any
 
 import httpx
+from pydantic_ai.messages import ToolReturnPart
 from sqlalchemy import select
 
 from ava.ask.graders import figures_in, has_no_leak, numbers_from_tools
@@ -13,7 +14,7 @@ from ava.content.tables import ledger_entries
 from ava.metadata.tables import grades
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.scripted_model import scripted_model, services_with
+from tests.scripted_model import found_entries, scripted_model, services_with
 
 MARCH: dict[str, object] = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 CITED = "[entry:3f2a6c1e-1111-4222-8333-944455556666]"
@@ -89,7 +90,7 @@ async def _grades_of(databases: Databases) -> dict[str, bool]:
     return {grader: passed for grader, passed in rows}
 
 
-async def _ask(databases: Databases, answer: Any) -> None:
+async def _ask(databases: Databases, answer: Callable[[list[ToolReturnPart]], str]) -> None:
     user_id = await add_person(databases.app)
     async with databases.owner.begin() as connection:
         await connection.execute(
@@ -107,9 +108,9 @@ async def _ask(databases: Databases, answer: Any) -> None:
         await client.post("/v1/questions", json=body, headers=headers())
 
 
-def _cite_with(figure: str) -> Any:
-    def answer(results: list[Any]) -> str:
-        ids = [entry["entry_id"] for result in results for entry in result.content["entries"]]
+def _cite_with(figure: str) -> Callable[[list[ToolReturnPart]], str]:
+    def answer(results: list[ToolReturnPart]) -> str:
+        ids = [entry["entry_id"] for entry in found_entries(results)]
         return f"Kamu bayar {figure} " + " ".join(f"[entry:{entry_id}]" for entry_id in ids)
 
     return answer
@@ -130,7 +131,7 @@ async def test_an_invented_figure_fails_numbers_from_tools(databases: Databases)
     assert (await _grades_of(databases))["numbers_from_tools"] is False
 
 
-async def _draft(client: httpx.AsyncClient, user_id: uuid.UUID) -> dict[str, Any]:
+async def _draft(client: httpx.AsyncClient, user_id: uuid.UUID) -> dict[str, object]:
     body = {"user_id": str(user_id), "text": "kopi 35rb"}
     return (await client.post("/v1/entries/drafts", json=body, headers=headers())).json()
 

@@ -7,11 +7,11 @@ import asyncio
 import base64
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
 
 import httpx
 import pytest
 from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api.people_list import PERSON_ASKED
 from ava.content.tables import users
@@ -145,7 +145,7 @@ async def test_an_unblock_after_the_purge_read_the_list_keeps_the_person(
         await block_person(connection, owner.owner_id, datetime.now(UTC))
     read_due = deletion._due  # pyright: ignore[reportPrivateUsage]
 
-    async def due_then_unblocked(connection: Any, now: datetime) -> list[Owner]:
+    async def due_then_unblocked(connection: AsyncConnection, now: datetime) -> list[Owner]:
         due = await read_due(connection, now)
         async with databases.app.begin() as admin:
             await unblock_person(admin, owner.owner_id)
@@ -189,7 +189,7 @@ async def test_a_persons_undo_after_the_purge_read_the_list_keeps_them(
         await request_deletion(connection, owner, datetime.now(UTC) - 2 * GRACE_PERIOD)
     read_due = deletion._due  # pyright: ignore[reportPrivateUsage]
 
-    async def due_then_undone(connection: Any, now: datetime) -> list[Owner]:
+    async def due_then_undone(connection: AsyncConnection, now: datetime) -> list[Owner]:
         due = await read_due(connection, now)
         async with databases.app.begin() as person:
             await deletion.cancel_deletion(person, owner)

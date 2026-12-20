@@ -4,9 +4,8 @@
 # pyright: reportUnknownMemberType=false
 
 import asyncio
-from collections.abc import Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from pathlib import Path
-from typing import Any
 
 import dagster as dg
 import duckdb
@@ -15,6 +14,7 @@ from aiogram.methods import SendMessage
 
 from ava.metadata.writer import record_requests
 from pipeline.alerts import Alerts, TelegramAlerts
+from pipeline.ingest.run import IngestTarget, RunLog
 from pipeline.ingest.warehouse import WAREHOUSE_CONFIG
 from pipeline.orchestration import assets
 from pipeline.orchestration.definitions import alert_on_failed_run, build_definitions, resources_for
@@ -90,7 +90,7 @@ def _alerts_sent() -> list[tuple[int, str]]:
     ]
 
 
-def _query(warehouse_path: Path, sql: str) -> list[tuple[Any, ...]]:
+def _query(warehouse_path: Path, sql: str) -> list[tuple[object, ...]]:
     with duckdb.connect(str(warehouse_path), config=WAREHOUSE_CONFIG) as connection:
         return connection.execute(sql).fetchall()
 
@@ -125,15 +125,15 @@ async def test_a_failed_block_check_fails_the_run_without_a_retry(
     assert retried == []
 
 
-def _failing_once(error: Exception) -> Callable[..., Any]:
+def _failing_once(error: Exception) -> Callable[[IngestTarget], Awaitable[list[RunLog]]]:
     real_ingest = assets.ingest
     calls: list[int] = []
 
-    async def ingest_or_fail(*arguments: Any) -> Any:
+    async def ingest_or_fail(target: IngestTarget) -> list[RunLog]:
         calls.append(1)
         if len(calls) == 1:
             raise error
-        return await real_ingest(*arguments)
+        return await real_ingest(target)
 
     return ingest_or_fail
 
@@ -185,7 +185,7 @@ def _fire_failure_sensor(
 async def test_a_failed_run_alerts_the_admin_without_the_errors_text(
     pipeline: PipelineForTests, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def always_fail(*_arguments: Any) -> Any:
+    def always_fail(_target: IngestTarget) -> list[RunLog]:
         raise ConnectionRefusedError(f"postgresql://ava:{SECRET}@db/ava refused")
 
     monkeypatch.setattr(assets, "ingest", always_fail)
