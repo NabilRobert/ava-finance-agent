@@ -5,6 +5,7 @@ reads it. Times are ISO text as `datetime.isoformat()` writes it, as the routes 
 """
 
 import uuid
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Literal
 
@@ -86,8 +87,9 @@ class WhatsAppSummaryResponse(BaseModel):
     """Yesterday's summary for a WhatsApp-only person, once a day (W6)."""
 
     # DaySummary.as_json() (ava/entries/daily_summary.py), the shape the bot's summaries
-    # have; None when none is due.
-    summary: dict[str, object] | None
+    # have; None when none is due. A Mapping, not a dict, so as_json()'s TypedDict fits
+    # (a TypedDict isn't a dict[str, object]); Pydantic still sends a plain JSON object.
+    summary: Mapping[str, object] | None
 
 
 class SignUpResponse(BaseModel):
