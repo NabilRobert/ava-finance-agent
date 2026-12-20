@@ -4,7 +4,8 @@ account is sent to connect, and deleting, undoing, the summary switch and the ad
 all work without the web or Telegram."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -15,6 +16,8 @@ from ava.agreement import CURRENT_VERSION
 from ava.agreement.acceptance import record_acceptance
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
+from ava.deletion import purge_due_deletions
+from ava.file_store import FileStore
 from ava.metadata.vocabulary import AgreementChannel
 from bot import replies
 from bot.fix_notice import fix_notice
@@ -28,6 +31,7 @@ from whatsapp.sign_up_lines import EN, ID
 
 BOT_ID = replies.LINES["id"]
 PHONE = "628123456789"
+GRACE_DAYS_AND_ONE = 4  # deletion waits 3 days
 
 
 async def _signed_up(chat: Talk, lid: str) -> str:
@@ -155,14 +159,18 @@ async def test_batal_after_the_delete_question_deletes_nothing(databases: Databa
 
 
 async def test_a_deletion_that_runs_leaves_the_chat_a_stranger_again(
-    databases: Databases,
+    databases: Databases, tmp_path: Path
 ) -> None:
+    """The daily purge deletes a chat sign-up like anyone, WhatsApp included."""
     lid = new_lid()
     async with talk(databases.app) as chat:
         user_id = await _signed_up(chat, lid)
-        async with databases.owner.begin() as connection:  # the 3 days, gone at once
-            await connection.execute(users.delete().where(users.c.user_id == uuid.UUID(user_id)))
+        await chat.say(lid, "hapus data")
+        await chat.say(lid, "ya")
+        after_grace = datetime.now(UTC) + timedelta(days=GRACE_DAYS_AND_ONE)
+        run = await purge_due_deletions(databases.owner, after_grace, FileStore(tmp_path))
         heard = await chat.say(lid, "halo")
+    assert [str(owner.owner_id) for owner in run.deleted] == [user_id]
     assert is_agreement(heard)
     async with databases.owner.connect() as connection:
         assert (await connection.execute(select(whatsapp_accounts))).first() is None
