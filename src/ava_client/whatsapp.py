@@ -6,9 +6,82 @@ a fresh idempotency key go with every request. Answers come back as they are, wi
 HTTP status beside them, so callers read `status` and `http_status`.
 """
 
-from typing import Any, Protocol, TypedDict
+from typing import Literal, NotRequired, Protocol, TypedDict, TypeGuard
 
 from ava_client import AvaClient
+from ava_client.email import PersonStatus
+
+
+class AnsweredJson(TypedDict):
+    """An answer the service reads with its HTTP status beside it. The fields of the
+    TypedDicts built on this one are there only when `http_status` is 200: a refusal
+    carries Ava's `detail` instead."""
+
+    http_status: int
+
+
+class ConnectCodeJson(AnsweredJson):
+    """A connect code and how to send it (Ava's ConnectCodeResponse)."""
+
+    code: str
+    message: str  # what the person sends: "HUBUNGKAN <code>"
+    expires_at: str  # ISO time
+    minutes: int
+    number: str  # Yosan's WhatsApp number
+    link: str  # a wa.me link with the message typed in
+
+
+class WhatsAppConnectionJson(TypedDict):
+    """Whether Yosan has a WhatsApp number, and when this person connected theirs
+    (Ava's WhatsAppConnectionResponse)."""
+
+    is_on: bool
+    connected_at: str | None  # ISO time; None while no WhatsApp is connected
+
+
+class ClaimJson(AnsweredJson):
+    """Whose account a "HUBUNGKAN <code>" connects (Ava's ClaimResponse)."""
+
+    status: Literal["ask", "unknown", "taken", "blocked"]
+    account: str | None  # the masked account when status is ask; None otherwise
+
+
+class ConfirmationJson(AnsweredJson):
+    """The chat is connected to the account that made the code (Ava's ConfirmationResponse)."""
+
+    status: Literal["connected"]
+    user_id: str
+
+
+class UnconnectedChatJson(TypedDict):
+    """A chat no account has connected (Ava's UnconnectedChatResponse or BlockedChatResponse)."""
+
+    user_id: None
+    status: NotRequired[Literal["declined"]]  # only for a deleted blocked person's chat (D91)
+
+
+class ChatPersonJson(TypedDict):
+    """The connected person behind a chat (Ava's WhatsAppPersonResponse)."""
+
+    user_id: str
+    status: PersonStatus
+    needs_agreement: bool  # a newer agreement is owed: shown and accepted in the chat
+    needs_terms: bool  # only WhatsApp's clauses are owed (D90)
+    language: str | None  # the one they chose, else Telegram's; None when unknown
+    has_web_link: bool  # "web" can give them a sign-in link (they have Telegram)
+    is_deleting: bool  # their deletion waits out its grace period
+
+
+def is_connected(person: UnconnectedChatJson | ChatPersonJson) -> TypeGuard[ChatPersonJson]:
+    """Whether an account has connected the chat, which `user_id` says."""
+    return person["user_id"] is not None
+
+
+class SignUpJson(AnsweredJson):
+    """What a "setuju" did (Ava's SignUpResponse)."""
+
+    status: Literal["joined", "known", "taken", "blocked"]
+    user_id: str | None  # None when taken or blocked
 
 
 class FieldChangeJson(TypedDict):
@@ -49,46 +122,55 @@ class WhatsApp:
     def __init__(self, client: AvaClient) -> None:
         self._client = client
 
-    async def _json(
-        self, method: str, path: str, body: dict[str, Any] | None = None
-    ) -> dict[str, Any]:
-        response = await self._client.call(method, path, body=body)
-        return {"http_status": response.status_code, **response.json()}
-
-    async def new_code(self, user_id: str) -> dict[str, Any]:
+    async def new_code(self, user_id: str) -> ConnectCodeJson:
         """A connect code (6 digits, 5 minutes), Yosan's number and the wa.me link that sends
         the code; 404 while WhatsApp is off."""
-        return await self._json("POST", f"/v1/people/{user_id}/whatsapp/codes")
+        response = await self._client.call("POST", f"/v1/people/{user_id}/whatsapp/codes")
+        made: ConnectCodeJson = response.json()
+        made["http_status"] = response.status_code
+        return made
 
-    async def connection(self, user_id: str) -> dict[str, Any]:
+    async def connection(self, user_id: str) -> WhatsAppConnectionJson:
         """`is_on`: Yosan has a WhatsApp number; `connected_at`: when this person connected."""
         response = await self._client.call("GET", f"/v1/people/{user_id}/whatsapp")
         response.raise_for_status()
-        return response.json()
+        connection: WhatsAppConnectionJson = response.json()
+        return connection
 
-    async def claim(self, code: str, whatsapp_id: str, phone: str | None) -> dict[str, Any]:
+    async def claim(self, code: str, whatsapp_id: str, phone: str | None) -> ClaimJson:
         body = {"code": code, "whatsapp_id": whatsapp_id, "phone": phone}
-        return await self._json("POST", "/v1/whatsapp/claims", body)
+        response = await self._client.call("POST", "/v1/whatsapp/claims", body=body)
+        claimed: ClaimJson = response.json()
+        claimed["http_status"] = response.status_code
+        return claimed
 
-    async def confirm(self, whatsapp_id: str, phone: str | None) -> dict[str, Any]:
+    async def confirm(self, whatsapp_id: str, phone: str | None) -> ConfirmationJson:
         """ "ya": connects the chat and accepts WhatsApp's clauses; the phone is kept now."""
         body = {"whatsapp_id": whatsapp_id, "phone": phone}
-        return await self._json("POST", "/v1/whatsapp/confirmations", body)
+        response = await self._client.call("POST", "/v1/whatsapp/confirmations", body=body)
+        confirmed: ConfirmationJson = response.json()
+        confirmed["http_status"] = response.status_code
+        return confirmed
 
-    async def person(self, whatsapp_id: str, phone: str | None) -> dict[str, Any]:
+    async def person(
+        self, whatsapp_id: str, phone: str | None
+    ) -> UnconnectedChatJson | ChatPersonJson:
         """The person behind the chat; `user_id` is None when no account connected it."""
         body = {"whatsapp_id": whatsapp_id, "phone": phone}
         response = await self._client.call("POST", "/v1/whatsapp/people", body=body)
         response.raise_for_status()  # an outage raises, so WAHA sends the message again
-        return response.json()
+        person: UnconnectedChatJson | ChatPersonJson = response.json()
+        return person
 
-    async def first_summary(self, user_id: str) -> dict[str, Any] | None:
-        """Yesterday's summary for a WhatsApp-only person, once a day; None otherwise (W6)."""
+    async def first_summary(self, user_id: str) -> dict[str, object] | None:
+        """Yesterday's summary for a WhatsApp-only person, once a day; None otherwise (W6).
+        It has the shape of the bot's daily summaries (bot/daily_summary.py)."""
         response = await self._client.call("GET", f"/v1/people/{user_id}/whatsapp/summary")
         response.raise_for_status()
-        return response.json()["summary"]
+        summary: dict[str, object] | None = response.json()["summary"]
+        return summary
 
-    async def sign_up(self, chat: tuple[str, str | None], shown: SignUpShown) -> dict[str, Any]:
+    async def sign_up(self, chat: tuple[str, str | None], shown: SignUpShown) -> SignUpJson:
         """A "setuju" (D89) from (whatsapp id, phone): `status` joined, known or taken; 409
         when the agreement or WhatsApp's clauses shown are old."""
         whatsapp_id, phone = chat
@@ -99,7 +181,10 @@ class WhatsApp:
             "terms_version": shown.terms_version,
             "language": shown.language,
         }
-        return await self._json("POST", "/v1/whatsapp/sign-ups", body)
+        response = await self._client.call("POST", "/v1/whatsapp/sign-ups", body=body)
+        signed: SignUpJson = response.json()
+        signed["http_status"] = response.status_code
+        return signed
 
     async def notices(self, user_id: str) -> WhatsAppNoticesJson:
         """The admin's fixes and a password change owed to a WhatsApp-only person, marked
