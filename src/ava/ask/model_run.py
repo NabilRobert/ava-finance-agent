@@ -8,6 +8,7 @@ own and cancel the caller instead. `stop_run` ends the run through PydanticAI's 
 cancellation token, then closes its context and the word stream, all in the caller's task.
 """
 
+import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import AsyncExitStack, suppress
 from dataclasses import dataclass
@@ -30,12 +31,21 @@ class RunControls:
 
 
 async def stop_run(
-    cancel: CancellationToken, deltas: AsyncGenerator[str], stack: AsyncExitStack
+    cancel: CancellationToken,
+    deltas: AsyncGenerator[str],
+    stack: AsyncExitStack,
+    opener: asyncio.Task[object] | None,
 ) -> None:
     """The caller stopped reading between two words (bug 82). The run is cancelled with
     PydanticAI's own token and ends here, in this task: thrown into PydanticAI's stream,
     the close would leave its cancel scope to asyncio, which exits it in another task
     and cancels the caller."""
+    if asyncio.current_task() is not opener:
+        # A stream dropped without a close reaches here from asyncio's generator clean-up,
+        # in a task of its own (bug 83). Cancelling or leaving the run from there would
+        # cancel the task that opened it, so the run is let go as it is.
+        stack.pop_all()
+        return
     cancel.cancel()
     # The token cancels the run inside PydanticAI's own scope; leaving the run's context
     # turns that into RunCancelled, the expected end here. The word stream closes after.

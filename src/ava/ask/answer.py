@@ -195,6 +195,7 @@ async def _generate(
         try:
             deadline = Deadline(ANSWER_DEADLINE_SECONDS)
             controls = RunControls(deadline, spent, cancel)
+            opener = asyncio.current_task()
             async with AsyncExitStack() as stack:
                 streaming = await _open_stream(prepared, services, text, controls)
                 # Tool calls happen while the stream opens, so the opening is bounded too.
@@ -208,7 +209,7 @@ async def _generate(
                             answer.append(shown)
                             yield shown
                 except GeneratorExit:
-                    await stop_run(cancel, deltas, stack)
+                    await stop_run(cancel, deltas, stack, opener)
                     raise
                 if rest := filler.finish():
                     answer.append(rest)

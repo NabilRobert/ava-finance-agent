@@ -109,6 +109,20 @@ async def test_closing_between_words_ends_the_model_run_in_the_callers_task(
     assert await generate_outcome(databases) == ("failed", "cancelled")
 
 
+async def test_a_stream_dropped_without_a_close_leaves_its_caller_running(
+    databases: Databases,
+) -> None:
+    """Bug 83: a stream nobody closes is closed by asyncio's clean-up in a task of its own;
+    stopping the run from there must not cancel the task that opened it."""
+    stream = await _prepared_slow_answer(databases)
+    await anext(stream)
+    del stream
+    gc.collect()
+    await asyncio.sleep(0.3)
+    caller = asyncio.current_task()
+    assert caller is not None and caller.cancelling() == 0
+
+
 def test_the_model_client_never_retries_on_its_own() -> None:
     settings = AvaSettings(
         _env_file=None,  # pyright: ignore[reportCallIssue]

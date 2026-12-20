@@ -20,7 +20,7 @@ import json
 import logging
 import uuid
 from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
+from contextlib import aclosing, asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -120,8 +120,10 @@ async def ask_question(
 
     async def json_lines() -> AsyncGenerator[str]:
         try:
-            async for event in events:
-                yield json.dumps(event, default=str) + "\n"
+            # Closed here, in this task, however the loop ends (bug 83, ask/model_run.py).
+            async with aclosing(events):
+                async for event in events:
+                    yield json.dumps(event, default=str) + "\n"
         except Exception as error:
             # A database error mid-answer: say so rather than cut the stream off. The request
             # row it couldn't close is closed by the nightly purge (retention.py). Only the

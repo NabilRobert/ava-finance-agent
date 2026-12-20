@@ -66,6 +66,10 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
   the one inside it (`contextlib.aclosing`), and `src/ava/ask/model_run.py: stop_run`
   cancels the run with PydanticAI's `CancellationToken` before leaving its context.
   `tests/test_ask_failures.py` forces a garbage collection after the close to catch it.
+  A stream dropped without any close is closed by asyncio's clean-up in its own task, so
+  `stop_run` only cancels and leaves the run in the task that opened it (bug 83), and the
+  API's loops (`ava/api/app.py: json_lines`, `ava/api/chat.py: kept_answer`) always close
+  what they read themselves.
 - **The OpenAI client retries on its own** unless told not to; it turned a
   12 s limit into about 40 s, so `models.py` sets `MODEL_CLIENT_RETRIES = 0`.
   PydanticAI wraps a timeout in `ModelAPIError`, so `ava/ask/answer.py` looks down the

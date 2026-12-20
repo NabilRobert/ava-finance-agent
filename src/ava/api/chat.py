@@ -12,7 +12,8 @@ web's entry form) a request stays one-shot and writes nothing here.
 """
 
 import uuid
-from collections.abc import AsyncGenerator, AsyncIterator
+from collections.abc import AsyncGenerator
+from contextlib import aclosing
 from datetime import UTC, datetime
 from functools import partial
 from typing import Annotated, Literal, NotRequired, TypedDict
@@ -114,7 +115,7 @@ async def _keep(state: AvaState, thread: Thread, exchange: Exchange) -> None:
 
 
 async def kept_answer(
-    events: AsyncIterator[AnswerEvent],
+    events: AsyncGenerator[AnswerEvent],
     state: AvaState,
     thread: Thread,
     channel: ChatChannel,
@@ -126,14 +127,15 @@ async def kept_answer(
     abandoned answer leaves nothing in the thread.
     """
     shown: list[str] = []
-    async for event in events:
-        if event["type"] == "text":
-            shown.append(event["text"])
-        if event["type"] == "done":
-            body: ExchangeBody = {"text": question, "answer": "".join(shown)}
-            request_id = uuid.UUID(event["request_id"])
-            await _keep(state, thread, Exchange(ChatKind.QUESTION, channel, body, request_id))
-        yield event
+    async with aclosing(events):  # closed in this task, never left to asyncio (bug 83)
+        async for event in events:
+            if event["type"] == "text":
+                shown.append(event["text"])
+            if event["type"] == "done":
+                body: ExchangeBody = {"text": question, "answer": "".join(shown)}
+                request_id = uuid.UUID(event["request_id"])
+                await _keep(state, thread, Exchange(ChatKind.QUESTION, channel, body, request_id))
+            yield event
 
 
 async def keep_draft_exchange(
