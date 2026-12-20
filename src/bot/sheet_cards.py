@@ -5,12 +5,12 @@ are bot/sheet_lines.py's; this only lays them out. Connecting is the walkthrough
 """
 
 from datetime import UTC, datetime, timedelta
-from typing import Any
 from zoneinfo import ZoneInfo
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram.utils.formatting import Text
 
+from ava_client.sheet import SheetConnectionResponse
 from bot import replies
 from bot.layout import day_label
 from bot.sheet_button_data import (
@@ -69,19 +69,18 @@ def sheet_page_url(web_url: str) -> str:
 
 
 def connected_message(
-    state: dict[str, Any], lines: SheetLines, language: str, web_url: str
+    sheet: SheetConnectionResponse, time_zone: str, lines: SheetLines, language: str, web_url: str
 ) -> Text:
     """The sheet's link and when it was last written; a paused sheet or Google failing for a
     day says so under it. Then that the sheet is read-only (Yosan never reads it back), and
     the web's Google Sheet page. The page is a link in the text, not a button: Telegram
     refuses a button to a local address, as a test run's web has."""
-    sheet = state["connection"]
     written = sheet.get("written_at")
     if written:
-        when = lines.updated.format(when=local_when(written, state["time_zone"], language))
+        when = lines.updated.format(when=local_when(written, time_zone, language))
     else:
         when = lines.not_written_yet
-    parts: list[Any] = [lines.sheet_at, "\n", str(sheet["link"]), "\n", when]
+    parts: list[str] = [lines.sheet_at, "\n", str(sheet["link"]), "\n", when]
     if sheet["status"] == "paused":
         parts += ["\n\n", lines.paused]
     elif is_google_down(sheet.get("failing_since"), datetime.now(UTC)):

@@ -25,6 +25,14 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api.shared import CallerKey, refusal_of, state_of
 from ava.api.sheet import admission_for, not_ready, sheet_services_of
+from ava.api.sheet_models import (
+    LostSheetResponse,
+    LostSheetsResponse,
+    SheetRefreshResponse,
+    SheetRetryResponse,
+    SheetSettingsResponse,
+    SheetToldResponse,
+)
 from ava.content.sheet_tables import SheetLanguage, SheetStatus, SheetTheme, sheet_connections
 from ava.sheet.due import make_due
 from ava.sheet.notices import lost_to_tell, mark_told
@@ -77,10 +85,10 @@ async def _status(connection: AsyncConnection, user_id: uuid.UUID) -> SheetStatu
     return None if found is None else SheetStatus(found)
 
 
-@router.post("/v1/people/{user_id}/sheet/refresh", response_model=None)
+@router.post("/v1/people/{user_id}/sheet/refresh", response_model=SheetRefreshResponse)
 async def refresh(
     request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
-) -> dict[str, object] | JSONResponse:
+) -> SheetRefreshResponse | JSONResponse:
     sheet_services_of(request)
     async with state_of(request).engine.begin() as connection:
         refusal = await refusal_of(connection, admission_for(user_id, caller_key))
@@ -95,13 +103,13 @@ async def refresh(
         if not REFRESH_LIMIT.admit(user_id):
             return _refused(TOO_MANY_REQUESTS, REFRESHED_RECENTLY)
         await make_due(connection, user_id, datetime.now(UTC))
-    return {"status": "due"}
+    return SheetRefreshResponse(status="due")
 
 
-@router.patch("/v1/people/{user_id}/sheet", response_model=None)
+@router.patch("/v1/people/{user_id}/sheet", response_model=SheetSettingsResponse)
 async def change_settings(
     request: Request, user_id: uuid.UUID, body: SettingsBody, caller_key: CallerKey = None
-) -> dict[str, object] | JSONResponse:
+) -> SheetSettingsResponse | JSONResponse:
     """The sheet's language or theme. A change makes the sheet due by itself (migration
     0038's trigger), so the next write redraws both tabs."""
     sheet_services_of(request)
@@ -125,13 +133,18 @@ async def change_settings(
             )
         )
         row = found.one()
-    return {"language": str(row.language), "theme": str(row.theme)}
+    return SheetSettingsResponse(language=row.language, theme=row.theme)
 
 
-@router.post("/v1/people/{user_id}/sheet/retry", response_model=None)
+# Unset fields stay out of the JSON: `problem` comes only with a problem.
+@router.post(
+    "/v1/people/{user_id}/sheet/retry",
+    response_model=SheetRetryResponse,
+    response_model_exclude_unset=True,
+)
 async def retry(
     request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
-) -> dict[str, object] | JSONResponse:
+) -> SheetRetryResponse | JSONResponse:
     """`connected`, `paused`, or the problem Google still has with the sheet."""
     services = sheet_services_of(request)
     engine = state_of(request).engine
@@ -144,21 +157,24 @@ async def retry(
         if not await reopen(connection, user_id, now):
             return _refused(CONFLICT, NOT_LOST)
     answer = await try_again(engine, services, user_id, now, render_parts)
-    if answer in (RetryAnswer.CONNECTED, RetryAnswer.PAUSED):
-        return {"status": answer.value}
-    return {"status": "problem", "problem": answer.value}
+    if answer == RetryAnswer.CONNECTED:
+        return SheetRetryResponse(status="connected")
+    if answer == RetryAnswer.PAUSED:
+        return SheetRetryResponse(status="paused")
+    return SheetRetryResponse(status="problem", problem=answer)
 
 
-@router.get("/v1/sheet/lost")
-async def lost(request: Request) -> dict[str, object]:
+@router.get("/v1/sheet/lost", response_model=LostSheetsResponse)
+async def lost(request: Request) -> LostSheetsResponse:
     async with state_of(request).engine.begin() as connection:
         losses = await lost_to_tell(connection)
-    return {"sheets": [loss.as_json() for loss in losses]}
+    sheets = [LostSheetResponse.model_validate(loss.as_json()) for loss in losses]
+    return LostSheetsResponse(sheets=sheets)
 
 
-@router.post("/v1/people/{user_id}/sheet/lost-told")
-async def lost_told(request: Request, user_id: uuid.UUID, body: ToldBody) -> dict[str, str]:
+@router.post("/v1/people/{user_id}/sheet/lost-told", response_model=SheetToldResponse)
+async def lost_told(request: Request, user_id: uuid.UUID, body: ToldBody) -> SheetToldResponse:
     """`gone` when the loss was already fixed, replaced or disconnected: nothing to mark."""
     async with state_of(request).engine.begin() as connection:
         is_marked = await mark_told(connection, user_id, body.lost_at)
-    return {"status": "told" if is_marked else "gone"}
+    return SheetToldResponse(status="told" if is_marked else "gone")

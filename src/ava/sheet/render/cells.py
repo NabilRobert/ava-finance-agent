@@ -8,13 +8,13 @@ the API test (section 5). Field masks are plain dotted paths: Google rejects a w
 over one bad mask.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, time
 from decimal import Decimal
-from typing import Any
 
 from ava.holdings.asset_units import CURRENCY_DIGITS, CURRENCY_SYMBOLS
+from ava.sheet.google_json import JsonObject, JsonValue, Request
 from ava.sheet.render.palette import colour
 
 SERIAL_DAY_ZERO = date(1899, 12, 30)  # a Sheets date serial counts days from here
@@ -24,8 +24,6 @@ BODY_POINTS = 10
 PIXELS_PER_POINT = 96 / 72
 # A value or text format whose parts are replaced whole rather than field by field.
 WHOLE_PARTS = frozenset({"backgroundColorStyle", "foregroundColorStyle", "numberFormat", "link"})
-
-type Request = dict[str, Any]
 
 
 @dataclass(frozen=True)
@@ -42,7 +40,7 @@ class Cell:
     pattern: str | None = None  # a number pattern that differs from row to row
 
 
-def typed(value: Value) -> dict[str, Any]:
+def typed(value: Value) -> JsonObject:
     """A Sheets ExtendedValue: text as text, numbers as numbers, dates as serials, a time of
     day as its fraction of the day."""
     if isinstance(value, Formula):
@@ -59,8 +57,8 @@ def typed(value: Value) -> dict[str, Any]:
     return {"numberValue": value}
 
 
-def cell_data(cell: Cell) -> dict[str, Any]:
-    data: dict[str, Any] = {}
+def cell_data(cell: Cell) -> JsonObject:
+    data: JsonObject = {}
     if cell.value is not None:
         data["userEnteredValue"] = typed(cell.value)
     if cell.pattern is not None:
@@ -90,30 +88,38 @@ def money_pattern(currency: str) -> str:
     return prefix + currency_pattern(currency)
 
 
-def number_format(pattern: str, *, is_date: bool = False) -> dict[str, Any]:
+def number_format(pattern: str, *, is_date: bool = False) -> JsonObject:
     return {"numberFormat": {"type": "DATE" if is_date else "NUMBER", "pattern": pattern}}
 
 
 def text_look(
-    hex_colour: str, *, points: int = BODY_POINTS, bold: bool = False, italic: bool = False
-) -> dict[str, Any]:
-    text_format = {
+    hex_colour: str,
+    *,
+    points: int = BODY_POINTS,
+    bold: bool = False,
+    italic: bool = False,
+    link: str | None = None,
+) -> JsonObject:
+    """A text format; with `link`, the text links there, the link last in the field mask."""
+    text_format: JsonObject = {
         "fontFamily": FONT,
         "fontSize": points,
         "bold": bold,
         "italic": italic,
         "foregroundColorStyle": colour(hex_colour),
     }
+    if link is not None:
+        text_format["link"] = {"uri": link}
     return {"textFormat": text_format}
 
 
-def background(hex_colour: str) -> dict[str, Any]:
+def background(hex_colour: str) -> JsonObject:
     return {"backgroundColorStyle": colour(hex_colour)}
 
 
-def placed(*, centred: bool = False, wrap: bool = False) -> dict[str, Any]:
+def placed(*, centred: bool = False, wrap: bool = False) -> JsonObject:
     """Every cell centred top to bottom; column titles in the middle, the rest on the left."""
-    look: dict[str, Any] = {
+    look: JsonObject = {
         "verticalAlignment": "MIDDLE",
         "horizontalAlignment": "CENTER" if centred else "LEFT",
     }
@@ -133,19 +139,19 @@ def area(tab_id: int, rows: tuple[int, int], columns: tuple[int, int]) -> dict[s
     }
 
 
-def mask(look: dict[str, Any], prefix: str = "userEnteredFormat") -> str:
+def mask(look: Mapping[str, JsonValue], prefix: str = "userEnteredFormat") -> str:
     """The plain dotted paths of exactly the parts given, so nothing else is touched."""
     paths: list[str] = []
     for key, part in look.items():
         path = f"{prefix}.{key}"
         if isinstance(part, dict) and key not in WHOLE_PARTS:
-            paths.append(mask(part, path))  # pyright: ignore[reportUnknownArgumentType]
+            paths.append(mask(part, path))
         else:
             paths.append(path)
     return ",".join(paths)
 
 
-def repeat(grid: dict[str, int], look: dict[str, Any]) -> Request:
+def repeat(grid: Mapping[str, int], look: Mapping[str, JsonValue]) -> Request:
     return {
         "repeatCell": {"range": grid, "cell": {"userEnteredFormat": look}, "fields": mask(look)}
     }
@@ -195,14 +201,14 @@ def clear(tab_id: int) -> Request:
     }
 
 
-def borders(grid: dict[str, int], hex_colour: str) -> Request:
-    thin = {"style": "SOLID", "colorStyle": colour(hex_colour)}
+def borders(grid: Mapping[str, int], hex_colour: str) -> Request:
+    thin: JsonObject = {"style": "SOLID", "colorStyle": colour(hex_colour)}
     sides = ("top", "bottom", "left", "right", "innerHorizontal", "innerVertical")
     return {"updateBorders": {"range": grid, **dict.fromkeys(sides, thin)}}
 
 
 def size(tab_id: int, dimension: str, start: int, pixels: int, *, hidden: bool = False) -> Request:
-    properties: dict[str, Any] = {"pixelSize": pixels}
+    properties: JsonObject = {"pixelSize": pixels}
     fields = "pixelSize"
     if hidden:
         properties["hiddenByUser"] = True

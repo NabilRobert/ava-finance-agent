@@ -12,14 +12,12 @@
 Silent, like `/aset`, until assets open (BOT_ASSETS_OPEN).
 """
 
-from typing import Any
-
 from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message, User
 
-from ava_client.sheet import Sheet
+from ava_client.sheet import Sheet, SheetConnectionResponse, SheetStateAnswer
 from bot.approval import Tapped, approved_router
 from bot.asset_cards import notice_message
 from bot.cell import sendable
@@ -58,7 +56,7 @@ async def on_sheet(message: Message, context: BotContext, state: FSMContext, use
     elif found["connection"] is None:
         await start_steps(message, state, message.from_user)
     else:
-        await _show_connection(message, found, lines, context.web_url)
+        await _show_connection(message, found, found["connection"], lines, context.web_url)
 
 
 async def _send_notice(reply_to: Message, sheet: Sheet, who: User | None) -> None:
@@ -69,17 +67,22 @@ async def _send_notice(reply_to: Message, sheet: Sheet, who: User | None) -> Non
 
 
 async def _show_connection(
-    message: Message, found: dict[str, Any], lines: SheetLines, web_url: str
+    message: Message,
+    found: SheetStateAnswer,
+    sheet: SheetConnectionResponse,
+    lines: SheetLines,
+    web_url: str,
 ) -> None:
-    sheet = found["connection"]
+    """The connected sheet (`sheet`, the connection in `found`), lost or not."""
     if sheet["status"] == "lost":
         text = lost_text(sheet.get("lost_reason"), lines)
         await message.answer(text, reply_markup=lost_buttons(lines))
         return
-    shown = connected_message(found, lines, language_of(message.from_user), web_url)
+    language = language_of(message.from_user)
+    text = connected_message(sheet, found["time_zone"], lines, language, web_url)
     is_paused = sheet["status"] == "paused"
     buttons = connected_buttons(str(sheet["link"]), lines, is_paused, bool(found["entries_on"]))
-    await message.answer(reply_markup=buttons, **sendable(shown))
+    await message.answer(reply_markup=buttons, **sendable(text))
 
 
 async def on_switch(

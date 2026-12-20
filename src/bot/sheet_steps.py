@@ -13,12 +13,11 @@ code's hash, and the live code may be one the web made since).
 """
 
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 from aiogram.fsm.context import FSMContext
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message, User
 
-from ava_client.sheet import Sheet
+from ava_client.sheet import Sheet, SheetCheckAnswer
 from bot.cell import sendable
 from bot.people import BotContext
 from bot.sheet_cards import minutes_left
@@ -74,16 +73,16 @@ async def show_step(
         if "code" not in code:  # the sheet was switched off meanwhile
             await reply_to.answer(sheet_lines_for(who).gone)
             return
-        filled = _code_shown(code)
+        filled = _code_shown(code["code"], code["expires_at"])
     await _open_wait(state)
     lines = walk_lines_for(who)
     shown_step = step_message(step, lines, filled)
     await reply_to.answer(reply_markup=step_buttons(step, lines), **sendable(shown_step))
 
 
-def _code_shown(code: dict[str, Any]) -> Filled:
-    minutes = minutes_left(str(code["expires_at"]), datetime.now(UTC))
-    return Filled(code=str(code["code"]), minutes=minutes)
+def _code_shown(code: str, expires_at: str) -> Filled:
+    minutes = minutes_left(expires_at, datetime.now(UTC))
+    return Filled(code=code, minutes=minutes)
 
 
 async def is_waiting_for_link(message: Message, state: FSMContext) -> bool:
@@ -120,8 +119,9 @@ async def check_link(
     answer = await sheet.check(user_id, link)
     if answer.get("status") == "connected":
         await end_wait(state)
-        found = await sheet.state(user_id)
-        opener = InlineKeyboardButton(text=lines.open_button, url=str(found["connection"]["link"]))
+        connection = (await sheet.state(user_id))["connection"]
+        assert connection is not None  # it has just connected
+        opener = InlineKeyboardButton(text=lines.open_button, url=str(connection["link"]))
         markup = InlineKeyboardMarkup(inline_keyboard=[[opener]])
         await reply_to.answer(lines.connected, reply_markup=markup)
         return
@@ -130,13 +130,13 @@ async def check_link(
         await reply_to.answer(lines.gone)
         return
     await state.update_data({LINK: link})
-    problem = str(answer["problem"])
+    problem = str(answer.get("problem"))  # always there with a "problem" status
     filled = await _refusal_filled(REFUSAL_STEP[problem], answer, (sheet, user_id))
     text, markup = refusal_message(problem, walk_lines_for(who), filled)
     await reply_to.answer(reply_markup=markup, **sendable(text))
 
 
-async def _refusal_filled(step: int, answer: dict[str, Any], whose: tuple[Sheet, str]) -> Filled:
+async def _refusal_filled(step: int, answer: SheetCheckAnswer, whose: tuple[Sheet, str]) -> Filled:
     """What the fixing step shows again: the address, or a code (an expired one's answer
     brings its replacement; after a wrong one, a fresh code is made)."""
     sheet, user_id = whose
@@ -144,5 +144,7 @@ async def _refusal_filled(step: int, answer: dict[str, Any], whose: tuple[Sheet,
         return Filled(address=str((await sheet.state(user_id)).get("address", "")))
     if step != 3:
         return Filled()
-    code = answer if answer.get("code") else await sheet.new_code(user_id)
-    return _code_shown(code) if "code" in code else Filled()
+    if answer.get("code"):  # an expired code's answer brings its replacement, with its expiry
+        return _code_shown(str(answer.get("code")), str(answer.get("expires_at")))
+    code = await sheet.new_code(user_id)
+    return _code_shown(code["code"], code["expires_at"]) if "code" in code else Filled()

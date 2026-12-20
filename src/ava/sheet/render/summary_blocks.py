@@ -88,13 +88,13 @@ def _kind_row(sheet: Sheet, block: Block, row: int, kind: str, total_row: int) -
     """Jenis; Nilai as column G summed where kind and side match exactly; Porsi of the
     block's total. SUMPRODUCT's `=` reads no wildcards or comparisons, which SUMIFS would
     find in a kind named "Saham*" or ">5"."""
-    tab, s = sheet.holdings_tab, sheet.separator
+    tab, separator = sheet.holdings_tab, sheet.separator
     kind_cell, value_cell = a1(block.left, row), a1(block.left + 1, row)
     total_cell = a1(block.left + 1, total_row, fixed=True)
     first = HOLDINGS_FIRST_ROW + 1  # from the first holding's row down, the header left out
     kinds, sides = f"{tab}!A{first}:A={kind_cell}", f"{tab}!D{first}:D={block.side_cell}"
     sums = f"=SUMPRODUCT(({kinds})*({sides})*{tab}!G{first}:G)"
-    share = f"=IFERROR({value_cell}/{total_cell}{s}0)"
+    share = f"=IFERROR({value_cell}/{total_cell}{separator}0)"
     cells = [Cell(kind), Cell(Formula(sums)), Cell(Formula(share))]
     stripe = sheet.palette.sunk if row % 2 else sheet.palette.card
     figures = area(sheet.tab_id, (row, row + 1), _columns(block, first=1, count=2))
