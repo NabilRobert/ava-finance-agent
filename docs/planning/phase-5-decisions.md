@@ -2570,3 +2570,40 @@ that after a few tries an email code is the way in.
   minutes once it is over.
 - A separate "paused" message after the fifth try counted on the page: the page can't know
   the server's count across browsers, and saying it would undo bug 63's fix.
+
+## D86: WhatsApp can be a web sign-up's first chat (settled 2026-12-20)
+
+D78 says a web sign-up connects a chat before its account opens, "Telegram, or WhatsApp
+once it ships". It now can:
+
+- **Who may connect.** A pending account that has accepted the agreement may get a
+  WhatsApp code (`src/ava/whatsapp_confirm.py: is_signing_up`), though the usual gate
+  refuses pending people. Its "YA" connects the chat and lets it in, as Telegram's connect
+  does. A declined account is refused at every step.
+- **The admin hears of it** in Telegram with the bot's Block button
+  (`src/whatsapp/admin_notice.py`). The notice names the account masked
+  ("r***@gmail.com") and its Yosan id, never the phone number.
+- **The 7-day clean-up** keeps any account with a WhatsApp chat (bug 66's fix, in
+  `src/ava/unconnected.py`).
+- **The "web" word** follows how the person signs in (`WebWay`). An email account is
+  pointed to the web's address to sign in with its email, since Ava makes one-time links
+  only for Telegram people.
+- **On the web** the option sits under Connect Telegram
+  (`web/src/components/signin/ConnectWhatsAppOption.vue`). The page's wait on `/api/me`
+  already ends for either chat, and it now outlives the Telegram link while a WhatsApp code
+  is out.
+
+The agreement doesn't name WhatsApp yet. The clauses are drafted in
+`docs/planning/agreement-whatsapp-draft.md`, for the next version alongside D75's Email
+clause. They need the lawyer's reading first, so this reaches nobody until then: WhatsApp
+and email sign-up both stay switched off in production.
+
+**Considered:**
+
+- Telegram only, as now: a person without Telegram couldn't sign up at all.
+- Letting the person in when the code is made, not on "YA": the chat would never have
+  proved it is theirs.
+- The admin notice through `pipeline/alerts.py`: plain text only, so no Block button.
+- A WhatsApp-only "web" one-time link: Ava's links are Telegram-only (D30), and email
+  sign-in already does the job.
+

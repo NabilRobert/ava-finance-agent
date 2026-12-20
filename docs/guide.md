@@ -1491,13 +1491,17 @@ flowchart LR
     waha -- "session.status FAILED" --> watch["src/whatsapp/ban_watch.py<br/>alert the admin"]
 ```
 
-1. **Connecting** (W3). On the web's Account page (`web/src/components/account/WhatsAppRow.vue`)
-   or under Telegram's `/web` (`src/bot/whatsapp_connect.py`), "Connect WhatsApp" asks Ava
+1. **Connecting** (W3). On the web's Account page (`web/src/components/account/WhatsAppRow.vue`),
+   under Telegram's `/web` (`src/bot/whatsapp_connect.py`), or as a web sign-up's first chat
+   under Connect Telegram (`web/src/components/signin/ConnectWhatsAppOption.vue`, D86),
+   "Connect WhatsApp" asks Ava
    for a code (`POST /v1/people/{id}/whatsapp/codes`, `src/ava/whatsapp_connect.py:
    create_connect_code`): 6 digits, 5 minutes, one use, kept as a SHA-256 hash. The answer
    carries a wa.me link that opens Yosan's chat with "HUBUNGKAN 482913" typed in; on a
-   computer the row also draws it as a QR code for the phone to scan
-   (`web/src/components/QrCode.vue`, the `qrcode` library, loaded only then).
+   computer the code card also draws it as a QR code for the phone to scan
+   (`web/src/components/WhatsAppCodeCard.vue` → `QrCode.vue`, the `qrcode` library, loaded
+   only then). A pending web sign-up that has accepted the agreement may get a code too
+   (`src/ava/whatsapp_confirm.py: is_signing_up`).
 2. **The code arrives.** WAHA posts the message. `webhook.py: receive` refuses anything over
    256 KB (413), unsigned (401) or wrongly signed (403) before reading it, drops events older
    than a day, and answers a redelivered message id once (`ChatState.is_seen`).
@@ -1507,8 +1511,10 @@ flowchart LR
    the first chat to send a live code holds it, and Yosan asks back with the account masked
    ("@r***a", or "r***@gmail.com" for an account with no Telegram username). A chat may
    send 5 wrong codes an hour (`limits.py: ChatLimits`). "ya" →
-   `POST /v1/whatsapp/confirmations` (`confirm_connect`) writes `whatsapp_accounts`, keyed
-   on the LID. A phone already on another account is refused under either of its ids, its
+   `POST /v1/whatsapp/confirmations` (`whatsapp_confirm.py: confirm_connect`) writes
+   `whatsapp_accounts`, keyed on the LID, and lets a pending web sign-up in, as Telegram's
+   connect does. Then the admin hears of the newcomer in Telegram, with Block
+   (`src/whatsapp/admin_notice.py`), and the web page waiting on `/api/me` moves on to setup. A phone already on another account is refused under either of its ids, its
    LID or its number (`whatsapp_connect.py: _is_on_another_account`, bugs 59 and 59b).
 4. **Who is writing.** Every other message asks `POST /v1/whatsapp/people`
    (`src/ava/whatsapp_connect.py: find_chat_owner`). A row keyed on the number
@@ -1522,7 +1528,9 @@ flowchart LR
    and WhatsApp never repeats it.
 6. **The message itself.** A typed word (`ya`, `ubah`, `batal`, `web`, `bantuan`, in id, en
    or ja, from the one table in `words.py`), a photo, a number picking an amount, an entry
-   or a question. An entry goes to `POST /v1/entries/drafts` with the `whatsapp` channel and
+   or a question. "web" follows how the person signs in (`src/ava/whatsapp_people.py:
+   WebWay`): a Telegram person gets the one-time link, an email account the web's address
+   to sign in with its email, and someone with neither where links come from. An entry goes to `POST /v1/entries/drafts` with the `whatsapp` channel and
    comes back as the same card Telegram shows (`src/bot/layout.py: draft_card`), turned into
    WhatsApp's marks by `formatting.py: as_whatsapp`, with the typed words under it instead
    of buttons. "ya" confirms it (`drafts.py: save`); the entry's `source` is `whatsapp`.
@@ -1548,7 +1556,8 @@ flowchart LR
 | WAHA | WhatsApp HTTP API: a container that holds Yosan's linked WhatsApp number, posts each message to a webhook and sends replies through its API. Self-hosted, so messages don't pass a third party | `ops/deploy/compose.prod.yaml: waha`, `src/whatsapp/waha.py` |
 | GOWS | The engine WAHA runs on: Go code speaking WhatsApp's protocol directly, with no browser inside, so it fits in 512 MB | `WHATSAPP_DEFAULT_ENGINE` in the compose files |
 | LID | WhatsApp's stable id for a person (`<digits>@lid`), separate from their phone number. Yosan keys a WhatsApp on it, so a number given to someone else later reaches nobody | `src/ava/content/whatsapp_tables.py`, `src/ava/whatsapp_connect.py: find_chat_owner` |
-| Connect code | Six digits from the web or `/web` that connect a WhatsApp chat: 5 minutes, one use, kept hashed; sent as "HUBUNGKAN <code>" and confirmed with "ya" after Yosan shows the masked account | `src/ava/whatsapp_connect.py` |
+| Connect code | Six digits from the web or `/web` that connect a WhatsApp chat: 5 minutes, one use, kept hashed; sent as "HUBUNGKAN <code>" and confirmed with "ya" after Yosan shows the masked account | `src/ava/whatsapp_connect.py`, `src/ava/whatsapp_confirm.py` |
+| First chat | The chat a web sign-up connects before its account opens (D78): Telegram, or WhatsApp (D86). Its "YA" lets the account in | `web/src/components/signin/ConnectTelegram.vue`, `src/ava/whatsapp_confirm.py: confirm_connect` |
 | Typed words | WhatsApp's stand-ins for Telegram's buttons: ya, ubah, batal, web and bantuan (and their en and ja forms), read only when they are the whole message | `src/whatsapp/words.py` |
 | Ban watch | The alert when WAHA's session stops (a ban or a logout), and the heartbeat that goes quiet while it isn't working | `src/whatsapp/ban_watch.py` |
 | A1 code | Six characters a person types in cell A1 of the sheet they share, proving it's theirs; lasts 30 minutes, kept only as a keyed hash | `src/ava/sheet/link.py` |
