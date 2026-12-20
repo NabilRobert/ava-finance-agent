@@ -18,8 +18,7 @@ import hashlib
 import hmac
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime
-from typing import Any, Final, cast
+from typing import Final
 from urllib.parse import quote, urlsplit
 
 import httpx
@@ -34,6 +33,7 @@ from whatsapp.gateway import (
     Sender,
     SignatureCheck,
 )
+from whatsapp.waha_json import JsonObject, fields_or_empty, json_object, timestamp_of
 
 HMAC_HEADER: Final = "x-webhook-hmac"
 ALGORITHM_HEADER: Final = "x-webhook-hmac-algorithm"
@@ -74,13 +74,16 @@ class WahaGateway:
         is_valid = hmac.compare_digest(expected.encode(), signature.encode())
         return SignatureCheck.VALID if is_valid else SignatureCheck.INVALID
 
-    def read_event(self, event: Any) -> IncomingMessage | ChannelStopped | None:
+    def read_event(self, event: object) -> IncomingMessage | ChannelStopped | None:
         try:
-            if event["session"] != self.session:
+            fields = json_object(event)
+            if fields["session"] != self.session:
                 return None
-            if event["event"] == STATUS_EVENT:
-                return _read_status(event["payload"])
-            return _read_message(event["payload"]) if event["event"] == MESSAGE_EVENT else None
+            if fields["event"] == STATUS_EVENT:
+                return _read_status(json_object(fields["payload"]))
+            if fields["event"] != MESSAGE_EVENT:
+                return None
+            return _read_message(json_object(fields["payload"]))
         except (KeyError, TypeError, ValueError, OverflowError) as error:
             raise MalformedEventError(type(error).__name__) from None
 
@@ -91,7 +94,8 @@ class WahaGateway:
             return Sender(chat_id, _phone_digits(pairing.get("pn")), chat_id)
         phone = chat_id.removesuffix(PHONE_SUFFIX)
         pairing = await self._read_pairing(f"lids/pn/{quote(phone, safe='')}")
-        return Sender(pairing.get("lid") or chat_id, phone, chat_id)
+        lid = pairing.get("lid")
+        return Sender(lid if isinstance(lid, str) and lid else chat_id, phone, chat_id)
 
     async def send_text(self, to: str, text: str) -> None:
         """Marks the chat seen, as WAHA advises, then replies. Link previews stay off."""
@@ -108,7 +112,7 @@ class WahaGateway:
             f"{self.base_url}{path}", params={"downloadMedia": "true"}, headers=self._key()
         )
         response.raise_for_status()
-        media = _fields(response.json().get("media"))
+        media = fields_or_empty(json_object(response.json()).get("media"))
         file_path = urlsplit(str(media.get("url") or "")).path
         if not file_path.startswith(FILES_PATH):
             raise MediaUnavailableError("no file")
@@ -122,7 +126,7 @@ class WahaGateway:
             f"{self.base_url}/api/sessions/{quote(self.session, safe='')}", headers=self._key()
         )
         response.raise_for_status()
-        return str(response.json()["status"])
+        return str(json_object(response.json())["status"])
 
     async def demands_api_key(self) -> bool:
         """True when WAHA refuses a call made without the key, as it must."""
@@ -143,7 +147,7 @@ class WahaGateway:
                     raise MediaUnavailableError("too large")
         return bytes(content)
 
-    async def _read_pairing(self, path: str) -> dict[str, Any]:
+    async def _read_pairing(self, path: str) -> JsonObject:
         """A LID and phone pairing, empty if WAHA doesn't know one. An outage raises, so the
         message isn't lost: the webhook answers 500 and WAHA retries."""
         response = await self.client.get(
@@ -152,10 +156,9 @@ class WahaGateway:
         if response.status_code == HTTP_NOT_FOUND:
             return {}
         response.raise_for_status()
-        pairing: dict[str, Any] = response.json()
-        return pairing
+        return json_object(response.json())
 
-    async def _post(self, path: str, body: dict[str, Any]) -> None:
+    async def _post(self, path: str, body: Mapping[str, str | bool]) -> None:
         """Retries only what can't have reached WhatsApp twice: no connection, or WAHA failing."""
         retrying = AsyncRetrying(
             stop=stop_after_attempt(SEND_ATTEMPTS),
@@ -171,11 +174,6 @@ class WahaGateway:
                 response.raise_for_status()
 
 
-def _fields(value: object) -> dict[str, object]:
-    """A JSON object's fields, or none when it's something else (null, a list)."""
-    return cast("dict[str, object]", value) if isinstance(value, dict) else {}
-
-
 def _is_worth_retrying(error: BaseException) -> bool:
     if isinstance(error, httpx.HTTPStatusError):
         return error.response.status_code >= HTTP_SERVER_ERROR
@@ -188,9 +186,9 @@ def _phone_digits(chat_id: object) -> str | None:
     return chat_id.removesuffix(PHONE_SUFFIX)
 
 
-def _read_status(payload: dict[str, Any]) -> ChannelStopped | None:
+def _read_status(payload: JsonObject) -> ChannelStopped | None:
     status = payload["status"]
-    return ChannelStopped(status) if status in STOPPED_STATUSES else None
+    return ChannelStopped(str(status)) if status in STOPPED_STATUSES else None
 
 
 def _is_direct_chat(chat_id: str) -> bool:
@@ -198,14 +196,14 @@ def _is_direct_chat(chat_id: str) -> bool:
     return is_direct and not chat_id.startswith("status@")
 
 
-def _is_photo_or_unknown(payload: dict[str, Any]) -> bool:
+def _is_photo_or_unknown(payload: JsonObject) -> bool:
     """With downloads off WAHA may still say the media's type: a voice note or a sticker is
     then ignored. With no type given, the media is treated as a photo."""
-    mimetype = _fields(payload.get("media")).get("mimetype")
+    mimetype = fields_or_empty(payload.get("media")).get("mimetype")
     return not isinstance(mimetype, str) or mimetype.startswith("image/")
 
 
-def _read_message(payload: dict[str, Any]) -> IncomingMessage | None:
+def _read_message(payload: JsonObject) -> IncomingMessage | None:
     chat_id, message_id = payload["from"], payload["id"]
     if not isinstance(chat_id, str) or not isinstance(message_id, str) or not message_id:
         raise MalformedEventError("BadIds")
@@ -216,5 +214,5 @@ def _read_message(payload: dict[str, Any]) -> IncomingMessage | None:
         return None
     body = payload.get("body")
     text = body if isinstance(body, str) and body.strip() else None
-    sent_at = datetime.fromtimestamp(int(payload["timestamp"]), tz=UTC)
+    sent_at = timestamp_of(payload["timestamp"])
     return IncomingMessage(message_id, chat_id, text, sent_at, has_media)
