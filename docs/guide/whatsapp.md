@@ -1,0 +1,83 @@
+# The flow on WhatsApp: from "HUBUNGKAN 482913" to a saved entry (D69-D72)
+
+Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains the words.
+
+WhatsApp is a third way in, beside Telegram and the web. WAHA, a container that holds
+Yosan's linked WhatsApp number, posts every message to the WhatsApp service
+(`src/whatsapp/`), which answers through Ava's API like the bot does. Yosan only ever
+replies: nothing is sent unless a person wrote first (W1).
+
+```mermaid
+flowchart LR
+    phone["A person's WhatsApp"] --> waha["WAHA (GOWS)<br/>ops/deploy/compose.prod.yaml"]
+    waha -- "signed POST /webhook" --> door["src/whatsapp/webhook.py: receive<br/>size, signature, age, seen"]
+    door --> handle["src/whatsapp/conversation.py: handle"]
+    handle --> ava["Ava's API<br/>src/ava/api_whatsapp.py, /v1/entries/drafts, /v1/questions"]
+    handle --> door
+    door -- "send_text, after an inbound message only" --> waha
+    waha -- "session.status FAILED" --> watch["src/whatsapp/ban_watch.py<br/>alert the admin"]
+```
+
+1. **Connecting** (W3). On the web's Account page (`web/src/components/account/WhatsAppRow.vue`)
+   or under Telegram's `/web` (`src/bot/whatsapp_connect.py`), "Connect WhatsApp" asks Ava
+   for a code (`POST /v1/people/{id}/whatsapp/codes`, `src/ava/whatsapp_connect.py:
+   create_connect_code`): 6 digits, 5 minutes, one use, kept as a SHA-256 hash. The answer
+   carries a wa.me link that opens Yosan's chat with "HUBUNGKAN 482913" typed in; on a
+   computer the row also draws it as a QR code for the phone to scan
+   (`web/src/components/QrCode.vue`, the `qrcode` library, loaded only then).
+2. **The code arrives.** WAHA posts the message. `webhook.py: receive` refuses anything over
+   256 KB (413), unsigned (401) or wrongly signed (403) before reading it, drops events older
+   than a day, and answers a redelivered message id once (`ChatState.is_seen`).
+   `waha.py: identify` gives the chat's LID and, when WAHA knows it, the phone number.
+3. **Claim, then "ya".** `conversation.py: handle` reads typed words first (`words.py:
+   read_word`). "HUBUNGKAN <code>" goes to `connecting.py: claim` → `POST /v1/whatsapp/claims`:
+   the first chat to send a live code holds it, and Yosan asks back with the account masked
+   ("@r***a", or "r***@gmail.com" for an account with no Telegram username), and with
+   WhatsApp's clauses under it (D90). The claim keeps which version of the clauses it
+   showed, not the phone. A chat may send 5 wrong codes an hour (`limits.py: ChatLimits`).
+   "ya" → `POST /v1/whatsapp/confirmations` (`confirm_connect`) writes
+   `whatsapp_accounts`, keyed on the LID, with the phone, and records the clauses accepted
+   in `feature_choices` (`src/ava/whatsapp_terms.py`). A phone already on another account is refused under either of its ids, its
+   LID or its number (`whatsapp_connect.py: is_on_another_account`, bugs 59 and 59b).
+4. **Who is writing.** Every other message asks `POST /v1/whatsapp/people`
+   (`src/ava/whatsapp_connect.py: find_chat_owner`). A row keyed on the number
+   (`<digits>@c.us`) moves onto the LID the first time it writes from it, so a recycled
+   number reaches nobody. A pending person hears "still waiting", a declined one nothing,
+   and someone owing a newer agreement is shown it in the chat to accept with "setuju".
+   Someone whose deletion is pending hears how to undo it (`urungkan`).
+   **Signing up in the chat** (D89). A chat no account owns gets the agreement's summary in
+   one message, at most 3 times per 10 minutes (`signing_up.py: show_agreement`), with two
+   choices: "setuju" (or "ya") opens an account, or a connect code links one. "setuju"
+   sends the version it showed to `POST /v1/whatsapp/sign-ups`
+   (`src/ava/whatsapp_signup.py: sign_up_chat`). One transaction makes the person (approved
+   at once), their WhatsApp and their acceptance. A phone already on an account is sent to
+   connect instead, and a code Ava still holds for the chat wins over signing up. The admin
+   hears of the newcomer in Telegram with Block (`admin_notice.py`). "hapus data", "ya",
+   "urungkan" and "ringkasan mati/nyala" do in the chat what /delete, /undo and the
+   summary switch do (`commands.py`). There is no web link: help says the web needs Telegram.
+5. **Yesterday's summary** (W6). A WhatsApp-only person's first message of the day brings
+   yesterday's summary (`GET /v1/people/{id}/whatsapp/summary`, `first_message_summary`),
+   marked sent as it's handed over. Someone with Telegram keeps Telegram's timed summary,
+   and WhatsApp never repeats it. Someone who joined today gets none. The admin's fixes to a
+   WhatsApp-only person's entries come with the next reply too
+   (`POST /v1/people/{id}/whatsapp/notices`, `src/ava/whatsapp_notices.py: take_due_fixes`).
+6. **The message itself.** A typed word (`ya`, `ubah`, `batal`, `web`, `bantuan`, in id, en
+   or ja, from the one table in `words.py`), a photo, a number picking an amount, an entry
+   or a question. An entry goes to `POST /v1/entries/drafts` with the `whatsapp` channel and
+   comes back as the same card Telegram shows (`src/bot/layout.py: draft_card`), turned into
+   WhatsApp's marks by `formatting.py: as_whatsapp`, with the typed words under it instead
+   of buttons. "ya" confirms it (`drafts.py: save`); the entry's `source` is `whatsapp`.
+7. **Photos.** A photo with a caption drafts its entry from the caption. The photo stays in
+   WAHA until "ya": then `waha.py: download_media` fetches it under Ava's file limit and
+   `POST /v1/attachments` seals it, as on Telegram. A photo never reaches a model.
+8. **Questions** go to Ask with the `whatsapp` channel (`answers.py: answer`), so they join
+   the same thread the web and Telegram show. Ava's per-person limits hold as everywhere.
+9. **Replies.** `handle` returns texts; only `webhook.py: _reply_to` sends them, each after
+   room under WhatsApp's own pace, 20 a minute for everyone together
+   (`src/whatsapp/limits.py: ReplyPace`; Telegram's faster limits, D67, don't apply). A test
+   (`tests/test_whatsapp_text.py`) checks no other file calls `send_text`.
+10. **The ban watch** (W2). A `session.status` event of FAILED, STOPPED or SCAN_QR_CODE alerts the admin
+    through `src/pipeline/alerts.py`, once per status every 4 hours. The service's heartbeat
+    checks WAHA's session is WORKING, so a WAHA that dies without a word goes quiet and the
+    watcher alerts on that. On start the service refuses to run beside a WAHA that answers
+    without its API key (`app.py: require_locked_waha`).
