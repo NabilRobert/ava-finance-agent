@@ -3,6 +3,10 @@
 import { amountForInput } from './money'
 import type { Entry, EntryChanges } from './types'
 
+// The longest name an entry or a draft may have: transaction_name is String(200) in
+// src/ava/content/tables.py, for both.
+export const MAX_NAME_LENGTH = 200
+
 export interface EditedEntry {
   name: string
   amount: string // as typed: "87.500"

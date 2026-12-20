@@ -14,7 +14,7 @@ import { postJson } from '@/lib/api'
 import { emailSiteKeyOf } from '@/lib/emailSignin'
 import { failureMessage } from '@/lib/failure'
 import { loadDeletionFacts } from '@/lib/holdingDeletion'
-import type { Currency } from '@/lib/money'
+import { CURRENCIES, DEFAULT_CURRENCY, type Currency } from '@/lib/money'
 import { handle } from '@/lib/person'
 import { LANG_NAMES, LANGS, applyTheme, savedTheme, type Lang, type Theme } from '@/lib/preferences'
 import { session, signOut } from '@/lib/session'
@@ -43,10 +43,8 @@ const themesShort = computed(() =>
   themes.value.map((option) => (option.value === 'device' ? { ...option, label: t('account.deviceShort') } : option)),
 )
 
-const homeCurrency = computed<Currency>(() => session.me?.home_currency ?? 'IDR')
-const currencies = computed(() =>
-  (['IDR', 'JPY'] as Currency[]).map((value) => ({ value, label: t(`account.currencies.${value}`) })),
-)
+const homeCurrency = computed<Currency>(() => session.me?.home_currency ?? DEFAULT_CURRENCY)
+const currencies = computed(() => CURRENCIES.map((value) => ({ value, label: t(`account.currencies.${value}`) })))
 const currencyProblem = ref('')
 
 // Only new entries follow the change; the note beside it says so (D39).
