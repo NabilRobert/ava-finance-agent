@@ -2048,9 +2048,11 @@ flowchart LR
   `UNCONNECTED_LIFETIME` (`src/ava/unconnected.py`), which the agreement's email
   clause states, so change both. The bot's Connect words are in
   `src/bot/connect_lines.py`.
-- **Turn on email sign-in on the page:** first give Ava a sender: verify Yosan's sending
-  domain in Resend, then set `RESEND_API_KEY` and `AVA_EMAIL_FROM` in the server's `.env`
-  (D86). Then set `EMAIL_SIGNIN_ON=true` and the Turnstile keys in the web's `.env` (D82).
+- **Turn on email sign-in on the page:** follow `docs/deploy.md`, "Turning on email
+  sign-in": verify Yosan's sending domain in Resend, set the Turnstile pair,
+  `RESEND_API_KEY` and `AVA_EMAIL_FROM`, check a code reaches a real inbox, and only then
+  set `EMAIL_SIGNIN_ON=true` (D82, D86). On the server the web refuses to start with
+  Cloudflare's test Turnstile secret (`src/web/settings.py: CLOUDFLARE_TEST_SECRETS`).
   The code email's words are in `src/ava/email_words.py`; the send timeout is
   `SEND_TIMEOUT` in `src/ava/resend_sender.py`. The screens' words are in
   `web/src/i18n/<language>/email.ts`; the pause before "send again" is

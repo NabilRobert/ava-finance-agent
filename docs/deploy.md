@@ -220,6 +220,38 @@ server uses its own service account, not the one on a laptop.
 updating; nothing is deleted. **Rotating the key:** a new key through step 1, step 4, then
 disable the old key in the console, wait a day and delete it.
 
+## Turning on email sign-in
+
+Email sign-in (D74) is off: with `EMAIL_SIGNIN_ON=false` the page shows only Telegram and
+the /web link, and the email routes answer 404 (D82). Five settings in `.env`, all under
+"Email sign-in" in `env.example`, turn it on, in this order:
+
+1. **Verify the sending domain in Resend:** add Yosan's sending domain (the account's last
+   free domain slot) and the DNS records Resend lists, and wait until Resend says
+   verified. The free plan sends 100 emails a day and 3,000 a month, shared with the
+   account's other domains.
+2. **Make the Turnstile widget** in Cloudflare's dashboard for the web's own hostname,
+   and copy its site key and secret. Never the test pair from the laptop's `.env`
+   (`1x0000…AA`): with `WEB_COOKIE_SECURE=true` the web refuses to start with it and says
+   so in `logs web`.
+3. **`.env`:** uncomment and fill `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`,
+   `RESEND_API_KEY` and `AVA_EMAIL_FROM` (`Yosan <masuk@<the verified domain>>`). Leave
+   `EMAIL_SIGNIN_ON=false`. Then `docker compose -f compose.prod.yaml up -d ava web`.
+4. **Check a real inbox.** The web's routes are still off, so ask Yosan's API directly,
+   with your own address:
+   ```bash
+   docker compose -f compose.prod.yaml exec ava python -c 'import os, httpx; print(httpx.post("http://127.0.0.1:8000/v1/email-codes", json={"email": "<your address>"}, headers={"X-Caller-Key": os.environ["AVA_CALLER_KEY"]}).text)'
+   ```
+   `"status":"sent"` and the email in the inbox (check spam) mean it works.
+   `sending_paused` or a 503 means Resend refused or isn't set: `logs ava` names the
+   reason, never the address. Fix it before going on.
+5. **Switch it on:** `EMAIL_SIGNIN_ON=true`, then `up -d web`. The sign-in page shows the
+   email form; ask for a code there once to see the whole path.
+
+**Turning it off:** `EMAIL_SIGNIN_ON=false` and `up -d web`. The email routes answer 404
+again; accounts made by email stay. **Rotating the Resend key:** make a new one, put it in
+`.env`, `up -d ava`, then revoke the old one in Resend.
+
 ## WhatsApp
 
 WhatsApp (D69-D72) is off until Yosan's number is linked: the `waha` and `whatsapp`
