@@ -13,16 +13,17 @@ DELETE /api/deletion  undo that
 """
 
 from datetime import UTC, datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal, NotRequired, TypedDict
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from ava_client.email import PersonStatus
 from bot.daily_summary import summary_message
 from bot.replies import LINES
 from web.login import LoginRefusedError, verify_login
-from web.routes_agreement import unaccepted_newcomer
+from web.routes_agreement import NewcomerJson, unaccepted_newcomer
 from web.sessions import (
     Change,
     LoginChange,
@@ -41,6 +42,57 @@ router = APIRouter()
 NOT_FOUND = 404
 OK = 200
 DEFAULT_CURRENCY = "IDR"
+
+
+class AvaPersonJson(TypedDict):
+    """Ava's answer for the session's person: GET /v1/people/telegram/{id} for a Telegram
+    sign-in, or GET /v1/people/{user_id}/account (ava_client.email.AccountResponse), which
+    has these fields and more."""
+
+    user_id: str
+    status: PersonStatus
+    display_name: str | None  # None once blocked (D91), or before Telegram gave one
+    username: str | None  # None when their Telegram has no @name
+    needs_agreement: bool
+    needs_setup: bool
+    chosen_language: str | None  # None until they pick one in the setup or on Account
+    telegram_user_id: NotRequired[int | None]  # only in the answer by user id
+
+
+# Who /api/me answers for: someone Ava knows, or a newcomer whose cookie is all there is.
+type SignedInPerson = AvaPersonJson | NewcomerJson
+
+
+class BotSettingsResponse(BaseModel):
+    """What the page needs before anyone signs in: the bot to sign in with, and Turnstile."""
+
+    bot_username: str | None  # None while TELEGRAM_BOT_USERNAME is unset
+    bot_id: str | None  # the token's public half; None while TELEGRAM_BOT_TOKEN is unset
+    turnstile_site_key: str | None  # public, for the page's widget; None while unset
+    email_signin: bool  # EMAIL_SIGNIN_ON and a Turnstile key: the page offers email
+
+
+class SignedOutResponse(BotSettingsResponse):
+    """/api/me with no one signed in."""
+
+    signed_in: Literal[False] = False
+
+
+class MeResponse(BotSettingsResponse):
+    """/api/me for the signed-in person: who they are, and what the page should offer."""
+
+    signed_in: Literal[True] = True
+    status: PersonStatus | Literal["unregistered"]  # unregistered: hasn't accepted (D35)
+    needs_agreement: bool
+    needs_setup: bool
+    language: str | None  # the one they chose; None until they choose
+    display_name: str | None
+    username: str | None
+    home_currency: str
+    delete_after: str | None  # ISO time their asked-for deletion happens; None if none
+    is_admin: bool
+    has_telegram: bool
+    csrf_token: str
 
 
 @router.post("/api/login", dependencies=[Depends(from_ava_page)])
@@ -65,7 +117,7 @@ async def login(request: Request, data: Annotated[dict[str, str | int], Body()])
     return {"status": registered.status, "csrf_token": csrf_token}
 
 
-async def _signed_in_person(request: Request) -> dict[str, Any] | None:
+async def _signed_in_person(request: Request) -> SignedInPerson | None:
     """Ava's current answer for the session's person, or None after a deletion.
 
     A Telegram sign-in is looked up by its Telegram id; a newcomer who hasn't accepted the
@@ -94,11 +146,12 @@ async def _signed_in_person(request: Request) -> dict[str, Any] | None:
         request.session.clear()
         return None
     response.raise_for_status()
-    person = response.json()
+    person: AvaPersonJson = response.json()
     request.session["user_id"] = person["user_id"]
-    if telegram_user_id is None and person.get("telegram_user_id") is not None:
+    connected_telegram_id = person.get("telegram_user_id")
+    if telegram_user_id is None and connected_telegram_id is not None:
         # Connected in the bot since (D73): from now on the session is a Telegram one too.
-        request.session["telegram_user_id"] = int(person["telegram_user_id"])
+        request.session["telegram_user_id"] = int(connected_telegram_id)
     return person
 
 
@@ -111,37 +164,36 @@ def _bot_id(bot_token: str | None) -> str | None:
     return bot_token.split(":", 1)[0] if bot_token and ":" in bot_token else None
 
 
-@router.get("/api/me")
-async def me(request: Request) -> dict[str, Any]:
+@router.get("/api/me", response_model=MeResponse | SignedOutResponse)
+async def me(request: Request) -> MeResponse | SignedOutResponse:
     settings = web_state(request).settings
-    bot = {
-        "bot_username": settings.telegram_bot_username,
-        "bot_id": _bot_id(settings.telegram_bot_token),
-        "turnstile_site_key": settings.turnstile_site_key,  # public, for the page's widget
-        "email_signin": settings.email_signin_on and settings.turnstile_site_key is not None,
-    }
+    bot = BotSettingsResponse(
+        bot_username=settings.telegram_bot_username,
+        bot_id=_bot_id(settings.telegram_bot_token),
+        turnstile_site_key=settings.turnstile_site_key,
+        email_signin=settings.email_signin_on and settings.turnstile_site_key is not None,
+    )
     person = await _signed_in_person(request)
     if person is None:
-        return {"signed_in": False, **bot}
+        return SignedOutResponse(**bot.model_dump())
     telegram_user_id = telegram_id_of(request)
-    return {
-        "signed_in": True,
-        "status": person["status"],
-        "needs_agreement": person["needs_agreement"],
-        "needs_setup": person.get("needs_setup", False),
-        "language": person.get("chosen_language"),
-        "display_name": person.get("display_name"),
-        "username": person.get("username"),
-        "home_currency": await _home_currency(request, person),
-        "delete_after": await _pending_deletion(request, person),
-        "is_admin": telegram_user_id is not None and settings.admin_telegram_id == telegram_user_id,
-        "has_telegram": telegram_user_id is not None,
-        "csrf_token": request.session["csrf_token"],
-        **bot,
-    }
+    return MeResponse(
+        status=person["status"],
+        needs_agreement=person["needs_agreement"],
+        needs_setup=person.get("needs_setup", False),
+        language=person.get("chosen_language"),
+        display_name=person.get("display_name"),
+        username=person.get("username"),
+        home_currency=await _home_currency(request, person),
+        delete_after=await _pending_deletion(request, person),
+        is_admin=telegram_user_id is not None and settings.admin_telegram_id == telegram_user_id,
+        has_telegram=telegram_user_id is not None,
+        csrf_token=request.session["csrf_token"],
+        **bot.model_dump(),
+    )
 
 
-async def _home_currency(request: Request, person: dict[str, Any]) -> str:
+async def _home_currency(request: Request, person: SignedInPerson) -> str:
     """Rupiah until Ava knows the person: a newcomer who hasn't accepted has no row yet."""
     user_id = person.get("user_id")
     if user_id is None:
@@ -150,7 +202,7 @@ async def _home_currency(request: Request, person: dict[str, Any]) -> str:
     return response.json()["home_currency"] if response.is_success else DEFAULT_CURRENCY
 
 
-async def _pending_deletion(request: Request, person: dict[str, Any]) -> str | None:
+async def _pending_deletion(request: Request, person: SignedInPerson) -> str | None:
     """When the person's asked-for deletion takes effect, so Account can offer the undo."""
     user_id = person.get("user_id")
     if user_id is None:
