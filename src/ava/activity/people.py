@@ -1,7 +1,7 @@
 """Proses Yosan's people: for the window, each person's requests, how many entries they
 saved, and how many were refused or failed (D33, 2026-12-08). Everyone comes with their
 user id, so the admin can pick anyone to see only their requests (metadata, unless they
-may show in full). Only the admin shows by name (activity_details.py: shown_people).
+may show in full). Only the admin shows by name (activity/details.py: shown_people).
 """
 
 import uuid
@@ -10,8 +10,8 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.activity import TAG_LENGTH
-from ava.activity_details import shown_people
+from ava.activity.details import shown_people
+from ava.activity.overview import TAG_LENGTH
 from ava.metadata.tables import requests
 
 MAX_PEOPLE = 50  # the most active first; enough for a test version open by invitation

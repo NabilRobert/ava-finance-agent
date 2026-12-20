@@ -1,5 +1,5 @@
 """Ava's activity route for the admin's dashboard (D33): what she did, never what was said,
-except on the admin's own requests, which show in full for finding bugs (activity_details.py).
+except on the admin's own requests, which show in full for finding bugs (activity/details.py).
 
 GET /v1/admin/activity   the window's summary, its people, and its latest requests with
                          their steps and grades; or one person's, one category's
@@ -15,8 +15,8 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
-from ava.activity import ActivityQuery, AdminViewer, recent, summary
-from ava.activity_people import people_summary
+from ava.activity.overview import ActivityQuery, AdminViewer, recent, summary
+from ava.activity.people import people_summary
 from ava.api_people import admin_only
 from ava.api_shared import state_of
 from ava.metadata.vocabulary import RequestKind

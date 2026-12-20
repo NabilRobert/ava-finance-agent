@@ -2,8 +2,8 @@
 
 Metadata, as the pipeline sees it: kinds, outcomes, timings, tokens, cost and grades. A
 person shows as a short tag from their id; the admin and people who accepted agreement v3
-also show by name, with their requests in full (activity_details.py). The list can be cut
-to one person, to one category (activity_category.py), or to one request looked up by
+also show by name, with their requests in full (activity/details.py). The list can be cut
+to one person, to one category (activity/category.py), or to one request looked up by
 its id, whatever its age.
 """
 
@@ -16,8 +16,8 @@ from typing import Any
 from sqlalchemy import ColumnElement, Float, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.activity_category import CATEGORY_SCAN, category_of, everyone_shown
-from ava.activity_details import shown_details, shown_people
+from ava.activity.category import CATEGORY_SCAN, category_of, everyone_shown
+from ava.activity.details import shown_details, shown_people
 from ava.budget import spent_this_month
 from ava.metadata.tables import feedback, grades, requests, steps
 
@@ -185,7 +185,7 @@ def _tag(user_id: uuid.UUID | None) -> str | None:
 
 @dataclass(frozen=True)
 class AdminViewer:
-    """The admin looking: requests that may show in full do (activity_details.py)."""
+    """The admin looking: requests that may show in full do (activity/details.py)."""
 
     user_id: uuid.UUID
     master_key: bytes

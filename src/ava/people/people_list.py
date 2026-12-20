@@ -14,7 +14,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.activity import TAG_LENGTH
+from ava.activity.overview import TAG_LENGTH
 from ava.agreement import NAMES_SHOWN_FROM_VERSION
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import pending_deletions, users

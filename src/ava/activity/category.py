@@ -1,7 +1,7 @@
 """Proses Yosan by category (D33, 2026-12-08): the requests that came to one category.
 
 A request's category is content, not metadata: it lives in the person's draft and entry
-(activity_details.py). So only requests that may show in full can be found by category,
+(activity/details.py). So only requests that may show in full can be found by category,
 the admin's own and those of people on agreement v3. Everyone else's stay out of a
 category's list, even when they match: finding them there would tell what they spent on.
 """
@@ -12,7 +12,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.activity_details import SHOWN_FROM_VERSION
+from ava.activity.details import SHOWN_FROM_VERSION
 from ava.content.agreement_tables import agreement_acceptances
 
 # Requests read to fill a page of one category: the route's most (api_activity.py:
