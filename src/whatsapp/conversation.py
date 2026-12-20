@@ -128,8 +128,16 @@ async def _word(context: ChatContext, user_id: str, word: Word, voice: Voice) ->
         return await drafts.drop(context, user_id, voice, is_rewrite=word is Word.EDIT)
     if word is Word.WEB:
         return [await _signin_link(context, user_id, voice)]
-    words = {each.value: voice.word(each) for each in (Word.YES, Word.EDIT, Word.CANCEL, Word.WEB)}
-    return [voice.own.help.format(**words)]
+    return [_help(voice)]
+
+
+def _help(voice: Voice) -> str:
+    """The typed words; "web" only for someone it can give a link to (bug 62's rule)."""
+    words = {each.value: voice.word(each) for each in (Word.YES, Word.EDIT, Word.CANCEL)}
+    help_text = voice.own.help.format(**words)
+    if not voice.has_web_link:
+        return help_text
+    return help_text + "\n" + voice.own.help_web.format(web=voice.word(Word.WEB))
 
 
 async def _signin_link(context: ChatContext, user_id: str, voice: Voice) -> str:
