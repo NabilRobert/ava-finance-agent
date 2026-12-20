@@ -10,11 +10,10 @@ import random
 from typing import Any
 
 import pytest
-from aiogram.types import MessageEntity
 from aiogram.utils.formatting import Bold, Pre, Text
 
 from bot import layout
-from bot.cell import BLOCK_WIDTH, WIDE_SPACE, box_problems, sendable, width
+from bot.cell import BLOCK_WIDTH, WIDE_SPACE, SendArguments, box_problems, sendable, width
 from bot.formatting import answer_text
 from bot.lines import Lines
 from bot.lines_en import EN
@@ -105,9 +104,8 @@ def test_a_message_that_passes_is_sent_exactly_as_built() -> None:
     assert sendable(card) == card.as_kwargs()
 
 
-def _boxes(kwargs: dict[str, Any]) -> list[str]:
-    text: str = kwargs["text"]
-    entities: list[MessageEntity] = kwargs["entities"]
+def _boxes(kwargs: SendArguments) -> list[str]:
+    text, entities = kwargs["text"], kwargs["entities"]
     return [entity.extract_from(text) for entity in entities if entity.type == "pre"]
 
 

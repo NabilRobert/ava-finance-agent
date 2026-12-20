@@ -23,6 +23,7 @@ from aiogram.filters.callback_data import CallbackData
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, User
 
 from ava_client import Person
+from ava_client.people import JoinJson
 from bot import replies
 from bot.decision_lines import decision_lines_for, decision_lines_in
 from bot.people import BotContext, known_user
@@ -106,7 +107,7 @@ async def ask_to_join(bot: Bot, context: BotContext, who: User, person: Person, 
     return join_replies.get(str(joined.get("status")), lines.invite_invalid)
 
 
-async def _tell_owner(bot: Bot, joined: dict[str, object], who: User, member_id: str) -> None:
+async def _tell_owner(bot: Bot, joined: JoinJson, who: User, member_id: str) -> None:
     owner, business_id = joined.get("owner_telegram_id"), joined.get("business_id")
     if not isinstance(owner, int) or not isinstance(business_id, str):
         return  # an owner without Telegram decides on the web

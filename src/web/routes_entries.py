@@ -28,7 +28,7 @@ import logging
 import uuid
 from collections.abc import AsyncGenerator
 from datetime import date
-from typing import Annotated, Any
+from typing import Annotated
 
 import httpx
 from fastapi import APIRouter, Query, Request
@@ -45,7 +45,7 @@ from ava.request_fields import (
     MessageFields,
     QuestionFields,
 )
-from ava_client import owned_body
+from ava_client import FieldValue, owned_body
 from web.sessions import Change, Person
 from web.state import YOSAN_FAILED, forwarded, web_state
 
@@ -59,8 +59,9 @@ def business_text(business_id: uuid.UUID | None) -> str | None:
     return None if business_id is None else str(business_id)
 
 
-def _body(person_id: str, body: BaseModel) -> dict[str, Any]:
-    """A browser body as Ava's: the session's user, and the business if one was named."""
+def _body(person_id: str, body: BaseModel) -> dict[str, FieldValue]:
+    """A browser body as Ava's: the session's user, and the business if one was named. The
+    browser's fields are flat (request_fields.py): text, numbers, dates and flags."""
     fields = body.model_dump(mode="json", exclude={"business_id"}, exclude_none=True)
     return owned_body(person_id, business_text(getattr(body, "business_id", None)), **fields)
 

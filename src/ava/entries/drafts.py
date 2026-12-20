@@ -17,10 +17,11 @@ request, so the pipeline sees how many drafts are confirmed or corrected.
 """
 
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 from functools import partial
-from typing import Any
+from typing import Literal, NotRequired, TypedDict
 
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
@@ -28,7 +29,7 @@ from ava.content.chat_tables import ChatChannel
 from ava.content.tables import entry_drafts
 from ava.entries.categories import Categorising, choose_category
 from ava.entries.categories import Entry as CategoryEntry
-from ava.entries.draft_changes import draft_as_shown
+from ava.entries.draft_changes import DraftRow, ShownDraft, draft_as_shown
 from ava.gates import Admission
 from ava.metadata.vocabulary import EntryDirection, RequestKind, StepKind
 from ava.owner_scope import owner_for
@@ -44,7 +45,7 @@ from ava.parsing.message import (
     read_message,
 )
 from ava.parsing.sensitive import looks_sensitive
-from ava.recorded import Gate, Work, recorded_request
+from ava.recorded import Gate, recorded_request
 from ava.recording import Recorder
 
 
@@ -94,9 +95,41 @@ class Filing:
     category: str
 
 
+class NewDraft(TypedDict):
+    """A draft's row as it is inserted into `entry_drafts`, before its request and time."""
+
+    draft_id: uuid.UUID
+    user_id: uuid.UUID
+    business_id: uuid.UUID | None  # None: the person's own ledger
+    transaction_name: str
+    amount_minor: int | None  # None while ambiguous: the person picks one of the choices
+    amount_choices: list[int] | None  # None once the amount is sure
+    currency: Currency
+    direction: EntryDirection
+    category: str
+    occurred_on: date
+    occurred_time: time
+    source: ChatChannel | None  # where it was written (D63); None: not said
+
+
+class DraftNote(TypedDict):
+    """A message that became no draft: a card number, not an entry, or unreadable."""
+
+    status: Literal["sensitive_number", "not_an_entry", "unreadable"]
+    why: NotRequired[str]  # unreadable only: what made it so (an AmbiguityReason's value)
+
+
+# Reads a message or a form inside the recorded request's transaction.
+type DraftWork = Callable[[AsyncConnection, Recorder], Awaitable[ShownDraft | DraftNote]]
+
+
 def _draft_row(
-    parsed: ParsedEntry | AmbiguousEntry, admission: Admission, now: datetime, filing: Filing
-) -> dict[str, Any]:
+    parsed: ParsedEntry | AmbiguousEntry,
+    admission: Admission,
+    now: datetime,
+    filing: Filing,
+    source: ChatChannel | None,
+) -> NewDraft:
     occurred_on, occurred_time = _when(parsed, now)
     return {
         "draft_id": uuid.uuid4(),
@@ -113,6 +146,7 @@ def _draft_row(
         "category": filing.category,
         "occurred_on": occurred_on,
         "occurred_time": occurred_time,
+        "source": source,
     }
 
 
@@ -131,7 +165,7 @@ async def _read_message(
     recorder: Recorder,
     request: DraftRequest,
     categorising: Categorising,
-) -> dict[str, Any]:
+) -> ShownDraft | DraftNote:
     with recorder.step(StepKind.PARSE):
         if looks_sensitive(request.text):
             return {"status": "sensitive_number"}  # never stored, not even as a draft
@@ -150,7 +184,7 @@ async def _read_message(
     direction = request.direction or _direction_of(parsed)
     entry = CategoryEntry(owner_of(request.admission), name, direction)
     filing = Filing(direction, await choose_category(connection, recorder, entry, categorising))
-    row = {**_draft_row(parsed, request.admission, now, filing), "source": request.source}
+    row = _draft_row(parsed, request.admission, now, filing, request.source)
     shown = await _store(connection, recorder, row)
     # "makan 25rb" from a person whose home is yen: the draft asks them to confirm rupiah (D39).
     needs_confirming = parsed.is_currency_implied and parsed.currency is not home
@@ -164,16 +198,27 @@ async def _count_entry(admission: Admission, categorising: Categorising) -> None
         await categorising.limits.admit_entry(admission.user_id)
 
 
-async def _store(
-    connection: AsyncConnection, recorder: Recorder, row: dict[str, Any]
-) -> dict[str, Any]:
+async def _store(connection: AsyncConnection, recorder: Recorder, row: NewDraft) -> ShownDraft:
     with recorder.step(StepKind.STORE):
         await connection.execute(
             entry_drafts.insert().values(
                 **row, request_id=recorder.request_id, created_at=datetime.now(UTC)
             )
         )
-    return await draft_as_shown(connection, owner_for(row["user_id"], row["business_id"]), row)
+    draft = DraftRow(
+        draft_id=row["draft_id"],
+        request_id=recorder.request_id,
+        transaction_name=row["transaction_name"],
+        amount_minor=row["amount_minor"],
+        amount_choices=row["amount_choices"],
+        currency=row["currency"],
+        direction=row["direction"],
+        category=row["category"],
+        occurred_on=row["occurred_on"],
+        occurred_time=row["occurred_time"],
+        source=row["source"],
+    )
+    return await draft_as_shown(connection, owner_for(row["user_id"], row["business_id"]), draft)
 
 
 async def _store_form(
@@ -181,10 +226,10 @@ async def _store_form(
     recorder: Recorder,
     request: FormDraftRequest,
     categorising: Categorising,
-) -> dict[str, Any]:
+) -> ShownDraft:
     await _count_entry(request.admission, categorising)
     entry = CategoryEntry(owner_of(request.admission), request.transaction_name, request.direction)
-    row = {
+    row: NewDraft = {
         "draft_id": uuid.uuid4(),
         "user_id": request.admission.user_id,
         "business_id": request.admission.business_id,
@@ -204,7 +249,8 @@ async def _store_form(
 
 async def draft_entry(
     engine: AsyncEngine, request: DraftRequest, caller_key: str, categorising: Categorising
-) -> dict[str, Any]:
+) -> dict[str, object]:
+    """The draft, or why there is none, or the refusal; as JSON, with its request id."""
     work = partial(_read_message, request=request, categorising=categorising)
     gate = Gate(request.admission, caller_key)
     return await _recorded_draft(engine, gate, work)
@@ -212,12 +258,18 @@ async def draft_entry(
 
 async def draft_from_form(
     engine: AsyncEngine, request: FormDraftRequest, caller_key: str, categorising: Categorising
-) -> dict[str, Any]:
+) -> dict[str, object]:
+    """The form's draft, or the refusal; as JSON, with its request id."""
     work = partial(_store_form, request=request, categorising=categorising)
     gate = Gate(request.admission, caller_key)
     return await _recorded_draft(engine, gate, work)
 
 
-async def _recorded_draft(engine: AsyncEngine, gate: Gate, work: Work) -> dict[str, Any]:
+async def _recorded_draft(engine: AsyncEngine, gate: Gate, read: DraftWork) -> dict[str, object]:
     recorder = Recorder(gate.admission.user_id, gate.admission.business_id, RequestKind.DRAFT)
+
+    async def work(connection: AsyncConnection, recorder: Recorder) -> dict[str, object]:
+        # recorded.py still takes a plain dict: it is typed in its own area (A6).
+        return {**await read(connection, recorder)}
+
     return await recorded_request(engine, gate, recorder, work)

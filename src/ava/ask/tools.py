@@ -8,13 +8,12 @@ step. The same functions are served over MCP for other clients (D11).
 import uuid
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any
 
 from pydantic_ai import FunctionToolset, RunContext
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.ask.help_index import Embedder, search_help
-from ava.ask.holdings import HoldingsSeen, holdings_for_model, note_holdings
+from ava.ask.holdings import HoldingsResult, HoldingsSeen, holdings_for_model, note_holdings
 from ava.entries.search import EntryQuery, EntrySearch, entry_ids_from, find_entries, photos_for
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ErrorType, StepKind
@@ -98,7 +97,7 @@ def note_found(
 
 
 @ask_toolset.tool
-async def holdings_worth(ctx: RunContext[AskDeps], day: date | None = None) -> dict[str, Any]:
+async def holdings_worth(ctx: RunContext[AskDeps], day: date | None = None) -> dict[str, object]:
     """What the user owns and owes (their holdings) and their net worth on a day, today if
     no day is given, worked out by Yosan in their home currency.
 
@@ -113,10 +112,11 @@ async def holdings_worth(ctx: RunContext[AskDeps], day: date | None = None) -> d
     """
     result = await look_up_holdings(ctx.deps, day or ctx.deps.today)
     note_holdings(ctx.deps.holdings, result)
-    return result
+    # A plain JSON object, so the tool's return schema stays as the model has always seen it.
+    return {**result}
 
 
-async def look_up_holdings(deps: AskDeps, day: date | None) -> dict[str, Any]:
+async def look_up_holdings(deps: AskDeps, day: date | None) -> HoldingsResult:
     """holdings_worth's result, as a recorded step: for the tool, and for the router's
     holdings questions (ask/routes.py), which code looks up before the model."""
     with deps.recorder.step(StepKind.FIND_HOLDINGS):
@@ -150,5 +150,6 @@ async def list_photos(ctx: RunContext[AskDeps], entry_ids: list[str]) -> list[di
             photos = await photos_for(connection, deps.owner, wanted)
     deps.photo_ids.extend(str(photo["attachment_id"]) for photo in photos)
     return [
-        {"attachment_id": str(p["attachment_id"]), "entry_id": str(p["entry_id"])} for p in photos
+        {"attachment_id": str(photo["attachment_id"]), "entry_id": str(photo["entry_id"])}
+        for photo in photos
     ]

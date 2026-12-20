@@ -17,6 +17,7 @@ from sqlalchemy import select
 
 from ava.agreement import CURRENT_VERSION, Language, OperatorNotSetError, agreement_text
 from ava.agreement.acceptance import record_acceptance
+from ava.api.people_models import AgreementAcceptedResponse, AgreementResponse
 from ava.api.shared import state_of
 from ava.content.tables import users
 from ava.metadata.vocabulary import AgreementChannel
@@ -40,19 +41,19 @@ class AcceptanceBody(BaseModel):
 @router.get("/v1/agreement")
 async def current_agreement(
     request: Request, language: Annotated[Language, Query()] = "id"
-) -> dict[str, object]:
+) -> AgreementResponse:
     state = state_of(request)
     try:
         text = agreement_text(language, state.operator.name, state.operator.contact)
     except OperatorNotSetError as error:
         raise HTTPException(status_code=SERVICE_UNAVAILABLE, detail=str(error)) from None
-    return {"version": CURRENT_VERSION, "language": language, "text": text}
+    return AgreementResponse(version=CURRENT_VERSION, language=language, text=text)
 
 
 @router.post("/v1/people/{user_id}/agreement")
 async def accept_agreement(
     request: Request, user_id: uuid.UUID, body: AcceptanceBody
-) -> dict[str, object]:
+) -> AgreementAcceptedResponse:
     """For someone who joined before this version: their name and status stay as they are."""
     state = state_of(request)
     if body.version != CURRENT_VERSION:
@@ -62,4 +63,4 @@ async def accept_agreement(
         if known is None:
             raise HTTPException(status_code=404, detail="no Ava user with this id")
         await record_acceptance(connection, user_id, body.version, body.channel, datetime.now(UTC))
-    return {"user_id": str(user_id), "needs_agreement": False}
+    return AgreementAcceptedResponse(user_id=str(user_id), needs_agreement=False)

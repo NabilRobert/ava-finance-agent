@@ -140,6 +140,7 @@ async def test_ask_never_sends_a_description_to_the_model(databases: Databases) 
         await add_gold(connection, user_id, 10_000)
         await connection.execute(update(holdings).values(description=HOUSE))
         await add_price(connection, "XAU", "IDR", Decimal("1600050"))
-        sent: dict[str, Any] = await holdings_for_model(connection, owner, None)
+        sent = await holdings_for_model(connection, owner, None)
+    assert sent["status"] == "ok"
     assert len(sent["lines"]) == 1
     assert HOUSE not in json.dumps(sent)

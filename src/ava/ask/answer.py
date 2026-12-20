@@ -22,7 +22,6 @@ from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, nullcontext
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
-from typing import Any
 
 from pydantic_ai import Agent
 from pydantic_ai.models import Model
@@ -33,14 +32,14 @@ from pydantic_ai.usage import RunUsage
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.ask.agent import ANSWER_LIMITS, ROWS_LIMITS, build_ask_agent, build_rows_agent
-from ava.ask.answer_cache import AskedIn, CacheKey, cache_key, find_answer
+from ava.ask.answer_cache import AskedIn, CachedAnswer, CacheKey, cache_key, find_answer
 from ava.ask.answer_tables import TableFiller
 from ava.ask.chat_memory import RememberedTurn, as_message_history, for_the_judge
 from ava.ask.deadline import Deadline
 from ava.ask.help_index import Embedder
 from ava.ask.judge import AnswerToJudge, Judging, maybe_judge
 from ava.ask.load_shedding import LoadShedder, Ticket
-from ava.ask.record import conclude, finish_request, send_cached
+from ava.ask.record import AnswerEvent, conclude, finish_request, send_cached
 from ava.ask.router import TO_AGENT, Routed, route_question
 from ava.ask.routes import fixed_line, holdings_rows, rows_prompt
 from ava.ask.tools import AskDeps, ask_toolset
@@ -105,7 +104,7 @@ class PreparedAsk:
     cache_key: CacheKey | None
     # A hit: the kept answer, sent without the model. A miss: a place in line for the model.
     # Neither for a fixed reply, which needs no model.
-    cached: dict[str, Any] | None
+    cached: CachedAnswer | None
     ticket: Ticket | None
     earlier: Sequence[RememberedTurn] = ()
     # A fixed route's line (D64), sent without the model.
@@ -115,8 +114,9 @@ class PreparedAsk:
 
 async def prepare(
     engine: AsyncEngine, question: Question, services: AskServices
-) -> PreparedAsk | dict[str, Any]:
-    """Gates, cache, cap, load and the first request row; a dict means refused or repeated."""
+) -> PreparedAsk | dict[str, object]:
+    """Gates, cache, cap, load and the first request row; a dict means refused or repeated:
+    the refusal, or the first answer's `done` event, as the gates' plumbing gives it."""
     admission = question.admission
     recorder = Recorder(admission.user_id, admission.business_id, RequestKind.ASK)
     context = "business" if admission.business_id else "personal"
@@ -236,7 +236,7 @@ async def _open_stream(
 
 async def answer_stream(
     engine: AsyncEngine, prepared: PreparedAsk, services: AskServices, text: str
-) -> AsyncGenerator[dict[str, Any]]:
+) -> AsyncGenerator[AnswerEvent]:
     """The kept answer, or the model's words as they come once a model slot is free."""
     if prepared.cached is not None:
         for event in await send_cached(engine, prepared, prepared.cached):
@@ -279,7 +279,7 @@ async def _answer_in_turn(
     services: AskServices,
     text: str,
     closing: _Closing,
-) -> AsyncGenerator[dict[str, Any]]:
+) -> AsyncGenerator[AnswerEvent]:
     answer: list[str] = []
     try:
         async for delta in _generate(prepared, services, text, answer):

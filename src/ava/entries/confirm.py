@@ -10,17 +10,16 @@ request is graded (D33): was it kept as Ava read it, with the category she chose
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, time
-from functools import partial
-from typing import Any, NamedTuple
+from typing import Literal, NamedTuple, TypedDict
 
-from sqlalchemy import Row, delete, exists, select
+from sqlalchemy import delete, exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.ask.graders import Grade, grade_draft
 from ava.content.tables import entry_drafts, ledger_entries
 from ava.entries.categories import remember_category
 from ava.entries.custom_categories import choices_for
-from ava.entries.draft_changes import DraftChange, owns_draft
+from ava.entries.draft_changes import DraftChange, DraftProblem, DraftRow, owns_draft
 from ava.gates import Admission
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import EntryDirection, Grader, RequestKind, StepKind
@@ -58,17 +57,19 @@ class Corrections:
     def over(self, waiting: DraftChange) -> "Corrections":
         """These corrections on top of the draft's waiting changes."""
 
-        def first(given: Any, kept: Any) -> Any:
-            return given if given is not None else kept
-
         return Corrections(
-            first(self.amount_minor, waiting.amount_minor),
-            first(self.transaction_name, waiting.transaction_name),
-            first(self.occurred_on, waiting.occurred_on),
-            first(self.category, waiting.category),
-            first(self.occurred_time, waiting.occurred_time),
-            first(self.direction, waiting.direction),
+            given_or_kept(self.amount_minor, waiting.amount_minor),
+            given_or_kept(self.transaction_name, waiting.transaction_name),
+            given_or_kept(self.occurred_on, waiting.occurred_on),
+            given_or_kept(self.category, waiting.category),
+            given_or_kept(self.occurred_time, waiting.occurred_time),
+            given_or_kept(self.direction, waiting.direction),
         )
+
+
+def given_or_kept[T](given: T | None, kept: T | None) -> T | None:
+    """The correction sent with the ✅ wins over the change waiting on the draft."""
+    return given if given is not None else kept
 
 
 @dataclass(frozen=True)
@@ -81,9 +82,9 @@ class ConfirmRequest:
 class DraftProblemError(Exception):
     """A confirm that can't go ahead; `status` is what the caller is told."""
 
-    def __init__(self, status: str) -> None:
+    def __init__(self, status: DraftProblem) -> None:
         super().__init__(status)
-        self.status = status
+        self.status: DraftProblem = status
 
 
 @dataclass(frozen=True)
@@ -97,7 +98,7 @@ class Choosing:
 
 
 async def _final_category(
-    connection: AsyncConnection, admission: Admission, draft: Any, choosing: Choosing
+    connection: AsyncConnection, admission: Admission, draft: DraftRow, choosing: Choosing
 ) -> str | None:
     """The draft's category, or the person's choice, which Ava remembers for next time."""
     chosen = choosing.chosen
@@ -110,7 +111,7 @@ async def _final_category(
     return chosen
 
 
-def _final_amount(draft: Any, corrections: Corrections) -> int:
+def _final_amount(draft: DraftRow, corrections: Corrections) -> int:
     amount = (
         corrections.amount_minor if corrections.amount_minor is not None else draft.amount_minor
     )
@@ -119,6 +120,21 @@ def _final_amount(draft: Any, corrections: Corrections) -> int:
     if not 0 < amount <= MAX_ENTRY_BY_CURRENCY[Currency(draft.currency)]:
         raise DraftProblemError("amount_out_of_range")
     return amount
+
+
+class SavedEntry(TypedDict):
+    """The confirm's answer once the entry is kept."""
+
+    status: Literal["saved"]
+    entry_id: str
+    transaction_name: str
+    amount_minor: int
+    currency: str
+    occurred_on: str  # "2026-12-16"
+    occurred_time: str | None  # "19:30"; None when the draft had no time
+    direction: str
+    category: str | None
+    saved_at: str  # in the person's own time zone, to the minute
 
 
 class FinalEntry(NamedTuple):
@@ -131,25 +147,29 @@ class FinalEntry(NamedTuple):
     occurred_time: time | None
 
 
-async def _claim_draft(connection: AsyncConnection, request: ConfirmRequest) -> Row[Any]:
+async def _claim_draft(connection: AsyncConnection, request: ConfirmRequest) -> DraftRow:
     # Claiming the draft by deleting it makes a double tap save once: a second confirm
     # waits for this transaction, then finds nothing. Any problem later rolls it back.
     draft = (
-        await connection.execute(
-            delete(entry_drafts)
-            .where(entry_drafts.c.draft_id == request.draft_id, *owns_draft(request.admission))
-            .returning(*entry_drafts.c)
+        (
+            await connection.execute(
+                delete(entry_drafts)
+                .where(entry_drafts.c.draft_id == request.draft_id, *owns_draft(request.admission))
+                .returning(*entry_drafts.c)
+            )
         )
-    ).first()
+        .mappings()
+        .first()
+    )
     if draft is None:
         raise DraftProblemError("draft_not_found")
-    return draft
+    return DraftRow.of(draft)
 
 
 async def _store_entry(
     connection: AsyncConnection,
     admission: Admission,
-    draft: Row[Any],
+    draft: DraftRow,
     final: tuple[FinalEntry, EntryDirection],
 ) -> tuple[uuid.UUID, datetime]:
     """The new entry's id and when it was saved (the column's default, now())."""
@@ -172,7 +192,7 @@ async def _store_entry(
 
 async def _save_entry(
     connection: AsyncConnection, recorder: Recorder, request: ConfirmRequest
-) -> dict[str, Any]:
+) -> SavedEntry:
     admission = request.admission
     draft = await _claim_draft(connection, request)
     corrections = request.corrections.over(DraftChange.from_json(draft.changes))
@@ -221,10 +241,16 @@ async def _save_entry(
 
 async def confirm_draft(
     engine: AsyncEngine, request: ConfirmRequest, caller_key: str
-) -> dict[str, Any]:
+) -> dict[str, object]:
+    """The saved entry, why it couldn't be saved, or the refusal; as JSON, with its request
+    id."""
     admission = request.admission
     recorder = Recorder(admission.user_id, admission.business_id, RequestKind.CONFIRM)
-    work = partial(_save_entry, request=request)
+
+    async def work(connection: AsyncConnection, recorder: Recorder) -> dict[str, object]:
+        # recorded.py still takes a plain dict: it is typed in its own area (A6).
+        return {**await _save_entry(connection, recorder, request)}
+
     try:
         return await recorded_request(engine, Gate(admission, caller_key), recorder, work)
     except DraftProblemError as problem:

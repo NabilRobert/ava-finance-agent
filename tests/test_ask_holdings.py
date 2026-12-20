@@ -10,7 +10,9 @@ from typing import Any, cast
 from pydantic_ai.messages import ToolReturnPart
 
 from ava.ask.holdings import (
+    HoldingLine,
     HoldingsSeen,
+    HoldingsWorth,
     holdings_for_model,
     line_for_model,
     note_holdings,
@@ -146,14 +148,27 @@ async def test_an_answer_that_advises_fails_the_no_advice_grade(databases: Datab
 
 def test_the_judge_is_given_the_totals_as_well_as_the_lines() -> None:
     seen = HoldingsSeen()
-    result: dict[str, Any] = {
+    line: HoldingLine = {
+        "holding_id": str(uuid.uuid4()),
+        "name": "tabungan",
+        "kind": "savings",
+        "side": "owned",
+        "own_amount": "IDR 120",
+        "value": 120,
+        "price_per_unit": None,
+        "price_time": None,
+        "marks": [],
+    }
+    result: HoldingsWorth = {
         "status": "ok",
         "day": "2026-12-14",
+        "home_currency": "IDR",
         "owned": 120,
         "owed": 20,
         "net_worth": 100,
         "holdings_without_a_price": 0,
-        "lines": [{"holding_id": str(uuid.uuid4()), "value": 120, "price_per_unit": None}],
+        "biggest_owned_holding_id": line["holding_id"],
+        "lines": [line],
     }
     note_holdings(seen, result)
     assert seen.lines[-1] == {
@@ -187,9 +202,11 @@ def test_a_price_below_one_keeps_its_digits_and_stays_out_of_the_figures() -> No
     line = line_for_model(savings, date(2026, 12, 14), words_for("en"))
     assert line["price_per_unit"] == "0.009401"
     seen = HoldingsSeen()
-    result: dict[str, Any] = {
+    result: HoldingsWorth = {
         "status": "ok",
         "day": "2026-12-14",
+        "home_currency": "JPY",
+        "biggest_owned_holding_id": line["holding_id"],
         "owned": 47_000,
         "owed": 1_000,
         "net_worth": 46_000,

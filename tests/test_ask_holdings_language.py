@@ -10,7 +10,7 @@ import pytest
 from mcp.types import RequestParamsMeta
 
 from ava.ask.delegation import LANGUAGE_META_KEY, META_KEY, mint
-from ava.ask.holdings import holdings_for_model
+from ava.ask.holdings import HoldingLine, holdings_for_model
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
@@ -23,7 +23,7 @@ from tests.test_mcp_server import SECRET
 TWO_GRAMS = 2000  # milligrams; gold has no price in the test database, so no value
 
 
-async def _gold_line(databases: Databases, language: str) -> dict[str, object]:
+async def _gold_line(databases: Databases, language: str) -> HoldingLine:
     user_id = await add_person(databases.app)
     owner = Owner(kind=OwnerKind.USER, owner_id=user_id)
     async with databases.app.begin() as connection:
@@ -31,6 +31,7 @@ async def _gold_line(databases: Databases, language: str) -> dict[str, object]:
         await switch_assets(connection, user_id, is_on=True)
         await add_gold(connection, user_id, TWO_GRAMS)
         result = await holdings_for_model(connection, owner, date(2026, 12, 13), language)
+    assert result["status"] == "ok"
     [line] = result["lines"]
     return line
 

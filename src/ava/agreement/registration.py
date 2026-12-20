@@ -12,7 +12,7 @@ registered: the bot stays silent to them, as to anyone blocked.
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+from typing import NotRequired, TypedDict
 
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -33,6 +33,17 @@ class Acceptance:
     channel: AgreementChannel
 
 
+class TelegramPersonJson(TypedDict):
+    """Who a Telegram account is in Ava; the setup fields only for someone registered."""
+
+    user_id: str | None  # None: blocked, or not registered until they accept
+    status: str  # approved, pending, declined, or unregistered (not accepted yet)
+    is_new: bool  # registered just now
+    needs_agreement: bool
+    needs_setup: NotRequired[bool]
+    chosen_language: NotRequired[str | None]  # None: no language chosen in the setup
+
+
 class StaleAgreementError(Exception):
     """The person accepted a version older than the one Ava shows now."""
 
@@ -43,7 +54,7 @@ async def person_with_agreement(
     acceptance: Acceptance | None,
     now: datetime,
     master_key: bytes,
-) -> dict[str, Any]:
+) -> TelegramPersonJson:
     """The person's user id, approval status, and whether they still owe an acceptance."""
     if acceptance is not None and acceptance.version != CURRENT_VERSION:
         raise StaleAgreementError  # nobody accepts a text they weren't shown
@@ -57,12 +68,15 @@ async def person_with_agreement(
         await record_acceptance(
             connection, registration.user_id, acceptance.version, acceptance.channel, now
         )
+    needs_agreement = not await has_accepted(connection, registration.user_id)
+    setup = await setup_state(connection, registration.user_id)
     return {
         "user_id": str(registration.user_id),
         "status": registration.status.value,
         "is_new": registration.is_new,
-        "needs_agreement": not await has_accepted(connection, registration.user_id),
-        **await setup_state(connection, registration.user_id),
+        "needs_agreement": needs_agreement,
+        "needs_setup": setup["needs_setup"],
+        "chosen_language": setup["chosen_language"],
     }
 
 

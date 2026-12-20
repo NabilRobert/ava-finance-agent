@@ -6,7 +6,6 @@ import contextlib
 import dataclasses
 import uuid
 from collections.abc import AsyncGenerator
-from typing import Any
 
 from pydantic_ai.exceptions import ModelAPIError
 from pydantic_ai.models.openai import OpenAIChatModel
@@ -15,6 +14,7 @@ from sqlalchemy import select
 from ava.ask.answer import Question, answer_stream, prepare
 from ava.ask.load_shedding import LoadShedder
 from ava.ask.models import MODEL_CLIENT_RETRIES, build_ask_services
+from ava.ask.record import AnswerEvent
 from ava.gates import Admission
 from ava.metadata.tables import requests, steps
 from ava.settings import AvaSettings
@@ -54,7 +54,7 @@ async def test_a_wrapped_model_timeout_is_recorded_as_a_timeout(databases: Datab
     assert await generate_outcome(databases) == ("failed", "timeout")
 
 
-async def _prepared_slow_answer(databases: Databases) -> AsyncGenerator[dict[str, Any]]:
+async def _prepared_slow_answer(databases: Databases) -> AsyncGenerator[AnswerEvent]:
     user_id = await add_person(databases.app)
     services = services_with(slow_model(pause_seconds=30))
     admission = Admission(CALLER_KEY, str(uuid.uuid4()), user_id, None)

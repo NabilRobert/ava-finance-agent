@@ -8,31 +8,30 @@ Ava's answer and status code reach the browser unchanged.
 
 import json
 import uuid
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, TypedDict
 
 import httpx
 
+# DraftChanges, Accepting and Person are re-exported ("as"): front ends import them from here.
+from ava_client.drafts import DraftChanges as DraftChanges
+from ava_client.people import Accepting as Accepting
+from ava_client.people import (
+    AgreementJson,
+    DeletionRequestedJson,
+    JoinJson,
+    SummarySettingsJson,
+    TelegramPersonJson,
+)
+from ava_client.people import Person as Person
 from ava_client.signin import WEB_SESSION, WEB_SESSION_HEADER, SigninLink
 
-
-@dataclass(frozen=True)
-class Person:
-    user_id: str | None  # None until they accept the agreement: nothing is kept (D35)
-    status: str  # unregistered, pending, approved or declined (D23, D35)
-    is_new: bool
-    needs_agreement: bool  # they haven't accepted the newest version that needs it
-    needs_setup: bool = False  # approved, and the first setup not yet answered (D43)
-    chosen_language: str | None = None  # picked in the setup; wins over Telegram's
-
-
-@dataclass(frozen=True)
-class Accepting:
-    """The person just tapped Accept on this version of the agreement, here (D35)."""
-
-    version: int
-    channel: str = "bot"  # or "web"
+# One field of a request body or query: what both JSON and a query string can carry.
+type FieldValue = str | int | float | bool | None
+type QueryParams = Mapping[str, FieldValue | Sequence[FieldValue]]
+# An answer read as plain JSON: Ava's answers the client passes on without reading
+# them field by field (the draft routes, the answer's stream, the due summaries).
+type JsonObject = dict[str, object]
 
 
 @dataclass(frozen=True)
@@ -42,17 +41,11 @@ class Upload:
     content_type: str = "image/jpeg"
 
 
-class DraftChanges(TypedDict, total=False):
-    """What to change on a draft before ✅; anything left out stays as Yosan read it."""
-
-    amount_minor: int
-    category: str
-    transaction_name: str
-
-
-def owned_body(user_id: str, business_id: str | None, **fields: Any) -> dict[str, Any]:
+def owned_body(
+    user_id: str, business_id: str | None, **fields: FieldValue
+) -> dict[str, FieldValue]:
     """A request body naming the person, and the business when they act for one."""
-    body: dict[str, Any] = {"user_id": user_id, **fields}
+    body: dict[str, FieldValue] = {"user_id": user_id, **fields}
     if business_id is not None:
         body["business_id"] = business_id
     return body
@@ -77,15 +70,15 @@ class AvaClient:
         method: str,
         path: str,
         *,
-        body: dict[str, Any] | None = None,
-        params: dict[str, Any] | None = None,
+        body: Mapping[str, object] | None = None,
+        params: QueryParams | None = None,
         extra_headers: dict[str, str] | None = None,
     ) -> httpx.Response:
         """Any Ava route, with the caller key and a fresh idempotency key."""
         headers = {**self._headers(), **(extra_headers or {})}
         return await self._http.request(method, path, json=body, params=params, headers=headers)
 
-    async def open_stream(self, path: str, params: dict[str, Any]) -> httpx.Response:
+    async def open_stream(self, path: str, params: QueryParams) -> httpx.Response:
         """A GET whose body is read as it arrives; the caller closes it (`aclose`)."""
         request = self._http.build_request(
             "GET", path, params=params, headers=self._headers(with_idempotency=False)
@@ -115,17 +108,17 @@ class AvaClient:
             "/v1/people/telegram", json=body, headers=self._headers(False)
         )
         response.raise_for_status()
-        data = response.json()
+        person_json: TelegramPersonJson = response.json()
         return Person(
-            data["user_id"],
-            data["status"],
-            data["is_new"],
-            data["needs_agreement"],
-            data.get("needs_setup", False),
-            data.get("chosen_language"),
+            person_json["user_id"],
+            person_json["status"],
+            person_json["is_new"],
+            person_json["needs_agreement"],
+            person_json.get("needs_setup", False),
+            person_json.get("chosen_language"),
         )
 
-    async def agreement(self, language: str) -> dict[str, Any]:
+    async def agreement(self, language: str) -> AgreementJson:
         """The current agreement's version and text (D35)."""
         response = await self._http.get(
             "/v1/agreement", params={"language": language}, headers=self._headers(False)
@@ -133,23 +126,21 @@ class AvaClient:
         response.raise_for_status()
         return response.json()
 
-    async def draft(self, user_id: str, text: str, channel: str | None = None) -> dict[str, Any]:
+    async def draft(self, user_id: str, text: str, channel: str | None = None) -> JsonObject:
         """With a `channel`, the message joins the person's Ask thread if it's an entry (D37)."""
-        body: dict[str, Any] = {"user_id": user_id, "text": text}
+        body: dict[str, FieldValue] = {"user_id": user_id, "text": text}
         if channel is not None:
             body["channel"] = channel
         response = await self._http.post("/v1/entries/drafts", json=body, headers=self._headers())
         return response.json()
 
-    async def confirm(self, user_id: str, draft_id: str) -> dict[str, Any]:
+    async def confirm(self, user_id: str, draft_id: str) -> JsonObject:
         """Saves the draft as it reads, with any changes made to it first."""
         path = f"/v1/entries/drafts/{draft_id}/confirm"
         response = await self._http.post(path, json={"user_id": user_id}, headers=self._headers())
         return response.json()
 
-    async def change_draft(
-        self, user_id: str, draft_id: str, changes: DraftChanges
-    ) -> dict[str, Any]:
+    async def change_draft(self, user_id: str, draft_id: str, changes: DraftChanges) -> JsonObject:
         """Changes a draft without saving it; the draft comes back to be confirmed again. A
         category chosen is remembered for next time once the draft is saved (D31)."""
         body = {"user_id": user_id, **changes}
@@ -157,7 +148,7 @@ class AvaClient:
         response = await self._http.patch(path, json=body, headers=self._headers(False))
         return response.json()
 
-    async def discard(self, user_id: str, draft_id: str) -> dict[str, Any]:
+    async def discard(self, user_id: str, draft_id: str) -> JsonObject:
         """Drops a draft. A draft that's gone answers `draft_not_found`, with what became of
         it when Ava knows (`outcome`: saved or discarded, D37)."""
         response = await self._http.delete(
@@ -173,7 +164,7 @@ class AvaClient:
         question: str,
         business_id: str | None = None,
         channel: str | None = None,
-    ) -> AsyncGenerator[dict[str, Any]]:
+    ) -> AsyncGenerator[JsonObject]:
         """The answer's events as they stream: text pieces, then done or error (or a refusal).
 
         With a `channel`, Ava remembers the person's Ask thread and keeps the exchange (D37).
@@ -194,19 +185,21 @@ class AvaClient:
     async def attach(
         self,
         user_id: str,
-        entry: dict[str, Any],
+        entry: Mapping[str, object],
         upload: Upload,
         business_id: str | None = None,
     ) -> httpx.Response:
+        """A receipt for a saved entry. The entry's fields are JSON text already: the
+        confirm's answer, or the web's form."""
         form = owned_body(
             user_id,
             business_id,
             document_type="receipt",
-            entry_id=entry["entry_id"],
-            transaction_name=entry["transaction_name"],
+            entry_id=str(entry["entry_id"]),
+            transaction_name=str(entry["transaction_name"]),
             amount_minor=str(entry["amount_minor"]),
-            currency=entry["currency"],
-            occurred_on=entry["occurred_on"],
+            currency=str(entry["currency"]),
+            occurred_on=str(entry["occurred_on"]),
         )
         files = {"file": (upload.filename, upload.content, upload.content_type)}
         return await self._http.post(
@@ -215,7 +208,7 @@ class AvaClient:
 
     async def join(
         self, user_id: str, token: str, display_name: str, username: str | None
-    ) -> dict[str, Any]:
+    ) -> JoinJson:
         """Asks to join the business behind an invite link; Arthur decides (D23)."""
         body = {
             "user_id": user_id,
@@ -244,7 +237,7 @@ class AvaClient:
         response = await self._http.post("/v1/chat/topics", json=body, headers=self._headers(False))
         return response.is_success
 
-    async def delete_me(self, user_id: str) -> dict[str, Any]:
+    async def delete_me(self, user_id: str) -> DeletionRequestedJson:
         body = {"owner_kind": "user", "owner_id": user_id}
         response = await self._http.post("/v1/deletions", json=body, headers=self._headers(False))
         return response.json()
@@ -255,8 +248,9 @@ class AvaClient:
         )
         return response.is_success
 
-    async def save_setup(self, user_id: str, choices: dict[str, Any]) -> None:
-        """The first setup's answers (D43); an empty dict skips it."""
+    async def save_setup(self, user_id: str, choices: Mapping[str, object]) -> None:
+        """The first setup's answers (D43), as Ava's SetupBody reads them; an empty dict
+        skips it."""
         response = await self._http.put(
             f"/v1/people/{user_id}/setup", json=choices, headers=self._headers(False)
         )
@@ -271,7 +265,7 @@ class AvaClient:
         )
         response.raise_for_status()
 
-    async def due_summaries(self) -> list[dict[str, Any]]:
+    async def due_summaries(self) -> list[JsonObject]:
         """Every daily summary whose time has come (D42); the bot sends and marks each."""
         response = await self._http.get("/v1/daily-summaries/due", headers=self._headers(False))
         response.raise_for_status()
@@ -283,7 +277,7 @@ class AvaClient:
         )
         response.raise_for_status()
 
-    async def set_daily_summary(self, user_id: str, is_enabled: bool) -> dict[str, Any]:
+    async def set_daily_summary(self, user_id: str, is_enabled: bool) -> SummarySettingsJson:
         """Turns the person's daily summary on or off; the answer has its time too."""
         response = await self._http.put(
             f"/v1/people/{user_id}/daily-summary",

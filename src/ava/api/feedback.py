@@ -9,12 +9,12 @@ the route says nothing about other people's requests.
 
 import uuid
 from datetime import UTC, datetime
-from typing import Any
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from ava.api.question_models import FeedbackResponse
 from ava.api.shared import CallerKey, refusal_of, state_of
 from ava.ask.answer_feedback import Thumb, rate_answer
 from ava.gates import Admission
@@ -31,10 +31,10 @@ class FeedbackBody(BaseModel):
     rating: Rating
 
 
-@router.post("/v1/questions/{request_id}/feedback", response_model=None)
+@router.post("/v1/questions/{request_id}/feedback", response_model=FeedbackResponse)
 async def rate(
     request: Request, request_id: uuid.UUID, body: FeedbackBody, caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> FeedbackResponse | JSONResponse:
     admission = Admission(caller_key, None, body.user_id, body.business_id)
     thumb = Thumb(body.user_id, body.business_id, request_id, body.rating)
     async with state_of(request).engine.begin() as connection:
@@ -44,4 +44,4 @@ async def rate(
         if not await rate_answer(connection, thumb, datetime.now(UTC)):
             detail = "no answered question of yours has this request id"
             return JSONResponse({"detail": detail}, status_code=NOT_FOUND)
-    return {"status": "rated", "rating": body.rating.value}
+    return FeedbackResponse(status="rated", rating=body.rating.value)

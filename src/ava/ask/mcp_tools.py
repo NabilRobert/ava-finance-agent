@@ -14,14 +14,16 @@ With no AVA_TOOLS_URL set, Ava uses the in-process tools instead
 """
 
 import uuid
-from typing import Any
+from collections.abc import Iterable
+from typing import NotRequired, TypedDict, TypeGuard
 
 import httpx
+from pydantic import TypeAdapter
 from pydantic_ai import RunContext
-from pydantic_ai.mcp import CallToolFunc, MCPToolset, ProcessToolCallback
+from pydantic_ai.mcp import CallToolFunc, MCPToolset, ProcessToolCallback, ToolResult
 
 from ava.ask.delegation import LANGUAGE_META_KEY, META_KEY, mint
-from ava.ask.holdings import note_holdings
+from ava.ask.holdings import HoldingsResult, note_holdings
 from ava.ask.tools import AskDeps, note_found
 from ava.entries.search import entry_ids_from
 from ava.metadata.vocabulary import ErrorType, StepKind
@@ -41,24 +43,55 @@ STEP_OF_TOOL = {
 }
 
 
-def _only_retrieved(deps: AskDeps, arguments: dict[str, Any]) -> dict[str, Any]:
+class _FoundEntries(TypedDict):
+    """find_my_entries' result as it comes back over MCP (entries/search.py: as_tool_result)."""
+
+    entries: list[dict[str, object]]
+    totals_minor_units: NotRequired[dict[str, dict[str, int]]]
+
+
+class _Photo(TypedDict):
+    """One of list_photos' results."""
+
+    attachment_id: str
+    entry_id: str
+
+
+# The tools' results come back over the network as plain JSON: each is checked against its
+# shape as it arrives, before anything of it is kept.
+FOUND_ENTRIES = TypeAdapter(_FoundEntries)
+HOLDINGS = TypeAdapter[HoldingsResult](HoldingsResult)
+PHOTOS = TypeAdapter(list[_Photo])
+
+
+def _is_iterable(value: object) -> TypeGuard[Iterable[object]]:
+    """Whether a value the model sent can be gone through, item by item."""
+    return isinstance(value, Iterable)
+
+
+def _only_retrieved(deps: AskDeps, arguments: dict[str, object]) -> dict[str, object]:
     """Photos only for entries this answer has already retrieved, as in-process."""
-    asked = entry_ids_from(arguments.get("entry_ids", []))
+    sent = arguments.get("entry_ids", [])
+    if not _is_iterable(sent):
+        # As before: the call fails, as going through a number or null always made it fail.
+        raise TypeError(f"list_photos' entry_ids must be a list, not {type(sent).__name__}")
+    asked = entry_ids_from(sent)
     entry_ids = [str(entry_id) for entry_id in asked if entry_id in deps.retrieved_entry_ids]
     return {**arguments, "entry_ids": entry_ids}
 
 
-def _keep_retrieved(deps: AskDeps, name: str, result: Any) -> None:
+def _keep_retrieved(deps: AskDeps, name: str, result: ToolResult) -> None:
     if name == "find_my_entries":
-        rows = result["entries"]
+        found = FOUND_ENTRIES.validate_python(result)
+        rows = found["entries"]
         if not rows:
             raise StepFailedError(ErrorType.EMPTY_RETRIEVAL)
-        deps.retrieved_entry_ids.update(uuid.UUID(row["entry_id"]) for row in rows)
-        note_found(deps, rows, result.get("totals_minor_units", {}))
+        deps.retrieved_entry_ids.update(uuid.UUID(str(row["entry_id"])) for row in rows)
+        note_found(deps, rows, found.get("totals_minor_units", {}))
     elif name == "holdings_worth":
-        note_holdings(deps.holdings, result)
+        note_holdings(deps.holdings, HOLDINGS.validate_python(result))
     elif name == "list_photos":
-        deps.photo_ids.extend(photo["attachment_id"] for photo in result)
+        deps.photo_ids.extend(photo["attachment_id"] for photo in PHOTOS.validate_python(result))
 
 
 def _error_type(error: Exception) -> ErrorType:
@@ -68,8 +101,8 @@ def _error_type(error: Exception) -> ErrorType:
 
 
 async def _call(
-    call_tool: CallToolFunc, name: str, arguments: dict[str, Any], token: str, language: str
-) -> Any:
+    call_tool: CallToolFunc, name: str, arguments: dict[str, object], token: str, language: str
+) -> ToolResult:
     try:
         metadata = {META_KEY: token, LANGUAGE_META_KEY: language}
         return await call_tool(name, arguments, metadata=metadata)
@@ -79,12 +112,12 @@ async def _call(
 
 def _owner_token_hook(secret: bytes) -> ProcessToolCallback:
     async def call_with_owner_token(
-        ctx: RunContext[AskDeps], call_tool: CallToolFunc, name: str, arguments: dict[str, Any]
-    ) -> Any:
+        ctx: RunContext[AskDeps], call_tool: CallToolFunc, name: str, arguments: dict[str, object]
+    ) -> ToolResult:
         deps = ctx.deps
         if name == "list_photos":
             arguments = _only_retrieved(deps, arguments)
-        result: Any = None
+        result: ToolResult | None = None
         try:
             with deps.recorder.step(STEP_OF_TOOL[name]) as usage:
                 if name == "search_my_help":
@@ -97,6 +130,7 @@ def _owner_token_hook(secret: bytes) -> ProcessToolCallback:
             if failure.error_type != ErrorType.EMPTY_RETRIEVAL:
                 raise
             # Recorded as a failed step, but answered: "nothing found" is a fair answer.
+        assert result is not None  # set before the only failure that is answered
         return result
 
     return call_with_owner_token
