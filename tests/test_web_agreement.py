@@ -74,7 +74,7 @@ async def test_accepting_a_version_that_was_never_shown_is_refused(
     web: Web, databases: Databases
 ) -> None:
     await web.sign_in(PERSON_ID, accept=False)
-    response = await web.accept_agreement(version=7)
+    response = await web.accept_agreement(version=CURRENT_VERSION + 1)
     assert response.status_code == 409
     assert await _count(databases, users) == 0
 
