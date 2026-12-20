@@ -2665,3 +2665,56 @@ keeps no phone number. So the `whatsapp` profile stays off until a new version i
 - Summary and choices as two messages: the strangers' share counts replies, so strangers
   could use the whole pace that keeps the number from a ban.
 
+
+## D91: Block deletes the account a week later unless the admin unblocks it (settled 2026-12-20)
+
+Yosan will open to the public, so the admin needs safety tools on the dashboard, not only
+Telegram's Block button: Block, Unblock while the data still exists, and Delete data for
+someone who asks. No migration: `pending_deletions` already holds what's needed.
+
+- **Block** (dashboard, Telegram's button, `ava people block`) does what it did (declined,
+  web sessions ended, name forgotten, join requests gone) and schedules the deletion
+  `BLOCK_GRACE` (7 days) later through `request_deletion`. A deadline already pending that
+  is earlier is kept. Telegram's answer and the dashboard row say when the data goes.
+- **Unblock** sets the person back to approved and cancels the deletion, only while they
+  still exist; after the purge it answers 404. The name comes back the next time they
+  write. The web sessions the Block ended stay ended. A blocked web sign-up that never
+  connected a chat comes back approved, not pending: rare, and the admin chose to let them in.
+  Known limit: Unblock cancels any pending deletion, so a person who had asked for their own
+  before the Block would have to ask again. Telling the two apart needs a "who asked" column.
+- **Delete data** is for someone who asked the admin (a blocked person on WhatsApp, for
+  instance). It is `request_deletion` with the usual 3-day grace, and Undo during it. For a
+  blocked person the dashboard offers "delete sooner" instead: the same request, where the
+  earlier deadline wins, so 3 days replace what's left of 7. A blocked person's deletion
+  has no Undo (409). Unblock is their way back, so the two can't contradict each other.
+- **`request_deletion` keeps the earlier deadline** (`least()` on conflict) rather than
+  ignoring a second request. Asking twice still keeps the first, and a shorter grace
+  brings a later one forward.
+- **A blocked person can't cancel their deletion.** /undo is open to anyone (D35), on
+  Telegram and WhatsApp, so `cancel_deletion` refuses while the person is declined.
+  Unblock lifts the block first, then cancels.
+- **Safety.** Ava doesn't know who the admin is; the web and the bot do. So they send
+  `actor_user_id`, and Ava refuses all three tools on that account with 409. The admin's
+  own row offers none. Each tool asks first on the page, and the two that delete want the
+  person's tag typed. Each is logged with the Yosan id only. The purge's two-a-day cap
+  applies to blocked deletions as to any other (a test holds it).
+- **What the person hears: nothing.** The bot already ignores a declined person, and no
+  chat is told of a Block. An admin deletion of someone not blocked pushes nothing either:
+  they asked for it. When they write during the grace, the bot is silent today, as for
+  anyone who sent /delete. A line on their next message ("Yosan stopped using your data;
+  it's deleted after {day}; send /undo to keep it", `deletion_pending`) would be kinder.
+  It's a follow-up for every deletion, not only the admin's.
+
+The v6 agreement says data is kept "until you delete it or your access is removed", which a
+Block that deletes after 7 days fits. It doesn't say that access can be removed for abuse,
+or that a blocked person's /undo won't work, though it promises 3 days to change your mind.
+That goes to the lawyer list. Deleting sooner keeps less, so nothing waits on it.
+
+**Considered:**
+
+- Blocking without deleting, as before: a blocked account's data would stay forever.
+- Deleting at once on Block: no way back from a mistaken tap, and the admin asked for one.
+- A plain Undo for a blocked person's deletion: it would leave a blocked account that is
+  never deleted, so Unblock stays the one way back.
+- The admin's identity in Ava's own settings: one more setting to keep in step, while the
+  web and the bot already check the admin's Telegram id.

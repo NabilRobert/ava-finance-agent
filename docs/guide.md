@@ -1560,6 +1560,45 @@ flowchart LR
     watcher alerts on that. On start the service refuses to run beside a WAHA that answers
     without its API key (`app.py: require_locked_waha`).
 
+## The flow of the admin's safety tools: from Block to the purge (D91)
+
+The admin blocks someone for abuse from the dashboard; a week later the daily purge deletes
+them, unless the admin unblocks them first.
+
+```mermaid
+flowchart LR
+    page["Admin page: row menu, confirm<br/>ApprovedPeople.vue, PersonActions.vue"] --> web["POST /api/admin/people/{id}/block<br/>src/web/routes_business.py: act_on_person"]
+    tg["Telegram Block button<br/>src/bot/decisions.py: on_block"] --> ava
+    web --> ava["POST /v1/admin/people/{id}/block<br/>src/ava/api_people_list.py: block"]
+    ava --> block["block_person: declined, sessions ended,<br/>name gone, deletion due in 7 days"]
+    block --> unblock["Unblock within 7 days<br/>unblock_person: approved, deletion cancelled"]
+    block --> purge["ava purge-deletions, daily, 2 a day<br/>src/ava/deletion.py: purge_due_deletions"]
+```
+
+1. **The row.** The Admin page lists everyone approved or blocked
+   (`src/ava/people_list.py: listed_people`), with a filter and each person's deletion day.
+   A row's menu offers what fits them (`web/src/lib/adminPeople.ts: actionsFor`): Block and
+   Delete data, Undo while a deletion is pending, Unblock and "delete sooner" for someone
+   blocked, and nothing on the admin's own row. Each asks first (`ConfirmBox`); the two that
+   delete want the person's tag typed.
+2. **The web back end** forwards it with the admin key and the admin's own user id as
+   `actor_user_id` (`src/web/routes_business.py: act_on_person`). Telegram's Block button
+   does the same from the bot (`src/bot/decisions.py: on_block`).
+3. **Ava** refuses any tool aimed at `actor_user_id` (409). Block runs
+   `src/ava/approvals.py: block_person`: the account is declined, its web sessions end, its
+   name goes, and `src/ava/deletion.py: request_deletion` makes the deletion due
+   `BLOCK_GRACE` later (an earlier one is kept). The route logs the Yosan id and answers
+   with the deadline, which Telegram's answer repeats.
+4. **The blocked person hears nothing.** The bot ignores a declined person, and
+   `cancel_deletion` refuses while they're declined, so their /undo can't cancel it.
+5. **Unblock** (`unblock_person`) sets them approved and cancels the deletion while they
+   still exist. Otherwise the daily purge deletes them when the week is up, within its cap
+   of two a day.
+
+Delete data, for someone who asked, is `request_deletion` with the usual 3 days, and Undo
+is `DELETE /v1/admin/people/{id}/deletion`. For a blocked person it brings the deadline
+forward instead, and Undo answers 409: Unblock is their way back.
+
 ## Glossary
 
 | Word | Meaning | In the code |
@@ -1641,7 +1680,10 @@ flowchart LR
 | Acceptance | The record that a person accepted a version, where (bot or web) and when; the gates refuse a Telegram person without one for the newest version that needs it (`agreement_needed`) | `agreement_acceptances`, `src/ava/agreement/acceptance.py` |
 | Operator | Who the agreement names as responsible for the data (UU PDP), set in the server's `.env`, never the repo | `AVA_OPERATOR_NAME`, `AVA_OPERATOR_CONTACT` |
 | Open sign-up | A newcomer from Telegram is let in when they accept the agreement (D78). The admin hears of each one, with a Block button, and gets a daily "New today: N" | `src/ava/approvals.py`, `src/bot/decisions.py`, `src/bot/newcomer_count.py` |
-| Block | The admin's answer to abuse: the account shuts (`declined`), its web sessions end, and its Telegram name and username are forgotten (D36). The bot then stays silent to them | `src/ava/approvals.py: block_person`, `ava people block` |
+| Block | The admin's answer to abuse: the account shuts (`declined`), its web sessions end, its Telegram name and username are forgotten (D36), and its data is deleted 7 days later (`BLOCK_GRACE`) unless the admin unblocks it (D91). The bot then stays silent to them, and their /undo can't cancel the deletion | `src/ava/approvals.py: block_person`, `ava people block` |
+| Unblock | The admin reopening a blocked account while its data still exists: approved again, the deletion cancelled (D91) | `src/ava/approvals.py: unblock_person` |
+| Delete data (admin) | The admin starting someone's deletion because they asked: the usual 3-day grace with Undo, or sooner for a blocked person, with no Undo (D91) | `src/ava/api_people_list.py: delete_data` |
+| actor_user_id | The admin's own user id, sent by the web and the bot with each safety tool, so Ava refuses the tools on the admin's own account | `src/ava/api_people_list.py: _refuse_own_account` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `recorded.py`, `api_entries.py` |
 | Draft change | A change to a draft's name, amount, category, day or time before ✅. It waits in the draft's `changes` beside what Yosan read, the card comes back to be confirmed, and ✅ saves it; the grade still compares the reading with what was kept | `src/ava/draft_changes.py`, `confirm.py: Corrections.over` |
 | Entry time | The time of day an entry happened, on the person's clock: written in the message ("jam 19.30"), typed on the form (it starts at the moment the form opened; "Pakai waktu sekarang" sets it again), or the moment the message came in. Entries from before migration 0028 have none | `ledger_entries.occurred_time`, `parsing/times.py`, `drafts.py: _when` |
@@ -1952,7 +1994,9 @@ flowchart LR
   `src/ava/ask_prompts.py`.
 - **Approve businesses, Block someone:** the buttons under the admin's Telegram
   notices (`src/bot/decisions.py`), or the Admin page of the web app. `ava people
-  block <id>` blocks from the server. A business's owner decides on joiners from
+  block <id>` blocks from the server. **Change how long a Block waits before deleting:**
+  `BLOCK_GRACE` in `src/ava/deletion.py`; the page's confirm reads it from the people list.
+  **Change which tools a row offers:** `web/src/lib/adminPeople.ts: actionsFor`. A business's owner decides on joiners from
   the buttons under their own notice.
 - **Add a web page or route:** the route in `src/web/routes_*.py` (forward
   to Yosan with `state.ava.call`), the page in `web/src/pages/`, and one line in
