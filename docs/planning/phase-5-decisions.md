@@ -2586,8 +2586,11 @@ had delivered would roll the code back and answer 500, leaving a dead code in th
   `AVA_EMAIL_FROM` are both set; otherwise there is no sender and codes answer 503.
 - The code is committed first and sent with no transaction open. Each send is sent,
   refused or unsure. Refused (any 4xx, or the connection never opened) raises
-  `SendingRefused`, and `withdraw_email_code` takes back that exact code: it stops working
-  and the inbox's window counts one fewer, but a newer code is left alone. Unsure (a
+  `SendingRefused`, and `withdraw_email_code` takes back that exact code: it stops working,
+  the code it replaced works again (bug 67: that earlier email may still arrive), and the
+  inbox's window counts one fewer, but a newer code is left alone. The inbox's row is
+  created empty before it is locked, so requests arriving together for a new inbox still
+  get only three codes (bug 68). Unsure (a
   timeout after the request went, a 5xx) returns like sent: the code is kept, the page
   goes on, and the person can ask again after the code page's wait.
 - Nothing retries. A bad key or from-address (401, 403) is logged as an error naming the

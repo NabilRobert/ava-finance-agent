@@ -654,7 +654,8 @@ flowchart TD
    then the email goes out through `AvaState.email_sender` with no transaction open:
    `resend_sender.py: ResendSender`, one plain-text POST to Resend with a 5-second
    timeout, in the page's language (`email_words.py`). A refusal (any 4xx, or no
-   connection) takes the code back (`email_codes.py: withdraw_email_code`); a timeout
+   connection) takes the code back and puts back the one it replaced, whose email may
+   still arrive (`email_codes.py: withdraw_email_code`, bug 67); a timeout
    after sending keeps it, since the email may have arrived (D86). Until
    `RESEND_API_KEY` and `AVA_EMAIL_FROM` are set there is no sender, and asking
    answers 503. The code signs in, or opens a new pending

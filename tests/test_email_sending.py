@@ -10,8 +10,14 @@ import httpx
 from sqlalchemy import select, text
 
 from ava.content.account_tables import email_codes
-from ava.email_codes import email_code_key, issue_email_code, spend_email_code, withdraw_email_code
-from ava.email_sender import CodeEmail
+from ava.email_codes import (
+    IssuedCode,
+    email_code_key,
+    issue_email_code,
+    spend_email_code,
+    withdraw_email_code,
+)
+from ava.email_sender import CodeEmail, FakeEmailSender
 from ava.resend_sender import ResendSender
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
@@ -72,8 +78,22 @@ async def test_taking_back_an_old_code_leaves_a_newer_one_working(databases: Dat
     async with databases.app.begin() as connection:
         old = await issue_email_code(connection, key, RINA, now)
         new = await issue_email_code(connection, key, RINA, now)
-        assert isinstance(old, str) and isinstance(new, str)
-        taken_back = await withdraw_email_code(connection, key, RINA, old, now)
-        spent = await spend_email_code(connection, key, RINA, new, now)
+        assert isinstance(old, IssuedCode) and isinstance(new, IssuedCode)
+        taken_back = await withdraw_email_code(connection, key, RINA, old)
+        spent = await spend_email_code(connection, key, RINA, new.code, now)
     assert taken_back is False
     assert spent is True
+
+
+async def test_a_refused_resend_leaves_the_first_code_working(databases: Databases) -> None:
+    """Bug 67: the first email may arrive after the second was refused."""
+    sender = FakeEmailSender()
+    async with ava_client(databases.app, email_sender=sender) as client:
+        await client.post("/v1/email-codes", json={"email": RINA}, headers=headers())
+        first_code = sender.last_code_to(RINA)
+        sender.is_refusing = True  # Resend's quota is spent
+        again = await client.post("/v1/email-codes", json={"email": RINA}, headers=headers())
+        body = {"email": RINA, "code": first_code}
+        redeemed = await client.post("/v1/email-codes/redeem", json=body, headers=headers())
+    assert again.status_code == 503
+    assert redeemed.status_code == 200

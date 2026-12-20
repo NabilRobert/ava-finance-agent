@@ -37,6 +37,23 @@ class TooManyCodes:
     minutes_left: int  # until the inbox may get another code
 
 
+@dataclass(frozen=True)
+class ReplacedCode:
+    """What a new code overwrote, kept so a refused send can put it back (bug 67). Putting
+    back a code that no longer worked (spent, expired, or the empty first row) leaves it
+    not working, so it needs no special case."""
+
+    code_hash: str
+    expires_at: datetime
+    tries_left: int
+
+
+@dataclass(frozen=True)
+class IssuedCode:
+    code: str  # to put in the email; only its keyed hash is stored
+    replaced: ReplacedCode
+
+
 def email_code_key(master_key: bytes) -> bytes:
     """The codes' own key, so the master key itself never hashes anything people type."""
     return hmac.new(master_key, CODE_KEY_CONTEXT, hashlib.sha256).digest()
@@ -79,7 +96,7 @@ async def _locked_row(connection: AsyncConnection, address_hash: str, now: datet
 
 async def issue_email_code(
     connection: AsyncConnection, key: bytes, inbox: str, now: datetime
-) -> str | TooManyCodes:
+) -> IssuedCode | TooManyCodes:
     """A fresh code for `inbox` (its `email_key`), or how long until it may have one."""
     address_hash = _address_hash(key, inbox)
     window = await _locked_row(connection, address_hash, now)
@@ -100,23 +117,30 @@ async def issue_email_code(
     await connection.execute(
         update(email_codes).where(email_codes.c.address_hash == address_hash).values(**values)
     )
-    return code
+    return IssuedCode(code, ReplacedCode(window.code_hash, window.expires_at, window.tries_left))
 
 
 async def withdraw_email_code(
-    connection: AsyncConnection, key: bytes, inbox: str, code: str, now: datetime
+    connection: AsyncConnection, key: bytes, inbox: str, issued: IssuedCode
 ) -> bool:
-    """Takes back a code whose email was refused (D86): it stops working, and the inbox's
-    window counts one code fewer, so a sending outage doesn't use up its codes. Only that
-    exact code: if a newer one has replaced it meanwhile, nothing changes. True if taken back."""
+    """Takes back a code whose email was refused (D86): it stops working, the code it
+    replaced works again (bug 67: that email may still arrive), and the inbox's window
+    counts one code fewer, so a sending outage doesn't use up its codes. Only that exact
+    code: if a newer one has replaced it meanwhile, nothing changes. True if taken back."""
     address_hash = _address_hash(key, inbox)
+    replaced = issued.replaced
     taken_back = await connection.execute(
         update(email_codes)
         .where(
             email_codes.c.address_hash == address_hash,
-            email_codes.c.code_hash == _code_hash(key, address_hash, code),
+            email_codes.c.code_hash == _code_hash(key, address_hash, issued.code),
         )
-        .values(expires_at=now, sent_in_window=func.greatest(email_codes.c.sent_in_window - 1, 0))
+        .values(
+            code_hash=replaced.code_hash,
+            expires_at=replaced.expires_at,
+            tries_left=replaced.tries_left,
+            sent_in_window=func.greatest(email_codes.c.sent_in_window - 1, 0),
+        )
     )
     return taken_back.rowcount == 1
 
