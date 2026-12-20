@@ -4,7 +4,9 @@ Unblock and the admin's Undo used to cancel whatever deletion was pending, inclu
 the person had asked for themselves. Now each removes only the kind it made, and a
 person's own request, which withdraws their consent (D35), stays theirs to undo.
 
-Rows already waiting are the person's: before D91 only people asked.
+Rows already waiting are the person's: before D91 only people asked, and 0050 to 0053
+deploy together. A downgrade forgets who asked: after 0053 down and up again, every
+pending deletion, a Block's or the admin's included, reads as the person's.
 
 Written by hand.
 
