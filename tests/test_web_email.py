@@ -39,7 +39,10 @@ class EmailWeb:
 @pytest.fixture
 async def email_web(databases: Databases, tmp_path: Path) -> AsyncGenerator[EmailWeb]:
     sender = FakeEmailSender()
-    async with ava_http(databases, tmp_path, email_sender=sender) as ava, web_for(ava) as web:
+    async with (
+        ava_http(databases, tmp_path, email_sender=sender) as ava,
+        web_for(ava, is_email_signin_on=True) as web,
+    ):
         yield EmailWeb(web, sender)
 
 
@@ -78,7 +81,7 @@ async def test_turnstile_refusing_sends_no_code(databases: Databases, tmp_path: 
     sender = FakeEmailSender()
     async with (
         ava_http(databases, tmp_path, email_sender=sender) as ava,
-        web_for(ava, _refusing_turnstile) as web,
+        web_for(ava, _refusing_turnstile, is_email_signin_on=True) as web,
     ):
         body = {"email": RINA, "turnstile_token": "a-bot's-token"}
         refused = await web.browser.post("/api/login/email/code", json=body, headers=FROM_AVA)
@@ -87,7 +90,10 @@ async def test_turnstile_refusing_sends_no_code(databases: Databases, tmp_path: 
 
 
 async def test_turnstile_refusing_checks_no_password(databases: Databases, tmp_path: Path) -> None:
-    async with ava_http(databases, tmp_path) as ava, web_for(ava, _refusing_turnstile) as web:
+    async with (
+        ava_http(databases, tmp_path) as ava,
+        web_for(ava, _refusing_turnstile, is_email_signin_on=True) as web,
+    ):
         body = {"email": RINA, "password": PASSWORD, "turnstile_token": "a-bot's-token"}
         refused = await web.browser.post("/api/login/password", json=body, headers=FROM_AVA)
     assert refused.status_code == 403  # Ava never sees the guess (bug 63)

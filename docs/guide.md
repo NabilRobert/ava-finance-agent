@@ -670,7 +670,8 @@ flowchart TD
    `email_signin`, which is true once `EMAIL_SIGNIN_ON` is set and a Turnstile site key
    exists (`src/web/routes_account.py: me`; the page reads it with
    `web/src/lib/emailSignin.ts: emailSiteKeyOf`). Until then the page shows only
-   Telegram and the /web link. When on, `SignIn.vue` puts
+   Telegram and the /web link, and the email routes answer 404 before anything else
+   runs (`src/web/routes_email.py: email_signin_on`). When on, `SignIn.vue` puts
    `signin/EmailStart.vue` first: `EmailField.vue`, then "Lanjut dengan email", which
    asks for a code through `web/src/lib/useCodeRequest.ts` (it holds Turnstile's token,
    resets the widget after each send, and holds the button for the minutes a 429
@@ -1562,7 +1563,7 @@ flowchart LR
 | Email key | An address folded to the inbox it reaches: lower case, and for Gmail no dots and nothing after `+`, so one inbox can't open two accounts or dodge the code limit | `src/ava/email_address.py: email_key` |
 | Turnstile | Cloudflare's free check that a person, not a script, asks for an email code; it refuses when the check can't be made | `src/web/turnstile.py` |
 | session_from | The second a new web session counts from: now, or just after the last password change if that is later, so a sign-in in the same second isn't ended by it | `src/ava/web_signin.py: signed_in_person` |
-| Email sign-in switch | `EMAIL_SIGNIN_ON` in the web's settings: off until a sending domain exists, so the page shows only Telegram and /web; `/api/me` says `email_signin` (D82) | `src/web/settings.py`, `web/src/lib/emailSignin.ts: emailSiteKeyOf` |
+| Email sign-in switch | `EMAIL_SIGNIN_ON` in the web's settings: off until a sending domain exists, so the page shows only Telegram and /web and the email routes answer 404; `/api/me` says `email_signin` (D82) | `src/web/settings.py`, `src/web/routes_email.py: email_signin_on`, `web/src/lib/emailSignin.ts: emailSiteKeyOf` |
 | Email sender | Ava's way of mailing a sign-in code: Resend's API, or none until its key and from-address are set. Sent, refused (the code is taken back) or unsure (kept), never retried (D86) | `src/ava/resend_sender.py`, `src/ava/email_sender.py` |
 | Code request | Asking for an email code behind Turnstile, shared by sign-in, "send again" and Account's add-email: one token per send, and a wait after "too many codes" | `web/src/lib/useCodeRequest.ts` |
 | Connect Telegram | How an email account gets its chat: a 5-minute link opens the bot, which asks with the masked email before linking; until then the account waits, and after 7 days unconnected it is deleted | `src/ava/chat_connect.py`, `src/bot/connect_chat.py`, `src/ava/unconnected.py` |

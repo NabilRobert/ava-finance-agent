@@ -58,6 +58,17 @@ class NewPassword(BaseModel):
     password: str = Field(max_length=MAX_PASSWORD_LENGTH)
 
 
+def email_signin_on(request: Request) -> None:
+    """While EMAIL_SIGNIN_ON is off the email routes don't exist: 404, before the page check,
+    the session, Turnstile or any call to Ava (D82). The page hides them too, but "off" has
+    to hold for someone calling them directly."""
+    if not web_state(request).settings.email_signin_on:
+        raise HTTPException(status_code=404)
+
+
+EMAIL_SIGNIN_ON = Depends(email_signin_on)
+
+
 def _visitor(request: Request) -> str | None:
     return request.client.host if request.client else None
 
@@ -72,7 +83,7 @@ async def _signed_in(request: Request, answer_body: dict[str, Any]) -> dict[str,
     return {"status": str(answer_body["status"]), "csrf_token": csrf_token}
 
 
-@router.post("/api/login/email/code", dependencies=[Depends(from_ava_page)])
+@router.post("/api/login/email/code", dependencies=[EMAIL_SIGNIN_ON, Depends(from_ava_page)])
 async def send_code(request: Request, body: CodeRequest) -> JSONResponse:
     state = web_state(request)
     if not await state.check_turnstile(body.turnstile_token, _visitor(request)):
@@ -81,7 +92,9 @@ async def send_code(request: Request, body: CodeRequest) -> JSONResponse:
     return forwarded(await state.ava.call("POST", "/v1/email-codes", body=code_request))
 
 
-@router.post("/api/login/email", dependencies=[Depends(from_ava_page)], response_model=None)
+@router.post(
+    "/api/login/email", dependencies=[EMAIL_SIGNIN_ON, Depends(from_ava_page)], response_model=None
+)
 async def sign_in_with_code(request: Request, body: CodeAnswer) -> dict[str, Any] | JSONResponse:
     answer = await web_state(request).ava.call(
         "POST", "/v1/email-codes/redeem", body=body.model_dump()
@@ -92,7 +105,11 @@ async def sign_in_with_code(request: Request, body: CodeAnswer) -> dict[str, Any
     return {**await _signed_in(request, person), "is_new": person["is_new"]}
 
 
-@router.post("/api/login/password", dependencies=[Depends(from_ava_page)], response_model=None)
+@router.post(
+    "/api/login/password",
+    dependencies=[EMAIL_SIGNIN_ON, Depends(from_ava_page)],
+    response_model=None,
+)
 async def sign_in_with_password(
     request: Request, body: PasswordSignIn
 ) -> dict[str, Any] | JSONResponse:
@@ -106,13 +123,13 @@ async def sign_in_with_password(
     return await _signed_in(request, answer.json())
 
 
-@router.post("/api/account/email")
+@router.post("/api/account/email", dependencies=[EMAIL_SIGNIN_ON])
 async def add_email(request: Request, body: CodeAnswer, person: Change) -> JSONResponse:
     path = f"/v1/people/{person.user_id}/email"
     return forwarded(await web_state(request).ava.call("POST", path, body=body.model_dump()))
 
 
-@router.put("/api/account/password", response_model=None)
+@router.put("/api/account/password", dependencies=[EMAIL_SIGNIN_ON], response_model=None)
 async def change_password(
     request: Request, body: NewPassword, person: Change
 ) -> dict[str, str] | JSONResponse:

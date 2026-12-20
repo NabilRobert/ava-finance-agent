@@ -2507,6 +2507,13 @@ then the sign-in page shows only Telegram and the bot's /web link, and Account s
 email or password rows; Home's add-email card stays away and fetches nothing. When it is
 on, the email form leads the sign-in page and Telegram follows as the quiet way.
 
+While it is off, the email routes themselves answer 404 (`routes_email.py:
+email_signin_on`): asking for a code, both email sign-ins (code and password), adding an
+email and setting a password. The check runs before the page check, the session, Turnstile
+and any call to Ava, so "off" holds for a direct call, not only on the page (added
+2026-12-20, when email sign-up was turned off until further notice). Account's Telegram row
+and "sign out everywhere", and Connect Telegram's link, stay: they aren't email sign-in.
+
 **Considered.**
 - Showing email whenever a Turnstile key exists: a key is set before the domain is, and
   the page would offer codes it can't send.
