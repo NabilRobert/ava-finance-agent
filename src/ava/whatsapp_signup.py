@@ -69,9 +69,7 @@ async def sign_up_chat(connection: AsyncConnection, signing: Signing, now: datet
     if signing.version != CURRENT_VERSION or signing.terms_version != NOTICE_VERSION:
         raise StaleAgreementError
     chat = signing.chat
-    await connection.execute(
-        TAKE_TURN, {"key": f"whatsapp-sign-up:{chat.phone or chat.whatsapp_id}"}
-    )
+    await _take_turn(connection, chat)
     owner = await find_chat_owner(connection, chat)
     if owner is not None:
         await _accept(connection, owner, signing, now)
@@ -95,6 +93,14 @@ async def _accept(
     """Both texts the summary showed: the agreement, and WhatsApp's clauses (D90)."""
     await record_acceptance(connection, user_id, signing.version, AgreementChannel.WHATSAPP, now)
     await accept_whatsapp_terms(connection, user_id, signing.terms_version, now)
+
+
+async def _take_turn(connection: AsyncConnection, chat: WhatsAppChat) -> None:
+    """Sign-ups for the same chat, or the same phone, wait for each other. The chat's lock
+    comes first and the phone's second, always in that order, so two can't deadlock."""
+    await connection.execute(TAKE_TURN, {"key": f"whatsapp-sign-up:{chat.whatsapp_id}"})
+    if chat.phone is not None:
+        await connection.execute(TAKE_TURN, {"key": f"whatsapp-sign-up-phone:{chat.phone}"})
 
 
 async def _add_person(
