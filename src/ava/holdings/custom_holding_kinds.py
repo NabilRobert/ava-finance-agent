@@ -18,9 +18,19 @@ filters by the person. How a holding takes a kind is in src/ava/holdings/kind_ch
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Final, Literal
+from typing import Final, Literal, TypedDict
 
-from sqlalchemy import RowMapping, delete, func, literal, select, text, true, update
+from sqlalchemy import (
+    ColumnElement,
+    RowMapping,
+    delete,
+    func,
+    literal,
+    select,
+    text,
+    true,
+    update,
+)
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.category_names import tidy_name
@@ -66,37 +76,52 @@ class KindChanges:
     icon: str | None = None
 
 
-def _theirs(user_id: uuid.UUID) -> Any:
+@dataclass(frozen=True)
+class CustomKind:
+    """One of a person's own kinds: a row of custom_holding_kinds."""
+
+    kind_id: uuid.UUID
+    name: str  # as tidy_name left it: each word capitalised
+    side: HoldingSide  # its holdings' side, which never changes
+    colour: str  # one of own_lists.COLOURS
+    icon: str  # one of KIND_ICONS
+
+
+@dataclass(frozen=True)
+class CountedKind:
+    """A kind with how many of the person's holdings, open or closed, are of it."""
+
+    kind: CustomKind
+    holding_count: int
+
+
+class KindMove(TypedDict):
+    """What a deleted kind's holdings become (`_move_values`)."""
+
+    kind: HoldingKind
+    custom_kind_id: uuid.UUID | None  # None: a fixed kind, so no own kind any more
+
+
+def _custom_kind(row: RowMapping) -> CustomKind:
+    side = HoldingSide(row["side"])
+    return CustomKind(row["kind_id"], row["name"], side, row["colour"], row["icon"])
+
+
+def _theirs(user_id: uuid.UUID) -> ColumnElement[bool]:
     return custom_holding_kinds.c.user_id == user_id
 
 
-def kind_look_json(row: RowMapping) -> dict[str, Any]:
-    """A kind as the worth's breakdown draws it (GET .../worth, `custom_kinds`)."""
-    return {
-        "kind_id": str(row["kind_id"]),
-        "name": row["name"],
-        "side": str(row["side"]),
-        "colour": row["colour"],
-        "icon": row["icon"],
-    }
-
-
-def kind_json(row: RowMapping, holding_count: int = 0) -> dict[str, Any]:
-    """A kind as Account's list shows it: its look and how many holdings are of it."""
-    return {**kind_look_json(row), "holding_count": holding_count}
-
-
-async def kind_rows(connection: AsyncConnection, user_id: uuid.UUID) -> list[RowMapping]:
+async def kind_rows(connection: AsyncConnection, user_id: uuid.UUID) -> list[CustomKind]:
     """The person's own kinds, A to Z."""
     rows = await connection.execute(
         select(custom_holding_kinds)
         .where(_theirs(user_id))
         .order_by(func.lower(custom_holding_kinds.c.name))
     )
-    return list(rows.mappings().all())
+    return [_custom_kind(row) for row in rows.mappings()]
 
 
-async def list_kinds(connection: AsyncConnection, user_id: uuid.UUID) -> list[dict[str, Any]]:
+async def list_kinds(connection: AsyncConnection, user_id: uuid.UUID) -> list[CountedKind]:
     """Each of the person's kinds, with how many holdings (open or closed) are of it, so
     the web knows whether deleting it must ask where they go."""
     counts = await connection.execute(
@@ -105,8 +130,8 @@ async def list_kinds(connection: AsyncConnection, user_id: uuid.UUID) -> list[di
         .group_by(holdings.c.custom_kind_id)
     )
     count_of: dict[uuid.UUID, int] = {kind_id: count for kind_id, count in counts.all()}
-    rows = await kind_rows(connection, user_id)
-    return [kind_json(row, count_of.get(row["kind_id"], 0)) for row in rows]
+    kinds = await kind_rows(connection, user_id)
+    return [CountedKind(kind, count_of.get(kind.kind_id, 0)) for kind in kinds]
 
 
 async def count_holdings_of(
@@ -140,7 +165,7 @@ async def _check_name(
         raise ChangeProblemError("name_taken")
 
 
-async def add_kind(connection: AsyncConnection, user_id: uuid.UUID, new: NewKind) -> RowMapping:
+async def add_kind(connection: AsyncConnection, user_id: uuid.UUID, new: NewKind) -> CustomKind:
     name = tidy_name(new.name)
     await take_turn(connection, LIST_NAME, user_id)
     await _check_name(connection, user_id, name)
@@ -169,12 +194,12 @@ async def add_kind(connection: AsyncConnection, user_id: uuid.UUID, new: NewKind
         )
         .returning(*custom_holding_kinds.c)
     )
-    return added.mappings().one()
+    return _custom_kind(added.mappings().one())
 
 
 async def owned_kind(
     connection: AsyncConnection, user_id: uuid.UUID, kind_id: uuid.UUID, lock: KindLock = None
-) -> RowMapping:
+) -> CustomKind:
     """The person's kind; NoSuchKindError for an unknown one or another person's.
 
     `lock`: "update" to change or delete it; "link" to link a holding or draft to it, so a
@@ -188,19 +213,19 @@ async def owned_kind(
     row = (await connection.execute(query)).mappings().first()
     if row is None:
         raise NoSuchKindError
-    return row
+    return _custom_kind(row)
 
 
 async def change_kind(
     connection: AsyncConnection, user_id: uuid.UUID, kind_id: uuid.UUID, changes: KindChanges
-) -> RowMapping:
+) -> CustomKind:
     """A new name, colour or icon. Holdings link by id, so a rename moves nothing."""
     await take_turn(connection, LIST_NAME, user_id)
-    row = await owned_kind(connection, user_id, kind_id, lock="update")
-    name = tidy_name(row["name"] if changes.name is None else changes.name)
-    if name.lower() != row["name"].lower():
+    kind = await owned_kind(connection, user_id, kind_id, lock="update")
+    name = tidy_name(kind.name if changes.name is None else changes.name)
+    if name.lower() != kind.name.lower():
         await _check_name(connection, user_id, name, renaming=kind_id)
-    colour, icon = changes.colour or row["colour"], changes.icon or row["icon"]
+    colour, icon = changes.colour or kind.colour, changes.icon or kind.icon
     check_look(colour, icon, KIND_ICONS)
     changed = await connection.execute(
         update(custom_holding_kinds)
@@ -208,15 +233,15 @@ async def change_kind(
         .values(name=name, colour=colour, icon=icon)
         .returning(*custom_holding_kinds.c)
     )
-    return changed.mappings().one()
+    return _custom_kind(changed.mappings().one())
 
 
 async def _move_values(
-    connection: AsyncConnection, user_id: uuid.UUID, row: RowMapping, move_to: str
-) -> dict[str, Any]:
+    connection: AsyncConnection, user_id: uuid.UUID, deleted: CustomKind, move_to: str
+) -> KindMove:
     """What the holdings of the deleted kind become: a fixed kind of its side that is valued
     by hand, or another of the person's kinds of its side."""
-    side = HoldingSide(row["side"])
+    side = deleted.side
     if move_to in {kind.value for kind in unpriced_kinds_for(side)}:
         return {"kind": HoldingKind(move_to), "custom_kind_id": None}
     try:
@@ -224,7 +249,7 @@ async def _move_values(
         other = await owned_kind(connection, user_id, other_id)
     except (ValueError, NoSuchKindError):
         raise ChangeProblemError("move_to_not_fitting") from None
-    if other_id == row["kind_id"] or HoldingSide(other["side"]) != side:
+    if other_id == deleted.kind_id or other.side != side:
         raise ChangeProblemError("move_to_not_fitting")
     return {"kind": HoldingKind.OTHER, "custom_kind_id": other_id}
 
@@ -254,8 +279,8 @@ async def delete_kind(
     await take_turn(connection, LIST_NAME, user_id)
     naming_it = {"user_id": user_id, "kind_id": str(kind_id)}
     await connection.execute(LOCK_DRAFTS_NAMING_IT, naming_it)
-    row = await owned_kind(connection, user_id, kind_id, lock="update")
-    values = await _move_values(connection, user_id, row, move_to)
+    deleted = await owned_kind(connection, user_id, kind_id, lock="update")
+    values = await _move_values(connection, user_id, deleted, move_to)
     moved = await connection.execute(
         update(holdings)
         .where(holdings.c.user_id == user_id, holdings.c.custom_kind_id == kind_id)

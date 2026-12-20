@@ -15,19 +15,20 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import partial
-from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
+from ava.api.holding_models import HoldingAddedResponse, RecordedAnswer
 from ava.gates import Admission
 from ava.holdings.confirm import (
     ChangeProblemError,
+    DatedAmount,
     HoldingDraftChange,
     check_change,
     insert_amount,
     insert_holding,
 )
-from ava.holdings.drafts import assets_on_or_refuse
+from ava.holdings.drafts import HoldingDraft, assets_on_or_refuse
 from ava.holdings.edits import (
     HoldingRef,
     check_added_today,
@@ -81,7 +82,7 @@ async def _with_custom_kind(
 
 async def _add_holding(
     connection: AsyncConnection, recorder: Recorder, request: NewHoldingRequest
-) -> dict[str, Any]:
+) -> RecordedAnswer:
     admission = request.admission
     await assets_on_or_refuse(connection, admission)
     day = await person_day(connection, admission.user_id)
@@ -89,40 +90,37 @@ async def _add_holding(
     _check_new(fields, day.home)
     on_day = fields.on_day or day.today
     check_added_today(on_day, day.today)
-    merged = {**fields.model_dump(), "user_id": admission.user_id, "on_day": on_day}
+    as_draft = HoldingDraft(**fields.model_dump())
+    merged: HoldingDraft = {**as_draft, "user_id": admission.user_id, "on_day": on_day}
     now = datetime.now(UTC)
     with recorder.step(StepKind.STORE):
         holding_id = await insert_holding(connection, merged, now)
-        saved = {**merged, "holding_id": holding_id}
-        await insert_amount(connection, saved, recorder.request_id, now)
-    return {"status": "saved", "holding_id": str(holding_id)}
+        amount = DatedAmount(holding_id, admission.user_id, on_day, fields.amount_minor)
+        await insert_amount(connection, amount, recorder.request_id, now)
+    return HoldingAddedResponse(status="saved", holding_id=str(holding_id)).model_dump(mode="json")
 
 
 async def _add_amount(
     connection: AsyncConnection, recorder: Recorder, request: NewAmountRequest
-) -> dict[str, Any]:
+) -> RecordedAnswer:
     admission = request.admission
     await assets_on_or_refuse(connection, admission)
     day = await person_day(connection, admission.user_id)
     row = await locked_holding(connection, HoldingRef(admission.user_id, request.holding_id))
-    if row["closed_on"] is not None:
+    if row.closed_on is not None:
         raise ChangeProblemError("holding_closed")
     on_day = request.fields.on_day or day.today
-    check_day(on_day, row["added_on"], day.today)
-    amount = {
-        "holding_id": request.holding_id,
-        "user_id": admission.user_id,
-        "on_day": on_day,
-        "amount_minor": request.fields.amount_minor,
-    }
+    check_day(on_day, row.added_on, day.today)
+    amount = DatedAmount(request.holding_id, admission.user_id, on_day, request.fields.amount_minor)
     with recorder.step(StepKind.STORE):
         await insert_amount(connection, amount, recorder.request_id, datetime.now(UTC))
-    return {"status": "saved", "holding_id": str(request.holding_id)}
+    added = HoldingAddedResponse(status="saved", holding_id=str(request.holding_id))
+    return added.model_dump(mode="json")
 
 
 async def add_holding(
     engine: AsyncEngine, request: NewHoldingRequest, caller_key: str
-) -> dict[str, Any]:
+) -> RecordedAnswer:
     """Raises ChangeProblemError for a value Yosan won't keep; nothing is then recorded."""
     recorder = Recorder(request.admission.user_id, None, RequestKind.HOLDING_CONFIRM)
     work = partial(_add_holding, request=request)
@@ -131,7 +129,7 @@ async def add_holding(
 
 async def add_amount(
     engine: AsyncEngine, request: NewAmountRequest, caller_key: str
-) -> dict[str, Any]:
+) -> RecordedAnswer:
     """Raises ChangeProblemError, or NoSuchHoldingError for another person's holding."""
     recorder = Recorder(request.admission.user_id, None, RequestKind.HOLDING_CONFIRM)
     work = partial(_add_amount, request=request)

@@ -20,14 +20,20 @@ holding id.
 
 import uuid
 from collections.abc import Awaitable, Callable
-from typing import Annotated, Any
+from datetime import date
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
-from sqlalchemy import RowMapping
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.api.holdings import line_json
+from ava.api.holding_models import (
+    HoldingAmountResponse,
+    HoldingDetailResponse,
+    RecordedAnswer,
+    SavedHoldingResponse,
+    WorthLineResponse,
+)
 from ava.api.shared import (
     CallerKey,
     IdempotencyKey,
@@ -38,6 +44,7 @@ from ava.api.shared import (
 )
 from ava.gates import Admission, RefusedError
 from ava.holdings.edits import (
+    AmountRow,
     HoldingRef,
     NoSuchHoldingError,
     PersonDay,
@@ -68,25 +75,25 @@ OK = 200
 Edit = Callable[[AsyncConnection, PersonDay], Awaitable[None]]
 
 
-def _amount_json(row: RowMapping) -> dict[str, Any]:
-    edited_at = row["edited_at"]
-    return {
-        "amount_id": str(row["amount_id"]),
-        "on_day": str(row["on_day"]),
-        "amount_minor": row["amount_minor"],
-        "edited_at": None if edited_at is None else edited_at.isoformat(),
-    }
+def _amount_answer(row: AmountRow) -> HoldingAmountResponse:
+    edited_at = row.edited_at
+    return HoldingAmountResponse(
+        amount_id=str(row.amount_id),
+        on_day=row.on_day,
+        amount_minor=row.amount_minor,
+        edited_at=None if edited_at is None else edited_at.isoformat(),
+    )
 
 
-def _changed_on(rows: list[RowMapping], day: PersonDay) -> str | None:
+def _changed_on(rows: list[AmountRow], day: PersonDay) -> date | None:
     """The day, where the person is, that its newest row was written or fixed."""
-    moments = [row["edited_at"] or row["created_at"] for row in rows]
-    return max(moments).astimezone(day.zone).date().isoformat() if moments else None
+    moments = [row.edited_at or row.created_at for row in rows]
+    return max(moments).astimezone(day.zone).date() if moments else None
 
 
 async def holding_detail(
     connection: AsyncConnection, ref: HoldingRef, day: PersonDay
-) -> dict[str, Any]:
+) -> HoldingDetailResponse:
     """The drawer's holding: its details, its rows newest first, and today's line."""
     found = await load_holdings(connection, ref.user_id, only=ref.holding_id)
     if not found:
@@ -96,29 +103,29 @@ async def holding_detail(
     lines = worth_on([holding], book, day.home, day.today).lines
     rows = await amount_rows(connection, ref)
     is_open = holding.closed_on is None
-    return {
-        "holding_id": str(holding.holding_id),
-        "side": str(holding.side),
-        "kind": str(holding.kind),
-        "custom_kind_id": None if holding.custom_kind_id is None else str(holding.custom_kind_id),
-        "name": holding.name,
-        "description": holding.description,
-        "unit": holding.unit,
-        "added_on": str(holding.added_on),
-        "changed_on": _changed_on(rows, day) or str(holding.added_on),
-        "closed_on": None if is_open else str(holding.closed_on),
-        "yearly_rate_bps": holding.yearly_rate_bps,
-        "purchase_price_minor": holding.purchase_price_minor,
-        "purchase_currency": holding.purchase_currency,
-        "purchase_on": None if holding.purchase_on is None else str(holding.purchase_on),
-        "amounts": [_amount_json(row) for row in rows],
-        "line": line_json(lines[0]) if lines and is_open else None,
-    }
+    return HoldingDetailResponse(
+        holding_id=str(holding.holding_id),
+        side=holding.side,
+        kind=holding.kind,
+        custom_kind_id=None if holding.custom_kind_id is None else str(holding.custom_kind_id),
+        name=holding.name,
+        description=holding.description,
+        unit=holding.unit,
+        added_on=holding.added_on,
+        changed_on=_changed_on(rows, day) or holding.added_on,
+        closed_on=holding.closed_on,
+        yearly_rate_bps=holding.yearly_rate_bps,
+        purchase_price_minor=holding.purchase_price_minor,
+        purchase_currency=holding.purchase_currency,
+        purchase_on=holding.purchase_on,
+        amounts=[_amount_answer(row) for row in rows],
+        line=WorthLineResponse.of(lines[0]) if lines and is_open else None,
+    )
 
 
 async def _edited(
     request: Request, ref: HoldingRef, caller_key: str | None, edit: Edit | None = None
-) -> dict[str, Any] | JSONResponse:
+) -> HoldingDetailResponse | JSONResponse:
     """The people gates, the assets switch, the edit (if any), then the holding as it reads."""
     async with state_of(request).engine.begin() as connection:
         refusal = await refusal_of(connection, Admission(caller_key, None, ref.user_id, None))
@@ -133,18 +140,19 @@ async def _edited(
 
 
 async def _saved(
-    request: Request, admission: Admission, save: Awaitable[dict[str, Any]], status: int
+    request: Request, admission: Admission, save: Awaitable[RecordedAnswer], status: int
 ) -> JSONResponse:
     """A recorded save, answered with the holding's detail (a refusal as it came). A repeat
     of the same idempotency key shows the holding as it reads now."""
     saved = await save
     if saved.get("status") != "saved":
         return result_response(saved)
-    ref = HoldingRef(admission.user_id, uuid.UUID(saved["holding_id"]))
+    ref = HoldingRef(admission.user_id, uuid.UUID(str(saved["holding_id"])))
     shown = await _edited(request, ref, admission.caller_key)
     if isinstance(shown, JSONResponse):
         return shown
-    return JSONResponse({"request_id": saved["request_id"], **shown}, status_code=status)
+    answer = SavedHoldingResponse(**shown.model_dump(), request_id=str(saved["request_id"]))
+    return JSONResponse(answer.model_dump(mode="json"), status_code=status)
 
 
 def _holding_path(user_id: uuid.UUID, holding_id: uuid.UUID) -> HoldingRef:
@@ -157,14 +165,16 @@ HOLDING = "/v1/people/{user_id}/holdings/{holding_id}"
 AMOUNT = f"{HOLDING}/amounts/{{amount_id}}"
 
 
-@router.get(HOLDING, response_model=None)
+@router.get(HOLDING, response_model=HoldingDetailResponse)
 async def read_holding(
     request: Request, ref: Holding, caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> HoldingDetailResponse | JSONResponse:
     return await _edited(request, ref, caller_key)
 
 
-@router.post("/v1/people/{user_id}/holdings", response_model=None)
+@router.post(
+    "/v1/people/{user_id}/holdings", response_model=SavedHoldingResponse, status_code=CREATED
+)
 async def add(
     request: Request,
     user_id: uuid.UUID,
@@ -178,17 +188,17 @@ async def add(
     return await _saved(request, admission, save, CREATED)
 
 
-@router.patch(HOLDING, response_model=None)
+@router.patch(HOLDING, response_model=HoldingDetailResponse)
 async def change(
     request: Request, ref: Holding, body: HoldingChangeFields, caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> HoldingDetailResponse | JSONResponse:
     async def edit(connection: AsyncConnection, day: PersonDay) -> None:
         await change_holding(connection, ref, body, day)
 
     return await _edited(request, ref, caller_key, edit)
 
 
-@router.post(f"{HOLDING}/amounts", response_model=None)
+@router.post(f"{HOLDING}/amounts", response_model=SavedHoldingResponse)
 async def add_new_amount(
     request: Request,
     ref: Holding,
@@ -203,34 +213,34 @@ async def add_new_amount(
     return await _saved(request, admission, save, OK)
 
 
-@router.patch(AMOUNT, response_model=None)
+@router.patch(AMOUNT, response_model=HoldingDetailResponse)
 async def fix(
     request: Request,
     ref: Holding,
     amount_id: uuid.UUID,
     body: AmountFixFields,
     caller_key: CallerKey = None,
-) -> dict[str, Any] | JSONResponse:
+) -> HoldingDetailResponse | JSONResponse:
     async def edit(connection: AsyncConnection, day: PersonDay) -> None:
         await fix_amount(connection, ref, amount_id, body, day)
 
     return await _edited(request, ref, caller_key, edit)
 
 
-@router.delete(AMOUNT, response_model=None)
+@router.delete(AMOUNT, response_model=HoldingDetailResponse)
 async def delete_row(
     request: Request, ref: Holding, amount_id: uuid.UUID, caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> HoldingDetailResponse | JSONResponse:
     async def edit(connection: AsyncConnection, _day: PersonDay) -> None:
         await delete_amount(connection, ref, amount_id)
 
     return await _edited(request, ref, caller_key, edit)
 
 
-@router.post(f"{HOLDING}/close", response_model=None)
+@router.post(f"{HOLDING}/close", response_model=HoldingDetailResponse)
 async def close(
     request: Request, ref: Holding, body: CloseFields, caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> HoldingDetailResponse | JSONResponse:
     async def edit(connection: AsyncConnection, day: PersonDay) -> None:
         await close_holding(connection, ref, body.closed_on, day)
 

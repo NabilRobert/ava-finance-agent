@@ -12,20 +12,22 @@ deletes, within the cap of 2 a day (src/ava/holdings/deletion.py).
 """
 
 import uuid
-from datetime import UTC, datetime
-from typing import Any
+from datetime import UTC, date, datetime
+from typing import Self
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.api.holding_models import StatusResponse
 from ava.api.shared import CallerKey, refusal_of, state_of
 from ava.assets_notice import NOTICE_VERSION
 from ava.content.asset_tables import feature_choices
 from ava.deletion.owners import GRACE_PERIOD
 from ava.gates import Admission
 from ava.holdings.deletion import (
+    DueReminder,
     cancel_deletion,
     due_reminders,
     mark_reminded,
@@ -41,6 +43,46 @@ from ava.sheet.switch_off import switch_sheet_off_with_assets
 router = APIRouter()
 
 
+class HoldingDeletionResponse(BaseModel):
+    """GET /v1/people/{id}/holdings/deletion: what deleting would take, and any deadline."""
+
+    count: int
+    since: date | None  # when the first was added; None with no holdings
+    delete_after: str | None  # a deletion asked: when it runs (ISO time); None otherwise
+    would_delete_on: date  # if asked now, the day it would happen where the person is
+
+
+class DeletionAskedResponse(BaseModel):
+    """POST /v1/people/{id}/holdings/deletion: assets are off; the holdings go after this."""
+
+    delete_after: str  # ISO time in UTC
+    delete_on: date  # the same moment's day where the person is
+
+
+class DeletionUndoneResponse(BaseModel):
+    """DELETE /v1/people/{id}/holdings/deletion."""
+
+    cancelled: bool  # False: there was none waiting, or the owner job already ran
+
+
+class DeletionReminderResponse(BaseModel):
+    """One person to remind, the day before their holdings are deleted."""
+
+    user_id: str
+    telegram_user_id: int
+    language: str | None  # Telegram's language for them; None when it never said
+    delete_on: date  # on their own clock
+
+    @classmethod
+    def of(cls, reminder: DueReminder) -> Self:
+        return cls(
+            user_id=str(reminder.user_id),
+            telegram_user_id=reminder.telegram_user_id,
+            language=reminder.language,
+            delete_on=reminder.delete_on,
+        )
+
+
 class DeletionBody(BaseModel):
     """Where the person asked: the switch-off row records it. The bot sends no body."""
 
@@ -51,15 +93,15 @@ def _when(moment: datetime | None) -> str | None:
     return None if moment is None else moment.astimezone(UTC).isoformat()
 
 
-async def _day_of(connection: AsyncConnection, user_id: uuid.UUID, moment: datetime) -> str:
+async def _day_of(connection: AsyncConnection, user_id: uuid.UUID, moment: datetime) -> date:
     """The day `moment` falls on where the person is: the date they are shown."""
-    return moment.astimezone(await person_zone(connection, user_id)).date().isoformat()
+    return moment.astimezone(await person_zone(connection, user_id)).date()
 
 
-@router.get("/v1/people/{user_id}/holdings/deletion", response_model=None)
+@router.get("/v1/people/{user_id}/holdings/deletion", response_model=HoldingDeletionResponse)
 async def read_deletion(
     request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> HoldingDeletionResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
         refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
@@ -68,21 +110,21 @@ async def read_deletion(
         goes = await what_goes(connection, user_id)
         deadline = await pending_until(connection, user_id)
         would_delete_on = await _day_of(connection, user_id, datetime.now(UTC) + GRACE_PERIOD)
-    return {
-        "count": goes.count,
-        "since": None if goes.since is None else goes.since.isoformat(),
-        "delete_after": _when(deadline),
-        "would_delete_on": would_delete_on,  # if asked now: the explanation's date (step 1)
-    }
+    return HoldingDeletionResponse(
+        count=goes.count,
+        since=goes.since,
+        delete_after=_when(deadline),
+        would_delete_on=would_delete_on,  # if asked now: the explanation's date (step 1)
+    )
 
 
-@router.post("/v1/people/{user_id}/holdings/deletion", response_model=None)
+@router.post("/v1/people/{user_id}/holdings/deletion", response_model=DeletionAskedResponse)
 async def ask_deletion(
     request: Request,
     user_id: uuid.UUID,
     body: DeletionBody | None = None,
     caller_key: CallerKey = None,
-) -> dict[str, Any] | JSONResponse:
+) -> DeletionAskedResponse | JSONResponse:
     """After the typed word (step 3): assets go off at once, the holdings in 3 days."""
     state = state_of(request)
     now = datetime.now(UTC)
@@ -108,39 +150,32 @@ async def ask_deletion(
         delete_on = await _day_of(connection, user_id, deadline)
     if state.sheet is not None and stopped is not None:
         await write_stopped_line(state.sheet.sheets, stopped, now)
-    return {"delete_after": _when(deadline), "delete_on": delete_on}
+    delete_after = deadline.astimezone(UTC).isoformat()
+    return DeletionAskedResponse(delete_after=delete_after, delete_on=delete_on)
 
 
-@router.delete("/v1/people/{user_id}/holdings/deletion", response_model=None)
+@router.delete("/v1/people/{user_id}/holdings/deletion", response_model=DeletionUndoneResponse)
 async def undo_deletion(
     request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> DeletionUndoneResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
         refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
         if refusal is not None:
             return refusal
         cancelled = await cancel_deletion(connection, user_id)
-    return {"cancelled": cancelled}
+    return DeletionUndoneResponse(cancelled=cancelled)
 
 
 @router.get("/v1/holdings/deletion-reminders")
-async def reminders(request: Request) -> list[dict[str, Any]]:
+async def reminders(request: Request) -> list[DeletionReminderResponse]:
     async with state_of(request).engine.connect() as connection:
         due = await due_reminders(connection, datetime.now(UTC))
-    return [
-        {
-            "user_id": str(reminder.user_id),
-            "telegram_user_id": reminder.telegram_user_id,
-            "language": reminder.language,
-            "delete_on": reminder.delete_on.isoformat(),
-        }
-        for reminder in due
-    ]
+    return [DeletionReminderResponse.of(reminder) for reminder in due]
 
 
 @router.post("/v1/holdings/deletion-reminders/{user_id}")
-async def reminded(request: Request, user_id: uuid.UUID) -> dict[str, str]:
+async def reminded(request: Request, user_id: uuid.UUID) -> StatusResponse:
     async with state_of(request).engine.begin() as connection:
         await mark_reminded(connection, user_id, datetime.now(UTC))
-    return {"status": "reminded"}
+    return StatusResponse(status="reminded")

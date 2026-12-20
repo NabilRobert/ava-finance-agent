@@ -35,6 +35,30 @@ router = APIRouter()
 STALE_NOTICE = 409
 
 
+class AssetsNoticeResponse(BaseModel):
+    """GET /v1/assets/notice: the current assets notice in one language."""
+
+    version: int
+    language: Language
+    text: str  # Markdown
+
+
+class AssetsChoiceResponse(BaseModel):
+    """GET /v1/people/{id}/assets: whether assets are on, and the person's last choice."""
+
+    is_on: bool
+    notice_version: int  # the current notice's: switching on must name it
+    chosen_at: str | None  # ISO time in UTC; None when they never chose
+    channel: AgreementChannel | None  # where they chose; None when they never chose
+
+
+class AssetsChosenResponse(BaseModel):
+    """POST /v1/people/{id}/assets: the choice as kept."""
+
+    is_on: bool
+    notice_version: int
+
+
 class ChoiceBody(BaseModel):
     is_on: bool
     notice_version: NoticeVersion
@@ -42,14 +66,18 @@ class ChoiceBody(BaseModel):
 
 
 @router.get("/v1/assets/notice")
-async def current_notice(language: Annotated[Language, Query()] = "id") -> dict[str, object]:
-    return {"version": NOTICE_VERSION, "language": language, "text": notice_text(language)}
+async def current_notice(
+    language: Annotated[Language, Query()] = "id",
+) -> AssetsNoticeResponse:
+    return AssetsNoticeResponse(
+        version=NOTICE_VERSION, language=language, text=notice_text(language)
+    )
 
 
-@router.get("/v1/people/{user_id}/assets", response_model=None)
+@router.get("/v1/people/{user_id}/assets", response_model=AssetsChoiceResponse)
 async def read_choice(
     request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
-) -> dict[str, object] | JSONResponse:
+) -> AssetsChoiceResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
         refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
@@ -57,24 +85,21 @@ async def read_choice(
             return refusal
         newest = await newest_choice(connection, user_id, Feature.ASSETS)
     if newest is None:  # never chosen: off, and nothing to say when or where
-        return {
-            "is_on": False,
-            "notice_version": NOTICE_VERSION,
-            "chosen_at": None,
-            "channel": None,
-        }
-    return {
-        "is_on": bool(newest["is_on"]),
-        "notice_version": NOTICE_VERSION,
-        "chosen_at": newest["chosen_at"].astimezone(UTC).isoformat(),
-        "channel": str(newest["channel"]),
-    }
+        return AssetsChoiceResponse(
+            is_on=False, notice_version=NOTICE_VERSION, chosen_at=None, channel=None
+        )
+    return AssetsChoiceResponse(
+        is_on=bool(newest["is_on"]),
+        notice_version=NOTICE_VERSION,
+        chosen_at=newest["chosen_at"].astimezone(UTC).isoformat(),
+        channel=AgreementChannel(newest["channel"]),
+    )
 
 
-@router.post("/v1/people/{user_id}/assets", response_model=None)
+@router.post("/v1/people/{user_id}/assets", response_model=AssetsChosenResponse)
 async def record_choice(
     request: Request, user_id: uuid.UUID, body: ChoiceBody, caller_key: CallerKey = None
-) -> dict[str, object] | JSONResponse:
+) -> AssetsChosenResponse | JSONResponse:
     """Nobody switches on under a notice they weren't shown: a stale version is refused."""
     if body.is_on and body.notice_version != NOTICE_VERSION:
         raise HTTPException(
@@ -108,4 +133,4 @@ async def record_choice(
         )
     if state.sheet is not None and stopped is not None:
         await write_stopped_line(state.sheet.sheets, stopped, datetime.now(UTC))
-    return {"is_on": body.is_on, "notice_version": NOTICE_VERSION}
+    return AssetsChosenResponse(is_on=body.is_on, notice_version=NOTICE_VERSION)

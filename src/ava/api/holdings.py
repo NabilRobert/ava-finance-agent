@@ -14,13 +14,26 @@ are recorded requests; reading the worth records nothing. The web's own holding 
 """
 
 import uuid
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
-from sqlalchemy import RowMapping
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.api.holding_models import (
+    CustomKindLookResponse,
+    DraftNotReadResponse,
+    HoldingDraftGoneResponse,
+    HoldingDraftReadResponse,
+    HoldingDraftResponse,
+    HoldingProblemResponse,
+    HoldingSavedResponse,
+    StatusResponse,
+    WorthHistoryResponse,
+    WorthLineResponse,
+    WorthPointResponse,
+    WorthResponse,
+)
 from ava.api.shared import (
     CallerKey,
     IdempotencyKey,
@@ -38,10 +51,10 @@ from ava.holdings.confirm import (
     confirm_holding_draft,
     discard_holding_draft,
 )
-from ava.holdings.custom_holding_kinds import kind_look_json, kind_rows
+from ava.holdings.custom_holding_kinds import CustomKind, kind_rows
 from ava.holdings.drafts import HoldingDraftRequest, assets_on_or_refuse, draft_holding
 from ava.holdings.edits import person_day
-from ava.holdings.worth import Line, Worth
+from ava.holdings.worth import Worth
 from ava.holdings.worth_store import history_for, worth_for
 from ava.metadata.vocabulary import RefusalReason
 from ava.owners import home_currency_of, owner_now
@@ -61,7 +74,7 @@ class HoldingChangeBody(HoldingDraftChange):
     user_id: uuid.UUID
 
 
-@router.post("/v1/holdings/drafts")
+@router.post("/v1/holdings/drafts", response_model=HoldingDraftReadResponse | DraftNotReadResponse)
 async def draft_from_message(
     request: Request,
     body: HoldingDraftBody,
@@ -89,10 +102,10 @@ async def _assets_off(connection: AsyncConnection, admission: Admission) -> JSON
     return None
 
 
-@router.patch("/v1/holdings/drafts/{draft_id}", response_model=None)
+@router.patch("/v1/holdings/drafts/{draft_id}", response_model=HoldingDraftResponse)
 async def change(
     request: Request, draft_id: uuid.UUID, body: HoldingChangeBody, caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> HoldingDraftResponse | JSONResponse:
     state = state_of(request)
     admission = Admission(caller_key, None, body.user_id, None)
     async with state.engine.begin() as connection:
@@ -108,7 +121,10 @@ async def change(
     return shown
 
 
-@router.post("/v1/holdings/drafts/{draft_id}/confirm")
+@router.post(
+    "/v1/holdings/drafts/{draft_id}/confirm",
+    response_model=HoldingSavedResponse | HoldingDraftGoneResponse | HoldingProblemResponse,
+)
 async def confirm(
     request: Request,
     draft_id: uuid.UUID,
@@ -126,13 +142,13 @@ async def confirm(
     return result_response(result)
 
 
-@router.delete("/v1/holdings/drafts/{draft_id}", response_model=None)
+@router.delete("/v1/holdings/drafts/{draft_id}", response_model=StatusResponse)
 async def discard(
     request: Request,
     draft_id: uuid.UUID,
     user_id: Annotated[uuid.UUID, Query()],
     caller_key: CallerKey = None,
-) -> dict[str, str] | JSONResponse:
+) -> StatusResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
         refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
@@ -140,58 +156,32 @@ async def discard(
         return refusal
     if not await discard_holding_draft(state.engine, user_id, draft_id):
         raise HTTPException(status_code=NOT_FOUND, detail="no such holding draft of this person's")
-    return {"status": "discarded"}
+    return StatusResponse(status="discarded")
 
 
-def line_json(line: Line) -> dict[str, Any]:
-    holding = line.holding
-    price = line.price
-    return {
-        "holding_id": str(holding.holding_id),
-        "side": str(holding.side),
-        "kind": str(holding.kind),
-        "name": holding.name,
-        "unit": holding.unit,
-        "amount_minor": line.amount_minor,
-        "amount_on": str(line.amount_on),
-        "value": line.value,
-        "price": None if price is None else str(price.price),
-        "price_at": None if price is None else price.fetched_at.isoformat(),
-        "price_source": None if price is None else price.source,
-        "is_estimate": line.is_estimate,
-        "yearly_rate_bps": holding.yearly_rate_bps,
-        "is_stale": line.is_stale,
-        "custom_kind_id": _text_or_none(holding.custom_kind_id),
-    }
-
-
-def _text_or_none(value: object | None) -> str | None:
-    return None if value is None else str(value)
-
-
-def _worth_json(worth: Worth, kinds: list[RowMapping]) -> dict[str, Any]:
+def _worth_answer(worth: Worth, kinds: list[CustomKind]) -> WorthResponse:
     """The total and its lines, with every one of the person's own kinds (D61), so one call
     draws the breakdown by kind."""
-    return {
-        "day": str(worth.day),
-        "home_currency": worth.home,
-        "owned": worth.owned,
-        "owed": worth.owed,
-        "net": worth.net,
-        "excluded": worth.excluded,
-        "lines": [line_json(line) for line in worth.lines],
-        "custom_kinds": [kind_look_json(kind) for kind in kinds],
-        "price_credit": PRICE_CREDIT,
-    }
+    return WorthResponse(
+        day=worth.day,
+        home_currency=worth.home,
+        owned=worth.owned,
+        owed=worth.owed,
+        net=worth.net,
+        excluded=worth.excluded,
+        lines=[WorthLineResponse.of(line) for line in worth.lines],
+        custom_kinds=[CustomKindLookResponse.of(kind) for kind in kinds],
+        price_credit=PRICE_CREDIT,
+    )
 
 
-@router.get("/v1/people/{user_id}/worth", response_model=None)
+@router.get("/v1/people/{user_id}/worth", response_model=WorthResponse)
 async def read_worth(
     request: Request,
     user_id: uuid.UUID,
     day: BoundedDay | None = None,
     caller_key: CallerKey = None,
-) -> dict[str, Any] | JSONResponse:
+) -> WorthResponse | JSONResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
         refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
@@ -203,23 +193,13 @@ async def read_worth(
         kinds = await kind_rows(connection, user_id)
     if worth is None:
         return refused_read(RefusedError(RefusalReason.ASSETS_OFF))
-    return _worth_json(worth, kinds)
+    return _worth_answer(worth, kinds)
 
 
-def _point_json(worth: Worth) -> dict[str, Any]:
-    return {
-        "day": str(worth.day),
-        "owned": worth.owned,
-        "owed": worth.owed,
-        "net": worth.net,
-        "excluded": worth.excluded,
-    }
-
-
-@router.get("/v1/people/{user_id}/worth/history", response_model=None)
+@router.get("/v1/people/{user_id}/worth/history", response_model=WorthHistoryResponse)
 async def read_history(
     request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> WorthHistoryResponse | JSONResponse:
     """The Assets page's line: the totals only, no lines, so 100 holdings stay quick."""
     state = state_of(request)
     async with state.engine.begin() as connection:
@@ -230,4 +210,5 @@ async def read_history(
         history = await history_for(connection, user_id, day.home, day.today)
     if history is None:
         return refused_read(RefusedError(RefusalReason.ASSETS_OFF))
-    return {"home_currency": day.home, "points": [_point_json(worth) for worth in history]}
+    points = [WorthPointResponse.of(worth) for worth in history]
+    return WorthHistoryResponse(home_currency=day.home, points=points)

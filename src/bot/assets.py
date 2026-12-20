@@ -12,14 +12,20 @@
 """
 
 import uuid
-from typing import Any
+from typing import TypeGuard
 
 from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
 from aiogram.types import CallbackQuery, Message
 
 from ava.parsing.holdings import ASK_KIND, read_holding
-from ava_client.holdings import Holdings, is_assets_off
+from ava_client.holdings import (
+    ChangeAnswer,
+    DraftAnswer,
+    HoldingDraftReadResponse,
+    Holdings,
+    is_assets_off,
+)
 from bot import replies
 from bot.approval import Tapped, approved_router
 from bot.asset_button_data import (
@@ -88,10 +94,14 @@ async def on_switch(
     await callback.answer()
 
 
+def _is_draft(answer: DraftAnswer) -> TypeGuard[HoldingDraftReadResponse]:
+    return answer.get("status") == "draft"
+
+
 async def _show_draft(
-    message: Message, context: BotContext, draft: dict[str, Any], lines: AssetLines
+    message: Message, context: BotContext, draft: HoldingDraftReadResponse, lines: AssetLines
 ) -> None:
-    choices: list[dict[str, str]] = draft.get("which_holding") or []
+    choices = draft.get("which_holding") or []
     draft_id = uuid.UUID(str(draft["draft_id"]))
     if choices:
         context.holding_choices[str(draft_id)] = [choice["holding_id"] for choice in choices]
@@ -103,11 +113,11 @@ async def _show_draft(
     )
 
 
-async def _reply(message: Message, context: BotContext, draft: dict[str, Any]) -> bool:
+async def _reply(message: Message, context: BotContext, draft: DraftAnswer) -> bool:
     """Shows the draft, or says why there is none; False when it's no holding after all."""
     lines = asset_lines_for(message.from_user)
     status, reason = draft.get("status"), draft.get("reason")
-    if status == "draft":
+    if _is_draft(draft):
         await _show_draft(message, context, draft, lines)
     elif status == "sensitive_number":
         await message.answer(replies.lines_for(message.from_user).sensitive)
@@ -166,7 +176,7 @@ async def on_spend_or_hold(
         await entry_from_text(asked, context, tapped.user_id, text)
 
 
-async def _edit_card(tapped: Tapped, draft: dict[str, Any], lines: AssetLines) -> None:
+async def _edit_card(tapped: Tapped, draft: ChangeAnswer, lines: AssetLines) -> None:
     """The changed card, or "gone": a change answers {"detail": ...} for a draft already
     saved or dropped from another card, and an old card keeps its buttons."""
     if "draft_id" not in draft:
