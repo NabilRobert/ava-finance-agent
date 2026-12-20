@@ -20,7 +20,7 @@ class CardEntry:
     transaction_name: str
     amount_minor: int | None  # None while the person picks one of amount_choices
     amount_choices: tuple[int, ...]  # the amounts to pick from; empty once one is sure
-    currency: str  # "IDR" when the answer doesn't say
+    currency: str  # every draft and entry Ava sends carries one; never guessed here
     direction: str | None  # "spending" or "income"; None on a gone draft's entry
     category: str | None  # None until one is chosen, and on a gone draft's entry
     occurred_on: str | None  # "2026-12-16"; None on a gone draft's entry
@@ -35,7 +35,7 @@ def card_entry_of(answer: Mapping[str, object]) -> CardEntry:
         transaction_name=str(answer["transaction_name"]),
         amount_minor=_amount_or_none(answer["amount_minor"]),
         amount_choices=_amount_choices(answer.get("amount_choices")),
-        currency=str(answer.get("currency", "IDR")),
+        currency=str(answer["currency"]),
         direction=_text_if_set(answer.get("direction")),
         category=_text_if_set(answer.get("category")),
         occurred_on=_text_if_set(answer.get("occurred_on")),

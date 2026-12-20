@@ -24,6 +24,7 @@ def _draft(**changes: object) -> dict[str, object]:
         "draft_id": "d1",
         "transaction_name": "kopi",
         "amount_minor": 35000,
+        "currency": "IDR",  # Ava always sends one; cards never guess it
         "direction": "spending",
         "category": "Makan",
         "occurred_on": DAY,
