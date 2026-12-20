@@ -3,8 +3,6 @@ sheet, Ganti sheet and Putuskan (each asked first), and 🔁 Coba lagi on a lost
 same as the web card's, through the same routes (src/ava/api/sheet_manage.py).
 """
 
-from typing import Any
-
 from aiogram import Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery
@@ -45,7 +43,7 @@ async def on_refresh(callback: CallbackQuery, context: BotContext, tapped: Tappe
 
 
 async def _is_paused(sheet: Sheet, user_id: str) -> bool:
-    connection: dict[str, Any] | None = (await sheet.state(user_id)).get("connection")
+    connection = (await sheet.state(user_id)).get("connection")
     return connection is not None and connection.get("status") == "paused"
 
 
@@ -120,7 +118,7 @@ async def on_retry(callback: CallbackQuery, context: BotContext, tapped: Tapped)
         busy = walk_lines_for(callback.from_user).refused["google_busy"]
         await tapped.shown.answer(busy, reply_markup=lost_buttons(lines))
     elif status == "problem":
-        reason = "forbidden" if answer["problem"] == "viewer_only" else "not_found"
+        reason = "forbidden" if answer.get("problem") == "viewer_only" else "not_found"
         await tapped.shown.answer(lost_text(reason, lines), reply_markup=lost_buttons(lines))
     else:
         await tapped.shown.edit_text(lines.gone)
