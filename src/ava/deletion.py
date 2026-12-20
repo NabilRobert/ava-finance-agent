@@ -25,27 +25,21 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 
-from sqlalchemy import ColumnElement, Table, and_, delete, func, select, update
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.answer_cache import forget_answers, forget_owner
+from ava.answer_cache import forget_answers
 from ava.blocked_list import list_if_blocked
-from ava.content.category_tables import custom_categories
-from ava.content.fix_tables import entry_fixes
 from ava.content.tables import (
-    attachments,
     businesses,
-    category_words,
-    idempotency_keys,
-    ledger_entries,
-    owner_keys,
     pending_deletions,
     users,
 )
+from ava.deletion_content import delete_owner_rows, rows_of
 from ava.file_store import FileStore
 from ava.metadata.records import Owner
-from ava.metadata.tables import deletions, requests
+from ava.metadata.tables import deletions
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.metadata.writer import delete_owner_metadata
 from ava.owner_scope import scope_to
@@ -89,7 +83,7 @@ async def request_deletion(
         )
     )
     deadline = await connection.scalar(
-        select(pending_deletions.c.delete_after).where(_is_owner(pending_deletions, owner))
+        select(pending_deletions.c.delete_after).where(rows_of(pending_deletions, owner))
     )
     if deadline is None:
         raise LookupError("the pending deletion vanished while it was being created")
@@ -99,7 +93,7 @@ async def request_deletion(
 async def pending_deadline(connection: AsyncConnection, owner: Owner) -> datetime | None:
     """When a pending deletion takes effect, or None when none is pending."""
     return await connection.scalar(
-        select(pending_deletions.c.delete_after).where(_is_owner(pending_deletions, owner))
+        select(pending_deletions.c.delete_after).where(rows_of(pending_deletions, owner))
     )
 
 
@@ -114,7 +108,7 @@ async def cancel_deletion(connection: AsyncConnection, owner: Owner) -> bool:
         users.c.user_id == owner.owner_id, users.c.approval_status == ApprovalStatus.DECLINED
     )
     result = await connection.execute(
-        delete(pending_deletions).where(_is_owner(pending_deletions, owner), ~blocked.exists())
+        delete(pending_deletions).where(rows_of(pending_deletions, owner), ~blocked.exists())
     )
     if result.rowcount > 0 and owner.kind == OwnerKind.USER:
         await connection.execute(select(func.mark_sheet_due(owner.owner_id)))
@@ -139,55 +133,6 @@ async def _list_if_blocked(
 
 class MissingBlockedKeyError(RuntimeError):
     """Deleting a blocked person without listing them would let them sign up again."""
-
-
-def _is_owner(table: Table, owner: Owner) -> ColumnElement[bool]:
-    return and_(table.c.owner_kind == owner.kind, table.c.owner_id == owner.owner_id)
-
-
-async def _delete_content(connection: AsyncConnection, owner: Owner) -> list[uuid.UUID]:
-    """Deletes the owner's rows; returns the attachment ids whose files to remove."""
-    owned_requests = select(requests.c.request_id)
-    if owner.kind == OwnerKind.USER:
-        entry_owner = ledger_entries.c.user_id == owner.owner_id
-        owned_requests = owned_requests.where(
-            requests.c.user_id == owner.owner_id, requests.c.business_id.is_(None)
-        )
-        await connection.execute(
-            delete(users).where(users.c.user_id == owner.owner_id)
-        )  # memberships cascade
-        # The business keeps its entries and the admin's fixes to them, not who the member
-        # was (bug 35); their own fixes go with their entries below.
-        await connection.execute(
-            update(entry_fixes)
-            .where(entry_fixes.c.user_id == owner.owner_id, entry_fixes.c.business_id.is_not(None))
-            .values(user_id=None)
-        )
-    else:
-        entry_owner = ledger_entries.c.business_id == owner.owner_id
-        owned_requests = owned_requests.where(requests.c.business_id == owner.owner_id)
-        await connection.execute(
-            delete(businesses).where(businesses.c.business_id == owner.owner_id)
-        )
-    await connection.execute(
-        delete(idempotency_keys).where(idempotency_keys.c.request_id.in_(owned_requests))
-    )
-    deleted_files = await connection.scalars(
-        delete(attachments)
-        .where(_is_owner(attachments, owner))
-        .returning(attachments.c.attachment_id)
-    )
-    attachment_ids = list(deleted_files.all())
-    await connection.execute(delete(ledger_entries).where(entry_owner))
-    # The words they taught Ava come from their entries' names (D31).
-    await connection.execute(delete(category_words).where(_is_owner(category_words, owner)))
-    # And the categories they made (D60).
-    await connection.execute(delete(custom_categories).where(_is_owner(custom_categories, owner)))
-    # After the entries: deleting them raised the owner's data version again.
-    await forget_owner(connection, owner)
-    # Destroying the key makes the files unreadable everywhere, backups included.
-    await connection.execute(delete(owner_keys).where(_is_owner(owner_keys, owner)))
-    return attachment_ids
 
 
 @dataclass(frozen=True)
@@ -256,11 +201,9 @@ async def delete_owner_now(
     async with owner_engine.begin() as connection:
         if owner.kind == OwnerKind.USER:
             await _list_if_blocked(connection, owner.owner_id, now, blocked_key)
-        attachment_ids = await _delete_content(connection, owner)
+        attachment_ids = await delete_owner_rows(connection, owner)
         await delete_owner_metadata(connection, owner, now)
-        await connection.execute(
-            delete(pending_deletions).where(_is_owner(pending_deletions, owner))
-        )
+        await connection.execute(delete(pending_deletions).where(rows_of(pending_deletions, owner)))
     for attachment_id in attachment_ids:
         try:
             await asyncio.to_thread(files.delete, attachment_id)
