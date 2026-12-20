@@ -15,8 +15,9 @@ import hashlib
 import hmac
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Any
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import Row, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -53,19 +54,36 @@ def _minutes_until(moment: datetime, now: datetime) -> int:
     return max(1, -(-int((moment - now).total_seconds()) // 60))  # rounded up
 
 
+async def _locked_row(connection: AsyncConnection, address_hash: str, now: datetime) -> Row[Any]:
+    """The inbox's row, locked until the transaction ends. A first request makes it, empty
+    (no live code, nothing sent yet): with no row, FOR UPDATE locks nothing, and requests
+    arriving together would each start their own window and all be sent (bug 68)."""
+    empty = {
+        "code_hash": "",  # matches no code
+        "expires_at": now,
+        "tries_left": 0,
+        "window_started_at": now,
+        "sent_in_window": 0,
+    }
+    await connection.execute(
+        insert(email_codes)
+        .values(address_hash=address_hash, **empty)
+        .on_conflict_do_nothing(index_elements=["address_hash"])
+    )
+    return (
+        await connection.execute(
+            select(email_codes).where(email_codes.c.address_hash == address_hash).with_for_update()
+        )
+    ).one()
+
+
 async def issue_email_code(
     connection: AsyncConnection, key: bytes, inbox: str, now: datetime
 ) -> str | TooManyCodes:
     """A fresh code for `inbox` (its `email_key`), or how long until it may have one."""
     address_hash = _address_hash(key, inbox)
-    window = (
-        await connection.execute(
-            select(email_codes.c.window_started_at, email_codes.c.sent_in_window)
-            .where(email_codes.c.address_hash == address_hash)
-            .with_for_update()
-        )
-    ).one_or_none()
-    if window is None or now >= window.window_started_at + CODE_WINDOW:
+    window = await _locked_row(connection, address_hash, now)
+    if now >= window.window_started_at + CODE_WINDOW:
         window_started_at, sent_in_window = now, 1
     elif window.sent_in_window >= CODES_PER_WINDOW:
         return TooManyCodes(_minutes_until(window.window_started_at + CODE_WINDOW, now))
@@ -79,9 +97,8 @@ async def issue_email_code(
         "window_started_at": window_started_at,
         "sent_in_window": sent_in_window,
     }
-    statement = insert(email_codes).values(address_hash=address_hash, **values)
     await connection.execute(
-        statement.on_conflict_do_update(index_elements=["address_hash"], set_=values)
+        update(email_codes).where(email_codes.c.address_hash == address_hash).values(**values)
     )
     return code
 
