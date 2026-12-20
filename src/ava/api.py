@@ -79,8 +79,10 @@ from ava.api_signin import router as signin_router
 from ava.api_summaries import router as summaries_router
 from ava.api_whatsapp import router as whatsapp_router
 from ava.approvals import TelegramPerson, find_telegram_user
-from ava.ask import AskServices, Question, answer_stream, prepare
-from ava.chat import Thread
+from ava.ask.answer import AskServices, Question, answer_stream, prepare
+from ava.ask.chat import Thread
+from ava.ask.judge import finish_judging
+from ava.ask.models import build_ask_services
 from ava.content.chat_tables import ChatChannel
 from ava.deletion.owners import cancel_deletion, owner_exists, pending_deadline, request_deletion
 from ava.engines import make_engine
@@ -88,10 +90,8 @@ from ava.entries.attach import AttachKeys
 from ava.entries.file_store import FileStore
 from ava.fields import BIGINT_MAX, PersonName, TelegramUserId, Username
 from ava.gates import Admission
-from ava.judge import finish_judging
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import AgreementChannel, OwnerKind
-from ava.models import build_ask_services
 from ava.request_fields import QuestionFields
 from ava.settings import AvaSettings
 from ava.setup import setup_state

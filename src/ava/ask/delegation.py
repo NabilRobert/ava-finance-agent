@@ -21,7 +21,7 @@ TOKEN_VERSION = "v1"  # noqa: S105 -- a format version, not a secret
 TOKEN_PARTS = 3  # version.payload.signature
 TOKEN_LIFETIME = timedelta(seconds=60)  # one tool call, with room for a slow network
 META_KEY = "ava_owner_token"
-# The question's language ("en", "id", "ja"), so a tool's words match it (ask_holdings.py).
+# The question's language ("en", "id", "ja"), so a tool's words match it (ask/holdings.py).
 LANGUAGE_META_KEY = "ava_language"
 
 

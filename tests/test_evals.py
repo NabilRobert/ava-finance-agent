@@ -7,9 +7,9 @@ from pathlib import Path
 
 from sqlalchemy import func, select
 
+from ava.ask.judge import Judging
 from ava.budget import spent_microusd
 from ava.content.tables import model_spend
-from ava.judge import Judging
 from ava.metadata.tables import requests
 from ava.settings import AvaSettings
 from evals.cases import REFUSAL, build_cases, suite_ledgers

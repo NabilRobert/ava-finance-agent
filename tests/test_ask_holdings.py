@@ -9,7 +9,7 @@ from typing import Any, cast
 
 from pydantic_ai.messages import ToolReturnPart
 
-from ava.ask_holdings import (
+from ava.ask.holdings import (
     HoldingsSeen,
     holdings_for_model,
     line_for_model,

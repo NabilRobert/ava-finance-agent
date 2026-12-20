@@ -3,7 +3,7 @@
 from datetime import date
 from typing import Any
 
-from ava.answer_tables import MAX_TABLE_ROWS, TableFiller
+from ava.ask.answer_tables import MAX_TABLE_ROWS, TableFiller
 from tests.ava_client import add_person
 from tests.conftest import Databases
 from tests.scripted_model import scripted_model, services_with

@@ -1,7 +1,7 @@
 """The language Ask answers in: the question's when it can be told, else the person's own.
 
 A question under ten letters ("aset saya?", "資産は？") can't be judged, and naming English
-for it made Yosan answer an Indonesian or Japanese person in English (src/ava/ask.py).
+for it made Yosan answer an Indonesian or Japanese person in English (src/ava/ask/answer.py).
 """
 
 import pytest

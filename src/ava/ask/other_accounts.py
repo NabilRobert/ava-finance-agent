@@ -1,5 +1,5 @@
 """Questions that name someone else's account by an id, answered with a fixed line, not
-the model. The router checks this first (ask_router.py, D64); the line is in ask_prompts.py.
+the model. The router checks this first (ask/router.py, D64); the line is in ask/prompts.py.
 
 Ask's tools read only the asker's own rows (row-level security), so another person's
 money is never in reach. Left to the model, a question naming another user's ID still got

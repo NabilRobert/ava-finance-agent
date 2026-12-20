@@ -1,8 +1,8 @@
 """Ava's tools over MCP (D11), for clients other than Ava's own loop, behind mcp-gateway.
 
-The same owner-locked functions as the in-process tools (src/ava/ask_tools.py),
+The same owner-locked functions as the in-process tools (src/ava/ask/tools.py),
 but the owner comes from a signed token in each call's `_meta`
-(src/ava/delegation.py), never from a tool argument the model could fill in.
+(src/ava/ask/delegation.py), never from a tool argument the model could fill in.
 """
 
 from datetime import date
@@ -12,10 +12,10 @@ from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava.ask_holdings import holdings_for_model
-from ava.delegation import LANGUAGE_META_KEY, META_KEY, TokenError, verify
+from ava.ask.delegation import LANGUAGE_META_KEY, META_KEY, TokenError, verify
+from ava.ask.help_index import Embedder, search_help
+from ava.ask.holdings import holdings_for_model
 from ava.entries.search import EntryQuery, entry_ids_from, find_entries, photos_for
-from ava.help_index import Embedder, search_help
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to

@@ -1,6 +1,6 @@
 """The help index: Ava's own help pages, cut by heading and searched by meaning (A5, D5).
 
-Each context (personal, business) has its own page in src/ava/help/. A chunk
+Each context (personal, business) has its own page in src/ava/ask/help/. A chunk
 is one section, with its heading path in front, so it makes sense on its
 own. Search is filtered by context first, then ranked by cosine distance.
 Rebuilding is a paid call, so it checks the cap first and records its spend.

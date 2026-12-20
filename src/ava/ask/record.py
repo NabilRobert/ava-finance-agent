@@ -1,7 +1,7 @@
 """How an answered question is written down (A7): the grounding check, the final event, and
 the request's last row with its steps, grades, spend, kept result and cached answer.
 
-Split from ask.py, which prepares the question and streams the model's words; this is what
+Split from ask/answer.py, which prepares the question and streams the model's words; this is what
 happens once the words are in (or a kept answer is sent).
 """
 
@@ -12,18 +12,18 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava.answer_cache import keep_answer
+from ava.ask.answer_cache import keep_answer
+from ava.ask.graders import Grade, Pulled, grade_answer
+from ava.ask.grounding import check_grounding, ungrounded_warning
 from ava.budget import add_spend
 from ava.content.tables import idempotency_keys
-from ava.graders import Grade, Pulled, grade_answer
-from ava.grounding import check_grounding, ungrounded_warning
 from ava.metadata.vocabulary import ErrorType, RequestStatus, StepKind
 from ava.metadata.writer import record_grades
 from ava.owner_scope import scope_to
 from ava.recording import StepFailedError
 
 if TYPE_CHECKING:
-    from ava.ask import PreparedAsk
+    from ava.ask.answer import PreparedAsk
 
 
 async def conclude(

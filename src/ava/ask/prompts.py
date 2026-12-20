@@ -1,13 +1,13 @@
 """The answer model's instructions (A5, phase 4): who Yosan is in each scope, and her rules.
 
-Kept apart from ask.py, which runs the answer, so the wording can be read and changed on
+Kept apart from ask/answer.py, which runs the answer, so the wording can be read and changed on
 its own. `{today}` in the rules is filled in with the person's own date, and the question's
 language is named after them (`instructions_for`). The holdings and
 no-advice rules are slice A4's (D54, D56); the no-advice line lives in advice.py, where the
 grader that checks it does.
 """
 
-from ava.advice import NO_ADVICE_LINES
+from ava.ask.advice import NO_ADVICE_LINES
 
 # The one reply to a question about someone else's money: Ask sees only this account's, and
 # once gave the asker's own net worth as their husband's (src/evals/injection_cases.py).

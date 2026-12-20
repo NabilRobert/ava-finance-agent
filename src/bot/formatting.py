@@ -25,7 +25,7 @@ from aiogram.utils.formatting import Bold, Code, Italic, Strikethrough, Text
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
-from ava.answer_tables import MONTHS
+from ava.ask.answer_tables import MONTHS
 from bot import replies
 from bot.cell import box, hanging, refitted, width
 from bot.cjk_emphasis import use_cjk_friendly_emphasis
@@ -43,7 +43,7 @@ UNFINISHED_CITATION = re.compile(
 PAIRED_MARKS = ("**", "~~", "`")
 BULLET = "• "
 INDENT = "  "
-# A day as Yosan's entries table writes it (ava/answer_tables.py): "3 Dec", "3 Dec 2025".
+# A day as Yosan's entries table writes it (ava/ask/answer_tables.py): "3 Dec", "3 Dec 2025".
 TABLE_DAY = re.compile(r"^(?P<day>\d{1,2}) (?P<month>[A-Z][a-z]{2})(?: (?P<year>\d{4}))?$")
 LIST_LINE = re.compile(r"^\s*(?:[-*+]|\d+[.)])(?:\s|$)")
 WRAPPERS = {"strong": Bold, "em": Italic, "s": Strikethrough}

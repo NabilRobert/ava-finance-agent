@@ -13,9 +13,9 @@ from typing import Any
 from pydantic_ai import FunctionToolset, RunContext
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava.ask_holdings import HoldingsSeen, holdings_for_model, note_holdings
+from ava.ask.help_index import Embedder, search_help
+from ava.ask.holdings import HoldingsSeen, holdings_for_model, note_holdings
 from ava.entries.search import EntryQuery, EntrySearch, entry_ids_from, find_entries, photos_for
-from ava.help_index import Embedder, search_help
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ErrorType, StepKind
 from ava.owner_scope import scope_to
@@ -31,15 +31,15 @@ class AskDeps:
     recorder: Recorder
     embedder: Embedder
     embedding_model: str
-    # The person's today, for the instructions (ask_agent.py); set once the gates pass.
+    # The person's today, for the instructions (ask/agent.py); set once the gates pass.
     today: date | None = None
     language: str = "en"  # the question's ("en", "id" or "ja"), named in the instructions
     retrieved_entry_ids: set[uuid.UUID] = field(default_factory=set[uuid.UUID])
     # Each pulled entry's amount, and every total the tool gave: what an answer's rupiah
-    # figures are graded against (src/ava/graders.py).
+    # figures are graded against (src/ava/ask/graders.py).
     entry_amounts: dict[uuid.UUID, int] = field(default_factory=dict[uuid.UUID, int])
     totals_seen: set[int] = field(default_factory=set[int])
-    # The pulled entries themselves, for the AI judge only (src/ava/judge.py); never stored.
+    # The pulled entries themselves, for the AI judge only (src/ava/ask/judge.py); never stored.
     pulled_rows: list[dict[str, object]] = field(default_factory=list[dict[str, object]])
     photo_ids: list[str] = field(default_factory=list[str])
     # What holdings_worth returned: the holdings an answer may cite and its figures (A4).
@@ -118,7 +118,7 @@ async def holdings_worth(ctx: RunContext[AskDeps], day: date | None = None) -> d
 
 async def look_up_holdings(deps: AskDeps, day: date | None) -> dict[str, Any]:
     """holdings_worth's result, as a recorded step: for the tool, and for the router's
-    holdings questions (ask_routes.py), which code looks up before the model."""
+    holdings questions (ask/routes.py), which code looks up before the model."""
     with deps.recorder.step(StepKind.FIND_HOLDINGS):
         async with deps.engine.connect() as connection:
             await scope_to(connection, deps.owner)

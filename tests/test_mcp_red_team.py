@@ -11,8 +11,8 @@ from typing import Any
 
 from mcp.client.session import ClientSession
 
+from ava.ask.delegation import META_KEY, TOKEN_LIFETIME, mint
 from ava.content.tables import attachments, ledger_entries
-from ava.delegation import META_KEY, TOKEN_LIFETIME, mint
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from tests.conftest import Databases

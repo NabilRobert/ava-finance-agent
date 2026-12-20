@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import func, select
 
 import ava.entries.drafts
-from ava.ask import Question, answer_stream, prepare
+from ava.ask.answer import Question, answer_stream, prepare
 from ava.content.tables import model_spend
 from ava.gates import Admission
 from ava.metadata.tables import requests

@@ -8,8 +8,8 @@ from datetime import date
 from pydantic_ai.models.test import TestModel
 from sqlalchemy import select
 
+from ava.ask.judge import Judged, Judging, ModelJudge, finish_judging
 from ava.content.tables import ledger_entries
-from ava.judge import Judged, Judging, ModelJudge, finish_judging
 from ava.metadata.tables import grades, steps
 from ava.recording import ModelUsage
 from tests.ava_client import add_person, ava_client, headers

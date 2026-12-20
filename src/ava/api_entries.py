@@ -28,7 +28,7 @@ from ava.api_shared import (
     result_response,
     state_of,
 )
-from ava.chat import Thread, mark_draft
+from ava.ask.chat import Thread, mark_draft
 from ava.content.chat_tables import ChatChannel, DraftOutcome
 from ava.entries.categories import Categorising
 from ava.entries.confirm import ConfirmRequest, Corrections, confirm_draft, discard_draft

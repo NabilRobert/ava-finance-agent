@@ -9,8 +9,8 @@ import pytest
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 
-from ava import ask
-from ava.ask import Question, answer_stream, prepare
+from ava.ask import answer as ask
+from ava.ask.answer import Question, answer_stream, prepare
 from ava.gates import Admission
 from tests.ava_client import CALLER_KEY, add_person
 from tests.conftest import Databases

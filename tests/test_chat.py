@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 from sqlalchemy import func, select
 
-from ava.chat import (
+from ava.ask.chat import (
     MAX_LISTED_MESSAGES,
     Exchange,
     Thread,

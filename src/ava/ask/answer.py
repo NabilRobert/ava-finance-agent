@@ -10,10 +10,10 @@ A question asked in an Ask thread brings the turns Ava remembers of it (D37,
 chat_memory.py); with any remembered, the cache is skipped both ways. A question in a
 language Yosan doesn't answer in is refused at the gate step (D41, languages.py).
 
-The router reads each question first (D64, ask_router.py). A fixed reply (advice,
+The router reads each question first (D64, ask/router.py). A fixed reply (advice,
 secrets, someone else's money, off topic, about Yosan) is sent with no model: it skips
 the cache, the cap and the line. A holdings question gets its rows from code, then one
-model call with no tools writes the answer (ask_routes.py). Everything else, follow-ups
+model call with no tools writes the answer (ask/routes.py). Everything else, follow-ups
 included, goes to the agent as before.
 """
 
@@ -32,22 +32,22 @@ from pydantic_ai.toolsets import AbstractToolset
 from pydantic_ai.usage import RunUsage
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.answer_cache import AskedIn, CacheKey, cache_key, find_answer
-from ava.answer_tables import TableFiller
-from ava.ask_agent import ANSWER_LIMITS, ROWS_LIMITS, build_ask_agent, build_rows_agent
-from ava.ask_record import conclude, finish_request, send_cached
-from ava.ask_router import TO_AGENT, Routed, route_question
-from ava.ask_routes import fixed_line, holdings_rows, rows_prompt
-from ava.ask_tools import AskDeps, ask_toolset
+from ava.ask.agent import ANSWER_LIMITS, ROWS_LIMITS, build_ask_agent, build_rows_agent
+from ava.ask.answer_cache import AskedIn, CacheKey, cache_key, find_answer
+from ava.ask.answer_tables import TableFiller
+from ava.ask.chat_memory import RememberedTurn, as_message_history, for_the_judge
+from ava.ask.deadline import Deadline
+from ava.ask.help_index import Embedder
+from ava.ask.judge import AnswerToJudge, Judging, maybe_judge
+from ava.ask.load_shedding import LoadShedder, Ticket
+from ava.ask.record import conclude, finish_request, send_cached
+from ava.ask.router import TO_AGENT, Routed, route_question
+from ava.ask.routes import fixed_line, holdings_rows, rows_prompt
+from ava.ask.tools import AskDeps, ask_toolset
 from ava.budget import ensure_budget, ensure_fair_share
-from ava.chat_memory import RememberedTurn, as_message_history, for_the_judge
-from ava.deadline import Deadline
 from ava.entries.categoriser import Categoriser
 from ava.gates import Admission, RefusedError, admit, stored_key
-from ava.help_index import Embedder
-from ava.judge import AnswerToJudge, Judging, maybe_judge
 from ava.languages import is_answer_language
-from ava.load_shedding import LoadShedder, Ticket
 from ava.metadata.vocabulary import RefusalReason, RequestKind, RequestStatus, StepKind
 from ava.owners import owner_of, owner_today, question_language
 from ava.rate_limits import PersonLimits
@@ -67,14 +67,15 @@ class AskServices:
     embedding_model: str
     caller_key: str
     monthly_budget_usd: float
-    # In-process by default; through mcp-gateway when AVA_TOOLS_URL is set (src/ava/mcp_tools.py).
+    # In-process by default; through mcp-gateway when AVA_TOOLS_URL is set
+    # (src/ava/ask/mcp_tools.py).
     toolset: AbstractToolset[AskDeps] = ask_toolset
     shedder: LoadShedder = field(default_factory=LoadShedder)
     # Guesses categories the word lists can't place (D31); None in tests that don't need it.
     categoriser: "Categoriser | None" = None
     judging: Judging | None = None  # grades a sample of answers (D33); None: no judge
     limits: PersonLimits = field(default_factory=PersonLimits)  # per person (D38, rule 12)
-    # Built from the model and the toolset, once (src/ava/ask_agent.py).
+    # Built from the model and the toolset, once (src/ava/ask/agent.py).
     agent: Agent[AskDeps, str] = field(init=False, repr=False, compare=False)
     rows_agent: Agent[AskDeps, str] = field(init=False, repr=False, compare=False)
 

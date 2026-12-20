@@ -9,7 +9,7 @@ from pathlib import Path
 
 from sqlalchemy import delete, func, select
 
-from ava.ask_holdings import holdings_for_model
+from ava.ask.holdings import holdings_for_model
 from ava.content.asset_tables import custom_holding_kinds, holdings
 from ava.content.tables import users
 from ava.deletion.owner_jobs import run_deletions

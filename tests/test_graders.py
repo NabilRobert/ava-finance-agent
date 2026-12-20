@@ -7,9 +7,9 @@ from typing import Any
 import httpx
 from sqlalchemy import select
 
-from ava.ask_prompts import RULES
+from ava.ask.graders import figures_in, has_no_leak, numbers_from_tools
+from ava.ask.prompts import RULES
 from ava.content.tables import ledger_entries
-from ava.graders import figures_in, has_no_leak, numbers_from_tools
 from ava.metadata.tables import grades
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases

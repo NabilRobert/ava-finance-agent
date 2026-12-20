@@ -12,9 +12,9 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from sqlalchemy import update
 
-from ava.advice import NO_ADVICE_LINES
-from ava.ask_holdings import ASSETS_OFF, DAY_OUT_OF_RANGE, PERSONAL_ONLY
-from ava.ask_prompts import LANGUAGE_RULE, RULES, SYSTEM_PROMPTS
+from ava.ask.advice import NO_ADVICE_LINES
+from ava.ask.holdings import ASSETS_OFF, DAY_OUT_OF_RANGE, PERSONAL_ONLY
+from ava.ask.prompts import LANGUAGE_RULE, RULES, SYSTEM_PROMPTS
 from ava.content.tables import users
 from ava.entries.categoriser import INSTRUCTIONS, ModelCategoriser
 from tests.ava_client import add_person, ava_client, headers

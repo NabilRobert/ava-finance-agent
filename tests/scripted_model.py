@@ -8,7 +8,7 @@ from collections.abc import AsyncIterator, Callable
 from pydantic_ai.messages import ModelMessage, ModelRequest, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 
-from ava.ask import AskServices
+from ava.ask.answer import AskServices
 from tests.ava_client import CALLER_KEY
 
 EMBEDDING_SIZE = 8

@@ -24,7 +24,7 @@ from typing import Final
 from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.chat import forget_old_messages
+from ava.ask.chat import forget_old_messages
 from ava.content.account_tables import chat_connect_codes
 from ava.content.cache_tables import answer_cache
 from ava.content.tables import business_invites, entry_drafts, idempotency_keys, web_signin_tokens
@@ -35,7 +35,8 @@ from ava.signin.email_codes import forget_old_codes
 
 DRAFT_RETENTION: Final = timedelta(days=7)  # its buttons in Telegram then say it's gone
 IDEMPOTENCY_RETENTION: Final = timedelta(days=30)  # the tracker kept bare message ids as long
-# An answer has 30 s (ask.py: ANSWER_DEADLINE_SECONDS); a request running an hour is abandoned.
+# An answer has 30 s (ask/answer.py: ANSWER_DEADLINE_SECONDS); a request running an hour is
+# abandoned.
 STALE_REQUEST_AGE: Final = timedelta(hours=1)
 
 

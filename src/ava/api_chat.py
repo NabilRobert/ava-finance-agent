@@ -22,8 +22,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from ava.api_shared import AvaState, CallerKey, refusal_of, state_of
-from ava.ask import Recall
-from ava.chat import (
+from ava.ask.answer import Recall
+from ava.ask.chat import (
     Exchange,
     Saved,
     Thread,
@@ -33,7 +33,7 @@ from ava.chat import (
     read_thread,
     scope_to_thread,
 )
-from ava.chat_memory import remembered_turns
+from ava.ask.chat_memory import remembered_turns
 from ava.content.chat_tables import ChatChannel, ChatKind, DraftOutcome
 from ava.gates import Admission
 

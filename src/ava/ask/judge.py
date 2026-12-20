@@ -7,7 +7,7 @@ same daily cap (N1). A sampled answer is judged in the background, so nobody wai
 it; a failure, a timeout or a spent cap just leaves that answer unjudged.
 
 The judge is the answer model itself by default, which may go easy on its own answers;
-the fixed graders (src/ava/graders.py) don't share that blind spot. Checking the judge
+the fixed graders (src/ava/ask/graders.py) don't share that blind spot. Checking the judge
 against answers whose right score is known is the offline suite's job (D33, next step).
 """
 
@@ -25,9 +25,9 @@ from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from ava.ask.graders import Grade
 from ava.budget import add_spend, ensure_budget
 from ava.gates import RefusedError
-from ava.graders import Grade
 from ava.metadata.vocabulary import GradedBy, Grader, StepKind
 from ava.metadata.writer import record_grades, record_steps
 from ava.recording import ModelUsage, Recorder, StepFailedError, model_error_type

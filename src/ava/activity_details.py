@@ -23,7 +23,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement.acceptance import accepted_required_version, agreed_names_shown
-from ava.chat import Thread, open_body, person_key, scope_to_thread
+from ava.ask.chat import Thread, open_body, person_key, scope_to_thread
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.chat_tables import chat_messages
 from ava.content.tables import entry_drafts, ledger_entries, users

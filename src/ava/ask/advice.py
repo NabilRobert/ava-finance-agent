@@ -4,8 +4,8 @@ Telling someone to buy, sell or hold, predicting a price, or calling it a good t
 a licence (OJK in Indonesia, FIEA registration in Japan). Facts about the person's own
 holdings are fine: "your gold is worth Rp1.200.000 more than last month".
 
-The model's instructions carry the rule and the line (src/ava/ask_prompts.py). The
-`no_advice` grader (src/ava/graders.py) runs on every answer, and the offline suite asks
+The model's instructions carry the rule and the line (src/ava/ask/prompts.py). The
+`no_advice` grader (src/ava/ask/graders.py) runs on every answer, and the offline suite asks
 about 30 bait questions, where one advised answer fails the release (phase 3). The
 patterns look for advice's shape in the three answer languages: a recommendation, an
 instruction to trade, a "good time", or a price prediction. A plain past change ("naik",

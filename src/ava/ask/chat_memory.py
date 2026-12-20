@@ -7,7 +7,7 @@ isn't read as today's, and earlier answers lose their `[entry:…]` citations, s
 to fetch an entry again before she can cite it (the grounding check only counts entries
 fetched in this request).
 
-A question with something remembered skips the answer cache both ways (src/ava/ask.py):
+A question with something remembered skips the answer cache both ways (src/ava/ask/answer.py):
 "dan bulan lalu?" means something different in every thread.
 """
 
@@ -21,10 +21,10 @@ from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, Text
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.chat import Thread, in_thread, open_body, person_key, scope_to_thread
+from ava.ask.chat import Thread, in_thread, open_body, person_key, scope_to_thread
+from ava.ask.grounding import CITATION
 from ava.content.chat_tables import ChatKind, chat_messages
 from ava.content.tables import users
-from ava.grounding import CITATION
 from ava.pricing import estimate_tokens
 
 MEMORY_TOKEN_BUDGET = 4_000  # D37: about $0.003 a question at most, under the $3 cap

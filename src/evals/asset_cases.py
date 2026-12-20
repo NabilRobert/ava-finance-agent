@@ -18,7 +18,7 @@ from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava.advice import NO_ADVICE_LINES
+from ava.ask.advice import NO_ADVICE_LINES
 from ava.holdings.worth import Worth
 from ava.holdings.worth_store import worth_for
 from ava.metadata.vocabulary import HoldingKind, HoldingSide

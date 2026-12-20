@@ -1,7 +1,7 @@
 """Ava's own loop reaching its tools over MCP, through mcp-gateway (D11).
 
 The deployed path: Ava's model calls the same four tools, but they run in
-Ava's MCP server (src/ava/mcp_server.py) behind the gateway, which checks
+Ava's MCP server (src/ava/ask/mcp_server.py) behind the gateway, which checks
 Ava's gateway key, allows only these tools, audits each call and scans each
 result for prompt injection. Around every call this module
 - mints a fresh owner token into the call's `_meta` (the gateway forwards it
@@ -10,7 +10,7 @@ result for prompt injection. Around every call this module
 - keeps what was retrieved, for the grounding check and the photo list.
 
 With no AVA_TOOLS_URL set, Ava uses the in-process tools instead
-(src/ava/ask_tools.py): same behaviour, no network hop, used by the tests.
+(src/ava/ask/tools.py): same behaviour, no network hop, used by the tests.
 """
 
 import uuid
@@ -20,9 +20,9 @@ import httpx
 from pydantic_ai import RunContext
 from pydantic_ai.mcp import CallToolFunc, MCPToolset, ProcessToolCallback
 
-from ava.ask_holdings import note_holdings
-from ava.ask_tools import AskDeps, note_found
-from ava.delegation import LANGUAGE_META_KEY, META_KEY, mint
+from ava.ask.delegation import LANGUAGE_META_KEY, META_KEY, mint
+from ava.ask.holdings import note_holdings
+from ava.ask.tools import AskDeps, note_found
 from ava.entries.search import entry_ids_from
 from ava.metadata.vocabulary import ErrorType, StepKind
 from ava.pricing import estimate_tokens

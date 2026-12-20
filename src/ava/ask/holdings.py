@@ -44,7 +44,7 @@ class HoldingsSeen:
 
     holding_ids: set[uuid.UUID] = field(default_factory=set[uuid.UUID])
     figures: set[int] = field(default_factory=set[int])
-    # The lines themselves, for the AI judge only (src/ava/judge.py); never stored.
+    # The lines themselves, for the AI judge only (src/ava/ask/judge.py); never stored.
     lines: list[dict[str, object]] = field(default_factory=list[dict[str, object]])
 
 

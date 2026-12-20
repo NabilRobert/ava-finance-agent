@@ -8,7 +8,7 @@ sent when an Agent was built per question (tests/test_model_prompts.py pins it).
 
 ANSWER_LIMITS caps one answer's model requests and tool calls, so a model that keeps
 calling tools is stopped within a few calls, not by the 30 s deadline after many paid
-ones. Past a limit PydanticAI raises UsageLimitExceeded, which ask.py records as a failed
+ones. Past a limit PydanticAI raises UsageLimitExceeded, which ask/answer.py records as a failed
 GENERATE step (model_error), like any other model failure.
 
 The rows agent (D64) answers a holdings question the router took: code has already
@@ -20,8 +20,8 @@ from pydantic_ai.models import Model
 from pydantic_ai.toolsets import AbstractToolset
 from pydantic_ai.usage import UsageLimits
 
-from ava.ask_prompts import instructions_for, rows_instructions_for
-from ava.ask_tools import AskDeps
+from ava.ask.prompts import instructions_for, rows_instructions_for
+from ava.ask.tools import AskDeps
 from ava.telemetry import MODEL_SPANS_WITHOUT_CONTENT
 
 # How many tools good answers call: 0 to 2 in the 50 saved benchmark runs on the real model

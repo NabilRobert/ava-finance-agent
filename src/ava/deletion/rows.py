@@ -9,7 +9,7 @@ import uuid
 from sqlalchemy import ColumnElement, Table, and_, delete, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.answer_cache import forget_owner
+from ava.ask.answer_cache import forget_owner
 from ava.content.category_tables import custom_categories
 from ava.content.fix_tables import entry_fixes
 from ava.content.tables import (

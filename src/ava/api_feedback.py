@@ -1,4 +1,4 @@
-"""Ava's route for a thumbs up or down on an answer (A7; src/ava/answer_feedback.py).
+"""Ava's route for a thumbs up or down on an answer (A7; src/ava/ask/answer_feedback.py).
 
 POST /v1/questions/{request_id}/feedback   keep the thumb; the newest one counts
 
@@ -15,8 +15,8 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from ava.answer_feedback import Thumb, rate_answer
 from ava.api_shared import CallerKey, refusal_of, state_of
+from ava.ask.answer_feedback import Thumb, rate_answer
 from ava.gates import Admission
 from ava.metadata.vocabulary import Rating
 

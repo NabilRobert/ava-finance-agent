@@ -30,7 +30,7 @@ from sqlalchemy import ColumnElement, case, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.answer_cache import forget_answers
+from ava.ask.answer_cache import forget_answers
 from ava.content.tables import (
     businesses,
     pending_deletions,

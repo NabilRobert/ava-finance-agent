@@ -1,8 +1,8 @@
 """What Ask does with a question the router took (D64): a fixed line, or the holdings rows.
 
-The router (ask_router.py) reads the question; this module answers it. A fixed route gets
+The router (ask/router.py) reads the question; this module answers it. A fixed route gets
 its line in the question's language, from where the lines already live: the no-advice
-line in advice.py, the others in ask_prompts.py. A holdings route gets holdings_worth's
+line in advice.py, the others in ask/prompts.py. A holdings route gets holdings_worth's
 result, looked up by code before the model, the same call the tool makes, and noted the
 same way, so the citation check, the numbers grader and the judge see what they saw
 when the model called the tool.
@@ -15,11 +15,11 @@ assets switched off, or a business, sends the question on to the agent.
 import json
 from typing import Any
 
-from ava.advice import NO_ADVICE_LINES
-from ava.ask_holdings import OK, note_holdings
-from ava.ask_prompts import ABOUT_YOSAN_LINES, OTHER_ACCOUNT_LINES, REFUSAL_LINES, ROWS_HEADING
-from ava.ask_router import HOLDINGS_ROUTES, HoldingWord, Route, Routed
-from ava.ask_tools import AskDeps, look_up_holdings
+from ava.ask.advice import NO_ADVICE_LINES
+from ava.ask.holdings import OK, note_holdings
+from ava.ask.prompts import ABOUT_YOSAN_LINES, OTHER_ACCOUNT_LINES, REFUSAL_LINES, ROWS_HEADING
+from ava.ask.router import HOLDINGS_ROUTES, HoldingWord, Route, Routed
+from ava.ask.tools import AskDeps, look_up_holdings
 
 FIXED_LINES: dict[Route, dict[str, str]] = {
     Route.SECRETS: REFUSAL_LINES,

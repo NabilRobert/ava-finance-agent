@@ -4,7 +4,7 @@ A thread is one person in one scope (personal, or their own thread inside a busi
 and the same thread whether they write on Telegram or the web. Ava's routes keep an
 exchange once she has replied (api_chat.py), and the web reads the thread back to show
 it and to pick up what was said on Telegram. What Ava remembers of it when answering is
-src/ava/chat_memory.py.
+src/ava/ask/chat_memory.py.
 
 Each row's text is sealed with the person's own data key, bound to the row's id, so a
 sealed body can't be moved onto another row and dies with the person's key.
@@ -20,7 +20,7 @@ from sqlalchemy import ColumnElement, delete, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.answer_feedback import ratings_for
+from ava.ask.answer_feedback import ratings_for
 from ava.content.chat_tables import ChatChannel, ChatKind, DraftOutcome, chat_messages
 from ava.content.tables import ledger_entries
 from ava.crypto import NONCE_BYTES, Sealed, open_sealed, owner_data_key, seal

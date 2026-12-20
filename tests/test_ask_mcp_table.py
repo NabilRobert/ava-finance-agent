@@ -1,6 +1,6 @@
 """The entries table an answer fills in (`[[entries]]`) is filled over MCP as it is in
 process (bug 26): find_my_entries' rows reach the answer's kept rows either way
-(ask_tools.py: note_found), so the table and the grounding check see them."""
+(ask/tools.py: note_found), so the table and the grounding check see them."""
 
 import json
 import uuid
@@ -12,10 +12,10 @@ from typing import Any
 
 import httpx
 
-from ava.ask import AskServices
+from ava.ask.answer import AskServices
+from ava.ask.mcp_server import build_mcp_server
+from ava.ask.mcp_tools import gateway_toolset
 from ava.content.tables import ledger_entries
-from ava.mcp_server import build_mcp_server
-from ava.mcp_tools import gateway_toolset
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
 from tests.scripted_model import FakeEmbedder, scripted_model, services_with

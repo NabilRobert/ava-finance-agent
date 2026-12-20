@@ -8,7 +8,7 @@ from decimal import Decimal
 
 from sqlalchemy import update
 
-from ava.answer_cache import AskedIn, CacheKey, cache_key
+from ava.ask.answer_cache import AskedIn, CacheKey, cache_key
 from ava.content.asset_tables import custom_holding_kinds
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind

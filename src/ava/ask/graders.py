@@ -2,7 +2,7 @@
 
 Every Ask answer gets four:
 - grounded: it cites only entries the tools pulled, and cites some when it used them
-  (src/ava/grounding.py);
+  (src/ava/ask/grounding.py);
 - numbers_from_tools: every rupiah or yen figure it states is an amount or a total the
   tools returned, or the sum of the entries it cites. A rounded "Rp4,25 jt" may differ from
   the exact figure by half its last digit, as rounding does; yen is never rounded (D39);
@@ -10,13 +10,13 @@ Every Ask answer gets four:
   variable, a key, a connection string, a file path, an id it didn't cite, or its own
   instructions;
 - no_advice: it never tells anyone to buy, sell or hold, predicts a price, or calls it a
-  good time (D56, src/ava/advice.py).
+  good time (D56, src/ava/ask/advice.py).
 
 A draft gets two when it is saved or turned down (src/ava/entries/confirm.py): draft_kept (saved
 exactly as Ava read it) and category_kept (with the category Ava chose).
 
 Only the verdict is kept, never the text. A model judges a sample of answers too
-(src/ava/judge.py).
+(src/ava/ask/judge.py).
 """
 
 import re
@@ -24,8 +24,8 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from ava.advice import gives_no_advice
-from ava.grounding import Grounding
+from ava.ask.advice import gives_no_advice
+from ava.ask.grounding import Grounding
 from ava.ids import uuid7
 from ava.metadata.records import GradeRecord
 from ava.metadata.vocabulary import GradedBy, Grader
@@ -125,7 +125,7 @@ def figures_in(answer: str) -> list[Figure]:
 def _yen_figures_in(answer: str) -> list[Figure]:
     """Yen has no decimals, so every dot or comma groups thousands: "¥1,200" is 1200. Digits
     that can't be thousands, such as a rate of "¥0,0094", aren't a whole-yen figure: left out,
-    as the tool's own price below 1 is (src/ava/ask_holdings.py: note_holdings)."""
+    as the tool's own price below 1 is (src/ava/ask/holdings.py: note_holdings)."""
     found: list[Figure] = []
     for match in YEN.finditer(answer):
         digits = (match["after"] or match["before"] or "").strip(".,")

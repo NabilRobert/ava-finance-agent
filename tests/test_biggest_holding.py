@@ -1,11 +1,11 @@
 """The holdings tool names the biggest owned holding, worked out by Yosan: the model kept
 answering "which holding is worth the most?" with a priced one and skipped a bigger
-estimated house (src/ava/ask_holdings.py: worth_for_model)."""
+estimated house (src/ava/ask/holdings.py: worth_for_model)."""
 
 import uuid
 from datetime import date
 
-from ava.ask_holdings import words_for, worth_for_model
+from ava.ask.holdings import words_for, worth_for_model
 from ava.holdings.worth import Holding, Line, Worth
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 
