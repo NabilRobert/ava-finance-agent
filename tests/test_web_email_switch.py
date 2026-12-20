@@ -30,6 +30,11 @@ EMAIL_ROUTES: list[tuple[str, str, dict[str, object]]] = [
     ),
     ("DELETE", "/api/account/email", {}),
     ("PUT", "/api/account/password", {"password": "kopi susu tiap pagi"}),
+    (
+        "POST",
+        "/api/login/password-reset",
+        {"email": "rina@example.com", "code": "123456", "password": "kopi susu tiap pagi"},
+    ),
 ]
 
 

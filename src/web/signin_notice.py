@@ -1,4 +1,5 @@
-"""The sign-in notice: on every new web sign-in, the bot tells the person (2.2).
+"""The sign-in notice: on every new web sign-in, the bot tells the person (2.2). A password
+reset (forgot password, D92) sends the same kind of notice, saying the password changed.
 
 "New sign-in to Yosan on the web: Chrome on Mac, 19/12 14:02. Not you?" with a "Not me"
 button that signs out everywhere (bot/signin.py). The browser and system come from the
@@ -8,6 +9,7 @@ that can't be sent never fails the sign-in.
 """
 
 import logging
+from collections.abc import Callable
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -44,6 +46,17 @@ def local_time(now: datetime, time_zone: str | None, lines: SigninLines) -> str:
 
 async def send_signin_notice(request: Request, user_id: str) -> None:
     """Tells the person's Telegram that this browser just signed in."""
+    await _tell_about_this_browser(request, user_id, lambda lines: lines.notice)
+
+
+async def send_password_changed_notice(request: Request, user_id: str) -> None:
+    """Tells the person's Telegram that this browser reset their password."""
+    await _tell_about_this_browser(request, user_id, lambda lines: lines.reset_notice)
+
+
+async def _tell_about_this_browser(
+    request: Request, user_id: str, template_of: Callable[[SigninLines], str]
+) -> None:
     state = web_state(request)
     try:
         answer = await state.ava.call("GET", f"/v1/people/{user_id}/reach")
@@ -56,7 +69,7 @@ async def send_signin_notice(request: Request, user_id: str) -> None:
     if telegram_user_id is None:
         return
     lines = signin_lines_in(reach.get("language"))
-    text = lines.notice.format(
+    text = template_of(lines).format(
         browser=browser_name(request.headers.get("user-agent", ""), lines),
         time=local_time(datetime.now(UTC), reach.get("time_zone"), lines),
     )

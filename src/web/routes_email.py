@@ -5,6 +5,8 @@ POST   /api/login/email/code     Turnstile, then Ava mails a code if the inbox i
                                  account; every address gets the same answer (never-reveal)
 POST   /api/login/email          the code signs into the account its inbox is on
 POST   /api/login/password       email and password, for people who set one
+POST   /api/login/password-reset forgot password: the emailed code sets a new password and
+                                 signs in; other browsers sign out, the bot says so
 POST   /api/account/email/code   Turnstile, then a code to the address the person adds,
                                  once they accepted the email clause
 POST   /api/account/email        the code saves the address and records the clause
@@ -26,7 +28,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from web.sessions import Change, Person, SignedIn, from_ava_page, start_session
-from web.signin_notice import send_signin_notice
+from web.signin_notice import send_password_changed_notice, send_signin_notice
 from web.state import forwarded, web_state
 
 router = APIRouter()
@@ -49,6 +51,10 @@ class CodeAnswer(BaseModel):
     email: str = Field(max_length=MAX_EMAIL_TYPED)
     code: str = CODE
     language: str = LANGUAGE
+
+
+class PasswordReset(CodeAnswer):
+    password: str = Field(max_length=MAX_PASSWORD_LENGTH)
 
 
 class AddCodeRequest(CodeRequest):
@@ -209,3 +215,22 @@ async def sign_in_ways(request: Request, person: Person) -> dict[str, Any] | JSO
         "email_notice_version": account["email_notice_version"],
         "can_remove_email": account["has_chat"],  # Telegram or WhatsApp is another way in
     }
+
+
+@router.post(
+    "/api/login/password-reset",
+    dependencies=[EMAIL_SIGNIN_ON, Depends(from_ava_page)],
+    response_model=None,
+)
+async def reset_password(request: Request, body: PasswordReset) -> JSONResponse | dict[str, Any]:
+    """No Turnstile here: the code it spends was asked for behind it."""
+    answer = await web_state(request).ava.call(
+        "POST", "/v1/password-resets", body=body.model_dump()
+    )
+    if answer.status_code != OK:
+        return forwarded(answer)
+    person = answer.json()
+    user_id = str(person["user_id"])
+    csrf_token = start_session(request, user_id, person["telegram_user_id"], person["session_from"])
+    await send_password_changed_notice(request, user_id)  # with "Not me"
+    return {"status": str(person["status"]), "csrf_token": csrf_token}

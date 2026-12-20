@@ -17,6 +17,7 @@ from bot.language import language_of
 @dataclass(frozen=True)
 class SigninLines:
     notice: str  # {browser} {time}
+    reset_notice: str  # {browser} {time}: forgot password was used on the web (D92)
     not_me: str  # the button that signs out everywhere
     signed_out: str  # the notice after "Not me"
     browser_on_system: str  # {browser} {system}
@@ -26,6 +27,10 @@ class SigninLines:
 
 EN = SigninLines(
     notice=("New sign-in to Yosan on the web: {browser}, {time}. Not you? Tap the button below."),
+    reset_notice=(
+        "Your Yosan password was changed on the web: {browser}, {time}. "
+        "Not you? Tap the button below."
+    ),
     not_me="Not me: sign out everywhere",
     signed_out=(
         "Signed out everywhere: every browser has to sign in again. "
@@ -40,6 +45,10 @@ ID = SigninLines(
     notice=(
         "Ada yang masuk ke Yosan di web: {browser}, {time}. Bukan kamu? Ketuk tombol di bawah."
     ),
+    reset_notice=(
+        "Kata sandi Yosan kamu diganti di web: {browser}, {time}. "
+        "Bukan kamu? Ketuk tombol di bawah."
+    ),
     not_me="Bukan saya: keluar di semua perangkat",
     signed_out=(
         "Sudah keluar di semua perangkat: setiap browser harus masuk lagi. "
@@ -53,6 +62,10 @@ ID = SigninLines(
 JA = SigninLines(
     notice=(
         "Yosan のウェブに新しいログインがありました：{browser}、{time}。"
+        "心当たりがなければ下のボタンを押してください。"
+    ),
+    reset_notice=(
+        "Yosan のパスワードがウェブで変更されました：{browser}、{time}。"
         "心当たりがなければ下のボタンを押してください。"
     ),
     not_me="自分ではない：すべてログアウト",

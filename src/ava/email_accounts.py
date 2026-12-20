@@ -22,6 +22,7 @@ from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.email_address import email_key
 from ava.passwords import password_matches
+from ava.web_sessions import end_sessions, session_cut_off
 from ava.web_signin import SignedInPerson, signed_in_person
 
 PASSWORD_TRIES = 5
@@ -92,6 +93,21 @@ async def set_password_hash(
         .values(password_hash=password_hash, password_set_at=now, password_failures=0)
     )
     return changed.rowcount == 1
+
+
+async def reset_password_by_email(
+    connection: AsyncConnection, address: str, password_hash: str, now: datetime
+) -> SignedInPerson | None:
+    """Forgot password, after the inbox's code: the new password, every web session ended
+    (as "sign out everywhere"), the pause lifted, and the person signed in. None for an
+    inbox on no account, which was never sent a code."""
+    user_id = await account_of(connection, address)
+    if user_id is None:
+        return None
+    await set_password_hash(connection, user_id, password_hash, now)
+    await end_sessions(connection, user_id, session_cut_off(now))
+    await _clear_password_failures(connection, user_id)
+    return await signed_in_person(connection, user_id)
 
 
 async def sign_in_by_password(

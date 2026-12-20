@@ -13,7 +13,7 @@ the bot's calls carry none and pass.
 
 import uuid
 from collections.abc import Awaitable, Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
@@ -27,6 +27,13 @@ SESSION_HEADER = "X-Web-Session"
 ENDED_HEADER = "X-Session-Ended"
 SESSION_ENDED = "this session was signed out everywhere: sign in again"
 UNAUTHORIZED = 401
+
+
+def session_cut_off(now: datetime) -> datetime:
+    """Sessions are stamped to the second, so a cut-off is the next whole second: every
+    session so far is before it, and its second (`session_from`) lets the web start this
+    browser's fresh session on the right side of it."""
+    return (now + timedelta(seconds=1)).replace(microsecond=0)
 
 
 async def end_sessions(connection: AsyncConnection, user_id: uuid.UUID, now: datetime) -> bool:

@@ -15,7 +15,7 @@ goes; it is refused while the email is the account's only way in.
 """
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field
 from ava.agreement import Language
 from ava.api_email import (
     MAX_EMAIL_TYPED,
+    TOO_SHORT,
     CodeAnswer,
     code_sent,
     issue_code,
@@ -45,12 +46,11 @@ from ava.email_terms import NOTICE_VERSION, accept_email_terms
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.passwords import MAX_PASSWORD_LENGTH, hash_password, is_acceptable
-from ava.web_sessions import end_sessions
+from ava.web_sessions import end_sessions, session_cut_off
 
 router = APIRouter()
 SENDING_PAUSED = "Yosan can't send codes right now: try again later"
 TAKEN = "that email is already another Yosan account's: sign in with it instead"
-TOO_SHORT = "a password needs at least 10 characters"
 NO_EMAIL = "add an email before setting a password"
 NOT_ADDED = "this account has no email to remove"
 ONLY_WAY_IN = "the email is this account's only way in: connect Telegram before removing it"
@@ -75,13 +75,6 @@ class NewPassword(BaseModel):
 def _refuse_old_terms(accepted: int) -> None:
     if accepted != NOTICE_VERSION:
         raise HTTPException(status_code=409, detail=OLD_TERMS)
-
-
-def _ends_sessions(now: datetime) -> datetime:
-    """Sessions are stamped to the second, so the cut-off is the next whole second: every
-    session so far is before it, and `session_from` (that second) lets the web start this
-    browser's fresh session on the right side of it."""
-    return (now + timedelta(seconds=1)).replace(microsecond=0)
 
 
 def _sessions_ended(cut_off: datetime) -> dict[str, Any]:
@@ -128,7 +121,7 @@ async def add_email(request: Request, user_id: uuid.UUID, body: AddEmail) -> Any
 
 @router.delete("/v1/people/{user_id}/email")
 async def delete_email(request: Request, user_id: uuid.UUID) -> Any:
-    cut_off = _ends_sessions(datetime.now(UTC))
+    cut_off = session_cut_off(datetime.now(UTC))
     async with state_of(request).engine.begin() as connection:
         if not await has_chat(connection, user_id):
             raise HTTPException(status_code=409, detail=ONLY_WAY_IN)
@@ -144,7 +137,7 @@ async def change_password(request: Request, user_id: uuid.UUID, body: NewPasswor
         raise HTTPException(status_code=422, detail=TOO_SHORT)
     password_hash = await hash_password(body.password)  # before the transaction: it's slow
     now = datetime.now(UTC)
-    cut_off = _ends_sessions(now)
+    cut_off = session_cut_off(now)
     async with state_of(request).engine.begin() as connection:
         if not await set_password_hash(connection, user_id, password_hash, now):
             raise HTTPException(status_code=409, detail=NO_EMAIL)

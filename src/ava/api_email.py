@@ -4,12 +4,14 @@ never do. The account's own email and password routes are in `api_account_email.
 POST /v1/email-codes          mail a sign-in code, only to an inbox that is on an account
 POST /v1/email-codes/redeem   a right code signs into the account its inbox is on
 POST /v1/password-signin      email and password, when a password is set
+POST /v1/password-resets      forgot password: the inbox's code sets a new one and signs in
 
 Email never opens an account (D92). Asking for a code answers the same for every address,
 known or not, in the same time (the never-reveal rule): each gets a code row, so the
 3-in-15-minutes limit reads the same, but only an inbox on an account is sent one, after
 the answer has gone. An unknown inbox costs no email and none of the sender's quota. A
-wrong password and an unknown email answer the same 401.
+wrong password and an unknown email answer the same 401. Forgot password uses the same
+code, asked for the same way, so it has the same limits and the same answer for everyone.
 """
 
 import logging
@@ -22,7 +24,12 @@ from pydantic import BaseModel, Field
 
 from ava.agreement import Language
 from ava.api_shared import AvaState, state_of
-from ava.email_accounts import account_of, sign_in_by_email, sign_in_by_password
+from ava.email_accounts import (
+    account_of,
+    reset_password_by_email,
+    sign_in_by_email,
+    sign_in_by_password,
+)
 from ava.email_address import checked_email, email_key
 from ava.email_codes import (
     EMAIL_CODE_DIGITS,
@@ -35,7 +42,7 @@ from ava.email_codes import (
     withdraw_email_code,
 )
 from ava.email_sender import CodeEmail, EmailSender, SendingRefused
-from ava.passwords import MAX_PASSWORD_LENGTH
+from ava.passwords import MAX_PASSWORD_LENGTH, hash_password, is_acceptable
 from ava.web_signin import SignedInPerson, WrongCode
 
 router = APIRouter()
@@ -49,6 +56,7 @@ CODE_GONE = "that code is used or expired: ask for a new one"
 WRONG_CODE = "that code is wrong: check the latest email from Yosan"
 # Also the answer after 5 wrong tries, which pause the password (bug 63), hence the way on.
 WRONG_PASSWORD = "wrong email or password: after a few tries, sign in with an email code"  # noqa: S105
+TOO_SHORT = "a password needs at least 10 characters"
 MAX_EMAIL_TYPED = 320  # longer than any real address; checked_email does the real check
 
 
@@ -61,6 +69,10 @@ class CodeAnswer(BaseModel):
     email: str = Field(max_length=MAX_EMAIL_TYPED)
     code: str = Field(pattern=rf"^[0-9]{{{EMAIL_CODE_DIGITS}}}$")
     language: Language = "id"
+
+
+class PasswordReset(CodeAnswer):
+    password: str = Field(max_length=MAX_PASSWORD_LENGTH)
 
 
 class PasswordSignIn(BaseModel):
@@ -184,4 +196,26 @@ async def password_signin(request: Request, body: PasswordSignIn) -> Any:
         )
     if person is None:
         raise HTTPException(status_code=401, detail=WRONG_PASSWORD)
+    return person_body(person)
+
+
+@router.post("/v1/password-resets")
+async def reset_password(request: Request, body: PasswordReset) -> Any:
+    """Like redeeming a sign-in code, with a new password: an inbox on no account reads like
+    a used code, and the password is hashed first for every address, so the time is the
+    same too."""
+    if not is_acceptable(body.password):
+        raise HTTPException(status_code=422, detail=TOO_SHORT)
+    password_hash = await hash_password(body.password)  # before the transaction: it's slow
+    state = state_of(request)
+    async with state.engine.begin() as connection:
+        refused = refused_code(await spend_code(state, connection, body))
+        if refused is not None:
+            return refused
+        address = typed_address(body.email)
+        person = await reset_password_by_email(
+            connection, address, password_hash, datetime.now(UTC)
+        )
+    if person is None:
+        return JSONResponse({"detail": CODE_GONE}, 410)
     return person_body(person)

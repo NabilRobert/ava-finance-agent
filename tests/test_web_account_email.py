@@ -1,6 +1,6 @@
-"""Adding and removing an existing account's email on the web back end (D92): Turnstile and
-the clause before the code, the code saves the address, and removing it keeps this browser
-signed in while the others are signed out."""
+"""An existing account's email on the web back end (D92): Turnstile and the clause before the
+add-email code, the code saves the address, removing it or forgetting the password keeps
+this browser signed in while the others are signed out, and a password needs an email."""
 
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
@@ -16,6 +16,8 @@ from tests.web_harness import Web, ava_http, web_for
 from tests.whatsapp_people import TELEGRAM_ID, ready_person
 
 RINA = "rina@example.com"
+NEW_PASSWORD = "teh manis tiap sore"  # noqa: S105 (a test password)
+FROM_AVA = {"X-Requested-With": "ava"}
 
 
 @dataclass
@@ -86,3 +88,30 @@ async def test_removing_keeps_this_browser_and_signs_out_the_others(page: Accoun
     assert removed.status_code == 200
     assert (here["signed_in"], there["signed_in"]) == (True, False)
     assert (await page.ways())["email"] is None
+
+
+async def test_forgot_password_keeps_this_browser_signs_out_others_and_tells_telegram(
+    page: AccountPage,
+) -> None:
+    await page.add()
+    other_browser = page.web.copied_browser()
+    asked = await page.web.browser.post(
+        "/api/login/email/code", json={"email": RINA, "turnstile_token": "token"}, headers=FROM_AVA
+    )
+    body = {"email": RINA, "code": page.sender.last_code_to(RINA), "password": NEW_PASSWORD}
+    reset = await page.web.browser.post("/api/login/password-reset", json=body, headers=FROM_AVA)
+    here = (await page.web.browser.get("/api/me")).json()
+    there = (await other_browser.get("/api/me")).json()
+    await other_browser.aclose()
+    assert (asked.status_code, reset.status_code) == (202, 200)
+    assert (here["signed_in"], there["signed_in"]) == (True, False)
+    told = page.web.told_with_buttons[-1]
+    assert told[0] == TELEGRAM_ID
+    assert told[1].startswith("Kata sandi Yosan kamu diganti di web")  # Rina's Indonesian
+
+
+async def test_a_password_needs_an_email_on_the_server(page: AccountPage) -> None:
+    refused = await page.web.browser.put(
+        "/api/account/password", json={"password": NEW_PASSWORD}, headers=page.web.change_headers()
+    )
+    assert refused.status_code == 409
