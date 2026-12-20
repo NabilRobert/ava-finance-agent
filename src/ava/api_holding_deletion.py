@@ -8,7 +8,7 @@ GET    /v1/holdings/deletion-reminders          who to remind the day before (th
 POST   /v1/holdings/deletion-reminders/{user_id} that one was reminded
 
 The deletion itself is the owner job's (`ava purge-deletions`): only the owner's login
-deletes, within the cap of 2 a day (src/ava/holding_deletion.py).
+deletes, within the cap of 2 a day (src/ava/holdings/deletion.py).
 """
 
 import uuid
@@ -25,7 +25,7 @@ from ava.assets_notice import NOTICE_VERSION
 from ava.content.asset_tables import feature_choices
 from ava.deletion.owners import GRACE_PERIOD
 from ava.gates import Admission
-from ava.holding_deletion import (
+from ava.holdings.deletion import (
     cancel_deletion,
     due_reminders,
     mark_reminded,

@@ -10,8 +10,8 @@ from typing import Any
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram.utils.formatting import Bold, Italic, Pre, Text
 
-from ava.asset_units import CURRENCY_DIGITS, METALS, MILLIGRAMS_PER_GRAM
-from ava.holding_kind_names import fixed_kinds_for
+from ava.holdings.asset_units import CURRENCY_DIGITS, METALS, MILLIGRAMS_PER_GRAM
+from ava.holdings.kind_names import fixed_kinds_for
 from ava.metadata.vocabulary import HoldingSide
 from bot.asset_button_data import (
     DescribeHolding,

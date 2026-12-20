@@ -34,7 +34,7 @@ from pydantic import BaseModel
 
 from ava.agreement import Language
 from ava.api_shared import IdempotencyHeader
-from ava.holding_fields import (
+from ava.holdings.fields import (
     MAX_MOVE_TO_CHARS,
     AmountFixFields,
     AssetsChoiceFields,

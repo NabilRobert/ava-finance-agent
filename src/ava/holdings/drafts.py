@@ -9,7 +9,7 @@ refused and nothing is stored. Drafts share the entries' limit of 30 per 10 minu
 person's own kinds' names (D61) are read as holding words; one found goes in the draft's
 changes as `custom_kind_id`, as if picked from the buttons.
 
-Confirming, changing and discarding a draft are in src/ava/holding_confirm.py.
+Confirming, changing and discarding a draft are in src/ava/holdings/confirm.py.
 """
 
 import uuid
@@ -22,9 +22,10 @@ from sqlalchemy import RowMapping, func, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
-from ava.custom_holding_kinds import LIST_NAME, kind_rows
 from ava.gates import Admission, RefusedError
-from ava.holding_kind_choice import CUSTOM_KIND, kind_name
+from ava.holdings.custom_holding_kinds import LIST_NAME, kind_rows
+from ava.holdings.kind_choice import CUSTOM_KIND, kind_name
+from ava.holdings.worth_store import is_switched_on
 from ava.metadata.vocabulary import Feature, HoldingSide, RefusalReason, RequestKind, StepKind
 from ava.own_lists import take_turn
 from ava.owners import owner_home_currency, owner_now
@@ -33,7 +34,6 @@ from ava.parsing.identifiers import holding_text_is_sensitive
 from ava.rate_limits import PersonLimits
 from ava.recorded import Gate, recorded_request
 from ava.recording import Recorder
-from ava.worth_store import is_switched_on
 
 MAX_HOLDINGS = 100  # open holdings per person (AS26)
 # What an update's card starts from: the holding's own kind and description, not the

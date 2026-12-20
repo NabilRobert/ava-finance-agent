@@ -15,7 +15,7 @@ it from buttons (kind).
 A person's own kinds (D61) are holding words too: "saham bbca 10jt" is a holding of their
 "Saham". The longest word still wins, and a custom name as long as a fixed word beats it
 ("deposito" is their own "Deposito", not savings): they made it to be picked. A custom kind
-is valued by hand, so it is stored as `other` (src/ava/holding_kind_choice.py). An own kind
+is valued by hand, so it is stored as `other` (src/ava/holdings/kind_choice.py). An own kind
 named like a spending word ("Kopi") counts only after "aset", so coffee stays spending.
 """
 

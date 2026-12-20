@@ -11,8 +11,9 @@ import unicodedata
 from datetime import date, time
 from decimal import Decimal
 
-from ava.asset_units import METAL_OF_KIND, METALS, whole_units
-from ava.holding_kind_names import FIXED_KIND_NAMES
+from ava.holdings.asset_units import METAL_OF_KIND, METALS, whole_units
+from ava.holdings.kind_names import FIXED_KIND_NAMES
+from ava.holdings.worth import Holding, Line
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.sheet.render.cells import (
     Cell,
@@ -23,7 +24,6 @@ from ava.sheet.render.cells import (
 )
 from ava.sheet.render.view import SheetView
 from ava.sheet.render.words import SheetWords
-from ava.worth import Holding, Line
 
 HEADER_ROW = 3  # 0-based: rows 1 to 3 are the logo, the title and the update time
 FIRST_ROW = HEADER_ROW + 1

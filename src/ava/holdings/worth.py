@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal, localcontext
 
-from ava.asset_units import is_priced, whole_units
+from ava.holdings.asset_units import is_priced, whole_units
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 
 STALE_AFTER_DAYS = 3  # AS11

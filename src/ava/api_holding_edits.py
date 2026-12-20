@@ -10,8 +10,8 @@ POST   /v1/people/{user_id}/holdings/{holding_id}/close                sold or p
 
 Each answers with the holding's detail, as the drawer shows it. Every route needs assets
 switched on (`assets_off`), and another person's or an unknown id is a 404. Adding a
-holding or an amount is a recorded request (src/ava/holding_saves.py); the rest are edits
-(src/ava/holding_edits.py). A value Yosan won't keep is a 422 naming the reason; both are
+holding or an amount is a recorded request (src/ava/holdings/saves.py); the rest are edits
+(src/ava/holdings/edits.py). A value Yosan won't keep is a 422 naming the reason; both are
 answered in api_problems.py.
 
 This router is included after the deletion one, so /holdings/deletion is never read as a
@@ -37,7 +37,7 @@ from ava.api_shared import (
     state_of,
 )
 from ava.gates import Admission, RefusedError
-from ava.holding_edits import (
+from ava.holdings.edits import (
     HoldingRef,
     NoSuchHoldingError,
     PersonDay,
@@ -48,17 +48,17 @@ from ava.holding_edits import (
     fix_amount,
     person_day,
 )
-from ava.holding_fields import (
+from ava.holdings.fields import (
     AmountFixFields,
     CloseFields,
     HoldingChangeFields,
     NewAmountFields,
     NewHoldingFields,
 )
-from ava.holding_saves import NewAmountRequest, NewHoldingRequest, add_amount, add_holding
+from ava.holdings.saves import NewAmountRequest, NewHoldingRequest, add_amount, add_holding
+from ava.holdings.worth import worth_on
+from ava.holdings.worth_store import is_switched_on, load_holdings, load_price_book
 from ava.metadata.vocabulary import Feature, RefusalReason
-from ava.worth import worth_on
-from ava.worth_store import is_switched_on, load_holdings, load_price_book
 
 router = APIRouter()
 CREATED = 201

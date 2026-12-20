@@ -12,7 +12,7 @@ Behind the caller key and the people gates, like the other holding routes, and o
 assets switched on (`assets_off`). Another person's or an unknown kind is a 404; a value
 Yosan won't keep is `{"detail": reason}`, a 409 for a name taken or fixed or the 21st kind
 and a 422 for the rest, the same as a category's; api_problems.py answers both. The work
-is src/ava/custom_holding_kinds.py. Included before the holding routes, so "kinds" is never
+is src/ava/holdings/custom_holding_kinds.py. Included before the holding routes, so "kinds" is never
 read as a holding id.
 """
 
@@ -25,7 +25,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api_shared import CallerKey, refusal_of, refused_read, state_of
-from ava.custom_holding_kinds import (
+from ava.gates import Admission, RefusedError
+from ava.holdings.custom_holding_kinds import (
     KIND_ICONS,
     MAX_CUSTOM_KINDS,
     KindChanges,
@@ -37,12 +38,11 @@ from ava.custom_holding_kinds import (
     kind_json,
     list_kinds,
 )
-from ava.gates import Admission, RefusedError
-from ava.holding_fields import MAX_MOVE_TO_CHARS, KindChangeFields, NewKindFields
-from ava.holding_kind_names import fixed_kinds_for
+from ava.holdings.fields import MAX_MOVE_TO_CHARS, KindChangeFields, NewKindFields
+from ava.holdings.kind_names import fixed_kinds_for
+from ava.holdings.worth_store import is_switched_on
 from ava.metadata.vocabulary import Feature, HoldingSide, RefusalReason
 from ava.own_lists import COLOURS
-from ava.worth_store import is_switched_on
 
 router = APIRouter()
 CREATED = 201

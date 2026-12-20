@@ -5,7 +5,7 @@ The owner tables are a person's only (no business column until businesses get as
 behind row-level security like ledger_entries, and they go when their user does (the
 foreign keys cascade), so "delete my data" removes them. A person's own asset kinds (D61,
 migration 0036) sit beside the fixed list: a holding of one is kind `other` with a link.
-`prices` is public data with no owner. Net worth is never stored: src/ava/worth.py works
+`prices` is public data with no owner. Net worth is never stored: src/ava/holdings/worth.py works
 it out when read (D54).
 """
 
@@ -65,7 +65,7 @@ holdings = Table(
     # The person's own note (A6). Like the name it passes the sensitive-number check, and
     # Ask never sends it to the model.
     Column("description", String(MAX_HOLDING_DESCRIPTION_CHARS), nullable=True),
-    # A listed currency, or XAU or XAG (src/ava/asset_units.py).
+    # A listed currency, or XAU or XAG (src/ava/holdings/asset_units.py).
     Column("unit", String(3), nullable=False),
     Column("purchase_price_minor", BigInteger, nullable=True),
     Column("purchase_currency", String(3), nullable=True),
@@ -75,7 +75,7 @@ holdings = Table(
     Column("closed_on", Date, nullable=True),  # sold or paid off (AS8)
     Column("created_at", DateTime(timezone=True), nullable=False),
     # One of the person's own kinds (D61). No delete action: deleting a kind moves its
-    # holdings first (src/ava/custom_holding_kinds.py).
+    # holdings first (src/ava/holdings/custom_holding_kinds.py).
     Column(
         "custom_kind_id",
         Uuid,

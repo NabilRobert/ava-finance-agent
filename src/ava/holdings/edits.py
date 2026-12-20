@@ -6,7 +6,7 @@ Only the owner's own: every statement is filtered by the owner, and row-level se
 as with entries (src/ava/entry_changes.py). The holding row is locked first, so two
 deletes at once can't leave a holding with no amount. These are edits, not recorded
 requests, as an entry's are; adding a holding or a new amount is one
-(src/ava/holding_saves.py). A custom kind (D61) follows src/ava/holding_kind_choice.py.
+(src/ava/holdings/saves.py). A custom kind (D61) follows src/ava/holdings/kind_choice.py.
 The answer cache notices every change through the triggers on
 holdings and holding_amounts (migration 0035), so nothing here writes around them.
 """
@@ -20,12 +20,12 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import RowMapping, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.asset_units import is_priced, unit_fits
 from ava.content.asset_tables import holding_amounts, holdings
 from ava.gates import Admission
-from ava.holding_confirm import ChangeProblemError, HoldingDraftChange, check_change
-from ava.holding_fields import AmountFixFields, HoldingChangeFields
-from ava.holding_kind_choice import CUSTOM_KIND, check_custom_kind, settle_kind
+from ava.holdings.asset_units import is_priced, unit_fits
+from ava.holdings.confirm import ChangeProblemError, HoldingDraftChange, check_change
+from ava.holdings.fields import AmountFixFields, HoldingChangeFields
+from ava.holdings.kind_choice import CUSTOM_KIND, check_custom_kind, settle_kind
 from ava.metadata.vocabulary import HoldingKind
 from ava.owners import owner_home_currency, person_zone
 

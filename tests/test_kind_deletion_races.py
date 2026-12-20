@@ -18,8 +18,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.change_problems import ChangeProblemError
 from ava.content.asset_tables import custom_holding_kinds, holding_drafts, holdings
-from ava.custom_holding_kinds import delete_kind
-from ava.holding_confirm import insert_holding
+from ava.holdings.confirm import insert_holding
+from ava.holdings.custom_holding_kinds import delete_kind
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to

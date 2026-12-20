@@ -7,8 +7,8 @@ thresholds, since those would be advice (D56).
 
 from typing import Any
 
-from ava.asset_units import CURRENCY_SYMBOLS
-from ava.holding_kind_names import FIXED_KIND_NAMES
+from ava.holdings.asset_units import CURRENCY_SYMBOLS
+from ava.holdings.kind_names import FIXED_KIND_NAMES
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.sheet.render.cells import (
     Cell,

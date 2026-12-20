@@ -16,10 +16,10 @@ from ava.ask_holdings import (
     note_holdings,
     words_for,
 )
+from ava.holdings.worth import Holding, Line, Price
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import HoldingKind, HoldingSide, OwnerKind
 from ava.owner_scope import scope_to
-from ava.worth import Holding, Line, Price
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
 from tests.gold_person import GOLD_MILLIGRAMS, GOLD_VALUE, grades_of, person_with_gold

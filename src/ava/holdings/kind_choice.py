@@ -17,10 +17,10 @@ from typing import Any
 from sqlalchemy import RowMapping
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.asset_units import CURRENCY_DIGITS
 from ava.change_problems import ChangeProblemError
-from ava.custom_holding_kinds import NoSuchKindError, owned_kind
-from ava.holding_kind_names import fixed_kinds_for
+from ava.holdings.asset_units import CURRENCY_DIGITS
+from ava.holdings.custom_holding_kinds import NoSuchKindError, owned_kind
+from ava.holdings.kind_names import fixed_kinds_for
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 
 CUSTOM_KIND = "custom_kind_id"

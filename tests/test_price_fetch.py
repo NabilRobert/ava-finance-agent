@@ -12,12 +12,12 @@ import httpx
 import pytest
 from sqlalchemy import func, select
 
-from ava.asset_units import CURRENCY_DIGITS, GRAMS_PER_TROY_OUNCE
 from ava.content.asset_tables import prices
+from ava.holdings.asset_units import CURRENCY_DIGITS, GRAMS_PER_TROY_OUNCE
+from ava.holdings.price_fetch import FetchRun, failure_alert, fetch_prices, run_fetch_prices
+from ava.holdings.price_sources import SourceError, frankfurter_rates, goldprice_ounce
 from ava.metadata.tables import price_fetches
 from ava.metadata.vocabulary import PriceGroup
-from ava.price_fetch import FetchRun, failure_alert, fetch_prices, run_fetch_prices
-from ava.price_sources import SourceError, frankfurter_rates, goldprice_ounce
 from ava.settings import AvaSettings
 from tests.conftest import Databases
 

@@ -10,7 +10,7 @@ sits beside the real gold.
 
 from typing import Final
 
-from ava.asset_units import is_priced
+from ava.holdings.asset_units import is_priced
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 
 # Keyed by HoldingKind, a str, so the bot looks a kind up by its value.

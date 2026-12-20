@@ -17,8 +17,8 @@ from fastapi.responses import JSONResponse
 
 from ava.change_problems import ChangeProblemError
 from ava.custom_categories import NoSuchCategoryError
-from ava.custom_holding_kinds import NoSuchKindError
-from ava.holding_edits import NoSuchHoldingError
+from ava.holdings.custom_holding_kinds import NoSuchKindError
+from ava.holdings.edits import NoSuchHoldingError
 
 NOT_FOUND = 404
 CONFLICT = 409

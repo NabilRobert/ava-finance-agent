@@ -2,11 +2,11 @@
 
 The web has no message to read, so no draft: its Add form and the drawer's "Jumlah baru"
 save straight away. Each is a `holding_confirm` request, like ✅ on a holding draft
-(src/ava/holding_confirm.py): the gates admit it, a repeat of its idempotency key answers
+(src/ava/holdings/confirm.py): the gates admit it, a repeat of its idempotency key answers
 with the first result instead of saving twice (a double click adds one row), and the
 amount row keeps the request's id. The draft's checks apply (`check_change`), plus
 `check_fits`, since the web names the unit itself; at most 100 open holdings (AS26). A
-custom kind (D61) is checked as src/ava/holding_kind_choice.py says.
+custom kind (D61) is checked as src/ava/holdings/kind_choice.py says.
 
 Each answers `{"status": "saved", "holding_id"}`; the route reads the holding back.
 """
@@ -20,15 +20,15 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.gates import Admission
-from ava.holding_confirm import (
+from ava.holdings.confirm import (
     ChangeProblemError,
     HoldingDraftChange,
     check_change,
     insert_amount,
     insert_holding,
 )
-from ava.holding_drafts import assets_on_or_refuse
-from ava.holding_edits import (
+from ava.holdings.drafts import assets_on_or_refuse
+from ava.holdings.edits import (
     HoldingRef,
     check_added_today,
     check_day,
@@ -36,8 +36,8 @@ from ava.holding_edits import (
     locked_holding,
     person_day,
 )
-from ava.holding_fields import NewAmountFields, NewHoldingFields
-from ava.holding_kind_choice import check_custom_kind
+from ava.holdings.fields import NewAmountFields, NewHoldingFields
+from ava.holdings.kind_choice import check_custom_kind
 from ava.metadata.vocabulary import HoldingKind, RequestKind, StepKind
 from ava.recorded import Gate, recorded_request
 from ava.recording import Recorder

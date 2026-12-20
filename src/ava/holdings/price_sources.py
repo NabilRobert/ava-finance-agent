@@ -8,7 +8,7 @@
 Rates come back as units of a currency per one US dollar, metals as US dollars per troy
 ounce. JSON numbers are parsed as Decimal, never float (AS10). A request names only
 currencies and metals, never anything about a person (AS9). Any failure (no answer, a bad
-status, a missing field) is a SourceError; src/ava/price_fetch.py then tries the backup.
+status, a missing field) is a SourceError; src/ava/holdings/price_fetch.py then tries the backup.
 """
 
 import json
@@ -17,7 +17,7 @@ from typing import cast
 
 import httpx
 
-from ava.asset_units import GOLD, METALS, SILVER
+from ava.holdings.asset_units import GOLD, METALS, SILVER
 
 FRANKFURTER_URL = "https://api.frankfurter.dev/v1/latest"
 FAWAZAHMED0_URL = (

@@ -2,7 +2,7 @@
 11 (AS2), which never change.
 
 - Names as in D60 (`tidy_name`): each word capitalised, spaces tidied, compared ignoring
-  case; a fixed kind's name in id, en or ja can't be taken (src/ava/holding_kind_names.py).
+  case; a fixed kind's name in id, en or ja can't be taken (src/ava/holdings/kind_names.py).
 - A kind is for owned or owed, and keeps its side: its holdings have that side.
 - Deleting moves its holdings, open and closed, in the same transaction: to an unpriced
   fixed kind of its side, or another of the person's kinds of its side. Drafts naming it
@@ -12,7 +12,7 @@
   categories' too (src/ava/own_lists.py).
 
 The caller scopes the connection to the person (row-level security); every query also
-filters by the person. How a holding takes a kind is in src/ava/holding_kind_choice.py.
+filters by the person. How a holding takes a kind is in src/ava/holdings/kind_choice.py.
 """
 
 import uuid
@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.category_names import tidy_name
 from ava.change_problems import ChangeProblemError
 from ava.content.asset_tables import MAX_KIND_NAME_CHARS, custom_holding_kinds, holdings
-from ava.holding_kind_names import TAKEN_KIND_NAMES, unpriced_kinds_for
+from ava.holdings.kind_names import TAKEN_KIND_NAMES, unpriced_kinds_for
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.own_lists import COLOURS, check_look, check_name, take_turn
 

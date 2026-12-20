@@ -20,9 +20,9 @@ from typing import Final
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.feature_choice import Choice, save_choice
+from ava.holdings.worth_store import newest_choice
 from ava.metadata.vocabulary import AgreementChannel, Feature
 from ava.owner_scope import owner_for, scope_to
-from ava.worth_store import newest_choice
 
 NOTICE_VERSION: Final = 1
 

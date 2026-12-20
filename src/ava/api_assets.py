@@ -25,11 +25,11 @@ from ava.assets_notice import NOTICE_VERSION, notice_text
 from ava.content.asset_tables import feature_choices
 from ava.fields import NoticeVersion
 from ava.gates import Admission
-from ava.holding_deletion import cancel_deletion
+from ava.holdings.deletion import cancel_deletion
+from ava.holdings.worth_store import newest_choice
 from ava.metadata.vocabulary import AgreementChannel, Feature
 from ava.sheet.stopped import StoppedSheet, write_stopped_line
 from ava.sheet.switch_off import switch_sheet_off_with_assets
-from ava.worth_store import newest_choice
 
 router = APIRouter()
 STALE_NOTICE = 409

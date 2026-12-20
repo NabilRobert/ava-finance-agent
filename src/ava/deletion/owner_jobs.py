@@ -23,7 +23,7 @@ from ava.deletion.restore_list import ReapplyPlan, export_deleted, plan_reapply,
 from ava.deletion.retention import PurgeResult, purge_expired
 from ava.engines import make_engine
 from ava.file_store import FileStore
-from ava.holding_deletion import purge_due_holdings
+from ava.holdings.deletion import purge_due_holdings
 from ava.metadata.records import Owner
 from ava.settings import AvaSettings
 from ava.shared_words import rebuild_shared_words

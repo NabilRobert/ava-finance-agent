@@ -1,6 +1,6 @@
 """Text that is safe to open in a spreadsheet (after the tracker's `tracker/ledger/export.py`):
 a name that starts like a formula gets a quote first, since names are typed by people.
-Used by every CSV in the export (src/ava/exports.py, src/ava/holdings_export.py)."""
+Used by every CSV in the export (src/ava/exports.py, src/ava/holdings/export.py)."""
 
 from typing import Final
 

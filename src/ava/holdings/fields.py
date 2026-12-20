@@ -6,7 +6,7 @@ place and the web refuses a bad value as Yosan would. The person comes from the 
 from the body. Units, purchase currencies and the kind a unit fits are checked by Yosan
 (`holding_edits.check_fits`), since they need the person's home currency. A custom kind
 (D61, `custom_kind_id`) makes the kind `other`; whose it is and its side are checked by
-Yosan too (src/ava/holding_kind_choice.py).
+Yosan too (src/ava/holdings/kind_choice.py).
 """
 
 import uuid
@@ -25,7 +25,8 @@ from ava.fields import (
 )
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 
-# Minor units of the holding's unit (src/ava/asset_units.py); past bigint Postgres refuses it.
+# Minor units of the holding's unit (src/ava/holdings/asset_units.py); past bigint Postgres
+# refuses it.
 AmountMinor = Annotated[int, Field(ge=0, le=BIGINT_MAX)]
 YearlyRate = Annotated[int, Field(ge=-MAX_YEARLY_RATE_BPS, le=MAX_YEARLY_RATE_BPS)]
 

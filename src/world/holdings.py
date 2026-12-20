@@ -1,8 +1,8 @@
 """Simulates one holding request (v2 assets, D55), as the steps Yosan records for it.
 
-The steps mirror the real paths: a draft (src/ava/holding_drafts.py) passes the gate,
+The steps mirror the real paths: a draft (src/ava/holdings/drafts.py) passes the gate,
 checks the assets switch, reads the message, then stores the draft; a confirm
-(src/ava/holding_saves.py) passes the gate, checks the switch, then stores the holding
+(src/ava/holdings/saves.py) passes the gate, checks the switch, then stores the holding
 or its new amount. Both are personal: a holding never belongs to a business.
 
 The rates are assumptions, so the refusal and failure marts have holding rows to show:
@@ -74,7 +74,7 @@ def _draft(run: Run) -> Outcome:
 
 def _confirm(run: Run) -> Outcome:
     """Save the holding. A new one past 100 is refused inside the store step
-    (holding_confirm.py: insert_holding), which then records the step with no error."""
+    (holdings/confirm.py: insert_holding), which then records the step with no error."""
     kind = RequestKind.HOLDING_CONFIRM
     if run.chance(TOO_MANY_HOLDINGS_RATE):
         run.add(StepKind.STORE, run.latency_ms(20))

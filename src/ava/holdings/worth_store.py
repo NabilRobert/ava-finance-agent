@@ -1,5 +1,5 @@
 """A person's worth from the database (D54): their opt-in, holdings and the prices those
-need, handed to the worth function (src/ava/worth.py).
+need, handed to the worth function (src/ava/holdings/worth.py).
 
 Holdings are read only while the person has assets switched on (D51, AS16): the newest
 feature_choices row is the setting. The caller scopes the connection to the person
@@ -20,8 +20,8 @@ from ava.content.asset_tables import (
     holdings,
     prices,
 )
+from ava.holdings.worth import Holding, Price, PriceBook, Worth, worth_history, worth_on
 from ava.metadata.vocabulary import Feature, HoldingKind, HoldingSide
-from ava.worth import Holding, Price, PriceBook, Worth, worth_history, worth_on
 
 
 async def newest_choice(

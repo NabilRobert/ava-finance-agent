@@ -20,20 +20,20 @@ from pydantic import BaseModel
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.asset_units import CURRENCY_DIGITS, METAL_OF_KIND, UNITS, is_priced, unit_fits
 from ava.change_problems import ChangeProblemError
 from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
 from ava.fields import BoundedDay, HoldingDescription, HoldingName
 from ava.gates import Admission, RefusedError
-from ava.holding_drafts import (
+from ava.holdings.asset_units import CURRENCY_DIGITS, METAL_OF_KIND, UNITS, is_priced, unit_fits
+from ava.holdings.drafts import (
     MAX_HOLDINGS,
     assets_on_or_refuse,
     count_open,
     kept_on_update,
     shown_holding_draft,
 )
-from ava.holding_fields import AmountMinor, YearlyRate
-from ava.holding_kind_choice import CUSTOM_KIND, check_custom_kind, check_kind_side, settle_kind
+from ava.holdings.fields import AmountMinor, YearlyRate
+from ava.holdings.kind_choice import CUSTOM_KIND, check_custom_kind, check_kind_side, settle_kind
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import (
     HoldingKind,

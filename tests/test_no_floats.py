@@ -8,11 +8,11 @@ from pathlib import Path
 import ava
 
 MONEY_MODULES = (
-    "asset_units.py",
-    "price_sources.py",
-    "price_fetch.py",
-    "worth.py",
-    "worth_store.py",
+    "holdings/asset_units.py",
+    "holdings/price_sources.py",
+    "holdings/price_fetch.py",
+    "holdings/worth.py",
+    "holdings/worth_store.py",
 )
 
 

@@ -50,7 +50,7 @@ REFUSAL_LINES: Final = {
 # Refusals another name mends: the bot keeps waiting for it, as ✏️ does after a card
 # number (bot/holding_description.py), so the retry isn't read as an entry.
 MENDED_BY_ANOTHER_NAME: Final = ("bad_name", SENSITIVE, "name_taken")
-# Yosan's refusals of a kind for a draft (src/ava/holding_kind_choice.py).
+# Yosan's refusals of a kind for a draft (src/ava/holdings/kind_choice.py).
 NOT_FITTING: Final = ("unit_not_for_kind", "kind_not_for_side", "unknown_kind")
 
 
