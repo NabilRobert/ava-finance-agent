@@ -96,11 +96,13 @@ class MeResponse(BotSettingsResponse):
 
 
 @router.post("/api/login", dependencies=[Depends(from_ava_page)])
-async def login(request: Request, data: Annotated[dict[str, str | int], Body()]) -> dict[str, str]:
+async def login(
+    request: Request, telegram_login: Annotated[dict[str, str | int], Body()]
+) -> dict[str, str]:
     state = web_state(request)
     bot_token = state.settings.require(state.settings.telegram_bot_token, "TELEGRAM_BOT_TOKEN")
     try:
-        person = verify_login(data, bot_token, datetime.now(UTC))
+        person = verify_login(telegram_login, bot_token, datetime.now(UTC))
     except LoginRefusedError as refusal:
         raise HTTPException(
             status_code=401, detail=f"Telegram login refused: {refusal.reason}"
