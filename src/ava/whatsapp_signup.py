@@ -39,6 +39,7 @@ class SignUpStatus(StrEnum):
     JOINED = "joined"  # a new person, let in now
     KNOWN = "known"  # the chat already belongs to an account: its acceptance is recorded
     TAKEN = "taken"  # this phone is on another account, which connects it with a code
+    BLOCKED = "blocked"  # it belonged to a blocked person the purge deleted (D91)
 
 
 @dataclass(frozen=True)

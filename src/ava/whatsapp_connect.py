@@ -59,6 +59,7 @@ class ClaimStatus(StrEnum):
     ASK = "ask"  # the code is good: ask "YA" with the masked account
     UNKNOWN = "unknown"  # wrong, used or expired
     TAKEN = "taken"  # this WhatsApp is already another account's
+    BLOCKED = "blocked"  # it belonged to a blocked person (D91): no answer
 
 
 @dataclass(frozen=True)

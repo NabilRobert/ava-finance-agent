@@ -2640,6 +2640,9 @@ chat, is parked with web sign-up; D88 is sign-in's paused email notices.)
   gets no reply on WhatsApp at all, "hapus data", "ya" and "urungkan" included, as on
   Telegram. No reply uses the number's pace, and no deletion clears the way to sign up
   again. A blocked person who wants their data gone asks the operator, who deletes it.
+  Once the purge has deleted them, D91's blocked list keeps their WhatsApp id and phone
+  as fingerprints. A chat matching either is answered as declined (silence), and Ava
+  refuses its sign-up, claim and connect "ya" (`api_whatsapp.py: _is_blocked_chat`).
 - **What the web and Telegram do, in the chat.** A WhatsApp-only person can reach neither,
   so the chat shows a newer agreement to accept. "hapus data" then "ya" deletes everything
   after 3 days, and "urungkan" undoes it, as /delete and /undo. "ringkasan mati" and

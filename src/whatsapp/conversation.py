@@ -42,7 +42,7 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
         return answered
     person = await context.whatsapp.person(sender.whatsapp_id, sender.phone)
     if person["user_id"] is None:
-        return await _not_connected(context, sender, typed)
+        return await _not_connected(context, sender, typed, person.get("status"))
     voice = voice_for(person.get("language"), bool(person["has_web_link"]))
     if person["status"] != "approved":  # blocked or waiting: not even the delete words (bug 71)
         return [] if person["status"] == "declined" else [voice.bot.still_waiting]
@@ -93,8 +93,13 @@ def _accepting(context: ChatContext, sender: Sender, typed: Typed | None) -> Agr
     return context.state.take_agreement(sender.whatsapp_id)
 
 
-async def _not_connected(context: ChatContext, sender: Sender, typed: Typed | None) -> list[str]:
-    """A chat no account owns: a "ya" may still finish a connect, else the agreement."""
+async def _not_connected(
+    context: ChatContext, sender: Sender, typed: Typed | None, status: str | None
+) -> list[str]:
+    """A chat no account owns: a "ya" may still finish a connect, else the agreement. One
+    that belonged to a deleted blocked person (D91) hears nothing and uses no share."""
+    if status == "declined":
+        return []
     if _is_yes(typed):
         connected = await connecting.confirm_held_claim(context, sender)
         if connected is not None:

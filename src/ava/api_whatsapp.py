@@ -25,15 +25,19 @@ from typing import Annotated, Any
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement import Language
 from ava.agreement.registration import StaleAgreementError
 from ava.api_agreement import stale_agreement
 from ava.api_shared import CallerKey, refusal_of, state_of
+from ava.blocked_list import is_blocked_whatsapp
 from ava.gates import Admission
+from ava.metadata.vocabulary import ApprovalStatus
 from ava.whatsapp_connect import (
     CODE_DIGITS,
     CONNECT_CODE_LIFETIME,
+    ClaimStatus,
     WhatsAppChat,
     claim_connect_code,
     confirm_connect,
@@ -44,7 +48,7 @@ from ava.whatsapp_connect import (
 )
 from ava.whatsapp_notices import take_due_fixes
 from ava.whatsapp_people import first_message_summary, whatsapp_person
-from ava.whatsapp_signup import Signing, sign_up_chat
+from ava.whatsapp_signup import Signing, SignUpStatus, sign_up_chat
 
 router = APIRouter()
 NOT_FOUND = 404
@@ -123,9 +127,19 @@ async def remove_connection(request: Request, user_id: uuid.UUID) -> dict[str, s
     return {"status": "disconnected"}
 
 
+async def _is_blocked_chat(request: Request, connection: AsyncConnection, body: ChatBody) -> bool:
+    """Whether this chat's WhatsApp id or phone belonged to a blocked person the purge
+    deleted (D91): they hear nothing, and can neither sign up nor connect again."""
+    master_key = state_of(request).keys.master_key
+    return await is_blocked_whatsapp(connection, master_key, body.whatsapp_id, body.phone)
+
+
 @router.post("/v1/whatsapp/claims")
 async def claim(request: Request, body: ClaimBody) -> dict[str, Any]:
+    """`status` ask, unknown, taken, or blocked (the service stays silent)."""
     async with state_of(request).engine.begin() as connection:
+        if await _is_blocked_chat(request, connection, body):
+            return {"status": ClaimStatus.BLOCKED.value, "account": None}
         claimed = await claim_connect_code(connection, body.code, body.chat(), datetime.now(UTC))
     return {"status": claimed.status.value, "account": claimed.account}
 
@@ -133,7 +147,9 @@ async def claim(request: Request, body: ClaimBody) -> dict[str, Any]:
 @router.post("/v1/whatsapp/confirmations")
 async def confirm(request: Request, body: ChatBody) -> dict[str, str]:
     async with state_of(request).engine.begin() as connection:
-        user_id = await confirm_connect(connection, body.chat(), datetime.now(UTC))
+        is_blocked = await _is_blocked_chat(request, connection, body)
+        now = datetime.now(UTC)
+        user_id = None if is_blocked else await confirm_connect(connection, body.chat(), now)
     if user_id is None:
         raise HTTPException(status_code=GONE, detail="no code waits for this chat's YA")
     return {"status": "connected", "user_id": str(user_id)}
@@ -141,10 +157,14 @@ async def confirm(request: Request, body: ChatBody) -> dict[str, str]:
 
 @router.post("/v1/whatsapp/people")
 async def person(request: Request, body: ChatBody) -> dict[str, Any]:
-    """`user_id` null for a chat no account has connected."""
+    """`user_id` null for a chat no account has connected; `status` declined with it when the
+    chat belonged to a blocked person (D91), so the service says nothing, as to anyone
+    blocked."""
     async with state_of(request).engine.begin() as connection:
         user_id = await find_chat_owner(connection, body.chat())
         if user_id is None:
+            if await _is_blocked_chat(request, connection, body):
+                return {"user_id": None, "status": ApprovalStatus.DECLINED.value}
             return {"user_id": None}
         found = await whatsapp_person(connection, user_id)
     return {**asdict(found), "user_id": str(found.user_id)}
@@ -160,11 +180,13 @@ async def summary(request: Request, user_id: uuid.UUID) -> dict[str, Any]:
 @router.post("/v1/whatsapp/sign-ups")
 async def sign_up(request: Request, body: SignUpBody) -> dict[str, Any]:
     """`status` is joined (a new person, let in), known (the chat already has an account,
-    whose acceptance is now recorded) or taken (its phone is on another account, which
-    connects it with a code instead)."""
+    whose acceptance is now recorded), taken (its phone is on another account, which
+    connects it with a code instead) or blocked (D91: nothing is kept)."""
     signing = Signing(body.chat(), body.accepted_version, body.terms_version, body.language)
     try:
         async with state_of(request).engine.begin() as connection:
+            if await _is_blocked_chat(request, connection, body):
+                return {"status": SignUpStatus.BLOCKED.value, "user_id": None}
             signed = await sign_up_chat(connection, signing, datetime.now(UTC))
     except StaleAgreementError:
         raise stale_agreement() from None
