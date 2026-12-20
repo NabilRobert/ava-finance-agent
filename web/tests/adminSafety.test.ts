@@ -28,6 +28,7 @@ const PERSON: ApprovedPerson = {
   username: null,
   status: 'approved',
   delete_after: null,
+  deletion_requested_by: null,
 }
 const BLOCKED: ApprovedPerson = {
   ...PERSON,
@@ -35,6 +36,7 @@ const BLOCKED: ApprovedPerson = {
   who: 'b1b1b1',
   status: 'blocked',
   delete_after: '2026-12-27T10:00:00Z',
+  deletion_requested_by: 'block',
 }
 const ADMIN: ApprovedPerson = { ...PERSON, user_id: 'a1', who: 'a1a1a1', is_you: true, display_name: 'Sample Admin' }
 
@@ -118,12 +120,21 @@ describe('the safety tools', () => {
   })
 
   it('undo a pending deletion with a DELETE', async () => {
-    const page = await opened([{ ...PERSON, delete_after: '2026-12-23T10:00:00Z' }])
+    const page = await opened([{ ...PERSON, delete_after: '2026-12-23T10:00:00Z', deletion_requested_by: 'admin' }])
     vi.mocked(api.deleteJson).mockResolvedValue({ status: 'cancelled' })
     await choose(page, 'p1p1p1', 'undo')
     await page.get('[data-test=confirm]').trigger('click')
     await flushPromises()
     expect(api.deleteJson).toHaveBeenCalledWith('/api/admin/people/p1/deletion')
+  })
+
+  it('offer no Undo for a deletion the person asked for, and say why', async () => {
+    const page = await opened([{ ...PERSON, delete_after: '2026-12-23T10:00:00Z', deletion_requested_by: 'person' }])
+    const row = page.get('[data-test=person-p1p1p1]')
+    await row.get('[data-test=person-actions]').trigger('click')
+    const offered = row.findAll('[data-test^=action-]').map((button) => button.attributes('data-test'))
+    expect(offered).toEqual(['action-block'])
+    expect(row.find('[data-test=they-asked]').exists()).toBe(true)
   })
 
   it('say on the row why Ava refused', async () => {

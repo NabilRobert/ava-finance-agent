@@ -8,6 +8,7 @@ export default {
     noneShown: '該当する人はいません。',
     blocked: 'ブロック中',
     deletedAfter: '{when} 以降にデータを削除',
+    theyAsked: '本人が依頼した削除です。取り消せるのは本人だけです。',
     actionsFor: '{who} への操作',
     actions: {
       block: 'ブロック',

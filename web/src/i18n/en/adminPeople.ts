@@ -8,6 +8,7 @@ export default {
     noneShown: 'Nobody here.',
     blocked: 'Blocked',
     deletedAfter: 'Data deleted after {when}',
+    theyAsked: 'They asked for this themselves: only they can undo it.',
     actionsFor: 'Actions for {who}',
     actions: {
       block: 'Block',

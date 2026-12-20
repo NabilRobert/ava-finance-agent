@@ -10,7 +10,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ConfirmBox from '@/components/ConfirmBox.vue'
 import PersonActions from '@/components/admin/PersonActions.vue'
-import { TYPED_ACTIONS, actionsFor, type SafetyAction } from '@/lib/adminPeople'
+import { TYPED_ACTIONS, actionsFor, isTheirOwnDeletion, type SafetyAction } from '@/lib/adminPeople'
 import { dayWithYear } from '@/lib/month'
 import { handle } from '@/lib/person'
 import type { Lang } from '@/lib/preferences'
@@ -95,6 +95,7 @@ function confirm(): void {
       <span v-if="person.delete_after" class="font-semibold text-neg" data-test="deleted-after">
         {{ $t('adminPeople.deletedAfter', { when: day(person.delete_after) }) }}
       </span>
+      <span v-if="isTheirOwnDeletion(person)" data-test="they-asked">{{ $t('adminPeople.theyAsked') }}</span>
       <ConfirmBox
         v-if="asking?.person.user_id === person.user_id"
         class="mt-2"

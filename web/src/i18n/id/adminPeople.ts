@@ -8,6 +8,7 @@ export default {
     noneShown: 'Tidak ada orang di sini.',
     blocked: 'Diblokir',
     deletedAfter: 'Data dihapus setelah {when}',
+    theyAsked: 'Mereka sendiri yang meminta ini: hanya mereka yang bisa membatalkannya.',
     actionsFor: 'Tindakan untuk {who}',
     actions: {
       block: 'Blokir',

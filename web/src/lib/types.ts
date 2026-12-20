@@ -39,6 +39,8 @@ export interface ApprovedPerson {
   username: string | null
   status: 'approved' | 'blocked'
   delete_after: string | null // when their data goes, if a deletion is pending
+  // Who asked for it (D91): only the person undoes their own request.
+  deletion_requested_by: 'person' | 'admin' | 'block' | null
 }
 
 // A receipt kept with an entry (D32): what it is, never what it says.
