@@ -26,7 +26,7 @@ from ava.deletion.blocked_list import (
 )
 from ava.deletion.owner_jobs import run_deletions
 from ava.deletion.owners import GRACE_PERIOD, purge_due_deletions, request_deletion
-from ava.file_store import FileStore
+from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.settings import AvaSettings

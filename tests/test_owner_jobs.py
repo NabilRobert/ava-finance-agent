@@ -23,7 +23,7 @@ from ava.deletion import owners as deletion
 from ava.deletion.owner_jobs import deletion_alert, run_deletions
 from ava.deletion.owners import GRACE_PERIOD, purge_due_deletions, request_deletion
 from ava.deletion.retention import DRAFT_RETENTION, IDEMPOTENCY_RETENTION, purge_expired
-from ava.file_store import FileStore
+from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, OwnerKind
 from ava.owner_scope import scope_to

@@ -8,10 +8,10 @@ import httpx
 import pytest
 from sqlalchemy import select, update
 
-from ava import receipt_room
 from ava.content.tables import attachments
-from ava.file_store import FileStore
-from ava.files import MAX_PDF_BYTES, PDF, FileRefusedError, check_file
+from ava.entries import receipt_room
+from ava.entries.file_store import FileStore
+from ava.entries.files import MAX_PDF_BYTES, PDF, FileRefusedError, check_file
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import RefusalReason
 from bot.lines_en import EN

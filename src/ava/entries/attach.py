@@ -1,8 +1,8 @@
 """Attaching a file to an entry (A1-A3): gate, check, shrink, encrypt, store.
 
-The sealed file goes to the server's disk (src/ava/file_store.py, D18) and its
+The sealed file goes to the server's disk (src/ava/entries/file_store.py, D18) and its
 row to Postgres; a file whose row doesn't commit is removed again. The disk's floor and
-the owner's daily quota come first (src/ava/receipt_room.py, D68).
+the owner's daily quota come first (src/ava/entries/receipt_room.py, D68).
 
 No model is involved (D10), so this takes milliseconds and runs in the request.
 Every attempt is recorded as metadata, refusals included.
@@ -21,8 +21,9 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.tables import attachments, ledger_entries
 from ava.crypto import Sealed, owner_data_key, seal
-from ava.file_store import FileStore
-from ava.files import MAX_FILES_PER_ENTRY, WEBP, FileRefusedError, check_file, shrink_image
+from ava.entries.file_store import FileStore
+from ava.entries.files import MAX_FILES_PER_ENTRY, WEBP, FileRefusedError, check_file, shrink_image
+from ava.entries.receipt_room import check_disk, check_quota
 from ava.gates import Admission, RefusedError, admit, first_result, remember_result
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import (
@@ -35,7 +36,6 @@ from ava.metadata.vocabulary import (
 )
 from ava.owners import owner_of
 from ava.rate_limits import PersonLimits
-from ava.receipt_room import check_disk, check_quota
 from ava.recorded import failed, refused
 from ava.recording import Recorder, StepFailedError
 

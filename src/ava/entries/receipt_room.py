@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import attachments
-from ava.file_store import FileStore
+from ava.entries.file_store import FileStore
 from ava.gates import RefusedError
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import RefusalReason

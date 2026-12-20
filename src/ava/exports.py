@@ -24,12 +24,12 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import attachments, ledger_entries
 from ava.crypto import owner_data_key
-from ava.entries import owned_by
-from ava.file_store import FileStore
+from ava.entries.file_store import FileStore
+from ava.entries.receipts import EXTENSIONS, DamagedFileError, open_damaged_or_not
+from ava.entries.search import owned_by
 from ava.holdings.export import holdings_files
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.receipts import EXTENSIONS, DamagedFileError, open_damaged_or_not
 from ava.sheet.export import SHEET_FILE, sheet_file
 from ava.spreadsheet_text import safe_for_spreadsheets
 

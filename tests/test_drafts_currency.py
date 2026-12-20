@@ -7,7 +7,7 @@ import httpx
 from sqlalchemy import update
 
 from ava.content.tables import users
-from ava.entries import EntryQuery, find_entries
+from ava.entries.search import EntryQuery, find_entries
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.parsing.amount import MAX_ENTRY_YEN, Currency

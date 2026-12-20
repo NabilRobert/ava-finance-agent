@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from sqlalchemy import func, select
 
-import ava.drafts
+import ava.entries.drafts
 from ava.ask import Question, answer_stream, prepare
 from ava.content.tables import model_spend
 from ava.gates import Admission
@@ -67,13 +67,13 @@ async def test_two_copies_of_one_draft_at_once_both_get_the_first_result(
 ) -> None:
     me = await add_person(databases.app)
     both_past_the_gates = asyncio.Barrier(2)
-    real_home_currency = ava.drafts.owner_home_currency
+    real_home_currency = ava.entries.drafts.owner_home_currency
 
     async def held_home_currency(*args: Any) -> Any:
         await both_past_the_gates.wait()  # both copies have passed G5 and found no result yet
         return await real_home_currency(*args)
 
-    monkeypatch.setattr(ava.drafts, "owner_home_currency", held_home_currency)
+    monkeypatch.setattr(ava.entries.drafts, "owner_home_currency", held_home_currency)
     same_key = headers(str(uuid.uuid4()))
     async with ava_client(databases.app) as client:
         first, second = await asyncio.gather(

@@ -18,7 +18,7 @@ from ava.deletion.restore_list import (
     read_deleted,
     reapply_deleted,
 )
-from ava.file_store import FileStore
+from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import deletions
 from ava.metadata.vocabulary import OwnerKind

@@ -1,6 +1,6 @@
 """The receipts kept with entries (D32): listed beside them, opened for their owner, deleted.
 
-A receipt is an attachment (src/ava/attach.py). The list only says that one exists and
+A receipt is an attachment (src/ava/entries/attach.py). The list only says that one exists and
 what kind it is; the bytes are opened only when the owner asks for that one file, and
 only after checking it is theirs. No original file name is kept (D18), so a download is
 named after the entry's date.
@@ -18,8 +18,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import attachments, ledger_entries
 from ava.crypto import Sealed, open_sealed, owner_data_key
-from ava.file_store import FileStore
-from ava.files import PDF
+from ava.entries.file_store import FileStore
+from ava.entries.files import PDF
 from ava.metadata.records import Owner
 
 EXTENSIONS = {PDF: "pdf", "image/webp": "webp"}  # what attach.py stores: PDFs, images as WebP

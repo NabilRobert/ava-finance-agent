@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.fix_tables import entry_fixes
 from ava.content.tables import users
-from ava.entry_changes import EntryChanges, EntryProblemError, change_entry, saved_entry
+from ava.entries.changes import EntryChanges, EntryProblemError, change_entry, saved_entry
 from ava.gates import Admission, check_people
 from ava.ids import uuid7
 from ava.metadata.tables import requests

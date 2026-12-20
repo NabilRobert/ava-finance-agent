@@ -19,7 +19,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from ava.api_shared import CallerKey, refusal_of, state_of
-from ava.daily_summary import (
+from ava.entries.daily_summary import (
     SummarySettings,
     change_summary_settings,
     due_summaries,

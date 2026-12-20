@@ -3,7 +3,7 @@ mistyped amount row, deleting a row, and closing it.
 
 Only the owner's own: every statement is filtered by the owner, and row-level security
 (the gates scope the transaction) backs the filter, so another person's id finds nothing,
-as with entries (src/ava/entry_changes.py). The holding row is locked first, so two
+as with entries (src/ava/entries/changes.py). The holding row is locked first, so two
 deletes at once can't leave a holding with no amount. These are edits, not recorded
 requests, as an entry's are; adding a holding or a new amount is one
 (src/ava/holdings/saves.py). A custom kind (D61) follows src/ava/holdings/kind_choice.py.

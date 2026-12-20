@@ -80,13 +80,13 @@ from ava.api_summaries import router as summaries_router
 from ava.api_whatsapp import router as whatsapp_router
 from ava.approvals import TelegramPerson, find_telegram_user
 from ava.ask import AskServices, Question, answer_stream, prepare
-from ava.attach import AttachKeys
 from ava.chat import Thread
 from ava.content.chat_tables import ChatChannel
 from ava.deletion.owners import cancel_deletion, owner_exists, pending_deadline, request_deletion
 from ava.engines import make_engine
+from ava.entries.attach import AttachKeys
+from ava.entries.file_store import FileStore
 from ava.fields import BIGINT_MAX, PersonName, TelegramUserId, Username
-from ava.file_store import FileStore
 from ava.gates import Admission
 from ava.judge import finish_judging
 from ava.metadata.records import Owner

@@ -12,7 +12,7 @@ from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import ledger_entries
-from ava.entries import owned_by
+from ava.entries.search import owned_by
 from ava.metadata.records import Owner
 
 

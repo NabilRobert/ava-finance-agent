@@ -37,7 +37,7 @@ from ava.content.asset_tables import (
 )
 from ava.content.tables import businesses, pending_deletions, users
 from ava.deletion.owners import delete_owner_now
-from ava.file_store import FileStore
+from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import deletions
 from ava.metadata.vocabulary import Feature, OwnerKind

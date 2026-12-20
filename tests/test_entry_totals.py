@@ -1,5 +1,5 @@
 """Wawasan's range filters: money per day, month or year over any range, per category,
-and where "all time" starts (src/ava/entry_totals.py, src/ava/api_entry_totals.py)."""
+and where "all time" starts (src/ava/entries/totals.py, src/ava/api_entry_totals.py)."""
 
 import uuid
 from datetime import date

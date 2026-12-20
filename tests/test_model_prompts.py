@@ -15,8 +15,8 @@ from sqlalchemy import update
 from ava.advice import NO_ADVICE_LINES
 from ava.ask_holdings import ASSETS_OFF, DAY_OUT_OF_RANGE, PERSONAL_ONLY
 from ava.ask_prompts import LANGUAGE_RULE, RULES, SYSTEM_PROMPTS
-from ava.categoriser import INSTRUCTIONS, ModelCategoriser
 from ava.content.tables import users
+from ava.entries.categoriser import INSTRUCTIONS, ModelCategoriser
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
 from tests.scripted_model import services_with

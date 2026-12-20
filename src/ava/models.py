@@ -11,7 +11,7 @@ from pydantic_ai.providers.openai import OpenAIProvider
 
 from ava.ask import AskServices
 from ava.ask_tools import ask_toolset
-from ava.categoriser import ModelCategoriser
+from ava.entries.categoriser import ModelCategoriser
 from ava.help_index import OpenAICompatibleEmbedder
 from ava.judge import Judging, ModelJudge
 from ava.load_shedding import LoadSettings, LoadShedder

@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.change_problems import ChangeProblemError
 from ava.content.asset_tables import custom_holding_kinds
 from ava.content.category_tables import custom_categories
-from ava.custom_categories import MAX_CUSTOM_CATEGORIES, NewCategory, add_category
+from ava.entries.custom_categories import MAX_CUSTOM_CATEGORIES, NewCategory, add_category
 from ava.holdings.custom_holding_kinds import (
     MAX_CUSTOM_KINDS,
     KindChanges,

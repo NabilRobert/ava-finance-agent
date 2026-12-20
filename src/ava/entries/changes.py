@@ -15,10 +15,10 @@ from typing import Any
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.categories import remember_category
 from ava.content.tables import attachments, ledger_entries
-from ava.custom_categories import choices_for
-from ava.entries import ENTRY_COLUMNS, owned_by
+from ava.entries.categories import remember_category
+from ava.entries.custom_categories import choices_for
+from ava.entries.search import ENTRY_COLUMNS, owned_by
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection
 from ava.parsing.amount import Currency

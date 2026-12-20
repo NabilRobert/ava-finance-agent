@@ -24,7 +24,7 @@ from ava.deletion.owners import (
     purge_due_deletions,
     request_deletion,
 )
-from ava.file_store import FileStore
+from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from tests.ava_client import CALLER_KEY, MASTER_KEY, add_person, admin_headers, ava_client

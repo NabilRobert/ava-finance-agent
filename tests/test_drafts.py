@@ -8,7 +8,7 @@ import httpx
 from sqlalchemy import func, select
 
 from ava.content.tables import entry_drafts, ledger_entries
-from ava.entries import EntryQuery, find_entries
+from ava.entries.search import EntryQuery, find_entries
 from ava.metadata.records import Owner
 from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import OwnerKind

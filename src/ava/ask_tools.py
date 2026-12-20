@@ -14,7 +14,7 @@ from pydantic_ai import FunctionToolset, RunContext
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.ask_holdings import HoldingsSeen, holdings_for_model, note_holdings
-from ava.entries import EntryQuery, EntrySearch, entry_ids_from, find_entries, photos_for
+from ava.entries.search import EntryQuery, EntrySearch, entry_ids_from, find_entries, photos_for
 from ava.help_index import Embedder, search_help
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ErrorType, StepKind

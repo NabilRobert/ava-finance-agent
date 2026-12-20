@@ -1,6 +1,6 @@
 """Ava's routes for Wawasan's range filters: money per day, month or year over any range,
-and per category for that range (src/ava/entry_totals.py), and the range's highlights
-(src/ava/entry_highlights.py).
+and per category for that range (src/ava/entries/totals.py), and the range's highlights
+(src/ava/entries/highlights.py).
 
 GET /v1/entries/totals       periods, categories and the first entry's day
 GET /v1/entries/highlights   counts, the biggest entries and money per weekday
@@ -15,8 +15,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, model_validator
 
 from ava.api_shared import CallerKey, refusal_of, state_of
-from ava.entry_highlights import biggest_entries, entry_counts, weekday_totals
-from ava.entry_totals import DayRange, Grain, category_totals, first_entry_day, period_totals
+from ava.entries.highlights import biggest_entries, entry_counts, weekday_totals
+from ava.entries.totals import DayRange, Grain, category_totals, first_entry_day, period_totals
 from ava.gates import Admission
 from ava.owners import owner_of
 

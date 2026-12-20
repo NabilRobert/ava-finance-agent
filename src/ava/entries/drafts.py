@@ -24,11 +24,11 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.categories import Categorising, choose_category
-from ava.categories import Entry as CategoryEntry
 from ava.content.chat_tables import ChatChannel
 from ava.content.tables import entry_drafts
-from ava.draft_changes import draft_as_shown
+from ava.entries.categories import Categorising, choose_category
+from ava.entries.categories import Entry as CategoryEntry
+from ava.entries.draft_changes import draft_as_shown
 from ava.gates import Admission
 from ava.metadata.vocabulary import EntryDirection, RequestKind, StepKind
 from ava.owner_scope import owner_for

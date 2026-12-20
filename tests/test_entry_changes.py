@@ -8,7 +8,7 @@ import httpx
 from sqlalchemy import func, select
 
 from ava.content.tables import attachments, category_words
-from ava.file_store import FileStore
+from ava.entries.file_store import FileStore
 from tests.ava_client import CALLER_KEY, add_person, attach_form, ava_client, headers, jpeg
 from tests.conftest import Databases
 

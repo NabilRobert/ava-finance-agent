@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from ava.content.fix_tables import entry_fixes
 from ava.content.tables import ledger_entries
 from ava.deletion.owners import delete_owner_now
-from ava.file_store import FileStore
+from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import SCHEMA_VERSION, requests
 from ava.metadata.vocabulary import OwnerKind

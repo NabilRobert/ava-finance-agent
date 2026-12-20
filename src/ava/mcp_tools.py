@@ -23,7 +23,7 @@ from pydantic_ai.mcp import CallToolFunc, MCPToolset, ProcessToolCallback
 from ava.ask_holdings import note_holdings
 from ava.ask_tools import AskDeps, note_found
 from ava.delegation import LANGUAGE_META_KEY, META_KEY, mint
-from ava.entries import entry_ids_from
+from ava.entries.search import entry_ids_from
 from ava.metadata.vocabulary import ErrorType, StepKind
 from ava.pricing import estimate_tokens
 from ava.recording import ModelUsage, StepFailedError

@@ -12,7 +12,7 @@ from sqlalchemy import select
 
 import ava.ask
 from ava.deletion.retention import STALE_REQUEST_AGE, purge_expired
-from ava.files import MAX_FILE_BYTES
+from ava.entries.files import MAX_FILE_BYTES
 from ava.metadata.records import RequestRecord
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import RequestKind, RequestStatus

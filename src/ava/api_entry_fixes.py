@@ -3,7 +3,7 @@
 PATCH /v1/admin/entries/{entry_id}   fix the entry a Proses Yosan story ended in
 
 Both keys, as on every admin route (src/ava/api_people.py: admin_only). The work and
-its record are in src/ava/entry_fixes.py.
+its record are in src/ava/entries/fixes.py.
 """
 
 import uuid
@@ -17,8 +17,8 @@ from pydantic import BaseModel, Field
 from ava.api_people import admin_only
 from ava.api_saved_entries import ENTRY_PROBLEM_STATUS
 from ava.api_shared import refused_read, state_of
-from ava.entry_changes import EntryChanges, EntryProblemError
-from ava.entry_fixes import EntryFix, fix_entry
+from ava.entries.changes import EntryChanges, EntryProblemError
+from ava.entries.fixes import EntryFix, fix_entry
 from ava.fields import BoundedDay
 from ava.gates import RefusedError
 from ava.request_fields import MAX_ENTRY_RUPIAH, CategoryName, EntryName

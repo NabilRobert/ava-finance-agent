@@ -38,7 +38,7 @@ from ava.content.tables import (
 )
 from ava.deletion.blocked_list import MissingBlockedKeyError, list_or_refuse
 from ava.deletion.rows import delete_owner_rows, rows_of
-from ava.file_store import FileStore
+from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import deletions
 from ava.metadata.vocabulary import ApprovalStatus, DeletionRequester, OwnerKind

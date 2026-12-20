@@ -13,7 +13,7 @@ from ava.content.tables import ledger_entries, users
 from ava.deletion.owner_jobs import run_deletions
 from ava.deletion.owners import delete_owner_now
 from ava.deletion.restore_list import export_deleted, plan_reapply, reapply_deleted
-from ava.file_store import FileStore
+from ava.entries.file_store import FileStore
 from ava.holdings.deletion import delete_holdings_now
 from ava.metadata.records import Owner
 from ava.metadata.tables import deletions

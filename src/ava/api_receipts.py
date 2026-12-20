@@ -25,14 +25,14 @@ from ava.api_shared import (
     result_response,
     state_of,
 )
-from ava.attach import AttachRequest, attach
+from ava.entries.attach import AttachRequest, attach
+from ava.entries.files import MAX_FILE_BYTES
+from ava.entries.receipts import DamagedFileError, delete_receipt, open_receipt
 from ava.fields import BoundedDay, EntryName
-from ava.files import MAX_FILE_BYTES
 from ava.gates import Admission, Transaction
 from ava.metadata.vocabulary import DocumentType
 from ava.owners import owner_of
 from ava.parsing.amount import MAX_ENTRY_RUPIAH, MAX_ENTRY_YEN, Currency
-from ava.receipts import DamagedFileError, delete_receipt, open_receipt
 
 router = APIRouter()
 NOT_THEIRS = "no such receipt of this owner's"

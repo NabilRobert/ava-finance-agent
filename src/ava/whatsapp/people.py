@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement.acceptance import has_accepted
 from ava.content.tables import users
-from ava.daily_summary import DaySummary, summary_of
+from ava.entries.daily_summary import DaySummary, summary_of
 from ava.gates import is_pending_deletion
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.whatsapp.terms import has_current_terms

@@ -11,7 +11,7 @@ from ava.agreement import CURRENT_VERSION
 from ava.agreement.acceptance import record_acceptance
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import ledger_entries, users
-from ava.daily_summary import covered_day, due_summaries, mark_sent, preview_summary
+from ava.entries.daily_summary import covered_day, due_summaries, mark_sent, preview_summary
 from ava.metadata.vocabulary import AgreementChannel
 from tests.ava_client import CALLER_KEY, add_person, ava_client
 from tests.conftest import Databases

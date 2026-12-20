@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.ask_holdings import holdings_for_model
 from ava.delegation import LANGUAGE_META_KEY, META_KEY, TokenError, verify
-from ava.entries import EntryQuery, entry_ids_from, find_entries, photos_for
+from ava.entries.search import EntryQuery, entry_ids_from, find_entries, photos_for
 from ava.help_index import Embedder, search_help
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind

@@ -8,7 +8,7 @@ DELETE /v1/categories/{category_id}   delete it, moving its entries to `move_to`
 
 Behind the caller key and the gates any read runs: a person's own, or a business's for its
 approved members, like its entries. A change Yosan won't keep is answered like a custom
-kind's, `{"detail": reason}` (api_problems.py). The work is src/ava/custom_categories.py.
+kind's, `{"detail": reason}` (api_problems.py). The work is src/ava/entries/custom_categories.py.
 """
 
 import uuid
@@ -20,7 +20,7 @@ from fastapi.responses import JSONResponse
 from ava.api_receipts import Whose
 from ava.api_shared import CallerKey, refusal_of, state_of
 from ava.content.category_tables import MAX_CATEGORY_NAME_CHARS
-from ava.custom_categories import (
+from ava.entries.custom_categories import (
     ICONS,
     MAX_CUSTOM_CATEGORIES,
     CategoryChanges,

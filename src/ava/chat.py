@@ -24,10 +24,10 @@ from ava.answer_feedback import ratings_for
 from ava.content.chat_tables import ChatChannel, ChatKind, DraftOutcome, chat_messages
 from ava.content.tables import ledger_entries
 from ava.crypto import NONCE_BYTES, Sealed, open_sealed, owner_data_key, seal
+from ava.entries.receipts import receipts_for
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
-from ava.receipts import receipts_for
 
 MESSAGE_LIFETIME = timedelta(days=90)  # D37: long enough for Riwayat and memory
 MAX_LISTED_MESSAGES = 200  # the newest exchanges the web shows at once

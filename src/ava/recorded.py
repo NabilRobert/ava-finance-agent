@@ -13,7 +13,7 @@ from typing import Any
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.files import FileRefusedError
+from ava.entries.files import FileRefusedError
 from ava.gates import Admission, RefusedError, admit, first_result, remember_result
 from ava.metadata.vocabulary import RequestStatus, StepKind
 from ava.recording import Recorder

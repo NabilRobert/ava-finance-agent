@@ -12,7 +12,7 @@ Every Ask answer gets four:
 - no_advice: it never tells anyone to buy, sell or hold, predicts a price, or calls it a
   good time (D56, src/ava/advice.py).
 
-A draft gets two when it is saved or turned down (src/ava/confirm.py): draft_kept (saved
+A draft gets two when it is saved or turned down (src/ava/entries/confirm.py): draft_kept (saved
 exactly as Ava read it) and category_kept (with the category Ava chose).
 
 Only the verdict is kept, never the text. A model judges a sample of answers too

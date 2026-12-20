@@ -1,4 +1,4 @@
-"""Wawasan's highlights for a range of days, beside the totals in entry_totals.py: how many
+"""Wawasan's highlights for a range of days, beside the totals in entries/totals.py: how many
 entries there are and how many still have no category, the biggest ones, and money per
 weekday. All in SQL, so a year of entries never reaches the browser to be counted, and
 per currency, never mixed (D39). Only the owner's entries (entries.py: owned_by).
@@ -8,8 +8,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import ledger_entries
-from ava.entries import ENTRY_COLUMNS, owned_by
-from ava.entry_totals import DayRange, in_range
+from ava.entries.search import ENTRY_COLUMNS, owned_by
+from ava.entries.totals import DayRange, in_range
 from ava.metadata.records import Owner
 
 BIGGEST_SHOWN = 5  # the biggest entries Wawasan lists, per direction and currency

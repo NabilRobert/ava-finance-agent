@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 from ava.content.category_tables import custom_categories
 from ava.content.tables import ledger_entries
 from ava.deletion.owners import delete_owner_now
-from ava.file_store import FileStore
+from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from tests.ava_client import add_person, ava_client, headers

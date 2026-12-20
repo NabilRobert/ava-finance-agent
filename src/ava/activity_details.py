@@ -27,9 +27,9 @@ from ava.chat import Thread, open_body, person_key, scope_to_thread
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.chat_tables import chat_messages
 from ava.content.tables import entry_drafts, ledger_entries, users
-from ava.custom_categories import built_in_for
-from ava.draft_changes import shown_draft
-from ava.entries import ENTRY_COLUMNS
+from ava.entries.custom_categories import built_in_for
+from ava.entries.draft_changes import shown_draft
+from ava.entries.search import ENTRY_COLUMNS
 from ava.metadata.vocabulary import EntryDirection
 
 SHOWN_FROM_VERSION = 3  # the agreement that tells people the admin page shows their text
@@ -142,7 +142,7 @@ async def shown_people(
 ) -> dict[uuid.UUID, dict[str, Any]]:
     """Who among `user_ids` may show in full (the admin, and people on v3), by user id, and
     whether the admin may fix their entries: the same gate as their own edits, so they
-    must be on the newest agreement (v4, which tells them about fixes; entry_fixes.py).
+    must be on the newest agreement (v4, which tells them about fixes; entries/fixes.py).
 
     Telegram names and @usernames come back for the admin and for people on v5, whose
     privacy notice says the operator sees them (D48). Up to v4 it said a name shows only to

@@ -12,7 +12,7 @@ import httpx
 from sqlalchemy import update
 
 from ava.content.tables import users
-from ava.entries import EntrySearch
+from ava.entries.search import EntrySearch
 from tests.ava_client import CALLER_KEY, add_person, ava_client, headers
 from tests.conftest import Databases
 

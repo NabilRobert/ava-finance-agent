@@ -1,5 +1,5 @@
 """Wawasan's highlights for a range: counts and entries with no category, the biggest
-entries, and money per weekday (src/ava/entry_highlights.py, GET /v1/entries/highlights)."""
+entries, and money per weekday (src/ava/entries/highlights.py, GET /v1/entries/highlights)."""
 
 import uuid
 from dataclasses import dataclass

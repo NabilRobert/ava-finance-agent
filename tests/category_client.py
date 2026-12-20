@@ -10,7 +10,7 @@ from typing import Any
 import httpx
 
 from ava.ask import AskServices
-from ava.categoriser import Guess
+from ava.entries.categoriser import Guess
 from ava.metadata.vocabulary import ErrorType
 from ava.recording import ModelUsage, StepFailedError
 from tests.ava_client import headers

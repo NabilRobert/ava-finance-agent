@@ -18,8 +18,8 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ValidationError
 from starlette.background import BackgroundTask
 
+from ava.entries.files import MAX_FILE_BYTES
 from ava.fields import BoundedDay
-from ava.files import MAX_FILE_BYTES
 from ava_client import Upload, owned_body
 from web.routes_entries import BusinessId, business_text
 from web.sessions import Change, Person

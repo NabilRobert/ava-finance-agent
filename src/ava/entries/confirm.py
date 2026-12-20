@@ -16,10 +16,10 @@ from typing import Any, NamedTuple
 from sqlalchemy import Row, delete, exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.categories import remember_category
 from ava.content.tables import entry_drafts, ledger_entries
-from ava.custom_categories import choices_for
-from ava.draft_changes import DraftChange, owns_draft
+from ava.entries.categories import remember_category
+from ava.entries.custom_categories import choices_for
+from ava.entries.draft_changes import DraftChange, owns_draft
 from ava.gates import Admission
 from ava.graders import Grade, grade_draft
 from ava.metadata.tables import requests

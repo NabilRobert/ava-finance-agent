@@ -12,7 +12,7 @@ from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 
 from ava.api_shared import CallerKey, refusal_of, state_of
-from ava.entry_changes import EntryChanges, EntryProblemError, change_entry, delete_entry
+from ava.entries.changes import EntryChanges, EntryProblemError, change_entry, delete_entry
 from ava.gates import Admission
 from ava.owners import owner_of
 from ava.request_fields import EntryChangeFields

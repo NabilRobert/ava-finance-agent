@@ -20,9 +20,10 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.budget import add_spend, ensure_budget, ensure_fair_share
-from ava.categoriser import Categoriser
 from ava.content.tables import category_words
-from ava.custom_categories import choices_for
+from ava.entries.categoriser import Categoriser
+from ava.entries.custom_categories import choices_for
+from ava.entries.shared_words import shared_category
 from ava.gates import RefusedError
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, StepKind
@@ -33,7 +34,6 @@ from ava.parsing.keywords import (
 )
 from ava.parsing.message import Direction, read_category
 from ava.recording import Recorder, StepFailedError
-from ava.shared_words import shared_category
 
 if TYPE_CHECKING:
     from ava.rate_limits import PersonLimits
