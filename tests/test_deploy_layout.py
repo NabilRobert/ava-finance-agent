@@ -76,3 +76,12 @@ def test_the_server_starts_without_a_google_sheets_key() -> None:
     stays off until GOOGLE_SHEETS_KEY_FILE is set."""
     key = _compose()["secrets"]["google-sheets-key"]
     assert key["file"] == "${GOOGLE_SHEETS_KEY_HOST_FILE:-/dev/null}"
+
+
+def test_every_service_caps_its_log_files() -> None:
+    """The server has no daemon.json, so Docker's json-file logs would grow until the disk
+    fills (found at the 16db113 deploy); each service rotates its own instead."""
+    for name, service in _compose_services().items():
+        logging = service.get("logging", {})
+        assert logging.get("driver") == "json-file", name
+        assert logging["options"]["max-size"] and logging["options"]["max-file"], name
