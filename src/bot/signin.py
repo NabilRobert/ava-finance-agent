@@ -8,12 +8,17 @@ Ava sets their "signed out before" time and every web session ends (ava/web_sess
 It works for anyone Ava knows, whatever their status, since ending sessions only protects.
 """
 
+from typing import Literal
+
 from aiogram import Router
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
 from bot.people import BotContext
 from bot.signin_lines import SigninLines, signin_lines_for
+
+# What a "Not me" asks Ava to do: end every session, or also remove the password (D92).
+type NotMeAction = Literal["sessions/end", "password/not-me"]
 
 
 class NotMe(CallbackData, prefix="notme"):
@@ -46,14 +51,14 @@ async def on_not_me_password(callback: CallbackQuery, context: BotContext) -> No
 
 
 async def _answer_not_me(
-    callback: CallbackQuery, context: BotContext, action: str, answer: str
+    callback: CallbackQuery, context: BotContext, action: NotMeAction, answer: str
 ) -> None:
     """Calls Ava's `action` for the person who tapped, then says `answer`."""
     who = callback.from_user
     person = await context.client.person(who.id, who.full_name, who.username)
     if person.user_id is not None:
-        done = await context.client.call("POST", f"/v1/people/{person.user_id}/{action}")
-        done.raise_for_status()
+        ava_answer = await context.client.call("POST", f"/v1/people/{person.user_id}/{action}")
+        ava_answer.raise_for_status()
     await callback.answer()
     if isinstance(callback.message, Message):
         # The button goes, so a second tap can't look like it did something new.
