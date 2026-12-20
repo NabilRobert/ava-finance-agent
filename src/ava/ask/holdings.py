@@ -15,7 +15,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Any
+from typing import Final, Literal, TypedDict
 
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -31,11 +31,48 @@ from ava.parsing.amount import Currency
 from ava.sheet.render.holding_rows import notes
 from ava.sheet.render.words import WORDS, SheetWords
 
-OK = "ok"
-PERSONAL_ONLY = "personal_only"  # holdings are a person's own; no business has any yet (D51)
-ASSETS_OFF = "assets_off"
+OK: Final = "ok"
+PERSONAL_ONLY: Final = "personal_only"  # holdings are a person's own; no business has any (D51)
+ASSETS_OFF: Final = "assets_off"
 PRICE_SIGNIFICANT_DIGITS = 4  # "0.009401": enough for a rate's first digits to be right
-DAY_OUT_OF_RANGE = "day_out_of_range"  # the model picks the day: one past 2100 is refused
+DAY_OUT_OF_RANGE: Final = "day_out_of_range"  # the model picks the day: past 2100 is refused
+
+
+class HoldingLine(TypedDict):
+    """One holding as the model quotes it, its value already in the home currency."""
+
+    holding_id: str
+    name: str
+    kind: str  # the person's own kind's name (D61), else the built-in kind
+    side: str  # owned or owed
+    own_amount: str  # "10.5 gram", "USD 500.00"
+    value: int | None  # whole home-currency units; None with no price yet
+    price_per_unit: int | str | None  # a price below 1 as a decimal string; None: no price
+    price_time: str | None  # when the price was fetched, to the minute
+    marks: list[str]  # "estimate", "no price yet" and the like, in the question's language
+
+
+class HoldingsWorth(TypedDict):
+    """holdings_worth's answer: the lines and Yosan's own totals, which the model quotes."""
+
+    status: Literal["ok"]
+    day: str
+    home_currency: str
+    owned: int
+    owed: int
+    net_worth: int
+    holdings_without_a_price: int
+    biggest_owned_holding_id: str | None  # None when nothing owned has a value
+    lines: list[HoldingLine]
+
+
+class NoHoldings(TypedDict):
+    """Why holdings_worth has no holdings to show."""
+
+    status: Literal["personal_only", "assets_off", "day_out_of_range"]
+
+
+type HoldingsResult = HoldingsWorth | NoHoldings
 
 
 @dataclass
@@ -73,7 +110,7 @@ def _price_for_model(price: Decimal) -> int | str:
     return f"{price.quantize(step, rounding=ROUND_HALF_UP):f}"
 
 
-def line_for_model(line: Line, day: date, words: SheetWords) -> dict[str, object]:
+def line_for_model(line: Line, day: date, words: SheetWords) -> HoldingLine:
     """One line as the model quotes it. A holding of the person's own kind (D61) is named by
     that kind, so "berapa total saham saya" finds their Saham, not "other"."""
     holding = line.holding
@@ -101,7 +138,7 @@ def biggest_owned(worth: Worth) -> str | None:
     return str(biggest.holding.holding_id)
 
 
-def worth_for_model(worth: Worth, words: SheetWords) -> dict[str, Any]:
+def worth_for_model(worth: Worth, words: SheetWords) -> HoldingsWorth:
     return {
         "status": OK,
         "day": worth.day.isoformat(),
@@ -117,7 +154,7 @@ def worth_for_model(worth: Worth, words: SheetWords) -> dict[str, Any]:
 
 async def holdings_for_model(
     connection: AsyncConnection, owner: Owner, day: date | None, language: str = "en"
-) -> dict[str, Any]:
+) -> HoldingsResult:
     """The worth on `day` (the person's today if None), or why there is none; the
     connection is scoped to the owner."""
     if owner.kind != OwnerKind.USER:
@@ -132,21 +169,24 @@ async def holdings_for_model(
     return worth_for_model(worth, words_for(language))
 
 
-TOTALS_FOR_THE_JUDGE = ("day", "owned", "owed", "net_worth", "holdings_without_a_price")
-
-
-def note_holdings(seen: HoldingsSeen, result: dict[str, Any]) -> None:
+def note_holdings(seen: HoldingsSeen, result: HoldingsResult) -> None:
     """Keeps what one holdings_worth call returned: its holdings and every figure in it.
     A price below 1 is a decimal string, which no whole-number figure can match: left out."""
-    if result.get("status") != OK:
+    if result["status"] != OK:
         return
     for line in result["lines"]:
         seen.holding_ids.add(uuid.UUID(line["holding_id"]))
         seen.figures.update(
             figure for figure in (line["value"], line["price_per_unit"]) if isinstance(figure, int)
         )
-        seen.lines.append(line)
-    totals = {key: result[key] for key in TOTALS_FOR_THE_JUDGE}
-    seen.figures.update({totals["owned"], totals["owed"], abs(totals["net_worth"])})
+        seen.lines.append(dict(line))
+    totals: dict[str, object] = {
+        "day": result["day"],
+        "owned": result["owned"],
+        "owed": result["owed"],
+        "net_worth": result["net_worth"],
+        "holdings_without_a_price": result["holdings_without_a_price"],
+    }
+    seen.figures.update({result["owned"], result["owed"], abs(result["net_worth"])})
     # The judge checks a quoted total against these, not against a sum of the lines.
     seen.lines.append(totals)

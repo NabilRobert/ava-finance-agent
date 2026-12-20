@@ -62,6 +62,7 @@ async def test_ask_names_a_holding_by_the_persons_own_kind(databases: Databases)
     async with databases.app.connect() as connection:
         await scope_to(connection, _person(user_id))
         result = await holdings_for_model(connection, _person(user_id), date(2026, 12, 13))
+    assert result["status"] == "ok"
     assert [(line["kind"], line["value"]) for line in result["lines"]] == [("Saham", STOCKS_RUPIAH)]
 
 

@@ -80,12 +80,12 @@ async def rebuild_help_index(
     rows = [
         {
             "chunk_id": uuid.uuid4(),
-            "context": c.context,
-            "heading_path": c.heading_path,
-            "body": c.body,
-            "embedding": v,
+            "context": chunk.context,
+            "heading_path": chunk.heading_path,
+            "body": chunk.body,
+            "embedding": vector,
         }
-        for c, v in zip(chunks, vectors, strict=True)
+        for chunk, vector in zip(chunks, vectors, strict=True)
     ]
     tokens = sum(estimate_tokens(chunk.body) for chunk in chunks)
     async with engine.begin() as connection:

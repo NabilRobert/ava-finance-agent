@@ -13,10 +13,10 @@ assets switched off, or a business, sends the question on to the agent.
 """
 
 import json
-from typing import Any
+from collections.abc import Mapping, Sequence
 
 from ava.ask.advice import NO_ADVICE_LINES
-from ava.ask.holdings import OK, note_holdings
+from ava.ask.holdings import OK, HoldingsResult, HoldingsWorth, note_holdings
 from ava.ask.prompts import ABOUT_YOSAN_LINES, OTHER_ACCOUNT_LINES, REFUSAL_LINES, ROWS_HEADING
 from ava.ask.router import HOLDINGS_ROUTES, HoldingWord, Route, Routed
 from ava.ask.tools import AskDeps, look_up_holdings
@@ -38,7 +38,7 @@ def fixed_line(routed: Routed, language: str) -> str | None:
     return None if lines is None else lines[language]
 
 
-def is_held(holding: HoldingWord, lines: list[dict[str, Any]]) -> bool:
+def is_held(holding: HoldingWord, lines: Sequence[Mapping[str, object]]) -> bool:
     """Whether one of the person's own holdings is the one the question names."""
     word = holding.word.casefold()
     for line in lines:
@@ -50,26 +50,26 @@ def is_held(holding: HoldingWord, lines: list[dict[str, Any]]) -> bool:
     return False
 
 
-def can_answer_from(routed: Routed, result: dict[str, Any]) -> bool:
+def can_answer_from(routed: Routed, result: HoldingsResult) -> bool:
     """Whether the looked-up holdings answer the routed question on their own."""
-    if result.get("status") != OK:
+    if result["status"] != OK:
         return False  # assets off or a business: the agent says why, as before
     if routed.holding is None:
         return routed.route != Route.HOLDING_VALUE
     return is_held(routed.holding, result["lines"])
 
 
-async def holdings_rows(deps: AskDeps, routed: Routed) -> dict[str, Any] | None:
+async def holdings_rows(deps: AskDeps, routed: Routed) -> HoldingsWorth | None:
     """holdings_worth's result for a holdings route code can answer; None for the agent."""
     if routed.route not in HOLDINGS_ROUTES:
         return None
     result = await look_up_holdings(deps, deps.today)
-    if not can_answer_from(routed, result):
+    if result["status"] != OK or not can_answer_from(routed, result):
         return None
     note_holdings(deps.holdings, result)
     return result
 
 
-def rows_prompt(question: str, rows: dict[str, Any]) -> str:
+def rows_prompt(question: str, rows: HoldingsWorth) -> str:
     """The question with the rows under it, the one message the rows agent reads."""
     return f"{question}\n\n{ROWS_HEADING}\n{json.dumps(rows, ensure_ascii=False)}"
