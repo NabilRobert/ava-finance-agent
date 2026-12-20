@@ -14,6 +14,8 @@ from ava.email_address import checked_email, email_key, masked_email
 from ava.email_sender import FakeEmailSender
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
+from tests.email_people import add_email_by_code
+from tests.whatsapp_people import ready_person
 
 RINA = "rina@example.com"
 PASSWORD = "kopi susu tiap pagi"  # noqa: S105 (a test password)
@@ -31,9 +33,11 @@ async def _redeem_a_code(client: httpx.AsyncClient) -> httpx.Response:
 
 @pytest.fixture
 async def signed_up(databases: Databases) -> AsyncGenerator[tuple[httpx.AsyncClient, str]]:
-    """Rina's client, and her account opened by email with a password set."""
+    """Rina's client, and her Telegram account with an email added and a password set."""
     async with ava_client(databases.app, email_sender=SENDER) as client:
-        user_id = (await _redeem_a_code(client)).json()["user_id"]
+        person = await ready_person(databases.app)
+        await add_email_by_code(client, SENDER, person, RINA)
+        user_id = str(person)
         await client.put(
             f"/v1/people/{user_id}/password", json={"password": PASSWORD}, headers=headers()
         )

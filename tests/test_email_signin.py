@@ -1,21 +1,28 @@
-"""Email sign-in and sign-up through Ava's routes (D74): a code opens or signs into the
-account behind an inbox, one account per inbox, and nothing says whether an email is known.
-"""
+"""Email sign-in for existing accounts through Ava's routes (D74, D92): a code signs into the
+account an inbox is on, email never opens an account, and nothing says whether an email is
+known: the same answer, no email and no quota spent for an inbox on no account."""
 
 import asyncio
+import uuid
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 
 import httpx
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 
-from ava.content.account_tables import account_emails
+from ava import email_codes
+from ava.content.tables import users
 from ava.email_sender import FakeEmailSender
-from tests.ava_client import add_person, ava_client, headers
+from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
+from tests.email_people import add_email_by_code
+from tests.whatsapp_people import add_email, ready_person
 
 RINA = "Rina.Wulandari@example.com"  # as typed; a domain is lower-cased anyway
+STRANGER = "nobody@example.com"
+GUESSED = "123456"
+BUSY = "busy.inbox@example.com"
 
 
 @dataclass
@@ -31,9 +38,20 @@ class Inbox:
         body = {"email": email, "code": code}
         return await self.client.post("/v1/email-codes/redeem", json=body, headers=headers())
 
-    async def sign_up(self, email: str = RINA) -> dict[str, object]:
+    async def sign_in(self, email: str = RINA) -> httpx.Response:
         await self.ask_code(email)
-        return (await self.redeem(self.sender.last_code_to(email), email)).json()
+        return await self.redeem(self.sender.last_code_to(email), email)
+
+    async def people(self) -> int:
+        async with self.databases.app.connect() as connection:
+            return await connection.scalar(select(func.count()).select_from(users)) or 0
+
+
+async def _person_with(inbox: Inbox, email: str = RINA) -> uuid.UUID:
+    user_id = await ready_person(inbox.databases.app)  # on Telegram
+    await add_email_by_code(inbox.client, inbox.sender, user_id, email)
+    inbox.sender.sent.clear()
+    return user_id
 
 
 @pytest.fixture
@@ -43,37 +61,52 @@ async def inbox(databases: Databases) -> AsyncGenerator[Inbox]:
         yield Inbox(client, sender, databases)
 
 
-async def test_a_code_for_a_new_inbox_opens_a_pending_account(inbox: Inbox) -> None:
-    answer = await inbox.ask_code()
-    opened = await inbox.redeem(inbox.sender.last_code_to(RINA))
-    assert answer.status_code == 202
-    assert opened.json()["is_new"] is True
-    assert opened.json()["status"] == "pending"  # until the agreement and a chat
-    assert opened.json()["telegram_user_id"] is None
-
-
-async def test_a_code_for_a_known_inbox_signs_into_that_account(inbox: Inbox) -> None:
-    first = await inbox.sign_up()
-    again = await inbox.sign_up()
-    assert again["is_new"] is False
-    assert again["user_id"] == first["user_id"]
+async def test_a_code_signs_into_the_account_the_inbox_is_on(inbox: Inbox) -> None:
+    user_id = await _person_with(inbox)
+    signed_in = await inbox.sign_in()
+    assert signed_in.status_code == 200
+    assert signed_in.json()["user_id"] == str(user_id)
+    assert "is_new" not in signed_in.json()
 
 
 async def test_gmail_aliases_reach_one_account(inbox: Inbox) -> None:
-    first = await inbox.sign_up("r.ina+yosan@gmail.com")
-    again = await inbox.sign_up("Rina@googlemail.com")
-    assert again["user_id"] == first["user_id"]
+    user_id = await _person_with(inbox, "r.ina+yosan@gmail.com")
+    signed_in = await inbox.sign_in("Rina@googlemail.com")
+    assert signed_in.json()["user_id"] == str(user_id)
 
 
-async def test_the_code_goes_to_the_address_as_typed(inbox: Inbox) -> None:
-    await inbox.sign_up("r.ina+yosan@gmail.com")
-    async with inbox.databases.app.connect() as connection:
-        kept = (await connection.execute(select(account_emails))).one()
-    assert inbox.sender.sent[0].to == "r.ina+yosan@gmail.com"
-    assert (kept.email, kept.email_key) == ("r.ina+yosan@gmail.com", "rina@gmail.com")
+async def test_an_unknown_inbox_gets_the_same_answer_and_no_email(inbox: Inbox) -> None:
+    await _person_with(inbox)
+    known = await inbox.ask_code()
+    unknown = await inbox.ask_code(STRANGER)
+    assert (known.status_code, known.json()) == (unknown.status_code, unknown.json())
+    assert [email.to for email in inbox.sender.sent] == [RINA]
+
+
+async def test_an_unknown_inbox_is_limited_like_a_known_one(inbox: Inbox) -> None:
+    answers = [await inbox.ask_code(STRANGER) for _ in range(4)]
+    assert [answer.status_code for answer in answers] == [202, 202, 202, 429]
+    assert inbox.sender.sent == []
+
+
+async def test_a_right_code_for_an_unknown_inbox_creates_nobody(
+    inbox: Inbox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its code is never sent, so only a guess could be right: it reads like a used code."""
+
+    def always_the_guess(digits: int) -> str:
+        return GUESSED[:digits]
+
+    monkeypatch.setattr(email_codes, "random_code", always_the_guess)
+    before = await inbox.people()
+    await inbox.ask_code(STRANGER)
+    guessed = await inbox.redeem(GUESSED, STRANGER)
+    assert guessed.status_code == 410
+    assert await inbox.people() == before
 
 
 async def test_a_wrong_code_says_the_tries_left_and_the_fifth_ends_it(inbox: Inbox) -> None:
+    await _person_with(inbox)
     await inbox.ask_code()
     right = inbox.sender.last_code_to(RINA)
     wrong = "000000" if right != "000000" else "111111"
@@ -84,6 +117,7 @@ async def test_a_wrong_code_says_the_tries_left_and_the_fifth_ends_it(inbox: Inb
 
 
 async def test_a_spent_code_works_once(inbox: Inbox) -> None:
+    await _person_with(inbox)
     await inbox.ask_code()
     code = inbox.sender.last_code_to(RINA)
     assert (await inbox.redeem(code)).status_code == 200
@@ -91,6 +125,7 @@ async def test_a_spent_code_works_once(inbox: Inbox) -> None:
 
 
 async def test_a_new_code_replaces_the_old_one(inbox: Inbox) -> None:
+    await _person_with(inbox)
     await inbox.ask_code()
     old = inbox.sender.last_code_to(RINA)
     await inbox.ask_code()
@@ -100,41 +135,25 @@ async def test_a_new_code_replaces_the_old_one(inbox: Inbox) -> None:
     assert (await inbox.redeem(new)).status_code == 200
 
 
-async def test_a_fourth_code_in_15_minutes_is_refused_with_the_wait(inbox: Inbox) -> None:
-    answers = [await inbox.ask_code("rina@gmail.com") for _ in range(3)]
-    fourth = await inbox.ask_code("r.ina@gmail.com")  # the same inbox
-    assert [a.status_code for a in answers] == [202, 202, 202]
-    assert fourth.status_code == 429
-    assert fourth.json()["minutes_left"] == 15
-    assert len(inbox.sender.sent) == 3
-
-
-async def test_requests_sent_together_to_a_new_inbox_still_get_three_codes(
-    inbox: Inbox,
-) -> None:
-    """Bug 68: with no row yet there was nothing to lock, and every request was sent."""
-    answers = await asyncio.gather(*(inbox.ask_code("new.inbox@example.com") for _ in range(10)))
+async def test_requests_sent_together_still_get_three_codes(inbox: Inbox) -> None:
+    """Bug 68: with no row yet there was nothing to lock, and every request was sent. The
+    email is kept directly, so adding it spent none of the inbox's codes."""
+    await add_email(inbox.databases.app, await ready_person(inbox.databases.app), BUSY)
+    answers = await asyncio.gather(*(inbox.ask_code(BUSY) for _ in range(10)))
     assert sorted(answer.status_code for answer in answers) == [202] * 3 + [429] * 7
     assert len(inbox.sender.sent) == 3
 
 
-async def test_a_refused_send_says_try_later_and_spends_no_code(inbox: Inbox) -> None:
+async def test_a_refused_send_answers_as_sent_and_gives_the_code_back(inbox: Inbox) -> None:
+    """A different answer would tell a known inbox apart, so only the log says so."""
+    await _person_with(inbox)
     inbox.sender.is_refusing = True  # Resend's quota is spent
     refused = [await inbox.ask_code() for _ in range(4)]
     inbox.sender.is_refusing = False
     later = await inbox.ask_code()
-    assert {answer.status_code for answer in refused} == {503}
-    assert refused[0].json()["reason"] == "sending_paused"
-    assert "Telegram" in refused[0].json()["detail"]
-    assert later.status_code == 202  # the refused tries didn't use up the inbox's 3 codes
-
-
-async def test_known_and_unknown_emails_get_the_same_answer(inbox: Inbox) -> None:
-    await inbox.sign_up()
-    known = await inbox.ask_code()
-    unknown = await inbox.ask_code("nobody@example.com")
-    assert known.json() == unknown.json()
-    assert known.status_code == unknown.status_code == 202
+    assert {answer.status_code for answer in refused} == {202}
+    assert later.status_code == 202  # the refused sends didn't use up the inbox's 3 codes
+    assert (await inbox.redeem(inbox.sender.last_code_to(RINA))).status_code == 200
 
 
 async def test_something_that_isnt_an_email_is_refused(inbox: Inbox) -> None:
@@ -148,22 +167,3 @@ async def test_without_a_sender_no_code_is_pretended(databases: Databases) -> No
         answer = await client.post("/v1/email-codes", json={"email": RINA}, headers=headers())
     assert answer.status_code == 503
     assert "RESEND_API_KEY" in answer.json()["detail"]
-
-
-async def test_a_telegram_person_adds_an_email_by_code(inbox: Inbox) -> None:
-    user_id = await add_person(inbox.databases.app)
-    await inbox.ask_code()
-    body = {"email": RINA, "code": inbox.sender.last_code_to(RINA)}
-    added = await inbox.client.post(f"/v1/people/{user_id}/email", json=body, headers=headers())
-    signed_in = await inbox.sign_up()
-    assert added.status_code == 200
-    assert signed_in["user_id"] == str(user_id)  # the web sign-up lands in their account
-
-
-async def test_an_inbox_that_is_another_accounts_is_refused(inbox: Inbox) -> None:
-    await inbox.sign_up()
-    other = await add_person(inbox.databases.app)
-    await inbox.ask_code()
-    body = {"email": RINA, "code": inbox.sender.last_code_to(RINA)}
-    taken = await inbox.client.post(f"/v1/people/{other}/email", json=body, headers=headers())
-    assert taken.status_code == 409

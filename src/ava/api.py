@@ -35,6 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from ava.agreement.acceptance import has_accepted
 from ava.agreement.registration import Acceptance, StaleAgreementError, person_with_agreement
 from ava.api_account import router as account_router
+from ava.api_account_email import router as account_email_router
 from ava.api_activity import router as activity_router
 from ava.api_agreement import router as agreement_router
 from ava.api_agreement import stale_agreement
@@ -251,6 +252,7 @@ ROUTERS = (
     entry_fixes_router,
     signin_router,
     email_router,
+    account_email_router,
     account_router,
     chat_connect_router,
     chat_router,

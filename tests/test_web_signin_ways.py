@@ -9,10 +9,12 @@ import httpx
 import pytest
 
 from ava.email_sender import FakeEmailSender
+from ava.email_terms import NOTICE_VERSION as EMAIL_NOTICE_VERSION
 from ava.passwords import MIN_PASSWORD_LENGTH
 from tests.conftest import Databases
-from tests.test_web_email import PASSWORD, EmailWeb
+from tests.test_web_email import PASSWORD, RINA, EmailWeb
 from tests.web_harness import ava_http, web_for, web_settings
+from tests.whatsapp_people import add_email, ready_person
 from web.app import create_web_app
 from web.messengers import Messengers
 
@@ -25,6 +27,7 @@ async def _no_notice(_text: str, _buttons: object) -> None:
 
 @pytest.fixture
 async def email_web(databases: Databases, tmp_path: Path) -> AsyncGenerator[EmailWeb]:
+    await add_email(databases.app, await ready_person(databases.app, username=None), RINA)
     sender = FakeEmailSender()
     async with (
         ava_http(databases, tmp_path, email_sender=sender) as ava,
@@ -68,18 +71,19 @@ async def test_the_page_may_load_turnstile() -> None:
 
 async def test_the_account_shows_its_own_sign_in_ways(email_web: EmailWeb) -> None:
     await email_web.sign_in()
-    await email_web.web.accept_agreement()
     before = (await email_web.web.browser.get("/api/account/sign-in-ways")).json()
     await email_web.web.browser.put(
         "/api/account/password", json={"password": PASSWORD}, headers=email_web.web.change_headers()
     )
     after = (await email_web.web.browser.get("/api/account/sign-in-ways")).json()
     assert before == {
-        "email": "rina@example.com",
+        "email": RINA,
         "has_password": False,
         "password_min_length": MIN_PASSWORD_LENGTH,
-        "has_telegram": False,
+        "has_telegram": True,
         "username": None,
+        "email_notice_version": EMAIL_NOTICE_VERSION,
+        "can_remove_email": True,
     }
     assert after["has_password"] is True
 

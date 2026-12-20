@@ -18,6 +18,8 @@ from ava.agreement.acceptance import has_accepted
 from ava.api_shared import state_of
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
+from ava.email_accounts import has_chat
+from ava.email_terms import NOTICE_VERSION as EMAIL_NOTICE_VERSION
 from ava.passwords import MIN_PASSWORD_LENGTH
 from ava.setup import setup_state
 
@@ -46,6 +48,7 @@ async def account(request: Request, user_id: uuid.UUID) -> dict[str, Any]:
             raise HTTPException(status_code=404, detail="no Ava user with that id")
         needs_agreement = not await has_accepted(connection, user_id)
         setup = await setup_state(connection, user_id)
+        has_another_way_in = await has_chat(connection, user_id)
     return {
         "user_id": str(user_id),
         "status": str(row.approval_status),
@@ -55,6 +58,8 @@ async def account(request: Request, user_id: uuid.UUID) -> dict[str, Any]:
         "email": row.email,
         "has_password": row.password_hash is not None,
         "password_min_length": MIN_PASSWORD_LENGTH,  # for the page's hint, never typed there
+        "email_notice_version": EMAIL_NOTICE_VERSION,  # the clause adding an email shows (D92)
+        "has_chat": has_another_way_in,  # Telegram or WhatsApp: the email may be removed
         "needs_agreement": needs_agreement,
         **setup,
     }

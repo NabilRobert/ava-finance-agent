@@ -1,29 +1,26 @@
-"""Accounts reached by email (D73, D74): one per inbox, opened by a code, with an optional password.
+"""The email on an existing account (D74, D92): one per inbox, with an optional password.
 
-- A right code for an inbox nobody has opens a new account, `pending` until it accepts the
-  agreement and connects a chat (D78). A right code for a known inbox signs into that
-  account, so a web sign-up with an email already on a Telegram account lands in it: no
-  duplicates and no merging.
+- Email never opens an account (D92): a right code signs into the account its inbox is on,
+  and an inbox on no account signs into nothing. Accounts start on Telegram or WhatsApp.
 - A signed-in person can add or change their email; the code proves the inbox, and an
-  inbox that is already another account's is refused.
+  inbox that is already another account's is refused. Removing it removes the password
+  too, unless the email is the account's only way in.
 - A password, once set, signs in without a code. Five wrong ones in 15 minutes pause it
   until the window ends, and the page offers a code instead, so nobody is locked out. A
   right code clears the count.
 """
 
 import uuid
-from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.approvals import DEFAULT_TIME_ZONE
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
+from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.email_address import email_key
-from ava.metadata.vocabulary import ApprovalStatus
 from ava.passwords import password_matches
 from ava.web_signin import SignedInPerson, signed_in_person
 
@@ -31,57 +28,21 @@ PASSWORD_TRIES = 5
 PASSWORD_WINDOW = timedelta(minutes=15)
 
 
-@dataclass(frozen=True)
-class EmailSignIn:
-    person: SignedInPerson
-    is_new: bool  # the code opened this account just now
-
-
-async def _account_of(connection: AsyncConnection, address: str) -> uuid.UUID | None:
+async def account_of(connection: AsyncConnection, address: str) -> uuid.UUID | None:
+    """The account an inbox is on, or None."""
     return await connection.scalar(
         select(account_emails.c.user_id).where(account_emails.c.email_key == email_key(address))
     )
 
 
-async def _open_account(
-    connection: AsyncConnection, address: str, language: str, now: datetime
-) -> uuid.UUID | None:
-    """A new pending account for `address`; None if the inbox was opened meanwhile."""
-    user_id = uuid.uuid4()
-    await connection.execute(
-        insert(users).values(
-            user_id=user_id,
-            approval_status=ApprovalStatus.PENDING,
-            time_zone=DEFAULT_TIME_ZONE,
-            created_at=now,
-            language=language,
-        )
-    )
-    added = await connection.scalar(
-        insert(account_emails)
-        .values(user_id=user_id, email=address, email_key=email_key(address), verified_at=now)
-        .on_conflict_do_nothing(index_elements=[account_emails.c.email_key])
-        .returning(account_emails.c.user_id)
-    )
-    return added
-
-
-async def sign_in_by_email(
-    connection: AsyncConnection, address: str, language: str, now: datetime
-) -> EmailSignIn:
-    """Who a right code for `address` signs in: its account, or a new one. Call it only
-    after the code was spent, in the same transaction."""
-    user_id = await _account_of(connection, address)
-    is_new = user_id is None
+async def sign_in_by_email(connection: AsyncConnection, address: str) -> SignedInPerson | None:
+    """Who a right code for `address` signs in: the account it's on, or nobody (D92). Call
+    it only after the code was spent, in the same transaction."""
+    user_id = await account_of(connection, address)
     if user_id is None:
-        user_id = await _open_account(connection, address, language, now)
-    if user_id is None:  # two codes for one new inbox, spent at once: the other one won
-        raise LookupError("the inbox was opened by another sign-in at the same moment")
+        return None
     await _clear_password_failures(connection, user_id)
-    person = await signed_in_person(connection, user_id)
-    if person is None:
-        raise LookupError(f"account {user_id} vanished while signing in")
-    return EmailSignIn(person, is_new)
+    return await signed_in_person(connection, user_id)
 
 
 async def set_email(
@@ -89,7 +50,7 @@ async def set_email(
 ) -> bool:
     """Adds or changes this person's verified email; False when the inbox is another
     account's. The password, if any, stays."""
-    owner = await _account_of(connection, address)
+    owner = await account_of(connection, address)
     if owner not in (None, user_id):
         return False
     values = {"email": address, "email_key": email_key(address), "verified_at": now}
@@ -98,6 +59,27 @@ async def set_email(
         statement.on_conflict_do_update(index_elements=[account_emails.c.user_id], set_=values)
     )
     return True
+
+
+async def has_chat(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    """Whether the account has another way in than its email: Telegram or WhatsApp."""
+    telegram = await connection.scalar(
+        select(users.c.telegram_user_id).where(users.c.user_id == user_id)
+    )
+    if telegram is not None:
+        return True
+    whatsapp = await connection.scalar(
+        select(whatsapp_accounts.c.user_id).where(whatsapp_accounts.c.user_id == user_id)
+    )
+    return whatsapp is not None
+
+
+async def remove_email(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    """Deletes the account's email and its password; False if it had none."""
+    removed = await connection.execute(
+        delete(account_emails).where(account_emails.c.user_id == user_id)
+    )
+    return removed.rowcount == 1
 
 
 async def set_password_hash(

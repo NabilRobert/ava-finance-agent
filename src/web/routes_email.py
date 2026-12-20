@@ -1,17 +1,22 @@
-"""Email sign-in, sign-up and the account's email and password (D74), on the web back end.
+"""Email for existing accounts (D74, D92), on the web back end: sign in, and the account's
+own email and password. Email never opens an account; accounts start on Telegram or WhatsApp.
 
-POST /api/login/email/code   Turnstile, then Ava mails a code (any address: the never-reveal rule)
-POST /api/login/email        the code signs in, or opens a new account
-POST /api/login/password     email and password, for people who set one
-POST /api/account/email      a signed-in person adds or changes their email, by code
-PUT  /api/account/password   set or change the password; other browsers are signed out
-POST /api/account/telegram   the one-time t.me link for Connect Telegram (D73)
-GET  /api/account/sign-in-ways   the account's email, whether it has a password, its Telegram
+POST   /api/login/email/code     Turnstile, then Ava mails a code if the inbox is on an
+                                 account; every address gets the same answer (never-reveal)
+POST   /api/login/email          the code signs into the account its inbox is on
+POST   /api/login/password       email and password, for people who set one
+POST   /api/account/email/code   Turnstile, then a code to the address the person adds,
+                                 once they accepted the email clause
+POST   /api/account/email        the code saves the address and records the clause
+DELETE /api/account/email        remove the address and the password; other browsers sign out
+PUT    /api/account/password     set or change the password; other browsers are signed out
+POST   /api/account/telegram     the one-time t.me link for Connect Telegram (D73)
+GET    /api/account/sign-in-ways the account's email, password, Telegram and the clause version
 
 Signing in has no CSRF token yet, so those routes need `X-Requested-With: ava` (D22).
-Turnstile guards the one route that sends email (and costs the sender's daily quota).
-A password change ends every session on Ava's side, this one included, so this browser
-gets a fresh session at once and only the others are signed out.
+Turnstile guards both routes that send email (and cost the sender's daily quota).
+A password change or removing the email ends every session on Ava's side, this one
+included, so this browser gets a fresh session at once and only the others are signed out.
 """
 
 from typing import Any
@@ -20,7 +25,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from web.sessions import Change, Person, from_ava_page, start_session
+from web.sessions import Change, Person, SignedIn, from_ava_page, start_session
 from web.signin_notice import send_signin_notice
 from web.state import forwarded, web_state
 
@@ -44,6 +49,14 @@ class CodeAnswer(BaseModel):
     email: str = Field(max_length=MAX_EMAIL_TYPED)
     code: str = CODE
     language: str = LANGUAGE
+
+
+class AddCodeRequest(CodeRequest):
+    accepted_notice_version: int  # the email clause's version the page showed (D92)
+
+
+class AddEmail(CodeAnswer):
+    accepted_notice_version: int
 
 
 class PasswordSignIn(BaseModel):
@@ -101,8 +114,7 @@ async def sign_in_with_code(request: Request, body: CodeAnswer) -> dict[str, Any
     )
     if answer.status_code != OK:
         return forwarded(answer)
-    person = answer.json()
-    return {**await _signed_in(request, person), "is_new": person["is_new"]}
+    return await _signed_in(request, answer.json())
 
 
 @router.post(
@@ -123,10 +135,30 @@ async def sign_in_with_password(
     return await _signed_in(request, answer.json())
 
 
+@router.post("/api/account/email/code", dependencies=[EMAIL_SIGNIN_ON])
+async def send_add_email_code(
+    request: Request, body: AddCodeRequest, person: Change
+) -> JSONResponse:
+    state = web_state(request)
+    if not await state.check_turnstile(body.turnstile_token, _visitor(request)):
+        raise HTTPException(status_code=403, detail=TURNSTILE_REFUSED)
+    path = f"/v1/people/{person.user_id}/email-code"
+    code_request = body.model_dump(exclude={"turnstile_token"})
+    return forwarded(await state.ava.call("POST", path, body=code_request))
+
+
 @router.post("/api/account/email", dependencies=[EMAIL_SIGNIN_ON])
-async def add_email(request: Request, body: CodeAnswer, person: Change) -> JSONResponse:
+async def add_email(request: Request, body: AddEmail, person: Change) -> JSONResponse:
     path = f"/v1/people/{person.user_id}/email"
     return forwarded(await web_state(request).ava.call("POST", path, body=body.model_dump()))
+
+
+@router.delete("/api/account/email", dependencies=[EMAIL_SIGNIN_ON], response_model=None)
+async def remove_email(request: Request, person: Change) -> dict[str, str] | JSONResponse:
+    answer = await web_state(request).ava.call("DELETE", f"/v1/people/{person.user_id}/email")
+    if answer.status_code != OK:
+        return forwarded(answer)
+    return _kept_signed_in(request, person, int(answer.json()["session_from"]), "removed")
 
 
 @router.put("/api/account/password", dependencies=[EMAIL_SIGNIN_ON], response_model=None)
@@ -137,9 +169,15 @@ async def change_password(
     answer = await web_state(request).ava.call("PUT", path, body=body.model_dump())
     if answer.status_code != OK:
         return forwarded(answer)
-    session_from = int(answer.json()["session_from"])
+    return _kept_signed_in(request, person, int(answer.json()["session_from"]), "changed")
+
+
+def _kept_signed_in(
+    request: Request, person: SignedIn, session_from: int, status: str
+) -> dict[str, str]:
+    """Ava ended every session; this browser starts a fresh one after the cut-off."""
     csrf_token = start_session(request, person.user_id, person.telegram_user_id, session_from)
-    return {"status": "changed", "csrf_token": csrf_token}
+    return {"status": status, "csrf_token": csrf_token}
 
 
 @router.post("/api/account/telegram", response_model=None)
@@ -168,4 +206,6 @@ async def sign_in_ways(request: Request, person: Person) -> dict[str, Any] | JSO
         "password_min_length": account["password_min_length"],
         "has_telegram": account["telegram_user_id"] is not None,
         "username": account["username"],
+        "email_notice_version": account["email_notice_version"],
+        "can_remove_email": account["has_chat"],  # Telegram or WhatsApp is another way in
     }

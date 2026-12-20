@@ -1,0 +1,152 @@
+"""An existing account's email and password (D74, D92). The web back end calls these for the
+signed-in person; people never call them.
+
+POST   /v1/people/{user_id}/email-code   mail a code to the new address, once the email
+                                          clause is accepted
+POST   /v1/people/{user_id}/email        the code saves the address and records the clause
+DELETE /v1/people/{user_id}/email        remove the address and the password
+PUT    /v1/people/{user_id}/password     set or change the password; every session ends
+
+The email clause (src/ava/email_terms.py) is shown before the code is sent, and both
+requests carry the version shown: an older one is refused (409) so the page shows the new
+text. Its acceptance is recorded with the verified address, in one transaction. Removing
+ends every web session, as a password change does, since an email sign-in may be why it
+goes; it is refused while the email is the account's only way in.
+"""
+
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from ava.agreement import Language
+from ava.api_email import (
+    MAX_EMAIL_TYPED,
+    CodeAnswer,
+    code_sent,
+    issue_code,
+    refused_code,
+    sender_of,
+    spend_code,
+    take_back_code,
+    too_many,
+    typed_address,
+)
+from ava.api_shared import state_of
+from ava.deletion import owner_exists
+from ava.email_accounts import has_chat, remove_email, set_email, set_password_hash
+from ava.email_address import email_key
+from ava.email_codes import TooManyCodes
+from ava.email_sender import CodeEmail, SendingRefused
+from ava.email_terms import NOTICE_VERSION, accept_email_terms
+from ava.metadata.records import Owner
+from ava.metadata.vocabulary import OwnerKind
+from ava.passwords import MAX_PASSWORD_LENGTH, hash_password, is_acceptable
+from ava.web_sessions import end_sessions
+
+router = APIRouter()
+SENDING_PAUSED = "Yosan can't send codes right now: try again later"
+TAKEN = "that email is already another Yosan account's: sign in with it instead"
+TOO_SHORT = "a password needs at least 10 characters"
+NO_EMAIL = "add an email before setting a password"
+NOT_ADDED = "this account has no email to remove"
+ONLY_WAY_IN = "the email is this account's only way in: connect Telegram before removing it"
+OLD_TERMS = "the email clause changed: read the new one and accept it again"
+NO_PERSON = "no Yosan account with that id"
+
+
+class AddCodeRequest(BaseModel):
+    email: str = Field(max_length=MAX_EMAIL_TYPED)
+    language: Language = "id"
+    accepted_notice_version: int  # the email clause's version the page showed
+
+
+class AddEmail(CodeAnswer):
+    accepted_notice_version: int
+
+
+class NewPassword(BaseModel):
+    password: str = Field(max_length=MAX_PASSWORD_LENGTH)
+
+
+def _refuse_old_terms(accepted: int) -> None:
+    if accepted != NOTICE_VERSION:
+        raise HTTPException(status_code=409, detail=OLD_TERMS)
+
+
+def _ends_sessions(now: datetime) -> datetime:
+    """Sessions are stamped to the second, so the cut-off is the next whole second: every
+    session so far is before it, and `session_from` (that second) lets the web start this
+    browser's fresh session on the right side of it."""
+    return (now + timedelta(seconds=1)).replace(microsecond=0)
+
+
+def _sessions_ended(cut_off: datetime) -> dict[str, Any]:
+    return {"ended_at": cut_off.isoformat(), "session_from": int(cut_off.timestamp())}
+
+
+@router.post("/v1/people/{user_id}/email-code", status_code=202)
+async def send_add_email_code(request: Request, user_id: uuid.UUID, body: AddCodeRequest) -> Any:
+    """Any address may get this code: the person is signed in, and only the code typed back
+    says whether the inbox is another account's (409 then)."""
+    _refuse_old_terms(body.accepted_notice_version)
+    state = state_of(request)
+    sender = sender_of(state)
+    address = typed_address(body.email)
+    async with state.engine.connect() as connection:
+        if not await owner_exists(connection, Owner(kind=OwnerKind.USER, owner_id=user_id)):
+            raise HTTPException(status_code=404, detail=NO_PERSON)
+    issued = await issue_code(state, email_key(address))
+    if isinstance(issued, TooManyCodes):
+        return too_many(issued)
+    sent = code_sent()
+    try:
+        await sender.send_code(CodeEmail(address, issued.code, sent["minutes"], body.language))
+    except SendingRefused:
+        await take_back_code(state, email_key(address), issued)
+        return JSONResponse({"detail": SENDING_PAUSED, "reason": "sending_paused"}, 503)
+    return sent
+
+
+@router.post("/v1/people/{user_id}/email")
+async def add_email(request: Request, user_id: uuid.UUID, body: AddEmail) -> Any:
+    _refuse_old_terms(body.accepted_notice_version)
+    state = state_of(request)
+    now = datetime.now(UTC)
+    async with state.engine.begin() as connection:
+        refused = refused_code(await spend_code(state, connection, body))
+        if refused is not None:
+            return refused
+        if not await set_email(connection, user_id, typed_address(body.email), now):
+            raise HTTPException(status_code=409, detail=TAKEN)
+        await accept_email_terms(connection, user_id, body.accepted_notice_version, now)
+    return {"status": "verified"}
+
+
+@router.delete("/v1/people/{user_id}/email")
+async def delete_email(request: Request, user_id: uuid.UUID) -> Any:
+    cut_off = _ends_sessions(datetime.now(UTC))
+    async with state_of(request).engine.begin() as connection:
+        if not await has_chat(connection, user_id):
+            raise HTTPException(status_code=409, detail=ONLY_WAY_IN)
+        if not await remove_email(connection, user_id):
+            raise HTTPException(status_code=404, detail=NOT_ADDED)
+        await end_sessions(connection, user_id, cut_off)
+    return _sessions_ended(cut_off)
+
+
+@router.put("/v1/people/{user_id}/password")
+async def change_password(request: Request, user_id: uuid.UUID, body: NewPassword) -> Any:
+    if not is_acceptable(body.password):
+        raise HTTPException(status_code=422, detail=TOO_SHORT)
+    password_hash = await hash_password(body.password)  # before the transaction: it's slow
+    now = datetime.now(UTC)
+    cut_off = _ends_sessions(now)
+    async with state_of(request).engine.begin() as connection:
+        if not await set_password_hash(connection, user_id, password_hash, now):
+            raise HTTPException(status_code=409, detail=NO_EMAIL)
+        await end_sessions(connection, user_id, cut_off)
+    return _sessions_ended(cut_off)

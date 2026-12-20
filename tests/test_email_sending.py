@@ -1,6 +1,7 @@
 """How a code request meets the sender (D86): the code is committed before the email goes,
 no row lock is held while it does, a timeout after delivery leaves a code that works, and
-only a refused send takes its code back."""
+only a refused send takes its code back. Rina's email is on an account (D92: an inbox on none
+is sent nothing)."""
 
 import asyncio
 import json
@@ -22,9 +23,14 @@ from ava.email_sender import CodeEmail, FakeEmailSender
 from ava.resend_sender import ResendSender
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
+from tests.whatsapp_people import add_email, ready_person
 
 RINA = "rina@example.com"
 MASTER_KEY = bytes(32)
+
+
+async def _rina_has_an_account(databases: Databases) -> None:
+    await add_email(databases.app, await ready_person(databases.app), RINA)
 
 
 @dataclass
@@ -52,6 +58,7 @@ def _delivered_then_timed_out(delivered: list[str]) -> httpx.MockTransport:
 
 
 async def test_the_code_is_committed_and_unlocked_while_it_is_sent(databases: Databases) -> None:
+    await _rina_has_an_account(databases)
     probe = LockProbe(databases)
     async with ava_client(databases.app, email_sender=probe) as client:
         asked = await client.post("/v1/email-codes", json={"email": RINA}, headers=headers())
@@ -62,6 +69,7 @@ async def test_the_code_is_committed_and_unlocked_while_it_is_sent(databases: Da
 async def test_a_timeout_after_delivery_answers_sent_and_the_code_works(
     databases: Databases,
 ) -> None:
+    await _rina_has_an_account(databases)
     delivered: list[str] = []
     sender = ResendSender(
         "re_test", "Yosan <masuk@example.com>", _delivered_then_timed_out(delivered)
@@ -87,7 +95,9 @@ async def test_taking_back_an_old_code_leaves_a_newer_one_working(databases: Dat
 
 
 async def test_a_refused_resend_leaves_the_first_code_working(databases: Databases) -> None:
-    """Bug 67: the first email may arrive after the second was refused."""
+    """Bug 67: the first email may arrive after the second was refused. The refusal
+    answers like a sent code (D92), so it can't tell a known inbox apart."""
+    await _rina_has_an_account(databases)
     sender = FakeEmailSender()
     async with ava_client(databases.app, email_sender=sender) as client:
         await client.post("/v1/email-codes", json={"email": RINA}, headers=headers())
@@ -96,13 +106,14 @@ async def test_a_refused_resend_leaves_the_first_code_working(databases: Databas
         again = await client.post("/v1/email-codes", json={"email": RINA}, headers=headers())
         body = {"email": RINA, "code": first_code}
         redeemed = await client.post("/v1/email-codes/redeem", json=body, headers=headers())
-    assert again.status_code == 503
+    assert again.status_code == 202
     assert redeemed.status_code == 200
 
 
 async def test_a_burst_of_refused_sends_gives_every_code_back(databases: Databases) -> None:
     """Bug 69: overlapping refusals kept their counts, locking the inbox out once Resend
     was back."""
+    await _rina_has_an_account(databases)
     sender = FakeEmailSender(is_refusing=True)
     async with ava_client(databases.app, email_sender=sender) as client:
         await asyncio.gather(

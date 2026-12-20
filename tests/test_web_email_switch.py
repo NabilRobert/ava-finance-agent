@@ -10,7 +10,7 @@ from web.messengers import Messengers
 
 FROM_AVA = {"X-Requested-With": "ava"}  # the page's own header, so only the switch refuses
 
-EMAIL_ROUTES = [
+EMAIL_ROUTES: list[tuple[str, str, dict[str, object]]] = [
     ("POST", "/api/login/email/code", {"email": "rina@example.com", "turnstile_token": "t"}),
     ("POST", "/api/login/email", {"email": "rina@example.com", "code": "123456"}),
     (
@@ -18,13 +18,23 @@ EMAIL_ROUTES = [
         "/api/login/password",
         {"email": "rina@example.com", "password": "x" * 12, "turnstile_token": "t"},
     ),
-    ("POST", "/api/account/email", {"email": "rina@example.com", "code": "123456"}),
+    (
+        "POST",
+        "/api/account/email/code",
+        {"email": "rina@example.com", "turnstile_token": "t", "accepted_notice_version": 1},
+    ),
+    (
+        "POST",
+        "/api/account/email",
+        {"email": "rina@example.com", "code": "123456", "accepted_notice_version": 1},
+    ),
+    ("DELETE", "/api/account/email", {}),
     ("PUT", "/api/account/password", {"password": "kopi susu tiap pagi"}),
 ]
 
 
 async def _answer_switched(
-    is_on: bool, method: str, path: str, body: dict[str, str]
+    is_on: bool, method: str, path: str, body: dict[str, object]
 ) -> tuple[int, list[str], list[str]]:
     """The route's status, every call that reached Ava, and every Turnstile check made."""
     ava_calls: list[str] = []
@@ -53,7 +63,7 @@ async def _answer_switched(
 
 @pytest.mark.parametrize(("method", "path", "body"), EMAIL_ROUTES)
 async def test_an_email_route_is_not_there_while_email_sign_in_is_off(
-    method: str, path: str, body: dict[str, str]
+    method: str, path: str, body: dict[str, object]
 ) -> None:
     status, ava_calls, checks = await _answer_switched(False, method, path, body)
     assert status == 404
