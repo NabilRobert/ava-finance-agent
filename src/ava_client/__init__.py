@@ -10,6 +10,7 @@ import json
 import uuid
 from collections.abc import AsyncGenerator, Mapping, Sequence
 from dataclasses import dataclass
+from typing import cast
 
 import httpx
 
@@ -32,6 +33,14 @@ type QueryParams = Mapping[str, FieldValue | Sequence[FieldValue]]
 # An answer read as plain JSON: Ava's answers the client passes on without reading
 # them field by field (the draft routes, the answer's stream, the due summaries).
 type JsonObject = dict[str, object]
+
+
+def json_object(value: object) -> JsonObject:
+    """The fields of a JSON object; TypeError for anything else (a list, text, null)."""
+    if not isinstance(value, dict):
+        raise TypeError(type(value).__name__)
+    # isinstance can only say dict, not its key type; a parsed JSON object's keys are text.
+    return cast("JsonObject", value)
 
 
 @dataclass(frozen=True)

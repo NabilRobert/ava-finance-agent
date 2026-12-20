@@ -24,6 +24,7 @@ from urllib.parse import quote, urlsplit
 import httpx
 from tenacity import AsyncRetrying, retry_if_exception, stop_after_attempt, wait_exponential
 
+from ava_client import JsonObject, json_object
 from whatsapp.gateway import (
     ChannelStopped,
     IncomingMessage,
@@ -33,7 +34,7 @@ from whatsapp.gateway import (
     Sender,
     SignatureCheck,
 )
-from whatsapp.waha_json import JsonObject, fields_or_empty, json_object, timestamp_of
+from whatsapp.waha_json import fields_or_empty, timestamp_of
 
 HMAC_HEADER: Final = "x-webhook-hmac"
 ALGORITHM_HEADER: Final = "x-webhook-hmac-algorithm"

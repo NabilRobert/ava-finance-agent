@@ -1,23 +1,14 @@
 """Reading WAHA's JSON, whose shape Yosan doesn't control (D72). waha.py takes each webhook
-event and API answer as `object` and narrows it here before reading a field.
+event and API answer as `object` and narrows it here (a JSON object with ava_client's
+`json_object`, shared with the bot's cards) before reading a field.
 
 A value of the wrong kind raises TypeError, as indexing it would have, so a signed event
 this code can't read still ends as MalformedEventError and an odd API answer still fails.
 """
 
 from datetime import UTC, datetime
-from typing import cast
 
-# A JSON object's fields; their values are any JSON, checked where they're read.
-type JsonObject = dict[str, object]
-
-
-def json_object(value: object) -> JsonObject:
-    """The fields of a JSON object; TypeError for anything else (a list, text, null)."""
-    if not isinstance(value, dict):
-        raise TypeError(type(value).__name__)
-    # isinstance can only say dict, not its key type; a parsed JSON object's keys are text.
-    return cast("JsonObject", value)
+from ava_client import JsonObject, json_object
 
 
 def fields_or_empty(value: object) -> JsonObject:
