@@ -10,9 +10,9 @@ import pytest
 from aiogram.types import InlineKeyboardMarkup
 from sqlalchemy import select
 
-from ava.businesses import create_business, create_invite
 from ava.content.tables import businesses, memberships, pending_deletions, users
 from ava.deletion.owners import BLOCK_GRACE
+from ava.people.businesses import create_business, create_invite
 from bot import replies
 from bot.decision_lines import EN
 from bot.decisions import full_id, short_id

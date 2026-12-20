@@ -1,4 +1,4 @@
-"""Ava's routes for the admin's people list and safety tools (src/ava/people_list.py, D91).
+"""Ava's routes for the admin's people list and safety tools (src/ava/people/people_list.py, D91).
 
 GET    /v1/admin/people                       everyone approved or blocked, newest first
 POST   /v1/admin/people/{user_id}/block       Block: shut the account, delete it 7 days later
@@ -24,7 +24,6 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.agreement import CURRENT_VERSION
 from ava.api_people import admin_only
 from ava.api_shared import state_of
-from ava.approvals import block_person, unblock_person
 from ava.content.tables import users
 from ava.deletion.owners import (
     BLOCK_GRACE,
@@ -36,7 +35,8 @@ from ava.deletion.owners import (
 )
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ApprovalStatus, DeletionRequester, OwnerKind
-from ava.people_list import listed_people
+from ava.people.approvals import block_person, unblock_person
+from ava.people.people_list import listed_people
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/admin/people", dependencies=[Depends(admin_only)])

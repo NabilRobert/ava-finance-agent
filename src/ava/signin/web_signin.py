@@ -20,8 +20,8 @@ from sqlalchemy import ColumnElement, and_, delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.businesses import token_hash
 from ava.content.tables import users, web_signin_tokens
+from ava.people.businesses import token_hash
 
 SIGNIN_LIFETIME = timedelta(minutes=5)
 SIGNIN_TOKEN_BYTES = 24  # as invite links: 192 random bits

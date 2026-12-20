@@ -9,9 +9,9 @@ import uuid
 import pytest
 from aiogram.filters.callback_data import CallbackData
 
-from ava.businesses import INVITE_TOKEN_BYTES
 from ava.parsing.amount import MAX_ENTRY_RUPIAH, Currency
 from ava.parsing.keywords import INCOME_CATEGORIES, SPENDING_CATEGORIES
+from ava.people.businesses import INVITE_TOKEN_BYTES
 from bot.button_data import (
     AcceptTerms,
     AcceptTermsToJoin,

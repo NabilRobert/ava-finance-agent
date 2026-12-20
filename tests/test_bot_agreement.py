@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 
 from ava.agreement import CURRENT_VERSION
-from ava.approvals import TelegramPerson, register_telegram_user
 from ava.content.tables import users
+from ava.people.approvals import TelegramPerson, register_telegram_user
 from bot import agreement
 from bot.layout import welcome
 from bot.lines_en import EN

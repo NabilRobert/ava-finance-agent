@@ -30,13 +30,16 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api_shared import AdminKey, CallerKey, refusal_of, require_admin, state_of
-from ava.approvals import (
+from ava.deletion.blocked_list import blocked_list_key, count_blocked, remove_blocked
+from ava.fields import BusinessName, PersonName, Username
+from ava.gates import Admission
+from ava.people.approvals import (
     count_newcomers,
     decide_business,
     decide_member,
     pending_businesses,
 )
-from ava.businesses import (
+from ava.people.businesses import (
     Joiner,
     businesses_of,
     create_business,
@@ -45,9 +48,6 @@ from ava.businesses import (
     join_requests_of,
     owns_approved_business,
 )
-from ava.deletion.blocked_list import blocked_list_key, count_blocked, remove_blocked
-from ava.fields import BusinessName, PersonName, Username
-from ava.gates import Admission
 
 
 def admin_only(request: Request, admin_key: AdminKey = None) -> None:

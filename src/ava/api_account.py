@@ -19,7 +19,7 @@ from ava.agreement.acceptance import has_accepted
 from ava.api_shared import state_of
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
-from ava.setup import setup_state
+from ava.people.setup import setup_state
 from ava.signin.email_accounts import has_chat
 from ava.signin.email_terms import NOTICE_VERSION as EMAIL_NOTICE_VERSION
 from ava.signin.passwords import MIN_PASSWORD_LENGTH

@@ -15,9 +15,9 @@ from sqlalchemy import func, select
 import ava.agreement.acceptance
 import ava.agreement.registration
 from ava.agreement import CURRENT_VERSION, TEXTS_DIR, AgreementVersion, required_version
-from ava.approvals import TelegramPerson, register_telegram_user
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import users
+from ava.people.approvals import TelegramPerson, register_telegram_user
 from tests.ava_client import (
     OPERATOR_CONTACT,
     OPERATOR_NAME,

@@ -12,7 +12,6 @@ import pytest
 from sqlalchemy import func, insert, select
 
 from ava.agreement import CURRENT_VERSION
-from ava.approvals import block_person
 from ava.content.blocked_tables import blocked_fingerprints
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
@@ -29,6 +28,7 @@ from ava.deletion.owners import GRACE_PERIOD, purge_due_deletions, request_delet
 from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
+from ava.people.approvals import block_person
 from ava.settings import AvaSettings
 from bot.button_data import AcceptTerms
 from tests.ava_client import MASTER_KEY, add_person, admin_headers, ava_client

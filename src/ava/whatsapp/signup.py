@@ -23,10 +23,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.agreement import CURRENT_VERSION
 from ava.agreement.acceptance import record_acceptance
 from ava.agreement.registration import StaleAgreementError
-from ava.approvals import DEFAULT_TIME_ZONE
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
+from ava.people.approvals import DEFAULT_TIME_ZONE
 from ava.whatsapp.connect import WhatsAppChat, find_chat_owner, is_on_another_account
 from ava.whatsapp.terms import NOTICE_VERSION, accept_whatsapp_terms
 

@@ -20,7 +20,7 @@ from ava.api_shared import state_of
 from ava.content.tables import users
 from ava.gates import not_pending
 from ava.metadata.vocabulary import OwnerKind
-from ava.setup import reach_of
+from ava.people.setup import reach_of
 from ava.signin.web_sessions import end_sessions
 from ava.signin.web_signin import (
     SIGNIN_CODE_DIGITS,

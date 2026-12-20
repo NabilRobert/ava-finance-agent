@@ -7,9 +7,9 @@ from datetime import UTC, datetime
 
 from sqlalchemy import delete, select
 
-from ava.businesses import create_business
 from ava.content.tables import category_words, shared_category_words, users
 from ava.entries.shared_words import rebuild_shared_words
+from ava.people.businesses import create_business
 from tests.ava_client import add_person, ava_client
 from tests.category_client import FakeCategoriser, draft_entry, services_for
 from tests.conftest import Databases

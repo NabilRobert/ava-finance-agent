@@ -39,11 +39,11 @@ from sqlalchemy import delete, exists, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.businesses import token_hash
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts, whatsapp_connect_codes
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.people.businesses import token_hash
 from ava.signin.email_address import MASK, masked_email
 from ava.whatsapp.terms import NOTICE_VERSION, accept_whatsapp_terms
 

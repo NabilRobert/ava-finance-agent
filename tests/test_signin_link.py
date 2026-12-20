@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from ava.agreement import CURRENT_VERSION
-from ava.approvals import TelegramPerson, register_telegram_user
+from ava.people.approvals import TelegramPerson, register_telegram_user
 from ava.signin.web_signin import (
     SIGNIN_LIFETIME,
     WrongCode,

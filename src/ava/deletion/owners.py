@@ -274,7 +274,7 @@ async def _lock_if_still_due(connection: AsyncConnection, owner: Owner, due_by: 
     """Locks the owner's pending row if it's still there and due (bug 75). An /undo or an
     Unblock between `_due` and here leaves nothing to lock; one after waits for the lock,
     then finds the owner gone. Unblock locks this row first too, so the two never deadlock
-    (src/ava/approvals.py: unblock_person)."""
+    (src/ava/people/approvals.py: unblock_person)."""
     locked = await connection.scalar(
         select(pending_deletions.c.owner_id)
         .where(rows_of(pending_deletions, owner), pending_deletions.c.delete_after <= due_by)

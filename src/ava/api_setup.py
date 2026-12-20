@@ -17,7 +17,7 @@ from pydantic import BaseModel
 from ava.api_shared import state_of
 from ava.gates import is_pending_deletion
 from ava.parsing.amount import Currency
-from ava.setup import SetupChoices, finish_setup
+from ava.people.setup import SetupChoices, finish_setup
 
 router = APIRouter()
 NOT_FOUND = 404
