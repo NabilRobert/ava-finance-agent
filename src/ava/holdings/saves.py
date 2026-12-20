@@ -27,7 +27,8 @@ from ava.holdings.confirm import (
     insert_amount,
     insert_holding,
 )
-from ava.holdings.drafts import HoldingDraft, assets_on_or_refuse
+from ava.holdings.draft_types import HoldingDraft
+from ava.holdings.drafts import assets_on_or_refuse
 from ava.holdings.edits import (
     HoldingRef,
     check_added_today,

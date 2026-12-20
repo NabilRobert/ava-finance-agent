@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from ava.change_problems import ChangeProblemError
 from ava.fields import BoundedDay, HoldingDescription, HoldingName
 from ava.holdings.asset_units import CURRENCY_DIGITS, METAL_OF_KIND, UNITS, is_priced, unit_fits
-from ava.holdings.drafts import HoldingDraft, HoldingDraftChanges
+from ava.holdings.draft_types import HoldingDraft, HoldingDraftChanges
 from ava.holdings.fields import AmountMinor, YearlyRate
 from ava.holdings.kind_choice import check_kind_side
 from ava.metadata.vocabulary import HoldingKind, HoldingSide

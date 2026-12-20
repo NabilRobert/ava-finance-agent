@@ -32,10 +32,9 @@ from ava.change_problems import ChangeProblemError
 from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
 from ava.gates import Admission, RefusedError
 from ava.holdings.changes import HoldingDraftChange, check_change, refit_unit
+from ava.holdings.draft_types import HoldingDraft, HoldingDraftChanges
 from ava.holdings.drafts import (
     MAX_HOLDINGS,
-    HoldingDraft,
-    HoldingDraftChanges,
     assets_on_or_refuse,
     count_open,
     kept_on_update,

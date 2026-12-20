@@ -9,14 +9,15 @@ refused and nothing is stored. Drafts share the entries' limit of 30 per 10 minu
 person's own kinds' names (D61) are read as holding words; one found goes in the draft's
 changes as `custom_kind_id`, as if picked from the buttons.
 
-Confirming, changing and discarding a draft are in src/ava/holdings/confirm.py.
+Confirming, changing and discarding a draft are in src/ava/holdings/confirm.py, and the
+draft's shapes in draft_types.py.
 """
 
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from functools import partial
-from typing import Literal, Required, TypedDict
+from typing import Literal
 
 from sqlalchemy import RowMapping, func, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
@@ -31,6 +32,7 @@ from ava.api.holding_models import (
 from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
 from ava.gates import Admission, RefusedError
 from ava.holdings.custom_holding_kinds import LIST_NAME, CustomKind, kind_rows
+from ava.holdings.draft_types import HoldingDraft, HoldingDraftChanges
 from ava.holdings.kind_choice import CUSTOM_KIND, kind_name
 from ava.holdings.worth_store import is_switched_on
 from ava.metadata.vocabulary import (
@@ -56,48 +58,6 @@ KEPT_ON_UPDATE = (holdings.c.kind, holdings.c.custom_kind_id, holdings.c.descrip
 # What a draft must have before ✅ saves it; the card asks for each one missing.
 type NeededField = Literal["kind", "amount_minor"]
 NEEDED_BEFORE_SAVING: tuple[NeededField, ...] = ("kind", "amount_minor")
-
-
-class HoldingDraftChanges(TypedDict, total=False):
-    """The person's changes to a draft before ✅, kept as JSON in holding_drafts.changes. A key
-    holding None clears what the message gave (a refitted unit drops the amount)."""
-
-    kind: str | None
-    custom_kind_id: str | None  # one of the person's own kinds (D61), by id
-    side: str
-    name: str
-    description: str | None
-    unit: str
-    amount_minor: int | None
-    holding_id: str  # which holding an update is for
-    purchase_price_minor: int
-    purchase_currency: str
-    purchase_on: str  # an ISO date: JSON has no dates
-    yearly_rate_bps: int
-
-
-class HoldingDraft(TypedDict, total=False):
-    """A holding as a draft would save it: a holding_drafts row with its changes over it. The
-    row gives Python values and the changes JSON's text, so an id may be either; the web's
-    Add form builds one too."""
-
-    draft_id: uuid.UUID
-    user_id: Required[uuid.UUID]
-    holding_id: uuid.UUID | str | None  # the holding an update is for; None for a new one
-    side: Required[str]
-    kind: Required[str | None]  # None until the person picks it
-    custom_kind_id: uuid.UUID | str | None
-    name: Required[str]
-    description: str | None
-    unit: Required[str]
-    amount_minor: int | None  # None until typed
-    amount_choices: None  # the column is the entry drafts'; a holding never offers choices
-    on_day: Required[date]
-    purchase_price_minor: int | None
-    purchase_currency: str | None
-    purchase_on: date | str | None
-    yearly_rate_bps: int | None
-    changes: HoldingDraftChanges | None  # the row's own; None until the person changes it
 
 
 @dataclass(frozen=True)

@@ -12,7 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.content.asset_tables import holdings
 from ava.gates import RefusedError
 from ava.holdings.confirm import insert_holding
-from ava.holdings.drafts import MAX_HOLDINGS, HoldingDraft
+from ava.holdings.draft_types import HoldingDraft
+from ava.holdings.drafts import MAX_HOLDINGS
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
