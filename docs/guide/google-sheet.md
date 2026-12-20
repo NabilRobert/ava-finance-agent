@@ -25,7 +25,7 @@ flowchart LR
 ```
 
 1. **Switching it on.** `GET /v1/sheet/notice` and `POST /v1/people/{id}/sheet/choice`
-   (`src/ava/api_sheet.py`) record the sheet's own opt-in in `feature_choices`, after
+   (`src/ava/api/sheet.py`) record the sheet's own opt-in in `feature_choices`, after
    assets (D49, D51). Switching off deletes the connection, its queue row and its code.
 2. **The code.** `POST .../sheet/code` (`src/ava/sheet/link.py: new_code`) makes a
    6-character code with no look-alikes, lasting 30 minutes, and keeps only its keyed
@@ -80,7 +80,7 @@ flowchart LR
    `web/src/pages/SheetPage.vue` at `/sheet`, listed in the sidebar and under More
    even while assets are off; the page then says assets come first and links to the
    Aset page. The Aset page has a row leading there (`components/sheet/SheetLink.vue`).
-9. **Managing it.** `src/ava/api_sheet_manage.py`: Perbarui sekarang (`.../sheet/refresh`,
+9. **Managing it.** `src/ava/api/sheet_manage.py`: Perbarui sekarang (`.../sheet/refresh`,
    once a minute, `make_due`), Bahasa sheet (`PATCH .../sheet`), and Coba lagi on a lost
    or paused sheet (`.../sheet/retry`, `src/ava/sheet/retry.py: try_again`, one write now:
    a paused sheet comes back once Yosan's own request is fixed, or stays paused).
@@ -94,7 +94,7 @@ flowchart LR
 11. **The Catatan tabs (sheet 2.1).** A connected sheet can also show the person's own
     entries from this year and last (Catatan) and their totals by month (Per bulan),
     switched on under their own notice: `GET /v1/sheet/entries-notice` and
-    `POST /v1/people/{id}/sheet/entries` (`src/ava/api_sheet_entries.py`), a
+    `POST /v1/people/{id}/sheet/entries` (`src/ava/api/sheet_entries.py`), a
     `google_sheet_entries` row in `feature_choices` (D49), off by default. The web's switch
     is `web/src/components/sheet/SheetEntriesSwitch.vue` on the sheet card. While on,
     migration 0041's triggers make the sheet due on any entry change
@@ -109,7 +109,7 @@ flowchart LR
     Switching off writes the stopped line on those two tabs only and keeps their ids, so
     switching on again rewrites the same tabs. Each entry's Sumber is its `source` (D63).
 12. **After a restore.** Switching assets, the sheet or Catatan off is listed as
-    `choice:<feature>:<id>:<when>` (`src/ava/deletion_list.py: export_deleted`, from
+    `choice:<feature>:<id>:<when>` (`src/ava/deletion/restore_list.py: export_deleted`, from
     `src/ava/sheet/restore.py: choice_offs`); older lists' `sheet:<id>:<when>` lines are
     read as the sheet's. `ava deletions-reapply` switches off again anyone whose restored
     newest choice for that feature is an "on" from before then (`switch_off_again`), as

@@ -9,14 +9,14 @@ them, unless the admin unblocks them first.
 flowchart LR
     page["Admin page: row menu, confirm<br/>ApprovedPeople.vue, PersonActions.vue"] --> web["POST /api/admin/people/{id}/block<br/>src/web/routes_business.py: act_on_person"]
     tg["Telegram Block button<br/>src/bot/decisions.py: on_block"] --> ava
-    web --> ava["POST /v1/admin/people/{id}/block<br/>src/ava/api_people_list.py: block"]
+    web --> ava["POST /v1/admin/people/{id}/block<br/>src/ava/api/people_list.py: block"]
     ava --> block["block_person: declined, sessions ended,<br/>name gone, deletion due in 7 days"]
     block --> unblock["Unblock within 7 days<br/>unblock_person: approved, deletion cancelled"]
-    block --> purge["ava purge-deletions, daily, 2 a day<br/>src/ava/deletion.py: purge_due_deletions"]
+    block --> purge["ava purge-deletions, daily, 2 a day<br/>src/ava/deletion/owners.py: purge_due_deletions"]
 ```
 
 1. **The row.** The Admin page lists everyone approved or blocked
-   (`src/ava/people_list.py: listed_people`), with a filter and each person's deletion day.
+   (`src/ava/people/people_list.py: listed_people`), with a filter and each person's deletion day.
    A row's menu offers what fits them (`web/src/lib/adminPeople.ts: actionsFor`): Block and
    Delete data, Undo while a deletion is pending, Unblock and "delete sooner" for someone
    blocked, and nothing on the admin's own row. Each asks first (`ConfirmBox`); the two that
@@ -25,8 +25,8 @@ flowchart LR
    `actor_user_id` (`src/web/routes_business.py: act_on_person`). Telegram's Block button
    does the same from the bot (`src/bot/decisions.py: on_block`).
 3. **Ava** refuses any tool aimed at `actor_user_id` (409). Block runs
-   `src/ava/approvals.py: block_person`: the account is declined, its web sessions end, its
-   name goes, and `src/ava/deletion.py: request_deletion` makes the deletion due
+   `src/ava/people/approvals.py: block_person`: the account is declined, its web sessions end, its
+   name goes, and `src/ava/deletion/owners.py: request_deletion` makes the deletion due
    `BLOCK_GRACE` later (an earlier one is kept). The route logs the Yosan id and answers
    with the deadline, which Telegram's answer repeats.
 4. **The blocked person hears nothing.** The bot ignores a declined person, and
@@ -35,11 +35,11 @@ flowchart LR
    still exist. It cancels only what the Block scheduled, never a deletion the person or
    the admin asked for (`pending_deletions.requested_by`). Otherwise the daily purge
    deletes them when the week is up, within its cap of two a day, which takes people's own
-   requests first, then the admin's, then Blocks' (`src/ava/deletion.py: _due`). Each deletion first locks the pending row and skips it if it was
-   cancelled meanwhile (`src/ava/deletion.py: delete_owner_if_due`).
+   requests first, then the admin's, then Blocks' (`src/ava/deletion/owners.py: _due`). Each deletion first locks the pending row and skips it if it was
+   cancelled meanwhile (`src/ava/deletion/owners.py: delete_owner_if_due`).
 6. **The blocked list.** In the transaction that deletes a blocked person, the purge first
    keeps keyed fingerprints of their Telegram id, WhatsApp id and phone
-   (`src/ava/blocked_list.py: list_if_blocked`, table `blocked_fingerprints`). Telegram's
+   (`src/ava/deletion/blocked_list.py: list_if_blocked`, table `blocked_fingerprints`). Telegram's
    registration (`src/ava/agreement/registration.py: person_with_agreement`) answers a match
    as declined without registering anyone, so the bot stays silent; WhatsApp asks
    `is_blocked_whatsapp`. The dashboard's Blocked list section shows a count and removes the

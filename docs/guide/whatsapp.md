@@ -12,7 +12,7 @@ flowchart LR
     phone["A person's WhatsApp"] --> waha["WAHA (GOWS)<br/>ops/deploy/compose.prod.yaml"]
     waha -- "signed POST /webhook" --> door["src/whatsapp/webhook.py: receive<br/>size, signature, age, seen"]
     door --> handle["src/whatsapp/conversation.py: handle"]
-    handle --> ava["Ava's API<br/>src/ava/api_whatsapp.py, /v1/entries/drafts, /v1/questions"]
+    handle --> ava["Ava's API<br/>src/ava/api/whatsapp.py, /v1/entries/drafts, /v1/questions"]
     handle --> door
     door -- "send_text, after an inbound message only" --> waha
     waha -- "session.status FAILED" --> watch["src/whatsapp/ban_watch.py<br/>alert the admin"]
@@ -20,7 +20,7 @@ flowchart LR
 
 1. **Connecting** (W3). On the web's Account page (`web/src/components/account/WhatsAppRow.vue`)
    or under Telegram's `/web` (`src/bot/whatsapp_connect.py`), "Connect WhatsApp" asks Ava
-   for a code (`POST /v1/people/{id}/whatsapp/codes`, `src/ava/whatsapp_connect.py:
+   for a code (`POST /v1/people/{id}/whatsapp/codes`, `src/ava/whatsapp/connect.py:
    create_connect_code`): 6 digits, 5 minutes, one use, kept as a SHA-256 hash. The answer
    carries a wa.me link that opens Yosan's chat with "HUBUNGKAN 482913" typed in; on a
    computer the row also draws it as a QR code for the phone to scan
@@ -37,10 +37,10 @@ flowchart LR
    showed, not the phone. A chat may send 5 wrong codes an hour (`limits.py: ChatLimits`).
    "ya" → `POST /v1/whatsapp/confirmations` (`confirm_connect`) writes
    `whatsapp_accounts`, keyed on the LID, with the phone, and records the clauses accepted
-   in `feature_choices` (`src/ava/whatsapp_terms.py`). A phone already on another account is refused under either of its ids, its
+   in `feature_choices` (`src/ava/whatsapp/terms.py`). A phone already on another account is refused under either of its ids, its
    LID or its number (`whatsapp_connect.py: is_on_another_account`, bugs 59 and 59b).
 4. **Who is writing.** Every other message asks `POST /v1/whatsapp/people`
-   (`src/ava/whatsapp_connect.py: find_chat_owner`). A row keyed on the number
+   (`src/ava/whatsapp/connect.py: find_chat_owner`). A row keyed on the number
    (`<digits>@c.us`) moves onto the LID the first time it writes from it, so a recycled
    number reaches nobody. A pending person hears "still waiting", a declined one nothing,
    and someone owing a newer agreement is shown it in the chat to accept with "setuju".
@@ -49,7 +49,7 @@ flowchart LR
    one message, at most 3 times per 10 minutes (`signing_up.py: show_agreement`), with two
    choices: "setuju" (or "ya") opens an account, or a connect code links one. "setuju"
    sends the version it showed to `POST /v1/whatsapp/sign-ups`
-   (`src/ava/whatsapp_signup.py: sign_up_chat`). One transaction makes the person (approved
+   (`src/ava/whatsapp/signup.py: sign_up_chat`). One transaction makes the person (approved
    at once), their WhatsApp and their acceptance. A phone already on an account is sent to
    connect instead, and a code Ava still holds for the chat wins over signing up. The admin
    hears of the newcomer in Telegram with Block (`admin_notice.py`). "hapus data", "ya",
@@ -60,7 +60,7 @@ flowchart LR
    marked sent as it's handed over. Someone with Telegram keeps Telegram's timed summary,
    and WhatsApp never repeats it. Someone who joined today gets none. The admin's fixes to a
    WhatsApp-only person's entries come with the next reply too
-   (`POST /v1/people/{id}/whatsapp/notices`, `src/ava/whatsapp_notices.py: take_due_fixes`).
+   (`POST /v1/people/{id}/whatsapp/notices`, `src/ava/whatsapp/notices.py: take_due_fixes`).
 6. **The message itself.** A typed word (`ya`, `ubah`, `batal`, `web`, `bantuan`, in id, en
    or ja, from the one table in `words.py`), a photo, a number picking an amount, an entry
    or a question. An entry goes to `POST /v1/entries/drafts` with the `whatsapp` channel and

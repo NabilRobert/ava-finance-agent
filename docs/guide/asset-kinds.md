@@ -9,41 +9,41 @@ property and nothing in `worth.py` changes.
 
 ```mermaid
 flowchart LR
-    web["/api/assets/kinds<br/>web/routes_assets.py"] --> routes["/v1/people/{id}/holdings/kinds<br/>api_holding_kinds.py"]
+    web["/api/assets/kinds<br/>web/routes_assets.py"] --> routes["/v1/people/{id}/holdings/kinds<br/>ava/api/holding_kinds.py"]
     bot["➕ Jenis baru<br/>bot/own_kinds.py: on_kind_name"] --> routes
     routes --> kinds["custom_holding_kinds.py<br/>add, change, delete_kind"]
     kinds --> table[(custom_holding_kinds)]
     text["saham bbca 10jt"] --> read["parsing/holdings.py: read_holding<br/>own_kinds"]
-    read --> draft["holding_drafts.py: _guessed_kind"]
+    read --> draft["ava/holdings/drafts.py: _guessed_kind"]
     draft -->|✅| holding[(holdings.custom_kind_id)]
-    add["Add form, drawer"] --> choice["holding_kind_choice.py<br/>settle_kind, check_custom_kind"]
+    add["Add form, drawer"] --> choice["ava/holdings/kind_choice.py<br/>settle_kind, check_custom_kind"]
     choice --> holding
     holding --> worth["worth_store.py: load_holdings<br/>custom_kind_name"]
 ```
 
-1. **Making one.** `POST /v1/people/{id}/holdings/kinds` (`src/ava/api_holding_kinds.py:
+1. **Making one.** `POST /v1/people/{id}/holdings/kinds` (`src/ava/api/holding_kinds.py:
    add`, behind the people gates and the assets switch) calls
-   `src/ava/custom_holding_kinds.py: add_kind`. The name is tidied like a category's
+   `src/ava/holdings/custom_holding_kinds.py: add_kind`. The name is tidied like a category's
    (`category_names.py: tidy_name`: capitalised, full-width letters made plain and hidden
    characters dropped, except the joiner inside an emoji like 👨‍👩‍👧) and refused when it's a fixed kind's in id, en or ja
-   (`holding_kind_names.py: TAKEN_KIND_NAMES`; the bot and the web use the same words),
+   (`ava/holdings/kind_names.py: TAKEN_KIND_NAMES`; the bot and the web use the same words),
    another of theirs, or holds a card number. The look comes from `COLOURS` and `KIND_ICONS`; left out, it
    is the next colour and the tag. `GET` lists the fixed kinds by side, theirs with a
    `holding_count`, and the choices.
 2. **A holding of one.** The Add form and the drawer send `custom_kind_id`
-   (`holding_fields.py`). `holding_kind_choice.py: settle_kind` makes the kind `other`;
+   (`ava/holdings/fields.py`). `ava/holdings/kind_choice.py: settle_kind` makes the kind `other`;
    a fixed kind sent without one clears it. `check_custom_kind` refuses another
    person's (`unknown_kind`), one of the other side (`kind_not_for_side`) or a holding
    in grams (`unit_not_for_kind`). The database's CHECK keeps `custom_kind_id` only on
    an `other`.
 3. **From a message.** The holding reader takes the person's kinds as holding words
    (`parsing/holdings.py: _kind_of`): "saham bbca 10jt" is their Saham. The longest
-   word wins and a tie goes to theirs. `holding_drafts.py: _guessed_kind` puts the id
+   word wins and a tie goes to theirs. `ava/holdings/drafts.py: _guessed_kind` puts the id
    in the draft's `changes`, as if picked, and the card says its name
    (`custom_kind_name`). On Telegram the bot reads the message first, so it keeps each
    person's kind names for 5 minutes (`bot/known_kinds.py`,
    `bot/own_kinds.py: kinds_for_reading`).
-4. **On Telegram.** 🏷️ lists the fixed kinds of the draft's side (`holding_kind_names.py:
+4. **On Telegram.** 🏷️ lists the fixed kinds of the draft's side (`ava/holdings/kind_names.py:
    fixed_kinds_for`, no loan on what is owned), then theirs for that side, then
    "➕ Jenis baru" (`bot/asset_cards.py: kind_buttons`). Theirs carry an index into
    `BotContext.kind_choices`, as a uuid is too long for a button; a kind keeps its place
@@ -56,8 +56,8 @@ flowchart LR
    transaction. It locks the drafts naming it before the kind, the order ✅ takes them
    in, so a deletion waits for a save instead of deadlocking with it.
 6. **Where it shows.** The worth's lines and the drawer carry `custom_kind_id`, and
-   the worth carries `custom_kinds` (`api_holdings.py: _worth_json`). Ask's lines name
-   the kind by its name (`ask_holdings.py: line_for_model`), and `aset.csv` has a
-   `custom_kind` column (`holdings_export.py`).
+   the worth carries `custom_kinds` (`ava/api/holdings.py: _worth_json`). Ask's lines name
+   the kind by its name (`ava/ask/holdings.py: line_for_model`), and `aset.csv` has a
+   `custom_kind` column (`ava/holdings/export.py`).
 7. **Removed with the assets.** The D57 deletion removes them after the holdings
    (`holding_deletion.py: delete_holdings_now`); deleting the person cascades.

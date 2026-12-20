@@ -8,11 +8,11 @@ stays silent until the bot's `BOT_ASSETS_OPEN` is set, after A3.
 
 ```mermaid
 flowchart LR
-    aset["/aset<br/>bot/assets.py: on_aset"] -->|off| notice["the notice and switch<br/>api_assets.py"]
+    aset["/aset<br/>bot/assets.py: on_aset"] -->|off| notice["the notice and switch<br/>ava/api/assets.py"]
     aset -->|on| worth["GET /v1/people/{id}/worth<br/>worth_store.py: worth_for"]
     text["emas 10 gram"] --> offer["bot/assets.py: offer_holding<br/>parsing/holdings.py: read_holding"]
-    offer --> draft["POST /v1/holdings/drafts<br/>holding_drafts.py"]
-    draft -->|✅| confirm["holding_confirm.py: confirm_holding_draft"]
+    offer --> draft["POST /v1/holdings/drafts<br/>ava/holdings/drafts.py"]
+    draft -->|✅| confirm["ava/holdings/confirm.py: confirm_holding_draft"]
     confirm --> tables[(holdings + holding_amounts)]
     aset -->|switch off| steps["bot/holding_deletion.py<br/>five steps"]
     steps --> asked[(holding_deletions)]
@@ -24,12 +24,12 @@ flowchart LR
    (`src/ava/assets_notice/texts/`) and a switch that carries its version
    (`bot/asset_cards.py: switch_buttons`). `POST /v1/people/{id}/assets` refuses a
    stale version (409) and records the choice in `feature_choices`
-   (`src/ava/api_assets.py`).
+   (`src/ava/api/assets.py`).
 2. **A holding message.** `bot/handlers.py: on_text` asks `bot/assets.py:
    offer_holding` first. It reads the message by rules
    (`src/ava/parsing/holdings.py: read_holding`, words in `holding_words.py`), so
    "emas 10 gram" is gold, 10 g. Only for someone with assets on does it become a draft
-   (`POST /v1/holdings/drafts`, `src/ava/holding_drafts.py: draft_holding`); anything
+   (`POST /v1/holdings/drafts`, `src/ava/holdings/drafts.py: draft_holding`); anything
    else goes on as an entry or a question. "beli emas 2jt" asks first: spending, or
    something you own?
 3. **The card.** The draft shows as a card (`bot/asset_cards.py: holding_card`) with
@@ -43,8 +43,8 @@ flowchart LR
    updates it; several ask which. ✅ refuses an update counted in another unit than its
    holding (`unit_not_for_holding`): "aset antam 3jt" is rupiah, not grams of gold. A kind picked with 🏷️ that the unit no longer fits
    (gold on "tabungan 5jt", Lainnya on "emas 10 gram") takes the kind's own unit and
-   drops the amount, so the card asks for it again (`holding_confirm.py: refit_unit`,
-   using `asset_units.py: unit_fits`). ✅ calls `src/ava/holding_confirm.py:
+   drops the amount, so the card asks for it again (`ava/holdings/confirm.py: refit_unit`,
+   using `asset_units.py: unit_fits`). ✅ calls `src/ava/holdings/confirm.py:
    confirm_holding_draft`, which adds an amount dated the day of the ✅ (a draft
    confirmed after midnight isn't back-dated, AS13) and never rewrites one, and keeps
    a description set on the card.
@@ -59,17 +59,17 @@ flowchart LR
    own numbers and the export to keep a copy, a warning with "Keep my holdings" first,
    the typed word (HAPUS, DELETE or 削除), then the date with Undo. Asking switches
    assets off and starts a 3-day grace (`POST /v1/people/{id}/holdings/deletion`,
-   `src/ava/holding_deletion.py: request_deletion`).
+   `src/ava/holdings/deletion.py: request_deletion`).
 6. **The reminder and the deletion.** A loop beside polling
    (`bot/holding_deletion.py: run_holding_reminders`) sends a reminder with Undo the day
    before. After the grace the daily `ava purge-deletions` deletes the holdings, their
    amounts and drafts, but not the person, within the same cap of 2 a day as deleting
    people, and alerts the admin naming no one (`purge_due_holdings`).
 7. **After a restore.** The deletion list gains `holdings:<id>:<when>`
-   (`src/ava/deletion_list.py: export_deleted`), and `ava deletions-reapply` removes
+   (`src/ava/deletion/restore_list.py: export_deleted`), and `ava deletions-reapply` removes
    holdings made before that time; its look without `--yes` exits 1 if any came back,
    which the restore drill relies on.
 8. **The export.** A person's ZIP gains `aset.csv` (with each holding's description)
    and `aset-riwayat.csv`, each dated
    amount valued with its own day's price and where that price came from
-   (`src/ava/holdings_export.py`).
+   (`src/ava/holdings/export.py`).

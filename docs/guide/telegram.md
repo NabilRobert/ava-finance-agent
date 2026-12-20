@@ -12,11 +12,11 @@ flowchart TD
     who -- agreement not accepted --> terms["src/bot/agreement.py: show_agreement<br/>summary + Accept / Decline"]
     terms -- Accept, new account --> admin["notice to the admin only, with Block<br/>src/bot/decisions.py"]
     who -- blocked --> silent[no reply]
-    who -- approved --> draft["POST /v1/entries/drafts (src/ava/drafts.py)"]
+    who -- approved --> draft["POST /v1/entries/drafts (src/ava/entries/drafts.py)"]
     draft -- draft --> buttons["draft card: Save / Change amount / Change category / Change name / Don't save"]
-    buttons -- a change --> change["PATCH /v1/entries/drafts/{id} (src/ava/draft_changes.py)<br/>nothing saved: the card again"]
+    buttons -- a change --> change["PATCH /v1/entries/drafts/{id} (src/ava/entries/draft_changes.py)<br/>nothing saved: the card again"]
     change --> buttons
-    buttons -- ✅ --> confirm["POST .../confirm (src/ava/confirm.py): the entry is saved"]
+    buttons -- ✅ --> confirm["POST .../confirm (src/ava/entries/confirm.py): the entry is saved"]
     confirm -- photo waiting --> attach["POST /v1/attachments"]
     draft -- not an entry --> ask["POST /v1/questions, streamed (src/bot/answers.py)"]
 ```
@@ -52,17 +52,17 @@ for it. A question Yosan won't answer because of its language gets
    **The day and time** are the ones the message writes ("tgl 16 dec", "kemarin",
    "jam 19.30"; see "Inside the rules" below), else the person's today and now
    (`drafts.py: _when`, `owners.py: owner_now`).
-   **The category** comes from `src/ava/categories.py: choose_category`, in
+   **The category** comes from `src/ava/entries/categories.py: choose_category`, in
    this order: words the owner taught Yosan (`category_words`), the starter
    word lists (`parsing/keywords.py`), words 3 or more different people filed under
-   the same built-in category (`src/ava/shared_words.py: shared_category`, D81;
+   the same built-in category (`src/ava/entries/shared_words.py: shared_category`, D81;
    `ava purge` rebuilds them daily with `rebuild_shared_words`), a model's guess from
-   the entry's name when none of those place a spending entry (`src/ava/categoriser.py`,
+   the entry's name when none of those place a spending entry (`src/ava/entries/categoriser.py`,
    its own `categorise` step, under the monthly budget, 6-second limit), then Lainnya
    (D31). Every shared word is a model call saved, so categorising gets cheaper as
    people teach Yosan.
    Every step chooses from the built-ins plus the owner's own categories (D60,
-   `src/ava/custom_categories.py: choices_for`), with Lainnya kept last because the
+   `src/ava/entries/custom_categories.py: choices_for`), with Lainnya kept last because the
    model's guess falls back to the last choice.
 3. **A button** (`src/bot/buttons.py`) carries typed data, one aiogram
    `CallbackData` class per kind (`src/bot/button_data.py`), matched with
@@ -77,7 +77,7 @@ for it. A question Yosan won't answer because of its language gets
    the next message as a new category's name (`on_category_name`). **A change
    never saves** (`draft_edits.py: _changed`): it goes to `PATCH /v1/entries/drafts/{id}`,
    which keeps it in the draft's `changes` beside the reading
-   (`src/ava/draft_changes.py: change_draft`), and the card comes back as it now reads,
+   (`src/ava/entries/draft_changes.py: change_draft`), and the card comes back as it now reads,
    with ✅ again. ✅ then saves the changes (`confirm.py: Corrections.over`); a category
    chosen is remembered for the owner's next entries (`confirm.py: _final_category` →
    `categories.py: remember_category`); Don't save drops the draft. The card then
@@ -104,7 +104,7 @@ for it. A question Yosan won't answer because of its language gets
    language ("3 Dec", "3 Des", "12/3"), with the year when it isn't this year.
    The model never writes entry rows: it writes
    `[[entries]]`, and Yosan's server fills in the entries its searches found as
-   it streams (`src/ava/answer_tables.py: TableFiller`, in `ask.py: _generate`),
+   it streams (`src/ava/ask/answer_tables.py: TableFiller`, in `ava/ask/answer.py: _generate`),
    each with its citation, so it saves the model's tokens and stays grounded.
    Totals by category come as `- Makan: Rp185.000` lines and get the same block
    without a header. A long name wraps inside its column, never cut; a markdown
@@ -114,12 +114,12 @@ for it. A question Yosan won't answer because of its language gets
    (`src/bot/message_size.py: boxed_within_limit`), or Telegram would refuse the edit and
    the answer would stop half-shown, without its thumbs. The finished answer gets 👍
    and 👎 under it (`answers.py: rating_buttons`); a tap (`on_rate`) sends the thumb to
-   `POST /v1/questions/{id}/feedback` (`src/ava/api_feedback.py`), which keeps it only
+   `POST /v1/questions/{id}/feedback` (`src/ava/api/feedback.py`), which keeps it only
    for the person's own answered question in that scope
-   (`src/ava/answer_feedback.py: rate_answer`), and the chosen thumb gets a tick. On the
+   (`src/ava/ask/answer_feedback.py: rate_answer`), and the chosen thumb gets a tick. On the
    web, `components/ask/AnswerRating.vue` does the same under each answer through
    `/api/questions/{id}/feedback` (`web/src/lib/chat.ts: rate`), and the Ask thread
-   brings the thumb back on reload (`src/ava/chat.py: read_thread`, `ratings_for`).
+   brings the thumb back on reload (`src/ava/ask/chat.py: read_thread`, `ratings_for`).
 5. **The check before sending** (`src/bot/cell.py: sendable`): every message
    the bot sends or edits goes through it. `box_problems` lists any box line
    that isn't exactly `BLOCK_WIDTH` wide or whose Japanese isn't padded to
@@ -162,7 +162,7 @@ flowchart TD
 ```
 
 1. **The sensitive check** (`parsing/sensitive.py: looks_sensitive`) runs
-   first, in `src/ava/drafts.py`, so a card number is refused whatever else the
+   first, in `src/ava/entries/drafts.py`, so a card number is refused whatever else the
    message says.
 2. **The date and time come out first** (`parsing/when.py: take_out_when`, P6): a
    day with a month's name ("16 dec", "16 desember"), digits after "tgl" ("tgl 16/12")
@@ -199,7 +199,7 @@ flowchart TD
    and a person's own ledger uses it. `parse_message` is the rupiah-only reading
    a business ledger uses: it refuses anything about yen as a foreign currency.
 8. **The home currency** (`parsing/home_currency.py: apply_home_currency`, called
-   from `src/ava/drafts.py: _read_for_owner`, D39): plain digits take the person's
+   from `src/ava/entries/drafts.py: _read_for_owner`, D39): plain digits take the person's
    home currency (`users.home_currency`, read by `src/ava/owners.py:
    owner_home_currency`). For a person whose home is yen, `kopi 500` becomes a
    ¥500 draft to confirm, a plain number over ¥10,000,000 is refused, and
@@ -211,12 +211,12 @@ flowchart TD
 - **Setting it:** the first setup after approval asks it (D43, `src/bot/setup.py`,
   `SetupScreen.vue`); anyone can change it on the web's Account page
   (`POST /api/home-currency` → `PUT /v1/people/{id}/home-currency`,
-  `src/ava/api_currency.py`). Only new entries follow a change.
+  `src/ava/api/currency.py`). Only new entries follow a change.
 - **Showing it:** the bot writes `¥1,200` beside `Rp35.000` (`src/bot/replies.py:
   money`), and so does the web (`web/src/lib/money.ts`). Home, Entries and
   Insights show one currency's totals at a time, picked on the Rp / ¥ switch
   (`web/src/components/CurrencySwitch.vue`, `web/src/lib/currency.ts`); the two
   are never added together or converted.
 - **Answering about it:** the answer model is told to keep rupiah and yen apart
-  and write yen as `¥1,200` (`src/ava/ask_prompts.py`), and `graders.py:
+  and write yen as `¥1,200` (`src/ava/ask/prompts.py`), and `graders.py:
   numbers_from_tools` checks yen figures as well as rupiah ones.

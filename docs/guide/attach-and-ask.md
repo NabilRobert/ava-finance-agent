@@ -4,25 +4,25 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
 
 ```mermaid
 flowchart TD
-    p9["the bot, the web back end"] -- "X-Caller-Key, Idempotency-Key" --> api["src/ava/api.py"]
+    p9["the bot, the web back end"] -- "X-Caller-Key, Idempotency-Key" --> api["src/ava/api/app.py"]
     api --> gates["src/ava/gates.py: admit (G1-G5)"]
-    gates -- attach --> attach["src/ava/attach.py: check, shrink, encrypt, store"]
+    gates -- attach --> attach["src/ava/entries/attach.py: check, shrink, encrypt, store"]
     gates -- ask --> lang["src/ava/languages.py: is_answer_language"]
-    lang -- "en, id or ja" --> router["src/ava/ask_router.py: route_question (D64)"]
+    lang -- "en, id or ja" --> router["src/ava/ask/router.py: route_question (D64)"]
     lang -- "another language" --> refused["refused: unsupported_language, no model"]
-    router -- "advice, secrets, off topic, about Yosan" --> fixed["src/ava/ask_routes.py: fixed_line, no model"]
-    router -- "holdings, agent" --> prepare["src/ava/ask.py: prepare (cache, cap, load, first row)"]
-    prepare -- hit --> cached["src/ava/answer_cache.py: the kept answer"]
-    prepare -- miss --> loop["src/ava/ask.py: answer_stream (PydanticAI), in a model slot"]
-    loop -- "holdings route" --> rows["src/ava/ask_routes.py: holdings_rows, then one call, no tools"]
-    loop -- "agent" --> tools["src/ava/ask_tools.py: entries, holdings, help, photo ids"]
-    loop --> ground["src/ava/grounding.py: check_grounding"]
+    router -- "advice, secrets, off topic, about Yosan" --> fixed["src/ava/ask/routes.py: fixed_line, no model"]
+    router -- "holdings, agent" --> prepare["src/ava/ask/answer.py: prepare (cache, cap, load, first row)"]
+    prepare -- hit --> cached["src/ava/ask/answer_cache.py: the kept answer"]
+    prepare -- miss --> loop["src/ava/ask/answer.py: answer_stream (PydanticAI), in a model slot"]
+    loop -- "holdings route" --> rows["src/ava/ask/routes.py: holdings_rows, then one call, no tools"]
+    loop -- "agent" --> tools["src/ava/ask/tools.py: entries, holdings, help, photo ids"]
+    loop --> ground["src/ava/ask/grounding.py: check_grounding"]
     attach --> rec["src/ava/recording.py: Recorder -> metadata writer"]
     ground --> rec
 ```
 
 1. **First, the caller's key.** `create_app` puts `caller_only`
-   (`src/ava/api_shared.py`) on every router it includes, so every route but
+   (`src/ava/api/shared.py`) on every router it includes, so every route but
    `/health` answers 401 without `X-Caller-Key`, before any work and without
    recording anything; a route added later is covered without a line of its own
    (`tests/test_caller_key.py` walks them all).
@@ -32,10 +32,10 @@ flowchart TD
    business (G4), and last the idempotency lookup (G5). The key is kept hashed
    with the person, ledger and kind of request (`gates.py: stored_key`), so two
    people sending the same key never get each other's result. The key also carries what
-   it was sent for (`api_shared.py: _key_for_this_request`: method, path and body), so
+   it was sent for (`ava/api/shared.py: _key_for_this_request`: method, path and body), so
    only the same request sent again gets the first result. A refusal is recorded
    with its reason and returned with a matching HTTP status
-   (`src/ava/api_shared.py: REFUSAL_STATUS`). Before the gates, the request's
+   (`src/ava/api/shared.py: REFUSAL_STATUS`). Before the gates, the request's
    body is checked (`src/ava/fields.py`): a NUL character in a name, a name of only
    spaces, an id past Postgres's bigint, an idempotency key over 200 characters, or
    an entry's day outside 1900 to 2100 (`BoundedDay`; a message's "1/1/0001" means
@@ -43,26 +43,26 @@ flowchart TD
    scopes the transaction to the request's owner
    (`src/ava/owner_scope.py: scope_to`): from then on Postgres shows Yosan only
    that owner's rows (row-level security, migration 0021).
-3. **Attach** (`src/ava/api_receipts.py: attach_file` → `src/ava/attach.py: attach`)
+3. **Attach** (`src/ava/api/receipts.py: attach_file` → `src/ava/entries/attach.py: attach`)
    keeps the entry the file belongs to (`_keep_entry`): a new one counts against
    the person's entry limit, and one that exists must be the caller's own, in the
    scope they asked in, or the attach is refused as `entry_not_found` (404). While
    the files' disk has under 3 GB free, every receipt is refused as `overloaded`
-   (503, `src/ava/receipt_room.py: check_disk`, D68). It
+   (503, `src/ava/entries/receipt_room.py: check_disk`, D68). It
    then checks the file by its content
-   (`src/ava/files.py: check_file`: photos up to 10 MB, PDFs up to 2 MB), turns an image upright as its EXIF says and
+   (`src/ava/entries/files.py: check_file`: photos up to 10 MB, PDFs up to 2 MB), turns an image upright as its EXIF says and
    shrinks it to 1600 px WebP in a worker thread (`shrink_image`, which refuses a
    photo cut off part way as `unsupported_file_type`), seals
    it with the owner's data key (`src/ava/crypto.py`), refuses it as `rate_limited` (429)
    if the owner kept over 50 MB of receipts in the last 24 hours (`check_quota`), writes
    the sealed file
-   to the server's disk (`src/ava/file_store.py`, `AVA_FILES_DIR`) and its row
+   to the server's disk (`src/ava/entries/file_store.py`, `AVA_FILES_DIR`) and its row
    to Postgres, and remembers the result under the idempotency key. If the
    row doesn't commit, the file is removed again; if the disk refuses the file,
    the request is recorded as failed and the caller gets a 503. Each app refuses
    an upload whose `Content-Length` is already past the limit before reading it
    (`src/ava/upload_limit.py`).
-4. **Ask** (`src/ava/ask.py`): `prepare` runs the gates and the person's
+4. **Ask** (`src/ava/ask/answer.py`): `prepare` runs the gates and the person's
    question limit, then checks the question's language
    (`src/ava/languages.py: is_answer_language`, D41). Yosan answers in English,
    Indonesian and Japanese only; a question clearly in another language is
@@ -72,51 +72,51 @@ flowchart TD
    too short to tell ("aset saya?") takes the person's own language
    (`src/ava/owners.py: question_language`), and English only when none is saved. Kana marks
    a short question as Japanese; kanji alone doesn't, since Chinese uses the same characters.
-   Then the router reads the question in code (`src/ava/ask_router.py:
+   Then the router reads the question in code (`src/ava/ask/router.py:
    route_question`, D64), with phrase tables in three languages
-   (`ask_router_phrases.py`). A question naming a user ID that isn't the asker's
-   (`src/ava/other_accounts.py`), or asking for advice or a prediction, for secrets,
+   (`ava/ask/router_phrases.py`). A question naming a user ID that isn't the asker's
+   (`src/ava/ask/other_accounts.py`), or asking for advice or a prediction, for secrets,
    about someone else's money, about something other than money, or what Yosan is,
    how she works or who made her, gets its fixed line in the question's language
-   (`src/ava/ask_routes.py: fixed_line`). That needs no model: it skips the cache,
+   (`src/ava/ask/routes.py: fixed_line`). That needs no model: it skips the cache,
    the cap and the line, and is answered at once, follow-up or not. A follow-up's
    other questions (any question with earlier turns, which in Telegram is most of
    them, D37) and anything the router is unsure of go on as below. Then `prepare` looks in the
-   answer cache (`src/ava/answer_cache.py: cache_key, find_answer`). The answer's language
+   answer cache (`src/ava/ask/answer_cache.py: cache_key, find_answer`). The answer's language
    is part of the key, so changing languages never brings back an answer in the old one. A hit needs
    no model: `answer_stream` sends the kept answer at once and records a cache
    hit. On a miss, `prepare` checks the spending cap (`src/ava/budget.py`) and
-   asks the load shedder for a place in line (`src/ava/load_shedding.py:
+   asks the load shedder for a place in line (`src/ava/ask/load_shedding.py:
    LoadShedder.admit`); a question whose answer would land after the 15 s bar is
    refused as `overloaded`. It then writes the request as running. `answer_stream`
    waits for a free model slot (`Ticket.turn`), runs the model (one Agent built
-   per run of Yosan, `src/ava/ask_agent.py`, capped at 6 model requests and 6
+   per run of Yosan, `src/ava/ask/agent.py`, capped at 6 model requests and 6
    tool calls by `ANSWER_LIMITS`) with four tools
    that are locked to the asking owner, streams the words, then checks the
-   citations (`src/ava/grounding.py`), writes the final row and the spend, and
+   citations (`src/ava/ask/grounding.py`), writes the final row and the spend, and
    keeps a grounded answer in the cache (`keep_answer`); that last part is in
-   `src/ava/ask_record.py: conclude, finish_request`. A caller who leaves, while
+   `src/ava/ask/record.py: conclude, finish_request`. A caller who leaves, while
    waiting for a slot or mid-answer, still gets their request closed as failed.
-   The tools run in-process (`src/ava/ask_tools.py`) or, when
+   The tools run in-process (`src/ava/ask/tools.py`) or, when
    `AVA_TOOLS_URL` is set, in Yosan's MCP server behind mcp-gateway
-   (`src/ava/mcp_tools.py: gateway_toolset`). There each call carries a
+   (`src/ava/ask/mcp_tools.py: gateway_toolset`). There each call carries a
    fresh owner token in `_meta`, and the gateway checks Yosan's key, allows
    only the four tools, audits the call and scans the result for
    injection (config: `ops/gateway/ava-routes.example.yaml`).
-   The entries tool shows at most 50 entries (`src/ava/entries.py:
+   The entries tool shows at most 50 entries (`src/ava/entries/search.py:
    find_entries`), newest first; for "my biggest expenses" the model sets
    `biggest_first`, so a busy month's biggest entries are never left out.
    It ranks within each currency, since ¥30.000 is a smaller number than
    Rp100.000 but worth far more.
    The fourth tool, `holdings_worth` (slice A4), gives the person's worth on a
-   day, worked out by the worth function (`src/ava/ask_holdings.py:
+   day, worked out by the worth function (`src/ava/ask/holdings.py:
    holdings_for_model`), only for a personal question with assets switched on,
    and only for a day from 1900 to 2100 (`fields.py: FIRST_DAY, LAST_DAY`; the
    API's `GET .../worth?day=` refuses others with a 422).
    A holdings question the router took (one holding's worth, the holdings list,
-   what is owed) doesn't use the tool: `ask.py: _open_stream` looks the rows up
-   first with the same call (`ask_routes.py: holdings_rows`), then the rows agent
-   (`ask_agent.py: build_rows_agent`, no tools, `ROWS_LIMITS`: one request) writes
+   what is owed) doesn't use the tool: `ava/ask/answer.py: _open_stream` looks the rows up
+   first with the same call (`ava/ask/routes.py: holdings_rows`), then the rows agent
+   (`ava/ask/agent.py: build_rows_agent`, no tools, `ROWS_LIMITS`: one request) writes
    the answer from them, sent under the question after `holdings_worth:`. A named
    holding must be one of the person's own (`is_held`); if it isn't, or assets are
    off, the question goes to the agent instead.
@@ -124,7 +124,7 @@ flowchart TD
    `[holding:<id>]`; `note_holdings` keeps them for the grounding check and the
    numbers grader. Holdings, the assets switch (migration 0035's triggers) and
    the newest price fetch all change the cache key. Yosan never advises
-   (`src/ava/advice.py`, D56): the instructions carry a fixed line in three
+   (`src/ava/ask/advice.py`, D56): the instructions carry a fixed line in three
    languages, and the `no_advice` grader checks every answer.
 5. **Every step is recorded** by `src/ava/recording.py: Recorder` into the
    metadata tables, which is what the pipeline ingests. Drafting and confirming
@@ -137,11 +137,11 @@ flowchart TD
    aren't recorded: counting them would need new request kinds all through the
    pipeline. A request still `running` an hour after it began (its caller left
    before the answer started, or its stream broke) is closed as failed by the
-   nightly `ava purge` (`src/ava/retention.py: close_stale_requests`).
-6. **Deleting an owner** (`src/ava/deletion.py`) refuses them at once and clears
+   nightly `ava purge` (`src/ava/deletion/retention.py: close_stale_requests`).
+6. **Deleting an owner** (`src/ava/deletion/owners.py`) refuses them at once and clears
    their cached answers, can be undone for 3 days, then removes files, entries,
    the cache, their key and metadata. The deleted owner's kind and id go on the
-   deletion list (`src/ava/deletion_list.py: export_deleted`), which is kept out
+   deletion list (`src/ava/deletion/restore_list.py: export_deleted`), which is kept out
    of the backups and copied beside them, from where the Mac pulls it (D44); after a restore,
    `ava deletions-reapply` deletes them again (`reapply_deleted`).
    Whether a deletion is pending, and until when, is `GET /v1/deletions/{kind}/{id}`

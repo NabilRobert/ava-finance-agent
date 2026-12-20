@@ -6,7 +6,7 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
 flowchart LR
     approve["web: newcomer accepts<br/>routes_agreement.py: accept"] --> start["src/web/messengers.py: telegram_setup_starter<br/>first question on Telegram"]
     start --> steps["src/bot/setup.py: on_setup<br/>language → currency → time → zone"]
-    steps --> save["PUT /v1/people/{id}/setup<br/>src/ava/setup.py: finish_setup"]
+    steps --> save["PUT /v1/people/{id}/setup<br/>src/ava/people/setup.py: finish_setup"]
     visit["web: next visit<br/>App.vue → SetupScreen.vue"] --> save
 ```
 
@@ -19,7 +19,7 @@ flowchart LR
    WIT, JST). Each tap edits the same message to the next question; the answers so far
    ride in the buttons' data, so the bot keeps nothing between taps. "Later" keeps what
    was answered. The last tap sends everything to `PUT /v1/people/{id}/setup`
-   (`src/ava/api_setup.py` → `setup.py: finish_setup`), which also sets
+   (`src/ava/api/setup.py` → `setup.py: finish_setup`), which also sets
    `users.setup_done_at`.
 3. **Offered again until answered.** The person lookup says `needs_setup`
    (`setup.py: setup_state`): the bot offers the first question once per run beside the
@@ -27,6 +27,6 @@ flowchart LR
    `web/src/components/setup/SetupScreen.vue` before the pages (`App.vue`), with the
    same buttons and a time field, posting to `/api/setup`.
 4. **A chosen language sticks.** It sets `users.language_chosen`, so Telegram's code
-   no longer overwrites it (`src/ava/approvals.py: register_telegram_user`). The bot
+   no longer overwrites it (`src/ava/people/approvals.py: register_telegram_user`). The bot
    learns it from every lookup (`src/bot/language.py: remember_chosen`) and answers in it;
    a browser without its own language uses it (`web/src/lib/session.ts: loadMe`).

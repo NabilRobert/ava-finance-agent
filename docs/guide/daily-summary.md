@@ -4,7 +4,7 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
 
 ```mermaid
 flowchart LR
-    loop["src/bot/daily_summary.py: run_daily_summaries<br/>every minute"] --> due["GET /v1/daily-summaries/due<br/>src/ava/daily_summary.py: due_summaries"]
+    loop["src/bot/daily_summary.py: run_daily_summaries<br/>every minute"] --> due["GET /v1/daily-summaries/due<br/>src/ava/entries/daily_summary.py: due_summaries"]
     due --> send["summary_message → Telegram<br/>in the person's language"]
     send --> sent["POST /v1/daily-summaries/{id}/sent<br/>mark_sent"]
 ```
@@ -15,7 +15,7 @@ flowchart LR
    a time (`DUE_PER_REQUEST`), so `send_due_summaries` asks again until a page brings
    nothing it hasn't already tried that round: at 00:01, when most people are due at
    once, no single request comes near the bot's 60 s timeout.
-2. **Who is due** (`src/ava/daily_summary.py: due_summaries`): approved people on
+2. **Who is due** (`src/ava/entries/daily_summary.py: due_summaries`): approved people on
    Telegram who accepted the terms, have the summary on, and whose chosen time
    (`users.summary_time`, default 00:01) has come in their own time zone.
    `covered_day` decides the day: a time before noon covers the day before, a time

@@ -17,10 +17,10 @@ flowchart TD
     agree --> cookie
     email["web/src/components/signin/EmailStart.vue<br/>email + TurnstileBox (once switched on, D82)"] --> code["POST /api/login/email/code<br/>src/web/routes_email.py"]
     code --> codepage["web/src/components/signin/EmailCode.vue<br/>CodeInput"]
-    codepage --> emaillogin["POST /api/login/email<br/>src/ava/email_accounts.py: sign_in_by_email"]
+    codepage --> emaillogin["POST /api/login/email<br/>src/ava/signin/email_accounts.py: sign_in_by_email"]
     emaillogin --> cookie
     cookie --> list["GET /api/entries<br/>src/web/routes_entries.py"]
-    list --> ava["GET /v1/entries<br/>src/ava/api_entries.py: list_entries"]
+    list --> ava["GET /v1/entries<br/>src/ava/api/entries.py: list_entries"]
     ava --> gates["src/ava/gates.py: check_people (G3, G4)"] --> rows[("ledger_entries")]
 ```
 
@@ -35,7 +35,7 @@ flowchart TD
    (step 16).
    **Or a link from the bot (D30, D77):** `/web` in Telegram (`src/bot/handlers.py:
    on_web`) asks Yosan for a one-time token and a 6-digit code
-   (`src/ava/web_signin.py: create_signin_token`, 5 minutes, one per person) and
+   (`src/ava/signin/web_signin.py: create_signin_token`, 5 minutes, one per person) and
    sends `<AVA_WEB_URL>/#signin=<token>` with the code under it, no link preview.
    The link alone signs nobody in. The page reads the token
    (`web/src/lib/signin.ts`) and opens `web/src/components/signin/LinkSignIn.vue`,
@@ -49,13 +49,13 @@ flowchart TD
    `src/web/routes_email.py`. Email never opens an account. Asking
    for a code (`POST /api/login/email/code`) first passes Cloudflare Turnstile
    (`src/web/turnstile.py`, which refuses when its check can't be made), then Yosan
-   (`src/ava/api_email.py`) checks the address (`email_address.py: checked_email`),
+   (`src/ava/api/email.py`) checks the address (`email_address.py: checked_email`),
    keys it so Gmail's dots and `+tags` count as one inbox (`email_key`), and keeps
    only a keyed hash of a 6-digit code (`email_codes.py: issue_email_code`: 5
    minutes, 5 tries, 3 codes per inbox per 15 minutes). The code is committed first,
    then Yosan looks the inbox up (`email_accounts.py: account_of`). Every address gets
    the same 202, but only an inbox on an account is sent the code, in a background task
-   after the answer (`api_email.py: _send_after_answering`), so neither the answer nor
+   after the answer (`ava/api/email.py: _send_after_answering`), so neither the answer nor
    its time says whether the email is known, and an unknown one costs no email. The
    email goes out through `AvaState.email_sender` with no transaction open:
    `resend_sender.py: ResendSender`, one plain-text POST to Resend with a 5-second
@@ -78,12 +78,12 @@ flowchart TD
    same thing whether or not an address has an account. **Forgot password (D92):**
    "Lupa kata sandi?" in `signin/EmailStart.vue` asks for the same sign-in code, and
    `signin/EmailCode.vue` opens in its reset way (`isReset`) with a new-password field.
-   `POST /api/login/password-reset` → `api_email.py: reset_password` →
+   `POST /api/login/password-reset` → `ava/api/email.py: reset_password` →
    `email_accounts.py: reset_password_by_email` sets the password, ends every web session
    (`web_sessions.py: session_cut_off`), lifts a pause and signs this browser in; the web
    then sends `signin_notice.py: send_password_changed_notice`, as it does when a
    password is set or changed on Account. Its "Not me" (`bot/signin.py: NotMePassword`)
-   calls `POST /v1/people/{id}/password/not-me` (`ava/password_notices.py:
+   calls `POST /v1/people/{id}/password/not-me` (`ava/signin/password_notices.py:
    remove_password_after_not_me`): every session ends and the password goes, the email
    stays. A WhatsApp-only person's notice waits for their next reply
    (`queue_password_notice`, read with `take_password_notice`).
@@ -109,13 +109,13 @@ flowchart TD
    come from `emailSignin.ts: emailFailureMessage`, by status.
    **Connect Telegram (D73):** an email account opened before D92 stays pending until it
    has a chat; nothing new reaches this.
-   `POST /api/account/telegram` gets a 5-minute token (`src/ava/chat_connect.py`) and
+   `POST /api/account/telegram` gets a 5-minute token (`src/ava/signin/chat_connect.py`) and
    the page opens `t.me/<bot>?start=connect_<token>`. The bot
    (`src/bot/connect_chat.py`) asks "Connect this Telegram to r***@gmail.com?";
    Connect links the account, lets it in, tells the admin with Block, and starts
    the first setup. A Telegram that already has its own account is refused (no
    merging in 2.2). One that never connects is deleted 7 days after it was opened or
-   last accepted the agreement, by the daily purge (`src/ava/unconnected.py`).
+   last accepted the agreement, by the daily purge (`src/ava/deletion/unconnected.py`).
    On the page (`App.vue`), a pending account with `has_telegram` false sees
    `signin/ConnectTelegram.vue` instead of the waiting note. Once the link is opened it
    asks `/api/me` every `CHECK_EVERY_MS` until the account is let in, then shows whose
@@ -127,7 +127,7 @@ flowchart TD
    email is on it adds or changes the email (`account/EmailChange.vue`: the email clause
    with a link to the terms, then `POST /api/account/email/code` with the version shown,
    then the code to `POST /api/account/email`, which records the clause:
-   `src/ava/api_account_email.py: add_email`, `email_terms.py: accept_email_terms`),
+   `src/ava/api/account_email.py: add_email`, `email_terms.py: accept_email_terms`),
    removes it while Telegram or WhatsApp is another way in (`account/EmailRemove.vue`:
    `DELETE /api/account/email`, which takes the password too and signs other browsers
    out), and sets a password
@@ -146,8 +146,8 @@ flowchart TD
    for the signed-in person. The user id comes from the cookie, never from
    the browser; a business id may come from the browser, and Yosan's gates
    check the person is an approved member (G4).
-5. **Yosan answers** (`src/ava/api_entries.py: list_entries`): reads run G3
-   and G4 (`api_shared.py: refusal_of`) and record nothing. The answer,
+5. **Yosan answers** (`src/ava/api/entries.py: list_entries`): reads run G3
+   and G4 (`ava/api/shared.py: refusal_of`) and record nothing. The answer,
    status code and all, goes back to the browser (`src/web/state.py: forwarded`).
    When Yosan can't be reached the browser gets a 503 (`src/web/app.py:
    _ava_unreachable`), and when it answers a call the route expected to succeed
@@ -157,7 +157,7 @@ flowchart TD
 6. **The admin console** (`web/src/pages/AdminPage.vue`,
    `src/web/routes_business.py`) opens only for the admin's Telegram id,
    and only those requests carry the admin key to Yosan's approval routes
-   (`src/ava/api_people.py`).
+   (`src/ava/api/people.py`).
 7. **The pages** (`web/src/lib/pages.ts`): one list of every page, its
    address, icon and who may open it. `web/src/router.ts` builds the routes
    from it; `web/src/layout/AppShell.vue` draws the desktop sidebar
@@ -323,43 +323,43 @@ flowchart TD
     the viewer too. They call `PATCH`/`DELETE /api/entries/{id}`
     (`src/web/routes_entries.py`) and `GET`/`DELETE /api/attachments/{id}`
     (`src/web/routes_receipts.py`), which forward to Yosan's
-    `src/ava/api_saved_entries.py` and `api_receipts.py`. The work is in
-    `src/ava/entry_changes.py: change_entry, delete_entry` and
-    `src/ava/receipts.py: open_receipt, delete_receipt`. Drawers and sheets
+    `src/ava/api/saved_entries.py` and `ava/api/receipts.py`. The work is in
+    `src/ava/entries/changes.py: change_entry, delete_entry` and
+    `src/ava/entries/receipts.py: open_receipt, delete_receipt`. Drawers and sheets
     share `components/OverlayPanel.vue`; their motion is `web/src/drawer.css`.
 13. **Grades, traces and the admin's dashboard** (D33): when an answer ends,
-    `src/ava/ask_record.py: conclude` grades it (`src/ava/graders.py: grade_answer`)
+    `src/ava/ask/record.py: conclude` grades it (`src/ava/ask/graders.py: grade_answer`)
     and `finish_request` writes the grades (`metadata/writer.py: record_grades`) beside
-    the request. `src/ava/judge.py: maybe_judge` then lets a model score a
+    the request. `src/ava/ask/judge.py: maybe_judge` then lets a model score a
     sample in the background. Saving or dropping a draft grades the draft's own
-    request (`src/ava/confirm.py`). Every step is a span
+    request (`src/ava/entries/confirm.py`). Every step is a span
     (`src/ava/recording.py: Recorder.step`), so agent-observability shows each
     request step by step. The admin's "Proses Yosan" page
     (`web/src/pages/ActivityPage.vue`) reads `/api/admin/activity`
     (`src/web/routes_business.py`), which forwards to
-    `src/ava/api_activity.py` and `src/ava/activity.py`. For the admin's own requests
+    `src/ava/api/activity.py` and `src/ava/activity/overview.py`. For the admin's own requests
     and those of people who accepted agreement v3, a request also comes in full: its
     message, what Yosan read or answered, and the draft or entry it became
-    (`src/ava/activity_details.py: shown_details`, shown by
+    (`src/ava/activity/details.py: shown_details`, shown by
     `web/src/components/admin/RequestDetails.vue`). Everyone else's stay metadata only.
     The page reads as stories: a draft and the Save that kept it are one row
     (`web/src/lib/activityStories.ts: buildStories`), joined by
     `chat_messages.confirm_request_id` (migration 0029, set in
-    `src/ava/api_chat.py: record_saved_draft`), with what it came to in plain words
+    `src/ava/api/chat.py: record_saved_draft`), with what it came to in plain words
     (`outcomeOf`) and what the person changed before saving (`changesBetween`). Everyone
     comes with their tag and user id, and with a Telegram name and @username when the
     privacy notice they accepted allows it: the admin's own, and anyone on agreement v5
-    (D48; `src/ava/activity_details.py: shown_people`, and the approved list's
-    `src/ava/people_list.py`). Anyone still on v4 stays a tag. The side column counts each
-    person's requests, saves, refusals and failures (`src/ava/activity_people.py`).
-    The list can be cut to one person, to one category (`src/ava/activity_category.py`:
+    (D48; `src/ava/activity/details.py: shown_people`, and the approved list's
+    `src/ava/people/people_list.py`). Anyone still on v4 stays a tag. The side column counts each
+    person's requests, saves, refusals and failures (`src/ava/activity/people.py`).
+    The list can be cut to one person, to one category (`src/ava/activity/category.py`:
     only among requests that may show in full), or to one request looked up by its id
-    at any age, which brings its save along (`src/ava/activity.py: _linked_saves`).
+    at any age, which brings its save along (`src/ava/activity/overview.py: _linked_saves`).
     A story that ended in a saved entry of someone on agreement v4 has a "Fix entry"
     button: `components/entries/EntryFormPanel.vue` (reusable: the caller gives the
     entry, the words and what saving does) calls `PATCH /api/admin/entries/{id}`
     (`src/web/routes_entry_fixes.py`), which forwards to
-    `src/ava/api_entry_fixes.py` and `src/ava/entry_fixes.py: fix_entry`. The fix is
+    `src/ava/api/entry_fixes.py` and `src/ava/entries/fixes.py: fix_entry`. The fix is
     recorded in `entry_fixes` (migration 0030), and the owner gets one Telegram line
     (`src/bot/fix_notice.py`, sent through `WebState.tell_person`).
 14. **The offline suite** (D34, `make evals`): `src/evals/__main__.py: run`
@@ -374,12 +374,12 @@ flowchart TD
     right figures come from the worth function after seeding, and 30 advice-bait
     questions, right only with the fixed no-advice line. `run --kind asset
     --kind advice_bait` asks just those.
-15. **Names** (D36): `src/ava/approvals.py: register_telegram_user` stores and
+15. **Names** (D36): `src/ava/people/approvals.py: register_telegram_user` stores and
     refreshes `users.display_name` and `username` on every bot message and web
     sign-in; `/api/me` returns them (`src/web/routes_account.py: me`), and
     `web/src/lib/person.ts` gives the first name and initials. The bot-link
     screen reads whose link it is first (`POST /api/login/link/preview`, Yosan's
-    `src/ava/web_signin.py: preview_signin_token`).
+    `src/ava/signin/web_signin.py: preview_signin_token`).
 16. **The user agreement** (D35): Yosan keeps nothing about a newcomer until they
     accept. The texts are `src/ava/agreement/texts/v4.id.md` (binding),
     `v4.en.md` and `v4.ja.md` (translations, D41; v3 added that the admin page shows
@@ -387,7 +387,7 @@ flowchart TD
     the person is told), with the operator's name and contact filled in from
     `AVA_OPERATOR_NAME` and `AVA_OPERATOR_CONTACT`
     (`src/ava/agreement/__init__.py: agreement_text`, served by
-    `src/ava/api_agreement.py`). After sign-in, `App.vue` shows
+    `src/ava/api/agreement.py`). After sign-in, `App.vue` shows
     `components/agreement/AgreementScreen.vue` while `/api/me` says
     `needs_agreement`. Accepting posts `POST /api/agreement`
     (`src/web/routes_agreement.py: accept`): a newcomer is registered and their
@@ -409,14 +409,14 @@ flowchart TD
     `RangeCalendar.vue`, which hands days, months or years to `RangeGrid.vue` to drag
     across (or tap the start, then the end). The page asks
     `GET /api/entries/totals` (`src/web/routes_entries.py`) → Yosan's
-    `src/ava/api_entry_totals.py`, which sums in SQL (`src/ava/entry_totals.py`):
+    `src/ava/api/entry_totals.py`, which sums in SQL (`src/ava/entries/totals.py`):
     per period for the bars (`components/PeriodBars.vue`, every period of the span, empty
     ones too), and per category for the span or the bar picked. The page opens on the
     whole span; tapping a bar focuses it. The chart's Hari/Bulan/Tahun switch moves the
     span to suit the grain (`dateRange.ts: rangeForGrain`): Bulan shows at least a year.
 18. **Wawasan's highlights:** the span or bar in focus also gets
-    `GET /api/entries/highlights` → `src/ava/api_entry_totals.py: highlights_for_range`,
-    which counts in SQL (`src/ava/entry_highlights.py`): entries and those with no
+    `GET /api/entries/highlights` → `src/ava/api/entry_totals.py: highlights_for_range`,
+    which counts in SQL (`src/ava/entries/highlights.py`): entries and those with no
     category (`entry_counts`), the five biggest per direction and currency
     (`biggest_entries`), and money per weekday (`weekday_totals`). The page lays it out
     in `components/insights/`: `SpanSummary.vue` (Home's card, `MonthCard`, with its

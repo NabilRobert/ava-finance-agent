@@ -24,7 +24,7 @@ flowchart LR
    it). The bot's and the web's httpx clients send the trace to Yosan
    (`src/ava/telemetry.py: inject_trace_context`), so Yosan's request span joins it.
 3. **An HTTP request** to Yosan or the web back end becomes one span named by its route
-   template (`TracingMiddleware`, added by `instrument_app` in `src/ava/api.py: create_app`
+   template (`TracingMiddleware`, added by `instrument_app` in `src/ava/api/app.py: create_app`
    and `src/web/app.py: create_web_app`); a 5xx marks it as an error. Both apps turn
    FastAPI's own tracing off, since it records paths with ids in them.
 4. **A heartbeat** span every 15 minutes says the service is up and its check passed

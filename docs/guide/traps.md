@@ -24,7 +24,7 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
   router.** FastAPI tries routes in order and a `{holding_id}` path matches the word
   "deletion" or "kinds" before checking it's a UUID, answering 422. So
   `holding_edits_router` is included after `holding_deletion_router` and
-  `holding_kinds_router` in `src/ava/api.py: ROUTERS`.
+  `holding_kinds_router` in `src/ava/api/app.py: ROUTERS`.
 - **A custom kind still in use can't be deleted by hand.** `holdings.custom_kind_id`
   has no delete action, so delete a kind with `delete_kind`, which moves its holdings
   first. Deleting the person still works: the check runs at the end of the statement,
@@ -55,13 +55,13 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
   (`src/bot/handlers.py: messages_router`). Each dispatcher needs fresh routers,
   so they are built by functions, not kept at module level.
 - **A caller can leave mid-answer, or while waiting for a model slot.** The
-  server then cancels the stream; `ask.py: answer_stream` still closes the request
+  server then cancels the stream; `ava/ask/answer.py: answer_stream` still closes the request
   as failed (step error `cancelled`), or it would stay `running` for ever with its
   steps lost. A stream that breaks on a database error ends with an `error` event
-  (`api.py: ask_question`), and the nightly purge closes what's left running.
+  (`ava/api/app.py: ask_question`), and the nightly purge closes what's left running.
 - **The OpenAI client retries on its own** unless told not to; it turned a
   12 s limit into about 40 s, so `models.py` sets `MODEL_CLIENT_RETRIES = 0`.
-  PydanticAI wraps a timeout in `ModelAPIError`, so `ask.py` looks down the
+  PydanticAI wraps a timeout in `ModelAPIError`, so `ava/ask/answer.py` looks down the
   cause chain to label it `timeout`.
 - **Back up `AVA_FILES_DIR` with the database.** The files live on the
   server's disk, not in Postgres (D18), so a database backup alone has rows
@@ -113,8 +113,8 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
 - **Spend is kept apart from the metadata.** Deleting a person removes their
   metadata, so the cap reads `model_spend`, which holds no owner.
 - **The model's timeout is for silence, not for the whole answer.** A model that keeps
-  sending (words in a loop, tool call after tool call) never trips it, so `ask.py` also
-  bounds the whole answer at `ANSWER_DEADLINE_SECONDS` with `src/ava/deadline.py`, which
+  sending (words in a loop, tool call after tool call) never trips it, so `ava/ask/answer.py` also
+  bounds the whole answer at `ANSWER_DEADLINE_SECONDS` with `src/ava/ask/deadline.py`, which
   waits on each step rather than wrapping the generator in `asyncio.timeout`.
 - **Idempotency is guarded twice.** The lookup in G5 saves work; the unique
   key on `idempotency_keys` is the real guarantee when two copies arrive at once.
