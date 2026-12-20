@@ -162,10 +162,18 @@ async def _deleted_today(connection: AsyncConnection, now: datetime) -> int:
 
 
 async def _due(connection: AsyncConnection, now: datetime) -> list[Owner]:
+    """Who is due, in the order the cap takes them (N8, the 14-day promise): what people
+    asked for first, then the admin's, then Blocks', each oldest deadline first. A wave of
+    Blocks can't push a person's own request past its day plus one."""
+    rank = case(
+        (pending_deletions.c.requested_by == DeletionRequester.PERSON, 0),
+        (pending_deletions.c.requested_by == DeletionRequester.ADMIN, 1),
+        else_=2,
+    )
     rows = await connection.execute(
         select(pending_deletions.c.owner_kind, pending_deletions.c.owner_id)
         .where(pending_deletions.c.delete_after <= now)
-        .order_by(pending_deletions.c.delete_after)
+        .order_by(rank, pending_deletions.c.delete_after)
     )
     return [Owner(kind=kind, owner_id=owner_id) for kind, owner_id in rows.all()]
 

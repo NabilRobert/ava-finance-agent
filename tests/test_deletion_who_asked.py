@@ -27,6 +27,7 @@ from tests.conftest import Databases
 
 KEY = blocked_list_key(base64.b64decode(MASTER_KEY))
 AFTER_THE_BLOCK = timedelta(days=8)
+BLOCK_WAVE = 20
 LOCK_WAIT = 0.3  # seconds: long enough for a waiting transaction to be seen waiting
 
 
@@ -192,3 +193,24 @@ async def test_a_persons_undo_after_the_purge_read_the_list_keeps_them(
     monkeypatch.setattr(deletion, "_due", due_then_undone)
     run = await purge_due_deletions(databases.owner, datetime.now(UTC), FileStore(tmp_path))
     assert (run.deleted, await _exists(databases, owner)) == ([], True)
+
+
+async def test_a_persons_request_goes_before_a_wave_of_blocks(
+    databases: Databases, tmp_path: Path
+) -> None:
+    """20 Blocks on day 0 are due on day 7, two a day; a request made on day 5 is due on day
+    8 and goes that day, not after the Blocks (N8)."""
+    day_0 = datetime.now(UTC) - timedelta(days=30)
+    for _ in range(BLOCK_WAVE):
+        blocked = await _approved_person(databases)
+        async with databases.app.begin() as connection:
+            await block_person(connection, blocked.owner_id, day_0)
+    owner = await _approved_person(databases)
+    async with databases.app.begin() as connection:
+        deadline = await request_deletion(connection, owner, day_0 + timedelta(days=5))
+    files = FileStore(tmp_path)
+    for days in (7, 8):
+        a_minute_in = day_0 + timedelta(days=days, minutes=1)
+        await purge_due_deletions(databases.owner, a_minute_in, files, blocked_key=KEY)
+    assert deadline == day_0 + timedelta(days=8)
+    assert not await _exists(databases, owner)
