@@ -82,6 +82,7 @@ from ava.ask.answer import AskServices, Question, answer_stream, prepare
 from ava.ask.chat import Thread
 from ava.ask.judge import finish_judging
 from ava.ask.models import build_ask_services
+from ava.ask.record import ErrorEvent
 from ava.content.chat_tables import ChatChannel
 from ava.deletion.owners import cancel_deletion, owner_exists, pending_deadline, request_deletion
 from ava.engines import make_engine
@@ -155,7 +156,8 @@ async def ask_question(
             # row it couldn't close is closed by the nightly purge (retention.py). Only the
             # error's type is logged: its text can hold the person's data.
             log.warning("an answer's stream broke: %s", type(error).__name__)
-            failure = {"type": "error", "request_id": str(prepared.deps.recorder.request_id)}
+            request_id = str(prepared.deps.recorder.request_id)
+            failure: ErrorEvent = {"type": "error", "request_id": request_id}
             yield json.dumps(failure) + "\n"
 
     return StreamingResponse(json_lines(), media_type="application/x-ndjson")

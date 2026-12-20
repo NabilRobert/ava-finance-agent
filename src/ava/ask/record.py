@@ -7,12 +7,12 @@ happens once the words are in (or a kept answer is sent).
 
 from collections.abc import Sequence
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Literal, TypedDict
 
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava.ask.answer_cache import keep_answer
+from ava.ask.answer_cache import CachedAnswer, keep_answer
 from ava.ask.graders import Grade, Pulled, grade_answer
 from ava.ask.grounding import check_grounding, ungrounded_warning
 from ava.budget import add_spend
@@ -26,12 +26,36 @@ if TYPE_CHECKING:
     from ava.ask.answer import PreparedAsk
 
 
-async def conclude(
-    engine: AsyncEngine, prepared: "PreparedAsk", answer: str
-) -> list[dict[str, Any]]:
+class TextEvent(TypedDict):
+    """A piece of the answer's text as it streams, or the warning edited in after it."""
+
+    type: Literal["text"]
+    text: str
+
+
+class ErrorEvent(TypedDict):
+    """The answer failed: the model timed out or broke, or the stream did."""
+
+    type: Literal["error"]
+    request_id: str
+
+
+class DoneEvent(CachedAnswer):
+    """The last event of an answer: the whole text, what it cites, and how it was made."""
+
+    type: Literal["done"]
+    request_id: str
+    is_cached: bool  # sent from the answer cache, with no model
+
+
+# One line of the answer's stream (POST /v1/questions).
+type AnswerEvent = TextEvent | ErrorEvent | DoneEvent
+
+
+async def conclude(engine: AsyncEngine, prepared: "PreparedAsk", answer: str) -> list[AnswerEvent]:
     """Checks the citations, then writes and returns the final event (and any warning)."""
     recorder = prepared.deps.recorder
-    events: list[dict[str, Any]] = []
+    events: list[AnswerEvent] = []
     deps = prepared.deps
     grounding = check_grounding(answer, deps.retrieved_entry_ids | deps.holdings.holding_ids)
     try:
@@ -40,7 +64,7 @@ async def conclude(
                 raise StepFailedError(ErrorType.UNGROUNDED)
     except StepFailedError:
         events.append({"type": "text", "text": ungrounded_warning(answer)})
-    done = {
+    done: DoneEvent = {
         "type": "done",
         "request_id": str(recorder.request_id),
         "answer": answer,
@@ -56,11 +80,11 @@ async def conclude(
 
 
 async def send_cached(
-    engine: AsyncEngine, prepared: "PreparedAsk", cached: dict[str, Any]
-) -> list[dict[str, Any]]:
+    engine: AsyncEngine, prepared: "PreparedAsk", cached: CachedAnswer
+) -> list[AnswerEvent]:
     """A kept answer, sent whole: no model, no spend, recorded as a cache hit."""
     request_id = str(prepared.deps.recorder.request_id)
-    done = {"type": "done", "request_id": request_id, **cached, "is_cached": True}
+    done: DoneEvent = {"type": "done", "request_id": request_id, **cached, "is_cached": True}
     await finish_request(engine, prepared, RequestStatus.SUCCEEDED, done)
     return [{"type": "text", "text": cached["answer"]}, done]
 
@@ -69,7 +93,7 @@ async def finish_request(
     engine: AsyncEngine,
     prepared: "PreparedAsk",
     status: RequestStatus,
-    done: dict[str, Any] | None,
+    done: DoneEvent | None,  # None: a failed answer, which keeps no result
     grades: Sequence[Grade] = (),
 ) -> None:
     """The final request row, the steps, the grades, the spend, the result kept for repeats,

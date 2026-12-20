@@ -15,16 +15,20 @@ import uuid
 from collections.abc import AsyncGenerator, AsyncIterator
 from datetime import UTC, datetime
 from functools import partial
-from typing import Annotated, Any
+from typing import Annotated, Literal, NotRequired, TypedDict
 
 from fastapi import APIRouter, Query, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from ava.api.question_models import ChatResponse, TopicResponse
 from ava.api.shared import AvaState, CallerKey, refusal_of, state_of
 from ava.ask.answer import Recall
 from ava.ask.chat import (
     Exchange,
+    ExchangeBody,
+    OutcomeEntry,
     Saved,
     Thread,
     draft_outcome,
@@ -34,6 +38,7 @@ from ava.ask.chat import (
     scope_to_thread,
 )
 from ava.ask.chat_memory import remembered_turns
+from ava.ask.record import AnswerEvent
 from ava.content.chat_tables import ChatChannel, ChatKind, DraftOutcome
 from ava.gates import Admission
 
@@ -57,10 +62,18 @@ class TopicBody(BaseModel):
     channel: ChatChannel
 
 
-@router.get("/v1/chat", response_model=None)
+class GoneDraft(TypedDict):
+    """The answer for a draft that's no longer waiting, and what became of it if known."""
+
+    status: Literal["draft_not_found"]
+    outcome: NotRequired[str]  # saved or discarded, when the thread saw it
+    entry: NotRequired[OutcomeEntry]  # saved, while the entry still exists
+
+
+@router.get("/v1/chat", response_model=ChatResponse)
 async def read_chat(
     request: Request, query: Annotated[ThreadQuery, Query()], caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> ChatResponse | JSONResponse:
     state = state_of(request)
     admission = Admission(caller_key, None, query.user_id, query.business_id)
     thread = Thread(query.user_id, query.business_id)
@@ -70,13 +83,14 @@ async def read_chat(
         if refusal is not None:
             return refusal
         messages = await read_thread(connection, state.keys.master_key, thread, query.after)
-    return {"messages": messages}
+    # Encoded as FastAPI always encoded this answer, so the receipts' times keep "+00:00".
+    return ChatResponse.model_validate(jsonable_encoder({"messages": messages}))
 
 
-@router.post("/v1/chat/topics", response_model=None)
+@router.post("/v1/chat/topics", response_model=TopicResponse)
 async def start_topic(
     request: Request, body: TopicBody, caller_key: CallerKey = None
-) -> dict[str, str] | JSONResponse:
+) -> TopicResponse | JSONResponse:
     state = state_of(request)
     admission = Admission(caller_key, None, body.user_id, body.business_id)
     async with state.engine.begin() as connection:
@@ -86,7 +100,7 @@ async def start_topic(
         marker = Exchange(ChatKind.TOPIC, body.channel)
         thread = Thread(body.user_id, body.business_id)
         await keep_exchange(connection, state.keys.master_key, thread, marker, datetime.now(UTC))
-    return {"status": "started"}
+    return TopicResponse(status="started")
 
 
 def recall_for(state: AvaState, thread: Thread) -> Recall:
@@ -100,12 +114,12 @@ async def _keep(state: AvaState, thread: Thread, exchange: Exchange) -> None:
 
 
 async def kept_answer(
-    events: AsyncIterator[dict[str, Any]],
+    events: AsyncIterator[AnswerEvent],
     state: AvaState,
     thread: Thread,
     channel: ChatChannel,
     question: str,
-) -> AsyncGenerator[dict[str, Any]]:
+) -> AsyncGenerator[AnswerEvent]:
     """Passes the answer's events on, keeping the exchange just before the final event.
 
     Only an answer is kept, with any grounding warning, as the person saw it; a failed or
@@ -113,11 +127,11 @@ async def kept_answer(
     """
     shown: list[str] = []
     async for event in events:
-        if event.get("type") == "text":
-            shown.append(str(event["text"]))
-        if event.get("type") == "done":
-            body = {"text": question, "answer": "".join(shown)}
-            request_id = uuid.UUID(str(event["request_id"]))
+        if event["type"] == "text":
+            shown.append(event["text"])
+        if event["type"] == "done":
+            body: ExchangeBody = {"text": question, "answer": "".join(shown)}
+            request_id = uuid.UUID(event["request_id"])
             await _keep(state, thread, Exchange(ChatKind.QUESTION, channel, body, request_id))
         yield event
 
@@ -127,7 +141,7 @@ async def keep_draft_exchange(
     thread: Thread,
     channel: ChatChannel | None,
     text: str,
-    result: dict[str, Any],
+    result: dict[str, object],
 ) -> None:
     """Keeps a message that was read as an entry, with its draft or the note saying why not."""
     status = result.get("status")
@@ -145,16 +159,21 @@ async def keep_draft_exchange(
     await _keep(state, thread, exchange)
 
 
-async def gone_draft(state: AvaState, thread: Thread, draft_id: uuid.UUID) -> dict[str, Any]:
+async def gone_draft(state: AvaState, thread: Thread, draft_id: uuid.UUID) -> GoneDraft:
     """The answer for a draft that's no longer waiting, saying what became of it if the thread
     knows: saved or turned down already, perhaps on the other channel."""
     async with state.engine.connect() as connection:
         outcome = await draft_outcome(connection, thread, draft_id)
-    return {"status": "draft_not_found", **(outcome or {})}
+    gone: GoneDraft = {"status": "draft_not_found"}
+    if outcome is not None:
+        gone["outcome"] = outcome["outcome"]
+        if "entry" in outcome:
+            gone["entry"] = outcome["entry"]
+    return gone
 
 
 async def record_saved_draft(
-    state: AvaState, thread: Thread, draft_id: uuid.UUID, result: dict[str, Any]
+    state: AvaState, thread: Thread, draft_id: uuid.UUID, result: dict[str, object]
 ) -> None:
     """A draft in the thread was saved: its exchange now points at the entry."""
     if result.get("status") != "saved":

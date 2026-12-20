@@ -89,7 +89,7 @@ async def test_the_ask_thread_shows_the_thumb_again(databases: Databases) -> Non
     me = await add_person(databases.app)
     asked = await _asked(databases, me)
     thread = Thread(me, None)
-    exchange = Exchange(ChatKind.QUESTION, ChatChannel.WEB, {"question": "q"}, asked)
+    exchange = Exchange(ChatKind.QUESTION, ChatChannel.WEB, {"text": "q"}, asked)
     async with databases.app.begin() as connection:
         await keep_exchange(connection, MASTER_KEY, thread, exchange, datetime.now(UTC))
     await _rate(databases, me, asked, "up")

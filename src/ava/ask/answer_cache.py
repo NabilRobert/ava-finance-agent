@@ -21,7 +21,7 @@ import hashlib
 import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from typing import Any
+from typing import TypedDict
 
 from sqlalchemy import ColumnElement, Table, and_, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -37,10 +37,17 @@ from ava.parsing.amount import Currency
 CACHE_LIFETIME = timedelta(hours=1)
 NEVER_CHANGED = 0  # an owner with no version row has never had an entry or attachment
 NO_PRICES_YET = "no prices"
-# What a cached answer keeps of the `done` event; the request id is new on every hit.
-KEPT_FIELDS = ("answer", "citations", "photos", "is_grounded")
 TRAILING_PUNCTUATION = "?!. "
 SPACES = re.compile(r"\s+")
+
+
+class CachedAnswer(TypedDict):
+    """What a cached answer keeps of the `done` event; the request id is new on every hit."""
+
+    answer: str
+    citations: list[str]  # the entry ids the answer cites
+    photos: list[str]  # the attachment ids of the photos it may show
+    is_grounded: bool  # every citation is an entry the answer was given (always, once kept)
 
 
 @dataclass(frozen=True)
@@ -106,7 +113,7 @@ async def cache_key(
 
 async def find_answer(
     connection: AsyncConnection, key: CacheKey, now: datetime
-) -> dict[str, Any] | None:
+) -> CachedAnswer | None:
     """The kept answer for this key, unless it has expired."""
     return await connection.scalar(
         select(answer_cache.c.response).where(
@@ -118,7 +125,7 @@ async def find_answer(
 
 
 async def keep_answer(
-    connection: AsyncConnection, key: CacheKey, done: dict[str, Any], now: datetime
+    connection: AsyncConnection, key: CacheKey, done: CachedAnswer, now: datetime
 ) -> None:
     """Keeps a grounded answer, and clears the owner's expired ones while it is here."""
     await connection.execute(
@@ -126,7 +133,12 @@ async def keep_answer(
             _is_owner(answer_cache, key.owner), answer_cache.c.expires_at <= now
         )
     )
-    response = {field: done[field] for field in KEPT_FIELDS}
+    response: CachedAnswer = {
+        "answer": done["answer"],
+        "citations": done["citations"],
+        "photos": done["photos"],
+        "is_grounded": done["is_grounded"],
+    }
     statement = insert(answer_cache).values(
         owner_kind=key.owner.kind,
         owner_id=key.owner.owner_id,

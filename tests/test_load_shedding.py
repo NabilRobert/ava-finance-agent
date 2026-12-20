@@ -12,6 +12,7 @@ from sqlalchemy import select
 from ava.ask.answer import AskServices, PreparedAsk, Question, answer_stream, prepare
 from ava.ask.load_shedding import LoadShedder
 from ava.ask.models import build_ask_services
+from ava.ask.record import AnswerEvent
 from ava.gates import Admission, RefusedError
 from ava.metadata.tables import requests
 from ava.settings import AvaSettings
@@ -131,7 +132,7 @@ async def test_a_cached_answer_is_served_even_when_the_model_is_busy(databases: 
 
 async def _ask_directly(
     databases: Databases, services: AskServices
-) -> tuple[PreparedAsk, list[dict[str, object]]]:
+) -> tuple[PreparedAsk, list[AnswerEvent]]:
     """The prepared question is returned too, so its place isn't freed by being dropped."""
     user_id = await add_person(databases.app)
     admission = Admission(CALLER_KEY, str(uuid.uuid4()), user_id, None)
