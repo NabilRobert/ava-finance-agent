@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
+from pydantic import JsonValue
 from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, TextPart, UserPromptPart
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -89,7 +90,7 @@ async def remembered_turns(
     )
 
 
-def _turn(body: dict[str, object], created_at: datetime, zone: ZoneInfo) -> RememberedTurn:
+def _turn(body: dict[str, JsonValue], created_at: datetime, zone: ZoneInfo) -> RememberedTurn:
     asked_on = created_at.astimezone(zone).date()
     return RememberedTurn(asked_on, str(body["text"]), without_citations(str(body["answer"])))
 

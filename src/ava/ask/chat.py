@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import NotRequired, TypedDict
 
+from pydantic import JsonValue
 from sqlalchemy import ColumnElement, RowMapping, delete, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -91,11 +92,11 @@ def seal_body(key: bytes, message_id: uuid.UUID, body: ExchangeBody) -> bytes:
     return sealed.nonce + sealed.ciphertext
 
 
-def open_body(key: bytes, message_id: uuid.UUID, stored: bytes) -> dict[str, object]:
+def open_body(key: bytes, message_id: uuid.UUID, stored: bytes) -> dict[str, JsonValue]:
     """The body as sealed; read as plain JSON, as rows from older versions may hold other
     fields."""
     sealed = Sealed(stored[:NONCE_BYTES], stored[NONCE_BYTES:])
-    opened: dict[str, object] = json.loads(
+    opened: dict[str, JsonValue] = json.loads(
         open_sealed(key, sealed, SEAL_CONTEXT_PREFIX + message_id.bytes)
     )
     return opened

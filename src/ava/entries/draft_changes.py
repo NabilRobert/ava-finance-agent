@@ -13,6 +13,7 @@ from dataclasses import dataclass, replace
 from datetime import date, time
 from typing import Literal, NotRequired, TypedDict
 
+from pydantic import JsonValue, TypeAdapter
 from sqlalchemy import ColumnElement, RowMapping, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -173,10 +174,16 @@ def _with_changes(draft: DraftRow) -> DraftRow:
     return current
 
 
-def shown_draft(row: RowMapping, category_choices: Sequence[str]) -> dict[str, object]:
-    """`draft_view` of a `select(entry_drafts)` row, as a plain dict: what the admin's
+# A draft as plain JSON. A TypedDict's values don't type-check as JsonValue (its lists are
+# list[int], not list[JsonValue]), so `shown_draft` copies it through this adapter, which
+# keeps every value as it is.
+_DRAFT_AS_JSON = TypeAdapter(dict[str, JsonValue])
+
+
+def shown_draft(row: RowMapping, category_choices: Sequence[str]) -> dict[str, JsonValue]:
+    """`draft_view` of a `select(entry_drafts)` row, as plain JSON: what the admin's
     activity details (activity/details.py) still take until their own types land (A2)."""
-    return {**draft_view(DraftRow.of(row), category_choices)}
+    return _DRAFT_AS_JSON.validate_python(draft_view(DraftRow.of(row), category_choices))
 
 
 def draft_view(draft: DraftRow, category_choices: Sequence[str]) -> ShownDraft:
