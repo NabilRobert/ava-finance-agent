@@ -6,7 +6,7 @@
 // account is let in, then says whose Telegram it now has. A refusal (Not me, or a Telegram
 // with its own account) is told by the bot itself; here the link runs out and a new one can
 // be made (D83). The link's minutes come from the server. WhatsApp is offered below it as
-// the first chat instead (D86, ConnectWhatsAppOption); either chat's answer ends the wait, so
+// the first chat instead (D87, ConnectWhatsAppOption); either chat's answer ends the wait, so
 // the wait outlives the Telegram link while a WhatsApp code is out.
 import { Clock, LoaderCircle, Send } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'

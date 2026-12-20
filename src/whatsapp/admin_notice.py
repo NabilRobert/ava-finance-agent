@@ -1,4 +1,4 @@
-"""Telling the admin of a newcomer who joined through WhatsApp (D86, D23).
+"""Telling the admin of a newcomer who joined through WhatsApp (D87, D23).
 
 A web sign-up whose first chat is WhatsApp is let in by its "YA", so the admin hears of it
 as of a Telegram newcomer: in the admin's Telegram, with the bot's Block button (the bot

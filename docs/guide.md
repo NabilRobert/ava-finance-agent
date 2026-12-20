@@ -1493,7 +1493,7 @@ flowchart LR
 
 1. **Connecting** (W3). On the web's Account page (`web/src/components/account/WhatsAppRow.vue`),
    under Telegram's `/web` (`src/bot/whatsapp_connect.py`), or as a web sign-up's first chat
-   under Connect Telegram (`web/src/components/signin/ConnectWhatsAppOption.vue`, D86),
+   under Connect Telegram (`web/src/components/signin/ConnectWhatsAppOption.vue`, D87),
    "Connect WhatsApp" asks Ava
    for a code (`POST /v1/people/{id}/whatsapp/codes`, `src/ava/whatsapp_connect.py:
    create_connect_code`): 6 digits, 5 minutes, one use, kept as a SHA-256 hash. The answer
@@ -1557,7 +1557,7 @@ flowchart LR
 | GOWS | The engine WAHA runs on: Go code speaking WhatsApp's protocol directly, with no browser inside, so it fits in 512 MB | `WHATSAPP_DEFAULT_ENGINE` in the compose files |
 | LID | WhatsApp's stable id for a person (`<digits>@lid`), separate from their phone number. Yosan keys a WhatsApp on it, so a number given to someone else later reaches nobody | `src/ava/content/whatsapp_tables.py`, `src/ava/whatsapp_connect.py: find_chat_owner` |
 | Connect code | Six digits from the web or `/web` that connect a WhatsApp chat: 5 minutes, one use, kept hashed; sent as "HUBUNGKAN <code>" and confirmed with "ya" after Yosan shows the masked account | `src/ava/whatsapp_connect.py`, `src/ava/whatsapp_confirm.py` |
-| First chat | The chat a web sign-up connects before its account opens (D78): Telegram, or WhatsApp (D86). Its "YA" lets the account in | `web/src/components/signin/ConnectTelegram.vue`, `src/ava/whatsapp_confirm.py: confirm_connect` |
+| First chat | The chat a web sign-up connects before its account opens (D78): Telegram, or WhatsApp (D87). Its "YA" lets the account in | `web/src/components/signin/ConnectTelegram.vue`, `src/ava/whatsapp_confirm.py: confirm_connect` |
 | Typed words | WhatsApp's stand-ins for Telegram's buttons: ya, ubah, batal, web and bantuan (and their en and ja forms), read only when they are the whole message | `src/whatsapp/words.py` |
 | Ban watch | The alert when WAHA's session stops (a ban or a logout), and the heartbeat that goes quiet while it isn't working | `src/whatsapp/ban_watch.py` |
 | A1 code | Six characters a person types in cell A1 of the sheet they share, proving it's theirs; lasts 30 minutes, kept only as a keyed hash | `src/ava/sheet/link.py` |

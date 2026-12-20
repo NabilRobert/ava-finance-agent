@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// WhatsApp as a web sign-up's first chat (D86), offered under Connect Telegram while Yosan
+// WhatsApp as a web sign-up's first chat (D87), offered under Connect Telegram while Yosan
 // has a WhatsApp number. "Connect WhatsApp" makes a one-use code; the chat's "YA" lets the
 // account in, which the page notices as it does for Telegram, by asking /api/me, so this
 // only says when to start asking. A code that runs out goes back to the button. The code's

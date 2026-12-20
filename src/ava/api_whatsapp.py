@@ -70,7 +70,7 @@ async def new_code(
     request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
 ) -> dict[str, Any] | JSONResponse:
     """For someone let in (approved, the agreement accepted, no deletion waiting), or a web
-    sign-up waiting for its first chat (D86)."""
+    sign-up waiting for its first chat (D87)."""
     state = state_of(request)
     if state.whatsapp_number is None:
         raise _whatsapp_off()
@@ -117,7 +117,7 @@ async def claim(request: Request, body: ClaimBody) -> dict[str, Any]:
 
 @router.post("/v1/whatsapp/confirmations")
 async def confirm(request: Request, body: ChatBody) -> dict[str, Any]:
-    """`is_newcomer` when this "YA" let a web sign-up in (D86): the service tells the admin."""
+    """`is_newcomer` when this "YA" let a web sign-up in (D87): the service tells the admin."""
     async with state_of(request).engine.begin() as connection:
         confirmed = await confirm_connect(connection, body.whatsapp_id, datetime.now(UTC))
     if confirmed is None:

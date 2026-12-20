@@ -34,7 +34,7 @@ _SUMMARY_COLUMNS: tuple[Any, ...] = (
 
 
 class WebWay(StrEnum):
-    """How the "web" word can sign this person in (D86). Ava makes one-time links only for
+    """How the "web" word can sign this person in (D87). Ava makes one-time links only for
     people with Telegram (api_signin.py); an account with a verified email signs in on the
     web's own email page instead; someone with neither has no way yet."""
 

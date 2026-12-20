@@ -2571,7 +2571,7 @@ that after a few tries an email code is the way in.
 - A separate "paused" message after the fifth try counted on the page: the page can't know
   the server's count across browsers, and saying it would undo bug 63's fix.
 
-## D86: WhatsApp can be a web sign-up's first chat (settled 2026-12-20)
+## D87: WhatsApp can be a web sign-up's first chat (settled 2026-12-20)
 
 D78 says a web sign-up connects a chat before its account opens, "Telegram, or WhatsApp
 once it ships". It now can:

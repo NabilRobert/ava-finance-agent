@@ -144,7 +144,7 @@ def _help(voice: Voice) -> str:
 async def _signin_link(context: ChatContext, user_id: str, voice: Voice) -> str:
     """The same one-time link and code as Telegram's /web (D30, D77). Ava makes links only
     for people with Telegram, so an email account is pointed to the web's email sign-in
-    (D86), and someone with neither is told where links come from."""
+    (D87), and someone with neither is told where links come from."""
     if voice.web_way is WebWay.EMAIL:
         return voice.own.web_by_email.format(url=context.web_url)
     if voice.web_way is WebWay.NONE:

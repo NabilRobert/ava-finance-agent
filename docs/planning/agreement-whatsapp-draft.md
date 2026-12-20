@@ -1,4 +1,4 @@
-# Agreement draft: WhatsApp clauses for the next version (D86, with D75)
+# Agreement draft: WhatsApp clauses for the next version (D87, with D75)
 
 **Status: draft, not live.** Nothing here reaches people until the next agreement version
 is written as `src/ava/agreement/texts/v7.*.md` with a line in `VERSIONS`. That version
@@ -17,7 +17,7 @@ Until then WhatsApp stays switched off in production (`COMPOSE_PROFILES` without
 | "on Telegram and on the web" (opening line) | WhatsApp is a third way in (D69) |
 | "Yosan does not ask for or keep your phone number" | the number is kept when WhatsApp gives it (D71) |
 | "Telegram carries your messages" (the only carrier named) | WhatsApp, run by Meta, carries them too |
-| (no rule for an email account with no chat) | the 7-day deletion now counts WhatsApp as a chat (D78, D86) |
+| (no rule for an email account with no chat) | the 7-day deletion now counts WhatsApp as a chat (D78, D87) |
 
 ## Proposed text
 

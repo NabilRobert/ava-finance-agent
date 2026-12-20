@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// A WhatsApp connect code as both places that make one show it (D71, D86): Account's WhatsApp
+// A WhatsApp connect code as both places that make one show it (D71, D87): Account's WhatsApp
 // row and a web sign-up's first-chat step. The wa.me link opens Yosan's chat with the code
 // typed in; on a computer the link is also a QR code, since WhatsApp lives on the phone; and
 // the message and number are there for typing by hand.

@@ -1,4 +1,4 @@
-// WhatsApp as a web sign-up's first chat (D86): offered under Connect Telegram while Yosan
+// WhatsApp as a web sign-up's first chat (D87): offered under Connect Telegram while Yosan
 // has a WhatsApp number, a code to send, the same wait on /api/me, and WhatsApp's own done
 // state, since such an account has no Telegram name to show.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'

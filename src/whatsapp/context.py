@@ -25,7 +25,7 @@ class ChatContext:
     client: AvaClient
     gateway: Gateway
     web_url: str
-    newcomers: NewcomerNotice  # the admin hears of a web sign-up let in here (D86)
+    newcomers: NewcomerNotice  # the admin hears of a web sign-up let in here (D87)
     state: ChatState = field(default_factory=ChatState)
     limits: ChatLimits = field(default_factory=ChatLimits)
 
@@ -39,7 +39,7 @@ class Voice:
     """One person's words: the bot's lines, WhatsApp's own, and the typed words to show."""
 
     language: Language
-    web_way: WebWay = WebWay.LINK  # how "web" signs them in; NONE leaves the web out (D86)
+    web_way: WebWay = WebWay.LINK  # how "web" signs them in; NONE leaves the web out (D87)
 
     @property
     def has_web_link(self) -> bool:

@@ -1,4 +1,4 @@
-"""The admin hears of a newcomer who joined through WhatsApp, with Block (D86, D23)."""
+"""The admin hears of a newcomer who joined through WhatsApp, with Block (D87, D23)."""
 
 import logging
 

@@ -27,7 +27,7 @@ class WhatsAppLines:
     stranger: str
     agreement_owed: str  # {link}
     web_needs_telegram: str
-    web_by_email: str  # {url}; an account that signs in with its email (D86)
+    web_by_email: str  # {url}; an account that signs in with its email (D87)
     photo_not_attached: str  # {web}; as the bot's photo_not_kept (D68): never "send it again"
     photo_not_attached_no_web: str  # the same, for someone "web" can't give a link to yet
     summary_footer: str  # replaces the bot's, which names /summary

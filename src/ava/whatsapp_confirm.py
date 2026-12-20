@@ -1,6 +1,6 @@
 """After a claim: "YA" connects the chat, and the web can disconnect it (D71, W3).
 
-WhatsApp can also be a web sign-up's first chat (D86): an email account waits, pending,
+WhatsApp can also be a web sign-up's first chat (D87): an email account waits, pending,
 until it connects a chat (D78), so a pending person who has accepted the agreement may get
 a code, and their "YA" lets them in, as Telegram's connect does. The answer says whether
 the person was just let in, with the account masked, so the admin can be told (D23).
@@ -25,14 +25,14 @@ from ava.gates import not_pending
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.whatsapp_connect import masked_account, owner_of
 
-# Who a "YA" may connect: someone already in, or a web sign-up waiting for a chat (D86).
+# Who a "YA" may connect: someone already in, or a web sign-up waiting for a chat (D87).
 WAITING_OR_IN = frozenset({ApprovalStatus.APPROVED, ApprovalStatus.PENDING})
 
 
 @dataclass(frozen=True)
 class Confirmed:
     user_id: uuid.UUID
-    is_newcomer: bool  # a web sign-up this "YA" let in (D86)
+    is_newcomer: bool  # a web sign-up this "YA" let in (D87)
     account: str  # masked, for the admin's notice when is_newcomer
 
 

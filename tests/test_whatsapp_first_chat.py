@@ -1,4 +1,4 @@
-"""WhatsApp as a web sign-up's first chat (D86): a pending email account gets a code, and
+"""WhatsApp as a web sign-up's first chat (D87): a pending email account gets a code, and
 its "YA" lets it in, as Telegram's connect does (D78). The admin hears of the newcomer."""
 
 import uuid
