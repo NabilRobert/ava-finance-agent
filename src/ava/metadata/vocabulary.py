@@ -183,6 +183,7 @@ class Feature(StrEnum):
     GOOGLE_SHEET = "google_sheet"  # A6, its own opt-in after assets (D62)
     GOOGLE_SHEET_ENTRIES = "google_sheet_entries"  # the Catatan tabs (sheet 2.1), its own opt-in
     WHATSAPP = "whatsapp"  # WhatsApp's clauses, accepted when starting on WhatsApp (D90)
+    EMAIL = "email"  # the email clause, accepted when an account adds an email (D92)
 
 
 class PriceSource(StrEnum):
