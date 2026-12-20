@@ -4,15 +4,12 @@
 import type { Option } from '@/lib/options'
 import { computed } from 'vue'
 import { shownCurrency } from '@/lib/currency'
-import type { Currency } from '@/lib/money'
+import { CURRENCIES, currencySymbol, type Currency } from '@/lib/money'
 import { session } from '@/lib/session'
 import SegmentedControl from './SegmentedControl.vue'
 
 const props = defineProps<{ available: Currency[] }>()
-const options: Option<Currency>[] = [
-  { value: 'IDR', label: 'Rp' },
-  { value: 'JPY', label: '¥' },
-]
+const options: Option<Currency>[] = CURRENCIES.map((currency) => ({ value: currency, label: currencySymbol(currency) }))
 const isShown = computed(() => !session.businessId && props.available.length > 1)
 const chosen = computed<Currency>({
   get: () => shownCurrency(props.available),

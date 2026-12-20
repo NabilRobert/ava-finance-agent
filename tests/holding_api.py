@@ -3,7 +3,7 @@ switched on, a holding added the way the web's Add form adds one, and a kind of 
 (D61)."""
 
 import uuid
-from typing import Any
+from collections.abc import Mapping
 
 import httpx
 
@@ -25,7 +25,10 @@ async def person_with_assets(
 
 
 async def add_holding(
-    client: httpx.AsyncClient, user_id: uuid.UUID, fields: dict[str, Any] = GOLD, **changes: Any
+    client: httpx.AsyncClient,
+    user_id: uuid.UUID,
+    fields: Mapping[str, object] = GOLD,
+    **changes: object,
 ) -> httpx.Response:
     return await client.post(
         f"/v1/people/{user_id}/holdings", json={**fields, **changes}, headers=headers()

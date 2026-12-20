@@ -3,8 +3,8 @@
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
+from ava.ask.delegation import META_KEY, TokenError, mint, verify
 from ava.content.tables import ledger_entries
-from ava.delegation import META_KEY, TokenError, mint, verify
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from tests.conftest import Databases

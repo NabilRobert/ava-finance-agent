@@ -10,9 +10,9 @@ from ava.content.account_tables import account_emails
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
+from ava.deletion.retention import purge_expired
+from ava.deletion.unconnected import UNCONNECTED_LIFETIME
 from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
-from ava.retention import purge_expired
-from ava.unconnected import UNCONNECTED_LIFETIME
 from tests.ava_client import add_person
 from tests.conftest import Databases
 

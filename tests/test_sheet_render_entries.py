@@ -3,18 +3,20 @@ amounts in each currency's own units and colours, the monthly formulas spelt for
 and holding no words, and the protection. All data made up; nothing here touches a database
 or Google."""
 
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date, time
-from typing import Any
 
 from ava.content.chat_tables import ChatChannel
 from ava.content.sheet_tables import SheetLanguage, SheetTheme
 from ava.metadata.vocabulary import EntryDirection
+from ava.sheet.google_json import JsonValue
 from ava.sheet.render import render_parts, render_update
 from ava.sheet.render.holding_rows import FIRST_ROW
 from ava.sheet.render.palette import colour, palette_for
 from ava.sheet.render.view import EntriesView, EntryRow, SheetView
-from tests.test_sheet_render_grid import apply, view_of
+from tests.sheet_json import CellValue, int_at, items_at, object_or_empty, text_at, value_at
+from tests.test_sheet_render_grid import apply, text_in, view_of
 
 ENTRIES_TAB, MONTHLY_TAB = 301, 302
 AMOUNT, TYPE, RECEIPT, SOURCE = 5, 4, 7, 8
@@ -25,7 +27,7 @@ def entry_row(
     amount_minor: int,
     currency: str = "IDR",
     direction: EntryDirection = EntryDirection.SPENDING,
-    **changes: Any,
+    **changes: object,
 ) -> EntryRow:
     row = EntryRow(
         occurred_on=date(2026, 12, 14),
@@ -54,7 +56,7 @@ def entries_view(rows: list[EntryRow], language: SheetLanguage = SheetLanguage.I
     return replace(view_of([], language), entries=entries)
 
 
-def _catatan_row(view: SheetView, index: int) -> dict[int, dict[str, Any]]:
+def _catatan_row(view: SheetView, index: int) -> dict[int, CellValue]:
     grid = apply(render_update(view))[ENTRIES_TAB]
     return {column: value for (row, column), value in grid.items() if row == FIRST_ROW + index}
 
@@ -91,15 +93,17 @@ def test_a_formula_like_name_is_written_as_text() -> None:
 def test_income_and_spending_amounts_take_their_own_colours() -> None:
     rows = [entry_row("Gaji", 9, direction=EntryDirection.INCOME), entry_row("Kopi", 1)]
     requests = render_update(entries_view(rows))
-    [colours] = [
-        request["updateCells"]["rows"]
-        for request in requests
-        if request.get("updateCells", {}).get("fields", "").endswith("foregroundColorStyle")
-    ]
+    colour_writes: list[Sequence[JsonValue]] = []
+    for request in requests:
+        update = object_or_empty(request, "updateCells")
+        fields = text_at(update, "fields") if "fields" in update else ""
+        if fields.endswith("foregroundColorStyle"):
+            colour_writes.append(items_at(update, "rows"))
+    [colours] = colour_writes
     palette = palette_for(SheetTheme.FF4)
     found = [
-        cell["values"][0]["userEnteredFormat"]["textFormat"]["foregroundColorStyle"]
-        for cell in colours
+        value_at(row, "values", 0, "userEnteredFormat", "textFormat", "foregroundColorStyle")
+        for row in colours
     ]
     assert found == [colour(palette.brand), colour(palette.link)]
 
@@ -126,7 +130,7 @@ def test_each_currency_has_its_own_block_home_first() -> None:
     view = entries_view([entry_row("Rent", 100, currency="USD"), entry_row("Kopi", 1)])
     grid = apply(render_update(view))[MONTHLY_TAB]
     headings = [
-        value["stringValue"]
+        text_in(value)
         for value in grid.values()
         if value.get("stringValue", "").startswith("PER BULAN")
     ]
@@ -141,9 +145,9 @@ def test_the_catatan_part_is_empty_while_the_tabs_are_off() -> None:
 
 def test_the_catatan_tabs_are_named_in_the_sheets_language() -> None:
     titles = {
-        request["updateSheetProperties"]["properties"]["sheetId"]: request["updateSheetProperties"][
-            "properties"
-        ]["title"]
+        int_at(request, "updateSheetProperties", "properties", "sheetId"): text_at(
+            request, "updateSheetProperties", "properties", "title"
+        )
         for request in render_update(entries_view([], SheetLanguage.JA))
         if "updateSheetProperties" in request
     }

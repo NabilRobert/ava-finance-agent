@@ -104,7 +104,8 @@ async def test_a_forged_own_category_button_with_a_negative_place_files_nothing(
 async def test_a_full_list_of_categories_says_so(
     talk: Conversation, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("ava.custom_categories.MAX_CUSTOM_CATEGORIES", 1)  # Yosan runs in-process
+    # Yosan runs in-process
+    monkeypatch.setattr("ava.entries.custom_categories.MAX_CUSTOM_CATEGORIES", 1)
     await _new_category_for(talk, "kopi 35rb", "kopi susu")
     await _new_category_for(talk, "teh 10rb", "teh tarik")
     assert talk.seen()[-1] == EN.too_many

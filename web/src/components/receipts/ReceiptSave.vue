@@ -8,7 +8,7 @@ import type { Entry, Receipt } from '@/lib/types'
 
 const props = defineProps<{ entry: Entry; receipt: Receipt; businessId: string | null }>()
 const emit = defineEmits<{ edit: [] }>()
-// The same name Ava gives the download (src/ava/receipts.py: file_name).
+// The same name Ava gives the download (src/ava/entries/receipts.py: file_name).
 const fileName = computed(() => `struk-${props.entry.occurred_on}.${isPhoto(props.receipt) ? 'webp' : 'pdf'}`)
 const canShare = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function'
 

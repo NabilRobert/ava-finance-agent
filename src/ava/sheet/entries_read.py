@@ -7,8 +7,7 @@ scoped to the person: entries and attachments sit behind row-level security.
 """
 
 import uuid
-from datetime import date
-from typing import Any
+from datetime import date, time
 
 from sqlalchemy import Row, Select, exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -20,6 +19,14 @@ from ava.sheet.render.view import EntriesView, EntryRow
 
 YEARS_SHOWN = 2  # this year and last (section 2: about 1.4 MB a write for a heavy logger)
 MONTHS_PER_YEAR = 12
+
+# What `_entries_since` selects, in its order: occurred_on, occurred_time (empty on older
+# entries), transaction_name, category, direction, amount_minor, currency, source (empty
+# before D63) and whether the entry has a receipt. A plain alias, not `type`: the signatures
+# unpack it (`Select[*EntryColumns]`), which Python evaluates, and a `type` alias can't be.
+EntryColumns = tuple[
+    date, time | None, str, str | None, EntryDirection, int, str, ChatChannel | None, bool
+]
 
 
 def window_start(today: date) -> date:
@@ -44,7 +51,7 @@ def currencies_home_first(rows: list[EntryRow], home: str) -> list[str]:
     return ([home] if has_home else []) + others
 
 
-def _entries_since(user_id: uuid.UUID, since: date) -> Select[*tuple[Any, ...]]:
+def _entries_since(user_id: uuid.UUID, since: date) -> Select[*EntryColumns]:
     """The person's own entries from `since`, newest first, each with whether it has a
     receipt."""
     has_receipt = exists().where(attachments.c.entry_id == ledger_entries.c.entry_id)
@@ -74,7 +81,7 @@ def _entries_since(user_id: uuid.UUID, since: date) -> Select[*tuple[Any, ...]]:
     )
 
 
-def _entry_row(row: Row[Any]) -> EntryRow:
+def _entry_row(row: Row[*EntryColumns]) -> EntryRow:
     return EntryRow(
         occurred_on=row.occurred_on,
         occurred_time=row.occurred_time,

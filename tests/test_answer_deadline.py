@@ -9,8 +9,9 @@ import pytest
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 
-from ava import ask
-from ava.ask import Question, answer_stream, prepare
+from ava.ask import answer as ask
+from ava.ask.answer import Question, answer_stream, prepare
+from ava.ask.record import AnswerEvent
 from ava.gates import Admission
 from tests.ava_client import CALLER_KEY, add_person
 from tests.conftest import Databases
@@ -43,7 +44,7 @@ def _never_stops_calling_tools() -> FunctionModel:
     return FunctionModel(stream_function=stream)
 
 
-async def _answer(databases: Databases, model: FunctionModel) -> list[dict[str, object]]:
+async def _answer(databases: Databases, model: FunctionModel) -> list[AnswerEvent]:
     user_id = await add_person(databases.app)
     services = services_with(model)
     admission = Admission(CALLER_KEY, str(uuid.uuid4()), user_id, None)

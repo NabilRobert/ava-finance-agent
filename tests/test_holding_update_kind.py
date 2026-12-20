@@ -2,7 +2,6 @@
 that kept the old kind would save something other than what the person saw."""
 
 import uuid
-from typing import Any
 
 import httpx
 from sqlalchemy import select
@@ -11,6 +10,7 @@ from ava.content.asset_tables import custom_holding_kinds, holdings
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
+from ava_client.holding_types import HoldingDraftResponse, HoldingSavedResponse
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
 from tests.holding_fixtures import NOW, add_stocks
@@ -25,8 +25,8 @@ async def _person_with_assets(databases: Databases, client: httpx.AsyncClient) -
 
 
 async def _drafted_and_saved(
-    client: httpx.AsyncClient, user_id: uuid.UUID, text: str, picked: dict[str, Any]
-) -> tuple[dict[str, Any], dict[str, Any]]:
+    client: httpx.AsyncClient, user_id: uuid.UUID, text: str, picked: dict[str, str]
+) -> tuple[HoldingDraftResponse, HoldingSavedResponse]:
     """A draft of `text`, `picked` chosen on its card (if any), then its ✅."""
     body = {"user_id": str(user_id), "text": text}
     drafted = (await client.post("/v1/holdings/drafts", json=body, headers=headers())).json()
@@ -40,8 +40,8 @@ async def _drafted_and_saved(
 
 
 async def _update_with_kind(
-    client: httpx.AsyncClient, user_id: uuid.UUID, picked: dict[str, Any]
-) -> tuple[dict[str, Any], dict[str, Any]]:
+    client: httpx.AsyncClient, user_id: uuid.UUID, picked: dict[str, str]
+) -> tuple[HoldingDraftResponse, HoldingSavedResponse]:
     """Saves "tabungan 5jt", then updates it to 6jt with `picked` chosen on the card."""
     await _drafted_and_saved(client, user_id, "tabungan 5jt", {})
     return await _drafted_and_saved(client, user_id, "tabungan 6jt", picked)

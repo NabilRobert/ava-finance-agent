@@ -23,16 +23,25 @@ import json
 import logging
 import re
 import time
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Protocol, cast
+from typing import Protocol, TypeGuard, cast
 from urllib.parse import quote
 
 import httpx
 from google.auth import crypt, jwt
 
 from ava.settings import MissingSecretError
+from ava.sheet.google_json import (
+    Request,
+    ServiceAccountKey,
+    SheetsJson,
+    SpreadsheetJson,
+    TabProperties,
+    ValueRangeJson,
+)
 
 SCOPE = "https://www.googleapis.com/auth/spreadsheets"
 API = "https://sheets.googleapis.com/v4/spreadsheets"
@@ -107,7 +116,7 @@ class SheetsClient(Protocol):
 
     async def copy_tab(self, from_sheet_id: str, tab_id: int, to_sheet_id: str) -> Tab: ...
 
-    async def batch_update(self, sheet_id: str, requests: list[dict[str, Any]]) -> None: ...
+    async def batch_update(self, sheet_id: str, requests: Sequence[Request]) -> None: ...
 
 
 def error_for(status: int, body: str) -> SheetsError:
@@ -128,10 +137,10 @@ class GoogleSheets:
     """The real client. One per API process; it keeps one access token at a time."""
 
     def __init__(self, key_file: Path, http: httpx.AsyncClient | None = None) -> None:
-        info = _service_account_info(key_file)
-        self._signer = _signer_for(info, key_file)
-        self._email: str = info["client_email"]
-        self._token_url: str = info["token_uri"]
+        service_account = _service_account_info(key_file)
+        self._signer = _signer_for(service_account, key_file)
+        self._email: str = service_account["client_email"]
+        self._token_url: str = service_account["token_uri"]
         self._http = http or httpx.AsyncClient(timeout=TIMEOUT_SECONDS)
         self._token: str | None = None
         self._token_ends = 0.0
@@ -142,34 +151,49 @@ class GoogleSheets:
 
     async def read_spreadsheet(self, sheet_id: str) -> Spreadsheet:
         fields = "properties.locale,sheets.properties(sheetId,title,index)"
-        body = await self._call("GET", f"/{sheet_id}", params={"fields": fields})
+        answer = await self._call("GET", f"/{sheet_id}", params={"fields": fields})
+        spreadsheet: SpreadsheetJson = answer.json()
         tabs = [
             Tab(
                 tab["properties"]["sheetId"], tab["properties"]["title"], tab["properties"]["index"]
             )
-            for tab in body.get("sheets", [])
+            for tab in spreadsheet.get("sheets", [])
         ]
-        return Spreadsheet(tabs, body["properties"]["locale"])
+        return Spreadsheet(tabs, spreadsheet["properties"]["locale"])
 
     async def read_values(self, sheet_id: str, cell_range: str) -> list[list[object]]:
         params = {"valueRenderOption": "UNFORMATTED_VALUE", "dateTimeRenderOption": "SERIAL_NUMBER"}
         # A tab's name may hold "#" or "?", which would end the path: encode all of it.
         path = f"/{sheet_id}/values/{quote(cell_range, safe='')}"
-        body = await self._call("GET", path, params=params)
-        return body.get("values", [])
+        answer = await self._call("GET", path, params=params)
+        value_range: ValueRangeJson = answer.json()
+        return value_range.get("values", [])
 
     async def copy_tab(self, from_sheet_id: str, tab_id: int, to_sheet_id: str) -> Tab:
         path = f"/{from_sheet_id}/sheets/{tab_id}:copyTo"
-        body = await self._call("POST", path, json={"destinationSpreadsheetId": to_sheet_id})
-        return Tab(body["sheetId"], body["title"], body["index"])
+        answer = await self._call("POST", path, json={"destinationSpreadsheetId": to_sheet_id})
+        copied: TabProperties = answer.json()
+        return Tab(copied["sheetId"], copied["title"], copied["index"])
 
-    async def batch_update(self, sheet_id: str, requests: list[dict[str, Any]]) -> None:
-        await self._call("POST", f"/{sheet_id}:batchUpdate", json={"requests": requests})
+    async def batch_update(self, sheet_id: str, requests: Sequence[Request]) -> None:
+        answer = await self._call("POST", f"/{sheet_id}:batchUpdate", json={"requests": requests})
+        answer.json()  # read though unused, so a 2xx answer that isn't JSON still fails the write
 
-    async def _call(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
+    async def _call(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: Mapping[str, str] | None = None,
+        json: SheetsJson | None = None,
+    ) -> httpx.Response:
+        """Google's answer to one API request, or the SheetsError it amounts to. The caller
+        reads the JSON as the shape it asked for."""
         headers = {"Authorization": f"Bearer {await self._access_token()}"}
         try:
-            answer = await self._http.request(method, API + path, headers=headers, **kwargs)
+            answer = await self._http.request(
+                method, API + path, headers=headers, params=params, json=json
+            )
         except httpx.HTTPError as error:
             raise SheetsError(SheetsErrorKind.UNAVAILABLE, None, None) from error
         if answer.status_code == UNAUTHORIZED:
@@ -177,7 +201,7 @@ class GoogleSheets:
             raise _credentials_refused(answer.status_code)
         if answer.is_error:
             raise error_for(answer.status_code, answer.text)
-        return answer.json()
+        return answer
 
     async def _access_token(self) -> str:
         if self._token is not None and time.time() < self._token_ends:
@@ -218,21 +242,34 @@ def _credentials_refused(status: int) -> SheetsError:
     return SheetsError(SheetsErrorKind.UNAVAILABLE, status, None)
 
 
-def _service_account_info(key_file: Path) -> dict[str, Any]:
+def _service_account_info(key_file: Path) -> ServiceAccountKey:
     """The key file's JSON, refused with what to fix when it can't be a service-account key."""
     raw = key_file.read_bytes()
     if not raw.strip():
         raise MissingSecretError(KEY_FILE_EMPTY.format(path=key_file))
-    info = _parse_json(raw)
-    if info is None:
+    parsed = _parse_json(raw)
+    if parsed is None:
         raise MissingSecretError(KEY_FILE_NOT_JSON.format(path=key_file))
-    if not isinstance(info, dict):
+    if not _is_json_object(parsed):
         raise _not_a_service_account(key_file, "not a JSON object")
-    info = cast(dict[str, Any], info)
-    missing = [field for field in KEY_FIELDS if not isinstance(info.get(field), str)]
-    if missing:
-        raise _not_a_service_account(key_file, "no " + ", no ".join(missing))
-    return info
+    if not _is_service_account(parsed):
+        raise _not_a_service_account(key_file, "no " + ", no ".join(_missing_fields(parsed)))
+    return parsed
+
+
+def _is_json_object(parsed: object) -> TypeGuard[dict[str, object]]:
+    # A JSON object always parses to a dict with string keys.
+    return isinstance(parsed, dict)
+
+
+def _missing_fields(key_json: dict[str, object]) -> list[str]:
+    """The fields Yosan reads that the key lacks or holds as something other than text."""
+    return [field for field in KEY_FIELDS if not isinstance(key_json.get(field), str)]
+
+
+def _is_service_account(key_json: dict[str, object]) -> TypeGuard[ServiceAccountKey]:
+    # The same dict, every field kept: google-auth's signer reads private_key_id from it.
+    return not _missing_fields(key_json)
 
 
 def _parse_json(raw: bytes) -> object | None:
@@ -244,10 +281,10 @@ def _parse_json(raw: bytes) -> object | None:
         return None
 
 
-def _signer_for(info: dict[str, Any], key_file: Path) -> object:
+def _signer_for(service_account: ServiceAccountKey, key_file: Path) -> object:
     # google-auth ships no types for its signer: kept as an opaque object.
     try:
-        return cast(object, crypt.RSASigner.from_service_account_info(info))  # pyright: ignore[reportUnknownMemberType]
+        return cast(object, crypt.RSASigner.from_service_account_info(service_account))  # pyright: ignore[reportUnknownMemberType]
     except ValueError:
         pass  # raised below, outside the except: google-auth's message can quote the key
     raise _not_a_service_account(key_file, "its private_key can't be read")

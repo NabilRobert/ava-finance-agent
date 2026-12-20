@@ -3,16 +3,18 @@ card says its name, ✅ saves it, a button changes it, and deleting the kind tak
 drafts waiting for ✅."""
 
 import uuid
-from typing import Any
 
 import httpx
 
+from ava_client.holding_types import HoldingDraftReadResponse, HoldingSavedResponse
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
 from tests.holding_api import add_kind, holding_path, kinds_path, person_with_assets
 
 
-async def _draft(client: httpx.AsyncClient, user_id: uuid.UUID, text: str) -> dict[str, Any]:
+async def _draft(
+    client: httpx.AsyncClient, user_id: uuid.UUID, text: str
+) -> HoldingDraftReadResponse:
     body = {"user_id": str(user_id), "text": text}
     return (await client.post("/v1/holdings/drafts", json=body, headers=headers())).json()
 
@@ -24,7 +26,9 @@ async def _change(
     return await client.patch(f"/v1/holdings/drafts/{draft_id}", json=body, headers=headers())
 
 
-async def _confirm(client: httpx.AsyncClient, user_id: uuid.UUID, draft_id: str) -> dict[str, Any]:
+async def _confirm(
+    client: httpx.AsyncClient, user_id: uuid.UUID, draft_id: str
+) -> HoldingSavedResponse:
     path = f"/v1/holdings/drafts/{draft_id}/confirm"
     return (await client.post(path, params={"user_id": str(user_id)}, headers=headers())).json()
 

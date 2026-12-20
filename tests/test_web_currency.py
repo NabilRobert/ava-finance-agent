@@ -2,7 +2,6 @@
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -23,7 +22,7 @@ async def _approved(web: Web) -> None:
     await web.sign_in(PERSON_ID)
 
 
-async def _choose(web: Web, currency: str) -> dict[str, Any]:
+async def _choose(web: Web, currency: str) -> dict[str, object]:
     response = await web.browser.post(
         "/api/home-currency", json={"home_currency": currency}, headers=web.change_headers()
     )

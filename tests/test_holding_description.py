@@ -6,13 +6,12 @@ test_holdings_export.py."""
 import json
 import uuid
 from decimal import Decimal
-from typing import Any
 
 import httpx
 import pytest
 from sqlalchemy import update
 
-from ava.ask_holdings import holdings_for_model
+from ava.ask.holdings import holdings_for_model
 from ava.content.asset_tables import holdings
 from ava.fields import MAX_HOLDING_DESCRIPTION_CHARS
 from ava.metadata.records import Owner
@@ -27,7 +26,9 @@ HOUSE = "rumah di Bandung, dibeli dengan KPR"
 CARD_NUMBER = "kartu 4111 1111 1111 1111"
 
 
-async def _detail(client: httpx.AsyncClient, user_id: uuid.UUID, holding_id: str) -> Any:
+async def _detail(
+    client: httpx.AsyncClient, user_id: uuid.UUID, holding_id: str
+) -> dict[str, object]:
     return (await client.get(holding_path(user_id, holding_id), headers=headers())).json()
 
 
@@ -140,6 +141,7 @@ async def test_ask_never_sends_a_description_to_the_model(databases: Databases) 
         await add_gold(connection, user_id, 10_000)
         await connection.execute(update(holdings).values(description=HOUSE))
         await add_price(connection, "XAU", "IDR", Decimal("1600050"))
-        sent: dict[str, Any] = await holdings_for_model(connection, owner, None)
+        sent = await holdings_for_model(connection, owner, None)
+    assert sent["status"] == "ok"
     assert len(sent["lines"]) == 1
     assert HOUSE not in json.dumps(sent)

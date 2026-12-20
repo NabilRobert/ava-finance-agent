@@ -1,0 +1,175 @@
+"""The shapes of the entry routes' answers (api/entries.py): drafts, saved entries, lists.
+
+Each is the route's `response_model`, so FastAPI documents it. A route that answers with a
+JSONResponse (a recorded request's result, a refusal) skips the model on the way out, so
+its model only documents the shape. ava_client mirrors each one as a TypedDict of the
+same name (ava_client/drafts.py).
+"""
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
+
+from ava.entries.draft_changes import DraftProblem
+
+
+class ResponseModel(BaseModel):
+    """A response's shape. A field the route sends but the model leaves out fails in the
+    tests, instead of quietly disappearing from the wire."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class ShownDraftResponse(ResponseModel):
+    """A draft as the front ends show it, with its ✅ / ✏️ buttons: the answer to a change."""
+
+    status: Literal["draft", "choose_amount"]  # choose_amount: no amount is sure yet
+    draft_id: str
+    transaction_name: str
+    amount_minor: int | None  # None while the person must choose one of amount_choices
+    amount_choices: list[int] | None
+    currency: str
+    direction: str
+    category: str | None
+    category_choices: list[str]  # what the category may change to
+    occurred_on: str  # "2026-12-16"
+    occurred_time: str | None  # "19:30"; None on drafts from before migration 0028
+    is_changed: bool  # the person changed it since Yosan read it
+
+
+class DraftResponse(ShownDraftResponse):
+    """A new draft, from a message or the web's form."""
+
+    request_id: str
+    # A message's draft only: True when "25rb" was read as rupiah for a yen-home person.
+    confirm_currency: bool | None = None
+
+
+class DraftNoteResponse(ResponseModel):
+    """A message that became no draft: a card number, not an entry, or unreadable."""
+
+    request_id: str
+    status: Literal["sensitive_number", "not_an_entry", "unreadable"]
+    why: str | None = None  # unreadable only: what made it so
+
+
+class RefusalResponse(ResponseModel):
+    """A request the gates refused, and why (a RefusalReason's value)."""
+
+    request_id: str | None = None  # None for a refused read, which records nothing
+    status: Literal["refused"]
+    reason: str
+
+
+class FailedResponse(ResponseModel):
+    """A request that broke on Yosan's side; `detail` says what to do."""
+
+    request_id: str
+    status: Literal["failed"]
+    detail: str
+
+
+class SavedEntryResponse(ResponseModel):
+    """The confirm's answer once the entry is kept."""
+
+    request_id: str
+    status: Literal["saved"]
+    entry_id: str
+    transaction_name: str
+    amount_minor: int
+    currency: str
+    occurred_on: str
+    occurred_time: str | None  # None when the draft had no time
+    direction: str
+    category: str | None
+    saved_at: str  # in the person's own time zone, to the minute
+
+
+class GoneEntry(ResponseModel):
+    """The entry a gone draft was saved as, while it still exists."""
+
+    transaction_name: str
+    amount_minor: int
+    currency: str
+
+
+class GoneDraftResponse(ResponseModel):
+    """A draft that is no longer waiting, with what became of it when the thread knows."""
+
+    request_id: str | None = None  # set when a confirm found it gone
+    status: Literal["draft_not_found"]
+    outcome: Literal["saved", "discarded"] | None = None  # None: the thread never saw it
+    entry: GoneEntry | None = None  # None unless it was saved and the entry still exists
+    detail: str | None = None  # set when turning it down found it gone
+
+
+class DraftProblemResponse(ResponseModel):
+    """A change or a confirm that can't go ahead."""
+
+    request_id: str | None = None  # set when a confirm was refused
+    status: DraftProblem
+
+
+class DiscardedResponse(ResponseModel):
+    """The person turned the draft down."""
+
+    status: Literal["discarded"]
+
+
+# What drafting a message or the form can answer.
+type DraftAnswer = DraftResponse | DraftNoteResponse | RefusalResponse | FailedResponse
+# What confirming a draft can answer.
+type ConfirmAnswer = (
+    SavedEntryResponse | GoneDraftResponse | DraftProblemResponse | RefusalResponse | FailedResponse
+)
+
+
+class ReceiptResponse(ResponseModel):
+    """One receipt on a listed entry: what it is, never what it says."""
+
+    attachment_id: str
+    entry_id: str
+    media_type: str
+    size_bytes: int
+    created_at: str
+
+
+class ListedEntry(ResponseModel):
+    """One entry on the web's list."""
+
+    entry_id: str
+    transaction_name: str
+    amount_minor: int
+    currency: str
+    occurred_on: str
+    occurred_time: str | None  # None on entries from before migration 0028
+    direction: str
+    category: str | None
+    saved_at: str
+    edited_at: str | None  # None until the entry is changed after saving
+    receipts: list[ReceiptResponse]
+
+
+class EntriesResponse(ResponseModel):
+    """An owner's entries, newest first, with totals over every matching entry."""
+
+    entries: list[ListedEntry]
+    # Minor units per direction, then per currency: {"spending": {"IDR": 350000}}.
+    totals_minor_units: dict[str, dict[str, int]]
+    is_truncated: bool  # more entries matched than one page shows
+
+
+class MonthTotal(ResponseModel):
+    """One month's sum in one direction and currency."""
+
+    month: str  # "2026-12"
+    direction: str
+    currency: str
+    total_minor: int
+
+
+class MonthlyResponse(ResponseModel):
+    """Sums per month for the web's chart, from `since` on."""
+
+    since: str  # the first day counted, "2026-01-01"
+    months: list[MonthTotal]

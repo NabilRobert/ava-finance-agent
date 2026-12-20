@@ -16,7 +16,7 @@ import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 
-from ava.files import MAX_FILE_BYTES
+from ava.entries.files import MAX_FILE_BYTES
 from ava.telemetry import (
     FASTAPI_OWN_TELEMETRY_OFF,
     configure_tracing,

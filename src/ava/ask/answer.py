@@ -1,0 +1,301 @@
+"""Answering a question (A5-A7): gates, cache, budget, load, the model, streaming, grounding.
+
+`prepare` runs before any answer is sent: the gates (G1-G5), the answer cache, the
+spending cap, load shedding, and the first write of the request row. A cached answer
+needs no model, so it skips the cap and the line. `answer_stream` then sends the cached
+answer, or waits for a model slot and streams the model's words as they come, checks the
+citations once the answer is complete, and edits in a warning if it isn't grounded
+(phase 4: streaming versus the grounding check). A grounded answer is kept in the cache.
+A question asked in an Ask thread brings the turns Ava remembers of it (D37,
+chat_memory.py); with any remembered, the cache is skipped both ways. A question in a
+language Yosan doesn't answer in is refused at the gate step (D41, languages.py).
+
+The router reads each question first (D64, ask/router.py). A fixed reply (advice,
+secrets, someone else's money, off topic, about Yosan) is sent with no model: it skips
+the cache, the cap and the line. A holdings question gets its rows from code, then one
+model call with no tools writes the answer (ask/routes.py). Everything else, follow-ups
+included, goes to the agent as before.
+"""
+
+import asyncio
+from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
+from contextlib import AbstractAsyncContextManager, AsyncExitStack, nullcontext
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
+
+from pydantic_ai import Agent
+from pydantic_ai.models import Model
+from pydantic_ai.result import StreamedRunResult
+from pydantic_ai.settings import ModelSettings
+from pydantic_ai.toolsets import AbstractToolset
+from pydantic_ai.usage import RunUsage
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
+
+from ava.ask.agent import ANSWER_LIMITS, ROWS_LIMITS, build_ask_agent, build_rows_agent
+from ava.ask.answer_cache import AskedIn, CachedAnswer, CacheKey, cache_key, find_answer
+from ava.ask.answer_tables import TableFiller
+from ava.ask.chat_memory import RememberedTurn, as_message_history, for_the_judge
+from ava.ask.deadline import Deadline
+from ava.ask.help_index import Embedder
+from ava.ask.judge import AnswerToJudge, Judging, maybe_judge
+from ava.ask.load_shedding import LoadShedder, Ticket
+from ava.ask.record import AnswerEvent, conclude, finish_request, send_cached
+from ava.ask.router import TO_AGENT, Routed, route_question
+from ava.ask.routes import fixed_line, holdings_rows, rows_prompt
+from ava.ask.tools import AskDeps, ask_toolset
+from ava.budget import ensure_budget, ensure_fair_share
+from ava.entries.categoriser import Categoriser
+from ava.gates import Admission, RefusedError, admit, stored_key
+from ava.languages import is_answer_language
+from ava.metadata.vocabulary import RefusalReason, RequestKind, RequestStatus, StepKind
+from ava.owners import owner_of, owner_today, question_language
+from ava.rate_limits import PersonLimits
+from ava.recorded import refused
+from ava.recording import ModelUsage, Recorder, StepFailedError, model_error_type
+
+GENERATE_TIMEOUT_SECONDS = 12.0  # silence from the model; the speed bar is 15 s (N7)
+# The whole answer, tool calls included: twice the bar, past which it has failed anyway.
+ANSWER_DEADLINE_SECONDS = 30.0
+
+
+@dataclass(frozen=True)
+class AskServices:
+    model: Model
+    model_name: str  # the price list's name for it
+    embedder: Embedder
+    embedding_model: str
+    caller_key: str
+    monthly_budget_usd: float
+    # In-process by default; through mcp-gateway when AVA_TOOLS_URL is set
+    # (src/ava/ask/mcp_tools.py).
+    toolset: AbstractToolset[AskDeps] = ask_toolset
+    shedder: LoadShedder = field(default_factory=LoadShedder)
+    # Guesses categories the word lists can't place (D31); None in tests that don't need it.
+    categoriser: "Categoriser | None" = None
+    judging: Judging | None = None  # grades a sample of answers (D33); None: no judge
+    limits: PersonLimits = field(default_factory=PersonLimits)  # per person (D38, rule 12)
+    # Built from the model and the toolset, once (src/ava/ask/agent.py).
+    agent: Agent[AskDeps, str] = field(init=False, repr=False, compare=False)
+    rows_agent: Agent[AskDeps, str] = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        # Frozen: the one way to set a field derived from the others.
+        object.__setattr__(self, "agent", build_ask_agent(self.model, self.toolset))
+        object.__setattr__(self, "rows_agent", build_rows_agent(self.model))
+
+
+# Loads the thread's earlier turns (D37), called once the gates have let the person in.
+Recall = Callable[[AsyncConnection], Awaitable[Sequence[RememberedTurn]]]
+
+
+@dataclass(frozen=True)
+class Question:
+    admission: Admission
+    text: str
+    recall: Recall | None = None  # None: a one-shot question, as the offline suite asks
+
+
+@dataclass(frozen=True)
+class PreparedAsk:
+    deps: AskDeps
+    today: date
+    idempotency_key: str
+    # None for a follow-up: an answer that leans on earlier turns is never looked up or kept.
+    cache_key: CacheKey | None
+    # A hit: the kept answer, sent without the model. A miss: a place in line for the model.
+    # Neither for a fixed reply, which needs no model.
+    cached: CachedAnswer | None
+    ticket: Ticket | None
+    earlier: Sequence[RememberedTurn] = ()
+    # A fixed route's line (D64), sent without the model.
+    fixed_answer: str | None = None
+    routed: Routed = TO_AGENT
+
+
+async def prepare(
+    engine: AsyncEngine, question: Question, services: AskServices
+) -> PreparedAsk | dict[str, object]:
+    """Gates, cache, cap, load and the first request row; a dict means refused or repeated:
+    the refusal, or the first answer's `done` event, as the gates' plumbing gives it."""
+    admission = question.admission
+    recorder = Recorder(admission.user_id, admission.business_id, RequestKind.ASK)
+    context = "business" if admission.business_id else "personal"
+    deps = AskDeps(
+        engine, owner_of(admission), context, recorder, services.embedder, services.embedding_model
+    )
+    try:
+        async with engine.begin() as connection:
+            with recorder.step(StepKind.GATE):
+                repeat = await admit(connection, admission, services.caller_key, RequestKind.ASK)
+                if repeat is None:
+                    await services.limits.admit_question(admission.user_id)
+                    await services.limits.admit_daily_question(
+                        connection, admission.user_id, datetime.now(UTC)
+                    )
+                    _check_language(question.text)
+            if repeat is not None:
+                return repeat
+            prepared = await _look_up_or_line_up(connection, deps, question, services)
+            await recorder.save(connection, recorder.request_record(RequestStatus.RUNNING))
+    except RefusedError as refusal:
+        return await refused(engine, recorder, refusal)
+    return prepared
+
+
+def _check_language(text: str) -> None:
+    """D41: English, Indonesian or Japanese; anything else is refused before the cache or model."""
+    if not is_answer_language(text):
+        raise RefusedError(RefusalReason.UNSUPPORTED_LANGUAGE)
+
+
+async def _look_up_or_line_up(
+    connection: AsyncConnection, deps: AskDeps, question: Question, services: AskServices
+) -> PreparedAsk:
+    """A cached answer if there is one; otherwise the cap, then a place in the model's line."""
+    admission = question.admission
+    today = await owner_today(connection, admission.user_id)
+    deps.today = today
+    deps.language = await question_language(connection, admission.user_id, question.text)
+    earlier = await question.recall(connection) if question.recall else ()
+    idempotency_key = stored_key(admission, RequestKind.ASK)
+    own_ids = (admission.user_id, admission.business_id)
+    routed = route_question(question.text, bool(earlier), own_ids)
+    fixed = fixed_line(routed, deps.language)
+    if fixed is not None:
+        return PreparedAsk(deps, today, idempotency_key, None, None, None, earlier, fixed)
+    key, cached = None, None
+    if not earlier:
+        with deps.recorder.step(StepKind.CACHE_LOOKUP):
+            asked_in = AskedIn(deps.context, deps.language)
+            key = await cache_key(connection, deps.owner, asked_in, today, question.text)
+            cached = await find_answer(connection, key, datetime.now(UTC))
+    ticket = None
+    if cached is None:
+        now = datetime.now(UTC)
+        await ensure_budget(connection, services.monthly_budget_usd, now)
+        await ensure_fair_share(connection, services.monthly_budget_usd, deps.recorder.user_id, now)
+        ticket = services.shedder.admit()
+    return PreparedAsk(deps, today, idempotency_key, key, cached, ticket, earlier, None, routed)
+
+
+async def _generate(
+    prepared: PreparedAsk, services: AskServices, text: str, answer: list[str]
+) -> AsyncGenerator[str]:
+    """Streams the answer's words; a timeout or model error becomes a failed step."""
+    with prepared.deps.recorder.step(StepKind.GENERATE) as usage:
+        if prepared.fixed_answer is not None:
+            answer.append(prepared.fixed_answer)
+            yield prepared.fixed_answer
+            return
+        # PydanticAI adds to this one object as it calls the model, so what a failed run
+        # paid for is still known, even when it fails while opening (tool calls).
+        spent = RunUsage()
+        try:
+            deadline = Deadline(ANSWER_DEADLINE_SECONDS)
+            async with AsyncExitStack() as stack:
+                streaming = await _open_stream(prepared, services, text, deadline, spent)
+                # Tool calls happen while the stream opens, so the opening is bounded too.
+                run = await deadline.wait(stack.enter_async_context(streaming))
+                # The model writes [[entries]]; Yosan fills in the rows (answer_tables.py).
+                filler = TableFiller(prepared.deps.pulled_rows)
+                async for delta in deadline.each(run.stream_text(delta=True)):
+                    if shown := filler.feed(delta):
+                        answer.append(shown)
+                        yield shown
+                if rest := filler.finish():
+                    answer.append(rest)
+                    yield rest
+        except StepFailedError:
+            raise
+        except Exception as error:
+            raise StepFailedError(model_error_type(error)) from error
+        finally:
+            # Counted even when the answer fails: the calls made were paid for, and the
+            # spending cap (N1) must see them.
+            usage.append(ModelUsage(services.model_name, spent.input_tokens, spent.output_tokens))
+
+
+async def _open_stream(
+    prepared: PreparedAsk, services: AskServices, text: str, deadline: Deadline, spent: RunUsage
+) -> AbstractAsyncContextManager[StreamedRunResult[AskDeps, str]]:
+    """The agent's run, or for a holdings route code can answer, the rows agent's single
+    call with the rows looked up first (D64)."""
+    rows = await deadline.wait(holdings_rows(prepared.deps, prepared.routed))
+    agent, limits, prompt = services.agent, ANSWER_LIMITS, text
+    if rows is not None:
+        agent, limits, prompt = services.rows_agent, ROWS_LIMITS, rows_prompt(text, rows)
+    return agent.run_stream(
+        prompt,
+        message_history=as_message_history(prepared.earlier),
+        deps=prepared.deps,
+        model_settings=ModelSettings(timeout=GENERATE_TIMEOUT_SECONDS),
+        usage_limits=limits,
+        usage=spent,
+    )
+
+
+async def answer_stream(
+    engine: AsyncEngine, prepared: PreparedAsk, services: AskServices, text: str
+) -> AsyncGenerator[AnswerEvent]:
+    """The kept answer, or the model's words as they come once a model slot is free."""
+    if prepared.cached is not None:
+        for event in await send_cached(engine, prepared, prepared.cached):
+            yield event
+        return
+    closing = _Closing()
+    try:
+        async with _model_turn(prepared):
+            async for event in _answer_in_turn(engine, prepared, services, text, closing):
+                yield event
+    except (asyncio.CancelledError, GeneratorExit):
+        # The caller went away, while waiting for a model slot or mid-answer: close the
+        # request as failed, never leave it running. Cancelled while waiting on the model,
+        # the generate step is recorded as cancelled; closed between two words, the model
+        # stream is left to PydanticAI.
+        if not closing.is_done:
+            await asyncio.shield(finish_request(engine, prepared, RequestStatus.FAILED, None))
+        raise
+
+
+def _model_turn(prepared: PreparedAsk) -> AbstractAsyncContextManager[object]:
+    """A model slot for the answer; a fixed reply uses no model, so it waits for none."""
+    if prepared.fixed_answer is not None:
+        return nullcontext()
+    assert prepared.ticket is not None  # every question that missed the cache was admitted
+    return prepared.ticket.turn()
+
+
+@dataclass
+class _Closing:
+    """Whether the request's final row is written, so a caller leaving late doesn't write
+    it twice."""
+
+    is_done: bool = False
+
+
+async def _answer_in_turn(
+    engine: AsyncEngine,
+    prepared: PreparedAsk,
+    services: AskServices,
+    text: str,
+    closing: _Closing,
+) -> AsyncGenerator[AnswerEvent]:
+    answer: list[str] = []
+    try:
+        async for delta in _generate(prepared, services, text, answer):
+            yield {"type": "text", "text": delta}
+    except StepFailedError:
+        await finish_request(engine, prepared, RequestStatus.FAILED, None)
+        closing.is_done = True
+        yield {"type": "error", "request_id": str(prepared.deps.recorder.request_id)}
+        return
+    whole = "".join(answer)
+    concluded = await conclude(engine, prepared, whole)
+    closing.is_done = True
+    for event in concluded:
+        yield event
+    entries = [*prepared.deps.pulled_rows, *prepared.deps.holdings.lines]
+    judged = AnswerToJudge(
+        prepared.deps.recorder, for_the_judge(prepared.earlier, text), entries, whole
+    )
+    maybe_judge(engine, services.judging, judged)

@@ -7,19 +7,18 @@ The model is a fake that records what it was asked, so no test reaches a real on
 import asyncio
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 import pytest
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
-from sqlalchemy import func, select
+from sqlalchemy import Table, func, select
 
-from ava import categoriser as categoriser_module
-from ava.categories import words_of
-from ava.categoriser import ModelCategoriser
 from ava.content.tables import category_words, model_spend
-from ava.deletion import GRACE_PERIOD, purge_due_deletions, request_deletion
-from ava.file_store import FileStore
+from ava.deletion.owners import GRACE_PERIOD, purge_due_deletions, request_deletion
+from ava.entries import categoriser as categoriser_module
+from ava.entries.categories import words_of
+from ava.entries.categoriser import ModelCategoriser
+from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import steps
 from ava.metadata.vocabulary import ErrorType, OwnerKind, StepKind
@@ -29,7 +28,7 @@ from tests.category_client import FakeCategoriser, confirm_draft, draft_entry, s
 from tests.conftest import Databases
 
 
-async def _count(databases: Databases, table: Any) -> int:
+async def _count(databases: Databases, table: Table) -> int:
     async with databases.owner.connect() as connection:
         return await connection.scalar(select(func.count()).select_from(table)) or 0
 

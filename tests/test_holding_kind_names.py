@@ -1,5 +1,5 @@
 """The bot and the web name the fixed holding kinds with the same words in each language
-(src/ava/holding_kind_names.py: FIXED_KIND_NAMES, web/src/i18n/*/assets.ts: assets.kinds),
+(src/ava/holdings/kind_names.py: FIXED_KIND_NAMES, web/src/i18n/*/assets.ts: assets.kinds),
 so a custom kind refused for one is refused for the other."""
 
 import re
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from ava.holding_kind_names import FIXED_KIND_NAMES
+from ava.holdings.kind_names import FIXED_KIND_NAMES
 
 WEB_MESSAGES = Path(__file__).parents[1] / "web" / "src" / "i18n"
 KINDS_BLOCK = re.compile(r"^    kinds: \{\n(?P<lines>.*?)^    \},", re.MULTILINE | re.DOTALL)

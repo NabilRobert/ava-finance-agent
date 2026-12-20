@@ -1,6 +1,6 @@
 """What the sheet needs from Yosan's settings: the Google client and each theme's template.
 
-Built once at start-up (src/ava/api.py). With no key file the sheet is off: there are no
+Built once at start-up (src/ava/api/app.py). With no key file the sheet is off: there are no
 services, the routes say so, and the queue's loop doesn't start (design, section 4).
 """
 

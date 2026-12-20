@@ -3,8 +3,8 @@
 import pytest
 from pydantic_ai.models.openai import OpenAIChatModel
 
-from ava.help_index import OpenAICompatibleEmbedder
-from ava.models import build_ask_services
+from ava.ask.help_index import OpenAICompatibleEmbedder
+from ava.ask.models import build_ask_services
 from ava.settings import AvaSettings
 
 

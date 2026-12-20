@@ -17,11 +17,13 @@ aiogram's formatting nodes and sent as text plus entities, so an entry named
 """
 
 import re
+from collections.abc import Mapping
 from datetime import date, datetime
-from typing import Any
 
 from aiogram.utils.formatting import Bold, Italic, Pre, Text
 
+from ava_client import json_object
+from bot.card_entry import CardEntry, card_entry_of
 from bot.cell import box, hanging, refitted
 from bot.figures import laid_out
 from bot.lines import Lines
@@ -61,46 +63,49 @@ def short_day(iso_day: str, lines: Lines, today: date | None = None) -> str:
     return lines.short_date_with_year_pattern.format(day=day.day, month=month, year=day.year)
 
 
-def _kind_and_category(entry: dict[str, Any], lines: Lines) -> str:
+def _kind_and_category(entry: CardEntry, lines: Lines) -> str:
     parts: list[str] = []
-    if entry.get("direction"):
-        parts.append(lines.income if entry["direction"] == "income" else lines.spent)
-    if entry.get("category"):
-        parts.append(str(entry["category"]))
+    if entry.direction:
+        parts.append(lines.income if entry.direction == "income" else lines.spent)
+    if entry.category:
+        parts.append(entry.category)
     return CARD_SEPARATOR.join(parts)
 
 
-def _amount(entry: dict[str, Any]) -> str:
-    return money(entry["amount_minor"], entry.get("currency", "IDR"))
+def _amount(entry: CardEntry) -> str:
+    assert entry.amount_minor is not None  # draft_card asks for an amount before the box
+    return money(entry.amount_minor, entry.currency)
 
 
-def _entry_box(entry: dict[str, Any], lines: Lines) -> Pre:
+def _entry_box(entry: CardEntry, lines: Lines) -> Pre:
     """The entry as one row of name, date and amount, its kind and category under it. One
     entry needs no column headers."""
-    day = short_day(str(entry["occurred_on"]), lines) if entry.get("occurred_on") else ""
-    if entry.get("occurred_time"):  # "16 Des 19:30"; older entries have a day only
-        day = f"{day} {entry['occurred_time']}"
-    rows = laid_out([[str(entry["transaction_name"]), day, _amount(entry)]], None)
+    day = short_day(entry.occurred_on, lines) if entry.occurred_on else ""
+    if entry.occurred_time:  # "16 Des 19:30"; older entries have a day only
+        day = f"{day} {entry.occurred_time}"
+    rows = laid_out([[entry.transaction_name, day, _amount(entry)]], None)
     kind = _kind_and_category(entry, lines)
     return Pre(box([rows + (hanging(kind) if kind else [])]))
 
 
-def draft_card(draft: dict[str, Any], lines: Lines) -> Text:
-    if draft["amount_minor"] is None:
-        return filled(lines.which_amount, name=Bold(draft["transaction_name"]))
+def draft_card(draft: Mapping[str, object], lines: Lines) -> Text:
+    entry = card_entry_of(draft)
+    if entry.amount_minor is None:
+        return filled(lines.which_amount, name=Bold(entry.transaction_name))
     card: list[Text | str] = [Bold(lines.save_question), "\n"]
-    if draft.get("confirm_currency"):
+    if entry.confirm_currency:
         card += [Italic(lines.implied_rupiah), "\n"]  # "25rb" from a yen-home person (D39)
-    return Text(*card, _entry_box(draft, lines))
+    return Text(*card, _entry_box(entry, lines))
 
 
-def saved_card(entry: dict[str, Any], has_photo: bool, lines: Lines) -> Text:
+def saved_card(saved: Mapping[str, object], has_photo: bool, lines: Lines) -> Text:
     """ "✅ Saved · 14:32" over the entry; the time is the person's own, as Yosan sent it."""
+    entry = card_entry_of(saved)
     heading: list[Text | str] = [SAVED_MARK, Bold(lines.saved_heading)]
     if has_photo:
         heading = [SAVED_MARK, Bold(lines.saved_with_photo_heading)]
-    if entry.get("saved_at"):
-        heading.append(CARD_SEPARATOR + _clock_time(str(entry["saved_at"])))
+    if entry.saved_at:
+        heading.append(CARD_SEPARATOR + _clock_time(entry.saved_at))
     return Text(*heading, "\n", _entry_box(entry, lines))
 
 
@@ -109,12 +114,13 @@ def _clock_time(iso_moment: str) -> str:
     return datetime.fromisoformat(iso_moment).strftime("%H:%M")
 
 
-def gone_card(result: dict[str, Any], lines: Lines) -> Text:
+def gone_card(result: Mapping[str, object], lines: Lines) -> Text:
     """Why a draft's button did nothing: it was saved or turned down already, perhaps on the
     web (D37), or it's simply gone."""
     outcome, entry = result.get("outcome"), result.get("entry")
     if outcome == "saved" and entry is not None:
-        return Text(Bold(lines.already_saved_heading), "\n", _entry_box(entry, lines))
+        shown = _entry_box(card_entry_of(json_object(entry)), lines)
+        return Text(Bold(lines.already_saved_heading), "\n", shown)
     if outcome == "saved":
         return Text(lines.already_saved)  # saved, and the entry deleted since
     if outcome == "discarded":

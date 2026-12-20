@@ -5,7 +5,7 @@ import uuid
 import httpx
 
 from ava.agreement import CURRENT_VERSION
-from ava.approvals import TelegramPerson
+from ava.people.approvals import TelegramPerson
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
 

@@ -3,9 +3,9 @@
 import pytest
 from sqlalchemy import select
 
+from ava.ask.help_index import HELP_DIR, chunk_by_heading, rebuild_help_index, search_help
 from ava.content.tables import model_spend
 from ava.gates import RefusedError
-from ava.help_index import HELP_DIR, chunk_by_heading, rebuild_help_index, search_help
 from tests.conftest import Databases
 from tests.scripted_model import FakeEmbedder
 

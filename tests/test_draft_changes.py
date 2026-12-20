@@ -7,7 +7,6 @@ as shown.
 
 import uuid
 from datetime import datetime, timedelta
-from typing import Any
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -16,6 +15,7 @@ from sqlalchemy import func, select, update
 from ava.content.tables import ledger_entries, users
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
+from tests.entry_json import EntryDraftJson
 
 JAKARTA = ZoneInfo("Asia/Jakarta")
 MINUTES_OF_SLACK = 2  # the draft is made a moment after the test reads the clock
@@ -30,19 +30,21 @@ async def _person_in_jakarta(databases: Databases) -> uuid.UUID:
     return me
 
 
-async def _draft(client: httpx.AsyncClient, user_id: uuid.UUID, text: str) -> dict[str, Any]:
+async def _draft(client: httpx.AsyncClient, user_id: uuid.UUID, text: str) -> EntryDraftJson:
     body = {"user_id": str(user_id), "text": text}
     return (await client.post("/v1/entries/drafts", json=body, headers=headers())).json()
 
 
 async def _change(
-    client: httpx.AsyncClient, user_id: uuid.UUID, draft_id: str, **fields: Any
+    client: httpx.AsyncClient, user_id: uuid.UUID, draft_id: str, **fields: object
 ) -> httpx.Response:
     body = {"user_id": str(user_id), **fields}
     return await client.patch(f"/v1/entries/drafts/{draft_id}", json=body, headers=headers())
 
 
-async def _confirm(client: httpx.AsyncClient, user_id: uuid.UUID, draft_id: str) -> dict[str, Any]:
+async def _confirm(
+    client: httpx.AsyncClient, user_id: uuid.UUID, draft_id: str
+) -> dict[str, object]:
     path = f"/v1/entries/drafts/{draft_id}/confirm"
     return (await client.post(path, json={"user_id": str(user_id)}, headers=headers())).json()
 
@@ -66,7 +68,9 @@ async def test_a_message_without_a_day_or_time_is_today_and_now(databases: Datab
     before = datetime.now(JAKARTA)
     async with ava_client(databases.app) as client:
         draft = await _draft(client, me, "kopi 25rb")
-    hour, minute = (int(part) for part in draft["occurred_time"].split(":"))
+    occurred_time = draft["occurred_time"]
+    assert occurred_time is not None
+    hour, minute = (int(part) for part in occurred_time.split(":"))
     drafted_at = before.replace(hour=hour, minute=minute, second=0, microsecond=0)
     assert draft["occurred_on"] == before.date().isoformat()
     assert abs(drafted_at - before.replace(second=0, microsecond=0)) <= timedelta(

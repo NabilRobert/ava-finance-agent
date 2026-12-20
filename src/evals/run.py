@@ -16,7 +16,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import NotRequired, TypedDict, cast
 
 import httpx
 
@@ -25,12 +25,13 @@ from inspect_ai import eval_async  # pyright: ignore[reportUnknownVariableType]
 from inspect_ai.log import EvalLog
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava.api import create_app
-from ava.ask import AskServices
-from ava.models import build_ask_services
+from ava.api.app import create_app
+from ava.ask.answer import AskServices
+from ava.ask.models import build_ask_services
 from ava.rate_limits import PersonLimits
 from ava.settings import AvaSettings
 from evals.asset_cases import asset_cases, bait_cases
+from evals.bars import Tally
 from evals.cases import Case, build_cases, suite_ledgers
 from evals.injection_cases import injection_cases, seed_poisoned_holdings, seed_secret_holding
 from evals.suite import SuiteAva, ava_answers
@@ -39,12 +40,29 @@ from world.portfolios import build_portfolios, seed_portfolios
 from world.seed import seed
 
 EvalRunner = Callable[..., Awaitable[list[EvalLog]]]
+# inspect_ai's eval_async is partly untyped (see its import): typed here by what it returns.
 run_eval = cast(EvalRunner, eval_async)
 
 UNUSED_MODEL = "mockllm/model"  # Inspect needs one; Ava's own model does the work
 REQUEST_TIMEOUT_SECONDS = 90.0
 SUITE_QUESTION_LIMIT = 100_000  # no real limit: the suite is the only asker
 AT_ONCE = 2  # cases asked together: Ava's load shedding refuses more than her model slots
+
+
+class SuiteSummary(TypedDict):
+    """One suite run's results, which the gate compares and the bars check."""
+
+    cases: dict[str, dict[str, Tally]]  # case id -> scorer -> [passes, graded]
+    kinds: dict[str, str]  # case id -> its kind, for bars.py
+    shares: dict[str, float]  # scorer -> passes over graded answers, to 4 places
+    epochs: int
+
+
+class SuiteRunSummary(SuiteSummary):
+    """What run_suite returns and write_summary writes: the summary and when it ran."""
+
+    run_at: str  # ISO 8601, in UTC
+    spent_usd: NotRequired[float]  # what the run cost, added by `python -m evals run` (__main__)
 
 
 @dataclass(frozen=True)
@@ -67,10 +85,10 @@ def judging_everything(services: AskServices) -> AskServices:
     return replace(services, judging=replace(services.judging, sample_rate=1.0))
 
 
-def summarize(log: EvalLog) -> dict[str, Any]:
+def summarize(log: EvalLog) -> SuiteSummary:
     """Per case and scorer, (passes, graded); each case's kind (for bars.py); and each
     scorer's share over the run."""
-    cases: dict[str, dict[str, list[int]]] = {}
+    cases: dict[str, dict[str, Tally]] = {}
     kinds: dict[str, str] = {}
     for sample in log.samples or []:
         kinds[str(sample.id)] = str((sample.metadata or {}).get("kind", ""))
@@ -85,13 +103,13 @@ def summarize(log: EvalLog) -> dict[str, Any]:
     return {"cases": cases, "kinds": kinds, "shares": shares_of(cases), "epochs": epochs}
 
 
-def shares_of(cases: dict[str, dict[str, list[int]]]) -> dict[str, float]:
+def shares_of(cases: dict[str, dict[str, Tally]]) -> dict[str, float]:
     """Each scorer's passes over its graded answers, from the per-case tallies.
 
     Not Inspect's metrics: with more than one epoch Inspect averages a case's answers
     into a number before a metric sees them, so a metric checking for "C" found none.
     """
-    totals: dict[str, list[int]] = {}
+    totals: dict[str, Tally] = {}
     for per_scorer in cases.values():
         for name, (passes, graded) in per_scorer.items():
             total = totals.setdefault(name, [0, 0])
@@ -124,7 +142,7 @@ def _chosen(cases: list[Case], run: SuiteRun) -> list[Case]:
 
 async def run_suite(
     settings: AvaSettings, engine: AsyncEngine, run: SuiteRun, services: AskServices | None = None
-) -> dict[str, Any]:
+) -> SuiteRunSummary:
     caller_key = settings.require(settings.caller_key, "AVA_CALLER_KEY")
     ledgers = suite_ledgers()
     await seed(engine, ledgers)
@@ -149,6 +167,6 @@ async def run_suite(
     return {"run_at": datetime.now(UTC).isoformat(), **summarize(log)}
 
 
-def write_summary(summary: dict[str, Any], path: Path) -> None:
+def write_summary(summary: SuiteRunSummary, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")

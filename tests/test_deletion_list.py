@@ -10,15 +10,15 @@ import pytest
 from sqlalchemy import delete, func, select
 
 from ava.content.tables import users
-from ava.deletion import delete_owner_now, request_deletion
-from ava.deletion_list import (
+from ava.deletion.owners import delete_owner_now, request_deletion
+from ava.deletion.restore_list import (
     DeletionListError,
     export_deleted,
     plan_reapply,
     read_deleted,
     reapply_deleted,
 )
-from ava.file_store import FileStore
+from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import deletions
 from ava.metadata.vocabulary import OwnerKind

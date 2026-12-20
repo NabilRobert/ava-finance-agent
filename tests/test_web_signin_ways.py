@@ -3,14 +3,13 @@ by the CSP, and the account's own sign-in ways for Account's "Masuk & keamanan" 
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
-from typing import Any
 
 import httpx
 import pytest
 
-from ava.email_sender import FakeEmailSender
-from ava.email_terms import NOTICE_VERSION as EMAIL_NOTICE_VERSION
-from ava.passwords import MIN_PASSWORD_LENGTH
+from ava.signin.email_sender import FakeEmailSender
+from ava.signin.email_terms import NOTICE_VERSION as EMAIL_NOTICE_VERSION
+from ava.signin.passwords import MIN_PASSWORD_LENGTH
 from tests.conftest import Databases
 from tests.test_web_email import PASSWORD, RINA, EmailWeb
 from tests.web_harness import ava_http, web_for, web_settings
@@ -36,7 +35,7 @@ async def email_web(databases: Databases, tmp_path: Path) -> AsyncGenerator[Emai
         yield EmailWeb(web, sender)
 
 
-async def _signed_out_page(update: dict[str, object]) -> tuple[dict[str, Any], str]:
+async def _signed_out_page(update: dict[str, object]) -> tuple[dict[str, object], str]:
     """`/api/me` for someone signed out, and its CSP, with these settings changed."""
     settings = web_settings().model_copy(update=update)
     async with httpx.AsyncClient(base_url="http://ava") as ava:

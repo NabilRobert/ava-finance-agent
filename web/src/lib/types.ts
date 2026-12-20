@@ -55,7 +55,7 @@ export interface Receipt {
 export interface Entry {
   entry_id: string
   transaction_name: string
-  amount_minor: number
+  amount_minor: number // whole rupiah or yen; cents only for currencies that have them (D39)
   currency: string
   occurred_on: string
   occurred_time?: string | null // "19:30" on the person's clock; null on older entries
@@ -69,7 +69,7 @@ export interface Entry {
 // What the edit drawer and the category menu may change; anything left out stays.
 export interface EntryChanges {
   transaction_name?: string
-  amount_minor?: number
+  amount_minor?: number // whole rupiah or yen, as Entry's (D39)
   occurred_on?: string
   occurred_time?: string
   direction?: Entry['direction']
@@ -80,7 +80,7 @@ export interface EntryChanges {
 // A draft changed before it's saved: it comes back to be confirmed (draft_changes.py).
 export interface DraftChanges {
   transaction_name?: string
-  amount_minor?: number
+  amount_minor?: number // whole rupiah or yen, as Entry's (D39)
   category?: string
   occurred_on?: string
   occurred_time?: string
@@ -100,7 +100,7 @@ export interface Draft {
   status: DraftStatus
   draft_id?: string
   transaction_name?: string
-  amount_minor?: number | null
+  amount_minor?: number | null // whole rupiah or yen (D39); null while the amount is ambiguous
   amount_choices?: number[] | null
   currency?: string
   direction?: string

@@ -8,11 +8,11 @@ refused request never uses up a key.
 import hashlib
 import hmac
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
 
-from sqlalchemy import exists, select
+from sqlalchemy import ColumnElement, exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.agreement.acceptance import accepted_required_version
@@ -23,6 +23,7 @@ from ava.content.tables import (
     pending_deletions,
     users,
 )
+from ava.json_types import JsonObject
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind, RefusalReason, RequestKind
 from ava.owner_scope import owner_for, scope_to
 from ava.parsing.amount import Currency
@@ -36,10 +37,12 @@ class RefusedError(Exception):
 
 @dataclass(frozen=True)
 class Transaction:
-    """The entry a request records (G2): amounts in whole minor units, never floats."""
+    """The entry a request records (G2). Each field is None when the request left it out,
+    which G2 refuses."""
 
     entry_id: uuid.UUID | None
     transaction_name: str | None
+    # Whole rupiah or yen; cents only for currencies that have them (D39). Never a float.
     amount_minor: int | None
     currency: str | None
 
@@ -86,7 +89,7 @@ def _check_transaction(admission: Admission) -> None:
         raise RefusedError(RefusalReason.MISSING_TRANSACTION_FIELDS)
 
 
-def not_pending(kind: OwnerKind, owner_id: object) -> Any:
+def not_pending(kind: OwnerKind, owner_id: object) -> ColumnElement[bool]:
     """During the deletion grace period Ava uses nothing of the owner's (phase 4, 7): a
     condition to add to any query that reads or changes what an owner has."""
     return ~exists().where(
@@ -164,15 +167,17 @@ def stored_key(admission: Admission, kind: RequestKind) -> str:
 
 async def admit(
     connection: AsyncConnection, admission: Admission, caller_key: str, kind: RequestKind
-) -> dict[str, Any] | None:
-    """Runs G1-G5. Returns the first result if this idempotency key was seen before (I5)."""
+) -> JsonObject | None:
+    """Runs G1-G5. Returns the first result if this idempotency key was seen before (I5);
+    None for a new key, so the request goes ahead."""
     _check_keys(admission, caller_key)
     _check_transaction(admission)
     await check_people(connection, admission)
     return await _stored_response(connection, stored_key(admission, kind))
 
 
-async def _stored_response(connection: AsyncConnection, key: str) -> dict[str, Any] | None:
+async def _stored_response(connection: AsyncConnection, key: str) -> JsonObject | None:
+    """The result kept under the key; None when no request has used it yet."""
     stored = await connection.scalar(
         select(idempotency_keys.c.response).where(idempotency_keys.c.idempotency_key == key)
     )
@@ -181,8 +186,9 @@ async def _stored_response(connection: AsyncConnection, key: str) -> dict[str, A
 
 async def first_result(
     engine: AsyncEngine, admission: Admission, kind: RequestKind
-) -> dict[str, Any] | None:
-    """After a unique-key clash: the result of the copy of this request that got there first."""
+) -> JsonObject | None:
+    """After a unique-key clash: the result of the copy of this request that got there first.
+    None when nothing is kept under the key, so the clash was over something else."""
     async with engine.connect() as connection:
         return await _stored_response(connection, stored_key(admission, kind))
 
@@ -192,7 +198,7 @@ async def remember_result(
     admission: Admission,
     kind: RequestKind,
     request_id: uuid.UUID,
-    response: dict[str, Any],
+    response: Mapping[str, object],
 ) -> None:
     """Keeps a request's first result under its idempotency key, for G5 to return on a repeat."""
     await connection.execute(

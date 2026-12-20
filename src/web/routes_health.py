@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 
 from web.state import web_state
 
-# Yosan's own health route (src/ava/api_health.py); the web's heartbeat asks it too.
+# Yosan's own health route (src/ava/api/health.py); the web's heartbeat asks it too.
 AVA_HEALTH_PATH = "/health"
 OK = 200
 NOT_READY = 503

@@ -19,7 +19,7 @@ from bot.replies import newcomers_today
 
 log = logging.getLogger(__name__)
 
-# The admin reads Jakarta time, like Ava's default for its people (ava/approvals.py).
+# The admin reads Jakarta time, like Ava's default for its people (ava/people/approvals.py).
 COUNT_TIME_ZONE = ZoneInfo("Asia/Jakarta")
 COUNT_AT = time(21, 0)  # the evening, after most of the day's sign-ups
 HOURS_COUNTED = 24

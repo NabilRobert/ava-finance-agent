@@ -214,7 +214,7 @@ category_words = Table(
 )
 
 # Words 3 or more different people filed under the same built-in spending category
-# (D81): no owner, rebuilt daily from category_words by src/ava/shared_words.py.
+# (D81): no owner, rebuilt daily from category_words by src/ava/entries/shared_words.py.
 shared_category_words = Table(
     "shared_category_words",
     metadata,
@@ -267,7 +267,8 @@ ledger_entries = Table(
     Column("user_id", Uuid, nullable=True),
     Column("business_id", Uuid, nullable=True),
     Column("transaction_name", String(200), nullable=False),
-    Column("amount_minor", BigInteger, nullable=False),  # whole minor units, never a float
+    # Whole rupiah or yen; cents only for currencies that have them (D39): Rp25.000 is 25000.
+    Column("amount_minor", BigInteger, nullable=False),
     Column("currency", String(3), nullable=False),
     Column("occurred_on", Date, nullable=False),
     # The time of day, in the person's own time (migration 0028); empty on older entries.
@@ -299,7 +300,8 @@ entry_drafts = Table(
         nullable=True,
     ),
     Column("transaction_name", String(200), nullable=False),
-    # None while the amount is ambiguous: the person picks one of `amount_choices`.
+    # Whole rupiah or yen; cents only for currencies that have them (D39). None while the
+    # amount is ambiguous: the person picks one of `amount_choices`.
     Column("amount_minor", BigInteger, nullable=True),
     Column("amount_choices", JSONB, nullable=True),
     Column("currency", String(3), nullable=False),

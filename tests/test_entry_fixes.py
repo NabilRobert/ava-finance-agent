@@ -4,10 +4,9 @@ web back end needs to tell the person on Telegram."""
 
 import uuid
 from datetime import UTC, datetime
-from typing import Any
 
 import httpx
-from sqlalchemy import delete, select, update
+from sqlalchemy import RowMapping, delete, select, update
 
 from ava.agreement import CURRENT_VERSION, REQUIRED_VERSION
 from ava.agreement.acceptance import record_acceptance
@@ -43,13 +42,13 @@ async def _saved(client: httpx.AsyncClient, user_id: uuid.UUID) -> tuple[str, st
 
 
 async def _fix(
-    client: httpx.AsyncClient, entry_id: str, request_id: str, **changes: Any
+    client: httpx.AsyncClient, entry_id: str, request_id: str, **changes: object
 ) -> httpx.Response:
     body = {"admin_user_id": str(uuid.uuid4()), "request_id": request_id, **changes}
     return await client.patch(f"/v1/admin/entries/{entry_id}", json=body, headers=admin_headers())
 
 
-async def _fixes(databases: Databases) -> list[Any]:
+async def _fixes(databases: Databases) -> list[RowMapping]:
     async with databases.owner.connect() as connection:
         return list((await connection.execute(select(entry_fixes))).mappings())
 

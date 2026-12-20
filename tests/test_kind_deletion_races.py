@@ -10,7 +10,6 @@ tests/test_own_lists_races.py do, until the other is waiting on its lock in Post
 import asyncio
 import uuid
 from datetime import UTC, datetime
-from typing import Any
 
 import httpx
 from sqlalchemy import select, text
@@ -18,8 +17,9 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.change_problems import ChangeProblemError
 from ava.content.asset_tables import custom_holding_kinds, holding_drafts, holdings
-from ava.custom_holding_kinds import delete_kind
-from ava.holding_confirm import insert_holding
+from ava.holdings.confirm import insert_holding
+from ava.holdings.custom_holding_kinds import delete_kind
+from ava.holdings.draft_types import HoldingDraft, HoldingDraftChanges
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
@@ -54,11 +54,12 @@ async def _kind_id(client: httpx.AsyncClient, user_id: uuid.UUID, name: str) -> 
     return str((await add_kind(client, user_id, name=name)).json()["kind"]["kind_id"])
 
 
-async def _locked_draft(connection: AsyncConnection, draft_id: str) -> dict[str, Any]:
+async def _locked_draft(connection: AsyncConnection, draft_id: str) -> HoldingDraft:
     """The draft locked as ✅ locks it (holding_confirm._locked_draft), with its changes."""
     query = select(holding_drafts).where(holding_drafts.c.draft_id == uuid.UUID(draft_id))
     row = (await connection.execute(query.with_for_update())).mappings().one()
-    return {**row, **(row["changes"] or {})}
+    changes: HoldingDraftChanges = row["changes"] or {}
+    return {**HoldingDraft(**row), **changes}
 
 
 async def test_a_kind_deleted_while_its_draft_is_saved_waits_for_the_save(
@@ -137,7 +138,7 @@ POLL_SECONDS = 0.05
 GIVE_UP_AFTER = 100  # polls: five seconds
 
 
-async def _wait_until_blocked_or_done(databases: Databases, task: asyncio.Task[Any]) -> None:
+async def _wait_until_blocked_or_done(databases: Databases, task: asyncio.Task[object]) -> None:
     """Polls until the draft waits on a lock (behind the deletion) or has already finished
     (it didn't wait): either way the deletion may commit now."""
     for _ in range(GIVE_UP_AFTER):

@@ -5,20 +5,40 @@ import { LOCALES, type Lang } from './preferences'
 
 export type Currency = 'IDR' | 'JPY'
 
+const SYMBOLS: Record<Currency, string> = { IDR: 'Rp', JPY: '¥' }
+export const CURRENCIES = Object.keys(SYMBOLS) as Currency[] // Yosan's currencies, in this order
+// Yosan's first currency: a business's only one, the home currency until a person picks
+// another, and how a missing or unknown code is shown.
+export const DEFAULT_CURRENCY: Currency = 'IDR'
+
+function isCurrency(code: string): code is Currency {
+  return (CURRENCIES as string[]).includes(code)
+}
+
+// One of Yosan's currencies for any code, missing or unknown ones as DEFAULT_CURRENCY.
+export function knownCurrency(code: string | undefined): Currency {
+  return code !== undefined && isCurrency(code) ? code : DEFAULT_CURRENCY
+}
+
 // How each currency writes its numbers, whatever the interface language: rupiah with dots,
 // yen with commas (¥1,200), as each is written at home.
 export const NUMBER_LOCALES: Record<Currency, string> = { IDR: 'id-ID', JPY: 'en-US' }
-const rupiah = new Intl.NumberFormat(NUMBER_LOCALES.IDR)
-const yen = new Intl.NumberFormat(NUMBER_LOCALES.JPY)
+const NUMBER_FORMATS = Object.fromEntries(
+  CURRENCIES.map((currency) => [currency, new Intl.NumberFormat(NUMBER_LOCALES[currency])]),
+) as Record<Currency, Intl.NumberFormat>
+
+// A typical amount, as a form's placeholder shows it.
+export const AMOUNT_EXAMPLES: Record<Currency, string> = { IDR: '25.000', JPY: '1,200' }
+// The i18n key that says how to write an amount in each currency.
+export const AMOUNT_HINT_KEYS: Record<Currency, string> = { IDR: 'draft.amountHint', JPY: 'draft.amountHintYen' }
 
 // Below zero, a true minus goes before the symbol: "−Rp1.216.000", not "Rp-1.216.000".
 export const MINUS = '\u2212'
 const signOf = (amountMinor: number): string => (amountMinor < 0 ? MINUS : '')
 
 export function formatMoney(amountMinor: number, currency: string = 'IDR'): string {
-  const whole = Math.abs(amountMinor)
-  if (currency === 'JPY') return `${signOf(amountMinor)}¥${yen.format(whole)}`
-  return `${signOf(amountMinor)}Rp${rupiah.format(whole)}`
+  const known = knownCurrency(currency)
+  return `${signOf(amountMinor)}${SYMBOLS[known]}${NUMBER_FORMATS[known].format(Math.abs(amountMinor))}`
 }
 
 // The shape a total takes while it loads, which OdometerAmount shows as zeros
@@ -34,9 +54,6 @@ export function loadingAmount(currency: string = 'IDR'): string {
 export function moneyText(amountMinor: number, currency: string = 'IDR', isLoading = false): string {
   return isLoading ? loadingAmount(currency) : formatMoney(amountMinor, currency)
 }
-
-const SYMBOLS: Record<Currency, string> = { IDR: 'Rp', JPY: '¥' }
-export const CURRENCIES = Object.keys(SYMBOLS) as Currency[] // Yosan's currencies, in this order
 
 export function currencySymbol(currency: string): string {
   return SYMBOLS[currency as Currency] ?? currency

@@ -21,7 +21,7 @@ from aiogram.client.session.base import BaseSession
 from aiogram.exceptions import TelegramAPIError
 from aiogram.utils.token import TokenValidationError, validate_token
 
-from ava.deletion import BLOCK_GRACE
+from ava.deletion.owners import BLOCK_GRACE
 from bot.decisions import block_button
 from pipeline.settings import Settings
 

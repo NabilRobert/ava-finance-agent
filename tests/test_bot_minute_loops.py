@@ -5,7 +5,7 @@ minute, and a busy Telegram leaves that person for the next minute (src/bot/deli
 Yosan and Telegram are faked. The fake Yosan gives back what's due until it's marked done, as
 the real one does, so a loop that stops at the first failure reaches nobody, ever."""
 
-from typing import Any, cast
+from typing import cast
 
 import pytest
 from aiogram import Bot
@@ -19,7 +19,7 @@ FAILING_CHAT, OTHER_CHATS = 13, (42, 43)
 ROUNDS = 3  # three minutes of the loop
 
 
-def _due(telegram_user_id: int) -> dict[str, Any]:
+def _due(telegram_user_id: int) -> dict[str, object]:
     """One due item, shaped for both loops: a summary and a reminder."""
     return {
         "user_id": f"u{telegram_user_id}",
@@ -41,13 +41,13 @@ class FakeYosan:
         self.waiting = [_due(FAILING_CHAT)] + [_due(chat) for chat in OTHER_CHATS]
         self.done: list[str] = []
 
-    async def due_summaries(self) -> list[dict[str, Any]]:
+    async def due_summaries(self) -> list[dict[str, object]]:
         return list(self.waiting)
 
     async def summary_sent(self, user_id: str, _day: str) -> None:
         self._mark_done(user_id)
 
-    async def due_reminders(self) -> list[dict[str, Any]]:
+    async def due_reminders(self) -> list[dict[str, object]]:
         return list(self.waiting)
 
     async def reminded(self, user_id: str) -> None:

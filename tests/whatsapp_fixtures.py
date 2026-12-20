@@ -12,7 +12,7 @@ import json
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Final
+from typing import Final, TypedDict
 
 import httpx
 
@@ -60,7 +60,18 @@ def new_message_id() -> str:
     return f"false_{uuid.uuid4().hex}"
 
 
-def _event(name: str, payload: dict[str, Any]) -> dict[str, Any]:
+class WahaEvent(TypedDict):
+    """A WAHA webhook event as these tests build it: the envelope and its payload."""
+
+    id: str
+    timestamp: int
+    event: str  # "message" or "session.status"
+    session: str
+    engine: str
+    payload: dict[str, object]
+
+
+def _event(name: str, payload: dict[str, object]) -> WahaEvent:
     return {
         "id": "evt_test",
         "timestamp": 1,
@@ -78,8 +89,14 @@ def text_event(
     message_id: str | None = None,
     from_me: bool = False,
     sent_at: int | None = None,
-) -> dict[str, Any]:
-    payload = {
+) -> WahaEvent:
+    return _event("message", _message_payload(sender, text, message_id, from_me, sent_at))
+
+
+def _message_payload(
+    sender: str, text: str, message_id: str | None, from_me: bool, sent_at: int | None
+) -> dict[str, object]:
+    return {
         "id": message_id or new_message_id(),
         "timestamp": sent_at if sent_at is not None else int(time.time()),
         "from": sender,
@@ -88,18 +105,16 @@ def text_event(
         "hasMedia": False,
         "source": "app",
     }
+
+
+def photo_event(sender: str, caption: str = "", mimetype: str | None = None) -> WahaEvent:
+    payload = _message_payload(sender, caption, None, False, None) | {"hasMedia": True}
+    if mimetype is not None:
+        payload["media"] = {"mimetype": mimetype, "url": None}
     return _event("message", payload)
 
 
-def photo_event(sender: str, caption: str = "", mimetype: str | None = None) -> dict[str, Any]:
-    event = text_event(sender, caption)
-    event["payload"]["hasMedia"] = True
-    if mimetype is not None:
-        event["payload"]["media"] = {"mimetype": mimetype, "url": None}
-    return event
-
-
-def status_event(status: str) -> dict[str, Any]:
+def status_event(status: str) -> WahaEvent:
     return _event("session.status", {"name": SESSION, "status": status})
 
 

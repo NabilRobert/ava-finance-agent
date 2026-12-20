@@ -1,6 +1,6 @@
 """The Catatan and Per bulan tabs' switch on Telegram (sheet 2.1, section 2), as on the web's
 sheet card (web/src/components/sheet/SheetEntriesSwitch.vue), through the same route
-(src/ava/api_sheet_entries.py).
+(src/ava/api/sheet_entries.py).
 
 📒 on a connected sheet's /sheet message names what a tap does. Switching on shows the tabs'
 own notice first and agrees to the version shown (D49); Nanti saja changes nothing.
@@ -9,12 +9,10 @@ it was tapped on then offers 📒 on again. Switching on is tapped on the notice
 its own, so the /sheet message above keeps its old button until /sheet is asked again.
 """
 
-from typing import Any
-
 from aiogram import Router
 from aiogram.types import CallbackQuery, User
 
-from ava_client.sheet import Sheet
+from ava_client.sheet import Sheet, SheetStateAnswer, SheetSwitchAnswer
 from bot.approval import Tapped, approved_router
 from bot.asset_cards import notice_message
 from bot.cell import sendable
@@ -26,7 +24,7 @@ from bot.sheet_cards import connected_buttons, entries_notice_buttons
 from bot.sheet_lines import SheetLines, sheet_lines_for
 
 OK = 200
-RATE_LIMITED = "rate_limited"  # too many switches this hour (api_sheet_entries.py)
+RATE_LIMITED = "rate_limited"  # too many switches this hour (api/sheet_entries.py)
 
 
 async def _send_notice(tapped: Tapped, sheet: Sheet, lines: SheetLines, language: str) -> None:
@@ -35,7 +33,7 @@ async def _send_notice(tapped: Tapped, sheet: Sheet, lines: SheetLines, language
     await tapped.shown.answer(reply_markup=buttons, **sendable(notice_message(str(notice["text"]))))
 
 
-def _why_refused(found: dict[str, Any], lines: SheetLines) -> str | None:
+def _why_refused(found: SheetStateAnswer, lines: SheetLines) -> str | None:
     """What stands in the switch's way, from a fresh read of the sheet: the sheet off on this
     server, assets off, or no sheet connected. None when nothing does."""
     if found["http_status"] != OK:
@@ -48,7 +46,7 @@ def _why_refused(found: dict[str, Any], lines: SheetLines) -> str | None:
 
 
 async def _refusal(
-    answer: dict[str, Any], sheet: Sheet, tapped: Tapped, lines: SheetLines, who: User
+    answer: SheetSwitchAnswer, sheet: Sheet, tapped: Tapped, lines: SheetLines, who: User
 ) -> str | None:
     """Why a switch was refused: too many switches this hour, or what `_why_refused` finds."""
     if answer.get("reason") == RATE_LIMITED:
@@ -100,6 +98,7 @@ async def on_entries_off(callback: CallbackQuery, context: BotContext, tapped: T
         return
     await callback.answer(lines.entries_off)
     connection = found["connection"]
+    assert connection is not None  # _why_refused found none in the way, so it's connected
     is_paused = connection["status"] == "paused"
     buttons = connected_buttons(str(connection["link"]), lines, is_paused, False)
     await tapped.shown.edit_reply_markup(reply_markup=buttons)

@@ -1,6 +1,6 @@
 """Exporting an owner's data (D38, rule 7, after the tracker's `tracker/ledger/export.py` on
 main): every entry as CSV and every receipt as a file, in one ZIP; for a person, their
-holdings and their history too (src/ava/holdings_export.py), and the connected Google Sheet,
+holdings and their history too (src/ava/holdings/export.py), and the connected Google Sheet,
 if any (src/ava/sheet/export.py).
 
 The receipts are opened with the owner's data key, as when they view one, and named by
@@ -24,12 +24,12 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import attachments, ledger_entries
 from ava.crypto import owner_data_key
-from ava.entries import owned_by
-from ava.file_store import FileStore
-from ava.holdings_export import holdings_files
+from ava.entries.file_store import FileStore
+from ava.entries.receipts import EXTENSIONS, DamagedFileError, open_damaged_or_not
+from ava.entries.search import owned_by
+from ava.holdings.export import holdings_files
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.receipts import EXTENSIONS, DamagedFileError, open_damaged_or_not
 from ava.sheet.export import SHEET_FILE, sheet_file
 from ava.spreadsheet_text import safe_for_spreadsheets
 

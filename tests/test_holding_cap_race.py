@@ -11,8 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.asset_tables import holdings
 from ava.gates import RefusedError
-from ava.holding_confirm import insert_holding
-from ava.holding_drafts import MAX_HOLDINGS
+from ava.holdings.confirm import insert_holding
+from ava.holdings.draft_types import HoldingDraft
+from ava.holdings.drafts import MAX_HOLDINGS
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
@@ -27,10 +28,15 @@ async def _scoped(connection: AsyncConnection, user_id: uuid.UUID) -> None:
 
 
 async def _add(connection: AsyncConnection, user_id: uuid.UUID) -> None:
-    land = {"user_id": user_id, "side": "owned", "kind": "property", "name": "tanah"}
-    await insert_holding(
-        connection, {**land, "unit": "IDR", "on_day": date.today()}, datetime.now(UTC)
-    )
+    land: HoldingDraft = {
+        "user_id": user_id,
+        "side": "owned",
+        "kind": "property",
+        "name": "tanah",
+        "unit": "IDR",
+        "on_day": date.today(),
+    }
+    await insert_holding(connection, land, datetime.now(UTC))
 
 
 async def _add_in_own_transaction(engine: AsyncEngine, user_id: uuid.UUID) -> str:

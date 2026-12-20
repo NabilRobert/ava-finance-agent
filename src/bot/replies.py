@@ -9,8 +9,8 @@ whatever the language.
 
 import re
 import uuid
+from collections.abc import Mapping
 from datetime import datetime
-from typing import Any
 
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import (
@@ -21,7 +21,8 @@ from aiogram.types import (
     User,
 )
 
-from ava.deletion import BLOCK_GRACE
+from ava.deletion.owners import BLOCK_GRACE
+from ava.parsing.amount import Currency
 from ava_client.signin import SigninLink
 from bot.button_data import (
     DeleteAnswer,
@@ -32,6 +33,7 @@ from bot.button_data import (
     SaveDraft,
     ShowCategories,
 )
+from bot.card_entry import card_entry_of
 from bot.language import Language, language_of
 from bot.lines import Lines
 from bot.lines_en import EN
@@ -146,21 +148,22 @@ def _button(text: str, data: CallbackData) -> InlineKeyboardButton:
     return InlineKeyboardButton(text=text, callback_data=data.pack())
 
 
-def draft_buttons(draft: dict[str, Any], lines: Lines) -> InlineKeyboardMarkup:
+def draft_buttons(draft: Mapping[str, object], lines: Lines) -> InlineKeyboardMarkup:
     draft_id = uuid.UUID(str(draft["draft_id"]))
+    entry = card_entry_of(draft)
     discard = _discard_button(draft_id, lines)
-    if draft["amount_minor"] is None:
+    if entry.amount_minor is None:
         choices = [
-            _button(money(choice, draft["currency"]), PickAmount(draft_id=draft_id, amount=choice))
-            for choice in draft["amount_choices"]
+            _button(money(choice, entry.currency), PickAmount(draft_id=draft_id, amount=choice))
+            for choice in entry.amount_choices
         ]
         return InlineKeyboardMarkup(inline_keyboard=[choices, [discard]])
+    currency = Currency(entry.currency)
+    direction = str(draft["direction"])  # a shown draft always has one; it picks the categories
     row = [
         _button(lines.save_button, SaveDraft(draft_id=draft_id)),
-        _button(lines.amount_button, EditAmount(draft_id=draft_id, currency=draft["currency"])),
-        _button(
-            lines.category_button, ShowCategories(draft_id=draft_id, direction=draft["direction"])
-        ),
+        _button(lines.amount_button, EditAmount(draft_id=draft_id, currency=currency)),
+        _button(lines.category_button, ShowCategories(draft_id=draft_id, direction=direction)),
     ]
     rename = _button(lines.name_button, RenameDraft(draft_id=draft_id))
     return InlineKeyboardMarkup(inline_keyboard=[row, [rename, discard]])

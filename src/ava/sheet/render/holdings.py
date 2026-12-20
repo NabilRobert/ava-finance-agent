@@ -6,7 +6,8 @@ tinted; the owed side in the accent; a closed holding grey and italic. Every loo
 range, in an order where a later range wins over an earlier one.
 """
 
-from ava.asset_units import CURRENCY_SYMBOLS
+from ava.holdings.asset_units import CURRENCY_SYMBOLS
+from ava.holdings.worth import Holding
 from ava.metadata.vocabulary import HoldingSide
 from ava.sheet.render.cells import (
     Cell,
@@ -38,7 +39,6 @@ from ava.sheet.render.page import top_requests, updated_line
 from ava.sheet.render.palette import Palette, colour
 from ava.sheet.render.view import SheetView
 from ava.sheet.render.words import SheetWords
-from ava.worth import Holding
 
 HEADER_POINTS = 9
 HEADER_ROW_POINTS = 24  # one line of titles: the columns are sized to fit them

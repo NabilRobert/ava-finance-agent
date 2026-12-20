@@ -1,4 +1,4 @@
-"""A person waiting to be deleted (the grace period, src/ava/deletion.py): Yosan uses
+"""A person waiting to be deleted (the grace period, src/ava/deletion/owners.py): Yosan uses
 nothing of theirs at once, so their sheet gets no write (src/ava/sheet/update.py:
 _read_target) and the price refresh queues no one of them (src/ava/sheet/queue.py:
 queue_refresh). Undoing the deletion makes the sheet due again. After the bug hunt's
@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 
 from ava.content.sheet_tables import sheet_updates
-from ava.deletion import cancel_deletion, request_deletion
+from ava.deletion.owners import cancel_deletion, request_deletion
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.sheet.due import make_due

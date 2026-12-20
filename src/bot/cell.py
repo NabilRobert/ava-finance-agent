@@ -22,7 +22,7 @@ is the wrong width, lays that box out again first.
 import logging
 import re
 import unicodedata
-from typing import Any
+from typing import TypedDict
 
 from aiogram.types import MessageEntity
 from aiogram.utils.formatting import Text
@@ -132,13 +132,22 @@ def box_problems(content: Text) -> list[str]:
     return problems
 
 
-def sendable(content: Text) -> dict[str, Any]:
-    """The message's send arguments, its boxes laid out again first if the check fails."""
+class SendArguments(TypedDict):
+    """A message's text as aiogram sends it: `message.answer(**sendable(content))`."""
+
+    text: str
+    entities: list[MessageEntity]  # the bold, italic and box parts, by UTF-16 offset
+    parse_mode: None  # the entities say it all: no Markdown or HTML on top
+
+
+def sendable(content: Text) -> SendArguments:
+    """The message's send arguments, its boxes laid out again first if the check fails.
+    The same arguments as aiogram's `Text.as_kwargs()`."""
     problems = box_problems(content)
-    if not problems:
-        return content.as_kwargs()
-    log.warning("reworking a message before sending it: %s", "; ".join(problems))
     text, entities = content.render()
+    if not problems:
+        return {"text": text, "entities": entities, "parse_mode": None}
+    log.warning("reworking a message before sending it: %s", "; ".join(problems))
     for entity in sorted(entities, key=lambda each: each.offset, reverse=True):
         if entity.type == BOX_ENTITY:
             text, entities = _with_box_refitted(text, entities, entity)

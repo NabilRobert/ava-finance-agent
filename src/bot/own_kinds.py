@@ -17,7 +17,7 @@ names read in messages.
 """
 
 import time
-from typing import Any, Final
+from typing import Final
 
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
@@ -27,7 +27,12 @@ from ava.category_names import tidy_name
 from ava.content.asset_tables import MAX_KIND_NAME_CHARS
 from ava.metadata.vocabulary import HoldingSide
 from ava.parsing.holdings import OwnKinds
-from ava_client.holdings import ASSETS_OFF, Holdings, is_assets_off
+from ava_client.holding_types import CustomKindResponse, HoldingDraftResponse
+from ava_client.holdings import (
+    ASSETS_OFF,
+    Holdings,
+    is_assets_off,
+)
 from bot import replies
 from bot.approval import Tapped
 from bot.asset_button_data import NewKind, PickOwnKind, ShowKinds
@@ -50,7 +55,7 @@ REFUSAL_LINES: Final = {
 # Refusals another name mends: the bot keeps waiting for it, as ✏️ does after a card
 # number (bot/holding_description.py), so the retry isn't read as an entry.
 MENDED_BY_ANOTHER_NAME: Final = ("bad_name", SENSITIVE, "name_taken")
-# Yosan's refusals of a kind for a draft (src/ava/holding_kind_choice.py).
+# Yosan's refusals of a kind for a draft (src/ava/holdings/kind_choice.py).
 NOT_FITTING: Final = ("unit_not_for_kind", "kind_not_for_side", "unknown_kind")
 
 
@@ -65,18 +70,19 @@ async def kinds_for_reading(context: BotContext, user_id: str) -> OwnKinds:
     if known is not None and known.is_fresh(now):
         return known.kinds
     listed = await Holdings(context.client).kinds(user_id)
-    custom: list[dict[str, Any]] = listed.get("custom", [])
+    custom: list[CustomKindResponse] = listed.get("custom", [])
     kinds = tuple((str(each["name"]), HoldingSide(each["side"])) for each in custom)
     keep_newest(context.own_kinds, user_id, KnownKinds(now, kinds), MAX_KEPT_PEOPLE)
     return kinds
 
 
-async def _own_of_side(context: BotContext, user_id: str, side: str) -> list[dict[str, Any]]:
+async def _own_of_side(context: BotContext, user_id: str, side: str) -> list[CustomKindResponse]:
     listed = await Holdings(context.client).kinds(user_id)
-    return [each for each in listed.get("custom", []) if each["side"] == side]
+    custom: list[CustomKindResponse] = listed.get("custom", [])
+    return [each for each in custom if each["side"] == side]
 
 
-def _in_kept_places(earlier: list[str], own: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _in_kept_places(earlier: list[str], own: list[CustomKindResponse]) -> list[CustomKindResponse]:
     """The kinds in the places this draft's earlier list gave them, new ones last: an older
     🏷️ list's buttons carry those places, so they still pick what they showed. A kind
     deleted since frees no place safely, so then the list starts again, A to Z."""
@@ -105,7 +111,7 @@ async def on_show_kinds(
 
 async def _pick(
     context: BotContext, who: User | None, user_id: str, draft_id: str, kind_id: str
-) -> dict[str, Any] | str:
+) -> HoldingDraftResponse | str:
     """The draft with the kind, or the line saying why not: it doesn't fit (a draft in
     grams, a kind of the other side or deleted meanwhile), assets are off, or the draft is
     gone."""

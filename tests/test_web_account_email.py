@@ -9,8 +9,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from ava.email_sender import FakeEmailSender
-from ava.email_terms import NOTICE_VERSION
+from ava.signin.email_sender import FakeEmailSender
+from ava.signin.email_terms import NOTICE_VERSION
 from bot.signin import NotMePassword
 from tests.conftest import Databases
 from tests.web_harness import Web, ava_http, web_for

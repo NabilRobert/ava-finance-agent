@@ -12,7 +12,7 @@ keeps waiting ("/help" while naming, then the name; D20 addendum).
 """
 
 from collections.abc import Awaitable, Callable
-from typing import Any, Final
+from typing import Final
 
 from aiogram import BaseMiddleware, Dispatcher
 from aiogram.fsm.context import FSMContext
@@ -35,7 +35,9 @@ TYPED_WAITS: Final = frozenset(
     }
 )
 
-Handler = Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]]
+# aiogram's middleware handler. aiogram types the context dict as dict[str, Any]; its values
+# are what the dispatcher was given by name, so here they are objects a reader narrows.
+type Handler = Callable[[TelegramObject, dict[str, object]], Awaitable[object]]
 
 
 async def end_typed_wait(state: FSMContext) -> None:
@@ -45,9 +47,11 @@ async def end_typed_wait(state: FSMContext) -> None:
 
 
 class EndTypedWait(BaseMiddleware):
-    async def __call__(self, handler: Handler, event: TelegramObject, data: dict[str, Any]) -> Any:
-        state: FSMContext | None = data.get("state")
-        if state is not None:
+    async def __call__(
+        self, handler: Handler, event: TelegramObject, data: dict[str, object]
+    ) -> object:
+        state = data.get("state")  # aiogram's FSMContext, or absent when there's no FSM storage
+        if isinstance(state, FSMContext):
             await end_typed_wait(state)
         return await handler(event, data)
 

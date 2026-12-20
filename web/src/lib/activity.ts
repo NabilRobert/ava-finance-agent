@@ -50,7 +50,7 @@ export interface ActivityPerson {
   can_fix?: boolean // on the required agreement: the admin may fix their saved entries
 }
 
-// One person's counts for the window (src/ava/activity_people.py).
+// One person's counts for the window (src/ava/activity/people.py).
 export interface PersonCount {
   who: string // the short tag from their id
   user_id: string // to pick them: their requests only
@@ -75,7 +75,7 @@ export interface EntryShape {
   why?: string
 }
 
-// A request in full (src/ava/activity_details.py): the message, what Yosan read or
+// A request in full (src/ava/activity/details.py): the message, what Yosan read or
 // answered, and the draft or entry it became.
 export interface ActivityDetails {
   message?: string | null

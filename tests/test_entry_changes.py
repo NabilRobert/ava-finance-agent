@@ -2,15 +2,15 @@
 
 import uuid
 from pathlib import Path
-from typing import Any
 
 import httpx
 from sqlalchemy import func, select
 
 from ava.content.tables import attachments, category_words
-from ava.file_store import FileStore
+from ava.entries.file_store import FileStore
 from tests.ava_client import CALLER_KEY, add_person, attach_form, ava_client, headers, jpeg
 from tests.conftest import Databases
+from tests.entry_json import ListedEntryJson
 
 CALLER = {"X-Caller-Key": CALLER_KEY}
 PDF_BYTES = b"%PDF-1.4 a receipt"
@@ -26,13 +26,13 @@ async def _attach(
     return response.json()["attachment_id"]
 
 
-async def _entries(client: httpx.AsyncClient, user_id: uuid.UUID) -> list[dict[str, Any]]:
+async def _entries(client: httpx.AsyncClient, user_id: uuid.UUID) -> list[ListedEntryJson]:
     params = {"user_id": str(user_id)}
     return (await client.get("/v1/entries", params=params, headers=CALLER)).json()["entries"]
 
 
 async def _change(
-    client: httpx.AsyncClient, user_id: uuid.UUID, entry_id: uuid.UUID, **changes: Any
+    client: httpx.AsyncClient, user_id: uuid.UUID, entry_id: uuid.UUID, **changes: object
 ) -> httpx.Response:
     body = {"user_id": str(user_id), **changes}
     return await client.patch(f"/v1/entries/{entry_id}", json=body, headers=CALLER)

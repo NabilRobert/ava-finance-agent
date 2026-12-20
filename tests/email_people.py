@@ -5,8 +5,8 @@ import uuid
 
 import httpx
 
-from ava.email_sender import FakeEmailSender
-from ava.email_terms import NOTICE_VERSION
+from ava.signin.email_sender import FakeEmailSender
+from ava.signin.email_terms import NOTICE_VERSION
 from tests.ava_client import headers
 
 

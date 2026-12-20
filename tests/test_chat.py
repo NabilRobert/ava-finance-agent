@@ -3,38 +3,54 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import TypedDict
 
 import httpx
 from sqlalchemy import func, select
 
-from ava.chat import (
-    MAX_LISTED_MESSAGES,
+from ava.ask.answer import AskServices
+from ava.ask.chat import (
     Exchange,
     Thread,
     forget_old_messages,
     keep_exchange,
-    read_thread,
 )
+from ava.ask.chat_read import MAX_LISTED_MESSAGES, read_thread
 from ava.content.chat_tables import ChatChannel, ChatKind, chat_messages
 from ava.content.tables import memberships
-from ava.deletion import GRACE_PERIOD, purge_due_deletions
-from ava.file_store import FileStore
+from ava.deletion.owners import GRACE_PERIOD, purge_due_deletions
+from ava.entries.file_store import FileStore
 from ava.metadata.vocabulary import OwnerKind
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
+from tests.entry_json import EntryDraftJson
 from tests.scripted_model import scripted_model, services_with
 
 QUESTION = "berapa pengeluaran kopi bulan ini?"
 ANSWER = "Belum ada catatan kopi bulan ini."
 
 
-def _answers_plainly() -> Any:
+class ChatMessageJson(TypedDict):
+    """One exchange of the thread (ChatMessageResponse), as these tests read it. `text`,
+    `answer` and `reply` come from its sealed body; each test reads the ones its kind has."""
+
+    message_id: str
+    kind: str  # question, entry or topic
+    channel: str
+    created_at: str
+    outcome: str | None  # what became of the draft; None while nothing has
+    entry_id: str | None
+    text: str
+    answer: str
+    reply: dict[str, object]  # the draft card the entry message showed
+
+
+def _answers_plainly() -> AskServices:
     return services_with(scripted_model(None, lambda _results: ANSWER))
 
 
-def _owned(user_id: uuid.UUID, business_id: uuid.UUID | None, **fields: Any) -> dict[str, Any]:
-    body: dict[str, Any] = {"user_id": str(user_id), **fields}
+def _owned(user_id: uuid.UUID, business_id: uuid.UUID | None, **fields: str) -> dict[str, str]:
+    body = {"user_id": str(user_id), **fields}
     if business_id is not None:
         body["business_id"] = str(business_id)
     return body
@@ -65,13 +81,15 @@ async def _thread(
 
 async def _messages(
     client: httpx.AsyncClient, user_id: uuid.UUID, business_id: uuid.UUID | None = None
-) -> list[dict[str, Any]]:
+) -> list[ChatMessageJson]:
     response = await _thread(client, user_id, business_id)
     assert response.status_code == 200
     return response.json()["messages"]
 
 
-async def _draft(client: httpx.AsyncClient, user_id: uuid.UUID, text: str, key: str = "") -> Any:
+async def _draft(
+    client: httpx.AsyncClient, user_id: uuid.UUID, text: str, key: str = ""
+) -> EntryDraftJson:
     body = _owned(user_id, None, text=text, channel="telegram")
     response = await client.post("/v1/entries/drafts", json=body, headers=headers(key or None))
     return response.json()

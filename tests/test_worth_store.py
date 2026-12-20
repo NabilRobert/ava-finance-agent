@@ -5,10 +5,10 @@ import uuid
 from datetime import date, timedelta
 from decimal import Decimal
 
+from ava.holdings.worth_store import history_for, worth_for
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
-from ava.worth_store import history_for, worth_for
 from tests.ava_client import add_person
 from tests.conftest import Databases
 from tests.holding_fixtures import NOW, add_gold, add_price, switch_assets

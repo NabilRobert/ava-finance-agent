@@ -2,15 +2,15 @@
 
 import uuid
 from datetime import date
-from typing import Any
 
 import httpx
 
-from ava.api_entries import first_of_month_back
+from ava.api.entries import first_of_month_back
 from ava.content.tables import ledger_entries
 from ava.metadata.vocabulary import EntryDirection
 from tests.ava_client import CALLER_KEY, add_person, ava_client, headers
 from tests.conftest import Databases
+from tests.entry_json import EntriesJson
 
 CALLER = {"X-Caller-Key": CALLER_KEY}
 
@@ -36,7 +36,7 @@ async def _add_entry(
         )
 
 
-async def _list(client: httpx.AsyncClient, user_id: uuid.UUID, **filters: str) -> Any:
+async def _list(client: httpx.AsyncClient, user_id: uuid.UUID, **filters: str) -> EntriesJson:
     params = {"user_id": str(user_id), **filters}
     return (await client.get("/v1/entries", params=params, headers=CALLER)).json()
 

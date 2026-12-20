@@ -15,7 +15,6 @@ start-up, `instrument_dispatcher(dispatcher)` in `build_dispatcher`, and
 
 from collections.abc import Awaitable, Callable
 from contextlib import AsyncExitStack
-from typing import Any
 
 from aiogram import BaseMiddleware, Bot, Dispatcher
 from aiogram.dispatcher.event.bases import UNHANDLED
@@ -31,11 +30,15 @@ UPDATE_SPAN = "bot update"
 
 tracer = trace.get_tracer(SERVICE_NAME)
 
-Handler = Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]]
+# aiogram's middleware handler. aiogram types the context dict as dict[str, Any]; its values
+# are what the dispatcher was given by name, so here they are objects a reader narrows.
+type Handler = Callable[[TelegramObject, dict[str, object]], Awaitable[object]]
 
 
 class UpdateTracing(BaseMiddleware):
-    async def __call__(self, handler: Handler, event: TelegramObject, data: dict[str, Any]) -> Any:
+    async def __call__(
+        self, handler: Handler, event: TelegramObject, data: dict[str, object]
+    ) -> object:
         kind = event.event_type if isinstance(event, Update) else type(event).__name__
         # A root span: each update starts its own trace.
         with tracer.start_as_current_span(

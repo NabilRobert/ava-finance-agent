@@ -6,11 +6,10 @@ import asyncio
 import uuid
 from collections.abc import AsyncGenerator
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 import httpx
 import pytest
-from sqlalchemy import func, select, update
+from sqlalchemy import Table, func, select, update
 from sqlalchemy.exc import DBAPIError
 
 from ava.agreement import CURRENT_VERSION
@@ -18,8 +17,8 @@ from ava.content.agreement_tables import agreement_acceptances
 from ava.content.fix_tables import entry_fixes
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
-from ava.retention import purge_expired
-from ava.whatsapp_terms import NOTICE_VERSION as TERMS_VERSION
+from ava.deletion.retention import purge_expired
+from ava.whatsapp.terms import NOTICE_VERSION as TERMS_VERSION
 from tests.ava_client import admin_headers, ava_client, headers
 from tests.conftest import Databases
 from tests.whatsapp_fixtures import new_lid
@@ -47,7 +46,7 @@ async def _sign_up(
     return await ava.post("/v1/whatsapp/sign-ups", json=body, headers=headers())
 
 
-async def _count(databases: Databases, table: Any) -> int:
+async def _count(databases: Databases, table: Table) -> int:
     async with databases.owner.connect() as connection:
         return int(await connection.scalar(select(func.count()).select_from(table)) or 0)
 
@@ -142,7 +141,7 @@ async def _fix_category(ava: httpx.AsyncClient, user_id: str) -> None:
     assert response.status_code == 200, response.text
 
 
-async def _notices(ava: httpx.AsyncClient, user_id: str) -> list[dict[str, Any]]:
+async def _notices(ava: httpx.AsyncClient, user_id: str) -> list[dict[str, object]]:
     response = await ava.post(f"/v1/people/{user_id}/whatsapp/notices", headers=headers())
     assert response.status_code == 200, response.text
     return list(response.json()["fixes"])
@@ -154,7 +153,7 @@ async def test_a_fix_waits_for_the_whatsapp_only_persons_next_reply_once(
     user_id = (await _sign_up(ava, new_lid())).json()["user_id"]
     await _fix_category(ava, user_id)
     [fix] = await _notices(ava, user_id)
-    assert fix["transaction_name"].lower() == "kopi"
+    assert str(fix["transaction_name"]).lower() == "kopi"
     assert fix["currency"] == "IDR"
     assert fix["changes"] == {"category": {"before": "Makan", "after": "Hiburan"}}
     assert await _notices(ava, user_id) == []  # told once

@@ -1,14 +1,15 @@
-"""Thumbs up or down on an answer (A7; src/ava/answer_feedback.py, src/ava/api_feedback.py):
+"""Thumbs up or down on an answer (A7; src/ava/ask/answer_feedback.py, src/ava/api/feedback.py):
 only the person's own answered question, in its scope; the newest thumb counts; the Ask
 thread shows it again."""
 
 import uuid
 from datetime import UTC, datetime
-from typing import Any
 
+import httpx
 from sqlalchemy import select
 
-from ava.chat import Exchange, Thread, keep_exchange, read_thread
+from ava.ask.chat import Exchange, Thread, keep_exchange
+from ava.ask.chat_read import read_thread
 from ava.content.chat_tables import ChatChannel, ChatKind
 from ava.metadata.tables import feedback
 from ava.metadata.vocabulary import RequestStatus
@@ -35,7 +36,7 @@ async def _asked(
 
 async def _rate(
     databases: Databases, user_id: uuid.UUID, request_id: uuid.UUID, rating: str, **scope: str
-) -> Any:
+) -> httpx.Response:
     body = {"user_id": str(user_id), "rating": rating, **scope}
     async with ava_client(databases.app) as client:
         return await client.post(
@@ -89,7 +90,7 @@ async def test_the_ask_thread_shows_the_thumb_again(databases: Databases) -> Non
     me = await add_person(databases.app)
     asked = await _asked(databases, me)
     thread = Thread(me, None)
-    exchange = Exchange(ChatKind.QUESTION, ChatChannel.WEB, {"question": "q"}, asked)
+    exchange = Exchange(ChatKind.QUESTION, ChatChannel.WEB, {"text": "q"}, asked)
     async with databases.app.begin() as connection:
         await keep_exchange(connection, MASTER_KEY, thread, exchange, datetime.now(UTC))
     await _rate(databases, me, asked, "up")

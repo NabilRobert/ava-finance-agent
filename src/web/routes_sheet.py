@@ -18,7 +18,7 @@ the card reads the same `problem` names the bot does. A web connect sends the br
 the sheet's language starts as the person's own.
 """
 
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
@@ -32,7 +32,7 @@ from web.sessions import Change, Person, SignedIn
 from web.state import forwarded, web_state
 
 router = APIRouter()
-MAX_LINK_CHARS = 2000  # as Yosan's own check (src/ava/api_sheet.py)
+MAX_LINK_CHARS = 2000  # as Yosan's own check (src/ava/api/sheet.py)
 
 
 class SheetChoice(BaseModel):
@@ -55,7 +55,7 @@ def _path(person: SignedIn, rest: str = "") -> str:
 
 
 async def _passed(
-    request: Request, method: str, path: str, body: dict[str, Any] | None = None
+    request: Request, method: str, path: str, body: dict[str, object] | None = None
 ) -> JSONResponse:
     ava = web_state(request).ava
     return forwarded(await ava.call(method, path, body=body))
@@ -76,7 +76,7 @@ async def read_notice(
 
 @router.post("/api/sheet")
 async def choose(request: Request, person: Change, body: SheetChoice) -> JSONResponse:
-    choice = {**body.model_dump(mode="json"), "channel": WEB_CHANNEL}
+    choice: dict[str, object] = {**body.model_dump(mode="json"), "channel": WEB_CHANNEL}
     return await _passed(request, "POST", _path(person, "/choice"), choice)
 
 
@@ -117,5 +117,5 @@ async def read_entries_notice(
 
 @router.post("/api/sheet/entries")
 async def choose_entries(request: Request, person: Change, body: SheetChoice) -> JSONResponse:
-    choice = {**body.model_dump(mode="json"), "channel": WEB_CHANNEL}
+    choice: dict[str, object] = {**body.model_dump(mode="json"), "channel": WEB_CHANNEL}
     return await _passed(request, "POST", _path(person, "/entries"), choice)

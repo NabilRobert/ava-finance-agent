@@ -16,10 +16,10 @@ Yosan never starts a chat (W1).
 """
 
 from dataclasses import replace
-from typing import Any
 
 import httpx
 
+from ava_client.whatsapp import ChatPersonJson, is_connected
 from bot import replies
 from bot.daily_summary import summary_message
 from bot.fix_notice import fix_notice
@@ -41,7 +41,7 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     if answered is not None:
         return answered
     person = await context.whatsapp.person(sender.whatsapp_id, sender.phone)
-    if person["user_id"] is None:
+    if not is_connected(person):
         return await _not_connected(context, sender, typed, person.get("status"))
     voice = voice_for(person.get("language"), bool(person["has_web_link"]))
     if person["status"] != "approved":  # blocked or waiting: not even the delete words (bug 71)
@@ -114,7 +114,7 @@ async def _not_connected(
 
 
 async def _held_back(
-    context: ChatContext, sender: Sender, person: dict[str, Any], voice: Voice
+    context: ChatContext, sender: Sender, person: ChatPersonJson, voice: Voice
 ) -> list[str] | None:
     """The reply for an approved person not let in yet; None for someone who is."""
     if person["is_deleting"]:
@@ -126,7 +126,7 @@ async def _held_back(
     return None
 
 
-async def _first_summary(context: ChatContext, person: dict[str, Any], voice: Voice) -> list[str]:
+async def _first_summary(context: ChatContext, person: ChatPersonJson, voice: Voice) -> list[str]:
     """Yesterday's numbers, marked sent as they're handed over: a send that then fails loses
     one day's summary, which beats sending it twice. Ava gives none to someone with
     Telegram, whose summary comes there at their chosen time."""

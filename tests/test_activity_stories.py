@@ -4,15 +4,15 @@ its save, one category's stories, and each person's counts for the window."""
 
 import uuid
 from datetime import UTC, datetime
-from typing import Any
 
 import httpx
 from sqlalchemy import update
 
-from ava.activity_category import everyone_shown
+from ava.activity.category import everyone_shown
 from ava.agreement.acceptance import record_acceptance
 from ava.content.tables import users
 from ava.metadata.vocabulary import AgreementChannel
+from tests.activity_json import ActivityJson
 from tests.ava_client import add_person, admin_headers, ava_client, headers
 from tests.conftest import Databases
 
@@ -44,7 +44,7 @@ async def _saved_draft(client: httpx.AsyncClient, user_id: uuid.UUID, text: str)
     return draft["request_id"], saved["request_id"]
 
 
-async def _activity(client: httpx.AsyncClient, admin: uuid.UUID, **filters: str) -> dict[str, Any]:
+async def _activity(client: httpx.AsyncClient, admin: uuid.UUID, **filters: str) -> ActivityJson:
     params = {"viewer_user_id": str(admin), **filters}
     response = await client.get("/v1/admin/activity", params=params, headers=admin_headers())
     assert response.status_code == 200, response.text
@@ -108,7 +108,8 @@ async def test_each_person_is_counted_for_the_window(databases: Databases) -> No
         shown = await _activity(client, admin)
     counts = {row["who"]: row for row in shown["people"]}
     assert (counts[admin.hex[:6]]["requests"], counts[admin.hex[:6]]["saved"]) == (4, 2)
-    assert counts[admin.hex[:6]]["person"]["display_name"] == "Arthur Admin"
+    shown_admin = counts[admin.hex[:6]]["person"]
+    assert shown_admin is not None and shown_admin["display_name"] == "Arthur Admin"
     assert counts[someone.hex[:6]]["person"] is None
     assert counts[someone.hex[:6]]["user_id"] == str(someone)  # anyone can be picked
     assert shown["people"][0]["who"] == admin.hex[:6]  # the most active first

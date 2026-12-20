@@ -1,8 +1,9 @@
 """Simulates the price fetches (D53): each half, currencies and metals, every 6 hours.
 
-Each fetch writes one price_fetches row, as `ava fetch-prices` does (src/ava/price_fetch.py):
-which source served it, whether the backup was needed, or that both sources failed. The
-rows say nothing about anyone, so the freshness mart has something to measure.
+Each fetch writes one price_fetches row, as `ava fetch-prices` does
+(src/ava/holdings/price_fetch.py): which source served it, whether the backup was needed,
+or that both sources failed. The rows say nothing about anyone, so the freshness mart has
+something to measure.
 
 The rates are assumptions: the main source usually answers, the backup sometimes steps
 in, and now and then both fail, which leaves the last prices standing.

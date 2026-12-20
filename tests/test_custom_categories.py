@@ -3,11 +3,11 @@ case, never a built-in's; at most 20; colours and icons from the web's set; and 
 person's never reach another."""
 
 import uuid
-from typing import Any
 
 import httpx
 
-from ava.custom_categories import MAX_CUSTOM_CATEGORIES
+from ava.entries.custom_categories import MAX_CUSTOM_CATEGORIES
+from ava_client.categories import CategoriesResponse
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
 
@@ -19,7 +19,7 @@ async def add(client: httpx.AsyncClient, user_id: uuid.UUID, **fields: str) -> h
     return await client.post("/v1/categories", json=body, headers=headers())
 
 
-async def listed(client: httpx.AsyncClient, user_id: uuid.UUID) -> dict[str, Any]:
+async def listed(client: httpx.AsyncClient, user_id: uuid.UUID) -> CategoriesResponse:
     params = {"user_id": str(user_id)}
     return (await client.get("/v1/categories", params=params, headers=headers())).json()
 

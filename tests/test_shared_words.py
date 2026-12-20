@@ -1,4 +1,4 @@
-"""Shared category words (src/ava/shared_words.py, D81): a word 3 or more different
+"""Shared category words (src/ava/entries/shared_words.py, D81): a word 3 or more different
 people filed under the same built-in spending category is used for everyone before the
 model's guess; fewer people, own categories and ties never are."""
 
@@ -7,9 +7,9 @@ from datetime import UTC, datetime
 
 from sqlalchemy import delete, select
 
-from ava.businesses import create_business
 from ava.content.tables import category_words, shared_category_words, users
-from ava.shared_words import rebuild_shared_words
+from ava.entries.shared_words import rebuild_shared_words
+from ava.people.businesses import create_business
 from tests.ava_client import add_person, ava_client
 from tests.category_client import FakeCategoriser, draft_entry, services_for
 from tests.conftest import Databases

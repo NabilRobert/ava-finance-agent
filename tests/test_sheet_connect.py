@@ -20,6 +20,7 @@ from ava.sheet.services import SheetServices
 from tests.ava_client import add_person
 from tests.conftest import Databases
 from tests.sheet_fakes import TEMPLATE_ID, VIEWER, FakeSheets
+from tests.sheet_json import int_at, object_or_empty, text_at
 
 MASTER_KEY = b"k" * 32
 NOW = datetime(2026, 12, 15, 10, 0, tzinfo=UTC)
@@ -207,13 +208,13 @@ async def test_a_passing_sheet_has_the_templates_rows_cleared_and_filled_before_
     [batch] = sheet.batches  # one request: the empty tab deleted and both copies filled
     assert batch[0] == {"deleteSheet": {"sheetId": empty_tab}}
     cleared = {
-        request["updateCells"]["range"]["sheetId"]
+        int_at(request, "updateCells", "range", "sheetId")
         for request in batch
-        if set(request.get("updateCells", {}).get("range", {})) == {"sheetId"}
+        if set(object_or_empty(request, "updateCells", "range")) == {"sheetId"}
     }
     assert cleared == copied
     titles = {
-        request["updateSheetProperties"]["properties"]["title"]
+        text_at(request, "updateSheetProperties", "properties", "title")
         for request in batch
         if "updateSheetProperties" in request
     }

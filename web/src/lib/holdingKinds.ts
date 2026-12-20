@@ -1,7 +1,7 @@
 // What a holding can be (AS2, D52): its side, its kind from Yosan's fixed list, and each
 // kind's look, the same on the Assets page, its forms and the drawer (boards Aset, AsetAdd).
 // The lists mirror src/ava/metadata/vocabulary.py (HoldingSide, HoldingKind) and
-// src/ava/asset_units.py (PRICED_KINDS); the names are messages (assets.kinds.*).
+// src/ava/holdings/asset_units.py (PRICED_KINDS); the names are messages (assets.kinds.*).
 import type { Component } from 'vue'
 import {
   ArrowDownLeft,

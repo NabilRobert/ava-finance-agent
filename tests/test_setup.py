@@ -2,7 +2,7 @@
 and a language chosen there never overwritten by Telegram's own code."""
 
 import uuid
-from typing import Any
+from typing import TypedDict
 
 import httpx
 from sqlalchemy import select
@@ -15,11 +15,20 @@ from tests.conftest import Databases
 CALLER = {"X-Caller-Key": CALLER_KEY}
 
 
-def _telegram_person(telegram_user_id: int, language: str = "en") -> dict[str, Any]:
+class ApprovedJson(TypedDict):
+    """A newcomer let in: their id, and where to reach them (GET /v1/people/{id}/reach)."""
+
+    user_id: str
+    telegram_user_id: int | None
+    language: str | None
+    time_zone: str | None
+
+
+def _telegram_person(telegram_user_id: int, language: str = "en") -> dict[str, str | int]:
     return {"telegram_user_id": telegram_user_id, "display_name": "Ana", "language": language}
 
 
-async def _approved(client: httpx.AsyncClient, telegram_user_id: int) -> dict[str, Any]:
+async def _approved(client: httpx.AsyncClient, telegram_user_id: int) -> ApprovedJson:
     """Accepts the agreement as a newcomer, let in at once (D78); returns where to reach
     them, as the web reads it to send the setup."""
     joined = await client.post(
@@ -28,11 +37,18 @@ async def _approved(client: httpx.AsyncClient, telegram_user_id: int) -> dict[st
         headers=CALLER,
     )
     user_id = joined.json()["user_id"]
-    reach = await client.get(f"/v1/people/{user_id}/reach", headers=CALLER)
-    return {"user_id": user_id, **reach.json()}
+    reach = (await client.get(f"/v1/people/{user_id}/reach", headers=CALLER)).json()
+    return {
+        "user_id": user_id,
+        "telegram_user_id": reach["telegram_user_id"],
+        "language": reach["language"],
+        "time_zone": reach["time_zone"],
+    }
 
 
-async def _person(client: httpx.AsyncClient, telegram_user_id: int, **changes: str) -> Any:
+async def _person(
+    client: httpx.AsyncClient, telegram_user_id: int, **changes: str
+) -> dict[str, object]:
     found = await client.post(
         "/v1/people/telegram", json=_telegram_person(telegram_user_id, **changes), headers=CALLER
     )

@@ -5,7 +5,7 @@ import io
 import pytest
 from PIL import Image
 
-from ava.files import (
+from ava.entries.files import (
     MAX_FILE_BYTES,
     MAX_IMAGE_SIDE,
     PDF,

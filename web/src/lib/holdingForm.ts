@@ -1,6 +1,6 @@
 // The Add form and the drawer's fields (boards AsetAdd, AsetAddError, AsetDrawer): what the
 // person typed, checked field by field before it is sent, and Yosan's own refusals mapped to
-// the field they are about. The checks mirror the server's (src/ava/holding_confirm.py), so
+// the field they are about. The checks mirror the server's (src/ava/holdings/confirm.py), so
 // most mistakes are caught here; the server still has the last word.
 import { i18n } from '@/i18n'
 import { ApiError } from './api'

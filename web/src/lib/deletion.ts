@@ -9,7 +9,7 @@ import { addDays } from './dateRange'
 import { localIsoDate, numericDate } from './month'
 import { loadBusinesses, session } from './session'
 
-export const GRACE_DAYS = 3 // the server's grace period (src/ava/deletion.py: GRACE_PERIOD)
+export const GRACE_DAYS = 3 // the server's grace period (src/ava/deletion/owners.py: GRACE_PERIOD)
 
 const { isBusy, problem, run } = useBusyAction() // one deletion at a time, app-wide
 const isJustUndone = ref(false) // for "Dibatalkan: datamu tetap ada."

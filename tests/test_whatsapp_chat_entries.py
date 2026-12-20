@@ -1,9 +1,7 @@
 """Entries on WhatsApp (D69): the same draft card as Telegram, then typed words decide.
 Nothing is saved without "ya"; a saved entry says it came from WhatsApp (D63)."""
 
-from typing import Any
-
-from sqlalchemy import func, select
+from sqlalchemy import Row, func, select
 
 from ava.content.tables import entry_drafts, ledger_entries
 from bot import replies
@@ -14,7 +12,7 @@ from whatsapp.lines import ID
 from whatsapp.sign_up_lines import ID as SIGN_UP_ID
 
 
-async def _entries(databases: Databases) -> list[Any]:
+async def _entries(databases: Databases) -> list[Row[int, str]]:
     async with databases.owner.connect() as connection:
         query = select(ledger_entries.c.amount_minor, ledger_entries.c.source)
         return list(await connection.execute(query))

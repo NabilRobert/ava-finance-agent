@@ -3,15 +3,14 @@
 from collections.abc import AsyncGenerator
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import Table, func, select
 
 from ava.agreement import CURRENT_VERSION
-from ava.approvals import TelegramPerson, register_telegram_user
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import users
+from ava.people.approvals import TelegramPerson, register_telegram_user
 from ava_client import Accepting, AvaClient
 from tests.ava_client import CALLER_KEY
 from tests.conftest import Databases
@@ -26,12 +25,12 @@ async def web(databases: Databases, tmp_path: Path) -> AsyncGenerator[Web]:
         yield harness
 
 
-async def _count(databases: Databases, table: Any) -> int:
+async def _count(databases: Databases, table: Table) -> int:
     async with databases.owner.connect() as connection:
         return int(await connection.scalar(select(func.count()).select_from(table)) or 0)
 
 
-async def _me(web: Web) -> dict[str, Any]:
+async def _me(web: Web) -> dict[str, object]:
     return (await web.browser.get("/api/me")).json()
 
 

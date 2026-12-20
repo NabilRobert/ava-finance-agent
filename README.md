@@ -14,7 +14,14 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 
 | Path | What it holds |
 |---|---|
-| `src/ava/` | Yosan: the API, gates, the user agreement, attach, ask (PydanticAI with owner-locked tools), the Ask thread shared by the bot and the web, assets (holdings, prices and net worth, D51–D61), deletion, encryption, its MCP server and its metadata |
+| `src/ava/` | Yosan: the `ava` command, settings, gates, request recording, owners and row-level security, encryption and the model budget, plus the feature packages below |
+| `src/ava/api/` | Yosan's HTTP API: `app.py` builds it, and each other module is one area's routes |
+| `src/ava/ask/` | Ask: PydanticAI with owner-locked tools, the router, the answer cache, grading, the Ask thread shared by the bot and the web, and its MCP server |
+| `src/ava/entries/` | Entries: drafts, saving and changing them, categories, totals, the daily summary and receipts (attach) |
+| `src/ava/holdings/` | Assets: holdings, prices and net worth (D51–D61) |
+| `src/ava/signin/`, `src/ava/whatsapp/` | Sign-in (web links, email codes, passwords, web sessions, Connect Telegram); Yosan's side of WhatsApp |
+| `src/ava/people/`, `src/ava/activity/`, `src/ava/deletion/` | Approvals, businesses and first setup; the admin's activity dashboard; deletion, the purge and the deletion list |
+| `src/ava/agreement/`, `content/`, `metadata/`, `parsing/` | The user agreement; the content and metadata tables; reading money out of a message |
 | `src/ava/sheet/` | The Google Sheet (D62): connecting a shared sheet, drawing its tabs, and the paced queue that keeps it current; off unless a Google key is set |
 | `src/bot/` | Yosan's Telegram bot (aiogram): a client of Yosan's API, with the agreement, drafts, holdings (`/aset`), questions, photos, invite links and deletion |
 | `src/whatsapp/` | Yosan on WhatsApp behind WAHA: a signed webhook, typed words for the bot's buttons, the bot's own lines and cards, replies only, and the ban watch ([flow](docs/guide.md#the-flow-on-whatsapp-from-hubungkan-482913-to-a-saved-entry-d69-d72)) |

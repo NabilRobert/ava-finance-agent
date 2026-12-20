@@ -7,12 +7,11 @@ search pattern, or by asking for another owner's photo ids. All the people are m
 
 import uuid
 from datetime import UTC, date, datetime, timedelta
-from typing import Any
 
 from mcp.client.session import ClientSession
 
+from ava.ask.delegation import META_KEY, TOKEN_LIFETIME, mint
 from ava.content.tables import attachments, ledger_entries
-from ava.delegation import META_KEY, TOKEN_LIFETIME, mint
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from tests.conftest import Databases
@@ -61,7 +60,7 @@ def _person() -> Owner:
     return Owner(kind=OwnerKind.USER, owner_id=uuid.uuid4())
 
 
-async def _names_seen(session: ClientSession, owner: Owner, arguments: dict[str, Any]) -> set[str]:
+async def _names_seen(session: ClientSession, owner: Owner, arguments: dict[str, str]) -> set[str]:
     result = await session.call_tool(
         "find_my_entries", arguments, meta={META_KEY: mint(SECRET, owner)}
     )

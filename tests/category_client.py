@@ -5,15 +5,15 @@ guess (D31): what the category tests share (test_categories.py, test_custom_cate
 import dataclasses
 import uuid
 from collections.abc import Sequence
-from typing import Any
 
 import httpx
 
-from ava.ask import AskServices
-from ava.categoriser import Guess
+from ava.ask.answer import AskServices
+from ava.entries.categoriser import Guess
 from ava.metadata.vocabulary import ErrorType
 from ava.recording import ModelUsage, StepFailedError
 from tests.ava_client import headers
+from tests.entry_json import EntryDraftJson, SavedEntryJson
 from tests.scripted_model import failing_model, services_with
 
 USAGE = ModelUsage("gpt-5.4-mini", 120, 3)
@@ -41,14 +41,14 @@ def services_for(categoriser: FakeCategoriser, monthly_budget_usd: float = 3.0) 
     )
 
 
-async def draft_entry(client: httpx.AsyncClient, user_id: uuid.UUID, text: str) -> dict[str, Any]:
+async def draft_entry(client: httpx.AsyncClient, user_id: uuid.UUID, text: str) -> EntryDraftJson:
     body = {"user_id": str(user_id), "text": text}
     return (await client.post("/v1/entries/drafts", json=body, headers=headers())).json()
 
 
 async def confirm_draft(
     client: httpx.AsyncClient, user_id: uuid.UUID, draft_id: str, **changes: object
-) -> dict[str, Any]:
+) -> SavedEntryJson:
     body = {"user_id": str(user_id), **changes}
     url = f"/v1/entries/drafts/{draft_id}/confirm"
     return (await client.post(url, json=body, headers=headers())).json()

@@ -5,8 +5,8 @@ minute, and a restart loses nothing."""
 
 import asyncio
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 import pytest
 from sqlalchemy import delete, func, select
@@ -21,6 +21,7 @@ from ava.owner_scope import scope_to
 from ava.sheet import queue
 from ava.sheet.due import make_due
 from ava.sheet.google import SheetsErrorKind
+from ava.sheet.google_json import Request
 from ava.sheet.queue import (
     CALLS_PER_MINUTE,
     LOCK_RETRY_SECONDS,
@@ -59,7 +60,7 @@ class DeletedMidWrite(FakeSheets):
         self.owner = owner
         self.gone: Person | None = None
 
-    async def batch_update(self, sheet_id: str, requests: list[dict[str, Any]]) -> None:
+    async def batch_update(self, sheet_id: str, requests: Sequence[Request]) -> None:
         if self.gone is not None and sheet_id == self.gone.sheet_id:
             async with self.owner.begin() as connection:
                 await connection.execute(delete(users).where(users.c.user_id == self.gone.user_id))

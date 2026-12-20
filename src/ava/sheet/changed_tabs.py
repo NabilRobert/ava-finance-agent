@@ -8,8 +8,8 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from typing import Any
 
+from ava.sheet.google_json import Request
 from ava.sheet.render import SheetParts, protect_entries
 from ava.sheet.render.view import SheetView
 from ava.sheet.restored_tabs import RestoredTabs
@@ -30,14 +30,14 @@ class Drawn:
     are_entries_sent: bool = False  # Catatan and Per bulan were in this write
 
 
-def tabs_hash(requests: list[dict[str, Any]]) -> bytes:
+def tabs_hash(requests: list[Request]) -> bytes:
     canonical = json.dumps(requests, sort_keys=True, separators=(",", ":"), default=str)
     return hashlib.sha256(canonical.encode()).digest()
 
 
 def requests_to_send(
     written: tuple[bytes | None, bytes | None], restored: RestoredTabs, render: Render
-) -> tuple[Drawn, list[dict[str, Any]]]:
+) -> tuple[Drawn, list[Request]]:
     """What the tabs look like now, and the requests that differ from the last write's
     hashes (`written`: the first pair's, the Catatan pair's). A tab copied in again is blank
     but for the logo, so its pair is rewritten even when its numbers are the same."""

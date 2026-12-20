@@ -5,12 +5,12 @@ that name the tab follow it."""
 
 from dataclasses import replace
 from datetime import UTC, datetime
-from typing import cast
 
 from sqlalchemy import update
 
 from ava.content.sheet_tables import SheetLanguage, sheet_connections
 from ava.sheet.google import Tab
+from ava.sheet.google_json import JsonValue
 from ava.sheet.render import render_parts
 from ava.sheet.render.view import SheetView
 from ava.sheet.update import Outcome, update_sheet
@@ -32,16 +32,16 @@ def _add_own_tab(sheets: FakeSheets, person: Person, title: str) -> None:
     sheet.tabs.append(Tab(9999, title, len(sheet.tabs)))
 
 
-def _formulas(value: object) -> list[str]:
+def _formulas(value: JsonValue) -> list[str]:
     """Every SUMIFS formula in a batch, however deep."""
+    inners: list[JsonValue]
     if isinstance(value, list):
-        inners = cast(list[object], value)
+        inners = value
     elif isinstance(value, dict):
-        mapping = cast(dict[str, object], value)
-        formula = mapping.get("formulaValue")
+        formula = value.get("formulaValue")
         if isinstance(formula, str) and formula.startswith("=SUMIFS"):
             return [formula]
-        inners = list(mapping.values())
+        inners = list(value.values())
     else:
         return []
     found: list[str] = []

@@ -14,14 +14,14 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Final
+from typing import Final
 
 import httpx
 from pydantic_ai.models.function import FunctionModel
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.agreement import CURRENT_VERSION
-from ava.api import create_app
+from ava.api.app import create_app
 from ava.settings import AvaSettings
 from bot.language import Language
 from tests.ava_client import (
@@ -33,7 +33,13 @@ from tests.ava_client import (
     headers,
 )
 from tests.scripted_model import failing_model, services_with
-from tests.whatsapp_fixtures import FakeWaha, checked_settings, signed_headers, text_event
+from tests.whatsapp_fixtures import (
+    FakeWaha,
+    WahaEvent,
+    checked_settings,
+    signed_headers,
+    text_event,
+)
 from whatsapp.app import create_whatsapp_app
 from whatsapp.sign_up_lines import SIGN_UP_LINES
 
@@ -73,11 +79,11 @@ class Talk:
     alerts: RecordedAlerts = field(default_factory=RecordedAlerts)
     newcomers: RecordedNewcomers = field(default_factory=RecordedNewcomers)
 
-    async def post(self, event: dict[str, Any]) -> httpx.Response:
+    async def post(self, event: WahaEvent) -> httpx.Response:
         body = json.dumps(event).encode()
         return await self.service.post("/webhook", content=body, headers=signed_headers(body))
 
-    async def send(self, event: dict[str, Any]) -> list[str]:
+    async def send(self, event: WahaEvent) -> list[str]:
         """The texts Yosan sent back for this one event."""
         before = len(self.waha.texts)
         response = await self.post(event)

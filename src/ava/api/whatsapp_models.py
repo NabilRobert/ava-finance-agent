@@ -1,0 +1,123 @@
+"""What Ava's WhatsApp routes answer (api/whatsapp.py, D69-D71, D89).
+
+ava_client/whatsapp.py mirrors each, with the HTTP status beside the answer where the service
+reads it. Times are ISO text as `datetime.isoformat()` writes it, as the routes always sent.
+"""
+
+import uuid
+from collections.abc import Mapping
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel
+
+from ava.metadata.vocabulary import ApprovalStatus
+from ava.whatsapp.connect import ClaimStatus
+from ava.whatsapp.signup import SignUpStatus
+
+
+class ConnectCodeResponse(BaseModel):
+    """A connect code for a signed-in person, and how to send it to Yosan's number."""
+
+    code: str
+    message: str  # what the person sends: "HUBUNGKAN <code>"
+    expires_at: str  # ISO time
+    minutes: int  # how long the code works
+    number: str  # Yosan's WhatsApp number
+    link: str  # a wa.me link with the message typed in
+
+
+class WhatsAppConnectionResponse(BaseModel):
+    """Whether Yosan has a WhatsApp number, and when this person connected theirs."""
+
+    is_on: bool
+    connected_at: str | None  # ISO time; None while no WhatsApp is connected
+
+
+class DisconnectedResponse(BaseModel):
+    """The person's WhatsApp is no longer connected."""
+
+    status: Literal["disconnected"] = "disconnected"
+
+
+class ClaimResponse(BaseModel):
+    """Whose account a "HUBUNGKAN <code>" connects, masked."""
+
+    status: ClaimStatus
+    account: str | None  # the masked account when status is ask; None otherwise
+
+
+class ConfirmationResponse(BaseModel):
+    """The chat that claimed a code is connected to its account."""
+
+    status: Literal["connected"] = "connected"
+    user_id: uuid.UUID
+
+
+class UnconnectedChatResponse(BaseModel):
+    """A chat no account has connected."""
+
+    user_id: None = None
+
+
+class BlockedChatResponse(BaseModel):
+    """A chat no account has, which belonged to a blocked person the purge deleted (D91)."""
+
+    user_id: None = None
+    status: Literal["declined"] = "declined"
+
+
+class WhatsAppPersonResponse(BaseModel):
+    """The connected person behind a chat (ava/whatsapp/people.py: WhatsAppPerson)."""
+
+    user_id: uuid.UUID
+    status: ApprovalStatus
+    needs_agreement: bool  # a newer agreement is owed: shown and accepted in the chat
+    needs_terms: bool  # only WhatsApp's clauses are owed (D90)
+    language: str | None  # the one they chose, else Telegram's; None when unknown
+    has_web_link: bool  # "web" can give them a sign-in link (they have Telegram)
+    is_deleting: bool  # their deletion waits out its grace period
+
+
+# What POST /v1/whatsapp/people answers, told apart by `user_id` and `status`.
+type ChatPersonResponse = UnconnectedChatResponse | BlockedChatResponse | WhatsAppPersonResponse
+
+
+class WhatsAppSummaryResponse(BaseModel):
+    """Yesterday's summary for a WhatsApp-only person, once a day (W6)."""
+
+    # DaySummary.as_json() (ava/entries/daily_summary.py), the shape the bot's summaries
+    # have; None when none is due. A Mapping, not a dict, so as_json()'s TypedDict fits
+    # (a TypedDict isn't a dict[str, object]); Pydantic still sends a plain JSON object.
+    summary: Mapping[str, object] | None
+
+
+class SignUpResponse(BaseModel):
+    """What a "setuju" did: see SignUpStatus."""
+
+    status: SignUpStatus
+    user_id: uuid.UUID | None  # None when taken or blocked
+
+
+class FieldChangeResponse(BaseModel):
+    """One field the admin fixed: its value before and after (an amount in minor units, a
+    date or time as text, a name or category)."""
+
+    before: str | int | None  # None: the field was empty before the fix (no note, no time)
+    after: str | int | None  # None: the fix emptied the field
+
+
+class DueFixResponse(BaseModel):
+    """An admin's fix to one of the person's entries, named as the entry is."""
+
+    transaction_name: str
+    currency: str
+    changes: dict[str, FieldChangeResponse]
+
+
+class WhatsAppNoticesResponse(BaseModel):
+    """What a WhatsApp-only person is owed with their next reply, now marked told."""
+
+    fixes: list[DueFixResponse]
+    # When their password was changed on the web (D92); None when no change is owed.
+    password_changed_at: datetime | None
