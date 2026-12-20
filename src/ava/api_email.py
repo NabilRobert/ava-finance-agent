@@ -12,7 +12,6 @@ proved an inbox with its code learns that it is another account's (409).
 """
 
 import uuid
-from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -36,8 +35,9 @@ from ava.email_codes import (
     email_code_key,
     issue_email_code,
     spend_email_code,
+    withdraw_email_code,
 )
-from ava.email_sender import CodeEmail, EmailSender, SendingRefused
+from ava.email_sender import CodeEmail, SendingRefused
 from ava.passwords import MAX_PASSWORD_LENGTH, hash_password, is_acceptable
 from ava.web_sessions import end_sessions
 from ava.web_signin import SignedInPerson, WrongCode
@@ -107,17 +107,19 @@ async def _spend(state: AvaState, connection: Any, body: CodeAnswer) -> bool | W
     return await spend_email_code(connection, key, inbox, body.code, datetime.now(UTC))
 
 
-async def _issue_and_send(
-    state: AvaState, sender: EmailSender, email: CodeEmail
-) -> str | TooManyCodes:
-    """A new code, sent inside the transaction: a refused send (SendingRefused) leaves the
-    block and rolls the code back, so a sending outage doesn't spend the inbox's few codes."""
+async def _issue(state: AvaState, inbox: str) -> str | TooManyCodes:
+    """A new code, committed before it is sent: the send then holds no row lock, and an
+    email that arrives after a timeout carries a code that works (D86)."""
     key = email_code_key(state.keys.master_key)
     async with state.engine.begin() as connection:
-        code = await issue_email_code(connection, key, email_key(email.to), datetime.now(UTC))
-        if not isinstance(code, TooManyCodes):
-            await sender.send_code(replace(email, code=code))
-    return code
+        return await issue_email_code(connection, key, inbox, datetime.now(UTC))
+
+
+async def _take_back(state: AvaState, inbox: str, code: str) -> None:
+    """A refused send's code stops working and gives the inbox its code back."""
+    key = email_code_key(state.keys.master_key)
+    async with state.engine.begin() as connection:
+        await withdraw_email_code(connection, key, inbox, code, datetime.now(UTC))
 
 
 @router.post("/v1/email-codes", status_code=202)
@@ -126,16 +128,18 @@ async def send_email_code(request: Request, body: CodeRequest) -> Any:
     if state.email_sender is None:
         raise HTTPException(status_code=503, detail=NO_SENDER)
     address = _address(body.email)
-    minutes = EMAIL_CODE_LIFETIME // timedelta(minutes=1)
-    email = CodeEmail(address, "", minutes, body.language)  # the code is filled in once issued
-    try:
-        code = await _issue_and_send(state, state.email_sender, email)
-    except SendingRefused:
-        paused = {"detail": SENDING_PAUSED, "reason": "sending_paused"}
-        return JSONResponse(paused, status_code=503)
+    code = await _issue(state, email_key(address))
     if isinstance(code, TooManyCodes):
         detail = {"detail": "too many codes", "minutes_left": code.minutes_left}
         return JSONResponse(detail, status_code=429)
+    minutes = EMAIL_CODE_LIFETIME // timedelta(minutes=1)
+    try:
+        # No transaction is open here. An unsure send returns like a sent one (resend_sender.py).
+        await state.email_sender.send_code(CodeEmail(address, code, minutes, body.language))
+    except SendingRefused:
+        await _take_back(state, email_key(address), code)
+        paused = {"detail": SENDING_PAUSED, "reason": "sending_paused"}
+        return JSONResponse(paused, status_code=503)
     return {"status": "sent", "minutes": minutes, "code_digits": EMAIL_CODE_DIGITS}
 
 

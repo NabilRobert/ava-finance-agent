@@ -16,7 +16,7 @@ import hmac
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -84,6 +84,24 @@ async def issue_email_code(
         statement.on_conflict_do_update(index_elements=["address_hash"], set_=values)
     )
     return code
+
+
+async def withdraw_email_code(
+    connection: AsyncConnection, key: bytes, inbox: str, code: str, now: datetime
+) -> bool:
+    """Takes back a code whose email was refused (D86): it stops working, and the inbox's
+    window counts one code fewer, so a sending outage doesn't use up its codes. Only that
+    exact code: if a newer one has replaced it meanwhile, nothing changes. True if taken back."""
+    address_hash = _address_hash(key, inbox)
+    taken_back = await connection.execute(
+        update(email_codes)
+        .where(
+            email_codes.c.address_hash == address_hash,
+            email_codes.c.code_hash == _code_hash(key, address_hash, code),
+        )
+        .values(expires_at=now, sent_in_window=func.greatest(email_codes.c.sent_in_window - 1, 0))
+    )
+    return taken_back.rowcount == 1
 
 
 async def spend_email_code(

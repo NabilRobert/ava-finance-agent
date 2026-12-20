@@ -92,6 +92,7 @@ from ava.metadata.records import Owner
 from ava.metadata.vocabulary import AgreementChannel, OwnerKind
 from ava.models import build_ask_services
 from ava.request_fields import QuestionFields
+from ava.resend_sender import sender_from
 from ava.settings import AvaSettings
 from ava.setup import setup_state
 from ava.sheet.queue import queue_running
@@ -308,6 +309,7 @@ def create_app(
         Operator(settings.operator_name, settings.operator_contact),
         sheet,
         whatsapp_number=settings.whatsapp_number,
+        email_sender=sender_from(settings),  # None until Resend's key and address are set (D86)
     )
     app.middleware("http")(refuse_oversized_uploads("/v1/attachments"))
     app.middleware("http")(refuse_ended_sessions(database))
