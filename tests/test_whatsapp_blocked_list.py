@@ -14,7 +14,7 @@ from ava.blocked_list import blocked_list_key
 from ava.content.tables import users
 from ava.deletion import purge_due_deletions
 from ava.file_store import FileStore
-from ava.whatsapp_terms import NOTICE_VERSION
+from ava.whatsapp.terms import NOTICE_VERSION
 from tests.ava_client import MASTER_KEY, headers
 from tests.conftest import Databases
 from tests.whatsapp_fixtures import new_lid

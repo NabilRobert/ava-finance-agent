@@ -7,7 +7,7 @@ as theirs would. Only the fields Yosan reads from a message can change; nothing 
 deleted. Each fix keeps who, when, and every changed field before and after
 (content/fix_tables.py), and the caller learns whom to tell about it on Telegram. A
 personal fix for someone whose only chat is WhatsApp is marked to go with their next reply
-instead (whatsapp_notices.py, D89).
+instead (whatsapp/notices.py, D89).
 """
 
 import uuid
@@ -26,7 +26,7 @@ from ava.gates import Admission, check_people
 from ava.ids import uuid7
 from ava.metadata.tables import requests
 from ava.owners import owner_of
-from ava.whatsapp_notices import is_whatsapp_only
+from ava.whatsapp.notices import is_whatsapp_only
 
 FIXABLE_FIELDS = ("transaction_name", "amount_minor", "category", "occurred_on", "occurred_time")
 

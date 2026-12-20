@@ -10,11 +10,13 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from ava import whatsapp_connect, whatsapp_signup, whatsapp_terms
 from ava.agreement import CURRENT_VERSION
 from ava.content.asset_tables import feature_choices
 from ava.content.whatsapp_tables import whatsapp_accounts, whatsapp_connect_codes
-from ava.whatsapp_terms import NOTICE_VERSION
+from ava.whatsapp import connect as whatsapp_connect
+from ava.whatsapp import signup as whatsapp_signup
+from ava.whatsapp import terms as whatsapp_terms
+from ava.whatsapp.terms import NOTICE_VERSION
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
 from tests.whatsapp_fixtures import new_lid

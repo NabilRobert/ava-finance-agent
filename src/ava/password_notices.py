@@ -4,7 +4,7 @@ A password reset (forgot password) or a change on Account is told with "Not me".
 people hear at once: the web back end sends the bot's notice (web/signin_notice.py).
 Someone whose only chat is WhatsApp hears with their next reply, since Yosan never writes
 first there, so the notice waits as `users.password_notice_due_at`, like the admin's fixes
-(ava/whatsapp_notices.py). No email is sent: the email is only for sign-in codes (v7).
+(ava/whatsapp/notices.py). No email is sent: the email is only for sign-in codes (v7).
 
 "Not me" ends every web session and removes the password, so whoever changed it is out and
 can't sign in with it. The email stays, so the real owner signs in with a code and sets a
@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.web_sessions import end_sessions, session_cut_off
-from ava.whatsapp_notices import is_whatsapp_only
+from ava.whatsapp.notices import is_whatsapp_only
 
 log = logging.getLogger(__name__)
 

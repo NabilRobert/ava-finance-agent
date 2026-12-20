@@ -14,8 +14,8 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.content.tables import users
-from ava.whatsapp_connect import WhatsAppChat, find_chat_owner
-from ava.whatsapp_people import first_message_summary
+from ava.whatsapp.connect import WhatsAppChat, find_chat_owner
+from ava.whatsapp.people import first_message_summary
 from tests.conftest import Databases
 from tests.whatsapp_people import connect_directly, ready_person, spent_on, whatsapp_id_of
 

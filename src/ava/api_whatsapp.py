@@ -36,7 +36,7 @@ from ava.blocked_list import is_blocked_whatsapp
 from ava.gates import Admission
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.password_notices import take_password_notice
-from ava.whatsapp_connect import (
+from ava.whatsapp.connect import (
     CODE_DIGITS,
     CONNECT_CODE_LIFETIME,
     ClaimStatus,
@@ -48,9 +48,9 @@ from ava.whatsapp_connect import (
     disconnect,
     find_chat_owner,
 )
-from ava.whatsapp_notices import take_due_fixes
-from ava.whatsapp_people import first_message_summary, whatsapp_person
-from ava.whatsapp_signup import Signing, SignUpStatus, sign_up_chat
+from ava.whatsapp.notices import take_due_fixes
+from ava.whatsapp.people import first_message_summary, whatsapp_person
+from ava.whatsapp.signup import Signing, SignUpStatus, sign_up_chat
 
 router = APIRouter()
 NOT_FOUND = 404

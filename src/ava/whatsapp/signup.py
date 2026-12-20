@@ -27,8 +27,8 @@ from ava.approvals import DEFAULT_TIME_ZONE
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
-from ava.whatsapp_connect import WhatsAppChat, find_chat_owner, is_on_another_account
-from ava.whatsapp_terms import NOTICE_VERSION, accept_whatsapp_terms
+from ava.whatsapp.connect import WhatsAppChat, find_chat_owner, is_on_another_account
+from ava.whatsapp.terms import NOTICE_VERSION, accept_whatsapp_terms
 
 # One sign-up at a time per phone (or per chat, when WhatsApp gives no phone), so two
 # "setuju"s sent together make one person. Released at commit or rollback.

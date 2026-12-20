@@ -20,7 +20,7 @@ from ava.content.tables import users
 from ava.daily_summary import DaySummary, summary_of
 from ava.gates import is_pending_deletion
 from ava.metadata.vocabulary import ApprovalStatus
-from ava.whatsapp_terms import has_current_terms
+from ava.whatsapp.terms import has_current_terms
 
 _SUMMARY_COLUMNS: tuple[Any, ...] = (
     users.c.user_id,

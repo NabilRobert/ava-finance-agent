@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from ava.content.whatsapp_tables import whatsapp_connect_codes
 from ava.metadata.vocabulary import ApprovalStatus
-from ava.whatsapp_connect import (
+from ava.whatsapp.connect import (
     CONNECT_CODE_LIFETIME,
     WhatsAppChat,
     claim_connect_code,

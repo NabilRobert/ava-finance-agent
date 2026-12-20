@@ -2,7 +2,7 @@
 
 An email brings a new kind of data (the address, and a password hash if one is set), which
 D49 says needs acceptance. People who never add one aren't asked: the clause is accepted,
-like WhatsApp's (src/ava/whatsapp_terms.py), on the Account page before the code is sent,
+like WhatsApp's (src/ava/whatsapp/terms.py), on the Account page before the code is sent,
 and recorded as a `feature_choices` row (feature "email", the notice version, channel
 "web", the time) in the transaction that saves the verified address. Its text is a section
 of agreement v7; the page shows its summary. A new version of the clause is a new number
