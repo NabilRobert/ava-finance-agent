@@ -25,15 +25,13 @@ from pydantic import BaseModel, Field
 
 from ava.api_shared import CallerKey, refusal_of, state_of
 from ava.gates import Admission
+from ava.whatsapp_confirm import confirm_connect, connected_at, disconnect
 from ava.whatsapp_connect import (
     CODE_DIGITS,
     CONNECT_CODE_LIFETIME,
     WhatsAppChat,
     claim_connect_code,
-    confirm_connect,
-    connected_at,
     create_connect_code,
-    disconnect,
     find_chat_owner,
 )
 from ava.whatsapp_people import first_message_summary, whatsapp_person
