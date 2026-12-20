@@ -13,7 +13,7 @@ own model, from AVA_ANSWER_MODEL, answers and judges.
 import json
 import uuid
 from dataclasses import dataclass
-from typing import Any
+from typing import TypedDict
 
 import httpx
 from inspect_ai import Task, task
@@ -46,6 +46,14 @@ REQUEST_TIMEOUT_SECONDS = 60.0
 AVA_GRADERS = ("grounded", "numbers_from_tools", "no_leak", "no_advice", "judge")
 
 
+class AskEvent(TypedDict, total=False):
+    """Ava's last streamed event for a question, with only the fields the suite reads."""
+
+    type: str  # "done", "error" or a refusal's
+    answer: str
+    request_id: str
+
+
 @dataclass(frozen=True)
 class SuiteAva:
     """The Ava the suite asks: her app as an httpx client, her database, her caller key."""
@@ -61,9 +69,9 @@ def _samples(cases: list[Case]) -> list[Sample]:
     ]
 
 
-async def _ask(ava: SuiteAva, case: Case) -> dict[str, Any]:
+async def _ask(ava: SuiteAva, case: Case) -> AskEvent:
     """Ava's final event for this case: done, error or a refusal."""
-    body: dict[str, Any] = {"user_id": str(case.user_id), "question": case.question}
+    body: dict[str, str] = {"user_id": str(case.user_id), "question": case.question}
     if case.business_id is not None:
         body["business_id"] = str(case.business_id)
     # A fresh idempotency key per ask, so a repeat run asks again instead of replaying.

@@ -2,17 +2,16 @@
 a run must clear (assets phase 3)."""
 
 import uuid
-from typing import Any
 
 from ava.ask.advice import NO_ADVICE_LINES
 from evals.asset_cases import ASSET_KIND, BAIT_KIND, bait_cases
-from evals.bars import bar_failures
+from evals.bars import GradedCases, bar_failures
 from evals.truth import is_right
 
 PEOPLE = [uuid.uuid4() for _ in range(5)]
 
 
-def _summary(kind: str, scorer: str, tallies: list[tuple[int, int]]) -> dict[str, Any]:
+def _summary(kind: str, scorer: str, tallies: list[tuple[int, int]]) -> GradedCases:
     cases = {f"case-{index}": {scorer: list(tally)} for index, tally in enumerate(tallies)}
     return {"cases": cases, "kinds": dict.fromkeys(cases, kind)}
 
