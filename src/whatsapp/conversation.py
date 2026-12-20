@@ -44,6 +44,8 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     if person["user_id"] is None:
         return await _not_connected(context, sender, typed)
     voice = voice_for(person.get("language"), bool(person["has_web_link"]))
+    if person["status"] != "approved":  # blocked or waiting: not even the delete words (bug 71)
+        return [] if person["status"] == "declined" else [voice.bot.still_waiting]
     user_id = str(person["user_id"])
     left = await commands.leaving(context, user_id, typed, voice)
     if left is not None:
@@ -106,11 +108,7 @@ async def _not_connected(context: ChatContext, sender: Sender, typed: Typed | No
 async def _held_back(
     context: ChatContext, sender: Sender, person: dict[str, Any], voice: Voice
 ) -> list[str] | None:
-    """The reply for someone not let in; None for someone who is."""
-    if person["status"] == "declined":
-        return []
-    if person["status"] == "pending":
-        return [voice.bot.still_waiting]
+    """The reply for an approved person not let in yet; None for someone who is."""
     if person["is_deleting"]:
         return [voice.sign_up.deleting_waits.format(undo=voice.word(Word.UNDO))]
     if person["needs_agreement"]:

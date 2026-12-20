@@ -2636,6 +2636,10 @@ chat, is parked with web sign-up; D88 is sign-in's paused email notices.)
 - **The same gates.** The strangers' share (3 replies per chat per 10 minutes, all
   strangers half of 20 a minute) holds the summary. Questions, entries and the budget are
   Ava's limits, so they hold as on Telegram.
+- **Blocked means hears nothing** (decided 2026-12-20, after bug 71). A blocked person
+  gets no reply on WhatsApp at all, "hapus data", "ya" and "urungkan" included, as on
+  Telegram. No reply uses the number's pace, and no deletion clears the way to sign up
+  again. A blocked person who wants their data gone asks the operator, who deletes it.
 - **What the web and Telegram do, in the chat.** A WhatsApp-only person can reach neither,
   so the chat shows a newer agreement to accept. "hapus data" then "ya" deletes everything
   after 3 days, and "urungkan" undoes it, as /delete and /undo. "ringkasan mati" and
