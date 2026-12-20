@@ -2389,6 +2389,17 @@ a free open test. It doesn't need re-accepting (D49); Telegram-first people opt 
 connect an email (D51). The text waits for a lawyer's reading and a native Japanese reader
 before sign-up opens.
 
+**Updated 2026-12-20:** the email clause went into v7, approved as written with no lawyer
+step, for email on existing accounts (D92): people already on Telegram or WhatsApp may add
+an email on the Account page and sign in to the web with it; web sign-up stays off. v7
+says the address is kept only if added, verified with a code, used only for sign-in codes,
+sent through Resend (outside Indonesia), kept until removed or the account is deleted, and
+that adding one is a choice. It also says a password, if set, is kept only as a hash.
+Like WhatsApp's clauses (D90), it is an opt-in notice: nobody is asked to accept v7 again,
+and the clause is accepted when someone adds an email (`src/ava/email_terms.py`, feature
+"email", in the transaction that keeps the verified address). Cloudflare and the open test
+stay for the version that opens web sign-up.
+
 **Considered:** everyone re-accepts (D49 keeps that for big changes); no change (the privacy
 notice would be wrong).
 
@@ -2658,9 +2669,10 @@ chat, is parked with web sign-up; D88 is sign-in's paused email notices.)
 - **The clean-ups** look for a Telegram id or an email (bug 66's rule), so they never
   delete a chat sign-up; a test runs every purge a month on.
 
-The summary's wording (`src/whatsapp/sign_up_lines.py`) and the agreement naming WhatsApp
-wait for the lawyer (`docs/planning/agreement-whatsapp-draft.md`). The v6 text says Yosan
-keeps no phone number. So the `whatsapp` profile stays off until a new version is published.
+The summary's wording (`src/whatsapp/sign_up_lines.py`) and agreement v7, which names
+WhatsApp and the phone it keeps, were approved as written on 2026-12-20 and published
+(`src/ava/agreement/texts/v7.*.md`, D90). The `whatsapp` profile stays off until a branch
+with v7 and log rotation is deployed and Yosan's number is linked.
 
 **Considered:**
 
@@ -2679,8 +2691,8 @@ carrier (Meta, through an unofficial gateway). D49 says that needs acceptance. B
 Telegram or the web gives either, so asking them all to accept again would be the kind of
 re-acceptance D49 keeps rare.
 
-- **v7 won't ask everyone.** When the lawyer signs it off, v7 goes in `VERSIONS` with
-  `needs_acceptance=False`: announced to everyone, accepted by nobody for it alone. Its
+- **v7 asks nobody again.** v7 is in `VERSIONS` with `needs_acceptance=False`: announced
+  to everyone (the web's What's new), accepted by nobody for it alone. Its
   WhatsApp clauses bind only someone who uses WhatsApp, and they accept them separately.
 - **The clauses as a notice.** Like a feature's notice (D51), each acceptance is a
   `feature_choices` row: feature "whatsapp", the notice version, channel "whatsapp", the
@@ -2695,10 +2707,11 @@ re-acceptance D49 keeps rare.
   transaction that records the acceptance, and checks again that the phone is on no other
   account (bug 59b), since the claim kept it nowhere. Clauses changed between the question
   and "ya" connect nothing: the person sends the code again.
-- **Off until v7.** The clauses' text and the chat's summary are drafts
-  (`docs/planning/agreement-whatsapp-draft.md`). The live version stays v6, and the
-  `whatsapp` profile stays off until v7 is published and a branch with log rotation is
-  deployed.
+- **Published 2026-12-20.** The clauses' text and the chat's summary were approved as
+  written, with no lawyer step, and v7 is the current version
+  (`src/ava/agreement/texts/v7.*.md`). v7 also carries the email clause, accepted the same
+  way when someone adds an email (D75, updated). The `whatsapp` profile stays off until a branch with
+  v7 and log rotation is deployed and Yosan's number is linked.
 
 **Considered:**
 
@@ -2788,10 +2801,10 @@ someone who asks. `pending_deletions` gains who asked (migration 0053, after bug
 The v6 agreement says data is kept "until you delete it or your access is removed", which a
 Block that deletes after 7 days fits. It doesn't say that access can be removed for abuse,
 or that a blocked person's /undo won't work, though it promises 3 days to change your mind.
-That goes to the lawyer list. Deleting sooner keeps less, so nothing waits on it. The
-blocked list keeps a fingerprint after the deletion, which the agreement must say: the
-wording waits for the lawyer in `docs/planning/agreement-whatsapp-draft.md`, beside v7's
-WhatsApp clauses, unpublished.
+Nor does it mention the fingerprint the blocked list keeps after the deletion. v7 says all
+three, for everyone ("How long, and how to delete it"), approved as written on 2026-12-20
+and published with WhatsApp's clauses (`src/ava/agreement/texts/v7.*.md`). Being in v7,
+which needs no re-accepting, it binds people as they next use Yosan under it.
 
 **Considered:**
 
@@ -2816,8 +2829,8 @@ with an email code or a password. Email never opens an account.
   carry the version shown (`email_terms.py: NOTICE_VERSION`, 1), and an older one is
   refused (409) so the page shows the new text. The code saves the address and records the
   clause as an opt-in (`feature_choices`, feature `email`, channel web: migration 0054), in
-  one transaction, the way WhatsApp's clauses are recorded (D49, D90). Its full text is a
-  section of v7, which waits for the lawyer with WhatsApp's.
+  one transaction, the way WhatsApp's clauses are recorded (D49, D90). Its full text is in
+  agreement v7 (D75, updated), so nobody accepts v7 again for it.
 - **Signing in:** a code is mailed only to an inbox already on an account. Every address
   still gets a code row, so the 3-in-15-minutes limit reads the same, and the same answer;
   the email goes after the answer (FastAPI's background task), so the time doesn't tell

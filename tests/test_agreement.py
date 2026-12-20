@@ -185,7 +185,9 @@ async def test_someone_already_in_ava_accepts_by_user_id(databases: Databases) -
     user_id = await _approved_person_from_before(databases)
     async with ava_client(databases.app) as client:
         stale = await client.post(
-            f"/v1/people/{user_id}/agreement", json={"version": 7}, headers=headers()
+            f"/v1/people/{user_id}/agreement",
+            json={"version": CURRENT_VERSION + 1},
+            headers=headers(),
         )
         accepted = await client.post(
             f"/v1/people/{user_id}/agreement", json={"version": CURRENT_VERSION}, headers=headers()

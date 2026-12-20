@@ -2,9 +2,9 @@
 
 The agreement's summary follows the bot's (src/bot/agreement.py), formal like the agreement
 itself, with what WhatsApp changes: Yosan keeps the WhatsApp id and the phone number, no
-name, and WhatsApp (Meta, through an unofficial gateway) carries the messages. **The
-wording waits for the lawyer** along with the agreement naming WhatsApp
-(docs/planning/agreement-whatsapp-draft.md): the `whatsapp` profile stays off until then.
+name, and WhatsApp (Meta, through an unofficial gateway) carries the messages, as
+agreement v7 says (src/ava/agreement/texts/v7.*.md). A change here that changes what the
+clauses say is a new NOTICE_VERSION (src/ava/whatsapp_terms.py).
 
 Placeholders: {version} {url} {whatsapp_terms}, and the typed words {agree} {connect}
 {delete} {undo} {summary_off} {summary_on} {yes}, filled in the person's language
