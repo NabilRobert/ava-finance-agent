@@ -20,7 +20,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import businesses, join_requests, memberships, pending_deletions, users
-from ava.deletion import BLOCK_GRACE, cancel_deletion, request_deletion
+from ava.deletion.owners import BLOCK_GRACE, cancel_deletion, request_deletion
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ApprovalStatus, DeletionRequester, OwnerKind
 

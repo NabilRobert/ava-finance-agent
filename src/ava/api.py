@@ -83,7 +83,7 @@ from ava.ask import AskServices, Question, answer_stream, prepare
 from ava.attach import AttachKeys
 from ava.chat import Thread
 from ava.content.chat_tables import ChatChannel
-from ava.deletion import cancel_deletion, owner_exists, pending_deadline, request_deletion
+from ava.deletion.owners import cancel_deletion, owner_exists, pending_deadline, request_deletion
 from ava.engines import make_engine
 from ava.fields import BIGINT_MAX, PersonName, TelegramUserId, Username
 from ava.file_store import FileStore

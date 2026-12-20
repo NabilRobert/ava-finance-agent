@@ -20,10 +20,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api import create_app
 from ava.approvals import block_person
+from ava.deletion.owner_jobs import TAG_LENGTH, run_deletions, run_purge, run_reapply
 from ava.engines import make_engine
 from ava.help_index import OpenAICompatibleEmbedder, rebuild_help_index
 from ava.mcp_server import build_mcp_server
-from ava.owner_jobs import TAG_LENGTH, run_deletions, run_purge, run_reapply
 from ava.price_fetch import run_fetch_prices
 from ava.settings import AvaSettings
 from ava.telemetry import configure_tracing

@@ -36,7 +36,6 @@ from ava.approvals import (
     decide_member,
     pending_businesses,
 )
-from ava.blocked_list import blocked_list_key, count_blocked, remove_blocked
 from ava.businesses import (
     Joiner,
     businesses_of,
@@ -46,6 +45,7 @@ from ava.businesses import (
     join_requests_of,
     owns_approved_business,
 )
+from ava.deletion.blocked_list import blocked_list_key, count_blocked, remove_blocked
 from ava.fields import BusinessName, PersonName, Username
 from ava.gates import Admission
 

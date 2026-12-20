@@ -31,13 +31,13 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.answer_cache import forget_answers
-from ava.blocked_list import MissingBlockedKeyError, list_or_refuse
 from ava.content.tables import (
     businesses,
     pending_deletions,
     users,
 )
-from ava.deletion_content import delete_owner_rows, rows_of
+from ava.deletion.blocked_list import MissingBlockedKeyError, list_or_refuse
+from ava.deletion.rows import delete_owner_rows, rows_of
 from ava.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import deletions
@@ -193,7 +193,7 @@ async def purge_due_deletions(
 
     `on_deleted` runs right after each deletion commits, so a failure later in the run
     can't leave a committed deletion unannounced. `blocked_key` fingerprints a blocked
-    person's chat identifiers before they go (src/ava/blocked_list.py); without it a
+    person's chat identifiers before they go (src/ava/deletion/blocked_list.py); without it a
     blocked person is kept, counted, and the others still go (bug 76)."""
     async with owner_engine.connect() as connection:
         room = max(0, MAX_DELETIONS_PER_DAY - await _deleted_today(connection, now))

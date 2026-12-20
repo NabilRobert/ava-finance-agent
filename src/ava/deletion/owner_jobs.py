@@ -3,7 +3,7 @@ also sends the budget alerts, budget_alerts.py) and `ava purge-deletions`, plus
 `ava deletions-reapply` after a restore. Run the daily two
 from cron or a systemd timer (docs/deploy.md).
 
-After each deletion run the deletion list is brought up to date (src/ava/deletion_list.py),
+After each deletion run the deletion list is brought up to date (src/ava/deletion/restore_list.py),
 so the backup job copies a list that already has today's deletions.
 
 Each deletion sends the admin one Telegram alert, through the pipeline's alert sender
@@ -16,15 +16,15 @@ import uuid
 from dataclasses import replace
 from datetime import UTC, datetime
 
-from ava.blocked_list import blocked_list_key
 from ava.budget_alerts import budget_alerts
-from ava.deletion import MAX_DELETIONS_PER_DAY, DeletionRun, purge_due_deletions
-from ava.deletion_list import ReapplyPlan, export_deleted, plan_reapply, reapply_deleted
+from ava.deletion.blocked_list import blocked_list_key
+from ava.deletion.owners import MAX_DELETIONS_PER_DAY, DeletionRun, purge_due_deletions
+from ava.deletion.restore_list import ReapplyPlan, export_deleted, plan_reapply, reapply_deleted
+from ava.deletion.retention import PurgeResult, purge_expired
 from ava.engines import make_engine
 from ava.file_store import FileStore
 from ava.holding_deletion import purge_due_holdings
 from ava.metadata.records import Owner
-from ava.retention import PurgeResult, purge_expired
 from ava.settings import AvaSettings
 from ava.shared_words import rebuild_shared_words
 from pipeline.alerts import Alerts, alerts_from

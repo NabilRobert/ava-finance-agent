@@ -11,13 +11,13 @@ import pytest
 from sqlalchemy import select
 
 import ava.ask
+from ava.deletion.retention import STALE_REQUEST_AGE, purge_expired
 from ava.files import MAX_FILE_BYTES
 from ava.metadata.records import RequestRecord
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import RequestKind, RequestStatus
 from ava.metadata.writer import record_requests
 from ava.rate_limits import PersonLimits
-from ava.retention import STALE_REQUEST_AGE, purge_expired
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
 from tests.scripted_model import scripted_model, services_with

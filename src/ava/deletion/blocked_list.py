@@ -112,7 +112,7 @@ async def list_or_refuse(
     connection: AsyncConnection, key: bytes | None, user_id: uuid.UUID, today: date
 ) -> None:
     """The purge's step before deleting a person: lists them if they're blocked, and
-    refuses to go on for a blocked person without the key (src/ava/deletion.py)."""
+    refuses to go on for a blocked person without the key (src/ava/deletion/owners.py)."""
     if key is not None:
         await list_if_blocked(connection, key, user_id, today)
         return

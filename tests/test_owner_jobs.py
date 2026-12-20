@@ -11,7 +11,6 @@ import pytest
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import DBAPIError
 
-from ava import deletion
 from ava.content.tables import (
     entry_drafts,
     idempotency_keys,
@@ -20,13 +19,14 @@ from ava.content.tables import (
     web_signin_tokens,
 )
 from ava.crypto import owner_data_key
-from ava.deletion import GRACE_PERIOD, purge_due_deletions, request_deletion
+from ava.deletion import owners as deletion
+from ava.deletion.owner_jobs import deletion_alert, run_deletions
+from ava.deletion.owners import GRACE_PERIOD, purge_due_deletions, request_deletion
+from ava.deletion.retention import DRAFT_RETENTION, IDEMPOTENCY_RETENTION, purge_expired
 from ava.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, OwnerKind
-from ava.owner_jobs import deletion_alert, run_deletions
 from ava.owner_scope import scope_to
-from ava.retention import DRAFT_RETENTION, IDEMPOTENCY_RETENTION, purge_expired
 from ava.settings import AvaSettings
 from tests.ava_client import add_person
 from tests.conftest import Databases

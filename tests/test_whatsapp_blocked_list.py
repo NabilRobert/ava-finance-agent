@@ -10,9 +10,9 @@ from sqlalchemy import func, select
 
 from ava.agreement import CURRENT_VERSION
 from ava.approvals import block_person
-from ava.blocked_list import blocked_list_key
 from ava.content.tables import users
-from ava.deletion import purge_due_deletions
+from ava.deletion.blocked_list import blocked_list_key
+from ava.deletion.owners import purge_due_deletions
 from ava.file_store import FileStore
 from ava.whatsapp.terms import NOTICE_VERSION
 from tests.ava_client import MASTER_KEY, headers

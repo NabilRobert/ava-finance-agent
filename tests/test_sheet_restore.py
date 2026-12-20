@@ -15,7 +15,7 @@ from sqlalchemy import delete, func, select, update
 
 from ava.content.asset_tables import feature_choices
 from ava.content.sheet_tables import sheet_connections
-from ava.deletion_list import ReapplyPlan, export_deleted, plan_reapply, reapply_deleted
+from ava.deletion.restore_list import ReapplyPlan, export_deleted, plan_reapply, reapply_deleted
 from ava.file_store import FileStore
 from ava.metadata.vocabulary import AgreementChannel, Feature
 from ava.sheet.render import SheetParts, render_parts

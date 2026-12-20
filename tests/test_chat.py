@@ -18,7 +18,7 @@ from ava.chat import (
 )
 from ava.content.chat_tables import ChatChannel, ChatKind, chat_messages
 from ava.content.tables import memberships
-from ava.deletion import GRACE_PERIOD, purge_due_deletions
+from ava.deletion.owners import GRACE_PERIOD, purge_due_deletions
 from ava.file_store import FileStore
 from ava.metadata.vocabulary import OwnerKind
 from tests.ava_client import add_person, ava_client, headers

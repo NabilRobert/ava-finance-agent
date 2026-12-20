@@ -26,7 +26,7 @@ from ava.api_people import admin_only
 from ava.api_shared import state_of
 from ava.approvals import block_person, unblock_person
 from ava.content.tables import users
-from ava.deletion import (
+from ava.deletion.owners import (
     BLOCK_GRACE,
     GRACE_PERIOD,
     cancel_deletion,

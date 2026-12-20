@@ -3,7 +3,7 @@
 Switching assets, the sheet or its Catatan tabs off records an "off" choice. Restoring an
 older backup brings back the "on" from before it, so Yosan would read holdings again or
 write to a sheet the person stopped. Each "off" goes on the deletion list as
-`choice:<feature>:<user id>:<when>` (deletion_list.py), and `ava deletions-reapply`
+`choice:<feature>:<user id>:<when>` (deletion/restore_list.py), and `ava deletions-reapply`
 switches off again anyone whose restored newest choice for that feature is an "on" from
 before that time. Each is switched off as the live switch does it, minus the Google call
 (the reapply runs with no sheet client):

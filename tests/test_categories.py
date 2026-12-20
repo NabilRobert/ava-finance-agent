@@ -18,7 +18,7 @@ from ava import categoriser as categoriser_module
 from ava.categories import words_of
 from ava.categoriser import ModelCategoriser
 from ava.content.tables import category_words, model_spend
-from ava.deletion import GRACE_PERIOD, purge_due_deletions, request_deletion
+from ava.deletion.owners import GRACE_PERIOD, purge_due_deletions, request_deletion
 from ava.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import steps

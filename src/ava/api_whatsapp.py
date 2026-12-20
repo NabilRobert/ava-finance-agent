@@ -32,7 +32,7 @@ from ava.agreement import Language
 from ava.agreement.registration import StaleAgreementError
 from ava.api_agreement import stale_agreement
 from ava.api_shared import CallerKey, refusal_of, state_of
-from ava.blocked_list import is_blocked_whatsapp
+from ava.deletion.blocked_list import is_blocked_whatsapp
 from ava.gates import Admission
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.signin.password_notices import take_password_notice

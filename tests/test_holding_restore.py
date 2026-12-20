@@ -14,7 +14,7 @@ from ava.content.asset_tables import (
     holding_drafts,
     holdings,
 )
-from ava.deletion_list import export_deleted, plan_reapply, reapply_deleted
+from ava.deletion.restore_list import export_deleted, plan_reapply, reapply_deleted
 from ava.file_store import FileStore
 from ava.holding_deletion import delete_holdings_now, request_deletion
 from tests.ava_client import add_person

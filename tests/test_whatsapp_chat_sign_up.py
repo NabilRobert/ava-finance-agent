@@ -15,7 +15,7 @@ from ava.agreement import CURRENT_VERSION
 from ava.agreement.acceptance import record_acceptance
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
-from ava.deletion import purge_due_deletions
+from ava.deletion.owners import purge_due_deletions
 from ava.file_store import FileStore
 from ava.metadata.vocabulary import AgreementChannel
 from ava.whatsapp import signup as whatsapp_signup

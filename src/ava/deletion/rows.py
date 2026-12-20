@@ -1,6 +1,6 @@
 """The rows an owner's deletion removes (A8, D38): the account or business, its entries,
 files' rows, taught words, categories, cached answers and the owner's data key. One
-transaction's worth, run by `src/ava/deletion.py` after the grace period; the caller
+transaction's worth, run by `src/ava/deletion/owners.py` after the grace period; the caller
 removes the files from disk once it commits.
 """
 

@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.agreement import CURRENT_VERSION
 from ava.agreement.acceptance import has_accepted, record_acceptance
 from ava.approvals import TelegramPerson, find_telegram_user, register_telegram_user
-from ava.blocked_list import Identifier, IdentifierKind, blocked_list_key, is_blocked
+from ava.deletion.blocked_list import Identifier, IdentifierKind, blocked_list_key, is_blocked
 from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
 from ava.setup import setup_state
 

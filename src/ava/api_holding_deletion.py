@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.api_shared import CallerKey, refusal_of, state_of
 from ava.assets_notice import NOTICE_VERSION
 from ava.content.asset_tables import feature_choices
-from ava.deletion import GRACE_PERIOD
+from ava.deletion.owners import GRACE_PERIOD
 from ava.gates import Admission
 from ava.holding_deletion import (
     cancel_deletion,

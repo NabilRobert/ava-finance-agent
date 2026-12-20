@@ -2,7 +2,7 @@
 
 An email account waits, pending, until its owner connects a Telegram chat (D73); only then
 is the admin told (D23). One that never connects would keep an email address forever, so
-the daily purge (`ava purge`, ava/retention.py) deletes it 7 days after it was opened or
+the daily purge (`ava purge`, ava/deletion/retention.py) deletes it 7 days after it was opened or
 last accepted the agreement, whichever is later. Signing in again inside the 7 days
 resumes at "Connect Telegram". The agreement's email clause says so.
 

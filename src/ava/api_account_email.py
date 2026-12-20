@@ -40,7 +40,7 @@ from ava.api_email import (
     typed_address,
 )
 from ava.api_shared import state_of
-from ava.deletion import owner_exists
+from ava.deletion.owners import owner_exists
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.signin.email_accounts import has_chat, remove_email, set_email, set_password_hash

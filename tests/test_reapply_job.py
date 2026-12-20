@@ -8,13 +8,13 @@ from pathlib import Path
 from sqlalchemy import delete, func, select
 
 from ava.content.tables import users
-from ava.deletion import delete_owner_now
-from ava.deletion_list import export_deleted
+from ava.deletion.owner_jobs import run_reapply
+from ava.deletion.owners import delete_owner_now
+from ava.deletion.restore_list import export_deleted
 from ava.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import deletions
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_jobs import run_reapply
 from ava.settings import AvaSettings
 from tests.ava_client import CALLER_KEY, MASTER_KEY, add_person
 from tests.conftest import Databases

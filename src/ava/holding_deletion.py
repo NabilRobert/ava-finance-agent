@@ -7,7 +7,7 @@ undo and a reminder the day before, then deleted by the owner job.
   login deletes, within the same cap of 2 a day as deleting people (rule 8), with an admin
   alert each time. The holdings, their amounts, drafts and the person's own kinds (D61)
   go; the person and their entries stay. The row keeps when, so the deletion list can say
-  it (src/ava/deletion_list.py).
+  it (src/ava/deletion/restore_list.py).
 - `due_reminders` and `mark_reminded` serve the bot's reminder the day before.
 """
 
@@ -28,7 +28,7 @@ from ava.content.asset_tables import (
     holdings,
 )
 from ava.content.tables import users
-from ava.deletion import GRACE_PERIOD, MAX_DELETIONS_PER_DAY
+from ava.deletion.owners import GRACE_PERIOD, MAX_DELETIONS_PER_DAY
 from ava.metadata.tables import deletions
 
 REMIND_BEFORE = timedelta(days=1)  # the reminder goes the day before (D57, step 5)
