@@ -37,14 +37,15 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.businesses import token_hash
+from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts, whatsapp_connect_codes
+from ava.email_address import MASK, masked_email
 from ava.metadata.vocabulary import ApprovalStatus
 
 CONNECT_CODE_LIFETIME = timedelta(minutes=5)  # as the sign-in plan's codes (Q8, Q9)
 CODE_DIGITS = 6
 CODE_TRIES = 5  # fresh codes drawn before giving up on one nobody else holds
-MASK = "***"
 CONNECT_WORD = "HUBUNGKAN"  # the message is "HUBUNGKAN 482913" (W3)
 CHAT_LINK = "https://wa.me/{number}?text={text}"  # WhatsApp's own link to a chat, text typed
 PHONE_SUFFIX = "@c.us"  # a chat keyed on its number, before WAHA knew its LID
@@ -85,8 +86,12 @@ class WhatsAppChat:
     phone: str | None
 
 
-def masked_account(display_name: str | None, username: str | None) -> str:
-    """Enough to recognise one's own account, too little to learn someone else's: "@r***a"."""
+def masked_account(display_name: str | None, username: str | None, email: str | None) -> str:
+    """Enough to recognise one's own account, too little to learn someone else's: "@r***a".
+    The Telegram username comes first, so nothing changes for people who had one; then the
+    sign-in email, masked as "Connect Telegram" shows it ("r***@gmail.com"); the name last."""
+    if email and not username:
+        return masked_email(email)
     name = f"@{username}" if username else (display_name or "")
     if len(name) < len("@ab"):
         return name[:1] + MASK
@@ -186,8 +191,14 @@ async def claim_connect_code(
     """The chat sent "HUBUNGKAN <code>". The first chat to send a live code holds it."""
     found = (
         await connection.execute(
-            select(whatsapp_connect_codes.c.user_id, users.c.display_name, users.c.username)
+            select(
+                whatsapp_connect_codes.c.user_id,
+                users.c.display_name,
+                users.c.username,
+                account_emails.c.email,
+            )
             .join(users, users.c.user_id == whatsapp_connect_codes.c.user_id)
+            .outerjoin(account_emails, account_emails.c.user_id == users.c.user_id)
             .where(
                 whatsapp_connect_codes.c.code_hash == token_hash(code),
                 whatsapp_connect_codes.c.expires_at > now,
@@ -211,7 +222,8 @@ async def claim_connect_code(
         .where(whatsapp_connect_codes.c.user_id == found.user_id)
         .values(claimed_by=chat.whatsapp_id, claimed_phone=chat.phone)
     )
-    return Claim(ClaimStatus.ASK, masked_account(found.display_name, found.username))
+    masked = masked_account(found.display_name, found.username, found.email)
+    return Claim(ClaimStatus.ASK, masked)
 
 
 async def confirm_connect(

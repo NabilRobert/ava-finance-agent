@@ -70,7 +70,14 @@ class ChatLimits:
         self.codes.hit(WRONG_CODES, "wrong", whatsapp_id)
 
     def may_say_too_many(self, whatsapp_id: str) -> bool:
-        return self.codes.hit(TOO_MANY_NOTICES, "notice", whatsapp_id)
+        """The hour's one "too many" notice. The strangers' room is checked first, so a full
+        share doesn't use up the notice without sending it."""
+        strangers = self.strangers
+        if not strangers.limiter.test(strangers.all_newcomers, "all"):
+            return False
+        if not self.codes.hit(TOO_MANY_NOTICES, "notice", whatsapp_id):
+            return False
+        return self.may_answer_a_wrong_code()
 
     def may_answer_a_wrong_code(self) -> bool:
         """Counts a wrong-code reply toward the strangers' total only: the wrong-code limits
