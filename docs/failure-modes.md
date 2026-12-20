@@ -57,7 +57,8 @@ and what evidence we have. The design behind it is phase 4, section 6.
 | Yosan's tables change shape | Schema version block check | The marts keep their last good state |
 | A forged or replayed web login | Signature and age check | Refused (401) before anyone is registered |
 | A cross-site request using the session cookie | No CSRF token | Refused (403) |
-| The daily purge has no `AVA_MASTER_KEY` when a blocked person is due (D91) | The job fails with `MissingBlockedKeyError`, saying what to set | Nobody blocked is deleted unlisted; people deleted earlier in that run stay deleted |
+| The daily purge has no `AVA_MASTER_KEY` when a blocked person is due (D91) | The admin gets a Telegram alert saying how many wait and what to set | Nobody blocked is deleted unlisted; everyone else due is still deleted |
+| An Unblock or /undo lands while the purge runs | The purge re-checks each deletion under a lock (D91, bug 75) | The person is kept; an Unblock after the lock waits, then finds them gone (404) |
 
 ## Known gaps
 

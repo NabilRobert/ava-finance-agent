@@ -2710,7 +2710,7 @@ re-acceptance D49 keeps rare.
 
 Yosan will open to the public, so the admin needs safety tools on the dashboard, not only
 Telegram's Block button: Block, Unblock while the data still exists, and Delete data for
-someone who asks. No migration: `pending_deletions` already holds what's needed.
+someone who asks. `pending_deletions` gains who asked (migration 0053, after bug 74).
 
 - **Block** (dashboard, Telegram's button, `ava people block`) does what it did (declined,
   web sessions ended, name forgotten, join requests gone) and schedules the deletion
@@ -2720,8 +2720,22 @@ someone who asks. No migration: `pending_deletions` already holds what's needed.
   still exist; after the purge it answers 404. The name comes back the next time they
   write. The web sessions the Block ended stay ended. A blocked web sign-up that never
   connected a chat comes back approved, not pending: rare, and the admin chose to let them in.
-  Known limit: Unblock cancels any pending deletion, so a person who had asked for their own
-  before the Block would have to ask again. Telling the two apart needs a "who asked" column.
+- **Who asked** (`requested_by`: person, admin or block; bug 74, found by the bug hunter).
+  Unblock used to cancel any pending deletion, and the admin's Undo too, including one the
+  person had asked for themselves, which withdraws their consent (D35). Now Unblock cancels
+  only the Block's, the admin's Undo only the admin's (a person's own answers 409 and the
+  dashboard offers no Undo there), and the person's /undo any of their own. A Block or the
+  admin asking after the person keeps the row the person's, with the earlier deadline;
+  "delete sooner" on a Block makes it the admin's, so Unblock leaves it to the admin's Undo.
+- **The cap takes people's own requests first** (N8, the 14-day promise). Within two a
+  day, the purge deletes what people asked for, then the admin's deletions, then Blocks',
+  each oldest deadline first. Otherwise a wave of Blocks (20 on one day) would hold a
+  person's own request back for days; now it goes by its deadline plus at most a day.
+- **The purge re-checks each deletion** (bug 75). It reads who is due, then deletes each in
+  its own transaction, which now first locks the pending row if it's still due and skips
+  the owner otherwise. An Unblock or an /undo landing in between used to be ignored, and an
+  unblocked person was then deleted off the blocked list. Unblock locks the same row before
+  the person, the purge's order, so the two wait for each other instead of deadlocking.
 - **Delete data** is for someone who asked the admin (a blocked person on WhatsApp, for
   instance). It is `request_deletion` with the usual 3-day grace, and Undo during it. For a
   blocked person the dashboard offers "delete sooner" instead: the same request, where the
@@ -2753,8 +2767,10 @@ someone who asks. No migration: `pending_deletions` already holds what's needed.
   keyed from the master key as the email codes are (`src/ava/blocked_list.py`). Only the
   fingerprint, its kind and the day are kept: no name, no Yosan id. Only blocked people
   are listed, never someone who deleted themselves or asked the admin. A purge without the
-  key stops rather than delete a blocked person unlisted. Re-applying deletions after a
-  restore lists them again.
+  key keeps a blocked person rather than delete them unlisted, still deletes the others,
+  and alerts the admin to add the key (bug 76: it used to stop the whole run there, every
+  day). Re-applying deletions after a restore lists them again, and without the key it
+  stops instead, since someone runs it by hand.
   - **Sign-up refuses a match.** Telegram's registration answers "declined" and registers
     nobody, so the bot stays silent, as to anyone blocked: /start, an old Accept button and
     an invite link alike. WhatsApp calls `is_blocked_whatsapp` before "setuju" and connect

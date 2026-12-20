@@ -1594,8 +1594,11 @@ flowchart LR
 4. **The blocked person hears nothing.** The bot ignores a declined person, and
    `cancel_deletion` refuses while they're declined, so their /undo can't cancel it.
 5. **Unblock** (`unblock_person`) sets them approved and cancels the deletion while they
-   still exist. Otherwise the daily purge deletes them when the week is up, within its cap
-   of two a day.
+   still exist. It cancels only what the Block scheduled, never a deletion the person or
+   the admin asked for (`pending_deletions.requested_by`). Otherwise the daily purge
+   deletes them when the week is up, within its cap of two a day, which takes people's own
+   requests first, then the admin's, then Blocks' (`src/ava/deletion.py: _due`). Each deletion first locks the pending row and skips it if it was
+   cancelled meanwhile (`src/ava/deletion.py: delete_owner_if_due`).
 6. **The blocked list.** In the transaction that deletes a blocked person, the purge first
    keeps keyed fingerprints of their Telegram id, WhatsApp id and phone
    (`src/ava/blocked_list.py: list_if_blocked`, table `blocked_fingerprints`). Telegram's
@@ -1606,7 +1609,8 @@ flowchart LR
 
 Delete data, for someone who asked, is `request_deletion` with the usual 3 days, and Undo
 is `DELETE /v1/admin/people/{id}/deletion`. For a blocked person it brings the deadline
-forward instead, and Undo answers 409: Unblock is their way back.
+forward instead, and Undo answers 409: Unblock is their way back. Undo also answers 409 for
+a deletion the person asked for themselves; only their /undo takes that back.
 
 ## Glossary
 
@@ -1693,6 +1697,7 @@ forward instead, and Undo answers 409: Unblock is their way back.
 | Block | The admin's answer to abuse: the account shuts (`declined`), its web sessions end, its Telegram name and username are forgotten (D36), and its data is deleted 7 days later (`BLOCK_GRACE`) unless the admin unblocks it (D91). The bot then stays silent to them, and their /undo can't cancel the deletion | `src/ava/approvals.py: block_person`, `ava people block` |
 | Unblock | The admin reopening a blocked account while its data still exists: approved again, the deletion cancelled (D91) | `src/ava/approvals.py: unblock_person` |
 | Delete data (admin) | The admin starting someone's deletion because they asked: the usual 3-day grace with Undo, or sooner for a blocked person, with no Undo (D91) | `src/ava/api_people_list.py: delete_data` |
+| Who asked | Each pending deletion records whether the person, the admin or a Block asked for it. The person's own outranks the others: Unblock cancels only a Block's, the admin's Undo only the admin's, and the purge takes people's own first (D91) | `pending_deletions.requested_by`, `src/ava/deletion.py: request_deletion` |
 | Blocked list | Keyed fingerprints (HMAC) of the chat identifiers of blocked people the purge deleted, so the same Telegram account or number can't sign up again. No name, no Yosan id; the admin can only count it and remove an entry by typing the id (D91) | `src/ava/blocked_list.py`, `blocked_fingerprints` |
 | actor_user_id | The admin's own user id, sent by the web and the bot with each safety tool, so Ava refuses the tools on the admin's own account | `src/ava/api_people_list.py: _refuse_own_account` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `recorded.py`, `api_entries.py` |
