@@ -59,6 +59,13 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
   as failed (step error `cancelled`), or it would stay `running` for ever with its
   steps lost. A stream that breaks on a database error ends with an `error` event
   (`ava/api/app.py: ask_question`), and the nightly purge closes what's left running.
+- **A stream closed between two words must end the model run in the same task** (bug 82).
+  PydanticAI's stream holds an anyio cancel scope entered in the caller's task. If the
+  answer's inner generators are left suspended, asyncio closes them later in a task of
+  its own, which exits that scope there and cancels the caller. So each generator closes
+  the one inside it (`contextlib.aclosing`), and `src/ava/ask/model_run.py: stop_run`
+  cancels the run with PydanticAI's `CancellationToken` before leaving its context.
+  `tests/test_ask_failures.py` forces a garbage collection after the close to catch it.
 - **The OpenAI client retries on its own** unless told not to; it turned a
   12 s limit into about 40 s, so `models.py` sets `MODEL_CLIENT_RETRIES = 0`.
   PydanticAI wraps a timeout in `ModelAPIError`, so `ava/ask/answer.py` looks down the

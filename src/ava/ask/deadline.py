@@ -34,10 +34,16 @@ class Deadline:
             raise StepFailedError(ErrorType.TIMEOUT) from error
 
     async def each[T](self, items: AsyncIterator[T]) -> AsyncGenerator[T]:
-        """The items, each waited for only as long as the deadline allows."""
-        while True:
-            try:
-                item = await self.wait(anext(items))
-            except StopAsyncIteration:
-                return
-            yield item
+        """The items, each waited for only as long as the deadline allows. Closing this
+        closes `items` too, in the same task, so a stream stopped between two items never
+        waits for asyncio to close it elsewhere (bug 82)."""
+        try:
+            while True:
+                try:
+                    item = await self.wait(anext(items))
+                except StopAsyncIteration:
+                    return
+                yield item
+        finally:
+            if isinstance(items, AsyncGenerator):
+                await items.aclose()

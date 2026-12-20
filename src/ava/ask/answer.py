@@ -19,11 +19,11 @@ included, goes to the agent as before.
 
 import asyncio
 from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
-from contextlib import AbstractAsyncContextManager, AsyncExitStack, nullcontext
+from contextlib import AbstractAsyncContextManager, AsyncExitStack, aclosing, nullcontext
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 
-from pydantic_ai import Agent
+from pydantic_ai import Agent, CancellationToken
 from pydantic_ai.models import Model
 from pydantic_ai.result import StreamedRunResult
 from pydantic_ai.settings import ModelSettings
@@ -39,6 +39,7 @@ from ava.ask.deadline import Deadline
 from ava.ask.help_index import Embedder
 from ava.ask.judge import AnswerToJudge, Judging, maybe_judge
 from ava.ask.load_shedding import LoadShedder, Ticket
+from ava.ask.model_run import RunControls, stop_run
 from ava.ask.record import AnswerEvent, conclude, finish_request, send_cached
 from ava.ask.router import TO_AGENT, Routed, route_question
 from ava.ask.routes import fixed_line, holdings_rows, rows_prompt
@@ -190,18 +191,25 @@ async def _generate(
         # PydanticAI adds to this one object as it calls the model, so what a failed run
         # paid for is still known, even when it fails while opening (tool calls).
         spent = RunUsage()
+        cancel = CancellationToken()
         try:
             deadline = Deadline(ANSWER_DEADLINE_SECONDS)
+            controls = RunControls(deadline, spent, cancel)
             async with AsyncExitStack() as stack:
-                streaming = await _open_stream(prepared, services, text, deadline, spent)
+                streaming = await _open_stream(prepared, services, text, controls)
                 # Tool calls happen while the stream opens, so the opening is bounded too.
                 run = await deadline.wait(stack.enter_async_context(streaming))
                 # The model writes [[entries]]; Yosan fills in the rows (answer_tables.py).
                 filler = TableFiller(prepared.deps.pulled_rows)
-                async for delta in deadline.each(run.stream_text(delta=True)):
-                    if shown := filler.feed(delta):
-                        answer.append(shown)
-                        yield shown
+                deltas = deadline.each(run.stream_text(delta=True))
+                try:
+                    async for delta in deltas:
+                        if shown := filler.feed(delta):
+                            answer.append(shown)
+                            yield shown
+                except GeneratorExit:
+                    await stop_run(cancel, deltas, stack)
+                    raise
                 if rest := filler.finish():
                     answer.append(rest)
                     yield rest
@@ -216,11 +224,11 @@ async def _generate(
 
 
 async def _open_stream(
-    prepared: PreparedAsk, services: AskServices, text: str, deadline: Deadline, spent: RunUsage
+    prepared: PreparedAsk, services: AskServices, text: str, controls: RunControls
 ) -> AbstractAsyncContextManager[StreamedRunResult[AskDeps, str]]:
     """The agent's run, or for a holdings route code can answer, the rows agent's single
     call with the rows looked up first (D64)."""
-    rows = await deadline.wait(holdings_rows(prepared.deps, prepared.routed))
+    rows = await controls.deadline.wait(holdings_rows(prepared.deps, prepared.routed))
     agent, limits, prompt = services.agent, ANSWER_LIMITS, text
     if rows is not None:
         agent, limits, prompt = services.rows_agent, ROWS_LIMITS, rows_prompt(text, rows)
@@ -230,7 +238,8 @@ async def _open_stream(
         deps=prepared.deps,
         model_settings=ModelSettings(timeout=GENERATE_TIMEOUT_SECONDS),
         usage_limits=limits,
-        usage=spent,
+        usage=controls.spent,
+        cancellation_token=controls.cancel,
     )
 
 
@@ -245,13 +254,16 @@ async def answer_stream(
     closing = _Closing()
     try:
         async with _model_turn(prepared):
-            async for event in _answer_in_turn(engine, prepared, services, text, closing):
-                yield event
+            # Each generator closes the one inside it, in this task (bug 82, model_run.py).
+            events = _answer_in_turn(engine, prepared, services, text, closing)
+            async with aclosing(events):
+                async for event in events:
+                    yield event
     except (asyncio.CancelledError, GeneratorExit):
         # The caller went away, while waiting for a model slot or mid-answer: close the
         # request as failed, never leave it running. Cancelled while waiting on the model,
-        # the generate step is recorded as cancelled; closed between two words, the model
-        # stream is left to PydanticAI.
+        # the generate step is recorded as cancelled; closed between two words, the run is
+        # cancelled and closed in this task first (model_run.py: stop_run).
         if not closing.is_done:
             await asyncio.shield(finish_request(engine, prepared, RequestStatus.FAILED, None))
         raise
@@ -282,8 +294,9 @@ async def _answer_in_turn(
 ) -> AsyncGenerator[AnswerEvent]:
     answer: list[str] = []
     try:
-        async for delta in _generate(prepared, services, text, answer):
-            yield {"type": "text", "text": delta}
+        async with aclosing(_generate(prepared, services, text, answer)) as words:
+            async for delta in words:
+                yield {"type": "text", "text": delta}
     except StepFailedError:
         await finish_request(engine, prepared, RequestStatus.FAILED, None)
         closing.is_done = True
