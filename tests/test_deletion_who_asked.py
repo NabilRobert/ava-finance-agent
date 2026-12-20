@@ -13,7 +13,7 @@ import httpx
 import pytest
 from sqlalchemy import select, update
 
-from ava.api_people_list import PERSON_ASKED
+from ava.api.people_list import PERSON_ASKED
 from ava.content.tables import users
 from ava.deletion import owners as deletion
 from ava.deletion.blocked_list import blocked_list_key

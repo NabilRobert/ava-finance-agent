@@ -19,7 +19,7 @@ from typing import Any
 import httpx
 
 from ava.agreement import CURRENT_VERSION
-from ava.api import create_app
+from ava.api.app import create_app
 from ava.settings import AvaSettings
 from ava.signin.email_sender import EmailSender
 from tests.ava_client import ADMIN_KEY, CALLER_KEY, MASTER_KEY, OPERATOR_CONTACT, OPERATOR_NAME

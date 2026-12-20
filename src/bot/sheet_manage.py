@@ -1,6 +1,6 @@
 """The buttons on a connected or lost sheet on Telegram (A6a): 🔄 Perbarui sekarang, 🌐 Bahasa
 sheet, Ganti sheet and Putuskan (each asked first), and 🔁 Coba lagi on a lost sheet. The
-same as the web card's, through the same routes (src/ava/api_sheet_manage.py).
+same as the web card's, through the same routes (src/ava/api/sheet_manage.py).
 """
 
 from typing import Any

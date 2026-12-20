@@ -15,7 +15,7 @@ import httpx
 from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava.api import create_app
+from ava.api.app import create_app
 from ava.ask.answer import AskServices
 from ava.content.tables import businesses, memberships, users
 from ava.settings import AvaSettings

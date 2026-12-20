@@ -6,7 +6,7 @@ from typing import Any
 
 import httpx
 
-from ava.api_entries import first_of_month_back
+from ava.api.entries import first_of_month_back
 from ava.content.tables import ledger_entries
 from ava.metadata.vocabulary import EntryDirection
 from tests.ava_client import CALLER_KEY, add_person, ava_client, headers

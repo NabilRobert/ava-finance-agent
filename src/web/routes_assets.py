@@ -33,7 +33,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from ava.agreement import Language
-from ava.api_shared import IdempotencyHeader
+from ava.api.shared import IdempotencyHeader
 from ava.holdings.fields import (
     MAX_MOVE_TO_CHARS,
     AmountFixFields,

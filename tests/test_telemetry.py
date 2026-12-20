@@ -17,7 +17,7 @@ from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from ava.api import create_app
+from ava.api.app import create_app
 from ava.settings import AvaSettings
 from ava.telemetry import (
     FASTAPI_OWN_TELEMETRY_OFF,

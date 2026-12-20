@@ -42,7 +42,7 @@ class WhatsAppPerson:
     needs_terms: bool
     language: str | None  # the one they chose, else Telegram's; English when unknown
     # Whether "web" can give them a sign-in link: Ava makes links only for people with
-    # Telegram until email sign-in (api_signin.py), so advice to use the web is left out.
+    # Telegram until email sign-in (api/signin.py), so advice to use the web is left out.
     has_web_link: bool
     is_deleting: bool  # their deletion waits out its 3 days; "undo" still keeps everything
 

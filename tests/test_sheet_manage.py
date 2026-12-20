@@ -1,4 +1,4 @@
-"""Keeping a connected sheet up (src/ava/api_sheet_manage.py): Perbarui sekarang, Bahasa sheet,
+"""Keeping a connected sheet up (src/ava/api/sheet_manage.py): Perbarui sekarang, Bahasa sheet,
 🔁 Coba lagi on a lost sheet, and the bot's one message per loss. The "stopped" line written
 on Putuskan and Ganti sheet is tests/test_sheet_stopped.py's."""
 

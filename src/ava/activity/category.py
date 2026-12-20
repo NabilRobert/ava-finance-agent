@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.activity.details import SHOWN_FROM_VERSION
 from ava.content.agreement_tables import agreement_acceptances
 
-# Requests read to fill a page of one category: the route's most (api_activity.py:
+# Requests read to fill a page of one category: the route's most (api/activity.py:
 # MAX_REQUESTS). A category that is rare in a busy week may show fewer than are there.
 CATEGORY_SCAN = 200
 

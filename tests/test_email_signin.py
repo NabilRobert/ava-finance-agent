@@ -11,7 +11,7 @@ import httpx
 import pytest
 from sqlalchemy import func, select
 
-from ava.api_email import code_sent
+from ava.api.email import code_sent
 from ava.content.tables import users
 from ava.signin import email_codes
 from ava.signin.email_sender import FakeEmailSender

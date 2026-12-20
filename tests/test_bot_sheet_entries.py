@@ -12,7 +12,7 @@ import pytest
 from aiogram.methods import AnswerCallbackQuery
 from sqlalchemy import select
 
-from ava import api_sheet_entries
+from ava.api import sheet_entries as api_sheet_entries
 from ava.content.asset_tables import feature_choices
 from ava.metadata.vocabulary import Feature
 from ava.rate_limits import HourlyLimit

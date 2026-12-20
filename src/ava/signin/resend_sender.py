@@ -2,7 +2,7 @@
 
 Resend's free plan sends 100 emails a day and 3,000 a month, shared with the account's other
 domains, so it will sometimes refuse. Each send ends in one of three ways, and Ava
-(`api_email.py`) acts on them:
+(`api/email.py`) acts on them:
 
 - sent: Resend took the email (2xx);
 - refused: definitely not sent. Resend said no (any 4xx: its rate limit, the day's quota, or

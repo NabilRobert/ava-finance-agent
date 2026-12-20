@@ -2,7 +2,7 @@
 
 A thread is one person in one scope (personal, or their own thread inside a business),
 and the same thread whether they write on Telegram or the web. Ava's routes keep an
-exchange once she has replied (api_chat.py), and the web reads the thread back to show
+exchange once she has replied (api/chat.py), and the web reads the thread back to show
 it and to pick up what was said on Telegram. What Ava remembers of it when answering is
 src/ava/ask/chat_memory.py.
 

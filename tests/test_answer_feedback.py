@@ -1,4 +1,4 @@
-"""Thumbs up or down on an answer (A7; src/ava/ask/answer_feedback.py, src/ava/api_feedback.py):
+"""Thumbs up or down on an answer (A7; src/ava/ask/answer_feedback.py, src/ava/api/feedback.py):
 only the person's own answered question, in its scope; the newest thumb counts; the Ask
 thread shows it again."""
 

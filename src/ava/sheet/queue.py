@@ -222,7 +222,7 @@ def _now() -> datetime:
 async def queue_running(
     engine: AsyncEngine, services: SheetServices | None
 ) -> AsyncGenerator[None]:
-    """The loop for as long as Yosan's API runs (src/ava/api.py); none without a Google key."""
+    """The loop for as long as Yosan's API runs (src/ava/api/app.py); none without a Google key."""
     if services is None:
         yield
         return

@@ -27,7 +27,7 @@ from web.state import forwarded, web_state
 
 router = APIRouter()
 OK = 200
-# What the browser needs from Ava's answer to show the file safely (src/ava/api_receipts.py).
+# What the browser needs from Ava's answer to show the file safely (src/ava/api/receipts.py).
 PASSED_HEADERS = (
     "content-disposition",
     "cache-control",
