@@ -118,6 +118,7 @@ async def me(request: Request) -> dict[str, Any]:
         "bot_username": settings.telegram_bot_username,
         "bot_id": _bot_id(settings.telegram_bot_token),
         "turnstile_site_key": settings.turnstile_site_key,  # public, for the page's widget
+        "email_signin": settings.email_signin_on and settings.turnstile_site_key is not None,
     }
     person = await _signed_in_person(request)
     if person is None:

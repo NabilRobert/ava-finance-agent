@@ -6,6 +6,7 @@ POST /api/login/password     email and password, for people who set one
 POST /api/account/email      a signed-in person adds or changes their email, by code
 PUT  /api/account/password   set or change the password; other browsers are signed out
 POST /api/account/telegram   the one-time t.me link for Connect Telegram (D73)
+GET  /api/account/sign-in-ways   the account's email, whether it has a password, its Telegram
 
 Signing in has no CSRF token yet, so those routes need `X-Requested-With: ava` (D22).
 Turnstile guards the one route that sends email (and costs the sender's daily quota).
@@ -19,7 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from web.sessions import Change, from_ava_page, start_session
+from web.sessions import Change, Person, from_ava_page, start_session
 from web.signin_notice import send_signin_notice
 from web.state import forwarded, web_state
 
@@ -135,3 +136,19 @@ async def connect_telegram(request: Request, person: Change) -> dict[str, Any] |
         return forwarded(answer)
     token = answer.json()["token"]
     return {"url": f"https://t.me/{bot}?start=connect_{token}", "minutes": answer.json()["minutes"]}
+
+
+@router.get("/api/account/sign-in-ways", response_model=None)
+async def sign_in_ways(request: Request, person: Person) -> dict[str, Any] | JSONResponse:
+    """For Account's "Masuk & keamanan" card: the person's own email, shown to them only."""
+    answer = await web_state(request).ava.call("GET", f"/v1/people/{person.user_id}/account")
+    if answer.status_code != OK:
+        return forwarded(answer)
+    account = answer.json()
+    return {
+        "email": account["email"],
+        "has_password": account["has_password"],
+        "password_min_length": account["password_min_length"],
+        "has_telegram": account["telegram_user_id"] is not None,
+        "username": account["username"],
+    }

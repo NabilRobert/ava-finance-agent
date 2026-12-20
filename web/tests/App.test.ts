@@ -71,6 +71,25 @@ describe('what a visitor sees', () => {
     expect(app.text()).toContain('Sign in with Telegram')
   })
 
+  it('signed out with email sign-in on: the email form leads', async () => {
+    window.turnstile = { render: () => 'widget', reset: () => undefined, remove: () => undefined }
+    const { app } = await open({ signed_in: false, email_signin: true, turnstile_site_key: 'site-key' })
+    expect(app.find('[data-test=email-start]').exists()).toBe(true)
+    delete window.turnstile
+  })
+
+  it('signed out with email sign-in off: no email form, whatever the key', async () => {
+    const { app } = await open({ signed_in: false, email_signin: false, turnstile_site_key: 'site-key' })
+    expect(app.find('[data-test=email-start]').exists()).toBe(false)
+  })
+
+  it('an email sign-up with no chat yet: Connect Telegram instead of waiting', async () => {
+    vi.mocked(api.postJson).mockResolvedValue({ url: 'https://t.me/ava_bot?start=connect_abc', minutes: 5 })
+    const { app } = await open({ signed_in: true, status: 'pending', is_admin: false, has_telegram: false })
+    expect(app.find('[data-test="connect-telegram"]').exists()).toBe(true)
+    expect(app.find('[data-test="waiting"]').exists()).toBe(false)
+  })
+
   it('waiting for approval: a note and no pages', async () => {
     const { app } = await open({ signed_in: true, status: 'pending', is_admin: false })
     expect(app.find('[data-test="waiting"]').exists()).toBe(true)

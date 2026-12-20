@@ -1,0 +1,101 @@
+// Email sign-in and the account's sign-in ways (D73, D74, D82): the calls the email screens
+// make. Every limit (a code's digits and minutes, the tries left, the wait before another
+// code, the password's minimum) comes back from the server; the screens only show it.
+//
+// Refusals arrive as ApiError: 401 a wrong code (body.tries_left) or a wrong password, 410 a
+// code that is used or expired (a paused password reads as a wrong one), 429 too many codes
+// (body.minutes_left), 403 Turnstile's check failed, 409 an email another account has,
+// 422 an address that can't be used, 503 no sender yet, or the sender refused for now
+// (reason sending_paused: try later or use Telegram).
+import { i18n } from '@/i18n'
+import { ApiError, getJson, postJson, putJson, signIn, type SignedIn } from './api'
+import { failureMessage } from './failure'
+import type { Lang } from './preferences'
+import type { Me } from './types'
+
+export const WRONG = 401
+export const GONE = 410
+export const TOO_MANY = 429
+export const TAKEN = 409
+export const CHECK_FAILED = 403
+export const BAD_ADDRESS = 422
+export const NOT_READY = 503
+const SENDING_PAUSED = 'sending_paused' // a 503 reason: the sender refused for now
+
+export interface CodeSent {
+  minutes: number
+  code_digits: number
+}
+
+export interface SignInWays {
+  email: string | null
+  has_password: boolean
+  password_min_length: number
+  has_telegram: boolean
+  username: string | null
+}
+
+// Turnstile's key while email sign-in is on (D82), else null: the email forms show only then.
+export function emailSiteKeyOf(me: Me | null): string | null {
+  return me?.email_signin ? (me.turnstile_site_key ?? null) : null
+}
+
+export function askEmailCode(email: string, language: Lang, turnstileToken: string): Promise<CodeSent> {
+  return signIn<CodeSent>('/api/login/email/code', { email, language, turnstile_token: turnstileToken })
+}
+
+export function loginWithEmailCode(email: string, code: string, language: Lang): Promise<SignedIn> {
+  return signIn('/api/login/email', { email, code, language })
+}
+
+export function loginWithPassword(email: string, password: string, turnstileToken: string): Promise<SignedIn> {
+  return signIn('/api/login/password', { email, password, turnstile_token: turnstileToken })
+}
+
+export function signInWays(): Promise<SignInWays> {
+  return getJson<SignInWays>('/api/account/sign-in-ways')
+}
+
+// A signed-in person's new or changed email, once its code is typed.
+export function saveEmail(email: string, code: string, language: Lang): Promise<unknown> {
+  return postJson('/api/account/email', { email, code, language })
+}
+
+// Other browsers are signed out; this one gets a fresh session and its new CSRF token.
+export function savePassword(password: string): Promise<{ csrf_token: string }> {
+  return putJson('/api/account/password', { password })
+}
+
+// The one-time t.me link that connects Telegram to this account (D73).
+export function connectTelegramLink(): Promise<{ url: string; minutes: number }> {
+  return postJson('/api/account/telegram')
+}
+
+// The refusals that need no number, by status. 401 and 429 carry one (tries, minutes).
+const REFUSAL_KEYS: Record<number, string> = {
+  [CHECK_FAILED]: 'email.start.checkFailed',
+  [BAD_ADDRESS]: 'email.start.badEmail',
+  [NOT_READY]: 'email.start.notReady',
+  [TAKEN]: 'email.account.taken',
+  [GONE]: 'email.code.expired',
+}
+
+export function numberIn(error: unknown, field: string): number | null {
+  if (!(error instanceof ApiError)) return null
+  const value = error.body[field]
+  return typeof value === 'number' ? value : null
+}
+
+// What to tell the person when an email call is refused, in the interface language.
+export function emailFailureMessage(error: unknown): string {
+  const { t } = i18n.global
+  if (!(error instanceof ApiError)) return failureMessage(error)
+  if (error.reason === SENDING_PAUSED) return t('email.start.sendingPaused') // Resend's quota
+  if (error.status === TOO_MANY) return t('email.start.tooMany', { minutes: numberIn(error, 'minutes_left') ?? 1 })
+  if (error.status === WRONG) {
+    const tries = numberIn(error, 'tries_left')
+    return tries === null ? t('email.password.wrong') : t('email.code.wrong', { tries })
+  }
+  const key = REFUSAL_KEYS[error.status]
+  return key ? t(key) : failureMessage(error)
+}

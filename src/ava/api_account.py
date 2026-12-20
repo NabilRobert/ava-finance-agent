@@ -18,6 +18,7 @@ from ava.agreement.acceptance import has_accepted
 from ava.api_shared import state_of
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
+from ava.passwords import MIN_PASSWORD_LENGTH
 from ava.setup import setup_state
 
 router = APIRouter()
@@ -53,6 +54,7 @@ async def account(request: Request, user_id: uuid.UUID) -> dict[str, Any]:
         "telegram_user_id": None if row.telegram_user_id is None else int(row.telegram_user_id),
         "email": row.email,
         "has_password": row.password_hash is not None,
+        "password_min_length": MIN_PASSWORD_LENGTH,  # for the page's hint, never typed there
         "needs_agreement": needs_agreement,
         **setup,
     }

@@ -41,6 +41,9 @@ class WebSettings(BaseSettings):
     # widget), the secret is not. Local runs use Cloudflare's published test keys.
     turnstile_site_key: str | None = Field(default=None, validation_alias="TURNSTILE_SITE_KEY")
     turnstile_secret_key: str | None = Field(default=None, validation_alias="TURNSTILE_SECRET_KEY")
+    # Whether the page offers email sign-in (D82): off until a sending domain exists, so the
+    # page shows only Telegram and the /web link. It also needs the Turnstile site key.
+    email_signin_on: bool = Field(default=False, validation_alias="EMAIL_SIGNIN_ON")
 
     def require(self, value: str | None, name: str) -> str:
         if not value:

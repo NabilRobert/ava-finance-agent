@@ -11,6 +11,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { switchLang } from '@/i18n'
 import { postJson } from '@/lib/api'
+import { emailSiteKeyOf } from '@/lib/emailSignin'
 import { failureMessage } from '@/lib/failure'
 import { loadDeletionFacts } from '@/lib/holdingDeletion'
 import type { Currency } from '@/lib/money'
@@ -27,6 +28,7 @@ import WhatsAppRow from '@/components/account/WhatsAppRow.vue'
 import PersonAvatar from '@/components/PersonAvatar.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import SettingRow from '@/components/account/SettingRow.vue'
+import SignInSecurity from '@/components/account/SignInSecurity.vue'
 
 const emit = defineEmits<{ 'signed-out': [] }>()
 const { t, locale } = useI18n()
@@ -154,6 +156,11 @@ onMounted(() => {
           </a>
         </SettingRow>
       </div>
+      <SignInSecurity
+        v-if="!session.me?.delete_after"
+        :site-key="emailSiteKeyOf(session.me)"
+        @signed-out="emit('signed-out')"
+      />
       <CategoryManager :business-id="session.businessId" />
       <!-- A phone signs out from More (board More); Account's board has it only on a desktop. -->
       <button type="button" class="btn btn-quiet h-11 w-fit rounded-[14px] max-md:hidden" @click="leave">

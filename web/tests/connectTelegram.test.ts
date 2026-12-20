@@ -1,0 +1,83 @@
+// Connect Telegram (D73, D83; boards ConnectTelegram, ConnectTelegramDone): a one-time link
+// to the bot, a wait while the bot asks, the Telegram it now has, and a new link once the
+// old one runs out or couldn't be made.
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import ConnectTelegram from '@/components/signin/ConnectTelegram.vue'
+import * as api from '@/lib/api'
+
+vi.mock('@/lib/api', async (original) => ({
+  ...(await original<typeof import('@/lib/api')>()),
+  getJson: vi.fn(),
+  postJson: vi.fn(),
+}))
+
+const LINK = { url: 'https://t.me/ava_bot?start=connect_abc', minutes: 5 }
+const STILL_WAITING = { signed_in: true, status: 'pending' }
+const LET_IN = { signed_in: true, status: 'approved', display_name: 'Rina Wulandari', username: 'rinawu' }
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.useFakeTimers()
+  vi.mocked(api.postJson).mockResolvedValue(LINK)
+  vi.mocked(api.getJson).mockResolvedValue(STILL_WAITING)
+})
+afterEach(() => vi.useRealTimers())
+
+async function openConnect(): Promise<VueWrapper> {
+  const page = mount(ConnectTelegram)
+  await flushPromises()
+  return page
+}
+
+describe('connecting Telegram', () => {
+  it("opens the bot with the server's one-time link", async () => {
+    const page = await openConnect()
+    expect(api.postJson).toHaveBeenCalledWith('/api/account/telegram')
+    expect(page.get('[data-test=open-telegram]').attributes('href')).toBe(LINK.url)
+    expect(page.text()).toContain('The link works for 5 minutes')
+  })
+
+  it('waits for the bot only once the link is opened', async () => {
+    const page = await openConnect()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(api.getJson).not.toHaveBeenCalled()
+    await page.get('[data-test=open-telegram]').trigger('click')
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(page.find('[data-test=connect-waiting]').exists()).toBe(true)
+    expect(api.getJson).toHaveBeenCalledWith('/api/me')
+  })
+
+  it('says whose Telegram it is once the bot lets the account in', async () => {
+    const page = await openConnect()
+    await page.get('[data-test=open-telegram]').trigger('click')
+    vi.mocked(api.getJson).mockResolvedValue(LET_IN)
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(page.get('[data-test=connect-done]').text()).toContain('Connected asRina Wulandari@rinawu')
+    await page.get('[data-test=connect-done] button').trigger('click')
+    expect(page.emitted('connected')).toHaveLength(1)
+  })
+
+  it('offers a new link once the old one runs out, and stops asking', async () => {
+    const page = await openConnect()
+    await page.get('[data-test=open-telegram]').trigger('click')
+    await vi.advanceTimersByTimeAsync(5 * 60_000)
+    expect(page.text()).toContain('The link has expired')
+    const asked = vi.mocked(api.getJson).mock.calls.length
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(vi.mocked(api.getJson).mock.calls.length).toBe(asked)
+    await page.get('[data-test=new-link]').trigger('click')
+    await flushPromises()
+    expect(api.postJson).toHaveBeenCalledTimes(2)
+    expect(page.find('[data-test=open-telegram]').exists()).toBe(true)
+  })
+
+  it("offers to try again when the link couldn't be made", async () => {
+    vi.mocked(api.postJson).mockRejectedValueOnce(new Error('offline'))
+    const page = await openConnect()
+    expect(page.text()).toContain("The link couldn't be made")
+    await page.get('[data-test=new-link]').trigger('click')
+    await flushPromises()
+    expect(page.find('[data-test=open-telegram]').exists()).toBe(true)
+  })
+})
