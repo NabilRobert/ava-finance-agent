@@ -7,11 +7,11 @@ DELETE /api/categories/{category_id}   delete it, its entries moved to `move_to`
 """
 
 import uuid
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import JsonValue
 
 from ava.request_fields import CategoryChangeFields, NewCategoryFields
 from ava_client import owned_body
@@ -26,9 +26,9 @@ def _business(business_id: uuid.UUID | None) -> str | None:
     return None if business_id is None else str(business_id)
 
 
-def _body(person_id: str, body: BaseModel) -> dict[str, Any]:
+def _body(person_id: str, body: NewCategoryFields | CategoryChangeFields) -> dict[str, JsonValue]:
     fields = body.model_dump(mode="json", exclude={"business_id"}, exclude_none=True)
-    return owned_body(person_id, _business(getattr(body, "business_id", None)), **fields)
+    return owned_body(person_id, _business(body.business_id), **fields)
 
 
 @router.get("/api/categories")

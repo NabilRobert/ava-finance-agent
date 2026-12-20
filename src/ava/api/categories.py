@@ -12,11 +12,17 @@ kind's, `{"detail": reason}` (api/problems.py). The work is src/ava/entries/cust
 """
 
 import uuid
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 
+from ava.api.ledger_models import (
+    CategoriesResponse,
+    CategoryAddedResponse,
+    CategoryChangedResponse,
+    CategoryDeletedResponse,
+)
 from ava.api.receipts import Whose
 from ava.api.shared import CallerKey, refusal_of, state_of
 from ava.content.category_tables import MAX_CATEGORY_NAME_CHARS
@@ -48,31 +54,29 @@ class CategoryChangeBody(CategoryChangeFields):
     user_id: uuid.UUID
 
 
-@router.get("/v1/categories", response_model=None)
+@router.get("/v1/categories", response_model=CategoriesResponse)
 async def read_categories(
     request: Request, whose: Annotated[Whose, Query()], caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> CategoriesResponse | JSONResponse:
     admission = Admission(caller_key, None, whose.user_id, whose.business_id)
     async with state_of(request).engine.begin() as connection:
         refusal = await refusal_of(connection, admission)
         if refusal is not None:
             return refusal
         custom = await list_custom(connection, owner_of(admission))
-    return {
-        "built_in": {
-            direction.value: list(built_in_for(direction)) for direction in EntryDirection
-        },
-        "custom": custom,
-        "colours": list(COLOURS),
-        "icons": list(ICONS),
-        "max_custom": MAX_CUSTOM_CATEGORIES,
-    }
+    return CategoriesResponse(
+        built_in={direction: list(built_in_for(direction)) for direction in EntryDirection},
+        custom=custom,
+        colours=list(COLOURS),
+        icons=list(ICONS),
+        max_custom=MAX_CUSTOM_CATEGORIES,
+    )
 
 
-@router.post("/v1/categories", response_model=None)
+@router.post("/v1/categories", response_model=CategoryAddedResponse)
 async def add(
     request: Request, body: NewCategoryBody, caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> CategoryAddedResponse | JSONResponse:
     admission = Admission(caller_key, None, body.user_id, body.business_id)
     new = NewCategory(body.name, body.direction, body.colour, body.icon)
     async with state_of(request).engine.begin() as connection:
@@ -80,13 +84,13 @@ async def add(
         if refusal is not None:
             return refusal
         added = await add_category(connection, owner_of(admission), new)
-    return {"status": "added", "category": added}
+    return CategoryAddedResponse(category=added)
 
 
-@router.patch("/v1/categories/{category_id}", response_model=None)
+@router.patch("/v1/categories/{category_id}", response_model=CategoryChangedResponse)
 async def change(
     request: Request, category_id: uuid.UUID, body: CategoryChangeBody, caller_key: CallerKey = None
-) -> dict[str, Any] | JSONResponse:
+) -> CategoryChangedResponse | JSONResponse:
     admission = Admission(caller_key, None, body.user_id, body.business_id)
     changes = CategoryChanges(body.name, body.colour, body.icon)
     async with state_of(request).engine.begin() as connection:
@@ -94,21 +98,21 @@ async def change(
         if refusal is not None:
             return refusal
         changed = await change_category(connection, owner_of(admission), category_id, changes)
-    return {"status": "changed", "category": changed}
+    return CategoryChangedResponse(category=changed)
 
 
-@router.delete("/v1/categories/{category_id}", response_model=None)
+@router.delete("/v1/categories/{category_id}", response_model=CategoryDeletedResponse)
 async def remove(
     request: Request,
     category_id: uuid.UUID,
     whose: Annotated[Whose, Query()],
     move_to: Annotated[str, Query(min_length=1, max_length=MAX_CATEGORY_NAME_CHARS)],
     caller_key: CallerKey = None,
-) -> dict[str, Any] | JSONResponse:
+) -> CategoryDeletedResponse | JSONResponse:
     admission = Admission(caller_key, None, whose.user_id, whose.business_id)
     async with state_of(request).engine.begin() as connection:
         refusal = await refusal_of(connection, admission)
         if refusal is not None:
             return refusal
         moved = await delete_category(connection, owner_of(admission), category_id, move_to)
-    return {"status": "deleted", "moved": moved}
+    return CategoryDeletedResponse(moved=moved)
