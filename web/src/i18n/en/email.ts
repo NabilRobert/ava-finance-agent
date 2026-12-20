@@ -22,11 +22,17 @@ export default {
       newLabel: 'New password',
       show: 'Show password',
       signIn: 'Sign in',
-      forgot: 'Forgot your password? Sign in with an email code',
+      forgot: 'Forgot password?',
       codeOnly: 'Use an email code instead',
       wrong: 'Wrong email or password. After a few tries, sign in with an email code instead.',
       hint: 'At least {min} characters. No capitals or symbols needed.',
       tooShort: 'A password needs at least {min} characters.',
+    },
+    reset: {
+      head: 'Set a new password',
+      note: 'Saving it signs out every other device, and Yosan tells you in your chat.',
+      save: 'Save and sign in',
+      tooShort: 'That password is too short. Try a longer one.',
     },
     code: {
       kicker: 'Check your email',

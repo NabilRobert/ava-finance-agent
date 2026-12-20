@@ -33,7 +33,8 @@ const isReady = ref(Boolean(window.Telegram))
 const route = useRoute()
 const router = useRouter()
 const linkToken = ref<string | null>(null) // from the bot's /web link, until signed in or left
-const codeFor = ref<{ email: string; sent: CodeSent } | null>(null) // an emailed code's page
+// An emailed code's page; `isReset` when it was asked for by "Forgot password?" (D92).
+const codeFor = ref<{ email: string; sent: CodeSent; isReset: boolean } | null>(null)
 const lastEmail = ref('') // back from the code page, the form keeps the address
 const bot = computed(() => (props.botUsername ? `@${props.botUsername}` : 'bot Yosan'))
 const botSteps = computed(() => [
@@ -107,6 +108,7 @@ function signIn(): void {
     v-else-if="codeFor && emailSiteKey"
     :email="codeFor.email"
     :sent="codeFor.sent"
+    :is-reset="codeFor.isReset"
     :site-key="emailSiteKey"
     @signed-in="emit('signed-in')"
     @change-email="backToEmail"
@@ -117,7 +119,7 @@ function signIn(): void {
         <EmailStart
           :site-key="emailSiteKey"
           :start-email="lastEmail"
-          @code-sent="(email, sent) => (codeFor = { email, sent })"
+          @code-sent="(email, sent, isReset) => (codeFor = { email, sent, isReset })"
           @signed-in="emit('signed-in')"
         />
         <div class="flex items-center gap-3 text-sm text-muted">

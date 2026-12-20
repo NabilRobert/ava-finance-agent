@@ -1,4 +1,4 @@
-// Email sign-in (D74, D82; boards SignIn, SignInPassword, PasswordWrong, PasswordPaused,
+// Email sign-in and forgot password (D74, D82, D92; boards SignIn, SignInPassword, PasswordWrong, PasswordPaused,
 // TooManyCodes, CodeSent, CodeWrong, CodeExpired). Cloudflare's check always passes here,
 // as its test keys do, and the server's answers are faked one state at a time.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
@@ -15,6 +15,7 @@ vi.mock('@/lib/emailSignin', async (original) => ({
   askEmailCode: vi.fn(),
   loginWithEmailCode: vi.fn(),
   loginWithPassword: vi.fn(),
+  resetPassword: vi.fn(),
 }))
 
 const RINA = 'rina@example.com'
@@ -235,5 +236,62 @@ describe('the code page', () => {
     expect(page.find('[data-test=email-start]').exists()).toBe(true)
     // the address comes back, so a typo is fixed rather than typed again
     expect((page.get('input[type=email]').element as HTMLInputElement).value).toBe(RINA)
+  })
+})
+
+describe('forgot password', () => {
+  async function resetPage(): Promise<VueWrapper> {
+    vi.mocked(email.askEmailCode).mockResolvedValue(SENT)
+    const page = await openSignIn()
+    await page.get('input[type=email]').setValue(RINA)
+    await page
+      .findAll('button')
+      .find((button) => button.text() === 'Use a password')
+      ?.trigger('click')
+    await page.get('[data-test=forgot-password]').trigger('click')
+    await flushPromises()
+    return page
+  }
+
+  async function saveNewPassword(page: VueWrapper): Promise<void> {
+    await typeCode(page, '482931')
+    await page.get('[data-test=reset-password] input').setValue('teh manis tiap sore')
+    await page.get('[data-test=code-form]').trigger('submit')
+    await flushPromises()
+  }
+
+  it("sends the sign-in code behind Cloudflare's check and asks for a new password", async () => {
+    const page = await resetPage()
+    expect(email.askEmailCode).toHaveBeenCalledWith(RINA, 'en', 'token-1')
+    expect(page.text()).toContain('Set a new password')
+    expect(page.find('[data-test=reset-password]').exists()).toBe(true)
+  })
+
+  it('waits for the new password before using the code', async () => {
+    const page = await resetPage()
+    await typeCode(page, '482931')
+    expect(email.resetPassword).not.toHaveBeenCalled()
+    expect(email.loginWithEmailCode).not.toHaveBeenCalled()
+  })
+
+  it('saves the new password with the code and signs in', async () => {
+    vi.mocked(email.resetPassword).mockResolvedValue(SIGNED_IN)
+    const page = await resetPage()
+    await saveNewPassword(page)
+    expect(email.resetPassword).toHaveBeenCalledWith(RINA, '482931', 'teh manis tiap sore', 'en')
+    expect(page.emitted('signed-in')).toHaveLength(1)
+  })
+
+  it('keeps the code when the server says the password is too short', async () => {
+    vi.mocked(email.resetPassword).mockRejectedValue(refusal(422))
+    const page = await resetPage()
+    await saveNewPassword(page)
+    expect(page.text()).toContain('That password is too short.')
+    expect(
+      page
+        .findAll('[role=group] input')
+        .map((box) => (box.element as HTMLInputElement).value)
+        .join(''),
+    ).toBe('482931')
   })
 })

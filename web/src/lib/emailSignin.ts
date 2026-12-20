@@ -66,6 +66,12 @@ export function loginWithEmailCode(email: string, code: string, language: Lang):
   return signIn('/api/login/email', { email, code, language })
 }
 
+// Forgot password (D92): the emailed code sets the new password and signs in; every other
+// browser is signed out and the bot tells the person. 422 here is a password that's too short.
+export function resetPassword(email: string, code: string, password: string, language: Lang): Promise<SignedIn> {
+  return signIn('/api/login/password-reset', { email, code, password, language })
+}
+
 export function loginWithPassword(email: string, password: string, turnstileToken: string): Promise<SignedIn> {
   return signIn('/api/login/password', { email, password, turnstile_token: turnstileToken })
 }

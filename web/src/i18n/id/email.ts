@@ -22,11 +22,17 @@ export default {
       newLabel: 'Kata sandi baru',
       show: 'Tampilkan kata sandi',
       signIn: 'Masuk',
-      forgot: 'Lupa kata sandi? Masuk dengan kode email',
+      forgot: 'Lupa kata sandi?',
       codeOnly: 'Pakai kode email saja',
       wrong: 'Email atau kata sandi salah. Setelah beberapa kali coba, masuk dengan kode email saja.',
       hint: 'Minimal {min} karakter. Tidak perlu huruf besar atau simbol.',
       tooShort: 'Kata sandi minimal {min} karakter.',
+    },
+    reset: {
+      head: 'Buat kata sandi baru',
+      note: 'Menyimpannya mengeluarkan semua perangkat lain, dan Yosan memberi tahu kamu di chat.',
+      save: 'Simpan dan masuk',
+      tooShort: 'Kata sandi itu terlalu pendek. Coba yang lebih panjang.',
     },
     code: {
       kicker: 'Cek emailmu',

@@ -4,17 +4,20 @@
 // an account", since the answer is the same either way (D92). A wrong code says how many tries
 // are left; a used, expired or out-of-tries code offers a new one or another address. A
 // new code can be asked for after a short wait, behind Cloudflare's check like the first.
+// In its reset way (`isReset`, from "Forgot password?"; D92) the code comes with a new
+// password, which saves it and signs in; the server's minimum length refuses a short one.
 import { ArrowRight, Clock, Mail } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError } from '@/lib/api'
-import { GONE, loginWithEmailCode, numberIn, WRONG, type CodeSent } from '@/lib/emailSignin'
+import { BAD_ADDRESS, GONE, loginWithEmailCode, numberIn, resetPassword, WRONG, type CodeSent } from '@/lib/emailSignin'
 import type { Lang } from '@/lib/preferences'
 import { useCodeRequest } from '@/lib/useCodeRequest'
 import BusyLabel from '../BusyLabel.vue'
 import CodeInput from '../CodeInput.vue'
 import FieldProblem from '../FieldProblem.vue'
 import NoteBox from '../NoteBox.vue'
+import PasswordField from '../PasswordField.vue'
 import TurnstileBox from '../TurnstileBox.vue'
 import GateNote from './GateNote.vue'
 import WelcomeLayout from './WelcomeLayout.vue'
@@ -24,7 +27,7 @@ import WelcomeLayout from './WelcomeLayout.vue'
 const RESEND_WAIT_SECONDS = 60
 const SECONDS_PER_MINUTE = 60
 
-const props = defineProps<{ email: string; sent: CodeSent; siteKey: string }>()
+const props = defineProps<{ email: string; sent: CodeSent; siteKey: string; isReset?: boolean }>()
 const emit = defineEmits<{ 'signed-in': []; 'change-email': [] }>()
 const { locale } = useI18n()
 const current = ref<CodeSent>(props.sent) // a new code may come with new numbers
@@ -36,7 +39,11 @@ const isResent = ref(false)
 const resendIn = ref(RESEND_WAIT_SECONDS)
 const codeBoxes = ref<InstanceType<typeof CodeInput> | null>(null)
 const { isSending, problem: resendProblem, canSend, onToken, send } = useCodeRequest()
-const isComplete = computed(() => code.value.length === current.value.code_digits)
+const newPassword = ref('')
+const isPasswordShort = ref(false) // the server refused it (422) for its minimum length
+const isComplete = computed(
+  () => code.value.length === current.value.code_digits && (!props.isReset || newPassword.value !== ''),
+)
 const waitLabel = computed(() => {
   const seconds = String(resendIn.value % SECONDS_PER_MINUTE).padStart(2, '0')
   return `${Math.floor(resendIn.value / SECONDS_PER_MINUTE)}:${seconds}`
@@ -56,6 +63,7 @@ onMounted(startWait)
 onBeforeUnmount(() => clearInterval(ticker))
 
 function noteRefusal(error: unknown): void {
+  isPasswordShort.value = error instanceof ApiError && error.status === BAD_ADDRESS
   const isWrong = error instanceof ApiError && error.status === WRONG
   triesLeft.value = isWrong ? numberIn(error, 'tries_left') : null
   isExpired.value = (error instanceof ApiError && error.status === GONE) || triesLeft.value === 0
@@ -66,11 +74,14 @@ async function signIn(): Promise<void> {
   if (!isComplete.value || isSigningIn.value) return
   isSigningIn.value = true
   try {
-    await loginWithEmailCode(props.email, code.value, locale.value as Lang)
+    const language = locale.value as Lang
+    if (props.isReset) await resetPassword(props.email, code.value, newPassword.value, language)
+    else await loginWithEmailCode(props.email, code.value, language)
     emit('signed-in')
   } catch (error) {
     isSigningIn.value = false
     noteRefusal(error)
+    if (isPasswordShort.value) return // the code is still good: only the password changes
     code.value = ''
     await nextTick() // the boxes come back on before they can take focus
     codeBoxes.value?.focus()
@@ -89,7 +100,7 @@ async function sendAgain(): Promise<void> {
 </script>
 
 <template>
-  <WelcomeLayout compact :kicker="$t('email.code.kicker')" :head="$t('email.code.head')">
+  <WelcomeLayout compact :kicker="$t('email.code.kicker')" :head="$t(isReset ? 'email.reset.head' : 'email.code.head')">
     <div class="flex flex-col gap-3.5">
       <template v-if="isExpired">
         <GateNote kind="gone" :text="$t('email.code.expired')" data-test="code-expired" />
@@ -122,8 +133,22 @@ async function sendAgain(): Promise<void> {
           />
           <FieldProblem v-if="triesLeft !== null" :text="$t('email.code.wrong', { tries: triesLeft })" />
         </div>
+        <PasswordField
+          v-if="isReset"
+          v-model="newPassword"
+          is-new
+          :label="$t('email.password.newLabel')"
+          :hint="$t('email.reset.note')"
+          :error="isPasswordShort ? $t('email.reset.tooShort') : undefined"
+          :disabled="isSigningIn"
+          data-test="reset-password"
+        />
         <button type="submit" class="btn btn-primary" :disabled="!isComplete || isSigningIn">
-          <BusyLabel :busy="isSigningIn" :label="$t('email.code.continue')" :busy-label="$t('loading.signingIn')" />
+          <BusyLabel
+            :busy="isSigningIn"
+            :label="$t(isReset ? 'email.reset.save' : 'email.code.continue')"
+            :busy-label="$t('loading.signingIn')"
+          />
           <ArrowRight v-if="!isSigningIn" class="size-5" aria-hidden="true" />
         </button>
         <span v-if="resendIn > 0" class="flex items-center gap-2 text-[13px] text-muted" data-test="resend-wait">

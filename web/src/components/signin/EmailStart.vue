@@ -4,7 +4,8 @@
 // password box. Cloudflare's check sits under the form in both ways: a code request and a
 // password each spend its token. Five wrong passwords pause the password, but the server
 // answers that like any wrong one (bug 63, D85), so the words always point to a code.
-// The code page comes next (`code-sent`); a password signs in straight away.
+// The code page comes next (`code-sent`); a password signs in straight away. "Forgot
+// password?" sends the same code and opens the code page in its reset way (D92).
 import { ArrowRight, KeyRound } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -18,7 +19,7 @@ import PasswordField from '../PasswordField.vue'
 import TurnstileBox from '../TurnstileBox.vue'
 
 const props = defineProps<{ siteKey: string; startEmail?: string }>() // the last address, to fix a typo
-const emit = defineEmits<{ 'code-sent': [email: string, sent: CodeSent]; 'signed-in': [] }>()
+const emit = defineEmits<{ 'code-sent': [email: string, sent: CodeSent, isReset: boolean]; 'signed-in': [] }>()
 const { t } = useI18n()
 const email = ref(props.startEmail ?? '')
 const password = ref('')
@@ -26,10 +27,10 @@ const isPasswordWay = ref(false)
 const { isSending, problem: codeProblem, canSend, onToken, send, token, resetCheck } = useCodeRequest()
 const { isBusy: isSigningIn, problem: passwordProblem, run } = useBusyAction(emailFailureMessage)
 
-async function sendCode(): Promise<void> {
+async function sendCode(isReset = false): Promise<void> {
   if (!email.value) return
   const sent = await send(email.value)
-  if (sent) emit('code-sent', email.value, sent)
+  if (sent) emit('code-sent', email.value, sent, isReset)
 }
 
 async function signInWithPassword(): Promise<void> {
@@ -70,8 +71,18 @@ function onSubmit(): void {
       >
         <BusyLabel :busy="isSigningIn" :label="$t('email.password.signIn')" :busy-label="$t('loading.signingIn')" />
       </button>
-      <button type="button" class="w-fit text-left text-[15px] text-plum-ink" @click="useCodeWay">
+      <FieldProblem v-if="codeProblem" :text="codeProblem" data-test="code-problem" />
+      <button
+        type="button"
+        class="w-fit text-left text-[15px] text-plum-ink"
+        :disabled="!canSend || !email"
+        data-test="forgot-password"
+        @click="sendCode(true)"
+      >
         {{ $t('email.password.forgot') }}
+      </button>
+      <button type="button" class="w-fit text-left text-[15px] text-plum-ink" @click="useCodeWay">
+        {{ $t('email.password.codeOnly') }}
       </button>
     </template>
     <template v-else>
