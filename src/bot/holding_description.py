@@ -13,7 +13,8 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 
 from ava.fields import MAX_HOLDING_DESCRIPTION_CHARS
-from ava_client.holdings import ASSETS_OFF, HoldingDraftResponse, Holdings, is_assets_off
+from ava_client.holding_types import HoldingDraftResponse
+from ava_client.holdings import ASSETS_OFF, Holdings, is_assets_off
 from bot import replies
 from bot.approval import Tapped
 from bot.asset_button_data import DescribeHolding

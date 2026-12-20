@@ -27,10 +27,9 @@ from ava.category_names import tidy_name
 from ava.content.asset_tables import MAX_KIND_NAME_CHARS
 from ava.metadata.vocabulary import HoldingSide
 from ava.parsing.holdings import OwnKinds
+from ava_client.holding_types import CustomKindResponse, HoldingDraftResponse
 from ava_client.holdings import (
     ASSETS_OFF,
-    CustomKindResponse,
-    HoldingDraftResponse,
     Holdings,
     is_assets_off,
 )

@@ -6,7 +6,7 @@ import uuid
 
 import httpx
 
-from ava_client.holdings import WorthResponse
+from ava_client.holding_types import WorthResponse
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
 from tests.holding_api import (

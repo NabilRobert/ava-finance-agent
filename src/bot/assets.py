@@ -19,10 +19,10 @@ from aiogram.filters import Command, StateFilter
 from aiogram.types import CallbackQuery, Message
 
 from ava.parsing.holdings import ASK_KIND, read_holding
+from ava_client.holding_types import HoldingDraftReadResponse
 from ava_client.holdings import (
     ChangeAnswer,
     DraftAnswer,
-    HoldingDraftReadResponse,
     Holdings,
     is_assets_off,
 )
