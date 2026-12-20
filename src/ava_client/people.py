@@ -1,10 +1,30 @@
-"""What Ava answers about people, as the front ends read it.
+"""What Ava answers about people, as the front ends read it, and the person a front end
+holds once it knows them (`Person`).
 
 Each TypedDict mirrors the Pydantic response model of the same name without `Response`
 (src/ava/api/people_models.py), so a front end knows the fields without importing Ava.
 """
 
+from dataclasses import dataclass
 from typing import Literal, NotRequired, TypedDict
+
+
+@dataclass(frozen=True)
+class Person:
+    user_id: str | None  # None until they accept the agreement: nothing is kept (D35)
+    status: str  # unregistered, pending, approved or declined (D23, D35)
+    is_new: bool
+    needs_agreement: bool  # they haven't accepted the newest version that needs it
+    needs_setup: bool = False  # approved, and the first setup not yet answered (D43)
+    chosen_language: str | None = None  # picked in the setup; wins over Telegram's
+
+
+@dataclass(frozen=True)
+class Accepting:
+    """The person just tapped Accept on this version of the agreement, here (D35)."""
+
+    version: int
+    channel: str = "bot"  # or "web"
 
 
 class TelegramPersonJson(TypedDict):

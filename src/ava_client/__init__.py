@@ -10,10 +10,12 @@ import json
 import uuid
 from collections.abc import AsyncGenerator, Mapping, Sequence
 from dataclasses import dataclass
-from typing import TypedDict
 
 import httpx
 
+# DraftChanges, Accepting and Person are re-exported ("as"): front ends import them from here.
+from ava_client.drafts import DraftChanges as DraftChanges
+from ava_client.people import Accepting as Accepting
 from ava_client.people import (
     AgreementJson,
     DeletionRequestedJson,
@@ -21,6 +23,7 @@ from ava_client.people import (
     SummarySettingsJson,
     TelegramPersonJson,
 )
+from ava_client.people import Person as Person
 from ava_client.signin import WEB_SESSION, WEB_SESSION_HEADER, SigninLink
 
 # One field of a request body or query: what both JSON and a query string can carry.
@@ -32,36 +35,10 @@ type JsonObject = dict[str, object]
 
 
 @dataclass(frozen=True)
-class Person:
-    user_id: str | None  # None until they accept the agreement: nothing is kept (D35)
-    status: str  # unregistered, pending, approved or declined (D23, D35)
-    is_new: bool
-    needs_agreement: bool  # they haven't accepted the newest version that needs it
-    needs_setup: bool = False  # approved, and the first setup not yet answered (D43)
-    chosen_language: str | None = None  # picked in the setup; wins over Telegram's
-
-
-@dataclass(frozen=True)
-class Accepting:
-    """The person just tapped Accept on this version of the agreement, here (D35)."""
-
-    version: int
-    channel: str = "bot"  # or "web"
-
-
-@dataclass(frozen=True)
 class Upload:
     content: bytes
     filename: str = "photo.jpg"
     content_type: str = "image/jpeg"
-
-
-class DraftChanges(TypedDict, total=False):
-    """What to change on a draft before ✅; anything left out stays as Yosan read it."""
-
-    amount_minor: int
-    category: str
-    transaction_name: str
 
 
 def owned_body(
