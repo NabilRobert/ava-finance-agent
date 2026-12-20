@@ -60,6 +60,14 @@ def holdings_alert(user_id: uuid.UUID, still_due: int) -> str:
     return text
 
 
+def _blocked_key(settings: AvaSettings) -> bytes | None:
+    """The blocked list's key (D91), when the master key is set. Without it the purge
+    still deletes everyone else, and stops only when a blocked person is due."""
+    if not settings.master_key:
+        return None
+    return blocked_list_key(settings.master_key_bytes())
+
+
 async def run_deletions(settings: AvaSettings, alerts: Alerts | None = None) -> DeletionRun:
     """People past their grace first, then holdings (D57), within one cap of 2 a day."""
     sender = alerts or alerts_from(PipelineSettings())
@@ -74,8 +82,7 @@ async def run_deletions(settings: AvaSettings, alerts: Alerts | None = None) -> 
     try:
         files = FileStore(settings.files_dir)
         now = datetime.now(UTC)
-        key = blocked_list_key(settings.master_key_bytes())  # D91: list the blocked
-        run = await purge_due_deletions(engine, now, files, alert, key)
+        run = await purge_due_deletions(engine, now, files, alert, _blocked_key(settings))
         holdings_deleted = await purge_due_holdings(engine, now, alert_holdings)
         return replace(run, holdings_deleted=len(holdings_deleted))
     finally:
@@ -109,7 +116,7 @@ async def run_reapply(settings: AvaSettings, is_confirmed: bool) -> tuple[Reappl
         plan = await plan_reapply(engine, settings.deletion_list)
         if not is_confirmed:
             return plan, 0
-        key = blocked_list_key(settings.master_key_bytes())
-        return plan, await reapply_deleted(engine, plan, FileStore(settings.files_dir), key)
+        files = FileStore(settings.files_dir)
+        return plan, await reapply_deleted(engine, plan, files, _blocked_key(settings))
     finally:
         await engine.dispose()
