@@ -5,11 +5,11 @@ import os
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
 
 import pytest
-from sqlalchemy import delete, func, select
+from sqlalchemy import Table, delete, func, select
 from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.content.tables import (
     entry_drafts,
@@ -91,11 +91,17 @@ async def test_a_run_that_fails_midway_still_lists_and_alerts_what_it_deleted(
     real_delete = deletion.delete_owner_if_due
     calls: list[Owner] = []
 
-    async def fails_on_the_second(engine: Any, owner: Owner, *rest: Any) -> bool:
+    async def fails_on_the_second(
+        owner_engine: AsyncEngine,
+        owner: Owner,
+        now: datetime,
+        files: FileStore,
+        blocked_key: bytes | None = None,
+    ) -> bool:
         calls.append(owner)
         if len(calls) == 2:
             raise ConnectionError("the database went away")
-        return await real_delete(engine, owner, *rest)
+        return await real_delete(owner_engine, owner, now, files, blocked_key)
 
     monkeypatch.setattr(deletion, "delete_owner_if_due", fails_on_the_second)
     settings, alerts = _settings(databases, tmp_path), CollectedAlerts()
@@ -144,7 +150,7 @@ async def _draft_made(databases: Databases, user_id: uuid.UUID, made: datetime) 
         )
 
 
-async def _count(databases: Databases, table: object) -> int:
+async def _count(databases: Databases, table: Table) -> int:
     async with databases.owner.connect() as connection:
         return await connection.scalar(select(func.count()).select_from(table)) or 0  # type: ignore[arg-type]
 

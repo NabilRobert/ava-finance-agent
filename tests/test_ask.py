@@ -3,16 +3,17 @@
 import json
 import uuid
 from datetime import UTC, date, datetime
-from typing import Any
 
+from pydantic_ai.messages import ToolReturnPart
 from sqlalchemy import select
 
+from ava.ask.answer import AskServices
 from ava.budget import spend_day
 from ava.content.tables import ledger_entries, model_spend
 from ava.metadata.tables import requests, steps
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.scripted_model import failing_model, scripted_model, services_with
+from tests.scripted_model import failing_model, found_entries, scripted_model, services_with
 
 MARCH: dict[str, object] = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 
@@ -36,8 +37,8 @@ async def _add_entry(
 
 
 async def _ask(
-    databases: Databases, user_id: uuid.UUID, services: Any
-) -> tuple[int, list[dict[str, Any]]]:
+    databases: Databases, user_id: uuid.UUID, services: AskServices
+) -> tuple[int, list[dict[str, object]]]:
     async with ava_client(databases.app, services) as client:
         question = {"user_id": str(user_id), "question": "What did I pay for internet in March?"}
         response = await client.post("/v1/questions", json=question, headers=headers())
@@ -46,8 +47,8 @@ async def _ask(
     return response.status_code, [json.loads(line) for line in response.text.splitlines()]
 
 
-def _cite_everything(results: list[Any]) -> str:
-    entry_ids = [entry["entry_id"] for result in results for entry in result.content["entries"]]
+def _cite_everything(results: list[ToolReturnPart]) -> str:
+    entry_ids = [entry["entry_id"] for entry in found_entries(results)]
     return "You paid 350,000 IDR " + " ".join(f"[entry:{entry_id}]" for entry_id in entry_ids)
 
 
@@ -73,7 +74,7 @@ async def test_an_answer_citing_an_entry_it_did_not_retrieve_is_flagged(
     invented = scripted_model(None, lambda _results: f"You paid 1 IDR [entry:{uuid.uuid4()}]")
     _, events = await _ask(databases, user_id, services_with(invented))
     assert events[-1]["is_grounded"] is False
-    assert any("couldn't tie this answer" in event.get("text", "") for event in events)
+    assert any("couldn't tie this answer" in str(event.get("text", "")) for event in events)
     async with databases.owner.connect() as connection:
         failed_step = await connection.scalar(
             select(steps.c.error_type).where(steps.c.status == "failed")

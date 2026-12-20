@@ -6,7 +6,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import func, insert, select, update
+from sqlalchemy import Table, func, insert, select, update
 
 from ava.content.asset_tables import feature_choices, holding_amounts, holding_deletions, holdings
 from ava.content.tables import ledger_entries, users
@@ -42,7 +42,7 @@ async def _person_with_gold(databases: Databases) -> uuid.UUID:
     return user_id
 
 
-async def _count(databases: Databases, table: object, user_id: uuid.UUID) -> int:
+async def _count(databases: Databases, table: Table, user_id: uuid.UUID) -> int:
     async with databases.owner.connect() as connection:
         query = select(func.count()).select_from(table).where(table.c.user_id == user_id)  # type: ignore[attr-defined]
         return await connection.scalar(query) or 0

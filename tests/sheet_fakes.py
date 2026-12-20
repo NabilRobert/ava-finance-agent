@@ -11,9 +11,10 @@ write past a tab's last row. Nothing here talks to Google.
 import itertools
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, cast
+from typing import Required, TypedDict, cast
 
 from ava.sheet.google import SheetsError, SheetsErrorKind, Spreadsheet, Tab
+from ava.sheet.google_json import Request
 
 SERVICE_ACCOUNT = "yosan-sheets-dev@yosan-sheets.iam.gserviceaccount.com"
 EDITOR = "editor"
@@ -28,13 +29,27 @@ BAD_REQUEST = 400
 type Clock = Callable[[], float]
 
 
+class GridProperties(TypedDict, total=False):
+    """A tab's grid size, as an updateSheetProperties request may change it."""
+
+    rowCount: int
+
+
+class TabChange(TypedDict, total=False):
+    """An updateSheetProperties request's properties: which tab, and what changes on it."""
+
+    sheetId: Required[int]
+    title: str
+    gridProperties: GridProperties
+
+
 @dataclass
 class FakeSpreadsheet:
     tabs: list[Tab]
     locale: str = "en_US"
     shared_as: str | None = EDITOR  # EDITOR, VIEWER, or None: not shared with Yosan
     values: dict[str, list[list[object]]] = field(default_factory=lambda: {})  # by tab title
-    batches: list[list[dict[str, Any]]] = field(default_factory=lambda: [])
+    batches: list[list[Request]] = field(default_factory=lambda: [])
     row_counts: dict[int, int] = field(default_factory=lambda: {})  # by tab id; GRID_ROWS if not
 
     def rows_of(self, tab_id: int) -> int:
@@ -110,7 +125,7 @@ class FakeSheets:
         target.tabs.append(copied)
         return copied
 
-    async def batch_update(self, sheet_id: str, requests: list[dict[str, Any]]) -> None:
+    async def batch_update(self, sheet_id: str, requests: list[Request]) -> None:
         sheet = self._open(sheet_id, "batch_update", needs_edit=True)
         tabs, row_counts = _applied(sheet, requests)  # raises before anything changes
         sheet.batches.append(requests)
@@ -150,7 +165,7 @@ def _tab_rows_named(value: object) -> list[tuple[int, int | None]]:
     return found
 
 
-def _cells_reach(request: dict[str, Any]) -> list[tuple[int, int | None]]:
+def _cells_reach(request: Request) -> list[tuple[int, int | None]]:
     cells = request.get("updateCells", {})
     if "start" not in cells:
         return []
@@ -158,9 +173,7 @@ def _cells_reach(request: dict[str, Any]) -> list[tuple[int, int | None]]:
     return [(start["sheetId"], start.get("rowIndex", 0) + len(cells.get("rows", [])))]
 
 
-def _applied(
-    sheet: FakeSpreadsheet, requests: list[dict[str, Any]]
-) -> tuple[list[Tab], dict[int, int]]:
+def _applied(sheet: FakeSpreadsheet, requests: list[Request]) -> tuple[list[Tab], dict[int, int]]:
     """The tabs and grids after the batch, request by request, as Google applies it."""
     tabs = {tab.tab_id: tab for tab in sheet.tabs}
     rows = {tab_id: sheet.rows_of(tab_id) for tab_id in tabs}
@@ -179,7 +192,7 @@ def _applied(
     return sorted(tabs.values(), key=lambda tab: tab.index), rows
 
 
-def _change_tab(tabs: dict[int, Tab], rows: dict[int, int], changed: dict[str, Any]) -> None:
+def _change_tab(tabs: dict[int, Tab], rows: dict[int, int], changed: TabChange) -> None:
     tab = tabs[changed["sheetId"]]
     title = changed.get("title", tab.title)
     others = {other.title.casefold() for other in tabs.values() if other.tab_id != tab.tab_id}

@@ -4,7 +4,6 @@ and the Ask thread shared with Telegram (D37)."""
 import json
 from collections.abc import AsyncGenerator
 from pathlib import Path
-from typing import Any
 
 import pytest
 from aiogram import Bot
@@ -259,7 +258,7 @@ async def test_a_person_downloads_their_data_as_one_zip(web: Web, admin: Web) ->
     assert response.content[:2] == b"PK"  # a ZIP file
 
 
-async def _thread(web: Web, **params: str) -> list[dict[str, Any]]:
+async def _thread(web: Web, **params: str) -> list[dict[str, object]]:
     response = await web.browser.get("/api/chat", params=params)
     assert response.status_code == 200
     return response.json()["messages"]
@@ -289,7 +288,7 @@ async def test_a_question_asked_on_the_web_joins_the_thread(web: Web, admin: Web
     )
     first = (await _thread(web))[0]
     await web.browser.post("/api/chat/topics", json={}, headers=web.change_headers())
-    newer = await _thread(web, after=first["message_id"])
+    newer = await _thread(web, after=str(first["message_id"]))
     assert (first["kind"], first["channel"]) == ("question", "web")
     assert [(m["kind"], m["channel"]) for m in newer] == [("topic", "web")]
 

@@ -6,7 +6,6 @@ test_holdings_export.py."""
 import json
 import uuid
 from decimal import Decimal
-from typing import Any
 
 import httpx
 import pytest
@@ -27,7 +26,9 @@ HOUSE = "rumah di Bandung, dibeli dengan KPR"
 CARD_NUMBER = "kartu 4111 1111 1111 1111"
 
 
-async def _detail(client: httpx.AsyncClient, user_id: uuid.UUID, holding_id: str) -> Any:
+async def _detail(
+    client: httpx.AsyncClient, user_id: uuid.UUID, holding_id: str
+) -> dict[str, object]:
     return (await client.get(holding_path(user_id, holding_id), headers=headers())).json()
 
 

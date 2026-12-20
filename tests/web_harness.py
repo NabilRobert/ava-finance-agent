@@ -14,9 +14,10 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any
 
 import httpx
+from aiogram.types import InlineKeyboardMarkup
+from pydantic_ai.messages import ToolReturnPart
 
 from ava.agreement import CURRENT_VERSION
 from ava.api.app import create_app
@@ -24,7 +25,7 @@ from ava.settings import AvaSettings
 from ava.signin.email_sender import EmailSender
 from tests.ava_client import ADMIN_KEY, CALLER_KEY, MASTER_KEY, OPERATOR_CONTACT, OPERATOR_NAME
 from tests.conftest import Databases
-from tests.scripted_model import scripted_model, services_with
+from tests.scripted_model import found_entries, scripted_model, services_with
 from tests.sheet_api_client import services_like
 from tests.sheet_fakes import FakeSheets
 from web.app import create_web_app
@@ -38,14 +39,13 @@ ADMIN_TELEGRAM_ID = 9000
 SECRETS = (BOT_TOKEN, CALLER_KEY, ADMIN_KEY, SESSION_SECRET)
 
 
-def signed_login(telegram_id: int, age_seconds: int = 0, **fields: Any) -> dict[str, Any]:
+def signed_login(telegram_id: int, age_seconds: int = 0) -> dict[str, str | int]:
     """Login widget data as Telegram would send it, signed with the bot's token."""
-    data: dict[str, Any] = {
+    data: dict[str, str | int] = {
         "id": telegram_id,
         "first_name": "Tester",
         "username": f"tester{telegram_id}",
         "auth_date": int(time.time()) - age_seconds,
-        **fields,
     }
     check_string = "\n".join(f"{key}={data[key]}" for key in sorted(data))
     secret = hashlib.sha256(BOT_TOKEN.encode()).digest()
@@ -53,7 +53,8 @@ def signed_login(telegram_id: int, age_seconds: int = 0, **fields: Any) -> dict[
     return data
 
 
-Told = tuple[int, str, Any]
+# (Telegram id, text, buttons) of one message with buttons.
+type Told = tuple[int, str, InlineKeyboardMarkup]
 
 
 @dataclass
@@ -76,7 +77,7 @@ class Web:
             transport=self.browser_transport, base_url="https://web", cookies=self.browser.cookies
         )
 
-    async def sign_in(self, telegram_id: int, accept: bool = True) -> dict[str, Any]:
+    async def sign_in(self, telegram_id: int, accept: bool = True) -> dict[str, object]:
         """Signs in, and accepts the agreement as a newcomer would (D35) unless told not to."""
         response = await self.browser.post(
             "/api/login", json=signed_login(telegram_id), headers={"X-Requested-With": "ava"}
@@ -97,8 +98,8 @@ class Web:
         return {"X-CSRF-Token": self.csrf_token}
 
 
-def _answer(results: list[Any]) -> str:
-    entries = [entry for result in results for entry in result.content["entries"]]
+def _answer(results: list[ToolReturnPart]) -> str:
+    entries = found_entries(results)
     return f"You have {len(entries)} entries."
 
 
@@ -163,7 +164,7 @@ async def web_for(
     notices: list[str] = []
     setups_sent: list[tuple[int, str | None]] = []
 
-    async def record(text: str, _buttons: Any) -> None:
+    async def record(text: str, _buttons: InlineKeyboardMarkup) -> None:
         notices.append(text)
 
     async def record_setup(telegram_user_id: int, language: str | None) -> None:
@@ -176,7 +177,9 @@ async def web_for(
 
     with_buttons: list[Told] = []
 
-    async def record_buttons(telegram_user_id: int, text: str, buttons: Any) -> None:
+    async def record_buttons(
+        telegram_user_id: int, text: str, buttons: InlineKeyboardMarkup
+    ) -> None:
         with_buttons.append((telegram_user_id, text, buttons))
 
     messengers = Messengers(record_setup, record_told, record_buttons)
@@ -225,7 +228,7 @@ async def sign_in_approved(web: Web, admin: Web, telegram_id: int) -> None:
     await approve_everyone(admin)
 
 
-async def save_by_form(web: Web, name: str = "Sewa", amount: int = 500_000) -> dict[str, Any]:
+async def save_by_form(web: Web, name: str = "Sewa", amount: int = 500_000) -> dict[str, object]:
     """An entry saved the way the web's form saves one: a draft, then its confirmation."""
     form = {"transaction_name": name, "amount_minor": amount, "occurred_on": "2026-11-20"}
     draft = await web.browser.post(

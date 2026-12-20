@@ -2,11 +2,11 @@
 
 import uuid
 from dataclasses import replace
-from typing import Any
 
 import httpx
 from sqlalchemy import select
 
+from ava.ask.answer import AskServices
 from ava.metadata.tables import requests
 from ava.rate_limits import PersonLimits
 from bot.answers import _final_text, _Streamed  # pyright: ignore[reportPrivateUsage]
@@ -18,7 +18,7 @@ from tests.conftest import Databases
 from tests.scripted_model import scripted_model, services_with
 
 
-def _strict(questions: int = 1, entries: int = 1) -> Any:
+def _strict(questions: int = 1, entries: int = 1) -> AskServices:
     services = services_with(scripted_model(None, lambda _results: "Halo."))
     return replace(services, limits=PersonLimits(questions=questions, entries=entries))
 

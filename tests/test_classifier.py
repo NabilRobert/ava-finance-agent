@@ -2,7 +2,6 @@
 
 import json
 from pathlib import Path
-from typing import Any
 
 import duckdb
 import pytest
@@ -65,8 +64,8 @@ def _benchmark_run(request_id: str, error_type: str) -> BenchmarkRun:
     }
 
 
-def _export(labels: dict[str, str | None]) -> list[dict[str, Any]]:
-    tasks: list[dict[str, Any]] = []
+def _export(labels: dict[str, str | None]) -> list[dict[str, object]]:
+    tasks: list[dict[str, object]] = []
     for request_id, label in labels.items():
         result = [{"from_name": "label", "value": {"choices": [label]}}] if label else []
         tasks.append({"data": {"request_id": request_id}, "annotations": [{"result": result}]})

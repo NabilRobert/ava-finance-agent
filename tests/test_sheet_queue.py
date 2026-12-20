@@ -6,7 +6,6 @@ minute, and a restart loses nothing."""
 import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 import pytest
 from sqlalchemy import delete, func, select
@@ -59,7 +58,7 @@ class DeletedMidWrite(FakeSheets):
         self.owner = owner
         self.gone: Person | None = None
 
-    async def batch_update(self, sheet_id: str, requests: list[dict[str, Any]]) -> None:
+    async def batch_update(self, sheet_id: str, requests: list[dict[str, object]]) -> None:
         if self.gone is not None and sheet_id == self.gone.sheet_id:
             async with self.owner.begin() as connection:
                 await connection.execute(delete(users).where(users.c.user_id == self.gone.user_id))

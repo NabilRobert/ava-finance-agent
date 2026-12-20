@@ -4,7 +4,6 @@ import asyncio
 import contextlib
 import uuid
 from datetime import UTC, datetime
-from typing import Any
 
 import httpx
 from aiogram import Bot
@@ -146,11 +145,11 @@ def _update(text: str) -> Update:
     return Update(update_id=1, message=message)
 
 
-async def _handled(_event: TelegramObject, _data: dict[str, Any]) -> str:
+async def _handled(_event: TelegramObject, _data: dict[str, object]) -> str:
     return "handled"
 
 
-async def _ignored(_event: TelegramObject, _data: dict[str, Any]) -> object:
+async def _ignored(_event: TelegramObject, _data: dict[str, object]) -> object:
     return UNHANDLED
 
 
@@ -166,7 +165,7 @@ async def test_an_update_span_says_its_kind_and_outcome_without_the_text_or_pers
 
 
 async def test_an_update_that_raises_is_an_error_span(spans: InMemorySpanExporter) -> None:
-    async def broken(_event: TelegramObject, _data: dict[str, Any]) -> None:
+    async def broken(_event: TelegramObject, _data: dict[str, object]) -> None:
         raise ConnectionError(SECRET_TEXT)
 
     try:

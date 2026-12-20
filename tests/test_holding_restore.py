@@ -6,7 +6,7 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import Table, delete, func, select
 
 from ava.content.asset_tables import (
     custom_holding_kinds,
@@ -52,7 +52,7 @@ async def _add_kind_holding_and_draft(
         )  # fmt: skip
 
 
-async def _count(databases: Databases, table: object, user_id: uuid.UUID) -> int:
+async def _count(databases: Databases, table: Table, user_id: uuid.UUID) -> int:
     async with databases.owner.connect() as connection:
         query = select(func.count()).select_from(table).where(table.c.user_id == user_id)  # type: ignore[attr-defined]
         return await connection.scalar(query) or 0

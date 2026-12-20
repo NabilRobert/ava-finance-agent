@@ -3,10 +3,10 @@ Catatan write and a new entry no Ringkasan write, with the locale always first; 
 Catatan window, this year and last. Pure: no database, no Google."""
 
 from datetime import date
-from typing import Any
 
 from ava.sheet.changed_tabs import requests_to_send
 from ava.sheet.entries_read import months_back_from, window_start
+from ava.sheet.google_json import Request
 from ava.sheet.render import render_parts
 from ava.sheet.render.view import SheetView
 from ava.sheet.restored_tabs import RestoredTabs
@@ -22,12 +22,12 @@ def _hashes(view: SheetView) -> tuple[bytes, bytes | None]:
 
 def _sent(
     view: SheetView, written: tuple[bytes | None, bytes | None], **copied: bool
-) -> list[dict[str, Any]]:
+) -> list[Request]:
     restored = RestoredTabs(view, **(NONE_COPIED | copied))
     return requests_to_send(written, restored, render_parts)[1]
 
 
-def _touches_tab(requests: list[dict[str, Any]], tab_id: int) -> bool:
+def _touches_tab(requests: list[Request], tab_id: int) -> bool:
     return f"'sheetId': {tab_id}" in str(requests)
 
 

@@ -8,13 +8,13 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import date
-from typing import Any
 
 import httpx
 
 from ava.ask.answer import AskServices
 from ava.ask.mcp_server import build_mcp_server
 from ava.ask.mcp_tools import gateway_toolset
+from ava.ask.record import DoneEvent
 from ava.content.tables import ledger_entries
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
@@ -53,14 +53,14 @@ async def _add_entry(databases: Databases, user_id: uuid.UUID) -> uuid.UUID:
     return entry_id
 
 
-async def _ask(databases: Databases, user_id: uuid.UUID, services: AskServices) -> dict[str, Any]:
+async def _ask(databases: Databases, user_id: uuid.UUID, services: AskServices) -> DoneEvent:
     async with ava_client(databases.app, services) as client:
         question = {"user_id": str(user_id), "question": "List what I paid in March"}
         response = await client.post("/v1/questions", json=question, headers=headers())
     return json.loads(response.text.splitlines()[-1])
 
 
-def _table_model() -> Any:
+def _table_model() -> AskServices:
     return services_with(scripted_model(MARCH, lambda _results: "Here they are:\n[[entries]]"))
 
 

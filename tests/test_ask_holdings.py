@@ -3,14 +3,16 @@ assets switch, business questions and the no-advice grade (D54, D56, AS16)."""
 
 import json
 import uuid
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Any, cast
+from typing import cast
 
 from pydantic_ai.messages import ToolReturnPart
 
 from ava.ask.holdings import (
     HoldingLine,
+    HoldingsResult,
     HoldingsSeen,
     HoldingsWorth,
     holdings_for_model,
@@ -18,6 +20,7 @@ from ava.ask.holdings import (
     note_holdings,
     words_for,
 )
+from ava.ask.record import DoneEvent
 from ava.holdings.worth import Holding, Line, Price
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import HoldingKind, HoldingSide, OwnerKind
@@ -33,14 +36,14 @@ from tests.scripted_model import scripted_model, services_with
 async def _ask(
     databases: Databases,
     user_id: uuid.UUID,
-    answer: Any,
+    answer: Callable[[list[ToolReturnPart]], str],
     business_id: uuid.UUID | None = None,
-) -> dict[str, Any]:
+) -> DoneEvent:
     """The final event of a question whose model calls holdings_worth once, then answers.
     Net worth stays with the agent and its tool; one holding's worth is answered from rows
     code looks up first (D64, tests/test_ask_holdings_rows.py)."""
     model = scripted_model({}, answer, tool="holdings_worth")
-    body: dict[str, Any] = {"user_id": str(user_id), "question": "What is my net worth?"}
+    body: dict[str, object] = {"user_id": str(user_id), "question": "What is my net worth?"}
     if business_id is not None:
         body["business_id"] = str(business_id)
     async with ava_client(databases.app, services_with(model)) as client:
@@ -48,15 +51,18 @@ async def _ask(
     return json.loads(response.text.splitlines()[-1])
 
 
-def _worth(results: list[ToolReturnPart]) -> dict[str, Any]:
+def _worth(results: list[ToolReturnPart]) -> HoldingsResult:
     [result] = results
     content: object = result.content
     assert isinstance(content, dict)
-    return cast(dict[str, Any], content)
+    # holdings_worth returns a HoldingsResult; pydantic-ai types it as any JSON value.
+    return cast(HoldingsResult, content)
 
 
 def _quoting_gold(results: list[ToolReturnPart]) -> str:
-    [line] = _worth(results)["lines"]
+    worth = _worth(results)
+    assert worth["status"] == "ok"
+    [line] = worth["lines"]
     return f"Your gold is worth Rp{line['value']:,}".replace(",", ".") + (
         f" [holding:{line['holding_id']}]"
     )
@@ -76,7 +82,7 @@ async def test_the_tool_gives_each_line_its_value_price_and_the_totals(
     databases: Databases,
 ) -> None:
     user_id = await person_with_gold(databases)
-    seen: list[dict[str, Any]] = []
+    seen: list[HoldingsResult] = []
 
     def keep(results: list[ToolReturnPart]) -> str:
         seen.append(_worth(results))
@@ -84,6 +90,7 @@ async def test_the_tool_gives_each_line_its_value_price_and_the_totals(
 
     await _ask(databases, user_id, keep)
     [worth] = seen
+    assert worth["status"] == "ok"
     [line] = worth["lines"]
     assert (worth["status"], worth["owned"], worth["net_worth"]) == ("ok", GOLD_VALUE, GOLD_VALUE)
     assert (line["own_amount"], line["value"], line["price_per_unit"]) == (
@@ -97,7 +104,7 @@ async def test_no_holding_reaches_the_model_while_assets_are_switched_off(
     databases: Databases,
 ) -> None:
     user_id = await person_with_gold(databases, is_on=False)
-    seen: list[dict[str, Any]] = []
+    seen: list[HoldingsResult] = []
 
     def keep(results: list[ToolReturnPart]) -> str:
         seen.append(_worth(results))
@@ -114,7 +121,7 @@ async def test_a_business_question_gets_no_holdings(databases: Databases) -> Non
     async with databases.owner.begin() as connection:
         await switch_assets(connection, user_id, is_on=True)
         await add_gold(connection, user_id, GOLD_MILLIGRAMS)
-    seen: list[dict[str, Any]] = []
+    seen: list[HoldingsResult] = []
 
     def keep(results: list[ToolReturnPart]) -> str:
         seen.append(_worth(results))

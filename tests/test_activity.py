@@ -3,11 +3,11 @@
 import json
 import uuid
 from datetime import date
-from typing import Any
 
 import httpx
 
 from ava.content.tables import ledger_entries
+from tests.activity_json import ActivityJson
 from tests.ava_client import add_person, admin_headers, ava_client, headers
 from tests.conftest import Databases
 from tests.scripted_model import scripted_model, services_with
@@ -37,7 +37,7 @@ async def _with_an_entry(databases: Databases) -> uuid.UUID:
     return user_id
 
 
-async def _activity(databases: Databases, answer: str, **filters: str) -> dict[str, Any]:
+async def _activity(databases: Databases, answer: str, **filters: str) -> ActivityJson:
     user_id = await _with_an_entry(databases)
     services = services_with(scripted_model(MARCH, lambda _results: answer))
     async with ava_client(databases.app, services) as client:

@@ -3,10 +3,10 @@ the detail and the worth, refused for the wrong side, someone else's kind or a m
 moved when their kind is deleted."""
 
 import uuid
-from typing import Any
 
 import httpx
 
+from ava_client.holdings import WorthResponse
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
 from tests.holding_api import (
@@ -28,7 +28,7 @@ async def _person_with_saham(
     return user_id, (await add_kind(client, user_id)).json()["kind"]["kind_id"]
 
 
-async def _worth(client: httpx.AsyncClient, user_id: uuid.UUID) -> dict[str, Any]:
+async def _worth(client: httpx.AsyncClient, user_id: uuid.UUID) -> WorthResponse:
     return (await client.get(f"/v1/people/{user_id}/worth", headers=headers())).json()
 
 

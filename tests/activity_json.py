@@ -1,0 +1,92 @@
+"""The admin activity page's JSON (GET /v1/admin/activity), as the tests read it.
+
+The shapes follow the response models in src/ava/api/ledger_models.py (ActivityResponse and
+the models under it), cut down to the fields the tests read. A request's details differ by
+kind and leave out what is missing; these list them all as plain keys, because each test
+reads only the details its request has, and a missing one fails it with a KeyError.
+"""
+
+from typing import TypedDict
+
+
+class ShownPersonJson(TypedDict):
+    """A person shown by name, on their agreement's terms (ShownPersonResponse)."""
+
+    user_id: str
+    display_name: str | None  # None unless they agreed the operator sees names
+    username: str | None
+    can_fix: bool
+
+
+class StepJson(TypedDict):
+    """One step of a request (StepResponse)."""
+
+    step_kind: str
+    status: str
+
+
+class GradeJson(TypedDict):
+    """One grader's verdict on a request (GradeResponse)."""
+
+    grader: str
+    passed: bool
+
+
+class DetailsJson(TypedDict):
+    """What a request may show in full (ThreadDetailsResponse or DraftDetailsResponse)."""
+
+    message: str | None  # the person's message; None when nothing was kept
+    read: dict[str, object]  # what Yosan read from a message
+    answer: str  # Yosan's answer to a question, cut short
+    outcome: str | None  # the draft's outcome; None while it waits
+    channel: str
+    confirm_request_id: str | None  # the request that saved its draft; None if none did
+    entry: dict[str, object]  # the saved entry as it is now
+    draft: dict[str, object]  # the draft still waiting
+
+
+class RequestActivityJson(TypedDict):
+    """One request on the page (RequestActivityResponse)."""
+
+    request_id: str
+    kind: str
+    status: str
+    who: str | None  # a short tag from the user id; None once the person was deleted
+    person: ShownPersonJson | None  # None unless they may show by name
+    steps: list[StepJson]
+    grades: list[GradeJson]
+    details: DetailsJson
+
+
+class GradeRateJson(TypedDict):
+    """How often one grader passed (GradeRateResponse)."""
+
+    grader: str
+    graded: int
+    passed: int
+
+
+class SummaryJson(TypedDict):
+    """The totals over the period (ActivitySummaryResponse)."""
+
+    grades: list[GradeRateJson]
+
+
+class PersonActivityJson(TypedDict):
+    """One person's counts (PersonActivityResponse)."""
+
+    who: str
+    user_id: str
+    person: ShownPersonJson | None  # None unless they may show by name
+    requests: int
+    saved: int
+    refused: int
+    failed: int
+
+
+class ActivityJson(TypedDict):
+    """The whole page (ActivityResponse)."""
+
+    summary: SummaryJson
+    people: list[PersonActivityJson]
+    requests: list[RequestActivityJson]

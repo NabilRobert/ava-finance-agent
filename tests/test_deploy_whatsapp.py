@@ -8,18 +8,18 @@ fetches one through its API when asked, while events still carry none."""
 import json
 import re
 from pathlib import Path
-from typing import Any
 
 import pytest
-import yaml
+
+from tests.compose_yaml import ComposeService, compose_file
 
 REPO = Path(__file__).resolve().parents[1]
 DIGEST = re.compile(r"@sha256:[0-9a-f]{64}$")
 COMPOSE_FILES = ("ops/deploy/compose.prod.yaml", "ops/waha/compose.dev.yaml")
 
 
-def _services(path: str = COMPOSE_FILES[0]) -> dict[str, Any]:
-    return yaml.safe_load((REPO / path).read_text())["services"]
+def _services(path: str = COMPOSE_FILES[0]) -> dict[str, ComposeService]:
+    return compose_file(REPO / path)["services"]
 
 
 @pytest.mark.parametrize("path", COMPOSE_FILES)

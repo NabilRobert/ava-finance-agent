@@ -9,7 +9,6 @@ from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 import httpx
 from PIL import Image
@@ -87,7 +86,7 @@ def jpeg(width: int = 3000, height: int = 2000) -> bytes:
     return output.getvalue()
 
 
-def attach_form(user_id: uuid.UUID, **changes: Any) -> dict[str, str]:
+def attach_form(user_id: uuid.UUID, **changes: object) -> dict[str, str]:
     form = {
         "user_id": str(user_id),
         "document_type": "receipt",

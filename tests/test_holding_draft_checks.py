@@ -3,12 +3,12 @@ draft and ✅ routes (D55, AS13): each is refused or asked for again now."""
 
 import uuid
 from datetime import date, timedelta
-from typing import Any
 
 import httpx
 from sqlalchemy import select, update
 
 from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
+from ava_client.holdings import HoldingDraftReadResponse
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
 from tests.holding_api import (
@@ -24,7 +24,9 @@ UNIT_REFUSED = {"status": "problem", "reason": "unit_not_for_holding"}
 DOLLARS = {"side": "owned", "kind": "foreign_currency", "name": "BCA", "unit": "USD"}
 
 
-async def _draft(client: httpx.AsyncClient, user_id: uuid.UUID, text: str) -> dict[str, Any]:
+async def _draft(
+    client: httpx.AsyncClient, user_id: uuid.UUID, text: str
+) -> HoldingDraftReadResponse:
     response = await client.post(
         "/v1/holdings/drafts", json={"user_id": str(user_id), "text": text}, headers=headers()
     )
@@ -32,7 +34,7 @@ async def _draft(client: httpx.AsyncClient, user_id: uuid.UUID, text: str) -> di
 
 
 async def _change(
-    client: httpx.AsyncClient, user_id: uuid.UUID, draft_id: str, **change: Any
+    client: httpx.AsyncClient, user_id: uuid.UUID, draft_id: str, **change: object
 ) -> httpx.Response:
     return await client.patch(
         f"/v1/holdings/drafts/{draft_id}",

@@ -6,17 +6,20 @@ import json
 import re
 from collections.abc import Iterator
 from datetime import date
-from typing import Any, cast
+from typing import cast
 
 import pytest
 
 from ava.content.sheet_tables import SheetLanguage
+from ava.holdings.worth import Holding
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
+from ava.sheet.google_json import Request
 from ava.sheet.render import TEMPLATE_ROWS, render_update
 from ava.sheet.render.holding_rows import FIRST_ROW
 from tests.test_sheet_render_grid import (
     HOLDINGS_TAB,
     SUMMARY_TAB,
+    CellValue,
     apply,
     holding,
     view_of,
@@ -28,7 +31,7 @@ PAYLOAD_LIMIT = 200_000
 PLAIN_MASK = re.compile(r"[A-Za-z]+(\.[A-Za-z]+)*(,[A-Za-z]+(\.[A-Za-z]+)*)*")
 
 
-def _portfolio() -> list[Any]:
+def _portfolio() -> list[Holding]:
     return [
         holding(HoldingKind.CASH, "IDR", 2_500_000),
         holding(HoldingKind.GOLD, "XAU", 10_000),
@@ -38,11 +41,11 @@ def _portfolio() -> list[Any]:
     ]
 
 
-def _render(language: SheetLanguage = SheetLanguage.ID) -> list[dict[str, Any]]:
+def _render(language: SheetLanguage = SheetLanguage.ID) -> list[Request]:
     return render_update(view_of(_portfolio(), language))
 
 
-def _values(requests: list[dict[str, Any]]) -> Iterator[tuple[int, int, int, dict[str, Any]]]:
+def _values(requests: list[Request]) -> Iterator[tuple[int, int, int, CellValue]]:
     """Every written cell: its tab, row, column and value."""
     for request in requests:
         update = request.get("updateCells", {})
@@ -57,20 +60,21 @@ def _values(requests: list[dict[str, Any]]) -> Iterator[tuple[int, int, int, dic
                     yield start["sheetId"], row_index, column, cell["userEnteredValue"]
 
 
-def _formulas(requests: list[dict[str, Any]]) -> list[str]:
+def _formulas(requests: list[Request]) -> list[str]:
     return [value["formulaValue"] for *_, value in _values(requests) if "formulaValue" in value]
 
 
-def _masks(part: Any) -> Iterator[str]:
+def _masks(part: object) -> Iterator[str]:
     """Every "fields" mask anywhere in the requests."""
-    inner_parts: list[Any] = []
+    inner_parts: list[object] = []
+    # isinstance leaves a dict's keys and a list's items unknown to pyright; JSON's are these.
     if isinstance(part, dict):
-        fields = cast(dict[str, Any], part)
+        fields = cast(dict[str, object], part)
         if "fields" in fields:
             yield str(fields["fields"])
         inner_parts = list(fields.values())
     elif isinstance(part, list):
-        inner_parts = cast(list[Any], part)
+        inner_parts = cast(list[object], part)
     for inner in inner_parts:
         yield from _masks(inner)
 
@@ -187,7 +191,7 @@ def test_a_hundred_holdings_stay_well_under_the_payload_limit() -> None:
         assert len(json.dumps(render_update(view_of(holdings, language)))) < PAYLOAD_LIMIT
 
 
-def _row_count_change(requests: list[dict[str, Any]]) -> tuple[int, int | None]:
+def _row_count_change(requests: list[Request]) -> tuple[int, int | None]:
     """Where the holdings tab's properties come in the batch, and the row count they set."""
     for index, request in enumerate(requests):
         properties = request.get("updateSheetProperties", {}).get("properties", {})

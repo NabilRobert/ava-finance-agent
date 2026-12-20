@@ -4,7 +4,6 @@ same checks as any other: amounts in range, names within their column, the entry
 import uuid
 from dataclasses import replace
 from datetime import date
-from typing import Any
 
 import httpx
 
@@ -35,7 +34,9 @@ async def _entry(databases: Databases, **owner: uuid.UUID) -> uuid.UUID:
     return entry_id
 
 
-async def _attach(client: httpx.AsyncClient, user_id: uuid.UUID, **changes: Any) -> httpx.Response:
+async def _attach(
+    client: httpx.AsyncClient, user_id: uuid.UUID, **changes: object
+) -> httpx.Response:
     files = {"file": ("r.jpg", jpeg(64, 64), "image/jpeg")}
     return await client.post(
         "/v1/attachments", data=attach_form(user_id, **changes), files=files, headers=headers()

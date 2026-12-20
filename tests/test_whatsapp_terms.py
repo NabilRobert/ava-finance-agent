@@ -2,13 +2,12 @@
 WhatsApp, recorded with its version, and nothing WhatsApp-specific kept before that."""
 
 import uuid
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Mapping
 from datetime import UTC, datetime
-from typing import Any
 
 import httpx
 import pytest
-from sqlalchemy import select
+from sqlalchemy import Row, select
 
 from ava.agreement import CURRENT_VERSION
 from ava.content.asset_tables import feature_choices
@@ -36,7 +35,7 @@ async def ava(
         yield client
 
 
-async def _post(ava: httpx.AsyncClient, path: str, body: dict[str, Any]) -> httpx.Response:
+async def _post(ava: httpx.AsyncClient, path: str, body: Mapping[str, object]) -> httpx.Response:
     return await ava.post(path, json=body, headers=headers())
 
 
@@ -46,7 +45,8 @@ async def _claimed(ava: httpx.AsyncClient, user_id: uuid.UUID, lid: str) -> None
     assert (await _post(ava, "/v1/whatsapp/claims", claim)).json()["status"] == "ask"
 
 
-async def _whatsapp_choices(databases: Databases) -> list[Any]:
+async def _whatsapp_choices(databases: Databases) -> list[Row[*tuple[object, ...]]]:
+    """Their whatsapp feature choices: every column, read by name."""
     async with databases.owner.connect() as connection:
         query = select(feature_choices).where(feature_choices.c.feature == "whatsapp")
         return list((await connection.execute(query)).all())
@@ -107,7 +107,7 @@ async def test_ya_refuses_a_phone_that_joined_another_account_after_the_question
     assert confirmed.status_code == 410
 
 
-def _signing(lid: str, terms_version: int = NOTICE_VERSION) -> dict[str, Any]:
+def _signing(lid: str, terms_version: int = NOTICE_VERSION) -> dict[str, str | int]:
     return {
         "whatsapp_id": lid,
         "phone": OTHER_PHONE,

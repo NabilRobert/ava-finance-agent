@@ -6,7 +6,6 @@ import time
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -49,9 +48,9 @@ async def test_the_history_has_each_month_end_since_the_first_holding_and_today(
     assert history["home_currency"] == "IDR"
 
 
-def _holding_rows(user_id: uuid.UUID, first: date) -> list[dict[str, Any]]:
+def _holding_rows(user_id: uuid.UUID, first: date) -> list[dict[str, object]]:
     now = datetime.now(UTC)
-    rows: list[dict[str, Any]] = []
+    rows: list[dict[str, object]] = []
     for number in range(MAX_HOLDINGS):
         is_gold = number % 2 == 0  # half priced, half typed with a yearly rate to compound
         rows.append(
@@ -70,7 +69,7 @@ def _holding_rows(user_id: uuid.UUID, first: date) -> list[dict[str, Any]]:
     return rows
 
 
-def _amount_rows(holding_rows: list[dict[str, Any]], first: date) -> list[dict[str, Any]]:
+def _amount_rows(holding_rows: list[dict[str, object]], first: date) -> list[dict[str, object]]:
     now = datetime.now(UTC)
     return [
         {

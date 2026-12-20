@@ -3,7 +3,7 @@ once-a-minute loop and /summary. Ava's side is in test_daily_summary.py."""
 
 import asyncio
 from pathlib import Path
-from typing import Any, cast
+from typing import Unpack, cast
 
 import pytest
 from aiogram import Bot
@@ -14,7 +14,7 @@ from sqlalchemy import select
 from ava.content.tables import users
 from ava_client import AvaClient
 from bot import daily_summary
-from bot.cell import box_problems
+from bot.cell import SendArguments, box_problems
 from bot.daily_summary import run_daily_summaries, send_due_summaries, summary_message
 from bot.language import Language
 from bot.lines_en import EN
@@ -26,8 +26,8 @@ from tests.fake_telegram import last_buttons
 BLOCKED_CHAT = 13
 
 
-def _summary(**changes: Any) -> dict[str, Any]:
-    summary: dict[str, Any] = {
+def _summary(**changes: object) -> dict[str, object]:
+    summary: dict[str, object] = {
         "user_id": "u1",
         "telegram_user_id": 42,
         "language": "en",
@@ -44,10 +44,10 @@ def _summary(**changes: Any) -> dict[str, Any]:
 
 
 class FakeClient:
-    def __init__(self, due: list[dict[str, Any]], failures: int = 0) -> None:
+    def __init__(self, due: list[dict[str, object]], failures: int = 0) -> None:
         self.due, self.failures, self.sent = due, failures, list[tuple[str, str]]()
 
-    async def due_summaries(self) -> list[dict[str, Any]]:
+    async def due_summaries(self) -> list[dict[str, object]]:
         if self.failures:
             self.failures -= 1
             raise ConnectionError("Ava is restarting")
@@ -62,7 +62,7 @@ class FakeBot:
     def __init__(self) -> None:
         self.messages: list[tuple[int, str]] = []
 
-    async def send_message(self, chat_id: int, **content: Any) -> None:
+    async def send_message(self, chat_id: int, **content: Unpack[SendArguments]) -> None:
         if chat_id == BLOCKED_CHAT:
             method = SendMessage(chat_id=chat_id, text="")
             raise TelegramForbiddenError(method=method, message="bot was blocked by the user")
@@ -104,10 +104,10 @@ async def test_due_summaries_go_in_each_persons_language_and_are_marked_sent() -
 class PagedClient:
     """Ava's due list two at a time, each page without what was already marked sent."""
 
-    def __init__(self, due: list[dict[str, Any]]) -> None:
+    def __init__(self, due: list[dict[str, object]]) -> None:
         self.due, self.pages = due, 0
 
-    async def due_summaries(self) -> list[dict[str, Any]]:
+    async def due_summaries(self) -> list[dict[str, object]]:
         self.pages += 1
         return self.due[:2]
 
