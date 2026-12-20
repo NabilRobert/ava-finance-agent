@@ -150,11 +150,8 @@ async def test_a_connected_person_without_the_clauses_is_asked_for_them_in_the_c
     before = (await _post(ava, "/v1/whatsapp/people", {"whatsapp_id": lid})).json()
     known = (await _post(ava, "/v1/whatsapp/sign-ups", _signing(lid))).json()
     after = (await _post(ava, "/v1/whatsapp/people", {"whatsapp_id": lid})).json()
-    assert (before["needs_agreement"], known["status"], after["needs_agreement"]) == (
-        True,
-        "known",
-        False,
-    )
+    assert (before["needs_agreement"], before["needs_terms"]) == (False, True)  # bug 73
+    assert (known["status"], after["needs_terms"]) == ("known", False)
 
 
 async def test_telegram_people_are_never_asked_for_the_clauses(
@@ -173,4 +170,4 @@ async def test_a_newer_version_of_the_clauses_is_asked_for_again(
     await connect_directly(databases.app, user_id, lid)  # accepted the clauses as they are
     monkeypatch.setattr(whatsapp_terms, "NOTICE_VERSION", NOTICE_VERSION + 1)
     person = (await _post(ava, "/v1/whatsapp/people", {"whatsapp_id": lid})).json()
-    assert person["needs_agreement"] is True
+    assert (person["needs_agreement"], person["needs_terms"]) == (False, True)

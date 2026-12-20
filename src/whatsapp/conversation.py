@@ -113,6 +113,8 @@ async def _held_back(
         return [voice.sign_up.deleting_waits.format(undo=voice.word(Word.UNDO))]
     if person["needs_agreement"]:
         return await signing_up.show_agreement(context, sender, voice.language, is_renewal=True)
+    if person["needs_terms"]:
+        return await signing_up.show_terms(context, sender, voice.language)
     return None
 
 
