@@ -17,7 +17,6 @@ from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager, suppress
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
@@ -29,6 +28,7 @@ from ava.metadata.vocabulary import OwnerKind
 from ava.sheet.changed_tabs import Render
 from ava.sheet.due import make_due, postpone
 from ava.sheet.google import SheetsClient, SheetsError, SheetsErrorKind, Spreadsheet, Tab
+from ava.sheet.google_json import Request
 from ava.sheet.render import render_parts
 from ava.sheet.services import SheetServices
 from ava.sheet.update import update_sheet
@@ -119,7 +119,7 @@ class PacedSheets:
             self._writes, lambda: self._sheets.copy_tab(from_sheet_id, tab_id, to_sheet_id)
         )
 
-    async def batch_update(self, sheet_id: str, requests: list[dict[str, Any]]) -> None:
+    async def batch_update(self, sheet_id: str, requests: list[Request]) -> None:
         await self._paced(self._writes, lambda: self._sheets.batch_update(sheet_id, requests))
 
 

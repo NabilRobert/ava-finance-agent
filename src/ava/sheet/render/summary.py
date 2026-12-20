@@ -5,11 +5,10 @@ The two blocks are in summary_blocks.py. Indikator gives figures only, with no l
 thresholds, since those would be advice (D56).
 """
 
-from typing import Any
-
 from ava.holdings.asset_units import CURRENCY_SYMBOLS
 from ava.holdings.kind_names import FIXED_KIND_NAMES
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
+from ava.sheet.google_json import JsonObject
 from ava.sheet.render.cells import (
     Cell,
     Formula,
@@ -86,7 +85,7 @@ def _blocks(view: SheetView, words: SheetWords, palette: Palette) -> tuple[Block
     )
 
 
-def _cell(sheet: Sheet, row: int, column: int, look: dict[str, Any]) -> Request:
+def _cell(sheet: Sheet, row: int, column: int, look: JsonObject) -> Request:
     return repeat(area(sheet.tab_id, (row, row + 1), (column, column + 1)), look | placed())
 
 
@@ -164,8 +163,7 @@ def _indicators(
 def _footer(sheet: Sheet, row: int, words: SheetWords, excluded: int) -> list[Request]:
     """What's left out for want of a price, then the price sources, goldprice.dev linked (D53)."""
     muted = text_look(sheet.palette.muted, points=SMALL_POINTS)
-    credit = text_look(sheet.palette.brand, points=SMALL_POINTS)
-    credit["textFormat"]["link"] = {"uri": METALS_SOURCE_URL}
+    credit = text_look(sheet.palette.brand, points=SMALL_POINTS, link=METALS_SOURCE_URL)
     lines = [(words.excluded.format(count=excluded), muted)] if excluded else []
     lines += [(words.metals_credit, credit), (words.rates_credit, muted)]
     requests: list[Request] = []

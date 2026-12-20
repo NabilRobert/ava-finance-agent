@@ -33,6 +33,7 @@ import httpx
 from google.auth import crypt, jwt
 
 from ava.settings import MissingSecretError
+from ava.sheet.google_json import Request
 
 SCOPE = "https://www.googleapis.com/auth/spreadsheets"
 API = "https://sheets.googleapis.com/v4/spreadsheets"
@@ -107,7 +108,7 @@ class SheetsClient(Protocol):
 
     async def copy_tab(self, from_sheet_id: str, tab_id: int, to_sheet_id: str) -> Tab: ...
 
-    async def batch_update(self, sheet_id: str, requests: list[dict[str, Any]]) -> None: ...
+    async def batch_update(self, sheet_id: str, requests: list[Request]) -> None: ...
 
 
 def error_for(status: int, body: str) -> SheetsError:
@@ -163,7 +164,7 @@ class GoogleSheets:
         body = await self._call("POST", path, json={"destinationSpreadsheetId": to_sheet_id})
         return Tab(body["sheetId"], body["title"], body["index"])
 
-    async def batch_update(self, sheet_id: str, requests: list[dict[str, Any]]) -> None:
+    async def batch_update(self, sheet_id: str, requests: list[Request]) -> None:
         await self._call("POST", f"/{sheet_id}:batchUpdate", json={"requests": requests})
 
     async def _call(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:

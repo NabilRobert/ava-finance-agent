@@ -9,9 +9,9 @@ import json
 from dataclasses import dataclass, fields
 from functools import cache
 from pathlib import Path
-from typing import Any
 
 from ava.content.sheet_tables import SheetTheme
+from ava.sheet.google_json import JsonObject
 
 COLOURS_FILE = Path(__file__).with_name("sheet_colours.json")
 CHANNEL_MAX = 255
@@ -44,7 +44,7 @@ def palette_for(theme: SheetTheme) -> Palette:
     return Palette(**{field.name: tokens[field.name] for field in fields(Palette)})
 
 
-def colour(hex_colour: str) -> dict[str, Any]:
+def colour(hex_colour: str) -> JsonObject:
     """A Sheets ColorStyle for a six-digit hex colour."""
     channels = [int(hex_colour[start : start + 2], 16) for start in (0, 2, 4)]
     red, green, blue = (round(channel / CHANNEL_MAX, CHANNEL_DIGITS) for channel in channels)
