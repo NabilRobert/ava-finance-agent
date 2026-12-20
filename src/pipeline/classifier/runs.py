@@ -6,9 +6,32 @@ reads the warehouse, which holds no questions at all.
 """
 
 from dataclasses import dataclass
-from typing import Any
+from typing import NotRequired, TypedDict
 
 import duckdb
+
+
+class BenchmarkStep(TypedDict):
+    """One step of a failed run in the benchmark's failed_runs.json."""
+
+    step_kind: str
+    attempt: int
+    status: str
+    error_type: str | None  # None for a step that didn't fail
+    latency_ms: int
+    model: NotRequired[str | None]  # the model it called; the classifier doesn't read it
+
+
+class BenchmarkRun(TypedDict):
+    """One failed run in failed_runs.json (scripts/bench_failed_runs.py), with its synthetic
+    question, which the classifier drops."""
+
+    request_id: str
+    context: str  # "personal" or "business"
+    question_kind: str
+    question: str
+    steps: list[BenchmarkStep]
+    kind: NotRequired[str]  # the request's kind; the benchmark leaves it out, as it only asks
 
 
 @dataclass(frozen=True)
@@ -42,7 +65,7 @@ def describe(run: FailedRun) -> str:
     return "\n".join(lines)
 
 
-def from_benchmark(run: dict[str, Any]) -> FailedRun:
+def from_benchmark(run: BenchmarkRun) -> FailedRun:
     """A run from the benchmark's failed_runs.json; its question is dropped here."""
     steps = tuple(
         Step(
