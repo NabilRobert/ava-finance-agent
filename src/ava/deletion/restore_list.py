@@ -24,9 +24,9 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Final
+from typing import Final
 
-from sqlalchemy import Table, delete, exists, select
+from sqlalchemy import ColumnElement, Exists, Table, delete, exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.asset_tables import (
@@ -164,7 +164,7 @@ class ReapplyPlan:
         return bool(self.restored or self.restored_holdings or self.restored_choices)
 
 
-def _principal_exists(owner: Owner) -> Any:
+def _principal_exists(owner: Owner) -> Exists:
     if owner.kind == OwnerKind.USER:
         return exists().where(users.c.user_id == owner.owner_id)
     return exists().where(businesses.c.business_id == owner.owner_id)
@@ -255,6 +255,8 @@ async def _any_made_before(
     return False
 
 
-def _made_before(table: Table, user_id: uuid.UUID, deleted_at: datetime) -> list[Any]:
+def _made_before(
+    table: Table, user_id: uuid.UUID, deleted_at: datetime
+) -> list[ColumnElement[bool]]:
     """A person's rows made before their holdings were deleted: back from a restore."""
     return [table.c.user_id == user_id, table.c.created_at <= deleted_at]

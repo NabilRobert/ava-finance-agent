@@ -13,9 +13,8 @@ business's owner (businesses.py).
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
 
-from sqlalchemy import case, delete, func, select, update
+from sqlalchemy import ColumnElement, case, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -107,7 +106,7 @@ async def _add_person(
     )
 
 
-def _unless_declined(value: str | None) -> Any:
+def _unless_declined(value: str | None) -> ColumnElement[str | None]:
     return case((users.c.approval_status == ApprovalStatus.DECLINED, None), else_=value)
 
 
