@@ -107,10 +107,10 @@ async def _add_amount(
     await assets_on_or_refuse(connection, admission)
     day = await person_day(connection, admission.user_id)
     row = await locked_holding(connection, HoldingRef(admission.user_id, request.holding_id))
-    if row["closed_on"] is not None:
+    if row.closed_on is not None:
         raise ChangeProblemError("holding_closed")
     on_day = request.fields.on_day or day.today
-    check_day(on_day, row["added_on"], day.today)
+    check_day(on_day, row.added_on, day.today)
     amount = DatedAmount(request.holding_id, admission.user_id, on_day, request.fields.amount_minor)
     with recorder.step(StepKind.STORE):
         await insert_amount(connection, amount, recorder.request_id, datetime.now(UTC))

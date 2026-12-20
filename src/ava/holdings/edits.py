@@ -17,7 +17,7 @@ from datetime import date, datetime
 from typing import Final, TypedDict
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import RowMapping, delete, func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.asset_tables import holding_amounts, holdings
@@ -26,7 +26,7 @@ from ava.holdings.asset_units import is_priced, unit_fits
 from ava.holdings.confirm import ChangeProblemError, HoldingDraftChange, check_change
 from ava.holdings.fields import AmountFixFields, HoldingChangeFields
 from ava.holdings.kind_choice import CUSTOM_KIND, check_custom_kind, kind_in_step
-from ava.metadata.vocabulary import HoldingKind
+from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.owners import owner_home_currency, person_zone
 
 # A holding's name and kind can't be cleared: null for them means "leave it".
@@ -55,6 +55,18 @@ class NoSuchHoldingError(Exception):
 class HoldingRef:
     user_id: uuid.UUID
     holding_id: uuid.UUID
+
+
+@dataclass(frozen=True)
+class HoldingRow:
+    """What the drawer's changes check of a holdings row."""
+
+    side: HoldingSide
+    kind: HoldingKind
+    unit: str
+    yearly_rate_bps: int | None  # None: no rate set
+    added_on: date
+    closed_on: date | None  # None while it is open
 
 
 @dataclass(frozen=True)
@@ -112,7 +124,7 @@ def check_day(day: date, added_on: date, today: date) -> None:
     check_not_future(day, today)
 
 
-async def locked_holding(connection: AsyncConnection, ref: HoldingRef) -> RowMapping:
+async def locked_holding(connection: AsyncConnection, ref: HoldingRef) -> HoldingRow:
     """The person's holding, locked until the transaction ends."""
     found = await connection.execute(
         select(holdings)
@@ -122,7 +134,14 @@ async def locked_holding(connection: AsyncConnection, ref: HoldingRef) -> RowMap
     row = found.mappings().first()
     if row is None:
         raise NoSuchHoldingError
-    return row
+    return HoldingRow(
+        HoldingSide(row["side"]),
+        HoldingKind(row["kind"]),
+        row["unit"],
+        row["yearly_rate_bps"],
+        row["added_on"],
+        row["closed_on"],
+    )
 
 
 async def _check_amount_of(
@@ -154,21 +173,20 @@ async def change_holding(
     row = await locked_holding(connection, ref)
     sent = _set_fields(change)
     values: HoldingColumnChanges = {**sent, **kind_in_step(sent.get(CUSTOM_KIND), sent)}
-    merged = {**row, **values}
+    kind = values.get("kind", row.kind)
+    rate = values.get("yearly_rate_bps", row.yearly_rate_bps)
     named = HoldingDraftChange(
         kind=values.get("kind"),
         name=values.get("name"),
         description=values.get("description"),
         purchase_currency=values.get("purchase_currency"),
     )
-    check_change(named, merged)
+    check_change(named, {"kind": kind, "side": row.side, "yearly_rate_bps": rate})
     custom_kind_id = values.get(CUSTOM_KIND)
     if custom_kind_id is not None:
-        await check_custom_kind(connection, ref.user_id, custom_kind_id, row["side"], row["unit"])
+        await check_custom_kind(connection, ref.user_id, custom_kind_id, row.side, row.unit)
     if "kind" in values or "yearly_rate_bps" in values:
-        kind = HoldingKind(merged["kind"])
-        rate = values.get("yearly_rate_bps", row["yearly_rate_bps"])
-        check_fits(kind, row["unit"], rate, day.home)  # the unit never changes
+        check_fits(kind, row.unit, rate, day.home)  # side and unit never change
     if values:
         await connection.execute(
             update(holdings).where(holdings.c.holding_id == ref.holding_id).values(**values)
@@ -189,7 +207,7 @@ async def fix_amount(
     if not values:
         return
     if "on_day" in values:
-        check_day(values["on_day"], row["added_on"], day.today)
+        check_day(values["on_day"], row.added_on, day.today)
     await connection.execute(
         update(holding_amounts)
         .where(holding_amounts.c.amount_id == amount_id)
@@ -218,7 +236,7 @@ async def close_holding(
 ) -> None:
     """Sold or paid off (AS8). Closing again moves the day, to fix a mistyped one."""
     row = await locked_holding(connection, ref)
-    if closed_on < row["added_on"]:
+    if closed_on < row.added_on:
         raise ChangeProblemError("closed_before_added")
     check_not_future(closed_on, day.today)
     await connection.execute(
