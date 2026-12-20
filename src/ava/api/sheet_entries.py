@@ -32,6 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.agreement import Language
 from ava.api.shared import CallerKey, refusal_of, refused_read, state_of
 from ava.api.sheet import STALE_NOTICE, admission_for, not_ready, sheet_services_of
+from ava.api.sheet_models import SheetNoticeResponse, SheetSwitchResponse
 from ava.content.sheet_tables import sheet_connections
 from ava.feature_choice import Choice, save_choice
 from ava.fields import NoticeVersion
@@ -82,15 +83,17 @@ async def _stopped_entries(
     return replace(sheet, tab_ids=sheet.tab_ids[ENTRIES_INDEX:], is_entries_only=True)
 
 
-@router.get("/v1/sheet/entries-notice")
-async def current_notice(language: Annotated[Language, Query()] = "id") -> dict[str, object]:
-    return {"version": NOTICE_VERSION, "language": language, "text": notice_text(language)}
+@router.get("/v1/sheet/entries-notice", response_model=SheetNoticeResponse)
+async def current_notice(language: Annotated[Language, Query()] = "id") -> SheetNoticeResponse:
+    return SheetNoticeResponse(
+        version=NOTICE_VERSION, language=language, text=notice_text(language)
+    )
 
 
-@router.post("/v1/people/{user_id}/sheet/entries", response_model=None)
+@router.post("/v1/people/{user_id}/sheet/entries", response_model=SheetSwitchResponse)
 async def choose_entries(
     request: Request, user_id: uuid.UUID, body: EntriesChoiceBody, caller_key: CallerKey = None
-) -> dict[str, object] | JSONResponse:
+) -> SheetSwitchResponse | JSONResponse:
     """Nobody switches on under a notice they weren't shown: a stale version is refused."""
     services = sheet_services_of(request)
     if body.is_on and body.notice_version != NOTICE_VERSION:
@@ -108,7 +111,7 @@ async def choose_entries(
         if not await _is_connected(connection, user_id):
             return JSONResponse({"detail": NOT_CONNECTED}, status_code=CONFLICT)
         if await is_switched_on(connection, user_id, Feature.GOOGLE_SHEET_ENTRIES) == body.is_on:
-            return {"is_on": body.is_on, "notice_version": NOTICE_VERSION}  # nothing to change
+            return SheetSwitchResponse(is_on=body.is_on, notice_version=NOTICE_VERSION)  # unchanged
         if not SWITCH_LIMIT.admit(user_id):
             return refused_read(RefusedError(RefusalReason.RATE_LIMITED))
         await _forget_entries_write(connection, user_id)
@@ -120,4 +123,4 @@ async def choose_entries(
         await save_choice(connection, user_id, choice, now)
     if stopped is not None:
         await write_stopped_line(services.sheets, stopped, now)
-    return {"is_on": body.is_on, "notice_version": NOTICE_VERSION}
+    return SheetSwitchResponse(is_on=body.is_on, notice_version=NOTICE_VERSION)
