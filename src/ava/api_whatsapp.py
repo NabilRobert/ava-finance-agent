@@ -12,7 +12,8 @@ POST   /v1/whatsapp/people                   the person behind a chat (moving it
 POST   /v1/whatsapp/sign-ups                 "setuju": a stranger's account opens, or a
                                              connected person's newer agreement is accepted (D89)
 GET    /v1/people/{user_id}/whatsapp/summary yesterday's summary for a WhatsApp-only person (W6)
-POST   /v1/people/{user_id}/whatsapp/notices the admin's fixes owed to them, now told (D89)
+POST   /v1/people/{user_id}/whatsapp/notices the admin's fixes and a password change owed to
+                                          them, now told (D89, D92)
 
 No route returns the phone number: the admin never sees it, and the person needn't.
 """
@@ -34,6 +35,7 @@ from ava.api_shared import CallerKey, refusal_of, state_of
 from ava.blocked_list import is_blocked_whatsapp
 from ava.gates import Admission
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.password_notices import take_password_notice
 from ava.whatsapp_connect import (
     CODE_DIGITS,
     CONNECT_CODE_LIFETIME,
@@ -194,9 +196,35 @@ async def sign_up(request: Request, body: SignUpBody) -> dict[str, Any]:
     return {"status": signed.status.value, "user_id": user_id}
 
 
-@router.post("/v1/people/{user_id}/whatsapp/notices")
-async def notices(request: Request, user_id: uuid.UUID) -> dict[str, Any]:
+class FieldChangeResponse(BaseModel):
+    """One field the admin fixed: its value before and after (an amount in minor units, a
+    date or time as text, a name or category)."""
+
+    before: str | int | None
+    after: str | int | None
+
+
+class DueFixResponse(BaseModel):
+    """An admin's fix to one of the person's entries, named as the entry is."""
+
+    transaction_name: str
+    currency: str
+    changes: dict[str, FieldChangeResponse]
+
+
+class WhatsAppNoticesResponse(BaseModel):
+    """What a WhatsApp-only person is owed with their next reply, now marked told."""
+
+    fixes: list[DueFixResponse]
+    # When their password was changed on the web (D92); None when no change is owed.
+    password_changed_at: datetime | None
+
+
+@router.post("/v1/people/{user_id}/whatsapp/notices", response_model=WhatsAppNoticesResponse)
+async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesResponse:
     """A POST, since handing them over marks them told."""
     async with state_of(request).engine.begin() as connection:
         fixes = await take_due_fixes(connection, user_id)
-    return {"fixes": fixes}
+        password_changed_at = await take_password_notice(connection, user_id)
+    due_fixes = [DueFixResponse.model_validate(fix) for fix in fixes]
+    return WhatsAppNoticesResponse(fixes=due_fixes, password_changed_at=password_changed_at)

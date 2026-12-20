@@ -23,7 +23,7 @@ import httpx
 from bot import replies
 from bot.daily_summary import summary_message
 from bot.fix_notice import fix_notice
-from whatsapp import commands, connecting, drafts, signing_up
+from whatsapp import commands, connecting, drafts, password_notice, signing_up
 from whatsapp.answers import answer
 from whatsapp.chat_state import AgreementShown
 from whatsapp.context import ChatContext, Voice, voice_for
@@ -55,10 +55,13 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     if held_back is not None:
         return held_back
     context.state.take_agreement(sender.whatsapp_id)  # let in: a later "ya" saves a draft
-    pushed = await _first_summary(context, person, voice) + await _due_fixes(
+    # Answered before the notices are handed over, though shown after them: a notice opens
+    # its question ("bukan saya") for the next message, never for the one that brought it.
+    answered = await _answer(context, user_id, message, typed, voice)
+    pushed = await _first_summary(context, person, voice) + await _due_notices(
         context, user_id, voice
     )
-    return pushed + await _answer(context, user_id, message, typed, voice)
+    return pushed + answered
 
 
 async def _answer_to_a_question(
@@ -142,16 +145,17 @@ def _summary_footer(voice: Voice) -> str:
     return voice.sign_up.summary_footer.format(summary_off=voice.word(Word.SUMMARY_OFF))
 
 
-async def _due_fixes(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
-    """The admin's fixes Ava kept for this person, in the bot's words. Only a WhatsApp-only
-    person has any: anyone with Telegram was told there."""
+async def _due_notices(context: ChatContext, user_id: str, voice: Voice) -> list[str]:
+    """The admin's fixes Ava kept for this person, in the bot's words, and a password
+    change (D92). Only a WhatsApp-only person has any: anyone with Telegram was told there."""
     if voice.has_web_link:
         return []
-    fixes = await context.whatsapp.notices(user_id)
-    return [
-        fix_notice(voice.bot, fix["transaction_name"], fix["changes"], fix["currency"])
-        for fix in fixes
+    due = await context.whatsapp.notices(user_id)
+    fixes = [
+        fix_notice(voice.bot, fix["transaction_name"], dict(fix["changes"]), fix["currency"])
+        for fix in due["fixes"]
     ]
+    return fixes + password_notice.password_changed_lines(context, user_id, due, voice)
 
 
 async def _answer(
@@ -198,6 +202,8 @@ async def _word(context: ChatContext, user_id: str, word: Word, voice: Voice) ->
         return [await _signin_link(context, user_id, voice)]
     if word in commands.SUMMARY_WORDS:
         return [await commands.switch_summary(context, user_id, word, voice)]
+    if word is Word.NOT_ME:
+        return await password_notice.remove_password_after_not_me(context, user_id, voice)
     return [_help(voice)]
 
 

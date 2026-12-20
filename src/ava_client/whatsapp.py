@@ -6,9 +6,31 @@ a fresh idempotency key go with every request. Answers come back as they are, wi
 HTTP status beside them, so callers read `status` and `http_status`.
 """
 
-from typing import Any, Protocol
+from typing import Any, Protocol, TypedDict
 
 from ava_client import AvaClient
+
+
+class FieldChangeJson(TypedDict):
+    """One fixed field's value before and after, as Ava's FieldChangeResponse."""
+
+    before: str | int | None
+    after: str | int | None
+
+
+class DueFixJson(TypedDict):
+    """An admin's fix owed to the person, as Ava's DueFixResponse."""
+
+    transaction_name: str
+    currency: str
+    changes: dict[str, FieldChangeJson]
+
+
+class WhatsAppNoticesJson(TypedDict):
+    """What a WhatsApp-only person is owed with their next reply (WhatsAppNoticesResponse)."""
+
+    fixes: list[DueFixJson]
+    password_changed_at: str | None  # ISO time of a password change on the web; None if none
 
 
 class SignUpShown(Protocol):
@@ -79,8 +101,16 @@ class WhatsApp:
         }
         return await self._json("POST", "/v1/whatsapp/sign-ups", body)
 
-    async def notices(self, user_id: str) -> list[dict[str, Any]]:
-        """The admin's fixes owed to a WhatsApp-only person, marked told as they come (D89)."""
+    async def notices(self, user_id: str) -> WhatsAppNoticesJson:
+        """The admin's fixes and a password change owed to a WhatsApp-only person, marked
+        told as they come (D89, D92)."""
         response = await self._client.call("POST", f"/v1/people/{user_id}/whatsapp/notices")
         response.raise_for_status()
-        return list(response.json()["fixes"])
+        due: WhatsAppNoticesJson = response.json()
+        return due
+
+    async def remove_password_after_not_me(self, user_id: str) -> None:
+        """ "Not me" to a password notice (D92): every web session ends and the password is
+        removed; the email stays."""
+        response = await self._client.call("POST", f"/v1/people/{user_id}/password/not-me")
+        response.raise_for_status()
