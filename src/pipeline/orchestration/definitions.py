@@ -16,7 +16,6 @@ runs so the hourly and nightly jobs never overlap either.
 # pyright: reportUnknownArgumentType=false
 
 from datetime import UTC, datetime
-from typing import Any
 
 import dagster as dg
 from dagster_dbt import DbtCliResource
@@ -82,7 +81,7 @@ def watch_services(
     return dg.SkipReason(f"{len(problems)} open problems")
 
 
-def resources_for(pipeline: PipelineResource) -> dict[str, Any]:
+def resources_for(pipeline: PipelineResource) -> dict[str, PipelineResource | DbtCliResource]:
     return {"pipeline": pipeline, "dbt": DbtCliResource(project_dir=DBT_PROJECT)}
 
 
