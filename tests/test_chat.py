@@ -10,13 +10,12 @@ from sqlalchemy import func, select
 
 from ava.ask.answer import AskServices
 from ava.ask.chat import (
-    MAX_LISTED_MESSAGES,
     Exchange,
     Thread,
     forget_old_messages,
     keep_exchange,
-    read_thread,
 )
+from ava.ask.chat_read import MAX_LISTED_MESSAGES, read_thread
 from ava.content.chat_tables import ChatChannel, ChatKind, chat_messages
 from ava.content.tables import memberships
 from ava.deletion.owners import GRACE_PERIOD, purge_due_deletions

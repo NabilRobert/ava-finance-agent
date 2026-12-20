@@ -34,10 +34,10 @@ from ava.ask.chat import (
     draft_outcome,
     keep_exchange,
     mark_draft,
-    read_thread,
     scope_to_thread,
 )
 from ava.ask.chat_memory import remembered_turns
+from ava.ask.chat_read import read_thread
 from ava.ask.record import AnswerEvent
 from ava.content.chat_tables import ChatChannel, ChatKind, DraftOutcome
 from ava.gates import Admission

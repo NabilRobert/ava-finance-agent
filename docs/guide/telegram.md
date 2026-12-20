@@ -119,7 +119,7 @@ for it. A question Yosan won't answer because of its language gets
    (`src/ava/ask/answer_feedback.py: rate_answer`), and the chosen thumb gets a tick. On the
    web, `components/ask/AnswerRating.vue` does the same under each answer through
    `/api/questions/{id}/feedback` (`web/src/lib/chat.ts: rate`), and the Ask thread
-   brings the thumb back on reload (`src/ava/ask/chat.py: read_thread`, `ratings_for`).
+   brings the thumb back on reload (`src/ava/ask/chat_read.py: read_thread`, `ratings_for`).
 5. **The check before sending** (`src/bot/cell.py: sendable`): every message
    the bot sends or edits goes through it. `box_problems` lists any box line
    that isn't exactly `BLOCK_WIDTH` wide or whose Japanese isn't padded to
