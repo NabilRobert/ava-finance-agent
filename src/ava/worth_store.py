@@ -27,9 +27,15 @@ from ava.worth import Holding, Price, PriceBook, Worth, worth_history, worth_on
 async def newest_choice(
     connection: AsyncConnection, user_id: uuid.UUID, feature: Feature
 ) -> RowMapping | None:
-    """The person's newest feature_choices row for the feature (is_on, chosen_at, channel)."""
+    """The person's newest feature_choices row for the feature (is_on, chosen_at, channel,
+    notice_version)."""
     found = await connection.execute(
-        select(feature_choices.c.is_on, feature_choices.c.chosen_at, feature_choices.c.channel)
+        select(
+            feature_choices.c.is_on,
+            feature_choices.c.chosen_at,
+            feature_choices.c.channel,
+            feature_choices.c.notice_version,
+        )
         .where(feature_choices.c.user_id == user_id, feature_choices.c.feature == feature)
         .order_by(feature_choices.c.chosen_at.desc())
         .limit(1)

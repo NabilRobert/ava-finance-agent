@@ -6,8 +6,9 @@ name Yosan keeps, so it names the Yosan id alone; never the phone number, which 
 never sees.
 
 Without the bot token or the admin's id the notice is only logged, as alerts are
-(pipeline/alerts.py). A notice that fails or is slow is logged and dropped: it never stops
-the person's connect.
+(pipeline/alerts.py), and so with a token that isn't shaped like one: checked once at the
+start, since aiogram refuses it with an error no send would catch (bug 72). A notice that
+fails or is slow is logged and dropped: it never stops the person's sign-up.
 """
 
 import asyncio
@@ -18,6 +19,7 @@ from typing import Protocol
 from aiogram import Bot
 from aiogram.client.session.base import BaseSession
 from aiogram.exceptions import TelegramAPIError
+from aiogram.utils.token import TokenValidationError, validate_token
 
 from bot.decisions import block_button
 from pipeline.settings import Settings
@@ -77,6 +79,15 @@ class LoggedNewcomerNotice:
 
 
 def newcomer_notice_from(settings: Settings) -> NewcomerNotice:
-    if settings.telegram_bot_token and settings.admin_telegram_id:
-        return TelegramNewcomerNotice(settings.telegram_bot_token, settings.admin_telegram_id)
-    return LoggedNewcomerNotice()
+    token, admin_telegram_id = settings.telegram_bot_token, settings.admin_telegram_id
+    if not token or not admin_telegram_id:
+        return LoggedNewcomerNotice()
+    try:
+        validate_token(token)
+    except TokenValidationError:
+        logger.warning(
+            "TELEGRAM_BOT_TOKEN isn't a bot token (copy it again from @BotFather), so "
+            "newcomers are only logged"
+        )
+        return LoggedNewcomerNotice()
+    return TelegramNewcomerNotice(token, admin_telegram_id)

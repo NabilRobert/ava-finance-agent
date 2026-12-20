@@ -5,7 +5,10 @@
 2. The person sends "HUBUNGKAN <code>" to Yosan's number. The code is claimed by that
    WhatsApp, and Yosan asks back with the account masked ("@r***a"), so a code that reached
    the wrong person is caught before anything connects.
-3. "YA" from the same WhatsApp, within the 5 minutes, connects it.
+3. "YA" from the same WhatsApp, within the 5 minutes, connects it. The question carries
+   WhatsApp's clauses (D90), so "YA" also accepts them: only then is the phone kept, in
+   the same transaction. A claim keeps which version of the clauses it showed, not the
+   phone.
 
 A WhatsApp already connected to another account is refused: no merging of accounts. A
 6-digit code can be guessed, so the WhatsApp service limits wrong codes per chat
@@ -42,6 +45,7 @@ from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts, whatsapp_connect_codes
 from ava.email_address import MASK, masked_email
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.whatsapp_terms import NOTICE_VERSION, accept_whatsapp_terms
 
 CONNECT_CODE_LIFETIME = timedelta(minutes=5)  # as the sign-in plan's codes (Q8, Q9)
 CODE_DIGITS = 6
@@ -215,44 +219,59 @@ async def claim_connect_code(
     await connection.execute(
         update(whatsapp_connect_codes)
         .where(whatsapp_connect_codes.c.claimed_by == chat.whatsapp_id)
-        .values(claimed_by=None, claimed_phone=None)
+        .values(claimed_by=None, claimed_notice_version=None)
     )
     await connection.execute(
         update(whatsapp_connect_codes)
         .where(whatsapp_connect_codes.c.user_id == found.user_id)
-        .values(claimed_by=chat.whatsapp_id, claimed_phone=chat.phone)
+        .values(claimed_by=chat.whatsapp_id, claimed_notice_version=NOTICE_VERSION)
     )
     masked = masked_account(found.display_name, found.username, found.email)
     return Claim(ClaimStatus.ASK, masked)
 
 
 async def confirm_connect(
-    connection: AsyncConnection, whatsapp_id: str, now: datetime
+    connection: AsyncConnection, chat: WhatsAppChat, now: datetime
 ) -> uuid.UUID | None:
-    """The chat answered "YA": connects it, and returns whose account it joined. None when it
-    holds no live code, the account isn't approved any more, or the chat is someone else's."""
+    """The chat answered "YA": accepts WhatsApp's clauses, connects it, and returns whose
+    account it joined. None when it holds no live code, the clauses changed since the
+    question, the account isn't approved any more, or the chat or its phone is someone
+    else's."""
     used = (
         await connection.execute(
             delete(whatsapp_connect_codes)
             .where(
-                whatsapp_connect_codes.c.claimed_by == whatsapp_id,
+                whatsapp_connect_codes.c.claimed_by == chat.whatsapp_id,
                 whatsapp_connect_codes.c.expires_at > now,
             )
-            .returning(whatsapp_connect_codes.c.user_id, whatsapp_connect_codes.c.claimed_phone)
+            .returning(
+                whatsapp_connect_codes.c.user_id, whatsapp_connect_codes.c.claimed_notice_version
+            )
         )
     ).first()
-    if used is None or not await _is_approved(connection, used.user_id):
+    if used is None or used.claimed_notice_version != NOTICE_VERSION:
         return None
-    owner = await _owner_of(connection, whatsapp_id)
-    if owner is not None and owner != used.user_id:
+    if not await _may_join(connection, chat, used.user_id):
         return None
-    values = {"whatsapp_id": whatsapp_id, "phone": used.claimed_phone, "connected_at": now}
+    values = {"whatsapp_id": chat.whatsapp_id, "phone": chat.phone, "connected_at": now}
     statement = insert(whatsapp_accounts).values(user_id=used.user_id, **values)
     # Connecting again (a new phone, a new LID) replaces the person's older WhatsApp.
     await connection.execute(
         statement.on_conflict_do_update(index_elements=["user_id"], set_=values)
     )
+    await accept_whatsapp_terms(connection, used.user_id, NOTICE_VERSION, now)
     return used.user_id
+
+
+async def _may_join(connection: AsyncConnection, chat: WhatsAppChat, user_id: uuid.UUID) -> bool:
+    """The account is still approved, and neither the chat nor its phone is another's. The
+    claim checked the phone too, but kept it nowhere, so "YA" checks again (bug 59b)."""
+    if not await _is_approved(connection, user_id):
+        return False
+    owner = await _owner_of(connection, chat.whatsapp_id)
+    if owner is not None and owner != user_id:
+        return False
+    return not await is_on_another_account(connection, chat, user_id)
 
 
 async def _is_approved(connection: AsyncConnection, user_id: uuid.UUID) -> bool:

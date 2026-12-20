@@ -1512,10 +1512,12 @@ flowchart LR
 3. **Claim, then "ya".** `conversation.py: handle` reads typed words first (`words.py:
    read_word`). "HUBUNGKAN <code>" goes to `connecting.py: claim` → `POST /v1/whatsapp/claims`:
    the first chat to send a live code holds it, and Yosan asks back with the account masked
-   ("@r***a", or "r***@gmail.com" for an account with no Telegram username). A chat may
-   send 5 wrong codes an hour (`limits.py: ChatLimits`). "ya" →
-   `POST /v1/whatsapp/confirmations` (`confirm_connect`) writes `whatsapp_accounts`, keyed
-   on the LID. A phone already on another account is refused under either of its ids, its
+   ("@r***a", or "r***@gmail.com" for an account with no Telegram username), and with
+   WhatsApp's clauses under it (D90). The claim keeps which version of the clauses it
+   showed, not the phone. A chat may send 5 wrong codes an hour (`limits.py: ChatLimits`).
+   "ya" → `POST /v1/whatsapp/confirmations` (`confirm_connect`) writes
+   `whatsapp_accounts`, keyed on the LID, with the phone, and records the clauses accepted
+   in `feature_choices` (`src/ava/whatsapp_terms.py`). A phone already on another account is refused under either of its ids, its
    LID or its number (`whatsapp_connect.py: is_on_another_account`, bugs 59 and 59b).
 4. **Who is writing.** Every other message asks `POST /v1/whatsapp/people`
    (`src/ava/whatsapp_connect.py: find_chat_owner`). A row keyed on the number
@@ -1609,6 +1611,7 @@ forward instead, and Undo answers 409: Unblock is their way back.
 | Connect code | Six digits from the web or `/web` that connect a WhatsApp chat: 5 minutes, one use, kept hashed; sent as "HUBUNGKAN <code>" and confirmed with "ya" after Yosan shows the masked account | `src/ava/whatsapp_connect.py` |
 | Chat sign-up | A stranger accepting the agreement in Yosan's WhatsApp chat with "setuju", which opens a personal account at once, with no Telegram or email (D89) | `src/ava/whatsapp_signup.py`, `src/whatsapp/signing_up.py` |
 | Due fix | An admin's fix to a WhatsApp-only person's entry, marked `entry_fixes.whatsapp_due` and handed over with their next reply, since Yosan never writes first on WhatsApp | `src/ava/whatsapp_notices.py` |
+| WhatsApp's clauses | What using WhatsApp adds to the agreement (the WhatsApp id and phone kept, Meta as carrier), accepted only by someone starting on WhatsApp, at chat sign-up or with the connect "ya"; recorded as a `feature_choices` row (D90) | `src/ava/whatsapp_terms.py` |
 | Typed words | WhatsApp's stand-ins for Telegram's buttons: ya, ubah, batal, web and bantuan (and their en and ja forms), read only when they are the whole message | `src/whatsapp/words.py` |
 | Ban watch | The alert when WAHA's session stops (a ban or a logout), and the heartbeat that goes quiet while it isn't working | `src/whatsapp/ban_watch.py` |
 | A1 code | Six characters a person types in cell A1 of the sheet they share, proving it's theirs; lasts 30 minutes, kept only as a keyed hash | `src/ava/sheet/link.py` |

@@ -2636,6 +2636,10 @@ chat, is parked with web sign-up; D88 is sign-in's paused email notices.)
 - **The same gates.** The strangers' share (3 replies per chat per 10 minutes, all
   strangers half of 20 a minute) holds the summary. Questions, entries and the budget are
   Ava's limits, so they hold as on Telegram.
+- **Blocked means hears nothing** (decided 2026-12-20, after bug 71). A blocked person
+  gets no reply on WhatsApp at all, "hapus data", "ya" and "urungkan" included, as on
+  Telegram. No reply uses the number's pace, and no deletion clears the way to sign up
+  again. A blocked person who wants their data gone asks the operator, who deletes it.
 - **What the web and Telegram do, in the chat.** A WhatsApp-only person can reach neither,
   so the chat shows a newer agreement to accept. "hapus data" then "ya" deletes everything
   after 3 days, and "urungkan" undoes it, as /delete and /undo. "ringkasan mati" and
@@ -2665,6 +2669,41 @@ keeps no phone number. So the `whatsapp` profile stays off until a new version i
 - Summary and choices as two messages: the strangers' share counts replies, so strangers
   could use the whole pace that keeps the number from a ban.
 
+## D90: WhatsApp's clauses are an opt-in notice, accepted when someone starts on WhatsApp (settled 2026-12-20)
+
+Using WhatsApp brings a new kind of data (the WhatsApp id and the phone number) and a new
+carrier (Meta, through an unofficial gateway). D49 says that needs acceptance. But nobody on
+Telegram or the web gives either, so asking them all to accept again would be the kind of
+re-acceptance D49 keeps rare.
+
+- **v7 won't ask everyone.** When the lawyer signs it off, v7 goes in `VERSIONS` with
+  `needs_acceptance=False`: announced to everyone, accepted by nobody for it alone. Its
+  WhatsApp clauses bind only someone who uses WhatsApp, and they accept them separately.
+- **The clauses as a notice.** Like a feature's notice (D51), each acceptance is a
+  `feature_choices` row: feature "whatsapp", the notice version, channel "whatsapp", the
+  time (`src/ava/whatsapp_terms.py`, migration 0051).
+- **When.** A stranger accepts them with the agreement in the same summary ("setuju", D89).
+  Someone connecting an account accepts them with "ya": the connect question now shows them.
+  Someone connected whose clauses are older than the newest is shown the summary again in
+  the chat.
+- **Nothing before it.** A claim no longer keeps the phone (`claimed_phone` is gone). It
+  keeps which version of the clauses the question showed. "ya" writes the phone in the
+  transaction that records the acceptance, and checks again that the phone is on no other
+  account (bug 59b), since the claim kept it nowhere. Clauses changed between the question
+  and "ya" connect nothing: the person sends the code again.
+- **Off until v7.** The clauses' text and the chat's summary are drafts
+  (`docs/planning/agreement-whatsapp-draft.md`). The live version stays v6, and the
+  `whatsapp` profile stays off until v7 is published and a branch with log rotation is
+  deployed.
+
+**Considered:**
+
+- Raising v7 with `needs_acceptance=True`: every Telegram and web user would accept terms
+  about an app they don't use.
+- Keeping the phone at the claim and deleting it if "ya" never comes: the phone would be
+  kept, if briefly, before anything was accepted.
+- A table of its own for the acceptance: `feature_choices` already records an opt-in with
+  its notice version, channel and time, under row security.
 
 ## D91: Block deletes the account a week later unless the admin unblocks it (settled 2026-12-20)
 

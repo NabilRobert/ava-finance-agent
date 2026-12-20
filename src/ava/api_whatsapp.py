@@ -71,6 +71,7 @@ class ClaimBody(ChatBody):
 
 class SignUpBody(ChatBody):
     accepted_version: int = Field(ge=1)
+    terms_version: int = Field(ge=1)  # WhatsApp's clauses, shown in the same summary (D90)
     language: Language  # the summary's language, which becomes the person's
 
 
@@ -132,7 +133,7 @@ async def claim(request: Request, body: ClaimBody) -> dict[str, Any]:
 @router.post("/v1/whatsapp/confirmations")
 async def confirm(request: Request, body: ChatBody) -> dict[str, str]:
     async with state_of(request).engine.begin() as connection:
-        user_id = await confirm_connect(connection, body.whatsapp_id, datetime.now(UTC))
+        user_id = await confirm_connect(connection, body.chat(), datetime.now(UTC))
     if user_id is None:
         raise HTTPException(status_code=GONE, detail="no code waits for this chat's YA")
     return {"status": "connected", "user_id": str(user_id)}
@@ -161,7 +162,7 @@ async def sign_up(request: Request, body: SignUpBody) -> dict[str, Any]:
     """`status` is joined (a new person, let in), known (the chat already has an account,
     whose acceptance is now recorded) or taken (its phone is on another account, which
     connects it with a code instead)."""
-    signing = Signing(body.chat(), body.accepted_version, body.language)
+    signing = Signing(body.chat(), body.accepted_version, body.terms_version, body.language)
     try:
         async with state_of(request).engine.begin() as connection:
             signed = await sign_up_chat(connection, signing, datetime.now(UTC))

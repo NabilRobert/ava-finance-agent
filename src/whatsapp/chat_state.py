@@ -45,9 +45,11 @@ class OpenDraft:
 
 @dataclass(frozen=True)
 class AgreementShown:
-    """The agreement a chat was shown: "setuju" accepts this version, in this language."""
+    """The summary a chat was shown: "setuju" accepts this agreement version and this
+    version of WhatsApp's clauses (D90), in this language."""
 
     version: int
+    terms_version: int
     language: Language
 
 

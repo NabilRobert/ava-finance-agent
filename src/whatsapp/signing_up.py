@@ -15,6 +15,7 @@ shown. After a restart the service has forgotten, and the summary is shown again
 
 import httpx
 
+from ava.whatsapp_terms import NOTICE_VERSION as TERMS_VERSION
 from bot.agreement import RENEWED, newest_change, terms_url
 from bot.language import Language
 from whatsapp.chat_state import AgreementShown
@@ -37,7 +38,8 @@ async def show_agreement(
     except httpx.HTTPStatusError:
         return [voice.sign_up.unavailable]  # Yosan shows no agreement naming nobody
     version = int(agreement["version"])
-    context.state.show_agreement(sender.whatsapp_id, AgreementShown(version, language))
+    shown = AgreementShown(version, TERMS_VERSION, language)
+    context.state.show_agreement(sender.whatsapp_id, shown)
     summary = _summary(voice, version, terms_url(context.web_url), is_renewal)
     return [f"{summary}\n\n{_choices(voice, is_renewal)}"]
 
@@ -53,7 +55,10 @@ def _choices(voice: Voice, is_renewal: bool) -> str:
 def _summary(voice: Voice, version: int, url: str, is_renewal: bool) -> str:
     """The summary, its heading in bold; someone already in reads what changed first."""
     summary = voice.sign_up.summary.format(
-        version=version, url=url, delete=voice.word(Word.DELETE).upper()
+        version=version,
+        url=url,
+        delete=voice.word(Word.DELETE).upper(),
+        whatsapp_terms=voice.sign_up.whatsapp_terms,
     )
     heading, _newline, points = summary.partition("\n")
     if not is_renewal:
@@ -66,9 +71,7 @@ def _summary(voice: Voice, version: int, url: str, is_renewal: bool) -> str:
 async def accept(context: ChatContext, sender: Sender, shown: AgreementShown) -> list[str]:
     """ "setuju" after the summary: a new account, or the newer version accepted."""
     voice = Voice(shown.language)
-    signed = await context.whatsapp.sign_up(
-        sender.whatsapp_id, sender.phone, shown.version, shown.language
-    )
+    signed = await context.whatsapp.sign_up((sender.whatsapp_id, sender.phone), shown)
     if signed["http_status"] == CONFLICT:
         return await show_agreement(context, sender, shown.language)
     if signed["status"] == "taken":

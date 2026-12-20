@@ -9,8 +9,13 @@ from aiogram.exceptions import TelegramServerError
 from aiogram.methods import SendMessage, TelegramMethod
 
 from bot.decisions import block_button
+from pipeline.settings import Settings
 from tests.fake_telegram import FAKE_TOKEN, FakeSession
-from whatsapp.admin_notice import LoggedNewcomerNotice, TelegramNewcomerNotice
+from whatsapp.admin_notice import (
+    LoggedNewcomerNotice,
+    TelegramNewcomerNotice,
+    newcomer_notice_from,
+)
 
 ADMIN_ID = 777
 USER_ID = "8b1d6a52-0000-4000-8000-000000000001"
@@ -53,3 +58,16 @@ async def test_without_a_token_the_newcomer_is_only_logged(
     with caplog.at_level(logging.INFO):
         await LoggedNewcomerNotice().tell(USER_ID)
     assert USER_ID in caplog.text
+
+
+def test_a_token_that_isnt_shaped_like_one_falls_back_to_the_log() -> None:
+    """aiogram refuses it before any send, which would cost the newcomer their welcome
+    (bug 72), so it is caught once, at the start."""
+    malformed = "not-a-token"
+    settings = Settings(telegram_bot_token=malformed, admin_telegram_id=ADMIN_ID)
+    assert isinstance(newcomer_notice_from(settings), LoggedNewcomerNotice)
+
+
+def test_a_good_token_and_admin_id_send_through_telegram() -> None:
+    settings = Settings(telegram_bot_token=FAKE_TOKEN, admin_telegram_id=ADMIN_ID)
+    assert isinstance(newcomer_notice_from(settings), TelegramNewcomerNotice)

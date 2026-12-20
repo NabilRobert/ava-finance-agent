@@ -2,6 +2,7 @@
 account with its WhatsApp and acceptance, once per chat, never onto a taken phone; the
 admin's fixes wait for the next reply; and no clean-up deletes such a person."""
 
+import asyncio
 import uuid
 from collections.abc import AsyncGenerator
 from datetime import UTC, datetime, timedelta
@@ -18,6 +19,7 @@ from ava.content.fix_tables import entry_fixes
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.retention import purge_expired
+from ava.whatsapp_terms import NOTICE_VERSION as TERMS_VERSION
 from tests.ava_client import admin_headers, ava_client, headers
 from tests.conftest import Databases
 from tests.whatsapp_fixtures import new_lid
@@ -35,7 +37,13 @@ async def ava(databases: Databases) -> AsyncGenerator[httpx.AsyncClient]:
 async def _sign_up(
     ava: httpx.AsyncClient, lid: str, phone: str | None = PHONE, version: int = CURRENT_VERSION
 ) -> httpx.Response:
-    body = {"whatsapp_id": lid, "phone": phone, "accepted_version": version, "language": "id"}
+    body = {
+        "whatsapp_id": lid,
+        "phone": phone,
+        "accepted_version": version,
+        "terms_version": TERMS_VERSION,
+        "language": "id",
+    }
     return await ava.post("/v1/whatsapp/sign-ups", json=body, headers=headers())
 
 
@@ -73,6 +81,17 @@ async def test_a_second_setuju_from_the_same_chat_makes_no_second_person(
     first = (await _sign_up(ava, lid)).json()
     again = (await _sign_up(ava, lid)).json()
     assert again == {"status": "known", "user_id": first["user_id"]}
+    assert await _count(databases, users) == 1
+
+
+async def test_two_setujus_at_once_one_without_the_phone_make_one_person(
+    ava: httpx.AsyncClient, databases: Databases
+) -> None:
+    """They lock on the chat as well as the phone, so the second waits and finds the first
+    rather than tripping on the chat's unique key."""
+    lid = new_lid()
+    answers = await asyncio.gather(_sign_up(ava, lid), _sign_up(ava, lid, phone=None))
+    assert sorted(answer.json()["status"] for answer in answers) == ["joined", "known"]
     assert await _count(databases, users) == 1
 
 

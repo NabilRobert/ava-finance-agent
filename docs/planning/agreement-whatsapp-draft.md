@@ -1,4 +1,4 @@
-# Agreement draft: WhatsApp clauses for the next version (D89)
+# Agreement draft: WhatsApp clauses for the next version (D89, D90)
 
 **Status: draft, not live, waiting for the lawyer.** Nothing here reaches people until the
 next agreement version is written as `src/ava/agreement/texts/v7.*.md`, with a line in
@@ -9,7 +9,19 @@ next agreement version is written as `src/ava/agreement/texts/v7.*.md`, with a l
 - Arthur's OK to publish a new version.
 
 Until then the `whatsapp` profile stays off in production (`COMPOSE_PROFILES`), so nobody
-can sign up in the chat. The chat's own summary of the agreement
+can sign up in the chat. It also waits for a deploy with log rotation.
+
+## How v7 is accepted (D90)
+
+v7 goes in `VERSIONS` with `needs_acceptance=False`. It is announced to everyone, and
+Telegram and web users aren't asked to accept it again, since they give Yosan no WhatsApp
+data. The WhatsApp clauses below are accepted separately, as an opt-in notice, by
+someone starting on WhatsApp:
+- a stranger, with "setuju" under the chat's summary, together with the agreement;
+- someone connecting an account, with "ya" under the connect question, which shows them.
+
+Each acceptance is recorded with the clauses' version and the time. Nothing WhatsApp-specific
+(the id, the phone) is kept before it. The chat's own summary of the agreement
 (`src/whatsapp/sign_up_lines.py`) goes to the lawyer with this draft.
 
 ## What v6 says that WhatsApp makes wrong
@@ -36,11 +48,16 @@ Each clause replaces or joins the v6 line named above it.
 ### Accepting (a new sentence where v6 says how the agreement is accepted)
 
 - **id:** Kamu menyetujui perjanjian ini dengan menekan Setuju di Telegram atau web, atau
-  dengan membalas SETUJU di chat WhatsApp Yosan.
+  dengan membalas SETUJU di chat WhatsApp Yosan. Ketentuan khusus WhatsApp di bawah berlaku
+  hanya jika kamu memakai WhatsApp, dan kamu menyetujuinya saat mulai memakainya: dengan
+  SETUJU, atau dengan YA saat menghubungkan akunmu.
 - **en:** You accept this agreement by tapping Accept on Telegram or the web, or by replying
-  SETUJU in Yosan's WhatsApp chat.
+  SETUJU in Yosan's WhatsApp chat. The WhatsApp clauses below apply only if you use
+  WhatsApp, and you accept them when you start: with SETUJU, or with YA when you connect
+  your account.
 - **ja:** この規約には、TelegramかWebで「同意する」を押すか、YosanのWhatsAppチャットで
-  SETUJUと返信することで同意します。
+  SETUJUと返信することで同意します。下のWhatsAppに関する条項はWhatsAppを使う場合にだけ
+  適用され、使い始めるときに同意します（SETUJU、またはアカウントをつなぐときのYA）。
 
 ### What Yosan keeps (replaces "does not ask for or keep your phone number")
 
@@ -93,9 +110,10 @@ Each clause replaces or joins the v6 line named above it.
 - **Accepting by a typed word.** A stranger reads a summary in the chat, with a link to the
   full text on the web's Terms page, and accepts by typing "setuju" or "ya". Telegram uses
   an Accept button under the same kind of summary. Is a typed word enough?
-- **A new kind of data and a new recipient.** D49 says these need fresh acceptance. Nobody
-  on Telegram or the web gives WhatsApp data unless they connect it, and a stranger accepts
-  the new version before anything is kept. Does someone already in need to accept again?
+- **A new kind of data and a new recipient.** D49 says these need fresh acceptance. D90's
+  answer: only people who use WhatsApp give that data, so only they accept the WhatsApp
+  clauses, when they start (SETUJU or the connect YA). Everyone else is told of v7 but not
+  asked. Is that enough, or must everyone accept v7?
 - **Data leaving Indonesia.** Meta runs WhatsApp outside Indonesia. Messages pass through
   WhatsApp's servers end to end encrypted, and Yosan's gateway reads them on the operator's
   server, as the bot reads Telegram messages.
