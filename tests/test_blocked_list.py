@@ -16,7 +16,6 @@ from ava.approvals import block_person
 from ava.blocked_list import (
     Identifier,
     IdentifierKind,
-    MissingBlockedKeyError,
     blocked_list_key,
     is_blocked,
     is_blocked_whatsapp,
@@ -25,7 +24,7 @@ from ava.blocked_list import (
 from ava.content.blocked_tables import blocked_fingerprints
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
-from ava.deletion import purge_due_deletions, request_deletion
+from ava.deletion import GRACE_PERIOD, purge_due_deletions, request_deletion
 from ava.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
@@ -136,14 +135,30 @@ async def test_a_person_who_deleted_themselves_can_come_back(
     assert await talk.count(blocked_fingerprints) == 0
 
 
+async def _blocked_a_week_ago(talk: Conversation) -> None:
+    long_ago = datetime.now(UTC) - AFTER_THE_BLOCK
+    async with talk.databases.app.begin() as connection:
+        await block_person(connection, await talk.user_id(), long_ago)
+
+
 async def test_a_purge_without_the_key_keeps_a_blocked_person_rather_than_forget_them(
     talk: Conversation, tmp_path: Path
 ) -> None:
-    async with talk.databases.app.begin() as connection:
-        await block_person(connection, await talk.user_id(), datetime.now(UTC))
-    with pytest.raises(MissingBlockedKeyError):
-        await _purge(talk.databases, tmp_path, key=None)
+    await _blocked_a_week_ago(talk)
+    run = await purge_due_deletions(talk.databases.owner, datetime.now(UTC), FileStore(tmp_path))
+    assert (run.deleted, run.waiting_for_key) == ([], 1)
     assert await _has_account(talk)
+
+
+async def test_a_blocked_person_waiting_for_the_key_does_not_hold_up_the_others(
+    talk: Conversation, tmp_path: Path
+) -> None:
+    await _blocked_a_week_ago(talk)  # due first
+    other = Owner(kind=OwnerKind.USER, owner_id=await add_person(talk.databases.app))
+    async with talk.databases.app.begin() as connection:
+        await request_deletion(connection, other, datetime.now(UTC) - 2 * GRACE_PERIOD)
+    run = await purge_due_deletions(talk.databases.owner, datetime.now(UTC), FileStore(tmp_path))
+    assert run.deleted == [other]
 
 
 async def _blocked_whatsapp_person(
@@ -215,12 +230,6 @@ class _Alerts:
         self.sent.append(text)
 
 
-async def _blocked_a_week_ago(talk: Conversation) -> None:
-    long_ago = datetime.now(UTC) - AFTER_THE_BLOCK
-    async with talk.databases.app.begin() as connection:
-        await block_person(connection, await talk.user_id(), long_ago)
-
-
 def _job_settings(databases: Databases, tmp_path: Path, master_key: str | None) -> AvaSettings:
     return AvaSettings(
         owner_database_url=databases.owner.url.render_as_string(hide_password=False),
@@ -238,14 +247,15 @@ async def test_the_daily_job_lists_a_blocked_person_with_the_master_key(
     assert (len(run.deleted), await talk.count(blocked_fingerprints)) == (1, 1)
 
 
-async def test_the_daily_job_without_the_master_key_stops_at_a_blocked_person(
+async def test_the_daily_job_without_the_master_key_keeps_a_blocked_person_and_says_why(
     talk: Conversation, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("AVA_MASTER_KEY", raising=False)
     await _blocked_a_week_ago(talk)
-    with pytest.raises(MissingBlockedKeyError):
-        await run_deletions(_job_settings(talk.databases, tmp_path, None), _Alerts())
+    alerts = _Alerts()
+    await run_deletions(_job_settings(talk.databases, tmp_path, None), alerts)
     assert await _has_account(talk)
+    assert len(alerts.sent) == 1 and "AVA_MASTER_KEY" in alerts.sent[0]
 
 
 @pytest.mark.parametrize(("method", "path"), [("GET", ""), ("POST", "/removals")])

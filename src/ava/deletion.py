@@ -31,7 +31,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.answer_cache import forget_answers
-from ava.blocked_list import list_or_refuse
+from ava.blocked_list import MissingBlockedKeyError, list_or_refuse
 from ava.content.tables import (
     businesses,
     pending_deletions,
@@ -150,6 +150,7 @@ class DeletionRun:
     deleted: list[Owner]
     still_due: int  # owners past their grace period, left for the next day by the cap
     holdings_deleted: int = 0  # people whose holdings alone went the same run (D57)
+    waiting_for_key: int = 0  # blocked people kept: no blocked-list key (bug 76)
 
 
 async def _deleted_today(connection: AsyncConnection, now: datetime) -> int:
@@ -184,22 +185,27 @@ async def purge_due_deletions(
 
     `on_deleted` runs right after each deletion commits, so a failure later in the run
     can't leave a committed deletion unannounced. `blocked_key` fingerprints a blocked
-    person's chat identifiers before they go (src/ava/blocked_list.py)."""
+    person's chat identifiers before they go (src/ava/blocked_list.py); without it a
+    blocked person is kept, counted, and the others still go (bug 76)."""
     async with owner_engine.connect() as connection:
         room = max(0, MAX_DELETIONS_PER_DAY - await _deleted_today(connection, now))
         due = await _due(connection, now)
     deleted: list[Owner] = []
-    tried = 0
+    tried = waiting_for_key = 0
     for owner in due:
         if len(deleted) == room:
             break
         tried += 1
-        if not await delete_owner_if_due(owner_engine, owner, now, files, blocked_key):
-            continue  # undone or unblocked since `_due` read it (bug 75)
+        try:
+            if not await delete_owner_if_due(owner_engine, owner, now, files, blocked_key):
+                continue  # undone or unblocked since `_due` read it (bug 75)
+        except MissingBlockedKeyError:
+            waiting_for_key += 1
+            continue
         deleted.append(owner)
         if on_deleted is not None:
             on_deleted(owner, max(0, len(due) - room))
-    return DeletionRun(deleted, len(due) - tried)
+    return DeletionRun(deleted, len(due) - tried, waiting_for_key=waiting_for_key)
 
 
 async def delete_owner_now(

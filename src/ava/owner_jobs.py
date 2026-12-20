@@ -60,9 +60,18 @@ def holdings_alert(user_id: uuid.UUID, still_due: int) -> str:
     return text
 
 
+def missing_key_alert(waiting: int) -> str:
+    """Blocked people kept past their deletion day (bug 76): deleting them unlisted would
+    let them sign up again, so they wait for the key."""
+    return (
+        f"⚠️ Yosan kept {waiting} blocked account(s) due for deletion: the deletions job has"
+        " no AVA_MASTER_KEY for the blocked list. Add it to the job's .env; they go next run."
+    )
+
+
 def _blocked_key(settings: AvaSettings) -> bytes | None:
     """The blocked list's key (D91), when the master key is set. Without it the purge
-    still deletes everyone else, and stops only when a blocked person is due."""
+    keeps any blocked person due, deletes everyone else, and the admin is told."""
     if not settings.master_key:
         return None
     return blocked_list_key(settings.master_key_bytes())
@@ -83,6 +92,8 @@ async def run_deletions(settings: AvaSettings, alerts: Alerts | None = None) -> 
         files = FileStore(settings.files_dir)
         now = datetime.now(UTC)
         run = await purge_due_deletions(engine, now, files, alert, _blocked_key(settings))
+        if run.waiting_for_key:
+            sender.send(missing_key_alert(run.waiting_for_key))
         holdings_deleted = await purge_due_holdings(engine, now, alert_holdings)
         return replace(run, holdings_deleted=len(holdings_deleted))
     finally:
