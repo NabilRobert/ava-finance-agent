@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.activity.details import shown_people
 from ava.activity.overview import TAG_LENGTH
-from ava.api.ledger_models import PersonActivityResponse
+from ava.api.activity_models import PersonActivityResponse
 from ava.metadata.tables import requests
 
 MAX_PEOPLE = 50  # the most active first; enough for a test version open by invitation

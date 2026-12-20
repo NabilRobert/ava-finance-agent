@@ -24,7 +24,7 @@ from ava.activity.details import (
     shown_details,
     shown_people,
 )
-from ava.api.ledger_models import (
+from ava.api.activity_models import (
     ActivitySummaryResponse,
     GradeRateResponse,
     GradeResponse,

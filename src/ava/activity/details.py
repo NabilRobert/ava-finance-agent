@@ -29,7 +29,7 @@ from sqlalchemy import ColumnElement, Float, RowMapping, Select, cast, func, or_
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement.acceptance import accepted_required_version, agreed_names_shown
-from ava.api.ledger_models import (
+from ava.api.activity_models import (
     DraftDetailsResponse,
     RequestDetails,
     ShownEntryResponse,

@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 from ava.activity.overview import ActivityQuery, AdminViewer, recent, summary
 from ava.activity.people import people_summary
-from ava.api.ledger_models import ActivityResponse
+from ava.api.activity_models import ActivityResponse
 from ava.api.people import admin_only
 from ava.api.shared import state_of
 from ava.metadata.vocabulary import RequestKind

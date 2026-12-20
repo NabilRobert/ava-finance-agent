@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.activity.details import SHOWN_FROM_VERSION
-from ava.api.ledger_models import DraftDetailsResponse, RequestDetails
+from ava.api.activity_models import DraftDetailsResponse, RequestDetails
 from ava.content.agreement_tables import agreement_acceptances
 
 # Requests read to fill a page of one category: the route's most (api/activity.py:
