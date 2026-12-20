@@ -10,6 +10,7 @@ from typing import Literal, NotRequired, Protocol, TypedDict, TypeGuard
 
 from ava_client import AvaClient
 from ava_client.email import PersonStatus
+from ava_client.people import DaySummaryJson
 
 
 class AnsweredJson(TypedDict):
@@ -162,12 +163,12 @@ class WhatsApp:
         person: UnconnectedChatJson | ChatPersonJson = response.json()
         return person
 
-    async def first_summary(self, user_id: str) -> dict[str, object] | None:
+    async def first_summary(self, user_id: str) -> DaySummaryJson | None:
         """Yesterday's summary for a WhatsApp-only person, once a day; None otherwise (W6).
         It has the shape of the bot's daily summaries (bot/daily_summary.py)."""
         response = await self._client.call("GET", f"/v1/people/{user_id}/whatsapp/summary")
         response.raise_for_status()
-        summary: dict[str, object] | None = response.json()["summary"]
+        summary: DaySummaryJson | None = response.json()["summary"]
         return summary
 
     async def sign_up(self, chat: tuple[str, str | None], shown: SignUpShown) -> SignUpJson:

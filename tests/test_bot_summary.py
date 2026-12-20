@@ -3,7 +3,7 @@ once-a-minute loop and /summary. Ava's side is in test_daily_summary.py."""
 
 import asyncio
 from pathlib import Path
-from typing import Unpack, cast
+from typing import TypedDict, Unpack, cast
 
 import pytest
 from aiogram import Bot
@@ -13,6 +13,7 @@ from sqlalchemy import select
 
 from ava.content.tables import users
 from ava_client import AvaClient
+from ava_client.people import CurrencyTotalJson, DaySummaryJson, TopSpendingJson
 from bot import daily_summary
 from bot.cell import SendArguments, box_problems
 from bot.daily_summary import run_daily_summaries, send_due_summaries, summary_message
@@ -26,8 +27,21 @@ from tests.fake_telegram import last_buttons
 BLOCKED_CHAT = 13
 
 
-def _summary(**changes: object) -> dict[str, object]:
-    summary: dict[str, object] = {
+class SummaryChanges(TypedDict, total=False):
+    """What a test changes on the usual summary: any of its fields."""
+
+    user_id: str
+    telegram_user_id: int | None
+    language: str | None
+    day: str
+    is_today: bool
+    entry_count: int
+    totals: list[CurrencyTotalJson]
+    top_spending: list[TopSpendingJson]
+
+
+def _summary(**changes: Unpack[SummaryChanges]) -> DaySummaryJson:
+    summary: DaySummaryJson = {
         "user_id": "u1",
         "telegram_user_id": 42,
         "language": "en",
@@ -40,14 +54,15 @@ def _summary(**changes: object) -> dict[str, object]:
             {"category": "Transport", "currency": "IDR", "amount_minor": 50_000},
         ],
     }
-    return summary | changes
+    summary.update(changes)
+    return summary
 
 
 class FakeClient:
-    def __init__(self, due: list[dict[str, object]], failures: int = 0) -> None:
+    def __init__(self, due: list[DaySummaryJson], failures: int = 0) -> None:
         self.due, self.failures, self.sent = due, failures, list[tuple[str, str]]()
 
-    async def due_summaries(self) -> list[dict[str, object]]:
+    async def due_summaries(self) -> list[DaySummaryJson]:
         if self.failures:
             self.failures -= 1
             raise ConnectionError("Ava is restarting")
@@ -104,10 +119,10 @@ async def test_due_summaries_go_in_each_persons_language_and_are_marked_sent() -
 class PagedClient:
     """Ava's due list two at a time, each page without what was already marked sent."""
 
-    def __init__(self, due: list[dict[str, object]]) -> None:
+    def __init__(self, due: list[DaySummaryJson]) -> None:
         self.due, self.pages = due, 0
 
-    async def due_summaries(self) -> list[dict[str, object]]:
+    async def due_summaries(self) -> list[DaySummaryJson]:
         self.pages += 1
         return self.due[:2]
 

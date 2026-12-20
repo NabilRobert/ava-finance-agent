@@ -19,6 +19,7 @@ from ava_client.drafts import DraftChanges as DraftChanges
 from ava_client.people import Accepting as Accepting
 from ava_client.people import (
     AgreementJson,
+    DaySummaryJson,
     DeletionRequestedJson,
     JoinJson,
     SummarySettingsJson,
@@ -31,7 +32,7 @@ from ava_client.signin import WEB_SESSION, WEB_SESSION_HEADER, SigninLink
 type FieldValue = str | int | float | bool | None
 type QueryParams = Mapping[str, FieldValue | Sequence[FieldValue]]
 # An answer read as plain JSON: Ava's answers the client passes on without reading
-# them field by field (the draft routes, the answer's stream, the due summaries).
+# them field by field (the draft routes, the answer's stream).
 type JsonObject = dict[str, object]
 
 
@@ -274,7 +275,7 @@ class AvaClient:
         )
         response.raise_for_status()
 
-    async def due_summaries(self) -> list[JsonObject]:
+    async def due_summaries(self) -> list[DaySummaryJson]:
         """Every daily summary whose time has come (D42); the bot sends and marks each."""
         response = await self._http.get("/v1/daily-summaries/due", headers=self._headers(False))
         response.raise_for_status()
