@@ -2,16 +2,13 @@
 
     POST   /v1/questions                           ask; the answer streams as JSON lines
                                                    (with a `channel`, in the Ask thread, D37)
-    POST   /v1/deletions                           an owner asks to be deleted
-    GET    /v1/deletions/{owner_kind}/{owner_id}   whether one is pending, and until when
-    DELETE /v1/deletions/{owner_kind}/{owner_id}   undo it during the grace period
-    POST   /v1/people/telegram                     the user for a Telegram account (D21)
-    GET    /v1/people/telegram/{telegram_user_id}  the same, without registering anyone
 
-The entries' routes are in api/entries.py, attaching, opening and deleting receipts in
-api/receipts.py, businesses and approvals in api/people.py, and the admin's activity
-dashboard in api/activity.py, the Ask conversation's thread in api/chat.py, the
-user agreement in api/agreement.py, and a person's home currency in api/currency.py.
+Deleting an owner is in api/deletions.py, and the person for a Telegram account in
+api/people_telegram.py. The entries' routes are in api/entries.py, attaching, opening and
+deleting receipts in api/receipts.py, businesses and approvals in api/people.py, and the
+admin's activity dashboard in api/activity.py, the Ask conversation's thread in
+api/chat.py, the user agreement in api/agreement.py, and a person's home currency in
+api/currency.py.
 
 The callers are Ava's own front ends, the Telegram bot and the web back end
 (D19, D22). The caller's key travels in `X-Caller-Key` and the idempotency key in
@@ -24,27 +21,22 @@ import logging
 import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
-from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Path, Request
+from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava.agreement.acceptance import has_accepted
-from ava.agreement.registration import Acceptance, StaleAgreementError, person_with_agreement
 from ava.api.account import router as account_router
 from ava.api.account_email import router as account_email_router
 from ava.api.activity import router as activity_router
 from ava.api.agreement import router as agreement_router
-from ava.api.agreement import stale_agreement
 from ava.api.assets import router as assets_router
 from ava.api.categories import router as categories_router
 from ava.api.chat import kept_answer, recall_for
 from ava.api.chat import router as chat_router
 from ava.api.chat_connect import router as chat_connect_router
 from ava.api.currency import router as currency_router
+from ava.api.deletions import router as deletions_router
 from ava.api.email import router as email_router
 from ava.api.entries import router as entries_router
 from ava.api.entry_fixes import router as entry_fixes_router
@@ -59,13 +51,7 @@ from ava.api.holdings import router as holdings_router
 from ava.api.people import admin_router
 from ava.api.people import router as people_router
 from ava.api.people_list import router as people_list_router
-from ava.api.people_models import (
-    DeletionCancelledResponse,
-    DeletionRequestedResponse,
-    FoundPersonResponse,
-    PendingDeletionResponse,
-    TelegramPersonResponse,
-)
+from ava.api.people_telegram import router as people_telegram_router
 from ava.api.problems import answer_problems
 from ava.api.receipts import router as receipts_router
 from ava.api.saved_entries import router as saved_entries_router
@@ -91,16 +77,10 @@ from ava.ask.judge import finish_judging
 from ava.ask.models import build_ask_services
 from ava.ask.record import ErrorEvent
 from ava.content.chat_tables import ChatChannel
-from ava.deletion.owners import cancel_deletion, owner_exists, pending_deadline, request_deletion
 from ava.engines import make_engine
 from ava.entries.attach import AttachKeys
 from ava.entries.file_store import FileStore
-from ava.fields import BIGINT_MAX, PersonName, TelegramUserId, Username
 from ava.gates import Admission
-from ava.metadata.records import Owner
-from ava.metadata.vocabulary import AgreementChannel, OwnerKind
-from ava.people.approvals import TelegramPerson, find_telegram_user
-from ava.people.setup import setup_state
 from ava.request_fields import QuestionFields
 from ava.settings import AvaSettings
 from ava.sheet.queue import queue_running
@@ -117,22 +97,6 @@ log = logging.getLogger(__name__)
 class QuestionBody(QuestionFields):
     user_id: uuid.UUID
     channel: ChatChannel | None = None  # where the person asked; None: one-shot, not kept
-
-
-class TelegramPersonBody(BaseModel):
-    telegram_user_id: TelegramUserId
-    display_name: PersonName
-    username: Username | None = None
-    # Set when the person has just tapped Accept on this version of the agreement (D35).
-    accepted_version: int | None = Field(default=None, gt=0)
-    channel: AgreementChannel = AgreementChannel.BOT
-    # Telegram's language for the person, kept for messages sent at night (D42).
-    language: Literal["en", "id", "ja"] | None = None
-
-
-class DeletionRequest(BaseModel):
-    owner_kind: OwnerKind
-    owner_id: uuid.UUID
 
 
 @router.post("/v1/questions", response_model=None)
@@ -170,91 +134,10 @@ async def ask_question(
     return StreamingResponse(json_lines(), media_type="application/x-ndjson")
 
 
-@router.post("/v1/deletions")
-async def ask_for_deletion(request: Request, body: DeletionRequest) -> DeletionRequestedResponse:
-    state = state_of(request)
-    async with state.engine.begin() as connection:
-        owner = Owner(kind=body.owner_kind, owner_id=body.owner_id)
-        if not await owner_exists(connection, owner):
-            raise HTTPException(status_code=404, detail="no such owner to delete")
-        deadline = await request_deletion(connection, owner, datetime.now(UTC))
-    return DeletionRequestedResponse(status="pending", delete_after=deadline.isoformat())
-
-
-@router.get("/v1/deletions/{owner_kind}/{owner_id}")
-async def pending_deletion(
-    request: Request, owner_kind: OwnerKind, owner_id: uuid.UUID
-) -> PendingDeletionResponse:
-    """The deadline of a pending deletion, or null: the web shows it on Account."""
-    state = state_of(request)
-    async with state.engine.connect() as connection:
-        deadline = await pending_deadline(connection, Owner(kind=owner_kind, owner_id=owner_id))
-    return PendingDeletionResponse(delete_after=deadline.isoformat() if deadline else None)
-
-
-@router.delete("/v1/deletions/{owner_kind}/{owner_id}")
-async def undo_deletion(
-    request: Request, owner_kind: OwnerKind, owner_id: uuid.UUID
-) -> DeletionCancelledResponse:
-    state = state_of(request)
-    async with state.engine.begin() as connection:
-        cancelled = await cancel_deletion(connection, Owner(kind=owner_kind, owner_id=owner_id))
-    if not cancelled:
-        raise HTTPException(status_code=404, detail="no deletion is pending for this owner")
-    return DeletionCancelledResponse(status="cancelled")
-
-
-@router.post(
-    "/v1/people/telegram",
-    response_model=TelegramPersonResponse,
-    # Someone blocked or not yet registered gets no setup fields, as before.
-    response_model_exclude_unset=True,
-)
-async def person_for_telegram(request: Request, body: TelegramPersonBody) -> TelegramPersonResponse:
-    """Registered only with an acceptance (D35); pending until Arthur approves (D23).
-
-    `is_new` tells the front end to notify him.
-    """
-    state = state_of(request)
-    person = TelegramPerson(body.telegram_user_id, body.display_name, body.username, body.language)
-    acceptance = (
-        None if body.accepted_version is None else Acceptance(body.accepted_version, body.channel)
-    )
-    try:
-        async with state.engine.begin() as connection:
-            now, key = datetime.now(UTC), state.keys.master_key
-            found = await person_with_agreement(connection, person, acceptance, now, key)
-    except StaleAgreementError:
-        raise stale_agreement() from None
-    return TelegramPersonResponse.model_validate(found)
-
-
-@router.get("/v1/people/telegram/{telegram_user_id}")
-async def find_person(
-    request: Request,
-    telegram_user_id: Annotated[int, Path(gt=0, le=BIGINT_MAX)],
-) -> FoundPersonResponse:
-    """For the web, which asks on every visit whether its signed-in person is let in yet."""
-    state = state_of(request)
-    async with state.engine.connect() as connection:
-        found = await find_telegram_user(connection, telegram_user_id)
-        if found is None:
-            raise HTTPException(status_code=404, detail="no Ava user for this Telegram account")
-        needs_agreement = not await has_accepted(connection, found.user_id)
-        setup = await setup_state(connection, found.user_id)
-    return FoundPersonResponse(
-        user_id=str(found.user_id),
-        status=found.status.value,
-        display_name=found.display_name,
-        username=found.username,
-        needs_agreement=needs_agreement,
-        needs_setup=setup["needs_setup"],
-        chosen_language=setup["chosen_language"],
-    )
-
-
 ROUTERS = (
     router,
+    deletions_router,
+    people_telegram_router,
     entries_router,
     entry_totals_router,
     saved_entries_router,
