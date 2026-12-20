@@ -27,6 +27,7 @@ from tests.sheet_api_client import (
     sheet_path,
 )
 from tests.sheet_fakes import FakeSheets
+from tests.sheet_json import int_at
 
 ENTRIES_ON = {"is_on": True, "notice_version": NOTICE_VERSION, "channel": "web"}
 ENTRIES_OFF = {**ENTRIES_ON, "is_on": False}
@@ -97,7 +98,7 @@ async def test_switching_off_stops_only_the_catatan_tabs(databases: Databases) -
         entries_tabs = {tab.tab_id for tab in sheets.sheets[SHEET_ID].tabs[2:]}
         await client.post(sheet_path(user_id, "/entries"), json=ENTRIES_OFF, headers=CALLER)
     last = sheets.sheets[SHEET_ID].batches[-1]
-    written_tabs = {request["updateCells"]["start"]["sheetId"] for request in last}
+    written_tabs = {int_at(request, "updateCells", "start", "sheetId") for request in last}
     async with databases.owner.connect() as connection:
         row = (await connection.execute(select(sheet_connections))).mappings().one()
     assert STOPPED_ENTRIES in str(last)

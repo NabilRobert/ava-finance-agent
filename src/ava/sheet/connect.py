@@ -48,6 +48,7 @@ from ava.own_lists import take_turn
 from ava.sheet.drawing import SheetSetup, read_view
 from ava.sheet.due import make_due
 from ava.sheet.google import SheetsError, SheetsErrorKind, Tab
+from ava.sheet.google_json import Request
 from ava.sheet.link import (
     LinkCode,
     code_key,
@@ -241,7 +242,7 @@ async def _build(
         tabs = await copy_both(services.sheets, template_id, sheet_id)
         setup = SheetSetup(language, theme, tabs.summary.tab_id, tabs.holdings.tab_id)
         view = await read_view(connection, check.user_id, setup, check.now)
-        delete_empty_tab = {"deleteSheet": {"sheetId": empty_tab.tab_id}}
+        delete_empty_tab: Request = {"deleteSheet": {"sheetId": empty_tab.tab_id}}
         await services.sheets.batch_update(sheet_id, [delete_empty_tab, *render_update(view)])
     except SheetsError as error:
         await _undo_copies(services, sheet_id, empty_tab)
@@ -256,7 +257,7 @@ async def _undo_copies(services: SheetServices, sheet_id: str, empty_tab: Tab) -
         spreadsheet = await services.sheets.read_spreadsheet(sheet_id)
         copies = [tab for tab in spreadsheet.tabs if tab.tab_id != empty_tab.tab_id]
         if copies:
-            deletions = [{"deleteSheet": {"sheetId": tab.tab_id}} for tab in copies]
+            deletions: list[Request] = [{"deleteSheet": {"sheetId": tab.tab_id}} for tab in copies]
             await services.sheets.batch_update(sheet_id, deletions)
     except SheetsError:
         return  # best effort: the next check then says "not empty", and a new sheet works

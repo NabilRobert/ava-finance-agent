@@ -25,6 +25,7 @@ from tests.sheet_api_client import (
     sheet_path,
 )
 from tests.sheet_fakes import FakeSheets
+from tests.sheet_json import int_at
 
 NEW_SHEET_ID = "1ANewEmptySheet_abcdefghijklmnopqrstuvwxyz0"
 ENTRIES_ON = {"is_on": True, "notice_version": 1, "channel": "web"}
@@ -68,7 +69,7 @@ def test_the_stopped_line_follows_the_sheets_language_and_time_zone() -> None:
     sheet = StoppedSheet(SHEET_ID, (1, 2), SheetLanguage.JA, "Asia/Tokyo")
     late_evening_in_jakarta = datetime(2026, 12, 14, 16, 30, tzinfo=UTC)  # 15 Dec in Tokyo
     requests = stopped_requests(sheet, late_evening_in_jakarta)
-    assert [request["updateCells"]["start"]["sheetId"] for request in requests] == [1, 2]
+    assert [int_at(request, "updateCells", "start", "sheetId") for request in requests] == [1, 2]
     assert "2026年12月15日" in str(requests[0])
 
 
@@ -90,7 +91,7 @@ async def _catatan_written_then_off(
 def _tabs_given_the_line(sheets: FakeSheets, sheet_id: str) -> set[int]:
     last = sheets.sheets[sheet_id].batches[-1]
     assert STOPPED in str(last)
-    return {request["updateCells"]["start"]["sheetId"] for request in last}
+    return {int_at(request, "updateCells", "start", "sheetId") for request in last}
 
 
 async def test_tabs_the_person_deleted_dont_cost_the_others_their_line(

@@ -8,7 +8,7 @@ thresholds, since those would be advice (D56).
 from ava.holdings.asset_units import CURRENCY_SYMBOLS
 from ava.holdings.kind_names import FIXED_KIND_NAMES
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
-from ava.sheet.google_json import JsonObject
+from ava.sheet.google_json import SheetsJson
 from ava.sheet.render.cells import (
     Cell,
     Formula,
@@ -85,7 +85,7 @@ def _blocks(view: SheetView, words: SheetWords, palette: Palette) -> tuple[Block
     )
 
 
-def _cell(sheet: Sheet, row: int, column: int, look: JsonObject) -> Request:
+def _cell(sheet: Sheet, row: int, column: int, look: SheetsJson) -> Request:
     return repeat(area(sheet.tab_id, (row, row + 1), (column, column + 1)), look | placed())
 
 

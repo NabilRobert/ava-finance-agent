@@ -8,21 +8,18 @@ and the service account's key file, are TypedDicts listing only the fields Yosan
 """
 
 from collections.abc import Mapping, Sequence
-from typing import Any, NotRequired, TypedDict
+from typing import NotRequired, TypedDict
 
 # Any JSON value. Mapping and Sequence, not dict and list, so a dict built with narrower
 # values (a GridRange of ints) still counts as JSON without being copied.
 type JsonValue = str | int | float | bool | Sequence[JsonValue] | Mapping[str, JsonValue] | None
 
-# A JSON object Yosan builds and may still add keys to (a look, a request).
-type JsonObject = dict[str, JsonValue]
+# A JSON object Yosan builds for Google and may still add keys to (a look, a request). Not
+# ava.json_types.JsonObject: its values are JSON all the way down, since Google's messages nest.
+type SheetsJson = dict[str, JsonValue]
 
-# One request of a spreadsheets.batchUpdate call, such as {"repeatCell": {...}}. Still Any
-# inside: as a JsonObject it would break src/ava/sheet/connect.py (a list of its own dicts
-# passed to batch_update), tests/sheet_fakes.py's FakeSheets (its batch_update takes
-# list[dict[str, Any]]) and the tests that index deep into a request. Those are other
-# areas' files, so the switch to JsonObject waits for them (wave 3).
-type Request = dict[str, Any]
+# One request of a spreadsheets.batchUpdate call, such as {"repeatCell": {...}}.
+type Request = SheetsJson
 
 
 class TabProperties(TypedDict):

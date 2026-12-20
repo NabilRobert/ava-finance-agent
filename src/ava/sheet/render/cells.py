@@ -14,7 +14,7 @@ from datetime import date, time
 from decimal import Decimal
 
 from ava.holdings.asset_units import CURRENCY_DIGITS, CURRENCY_SYMBOLS
-from ava.sheet.google_json import JsonObject, JsonValue, Request
+from ava.sheet.google_json import JsonValue, Request, SheetsJson
 from ava.sheet.render.palette import colour
 
 SERIAL_DAY_ZERO = date(1899, 12, 30)  # a Sheets date serial counts days from here
@@ -40,7 +40,7 @@ class Cell:
     pattern: str | None = None  # a number pattern that differs from row to row
 
 
-def typed(value: Value) -> JsonObject:
+def typed(value: Value) -> SheetsJson:
     """A Sheets ExtendedValue: text as text, numbers as numbers, dates as serials, a time of
     day as its fraction of the day."""
     if isinstance(value, Formula):
@@ -57,8 +57,8 @@ def typed(value: Value) -> JsonObject:
     return {"numberValue": value}
 
 
-def cell_data(cell: Cell) -> JsonObject:
-    data: JsonObject = {}
+def cell_data(cell: Cell) -> SheetsJson:
+    data: SheetsJson = {}
     if cell.value is not None:
         data["userEnteredValue"] = typed(cell.value)
     if cell.pattern is not None:
@@ -88,7 +88,7 @@ def money_pattern(currency: str) -> str:
     return prefix + currency_pattern(currency)
 
 
-def number_format(pattern: str, *, is_date: bool = False) -> JsonObject:
+def number_format(pattern: str, *, is_date: bool = False) -> SheetsJson:
     return {"numberFormat": {"type": "DATE" if is_date else "NUMBER", "pattern": pattern}}
 
 
@@ -99,9 +99,9 @@ def text_look(
     bold: bool = False,
     italic: bool = False,
     link: str | None = None,
-) -> JsonObject:
+) -> SheetsJson:
     """A text format; with `link`, the text links there, the link last in the field mask."""
-    text_format: JsonObject = {
+    text_format: SheetsJson = {
         "fontFamily": FONT,
         "fontSize": points,
         "bold": bold,
@@ -113,13 +113,13 @@ def text_look(
     return {"textFormat": text_format}
 
 
-def background(hex_colour: str) -> JsonObject:
+def background(hex_colour: str) -> SheetsJson:
     return {"backgroundColorStyle": colour(hex_colour)}
 
 
-def placed(*, centred: bool = False, wrap: bool = False) -> JsonObject:
+def placed(*, centred: bool = False, wrap: bool = False) -> SheetsJson:
     """Every cell centred top to bottom; column titles in the middle, the rest on the left."""
-    look: JsonObject = {
+    look: SheetsJson = {
         "verticalAlignment": "MIDDLE",
         "horizontalAlignment": "CENTER" if centred else "LEFT",
     }
@@ -202,13 +202,13 @@ def clear(tab_id: int) -> Request:
 
 
 def borders(grid: Mapping[str, int], hex_colour: str) -> Request:
-    thin: JsonObject = {"style": "SOLID", "colorStyle": colour(hex_colour)}
+    thin: SheetsJson = {"style": "SOLID", "colorStyle": colour(hex_colour)}
     sides = ("top", "bottom", "left", "right", "innerHorizontal", "innerVertical")
     return {"updateBorders": {"range": grid, **dict.fromkeys(sides, thin)}}
 
 
 def size(tab_id: int, dimension: str, start: int, pixels: int, *, hidden: bool = False) -> Request:
-    properties: JsonObject = {"pixelSize": pixels}
+    properties: SheetsJson = {"pixelSize": pixels}
     fields = "pixelSize"
     if hidden:
         properties["hiddenByUser"] = True
