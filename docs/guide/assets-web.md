@@ -1,0 +1,52 @@
+# The flow of assets on the web: the Add form and the drawer (slice A3)
+
+Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains the words.
+
+The web's Assets page reads the same worth as `/aset`, and adds and fixes holdings
+without a message to read. Each `/api/assets/...` route is a passthrough
+(`src/web/routes_assets.py`) to the Yosan route for the signed-in person.
+
+```mermaid
+flowchart LR
+    page["/api/assets/...<br/>web/routes_assets.py"] --> add["POST /v1/people/{id}/holdings<br/>holding_saves.py: add_holding"]
+    page --> drawer["PATCH, amounts, close<br/>api_holding_edits.py: _edited"]
+    page --> history["GET /v1/people/{id}/worth/history<br/>worth_store.py: history_for"]
+    add --> tables[(holdings + holding_amounts)]
+    drawer --> edits["holding_edits.py<br/>change, fix, delete, close"]
+    edits --> tables
+    tables --> detail["api_holding_edits.py: holding_detail"]
+```
+
+1. **Switching on from the web.** `POST /api/assets` sends `{is_on, notice_version}`;
+   the web adds `channel: "web"`. `GET /v1/people/{id}/assets` now also says when
+   (`chosen_at`) and where (`channel`) the newest choice was made
+   (`src/ava/worth_store.py: newest_choice`).
+2. **Adding a holding.** The Add form posts to `POST /v1/people/{id}/holdings`
+   (`src/ava/api_holding_edits.py: add`). It's a recorded `holding_confirm` request like
+   ✅ (`src/ava/holding_saves.py: add_holding`): the draft's checks
+   (`holding_confirm.py: check_change`, which also refuses a kind of the other side,
+   `kind_not_for_side`: a loan is owed, the rest owned; checked when either is changed,
+   and again at a draft's ✅), the unit fitting the kind
+   (`holding_edits.py: check_fits`), at most 100 open (adds take turns per person,
+   `holding_confirm.py: insert_holding`, so a ✅ and the form at 99 can't both pass), and
+   no back-dating: the first
+   amount is today's (AS13). An optional `description` (at most 500 characters,
+   checked for card numbers like the name) is kept with the holding; Ask never sends it
+   to the model. A repeated idempotency key saves once; the web passes the
+   browser's own key on when it sends one. The answer is the holding's detail (201).
+3. **The drawer.** `GET /v1/people/{id}/holdings/{holding_id}` is the detail: the
+   holding with its description, its rows newest first, and today's line
+   (`holding_detail`); a change sending `description: null` clears it. "Jumlah baru"
+   adds a dated row (`POST .../amounts`, recorded like adding). Fixing a row
+   (`PATCH .../amounts/{amount_id}`) changes it in place and sets `edited_at`; deleting
+   one keeps at least one (`last_amount`); closing (`POST .../close`) can't be before
+   the holding was added. These are edits, like an entry's
+   (`src/ava/holding_edits.py`): the holding row is locked first, every statement is
+   filtered by the owner with row-level security behind it, and another person's id
+   is a 404. The answer cache hears of each change through migration 0035's triggers.
+4. **The history line.** `GET /v1/people/{id}/worth/history` gives the totals at each
+   month end since the first holding was added, plus today, without the lines
+   (`src/ava/api_holdings.py: read_history`). With 100 holdings and 24 rows each it
+   answers in well under 2 s (`tests/test_worth_history_api.py`).
+5. **Deleting from the web.** `POST /api/assets/deletion` asks with `channel: "web"`,
+   so the switch-off row says where it was asked (`api_holding_deletion.py`).
