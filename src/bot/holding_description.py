@@ -8,14 +8,12 @@ name with one gets, and the bot keeps waiting, so the retyped text is the descri
 and not an entry. Ask never sends a description to the model.
 """
 
-from typing import Any
-
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 
 from ava.fields import MAX_HOLDING_DESCRIPTION_CHARS
-from ava_client.holdings import ASSETS_OFF, Holdings, is_assets_off
+from ava_client.holdings import ASSETS_OFF, HoldingDraftResponse, Holdings, is_assets_off
 from bot import replies
 from bot.approval import Tapped
 from bot.asset_button_data import DescribeHolding
@@ -43,7 +41,7 @@ async def on_describe(
 
 async def _described(
     context: BotContext, user_id: str, draft_id: str, text: str
-) -> dict[str, Any] | str:
+) -> HoldingDraftResponse | str:
     """The draft with its description, or why not: SENSITIVE, ASSETS_OFF, or "gone"."""
     draft = await Holdings(context.client).change(user_id, draft_id, description=text)
     if "draft_id" in draft:
