@@ -1,7 +1,7 @@
 // Which lines of Yosan's answer are figures, and how a day in them reads.
 //
 // The model writes entries as "- Fore | 3 Dec | Rp38.000" (Yosan's server fills them in for
-// [[entries]], src/ava/answer_tables.py) and totals as "- Makan: Rp185.000". A list whose
+// [[entries]], src/ava/ask/answer_tables.py) and totals as "- Makan: Rp185.000". A list whose
 // lines are all like that becomes a table on the Ask page. The same rules as the Telegram
 // bot's src/bot/figures.py, so an answer reads the same way in both.
 

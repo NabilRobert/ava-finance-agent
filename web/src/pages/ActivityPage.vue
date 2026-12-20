@@ -8,7 +8,7 @@
 // picked shows only their stories, a category only the stories that came to it, and a
 // request looked up by id its whole story. Metadata only, except a request that may show in
 // full: the admin's own, or from someone who accepted agreement v3
-// (src/ava/activity_details.py, RequestDetails). So a category finds only those requests.
+// (src/ava/activity/details.py, RequestDetails). So a category finds only those requests.
 import { RefreshCw } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'

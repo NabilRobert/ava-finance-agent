@@ -9,7 +9,7 @@ import { useI18n } from 'vue-i18n'
 import { postJson } from '@/lib/api'
 import { shortDate } from '@/lib/month'
 
-const INVITE_DAYS = 7 // src/ava/businesses.py: INVITE_LIFETIME
+const INVITE_DAYS = 7 // src/ava/people/businesses.py: INVITE_LIFETIME
 const DAY_MS = 86_400_000
 
 const props = defineProps<{ businessId: string }>()

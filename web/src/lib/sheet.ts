@@ -2,7 +2,7 @@
 // card's state, kept here so the sheet's page can read it beside the card (assets off, no
 // Google key), and so one code is asked for at a time (a new code replaces the one Telegram
 // showed).
-// What Yosan checks and writes is Yosan's (src/ava/api_sheet.py); here is only
+// What Yosan checks and writes is Yosan's (src/ava/api/sheet.py); here is only
 // what the card shows of it.
 import { reactive } from 'vue'
 import { ApiError, getJson, patchJson, postJson } from './api'
