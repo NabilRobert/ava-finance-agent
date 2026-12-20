@@ -49,7 +49,7 @@ from bot.draft_edits import (
     on_rename,
     saving_of,
 )
-from bot.people import BotContext, known_user
+from bot.people import DECLINED, BotContext, known_user
 from bot.whatsapp_connect import ConnectWhatsApp, on_connect_whatsapp
 
 
@@ -151,6 +151,12 @@ async def on_accept(
         await message.edit_reply_markup(reply_markup=None)
         prompt = agreement.AgreementPrompt(invite_token or None)
         await agreement.show_agreement(message, who, context.client, context.web_url, prompt)
+        await callback.answer()
+        return
+    if person.status == DECLINED:
+        # On the blocked list (D91): nothing was registered and nothing is said; an old
+        # agreement message's buttons just go.
+        await message.edit_reply_markup(reply_markup=None)
         await callback.answer()
         return
     language = agreement.language_of(who)

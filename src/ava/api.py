@@ -207,7 +207,8 @@ async def person_for_telegram(request: Request, body: TelegramPersonBody) -> dic
     )
     try:
         async with state.engine.begin() as connection:
-            return await person_with_agreement(connection, person, acceptance, datetime.now(UTC))
+            now, key = datetime.now(UTC), state.keys.master_key
+            return await person_with_agreement(connection, person, acceptance, now, key)
     except StaleAgreementError:
         raise stale_agreement() from None
 

@@ -20,6 +20,8 @@ from bot.language import remember_chosen, telegram_language
 from bot.newcomer_limit import NewcomerLimit
 from bot.setup import offer_setup
 
+DECLINED = "declined"  # Ava's status for someone blocked, or on the blocked list (D91)
+
 
 @dataclass
 class BotContext:
@@ -66,7 +68,7 @@ async def approved_user(who: User, reply_to: Message, context: BotContext) -> st
         who.id, who.full_name, who.username, language=telegram_language(who)
     )
     remember_chosen(who.id, person.chosen_language)
-    if person.status == "declined":
+    if person.status == DECLINED:
         return None  # declined by the admin: the bot stays silent
     if person.needs_agreement and not context.newcomers.may_reply(who.id):
         return None  # past the newcomer limit: silent, so the shared reply cap stays free

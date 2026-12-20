@@ -2,6 +2,7 @@
 unblocks it; Delete data starts the usual grace with Undo; none of them work on the admin's
 own account, and a blocked person can't undo their own deletion."""
 
+import base64
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -10,14 +11,16 @@ import httpx
 import pytest
 from sqlalchemy import select, update
 
+from ava.blocked_list import blocked_list_key
 from ava.content.tables import users
 from ava.deletion import BLOCK_GRACE, GRACE_PERIOD, purge_due_deletions
 from ava.file_store import FileStore
 from ava.metadata.vocabulary import ApprovalStatus
-from tests.ava_client import CALLER_KEY, add_person, admin_headers, ava_client
+from tests.ava_client import CALLER_KEY, MASTER_KEY, add_person, admin_headers, ava_client
 from tests.conftest import Databases
 
 DAY = timedelta(days=1)
+KEY = blocked_list_key(base64.b64decode(MASTER_KEY))
 SLACK = timedelta(minutes=5)  # between the route's clock and the test's
 
 
@@ -74,7 +77,9 @@ async def test_unblocking_on_day_six_keeps_the_person_approved_with_nothing_pend
     async with ava_client(databases.app) as client:
         await _act(client, user_id, "block")
         day_six = datetime.now(UTC) + 6 * DAY
-        run = await purge_due_deletions(databases.owner, day_six, FileStore(tmp_path))
+        run = await purge_due_deletions(
+            databases.owner, day_six, FileStore(tmp_path), blocked_key=KEY
+        )
         unblocked = await _act(client, user_id, "unblock")
         due = await _due(client, user_id)
     assert (run.deleted, unblocked.status_code, due) == ([], 200, None)
@@ -88,7 +93,9 @@ async def test_the_purge_deletes_a_blocked_person_on_day_eight_and_unblock_finds
     async with ava_client(databases.app) as client:
         await _act(client, user_id, "block")
         day_eight = datetime.now(UTC) + 8 * DAY
-        run = await purge_due_deletions(databases.owner, day_eight, FileStore(tmp_path))
+        run = await purge_due_deletions(
+            databases.owner, day_eight, FileStore(tmp_path), blocked_key=KEY
+        )
         unblocked = await _act(client, user_id, "unblock")
     assert [owner.owner_id for owner in run.deleted] == [user_id]
     assert unblocked.status_code == 404
@@ -172,7 +179,9 @@ async def test_the_daily_cap_holds_for_blocked_people_too(
         for _ in range(3):
             await _act(client, await _person(databases), "block")
     day_eight = datetime.now(UTC) + 8 * DAY
-    run = await purge_due_deletions(databases.owner, day_eight, FileStore(tmp_path))
+    run = await purge_due_deletions(
+        databases.owner, day_eight, FileStore(tmp_path), blocked_key=KEY
+    )
     assert (len(run.deleted), run.still_due) == (2, 1)
 
 

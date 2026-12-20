@@ -213,12 +213,18 @@ async def plan_reapply(owner_engine: AsyncEngine, path: Path) -> ReapplyPlan:
     return ReapplyPlan(len(owners), restored, unexpected, restored_holdings, restored_choices)
 
 
-async def reapply_deleted(owner_engine: AsyncEngine, plan: ReapplyPlan, files: FileStore) -> int:
+async def reapply_deleted(
+    owner_engine: AsyncEngine,
+    plan: ReapplyPlan,
+    files: FileStore,
+    blocked_key: bytes | None = None,
+) -> int:
     """Deletes again everyone the plan found restored. Each is recorded as deleted today,
     so that day's `purge-deletions` may find its cap used. No cap here: the person running
-    it confirmed the plan (`ava deletions-reapply --yes`)."""
+    it confirmed the plan (`ava deletions-reapply --yes`). A restored blocked person goes
+    back on the blocked list (D91), which the backup may predate."""
     for owner in plan.restored:
-        await delete_owner_now(owner_engine, owner, datetime.now(UTC), files)
+        await delete_owner_now(owner_engine, owner, datetime.now(UTC), files, blocked_key)
     for user_id, deleted_at in plan.restored_holdings:  # amounts go with their holdings
         async with owner_engine.begin() as connection:
             for table in HOLDINGS_TABLES:

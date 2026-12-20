@@ -16,6 +16,7 @@ import uuid
 from dataclasses import replace
 from datetime import UTC, datetime
 
+from ava.blocked_list import blocked_list_key
 from ava.budget_alerts import budget_alerts
 from ava.deletion import MAX_DELETIONS_PER_DAY, DeletionRun, purge_due_deletions
 from ava.deletion_list import ReapplyPlan, export_deleted, plan_reapply, reapply_deleted
@@ -73,7 +74,8 @@ async def run_deletions(settings: AvaSettings, alerts: Alerts | None = None) -> 
     try:
         files = FileStore(settings.files_dir)
         now = datetime.now(UTC)
-        run = await purge_due_deletions(engine, now, files, alert)
+        key = blocked_list_key(settings.master_key_bytes())  # D91: list the blocked
+        run = await purge_due_deletions(engine, now, files, alert, key)
         holdings_deleted = await purge_due_holdings(engine, now, alert_holdings)
         return replace(run, holdings_deleted=len(holdings_deleted))
     finally:
@@ -107,6 +109,7 @@ async def run_reapply(settings: AvaSettings, is_confirmed: bool) -> tuple[Reappl
         plan = await plan_reapply(engine, settings.deletion_list)
         if not is_confirmed:
             return plan, 0
-        return plan, await reapply_deleted(engine, plan, FileStore(settings.files_dir))
+        key = blocked_list_key(settings.master_key_bytes())
+        return plan, await reapply_deleted(engine, plan, FileStore(settings.files_dir), key)
     finally:
         await engine.dispose()

@@ -9,6 +9,8 @@ POST /v1/businesses/{business_id}/members/{member_id}      the owner lets one in
 GET  /v1/admin/approvals                              the businesses waiting for the admin
 GET  /v1/admin/newcomers?hours=                       how many accounts opened lately
 POST /v1/admin/approvals/businesses/{business_id}     approve or decline a new business
+GET  /v1/admin/blocked-list                           how many entries the blocked list holds
+POST /v1/admin/blocked-list/removals                  remove the entry a typed id matches
 
 The people list and the admin's Block, Unblock and Delete data: src/ava/api_people_list.py.
 
@@ -16,6 +18,7 @@ The admin routes need `X-Admin-Key` as well as the caller key. The web back end 
 the bot hold it, and each lets only the admin's Telegram id use it.
 """
 
+import logging
 import uuid
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
@@ -33,6 +36,7 @@ from ava.approvals import (
     decide_member,
     pending_businesses,
 )
+from ava.blocked_list import blocked_list_key, count_blocked, remove_blocked
 from ava.businesses import (
     Joiner,
     businesses_of,
@@ -52,6 +56,7 @@ def admin_only(request: Request, admin_key: AdminKey = None) -> None:
     require_admin(state_of(request), admin_key)
 
 
+log = logging.getLogger(__name__)
 router = APIRouter()
 admin_router = APIRouter(prefix="/v1/admin", dependencies=[Depends(admin_only)])
 # How each outcome of opening an invite link reads over HTTP.
@@ -211,3 +216,26 @@ async def decide_new_business(
     state = state_of(request)
     async with state.engine.begin() as connection:
         return _decided(await decide_business(connection, business_id, body.approve))
+
+
+class BlockedListRemoval(BaseModel):
+    # A Telegram id, a phone with its country code, or a WhatsApp id (D91).
+    identifier: str = Field(min_length=1, max_length=80)
+
+
+@admin_router.get("/blocked-list")
+async def blocked_list(request: Request) -> dict[str, int]:
+    """Only a count: the entries are fingerprints, which name nobody (D91)."""
+    async with state_of(request).engine.connect() as connection:
+        return {"count": await count_blocked(connection)}
+
+
+@admin_router.post("/blocked-list/removals")
+async def remove_from_blocked_list(request: Request, body: BlockedListRemoval) -> dict[str, int]:
+    """Lets the account the typed id names sign up again. What was typed is never logged."""
+    state = state_of(request)
+    key = blocked_list_key(state.keys.master_key)
+    async with state.engine.begin() as connection:
+        removed = await remove_blocked(connection, key, body.identifier)
+    log.info("the admin removed %d blocked-list entries", removed)
+    return {"removed": removed}

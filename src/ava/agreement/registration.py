@@ -5,6 +5,9 @@ transaction: until they accept, Ava stores nothing about them, not their
 Telegram id and not the name the admin would see. Someone already in Ava may
 still owe an acceptance (an older version, or they joined before the
 agreement); `needs_agreement` says so, and the gates refuse them until then.
+
+A newcomer whose Telegram id is on the blocked list (D91) is answered as declined and never
+registered: the bot stays silent to them, as to anyone blocked.
 """
 
 from dataclasses import dataclass
@@ -16,10 +19,12 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.agreement import CURRENT_VERSION
 from ava.agreement.acceptance import has_accepted, record_acceptance
 from ava.approvals import TelegramPerson, find_telegram_user, register_telegram_user
-from ava.metadata.vocabulary import AgreementChannel
+from ava.blocked_list import Identifier, IdentifierKind, blocked_list_key, is_blocked
+from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
 from ava.setup import setup_state
 
 UNREGISTERED = "unregistered"  # a newcomer who hasn't accepted: nothing of theirs is kept
+BLOCKED = ApprovalStatus.DECLINED.value  # what the bot already stays silent to
 
 
 @dataclass(frozen=True)
@@ -37,11 +42,14 @@ async def person_with_agreement(
     person: TelegramPerson,
     acceptance: Acceptance | None,
     now: datetime,
+    master_key: bytes,
 ) -> dict[str, Any]:
     """The person's user id, approval status, and whether they still owe an acceptance."""
     if acceptance is not None and acceptance.version != CURRENT_VERSION:
         raise StaleAgreementError  # nobody accepts a text they weren't shown
     found = await find_telegram_user(connection, person.telegram_user_id)
+    if found is None and await _is_listed(connection, master_key, person.telegram_user_id):
+        return {"user_id": None, "status": BLOCKED, "is_new": False, "needs_agreement": False}
     if found is None and acceptance is None:
         return {"user_id": None, "status": UNREGISTERED, "is_new": False, "needs_agreement": True}
     registration = await register_telegram_user(connection, person, now)
@@ -56,3 +64,8 @@ async def person_with_agreement(
         "needs_agreement": not await has_accepted(connection, registration.user_id),
         **await setup_state(connection, registration.user_id),
     }
+
+
+async def _is_listed(connection: AsyncConnection, master_key: bytes, telegram_id: int) -> bool:
+    telegram = Identifier(IdentifierKind.TELEGRAM, str(telegram_id))
+    return await is_blocked(connection, blocked_list_key(master_key), [telegram])

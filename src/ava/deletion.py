@@ -30,6 +30,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.answer_cache import forget_answers, forget_owner
+from ava.blocked_list import list_if_blocked
 from ava.content.category_tables import custom_categories
 from ava.content.fix_tables import entry_fixes
 from ava.content.tables import (
@@ -120,6 +121,26 @@ async def cancel_deletion(connection: AsyncConnection, owner: Owner) -> bool:
     return result.rowcount > 0
 
 
+async def _list_if_blocked(
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime, key: bytes | None
+) -> None:
+    if key is not None:
+        await list_if_blocked(connection, key, user_id, now.date())
+        return
+    status = await connection.scalar(
+        select(users.c.approval_status).where(users.c.user_id == user_id)
+    )
+    if status == ApprovalStatus.DECLINED:
+        raise MissingBlockedKeyError(
+            "a blocked person is due for deletion but the purge has no blocked-list key: "
+            "set AVA_MASTER_KEY for the jobs and run it again"
+        )
+
+
+class MissingBlockedKeyError(RuntimeError):
+    """Deleting a blocked person without listing them would let them sign up again."""
+
+
 def _is_owner(table: Table, owner: Owner) -> ColumnElement[bool]:
     return and_(table.c.owner_kind == owner.kind, table.c.owner_id == owner.owner_id)
 
@@ -197,30 +218,44 @@ OnDeleted = Callable[[Owner, int], None]  # the owner just deleted, and how many
 
 
 async def purge_due_deletions(
-    owner_engine: AsyncEngine, now: datetime, files: FileStore, on_deleted: OnDeleted | None = None
+    owner_engine: AsyncEngine,
+    now: datetime,
+    files: FileStore,
+    on_deleted: OnDeleted | None = None,
+    blocked_key: bytes | None = None,
 ) -> DeletionRun:
     """Deletes the owners whose grace period is over, oldest first, up to the day's cap;
     one transaction each. Needs the owner's login: Ava's own can't delete people.
 
     `on_deleted` runs right after each deletion commits, so a failure later in the run
-    can't leave a committed deletion unannounced."""
+    can't leave a committed deletion unannounced. `blocked_key` fingerprints a blocked
+    person's chat identifiers before they go (src/ava/blocked_list.py)."""
     async with owner_engine.connect() as connection:
         room = max(0, MAX_DELETIONS_PER_DAY - await _deleted_today(connection, now))
         due = await _due(connection, now)
     still_due = len(due) - len(due[:room])
     for owner in due[:room]:
-        await delete_owner_now(owner_engine, owner, now, files)
+        await delete_owner_now(owner_engine, owner, now, files, blocked_key)
         if on_deleted is not None:
             on_deleted(owner, still_due)
     return DeletionRun(due[:room], still_due)
 
 
 async def delete_owner_now(
-    owner_engine: AsyncEngine, owner: Owner, now: datetime, files: FileStore
+    owner_engine: AsyncEngine,
+    owner: Owner,
+    now: datetime,
+    files: FileStore,
+    blocked_key: bytes | None = None,
 ) -> None:
     """Deletes one owner in one transaction, then their files. No cap, no grace: the
-    callers decide (the daily job above, and re-applying the list after a restore)."""
+    callers decide (the daily job above, and re-applying the list after a restore).
+
+    A blocked person goes on the blocked list in the same transaction (D91), so they are
+    never deleted without it. Without `blocked_key` that would be lost, so it stops."""
     async with owner_engine.begin() as connection:
+        if owner.kind == OwnerKind.USER:
+            await _list_if_blocked(connection, owner.owner_id, now, blocked_key)
         attachment_ids = await _delete_content(connection, owner)
         await delete_owner_metadata(connection, owner, now)
         await connection.execute(
