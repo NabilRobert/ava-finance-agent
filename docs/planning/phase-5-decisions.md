@@ -2387,9 +2387,18 @@ signing in only; the sender is named, and data leaves Indonesia), names Cloudfla
 (Turnstile sees visitors' IP address and browser), and changes "a free invite-only test" to
 a free open test. It doesn't need re-accepting (D49); Telegram-first people opt in when they
 connect an email (D51). The text waits for a lawyer's reading and a native Japanese reader
-before sign-up opens. That version is published before email sign-in is switched on:
-email sign-in must not be switched on under v7, which says Yosan keeps no email address
-(true only while `EMAIL_SIGNIN_ON` is off and the email routes answer 404).
+before sign-up opens.
+
+**Updated 2026-12-20:** the email clause went into v7, approved as written with no lawyer
+step, for email on existing accounts (D92): people already on Telegram or WhatsApp may add
+an email on the Account page and sign in to the web with it; web sign-up stays off. v7
+says the address is kept only if added, verified with a code, used only for sign-in codes,
+sent through Resend (outside Indonesia), kept until removed or the account is deleted, and
+that adding one is a choice. It also says a password, if set, is kept only as a hash.
+Like WhatsApp's clauses (D90), it is an opt-in notice: nobody is asked to accept v7 again,
+and the clause is accepted when someone adds an email (`src/ava/email_terms.py`, feature
+"email", in the transaction that keeps the verified address). Cloudflare and the open test
+stay for the version that opens web sign-up.
 
 **Considered:** everyone re-accepts (D49 keeps that for big changes); no change (the privacy
 notice would be wrong).
@@ -2700,7 +2709,8 @@ re-acceptance D49 keeps rare.
   and "ya" connect nothing: the person sends the code again.
 - **Published 2026-12-20.** The clauses' text and the chat's summary were approved as
   written, with no lawyer step, and v7 is the current version
-  (`src/ava/agreement/texts/v7.*.md`). The `whatsapp` profile stays off until a branch with
+  (`src/ava/agreement/texts/v7.*.md`). v7 also carries the email clause, accepted the same
+  way when someone adds an email (D75, updated). The `whatsapp` profile stays off until a branch with
   v7 and log rotation is deployed and Yosan's number is linked.
 
 **Considered:**

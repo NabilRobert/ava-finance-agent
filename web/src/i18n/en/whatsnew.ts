@@ -10,7 +10,7 @@ const whatsNew: typeof whatsNewId = {
       '2026-12-20': {
         terms: {
           title: 'Terms, version 7',
-          note: "The terms now also cover WhatsApp, for when Yosan opens there, and accounts blocked for abuse. If you don't use WhatsApp, the data kept hasn't changed, so there's nothing to accept again.",
+          note: "The terms now also cover WhatsApp, for when Yosan opens there, an email you may add to sign in to the web, and accounts blocked for abuse. If you use neither, the data kept hasn't changed, so there's nothing to accept again.",
         },
       },
       '2026-12-14': {

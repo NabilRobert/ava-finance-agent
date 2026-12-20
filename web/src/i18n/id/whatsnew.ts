@@ -8,7 +8,7 @@ export default {
       '2026-12-20': {
         terms: {
           title: 'Ketentuan versi 7',
-          note: 'Ketentuan kini juga mencakup WhatsApp, untuk saat Yosan tersedia di sana, dan akun yang diblokir karena penyalahgunaan. Jika Anda tidak memakai WhatsApp, data yang disimpan tidak berubah, jadi tidak perlu setuju lagi.',
+          note: 'Ketentuan kini juga mencakup WhatsApp, untuk saat Yosan tersedia di sana, email yang bisa Anda tambahkan untuk masuk ke web, dan akun yang diblokir karena penyalahgunaan. Jika Anda tidak memakai keduanya, data yang disimpan tidak berubah, jadi tidak perlu setuju lagi.',
         },
       },
       '2026-12-14': {

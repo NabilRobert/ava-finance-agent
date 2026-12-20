@@ -20,17 +20,30 @@ from whatsapp.sign_up_lines import ID
 
 PUBLISHED = 7
 LAST_ACCEPTED_BEFORE = 6
-# Words each language's v7 must carry: WhatsApp, its delete command, and the blocked list's
-# fingerprints with the lost /undo.
+# Words each language's v7 must carry: WhatsApp, its delete command, the blocked list's
+# fingerprints with the lost /undo, and Resend, which sends the email sign-in codes.
 V7_WORDS: dict[Language, tuple[str, ...]] = {
-    "id": ("WhatsApp", "HAPUS DATA", "sidik jari terkunci", "/undo tidak berlaku"),
-    "en": ("WhatsApp", "HAPUS DATA", "keyed fingerprint", "/undo\n  doesn't work"),
-    "ja": ("WhatsApp", "HAPUS DATA", "鍵付き指紋", "/undo は使えません"),
+    "id": ("WhatsApp", "HAPUS DATA", "sidik jari terkunci", "/undo tidak berlaku", "**Resend**"),
+    "en": ("WhatsApp", "HAPUS DATA", "keyed fingerprint", "/undo\n  doesn't work", "**Resend**"),
+    "ja": ("WhatsApp", "HAPUS DATA", "鍵付き指紋", "/undo は使えません", "**Resend**"),
 }
 
 
 def test_the_published_version_is_7_and_asks_nobody_again() -> None:
     assert (CURRENT_VERSION, REQUIRED_VERSION) == (PUBLISHED, 5)
+
+
+# v6's promise of no email at all, which email on existing accounts (D92) breaks.
+NO_EMAIL_KEPT: dict[Language, str] = {
+    "id": "menyimpan alamat email",
+    "en": "keep your email address",
+    "ja": "メールアドレスやパスワードを求めたり",
+}
+
+
+@pytest.mark.parametrize("language", ["id", "en", "ja"])
+def test_v7_no_longer_promises_no_email(language: Language) -> None:
+    assert NO_EMAIL_KEPT[language] not in (TEXTS_DIR / f"v7.{language}.md").read_text()
 
 
 @pytest.mark.parametrize("language", ["id", "en", "ja"])
