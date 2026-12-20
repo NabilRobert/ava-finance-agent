@@ -26,6 +26,8 @@ PASSWORD = "a long enough password"  # noqa: S105
 
 @dataclass
 class Account:
+    """Rina's Telegram account and Ava's routes for its email."""
+
     client: httpx.AsyncClient
     sender: FakeEmailSender
     databases: Databases

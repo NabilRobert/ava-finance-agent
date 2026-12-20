@@ -27,6 +27,8 @@ BUSY = "busy.inbox@example.com"
 
 @dataclass
 class Inbox:
+    """Ava's email sign-in routes, and the fake sender that shows what was mailed."""
+
     client: httpx.AsyncClient
     sender: FakeEmailSender
     databases: Databases

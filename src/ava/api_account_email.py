@@ -16,7 +16,7 @@ goes; it is refused while the email is the account's only way in.
 
 import uuid
 from datetime import UTC, datetime
-from typing import Any
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -26,7 +26,8 @@ from ava.agreement import Language
 from ava.api_email import (
     MAX_EMAIL_TYPED,
     TOO_SHORT,
-    CodeAnswer,
+    CodeAnswerBody,
+    CodeSentResponse,
     code_sent,
     issue_code,
     refused_code,
@@ -58,18 +59,37 @@ OLD_TERMS = "the email clause changed: read the new one and accept it again"
 NO_PERSON = "no Yosan account with that id"
 
 
-class AddCodeRequest(BaseModel):
+class AddEmailCodeBody(BaseModel):
+    """An address a signed-in person adds, with the email clause's version they were shown."""
+
     email: str = Field(max_length=MAX_EMAIL_TYPED)
     language: Language = "id"
     accepted_notice_version: int  # the email clause's version the page showed
 
 
-class AddEmail(CodeAnswer):
+class AddEmailBody(CodeAnswerBody):
+    """The code that came to the added address, with the clause's version shown."""
+
     accepted_notice_version: int
 
 
-class NewPassword(BaseModel):
+class NewPasswordBody(BaseModel):
+    """The password a signed-in person sets or changes."""
+
     password: str = Field(max_length=MAX_PASSWORD_LENGTH)
+
+
+class EmailVerifiedResponse(BaseModel):
+    """The code was right: the address is saved and the email clause recorded."""
+
+    status: Literal["verified"] = "verified"
+
+
+class SessionsEndedResponse(BaseModel):
+    """Every web session ended at `ended_at`; this browser's new one starts at `session_from`."""
+
+    ended_at: datetime
+    session_from: int
 
 
 def _refuse_old_terms(accepted: int) -> None:
@@ -77,12 +97,14 @@ def _refuse_old_terms(accepted: int) -> None:
         raise HTTPException(status_code=409, detail=OLD_TERMS)
 
 
-def _sessions_ended(cut_off: datetime) -> dict[str, Any]:
-    return {"ended_at": cut_off.isoformat(), "session_from": int(cut_off.timestamp())}
+def _sessions_ended(cut_off: datetime) -> SessionsEndedResponse:
+    return SessionsEndedResponse(ended_at=cut_off, session_from=int(cut_off.timestamp()))
 
 
-@router.post("/v1/people/{user_id}/email-code", status_code=202)
-async def send_add_email_code(request: Request, user_id: uuid.UUID, body: AddCodeRequest) -> Any:
+@router.post("/v1/people/{user_id}/email-code", status_code=202, response_model=CodeSentResponse)
+async def send_add_email_code(
+    request: Request, user_id: uuid.UUID, body: AddEmailCodeBody
+) -> CodeSentResponse | JSONResponse:
     """Any address may get this code: the person is signed in, and only the code typed back
     says whether the inbox is another account's (409 then)."""
     _refuse_old_terms(body.accepted_notice_version)
@@ -97,15 +119,17 @@ async def send_add_email_code(request: Request, user_id: uuid.UUID, body: AddCod
         return too_many(issued)
     sent = code_sent()
     try:
-        await sender.send_code(CodeEmail(address, issued.code, sent["minutes"], body.language))
+        await sender.send_code(CodeEmail(address, issued.code, sent.minutes, body.language))
     except SendingRefused:
         await take_back_code(state, email_key(address), issued)
         return JSONResponse({"detail": SENDING_PAUSED, "reason": "sending_paused"}, 503)
     return sent
 
 
-@router.post("/v1/people/{user_id}/email")
-async def add_email(request: Request, user_id: uuid.UUID, body: AddEmail) -> Any:
+@router.post("/v1/people/{user_id}/email", response_model=EmailVerifiedResponse)
+async def add_email(
+    request: Request, user_id: uuid.UUID, body: AddEmailBody
+) -> EmailVerifiedResponse | JSONResponse:
     _refuse_old_terms(body.accepted_notice_version)
     state = state_of(request)
     now = datetime.now(UTC)
@@ -116,11 +140,11 @@ async def add_email(request: Request, user_id: uuid.UUID, body: AddEmail) -> Any
         if not await set_email(connection, user_id, typed_address(body.email), now):
             raise HTTPException(status_code=409, detail=TAKEN)
         await accept_email_terms(connection, user_id, body.accepted_notice_version, now)
-    return {"status": "verified"}
+    return EmailVerifiedResponse()
 
 
-@router.delete("/v1/people/{user_id}/email")
-async def delete_email(request: Request, user_id: uuid.UUID) -> Any:
+@router.delete("/v1/people/{user_id}/email", response_model=SessionsEndedResponse)
+async def delete_email(request: Request, user_id: uuid.UUID) -> SessionsEndedResponse:
     cut_off = session_cut_off(datetime.now(UTC))
     async with state_of(request).engine.begin() as connection:
         if not await has_chat(connection, user_id):
@@ -131,8 +155,10 @@ async def delete_email(request: Request, user_id: uuid.UUID) -> Any:
     return _sessions_ended(cut_off)
 
 
-@router.put("/v1/people/{user_id}/password")
-async def change_password(request: Request, user_id: uuid.UUID, body: NewPassword) -> Any:
+@router.put("/v1/people/{user_id}/password", response_model=SessionsEndedResponse)
+async def change_password(
+    request: Request, user_id: uuid.UUID, body: NewPasswordBody
+) -> SessionsEndedResponse:
     if not is_acceptable(body.password):
         raise HTTPException(status_code=422, detail=TOO_SHORT)
     password_hash = await hash_password(body.password)  # before the transaction: it's slow

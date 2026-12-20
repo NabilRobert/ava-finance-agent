@@ -21,12 +21,20 @@ A password change or removing the email ends every session on Ava's side, this o
 included, so this browser gets a fresh session at once and only the others are signed out.
 """
 
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from ava_client.email import (
+    AccountSignInWays,
+    CodeSentResponse,
+    EmailVerifiedResponse,
+    PersonStatus,
+    SessionsEndedResponse,
+    SignedInResponse,
+)
 from web.sessions import Change, Person, SignedIn, from_ava_page, start_session
 from web.signin_notice import send_password_changed_notice, send_signin_notice
 from web.state import forwarded, web_state
@@ -53,16 +61,48 @@ class CodeAnswer(BaseModel):
     language: str = LANGUAGE
 
 
-class PasswordReset(CodeAnswer):
+class PasswordResetBody(CodeAnswer):
+    """Forgot password: the inbox's code and the new password."""
+
     password: str = Field(max_length=MAX_PASSWORD_LENGTH)
 
 
-class AddCodeRequest(CodeRequest):
+class AddEmailCodeBody(CodeRequest):
+    """An address a signed-in person adds, behind Turnstile, with the clause version shown."""
+
     accepted_notice_version: int  # the email clause's version the page showed (D92)
 
 
-class AddEmail(CodeAnswer):
+class AddEmailBody(CodeAnswer):
+    """The code that came to the added address, with the clause version shown."""
+
     accepted_notice_version: int
+
+
+class SessionStartedResponse(BaseModel):
+    """A new session for the person a code, a password or a reset signed in."""
+
+    status: PersonStatus
+    csrf_token: str
+
+
+class SessionKeptResponse(BaseModel):
+    """Ava ended every session; this browser got a fresh one after the cut-off."""
+
+    status: Literal["changed", "removed"]  # the password changed, or the email was removed
+    csrf_token: str
+
+
+class SignInWaysResponse(BaseModel):
+    """Account's "Masuk & keamanan" card: the person's own ways to sign in."""
+
+    email: str | None  # None until they add one
+    has_password: bool
+    password_min_length: int
+    has_telegram: bool
+    username: str | None  # None when their Telegram has no @name
+    email_notice_version: int  # the email clause shown before adding an email
+    can_remove_email: bool  # Telegram or WhatsApp is another way in
 
 
 class PasswordSignIn(BaseModel):
@@ -92,14 +132,12 @@ def _visitor(request: Request) -> str | None:
     return request.client.host if request.client else None
 
 
-async def _signed_in(request: Request, answer_body: dict[str, Any]) -> dict[str, Any]:
+async def _signed_in(request: Request, person: SignedInResponse) -> SessionStartedResponse:
     """A session for the person Ava just signed in, and the bot's sign-in notice."""
-    user_id = str(answer_body["user_id"])
-    csrf_token = start_session(
-        request, user_id, answer_body["telegram_user_id"], answer_body.get("session_from")
-    )
+    user_id = person["user_id"]
+    csrf_token = start_session(request, user_id, person["telegram_user_id"], person["session_from"])
     await send_signin_notice(request, user_id)  # people without Telegram get none
-    return {"status": str(answer_body["status"]), "csrf_token": csrf_token}
+    return SessionStartedResponse(status=person["status"], csrf_token=csrf_token)
 
 
 @router.post("/api/login/email/code", dependencies=[EMAIL_SIGNIN_ON, Depends(from_ava_page)])
@@ -112,25 +150,30 @@ async def send_code(request: Request, body: CodeRequest) -> JSONResponse:
 
 
 @router.post(
-    "/api/login/email", dependencies=[EMAIL_SIGNIN_ON, Depends(from_ava_page)], response_model=None
+    "/api/login/email",
+    dependencies=[EMAIL_SIGNIN_ON, Depends(from_ava_page)],
+    response_model=SessionStartedResponse,
 )
-async def sign_in_with_code(request: Request, body: CodeAnswer) -> dict[str, Any] | JSONResponse:
+async def sign_in_with_code(
+    request: Request, body: CodeAnswer
+) -> SessionStartedResponse | JSONResponse:
     answer = await web_state(request).ava.call(
         "POST", "/v1/email-codes/redeem", body=body.model_dump()
     )
     if answer.status_code != OK:
         return forwarded(answer)
-    return await _signed_in(request, answer.json())
+    person: SignedInResponse = answer.json()
+    return await _signed_in(request, person)
 
 
 @router.post(
     "/api/login/password",
     dependencies=[EMAIL_SIGNIN_ON, Depends(from_ava_page)],
-    response_model=None,
+    response_model=SessionStartedResponse,
 )
 async def sign_in_with_password(
     request: Request, body: PasswordSignIn
-) -> dict[str, Any] | JSONResponse:
+) -> SessionStartedResponse | JSONResponse:
     state = web_state(request)
     if not await state.check_turnstile(body.turnstile_token, _visitor(request)):
         raise HTTPException(status_code=403, detail=TURNSTILE_REFUSED)
@@ -138,12 +181,36 @@ async def sign_in_with_password(
     answer = await state.ava.call("POST", "/v1/password-signin", body=sign_in)
     if answer.status_code != OK:
         return forwarded(answer)
-    return await _signed_in(request, answer.json())
+    person: SignedInResponse = answer.json()
+    return await _signed_in(request, person)
 
 
-@router.post("/api/account/email/code", dependencies=[EMAIL_SIGNIN_ON])
+@router.post(
+    "/api/login/password-reset",
+    dependencies=[EMAIL_SIGNIN_ON, Depends(from_ava_page)],
+    response_model=SessionStartedResponse,
+)
+async def reset_password(
+    request: Request, body: PasswordResetBody
+) -> SessionStartedResponse | JSONResponse:
+    """No Turnstile here: the code it spends was asked for behind it."""
+    answer = await web_state(request).ava.call(
+        "POST", "/v1/password-resets", body=body.model_dump()
+    )
+    if answer.status_code != OK:
+        return forwarded(answer)
+    person: SignedInResponse = answer.json()
+    user_id = person["user_id"]
+    csrf_token = start_session(request, user_id, person["telegram_user_id"], person["session_from"])
+    await send_password_changed_notice(request, user_id)  # with "Not me"
+    return SessionStartedResponse(status=person["status"], csrf_token=csrf_token)
+
+
+@router.post(
+    "/api/account/email/code", dependencies=[EMAIL_SIGNIN_ON], response_model=CodeSentResponse
+)
 async def send_add_email_code(
-    request: Request, body: AddCodeRequest, person: Change
+    request: Request, body: AddEmailCodeBody, person: Change
 ) -> JSONResponse:
     state = web_state(request)
     if not await state.check_turnstile(body.turnstile_token, _visitor(request)):
@@ -153,37 +220,45 @@ async def send_add_email_code(
     return forwarded(await state.ava.call("POST", path, body=code_request))
 
 
-@router.post("/api/account/email", dependencies=[EMAIL_SIGNIN_ON])
-async def add_email(request: Request, body: AddEmail, person: Change) -> JSONResponse:
+@router.post(
+    "/api/account/email", dependencies=[EMAIL_SIGNIN_ON], response_model=EmailVerifiedResponse
+)
+async def add_email(request: Request, body: AddEmailBody, person: Change) -> JSONResponse:
     path = f"/v1/people/{person.user_id}/email"
     return forwarded(await web_state(request).ava.call("POST", path, body=body.model_dump()))
 
 
-@router.delete("/api/account/email", dependencies=[EMAIL_SIGNIN_ON], response_model=None)
-async def remove_email(request: Request, person: Change) -> dict[str, str] | JSONResponse:
+@router.delete(
+    "/api/account/email", dependencies=[EMAIL_SIGNIN_ON], response_model=SessionKeptResponse
+)
+async def remove_email(request: Request, person: Change) -> SessionKeptResponse | JSONResponse:
     answer = await web_state(request).ava.call("DELETE", f"/v1/people/{person.user_id}/email")
     if answer.status_code != OK:
         return forwarded(answer)
-    return _kept_signed_in(request, person, int(answer.json()["session_from"]), "removed")
+    ended: SessionsEndedResponse = answer.json()
+    return _kept_signed_in(request, person, ended["session_from"], "removed")
 
 
-@router.put("/api/account/password", dependencies=[EMAIL_SIGNIN_ON], response_model=None)
+@router.put(
+    "/api/account/password", dependencies=[EMAIL_SIGNIN_ON], response_model=SessionKeptResponse
+)
 async def change_password(
     request: Request, body: NewPassword, person: Change
-) -> dict[str, str] | JSONResponse:
+) -> SessionKeptResponse | JSONResponse:
     path = f"/v1/people/{person.user_id}/password"
     answer = await web_state(request).ava.call("PUT", path, body=body.model_dump())
     if answer.status_code != OK:
         return forwarded(answer)
-    return _kept_signed_in(request, person, int(answer.json()["session_from"]), "changed")
+    ended: SessionsEndedResponse = answer.json()
+    return _kept_signed_in(request, person, ended["session_from"], "changed")
 
 
 def _kept_signed_in(
-    request: Request, person: SignedIn, session_from: int, status: str
-) -> dict[str, str]:
+    request: Request, person: SignedIn, session_from: int, status: Literal["changed", "removed"]
+) -> SessionKeptResponse:
     """Ava ended every session; this browser starts a fresh one after the cut-off."""
     csrf_token = start_session(request, person.user_id, person.telegram_user_id, session_from)
-    return {"status": status, "csrf_token": csrf_token}
+    return SessionKeptResponse(status=status, csrf_token=csrf_token)
 
 
 @router.post("/api/account/telegram", response_model=None)
@@ -199,38 +274,19 @@ async def connect_telegram(request: Request, person: Change) -> dict[str, Any] |
     return {"url": f"https://t.me/{bot}?start=connect_{token}", "minutes": answer.json()["minutes"]}
 
 
-@router.get("/api/account/sign-in-ways", response_model=None)
-async def sign_in_ways(request: Request, person: Person) -> dict[str, Any] | JSONResponse:
+@router.get("/api/account/sign-in-ways", response_model=SignInWaysResponse)
+async def sign_in_ways(request: Request, person: Person) -> SignInWaysResponse | JSONResponse:
     """For Account's "Masuk & keamanan" card: the person's own email, shown to them only."""
     answer = await web_state(request).ava.call("GET", f"/v1/people/{person.user_id}/account")
     if answer.status_code != OK:
         return forwarded(answer)
-    account = answer.json()
-    return {
-        "email": account["email"],
-        "has_password": account["has_password"],
-        "password_min_length": account["password_min_length"],
-        "has_telegram": account["telegram_user_id"] is not None,
-        "username": account["username"],
-        "email_notice_version": account["email_notice_version"],
-        "can_remove_email": account["has_chat"],  # Telegram or WhatsApp is another way in
-    }
-
-
-@router.post(
-    "/api/login/password-reset",
-    dependencies=[EMAIL_SIGNIN_ON, Depends(from_ava_page)],
-    response_model=None,
-)
-async def reset_password(request: Request, body: PasswordReset) -> JSONResponse | dict[str, Any]:
-    """No Turnstile here: the code it spends was asked for behind it."""
-    answer = await web_state(request).ava.call(
-        "POST", "/v1/password-resets", body=body.model_dump()
+    account: AccountSignInWays = answer.json()
+    return SignInWaysResponse(
+        email=account["email"],
+        has_password=account["has_password"],
+        password_min_length=account["password_min_length"],
+        has_telegram=account["telegram_user_id"] is not None,
+        username=account["username"],
+        email_notice_version=account["email_notice_version"],
+        can_remove_email=account["has_chat"],
     )
-    if answer.status_code != OK:
-        return forwarded(answer)
-    person = answer.json()
-    user_id = str(person["user_id"])
-    csrf_token = start_session(request, user_id, person["telegram_user_id"], person["session_from"])
-    await send_password_changed_notice(request, user_id)  # with "Not me"
-    return {"status": str(person["status"]), "csrf_token": csrf_token}

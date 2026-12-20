@@ -28,6 +28,8 @@ GUESSED = "123456"
 
 @dataclass
 class Reset:
+    """Rina's account with an email and a password, and the forgot-password routes."""
+
     client: httpx.AsyncClient
     sender: FakeEmailSender
     databases: Databases

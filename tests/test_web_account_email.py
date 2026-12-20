@@ -22,6 +22,8 @@ FROM_AVA = {"X-Requested-With": "ava"}
 
 @dataclass
 class AccountPage:
+    """Rina signed in on the web with Telegram, and the routes Account's email row calls."""
+
     web: Web
     sender: FakeEmailSender
 

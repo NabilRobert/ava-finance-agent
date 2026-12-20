@@ -30,15 +30,16 @@ PASSWORD_WINDOW = timedelta(minutes=15)
 
 
 async def account_of(connection: AsyncConnection, address: str) -> uuid.UUID | None:
-    """The account an inbox is on, or None."""
+    """The account an inbox is on; None when it is on no account."""
     return await connection.scalar(
         select(account_emails.c.user_id).where(account_emails.c.email_key == email_key(address))
     )
 
 
 async def sign_in_by_email(connection: AsyncConnection, address: str) -> SignedInPerson | None:
-    """Who a right code for `address` signs in: the account it's on, or nobody (D92). Call
-    it only after the code was spent, in the same transaction."""
+    """Who a right code for `address` signs in: the account it's on, or None when it is on
+    none, since email never opens an account (D92). Call it only after the code was spent,
+    in the same transaction."""
     user_id = await account_of(connection, address)
     if user_id is None:
         return None

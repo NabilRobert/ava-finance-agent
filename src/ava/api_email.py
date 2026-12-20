@@ -15,12 +15,14 @@ code, asked for the same way, so it has the same limits and the same answer for 
 """
 
 import logging
+import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement import Language
 from ava.api_shared import AvaState, state_of
@@ -42,7 +44,8 @@ from ava.email_codes import (
     withdraw_email_code,
 )
 from ava.email_sender import CodeEmail, EmailSender, SendingRefused
-from ava.passwords import MAX_PASSWORD_LENGTH, hash_password, is_acceptable
+from ava.metadata.vocabulary import ApprovalStatus
+from ava.passwords import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, hash_password, is_acceptable
 from ava.web_signin import SignedInPerson, WrongCode
 
 router = APIRouter()
@@ -56,28 +59,51 @@ CODE_GONE = "that code is used or expired: ask for a new one"
 WRONG_CODE = "that code is wrong: check the latest email from Yosan"
 # Also the answer after 5 wrong tries, which pause the password (bug 63), hence the way on.
 WRONG_PASSWORD = "wrong email or password: after a few tries, sign in with an email code"  # noqa: S105
-TOO_SHORT = "a password needs at least 10 characters"
+TOO_SHORT = f"a password needs at least {MIN_PASSWORD_LENGTH} characters"
 MAX_EMAIL_TYPED = 320  # longer than any real address; checked_email does the real check
 
 
-class CodeRequest(BaseModel):
+class CodeRequestBody(BaseModel):
+    """An address asking for a sign-in code."""
+
     email: str = Field(max_length=MAX_EMAIL_TYPED)
     language: Language = "id"
 
 
-class CodeAnswer(BaseModel):
+class CodeAnswerBody(BaseModel):
+    """An address and the code that came to it."""
+
     email: str = Field(max_length=MAX_EMAIL_TYPED)
     code: str = Field(pattern=rf"^[0-9]{{{EMAIL_CODE_DIGITS}}}$")
     language: Language = "id"
 
 
-class PasswordReset(CodeAnswer):
+class PasswordResetBody(CodeAnswerBody):
+    """Forgot password: the inbox's code and the new password."""
+
     password: str = Field(max_length=MAX_PASSWORD_LENGTH)
 
 
 class PasswordSignIn(BaseModel):
     email: str = Field(max_length=MAX_EMAIL_TYPED)
     password: str = Field(max_length=MAX_PASSWORD_LENGTH)
+
+
+class CodeSentResponse(BaseModel):
+    """A code was issued; a sign-in code is sent only if the inbox is on an account."""
+
+    status: Literal["sent"] = "sent"
+    minutes: int  # how long the code works
+    code_digits: int
+
+
+class SignedInResponse(BaseModel):
+    """The person a code or a password signed in, for the web to start their session."""
+
+    user_id: uuid.UUID
+    telegram_user_id: int | None  # None while no Telegram is connected (WhatsApp only)
+    status: ApprovalStatus
+    session_from: int  # the second the new session is stamped with, after any cut-off
 
 
 def typed_address(typed: str) -> str:
@@ -97,8 +123,8 @@ def code_minutes() -> int:
     return EMAIL_CODE_LIFETIME // timedelta(minutes=1)
 
 
-def code_sent() -> dict[str, Any]:
-    return {"status": "sent", "minutes": code_minutes(), "code_digits": EMAIL_CODE_DIGITS}
+def code_sent() -> CodeSentResponse:
+    return CodeSentResponse(minutes=code_minutes(), code_digits=EMAIL_CODE_DIGITS)
 
 
 def too_many(refused: TooManyCodes) -> JSONResponse:
@@ -112,7 +138,9 @@ def refused_code(spent: bool | WrongCode) -> JSONResponse | None:
     return None if spent else JSONResponse({"detail": CODE_GONE}, 410)
 
 
-async def spend_code(state: AvaState, connection: Any, body: CodeAnswer) -> bool | WrongCode:
+async def spend_code(
+    state: AvaState, connection: AsyncConnection, body: CodeAnswerBody
+) -> bool | WrongCode:
     key = email_code_key(state.keys.master_key)
     inbox = email_key(typed_address(body.email))
     return await spend_email_code(connection, key, inbox, body.code, datetime.now(UTC))
@@ -134,13 +162,13 @@ async def take_back_code(state: AvaState, inbox: str, issued: IssuedCode) -> Non
         await withdraw_email_code(connection, key, inbox, issued)
 
 
-def person_body(person: SignedInPerson) -> dict[str, Any]:
-    return {
-        "user_id": str(person.user_id),
-        "telegram_user_id": person.telegram_user_id,
-        "status": person.status,
-        "session_from": person.session_from,
-    }
+def signed_in_response(person: SignedInPerson) -> SignedInResponse:
+    return SignedInResponse(
+        user_id=person.user_id,
+        telegram_user_id=person.telegram_user_id,
+        status=ApprovalStatus(person.status),
+        session_from=person.session_from,
+    )
 
 
 async def _send_after_answering(
@@ -156,8 +184,10 @@ async def _send_after_answering(
         log.warning("a sign-in code wasn't sent: the email sender refused for now")
 
 
-@router.post("/v1/email-codes", status_code=202)
-async def send_email_code(request: Request, body: CodeRequest, background: BackgroundTasks) -> Any:
+@router.post("/v1/email-codes", status_code=202, response_model=CodeSentResponse)
+async def send_email_code(
+    request: Request, body: CodeRequestBody, background: BackgroundTasks
+) -> CodeSentResponse | JSONResponse:
     state = state_of(request)
     sender = sender_of(state)
     address = typed_address(body.email)
@@ -172,8 +202,10 @@ async def send_email_code(request: Request, body: CodeRequest, background: Backg
     return code_sent()
 
 
-@router.post("/v1/email-codes/redeem")
-async def redeem_email_code(request: Request, body: CodeAnswer) -> Any:
+@router.post("/v1/email-codes/redeem", response_model=SignedInResponse)
+async def redeem_email_code(
+    request: Request, body: CodeAnswerBody
+) -> SignedInResponse | JSONResponse:
     """An inbox on no account was never sent its code, so a right one there is a guess:
     it reads like a used code, and nobody is signed in or created."""
     state = state_of(request)
@@ -184,11 +216,11 @@ async def redeem_email_code(request: Request, body: CodeAnswer) -> Any:
         person = await sign_in_by_email(connection, typed_address(body.email))
     if person is None:
         return JSONResponse({"detail": CODE_GONE}, 410)
-    return person_body(person)
+    return signed_in_response(person)
 
 
-@router.post("/v1/password-signin")
-async def password_signin(request: Request, body: PasswordSignIn) -> Any:
+@router.post("/v1/password-signin", response_model=SignedInResponse)
+async def password_signin(request: Request, body: PasswordSignIn) -> SignedInResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
         person = await sign_in_by_password(
@@ -196,11 +228,13 @@ async def password_signin(request: Request, body: PasswordSignIn) -> Any:
         )
     if person is None:
         raise HTTPException(status_code=401, detail=WRONG_PASSWORD)
-    return person_body(person)
+    return signed_in_response(person)
 
 
-@router.post("/v1/password-resets")
-async def reset_password(request: Request, body: PasswordReset) -> Any:
+@router.post("/v1/password-resets", response_model=SignedInResponse)
+async def reset_password(
+    request: Request, body: PasswordResetBody
+) -> SignedInResponse | JSONResponse:
     """Like redeeming a sign-in code, with a new password: an inbox on no account reads like
     a used code, and the password is hashed first for every address, so the time is the
     same too."""
@@ -218,4 +252,4 @@ async def reset_password(request: Request, body: PasswordReset) -> Any:
         )
     if person is None:
         return JSONResponse({"detail": CODE_GONE}, 410)
-    return person_body(person)
+    return signed_in_response(person)
