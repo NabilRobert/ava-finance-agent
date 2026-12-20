@@ -40,6 +40,8 @@ async def confirm(context: ChatContext, sender: Sender, typed_in: Voice) -> list
     confirmed = await context.whatsapp.confirm(sender.whatsapp_id)
     if confirmed["http_status"] == GONE:
         return [typed_in.own.connect_unknown]
+    if confirmed.get("is_newcomer"):
+        await context.newcomers.tell(str(confirmed["user_id"]), str(confirmed["account"]))
     person = await context.whatsapp.person(sender.whatsapp_id, sender.phone)
     return [voice_for(person.get("language")).own.connected]
 

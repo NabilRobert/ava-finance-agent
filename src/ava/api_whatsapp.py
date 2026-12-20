@@ -25,7 +25,7 @@ from pydantic import BaseModel, Field
 
 from ava.api_shared import CallerKey, refusal_of, state_of
 from ava.gates import Admission
-from ava.whatsapp_confirm import confirm_connect, connected_at, disconnect
+from ava.whatsapp_confirm import confirm_connect, connected_at, disconnect, is_signing_up
 from ava.whatsapp_connect import (
     CODE_DIGITS,
     CONNECT_CODE_LIFETIME,
@@ -69,13 +69,14 @@ def _whatsapp_off() -> HTTPException:
 async def new_code(
     request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
 ) -> dict[str, Any] | JSONResponse:
-    """Only for someone let in: approved, the agreement accepted, no deletion waiting."""
+    """For someone let in (approved, the agreement accepted, no deletion waiting), or a web
+    sign-up waiting for its first chat (D86)."""
     state = state_of(request)
     if state.whatsapp_number is None:
         raise _whatsapp_off()
     async with state.engine.begin() as connection:
         refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
-        if refusal is not None:
+        if refusal is not None and not await is_signing_up(connection, user_id):
             return refusal
         code = await create_connect_code(connection, user_id, datetime.now(UTC))
     return {
@@ -115,12 +116,18 @@ async def claim(request: Request, body: ClaimBody) -> dict[str, Any]:
 
 
 @router.post("/v1/whatsapp/confirmations")
-async def confirm(request: Request, body: ChatBody) -> dict[str, str]:
+async def confirm(request: Request, body: ChatBody) -> dict[str, Any]:
+    """`is_newcomer` when this "YA" let a web sign-up in (D86): the service tells the admin."""
     async with state_of(request).engine.begin() as connection:
-        user_id = await confirm_connect(connection, body.whatsapp_id, datetime.now(UTC))
-    if user_id is None:
+        confirmed = await confirm_connect(connection, body.whatsapp_id, datetime.now(UTC))
+    if confirmed is None:
         raise HTTPException(status_code=GONE, detail="no code waits for this chat's YA")
-    return {"status": "connected", "user_id": str(user_id)}
+    return {
+        "status": "connected",
+        "user_id": str(confirmed.user_id),
+        "is_newcomer": confirmed.is_newcomer,
+        "account": confirmed.account,
+    }
 
 
 @router.post("/v1/whatsapp/people")

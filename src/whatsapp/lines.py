@@ -27,6 +27,7 @@ class WhatsAppLines:
     stranger: str
     agreement_owed: str  # {link}
     web_needs_telegram: str
+    web_by_email: str  # {url}; an account that signs in with its email (D86)
     photo_not_attached: str  # {web}; as the bot's photo_not_kept (D68): never "send it again"
     photo_not_attached_no_web: str  # the same, for someone "web" can't give a link to yet
     summary_footer: str  # replaces the bot's, which names /summary
@@ -57,6 +58,7 @@ ID: Final = WhatsAppLines(
     web_needs_telegram=(
         "Untuk saat ini tautan masuk dikirim lewat Telegram: kirim /web ke bot Yosan."
     ),
+    web_by_email="Masuk di {url} dengan emailmu.",
     photo_not_attached=(
         "Catatannya tersimpan, tapi fotonya tidak. "
         "Kamu bisa menambahkannya ke catatan ini di web (kirim {web})."
@@ -92,6 +94,7 @@ EN: Final = WhatsAppLines(
         "Yosan's agreement has changed. Read and accept it on the web or Telegram first: {link}"
     ),
     web_needs_telegram="Sign-in links come through Telegram for now: send /web to the Yosan bot.",
+    web_by_email="Sign in at {url} with your email.",
     photo_not_attached=(
         "The entry is saved, but its photo wasn't kept. "
         "You can add it to this entry on the web (send {web})."
@@ -129,6 +132,7 @@ JA: Final = WhatsAppLines(
     web_needs_telegram=(
         "サインインのリンクは今のところTelegramで届きます。Yosanボットに /web を送ってください。"
     ),
+    web_by_email="{url} でメールアドレスを使ってサインインしてください。",
     photo_not_attached=(
         "記録は保存しましたが、写真は保存できませんでした。"
         "ウェブ（{web} と送信）でこの記録に追加できます。"

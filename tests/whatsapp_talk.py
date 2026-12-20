@@ -38,12 +38,21 @@ class RecordedAlerts:
         self.texts.append(text)
 
 
+class RecordedNewcomers:
+    def __init__(self) -> None:
+        self.told: list[tuple[str, str]] = []
+
+    async def tell(self, user_id: str, account: str) -> None:
+        self.told.append((user_id, account))
+
+
 @dataclass
 class Talk:
     service: httpx.AsyncClient  # the WhatsApp service, as WAHA calls it
     ava: httpx.AsyncClient  # Ava's API, as the web calls it
     waha: FakeWaha
     alerts: RecordedAlerts = field(default_factory=RecordedAlerts)
+    newcomers: RecordedNewcomers = field(default_factory=RecordedNewcomers)
 
     async def post(self, event: dict[str, Any]) -> httpx.Response:
         body = json.dumps(event).encode()
@@ -79,12 +88,13 @@ async def talk(engine: AsyncEngine, model: FunctionModel | None = None) -> Async
         )
         ava_app = create_app(settings, engine, services_with(model or failing_model()))
         ava_transport = httpx.ASGITransport(app=ava_app)
-        waha, alerts = FakeWaha(), RecordedAlerts()
+        waha, alerts, newcomers = FakeWaha(), RecordedAlerts(), RecordedNewcomers()
         service_app = create_whatsapp_app(
             checked_settings(CALLER_KEY),
             waha_transport=waha.transport(),
             ava_transport=ava_transport,
             alerts=alerts,
+            newcomers=newcomers,
         )
         async with (
             httpx.AsyncClient(
@@ -92,4 +102,4 @@ async def talk(engine: AsyncEngine, model: FunctionModel | None = None) -> Async
             ) as service,
             httpx.AsyncClient(transport=ava_transport, base_url="http://ava") as ava,
         ):
-            yield Talk(service, ava, waha, alerts)
+            yield Talk(service, ava, waha, alerts, newcomers)

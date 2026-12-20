@@ -9,13 +9,15 @@ repeat it (W6).
 import uuid
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
+from enum import StrEnum
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement.acceptance import has_accepted
+from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.daily_summary import DaySummary, summary_of
 from ava.gates import is_pending_deletion
@@ -31,24 +33,35 @@ _SUMMARY_COLUMNS: tuple[Any, ...] = (
 )
 
 
+class WebWay(StrEnum):
+    """How the "web" word can sign this person in (D86). Ava makes one-time links only for
+    people with Telegram (api_signin.py); an account with a verified email signs in on the
+    web's own email page instead; someone with neither has no way yet."""
+
+    LINK = "link"
+    EMAIL = "email"
+    NONE = "none"
+
+
 @dataclass(frozen=True)
 class WhatsAppPerson:
     user_id: uuid.UUID
     status: str  # approved, pending or declined (D23)
     needs_agreement: bool  # a newer agreement is owed: accepted on the web or Telegram
     language: str | None  # the one they chose, else Telegram's; English when unknown
-    # Whether "web" can give them a sign-in link: Ava makes links only for people with
-    # Telegram until email sign-in (api_signin.py), so advice to use the web is left out.
-    has_web_link: bool
+    web_way: WebWay  # advice to use the web is left out when there is no way (bug 62)
 
 
 async def whatsapp_person(connection: AsyncConnection, user_id: uuid.UUID) -> WhatsAppPerson:
     """What the WhatsApp service needs to know to answer this person."""
     row = (
         await connection.execute(
-            select(users.c.approval_status, users.c.language, users.c.telegram_user_id).where(
-                users.c.user_id == user_id
-            )
+            select(
+                users.c.approval_status,
+                users.c.language,
+                users.c.telegram_user_id,
+                exists().where(account_emails.c.user_id == users.c.user_id).label("has_email"),
+            ).where(users.c.user_id == user_id)
         )
     ).one()
     return WhatsAppPerson(
@@ -56,8 +69,16 @@ async def whatsapp_person(connection: AsyncConnection, user_id: uuid.UUID) -> Wh
         ApprovalStatus(row.approval_status).value,
         not await has_accepted(connection, user_id),
         row.language,
-        row.telegram_user_id is not None,
+        _web_way(has_telegram=row.telegram_user_id is not None, has_email=row.has_email),
     )
+
+
+def _web_way(has_telegram: bool, has_email: bool) -> WebWay:
+    if has_telegram:
+        return WebWay.LINK  # a link is quicker than typing an email, so it comes first
+    if has_email:
+        return WebWay.EMAIL
+    return WebWay.NONE
 
 
 async def first_message_summary(

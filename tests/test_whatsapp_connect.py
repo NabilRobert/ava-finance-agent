@@ -86,11 +86,9 @@ async def test_no_code_while_whatsapp_is_off(databases: Databases) -> None:
     assert state == {"is_on": False, "connected_at": None}
 
 
-async def test_someone_not_let_in_gets_no_code(
-    databases: Databases, ava: httpx.AsyncClient
-) -> None:
+async def test_someone_declined_gets_no_code(databases: Databases, ava: httpx.AsyncClient) -> None:
     user_id = await ready_person(databases.app)
-    await set_status(databases.app, user_id, ApprovalStatus.PENDING)
+    await set_status(databases.app, user_id, ApprovalStatus.DECLINED)
     response = await ava.post(f"/v1/people/{user_id}/whatsapp/codes", headers=headers())
     assert response.json()["status"] == "refused"
 
@@ -121,7 +119,12 @@ async def test_ya_connects_the_chat_and_the_page_sees_it(
     await _claim(ava, await _code(ava, user_id))
     confirmed = await _confirm(ava)
     state = (await ava.get(f"/v1/people/{user_id}/whatsapp", headers=headers())).json()
-    assert confirmed.json() == {"status": "connected", "user_id": str(user_id)}
+    assert confirmed.json() == {
+        "status": "connected",
+        "user_id": str(user_id),
+        "is_newcomer": False,
+        "account": "",
+    }
     assert await _owner(ava) == str(user_id)
     assert state["connected_at"] is not None
 

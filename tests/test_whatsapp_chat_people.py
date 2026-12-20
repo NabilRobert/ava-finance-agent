@@ -12,7 +12,7 @@ from bot import replies
 from tests.conftest import Databases
 from tests.scripted_model import scripted_model
 from tests.whatsapp_fixtures import WEB_URL
-from tests.whatsapp_people import connected_person, set_status, spent_on
+from tests.whatsapp_people import add_email, connected_person, set_status, spent_on
 from tests.whatsapp_talk import talk
 from whatsapp.lines import ID
 
@@ -47,6 +47,16 @@ async def test_web_for_someone_without_telegram_says_where_links_come_from(
     async with talk(databases.app) as chat:
         heard = await chat.say(lid, "web")  # after yesterday's summary: their first message
     assert heard[-1] == ID.web_needs_telegram
+
+
+async def test_web_tells_an_email_account_to_sign_in_with_its_email(
+    databases: Databases,
+) -> None:
+    user_id, lid = await connected_person(databases.app, telegram_user_id=None)
+    await add_email(databases.app, user_id, "rina.putri@gmail.com")
+    async with talk(databases.app) as chat:
+        heard = await chat.say(lid, "web")
+    assert heard[-1] == ID.web_by_email.format(url=WEB_URL)
 
 
 async def test_someone_still_waiting_for_approval_hears_only_that(databases: Databases) -> None:

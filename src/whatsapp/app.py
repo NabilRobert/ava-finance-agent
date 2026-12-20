@@ -28,6 +28,7 @@ from ava_client import AvaClient
 from pipeline.alerts import Alerts, alerts_from
 from pipeline.settings import Settings as PipelineSettings
 from whatsapp import webhook
+from whatsapp.admin_notice import NewcomerNotice, newcomer_notice_from
 from whatsapp.ban_watch import BanWatch, session_check
 from whatsapp.context import ChatContext
 from whatsapp.settings import CheckedSettings, WhatsAppSettings
@@ -67,8 +68,10 @@ def create_whatsapp_app(
     waha_transport: httpx.AsyncBaseTransport | None = None,
     ava_transport: httpx.AsyncBaseTransport | None = None,
     alerts: Alerts | None = None,
+    newcomers: NewcomerNotice | None = None,
 ) -> FastAPI:
-    """The app. Tests pass stand-ins for WAHA, Ava and the alerts, so none is needed."""
+    """The app. Tests pass stand-ins for WAHA, Ava, the alerts and the admin's newcomer
+    notice, so none is needed."""
     waha_http = httpx.AsyncClient(transport=waha_transport, timeout=WAHA_TIMEOUT_SECONDS)
     ava_http = httpx.AsyncClient(
         transport=ava_transport,
@@ -84,7 +87,12 @@ def create_whatsapp_app(
         settings.webhook_key,
         MAX_FILE_BYTES,  # Ava's own limit for a receipt
     )
-    context = ChatContext(AvaClient(ava_http, settings.caller_key), gateway, settings.web_url)
+    context = ChatContext(
+        AvaClient(ava_http, settings.caller_key),
+        gateway,
+        settings.web_url,
+        newcomers or newcomer_notice_from(PipelineSettings()),
+    )
     watch = BanWatch(alerts or alerts_from(PipelineSettings()))
 
     @asynccontextmanager

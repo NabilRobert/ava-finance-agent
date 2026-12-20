@@ -8,7 +8,7 @@ from bot import replies
 from tests.ava_client import jpeg
 from tests.conftest import Databases
 from tests.whatsapp_fixtures import photo_event
-from tests.whatsapp_people import connected_person
+from tests.whatsapp_people import add_email, connected_person
 from tests.whatsapp_talk import Talk, talk
 from whatsapp.lines import ID
 
@@ -77,6 +77,18 @@ async def test_a_whatsapp_only_person_is_not_sent_to_a_web_link_they_cannot_get(
         await chat.send(photo_event(lid, "kopi 35rb", "image/jpeg"))
         heard = await chat.say(lid, "ya")
     assert heard[-1] == ID.photo_not_attached_no_web
+
+
+async def test_an_email_account_is_sent_to_the_web_to_add_the_photo(
+    databases: Databases,
+) -> None:
+    user_id, lid = await connected_person(databases.app, telegram_user_id=None)
+    await add_email(databases.app, user_id, "rina.putri@gmail.com")
+    async with talk(databases.app) as chat:
+        chat.waha.file_url = "http://elsewhere.example/photo.jpeg"
+        await chat.send(photo_event(lid, "kopi 35rb", "image/jpeg"))
+        heard = await chat.say(lid, "ya")
+    assert heard[-1] == ID.photo_not_attached.format(web="web")
 
 
 async def test_a_file_that_is_not_a_photo_gets_no_reply(databases: Databases) -> None:

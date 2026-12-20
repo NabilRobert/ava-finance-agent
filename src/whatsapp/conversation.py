@@ -17,6 +17,7 @@ from typing import Any
 
 import httpx
 
+from ava.whatsapp_people import WebWay
 from bot import replies
 from bot.daily_summary import summary_message
 from whatsapp import connecting, drafts
@@ -41,7 +42,7 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     person = await context.whatsapp.person(sender.whatsapp_id, sender.phone)
     if person["user_id"] is None:
         return await _not_connected(context, sender, typed)
-    voice = voice_for(person.get("language"), bool(person["has_web_link"]))
+    voice = voice_for(person.get("language"), WebWay(person["web_way"]))
     held_back = _held_back(context, person, voice)
     if held_back is not None:
         return held_back
@@ -142,8 +143,12 @@ def _help(voice: Voice) -> str:
 
 async def _signin_link(context: ChatContext, user_id: str, voice: Voice) -> str:
     """The same one-time link and code as Telegram's /web (D30, D77). Ava makes links only
-    for people with Telegram until email sign-in arrives (2.2), so a WhatsApp-only person is
-    told so."""
+    for people with Telegram, so an email account is pointed to the web's email sign-in
+    (D86), and someone with neither is told where links come from."""
+    if voice.web_way is WebWay.EMAIL:
+        return voice.own.web_by_email.format(url=context.web_url)
+    if voice.web_way is WebWay.NONE:
+        return voice.own.web_needs_telegram
     try:
         link = await context.client.signin_link(user_id)
     except httpx.HTTPStatusError:
