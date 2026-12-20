@@ -21,6 +21,7 @@ from aiogram.client.session.base import BaseSession
 from aiogram.exceptions import TelegramAPIError
 from aiogram.utils.token import TokenValidationError, validate_token
 
+from ava.deletion import BLOCK_GRACE
 from bot.decisions import block_button
 from pipeline.settings import Settings
 
@@ -35,7 +36,8 @@ def newcomer_text(user_id: str) -> str:
         "Someone new joined Yosan through WhatsApp.\n"
         "Name: none (WhatsApp gives no name Yosan keeps)\n"
         f"Yosan user id: {user_id}\n"
-        "Block them below only for abuse: the account shuts."
+        "Block them below only for abuse: the account shuts, and its data is deleted "
+        f"{BLOCK_GRACE.days} days later unless you unblock it."
     )
 
 

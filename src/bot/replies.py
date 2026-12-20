@@ -21,6 +21,7 @@ from aiogram.types import (
     User,
 )
 
+from ava.deletion import BLOCK_GRACE
 from ava_client.signin import SigninLink
 from bot.button_data import (
     DeleteAnswer,
@@ -89,7 +90,8 @@ def newcomer_notice(
         f"Username: {handle}\n"
         f"Telegram id: {telegram_user_id}\n"
         f"Yosan user id: {user_id}\n"
-        "Block them below only for abuse: the account shuts and its web sessions end."
+        "Block them below only for abuse: the account shuts, its web sessions end, and its data "
+        f"is deleted {BLOCK_GRACE.days} days later unless you unblock it."
     )
 
 
