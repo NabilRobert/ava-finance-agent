@@ -128,11 +128,13 @@ def code_sent() -> CodeSentResponse:
 
 
 def too_many(refused: TooManyCodes) -> JSONResponse:
-    detail = {"detail": "too many codes", "minutes_left": refused.minutes_left}
-    return JSONResponse(detail, status_code=429)
+    refusal = {"detail": "too many codes", "minutes_left": refused.minutes_left}
+    return JSONResponse(refusal, status_code=429)
 
 
 def refused_code(spent: bool | WrongCode) -> JSONResponse | None:
+    """The answer for a code that didn't work (401 wrong, 410 used or expired); None when it
+    worked and the route goes on."""
     if isinstance(spent, WrongCode):
         return JSONResponse({"detail": WRONG_CODE, "tries_left": spent.tries_left}, 401)
     return None if spent else JSONResponse({"detail": CODE_GONE}, 410)

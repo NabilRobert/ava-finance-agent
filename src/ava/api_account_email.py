@@ -18,7 +18,7 @@ goes; it is refused while the email is the account's only way in.
 
 import uuid
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Final, Literal
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -54,6 +54,8 @@ from ava.web_sessions import end_sessions, session_cut_off
 
 router = APIRouter()
 SENDING_PAUSED = "Yosan can't send codes right now: try again later"
+# The 503's machine-readable reason, which the page reads to say "try later".
+PAUSED_REASON: Final[Literal["sending_paused"]] = "sending_paused"
 TAKEN = "that email is already another Yosan account's: sign in with it instead"
 NO_EMAIL = "add an email before setting a password"
 NOT_ADDED = "this account has no email to remove"
@@ -125,7 +127,7 @@ async def send_add_email_code(
         await sender.send_code(CodeEmail(address, issued.code, sent.minutes, body.language))
     except SendingRefused:
         await take_back_code(state, email_key(address), issued)
-        return JSONResponse({"detail": SENDING_PAUSED, "reason": "sending_paused"}, 503)
+        return JSONResponse({"detail": SENDING_PAUSED, "reason": PAUSED_REASON}, 503)
     return sent
 
 
