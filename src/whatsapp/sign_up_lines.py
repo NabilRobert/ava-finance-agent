@@ -23,6 +23,9 @@ class SignUpLines:
     # WhatsApp's clauses (D90), in the stranger's summary and under the connect question
     whatsapp_terms: str
     connect_terms: str  # {yes} {whatsapp_terms} {url}: under "Connect this WhatsApp…?"
+    # {whatsapp_terms} {url}: for someone in who owes only the clauses (connected before them)
+    terms_notice: str
+    terms_accepted: str
     choose: str  # under the summary: {agree}, or {connect} for an existing account
     renew: str  # {agree}: under a newer version, for someone already in
     unavailable: str  # the operator isn't set, so no agreement can be shown
@@ -71,6 +74,13 @@ ID: Final = SignUpLines(
         "{whatsapp_terms}\n\n"
         "Baca selengkapnya: {url}"
     ),
+    terms_notice=(
+        "*Baru: ketentuan Yosan untuk WhatsApp.* Mohon setujui untuk lanjut memakai Yosan di "
+        "WhatsApp:\n"
+        "{whatsapp_terms}\n\n"
+        "Baca selengkapnya: {url}"
+    ),
+    terms_accepted="✅ Anda menyetujui ketentuan Yosan untuk WhatsApp.",
     choose=(
         "Balas *{agree}* untuk setuju dan mulai. Tidak ada yang disimpan sebelum itu.\n"
         "Sudah punya akun Yosan? Kirim *{connect} <kode>* dengan kode dari web Yosan atau "
@@ -131,6 +141,13 @@ EN: Final = SignUpLines(
         "{whatsapp_terms}\n\n"
         "Read them in full: {url}"
     ),
+    terms_notice=(
+        "*New: Yosan's terms for WhatsApp.* Please accept them to keep using Yosan on "
+        "WhatsApp:\n"
+        "{whatsapp_terms}\n\n"
+        "Read them in full: {url}"
+    ),
+    terms_accepted="✅ You accepted Yosan's terms for WhatsApp.",
     choose=(
         "Reply *{agree}* to accept and start. Nothing is kept until you do.\n"
         "Already on Yosan? Send *{connect} <code>* with the code from Yosan's web app or "
@@ -192,6 +209,13 @@ JA: Final = SignUpLines(
         "{whatsapp_terms}\n\n"
         "全文はこちら：{url}"
     ),
+    terms_notice=(
+        "*新しく：WhatsApp に関する Yosan の規約。* WhatsApp で Yosan を使い続けるには"
+        "同意してください。\n"
+        "{whatsapp_terms}\n\n"
+        "全文はこちら：{url}"
+    ),
+    terms_accepted="✅ WhatsApp に関する Yosan の規約に同意しました。",
     choose=(
         "同意してはじめるには *{agree}* と返信してください。それまで何も保管しません。\n"
         "すでに Yosan をお使いですか？ Yosan の Web か Telegram ボットの /web で作ったコードを"

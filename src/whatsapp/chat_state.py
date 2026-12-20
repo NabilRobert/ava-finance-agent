@@ -51,6 +51,7 @@ class AgreementShown:
     version: int
     terms_version: int
     language: Language
+    is_terms_only: bool = False  # only WhatsApp's clauses were shown: the agreement was in hand
 
 
 @dataclass

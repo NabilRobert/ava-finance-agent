@@ -2684,8 +2684,9 @@ re-acceptance D49 keeps rare.
   time (`src/ava/whatsapp_terms.py`, migration 0051).
 - **When.** A stranger accepts them with the agreement in the same summary ("setuju", D89).
   Someone connecting an account accepts them with "ya": the connect question now shows them.
-  Someone connected whose clauses are older than the newest is shown the summary again in
-  the chat.
+  Someone connected whose clauses are older than the newest (everyone connected before
+  D90) is shown the clauses alone, under their own heading, not told the agreement changed
+  (bug 73). Someone who owes both is shown the agreement's summary, which includes them.
 - **Nothing before it.** A claim no longer keeps the phone (`claimed_phone` is gone). It
   keeps which version of the clauses the question showed. "ya" writes the phone in the
   transaction that records the acceptance, and checks again that the phone is on no other
