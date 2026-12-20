@@ -45,13 +45,15 @@ from ava.content.tables import (
 from ava.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import deletions, requests
-from ava.metadata.vocabulary import OwnerKind
+from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.metadata.writer import delete_owner_metadata
 from ava.owner_scope import scope_to
 
 logger = logging.getLogger(__name__)
 MAX_DELETIONS_PER_DAY = 2  # the tracker's cap (D38, rule 8): a runaway job can't empty Ava
 GRACE_PERIOD = timedelta(days=3)  # Arthur, 2026-12-04; 3 + 1 + 7 days fits the 14-day bar (N8)
+# A blocked account's data goes a week after the Block unless the admin unblocks it (D91).
+BLOCK_GRACE = timedelta(days=7)
 
 
 async def owner_exists(connection: AsyncConnection, owner: Owner) -> bool:
@@ -67,19 +69,23 @@ async def owner_exists(connection: AsyncConnection, owner: Owner) -> bool:
     return found is not None
 
 
-async def request_deletion(connection: AsyncConnection, owner: Owner, now: datetime) -> datetime:
-    """Starts the grace period; asking twice keeps the first deadline. Returns the deadline."""
+async def request_deletion(
+    connection: AsyncConnection, owner: Owner, now: datetime, grace: timedelta = GRACE_PERIOD
+) -> datetime:
+    """Starts the grace period and returns the deadline. A pending deadline that is earlier
+    is kept: asking twice keeps the first, and a shorter grace (a blocked person who asks
+    to be deleted, D91) brings a later one forward."""
     await scope_to(connection, owner)  # or row-level security hides the answers to forget
     await forget_answers(connection, owner)
+    asked = insert(pending_deletions).values(
+        owner_kind=owner.kind, owner_id=owner.owner_id, requested_at=now, delete_after=now + grace
+    )
+    earlier = func.least(pending_deletions.c.delete_after, asked.excluded.delete_after)
     await connection.execute(
-        insert(pending_deletions)
-        .values(
-            owner_kind=owner.kind,
-            owner_id=owner.owner_id,
-            requested_at=now,
-            delete_after=now + GRACE_PERIOD,
+        asked.on_conflict_do_update(
+            index_elements=[pending_deletions.c.owner_kind, pending_deletions.c.owner_id],
+            set_={"delete_after": earlier},
         )
-        .on_conflict_do_nothing()
     )
     deadline = await connection.scalar(
         select(pending_deletions.c.delete_after).where(_is_owner(pending_deletions, owner))
@@ -98,9 +104,16 @@ async def pending_deadline(connection: AsyncConnection, owner: Owner) -> datetim
 
 async def cancel_deletion(connection: AsyncConnection, owner: Owner) -> bool:
     """Undoes a deletion during its grace period; False if there was none. A person's sheet
-    is made due: the grace period skipped its writes (src/ava/sheet/update.py)."""
+    is made due: the grace period skipped its writes (src/ava/sheet/update.py).
+
+    Never for a blocked person (D91): /undo is open to anyone, so a blocked person could
+    otherwise cancel the deletion their Block scheduled. The admin's Unblock lifts the block
+    first, then cancels."""
+    blocked = select(users.c.user_id).where(
+        users.c.user_id == owner.owner_id, users.c.approval_status == ApprovalStatus.DECLINED
+    )
     result = await connection.execute(
-        delete(pending_deletions).where(_is_owner(pending_deletions, owner))
+        delete(pending_deletions).where(_is_owner(pending_deletions, owner), ~blocked.exists())
     )
     if result.rowcount > 0 and owner.kind == OwnerKind.USER:
         await connection.execute(select(func.mark_sheet_due(owner.owner_id)))

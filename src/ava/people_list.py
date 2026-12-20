@@ -1,7 +1,9 @@
-"""The people the admin approved, for the Admin page's list and local sign-in (D23).
+"""The people on the Admin page's list (D23): everyone approved, and everyone blocked while
+their data still exists (D91).
 
 Each person's user id, the short tag Proses Yosan shows, when they joined, the newest
-agreement version they accepted, and whether they use Telegram. Names follow the privacy
+agreement version they accepted, whether they use Telegram, whether they're blocked, and
+when their data is deleted if a deletion is pending (D91). Names follow the privacy
 notice: from v5 it says the operator sees a person's Telegram name and @username (D48), so
 they come back for people on v5 and for the viewer; anyone still on v4 stays a tag.
 """
@@ -15,16 +17,18 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.activity import TAG_LENGTH
 from ava.agreement import NAMES_SHOWN_FROM_VERSION
 from ava.content.agreement_tables import agreement_acceptances
-from ava.content.tables import users
-from ava.metadata.vocabulary import ApprovalStatus
+from ava.content.tables import pending_deletions, users
+from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 
 MAX_PEOPLE = 200  # an invitation-only test version; more would need paging
+LISTED = (ApprovalStatus.APPROVED, ApprovalStatus.DECLINED)  # declined is the admin's Block
+STATUS_SHOWN = {ApprovalStatus.APPROVED: "approved", ApprovalStatus.DECLINED: "blocked"}
 
 
-async def approved_people(
+async def listed_people(
     connection: AsyncConnection, viewer_id: uuid.UUID | None
 ) -> list[dict[str, Any]]:
-    """Everyone approved, newest first."""
+    """Everyone approved or blocked, newest first."""
     newest_version = (
         select(func.max(agreement_acceptances.c.version))
         .where(agreement_acceptances.c.user_id == users.c.user_id)
@@ -38,8 +42,15 @@ async def approved_people(
             users.c.username,
             users.c.telegram_user_id.is_not(None).label("has_telegram"),
             newest_version.label("agreement_version"),
+            users.c.approval_status,
+            pending_deletions.c.delete_after,
         )
-        .where(users.c.approval_status == ApprovalStatus.APPROVED)
+        .outerjoin(
+            pending_deletions,
+            (pending_deletions.c.owner_kind == OwnerKind.USER)
+            & (pending_deletions.c.owner_id == users.c.user_id),
+        )
+        .where(users.c.approval_status.in_(LISTED))
         .order_by(users.c.created_at.desc())
         .limit(MAX_PEOPLE)
     )
@@ -58,4 +69,6 @@ def _shown(row: Any, viewer_id: uuid.UUID | None) -> dict[str, Any]:
         "is_you": is_viewer,
         "display_name": row.display_name if is_named else None,
         "username": row.username if is_named else None,
+        "status": STATUS_SHOWN[ApprovalStatus(row.approval_status)],
+        "delete_after": row.delete_after,
     }

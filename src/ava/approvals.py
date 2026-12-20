@@ -3,10 +3,11 @@ amended by open sign-up in 2.2).
 
 Personal use is open: a person arriving from Telegram becomes an approved user the moment
 they accept the agreement (they already have a chat). The admin is told, as information,
-and can Block someone for abuse: the account shuts, its web sessions end, and its name is
-forgotten (D36). `pending` on a person now means only a web sign-up that hasn't connected a
-chat yet. A new business still waits for the admin, and a member joining one waits for
-that business's owner (businesses.py).
+and can Block someone for abuse: the account shuts, its web sessions end, its name is
+forgotten (D36), and its data is deleted a week later unless the admin unblocks it (D91).
+`pending` on a person now means only a web sign-up that hasn't connected a chat yet. A
+new business still waits for the admin, and a member joining one waits for that
+business's owner (businesses.py).
 """
 
 import uuid
@@ -19,7 +20,9 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import businesses, join_requests, memberships, users
-from ava.metadata.vocabulary import ApprovalStatus
+from ava.deletion import BLOCK_GRACE, cancel_deletion, request_deletion
+from ava.metadata.records import Owner
+from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 
 # Telegram doesn't say where someone is. Ava reads rupiah, so its people start on
 # Jakarta time; otherwise "today" would be yesterday before 07:00 there.
@@ -126,9 +129,13 @@ async def find_telegram_user(
     )
 
 
-async def block_person(connection: AsyncConnection, user_id: uuid.UUID, now: datetime) -> bool:
+async def block_person(
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime
+) -> datetime | None:
     """The admin's Block, for abuse: the account shuts (`declined`), its web sessions end,
-    and it keeps no name anywhere (D36). False if there's no such person, or already blocked."""
+    it keeps no name anywhere (D36), and its deletion is due BLOCK_GRACE later (D91; an
+    earlier pending deadline is kept). Returns that deadline; None if there's no such
+    person, or they're already blocked."""
     changed = await connection.execute(
         update(users)
         .where(users.c.user_id == user_id, users.c.approval_status != ApprovalStatus.DECLINED)
@@ -140,10 +147,29 @@ async def block_person(connection: AsyncConnection, user_id: uuid.UUID, now: dat
         )
     )
     if changed.rowcount == 0:
-        return False
+        return None
     # A request to join a business waits under their name: it goes too.
     await connection.execute(delete(join_requests).where(join_requests.c.user_id == user_id))
+    return await request_deletion(connection, _person(user_id), now, BLOCK_GRACE)
+
+
+async def unblock_person(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    """The admin's Unblock (D91), while the person still exists: approved again, and the
+    pending deletion cancelled. Their name comes back the next time they write; the web
+    sessions the Block ended stay ended. False if they aren't blocked or are gone."""
+    changed = await connection.execute(
+        update(users)
+        .where(users.c.user_id == user_id, users.c.approval_status == ApprovalStatus.DECLINED)
+        .values(approval_status=ApprovalStatus.APPROVED)
+    )
+    if changed.rowcount == 0:
+        return False
+    await cancel_deletion(connection, _person(user_id))  # after the status: it refuses blocked
     return True
+
+
+def _person(user_id: uuid.UUID) -> Owner:
+    return Owner(kind=OwnerKind.USER, owner_id=user_id)
 
 
 async def count_newcomers(connection: AsyncConnection, since: datetime) -> int:

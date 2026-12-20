@@ -145,12 +145,13 @@ async def _with_connection[T](
 
 @people_app.command(name="block")
 def people_block(user_id: uuid.UUID) -> None:
-    """Shuts the account, ends its web sessions and forgets its name (D36)."""
+    """Shuts the account, ends its web sessions, forgets its name (D36) and deletes its data
+    a week later unless the admin unblocks it (D91)."""
     now = datetime.now(UTC)
-    changed = asyncio.run(
+    deadline = asyncio.run(
         _with_connection(AvaSettings(), lambda connection: block_person(connection, user_id, now))
     )
-    if not changed:
+    if deadline is None:
         typer.echo(f"{user_id} is not a person Yosan knows, or is already blocked", err=True)
         raise typer.Exit(code=1)
-    typer.echo(f"{user_id} blocked")
+    typer.echo(f"{user_id} blocked; their data is deleted after {deadline:%Y-%m-%d %H:%M} UTC")

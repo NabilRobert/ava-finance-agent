@@ -9,7 +9,8 @@ POST /v1/businesses/{business_id}/members/{member_id}      the owner lets one in
 GET  /v1/admin/approvals                              the businesses waiting for the admin
 GET  /v1/admin/newcomers?hours=                       how many accounts opened lately
 POST /v1/admin/approvals/businesses/{business_id}     approve or decline a new business
-POST /v1/admin/people/{user_id}/block                 Block someone for abuse
+
+The people list and the admin's Block, Unblock and Delete data: src/ava/api_people_list.py.
 
 The admin routes need `X-Admin-Key` as well as the caller key. The web back end and
 the bot hold it, and each lets only the admin's Telegram id use it.
@@ -27,7 +28,6 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api_shared import AdminKey, CallerKey, refusal_of, require_admin, state_of
 from ava.approvals import (
-    block_person,
     count_newcomers,
     decide_business,
     decide_member,
@@ -211,13 +211,3 @@ async def decide_new_business(
     state = state_of(request)
     async with state.engine.begin() as connection:
         return _decided(await decide_business(connection, business_id, body.approve))
-
-
-@admin_router.post("/people/{user_id}/block")
-async def block(request: Request, user_id: uuid.UUID) -> dict[str, str]:
-    """Shuts the account, ends its web sessions and forgets its name."""
-    state = state_of(request)
-    async with state.engine.begin() as connection:
-        if not await block_person(connection, user_id, datetime.now(UTC)):
-            raise HTTPException(status_code=404, detail="no such person, or already blocked")
-    return {"status": "blocked"}
