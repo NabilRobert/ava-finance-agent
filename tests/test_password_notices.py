@@ -13,8 +13,8 @@ from sqlalchemy import select
 
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
-from ava.email_sender import FakeEmailSender
-from ava.password_notices import take_password_notice
+from ava.signin.email_sender import FakeEmailSender
+from ava.signin.password_notices import take_password_notice
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
 from tests.email_people import add_email_by_code

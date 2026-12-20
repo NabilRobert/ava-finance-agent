@@ -52,7 +52,7 @@ async def send_signin_notice(request: Request, user_id: str) -> None:
 async def send_password_changed_notice(request: Request, user_id: str) -> None:
     """Tells the person's Telegram that this browser reset or changed their password, with
     the "Not me" that also removes it. WhatsApp-only people hear from Ava with their next
-    reply (ava/password_notices.py)."""
+    reply (ava/signin/password_notices.py)."""
     await _tell_about_this_browser(request, user_id, "password")
 
 

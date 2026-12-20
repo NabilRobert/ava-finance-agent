@@ -16,7 +16,8 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from ava.api_shared import state_of
-from ava.chat_connect import (
+from ava.fields import BIGINT_MAX, PersonName, Username
+from ava.signin.chat_connect import (
     CONNECT_LIFETIME,
     Claim,
     Refusal,
@@ -26,7 +27,6 @@ from ava.chat_connect import (
     create_connect_token,
     decline_connect,
 )
-from ava.fields import BIGINT_MAX, PersonName, Username
 
 router = APIRouter()
 MAX_TOKEN_LENGTH = 64

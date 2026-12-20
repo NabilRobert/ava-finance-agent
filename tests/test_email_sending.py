@@ -12,16 +12,16 @@ import httpx
 from sqlalchemy import select, text
 
 from ava.content.account_tables import email_codes
-from ava.email_codes import (
+from ava.signin.email_codes import (
     IssuedCode,
     email_code_key,
     issue_email_code,
     spend_email_code,
     withdraw_email_code,
 )
-from ava.email_sender import CodeEmail, FakeEmailSender
-from ava.email_terms import NOTICE_VERSION
-from ava.resend_sender import ResendSender
+from ava.signin.email_sender import CodeEmail, FakeEmailSender
+from ava.signin.email_terms import NOTICE_VERSION
+from ava.signin.resend_sender import ResendSender
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
 from tests.email_people import ask_add_code

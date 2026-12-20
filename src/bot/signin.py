@@ -4,7 +4,7 @@ password; the email stays, so the real owner signs in with a code and sets a new
 
 The web back end sends the notice on each new web sign-in (web/signin_notice.py), with
 this button under it. Whoever taps it is the chat's own person, so the tap needs no data:
-Ava sets their "signed out before" time and every web session ends (ava/web_sessions.py).
+Ava sets their "signed out before" time and every web session ends (ava/signin/web_sessions.py).
 It works for anyone Ava knows, whatever their status, since ending sessions only protects.
 """
 

@@ -28,9 +28,9 @@ from ava.chat import forget_old_messages
 from ava.content.account_tables import chat_connect_codes
 from ava.content.cache_tables import answer_cache
 from ava.content.tables import business_invites, entry_drafts, idempotency_keys, web_signin_tokens
-from ava.email_codes import forget_old_codes
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import RequestStatus
+from ava.signin.email_codes import forget_old_codes
 from ava.unconnected import forget_unconnected_accounts
 
 DRAFT_RETENTION: Final = timedelta(days=7)  # its buttons in Telegram then say it's gone

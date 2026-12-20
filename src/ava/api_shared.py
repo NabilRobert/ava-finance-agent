@@ -11,12 +11,12 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.ask import AskServices
 from ava.attach import AttachKeys
-from ava.email_sender import EmailSender
 from ava.fields import MAX_IDEMPOTENCY_KEY_CHARS
 from ava.file_store import FileStore
 from ava.gates import Admission, RefusedError, check_people
 from ava.metadata.vocabulary import RefusalReason
 from ava.sheet.services import SheetServices
+from ava.signin.email_sender import EmailSender
 
 # How each refusal reads over HTTP.
 REFUSAL_STATUS = {

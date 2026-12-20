@@ -5,7 +5,7 @@ Plain text only: no HTML to render or to look like a phishing template, no link 
 in a phone's notification. The last line says what to do with an email nobody asked for.
 """
 
-from ava.email_sender import CodeEmail
+from ava.signin.email_sender import CodeEmail
 
 DEFAULT_LANGUAGE = "id"  # Yosan's first language, if a code is ever asked for in another
 

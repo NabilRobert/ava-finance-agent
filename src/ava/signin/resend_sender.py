@@ -23,9 +23,9 @@ from typing import cast
 
 import httpx
 
-from ava.email_sender import CodeEmail, SendingRefused
-from ava.email_words import code_email_text
 from ava.settings import AvaSettings
+from ava.signin.email_sender import CodeEmail, SendingRefused
+from ava.signin.email_words import code_email_text
 
 RESEND_EMAILS_URL = "https://api.resend.com/emails"
 # Seconds: connecting should take well under a second; Resend usually answers in under one.

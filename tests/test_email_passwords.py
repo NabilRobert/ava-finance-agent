@@ -10,8 +10,8 @@ from sqlalchemy import select
 
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
-from ava.email_address import checked_email, email_key, masked_email
-from ava.email_sender import FakeEmailSender
+from ava.signin.email_address import checked_email, email_key, masked_email
+from ava.signin.email_sender import FakeEmailSender
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
 from tests.email_people import add_email_by_code

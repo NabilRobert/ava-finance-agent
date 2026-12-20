@@ -2,7 +2,7 @@
 
 When someone's password is changed on the web, Telegram people get the bot's notice with a
 "Not me" button at once. Yosan never writes first on WhatsApp, so a WhatsApp-only person is
-told with their next reply instead, from the notices Ava keeps (ava/password_notices.py).
+told with their next reply instead, from the notices Ava keeps (ava/signin/password_notices.py).
 Replying "bukan saya" then ends every web session and removes the password, so whoever
 changed it is out; the email stays, and the owner signs in with a code to set a new one.
 """

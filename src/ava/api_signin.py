@@ -3,7 +3,7 @@
 POST /v1/people/{user_id}/signin-links   a link token for a person (the bot, on /web)
 POST /v1/signin-links/redeem             who a token and its code sign in; once (the web)
 POST /v1/signin-links/preview            whose name a token shows, without using it (D36)
-POST /v1/people/{user_id}/sessions/end   sign out everywhere (src/ava/web_sessions.py)
+POST /v1/people/{user_id}/sessions/end   sign out everywhere (src/ava/signin/web_sessions.py)
 GET  /v1/people/{user_id}/reach          where to send a sign-in notice, and in what words
 """
 
@@ -21,8 +21,8 @@ from ava.content.tables import users
 from ava.gates import not_pending
 from ava.metadata.vocabulary import OwnerKind
 from ava.setup import reach_of
-from ava.web_sessions import end_sessions
-from ava.web_signin import (
+from ava.signin.web_sessions import end_sessions
+from ava.signin.web_signin import (
     SIGNIN_CODE_DIGITS,
     SIGNIN_LIFETIME,
     WrongCode,

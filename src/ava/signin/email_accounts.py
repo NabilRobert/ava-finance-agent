@@ -20,11 +20,11 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
-from ava.email_address import email_key
-from ava.password_notices import queue_password_notice
-from ava.passwords import password_matches
-from ava.web_sessions import end_sessions, session_cut_off
-from ava.web_signin import SignedInPerson, signed_in_person
+from ava.signin.email_address import email_key
+from ava.signin.password_notices import queue_password_notice
+from ava.signin.passwords import password_matches
+from ava.signin.web_sessions import end_sessions, session_cut_off
+from ava.signin.web_signin import SignedInPerson, signed_in_person
 
 PASSWORD_TRIES = 5
 PASSWORD_WINDOW = timedelta(minutes=15)

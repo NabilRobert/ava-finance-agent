@@ -9,7 +9,7 @@ PUT    /v1/people/{user_id}/password     set or change the password; every sessi
 POST   /v1/people/{user_id}/password/not-me   "Not me" on a password notice: every session
                                               ends and the password is removed
 
-The email clause (src/ava/email_terms.py) is shown before the code is sent, and both
+The email clause (src/ava/signin/email_terms.py) is shown before the code is sent, and both
 requests carry the version shown: an older one is refused (409) so the page shows the new
 text. Its acceptance is recorded with the verified address, in one transaction. Removing
 ends every web session, as a password change does, since an email sign-in may be why it
@@ -41,16 +41,16 @@ from ava.api_email import (
 )
 from ava.api_shared import state_of
 from ava.deletion import owner_exists
-from ava.email_accounts import has_chat, remove_email, set_email, set_password_hash
-from ava.email_address import email_key
-from ava.email_codes import TooManyCodes
-from ava.email_sender import CodeEmail, SendingRefused
-from ava.email_terms import NOTICE_VERSION, accept_email_terms
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.password_notices import queue_password_notice, remove_password_after_not_me
-from ava.passwords import MAX_PASSWORD_LENGTH, hash_password, is_acceptable
-from ava.web_sessions import end_sessions, session_cut_off
+from ava.signin.email_accounts import has_chat, remove_email, set_email, set_password_hash
+from ava.signin.email_address import email_key
+from ava.signin.email_codes import TooManyCodes
+from ava.signin.email_sender import CodeEmail, SendingRefused
+from ava.signin.email_terms import NOTICE_VERSION, accept_email_terms
+from ava.signin.password_notices import queue_password_notice, remove_password_after_not_me
+from ava.signin.passwords import MAX_PASSWORD_LENGTH, hash_password, is_acceptable
+from ava.signin.web_sessions import end_sessions, session_cut_off
 
 router = APIRouter()
 SENDING_PAUSED = "Yosan can't send codes right now: try again later"

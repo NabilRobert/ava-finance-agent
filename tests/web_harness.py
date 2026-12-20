@@ -20,8 +20,8 @@ import httpx
 
 from ava.agreement import CURRENT_VERSION
 from ava.api import create_app
-from ava.email_sender import EmailSender
 from ava.settings import AvaSettings
+from ava.signin.email_sender import EmailSender
 from tests.ava_client import ADMIN_KEY, CALLER_KEY, MASTER_KEY, OPERATOR_CONTACT, OPERATOR_NAME
 from tests.conftest import Databases
 from tests.scripted_model import scripted_model, services_with

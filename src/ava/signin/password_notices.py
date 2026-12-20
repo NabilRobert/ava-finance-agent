@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
-from ava.web_sessions import end_sessions, session_cut_off
+from ava.signin.web_sessions import end_sessions, session_cut_off
 from ava.whatsapp.notices import is_whatsapp_only
 
 log = logging.getLogger(__name__)

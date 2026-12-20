@@ -26,14 +26,15 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement import Language
 from ava.api_shared import AvaState, state_of
-from ava.email_accounts import (
+from ava.metadata.vocabulary import ApprovalStatus
+from ava.signin.email_accounts import (
     account_of,
     reset_password_by_email,
     sign_in_by_email,
     sign_in_by_password,
 )
-from ava.email_address import checked_email, email_key
-from ava.email_codes import (
+from ava.signin.email_address import checked_email, email_key
+from ava.signin.email_codes import (
     EMAIL_CODE_DIGITS,
     EMAIL_CODE_LIFETIME,
     IssuedCode,
@@ -43,10 +44,14 @@ from ava.email_codes import (
     spend_email_code,
     withdraw_email_code,
 )
-from ava.email_sender import CodeEmail, EmailSender, SendingRefused
-from ava.metadata.vocabulary import ApprovalStatus
-from ava.passwords import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, hash_password, is_acceptable
-from ava.web_signin import SignedInPerson, WrongCode
+from ava.signin.email_sender import CodeEmail, EmailSender, SendingRefused
+from ava.signin.passwords import (
+    MAX_PASSWORD_LENGTH,
+    MIN_PASSWORD_LENGTH,
+    hash_password,
+    is_acceptable,
+)
+from ava.signin.web_signin import SignedInPerson, WrongCode
 
 router = APIRouter()
 log = logging.getLogger(__name__)

@@ -22,7 +22,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.account_tables import email_codes
-from ava.web_signin import WrongCode, random_code
+from ava.signin.web_signin import WrongCode, random_code
 
 EMAIL_CODE_LIFETIME = timedelta(minutes=5)
 EMAIL_CODE_DIGITS = 6

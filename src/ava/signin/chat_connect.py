@@ -25,8 +25,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.businesses import token_hash
 from ava.content.account_tables import account_emails, chat_connect_codes
 from ava.content.tables import users
-from ava.email_address import masked_email
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.signin.email_address import masked_email
 
 CONNECT_LIFETIME = timedelta(minutes=5)
 CONNECT_TOKEN_BYTES = 24

@@ -35,7 +35,7 @@ from ava.api_shared import CallerKey, refusal_of, state_of
 from ava.blocked_list import is_blocked_whatsapp
 from ava.gates import Admission
 from ava.metadata.vocabulary import ApprovalStatus
-from ava.password_notices import take_password_notice
+from ava.signin.password_notices import take_password_notice
 from ava.whatsapp.connect import (
     CODE_DIGITS,
     CONNECT_CODE_LIFETIME,

@@ -13,7 +13,7 @@ import pytest
 
 from ava.agreement import CURRENT_VERSION
 from ava.approvals import TelegramPerson, register_telegram_user
-from ava.web_signin import (
+from ava.signin.web_signin import (
     SIGNIN_LIFETIME,
     WrongCode,
     create_signin_token,
