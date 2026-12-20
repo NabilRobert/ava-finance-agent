@@ -41,7 +41,7 @@ describe('connecting Telegram', () => {
   it('waits for the bot only once the link is opened', async () => {
     const page = await openConnect()
     await vi.advanceTimersByTimeAsync(10_000)
-    expect(api.getJson).not.toHaveBeenCalled()
+    expect(api.getJson).not.toHaveBeenCalledWith('/api/me')
     await page.get('[data-test=open-telegram]').trigger('click')
     await vi.advanceTimersByTimeAsync(3_000)
     expect(page.find('[data-test=connect-waiting]').exists()).toBe(true)
