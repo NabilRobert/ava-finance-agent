@@ -6,6 +6,8 @@ POST   /v1/people/{user_id}/email-code   mail a code to the new address, once th
 POST   /v1/people/{user_id}/email        the code saves the address and records the clause
 DELETE /v1/people/{user_id}/email        remove the address and the password
 PUT    /v1/people/{user_id}/password     set or change the password; every session ends
+POST   /v1/people/{user_id}/password/not-me   "Not me" on a password notice: every session
+                                              ends and the password is removed
 
 The email clause (src/ava/email_terms.py) is shown before the code is sent, and both
 requests carry the version shown: an older one is refused (409) so the page shows the new
@@ -46,6 +48,7 @@ from ava.email_sender import CodeEmail, SendingRefused
 from ava.email_terms import NOTICE_VERSION, accept_email_terms
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
+from ava.password_notices import queue_password_notice, remove_password_after_not_me
 from ava.passwords import MAX_PASSWORD_LENGTH, hash_password, is_acceptable
 from ava.web_sessions import end_sessions, session_cut_off
 
@@ -168,4 +171,16 @@ async def change_password(
         if not await set_password_hash(connection, user_id, password_hash, now):
             raise HTTPException(status_code=409, detail=NO_EMAIL)
         await end_sessions(connection, user_id, cut_off)
+        await queue_password_notice(connection, user_id, now)  # for a WhatsApp-only person
+    return _sessions_ended(cut_off)
+
+
+@router.post("/v1/people/{user_id}/password/not-me", response_model=SessionsEndedResponse)
+async def password_not_me(request: Request, user_id: uuid.UUID) -> SessionsEndedResponse:
+    """From the bot's button or WhatsApp's typed answer: the person in that chat is the
+    account's own, so the answer needs no proof beyond being theirs."""
+    async with state_of(request).engine.begin() as connection:
+        cut_off = await remove_password_after_not_me(connection, user_id, datetime.now(UTC))
+    if cut_off is None:
+        raise HTTPException(status_code=404, detail=NO_PERSON)
     return _sessions_ended(cut_off)

@@ -144,6 +144,9 @@ users = Table(
     Column("language_chosen", Boolean, nullable=False, server_default=false()),
     # "Sign out everywhere": a web session that signed in before this moment no longer works.
     Column("sessions_valid_after", DateTime(timezone=True), nullable=True),
+    # When a password reset or change is owed to a WhatsApp-only person, who hears it with
+    # their next reply since Yosan never writes first there (D92). None when nothing is owed.
+    Column("password_notice_due_at", DateTime(timezone=True), nullable=True),
 )
 
 businesses = Table(

@@ -21,6 +21,7 @@ from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.email_address import email_key
+from ava.password_notices import queue_password_notice
 from ava.passwords import password_matches
 from ava.web_sessions import end_sessions, session_cut_off
 from ava.web_signin import SignedInPerson, signed_in_person
@@ -108,6 +109,7 @@ async def reset_password_by_email(
     await set_password_hash(connection, user_id, password_hash, now)
     await end_sessions(connection, user_id, session_cut_off(now))
     await _clear_password_failures(connection, user_id)
+    await queue_password_notice(connection, user_id, now)
     return await signed_in_person(connection, user_id)
 
 
