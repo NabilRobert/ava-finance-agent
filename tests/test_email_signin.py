@@ -2,6 +2,7 @@
 account behind an inbox, one account per inbox, and nothing says whether an email is known.
 """
 
+import asyncio
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 
@@ -105,6 +106,15 @@ async def test_a_fourth_code_in_15_minutes_is_refused_with_the_wait(inbox: Inbox
     assert [a.status_code for a in answers] == [202, 202, 202]
     assert fourth.status_code == 429
     assert fourth.json()["minutes_left"] == 15
+    assert len(inbox.sender.sent) == 3
+
+
+async def test_requests_sent_together_to_a_new_inbox_still_get_three_codes(
+    inbox: Inbox,
+) -> None:
+    """Bug 68: with no row yet there was nothing to lock, and every request was sent."""
+    answers = await asyncio.gather(*(inbox.ask_code("new.inbox@example.com") for _ in range(10)))
+    assert sorted(answer.status_code for answer in answers) == [202] * 3 + [429] * 7
     assert len(inbox.sender.sent) == 3
 
 

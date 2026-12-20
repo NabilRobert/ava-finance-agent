@@ -2507,6 +2507,13 @@ then the sign-in page shows only Telegram and the bot's /web link, and Account s
 email or password rows; Home's add-email card stays away and fetches nothing. When it is
 on, the email form leads the sign-in page and Telegram follows as the quiet way.
 
+While it is off, the email routes themselves answer 404 (`routes_email.py:
+email_signin_on`): asking for a code, both email sign-ins (code and password), adding an
+email and setting a password. The check runs before the page check, the session, Turnstile
+and any call to Ava, so "off" holds for a direct call, not only on the page (added
+2026-12-20, when email sign-up was turned off until further notice). Account's Telegram row
+and "sign out everywhere", and Connect Telegram's link, stay: they aren't email sign-in.
+
 **Considered.**
 - Showing email whenever a Turnstile key exists: a key is set before the domain is, and
   the page would offer codes it can't send.
@@ -2586,8 +2593,11 @@ had delivered would roll the code back and answer 500, leaving a dead code in th
   `AVA_EMAIL_FROM` are both set; otherwise there is no sender and codes answer 503.
 - The code is committed first and sent with no transaction open. Each send is sent,
   refused or unsure. Refused (any 4xx, or the connection never opened) raises
-  `SendingRefused`, and `withdraw_email_code` takes back that exact code: it stops working
-  and the inbox's window counts one fewer, but a newer code is left alone. Unsure (a
+  `SendingRefused`, and `withdraw_email_code` takes back that exact code: it stops working,
+  the code it replaced works again (bug 67: that earlier email may still arrive), and the
+  inbox's window counts one fewer, but a newer code is left alone. The inbox's row is
+  created empty before it is locked, so requests arriving together for a new inbox still
+  get only three codes (bug 68). Unsure (a
   timeout after the request went, a 5xx) returns like sent: the code is kept, the page
   goes on, and the person can ask again after the code page's wait.
 - Nothing retries. A bad key or from-address (401, 403) is logged as an error naming the

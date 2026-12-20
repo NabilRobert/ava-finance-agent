@@ -26,7 +26,10 @@ async def _no_notice(_text: str, _buttons: object) -> None:
 @pytest.fixture
 async def email_web(databases: Databases, tmp_path: Path) -> AsyncGenerator[EmailWeb]:
     sender = FakeEmailSender()
-    async with ava_http(databases, tmp_path, email_sender=sender) as ava, web_for(ava) as web:
+    async with (
+        ava_http(databases, tmp_path, email_sender=sender) as ava,
+        web_for(ava, is_email_signin_on=True) as web,
+    ):
         yield EmailWeb(web, sender)
 
 

@@ -129,7 +129,7 @@ async def ava_http(
         yield http
 
 
-def web_settings() -> WebSettings:
+def web_settings(*, is_email_signin_on: bool = False) -> WebSettings:
     return WebSettings.model_validate(
         {
             "TELEGRAM_BOT_TOKEN": BOT_TOKEN,
@@ -141,7 +141,7 @@ def web_settings() -> WebSettings:
             "WEB_STATIC_DIR": "does-not-exist",
             # Set here, or a developer's .env (false for local http) would leak into tests.
             "WEB_COOKIE_SECURE": True,
-            "EMAIL_SIGNIN_ON": False,
+            "EMAIL_SIGNIN_ON": is_email_signin_on,
         }
     )
 
@@ -152,10 +152,14 @@ async def passing_turnstile(_token: str, _visitor: str | None) -> bool:
 
 @asynccontextmanager
 async def web_for(
-    ava: httpx.AsyncClient, check_turnstile: TurnstileCheck = passing_turnstile
+    ava: httpx.AsyncClient,
+    check_turnstile: TurnstileCheck = passing_turnstile,
+    *,
+    is_email_signin_on: bool = False,
 ) -> AsyncGenerator[Web]:
-    """Turnstile passes unless the test hands in its own check."""
-    settings = web_settings()
+    """Turnstile passes unless the test hands in its own check; the email routes answer
+    only with `is_email_signin_on`, as on a server with EMAIL_SIGNIN_ON set."""
+    settings = web_settings(is_email_signin_on=is_email_signin_on)
     notices: list[str] = []
     setups_sent: list[tuple[int, str | None]] = []
 
