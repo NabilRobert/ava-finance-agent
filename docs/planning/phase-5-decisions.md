@@ -2571,6 +2571,40 @@ that after a few tries an email code is the way in.
 - A separate "paused" message after the fifth try counted on the page: the page can't know
   the server's count across browsers, and saying it would undo bug 63's fix.
 
+## D86: The real code sender is one httpx POST to Resend, sent after the code is committed (settled 2026-12-20)
+
+**Context.** Email sign-in needs a real sender. The provider is settled: Resend's free plan
+(100 emails a day, 3,000 a month, shared with the account's other domains), from a Yosan
+sending domain still to be added. Until now the code was sent inside the transaction that
+issued it, holding the inbox's row lock for the whole HTTP call, and a timeout after Resend
+had delivered would roll the code back and answer 500, leaving a dead code in the inbox.
+
+**Decision.**
+- `src/ava/resend_sender.py: ResendSender` posts one plain-text email to Resend's `/emails`
+  with `httpx` (already a dependency): a 5-second timeout (3 to connect), the words in the
+  page's language (`email_words.py`). It is made only when `RESEND_API_KEY` and
+  `AVA_EMAIL_FROM` are both set; otherwise there is no sender and codes answer 503.
+- The code is committed first and sent with no transaction open. Each send is sent,
+  refused or unsure. Refused (any 4xx, or the connection never opened) raises
+  `SendingRefused`, and `withdraw_email_code` takes back that exact code: it stops working
+  and the inbox's window counts one fewer, but a newer code is left alone. Unsure (a
+  timeout after the request went, a 5xx) returns like sent: the code is kept, the page
+  goes on, and the person can ask again after the code page's wait.
+- Nothing retries. A bad key or from-address (401, 403) is logged as an error naming the
+  settings to check; other refusals log Resend's error name only, never the address or
+  the code.
+
+**Considered.**
+- Resend's Python SDK: synchronous (`requests`), with no timeout setting of its own, so
+  every send would block a worker thread; one POST with the client the repo already has
+  is shorter than wrapping it.
+- Retrying with tenacity and an idempotency key: safe against double delivery, but it
+  spends a small shared quota and keeps the person waiting; asking again is one tap.
+- Treating a timeout as a refusal: simpler, but an email that did arrive would carry a
+  code that no longer works, the failure this change exists to remove.
+- Keeping the send inside the transaction: the row lock would wait on Resend, and a
+  second request for the same inbox would queue behind it.
+
 ## D87: WhatsApp can be a web sign-up's first chat (settled 2026-12-20)
 
 D78 says a web sign-up connects a chat before its account opens, "Telegram, or WhatsApp
@@ -2606,4 +2640,3 @@ and email sign-up both stay switched off in production.
 - The admin notice through `pipeline/alerts.py`: plain text only, so no Block button.
 - A WhatsApp-only "web" one-time link: Ava's links are Telegram-only (D30), and email
   sign-in already does the job.
-

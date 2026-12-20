@@ -86,6 +86,11 @@ class AvaSettings(BaseSettings):
     # Yosan's WhatsApp number, digits only with the country code (D70): "Connect WhatsApp"
     # opens wa.me/<number>. Server settings, never the repo; unset, WhatsApp stays off.
     whatsapp_number: str | None = Field(default=None, pattern=r"^\d{8,15}$")
+    # Resend sends the sign-in codes (D86): its key, and the address codes come from, on
+    # Yosan's own sending domain ("Yosan <masuk@...>"). Server settings, never the repo;
+    # with either unset Ava has no sender and asking for a code answers 503.
+    resend_api_key: str | None = Field(default=None, validation_alias="RESEND_API_KEY")
+    email_from: str | None = None  # AVA_EMAIL_FROM
 
     @field_validator("model_base_url", "embedding_base_url")
     @classmethod

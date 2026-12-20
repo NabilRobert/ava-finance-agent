@@ -650,9 +650,14 @@ flowchart TD
    (`src/ava/api_email.py`) checks the address (`email_address.py: checked_email`),
    keys it so Gmail's dots and `+tags` count as one inbox (`email_key`), and keeps
    only a keyed hash of a 6-digit code (`email_codes.py: issue_email_code`: 5
-   minutes, 5 tries, 3 codes per inbox per 15 minutes). The email goes out through
-   `AvaState.email_sender` (`email_sender.py`); until the sending domain is set up
-   there is none, and asking answers 503. The code signs in, or opens a new pending
+   minutes, 5 tries, 3 codes per inbox per 15 minutes). The code is committed first,
+   then the email goes out through `AvaState.email_sender` with no transaction open:
+   `resend_sender.py: ResendSender`, one plain-text POST to Resend with a 5-second
+   timeout, in the page's language (`email_words.py`). A refusal (any 4xx, or no
+   connection) takes the code back (`email_codes.py: withdraw_email_code`); a timeout
+   after sending keeps it, since the email may have arrived (D86). Until
+   `RESEND_API_KEY` and `AVA_EMAIL_FROM` are set there is no sender, and asking
+   answers 503. The code signs in, or opens a new pending
    account with no Telegram (`email_accounts.py: sign_in_by_email`). A password is
    optional (`passwords.py`: Argon2id, OWASP's lighter profile, hashed on its own two
    threads so sign-ins can't fill the server's memory or hold up receipt writes; 10
@@ -673,7 +678,7 @@ flowchart TD
    (`src/web/app.py`). "Pakai kata sandi" swaps in `PasswordField.vue`, which sends
    Turnstile's token too; a wrong (or paused) password points to an email code. When
    the sender refuses for now (Resend's daily quota, reason `sending_paused`), Ava
-   rolls the code back and the page says to try later or use Telegram (D85). `signin/EmailCode.vue` takes the code, says
+   takes the code back and the page says to try later or use Telegram (D85, D86). `signin/EmailCode.vue` takes the code, says
    the tries a wrong one leaves, offers a new code when one is gone (410, or no tries
    left) and lets one be sent again after `RESEND_WAIT_SECONDS`. Every refusal's words
    come from `emailSignin.ts: emailFailureMessage`, by status.
@@ -1566,6 +1571,7 @@ flowchart LR
 | Turnstile | Cloudflare's free check that a person, not a script, asks for an email code; it refuses when the check can't be made | `src/web/turnstile.py` |
 | session_from | The second a new web session counts from: now, or just after the last password change if that is later, so a sign-in in the same second isn't ended by it | `src/ava/web_signin.py: signed_in_person` |
 | Email sign-in switch | `EMAIL_SIGNIN_ON` in the web's settings: off until a sending domain exists, so the page shows only Telegram and /web; `/api/me` says `email_signin` (D82) | `src/web/settings.py`, `web/src/lib/emailSignin.ts: emailSiteKeyOf` |
+| Email sender | Ava's way of mailing a sign-in code: Resend's API, or none until its key and from-address are set. Sent, refused (the code is taken back) or unsure (kept), never retried (D86) | `src/ava/resend_sender.py`, `src/ava/email_sender.py` |
 | Code request | Asking for an email code behind Turnstile, shared by sign-in, "send again" and Account's add-email: one token per send, and a wait after "too many codes" | `web/src/lib/useCodeRequest.ts` |
 | Connect Telegram | How an email account gets its chat: a 5-minute link opens the bot, which asks with the masked email before linking; until then the account waits, and after 7 days unconnected it is deleted | `src/ava/chat_connect.py`, `src/bot/connect_chat.py`, `src/ava/unconnected.py` |
 | Trusted proxies | Who may name the visitor in `X-Forwarded-For` (`WEB_TRUSTED_PROXIES`): loopback locally, Docker's bridge on the server, where Caddy comes from; anyone else's header is ignored | `src/web/settings.py`, `src/web/app.py` |
@@ -2049,8 +2055,11 @@ flowchart LR
   `UNCONNECTED_LIFETIME` (`src/ava/unconnected.py`), which the agreement's email
   clause states, so change both. The bot's Connect words are in
   `src/bot/connect_lines.py`.
-- **Turn on email sign-in on the page:** set `EMAIL_SIGNIN_ON=true` and the Turnstile keys
-  in the web's `.env`, once the sending domain works (D82). The screens' words are in
+- **Turn on email sign-in on the page:** first give Ava a sender: verify Yosan's sending
+  domain in Resend, then set `RESEND_API_KEY` and `AVA_EMAIL_FROM` in the server's `.env`
+  (D86). Then set `EMAIL_SIGNIN_ON=true` and the Turnstile keys in the web's `.env` (D82).
+  The code email's words are in `src/ava/email_words.py`; the send timeout is
+  `SEND_TIMEOUT` in `src/ava/resend_sender.py`. The screens' words are in
   `web/src/i18n/<language>/email.ts`; the pause before "send again" is
   `RESEND_WAIT_SECONDS` in `web/src/components/signin/EmailCode.vue`, and how often
   Connect Telegram checks is `CHECK_EVERY_MS` in `signin/ConnectTelegram.vue`. Keep the

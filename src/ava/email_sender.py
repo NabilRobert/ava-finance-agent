@@ -1,11 +1,12 @@
 """How a sign-in code reaches an inbox (D74): one small interface, and a fake for tests.
 
-The real sender is Resend's free plan, from a Yosan domain still to be added; its address
-goes in settings. Until that domain exists Ava has no sender, `AvaState.email_sender` is
+The real sender is `resend_sender.py: ResendSender` (D86), made only when RESEND_API_KEY
+and AVA_EMAIL_FROM are both set. Until then Ava has no sender, `AvaState.email_sender` is
 None, and asking for a code answers 503 with what to set up, rather than pretending a code
-was sent. The plan's small daily quota is shared with other sites: when Resend refuses
-(its rate limit or quota), a sender raises SendingRefused, and the person is told to try
-later or use Telegram. Nothing retries in a loop.
+was sent. A sender raises SendingRefused only when the email surely didn't go (Resend's
+rate limit or quota, or no connection); Ava then takes the code back and the person is
+told to try later or use Telegram. When it can't tell, it returns as if sent. Nothing
+retries.
 
 The fake is never chosen by a setting, so no production file can turn it on: tests hand it
 to the app themselves (`tests/ava_client.py`). It only remembers what it was asked to send.
