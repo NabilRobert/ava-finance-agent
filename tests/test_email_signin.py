@@ -12,6 +12,7 @@ import pytest
 from sqlalchemy import func, select
 
 from ava import email_codes
+from ava.api_email import code_sent
 from ava.content.tables import users
 from ava.email_sender import FakeEmailSender
 from tests.ava_client import ava_client, headers
@@ -146,16 +147,22 @@ async def test_requests_sent_together_still_get_three_codes(inbox: Inbox) -> Non
     assert len(inbox.sender.sent) == 3
 
 
-async def test_a_refused_send_answers_as_sent_and_gives_the_code_back(inbox: Inbox) -> None:
+async def test_a_refused_send_still_answers_as_sent(inbox: Inbox) -> None:
     """A different answer would tell a known inbox apart, so only the log says so."""
     await _person_with(inbox)
     inbox.sender.is_refusing = True  # Resend's quota is spent
-    refused = [await inbox.ask_code() for _ in range(4)]
-    inbox.sender.is_refusing = False
-    later = await inbox.ask_code()
-    assert {answer.status_code for answer in refused} == {202}
-    assert later.status_code == 202  # the refused sends didn't use up the inbox's 3 codes
-    assert (await inbox.redeem(inbox.sender.last_code_to(RINA))).status_code == 200
+    refused = await inbox.ask_code()
+    assert (refused.status_code, refused.json()) == (202, code_sent().model_dump())
+
+
+async def test_a_refusing_sender_counts_known_and_unknown_inboxes_alike(inbox: Inbox) -> None:
+    """Bug 80: giving a refused code back let only a known inbox ask a fourth time. The
+    email is kept directly, so adding it spent none of the inbox's codes."""
+    await add_email(inbox.databases.app, await ready_person(inbox.databases.app), RINA)
+    inbox.sender.is_refusing = True  # Resend's rate limit or the day's quota
+    known = [(await inbox.ask_code()).status_code for _ in range(4)]
+    unknown = [(await inbox.ask_code(STRANGER)).status_code for _ in range(4)]
+    assert known == unknown == [202, 202, 202, 429]
 
 
 async def test_something_that_isnt_an_email_is_refused(inbox: Inbox) -> None:

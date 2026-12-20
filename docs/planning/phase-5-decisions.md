@@ -2834,7 +2834,9 @@ with an email code or a password. Email never opens an account.
 - **Signing in:** a code is mailed only to an inbox already on an account. Every address
   still gets a code row, so the 3-in-15-minutes limit reads the same, and the same answer;
   the email goes after the answer (FastAPI's background task), so the time doesn't tell
-  either, and a refused send is taken back with only the log saying so. An unknown inbox
+  either. A refused send stays counted, with only the log saying so: giving it back let a
+  known inbox ask more often than an unknown one while the sender refused (bug 80, found
+  by the bug hunter). Account's add-email still takes a refused code back. An unknown inbox
   costs no email and none of Resend's quota. A right code for one (only a guess could be)
   reads like a used code (410) and nobody is created. A password for an unknown address
   gets the same 401 as a wrong one (bug 63).

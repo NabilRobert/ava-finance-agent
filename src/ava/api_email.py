@@ -158,7 +158,8 @@ async def issue_code(state: AvaState, inbox: str) -> IssuedCode | TooManyCodes:
 
 async def take_back_code(state: AvaState, inbox: str, issued: IssuedCode) -> None:
     """A refused send's code stops working, the one it replaced works again, and the inbox
-    gets its code back."""
+    gets its code back. Only for Account's add-email, which says so (503); the sign-in path
+    keeps the code counted (bug 80)."""
     key = email_code_key(state.keys.master_key)
     async with state.engine.begin() as connection:
         await withdraw_email_code(connection, key, inbox, issued)
@@ -173,16 +174,14 @@ def signed_in_response(person: SignedInPerson) -> SignedInResponse:
     )
 
 
-async def _send_after_answering(
-    state: AvaState, sender: EmailSender, email: CodeEmail, issued: IssuedCode
-) -> None:
+async def _send_after_answering(sender: EmailSender, email: CodeEmail) -> None:
     """A sign-in code's send, after the answer went: a refusal can't change what the asker
-    sees, which would tell a known inbox apart. The code is taken back, and only the log
-    says so."""
+    sees, which would tell a known inbox apart. Only the log says so. The code stays
+    counted: giving it back, as Account's add-email does, would let a known inbox ask more
+    often than an unknown one while the sender refuses, which tells them apart too (bug 80)."""
     try:
         await sender.send_code(email)
     except SendingRefused:
-        await take_back_code(state, email_key(email.to), issued)
         log.warning("a sign-in code wasn't sent: the email sender refused for now")
 
 
@@ -200,7 +199,7 @@ async def send_email_code(
         is_on_an_account = await account_of(connection, address) is not None
     if is_on_an_account:
         email = CodeEmail(address, issued.code, code_minutes(), body.language)
-        background.add_task(_send_after_answering, state, sender, email, issued)
+        background.add_task(_send_after_answering, sender, email)
     return code_sent()
 
 

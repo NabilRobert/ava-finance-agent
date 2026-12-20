@@ -657,10 +657,13 @@ flowchart TD
    its time says whether the email is known, and an unknown one costs no email. The
    email goes out through `AvaState.email_sender` with no transaction open:
    `resend_sender.py: ResendSender`, one plain-text POST to Resend with a 5-second
-   timeout, in the page's language (`email_words.py`). A refusal (any 4xx, or no
-   connection) takes the code back and puts back the one it replaced, whose email may
-   still arrive (`email_codes.py: withdraw_email_code`, bug 67), and only the log says
-   so; a timeout after sending keeps it, since the email may have arrived (D86). Until
+   timeout, in the page's language (`email_words.py`). A refused sign-in code (any 4xx,
+   or no connection) stays counted and only the log says so: giving it back would let a
+   known inbox ask more often than an unknown one, which tells them apart (bug 80).
+   Account's add-email, which is signed in and says "try later", takes a refused code
+   back and puts back the one it replaced, whose email may still arrive
+   (`email_codes.py: withdraw_email_code`, bug 67). A timeout after sending keeps the
+   code, since the email may have arrived (D86). Until
    `RESEND_API_KEY` and `AVA_EMAIL_FROM` are set there is no sender, and asking
    answers 503 for every address. The code signs into the account its inbox is on
    (`email_accounts.py: sign_in_by_email`); for an inbox on none it reads like a used
@@ -1658,7 +1661,7 @@ a deletion the person asked for themselves; only their /undo takes that back.
 | Turnstile | Cloudflare's free check that a person, not a script, asks for an email code; it refuses when the check can't be made | `src/web/turnstile.py` |
 | session_from | The second a new web session counts from: now, or just after the last password change if that is later, so a sign-in in the same second isn't ended by it | `src/ava/web_signin.py: signed_in_person` |
 | Email sign-in switch | `EMAIL_SIGNIN_ON` in the web's settings: whether existing accounts may add and use an email (D92). Off until a sending domain exists, so the page shows only Telegram and /web and the email routes answer 404; `/api/me` says `email_signin` (D82) | `src/web/settings.py`, `src/web/routes_email.py: email_signin_on`, `web/src/lib/emailSignin.ts: emailSiteKeyOf` |
-| Email sender | Ava's way of mailing a sign-in code: Resend's API, or none until its key and from-address are set. Sent, refused (the code is taken back) or unsure (kept), never retried (D86) | `src/ava/resend_sender.py`, `src/ava/email_sender.py` |
+| Email sender | Ava's way of mailing a sign-in code: Resend's API, or none until its key and from-address are set. Sent, refused (counted for sign-in so inboxes stay alike, bug 80; taken back for Account's add-email) or unsure (kept), never retried (D86) | `src/ava/resend_sender.py`, `src/ava/email_sender.py` |
 | Code request | Asking for an email code behind Turnstile, shared by sign-in, "send again" and Account's add-email: one token per send, and a wait after "too many codes" | `web/src/lib/useCodeRequest.ts` |
 | Connect Telegram | How an email account gets its chat: a 5-minute link opens the bot, which asks with the masked email before linking; until then the account waits, and after 7 days unconnected it is deleted | `src/ava/chat_connect.py`, `src/bot/connect_chat.py`, `src/ava/unconnected.py` |
 | Trusted proxies | Who may name the visitor in `X-Forwarded-For` (`WEB_TRUSTED_PROXIES`): loopback locally, Docker's bridge on the server, where Caddy comes from; anyone else's header is ignored | `src/web/settings.py`, `src/web/app.py` |

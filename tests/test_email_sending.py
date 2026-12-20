@@ -20,9 +20,11 @@ from ava.email_codes import (
     withdraw_email_code,
 )
 from ava.email_sender import CodeEmail, FakeEmailSender
+from ava.email_terms import NOTICE_VERSION
 from ava.resend_sender import ResendSender
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
+from tests.email_people import ask_add_code
 from tests.whatsapp_people import add_email, ready_person
 
 RINA = "rina@example.com"
@@ -95,36 +97,29 @@ async def test_taking_back_an_old_code_leaves_a_newer_one_working(databases: Dat
 
 
 async def test_a_refused_resend_leaves_the_first_code_working(databases: Databases) -> None:
-    """Bug 67: the first email may arrive after the second was refused. The refusal
-    answers like a sent code (D92), so it can't tell a known inbox apart."""
-    await _rina_has_an_account(databases)
+    """Bug 67: the first email may arrive after the second was refused. Only Account's
+    add-email takes a refused code back; sign-in keeps it counted (bug 80)."""
+    user_id = await ready_person(databases.app)
     sender = FakeEmailSender()
     async with ava_client(databases.app, email_sender=sender) as client:
-        await client.post("/v1/email-codes", json={"email": RINA}, headers=headers())
+        await ask_add_code(client, user_id, RINA)
         first_code = sender.last_code_to(RINA)
         sender.is_refusing = True  # Resend's quota is spent
-        again = await client.post("/v1/email-codes", json={"email": RINA}, headers=headers())
-        body = {"email": RINA, "code": first_code}
-        redeemed = await client.post("/v1/email-codes/redeem", json=body, headers=headers())
-    assert again.status_code == 202
-    assert redeemed.status_code == 200
+        again = await ask_add_code(client, user_id, RINA)
+        body = {"email": RINA, "code": first_code, "accepted_notice_version": NOTICE_VERSION}
+        added = await client.post(f"/v1/people/{user_id}/email", json=body, headers=headers())
+    assert again.status_code == 503
+    assert again.json()["reason"] == "sending_paused"
+    assert added.status_code == 200
 
 
 async def test_a_burst_of_refused_sends_gives_every_code_back(databases: Databases) -> None:
     """Bug 69: overlapping refusals kept their counts, locking the inbox out once Resend
-    was back."""
-    await _rina_has_an_account(databases)
+    was back. Account's add-email path, the one that takes codes back."""
+    user_id = await ready_person(databases.app)
     sender = FakeEmailSender(is_refusing=True)
     async with ava_client(databases.app, email_sender=sender) as client:
-        await asyncio.gather(
-            *(
-                client.post("/v1/email-codes", json={"email": RINA}, headers=headers())
-                for _ in range(10)
-            )
-        )
+        await asyncio.gather(*(ask_add_code(client, user_id, RINA) for _ in range(10)))
         sender.is_refusing = False
-        later = [
-            await client.post("/v1/email-codes", json={"email": RINA}, headers=headers())
-            for _ in range(4)
-        ]
+        later = [await ask_add_code(client, user_id, RINA) for _ in range(4)]
     assert [answer.status_code for answer in later] == [202, 202, 202, 429]
