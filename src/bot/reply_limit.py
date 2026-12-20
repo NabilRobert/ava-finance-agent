@@ -23,12 +23,13 @@ import asyncio
 import time
 from collections import deque
 from collections.abc import Awaitable, Callable
-from typing import Any, Final
+from typing import Final
 
 from aiogram import Bot
 from aiogram.client.session.middlewares.base import BaseRequestMiddleware, NextRequestMiddlewareType
 from aiogram.exceptions import TelegramRetryAfter
-from aiogram.methods import SendDocument, SendMessage, SendPhoto, TelegramMethod
+from aiogram.methods import Response, SendDocument, SendMessage, SendPhoto, TelegramMethod
+from aiogram.methods.base import TelegramType
 
 REPLIES_PER_SECOND: Final = 25  # Telegram allows about 30 across all chats
 REPLIES_PER_CHAT_SECOND: Final = 1  # Telegram allows about 1 in one chat
@@ -38,6 +39,16 @@ NEW_MESSAGES = (SendMessage, SendPhoto, SendDocument)
 
 type Clock = Callable[[], float]
 type Sleep = Callable[[float], Awaitable[None]]
+
+
+def _as_new_message(
+    method: TelegramMethod[TelegramType],
+) -> SendMessage | SendPhoto | SendDocument | None:
+    """The request as a new message; None for any other (an edit, a callback answer).
+
+    A function of its own so the isinstance check doesn't narrow the caller's `method`,
+    which make_request needs with its own Telegram result type."""
+    return method if isinstance(method, NEW_MESSAGES) else None
 
 
 class ReplyLimit(BaseRequestMiddleware):
@@ -59,13 +70,14 @@ class ReplyLimit(BaseRequestMiddleware):
 
     async def __call__(
         self,
-        make_request: NextRequestMiddlewareType[Any],
+        make_request: NextRequestMiddlewareType[TelegramType],
         bot: Bot,
-        method: TelegramMethod[Any],
-    ) -> Any:
-        if not isinstance(method, NEW_MESSAGES):
+        method: TelegramMethod[TelegramType],
+    ) -> Response[TelegramType]:
+        new_message = _as_new_message(method)
+        if new_message is None:
             return await make_request(bot, method)
-        await self._wait_for_room(method.chat_id)
+        await self._wait_for_room(new_message.chat_id)
         try:
             return await make_request(bot, method)
         except TelegramRetryAfter as slow_down:
