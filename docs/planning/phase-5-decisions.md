@@ -2387,7 +2387,9 @@ signing in only; the sender is named, and data leaves Indonesia), names Cloudfla
 (Turnstile sees visitors' IP address and browser), and changes "a free invite-only test" to
 a free open test. It doesn't need re-accepting (D49); Telegram-first people opt in when they
 connect an email (D51). The text waits for a lawyer's reading and a native Japanese reader
-before sign-up opens.
+before sign-up opens. That version is published before email sign-in is switched on:
+email sign-in must not be switched on under v7, which says Yosan keeps no email address
+(true only while `EMAIL_SIGNIN_ON` is off and the email routes answer 404).
 
 **Considered:** everyone re-accepts (D49 keeps that for big changes); no change (the privacy
 notice would be wrong).

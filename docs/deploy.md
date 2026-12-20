@@ -224,7 +224,11 @@ disable the old key in the console, wait a day and delete it.
 
 Email sign-in (D74) is off: with `EMAIL_SIGNIN_ON=false` the page shows only Telegram and
 the /web link, and the email routes answer 404 (D82). Five settings in `.env`, all under
-"Email sign-in" in `env.example`, turn it on, in this order:
+"Email sign-in" in `env.example`, turn it on, in this order.
+
+**First publish an agreement version that names the email address and what it's used for
+(D75); email sign-in must not be switched on under v7.** v7 says Yosan keeps no email
+address, which holds only while the email routes answer 404.
 
 1. **Verify the sending domain in Resend:** add Yosan's sending domain (the account's last
    free domain slot) and the DNS records Resend lists, and wait until Resend says
