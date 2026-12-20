@@ -237,19 +237,22 @@ the /web link, and the email routes answer 404 (D82). Five settings in `.env`, a
 3. **`.env`:** uncomment and fill `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`,
    `RESEND_API_KEY` and `AVA_EMAIL_FROM` (`Yosan <masuk@<the verified domain>>`). Leave
    `EMAIL_SIGNIN_ON=false`. Then `docker compose -f compose.prod.yaml up -d ava web`.
-4. **Check a real inbox.** The web's routes are still off, so ask Yosan's API directly,
-   with your own address:
+4. **Check a real inbox.** The web's routes are still off, so ask Yosan's API directly for
+   the code that adds an email to your own account (looked up by your Telegram id). The
+   sign-in code can't prove it: it answers "sent" for every address, and sends only to an
+   email already on an account (D92). Nothing is saved until a code is typed back:
    ```bash
-   docker compose -f compose.prod.yaml exec ava python -c 'import os, httpx; print(httpx.post("http://127.0.0.1:8000/v1/email-codes", json={"email": "<your address>"}, headers={"X-Caller-Key": os.environ["AVA_CALLER_KEY"]}).text)'
+   docker compose -f compose.prod.yaml exec ava python -c 'import os, httpx; h={"X-Caller-Key": os.environ["AVA_CALLER_KEY"]}; a="http://127.0.0.1:8000"; me=httpx.get(a+"/v1/people/telegram/<your Telegram id>", headers=h).json()["user_id"]; print(httpx.post(a+f"/v1/people/{me}/email-code", json={"email": "<your address>", "accepted_notice_version": 1}, headers=h).text)'
    ```
    `"status":"sent"` and the email in the inbox (check spam) mean it works.
    `sending_paused` or a 503 means Resend refused or isn't set: `logs ava` names the
    reason, never the address. Fix it before going on.
-5. **Switch it on:** `EMAIL_SIGNIN_ON=true`, then `up -d web`. The sign-in page shows the
-   email form; ask for a code there once to see the whole path.
+5. **Switch it on:** `EMAIL_SIGNIN_ON=true`, then `up -d web`. Add your email on Account
+   (the email row, its clause, then the code), sign out, and sign in with an email code
+   once to see the whole path.
 
 **Turning it off:** `EMAIL_SIGNIN_ON=false` and `up -d web`. The email routes answer 404
-again; accounts made by email stay. **Rotating the Resend key:** make a new one, put it in
+again; emails already added stay, and work again once it is back on. **Rotating the Resend key:** make a new one, put it in
 `.env`, `up -d ava`, then revoke the old one in Resend.
 
 ## WhatsApp

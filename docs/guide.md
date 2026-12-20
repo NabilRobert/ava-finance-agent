@@ -643,23 +643,28 @@ flowchart TD
    `redeem_signin_token`. A wrong code costs a try (401 with the tries left); the
    fifth, a used link or an expired one shows LinkGone (410) with the way to a new
    link. It works on localhost, where Telegram's button doesn't.
-   **Or an email (D74, open sign-up D78):** the routes are in
-   `src/web/routes_email.py`. Asking
+   **Or an email, for an account that already has one (D74, D92):** the routes are in
+   `src/web/routes_email.py`. Email never opens an account. Asking
    for a code (`POST /api/login/email/code`) first passes Cloudflare Turnstile
    (`src/web/turnstile.py`, which refuses when its check can't be made), then Yosan
    (`src/ava/api_email.py`) checks the address (`email_address.py: checked_email`),
    keys it so Gmail's dots and `+tags` count as one inbox (`email_key`), and keeps
    only a keyed hash of a 6-digit code (`email_codes.py: issue_email_code`: 5
    minutes, 5 tries, 3 codes per inbox per 15 minutes). The code is committed first,
-   then the email goes out through `AvaState.email_sender` with no transaction open:
+   then Yosan looks the inbox up (`email_accounts.py: account_of`). Every address gets
+   the same 202, but only an inbox on an account is sent the code, in a background task
+   after the answer (`api_email.py: _send_after_answering`), so neither the answer nor
+   its time says whether the email is known, and an unknown one costs no email. The
+   email goes out through `AvaState.email_sender` with no transaction open:
    `resend_sender.py: ResendSender`, one plain-text POST to Resend with a 5-second
    timeout, in the page's language (`email_words.py`). A refusal (any 4xx, or no
    connection) takes the code back and puts back the one it replaced, whose email may
-   still arrive (`email_codes.py: withdraw_email_code`, bug 67); a timeout
-   after sending keeps it, since the email may have arrived (D86). Until
+   still arrive (`email_codes.py: withdraw_email_code`, bug 67), and only the log says
+   so; a timeout after sending keeps it, since the email may have arrived (D86). Until
    `RESEND_API_KEY` and `AVA_EMAIL_FROM` are set there is no sender, and asking
-   answers 503. The code signs in, or opens a new pending
-   account with no Telegram (`email_accounts.py: sign_in_by_email`). A password is
+   answers 503 for every address. The code signs into the account its inbox is on
+   (`email_accounts.py: sign_in_by_email`); for an inbox on none it reads like a used
+   code (410) and nobody is created. A password is
    optional (`passwords.py`: Argon2id, OWASP's lighter profile, hashed on its own two
    threads so sign-ins can't fill the server's memory or hold up receipt writes; 10
    characters or more). `POST /api/login/password` passes Turnstile first, like a code
@@ -679,12 +684,15 @@ flowchart TD
    (`web/src/lib/turnstile.ts`), and the CSP allows challenges.cloudflare.com
    (`src/web/app.py`). "Pakai kata sandi" swaps in `PasswordField.vue`, which sends
    Turnstile's token too; a wrong (or paused) password points to an email code. When
-   the sender refuses for now (Resend's daily quota, reason `sending_paused`), Ava
-   takes the code back and the page says to try later or use Telegram (D85, D86). `signin/EmailCode.vue` takes the code, says
+   the sender refuses Account's add-email code for now (Resend's daily quota, reason
+   `sending_paused`), Ava takes the code back and the page says to try later (D85, D86).
+   `signin/EmailCode.vue` says a code was sent "if this email is on a Yosan account"
+   (`email.code.sentIfKnown`), takes the code, says
    the tries a wrong one leaves, offers a new code when one is gone (410, or no tries
    left) and lets one be sent again after `RESEND_WAIT_SECONDS`. Every refusal's words
    come from `emailSignin.ts: emailFailureMessage`, by status.
-   **Connect Telegram (D73):** an email account stays pending until it has a chat.
+   **Connect Telegram (D73):** an email account opened before D92 stays pending until it
+   has a chat; nothing new reaches this.
    `POST /api/account/telegram` gets a 5-minute token (`src/ava/chat_connect.py`) and
    the page opens `t.me/<bot>?start=connect_<token>`. The bot
    (`src/bot/connect_chat.py`) asks "Connect this Telegram to r***@gmail.com?";
@@ -699,8 +707,14 @@ flowchart TD
    runs out and a new one can be made (D83).
    **Afterwards, on Account:** `account/SignInSecurity.vue` reads
    `GET /api/account/sign-in-ways` (email, password set or not, the password's minimum,
-   Telegram). While email is on it adds or changes the email (`account/EmailChange.vue`:
-   a code, then `POST /api/account/email`) and sets a password
+   Telegram, the email clause's version, and whether the email may be removed). While
+   email is on it adds or changes the email (`account/EmailChange.vue`: the email clause
+   with a link to the terms, then `POST /api/account/email/code` with the version shown,
+   then the code to `POST /api/account/email`, which records the clause:
+   `src/ava/api_account_email.py: add_email`, `email_terms.py: accept_email_terms`),
+   removes it while Telegram or WhatsApp is another way in (`account/EmailRemove.vue`:
+   `DELETE /api/account/email`, which takes the password too and signs other browsers
+   out), and sets a password
    (`account/PasswordForm.vue`: `PUT /api/account/password`, which signs other browsers
    out and gives this one a fresh CSRF token). It always offers "sign out on every
    device" (`POST /api/sessions/end`). Home's `home/AddEmailCard.vue` asks an account
@@ -1622,6 +1636,7 @@ a deletion the person asked for themselves; only their /undo takes that back.
 | Connect code | Six digits from the web or `/web` that connect a WhatsApp chat: 5 minutes, one use, kept hashed; sent as "HUBUNGKAN <code>" and confirmed with "ya" after Yosan shows the masked account | `src/ava/whatsapp_connect.py` |
 | Chat sign-up | A stranger accepting the agreement in Yosan's WhatsApp chat with "setuju", which opens a personal account at once, with no Telegram or email (D89) | `src/ava/whatsapp_signup.py`, `src/whatsapp/signing_up.py` |
 | Due fix | An admin's fix to a WhatsApp-only person's entry, marked `entry_fixes.whatsapp_due` and handed over with their next reply, since Yosan never writes first on WhatsApp | `src/ava/whatsapp_notices.py` |
+| Email clause | What adding an email adds to the agreement (the address kept, only for signing in and codes), shown on Account before the code is sent and recorded with the verified address as a `feature_choices` row (D92). Its full text is a v7 section | `src/ava/email_terms.py`, `web/src/components/account/EmailChange.vue` |
 | WhatsApp's clauses | What using WhatsApp adds to the agreement (the WhatsApp id and phone kept, Meta as carrier), accepted only by someone starting on WhatsApp, at chat sign-up or with the connect "ya"; recorded as a `feature_choices` row (D90) | `src/ava/whatsapp_terms.py` |
 | Typed words | WhatsApp's stand-ins for Telegram's buttons: ya, ubah, batal, web and bantuan (and their en and ja forms), read only when they are the whole message | `src/whatsapp/words.py` |
 | Ban watch | The alert when WAHA's session stops (a ban or a logout), and the heartbeat that goes quiet while it isn't working | `src/whatsapp/ban_watch.py` |
@@ -1630,7 +1645,7 @@ a deletion the person asked for themselves; only their /undo takes that back.
 | Email key | An address folded to the inbox it reaches: lower case, and for Gmail no dots and nothing after `+`, so one inbox can't open two accounts or dodge the code limit | `src/ava/email_address.py: email_key` |
 | Turnstile | Cloudflare's free check that a person, not a script, asks for an email code; it refuses when the check can't be made | `src/web/turnstile.py` |
 | session_from | The second a new web session counts from: now, or just after the last password change if that is later, so a sign-in in the same second isn't ended by it | `src/ava/web_signin.py: signed_in_person` |
-| Email sign-in switch | `EMAIL_SIGNIN_ON` in the web's settings: off until a sending domain exists, so the page shows only Telegram and /web and the email routes answer 404; `/api/me` says `email_signin` (D82) | `src/web/settings.py`, `src/web/routes_email.py: email_signin_on`, `web/src/lib/emailSignin.ts: emailSiteKeyOf` |
+| Email sign-in switch | `EMAIL_SIGNIN_ON` in the web's settings: whether existing accounts may add and use an email (D92). Off until a sending domain exists, so the page shows only Telegram and /web and the email routes answer 404; `/api/me` says `email_signin` (D82) | `src/web/settings.py`, `src/web/routes_email.py: email_signin_on`, `web/src/lib/emailSignin.ts: emailSiteKeyOf` |
 | Email sender | Ava's way of mailing a sign-in code: Resend's API, or none until its key and from-address are set. Sent, refused (the code is taken back) or unsure (kept), never retried (D86) | `src/ava/resend_sender.py`, `src/ava/email_sender.py` |
 | Code request | Asking for an email code behind Turnstile, shared by sign-in, "send again" and Account's add-email: one token per send, and a wait after "too many codes" | `web/src/lib/useCodeRequest.ts` |
 | Connect Telegram | How an email account gets its chat: a 5-minute link opens the bot, which asks with the masked email before linking; until then the account waits, and after 7 days unconnected it is deleted | `src/ava/chat_connect.py`, `src/bot/connect_chat.py`, `src/ava/unconnected.py` |
@@ -2126,6 +2141,10 @@ a deletion the person asked for themselves; only their /undo takes that back.
   `UNCONNECTED_LIFETIME` (`src/ava/unconnected.py`), which the agreement's email
   clause states, so change both. The bot's Connect words are in
   `src/bot/connect_lines.py`.
+- **Change the email clause:** its summary is `email.account.clause` in
+  `web/src/i18n/<language>/email.ts` and its full text a v7 section; when its meaning
+  changes, raise `NOTICE_VERSION` in `src/ava/email_terms.py`, and the page then asks
+  anyone adding an email to accept the new one (D92).
 - **Turn on email sign-in on the page:** follow `docs/deploy.md`, "Turning on email
   sign-in": verify Yosan's sending domain in Resend, set the Turnstile pair,
   `RESEND_API_KEY` and `AVA_EMAIL_FROM`, check a code reaches a real inbox, and only then

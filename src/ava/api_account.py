@@ -2,10 +2,11 @@
 
 GET /v1/people/{user_id}/account   status, names, agreement, setup, chat and email
 
-`GET /v1/people/telegram/{id}` answers for a Telegram sign-in. Someone who signed up with an
-email has no Telegram id until they connect one, so the web asks by user id instead. The
-answer has the same fields, plus where the person can be reached: their Telegram id (None
-before Connect Telegram), their email as they typed it, and whether a password is set.
+`GET /v1/people/telegram/{id}` answers for a Telegram sign-in. An email sign-in may be an
+account with no Telegram (WhatsApp, or an email account from before D92), so the web asks by
+user id instead. The answer has the same fields, plus where the person can be reached: their
+Telegram id, their email as they typed it, whether a password is set, the email clause's
+version (D92) and whether a chat is connected, which decides if the email may be removed.
 """
 
 import uuid

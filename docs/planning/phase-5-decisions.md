@@ -2804,3 +2804,44 @@ WhatsApp clauses, unpublished.
 - For the blocked list, keeping the blocked account itself instead of deleting it: it keeps
   every entry and the name's absence aside, far more than a fingerprint. Plain hashes
   without a key: a Telegram id or phone is short enough to guess back by trying them all.
+
+## D92: Email is for existing accounts only, added on Account with its clause (settled 2026-12-20)
+
+Web sign-up stays off (D89), but email is still useful: someone who already has an account,
+from Telegram or WhatsApp, can add an email on Account and from then on sign in to the web
+with an email code or a password. Email never opens an account.
+
+- **Adding** (signed in): Account's email row shows the email clause, a short summary with a
+  link to the terms, before the code is sent. Sending the code accepts it: both requests
+  carry the version shown (`email_terms.py: NOTICE_VERSION`, 1), and an older one is
+  refused (409) so the page shows the new text. The code saves the address and records the
+  clause as an opt-in (`feature_choices`, feature `email`, channel web: migration 0054), in
+  one transaction, the way WhatsApp's clauses are recorded (D49, D90). Its full text is a
+  section of v7, which waits for the lawyer with WhatsApp's.
+- **Signing in:** a code is mailed only to an inbox already on an account. Every address
+  still gets a code row, so the 3-in-15-minutes limit reads the same, and the same answer;
+  the email goes after the answer (FastAPI's background task), so the time doesn't tell
+  either, and a refused send is taken back with only the log saying so. An unknown inbox
+  costs no email and none of Resend's quota. A right code for one (only a guess could be)
+  reads like a used code (410) and nobody is created. A password for an unknown address
+  gets the same 401 as a wrong one (bug 63).
+- **Removing:** the address and its password go, and every other browser is signed out, as
+  after a password change. It is refused (409) while the email is the account's only way
+  in, which only an email account from before D92 can be.
+- **The switch:** `EMAIL_SIGNIN_ON` now means "existing accounts may add and use email".
+  Off, every email route still answers 404 and the page shows no email form or email row.
+- The pending, Connect Telegram and 7-day clean-up code for email sign-ups stays, for any
+  account opened that way before, but nothing new reaches it. D87 and D88 stay parked.
+
+**Considered:**
+
+- Keeping email sign-up behind its own switch: two switches to keep in step, and a path
+  nobody may use until open sign-up is decided again.
+- Answering 404 for an unknown inbox's code: quicker, but it says which emails have an
+  account, which the never-reveal rule forbids.
+- Sending the sign-in code before answering, as before: a send takes about a second, so an
+  unknown address would answer faster and give itself away.
+- Recording the clause when the code is sent: an address never verified would leave an
+  opt-in behind. It is recorded with the verified address instead.
+- Removing the email and keeping the password: a password with no email can't be used, and
+  would come back to life if an email were added again.
