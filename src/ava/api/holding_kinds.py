@@ -18,12 +18,19 @@ read as a holding id.
 
 import uuid
 from collections.abc import Awaitable, Callable
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.api.holding_models import (
+    CustomKindResponse,
+    HoldingKindsResponse,
+    KindResponse,
+    KindsMovedResponse,
+)
 from ava.api.shared import CallerKey, refusal_of, refused_read, state_of
 from ava.gates import Admission, RefusedError
 from ava.holdings.custom_holding_kinds import (
@@ -35,7 +42,6 @@ from ava.holdings.custom_holding_kinds import (
     change_kind,
     count_holdings_of,
     delete_kind,
-    kind_json,
     list_kinds,
 )
 from ava.holdings.fields import MAX_MOVE_TO_CHARS, KindChangeFields, NewKindFields
@@ -49,8 +55,8 @@ CREATED = 201
 KINDS = "/v1/people/{user_id}/holdings/kinds"
 KIND = f"{KINDS}/{{kind_id}}"
 
-# One piece of work on the person's kinds, inside the gated transaction.
-Work = Callable[[AsyncConnection], Awaitable[dict[str, Any]]]
+# One piece of work on the person's kinds, inside the gated transaction, and its answer.
+Work = Callable[[AsyncConnection], Awaitable[BaseModel]]
 
 
 async def _gated(
@@ -63,39 +69,42 @@ async def _gated(
             return refusal
         if not await is_switched_on(connection, user_id, Feature.ASSETS):
             return refused_read(RefusedError(RefusalReason.ASSETS_OFF))
-        return JSONResponse(await work(connection), status_code=status)
+        answer = await work(connection)
+        return JSONResponse(answer.model_dump(mode="json"), status_code=status)
 
 
-@router.get(KINDS)
+@router.get(KINDS, response_model=HoldingKindsResponse)
 async def read_kinds(
     request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
 ) -> JSONResponse:
-    async def work(connection: AsyncConnection) -> dict[str, Any]:
-        fixed = {side.value: [kind.value for kind in fixed_kinds_for(side)] for side in HoldingSide}
-        return {
-            "fixed": fixed,
-            "custom": await list_kinds(connection, user_id),
-            "colours": list(COLOURS),
-            "icons": list(KIND_ICONS),
-            "max_custom": MAX_CUSTOM_KINDS,
-        }
+    async def work(connection: AsyncConnection) -> HoldingKindsResponse:
+        counted = await list_kinds(connection, user_id)
+        return HoldingKindsResponse(
+            fixed={side: list(fixed_kinds_for(side)) for side in HoldingSide},
+            custom=[CustomKindResponse.of_counted(kind) for kind in counted],
+            colours=list(COLOURS),
+            icons=list(KIND_ICONS),
+            max_custom=MAX_CUSTOM_KINDS,
+        )
 
     return await _gated(request, user_id, caller_key, work)
 
 
-@router.post(KINDS)
+@router.post(KINDS, response_model=KindResponse, status_code=CREATED)
 async def add(
     request: Request, user_id: uuid.UUID, body: NewKindFields, caller_key: CallerKey = None
 ) -> JSONResponse:
     new = NewKind(body.name, body.side, body.colour, body.icon)
 
-    async def work(connection: AsyncConnection) -> dict[str, Any]:
-        return {"kind": kind_json(await add_kind(connection, user_id, new))}
+    async def work(connection: AsyncConnection) -> KindResponse:
+        return KindResponse(
+            kind=CustomKindResponse.counted(await add_kind(connection, user_id, new))
+        )
 
     return await _gated(request, user_id, caller_key, work, CREATED)
 
 
-@router.patch(KIND)
+@router.patch(KIND, response_model=KindResponse)
 async def change(
     request: Request,
     user_id: uuid.UUID,
@@ -105,14 +114,15 @@ async def change(
 ) -> JSONResponse:
     changes = KindChanges(body.name, body.colour, body.icon)
 
-    async def work(connection: AsyncConnection) -> dict[str, Any]:
+    async def work(connection: AsyncConnection) -> KindResponse:
         changed = await change_kind(connection, user_id, kind_id, changes)
-        return {"kind": kind_json(changed, await count_holdings_of(connection, user_id, kind_id))}
+        holding_count = await count_holdings_of(connection, user_id, kind_id)
+        return KindResponse(kind=CustomKindResponse.counted(changed, holding_count))
 
     return await _gated(request, user_id, caller_key, work)
 
 
-@router.delete(KIND)
+@router.delete(KIND, response_model=KindsMovedResponse)
 async def remove(
     request: Request,
     user_id: uuid.UUID,
@@ -120,7 +130,7 @@ async def remove(
     move_to: Annotated[str, Query(min_length=1, max_length=MAX_MOVE_TO_CHARS)],
     caller_key: CallerKey = None,
 ) -> JSONResponse:
-    async def work(connection: AsyncConnection) -> dict[str, Any]:
-        return {"moved": await delete_kind(connection, user_id, kind_id, move_to)}
+    async def work(connection: AsyncConnection) -> KindsMovedResponse:
+        return KindsMovedResponse(moved=await delete_kind(connection, user_id, kind_id, move_to))
 
     return await _gated(request, user_id, caller_key, work)

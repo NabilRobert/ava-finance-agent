@@ -12,27 +12,34 @@ kind is set:
 
 import uuid
 from collections.abc import Collection
-from typing import Any
+from typing import Final, TypedDict
 
-from sqlalchemy import RowMapping
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.change_problems import ChangeProblemError
 from ava.holdings.asset_units import CURRENCY_DIGITS
-from ava.holdings.custom_holding_kinds import NoSuchKindError, owned_kind
+from ava.holdings.custom_holding_kinds import CustomKind, NoSuchKindError, owned_kind
 from ava.holdings.kind_names import fixed_kinds_for
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 
-CUSTOM_KIND = "custom_kind_id"
+CUSTOM_KIND: Final = "custom_kind_id"
 
 
-def settle_kind(values: dict[str, Any], sent: Collection[str]) -> dict[str, Any]:
-    """`values` with the kind and custom kind in step, given which of them were `sent`."""
-    if CUSTOM_KIND in sent and values.get(CUSTOM_KIND) is not None:
-        return {**values, "kind": HoldingKind.OTHER.value}
+class KindInStep(TypedDict, total=False):
+    """What `kind_in_step` lays over a change so its kind and own kind agree."""
+
+    kind: HoldingKind  # `other`, as every holding of an own kind is
+    custom_kind_id: None  # a fixed kind sent alone drops the own kind
+
+
+def kind_in_step(custom_kind_id: object | None, sent: Collection[str]) -> KindInStep:
+    """What keeps a change's kind and own kind in step, given which of them were `sent` and
+    the own kind it ends with; lay it over the change."""
+    if CUSTOM_KIND in sent and custom_kind_id is not None:
+        return {"kind": HoldingKind.OTHER}
     if "kind" in sent and CUSTOM_KIND not in sent:
-        return {**values, CUSTOM_KIND: None}
-    return values
+        return {CUSTOM_KIND: None}
+    return {}
 
 
 def check_kind_side(kind: HoldingKind, side: HoldingSide) -> None:
@@ -44,19 +51,19 @@ def check_kind_side(kind: HoldingKind, side: HoldingSide) -> None:
 
 async def check_custom_kind(
     connection: AsyncConnection, user_id: uuid.UUID, kind_id: object, side: object, unit: str
-) -> RowMapping:
+) -> CustomKind:
     """The person's kind of this side, for a holding in a listed currency; refused otherwise
     (`unknown_kind`, `kind_not_for_side`, `unit_not_for_kind`). Locked against deletion
     until the caller commits the link (custom_holding_kinds.owned_kind)."""
     try:
-        row = await owned_kind(connection, user_id, uuid.UUID(str(kind_id)), lock="link")
+        kind = await owned_kind(connection, user_id, uuid.UUID(str(kind_id)), lock="link")
     except (ValueError, NoSuchKindError):
         raise ChangeProblemError("unknown_kind") from None
-    if HoldingSide(row["side"]) != HoldingSide(str(side)):
+    if kind.side != HoldingSide(str(side)):
         raise ChangeProblemError("kind_not_for_side")
     if unit not in CURRENCY_DIGITS:
         raise ChangeProblemError("unit_not_for_kind")
-    return row
+    return kind
 
 
 async def kind_name(
@@ -66,6 +73,6 @@ async def kind_name(
     if kind_id is None:
         return None
     try:
-        return str((await owned_kind(connection, user_id, uuid.UUID(str(kind_id))))["name"])
+        return (await owned_kind(connection, user_id, uuid.UUID(str(kind_id)))).name
     except NoSuchKindError:
         return None

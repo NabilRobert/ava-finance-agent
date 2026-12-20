@@ -14,7 +14,7 @@ holdings and holding_amounts (migration 0035), so nothing here writes around the
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Any
+from typing import Final, TypedDict
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import RowMapping, delete, func, select, update
@@ -25,12 +25,26 @@ from ava.gates import Admission
 from ava.holdings.asset_units import is_priced, unit_fits
 from ava.holdings.confirm import ChangeProblemError, HoldingDraftChange, check_change
 from ava.holdings.fields import AmountFixFields, HoldingChangeFields
-from ava.holdings.kind_choice import CUSTOM_KIND, check_custom_kind, settle_kind
+from ava.holdings.kind_choice import CUSTOM_KIND, check_custom_kind, kind_in_step
 from ava.metadata.vocabulary import HoldingKind
 from ava.owners import owner_home_currency, person_zone
 
 # A holding's name and kind can't be cleared: null for them means "leave it".
-NOT_CLEARABLE = ("name", "kind")
+NOT_CLEARABLE: Final = ("name", "kind")
+
+
+class HoldingColumnChanges(TypedDict, total=False):
+    """The holdings columns a drawer change sets (HoldingChangeFields, as sent); a key
+    holding None clears that column."""
+
+    name: str
+    description: str | None
+    kind: HoldingKind
+    custom_kind_id: uuid.UUID | None
+    purchase_price_minor: int | None
+    purchase_currency: str | None
+    purchase_on: date | None
+    yearly_rate_bps: int | None
 
 
 class NoSuchHoldingError(Exception):
@@ -41,6 +55,17 @@ class NoSuchHoldingError(Exception):
 class HoldingRef:
     user_id: uuid.UUID
     holding_id: uuid.UUID
+
+
+@dataclass(frozen=True)
+class AmountRow:
+    """One of a holding's dated amounts, a row of holding_amounts, for the drawer's history."""
+
+    amount_id: uuid.UUID
+    on_day: date
+    amount_minor: int  # minor units of the holding's unit (src/ava/holdings/asset_units.py)
+    created_at: datetime
+    edited_at: datetime | None  # when a mistyped amount was fixed; None if never
 
 
 @dataclass(frozen=True)
@@ -114,14 +139,13 @@ async def _check_amount_of(
         raise NoSuchHoldingError
 
 
-def _set_fields(change: HoldingChangeFields) -> dict[str, Any]:
+def _set_fields(change: HoldingChangeFields) -> HoldingColumnChanges:
     """The fields the change sets: those sent, less a null name or kind."""
-    sent = change.model_dump(exclude_unset=True)
-    return {
-        field: value
-        for field, value in sent.items()
-        if value is not None or field not in NOT_CLEARABLE
-    }
+    sent = HoldingColumnChanges(**change.model_dump(exclude_unset=True))
+    for field in NOT_CLEARABLE:
+        if field in sent and sent.get(field) is None:
+            del sent[field]
+    return sent
 
 
 async def change_holding(
@@ -129,7 +153,7 @@ async def change_holding(
 ) -> None:
     row = await locked_holding(connection, ref)
     sent = _set_fields(change)
-    values = settle_kind(sent, sent)
+    values: HoldingColumnChanges = {**sent, **kind_in_step(sent.get(CUSTOM_KIND), sent)}
     merged = {**row, **values}
     named = HoldingDraftChange(
         kind=values.get("kind"),
@@ -138,13 +162,13 @@ async def change_holding(
         purchase_currency=values.get("purchase_currency"),
     )
     check_change(named, merged)
-    if values.get(CUSTOM_KIND) is not None:
-        await check_custom_kind(
-            connection, ref.user_id, values[CUSTOM_KIND], row["side"], row["unit"]
-        )
+    custom_kind_id = values.get(CUSTOM_KIND)
+    if custom_kind_id is not None:
+        await check_custom_kind(connection, ref.user_id, custom_kind_id, row["side"], row["unit"])
     if "kind" in values or "yearly_rate_bps" in values:
         kind = HoldingKind(merged["kind"])
-        check_fits(kind, merged["unit"], merged["yearly_rate_bps"], day.home)
+        rate = values.get("yearly_rate_bps", row["yearly_rate_bps"])
+        check_fits(kind, row["unit"], rate, day.home)  # the unit never changes
     if values:
         await connection.execute(
             update(holdings).where(holdings.c.holding_id == ref.holding_id).values(**values)
@@ -202,7 +226,7 @@ async def close_holding(
     )
 
 
-async def amount_rows(connection: AsyncConnection, ref: HoldingRef) -> list[RowMapping]:
+async def amount_rows(connection: AsyncConnection, ref: HoldingRef) -> list[AmountRow]:
     """The holding's dated amounts, newest first, for the drawer's history."""
     found = await connection.execute(
         select(
@@ -218,4 +242,13 @@ async def amount_rows(connection: AsyncConnection, ref: HoldingRef) -> list[RowM
         )
         .order_by(holding_amounts.c.on_day.desc(), holding_amounts.c.created_at.desc())
     )
-    return list(found.mappings().all())
+    return [
+        AmountRow(
+            row["amount_id"],
+            row["on_day"],
+            row["amount_minor"],
+            row["created_at"],
+            row["edited_at"],
+        )
+        for row in found.mappings()
+    ]

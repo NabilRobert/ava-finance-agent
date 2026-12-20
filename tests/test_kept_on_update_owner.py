@@ -19,4 +19,4 @@ async def test_another_person_s_holding_gives_an_update_nothing_to_start_from(
     async with databases.owner.begin() as connection:
         holding_id = await add_gold(connection, owner_id, TEN_GRAMS)
         assert await kept_on_update(connection, asker_id, holding_id) == {}
-        assert (await kept_on_update(connection, owner_id, holding_id))["kind"] == "gold"
+        assert (await kept_on_update(connection, owner_id, holding_id)).get("kind") == "gold"
