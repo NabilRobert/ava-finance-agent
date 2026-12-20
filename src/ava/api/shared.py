@@ -3,7 +3,7 @@
 import hashlib
 import hmac
 from dataclasses import dataclass, field
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -14,6 +14,7 @@ from ava.entries.attach import AttachKeys
 from ava.entries.file_store import FileStore
 from ava.fields import MAX_IDEMPOTENCY_KEY_CHARS
 from ava.gates import Admission, RefusedError, check_people
+from ava.json_types import JsonBody, json_fields
 from ava.metadata.vocabulary import RefusalReason
 from ava.sheet.services import SheetServices
 from ava.signin.email_sender import EmailSender
@@ -103,12 +104,13 @@ def state_of(request: Request) -> AvaState:
     return request.app.state.ava
 
 
-def result_response(body: dict[str, Any]) -> JSONResponse:
-    if body.get("status") == "failed":  # broke on Ava's side (recorded.failed)
-        return JSONResponse(body, status_code=SERVICE_UNAVAILABLE)
-    reason = body.get("reason")
+def result_response(body: JsonBody) -> JSONResponse:
+    fields = json_fields(body)
+    if fields.get("status") == "failed":  # broke on Ava's side (recorded.failed)
+        return JSONResponse(fields, status_code=SERVICE_UNAVAILABLE)
+    reason = fields.get("reason")
     status = REFUSAL_STATUS[RefusalReason(reason)] if reason else 200
-    return JSONResponse(body, status_code=status)
+    return JSONResponse(fields, status_code=status)
 
 
 def caller_only(request: Request, caller_key: CallerKey = None) -> None:
