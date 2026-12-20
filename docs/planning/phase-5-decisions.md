@@ -2745,10 +2745,34 @@ someone who asks. No migration: `pending_deletions` already holds what's needed.
   it's deleted after {day}; send /undo to keep it", `deletion_pending`) would be kinder.
   It's a follow-up for every deletion, not only the admin's.
 
+- **The blocked list** (added the same day, migration 0052). Once the purge deletes a
+  blocked person, nothing would remember them, so the same Telegram account or WhatsApp
+  number could sign up again at once and Block would last only 7 days. So the purge, in
+  the transaction that deletes a blocked person, first keeps an HMAC of each chat
+  identifier they had (Telegram user id, WhatsApp id, phone) in `blocked_fingerprints`,
+  keyed from the master key as the email codes are (`src/ava/blocked_list.py`). Only the
+  fingerprint, its kind and the day are kept: no name, no Yosan id. Only blocked people
+  are listed, never someone who deleted themselves or asked the admin. A purge without the
+  key stops rather than delete a blocked person unlisted. Re-applying deletions after a
+  restore lists them again.
+  - **Sign-up refuses a match.** Telegram's registration answers "declined" and registers
+    nobody, so the bot stays silent, as to anyone blocked: /start, an old Accept button and
+    an invite link alike. WhatsApp calls `is_blocked_whatsapp` before "setuju" and connect
+    (their files, `src/ava/whatsapp_signup.py` and `whatsapp_connect.py`).
+  - **The admin** sees a count on the dashboard and removes an entry by typing the Telegram
+    id, the phone with its country code, or the WhatsApp id. One typed number is tried as
+    each. What was typed is never logged. Ava's login may only read the table and delete
+    from it; the owner's login (the purge) adds to it.
+  - Not covered: Telegram connecting to a web account (`chat_connect`), while web sign-up
+    is off. It needs the same check before web sign-up opens.
+
 The v6 agreement says data is kept "until you delete it or your access is removed", which a
 Block that deletes after 7 days fits. It doesn't say that access can be removed for abuse,
 or that a blocked person's /undo won't work, though it promises 3 days to change your mind.
-That goes to the lawyer list. Deleting sooner keeps less, so nothing waits on it.
+That goes to the lawyer list. Deleting sooner keeps less, so nothing waits on it. The
+blocked list keeps a fingerprint after the deletion, which the agreement must say: the
+wording waits for the lawyer in `docs/planning/agreement-whatsapp-draft.md`, beside v7's
+WhatsApp clauses, unpublished.
 
 **Considered:**
 
@@ -2758,3 +2782,6 @@ That goes to the lawyer list. Deleting sooner keeps less, so nothing waits on it
   never deleted, so Unblock stays the one way back.
 - The admin's identity in Ava's own settings: one more setting to keep in step, while the
   web and the bot already check the admin's Telegram id.
+- For the blocked list, keeping the blocked account itself instead of deleting it: it keeps
+  every entry and the name's absence aside, far more than a fingerprint. Plain hashes
+  without a key: a Telegram id or phone is short enough to guess back by trying them all.

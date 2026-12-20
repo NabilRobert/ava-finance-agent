@@ -1596,6 +1596,13 @@ flowchart LR
 5. **Unblock** (`unblock_person`) sets them approved and cancels the deletion while they
    still exist. Otherwise the daily purge deletes them when the week is up, within its cap
    of two a day.
+6. **The blocked list.** In the transaction that deletes a blocked person, the purge first
+   keeps keyed fingerprints of their Telegram id, WhatsApp id and phone
+   (`src/ava/blocked_list.py: list_if_blocked`, table `blocked_fingerprints`). Telegram's
+   registration (`src/ava/agreement/registration.py: person_with_agreement`) answers a match
+   as declined without registering anyone, so the bot stays silent; WhatsApp asks
+   `is_blocked_whatsapp`. The dashboard's Blocked list section shows a count and removes the
+   entry a typed id matches (`POST /v1/admin/blocked-list/removals`).
 
 Delete data, for someone who asked, is `request_deletion` with the usual 3 days, and Undo
 is `DELETE /v1/admin/people/{id}/deletion`. For a blocked person it brings the deadline
@@ -1686,6 +1693,7 @@ forward instead, and Undo answers 409: Unblock is their way back.
 | Block | The admin's answer to abuse: the account shuts (`declined`), its web sessions end, its Telegram name and username are forgotten (D36), and its data is deleted 7 days later (`BLOCK_GRACE`) unless the admin unblocks it (D91). The bot then stays silent to them, and their /undo can't cancel the deletion | `src/ava/approvals.py: block_person`, `ava people block` |
 | Unblock | The admin reopening a blocked account while its data still exists: approved again, the deletion cancelled (D91) | `src/ava/approvals.py: unblock_person` |
 | Delete data (admin) | The admin starting someone's deletion because they asked: the usual 3-day grace with Undo, or sooner for a blocked person, with no Undo (D91) | `src/ava/api_people_list.py: delete_data` |
+| Blocked list | Keyed fingerprints (HMAC) of the chat identifiers of blocked people the purge deleted, so the same Telegram account or number can't sign up again. No name, no Yosan id; the admin can only count it and remove an entry by typing the id (D91) | `src/ava/blocked_list.py`, `blocked_fingerprints` |
 | actor_user_id | The admin's own user id, sent by the web and the bot with each safety tool, so Ava refuses the tools on the admin's own account | `src/ava/api_people_list.py: _refuse_own_account` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/drafts.py`, `confirm.py`, `recorded.py`, `api_entries.py` |
 | Draft change | A change to a draft's name, amount, category, day or time before ✅. It waits in the draft's `changes` beside what Yosan read, the card comes back to be confirmed, and ✅ saves it; the grade still compares the reading with what was kept | `src/ava/draft_changes.py`, `confirm.py: Corrections.over` |
@@ -1999,7 +2007,10 @@ forward instead, and Undo answers 409: Unblock is their way back.
   notices (`src/bot/decisions.py`), or the Admin page of the web app. `ava people
   block <id>` blocks from the server. **Change how long a Block waits before deleting:**
   `BLOCK_GRACE` in `src/ava/deletion.py`; the page's confirm reads it from the people list.
-  **Change which tools a row offers:** `web/src/lib/adminPeople.ts: actionsFor`. A business's owner decides on joiners from
+  **Change which tools a row offers:** `web/src/lib/adminPeople.ts: actionsFor`.
+  **Let a blocked account sign up again:** the Admin page's Blocked list section, by its
+  Telegram id or phone; **check another sign-up path against it:** call
+  `src/ava/blocked_list.py: is_blocked` with that path's identifiers. A business's owner decides on joiners from
   the buttons under their own notice.
 - **Add a web page or route:** the route in `src/web/routes_*.py` (forward
   to Yosan with `state.ava.call`), the page in `web/src/pages/`, and one line in

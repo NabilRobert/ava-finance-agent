@@ -1,4 +1,4 @@
-# Agreement draft: WhatsApp clauses for the next version (D89, D90)
+# Agreement draft: WhatsApp clauses and blocked accounts for the next version (D89-D91)
 
 **Status: draft, not live, waiting for the lawyer.** Nothing here reaches people until the
 next agreement version is written as `src/ava/agreement/texts/v7.*.md`, with a line in
@@ -99,6 +99,25 @@ Each clause replaces or joins the v6 line named above it.
   only chat you use.
 - **ja:** YosanはTelegramで、WhatsAppだけを使っている場合はWhatsAppの次の返信でお知らせします。
 
+### Blocked accounts (D91; joins "How long, and how to delete it", for everyone)
+
+**For the lawyer, not published.** This applies to every person, not only WhatsApp's.
+
+- **id:** Jika operator memblokir akunmu karena penyalahgunaan, akunmu langsung ditutup dan
+  datamu dihapus 7 hari kemudian, kecuali blokirnya dibuka sebelum itu. Selama itu /undo
+  tidak berlaku. Setelah datamu dihapus, Yosan tetap menyimpan sidik jari terkunci (hash)
+  dari ID Telegram, ID WhatsApp, dan nomor teleponmu, tanpa nama dan tanpa data lain, agar
+  akun yang sama tidak bisa mendaftar lagi. Operator bisa menghapusnya kapan saja.
+- **en:** If the operator blocks your account for abuse, it shuts at once and your data is
+  deleted 7 days later, unless the block is lifted before then. During those days /undo
+  doesn't work. After the deletion, Yosan keeps a keyed fingerprint (a hash) of your
+  Telegram id, WhatsApp id and phone number, with no name and nothing else, so the same
+  account can't sign up again. The operator can remove it at any time.
+- **ja:** 運営者が不正利用を理由にあなたのアカウントをブロックした場合、アカウントはすぐに閉じられ、
+  それまでにブロックが解除されない限り、7日後にデータが削除されます。その間 /undo は使えません。
+  削除後もYosanは、同じアカウントが再登録できないよう、Telegram ID、WhatsApp ID、電話番号の
+  鍵付き指紋（ハッシュ）だけを、名前やほかのデータなしで保管します。運営者はいつでもこれを消せます。
+
 ## Notes for the lawyer
 
 - **The route to WhatsApp is unofficial.** Yosan links its own number as a WhatsApp Web
@@ -117,3 +136,11 @@ Each clause replaces or joins the v6 line named above it.
 - **Data leaving Indonesia.** Meta runs WhatsApp outside Indonesia. Messages pass through
   WhatsApp's servers end to end encrypted, and Yosan's gateway reads them on the operator's
   server, as the bot reads Telegram messages.
+- **Blocked accounts' fingerprints (D91).** After a blocked person is deleted, Yosan keeps
+  keyed hashes of their chat identifiers so they can't sign up again. No name and no Yosan
+  id are kept, but the hash still singles out one Telegram account or phone, so it is
+  likely still personal data under UU PDP. It is kept with no end date until the operator
+  removes it. Is "preventing abuse" a lawful basis without consent, and must the text give
+  a period? It applies to everyone, not only WhatsApp people. D49 asks for fresh acceptance
+  for a new data use: does a clause that only touches people blocked for abuse need it?
+  v6 also promises 3 days to change your mind with /undo, which a blocked person doesn't get.
