@@ -106,5 +106,5 @@ async def accept(context: ChatContext, sender: Sender, shown: AgreementShown) ->
     accepted = voice.sign_up.accepted.format(version=shown.version)
     if signed["status"] != "joined":
         return [accepted]  # someone already in, now on the newer version
-    await context.newcomers.tell(str(signed["user_id"]))
+    await context.newcomers.tell(str(signed["user_id"]), "whatsapp_chat")
     return [accepted, voice.sign_up.welcome]

@@ -52,6 +52,7 @@ class ConfirmationJson(AnsweredJson):
 
     status: Literal["connected"]
     user_id: str
+    is_newcomer: bool  # this "YA" let a waiting web sign-up in (D87): the admin is told
 
 
 class UnconnectedChatJson(TypedDict):

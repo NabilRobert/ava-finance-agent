@@ -53,6 +53,7 @@ class ConfirmationResponse(BaseModel):
 
     status: Literal["connected"] = "connected"
     user_id: uuid.UUID
+    is_newcomer: bool  # this "YA" let a waiting web sign-up in (D87): the admin is told
 
 
 class UnconnectedChatResponse(BaseModel):

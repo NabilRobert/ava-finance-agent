@@ -121,7 +121,11 @@ async def test_ya_connects_the_chat_and_the_page_sees_it(
     await _claim(ava, await _code(ava, user_id))
     confirmed = await _confirm(ava)
     state = (await ava.get(f"/v1/people/{user_id}/whatsapp", headers=headers())).json()
-    assert confirmed.json() == {"status": "connected", "user_id": str(user_id)}
+    assert confirmed.json() == {
+        "status": "connected",
+        "user_id": str(user_id),
+        "is_newcomer": False,  # already in: only a waiting web sign-up is a newcomer (D87)
+    }
     assert await _owner(ava) == str(user_id)
     assert state["connected_at"] is not None
 
@@ -265,7 +269,10 @@ async def test_ya_after_the_five_minutes_connects_nothing(databases: Databases) 
         await claim_connect_code(connection, code, WhatsAppChat(LID, None), now)
     late = now + CONNECT_CODE_LIFETIME + timedelta(seconds=1)
     async with databases.app.begin() as connection:
-        assert await confirm_connect(connection, WhatsAppChat(LID, None), late) is None
+        assert (
+            await confirm_connect(connection, WhatsAppChat(LID, None), late, is_web_signup_on=False)
+            is None
+        )
 
 
 @pytest.mark.parametrize(

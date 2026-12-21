@@ -98,6 +98,7 @@ class AvaState:
     sheet: SheetServices | None = None  # None: no Google key, so no sheet (D62)
     email_sender: EmailSender | None = None  # None: no sending domain yet (D74)
     whatsapp_number: str | None = None  # None: WhatsApp is off (D70)
+    is_web_signup_on: bool = False  # web sign-up's switch (D94); see settings.web_signup_on
 
 
 def state_of(request: Request) -> AvaState:

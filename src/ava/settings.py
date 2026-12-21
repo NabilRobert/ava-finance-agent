@@ -91,6 +91,11 @@ class AvaSettings(BaseSettings):
     # with either unset Ava has no sender and asking for a code answers 503.
     resend_api_key: str | None = Field(default=None, validation_alias="RESEND_API_KEY")
     email_from: str | None = None  # AVA_EMAIL_FROM
+    # Web sign-up (D94): off until it is tested and WhatsApp is connected. With it on, a
+    # pending web sign-up may also start on WhatsApp (D87, ava/whatsapp/first_chat.py).
+    web_signup_on: bool = Field(
+        default=False, validation_alias=AliasChoices("AVA_WEB_SIGNUP_ON", "WEB_SIGNUP_ON")
+    )
 
     @field_validator("model_base_url", "embedding_base_url")
     @classmethod

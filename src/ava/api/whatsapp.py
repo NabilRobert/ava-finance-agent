@@ -30,7 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.agreement import Language
 from ava.agreement.registration import StaleAgreementError
 from ava.api.agreement import stale_agreement
-from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.api.shared import AvaState, CallerKey, refusal_of, state_of
 from ava.api.whatsapp_models import (
     BlockedChatResponse,
     ChatPersonResponse,
@@ -60,6 +60,7 @@ from ava.whatsapp.connect import (
     create_connect_code,
     find_chat_owner,
 )
+from ava.whatsapp.first_chat import is_waiting_for_first_chat
 from ava.whatsapp.notices import take_due_fixes
 from ava.whatsapp.people import first_message_summary, whatsapp_person
 from ava.whatsapp.signup import Signing, SignUpStatus, sign_up_chat
@@ -103,13 +104,14 @@ def _whatsapp_off() -> HTTPException:
 async def new_code(
     request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
 ) -> ConnectCodeResponse | JSONResponse:
-    """Only for someone let in: approved, the agreement accepted, no deletion waiting."""
+    """For someone let in (approved, the agreement accepted, no deletion waiting), and, with
+    WEB_SIGNUP_ON, a web sign-up waiting for its first chat (D87)."""
     state = state_of(request)
     if state.whatsapp_number is None:
         raise _whatsapp_off()
     async with state.engine.begin() as connection:
         refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
-        if refusal is not None:
+        if refusal is not None and not await _is_first_chat(state, connection, user_id):
             return refusal
         code = await create_connect_code(connection, user_id, datetime.now(UTC))
     return ConnectCodeResponse(
@@ -120,6 +122,11 @@ async def new_code(
         number=state.whatsapp_number,
         link=code.chat_link(state.whatsapp_number),
     )
+
+
+async def _is_first_chat(state: AvaState, connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    """A refused person who may still have a code: a waiting web sign-up, switch on (D87)."""
+    return state.is_web_signup_on and await is_waiting_for_first_chat(connection, user_id)
 
 
 @router.get("/v1/people/{user_id}/whatsapp", response_model=WhatsAppConnectionResponse)
@@ -160,13 +167,18 @@ async def claim(request: Request, body: ClaimBody) -> ClaimResponse:
 
 @router.post("/v1/whatsapp/confirmations", response_model=ConfirmationResponse)
 async def confirm(request: Request, body: ChatBody) -> ConfirmationResponse:
-    async with state_of(request).engine.begin() as connection:
+    state = state_of(request)
+    async with state.engine.begin() as connection:
         is_blocked = await _is_blocked_chat(request, connection, body)
         now = datetime.now(UTC)
-        user_id = None if is_blocked else await confirm_connect(connection, body.chat(), now)
-    if user_id is None:
+        connected = (
+            None
+            if is_blocked
+            else await confirm_connect(connection, body.chat(), now, state.is_web_signup_on)
+        )
+    if connected is None:
         raise HTTPException(status_code=GONE, detail="no code waits for this chat's YA")
-    return ConfirmationResponse(user_id=user_id)
+    return ConfirmationResponse(user_id=connected.user_id, is_newcomer=connected.is_newcomer)
 
 
 @router.post("/v1/whatsapp/people", response_model=ChatPersonResponse)
