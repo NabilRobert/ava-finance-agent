@@ -47,7 +47,8 @@ async def ava_client(
             operator_contact=operator[1],
         )
         app = create_app(settings, engine, services or _offline_services())
-        app.state.ava = replace(app.state.ava, email_sender=email_sender)
+        # Web sign-up off whatever a developer's .env says; its tests use ava_http (D94).
+        app.state.ava = replace(app.state.ava, email_sender=email_sender, is_web_signup_on=False)
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://ava"
         ) as client:

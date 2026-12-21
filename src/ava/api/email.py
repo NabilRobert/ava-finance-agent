@@ -1,17 +1,24 @@
-"""Email sign-in routes for existing accounts (D74, D92). The web back end calls them; people
-never do. The account's own email and password routes are in `api/account_email.py`.
+"""Email sign-in routes (D74, D92, D94). The web back end calls them; people never do. The
+account's own email and password routes are in `api/account_email.py`, and opening an
+account by email in `api/email_signup.py`.
 
-POST /v1/email-codes          mail a sign-in code, only to an inbox that is on an account
-POST /v1/email-codes/redeem   a right code signs into the account its inbox is on
+POST /v1/email-codes          mail a sign-in code: to an inbox on an account, or to any
+                              inbox while web sign-up is on (D94)
+POST /v1/email-codes/redeem   a right code signs into the account its inbox is on; with
+                              web sign-up on, an inbox on none answers "unregistered"
 POST /v1/password-signin      email and password, when a password is set
 POST /v1/password-resets      forgot password: the inbox's code sets a new one and signs in
 
-Email never opens an account (D92). Asking for a code answers the same for every address,
-known or not, in the same time (the never-reveal rule): each gets a code row, so the
-3-in-15-minutes limit reads the same, but only an inbox on an account is sent one, after
-the answer has gone. An unknown inbox costs no email and none of the sender's quota. A
-wrong password and an unknown email answer the same 401. Forgot password uses the same
-code, asked for the same way, so it has the same limits and the same answer for everyone.
+Email opens no account while WEB_SIGNUP_ON is off (D92). Asking for a code answers the
+same for every address, known or not, in the same time (the never-reveal rule): each gets
+a code row, so the 3-in-15-minutes limit reads the same, but only an inbox on an account
+is sent one, after the answer has gone, and an unknown inbox costs no email and none of
+the sender's quota. With web sign-up on, every inbox is sent one, so the answers stay
+alike, and a right code for an inbox on no account answers "unregistered": only someone
+holding that inbox's code learns it has no account, and nothing is kept until they accept
+the agreement (D94). A wrong password and an unknown email answer the same 401. Forgot
+password uses the same code, asked for the same way, so it has the same limits and the
+same answer for everyone.
 """
 
 import logging
@@ -100,6 +107,14 @@ class CodeSentResponse(BaseModel):
     status: Literal["sent"] = "sent"
     minutes: int  # how long the code works
     code_digits: int
+
+
+class NewcomerByEmailResponse(BaseModel):
+    """A right code for an inbox on no account, while web sign-up is on (D94): nobody is
+    signed in or created; the web keeps the proven address until they accept."""
+
+    status: Literal["unregistered"] = "unregistered"
+    email: str  # the address as checked, trimmed and with its domain lower-cased
 
 
 class SignedInResponse(BaseModel):
@@ -202,24 +217,28 @@ async def send_email_code(
         return too_many(issued)
     async with state.engine.connect() as connection:
         is_on_an_account = await account_of(connection, address) is not None
-    if is_on_an_account:
+    if is_on_an_account or state.is_web_signup_on:
         email = CodeEmail(address, issued.code, code_minutes(), body.language)
         background.add_task(_send_after_answering, sender, email)
     return code_sent()
 
 
-@router.post("/v1/email-codes/redeem", response_model=SignedInResponse)
+@router.post("/v1/email-codes/redeem", response_model=SignedInResponse | NewcomerByEmailResponse)
 async def redeem_email_code(
     request: Request, body: CodeAnswerBody
-) -> SignedInResponse | JSONResponse:
-    """An inbox on no account was never sent its code, so a right one there is a guess:
-    it reads like a used code, and nobody is signed in or created."""
+) -> SignedInResponse | NewcomerByEmailResponse | JSONResponse:
+    """While web sign-up is off, an inbox on no account was never sent its code, so a right
+    one there is a guess: it reads like a used code, and nobody is signed in or created.
+    While it is on, the code was sent, so it proves the inbox of a newcomer (D94)."""
     state = state_of(request)
     async with state.engine.begin() as connection:
         refused = refused_code(await spend_code(state, connection, body))
         if refused is not None:
             return refused
-        person = await sign_in_by_email(connection, typed_address(body.email))
+        address = typed_address(body.email)
+        person = await sign_in_by_email(connection, address)
+    if person is None and state.is_web_signup_on:
+        return NewcomerByEmailResponse(email=address)
     if person is None:
         return JSONResponse({"detail": CODE_GONE}, 410)
     return signed_in_response(person)
