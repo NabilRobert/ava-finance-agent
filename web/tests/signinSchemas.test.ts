@@ -25,6 +25,7 @@ const SERVER_ACCEPTS = [
   'rína@例え.jp',
   'rina@example.c',
   `${'x'.repeat(65)}@example.com`,
+  `${'x'.repeat(200)}@example.com`,
   'rina@example.com',
   'rina+yosan@gmail.com',
   'R.ina@Gmail.COM',
