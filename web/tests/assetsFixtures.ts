@@ -20,6 +20,7 @@ export function aLine(changes: Partial<WorthLine> = {}): WorthLine {
     is_estimate: false,
     yearly_rate_bps: null,
     is_stale: false,
+    is_liquid: true, // savings, as Yosan counts it (D95)
     ...changes,
   }
 }
@@ -28,7 +29,8 @@ export function aWorth(lines: WorthLine[], customKinds: CustomKind[] = []): Wort
   const sum = (side: string) => lines.filter((l) => l.side === side).reduce((s, l) => s + (l.value ?? 0), 0)
   const [owned, owed] = [sum('owned'), sum('owed')]
   const excluded = lines.filter((l) => l.value === null).length
-  const totals = { owned, owed, net: owned - owed, excluded }
+  const liquid = lines.filter((l) => l.side === 'owned' && l.is_liquid).reduce((s, l) => s + (l.value ?? 0), 0)
+  const totals = { owned, owed, net: owned - owed, excluded, liquid, not_liquid: owned - liquid }
   return { day: '2026-12-14', home_currency: 'IDR', ...totals, lines, custom_kinds: customKinds, price_credit: 'x' }
 }
 

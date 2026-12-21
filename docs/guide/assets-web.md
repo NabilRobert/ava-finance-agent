@@ -50,3 +50,17 @@ flowchart LR
    answers in well under 2 s (`tests/test_worth_history_api.py`).
 5. **Deleting from the web.** `POST /api/assets/deletion` asks with `channel: "web"`,
    so the switch-off row says where it was asked (`ava/api/holding_deletion.py`).
+6. **Liquid and non-liquid (D95).** The worth also splits what is owned into liquid
+   (spendable now, or sold within a few days) and the rest. `src/ava/holdings/worth.py:
+   is_liquid` decides per holding: owed is never liquid; a person's own kind follows its
+   `is_liquid` (migration 0057, loaded as `Holding.is_custom_kind_liquid` by
+   `worth_store.py: load_holdings`); a fixed kind is liquid when it is in `LIQUID_KINDS`
+   (cash, savings, e-wallet, foreign currency, gold, silver). `worth_on` sums the liquid
+   lines into `Worth.liquid`; `not_liquid` is the rest of `owned`. `GET .../worth` sends
+   both, and `is_liquid` on each line. The page shows them twice, with no new card
+   (`web/src/lib/holdingLines.ts: liquidParts`, each part's share of what is owned, so
+   debts never push the shares past 100%): two `StatTiles` under the net worth card
+   (`components/assets/AssetsOverview.vue`), and "By kind" grouped under a Liquid and a
+   Non-liquid heading, liquid kinds first on the bar, with a line on what liquid means
+   (`components/assets/KindBreakdown.vue`). Telegram's `/aset`, the Google Sheet and Ask
+   don't show the split yet.

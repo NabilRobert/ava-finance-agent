@@ -1,7 +1,8 @@
 // The asset kinds (D61) as one of the person's own lists (lib/ownLists.ts), so Account's
 // "Jenis aset sendiri" and the kind pickers' "+ Jenis baru" are D60's category manager and
 // quick add, given this adapter. Deleting a kind moves its holdings to an unpriced fixed kind
-// of the same side, Lainnya picked first, or to another custom kind of that side.
+// of the same side, Lainnya picked first, or to another custom kind of that side. An owned
+// kind asks whether it is liquid (D95); a debt never is, so an owed kind asks nothing.
 import { isPricedKind, type HoldingSide } from './holdingKinds'
 import type { Translate } from './holdingLines'
 import {
@@ -15,17 +16,24 @@ import {
   fixedKindsFor,
   type CustomKind,
 } from './customKinds'
-import type { MoveChoices, OwnItem, OwnListAdapter } from './ownLists'
+import type { MoveChoices, OwnItem, OwnListAdapter, OwnSwitch } from './ownLists'
 
 const CATCH_ALL = 'other' // Lainnya: where a deleted kind's holdings go unless chosen otherwise
 const asSide = (side: string): HoldingSide => (side === 'owed' ? 'owed' : 'owned')
 
 function itemOf(kind: CustomKind): OwnItem {
-  return { id: kind.kind_id, name: kind.name, side: kind.side, colour: kind.colour, icon: kind.icon }
+  const { kind_id: id, name, side, colour, icon, is_liquid: isSwitchedOn } = kind
+  return { id, name, side, colour, icon, isSwitchedOn }
 }
 
 function kindOf(item: OwnItem): CustomKind {
-  return { kind_id: item.id, name: item.name, side: asSide(item.side), colour: item.colour, icon: item.icon }
+  const { id: kind_id, name, side, colour, icon, isSwitchedOn } = item
+  return { kind_id, name, side: asSide(side), colour, icon, is_liquid: isSwitchedOn ?? false }
+}
+
+function liquidSwitch(side: string, t: Translate): OwnSwitch | null {
+  if (asSide(side) !== 'owned') return null
+  return { label: t('assets.liquid.switch'), note: t('assets.liquid.switchNote') }
 }
 
 function moveChoices(item: OwnItem, t: Translate): MoveChoices {
@@ -55,10 +63,12 @@ export function assetKindList(t: Translate): OwnListAdapter {
     sideLabel: () => t('assets.form.side'),
     lookOf: (item) => customKindLook(kindOf(item)),
     moveChoices: (item) => moveChoices(item, t),
+    switchFor: (side) => liquidSwitch(side, t),
     pick: (item) => item.id,
-    add: async ({ name, side, colour, icon }) =>
-      itemOf(await addCustomKind({ name, side: asSide(side), colour, icon })),
-    change: (id, changes) => changeCustomKind(id, changes),
+    add: async ({ name, side, colour, icon, isSwitchedOn }) =>
+      itemOf(await addCustomKind({ name, side: asSide(side), colour, icon, is_liquid: isSwitchedOn ?? false })),
+    change: (id, { name, colour, icon, isSwitchedOn }) =>
+      changeCustomKind(id, { name, colour, icon, is_liquid: isSwitchedOn }),
     remove: (id, moveTo) => deleteCustomKind(id, moveTo),
   }
 }

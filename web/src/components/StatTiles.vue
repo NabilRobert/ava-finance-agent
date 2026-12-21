@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// A row of small figures, each a label, a value and an optional note under it: Wawasan's
-// quick stats for a span, two across (component sheet: StatTiles). Values roll like an
-// odometer; while isLoading they show as zeros (OdometerAmount) and roll in once loaded.
+// A row of small figures, each a label, a value and an optional note under it, two across
+// (component sheet: StatTiles): Wawasan's quick stats for a span, and the Assets page's
+// liquid and non-liquid totals (D95). Values roll like an odometer; while isLoading they show
+// as zeros (OdometerAmount) and roll in once loaded.
 import type { Component } from 'vue'
 import OdometerAmount from './OdometerAmount.vue'
 

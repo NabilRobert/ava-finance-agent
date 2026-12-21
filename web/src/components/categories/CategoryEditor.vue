@@ -1,13 +1,16 @@
 <script setup lang="ts">
 // Making or changing one of a person's own categories (D60) or asset kinds (D61): its name,
 // its side (spending or income, owned or owed; only when new, as things are already filed by
-// it), and its colour and icon from the sets Yosan lists. Yosan capitalises the name; the
-// preview shows it as it will read. Used by CategoryManager, for whichever list its adapter is.
+// it), its colour and icon from the sets Yosan lists, and the list's own yes/no when its
+// adapter asks one for that side (an owned asset kind: liquid, D95). Yosan capitalises the
+// name; the preview shows it as it will read. Used by CategoryManager, for whichever list its
+// adapter is.
 import { Check } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { familyLook } from '@/lib/categories'
 import type { OwnFields, OwnItem, OwnListAdapter } from '@/lib/ownLists'
 import SegmentedControl from '@/components/SegmentedControl.vue'
+import ToggleSwitch from '@/components/ToggleSwitch.vue'
 
 const FIRST_COLOUR = 'gold' // until the list arrives; Yosan's first family
 const FIRST_ICON = 'tag'
@@ -25,6 +28,8 @@ const name = ref(props.editing?.name ?? '')
 const side = ref(props.editing?.side ?? props.side ?? sides.value[0]?.value ?? '')
 const colour = ref(props.editing?.colour ?? props.list.colours()[0] ?? FIRST_COLOUR)
 const icon = ref(props.editing?.icon ?? FIRST_ICON)
+const isSwitchedOn = ref(props.editing?.isSwitchedOn ?? false) // off until chosen (D95)
+const asked = computed(() => props.list.switchFor?.(side.value) ?? null)
 // As Yosan will store it: each word capitalised, spaces tidied.
 const tidied = computed(() =>
   name.value
@@ -36,7 +41,13 @@ const tidied = computed(() =>
 
 function save(): void {
   if (!tidied.value || props.isSaving) return
-  emit('save', { name: tidied.value, side: side.value, colour: colour.value, icon: icon.value })
+  emit('save', {
+    name: tidied.value,
+    side: side.value,
+    colour: colour.value,
+    icon: icon.value,
+    isSwitchedOn: asked.value ? isSwitchedOn.value : undefined,
+  })
 }
 </script>
 
@@ -54,6 +65,13 @@ function save(): void {
       <span class="field-label">{{ $t('categories.name') }}</span>
       <input v-model="name" class="field h-11" maxlength="40" :placeholder="$t(`${list.messages}.namePlaceholder`)" />
     </label>
+    <div v-if="asked" class="flex items-center justify-between gap-3" data-test="own-switch">
+      <span class="flex flex-col gap-0.5">
+        <span class="field-label">{{ asked.label }}</span>
+        <span class="text-[13px] text-muted">{{ asked.note }}</span>
+      </span>
+      <ToggleSwitch v-model="isSwitchedOn" :label="asked.label" />
+    </div>
     <div class="flex flex-col gap-1.5">
       <span class="field-label">{{ $t('categories.colour') }}</span>
       <div class="flex flex-wrap gap-2" role="radiogroup" :aria-label="$t('categories.colour')">

@@ -65,6 +65,7 @@ class NewKind:
     side: HoldingSide
     colour: str | None = None  # None: the next colour in turn
     icon: str | None = None  # None: the tag
+    is_liquid: bool = False  # ignored for an owed kind: a debt is never liquid (D95)
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,7 @@ class KindChanges:
     name: str | None = None
     colour: str | None = None
     icon: str | None = None
+    is_liquid: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -85,6 +87,7 @@ class CustomKind:
     side: HoldingSide  # its holdings' side, which never changes
     colour: str  # one of own_lists.COLOURS
     icon: str  # one of KIND_ICONS
+    is_liquid: bool  # counted as liquid on the Assets page (D95)
 
 
 @dataclass(frozen=True)
@@ -104,7 +107,8 @@ class KindMove(TypedDict):
 
 def _custom_kind(row: RowMapping) -> CustomKind:
     side = HoldingSide(row["side"])
-    return CustomKind(row["kind_id"], row["name"], side, row["colour"], row["icon"])
+    look = (row["colour"], row["icon"])
+    return CustomKind(row["kind_id"], row["name"], side, *look, row["is_liquid"])
 
 
 def _theirs(user_id: uuid.UUID) -> ColumnElement[bool]:
@@ -190,6 +194,7 @@ async def add_kind(connection: AsyncConnection, user_id: uuid.UUID, new: NewKind
             side=new.side,
             colour=colour,
             icon=icon,
+            is_liquid=new.is_liquid and new.side == HoldingSide.OWNED,
             created_at=datetime.now(UTC),
         )
         .returning(*custom_holding_kinds.c)
@@ -219,7 +224,7 @@ async def owned_kind(
 async def change_kind(
     connection: AsyncConnection, user_id: uuid.UUID, kind_id: uuid.UUID, changes: KindChanges
 ) -> CustomKind:
-    """A new name, colour or icon. Holdings link by id, so a rename moves nothing."""
+    """A new name, colour, icon or liquid answer; a rename moves nothing (holdings link by id)."""
     await take_turn(connection, LIST_NAME, user_id)
     kind = await owned_kind(connection, user_id, kind_id, lock="update")
     name = tidy_name(kind.name if changes.name is None else changes.name)
@@ -227,10 +232,12 @@ async def change_kind(
         await _check_name(connection, user_id, name, renaming=kind_id)
     colour, icon = changes.colour or kind.colour, changes.icon or kind.icon
     check_look(colour, icon, KIND_ICONS)
+    asked = kind.is_liquid if changes.is_liquid is None else changes.is_liquid
+    is_liquid = asked and kind.side == HoldingSide.OWNED  # a debt is never liquid (D95)
     changed = await connection.execute(
         update(custom_holding_kinds)
         .where(custom_holding_kinds.c.kind_id == kind_id)
-        .values(name=name, colour=colour, icon=icon)
+        .values(name=name, colour=colour, icon=icon, is_liquid=is_liquid)
         .returning(*custom_holding_kinds.c)
     )
     return _custom_kind(changed.mappings().one())

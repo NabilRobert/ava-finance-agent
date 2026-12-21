@@ -13,8 +13,22 @@ import HoldingRow from '@/components/assets/HoldingRow.vue'
 import KindBreakdown from '@/components/assets/KindBreakdown.vue'
 import { aLine, aWorth } from './assetsFixtures'
 
-const SAHAM: CustomKind = { kind_id: 'k1', name: 'Saham', side: 'owned', colour: 'blue', icon: 'trending-up' }
-const PAYLATER: CustomKind = { kind_id: 'k3', name: 'Paylater', side: 'owed', colour: 'red', icon: 'credit-card' }
+const SAHAM: CustomKind = {
+  kind_id: 'k1',
+  name: 'Saham',
+  side: 'owned',
+  colour: 'blue',
+  icon: 'trending-up',
+  is_liquid: false,
+}
+const PAYLATER: CustomKind = {
+  kind_id: 'k3',
+  name: 'Paylater',
+  side: 'owed',
+  colour: 'red',
+  icon: 'credit-card',
+  is_liquid: false,
+}
 const STUBS = { stubs: { teleport: true } }
 
 afterEach(() => {

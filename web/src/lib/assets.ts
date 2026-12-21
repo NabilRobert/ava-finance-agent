@@ -42,6 +42,7 @@ export interface WorthLine {
   is_estimate: boolean // grown by the person's own yearly rate
   yearly_rate_bps: number | null
   is_stale: boolean
+  is_liquid: boolean // counted as liquid (D95); always false for what is owed
   amount_on?: string | null // the day of the amount used, when Yosan sends it
 }
 
@@ -52,6 +53,8 @@ export interface Worth {
   owed: number
   net: number
   excluded: number // holdings without a price yet
+  liquid: number // of `owned`, what can be spent now or sold within days (D95)
+  not_liquid: number // the rest of `owned`
   lines: WorthLine[]
   custom_kinds: CustomKind[] // all the person's own kinds, so the lines can be named and drawn
   price_credit: string

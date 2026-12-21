@@ -65,6 +65,7 @@ def _holding(row: RowMapping, amounts: list[tuple[date, int]]) -> Holding:
         purchase_on=row["purchase_on"],
         custom_kind_id=row["custom_kind_id"],
         custom_kind_name=row["custom_kind_name"],
+        is_custom_kind_liquid=bool(row["custom_kind_is_liquid"]),
         description=row["description"],
     )
 
@@ -82,7 +83,11 @@ async def load_holdings(
     with_kinds = holdings.outerjoin(
         custom_holding_kinds, custom_holding_kinds.c.kind_id == holdings.c.custom_kind_id
     )
-    found = select(holdings, custom_holding_kinds.c.name.label("custom_kind_name"))
+    found = select(
+        holdings,
+        custom_holding_kinds.c.name.label("custom_kind_name"),
+        custom_holding_kinds.c.is_liquid.label("custom_kind_is_liquid"),  # None: a fixed kind
+    )
     rows = (await connection.execute(found.select_from(with_kinds).where(owned))).mappings().all()
     dated = await connection.execute(
         select(

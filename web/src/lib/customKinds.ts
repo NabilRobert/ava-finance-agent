@@ -36,9 +36,10 @@ export interface CustomKind {
   side: HoldingSide
   colour: string
   icon: string
+  is_liquid: boolean // counted as liquid on the Assets page (D95); always false for owed
 }
 export type NewKind = Omit<CustomKind, 'kind_id'>
-export type KindChanges = Partial<Pick<CustomKind, 'name' | 'colour' | 'icon'>>
+export type KindChanges = Partial<Pick<CustomKind, 'name' | 'colour' | 'icon' | 'is_liquid'>>
 
 interface KindList {
   fixed?: Partial<Record<HoldingSide, string[]>>

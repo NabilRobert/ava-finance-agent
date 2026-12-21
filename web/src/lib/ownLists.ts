@@ -21,9 +21,17 @@ export interface OwnItem {
   side: string
   colour: string
   icon: string
+  isSwitchedOn?: boolean // the list's own yes/no (OwnSwitch); absent for a list with none
 }
 export type OwnFields = Omit<OwnItem, 'id'>
-export type OwnChanges = Partial<Pick<OwnItem, 'name' | 'colour' | 'icon'>>
+export type OwnChanges = Partial<Pick<OwnItem, 'name' | 'colour' | 'icon' | 'isSwitchedOn'>>
+
+// A yes/no a list may ask beside the look, such as whether an asset kind is liquid (D95).
+// The categories ask none.
+export interface OwnSwitch {
+  label: string
+  note: string // one line under the label, saying what it means
+}
 
 export interface OwnLook {
   tint: string
@@ -50,6 +58,8 @@ export interface OwnListAdapter {
   sideLabel: () => string
   lookOf: (item: OwnItem) => OwnLook
   moveChoices: (item: OwnItem) => MoveChoices
+  // The yes/no one side's items take, or null for a side that asks none; absent: no side does.
+  switchFor?: (side: string) => OwnSwitch | null
   pick: (item: OwnItem) => string // what a picker takes once one is made: a name or an id
   add: (fields: OwnFields) => Promise<OwnItem>
   change: (id: string, changes: OwnChanges) => Promise<void>

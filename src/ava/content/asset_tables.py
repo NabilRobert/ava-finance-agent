@@ -26,6 +26,7 @@ from sqlalchemy import (
     String,
     Table,
     Uuid,
+    false,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -107,6 +108,8 @@ custom_holding_kinds = Table(
     Column("colour", String(20), nullable=False),
     Column("icon", String(30), nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
+    # Counted as liquid on the Assets page (D95); always false for an owed kind.
+    Column("is_liquid", Boolean, nullable=False, server_default=false()),
 )
 Index(
     "custom_holding_kinds_name",
