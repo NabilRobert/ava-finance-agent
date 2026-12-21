@@ -12,7 +12,6 @@ export interface StatTile {
   note?: string
   tone?: 'pos' | 'neg' // the value in the income or spending colour
   icon?: Component // Home's tiles: a round icon on the tone's tint, and a bigger value
-  isNoteAlert?: boolean // a note that needs doing ("1 tanpa kategori"), in the spending colour
 }
 
 defineProps<{ tiles: StatTile[]; isLoading?: boolean }>()
@@ -34,11 +33,7 @@ defineProps<{ tiles: StatTile[]; isLoading?: boolean }>()
       >
         <OdometerAmount :text="tile.value" :is-loading="isLoading" />
       </dd>
-      <dd
-        v-if="tile.note"
-        class="m-0 truncate text-[13px]"
-        :class="tile.isNoteAlert ? 'font-semibold text-neg' : 'text-muted'"
-      >
+      <dd v-if="tile.note" class="m-0 truncate text-[13px] text-muted">
         {{ tile.note }}
       </dd>
     </div>

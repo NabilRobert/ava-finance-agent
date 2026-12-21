@@ -147,12 +147,11 @@ class TotalsResponse(BaseModel):
 
 
 class EntryCountResponse(BaseModel):
-    """How many entries a range holds, for one direction and currency."""
+    """How many entries in a range have no category, for one direction and currency."""
 
     direction: EntryDirection
     currency: str
-    entries: int
-    uncategorised: int  # of those, how many have no category
+    uncategorised: int
 
 
 class WeekdayTotalResponse(BaseModel):

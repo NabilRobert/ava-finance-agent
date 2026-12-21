@@ -4,7 +4,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as entries from '@/lib/entries'
-import type { CategoryTotal, PeriodTotal, RangeTotals } from '@/lib/types'
+import type { PeriodTotal, RangeTotals } from '@/lib/types'
 import CategoryTable from '@/components/insights/CategoryTable.vue'
 import SpanChart from '@/components/insights/SpanChart.vue'
 import SpanSummary from '@/components/insights/SpanSummary.vue'
@@ -39,28 +39,21 @@ describe('the summary card on Wawasan', () => {
     expect(card.get('[data-test=card-notes]').text()).toContain('▼ Rp1.05m vs November')
   })
 
-  it('names the category that changed most instead of an average per day', () => {
-    const row = (category: string, total: number): CategoryTotal => ({
-      category,
-      direction: 'spending',
-      currency: 'IDR',
-      total_minor: total,
-    })
+  it('shows only the biggest category and the biggest entry as quick stats', () => {
     const summary = mount(SpanSummary, {
       props: {
         focusName: 'December',
-        categories: [row('Makan', 500_000)],
+        categories: [],
         beforeName: 'November',
-        beforeCategories: [row('Makan', 200_000)],
+        beforeCategories: [],
         highlights: null,
         direction: 'spending',
         currency: 'IDR',
         isBusiness: false,
       },
     })
-    const tile = summary.get('[data-test=stat-biggest-change]')
-    expect(tile.text()).toContain('+Rp300k')
-    expect(tile.text()).toContain('Makan')
+    const shown = summary.findAll('[data-test^=stat-]').map((tile) => tile.attributes('data-test'))
+    expect(shown).toEqual(['stat-top-category', 'stat-biggest'])
   })
 
   it('shows the share of income kept only when asked', () => {
