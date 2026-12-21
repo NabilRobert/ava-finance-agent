@@ -18,9 +18,9 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0057"
-# 0056 (the blocked list's email kind) is on feat/web-signup, not yet on main, so this
-# revises 0055 for now: re-pointed to 0056 when feat/web-signup lands first (it merges before
-# feat/small-changes), so there is one alembic head.
+# This revises 0055, main's head. 0056 (the blocked list's email kind) is on feat/web-signup,
+# which merges after this branch, so web-signup re-points its migration to follow 0057 and
+# keeps one alembic head.
 down_revision: str | None = "0055"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
