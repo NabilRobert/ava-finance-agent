@@ -3014,9 +3014,15 @@ never opens an account.
 - **The blocked list on Connect Telegram.** A Telegram whose blocked owner was purged (D91)
   can't come back through an email account: the claim and the Connect tap both check the
   list (`blocked_list.py: is_blocked_telegram`) and answer 403, and the bot says nothing, as
-  to anyone blocked. The account stays pending and goes with the 7-day clean-up. The list
-  holds chat identifiers only, so a blocked person's email can sign up again with a new
-  chat (bug 86: whether to fingerprint emails too is still open).
+  to anyone blocked. The account stays pending and goes with the 7-day clean-up.
+- **The blocked list keeps the email too** (bug 86, found by the bug hunter; chosen
+  2026-12-21). Otherwise a purged blocked person's email could sign up again with a new
+  chat. The purge also fingerprints the email's key (`email_key`, so Gmail's aliases match),
+  migration 0056 lets `identifier_kind` be "email", and `/v1/email-signups` refuses a
+  listed email with the 410 of a used code (`is_blocked_email`). Asking for and typing a
+  code answer as for anyone, so they still reveal nothing; only the inbox's holder, at the
+  last step, learns it. The admin's remove box takes an email too. v7's blocked-list clause
+  names the email address; v7 isn't published yet, so the version stays.
 - **D88 is closed, not built.** Email notices aren't needed: v7 says the email is used only
   for sign-in codes, and a web sign-up always has a chat within 7 days, or no account. So
   notices go to the chat: the bot on Telegram, or WhatsApp's next-reply queue.

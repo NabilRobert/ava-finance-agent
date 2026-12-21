@@ -33,10 +33,10 @@ export default {
     loading: 'Counting…',
     count:
       'No deleted blocked account is kept from signing up. | 1 deleted blocked account can’t sign up again. | {n} deleted blocked accounts can’t sign up again.',
-    label: 'Telegram id, phone (with 62…) or WhatsApp id',
+    label: 'Telegram id, phone (with 62…), WhatsApp id or email',
     remove: 'Remove',
-    note: 'Entries are fingerprints, so they can’t be listed: type the id to let that account sign up again.',
+    note: 'Entries are fingerprints, so they can’t be listed: type the id or email to let that account sign up again.',
     removed: 'Removed: that account can sign up again.',
-    noMatch: 'No entry matches that id.',
+    noMatch: 'No entry matches that id or email.',
   },
 }

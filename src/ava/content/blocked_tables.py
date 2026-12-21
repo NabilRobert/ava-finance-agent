@@ -1,7 +1,7 @@
-"""The blocked list's table (D91, migration 0052): keyed fingerprints of the chat
-identifiers of blocked people the purge deleted. No name, no Yosan id: nothing leads back
-to the person, so it sits outside row-level security. The owner's login writes it; Ava's
-login only reads it and deletes what the admin removes."""
+"""The blocked list's table (D91, migration 0052): keyed fingerprints of the chat identifiers
+and email (bug 86, migration 0056) of blocked people the purge deleted. No name, no Yosan
+id: nothing leads back to the person, so it sits outside row-level security. The owner's
+login writes it; Ava's login only reads it and deletes what the admin removes."""
 
 from sqlalchemy import CheckConstraint, Column, Date, String, Table
 
@@ -13,5 +13,7 @@ blocked_fingerprints = Table(
     Column("fingerprint", String(64), primary_key=True),
     Column("identifier_kind", String(16), nullable=False),
     Column("listed_on", Date, nullable=False),
-    CheckConstraint("identifier_kind IN ('telegram', 'whatsapp', 'phone')", name="identifier_kind"),
+    CheckConstraint(
+        "identifier_kind IN ('telegram', 'whatsapp', 'phone', 'email')", name="identifier_kind"
+    ),
 )
