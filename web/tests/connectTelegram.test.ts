@@ -25,7 +25,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 async function openConnect(): Promise<VueWrapper> {
-  const page = mount(ConnectTelegram)
+  const page = mount(ConnectTelegram, { props: { isWhatsAppOffered: false } })
   await flushPromises()
   return page
 }
