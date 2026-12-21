@@ -15,10 +15,11 @@ from ava.whatsapp.connect import WhatsAppChat, claim_connect_code, create_connec
 from ava.whatsapp.notices import is_whatsapp_only
 from tests.ava_client import headers
 from tests.conftest import Databases
-from tests.whatsapp_fixtures import new_lid
+from tests.whatsapp_fixtures import WEB_URL, new_lid
 from tests.whatsapp_people import add_email, ready_person, set_status
 from tests.whatsapp_talk import talk
 from whatsapp.lines import ID
+from whatsapp.sign_up_lines import ID as SIGN_UP_ID
 
 EMAIL = "rina.web@example.com"
 SHOWN_EMAIL = "r***@example.com"  # as "Connect Telegram" shows it
@@ -116,3 +117,17 @@ async def test_a_blocked_account_gets_no_code_with_the_switch_on(databases: Data
     async with talk(databases.app, is_web_signup_on=True) as chat:
         response = await chat.ava.post(f"/v1/people/{user_id}/whatsapp/codes", headers=headers())
     assert response.json()["status"] == "refused"
+
+
+async def test_web_points_a_whatsapp_first_person_to_email_sign_in(databases: Databases) -> None:
+    """They signed up on the web by email: "web" isn't "the web needs Telegram" for them."""
+    user_id, lid = await _waiting_web_sign_up(databases), new_lid()
+    async with talk(databases.app, is_web_signup_on=True) as chat:
+        await chat.say(lid, f"HUBUNGKAN {await chat.new_code(user_id)}")
+        await chat.say(lid, "ya")
+        await chat.say(lid, "halo")  # yesterday's summary comes first
+        web = await chat.say(lid, "web")
+        helped = await chat.say(lid, "bantuan")
+    assert web == [ID.web_by_email.format(url=WEB_URL)]
+    assert ID.help_web_email.format(web="web") in helped[0]
+    assert SIGN_UP_ID.help_no_web not in helped[0]

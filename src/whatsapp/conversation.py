@@ -43,7 +43,9 @@ async def handle(context: ChatContext, message: IncomingMessage, sender: Sender)
     person = await context.whatsapp.person(sender.whatsapp_id, sender.phone)
     if not is_connected(person):
         return await _not_connected(context, sender, typed, person.get("status"))
-    voice = voice_for(person.get("language"), bool(person["has_web_link"]))
+    voice = voice_for(
+        person.get("language"), bool(person["has_web_link"]), bool(person["has_email"])
+    )
     if person["status"] != "approved":  # blocked or waiting: not even the delete words (bug 71)
         return [] if person["status"] == "declined" else [voice.bot.still_waiting]
     user_id = str(person["user_id"])
@@ -208,14 +210,16 @@ async def _word(context: ChatContext, user_id: str, word: Word, voice: Voice) ->
 
 
 def _help(voice: Voice) -> str:
-    """The typed words; "web" only for someone it can give a link to (bug 62's rule), and
-    for anyone else, that the web needs Telegram (D89)."""
+    """The typed words; "web" for someone it can give a link to (bug 62's rule) or point to
+    email sign-in (D87), and for anyone else, that the web needs Telegram (D89)."""
     words = {each.value: voice.word(each) for each in (Word.YES, Word.EDIT, Word.CANCEL)}
     leave = voice.sign_up.help_leave.format(
         delete=voice.word(Word.DELETE), summary_off=voice.word(Word.SUMMARY_OFF)
     )
     if voice.has_web_link:
         web = voice.own.help_web.format(web=voice.word(Word.WEB))
+    elif voice.has_email:
+        web = voice.own.help_web_email.format(web=voice.word(Word.WEB))
     else:
         web = voice.sign_up.help_no_web
     return "\n".join((voice.own.help.format(**words), leave, web))
@@ -223,8 +227,10 @@ def _help(voice: Voice) -> str:
 
 async def _signin_link(context: ChatContext, user_id: str, voice: Voice) -> str:
     """The same one-time link and code as Telegram's /web (D30, D77). Ava makes links only
-    for people with Telegram until email sign-in arrives (2.2), so a WhatsApp-only person is
-    told so."""
+    for people with Telegram, so a WhatsApp-only person with an email is pointed to the
+    web's email sign-in (D87), and one without is told links come through Telegram."""
+    if not voice.has_web_link and voice.has_email:
+        return voice.own.web_by_email.format(url=context.web_url)
     try:
         link = await context.client.signin_link(user_id)
     except httpx.HTTPStatusError:

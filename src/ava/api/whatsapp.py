@@ -200,6 +200,7 @@ async def person(request: Request, body: ChatBody) -> ChatPersonResponse:
         needs_terms=found.needs_terms,
         language=found.language,
         has_web_link=found.has_web_link,
+        has_email=found.has_email,
         is_deleting=found.is_deleting,
     )
 

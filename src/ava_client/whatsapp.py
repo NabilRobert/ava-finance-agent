@@ -71,6 +71,7 @@ class ChatPersonJson(TypedDict):
     needs_terms: bool  # only WhatsApp's clauses are owed (D90)
     language: str | None  # the one they chose, else Telegram's; None when unknown
     has_web_link: bool  # "web" can give them a sign-in link (they have Telegram)
+    has_email: bool  # a sign-in email (D92): with no link, "web" points to email sign-in
     is_deleting: bool  # their deletion waits out its grace period
 
 
