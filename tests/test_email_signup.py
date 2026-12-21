@@ -4,6 +4,7 @@ and accepting the agreement opens a pending account with the acceptance and the 
 clause. Off, the sign-up route doesn't exist (email opens no account, D92)."""
 
 import asyncio
+import time
 import uuid
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
@@ -46,8 +47,16 @@ class SignUp:
         body = {"email": email, "code": self.sender.last_code_to(CHECKED)}
         return await self.client.post("/v1/email-codes/redeem", json=body, headers=headers())
 
-    async def accept(self, version: int = CURRENT_VERSION) -> httpx.Response:
-        body = {"email": CHECKED, "agreement_version": version, "language": "en"}
+    async def accept(
+        self, version: int = CURRENT_VERSION, proven_at: int | None = None
+    ) -> httpx.Response:
+        """`proven_at` defaults to now: the code proved the inbox a moment ago."""
+        body = {
+            "email": CHECKED,
+            "agreement_version": version,
+            "language": "en",
+            "proven_at": proven_at or int(time.time()),
+        }
         return await self.client.post("/v1/email-signups", json=body, headers=headers())
 
     async def count(self, query: Select[int]) -> int:
@@ -133,13 +142,25 @@ async def test_an_old_agreement_version_opens_nothing(on: SignUp) -> None:
     assert await on.people() == before
 
 
-async def test_an_inbox_that_got_an_account_meanwhile_signs_into_it(on: SignUp) -> None:
+async def test_a_proof_cannot_sign_into_an_account_older_than_it(on: SignUp) -> None:
+    """Bug 85: the inbox's account was there before the code proved it, so the proof reads
+    like a used code; a new code signs into it the usual way."""
     user_id = await ready_person(on.databases.app)
     await add_email_by_code(on.client, on.sender, user_id, CHECKED)
     before = await on.people()
-    signed_in = await on.accept()
-    assert signed_in.json()["user_id"] == str(user_id)
+    refused = await on.accept(proven_at=int(time.time()) + 1)
+    assert refused.status_code == 410
     assert await on.people() == before
+
+
+async def test_a_proof_cannot_sign_in_after_sign_out_everywhere(on: SignUp) -> None:
+    """Bug 85: a copied newcomer cookie, replayed after "sign out everywhere", opens nothing."""
+    proven_at = int(time.time())
+    opened = await on.accept(proven_at=proven_at)
+    user_id = opened.json()["user_id"]
+    await on.client.post(f"/v1/people/{user_id}/sessions/end", headers=headers())
+    replayed = await on.accept(proven_at=proven_at)
+    assert replayed.status_code == 410
 
 
 async def test_two_tabs_accepting_at_once_open_one_account(on: SignUp) -> None:

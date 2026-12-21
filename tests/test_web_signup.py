@@ -149,3 +149,31 @@ async def test_switching_sign_up_off_ends_a_newcomer_session(on: SignUpWeb) -> N
         switched_off.csrf_token = on.web.csrf_token
         assert (await switched_off.accept_agreement()).status_code == 401
         assert (await switched_off.browser.get("/api/me")).json()["signed_in"] is False
+
+
+async def _replay_after_sign_out_everywhere(on: SignUpWeb, *, connect_first: bool) -> Web:
+    """Bug 85 (bug hunter's repro): the newcomer cookie is copied before accepting, the real
+    browser accepts (and maybe connects Telegram), then signs out everywhere; the copy then
+    accepts again. Returns the copy's browser."""
+    await on.prove_inbox()
+    copied = Web(on.web.copied_browser(), on.web.ava, csrf_token=on.web.csrf_token)
+    await on.web.accept_agreement()
+    on.web.csrf_token = str((await on.me())["csrf_token"])
+    if connect_first:
+        await _bot_connects(on.web)
+        on.web.csrf_token = str((await on.me())["csrf_token"])
+    await on.web.browser.post("/api/sessions/end", headers=on.web.change_headers())
+    replay = await copied.accept_agreement()
+    assert replay.status_code == 410
+    return copied
+
+
+async def test_a_copied_newcomer_cookie_is_dead_after_sign_out_everywhere(on: SignUpWeb) -> None:
+    copied = await _replay_after_sign_out_everywhere(on, connect_first=False)
+    assert (await copied.browser.get("/api/me")).json()["signed_in"] is False
+
+
+async def test_a_copied_newcomer_cookie_cannot_reopen_an_approved_account(on: SignUpWeb) -> None:
+    copied = await _replay_after_sign_out_everywhere(on, connect_first=True)
+    assert (await copied.browser.get("/api/me")).json()["signed_in"] is False
+    assert (await copied.browser.get("/api/entries")).status_code == 401

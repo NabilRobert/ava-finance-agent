@@ -157,7 +157,9 @@ async def is_blocked_telegram(
     connection: AsyncConnection, master_key: bytes, telegram_user_id: int
 ) -> bool:
     """Connect Telegram's check before a web sign-up links this Telegram (D94): whether it
-    belonged to a blocked person the purge deleted, who must not come back by email."""
+    belonged to a blocked person the purge deleted, so that Telegram can't come back through
+    an email account. The list holds chat identifiers only: their email is not on it, so
+    the same email can sign up again with another chat (bug 86, not yet decided)."""
     telegram = Identifier(IdentifierKind.TELEGRAM, str(telegram_user_id))
     return await is_blocked(connection, blocked_list_key(master_key), [telegram])
 

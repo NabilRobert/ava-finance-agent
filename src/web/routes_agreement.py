@@ -30,6 +30,7 @@ from web.state import forwarded, web_state
 router = APIRouter()
 UNREGISTERED: Final = "unregistered"  # Ava's status for a newcomer who hasn't accepted
 OK = 200
+GONE = 410  # Ava: the proof can't sign into the inbox's account (bug 85)
 
 
 class AcceptanceBody(BaseModel):
@@ -102,12 +103,20 @@ async def accept(
 async def _sign_up_by_email(
     request: Request, email: str, version: int
 ) -> dict[str, str] | JSONResponse:
-    """Ava opens the newcomer's pending account (or signs in the one their inbox is on by
-    now), and this browser's session becomes a real one. No sign-in notice: there is no
-    chat to send it to until Connect Telegram."""
-    language = str(request.session.get(SIGNUP_LANGUAGE, "id"))
-    sign_up = {"email": email, "agreement_version": version, "language": language}
+    """Ava opens the newcomer's pending account (or signs in the one another tab opened since
+    the proof), and this browser's session becomes a real one. No sign-in notice: there is
+    no chat to send it to until Connect Telegram. The session's start is when the code
+    proved the inbox: Ava refuses a proof older than the account or its last "sign out
+    everywhere" (410), and this session ends, so the page asks for a new code (bug 85)."""
+    sign_up = {
+        "email": email,
+        "agreement_version": version,
+        "language": str(request.session.get(SIGNUP_LANGUAGE, "id")),
+        "proven_at": request.session["signed_in_at"],  # proven_email checked it is an int
+    }
     answer = await web_state(request).ava.call("POST", "/v1/email-signups", body=sign_up)
+    if answer.status_code == GONE:
+        request.session.clear()
     if answer.status_code != OK:
         return forwarded(answer)  # 409: the agreement changed; the page shows it again
     person: SignedInResponse = answer.json()

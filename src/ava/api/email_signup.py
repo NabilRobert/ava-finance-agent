@@ -38,6 +38,9 @@ class EmailSignUpBody(BaseModel):
     email: str = Field(max_length=MAX_EMAIL_TYPED)
     agreement_version: int = Field(gt=0)
     language: Language = "id"
+    # When the code proved the inbox (Unix seconds), the web's newcomer session's start:
+    # the proof may sign into no account opened before it or signed out everywhere since.
+    proven_at: int = Field(gt=0)
 
 
 @router.post("/v1/email-signups", response_model=SignedInResponse)
@@ -47,9 +50,11 @@ async def sign_up(request: Request, body: EmailSignUpBody) -> SignedInResponse |
         raise HTTPException(status_code=NOT_FOUND)
     if body.agreement_version != CURRENT_VERSION:
         raise stale_agreement()
-    sign_up_request = EmailSignUp(typed_address(body.email), body.agreement_version, body.language)
+    proven_at = datetime.fromtimestamp(body.proven_at, UTC)
+    address = typed_address(body.email)
+    sign_up_request = EmailSignUp(address, body.agreement_version, body.language, proven_at)
     async with state.engine.begin() as connection:
         person = await sign_up_by_email(connection, sign_up_request, datetime.now(UTC))
-    if person is None:  # the inbox's account was deleted in the same moment
+    if person is None:  # the inbox's account predates the proof, or was signed out since
         return JSONResponse({"detail": CODE_GONE}, GONE)
     return signed_in_response(person)
