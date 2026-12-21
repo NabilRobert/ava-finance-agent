@@ -2899,9 +2899,11 @@ changing a password, and forgot password.
 - **The server stays the authority.** Its Pydantic models and `email-validator` check
   everything again, and nothing on the server changed. So the browser is never the stricter
   one: an address the server would take must pass. zod's default email pattern refused two
-  (`rína@例え.jp`, `rina@example.c`), so the schema uses its Unicode pattern, which is
-  looser; whatever slips past, the server refuses as before. The tests keep the server's
-  accepted cases.
+  (`rína@例え.jp`, `rina@example.c`), and its Unicode pattern caps the part before the @ at
+  64 characters, which email-validator only does in strict mode (bug 84, found by the bug
+  hunter). So the schema has its own looser shape (something, one @, something, no spaces
+  or quotes) with the 320 cap; whatever slips past, the server refuses as before. The tests
+  keep the server's accepted cases.
 - **The rules mirror the server's,** each naming the constant it copies: an address trimmed,
   at most 320 characters (`MAX_EMAIL_TYPED`), with an address's shape and no DNS; a code of
   exactly 6 digits (`EMAIL_CODE_DIGITS`, or the digits the server's answer gave) with

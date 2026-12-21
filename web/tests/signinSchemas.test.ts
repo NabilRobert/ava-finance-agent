@@ -19,10 +19,12 @@ import {
 } from '@/lib/signinSchemas'
 
 // Addresses the server's `checked_email` (email-validator) accepted on 2026-12-21. zod's
-// default pattern refused the first two, which is why the Unicode pattern is used.
+// default pattern refused the first two, and its Unicode one the third (bug 84), which is
+// why the schema has its own.
 const SERVER_ACCEPTS = [
   'rína@例え.jp',
   'rina@example.c',
+  `${'x'.repeat(65)}@example.com`,
   'rina@example.com',
   'rina+yosan@gmail.com',
   'R.ina@Gmail.COM',

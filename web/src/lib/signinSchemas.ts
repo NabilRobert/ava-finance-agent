@@ -38,15 +38,20 @@ const CHECK_WORDS: Record<CheckProblem, string> = {
   passwordTooLong: 'email.check.passwordTooLong',
 }
 
-// Trimmed like the server's `checked_email`. zod's Unicode pattern, not its default: the
-// default refuses addresses email-validator accepts (`rína@例え.jp`, `rina@example.c`), and
-// checking the shape only, with no DNS, is all the server does too.
+// The shape only: something, one @, something, with no spaces or quotes. zod's default
+// pattern refuses addresses email-validator accepts (`rína@例え.jp`, `rina@example.c`), and
+// its Unicode one caps the part before the @ at 64 characters, which the server doesn't
+// (bug 84); the 320 cap does the length check. Everything else is the server's to refuse,
+// as before. No DNS, as on the server.
+const ADDRESS_SHAPE = /^[^\s@"]+@[^\s@]+$/u
+
+// Trimmed like the server's `checked_email`.
 export const emailSchema = z
   .string()
   .trim()
   .min(1, { error: 'emailEmpty' })
   .max(MAX_EMAIL_TYPED, { error: 'emailTooLong' })
-  .pipe(z.email({ pattern: z.regexes.unicodeEmail, error: 'emailShape' }))
+  .pipe(z.email({ pattern: ADDRESS_SHAPE, error: 'emailShape' }))
 
 function withoutSpaces(typed: string): string {
   return typed.replace(/\s/g, '')
