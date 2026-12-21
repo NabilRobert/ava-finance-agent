@@ -50,16 +50,14 @@ from ava.deletion.blocked_list import is_blocked_whatsapp
 from ava.gates import Admission
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.signin.password_notices import take_password_notice
+from ava.whatsapp.confirm import confirm_connect, connected_at, disconnect
 from ava.whatsapp.connect import (
     CODE_DIGITS,
     CONNECT_CODE_LIFETIME,
     ClaimStatus,
     WhatsAppChat,
     claim_connect_code,
-    confirm_connect,
-    connected_at,
     create_connect_code,
-    disconnect,
     find_chat_owner,
 )
 from ava.whatsapp.notices import take_due_fixes

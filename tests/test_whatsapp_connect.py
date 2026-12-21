@@ -11,11 +11,11 @@ from sqlalchemy import select
 
 from ava.content.whatsapp_tables import whatsapp_connect_codes
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.whatsapp.confirm import confirm_connect
 from ava.whatsapp.connect import (
     CONNECT_CODE_LIFETIME,
     WhatsAppChat,
     claim_connect_code,
-    confirm_connect,
     create_connect_code,
     masked_account,
 )
