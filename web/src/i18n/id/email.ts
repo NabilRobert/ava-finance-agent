@@ -28,6 +28,13 @@ export default {
       hint: 'Minimal {min} karakter. Tidak perlu huruf besar atau simbol.',
       tooShort: 'Kata sandi minimal {min} karakter.',
     },
+    check: {
+      emailEmpty: 'Ketik alamat email kamu.',
+      emailTooLong: 'Alamat email itu terlalu panjang. Periksa lagi.',
+      codeShape: 'Kodenya {digits} angka. Cek lagi di email.',
+      passwordEmpty: 'Ketik kata sandi kamu.',
+      passwordTooLong: 'Kata sandi maksimal {max} karakter.',
+    },
     reset: {
       head: 'Buat kata sandi baru',
       note: 'Menyimpannya mengeluarkan semua perangkat lain, dan Yosan memberi tahu kamu di chat.',

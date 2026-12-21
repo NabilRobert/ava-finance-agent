@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // Account's password form (board Account "Masuk & keamanan"; D74). The minimum length comes
-// from the server, and a too-short password is caught here before it is sent. Saving signs
+// from the server, and the password is checked here before it is sent (lib/signinSchemas.ts,
+// D93): too short or too long says so and sends nothing. Saving signs
 // every other browser out; this one gets a fresh session, so its new CSRF token is kept.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { setCsrfToken } from '@/lib/api'
 import { useBusyAction } from '@/lib/busyAction'
 import { emailFailureMessage, savePassword } from '@/lib/emailSignin'
+import { checkForm, newPasswordForm, problemWords, type CheckProblem } from '@/lib/signinSchemas'
 import BusyLabel from '../BusyLabel.vue'
 import NoteBox from '../NoteBox.vue'
 import PasswordField from '../PasswordField.vue'
@@ -15,16 +17,16 @@ const props = defineProps<{ minLength: number }>()
 const emit = defineEmits<{ saved: []; cancel: [] }>()
 const { t } = useI18n()
 const password = ref('')
-const isTooShort = ref(false)
+const passwordCheck = ref<CheckProblem>() // undefined while the password passes its check
 const { isBusy, problem, run } = useBusyAction(emailFailureMessage)
-const error = computed(() =>
-  isTooShort.value ? t('email.password.tooShort', { min: props.minLength }) : problem.value,
-)
+const error = computed(() => problemWords(t, passwordCheck.value, { minLength: props.minLength }) || problem.value)
 
 async function save(): Promise<void> {
-  isTooShort.value = password.value.length < props.minLength
-  if (isTooShort.value || isBusy.value) return
-  const isSaved = await run(async () => setCsrfToken((await savePassword(password.value)).csrf_token))
+  const checked = checkForm(newPasswordForm(props.minLength), { password: password.value })
+  passwordCheck.value = checked.isValid ? undefined : checked.problems.password
+  if (!checked.isValid || isBusy.value) return
+  const typed = checked.values.password
+  const isSaved = await run(async () => setCsrfToken((await savePassword(typed)).csrf_token))
   if (isSaved) emit('saved')
 }
 </script>
