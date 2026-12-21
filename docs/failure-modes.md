@@ -62,6 +62,10 @@ and what evidence we have. The design behind it is phase 4, section 6.
 | Someone resets or changes a password they shouldn't | The "password changed" notice with "Not me": on Telegram at once, on WhatsApp with the next reply (D92) | A reset needs the inbox's code; "Not me" signs out everywhere and removes the password, and the owner sets a new one with a code |
 | The browser's check refuses an address the server would take | The person can't send a code; no server log, since nothing is sent (D93) | The schema is never stricter than the server: its own loose address shape (not zod's patterns, bug 84), and the tests keep the server's accepted addresses. Change a limit in `web/src/lib/signinSchemas.ts` and the server together |
 | Someone probes which emails have an account | Nothing to notice: every address gets the same answer, in the same time, with the same limit (D92) | An inbox on no account is sent nothing and costs no quota; a guessed code creates nobody |
+| Web sign-up switched on by mistake on one side only | Nothing: email still opens no account (D94) | Ava's sign-up route answers 404 while its `WEB_SIGNUP_ON` is off, and the web refuses a newcomer by email (410) while its own is off |
+| A web sign-up never connects a chat | The account waits on Connect Telegram (D94) | The daily purge deletes it 7 days after sign-up (`unconnected_accounts` in its result); with WhatsApp it is kept (bug 66) |
+| A blocked person's Telegram tries to connect to a new email account | Silence from the bot, as for anyone blocked (D91, D94) | Claim and confirm answer 403; the account stays pending and goes with the 7-day clean-up |
+| Forgot password for an inbox on no account, with web sign-up on | A code arrives (every address gets one), then "used or expired" | Nothing is created; signing in with the code instead starts the sign-up |
 | An Unblock or /undo lands while the purge runs | The purge re-checks each deletion under a lock (D91, bug 75) | The person is kept; an Unblock after the lock waits, then finds them gone (404) |
 
 ## Known gaps

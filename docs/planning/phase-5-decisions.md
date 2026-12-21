@@ -2923,3 +2923,61 @@ changing a password, and forgot password.
   forms, and no types from one source.
 - zod was chosen for the widest use, and for typed values from the same schema that
   checks them. Version 4.6.7, MIT, pinned exactly.
+
+## D94: Web sign-up is built behind its own switch, off until WhatsApp is live (settled 2026-12-21)
+
+D92 kept email for existing accounts. Web sign-up is now built, so someone with only an
+email can open an account on the web, but it stays off: `WEB_SIGNUP_ON` is false by
+default and in no server file. It is switched on only after WhatsApp is live and the
+sign-up has been tested by hand on localhost. With it off, nothing changes from D92: email
+never opens an account.
+
+- **Two switches, both needed.** `WEB_SIGNUP_ON` is read by Ava and by the web back end,
+  and it needs `EMAIL_SIGNIN_ON` too. Ava's sign-up route answers 404 while Ava's switch is
+  off, and the web refuses a newcomer by email while its own is off, so one side switched
+  on by mistake opens nothing. `/api/me` tells the page `web_signup` only when both of the
+  web's are on.
+- **The code.** With the switch on, every address is sent its code, so the answers stay
+  alike (the never-reveal rule): the same 202, the same limits (bug 80's counting holds),
+  and an email for each. The code page then says "We sent a code to …" rather than "If …
+  is on an account". A right code for an inbox on no account answers `unregistered` with
+  the checked address, and nobody is created: only the person holding that inbox learns
+  it has no account.
+- **Nothing is kept until they accept,** as for a Telegram newcomer (D35). The web keeps
+  the proven address in the signed session cookie for 30 minutes
+  (`web/sessions.py: SIGNUP_WINDOW_SECONDS`), then asks for a code again. Declining signs
+  out, and nothing was kept.
+- **Accepting opens the account** (`POST /v1/email-signups`, `ava/signin/email_signup.py`)
+  in one transaction: a pending person, the verified email, the acceptance of the version
+  shown (v7, channel web; an older one gets 409) and the email clause, which is part of v7
+  (`feature_choices`, as D92 records it). The browser then gets a real session. If the
+  inbox got an account meanwhile (another tab, or an account that added this email), that
+  account signs in instead: the insert is rolled back to a savepoint, since Ava's own login
+  can't delete a person (D38).
+- **Then a chat.** The pending account sees Connect Telegram (D73). Connecting lets them
+  in (D78), and the admin gets the newcomer notice with Block then, not at sign-up: there
+  is no name to show before. An account that never connects a chat is deleted by the
+  daily purge after 7 days (`ava/deletion/unconnected.py`, unchanged; it skips anyone with
+  WhatsApp, bug 66). WhatsApp as the first chat is D87, which the WhatsApp session builds
+  on this branch.
+- **The blocked list on Connect Telegram.** A Telegram whose blocked owner was purged (D91)
+  can't come back through an email account: the claim and the Connect tap both check the
+  list (`blocked_list.py: is_blocked_telegram`) and answer 403, and the bot says nothing, as
+  to anyone blocked. The account stays pending and goes with the 7-day clean-up.
+- **D88 is closed, not built.** Email notices aren't needed: v7 says the email is used only
+  for sign-in codes, and a web sign-up always has a chat within 7 days, or no account. So
+  notices go to the chat: the bot on Telegram, or WhatsApp's next-reply queue.
+- No migration: the tables D73 and D92 made already hold all of it.
+
+**Considered:**
+
+- Opening the account when the code is right, before the agreement (as before D92): it
+  would keep an address the person never agreed to give.
+- Keeping the proven address on Ava's side until acceptance: a new table, a row to clean
+  up, and still a cookie to tie it to this browser. The signed cookie alone is enough for
+  30 minutes.
+- One switch, read by the web only: Ava would open accounts for any caller that asked, so a
+  bug or a stray call could open them with sign-up meant to be off.
+- Telling the admin at sign-up: there's only an email to show, and most of what the admin
+  decides on (a chat to reach, a name) arrives with Connect.
+- Email notices (D88): the clause promises the email is for codes only.
