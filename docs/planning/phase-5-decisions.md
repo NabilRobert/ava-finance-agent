@@ -2884,3 +2884,40 @@ with an email code or a password. Email never opens an account.
   changed the password could sign in again with it. Removing it costs the real owner one
   email code.
 - An email notice: the clause says the email is used only for sign-in codes.
+
+## D93: The web's email forms check their input with zod first (settled 2026-12-21)
+
+The email forms used to send whatever was typed and wait for the server to refuse it. Now
+each one checks its input in the browser first, so a typo is caught at once and nothing is
+sent: adding an email, the sign-in code, signing in with a code or a password, setting or
+changing a password, and forgot password.
+
+- **One module:** `web/src/lib/signinSchemas.ts` holds one zod schema per form, and the
+  forms take their types from it (`checkForm` returns `z.output` of the schema). A refused
+  field gets a problem code; `problemWords` turns it into the page's language from
+  `web/src/i18n/<language>/email.ts` (`email.check.*`, plus two words the forms had).
+- **The server stays the authority.** Its Pydantic models and `email-validator` check
+  everything again, and nothing on the server changed. So the browser is never the stricter
+  one: an address the server would take must pass. zod's default email pattern refused two
+  (`rína@例え.jp`, `rina@example.c`), so the schema uses its Unicode pattern, which is
+  looser; whatever slips past, the server refuses as before. The tests keep the server's
+  accepted cases.
+- **The rules mirror the server's,** each naming the constant it copies: an address trimmed,
+  at most 320 characters (`MAX_EMAIL_TYPED`), with an address's shape and no DNS; a code of
+  exactly 6 digits (`EMAIL_CODE_DIGITS`, or the digits the server's answer gave) with
+  spaces taken out; a new password of 10 to 200 characters (`MIN_PASSWORD_LENGTH`,
+  `MAX_PASSWORD_LENGTH`; Account uses the minimum the server sent). A password typed to sign
+  in only needs to be non-empty and within the cap, so one set under an older minimum still
+  works. `EmailField` and `PasswordField` take their caps from the same constants.
+- **The browser's own email check is off** (`novalidate`) on the two forms with an email
+  box, so its pop-up, in the browser's language, doesn't show before Yosan's words.
+
+**Considered:**
+- valibot: smaller, but less widely used and documented than zod; the forms are few, so
+  bundle size isn't the constraint.
+- vee-validate: a form framework, heavier than five small forms need, and it would still
+  want a schema library (zod or valibot) for the rules.
+- Hand-written checks in each form (as the password length was): rules copied between
+  forms, and no types from one source.
+- zod was chosen for the widest use, and for typed values from the same schema that
+  checks them. Version 4.6.7, MIT, pinned exactly.
