@@ -78,7 +78,7 @@ function noteRefusal(error: unknown): void {
 }
 
 // The code to send, cleaned; null when it or a reset's new password is refused (each says why).
-function checkedCode(): string | null {
+function checkCode(): string | null {
   const codeChecked = checkForm(codeForm(current.value.code_digits), { code: code.value })
   codeCheck.value = codeChecked.isValid ? undefined : codeChecked.problems.code
   const passwordChecked = checkForm(newPasswordForm(), { password: newPassword.value })
@@ -90,7 +90,7 @@ function checkedCode(): string | null {
 // On success the button keeps saying "Signing in…" until the app swaps this page out.
 async function signIn(): Promise<void> {
   if (!isComplete.value || isSigningIn.value) return
-  const typedCode = checkedCode()
+  const typedCode = checkCode()
   if (typedCode === null) return
   isSigningIn.value = true
   try {
