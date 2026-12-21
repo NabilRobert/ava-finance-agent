@@ -1,7 +1,8 @@
 """A blocked person's email on the blocked list (bug 86, D94): once the purge deletes them,
 the same email can't open a new account by web sign-up, and the refusal shows only at the
 last step, so asking for and typing a code still answer as for anyone. The admin can remove
-the entry by typing the email, and someone who deleted themselves is never listed."""
+the entry by typing the email, and someone who deleted themselves is never listed. A
+blocked person back with a new chat can't add the listed email to that account either."""
 
 import base64
 import time
@@ -15,6 +16,8 @@ import pytest
 from sqlalchemy import func, select
 
 from ava.agreement import CURRENT_VERSION
+from ava.api.email import CODE_GONE
+from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.deletion.blocked_list import blocked_list_key
 from ava.deletion.owners import purge_due_deletions, request_deletion
@@ -25,6 +28,7 @@ from ava.people.approvals import block_person
 from ava.signin.email_sender import FakeEmailSender
 from tests.ava_client import MASTER_KEY, admin_headers, headers
 from tests.conftest import Databases
+from tests.email_people import add_email_by_code, ask_add_code
 from tests.web_harness import ava_http
 from tests.whatsapp_people import add_email, ready_person
 
@@ -137,3 +141,40 @@ async def test_someone_who_deleted_themselves_can_sign_up_with_their_email(
         await request_deletion(connection, owner, datetime.now(UTC))
     assert await signups.purge(tmp_path) == 1
     assert (await signups.accept(LISTED)).status_code == 200
+
+
+async def _back_with_a_new_chat(signups: Signups, tmp_path: Path) -> uuid.UUID:
+    await _blocked_and_purged(signups, tmp_path)
+    return await ready_person(signups.databases.app, telegram_user_id=5151)
+
+
+async def _emails_of(signups: Signups, user_id: uuid.UUID) -> list[str]:
+    async with signups.databases.owner.connect() as connection:
+        rows = await connection.scalars(
+            select(account_emails.c.email).where(account_emails.c.user_id == user_id)
+        )
+        return list(rows)
+
+
+async def test_a_new_account_cannot_add_the_blocked_email(signups: Signups, tmp_path: Path) -> None:
+    user_id = await _back_with_a_new_chat(signups, tmp_path)
+    refused = await add_email_by_code(signups.client, signups.sender, user_id, ALIAS)
+    assert (refused.status_code, refused.json()) == (410, {"detail": CODE_GONE})
+    assert await _emails_of(signups, user_id) == []
+
+
+async def test_asking_to_add_a_listed_email_answers_as_for_anyone(
+    signups: Signups, tmp_path: Path
+) -> None:
+    user_id = await _back_with_a_new_chat(signups, tmp_path)
+    listed = await ask_add_code(signups.client, user_id, LISTED)
+    fresh = await ask_add_code(signups.client, user_id, FRESH)
+    assert (listed.status_code, listed.json()) == (fresh.status_code, fresh.json())
+    assert [email.to for email in signups.sender.sent] == [LISTED, FRESH]
+
+
+async def test_a_new_account_can_add_an_unlisted_email(signups: Signups, tmp_path: Path) -> None:
+    user_id = await _back_with_a_new_chat(signups, tmp_path)
+    added = await add_email_by_code(signups.client, signups.sender, user_id, FRESH)
+    assert added.json() == {"status": "verified"}
+    assert await _emails_of(signups, user_id) == [FRESH]

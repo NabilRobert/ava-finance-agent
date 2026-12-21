@@ -42,7 +42,7 @@ flowchart LR
    (`src/ava/deletion/blocked_list.py: list_if_blocked`, table `blocked_fingerprints`). Telegram's
    registration (`src/ava/agreement/registration.py: person_with_agreement`) answers a match
    as declined without registering anyone, so the bot stays silent; WhatsApp asks
-   `is_blocked_whatsapp`; a web sign-up by email asks `is_blocked_email` (D94). The
+   `is_blocked_whatsapp`; a web sign-up by email, and adding an email to an account, ask `is_blocked_email` (D94). The
    dashboard's Blocked list section shows a count and removes the entry a typed id or email
    matches (`POST /v1/admin/blocked-list/removals`).
 

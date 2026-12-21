@@ -3021,7 +3021,9 @@ never opens an account.
   migration 0056 lets `identifier_kind` be "email", and `/v1/email-signups` refuses a
   listed email with the 410 of a used code (`is_blocked_email`). Asking for and typing a
   code answer as for anyone, so they still reveal nothing; only the inbox's holder, at the
-  last step, learns it. The admin's remove box takes an email too. v7's blocked-list clause
+  last step, learns it. Adding an email to an account checks it too (chosen the same day):
+  a blocked person back with a new chat can't add the listed email, and the right code
+  answers like a used one. The admin's remove box takes an email too. v7's blocked-list clause
   names the email address; v7 isn't published yet, so the version stays.
 - **D88 is closed, not built.** Email notices aren't needed: v7 says the email is used only
   for sign-in codes, and a web sign-up always has a chat within 7 days, or no account. So

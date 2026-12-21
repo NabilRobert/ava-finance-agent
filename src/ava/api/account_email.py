@@ -14,6 +14,10 @@ requests carry the version shown: an older one is refused (409) so the page show
 text. Its acceptance is recorded with the verified address, in one transaction. Removing
 ends every web session, as a password change does, since an email sign-in may be why it
 goes; it is refused while the email is the account's only way in.
+
+An email on the blocked list (a blocked person the purge deleted, bug 86) can't be added
+back by a new account: the right code then answers 410 like a used one, and the code is
+spent. Sending the code is unchanged, so nothing shows that someone was blocked.
 """
 
 import uuid
@@ -26,6 +30,7 @@ from pydantic import BaseModel, Field
 
 from ava.agreement import Language
 from ava.api.email import (
+    CODE_GONE,
     MAX_EMAIL_TYPED,
     TOO_SHORT,
     CodeAnswerBody,
@@ -40,6 +45,7 @@ from ava.api.email import (
     typed_address,
 )
 from ava.api.shared import state_of
+from ava.deletion.blocked_list import is_blocked_email
 from ava.deletion.owners import owner_exists
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
@@ -142,7 +148,10 @@ async def add_email(
         refused = refused_code(await spend_code(state, connection, body))
         if refused is not None:
             return refused
-        if not await set_email(connection, user_id, typed_address(body.email), now):
+        address = typed_address(body.email)
+        if await is_blocked_email(connection, state.keys.master_key, address):
+            return JSONResponse({"detail": CODE_GONE}, 410)
+        if not await set_email(connection, user_id, address, now):
             raise HTTPException(status_code=409, detail=TAKEN)
         await accept_email_terms(connection, user_id, body.accepted_notice_version, now)
     return EmailVerifiedResponse()
