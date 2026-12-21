@@ -2994,7 +2994,11 @@ never opens an account.
   (`feature_choices`, as D92 records it). The browser then gets a real session. If the
   inbox got an account meanwhile (another tab, or an account that added this email), that
   account signs in instead: the insert is rolled back to a savepoint, since Ava's own login
-  can't delete a person (D38).
+  can't delete a person (D38). Only an account opened since the code proved the inbox, and
+  not signed out everywhere since: the web sends the proof's time (`proven_at`, the
+  newcomer session's start), and anything else answers 410 like a used code, so a copied
+  newcomer cookie can't sign in again after "sign out everywhere" (bug 85, found by the bug
+  hunter).
 - **Then a chat.** The pending account sees Connect Telegram (D73). Connecting lets them
   in (D78), and the admin gets the newcomer notice with Block then, not at sign-up: there
   is no name to show before. An account that never connects a chat is deleted by the
@@ -3004,7 +3008,9 @@ never opens an account.
 - **The blocked list on Connect Telegram.** A Telegram whose blocked owner was purged (D91)
   can't come back through an email account: the claim and the Connect tap both check the
   list (`blocked_list.py: is_blocked_telegram`) and answer 403, and the bot says nothing, as
-  to anyone blocked. The account stays pending and goes with the 7-day clean-up.
+  to anyone blocked. The account stays pending and goes with the 7-day clean-up. The list
+  holds chat identifiers only, so a blocked person's email can sign up again with a new
+  chat (bug 86: whether to fingerprint emails too is still open).
 - **D88 is closed, not built.** Email notices aren't needed: v7 says the email is used only
   for sign-in codes, and a web sign-up always has a chat within 7 days, or no account. So
   notices go to the chat: the bot on Telegram, or WhatsApp's next-reply queue.
