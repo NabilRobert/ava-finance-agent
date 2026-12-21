@@ -2,6 +2,7 @@
 the blocked list (D91) can't connect, and an account that never connects a chat is deleted
 by the daily purge after 7 days."""
 
+import time
 import uuid
 from collections.abc import AsyncGenerator
 from datetime import UTC, datetime, timedelta
@@ -34,7 +35,7 @@ async def ava(databases: Databases, tmp_path: Path) -> AsyncGenerator[httpx.Asyn
 
 
 async def _signed_up(ava: httpx.AsyncClient) -> uuid.UUID:
-    body = {"email": EMAIL, "agreement_version": CURRENT_VERSION}
+    body = {"email": EMAIL, "agreement_version": CURRENT_VERSION, "proven_at": int(time.time())}
     answer = await ava.post("/v1/email-signups", json=body, headers=headers())
     return uuid.UUID(answer.json()["user_id"])
 

@@ -7,15 +7,19 @@ were shown, and the email clause it contains (`email_terms.NOTICE_VERSION`). The
 stays pending until it connects a chat (Telegram today, D73), and one that never does is
 deleted after 7 days (ava/deletion/unconnected.py).
 
-An inbox that is on an account by the time they accept (another tab, or an account that
-added this email meanwhile) signs into that account instead, as a right code does: the
-code proved the inbox, and one inbox is one account.
+An inbox that is on an account by the time they accept (another tab accepted first) signs
+into that account instead, as a right code does: the code proved the inbox, and one inbox
+is one account. But only an account opened since the proof, and not signed out everywhere
+since (bug 85): otherwise a copied newcomer cookie would sign in again for its 30 minutes,
+after "sign out everywhere". Anything else answers like a used code, and a new code signs
+in the usual way.
 """
 
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -38,6 +42,7 @@ class EmailSignUp:
     address: str  # checked and trimmed, as the code was sent to it
     agreement_version: int  # the version they were shown, already checked to be current
     language: Language  # the page's language, kept as the account's
+    proven_at: datetime  # when the code proved the inbox, from the web's newcomer session
 
 
 async def _open_pending_account(
@@ -75,15 +80,35 @@ async def _open_pending_account(
     return added
 
 
+async def _is_fresh_since(
+    connection: AsyncConnection, user_id: uuid.UUID, proven_at: datetime
+) -> bool:
+    """Whether the account was opened at or after the proof and nobody signed it out
+    everywhere since: only then may the proof sign into it."""
+    row = (
+        await connection.execute(
+            select(users.c.created_at, users.c.sessions_valid_after).where(
+                users.c.user_id == user_id
+            )
+        )
+    ).one_or_none()
+    if row is None or row.created_at < proven_at:
+        return False
+    return row.sessions_valid_after is None or row.sessions_valid_after <= proven_at
+
+
 async def sign_up_by_email(
     connection: AsyncConnection, sign_up: EmailSignUp, now: datetime
 ) -> SignedInPerson | None:
-    """Who accepting signs in: the new pending account, or the one the inbox is on by now.
-    None only if that account was deleted in the same moment."""
+    """Who accepting signs in: the new pending account, or the one another tab opened since
+    the proof. None when the inbox's account is older than the proof, was signed out
+    everywhere since it (bug 85), or was deleted in the same moment."""
     user_id = await _open_pending_account(connection, sign_up, now)
-    if user_id is None:  # another tab, or an account that added this email meanwhile
+    if user_id is None:  # another tab accepted first
         user_id = await account_of(connection, sign_up.address)
-        return None if user_id is None else await signed_in_person(connection, user_id)
+        if user_id is None or not await _is_fresh_since(connection, user_id, sign_up.proven_at):
+            return None
+        return await signed_in_person(connection, user_id)
     await record_acceptance(
         connection, user_id, sign_up.agreement_version, AgreementChannel.WEB, now
     )
