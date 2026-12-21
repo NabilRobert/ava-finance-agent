@@ -213,8 +213,8 @@ def create_app(
         Operator(settings.operator_name, settings.operator_contact),
         sheet,
         whatsapp_number=settings.whatsapp_number,
-        is_web_signup_on=settings.web_signup_on,
         email_sender=sender_from(settings),  # None until Resend's key and address are set (D86)
+        is_web_signup_on=settings.web_signup_on,
     )
     app.middleware("http")(refuse_oversized_uploads("/v1/attachments"))
     app.middleware("http")(refuse_ended_sessions(database))
