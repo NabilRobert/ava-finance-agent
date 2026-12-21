@@ -5,12 +5,14 @@
 // are left; a used, expired or out-of-tries code offers a new one or another address. A
 // new code can be asked for after a short wait, behind Cloudflare's check like the first.
 // In its reset way (`isReset`, from "Forgot password?"; D92) the code comes with a new
-// password, which saves it and signs in; the server's minimum length refuses a short one.
+// password, which saves it and signs in. The code, and a reset's password, are checked here
+// first (lib/signinSchemas.ts, D93); the server's minimum length still refuses a short one.
 import { ArrowRight, Clock, Mail } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError } from '@/lib/api'
 import { BAD_ADDRESS, GONE, loginWithEmailCode, numberIn, resetPassword, WRONG, type CodeSent } from '@/lib/emailSignin'
+import { checkForm, codeForm, newPasswordForm, problemWords, type CheckProblem } from '@/lib/signinSchemas'
 import type { Lang } from '@/lib/preferences'
 import { useCodeRequest } from '@/lib/useCodeRequest'
 import BusyLabel from '../BusyLabel.vue'
@@ -29,7 +31,7 @@ const SECONDS_PER_MINUTE = 60
 
 const props = defineProps<{ email: string; sent: CodeSent; siteKey: string; isReset?: boolean }>()
 const emit = defineEmits<{ 'signed-in': []; 'change-email': [] }>()
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 const current = ref<CodeSent>(props.sent) // a new code may come with new numbers
 const code = ref('')
 const triesLeft = ref<number | null>(null) // set only after a wrong code, for its warning
@@ -41,6 +43,12 @@ const codeBoxes = ref<InstanceType<typeof CodeInput> | null>(null)
 const { isSending, problem: resendProblem, canSend, onToken, send } = useCodeRequest()
 const newPassword = ref('')
 const isPasswordShort = ref(false) // the server refused it (422) for its minimum length
+const codeCheck = ref<CheckProblem>() // undefined while the code passes its check
+const passwordCheck = ref<CheckProblem>() // undefined while a reset's password passes its check
+const codeWords = computed(() => problemWords(t, codeCheck.value, { digits: current.value.code_digits }))
+const passwordWords = computed(
+  () => problemWords(t, passwordCheck.value) || (isPasswordShort.value ? t('email.reset.tooShort') : ''),
+)
 const isComplete = computed(
   () => code.value.length === current.value.code_digits && (!props.isReset || newPassword.value !== ''),
 )
@@ -69,14 +77,26 @@ function noteRefusal(error: unknown): void {
   isExpired.value = (error instanceof ApiError && error.status === GONE) || triesLeft.value === 0
 }
 
+// The code to send, cleaned; null when it or a reset's new password is refused (each says why).
+function checkCode(): string | null {
+  const codeChecked = checkForm(codeForm(current.value.code_digits), { code: code.value })
+  codeCheck.value = codeChecked.isValid ? undefined : codeChecked.problems.code
+  const passwordChecked = checkForm(newPasswordForm(), { password: newPassword.value })
+  passwordCheck.value = props.isReset && !passwordChecked.isValid ? passwordChecked.problems.password : undefined
+  if (!codeChecked.isValid || passwordCheck.value !== undefined) return null
+  return codeChecked.values.code
+}
+
 // On success the button keeps saying "Signing in…" until the app swaps this page out.
 async function signIn(): Promise<void> {
   if (!isComplete.value || isSigningIn.value) return
+  const typedCode = checkCode()
+  if (typedCode === null) return
   isSigningIn.value = true
   try {
     const language = locale.value as Lang
-    if (props.isReset) await resetPassword(props.email, code.value, newPassword.value, language)
-    else await loginWithEmailCode(props.email, code.value, language)
+    if (props.isReset) await resetPassword(props.email, typedCode, newPassword.value, language)
+    else await loginWithEmailCode(props.email, typedCode, language)
     emit('signed-in')
   } catch (error) {
     isSigningIn.value = false
@@ -132,6 +152,7 @@ async function sendAgain(): Promise<void> {
             @complete="signIn"
           />
           <FieldProblem v-if="triesLeft !== null" :text="$t('email.code.wrong', { tries: triesLeft })" />
+          <FieldProblem v-else-if="codeWords" :text="codeWords" />
         </div>
         <PasswordField
           v-if="isReset"
@@ -139,7 +160,7 @@ async function sendAgain(): Promise<void> {
           is-new
           :label="$t('email.password.newLabel')"
           :hint="$t('email.reset.note')"
-          :error="isPasswordShort ? $t('email.reset.tooShort') : undefined"
+          :error="passwordWords || undefined"
           :disabled="isSigningIn"
           data-test="reset-password"
         />

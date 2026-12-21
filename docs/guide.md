@@ -160,6 +160,7 @@ them, it reports what it finds.
 | Chat sign-up | A stranger accepting the agreement in Yosan's WhatsApp chat with "setuju", which opens a personal account at once, with no Telegram or email (D89) | `src/ava/whatsapp/signup.py`, `src/whatsapp/signing_up.py` |
 | Due fix | An admin's fix to a WhatsApp-only person's entry, marked `entry_fixes.whatsapp_due` and handed over with their next reply, since Yosan never writes first on WhatsApp | `src/ava/whatsapp/notices.py` |
 | Password notice on WhatsApp | A WhatsApp-only person's password changed on the web (D92): told with their next reply, after it is answered, so the "bukan saya" that brought it can't answer it. "bukan saya" then signs every browser out and removes the password | `src/whatsapp/password_notice.py`, `src/ava/signin/password_notices.py` |
+| Form schema | A zod rule set for one email form (an address, a code, a password), checked in the browser before anything is sent. It mirrors the server's limits and is never stricter: the server checks again (D93) | `web/src/lib/signinSchemas.ts` |
 | Password notice | The message after a password reset or change, with a "Not me" that ends every web session and removes the password. On Telegram at once; for a WhatsApp-only person kept as `users.password_notice_due_at` until their next reply (D92) | `src/ava/signin/password_notices.py`, `src/web/signin_notice.py`, `src/bot/signin.py` |
 | Email clause | What adding an email adds to the agreement (the address kept, only for signing in and codes), shown on Account before the code is sent and recorded with the verified address as a `feature_choices` row (D92). Published in agreement v7 | `src/ava/signin/email_terms.py`, `src/ava/agreement/texts/v7.*.md`, `web/src/components/account/EmailChange.vue` |
 | WhatsApp's clauses | What using WhatsApp adds to the agreement (the WhatsApp id and phone kept, Meta as carrier), accepted only by someone starting on WhatsApp, at chat sign-up or with the connect "ya"; recorded as a `feature_choices` row (D90). Published in agreement v7 | `src/ava/whatsapp/terms.py`, `src/ava/agreement/texts/v7.*.md` |
@@ -667,7 +668,8 @@ them, it reports what it finds.
   `src/bot/signin_lines.py`, one per language (D92).
 - **Change the email sign-in limits:** a code's minutes, digits, tries and how many per
   window in `src/ava/signin/email_codes.py`; the password's length and tries in
-  `src/ava/signin/passwords.py` and `src/ava/signin/email_accounts.py`; a Connect Telegram link's
+  `src/ava/signin/passwords.py` and `src/ava/signin/email_accounts.py` (and the same numbers in
+  `web/src/lib/signinSchemas.ts`, which the forms check first); a Connect Telegram link's
   minutes in `src/ava/signin/chat_connect.py`; how long an unconnected account is kept in
   `UNCONNECTED_LIFETIME` (`src/ava/deletion/unconnected.py`), which the agreement's email
   clause states, so change both. The bot's Connect words are in

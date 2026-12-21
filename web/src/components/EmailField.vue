@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // An email box (sign-in boards: EmailField): type=email so phones show the @ keyboard, and
 // autocomplete=email so the browser offers the address it knows. The page decides what the
-// address is for and why it was refused (`error`, shown under the box).
+// address is for and why it was refused (`error`, shown under the box). Its cap is the server's
+// (lib/signinSchemas.ts), longer than any real address.
 import { useId } from 'vue'
+import { MAX_EMAIL_TYPED } from '@/lib/signinSchemas'
 import FieldProblem from './FieldProblem.vue'
-
-const MAX_EMAIL_CHARS = 320 // the longest address the standard allows; the server checks it too
 
 const email = defineModel<string>({ required: true })
 defineProps<{ label: string; error?: string; disabled?: boolean }>()
@@ -23,7 +23,7 @@ const id = useId()
       autocomplete="email"
       autocapitalize="off"
       spellcheck="false"
-      :maxlength="MAX_EMAIL_CHARS"
+      :maxlength="MAX_EMAIL_TYPED"
       :placeholder="$t('email.field.placeholder')"
       :disabled="disabled"
       :aria-invalid="error ? true : undefined"

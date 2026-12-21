@@ -28,6 +28,13 @@ export default {
       hint: 'At least {min} characters. No capitals or symbols needed.',
       tooShort: 'A password needs at least {min} characters.',
     },
+    check: {
+      emailEmpty: 'Type your email address.',
+      emailTooLong: 'That email address is too long. Check it again.',
+      codeShape: 'The code is {digits} digits. Check it in the email.',
+      passwordEmpty: 'Type your password.',
+      passwordTooLong: 'A password can have at most {max} characters.',
+    },
     reset: {
       head: 'Set a new password',
       note: 'Saving it signs out every other device, and Yosan tells you in your chat.',
