@@ -18,7 +18,9 @@ import { MAKER } from '@/lib/maker'
     >
     <i18n-t keypath="signin.madeBy" tag="span" scope="global" data-test="made-by">
       <template #name
-        ><a :href="MAKER.url" target="_blank" rel="noopener" class="font-semibold">{{ MAKER.name }}</a></template
+        ><a :href="MAKER.url" target="_blank" rel="noopener noreferrer" class="font-semibold">{{
+          MAKER.name
+        }}</a></template
       >
     </i18n-t>
   </footer>

@@ -8,7 +8,7 @@
 // With email on, the bot's /web steps fold behind "Already use the bot?", so the page fits
 // the screen with no scroll; with Telegram the only way in, they stay open.
 import { ChevronDown, Send } from 'lucide-vue-next'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { login } from '@/lib/api'
@@ -42,6 +42,8 @@ const codeFor = ref<{ email: string; sent: CodeSent; isReset: boolean } | null>(
 const lastEmail = ref('') // back from the code page, the form keeps the address
 const isBotHelpOpen = ref(false) // "Already use the bot?" unfolded, with email on
 const isBotHelpShown = computed(() => !props.emailSiteKey || isBotHelpOpen.value)
+// Shown and hidden, never removed, so the toggle's aria-controls always names it.
+const botHelpId = useId()
 const bot = computed(() => (props.botUsername ? `@${props.botUsername}` : 'bot Yosan'))
 const botSteps = computed(() => [
   { title: t('signin.steps.open', { bot: bot.value }) },
@@ -148,6 +150,7 @@ function signIn(): void {
         type="button"
         class="flex w-fit items-center gap-1.5 text-[15px] font-bold"
         :aria-expanded="isBotHelpOpen"
+        :aria-controls="botHelpId"
         data-test="bot-help"
         @click="isBotHelpOpen = !isBotHelpOpen"
       >
@@ -161,19 +164,19 @@ function signIn(): void {
       <div v-else class="flex items-center gap-3 text-sm text-muted">
         <span class="h-px flex-1 bg-line" />{{ $t('signin.orBot') }}<span class="h-px flex-1 bg-line" />
       </div>
-      <StepList v-if="isBotHelpShown" :steps="botSteps" quiet />
-      <a
-        v-if="isBotHelpShown && botUsername"
-        :href="`https://t.me/${botUsername}`"
-        class="btn btn-quiet no-underline"
-        target="_blank"
-        rel="noopener"
-      >
-        {{ $t('signin.openBot', { bot }) }}
-      </a>
-      <span v-if="isBotHelpShown" class="text-sm leading-normal text-pretty text-muted">{{
-        $t('signin.newHere')
-      }}</span>
+      <div v-show="isBotHelpShown" :id="botHelpId" class="flex flex-col gap-[22px] short:gap-3.5" data-test="bot-steps">
+        <StepList :steps="botSteps" quiet />
+        <a
+          v-if="botUsername"
+          :href="`https://t.me/${botUsername}`"
+          class="btn btn-quiet no-underline"
+          target="_blank"
+          rel="noopener"
+        >
+          {{ $t('signin.openBot', { bot }) }}
+        </a>
+        <span class="text-sm leading-normal text-pretty text-muted">{{ $t('signin.newHere') }}</span>
+      </div>
       <GateNote v-if="problem" kind="link" :text="problem" />
     </div>
   </WelcomeLayout>
