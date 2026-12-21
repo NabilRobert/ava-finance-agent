@@ -71,4 +71,15 @@ describe('WhatsApp on the Connect Telegram step', () => {
     expect(done.text()).toContain('Yosan answers your WhatsApp messages.')
     expect(done.text()).not.toContain('Connected as')
   })
+
+  it('keeps asking when a new Telegram link is made while a WhatsApp code is out', async () => {
+    const page = await openConnect(true)
+    await page.get('[data-test=whatsapp-connect]').trigger('click')
+    await vi.advanceTimersByTimeAsync(LINK_MINUTES * MS_PER_MINUTE + 1_000)
+    await page.get('[data-test=new-link]').trigger('click')
+    await flushPromises()
+    const asked = vi.mocked(api.getJson).mock.calls.length
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(vi.mocked(api.getJson).mock.calls.length).toBeGreaterThan(asked)
+  })
 })
