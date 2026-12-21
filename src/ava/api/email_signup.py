@@ -7,6 +7,10 @@ It exists only while WEB_SIGNUP_ON is on: off, it answers 404 before anything el
 email opens no account (D92) even if the web back end were switched on by mistake. The
 web sends only an address it saw Ava accept a right code for (`/v1/email-codes/redeem`
 answering "unregistered"); Ava trusts the web back end with that, as with Telegram logins.
+
+An email on the blocked list (a blocked person the purge deleted, bug 86) opens nothing and
+answers 410 like a used code. Only here: sending and redeeming codes answer as for anyone,
+so they still reveal nothing (the never-reveal rule), and only the inbox's holder learns it.
 """
 
 from datetime import UTC, datetime
@@ -25,6 +29,7 @@ from ava.api.email import (
     typed_address,
 )
 from ava.api.shared import state_of
+from ava.deletion.blocked_list import is_blocked_email
 from ava.signin.email_signup import EmailSignUp, sign_up_by_email
 
 router = APIRouter()
@@ -54,6 +59,8 @@ async def sign_up(request: Request, body: EmailSignUpBody) -> SignedInResponse |
     address = typed_address(body.email)
     sign_up_request = EmailSignUp(address, body.agreement_version, body.language, proven_at)
     async with state.engine.begin() as connection:
+        if await is_blocked_email(connection, state.keys.master_key, address):
+            return JSONResponse({"detail": CODE_GONE}, GONE)
         person = await sign_up_by_email(connection, sign_up_request, datetime.now(UTC))
     if person is None:  # the inbox's account predates the proof, or was signed out since
         return JSONResponse({"detail": CODE_GONE}, GONE)

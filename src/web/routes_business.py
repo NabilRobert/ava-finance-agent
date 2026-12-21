@@ -31,6 +31,7 @@ from pydantic import BaseModel, Field
 
 from bot.decisions import business_buttons
 from bot.replies import business_notice
+from web.routes_email import MAX_EMAIL_TYPED
 from web.sessions import Change, Person, admin_only
 from web.state import WebState, forwarded, web_state
 
@@ -191,7 +192,8 @@ async def undo_deletion(request: Request, person: Change, user_id: uuid.UUID) ->
 
 
 class BlockedListRemoval(BaseModel):
-    identifier: str = Field(min_length=1, max_length=80)  # Ava checks it again
+    # An id, a phone or an email, so up to an email's cap; Ava checks it again.
+    identifier: str = Field(min_length=1, max_length=MAX_EMAIL_TYPED)
 
 
 @router.get("/api/admin/blocked-list")

@@ -24,7 +24,7 @@ function remove(): void {
     <form class="flex flex-wrap items-end gap-2" @submit.prevent="remove">
       <label class="flex min-w-48 flex-1 flex-col gap-1 text-sm">
         {{ $t('blockedList.label') }}
-        <input v-model="typed" class="field" autocomplete="off" inputmode="tel" data-test="blocked-typed" />
+        <input v-model="typed" class="field" autocomplete="off" data-test="blocked-typed" />
       </label>
       <button type="submit" class="btn btn-sm btn-quiet" :disabled="busy || !typed.trim()" data-test="blocked-remove">
         {{ $t('blockedList.remove') }}

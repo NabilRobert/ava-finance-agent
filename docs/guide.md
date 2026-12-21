@@ -242,7 +242,7 @@ them, it reports what it finds.
 | Unblock | The admin reopening a blocked account while its data still exists: approved again, the deletion cancelled (D91) | `src/ava/people/approvals.py: unblock_person` |
 | Delete data (admin) | The admin starting someone's deletion because they asked: the usual 3-day grace with Undo, or sooner for a blocked person, with no Undo (D91) | `src/ava/api/people_list.py: delete_data` |
 | Who asked | Each pending deletion records whether the person, the admin or a Block asked for it. The person's own outranks the others: Unblock cancels only a Block's, the admin's Undo only the admin's, and the purge takes people's own first (D91) | `pending_deletions.requested_by`, `src/ava/deletion/owners.py: request_deletion` |
-| Blocked list | Keyed fingerprints (HMAC) of the chat identifiers of blocked people the purge deleted, so the same Telegram account or number can't sign up again. No name, no Yosan id; the admin can only count it and remove an entry by typing the id (D91) | `src/ava/deletion/blocked_list.py`, `blocked_fingerprints` |
+| Blocked list | Keyed fingerprints (HMAC) of the chat identifiers and email of blocked people the purge deleted, so the same Telegram account, number or email can't sign up again. No name, no Yosan id; the admin can only count it and remove an entry by typing the id or email (D91, D94) | `src/ava/deletion/blocked_list.py`, `blocked_fingerprints` |
 | actor_user_id | The admin's own user id, sent by the web and the bot with each safety tool, so Ava refuses the tools on the admin's own account | `src/ava/api/people_list.py: _refuse_own_account` |
 | Draft | A message read into an entry by the rules (`src/ava/parsing`, copied from the finance tracker), saved only when the person confirms it; an unclear amount offers choices instead of guessing | `src/ava/entries/drafts.py`, `confirm.py`, `recorded.py`, `ava/api/entries.py` |
 | Draft change | A change to a draft's name, amount, category, day or time before ✅. It waits in the draft's `changes` beside what Yosan read, the card comes back to be confirmed, and ✅ saves it; the grade still compares the reading with what was kept | `src/ava/entries/draft_changes.py`, `confirm.py: Corrections.over` |
@@ -558,7 +558,7 @@ them, it reports what it finds.
   `BLOCK_GRACE` in `src/ava/deletion/owners.py`; the page's confirm reads it from the people list.
   **Change which tools a row offers:** `web/src/lib/adminPeople.ts: actionsFor`.
   **Let a blocked account sign up again:** the Admin page's Blocked list section, by its
-  Telegram id or phone; **check another sign-up path against it:** call
+  Telegram id, phone, WhatsApp id or email; **check another sign-up path against it:** call
   `src/ava/deletion/blocked_list.py: is_blocked` with that path's identifiers. A business's owner decides on joiners from
   the buttons under their own notice.
 - **Add a web page or route:** the route in `src/web/routes_*.py` (forward
