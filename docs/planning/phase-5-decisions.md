@@ -2629,6 +2629,47 @@ had delivered would roll the code back and answer 500, leaving a dead code in th
 - Keeping the send inside the transaction: the row lock would wait on Resend, and a
   second request for the same inbox would queue behind it.
 
+## D87: WhatsApp can be a web sign-up's first chat, behind WEB_SIGNUP_ON (settled 2026-12-21)
+
+D78 says a web sign-up connects a chat before its account opens, "Telegram, or WhatsApp
+once it ships". Parked on 2026-12-20 with web sign-up (D89), it is built now on the web
+sign-up branch, behind the same switch as the sign-up itself (D94):
+
+- **Who may connect.** With `WEB_SIGNUP_ON`, a waiting web sign-up may get a WhatsApp code
+  though the usual gate refuses pending people: pending, an email, no Telegram, the
+  agreement accepted, no deletion waiting (`src/ava/whatsapp/first_chat.py:
+  is_waiting_for_first_chat`). Its "YA" connects the chat, accepts WhatsApp's clauses (D90)
+  and lets the account in, in one transaction (`src/ava/whatsapp/confirm.py:
+  confirm_connect`), as Telegram's connect does. A declined (blocked) account is never
+  pending, so it never qualifies.
+- **With the switch off,** none of it is reachable: a pending person is refused a code, and
+  a "YA" answered after the switch went off lets nobody in. The web shows the option only
+  with the switch on.
+- **The admin hears of it** in Telegram with Block (`src/whatsapp/admin_notice.py`), told
+  the newcomer started on the web. As for a chat sign-up, the notice gives the Yosan id,
+  never the phone number.
+- **Notices** reach them with their next reply (D89's queue), since they have no Telegram:
+  the admin's fixes and password notices (D92). Not email: v7 says the email is for sign-in
+  codes only, so D88 (email notices) is closed.
+- **The 7-day clean-up** keeps any account with a WhatsApp chat (bug 66's fix,
+  `src/ava/deletion/unconnected.py`); once in, they are approved anyway.
+- **The "web" word and help** point someone with a sign-in email and no Telegram to the
+  web's email sign-in, not "the web needs Telegram" (`src/whatsapp/conversation.py:
+  _signin_link`, `WhatsAppPerson.has_email`).
+- **On the web** the option sits under Connect Telegram
+  (`web/src/components/signin/ConnectWhatsAppOption.vue`), with the code card Account uses
+  (`web/src/components/WhatsAppCodeCard.vue`). The page's wait on `/api/me` ends for either
+  chat.
+
+**Considered:**
+
+- Telegram only: a person without Telegram couldn't sign up on the web at all.
+- Letting the person in when the code is made, not on "YA": the chat would never have
+  proved it is theirs.
+- The web passing the switch to Ava per request: Ava would trust its caller for a gate it
+  can check itself; both read the one `WEB_SIGNUP_ON`.
+- Email notices (D88): v7 promises the email is used only for sign-in codes.
+
 ## D89: WhatsApp signs people up in the chat, like Telegram (settled 2026-12-20)
 
 Web sign-up and sign-in stay off until further notice. WhatsApp works like the Telegram bot

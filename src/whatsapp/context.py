@@ -40,6 +40,7 @@ class Voice:
 
     language: Language
     has_web_link: bool = True  # False while "web" can't give them a link (no Telegram yet)
+    has_email: bool = False  # a sign-in email: with no link, "web" points to email sign-in
 
     @property
     def bot(self) -> Lines:
@@ -57,8 +58,8 @@ class Voice:
         return shown(word, self.language)
 
 
-def voice_for(language: str | None, has_web_link: bool = True) -> Voice:
+def voice_for(language: str | None, has_web_link: bool = True, has_email: bool = False) -> Voice:
     for known in LANGUAGES:
         if language == known:
-            return Voice(known, has_web_link)
-    return Voice(DEFAULT_LANGUAGE, has_web_link)
+            return Voice(known, has_web_link, has_email)
+    return Voice(DEFAULT_LANGUAGE, has_web_link, has_email)

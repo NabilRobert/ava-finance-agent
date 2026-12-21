@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement.acceptance import has_accepted
+from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.entries.daily_summary import DaySummary, summary_of
 from ava.gates import is_pending_deletion
@@ -33,6 +34,7 @@ class WhatsAppPerson:
     # Whether "web" can give them a sign-in link: Ava makes links only for people with
     # Telegram until email sign-in (api/signin.py), so advice to use the web is left out.
     has_web_link: bool
+    has_email: bool  # a sign-in email (D92): with no link, "web" points to email sign-in
     is_deleting: bool  # their deletion waits out its 3 days; "undo" still keeps everything
 
 
@@ -52,8 +54,16 @@ async def whatsapp_person(connection: AsyncConnection, user_id: uuid.UUID) -> Wh
         not await has_current_terms(connection, user_id),
         row.language,
         row.telegram_user_id is not None,
+        await _has_email(connection, user_id),
         await is_pending_deletion(connection, user_id),
     )
+
+
+async def _has_email(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    found = await connection.scalar(
+        select(account_emails.c.user_id).where(account_emails.c.user_id == user_id)
+    )
+    return found is not None
 
 
 async def first_message_summary(

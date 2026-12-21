@@ -40,6 +40,7 @@ from tests.whatsapp_fixtures import (
     signed_headers,
     text_event,
 )
+from whatsapp.admin_notice import JoinedBy
 from whatsapp.app import create_whatsapp_app
 from whatsapp.sign_up_lines import SIGN_UP_LINES
 
@@ -66,9 +67,11 @@ class RecordedNewcomers:
 
     def __init__(self) -> None:
         self.told: list[str] = []
+        self.joined_by: list[JoinedBy] = []
 
-    async def tell(self, user_id: str) -> None:
+    async def tell(self, user_id: str, joined_by: JoinedBy) -> None:
         self.told.append(user_id)
+        self.joined_by.append(joined_by)
 
 
 @dataclass
@@ -101,8 +104,11 @@ class Talk:
 
 
 @asynccontextmanager
-async def talk(engine: AsyncEngine, model: FunctionModel | None = None) -> AsyncGenerator[Talk]:
-    """The service and Ava wired together. `model` answers questions; by default it fails."""
+async def talk(
+    engine: AsyncEngine, model: FunctionModel | None = None, is_web_signup_on: bool = False
+) -> AsyncGenerator[Talk]:
+    """The service and Ava wired together. `model` answers questions; by default it fails.
+    Web sign-up's switch is off, as in production until it is tested (D94)."""
     with tempfile.TemporaryDirectory() as scratch:
         settings = AvaSettings(
             caller_key=CALLER_KEY,
@@ -112,6 +118,7 @@ async def talk(engine: AsyncEngine, model: FunctionModel | None = None) -> Async
             whatsapp_number=NUMBER,
             operator_name=OPERATOR_NAME,
             operator_contact=OPERATOR_CONTACT,
+            web_signup_on=is_web_signup_on,
         )
         ava_app = create_app(settings, engine, services_with(model or failing_model()))
         ava_transport = httpx.ASGITransport(app=ava_app)

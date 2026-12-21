@@ -12,7 +12,7 @@ from sqlalchemy import Row, select
 from ava.agreement import CURRENT_VERSION
 from ava.content.asset_tables import feature_choices
 from ava.content.whatsapp_tables import whatsapp_accounts, whatsapp_connect_codes
-from ava.whatsapp import connect as whatsapp_connect
+from ava.whatsapp import confirm as whatsapp_confirm
 from ava.whatsapp import signup as whatsapp_signup
 from ava.whatsapp import terms as whatsapp_terms
 from ava.whatsapp.terms import NOTICE_VERSION
@@ -87,7 +87,7 @@ async def test_ya_after_the_clauses_changed_connects_nothing(
     """The question showed the old clauses: the person sends the code again for the new."""
     user_id, lid = await ready_person(databases.app), new_lid()
     await _claimed(ava, user_id, lid)
-    monkeypatch.setattr(whatsapp_connect, "NOTICE_VERSION", NOTICE_VERSION + 1)
+    monkeypatch.setattr(whatsapp_confirm, "NOTICE_VERSION", NOTICE_VERSION + 1)  # "YA"'s check
     confirmed = await _post(ava, "/v1/whatsapp/confirmations", {"whatsapp_id": lid, "phone": PHONE})
     assert confirmed.status_code == 410
     assert (await _phones(databases), await _whatsapp_choices(databases)) == ([], [])

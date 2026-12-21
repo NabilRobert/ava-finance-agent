@@ -17,7 +17,7 @@ import {
   type WhatsAppState,
 } from '@/lib/whatsapp'
 import ConfirmBox from '@/components/ConfirmBox.vue'
-import QrCode from '@/components/QrCode.vue'
+import WhatsAppCodeCard from '@/components/WhatsAppCodeCard.vue'
 import SettingRow from './SettingRow.vue'
 
 const state = ref<WhatsAppState | null>(null)
@@ -108,24 +108,7 @@ onUnmounted(stopChecking)
       <span v-if="isConnected" class="text-sm font-semibold text-pos" data-test="whatsapp-connected">{{
         $t('whatsapp.connected')
       }}</span>
-      <div v-if="code" class="flex flex-col gap-2 rounded-xl border border-line bg-sunk p-3" data-test="whatsapp-code">
-        <a
-          :href="code.link"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn btn-sm btn-primary w-fit no-underline"
-          data-test="whatsapp-link"
-          >{{ $t('whatsapp.open') }}</a
-        >
-        <template v-if="!isPhone">
-          <QrCode :text="code.link" :label="$t('whatsapp.qrLabel')" />
-          <span class="text-[13px] leading-[1.45] text-muted">{{ $t('whatsapp.scan') }}</span>
-        </template>
-        <span class="text-[13px] leading-[1.45] text-muted">{{
-          $t('whatsapp.byHand', { message: code.message, number: `+${code.number}`, minutes: code.minutes })
-        }}</span>
-        <span class="text-[13px] leading-[1.45] text-muted">{{ $t('whatsapp.waiting') }}</span>
-      </div>
+      <WhatsAppCodeCard v-if="code" :code="code" :is-phone="isPhone" />
       <ConfirmBox
         v-if="isAsking"
         :message="$t('whatsapp.disconnectQuestion')"

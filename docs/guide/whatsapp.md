@@ -35,7 +35,7 @@ flowchart LR
    ("@r***a", or "r***@gmail.com" for an account with no Telegram username), and with
    WhatsApp's clauses under it (D90). The claim keeps which version of the clauses it
    showed, not the phone. A chat may send 5 wrong codes an hour (`limits.py: ChatLimits`).
-   "ya" → `POST /v1/whatsapp/confirmations` (`confirm_connect`) writes
+   "ya" → `POST /v1/whatsapp/confirmations` (`src/ava/whatsapp/confirm.py: confirm_connect`) writes
    `whatsapp_accounts`, keyed on the LID, with the phone, and records the clauses accepted
    in `feature_choices` (`src/ava/whatsapp/terms.py`). A phone already on another account is refused under either of its ids, its
    LID or its number (`whatsapp_connect.py: is_on_another_account`, bugs 59 and 59b).
@@ -55,6 +55,13 @@ flowchart LR
    hears of the newcomer in Telegram with Block (`admin_notice.py`). "hapus data", "ya",
    "urungkan" and "ringkasan mati/nyala" do in the chat what /delete, /undo and the
    summary switch do (`commands.py`). There is no web link: help says the web needs Telegram.
+   **A web sign-up's first chat** (D87, only with `WEB_SIGNUP_ON`). Someone who signed up
+   on the web by email waits, pending, at Connect Telegram; "Connect WhatsApp" below it
+   (`web/src/components/signin/ConnectWhatsAppOption.vue`) gets them a code though they
+   aren't let in yet (`src/ava/whatsapp/first_chat.py: is_waiting_for_first_chat`). Their
+   "ya" connects the chat and approves the account (`src/ava/whatsapp/confirm.py:
+   confirm_connect`, `is_newcomer` in the answer), and the admin hears of them with Block.
+   Their "web" and help point to the web's email sign-in instead.
 5. **Yesterday's summary** (W6). A WhatsApp-only person's first message of the day brings
    yesterday's summary (`GET /v1/people/{id}/whatsapp/summary`, `first_message_summary`),
    marked sent as it's handed over. Someone with Telegram keeps Telegram's timed summary,

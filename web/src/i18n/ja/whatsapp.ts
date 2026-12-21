@@ -2,6 +2,14 @@
 // Telegram の /web ボタンも src/bot/lines_ja.py で同じことを言う。
 export default {
   whatsapp: {
+    // WhatsApp as a web sign-up's first chat, under Connect Telegram (D87)
+    firstChat: {
+      body: 'WhatsAppのほうがよければ、代わりにつなげます。Yosanはそちらでは返信だけで、自分から送ることはありません。',
+      connect: 'WhatsAppをつなぐ',
+      doneHead: 'WhatsAppがつながりました',
+      doneBody:
+        'YosanはWhatsAppのメッセージに答えます。そちらでは自分から送らないので、毎日のまとめはその日の最初のメッセージと一緒に届きます。',
+    },
     title: 'WhatsApp',
     note: 'WhatsApp からも記録や質問ができます。Yosan は返信するだけで、自分から送ることはありません。',
     connectedNote: 'Yosan は Telegram と同じように WhatsApp のメッセージに答えます。',

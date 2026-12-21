@@ -31,6 +31,9 @@ class WhatsAppLines:
     summary_footer: str  # replaces the bot's, which names /summary
     help: str  # {yes} {edit} {cancel}
     help_web: str  # {web}; added below help only for someone "web" can give a link to
+    # For someone with no Telegram but a sign-in email (D87, D92): the web's email sign-in.
+    help_web_email: str  # {web}
+    web_by_email: str  # {url}
     # {not_me}: a WhatsApp-only person's password was changed on the web (D92). Not named
     # password_*, which the secrets lint reads as a hard-coded password.
     sign_in_changed: str
@@ -67,6 +70,8 @@ ID: Final = WhatsAppLines(
         "Di bawah draf: *{yes}* simpan, *{edit}* tulis ulang, *{cancel}* batal."
     ),
     help_web="*{web}*: tautan masuk ke aplikasi web.",
+    help_web_email="*{web}*: cara masuk ke aplikasi web dengan email Anda.",
+    web_by_email="Buka {url} dan masuk dengan email Anda: Yosan mengirim kodenya ke email itu.",
     sign_in_changed="Kata sandi Yosan Anda diganti di web. Bukan Anda? Balas *{not_me}*.",
     not_me_unasked="Tidak ada perubahan kata sandi yang perlu dijawab.",
 )
@@ -97,6 +102,8 @@ EN: Final = WhatsAppLines(
         "Under a draft: *{yes}* saves, *{edit}* writes it again, *{cancel}* drops it."
     ),
     help_web="*{web}*: a sign-in link for the web app.",
+    help_web_email="*{web}*: how to sign in to the web app with your email.",
+    web_by_email="Open {url} and sign in with your email: Yosan sends the code there.",
     sign_in_changed="Your Yosan password was changed on the web. Not you? Reply *{not_me}*.",
     not_me_unasked="There's no password change to answer.",
 )
@@ -131,6 +138,10 @@ JA: Final = WhatsAppLines(
         "下書きには *{yes}* で保存、*{edit}* で書き直し、*{cancel}* で取り消し。"
     ),
     help_web="*{web}*：Webアプリのサインインリンク。",
+    help_web_email="*{web}*：メールでWebアプリにサインインする方法。",
+    web_by_email=(
+        "{url} を開いて、メールアドレスでサインインしてください。コードはそのメールに届きます。"
+    ),
     sign_in_changed=(
         "Yosan のパスワードがウェブで変更されました。心当たりがなければ *{not_me}* と"
         "返信してください。"
