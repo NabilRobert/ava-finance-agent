@@ -136,7 +136,10 @@ flowchart TD
    says nothing. One that never connects is deleted 7 days after it was opened or
    last accepted the agreement, by the daily purge (`src/ava/deletion/unconnected.py`).
    On the page (`App.vue`), a pending account with `has_telegram` false sees
-   `signin/ConnectTelegram.vue` instead of the waiting note. Once the link is opened it
+   `signin/ConnectTelegram.vue` instead of the waiting note. While web sign-up is on
+   (`/api/me` says `web_signup`, passed in as `isSignUpOn`), it also shows WhatsApp's
+   `signin/ConnectWhatsAppOption.vue` (D87); once its code is out, the page keeps asking
+   `/api/me` even after the Telegram link runs out, and done says WhatsApp is connected. Once the link is opened it
    asks `/api/me` every `CHECK_EVERY_MS` until the account is let in, then shows whose
    Telegram it is. Only the bot sees a refusal and says it there; on the page the link
    runs out and a new one can be made (D83).

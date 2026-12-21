@@ -5,7 +5,9 @@
 // answer, so once the link is opened this page asks /api/me every few seconds until the
 // account is let in, then says whose Telegram it now has. A refusal (Not me, or a Telegram
 // with its own account) is told by the bot itself; here the link runs out and a new one can
-// be made (D83). The link's minutes come from the server.
+// be made (D83). The link's minutes come from the server. While web sign-up is on (D94),
+// WhatsApp is offered under it as the first chat instead (D87): its code keeps this page
+// asking /api/me even after the Telegram link runs out, and done then names no Telegram.
 import { Clock, LoaderCircle, Send } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -15,6 +17,7 @@ import { handle } from '@/lib/person'
 import type { Me } from '@/lib/types'
 import StepList from '../StepList.vue'
 import PersonAvatar from '../PersonAvatar.vue'
+import ConnectWhatsAppOption from './ConnectWhatsAppOption.vue'
 import GateNote from './GateNote.vue'
 import WelcomeLayout from './WelcomeLayout.vue'
 
@@ -23,11 +26,14 @@ type Step = 'loading' | 'ready' | 'waiting' | 'expired' | 'failed' | 'done'
 const CHECK_EVERY_MS = 3000 // often enough to feel immediate, light on a small server
 const MS_PER_MINUTE = 60_000
 
+const props = defineProps<{ isSignUpOn?: boolean }>() // WEB_SIGNUP_ON: WhatsApp is offered
 const emit = defineEmits<{ connected: [] }>()
 const { t } = useI18n()
 const step = ref<Step>('loading')
 const link = ref<{ url: string; minutes: number } | null>(null)
 const who = ref<Me | null>(null)
+const hasStartedWhatsApp = ref(false) // a WhatsApp code is out, so keep asking /api/me
+const isByWhatsApp = computed(() => who.value?.has_telegram === false)
 const steps = computed(() => [
   { title: t('email.connect.steps.open') },
   { title: t('email.connect.steps.start') },
@@ -38,11 +44,17 @@ let expiry: ReturnType<typeof setTimeout> | undefined
 
 function stopTimers(): void {
   clearInterval(checker)
+  checker = undefined
   clearTimeout(expiry)
 }
 
+function startChecking(): void {
+  if (checker === undefined) checker = setInterval(() => void checkConnected(), CHECK_EVERY_MS)
+}
+
 async function makeLink(): Promise<void> {
-  stopTimers()
+  clearTimeout(expiry)
+  if (!hasStartedWhatsApp.value) stopTimers()
   step.value = 'loading'
   try {
     link.value = await connectTelegramLink()
@@ -55,14 +67,18 @@ async function makeLink(): Promise<void> {
 }
 
 function expire(): void {
-  clearInterval(checker)
+  if (!hasStartedWhatsApp.value) stopTimers()
   step.value = 'expired'
 }
 
 function startWaiting(): void {
-  if (step.value === 'waiting') return // opened again: already checking
   step.value = 'waiting'
-  checker = setInterval(() => void checkConnected(), CHECK_EVERY_MS)
+  startChecking()
+}
+
+function startWaitingForWhatsApp(): void {
+  hasStartedWhatsApp.value = true
+  startChecking()
 }
 
 // A missed check (a network blip) is simply tried again at the next tick.
@@ -87,10 +103,10 @@ onBeforeUnmount(stopTimers)
     v-if="step === 'done' && who"
     compact
     :kicker="$t('email.connect.doneKicker')"
-    :head="$t('email.connect.doneHead')"
+    :head="$t(isByWhatsApp ? 'whatsapp.firstChat.doneHead' : 'email.connect.doneHead')"
   >
     <div class="flex flex-col gap-3.5" data-test="connect-done">
-      <div class="card flex items-center gap-3.5 rounded-[18px] p-4">
+      <div v-if="!isByWhatsApp" class="card flex items-center gap-3.5 rounded-[18px] p-4">
         <PersonAvatar :name="who.display_name" />
         <span class="flex min-w-0 flex-col">
           <span class="text-sm text-muted">{{ $t('email.connect.connectedAs') }}</span>
@@ -98,7 +114,9 @@ onBeforeUnmount(stopTimers)
           <span v-if="who.username" class="text-sm text-muted">{{ handle(who.username) }}</span>
         </span>
       </div>
-      <p class="m-0 text-[15px] leading-normal text-pretty">{{ $t('email.connect.doneBody') }}</p>
+      <p class="m-0 text-[15px] leading-normal text-pretty">
+        {{ $t(isByWhatsApp ? 'whatsapp.firstChat.doneBody' : 'email.connect.doneBody') }}
+      </p>
       <button type="button" class="btn btn-primary" @click="emit('connected')">
         {{ $t('email.connect.continue') }}
       </button>
@@ -143,6 +161,7 @@ onBeforeUnmount(stopTimers)
         </span>
       </template>
       <p v-else class="m-0 text-muted" role="status">{{ $t('loading.page') }}</p>
+      <ConnectWhatsAppOption v-if="props.isSignUpOn" @started="startWaitingForWhatsApp" />
     </div>
   </WelcomeLayout>
 </template>
