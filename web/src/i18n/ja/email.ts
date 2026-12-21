@@ -31,6 +31,13 @@ export default {
       hint: '{min}文字以上。大文字や記号は不要です。',
       tooShort: 'パスワードは{min}文字以上にしてください。',
     },
+    check: {
+      emailEmpty: 'メールアドレスを入力してください。',
+      emailTooLong: 'メールアドレスが長すぎます。もう一度ご確認ください。',
+      codeShape: 'コードは{digits}桁の数字です。メールをご確認ください。',
+      passwordEmpty: 'パスワードを入力してください。',
+      passwordTooLong: 'パスワードは{max}文字までです。',
+    },
     reset: {
       head: '新しいパスワードを設定',
       note: '保存すると、ほかのすべての端末はサインアウトされ、Yosan がチャットでお知らせします。',
