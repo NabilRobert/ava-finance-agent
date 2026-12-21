@@ -4,7 +4,8 @@ The bot claims the token for whoever opened it and asks "Connect this Telegram t
 r***@gmail.com?" with Connect and Not me. Connect links the account, which is let in at
 once (D78): the admin hears of the newcomer, with Block, and the first setup starts here.
 Not me drops the token. A Telegram that already has its own account is told to sign in
-with Telegram instead: there is no account merging in 2.2.
+with Telegram instead: there is no account merging in 2.2. A Telegram on the blocked list
+(D91) hears nothing, as anyone blocked (D94).
 
 The token is 32 characters, so the button's data ("connect:<token>:1") stays well under
 Telegram's 64 bytes.
@@ -23,6 +24,7 @@ from bot.setup import offer_setup
 
 CONNECT_PREFIX = "connect_"  # the page opens t.me/<bot>?start=connect_<token>
 OK = 200
+FORBIDDEN = 403  # the blocked list: say nothing
 CONFLICT = 409
 
 
@@ -50,6 +52,8 @@ async def ask_to_connect(message: Message, context: BotContext, token: str) -> N
     lines = connect_lines_for(message.from_user)
     body = {"token": token, "telegram_user_id": message.from_user.id}
     answer = await context.client.call("POST", "/v1/chat-connect/claim", body=body)
+    if answer.status_code == FORBIDDEN:
+        return
     if answer.status_code != OK:
         await message.answer(_refusal(answer.status_code, lines))
         return
@@ -80,6 +84,9 @@ async def on_connect(
         "username": who.username,
     }
     answer = await context.client.call("POST", "/v1/chat-connect/confirm", body=body)
+    if answer.status_code == FORBIDDEN:
+        await callback.answer()  # stops the button's spinner; nothing is said
+        return
     confirmed: ChatConfirmResponse | None = answer.json() if answer.status_code == OK else None
     connected = confirmed if confirmed is not None and confirmed["status"] == "connected" else None
     text = lines.connected if connected is not None else lines.declined

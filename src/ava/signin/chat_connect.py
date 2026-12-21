@@ -35,6 +35,7 @@ CONNECT_TOKEN_BYTES = 24
 class Refusal(StrEnum):
     GONE = "gone"  # unknown, used, expired, or claimed by another Telegram
     HAS_ACCOUNT = "has_account"  # this Telegram already has its own Yosan account
+    BLOCKED = "blocked"  # this Telegram belonged to a blocked person (D91, D94)
 
 
 @dataclass(frozen=True)

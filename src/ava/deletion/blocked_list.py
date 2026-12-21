@@ -3,7 +3,8 @@
 When the daily purge deletes a blocked person, it first keeps a keyed fingerprint (HMAC,
 as the email codes) of each chat identifier they had: the Telegram user id, the WhatsApp id
 and the phone. Sign-up checks the newcomer's identifiers against it: Telegram's registration
-(src/ava/agreement/registration.py) and WhatsApp's sign-up and connect call `is_blocked`.
+(src/ava/agreement/registration.py), Connect Telegram for a web sign-up (D94) and WhatsApp's
+sign-up and connect call `is_blocked`.
 Only someone blocked is listed, never a person who deleted themselves or asked the admin.
 
 The admin can't read the list, only count it, and remove an entry by typing the Telegram id
@@ -150,6 +151,15 @@ async def is_blocked_whatsapp(
     if phone:
         identifiers.append(Identifier(IdentifierKind.PHONE, phone))
     return await is_blocked(connection, blocked_list_key(master_key), identifiers)
+
+
+async def is_blocked_telegram(
+    connection: AsyncConnection, master_key: bytes, telegram_user_id: int
+) -> bool:
+    """Connect Telegram's check before a web sign-up links this Telegram (D94): whether it
+    belonged to a blocked person the purge deleted, who must not come back by email."""
+    telegram = Identifier(IdentifierKind.TELEGRAM, str(telegram_user_id))
+    return await is_blocked(connection, blocked_list_key(master_key), [telegram])
 
 
 async def count_blocked(connection: AsyncConnection) -> int:

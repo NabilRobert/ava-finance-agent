@@ -270,3 +270,21 @@ async def test_the_blocked_list_routes_need_the_admin_key(
             headers={"X-Caller-Key": admin_headers()["X-Caller-Key"]},
         )
     assert answer.status_code == 401
+
+
+async def test_a_purged_blocked_person_cannot_connect_telegram_to_a_web_sign_up(
+    talk: Conversation, tmp_path: Path
+) -> None:
+    """D94: an account opened by email can't bring a blocked Telegram back. The bot says
+    nothing, as to anyone blocked, and the account stays pending for the 7-day clean-up."""
+    await _block_and_purge(talk, tmp_path)
+    user_id, now = uuid.uuid4(), datetime.now(UTC)
+    async with talk.databases.app.begin() as connection:
+        await connection.execute(
+            insert(users).values(user_id=user_id, created_at=now, approval_status="pending")
+        )
+    link = await talk.client.call("POST", f"/v1/people/{user_id}/chat-connect")
+    before = len(talk.seen())
+    await talk.person.say(f"/start connect_{link.json()['token']}")
+    assert talk.seen()[before:] == []
+    assert not await _has_account(talk)

@@ -5,7 +5,9 @@ POST /v1/chat-connect/claim              the bot: this Telegram opened it; the m
 POST /v1/chat-connect/confirm            the bot: Yes (linked and let in) or No (token gone)
 
 A refused claim or confirm says why: 410 for a token that is used, expired or another
-Telegram's, 409 for a Telegram that already has its own account.
+Telegram's, 409 for a Telegram that already has its own account, and 403 for a Telegram
+on the blocked list (D91), which the bot answers with silence, as anyone blocked hears
+nothing. The web sign-up stays pending and goes with the 7-day clean-up (D94).
 """
 
 import uuid
@@ -21,6 +23,7 @@ from ava.api.account_models import (
     ConnectTokenResponse,
 )
 from ava.api.shared import state_of
+from ava.deletion.blocked_list import is_blocked_telegram
 from ava.fields import BIGINT_MAX, PersonName, Username
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.signin.chat_connect import (
@@ -42,6 +45,7 @@ REFUSALS = {
         409,
         "this Telegram already has its own Yosan account: sign in with Telegram instead",
     ),
+    Refusal.BLOCKED: (403, "this Telegram can't connect to Yosan"),
 }
 
 
@@ -75,6 +79,8 @@ async def new_connect_token(request: Request, user_id: uuid.UUID) -> ConnectToke
 async def claim(request: Request, body: TokenBody) -> ChatClaimResponse:
     state = state_of(request)
     async with state.engine.begin() as connection:
+        if await is_blocked_telegram(connection, state.keys.master_key, body.telegram_user_id):
+            raise _refused(Refusal.BLOCKED)
         claimed = await claim_connect_token(
             connection, body.token, body.telegram_user_id, datetime.now(UTC)
         )
@@ -95,6 +101,8 @@ async def confirm(
         if not body.approve:
             await decline_connect(connection, body.token, body.telegram_user_id, now)
             return ChatDeclinedResponse()
+        if await is_blocked_telegram(connection, state.keys.master_key, body.telegram_user_id):
+            raise _refused(Refusal.BLOCKED)  # listed between the claim and the Yes
         account = TelegramAccount(body.telegram_user_id, body.display_name, body.username)
         connected = await confirm_connect(connection, body.token, account, now)
     if isinstance(connected, Refusal):
