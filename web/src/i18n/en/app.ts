@@ -128,6 +128,7 @@ const app: typeof appId = {
       savedBill: 'Tagihan · Rp420.000',
     },
     onlyYouLong: 'Only you read your entries',
+    madeBy: 'Made by {name}', // {name} links to the maker's site (lib/maker.ts)
     notYou: 'Not you? Sign in with another account',
     onlyYou: 'Only you read it',
     freeTest: 'Free during the test',

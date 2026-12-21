@@ -82,4 +82,13 @@ describe('WhatsApp on the Connect Telegram step', () => {
     await vi.advanceTimersByTimeAsync(3_000)
     expect(vi.mocked(api.getJson).mock.calls.length).toBeGreaterThan(asked)
   })
+
+  it("folds Telegram's steps away once a WhatsApp code is out, keeping its button", async () => {
+    const page = await openConnect(true)
+    expect(page.find('ol').exists()).toBe(true)
+    await page.get('[data-test=whatsapp-connect]').trigger('click')
+    await flushPromises()
+    expect(page.find('ol').exists()).toBe(false)
+    expect(page.find('[data-test=open-telegram]').exists()).toBe(true)
+  })
 })

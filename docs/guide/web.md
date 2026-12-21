@@ -27,6 +27,13 @@ flowchart TD
 1. **Sign in** (`web/src/components/SignIn.vue`): Telegram's own script opens
    its login popup and hands back the person's id, name and `auth_date`,
    signed with a key made from the bot's token.
+   Every screen before Yosan's pages (sign-in, the code, the agreement, Connect
+   Telegram) sits in `web/src/components/signin/WelcomeLayout.vue`, which is exactly
+   the screen's height (`100dvh`), so it fits with no page scroll on a phone or a
+   laptop. Short screens get a smaller hero and tighter spacing (the `mid` and `short`
+   variants in `web/src/style.css`), and the agreement's text scrolls inside its own
+   box so its buttons stay in view. Its foot (`WelcomeFooter.vue`) credits the maker;
+   **to change the name or the link,** edit `web/src/lib/maker.ts`.
 2. **Check it** (`src/web/login.py: verify_login`): aiogram's
    `check_signature` checks every field, and the data must be under an hour
    old. Then Yosan gives the user for that Telegram account. A newcomer isn't

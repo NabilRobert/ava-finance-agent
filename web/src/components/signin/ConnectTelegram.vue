@@ -32,7 +32,9 @@ const { t } = useI18n()
 const step = ref<Step>('loading')
 const link = ref<{ url: string; minutes: number } | null>(null)
 const who = ref<Me | null>(null)
-const hasStartedWhatsApp = ref(false) // a WhatsApp code is out, so keep asking /api/me
+// A WhatsApp code is out, so keep asking /api/me; Telegram's steps fold away, its button
+// stays, so the code fits on the screen.
+const hasStartedWhatsApp = ref(false)
 const isByWhatsApp = computed(() => who.value?.has_telegram === false)
 const steps = computed(() => [
   { title: t('email.connect.steps.open') },
@@ -123,9 +125,9 @@ onBeforeUnmount(stopTimers)
     </div>
   </WelcomeLayout>
   <WelcomeLayout v-else compact :kicker="$t('email.connect.kicker')" :head="$t('email.connect.head')">
-    <div class="flex flex-col gap-3.5" data-test="connect-telegram">
+    <div class="flex flex-col gap-3.5 short:gap-2.5" data-test="connect-telegram">
       <p class="m-0 text-[15px] leading-normal text-pretty">{{ $t('email.connect.body') }}</p>
-      <StepList :steps="steps" />
+      <StepList v-if="!hasStartedWhatsApp" :steps="steps" />
       <template v-if="step === 'expired' || step === 'failed'">
         <GateNote kind="gone" :text="$t(step === 'expired' ? 'email.connect.expired' : 'email.connect.failed')" />
         <button type="button" class="btn btn-primary" data-test="new-link" @click="makeLink">

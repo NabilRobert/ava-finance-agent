@@ -47,7 +47,11 @@ onBeforeUnmount(() => clearTimeout(expiry))
 </script>
 
 <template>
-  <div v-if="isOn" class="flex flex-col gap-3 border-t border-line pt-3.5" data-test="connect-whatsapp">
+  <div
+    v-if="isOn"
+    class="flex flex-col gap-3 border-t border-line pt-3.5 short:gap-2.5 short:pt-2.5"
+    data-test="connect-whatsapp"
+  >
     <p class="m-0 text-[15px] leading-normal text-pretty">{{ $t('whatsapp.firstChat.body') }}</p>
     <WhatsAppCodeCard v-if="code" :code="code" :is-phone="isPhone" />
     <button v-else type="button" class="btn btn-quiet" data-test="whatsapp-connect" @click="connect">

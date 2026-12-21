@@ -2,7 +2,8 @@
 // A WhatsApp connect code as both places that make one show it (D71, D87): Account's WhatsApp
 // row and a web sign-up's first-chat step. The wa.me link opens Yosan's chat with the code
 // typed in; on a computer the link is also a QR code, since WhatsApp lives on the phone; and
-// the message and number are there for typing by hand.
+// the message and number are there for typing by hand. The QR sits beside the words, not
+// above them, so the sign-up step still fits a laptop screen with no scroll.
 import type { ConnectCode } from '@/lib/whatsapp'
 import QrCode from './QrCode.vue'
 
@@ -19,13 +20,15 @@ defineProps<{ code: ConnectCode; isPhone: boolean }>()
       data-test="whatsapp-link"
       >{{ $t('whatsapp.open') }}</a
     >
-    <template v-if="!isPhone">
-      <QrCode :text="code.link" :label="$t('whatsapp.qrLabel')" />
-      <span class="text-[13px] leading-[1.45] text-muted">{{ $t('whatsapp.scan') }}</span>
-    </template>
-    <span class="text-[13px] leading-[1.45] text-muted">{{
-      $t('whatsapp.byHand', { message: code.message, number: `+${code.number}`, minutes: code.minutes })
-    }}</span>
-    <span class="text-[13px] leading-[1.45] text-muted">{{ $t('whatsapp.waiting') }}</span>
+    <div class="flex items-start gap-3">
+      <QrCode v-if="!isPhone" class="shrink-0" :text="code.link" :label="$t('whatsapp.qrLabel')" />
+      <div class="flex min-w-0 flex-col gap-2 text-[13px] leading-[1.45] text-muted">
+        <span v-if="!isPhone">{{ $t('whatsapp.scan') }}</span>
+        <span>{{
+          $t('whatsapp.byHand', { message: code.message, number: `+${code.number}`, minutes: code.minutes })
+        }}</span>
+        <span>{{ $t('whatsapp.waiting') }}</span>
+      </div>
+    </div>
   </div>
 </template>
