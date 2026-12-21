@@ -3,7 +3,8 @@
 Everything both chats say (a draft's card, "Saved", the limits, the sign-in link, the daily
 summary) comes from the bot's own lines (src/bot/lines_*.py), so Telegram and WhatsApp say
 the same things. These cover what Telegram does with buttons or doesn't need: the typed
-words under a draft, connecting by a code, and a chat no account has connected yet.
+words under a draft and connecting by a code. Signing up in the chat and the typed
+commands have their own (sign_up_lines.py).
 `{yes}`, `{edit}` and `{cancel}` are filled with the person's typed words (words.py).
 """
 
@@ -24,13 +25,16 @@ class WhatsAppLines:
     connect_taken: str
     too_many_codes: str
     connected: str
-    stranger: str
-    agreement_owed: str  # {link}
     web_needs_telegram: str
     photo_not_attached: str  # {web}; as the bot's photo_not_kept (D68): never "send it again"
     photo_not_attached_no_web: str  # the same, for someone "web" can't give a link to yet
     summary_footer: str  # replaces the bot's, which names /summary
-    help: str  # {yes} {edit} {cancel} {web}
+    help: str  # {yes} {edit} {cancel}
+    help_web: str  # {web}; added below help only for someone "web" can give a link to
+    # {not_me}: a WhatsApp-only person's password was changed on the web (D92). Not named
+    # password_*, which the secrets lint reads as a hard-coded password.
+    sign_in_changed: str
+    not_me_unasked: str  # "Not me" typed when no password notice is open
 
 
 ID: Final = WhatsAppLines(
@@ -48,11 +52,6 @@ ID: Final = WhatsAppLines(
     connect_taken="WhatsApp ini sudah terhubung ke akun Yosan lain.",
     too_many_codes="Terlalu banyak kode yang salah. Coba lagi dalam satu jam.",
     connected="Terhubung ✅ Catat dari sini, misalnya kopi 35rb.",
-    stranger=(
-        "WhatsApp ini belum terhubung ke Yosan. Buka web Yosan (Akun → Hubungkan WhatsApp) "
-        "atau kirim /web ke bot Yosan di Telegram, lalu kirim kodenya ke sini."
-    ),
-    agreement_owed="Perjanjian Yosan berubah. Baca dan setujui dulu di web atau Telegram: {link}",
     web_needs_telegram=(
         "Untuk saat ini tautan masuk dikirim lewat Telegram: kirim /web ke bot Yosan."
     ),
@@ -65,9 +64,11 @@ ID: Final = WhatsAppLines(
     help=(
         "Tulis pengeluaranmu seperti cerita ke teman (kopi 35rb), kirim foto struk dengan "
         "keterangan, atau tanya soal uangmu.\n"
-        "Di bawah draf: *{yes}* simpan, *{edit}* tulis ulang, *{cancel}* batal.\n"
-        "*{web}*: tautan masuk ke aplikasi web."
+        "Di bawah draf: *{yes}* simpan, *{edit}* tulis ulang, *{cancel}* batal."
     ),
+    help_web="*{web}*: tautan masuk ke aplikasi web.",
+    sign_in_changed="Kata sandi Yosan Anda diganti di web. Bukan Anda? Balas *{not_me}*.",
+    not_me_unasked="Tidak ada perubahan kata sandi yang perlu dijawab.",
 )
 
 EN: Final = WhatsAppLines(
@@ -83,13 +84,6 @@ EN: Final = WhatsAppLines(
     connect_taken="This WhatsApp is already connected to another Yosan account.",
     too_many_codes="Too many wrong codes. Try again in an hour.",
     connected="Connected ✅ Record from here, for example kopi 35rb.",
-    stranger=(
-        "This WhatsApp isn't connected to Yosan yet. Open Yosan's web app (Account → Connect "
-        "WhatsApp) or send /web to the Yosan bot on Telegram, then send the code here."
-    ),
-    agreement_owed=(
-        "Yosan's agreement has changed. Read and accept it on the web or Telegram first: {link}"
-    ),
     web_needs_telegram="Sign-in links come through Telegram for now: send /web to the Yosan bot.",
     photo_not_attached=(
         "The entry is saved, but its photo wasn't kept. "
@@ -100,9 +94,11 @@ EN: Final = WhatsAppLines(
     help=(
         "Write what you spent as you'd tell a friend (kopi 35rb), send a receipt photo with "
         "a caption, or ask about your money.\n"
-        "Under a draft: *{yes}* saves, *{edit}* writes it again, *{cancel}* drops it.\n"
-        "*{web}*: a sign-in link for the web app."
+        "Under a draft: *{yes}* saves, *{edit}* writes it again, *{cancel}* drops it."
     ),
+    help_web="*{web}*: a sign-in link for the web app.",
+    sign_in_changed="Your Yosan password was changed on the web. Not you? Reply *{not_me}*.",
+    not_me_unasked="There's no password change to answer.",
 )
 
 JA: Final = WhatsAppLines(
@@ -120,11 +116,6 @@ JA: Final = WhatsAppLines(
     connect_taken="このWhatsAppは、すでに別のYosanアカウントにつながっています。",
     too_many_codes="間違ったコードが多すぎます。1時間後にもう一度どうぞ。",
     connected="つながりました ✅ ここから記録できます。例：kopi 35rb",
-    stranger=(
-        "このWhatsAppはまだYosanにつながっていません。YosanのWeb（アカウント → WhatsAppを"
-        "つなぐ）を開くか、TelegramのYosanボットに /web を送り、コードをここに送ってください。"
-    ),
-    agreement_owed="Yosanの規約が変わりました。先にWebかTelegramで読んで同意してください：{link}",
     web_needs_telegram=(
         "サインインのリンクは今のところTelegramで届きます。Yosanボットに /web を送ってください。"
     ),
@@ -137,9 +128,14 @@ JA: Final = WhatsAppLines(
     help=(
         "使ったお金を友だちに話すように書くか（kopi 35rb）、説明つきでレシートの写真を送るか、"
         "お金について質問してください。\n"
-        "下書きには *{yes}* で保存、*{edit}* で書き直し、*{cancel}* で取り消し。\n"
-        "*{web}*：Webアプリのサインインリンク。"
+        "下書きには *{yes}* で保存、*{edit}* で書き直し、*{cancel}* で取り消し。"
     ),
+    help_web="*{web}*：Webアプリのサインインリンク。",
+    sign_in_changed=(
+        "Yosan のパスワードがウェブで変更されました。心当たりがなければ *{not_me}* と"
+        "返信してください。"
+    ),
+    not_me_unasked="答えるべきパスワードの変更はありません。",
 )
 
 LINES: Final[dict[Language, WhatsAppLines]] = {"id": ID, "en": EN, "ja": JA}

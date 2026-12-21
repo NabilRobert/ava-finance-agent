@@ -18,8 +18,14 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.change_problems import ChangeProblemError
 from ava.content.asset_tables import custom_holding_kinds
 from ava.content.category_tables import custom_categories
-from ava.custom_categories import MAX_CUSTOM_CATEGORIES, NewCategory, add_category
-from ava.custom_holding_kinds import MAX_CUSTOM_KINDS, KindChanges, NewKind, add_kind, change_kind
+from ava.entries.custom_categories import MAX_CUSTOM_CATEGORIES, NewCategory, add_category
+from ava.holdings.custom_holding_kinds import (
+    MAX_CUSTOM_KINDS,
+    KindChanges,
+    NewKind,
+    add_kind,
+    change_kind,
+)
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, HoldingSide, OwnerKind
 from ava.owner_scope import scope_to
@@ -119,7 +125,7 @@ async def test_a_kind_renamed_to_a_name_being_added_is_refused_as_taken(
 
     async def rename(connection: AsyncConnection) -> object:
         changes = KindChanges(name="obligasi")
-        return await change_kind(connection, user_id, kripto["kind_id"], changes)
+        return await change_kind(connection, user_id, kripto.kind_id, changes)
 
     first = _add_kind(user_id, "obligasi")
     assert await _overlapping(databases, user_id, first, rename) == "name_taken"

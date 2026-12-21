@@ -6,7 +6,6 @@ opened an invite link waits for its owner. Ava keeps only each link token's hash
 
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 import httpx
 from sqlalchemy import func, select, update
@@ -58,7 +57,9 @@ async def _join(client: httpx.AsyncClient, user_id: uuid.UUID, token: str) -> ht
     return await client.post("/v1/businesses/join", json=body, headers=CALLER)
 
 
-async def _draft_status(client: httpx.AsyncClient, user_id: uuid.UUID, business_id: str) -> Any:
+async def _draft_status(
+    client: httpx.AsyncClient, user_id: uuid.UUID, business_id: str
+) -> tuple[int, str | None]:
     body = {"user_id": str(user_id), "business_id": business_id, "text": "gula 20rb"}
     response = await client.post("/v1/entries/drafts", json=body, headers=headers())
     return response.status_code, response.json().get("reason")

@@ -18,13 +18,13 @@ import typer
 import uvicorn
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.api import create_app
-from ava.approvals import block_person
+from ava.api.app import create_app
+from ava.ask.help_index import OpenAICompatibleEmbedder, rebuild_help_index
+from ava.ask.mcp_server import build_mcp_server
+from ava.deletion.owner_jobs import TAG_LENGTH, run_deletions, run_purge, run_reapply
 from ava.engines import make_engine
-from ava.help_index import OpenAICompatibleEmbedder, rebuild_help_index
-from ava.mcp_server import build_mcp_server
-from ava.owner_jobs import TAG_LENGTH, run_deletions, run_purge, run_reapply
-from ava.price_fetch import run_fetch_prices
+from ava.holdings.price_fetch import run_fetch_prices
+from ava.people.approvals import block_person
 from ava.settings import AvaSettings
 from ava.telemetry import configure_tracing
 
@@ -145,12 +145,13 @@ async def _with_connection[T](
 
 @people_app.command(name="block")
 def people_block(user_id: uuid.UUID) -> None:
-    """Shuts the account, ends its web sessions and forgets its name (D36)."""
+    """Shuts the account, ends its web sessions, forgets its name (D36) and deletes its data
+    a week later unless the admin unblocks it (D91)."""
     now = datetime.now(UTC)
-    changed = asyncio.run(
+    deadline = asyncio.run(
         _with_connection(AvaSettings(), lambda connection: block_person(connection, user_id, now))
     )
-    if not changed:
+    if deadline is None:
         typer.echo(f"{user_id} is not a person Yosan knows, or is already blocked", err=True)
         raise typer.Exit(code=1)
-    typer.echo(f"{user_id} blocked")
+    typer.echo(f"{user_id} blocked; their data is deleted after {deadline:%Y-%m-%d %H:%M} UTC")

@@ -1,4 +1,4 @@
-// The units a holding is counted in (D52, src/ava/asset_units.py): the listed currencies with
+// The units a holding is counted in (D52, src/ava/holdings/asset_units.py): the listed currencies with
 // their minor digits and the symbol people know, and gold and silver in grams. Amounts arrive
 // as whole minor units: cents of a currency (rupiah and yen have none), milligrams of a
 // metal. This file writes them as people read them ("US$500,00", "7,5 g") and reads what

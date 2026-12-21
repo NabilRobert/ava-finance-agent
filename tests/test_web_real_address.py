@@ -31,7 +31,7 @@ async def browser_behind_caddy(
     async def no_notice(_text: str, _buttons: object) -> None:
         return None
 
-    settings = web_settings()
+    settings = web_settings(is_email_signin_on=True)
     if trusted_proxies is not None:
         settings = settings.model_copy(update={"trusted_proxies": trusted_proxies})
     async with httpx.AsyncClient(base_url="http://ava") as ava:

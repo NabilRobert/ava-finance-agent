@@ -19,11 +19,15 @@ export interface Me {
   language?: Lang | null // the language chosen in that setup, on Telegram or here
   delete_after?: string | null // when an asked-for deletion takes effect (ISO); null when none
   csrf_token?: string
+  has_telegram?: boolean // false for an email sign-up until it connects a chat (D73)
   bot_username: string | null
   bot_id: string | null
+  turnstile_site_key?: string | null // public: Cloudflare's widget key (D74)
+  email_signin?: boolean // the page offers email only once a sending domain exists (D82)
 }
 
-// Someone the admin approved (GET /api/admin/people): only the admin's own name comes back.
+// Someone on the admin's list (GET /api/admin/people), approved or blocked (D91): only the
+// admin's own name comes back.
 export interface ApprovedPerson {
   user_id: string
   who: string // the short tag from their id
@@ -33,6 +37,10 @@ export interface ApprovedPerson {
   is_you: boolean
   display_name: string | null
   username: string | null
+  status: 'approved' | 'blocked'
+  delete_after: string | null // when their data goes, if a deletion is pending
+  // Who asked for it (D91): only the person undoes their own request.
+  deletion_requested_by: 'person' | 'admin' | 'block' | null
 }
 
 // A receipt kept with an entry (D32): what it is, never what it says.
@@ -47,7 +55,7 @@ export interface Receipt {
 export interface Entry {
   entry_id: string
   transaction_name: string
-  amount_minor: number
+  amount_minor: number // whole rupiah or yen; cents only for currencies that have them (D39)
   currency: string
   occurred_on: string
   occurred_time?: string | null // "19:30" on the person's clock; null on older entries
@@ -61,7 +69,7 @@ export interface Entry {
 // What the edit drawer and the category menu may change; anything left out stays.
 export interface EntryChanges {
   transaction_name?: string
-  amount_minor?: number
+  amount_minor?: number // whole rupiah or yen, as Entry's (D39)
   occurred_on?: string
   occurred_time?: string
   direction?: Entry['direction']
@@ -72,7 +80,7 @@ export interface EntryChanges {
 // A draft changed before it's saved: it comes back to be confirmed (draft_changes.py).
 export interface DraftChanges {
   transaction_name?: string
-  amount_minor?: number
+  amount_minor?: number // whole rupiah or yen, as Entry's (D39)
   category?: string
   occurred_on?: string
   occurred_time?: string
@@ -92,7 +100,7 @@ export interface Draft {
   status: DraftStatus
   draft_id?: string
   transaction_name?: string
-  amount_minor?: number | null
+  amount_minor?: number | null // whole rupiah or yen (D39); null while the amount is ambiguous
   amount_choices?: number[] | null
   currency?: string
   direction?: string

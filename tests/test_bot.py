@@ -15,10 +15,10 @@ from aiogram.types import InlineKeyboardMarkup, LinkPreviewOptions
 from sqlalchemy import func, select
 
 from ava.agreement import CURRENT_VERSION
-from ava.approvals import decide_business
-from ava.businesses import create_business, create_invite
 from ava.content.chat_tables import chat_messages
 from ava.content.tables import attachments, ledger_entries, users
+from ava.people.approvals import decide_business
+from ava.people.businesses import create_business, create_invite
 from bot import replies
 from bot.app import publish_commands
 from bot.lines_en import EN

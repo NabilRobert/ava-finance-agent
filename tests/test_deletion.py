@@ -7,8 +7,8 @@ from pathlib import Path
 from sqlalchemy import func, select
 
 from ava.content.tables import attachments, ledger_entries, owner_keys, users
-from ava.deletion import GRACE_PERIOD, purge_due_deletions
-from ava.file_store import FileStore
+from ava.deletion.owners import GRACE_PERIOD, purge_due_deletions
+from ava.entries.file_store import FileStore
 from ava.metadata.tables import deletions, requests
 from tests.ava_client import CALLER_KEY, add_person, attach_form, ava_client, headers, jpeg
 from tests.conftest import Databases

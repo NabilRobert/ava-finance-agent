@@ -1,10 +1,10 @@
 """People's own categories (D60, migration 0034), beside the built-in list (D31).
 
 One row per custom category of a person or a business: its tidied name (each word
-capitalised, src/ava/custom_categories.py), whether it's for spending or income, and its
+capitalised, src/ava/entries/custom_categories.py), whether it's for spending or income, and its
 colour and icon from the set the web draws with. Owned like entries: row-level security
 keeps a person's or business's rows to them, and deleting the owner deletes them
-(src/ava/deletion.py). Entries keep the category as its name, as they do for built-ins.
+(src/ava/deletion/owners.py). Entries keep the category as its name, as they do for built-ins.
 """
 
 from sqlalchemy import Column, DateTime, Enum, Index, String, Table, Uuid, func

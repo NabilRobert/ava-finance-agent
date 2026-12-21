@@ -2,14 +2,14 @@
 
 PATCH /api/admin/entries/{entry_id}   fix it, then tell its owner on Telegram
 
-Yosan checks whose entry it is and whether they're on v4 (src/ava/entry_fixes.py). This
+Yosan checks whose entry it is and whether they're on v4 (src/ava/entries/fixes.py). This
 route adds the admin's own id from the session and, once the fix is saved, sends the
 owner one line saying what changed (bot/fix_notice.py), unless the owner is the admin.
 """
 
 import uuid
 from datetime import time
-from typing import Any
+from typing import TypedDict
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -36,7 +36,32 @@ class EntryFix(BaseModel):
     occurred_time: time | None = None
 
 
-async def _tell_owner(state: WebState, admin: Person, fixed: dict[str, Any]) -> None:
+class FieldChangeResponse(TypedDict):
+    """One fixed field before and after; an amount is a number, a day or time is text."""
+
+    before: str | int | None  # None: the field was empty (no category, no time)
+    after: str | int | None
+
+
+class FixedEntryNaming(TypedDict):
+    """What the Telegram line names the fixed entry by."""
+
+    transaction_name: str
+    currency: str
+
+
+class EntryFixedResponse(TypedDict):
+    """The fields this route reads from Ava's answer to a fix (the Pydantic model of the same
+    name in ava/api/ledger_models.py)."""
+
+    entry: FixedEntryNaming
+    changes: dict[str, FieldChangeResponse]  # by field name; empty when nothing changed
+    owner_user_id: str
+    telegram_user_id: int | None  # None for someone without Telegram
+    language: str | None  # None until they pick one
+
+
+async def _tell_owner(state: WebState, admin: Person, fixed: EntryFixedResponse) -> None:
     """One Telegram line to the owner about the fix; none for no change or the admin."""
     telegram_user_id = fixed.get("telegram_user_id")
     is_admins_own = fixed.get("owner_user_id") == str(admin.user_id)

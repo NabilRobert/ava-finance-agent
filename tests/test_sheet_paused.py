@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 import httpx
 
-from ava.api_sheet_manage import PAUSED
+from ava.api.sheet_manage import PAUSED
 from ava.content.sheet_tables import sheet_connections
 from ava.sheet.google import SheetsErrorKind
 from ava.sheet.render import render_parts

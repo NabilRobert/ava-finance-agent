@@ -8,11 +8,13 @@ supported list is the longer one.
 
 import json
 import uuid
-from typing import Any
 
+import httpx
 import pytest
+from pydantic_ai.messages import ToolReturnPart
 from sqlalchemy import func, select
 
+from ava.ask.answer import AskServices
 from ava.content.cache_tables import answer_cache
 from ava.languages import is_answer_language, letters_in
 from ava.metadata.tables import requests
@@ -98,14 +100,14 @@ def test_words_with_digits_are_not_counted_as_letters() -> None:
     assert letters_in("kopi 35rb 2026") == 4
 
 
-def _no_model() -> Any:
-    def never(_results: object) -> str:
+def _no_model() -> AskServices:
+    def never(_results: list[ToolReturnPart]) -> str:
         raise AssertionError("the model was called for a question in another language")
 
     return services_with(scripted_model(None, never))
 
 
-async def _ask_in_german(databases: Databases, user_id: uuid.UUID) -> Any:
+async def _ask_in_german(databases: Databases, user_id: uuid.UUID) -> httpx.Response:
     async with ava_client(databases.app, _no_model()) as client:
         body = {"user_id": str(user_id), "question": GERMAN}
         return await client.post("/v1/questions", json=body, headers=headers())

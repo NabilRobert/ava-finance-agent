@@ -1,9 +1,7 @@
 """Entries on WhatsApp (D69): the same draft card as Telegram, then typed words decide.
 Nothing is saved without "ya"; a saved entry says it came from WhatsApp (D63)."""
 
-from typing import Any
-
-from sqlalchemy import func, select
+from sqlalchemy import Row, func, select
 
 from ava.content.tables import entry_drafts, ledger_entries
 from bot import replies
@@ -11,9 +9,10 @@ from tests.conftest import Databases
 from tests.whatsapp_people import connected_person
 from tests.whatsapp_talk import talk
 from whatsapp.lines import ID
+from whatsapp.sign_up_lines import ID as SIGN_UP_ID
 
 
-async def _entries(databases: Databases) -> list[Any]:
+async def _entries(databases: Databases) -> list[Row[int, str]]:
     async with databases.owner.connect() as connection:
         query = select(ledger_entries.c.amount_minor, ledger_entries.c.source)
         return list(await connection.execute(query))
@@ -118,4 +117,17 @@ async def test_help_lists_the_typed_words_in_the_persons_language(databases: Dat
     _, lid = await connected_person(databases.app)
     async with talk(databases.app) as chat:
         [help_text] = await chat.say(lid, "bantuan")
-    assert help_text == ID.help.format(yes="ya", edit="ubah", cancel="batal", web="web")
+    words = ID.help.format(yes="ya", edit="ubah", cancel="batal")
+    leave = SIGN_UP_ID.help_leave.format(delete="hapus data", summary_off="ringkasan mati")
+    assert help_text == "\n".join((words, leave, ID.help_web.format(web="web")))
+
+
+async def test_help_says_the_web_needs_telegram_for_someone_it_cannot_give_a_link(
+    databases: Databases,
+) -> None:
+    _, lid = await connected_person(databases.app, telegram_user_id=None)
+    async with talk(databases.app) as chat:
+        heard = await chat.say(lid, "bantuan")  # a WhatsApp-only first message: summary first
+    words = ID.help.format(yes="ya", edit="ubah", cancel="batal")
+    leave = SIGN_UP_ID.help_leave.format(delete="hapus data", summary_off="ringkasan mati")
+    assert heard[-1] == "\n".join((words, leave, SIGN_UP_ID.help_no_web))

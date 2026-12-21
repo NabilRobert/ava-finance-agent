@@ -1,7 +1,8 @@
 """Who decides what, from Telegram buttons (2.2, D78, D79).
 
 - A newcomer is let in at once (open sign-up). The admin hears of each one, with a Block
-  button for abuse: the account shuts and its web sessions end.
+  button for abuse: the account shuts, its web sessions end, and its data is deleted a
+  week later unless the admin unblocks it on the admin page (D91).
 - A new business waits for the admin: the web back end sends the notice
   (`business_notice`), and the admin's Approve or Decline lands here.
 - Someone opening an invite link waits for that business's owner, who gets the notice in
@@ -15,18 +16,21 @@ as 22-character base64url strings rather than 36-character UUIDs.
 
 import base64
 import uuid
+from datetime import datetime
 
 from aiogram import Bot, Router
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, User
 
 from ava_client import Person
+from ava_client.people import JoinJson
 from bot import replies
 from bot.decision_lines import decision_lines_for, decision_lines_in
 from bot.people import BotContext, known_user
 
 FORBIDDEN = 403
 NOT_FOUND = 404
+CONFLICT = 409
 
 
 def short_id(full: str) -> str:
@@ -103,7 +107,7 @@ async def ask_to_join(bot: Bot, context: BotContext, who: User, person: Person, 
     return join_replies.get(str(joined.get("status")), lines.invite_invalid)
 
 
-async def _tell_owner(bot: Bot, joined: dict[str, object], who: User, member_id: str) -> None:
+async def _tell_owner(bot: Bot, joined: JoinJson, who: User, member_id: str) -> None:
     owner, business_id = joined.get("owner_telegram_id"), joined.get("business_id")
     if not isinstance(owner, int) or not isinstance(business_id, str):
         return  # an owner without Telegram decides on the web
@@ -139,13 +143,19 @@ async def on_block(
     if headers is None:
         await callback.answer(replies.ADMIN_ONLY)
         return
+    # The admin's own account, so Ava can refuse a Block aimed at it (D91).
+    body = {"actor_user_id": await known_user(callback.from_user, context)}
     path = f"/v1/admin/people/{full_id(callback_data.user)}/block"
-    answer = await context.client.call("POST", path, extra_headers=headers)
+    answer = await context.client.call("POST", path, body=body, extra_headers=headers)
+    if answer.status_code == CONFLICT:
+        await callback.answer(replies.OWN_ACCOUNT)
+        return
     if answer.status_code == NOT_FOUND:
         await _settle(callback, replies.ALREADY_BLOCKED, True)
         return
     answer.raise_for_status()
-    await _settle(callback, replies.BLOCKED, True)
+    delete_after = datetime.fromisoformat(answer.json()["delete_after"])
+    await _settle(callback, replies.blocked(delete_after), True)
 
 
 async def on_business(

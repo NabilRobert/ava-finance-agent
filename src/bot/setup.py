@@ -28,7 +28,7 @@ LANGUAGE_NAMES = {"en": "English", "id": "Bahasa Indonesia", "ja": "日本語"}
 CURRENCIES = ("IDR", "JPY")
 # Common times for the summary; any other is set on the Account page. "off": no summary.
 SUMMARY_TIMES = ("0001", "0700", "1200", "2100", "off")
-TIME_ZONE_CODES = ("WIB", "WITA", "WIT", "JST")  # ava/setup.py: TIME_ZONES
+TIME_ZONE_CODES = ("WIB", "WITA", "WIT", "JST")  # ava/people/setup.py: TIME_ZONES
 BUTTONS_PER_ROW = 3
 
 Button = tuple[str, str]  # (label, callback data)

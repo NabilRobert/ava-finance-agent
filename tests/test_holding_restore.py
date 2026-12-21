@@ -6,7 +6,7 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import Table, delete, func, select
 
 from ava.content.asset_tables import (
     custom_holding_kinds,
@@ -14,9 +14,9 @@ from ava.content.asset_tables import (
     holding_drafts,
     holdings,
 )
-from ava.deletion_list import export_deleted, plan_reapply, reapply_deleted
-from ava.file_store import FileStore
-from ava.holding_deletion import delete_holdings_now, request_deletion
+from ava.deletion.restore_list import export_deleted, plan_reapply, reapply_deleted
+from ava.entries.file_store import FileStore
+from ava.holdings.deletion import delete_holdings_now, request_deletion
 from tests.ava_client import add_person
 from tests.conftest import Databases
 from tests.holding_fixtures import deletion_due_in
@@ -52,7 +52,7 @@ async def _add_kind_holding_and_draft(
         )  # fmt: skip
 
 
-async def _count(databases: Databases, table: object, user_id: uuid.UUID) -> int:
+async def _count(databases: Databases, table: Table, user_id: uuid.UUID) -> int:
     async with databases.owner.connect() as connection:
         query = select(func.count()).select_from(table).where(table.c.user_id == user_id)  # type: ignore[attr-defined]
         return await connection.scalar(query) or 0

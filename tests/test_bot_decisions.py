@@ -3,15 +3,16 @@ Block and new-business buttons, and a business owner letting a joiner in."""
 
 import uuid
 from collections.abc import AsyncGenerator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 from aiogram.types import InlineKeyboardMarkup
 from sqlalchemy import select
 
-from ava.businesses import create_business, create_invite
-from ava.content.tables import businesses, memberships, users
+from ava.content.tables import businesses, memberships, pending_deletions, users
+from ava.deletion.owners import BLOCK_GRACE
+from ava.people.businesses import create_business, create_invite
 from bot import replies
 from bot.decision_lines import EN
 from bot.decisions import full_id, short_id
@@ -60,7 +61,23 @@ async def test_the_newcomer_notice_carries_block_and_blocking_shuts_the_account(
     [block] = _admin_buttons(talk)
     await talk.admin.tap(block)
     assert await _person_status(talk) == "declined"
-    assert talk.admin_saw()[-1] == replies.BLOCKED
+    assert talk.admin_saw()[-1].startswith("Blocked: the account is shut")
+
+
+async def test_a_telegram_block_schedules_the_deletion_and_says_when(
+    talk: Conversation,
+) -> None:
+    [block] = _admin_buttons(talk)
+    await talk.admin.tap(block)
+    async with talk.databases.owner.connect() as connection:
+        due = await connection.scalar(
+            select(pending_deletions.c.delete_after).where(
+                pending_deletions.c.owner_id == await talk.user_id()
+            )
+        )
+    assert due is not None
+    assert abs(due - (datetime.now(UTC) + BLOCK_GRACE)) < timedelta(minutes=5)
+    assert talk.admin_saw()[-1] == replies.blocked(due)
 
 
 async def test_only_the_admin_can_block(talk: Conversation) -> None:

@@ -6,7 +6,9 @@ has at most one open draft here: a new entry replaces it, which closes the older
 one "ya" points to; the person writes the entry again.
 
 Also kept: the chats just asked "Reply YA" to connect, so their "ya" connects rather than
-saves, and the message ids already answered, so WAHA sending a message twice gets one reply.
+saves; the chats just shown the agreement, with its version and language, so their "setuju"
+or "ya" accepts what they saw (D89); the people just asked whether to delete everything; and
+the message ids already answered, so WAHA sending a message twice gets one reply.
 Every dict is bounded (`keep_newest`), so a flood can't grow memory.
 """
 
@@ -15,11 +17,16 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Final
 
-from ava.whatsapp_connect import CONNECT_CODE_LIFETIME
+from ava.whatsapp.connect import CONNECT_CODE_LIFETIME
+from bot.language import Language
 from bot.people import keep_newest
 
 MAX_PEOPLE: Final = 2000
 MAX_SEEN_MESSAGES: Final = 5000
+DELETE_QUESTION_SECONDS: Final = 5 * 60  # as long as a connect code lives
+# A password notice's "bukan saya" stays open a day: long enough to read the notice and
+# answer, short enough that a stray "bukan saya" weeks later signs nobody out.
+NOT_ME_QUESTION_SECONDS: Final = 24 * 60 * 60
 
 
 @dataclass(frozen=True)
@@ -39,12 +46,27 @@ class OpenDraft:
     choices_text: str = ""  # "Reply with its number:" and the amounts, as sent
 
 
+@dataclass(frozen=True)
+class AgreementShown:
+    """The summary a chat was shown: "setuju" accepts this agreement version and this
+    version of WhatsApp's clauses (D90), in this language."""
+
+    version: int
+    terms_version: int
+    language: Language
+    is_terms_only: bool = False  # only WhatsApp's clauses were shown: the agreement was in hand
+
+
 @dataclass
 class ChatState:
     clock: Callable[[], float] = time.monotonic
     drafts: dict[str, OpenDraft] = field(default_factory=dict[str, OpenDraft])
     asked_to_connect: dict[str, float] = field(default_factory=dict[str, float])
+    agreement_shown: dict[str, AgreementShown] = field(default_factory=dict[str, AgreementShown])
+    asked_to_delete: dict[str, float] = field(default_factory=dict[str, float])
     seen: dict[str, None] = field(default_factory=dict[str, None])
+    # People told their password changed (D92), whose "Not me" is still open.
+    owed_not_me: dict[str, float] = field(default_factory=dict[str, float])
 
     def keep_draft(self, user_id: str, draft: OpenDraft) -> None:
         keep_newest(self.drafts, user_id, draft, MAX_PEOPLE)
@@ -62,6 +84,29 @@ class ChatState:
 
     def forget_connect(self, whatsapp_id: str) -> None:
         self.asked_to_connect.pop(whatsapp_id, None)
+
+    def show_agreement(self, whatsapp_id: str, shown: AgreementShown) -> None:
+        keep_newest(self.agreement_shown, whatsapp_id, shown, MAX_PEOPLE)
+
+    def take_agreement(self, whatsapp_id: str) -> AgreementShown | None:
+        return self.agreement_shown.pop(whatsapp_id, None)
+
+    def ask_to_delete(self, user_id: str) -> None:
+        keep_newest(self.asked_to_delete, user_id, self.clock(), MAX_PEOPLE)
+
+    def take_delete_question(self, user_id: str) -> bool:
+        """Whether this person was just asked; the question closes either way."""
+        asked_at = self.asked_to_delete.pop(user_id, None)
+        return asked_at is not None and self.clock() - asked_at < DELETE_QUESTION_SECONDS
+
+    def ask_not_me(self, user_id: str) -> None:
+        keep_newest(self.owed_not_me, user_id, self.clock(), MAX_PEOPLE)
+
+    def take_not_me_question(self, user_id: str) -> bool:
+        """Whether this person was told of a password change in the last day; the question
+        closes either way. A restart forgets it, and they are told there's nothing to answer."""
+        asked_at = self.owed_not_me.pop(user_id, None)
+        return asked_at is not None and self.clock() - asked_at < NOT_ME_QUESTION_SECONDS
 
     def is_seen(self, message_id: str) -> bool:
         return message_id in self.seen

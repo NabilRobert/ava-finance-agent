@@ -21,7 +21,7 @@ from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.types import InlineKeyboardMarkup, LinkPreviewOptions, Message
 
-from ava.businesses import INVITE_TOKEN_BYTES
+from ava.people.businesses import INVITE_TOKEN_BYTES
 from bot import layout, replies
 from bot.agreement import AgreementPrompt, show_agreement
 from bot.answers import CHANNEL, stream_answer
@@ -32,7 +32,7 @@ from bot.connect_chat import CONNECT_PREFIX, ask_to_connect
 from bot.daily_summary import on_summary
 from bot.decisions import ask_to_join
 from bot.lines import Lines
-from bot.people import BotContext, approved_user, known_user
+from bot.people import DECLINED, BotContext, approved_user, known_user
 from bot.typed_waits import end_typed_wait
 from bot.whatsapp_connect import connect_button
 
@@ -52,6 +52,8 @@ async def _join(message: Message, bot: Bot, context: BotContext, token: str) -> 
         await message.answer(replies.lines_for(who).invite_invalid)
         return
     person = await context.client.person(who.id, who.full_name, who.username)
+    if person.status == DECLINED:
+        return  # blocked, or on the blocked list (D91): silent, as everywhere
     if person.needs_agreement:
         prompt = AgreementPrompt(token, is_renewal=person.user_id is not None)
         await show_agreement(message, who, context.client, context.web_url, prompt)

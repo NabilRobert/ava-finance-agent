@@ -9,7 +9,7 @@ import httpx
 import pytest
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from ava.api import create_app
+from ava.api.app import create_app
 from ava.settings import AvaSettings
 from tests.ava_client import CALLER_KEY, MASTER_KEY
 from tests.scripted_model import failing_model, services_with

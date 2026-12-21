@@ -121,6 +121,15 @@ class OwnerKind(StrEnum):
     BUSINESS = "business"
 
 
+class DeletionRequester(StrEnum):
+    """Who asked for a pending deletion (D91). The person's own request withdraws their
+    consent (D35), so only they undo it; Unblock and the admin's Undo cancel only theirs."""
+
+    PERSON = "person"
+    ADMIN = "admin"
+    BLOCK = "block"
+
+
 class ApprovalStatus(StrEnum):
     """Whether Arthur has let a newcomer in (D23). Content only; the pipeline never sees it."""
 
@@ -141,6 +150,7 @@ class AgreementChannel(StrEnum):
 
     BOT = "bot"
     WEB = "web"
+    WHATSAPP = "whatsapp"  # typed "setuju" in Yosan's chat (D89, migration 0050)
 
 
 class HoldingSide(StrEnum):
@@ -172,6 +182,8 @@ class Feature(StrEnum):
     ASSETS = "assets"
     GOOGLE_SHEET = "google_sheet"  # A6, its own opt-in after assets (D62)
     GOOGLE_SHEET_ENTRIES = "google_sheet_entries"  # the Catatan tabs (sheet 2.1), its own opt-in
+    WHATSAPP = "whatsapp"  # WhatsApp's clauses, accepted when starting on WhatsApp (D90)
+    EMAIL = "email"  # the email clause, accepted when an account adds an email (D92)
 
 
 class PriceSource(StrEnum):

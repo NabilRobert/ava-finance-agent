@@ -1,9 +1,10 @@
 """Wawasan's range filters: money per day, month or year over any range, per category,
-and where "all time" starts (src/ava/entry_totals.py, src/ava/api_entry_totals.py)."""
+and where "all time" starts (src/ava/entries/totals.py, src/ava/api/entry_totals.py)."""
 
 import uuid
 from datetime import date
-from typing import Any
+
+import httpx
 
 from ava.content.tables import ledger_entries
 from tests.ava_client import CALLER_KEY, add_person, ava_client
@@ -30,7 +31,7 @@ async def _add(
         )
 
 
-async def _totals(databases: Databases, user_id: uuid.UUID, **params: str) -> Any:
+async def _totals(databases: Databases, user_id: uuid.UUID, **params: str) -> httpx.Response:
     async with ava_client(databases.app) as client:
         response = await client.get(
             "/v1/entries/totals", params={"user_id": str(user_id), **params}, headers=CALLER

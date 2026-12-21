@@ -7,7 +7,6 @@ size limit, and the session's status is read for the heartbeat.
 
 import json
 from datetime import UTC, datetime
-from typing import Any
 
 import httpx
 import pytest
@@ -20,6 +19,7 @@ from tests.whatsapp_fixtures import (
     WAHA_URL,
     WEBHOOK_KEY,
     FakeWaha,
+    WahaEvent,
     gateway_for,
     photo_event,
     status_event,
@@ -39,7 +39,7 @@ PHONE = "628120000021"
 PHONE_CHAT = f"{PHONE}@c.us"
 
 
-def read(event: dict[str, Any]) -> IncomingMessage | ChannelStopped | None:
+def read(event: WahaEvent) -> IncomingMessage | ChannelStopped | None:
     return gateway_for(FakeWaha()).read_event(event)
 
 
@@ -144,7 +144,7 @@ async def test_a_phone_sender_with_no_lid_stays_on_its_chat_id() -> None:
 @pytest.mark.parametrize(
     "pairing", [{"lid": LID, "pn": None}, {"lid": LID}, {"lid": LID, "pn": "garbage"}]
 )
-async def test_a_lookup_with_no_usable_phone_gives_none(pairing: dict[str, Any]) -> None:
+async def test_a_lookup_with_no_usable_phone_gives_none(pairing: dict[str, str | None]) -> None:
     transport = httpx.MockTransport(lambda _: httpx.Response(200, json=pairing))
     client = httpx.AsyncClient(transport=transport)
     gateway = WahaGateway(client, WAHA_URL, API_KEY, SESSION, WEBHOOK_KEY, MAX_MEDIA_BYTES)

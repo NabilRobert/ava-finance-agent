@@ -8,11 +8,12 @@ as `say`, `send_photo` and `tap`, and `replies` is what the person saw.
 import io
 from collections.abc import AsyncGenerator
 from datetime import UTC, datetime
-from typing import Any
+from typing import cast
 
 from aiogram import Bot, Dispatcher
 from aiogram.client.session.base import BaseSession
 from aiogram.methods import EditMessageText, GetFile, SendMessage, TelegramMethod
+from aiogram.methods.base import TelegramType
 from aiogram.types import (
     CallbackQuery,
     Chat,
@@ -24,6 +25,7 @@ from aiogram.types import (
     User,
 )
 from PIL import Image
+from pydantic import BaseModel
 
 BOT_USER = User(id=1, is_bot=True, first_name="Ava")
 FAKE_TOKEN = "42:TEST"  # the shape aiogram checks; no request leaves the process
@@ -38,31 +40,35 @@ def jpeg_bytes() -> bytes:
 class FakeSession(BaseSession):
     def __init__(self) -> None:
         super().__init__()
-        self.sent: list[TelegramMethod[Any]] = []
+        # Each method's result type differs, so they are kept as the pydantic models they are.
+        self.sent: list[BaseModel] = []
         self._next_message_id = 100
 
     async def make_request(
-        self, bot: Bot, method: TelegramMethod[Any], timeout: int | None = None
-    ) -> Any:
+        self, bot: Bot, method: TelegramMethod[TelegramType], timeout: int | None = None
+    ) -> TelegramType:
         self.sent.append(method)
+        answer: object = True
         if isinstance(method, SendMessage | EditMessageText):
             self._next_message_id += 1
             chat_id = int(getattr(method, "chat_id", None) or 0)
-            return Message(
+            answer = Message(
                 message_id=self._next_message_id,
                 date=datetime.now(UTC),
                 chat=Chat(id=chat_id, type="private"),
                 from_user=BOT_USER,
                 text=method.text,
             ).as_(bot)  # bound, as the real session binds what Telegram returns
-        if isinstance(method, GetFile):
-            return File(file_id=method.file_id, file_unique_id="u", file_path="photos/1.jpg")
-        return True
+        elif isinstance(method, GetFile):
+            answer = File(file_id=method.file_id, file_unique_id="u", file_path="photos/1.jpg")
+        # aiogram types the answer by the method sent (TelegramType); pyright cannot tie the
+        # answer built here for one method to that method's type.
+        return cast(TelegramType, answer)
 
     async def stream_content(
         self,
         url: str,
-        headers: dict[str, Any] | None = None,
+        headers: dict[str, object] | None = None,
         timeout: int = 30,
         chunk_size: int = 65536,
         raise_for_status: bool = True,
@@ -82,19 +88,29 @@ class Person:
         self.chat = Chat(id=telegram_id, type="private")
         self._update_id = 0
 
-    def _message(self, **fields: Any) -> Message:
+    def _message(
+        self,
+        text: str | None = None,
+        photo: list[PhotoSize] | None = None,
+        caption: str | None = None,
+    ) -> Message:
         self._update_id += 1
         return Message(
             message_id=self._update_id,
             date=datetime.now(UTC),
             chat=self.chat,
             from_user=self.user,
-            **fields,
+            text=text,
+            photo=photo,
+            caption=caption,
         )
 
-    async def _feed(self, **fields: Any) -> None:
+    async def _feed(
+        self, message: Message | None = None, callback_query: CallbackQuery | None = None
+    ) -> None:
         self._update_id += 1
-        await self.dispatcher.feed_update(self.bot, Update(update_id=self._update_id, **fields))
+        update = Update(update_id=self._update_id, message=message, callback_query=callback_query)
+        await self.dispatcher.feed_update(self.bot, update)
 
     async def say(self, text: str) -> None:
         await self._feed(message=self._message(text=text))

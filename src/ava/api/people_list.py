@@ -1,0 +1,191 @@
+"""Ava's routes for the admin's people list and safety tools (src/ava/people/people_list.py, D91).
+
+GET    /v1/admin/people                       everyone approved or blocked, newest first
+POST   /v1/admin/people/{user_id}/block       Block: shut the account, delete it 7 days later
+POST   /v1/admin/people/{user_id}/unblock     Unblock, while the data still exists
+POST   /v1/admin/people/{user_id}/deletion    Delete data for someone who asked (3-day grace)
+DELETE /v1/admin/people/{user_id}/deletion    Undo that, unless the person is blocked
+
+Both keys, as on every admin route (src/ava/api/people.py: admin_only). The web and the
+bot send `actor_user_id`, the admin's own user id, since only they know who the admin is:
+no tool works on the admin's own account. Each action is logged with the person's id only.
+"""
+
+import logging
+import uuid
+from datetime import UTC, datetime
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from ava.agreement import CURRENT_VERSION
+from ava.api.people import admin_only
+from ava.api.shared import state_of
+from ava.content.tables import users
+from ava.deletion.owners import (
+    BLOCK_GRACE,
+    GRACE_PERIOD,
+    cancel_deletion,
+    owner_exists,
+    pending_deadline,
+    request_deletion,
+)
+from ava.metadata.records import Owner
+from ava.metadata.vocabulary import ApprovalStatus, DeletionRequester, OwnerKind
+from ava.people.approvals import block_person, unblock_person
+from ava.people.people_list import ListedPerson, ShownStatus, listed_people
+
+log = logging.getLogger(__name__)
+router = APIRouter(prefix="/v1/admin/people", dependencies=[Depends(admin_only)])
+OWN_ACCOUNT = "the admin can't block, delete or unblock their own account"
+UNBLOCK_INSTEAD = "this person is blocked: Unblock is their way back, not Undo"
+PERSON_ASKED = "this person asked to be deleted: only they can undo it"
+
+
+class AdminAction(BaseModel):
+    actor_user_id: uuid.UUID | None = None  # None: an admin with no Yosan account
+
+
+class ListedPersonResponse(BaseModel):
+    """One person on the Admin page's list (src/ava/people/people_list.py: ListedPerson)."""
+
+    user_id: uuid.UUID
+    who: str  # the short tag Proses Yosan shows
+    joined_at: str  # ISO time, as datetime.isoformat() writes it
+    agreement_version: int | None  # None until they accept an agreement
+    has_telegram: bool
+    is_you: bool
+    display_name: str | None  # None when the notice they accepted hides it, or they have none
+    username: str | None  # None when hidden, or their Telegram has no @name
+    status: ShownStatus
+    delete_after: str | None  # ISO time; None while no deletion is pending
+    deletion_requested_by: DeletionRequester | None  # the person's own: no Undo (bug 74)
+
+
+class PeopleListResponse(BaseModel):
+    """The Admin page's list, with the numbers its notes and confirms show."""
+
+    people: list[ListedPersonResponse]
+    newest_version: int  # the agreement's newest version, to show who still owes it
+    grace_days: int  # how long an asked-for deletion waits, with Undo
+    block_grace_days: int  # how long a blocked person's data waits, with Unblock
+
+
+class DeletionDueResponse(BaseModel):
+    """A Block or an admin's deletion, and when the data goes."""
+
+    status: Literal["blocked", "pending"]
+    delete_after: str  # ISO time
+
+
+class UndoneResponse(BaseModel):
+    """An Unblock or an Undo went through."""
+
+    status: Literal["unblocked", "cancelled"]
+
+
+def _listed_response(person: ListedPerson) -> ListedPersonResponse:
+    return ListedPersonResponse(
+        user_id=person.user_id,
+        who=person.who,
+        joined_at=person.joined_at.isoformat(),
+        agreement_version=person.agreement_version,
+        has_telegram=person.has_telegram,
+        is_you=person.is_you,
+        display_name=person.display_name,
+        username=person.username,
+        status=person.status,
+        delete_after=None if person.delete_after is None else person.delete_after.isoformat(),
+        deletion_requested_by=person.deletion_requested_by,
+    )
+
+
+def _refuse_own_account(user_id: uuid.UUID, action: AdminAction | None) -> None:
+    if action is not None and action.actor_user_id == user_id:
+        raise HTTPException(status_code=409, detail=OWN_ACCOUNT)
+
+
+@router.get("", response_model=PeopleListResponse)
+async def people(
+    request: Request, viewer_user_id: Annotated[uuid.UUID | None, Query()] = None
+) -> PeopleListResponse:
+    """`viewer_user_id`: the admin's own id, whose name may show to them. The newest
+    agreement version comes along, so the page can show who still owes it."""
+    async with state_of(request).engine.connect() as connection:
+        listed = await listed_people(connection, viewer_user_id)
+    return PeopleListResponse(
+        people=[_listed_response(person) for person in listed],
+        newest_version=CURRENT_VERSION,
+        # So the page's confirms say how long each grace lasts without a number of their own.
+        grace_days=GRACE_PERIOD.days,
+        block_grace_days=BLOCK_GRACE.days,
+    )
+
+
+@router.post("/{user_id}/block", response_model=DeletionDueResponse)
+async def block(
+    request: Request, user_id: uuid.UUID, action: AdminAction | None = None
+) -> DeletionDueResponse:
+    """Shuts the account, ends its web sessions, forgets its name, and schedules its
+    deletion. Nothing is said to the person, on any chat (D91)."""
+    _refuse_own_account(user_id, action)
+    async with state_of(request).engine.begin() as connection:
+        deadline = await block_person(connection, user_id, datetime.now(UTC))
+    if deadline is None:
+        raise HTTPException(status_code=404, detail="no such person, or already blocked")
+    log.info("the admin blocked %s; deletion due %s", user_id, deadline.isoformat())
+    return DeletionDueResponse(status="blocked", delete_after=deadline.isoformat())
+
+
+@router.post("/{user_id}/unblock", response_model=UndoneResponse)
+async def unblock(
+    request: Request, user_id: uuid.UUID, action: AdminAction | None = None
+) -> UndoneResponse:
+    _refuse_own_account(user_id, action)
+    async with state_of(request).engine.begin() as connection:
+        if not await unblock_person(connection, user_id):
+            raise HTTPException(status_code=404, detail="no blocked person with that id")
+    log.info("the admin unblocked %s", user_id)
+    return UndoneResponse(status="unblocked")
+
+
+@router.post("/{user_id}/deletion", response_model=DeletionDueResponse)
+async def delete_data(
+    request: Request, user_id: uuid.UUID, action: AdminAction | None = None
+) -> DeletionDueResponse:
+    """For someone who asked the admin. A blocked person's deletion comes sooner (3 days
+    rather than what's left of 7); anyone else gets the usual grace, with Undo."""
+    _refuse_own_account(user_id, action)
+    owner = Owner(kind=OwnerKind.USER, owner_id=user_id)
+    async with state_of(request).engine.begin() as connection:
+        if not await owner_exists(connection, owner):
+            raise HTTPException(status_code=404, detail="no such person")
+        now, admin = datetime.now(UTC), DeletionRequester.ADMIN
+        deadline = await request_deletion(connection, owner, now, requested_by=admin)
+    log.info("the admin asked to delete %s; due %s", user_id, deadline.isoformat())
+    return DeletionDueResponse(status="pending", delete_after=deadline.isoformat())
+
+
+@router.delete("/{user_id}/deletion", response_model=UndoneResponse)
+async def undo_delete_data(request: Request, user_id: uuid.UUID) -> UndoneResponse:
+    owner = Owner(kind=OwnerKind.USER, owner_id=user_id)
+    async with state_of(request).engine.begin() as connection:
+        status = await connection.scalar(
+            select(users.c.approval_status).where(users.c.user_id == user_id)
+        )
+        if status == ApprovalStatus.DECLINED:
+            raise HTTPException(status_code=409, detail=UNBLOCK_INSTEAD)
+        if not await cancel_deletion(connection, owner, (DeletionRequester.ADMIN,)):
+            await _refuse_their_own_request(connection, owner)
+            raise HTTPException(status_code=404, detail="no deletion is pending for this person")
+    log.info("the admin undid the deletion of %s", user_id)
+    return UndoneResponse(status="cancelled")
+
+
+async def _refuse_their_own_request(connection: AsyncConnection, owner: Owner) -> None:
+    """The admin's Undo never cancels a deletion the person asked for (bug 74)."""
+    if await pending_deadline(connection, owner) is not None:
+        raise HTTPException(status_code=409, detail=PERSON_ASKED)

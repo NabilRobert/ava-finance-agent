@@ -2,21 +2,21 @@
 
 import asyncio
 import uuid
-from typing import Any
 
 import httpx
-from sqlalchemy import func, select
+from sqlalchemy import Table, func, select
 
 from ava.content.tables import entry_drafts, ledger_entries
-from ava.entries import EntryQuery, find_entries
+from ava.entries.search import EntryQuery, find_entries
 from ava.metadata.records import Owner
 from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import OwnerKind
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
+from tests.entry_json import EntryDraftJson
 
 
-async def _draft(client: httpx.AsyncClient, user_id: uuid.UUID, text: str) -> dict[str, Any]:
+async def _draft(client: httpx.AsyncClient, user_id: uuid.UUID, text: str) -> EntryDraftJson:
     response = await client.post(
         "/v1/entries/drafts", json={"user_id": str(user_id), "text": text}, headers=headers()
     )
@@ -30,7 +30,7 @@ async def _confirm(
     return await client.post(f"/v1/entries/drafts/{draft_id}/confirm", json=body, headers=headers())
 
 
-async def _count(databases: Databases, table: Any) -> int:
+async def _count(databases: Databases, table: Table) -> int:
     async with databases.owner.connect() as connection:
         return await connection.scalar(select(func.count()).select_from(table)) or 0
 
@@ -109,7 +109,7 @@ async def test_another_currency_is_explained_not_guessed(databases: Databases) -
     user_id = await add_person(databases.app)
     async with ava_client(databases.app) as client:
         result = await _draft(client, user_id, "netflix $10")
-    assert (result["status"], result["why"]) == ("unreadable", "foreign_currency")
+    assert (result["status"], result.get("why")) == ("unreadable", "foreign_currency")
 
 
 async def test_nobody_else_can_confirm_or_discard_my_draft(databases: Databases) -> None:

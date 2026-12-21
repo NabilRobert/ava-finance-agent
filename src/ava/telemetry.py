@@ -19,7 +19,6 @@ import asyncio
 import os
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager, suppress
-from typing import Any
 
 import httpx
 from fastapi import FastAPI
@@ -35,6 +34,7 @@ from pydantic_ai.capabilities.instrumentation import Instrumentation
 from pydantic_ai.models.instrumented import InstrumentationSettings
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 ENDPOINT_ENV = "OTEL_EXPORTER_OTLP_ENDPOINT"
 HEARTBEAT_SPAN = "heartbeat"
@@ -76,9 +76,6 @@ MODEL_SPANS_WITHOUT_CONTENT = Instrumentation(
 )
 
 Check = Callable[[], Awaitable[object]]
-ASGIApp = Callable[
-    [dict[str, Any], Callable[..., Awaitable[Any]], Callable[..., Awaitable[Any]]], Awaitable[None]
-]
 
 
 def configure_tracing(service_name: str) -> TracerProvider | None:
@@ -91,7 +88,7 @@ def configure_tracing(service_name: str) -> TracerProvider | None:
     return provider
 
 
-def _route_template(scope: dict[str, Any]) -> str:
+def _route_template(scope: Scope) -> str:
     """`/v1/deletions/{owner_kind}/{owner_id}`, never the path with the ids filled in."""
     route = scope.get("route")
     path = getattr(route, "path", None)
@@ -104,12 +101,7 @@ class TracingMiddleware:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
-    async def __call__(
-        self,
-        scope: dict[str, Any],
-        receive: Callable[..., Awaitable[Any]],
-        send: Callable[..., Awaitable[Any]],
-    ) -> None:
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or scope["path"] in UNTRACED_PATHS:
             await self.app(scope, receive, send)
             return
@@ -119,7 +111,7 @@ class TracingMiddleware:
         method = str(scope["method"])
         statuses: list[int] = []
 
-        async def send_noting_status(message: dict[str, Any]) -> None:
+        async def send_noting_status(message: Message) -> None:
             if message["type"] == "http.response.start":
                 statuses.append(int(message["status"]))
             await send(message)
@@ -145,7 +137,7 @@ class TracingMiddleware:
                 span.set_status(Status(StatusCode.ERROR))
 
 
-def _name_span(span: Span, scope: dict[str, Any], method: str, statuses: list[int]) -> None:
+def _name_span(span: Span, scope: Scope, method: str, statuses: list[int]) -> None:
     """Names the span by its route template once routing has run, and notes the status."""
     route = _route_template(scope)
     span.update_name(f"{method} {route}")

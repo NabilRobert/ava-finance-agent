@@ -8,8 +8,8 @@ from datetime import date, datetime, time
 
 from ava.content.chat_tables import ChatChannel
 from ava.content.sheet_tables import SheetLanguage, SheetTheme
+from ava.holdings.worth import Holding, Worth
 from ava.metadata.vocabulary import EntryDirection
-from ava.worth import Holding, Worth
 
 # A Catatan tab switched on but not copied in yet (a new switch, or a new sheet after Ganti
 # sheet): no real tab has this id, so the update copies one in from the template.

@@ -12,19 +12,30 @@ import random
 import re
 import uuid
 from collections import defaultdict
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Any
 
 import pytest
 
 from ava.content.sheet_tables import SheetLanguage, SheetTheme
+from ava.holdings.worth import Holding, Price, Worth, worth_on
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
+from ava.sheet.google_json import Request
 from ava.sheet.render import SheetView, render_update
 from ava.sheet.render.holding_rows import kind_label
 from ava.sheet.render.words import WORDS
-from ava.worth import Holding, Price, Worth, worth_on
+from tests.sheet_json import (
+    CellValue,
+    cell_value_of,
+    int_at,
+    items_at,
+    object_at,
+    object_of,
+    text_at,
+    value_at,
+)
 
 TODAY = date(2026, 12, 14)
 FRESH = datetime(2026, 12, 14, 6, tzinfo=UTC)
@@ -44,7 +55,9 @@ CUSTOM_KINDS = ("Saham", "Kripto", "Reksa dana")
 PORTFOLIOS = 15
 SEED = 20261214
 
-type Grid = dict[tuple[int, int], dict[str, Any]]
+
+# Each tab's cells by (row, column), counted from 0.
+type Grid = dict[tuple[int, int], CellValue]
 
 
 def book(unit: str, home: str, _day: date) -> Price | None:
@@ -52,19 +65,19 @@ def book(unit: str, home: str, _day: date) -> Price | None:
     return None if price is None else Price(price, FRESH, "test")
 
 
-def holding(kind: HoldingKind, unit: str, amount: int, **changes: Any) -> Holding:
-    fields: dict[str, Any] = {
-        "holding_id": uuid.uuid4(),
-        "side": HoldingSide.OWED if kind == HoldingKind.LOAN else HoldingSide.OWNED,
-        "kind": kind,
-        "name": kind.value,
-        "unit": unit,
-        "added_on": date(2026, 1, 1),
-        "closed_on": None,
-        "yearly_rate_bps": None,
-        "amounts": [(date(2026, 1, 1), amount)],
-    }
-    return Holding(**(fields | changes))
+def holding(kind: HoldingKind, unit: str, amount: int, **changes: object) -> Holding:
+    made = Holding(
+        holding_id=uuid.uuid4(),
+        side=HoldingSide.OWED if kind == HoldingKind.LOAN else HoldingSide.OWNED,
+        kind=kind,
+        name=kind.value,
+        unit=unit,
+        added_on=date(2026, 1, 1),
+        closed_on=None,
+        yearly_rate_bps=None,
+        amounts=[(date(2026, 1, 1), amount)],
+    )
+    return replace(made, **changes)
 
 
 def view_of(
@@ -86,24 +99,28 @@ def view_of(
     )
 
 
-def apply(requests: list[dict[str, Any]], tabs: dict[int, Grid] | None = None) -> dict[int, Grid]:
+def apply(requests: Sequence[Request], tabs: dict[int, Grid] | None = None) -> dict[int, Grid]:
     """Each tab's cell values after the requests, as Google would keep them."""
     tabs = tabs if tabs is not None else defaultdict(dict)
     for request in requests:
-        update = request.get("updateCells")
-        if update is None:
+        written = request.get("updateCells")
+        if written is None:
             continue
+        update = object_of(written)
         if "range" in update:
-            tabs[update["range"]["sheetId"]].clear()
+            tabs[int_at(update, "range", "sheetId")].clear()
             continue
-        start, grid = update["start"], tabs[update["start"]["sheetId"]]
-        for row_offset, row in enumerate(update["rows"]):
-            for column_offset, cell in enumerate(row["values"]):
-                key = (start["rowIndex"] + row_offset, start["columnIndex"] + column_offset)
-                if "userEnteredValue" in cell:
-                    grid[key] = cell["userEnteredValue"]
-                elif "userEnteredValue" in update["fields"]:  # a look-only write keeps values
-                    grid.pop(key, None)
+        start, grid = object_at(update, "start"), tabs[int_at(update, "start", "sheetId")]
+        for row_offset, row in enumerate(items_at(update, "rows")):
+            for column_offset, cell in enumerate(items_at(row, "values")):
+                key = (
+                    int_at(start, "rowIndex") + row_offset,
+                    int_at(start, "columnIndex") + column_offset,
+                )
+                if "userEnteredValue" in object_of(cell):
+                    grid[key] = cell_value_of(value_at(cell, "userEnteredValue"))
+                elif "userEnteredValue" in text_at(update, "fields"):
+                    grid.pop(key, None)  # a look-only write keeps values
     return tabs
 
 
@@ -111,7 +128,13 @@ def find(grid: Grid, text: str) -> tuple[int, int]:
     return next(key for key, value in grid.items() if value.get("stringValue") == text)
 
 
-def _number(value: dict[str, Any]) -> Decimal:
+def text_in(value: CellValue) -> str:
+    """The text a cell holds; the test fails if it holds none."""
+    assert "stringValue" in value, f"no text in {value}"
+    return value["stringValue"]
+
+
+def _number(value: CellValue) -> Decimal:
     number = value.get("numberValue", 0)
     return Decimal(int(number)) if float(number).is_integer() else Decimal(repr(number))
 
@@ -175,7 +198,7 @@ class Evaluator:
         return total
 
     def _text(self, reference: str) -> str:
-        return self.tabs[SUMMARY_TAB][_cell_at(reference)]["stringValue"]
+        return text_in(self.tabs[SUMMARY_TAB][_cell_at(reference)])
 
 
 def _cell_at(reference: str) -> tuple[int, int]:
@@ -194,7 +217,7 @@ def _random_holding(rng: random.Random, home: str) -> Holding:
     side = rng.choice(list(HoldingSide)) if kind == HoldingKind.OTHER else None
     custom = rng.choice(CUSTOM_KINDS) if kind == HoldingKind.OTHER and rng.random() < 0.4 else None
     is_typed = kind not in (HoldingKind.GOLD, HoldingKind.SILVER, HoldingKind.FOREIGN_CURRENCY)
-    changes: dict[str, Any] = {
+    changes: dict[str, object] = {
         "name": f"{kind.value} {rng.randint(1, 99)}",
         "custom_kind_name": custom,
         "closed_on": date(2026, 6, 1) if rng.random() < 0.15 else None,
@@ -226,7 +249,7 @@ def _sheet_kind_totals(view: SheetView) -> dict[tuple[str, HoldingSide], int]:
     totals: dict[tuple[str, HoldingSide], int] = {}
     for (row, column), value in tabs[SUMMARY_TAB].items():
         if value.get("formulaValue", "").startswith("=SUMPRODUCT("):
-            kind = tabs[SUMMARY_TAB][(row, column - 1)]["stringValue"]
+            kind = text_in(tabs[SUMMARY_TAB][(row, column - 1)])
             side = HoldingSide.OWNED if column == 2 else HoldingSide.OWED
             totals[(kind, side)] = int(evaluator.cell(row, column))
     return totals

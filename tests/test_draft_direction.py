@@ -2,18 +2,18 @@
 words suggest, and the category is chosen for it; without a pick the words decide."""
 
 import uuid
-from typing import Any
 
 import httpx
 
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
+from tests.entry_json import EntryDraftJson
 
 
 async def _draft(
     client: httpx.AsyncClient, user_id: uuid.UUID, text: str, direction: str | None = None
-) -> dict[str, Any]:
-    body: dict[str, Any] = {"user_id": str(user_id), "text": text}
+) -> EntryDraftJson:
+    body = {"user_id": str(user_id), "text": text}
     if direction is not None:
         body["direction"] = direction
     return (await client.post("/v1/entries/drafts", json=body, headers=headers())).json()
@@ -43,7 +43,7 @@ async def test_without_a_pick_the_words_decide(databases: Databases) -> None:
 
 async def _flip(
     client: httpx.AsyncClient, user_id: uuid.UUID, draft_id: str, direction: str
-) -> dict[str, Any]:
+) -> dict[str, object]:
     body = {"user_id": str(user_id), "direction": direction}
     response = await client.patch(f"/v1/entries/drafts/{draft_id}", json=body, headers=headers())
     return response.json()

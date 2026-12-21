@@ -15,7 +15,7 @@ beside them instead.
 from dataclasses import dataclass
 from datetime import date
 
-from ava.asset_units import CURRENCY_SYMBOLS
+from ava.holdings.asset_units import CURRENCY_SYMBOLS
 from ava.metadata.vocabulary import EntryDirection
 from ava.sheet.render.cells import (
     Cell,
@@ -72,18 +72,17 @@ def _columns(first: int = 0, count: int = BLOCK_COLUMNS) -> tuple[int, int]:
 def _sum(tab: str, separator: str, currency_cell: str, type_cell: str, month_cell: str) -> Formula:
     """One month's total of one type in one currency: dates from the month's first day up to
     the next month's."""
-    s = separator
 
     def column(letter: str) -> str:
         return f"{tab}!${letter}:${letter}"
 
     criteria = [
-        f"{column(CURRENCY_COLUMN)}{s}{currency_cell}",
-        f"{column(TYPE_COLUMN)}{s}{type_cell}",
-        f'{column(DAY_COLUMN)}{s}">="&{month_cell}',
-        f'{column(DAY_COLUMN)}{s}"<"&EDATE({month_cell}{s}1)',
+        f"{column(CURRENCY_COLUMN)}{separator}{currency_cell}",
+        f"{column(TYPE_COLUMN)}{separator}{type_cell}",
+        f'{column(DAY_COLUMN)}{separator}">="&{month_cell}',
+        f'{column(DAY_COLUMN)}{separator}"<"&EDATE({month_cell}{separator}1)',
     ]
-    return Formula(f"=SUMIFS({column(AMOUNT_COLUMN)}{s}{s.join(criteria)})")
+    return Formula(f"=SUMIFS({column(AMOUNT_COLUMN)}{separator}{separator.join(criteria)})")
 
 
 def _month_row(tab: str, separator: str, heading_row: int, row: int, month: date) -> list[Cell]:

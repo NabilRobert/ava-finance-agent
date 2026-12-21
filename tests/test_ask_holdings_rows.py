@@ -5,14 +5,15 @@ holding the person doesn't have, a follow-up or an entry question, goes to the a
 import json
 import uuid
 from collections.abc import AsyncIterator, Callable
-from typing import Any
 
 from pydantic_ai.messages import ModelMessage, ModelRequest, UserPromptPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-from ava.ask_prompts import LANGUAGE_RULE, ROWS_HEADING, ROWS_RULE
-from ava.ask_router import HoldingWord
-from ava.ask_routes import is_held
+from ava.ask.holdings import HoldingsWorth
+from ava.ask.prompts import LANGUAGE_RULE, ROWS_HEADING, ROWS_RULE
+from ava.ask.record import DoneEvent
+from ava.ask.router import HoldingWord
+from ava.ask.routes import is_held
 from ava.metadata.vocabulary import HoldingKind
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
@@ -33,7 +34,7 @@ def recording_model(offered: ToolsOffered, answer: Answer) -> FunctionModel:
     return FunctionModel(stream_function=stream)
 
 
-def rows_in(messages: list[ModelMessage]) -> dict[str, Any]:
+def rows_in(messages: list[ModelMessage]) -> HoldingsWorth:
     """The rows code put under the question, as the model reads them."""
     [request] = [message for message in messages if isinstance(message, ModelRequest)]
     [prompt] = [part for part in request.parts if isinstance(part, UserPromptPart)]
@@ -49,7 +50,7 @@ def quoting_the_rows(messages: list[ModelMessage]) -> str:
 
 async def _ask(
     databases: Databases, user_id: uuid.UUID, question: str, model: FunctionModel, **body: str
-) -> dict[str, Any]:
+) -> DoneEvent:
     async with ava_client(databases.app, services_with(model)) as client:
         asked = {"user_id": str(user_id), "question": question, **body}
         response = await client.post("/v1/questions", json=asked, headers=headers())

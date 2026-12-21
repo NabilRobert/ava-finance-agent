@@ -4,11 +4,11 @@ person's own local midnight, so a restart can't reset it; refused questions don'
 import uuid
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 import httpx
 from sqlalchemy import update
 
+from ava.ask.answer import AskServices
 from ava.content.tables import users
 from ava.metadata.tables import requests
 from ava.rate_limits import PersonLimits, questions_asked_today
@@ -21,7 +21,7 @@ from tests.scripted_model import scripted_model, services_with
 ROOMY_WINDOW = 100  # the 10-minute burst guard out of the way
 
 
-def _two_a_day() -> Any:
+def _two_a_day() -> AskServices:
     services = services_with(scripted_model(None, lambda _results: "Halo."))
     return replace(services, limits=PersonLimits(questions=ROOMY_WINDOW, questions_per_day=2))
 

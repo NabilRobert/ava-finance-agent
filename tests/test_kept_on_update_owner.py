@@ -1,8 +1,8 @@
 """An update's card starts from the holding's own kind, and only from the person's own
-holding (src/ava/holding_drafts.py: kept_on_update). Row-level security keeps others out
+holding (src/ava/holdings/drafts.py: kept_on_update). Row-level security keeps others out
 today; the query names the person too, as every other holding query does."""
 
-from ava.holding_drafts import kept_on_update
+from ava.holdings.drafts import kept_on_update
 from tests.ava_client import add_person
 from tests.conftest import Databases
 from tests.holding_fixtures import add_gold
@@ -19,4 +19,4 @@ async def test_another_person_s_holding_gives_an_update_nothing_to_start_from(
     async with databases.owner.begin() as connection:
         holding_id = await add_gold(connection, owner_id, TEN_GRAMS)
         assert await kept_on_update(connection, asker_id, holding_id) == {}
-        assert (await kept_on_update(connection, owner_id, holding_id))["kind"] == "gold"
+        assert (await kept_on_update(connection, owner_id, holding_id)).get("kind") == "gold"

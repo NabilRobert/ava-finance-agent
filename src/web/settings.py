@@ -1,9 +1,27 @@
 """The web back end's settings, from the environment or .env. Secrets never have defaults."""
 
 from pathlib import Path
+from typing import Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Cloudflare's published Turnstile test secrets (developers.cloudflare.com/turnstile, "Testing"):
+# always pass, always fail, and "token already spent". Fine on a laptop; on the server the
+# first would let every bot through, so the web refuses to start with any of them.
+CLOUDFLARE_TEST_SECRETS = frozenset(
+    {
+        "1x0000000000000000000000000000000AA",
+        "2x0000000000000000000000000000000AA",
+        "3x0000000000000000000000000000000AA",
+    }
+)
+TEST_TURNSTILE_ON_SERVER = (
+    "TURNSTILE_SECRET_KEY is one of Cloudflare's test secrets, which pass every check, and "
+    "WEB_COOKIE_SECURE is on, as on the server: put the real Turnstile pair from Cloudflare's "
+    "dashboard in .env, or remove both Turnstile keys while email sign-in is off. For local "
+    "runs over plain http, set WEB_COOKIE_SECURE=false."
+)
 
 
 class MissingWebSettingError(RuntimeError):
@@ -41,6 +59,17 @@ class WebSettings(BaseSettings):
     # widget), the secret is not. Local runs use Cloudflare's published test keys.
     turnstile_site_key: str | None = Field(default=None, validation_alias="TURNSTILE_SITE_KEY")
     turnstile_secret_key: str | None = Field(default=None, validation_alias="TURNSTILE_SECRET_KEY")
+    # Whether the page offers email sign-in (D82): off until a sending domain exists, so the
+    # page shows only Telegram and the /web link. It also needs the Turnstile site key.
+    email_signin_on: bool = Field(default=False, validation_alias="EMAIL_SIGNIN_ON")
+
+    @model_validator(mode="after")
+    def refuse_test_turnstile_on_server(self) -> Self:
+        """A loud start-up failure beats a silent pass: the dev .env's test keys copied to the
+        server would let every Turnstile check through, unseen until bots arrive."""
+        if self.cookie_secure and self.turnstile_secret_key in CLOUDFLARE_TEST_SECRETS:
+            raise ValueError(TEST_TURNSTILE_ON_SERVER)
+        return self
 
     def require(self, value: str | None, name: str) -> str:
         if not value:

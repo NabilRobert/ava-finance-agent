@@ -3,13 +3,14 @@ Catatan write and a new entry no Ringkasan write, with the locale always first; 
 Catatan window, this year and last. Pure: no database, no Google."""
 
 from datetime import date
-from typing import Any
 
 from ava.sheet.changed_tabs import requests_to_send
 from ava.sheet.entries_read import months_back_from, window_start
+from ava.sheet.google_json import Request
 from ava.sheet.render import render_parts
 from ava.sheet.render.view import SheetView
 from ava.sheet.restored_tabs import RestoredTabs
+from tests.sheet_json import value_at
 from tests.test_sheet_render_entries import ENTRIES_TAB, entries_view, entry_row
 
 NONE_COPIED = {"holdings_copied": False, "entries_copied": False}
@@ -22,12 +23,12 @@ def _hashes(view: SheetView) -> tuple[bytes, bytes | None]:
 
 def _sent(
     view: SheetView, written: tuple[bytes | None, bytes | None], **copied: bool
-) -> list[dict[str, Any]]:
+) -> list[Request]:
     restored = RestoredTabs(view, **(NONE_COPIED | copied))
     return requests_to_send(written, restored, render_parts)[1]
 
 
-def _touches_tab(requests: list[dict[str, Any]], tab_id: int) -> bool:
+def _touches_tab(requests: list[Request], tab_id: int) -> bool:
     return f"'sheetId': {tab_id}" in str(requests)
 
 
@@ -60,7 +61,8 @@ def test_a_catatan_tab_copied_in_again_is_rewritten_and_protected_once() -> None
     assert _touches_tab(sent, ENTRIES_TAB)
     assert len(protections) == 2
     assert all(
-        request["addProtectedRange"]["protectedRange"]["warningOnly"] for request in protections
+        value_at(request, "addProtectedRange", "protectedRange", "warningOnly")
+        for request in protections
     )
 
 

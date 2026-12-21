@@ -2,18 +2,27 @@
 
 import json
 from pathlib import Path
-from typing import Any
 
 import duckdb
 import pytest
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from typer.testing import CliRunner
 
+from pipeline import cli
 from pipeline.classifier.evaluate import Verdict, judge, macro_f1
 from pipeline.classifier.labels import all_labels, read_label_studio_export, rule_label
 from pipeline.classifier.model import Spend, SpendCapReachedError, build_agent, classify
 from pipeline.classifier.run_eval import evaluate, report
-from pipeline.classifier.runs import FailedRun, Step, describe, from_benchmark, load_failed_runs
+from pipeline.classifier.runs import (
+    BenchmarkRun,
+    BenchmarkStep,
+    FailedRun,
+    Step,
+    describe,
+    from_benchmark,
+    load_failed_runs,
+)
 
 QUESTION = "berapa pengeluaran kopi bulan ini?"
 FAILED_ID = "00000000-0000-0000-0000-000000000001"
@@ -38,19 +47,25 @@ def _replying(*replies: str) -> FunctionModel:
     return FunctionModel(reply)
 
 
-def _benchmark_run(request_id: str, error_type: str) -> dict[str, Any]:
-    step = {"step_kind": "find_entries", "attempt": 1, "status": "failed"}
+def _benchmark_run(request_id: str, error_type: str) -> BenchmarkRun:
+    step: BenchmarkStep = {
+        "step_kind": "find_entries",
+        "attempt": 1,
+        "status": "failed",
+        "error_type": error_type,
+        "latency_ms": 12,
+    }
     return {
         "request_id": request_id,
         "context": "personal",
         "question_kind": "total",
         "question": QUESTION,
-        "steps": [{**step, "error_type": error_type, "latency_ms": 12}],
+        "steps": [step],
     }
 
 
-def _export(labels: dict[str, str | None]) -> list[dict[str, Any]]:
-    tasks: list[dict[str, Any]] = []
+def _export(labels: dict[str, str | None]) -> list[dict[str, object]]:
+    tasks: list[dict[str, object]] = []
     for request_id, label in labels.items():
         result = [{"from_name": "label", "value": {"choices": [label]}}] if label else []
         tasks.append({"data": {"request_id": request_id}, "annotations": [{"result": result}]})
@@ -144,3 +159,12 @@ async def test_only_labelled_runs_are_scored_and_the_report_holds_no_content() -
     assert evaluation.verdict.classifier_ships
     assert "r0" not in text and QUESTION not in text
     assert set(all_labels()) >= {"nothing_found", "model_slow", "other"}
+
+
+def test_classify_eval_without_labels_says_how_to_make_them(tmp_path: Path) -> None:
+    runs = tmp_path / "failed_runs.json"
+    runs.write_text("[]")
+    missing = tmp_path / "labels.json"
+    arguments = ["classify-eval", "--labels", str(missing), "--runs", str(runs)]
+    result = CliRunner().invoke(cli.app, arguments)
+    assert (result.exit_code, "export them as JSON" in result.output) == (1, True)

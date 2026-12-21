@@ -5,19 +5,18 @@ so, and a request left running closed by the nightly purge."""
 import uuid
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 import pytest
 from sqlalchemy import select
 
-import ava.ask
-from ava.files import MAX_FILE_BYTES
+import ava.ask.answer
+from ava.deletion.retention import STALE_REQUEST_AGE, purge_expired
+from ava.entries.files import MAX_FILE_BYTES
 from ava.metadata.records import RequestRecord
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import RequestKind, RequestStatus
 from ava.metadata.writer import record_requests
 from ava.rate_limits import PersonLimits
-from ava.retention import STALE_REQUEST_AGE, purge_expired
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
 from tests.scripted_model import scripted_model, services_with
@@ -61,10 +60,10 @@ async def test_a_stream_that_breaks_on_the_database_ends_with_an_error_event(
     me = await add_person(databases.app)
     services = services_with(scripted_model(None, lambda _results: "You spent nothing."))
 
-    async def broken_conclude(*_args: Any) -> list[dict[str, Any]]:
+    async def broken_conclude(*_args: object) -> list[dict[str, object]]:
         raise ConnectionError("the database went away")
 
-    monkeypatch.setattr(ava.ask, "conclude", broken_conclude)
+    monkeypatch.setattr(ava.ask.answer, "conclude", broken_conclude)
     async with ava_client(databases.app, services) as client:
         answer = await client.post(
             "/v1/questions", json={"user_id": str(me), "question": "berapa?"}, headers=headers()

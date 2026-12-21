@@ -14,14 +14,15 @@ with an invite, /delete, /undo, the agreement and setup buttons) stay outside it
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any
 
 from aiogram import BaseMiddleware, Router
 from aiogram.types import CallbackQuery, Message, TelegramObject, User
 
 from bot.people import BotContext, approved_user
 
-Handler = Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]]
+# aiogram's middleware handler. aiogram types the context dict as dict[str, Any]; its values
+# are what the dispatcher was given by name, so here they are objects a reader narrows.
+type Handler = Callable[[TelegramObject, dict[str, object]], Awaitable[object]]
 
 
 @dataclass(frozen=True)
@@ -42,11 +43,15 @@ def _who_and_where(event: TelegramObject) -> tuple[User | None, Message | None]:
 
 
 class ApprovedOnly(BaseMiddleware):
-    async def __call__(self, handler: Handler, event: TelegramObject, data: dict[str, Any]) -> Any:
+    async def __call__(
+        self, handler: Handler, event: TelegramObject, data: dict[str, object]
+    ) -> object:
         who, reply_to = _who_and_where(event)
         if who is None or reply_to is None:
             return None
-        context: BotContext = data["context"]
+        context = data["context"]
+        if not isinstance(context, BotContext):  # bot/app.py sets it once at start-up
+            raise TypeError("dispatcher['context'] is not a BotContext: set it in bot/app.py")
         user_id = await approved_user(who, reply_to, context)
         if user_id is None:
             return None  # approved_user has said why, if anything

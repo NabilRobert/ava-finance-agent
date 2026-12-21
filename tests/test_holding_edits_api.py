@@ -10,8 +10,8 @@ import pytest
 from sqlalchemy import func, select
 
 from ava.content.asset_tables import holding_amounts, holdings
-from ava.holding_confirm import ChangeProblemError
-from ava.holding_edits import HoldingRef, delete_amount
+from ava.holdings.confirm import ChangeProblemError
+from ava.holdings.edits import HoldingRef, delete_amount
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
 from tests.holding_api import GOLD, LAND, add_holding, holding_path, person_with_assets

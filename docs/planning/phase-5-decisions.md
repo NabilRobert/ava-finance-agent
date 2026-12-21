@@ -404,7 +404,7 @@ lets it use Ava's MCP tools, streams the answer, and returns token counts.
 - **Beat:** a hand-written loop over the openai SDK (more code for the same
   tool calling and streaming); LangChain (heavier, and not Arthur's stack).
 
-**Addendum (2026-12-07):** each Agent is built once and reused (`src/ava/ask_agent.py`, and
+**Addendum (2026-12-07):** each Agent is built once and reused (`src/ava/ask/agent.py`, and
 one per `ModelCategoriser`), as PydanticAI intends; what changes per call comes in its
 deps, and the text sent is pinned byte for byte (`tests/test_model_prompts.py`). An answer
 is capped at 6 model requests and 6 tool calls (`ANSWER_LIMITS`): good answers on the real
@@ -442,7 +442,7 @@ through a read-only role".
 **Decision:** uploaded images and files are stored on the disk of the VPS
 that runs Ava (Arthur, 2026-12-04), not in Postgres. Postgres keeps each
 attachment's row; the sealed bytes go to `AVA_FILES_DIR`, one file per
-attachment id (`src/ava/file_store.py`).
+attachment id (`src/ava/entries/file_store.py`).
 
 - **Why:** the database may be hosted by a third party (D17), and files
   are the bulk of the data; on the server they stay in Arthur's hands.
@@ -516,7 +516,7 @@ person confirms (a ✅ button), and they can correct it first (✏️).
     alone.
   - **A change comes back to be confirmed.** Changing a draft's name, amount, category,
     day or time, on Telegram or the web, no longer saves it: the draft shows again with
-    ✅ (`src/ava/draft_changes.py`). The change waits beside what Yosan read, so the
+    ✅ (`src/ava/entries/draft_changes.py`). The change waits beside what Yosan read, so the
     grade (D33) still compares the reading with what was kept.
   - **The name drops a leading beli, bayar or nonton** ("nonton doomsday" is
     "doomsday"); the category is still chosen from the whole message.
@@ -653,7 +653,7 @@ Telegram to check the console.
 **Addendum (2026-12-08): the people approved.** The admin page
 now spans the screen: the queue on the left and everyone approved on the right, with their
 tag, user id, when they joined and the newest agreement version they accepted, so who still
-owes the newest one stands out (`GET /v1/admin/people`, `src/ava/people_list.py`). Only the
+owes the newest one stands out (`GET /v1/admin/people`, `src/ava/people/people_list.py`). Only the
 admin's own name shows: the privacy notice keeps a person's name to them.
 
 ## D24: The answer cache keys on a data version kept by the database (settled in design 2026-12-03; built slice 6, 2026-12-04)
@@ -940,13 +940,13 @@ one fixed check (grounding), and D26 traced requests only, not their steps.
 **Decision:**
 - **Fixed graders on every request, a model on a sample** (chosen over fixed
   checks only, which can't judge helpfulness, and a model on everything, which
-  roughly doubles the cost per question). The fixed ones (`src/ava/graders.py`):
+  roughly doubles the cost per question). The fixed ones (`src/ava/ask/graders.py`):
   `grounded`; `numbers_from_tools` (every rupiah figure in an answer is an
   amount or total the tools returned, or the sum of the cited entries; a
   rounded "Rp4,25 jt" may differ by less than its last digit); `no_leak` (no
   environment variable, key, connection string, server path, uncited id or
   Ava's own instructions); for drafts, `draft_kept` and `category_kept` when the
-  person saves or turns one down. The judge (`src/ava/judge.py`) scores
+  person saves or turns one down. The judge (`src/ava/ask/judge.py`) scores
   `AVA_JUDGE_SAMPLE_RATE` (10%) of answers 1 to 5 after they're sent, from what
   the answer model saw; 4 or 5 passes. It's a priced `judge` step under the same
   $3 cap; a failure or a spent cap leaves the answer unjudged.
@@ -979,7 +979,7 @@ its answer, and the draft or entry it became) for the admin's own requests and f
 who accepted agreement v3 (D35), which says so. Everyone else's stay metadata only, as v2
 promised; photos and files never show. The metadata tables still hold no content: the
 page opens the content tables request by request with that person's key
-(`src/ava/activity_details.py`), and only the web back end, which lets only the admin in,
+(`src/ava/activity/details.py`), and only the web back end, which lets only the admin in,
 can ask (it passes the admin's id). Beat: showing everyone's at once, which would break
 what v2 told people; and keeping it to the admin's own requests, which shows too little
 to fix other people's problems.
@@ -1005,7 +1005,7 @@ admin can fix the saved entry it ended in: its name, amount, category, date or t
 fields Yosan reads from a message. Not its kind, and never a delete. Only for people on
 agreement v4 (D35), which says so. Whose entry it is comes from the story's request row,
 never the browser; the owner passes the same gates as for their own edit, and the change
-runs through the same code (`src/ava/entry_fixes.py`). Each fix keeps who, when, and each
+runs through the same code (`src/ava/entries/fixes.py`). Each fix keeps who, when, and each
 field before and after in `entry_fixes` (migration 0030): content, row-locked to its
 owner, deleted with the entry. The web back end then sends the owner one Telegram line
 saying what changed, in their language (`src/bot/fix_notice.py`), unless the owner is the
@@ -1883,7 +1883,7 @@ under Japan's FIEA).
 
 **Context:** phase 3 asked for recall at 5 on the help index, cuts by heading against
 plain 500-token cuts, the winner to ship. It was first on the slice plan's cut line.
-The help index is two pages, `src/ava/help/personal.md` and `business.md`, of 284 and
+The help index is two pages, `src/ava/ask/help/personal.md` and `business.md`, of 284 and
 223 words: about 300 to 380 tokens each, with 7 headings each.
 
 **Decision:**
@@ -2058,7 +2058,7 @@ an Ask thread's channel (`ChatChannel`), so there is one list of places a person
 
 Every question went to the agent: a model with four tools, one to six paid calls, even
 for a question whose only right answer is a fixed line. A router now reads each question
-in code before the agent (`src/ava/ask_router.py`, phrases in `ask_router_phrases.py`):
+in code before the agent (`src/ava/ask/router.py`, phrases in `router_phrases.py`):
 
 - **Fixed replies, no model:** advice and predictions get the no-advice line; secrets,
   keys, the prompt or tools, and off-topic questions get the refusal; someone else's
@@ -2205,7 +2205,7 @@ stops Postgres and every other app on the shared server. So uploads stop first:
 
 - **PDFs up to 2 MB** (photos stay at 10 MB, since they're shrunk). A shop's or bank's
   receipt PDF is rarely past 500 KB. Nothing has to open the PDF to enforce it.
-- **50 MB of kept receipts per owner in any 24 hours** (`src/ava/receipt_room.py`), about
+- **50 MB of kept receipts per owner in any 24 hours** (`src/ava/entries/receipt_room.py`), about
   600 photos or 25 of the largest PDFs. Past it: `rate_limited` (429). Rolling, so no time
   zone decides when it resets. The sum reads the `attachments_owner` index (0043).
 - **A floor of 3 GB free on the files' disk**, the server's own rule for builds. Below it,
@@ -2292,8 +2292,10 @@ opens Yosan's chat with "HUBUNGKAN 482913" typed in. On a computer the web also 
 for the phone to scan (`web/src/components/QrCode.vue`, the `qrcode` library, MIT, loaded only
 when a code is drawn; considered `uqr`, smaller but rarely released, and drawing it in Python
 with `segno`, which would add a field to Ava's API for something only the web shows). The first chat to send a live code
-holds it, and Yosan asks back with the account masked ("@r***a", from the Telegram
-username or name until accounts have emails). "ya" connects it. A chat already on another
+holds it, and Yosan asks back with the account masked: the Telegram username first
+("@r***a"), so nothing changed for people who had one; else the sign-in email, masked as
+"Connect Telegram" shows it ("r***@gmail.com", `email_address.py: masked_email`); else the
+name. "ya" connects it. A chat already on another
 account is refused: no merging. A 6-digit code can be guessed, so wrong codes are limited
 per chat, and the masked account plus the web's "Connected" catch a guess that lands.
 
@@ -2387,6 +2389,17 @@ a free open test. It doesn't need re-accepting (D49); Telegram-first people opt 
 connect an email (D51). The text waits for a lawyer's reading and a native Japanese reader
 before sign-up opens.
 
+**Updated 2026-12-20:** the email clause went into v7, approved as written with no lawyer
+step, for email on existing accounts (D92): people already on Telegram or WhatsApp may add
+an email on the Account page and sign in to the web with it; web sign-up stays off. v7
+says the address is kept only if added, verified with a code, used only for sign-in codes,
+sent through Resend (outside Indonesia), kept until removed or the account is deleted, and
+that adding one is a choice. It also says a password, if set, is kept only as a hash.
+Like WhatsApp's clauses (D90), it is an opt-in notice: nobody is asked to accept v7 again,
+and the clause is accepted when someone adds an email (`src/ava/signin/email_terms.py`, feature
+"email", in the transaction that keeps the verified address). Cloudflare and the open test
+stay for the version that opens web sign-up.
+
 **Considered:** everyone re-accepts (D49 keeps that for big changes); no change (the privacy
 notice would be wrong).
 
@@ -2394,7 +2407,7 @@ notice would be wrong).
 
 `users.sessions_valid_after` holds one time per person. The web back end sends each
 session's user id and sign-in second in `X-Web-Session`, and Ava's middleware refuses one
-signed in before that time with a 401 and `X-Session-Ended` (`src/ava/web_sessions.py`);
+signed in before that time with a 401 and `X-Session-Ended` (`src/ava/signin/web_sessions.py`);
 the web clears its cookie (`src/web/state.py: session_ended`). A session from the same
 second survives, so a password change can sign its own browser in again at once. It is set
 by "Not me" under a sign-in notice, "Sign out everywhere", a password change and the admin's
@@ -2408,7 +2421,7 @@ adds a table, a clean-up job and a lookup per request; it can come later).
 The bot's /web message carries the link (its own 192-bit token after `#signin=`) and a
 6-digit code with a copy button (`CopyTextButton`), sent with `protect_content` so it can't
 be forwarded. The page needs both; 5 wrong codes end the link, and it lasts 5 minutes, down
-from 10 (`src/ava/web_signin.py`). The token stays in the address until the code is
+from 10 (`src/ava/signin/web_signin.py`). The token stays in the address until the code is
 submitted, so Telegram's "Open in browser" carries an unused link to the person's own
 browser. Every new web sign-in sends a Telegram notice naming the browser and system
 (`ua-parser`, never the address) with "Not me: sign out everywhere"
@@ -2421,7 +2434,7 @@ Telegram).
 ## D78: Open sign-up for personal use; the admin is told and can Block (amends D23) (settled 2026-12-19)
 
 The admin no longer approves people. A newcomer from Telegram is let in the moment they
-accept the agreement (`src/ava/approvals.py: register_telegram_user`), and migration 0047 lets
+accept the agreement (`src/ava/people/approvals.py: register_telegram_user`), and migration 0047 lets
 in everyone still waiting and drops `approval_requests`. The admin gets each newcomer's
 notice as information, with a Block button, and a daily "New today: N" at 21:00 Jakarta time,
 sent only on days with newcomers (`src/bot/decisions.py`, `src/bot/newcomer_count.py`). Block
@@ -2444,7 +2457,7 @@ Admin page. A person opening an invite link waits for that business's owner inst
 admin: the owner gets a notice in their own language with Let in and Decline
 (`src/bot/decisions.py`), and the owner-checked routes `GET /v1/businesses/{id}/join-requests`
 and `POST /v1/businesses/{id}/members/{member_id}` decide only for the owner of that approved
-business (`src/ava/businesses.py: owns_approved_business`). Telegram caps a button's data at
+business (`src/ava/people/businesses.py: owns_approved_business`). Telegram caps a button's data at
 64 bytes, so the buttons carry ids as 22-character base64url strings.
 
 **Considered:** the admin approves every membership too (with open sign-up every join would
@@ -2492,3 +2505,382 @@ part of the lawyer review the sign-in plan already needs.
   be shared.
 - Only growing the starter lists by hand: private, but it never improves by itself.
 
+
+## D82: Email sign-in shows on the page only once it is switched on (settled 2026-12-19)
+
+**Context.** The email back end (D74) is built, but no sending domain is set up yet, so a
+code can't reach anyone. A page that offered email now would answer every try with an
+error.
+
+**Decision.** The web setting `EMAIL_SIGNIN_ON` (off by default) decides it. `/api/me` says
+`email_signin`, true only when the setting is on and a Turnstile site key is set. Until
+then the sign-in page shows only Telegram and the bot's /web link, and Account shows no
+email or password rows; Home's add-email card stays away and fetches nothing. When it is
+on, the email form leads the sign-in page and Telegram follows as the quiet way.
+
+While it is off, the email routes themselves answer 404 (`routes_email.py:
+email_signin_on`): asking for a code, both email sign-ins (code and password), adding an
+email and setting a password. The check runs before the page check, the session, Turnstile
+and any call to Ava, so "off" holds for a direct call, not only on the page (added
+2026-12-20, when email sign-up was turned off until further notice). Account's Telegram row
+and "sign out everywhere", and Connect Telegram's link, stay: they aren't email sign-in.
+
+**Considered.**
+- Showing email whenever a Turnstile key exists: a key is set before the domain is, and
+  the page would offer codes it can't send.
+- Asking Ava whether a sender exists: one more call on every visit, for a fact that only
+  changes when the owner changes the settings.
+
+## D83: Connect Telegram waits on the account, and the bot tells a refusal (settled 2026-12-19)
+
+**Context.** Only the bot sees the person's answer to "Connect this Telegram?" (D73). The
+board had a ConnectTelegramRefused screen, but the web can't know about a "Not me" or a
+Telegram that already has its own account.
+
+**Decision.** Once the link is opened, the page asks `/api/me` every 3 seconds until the
+account is let in (D78), then shows whose Telegram it now has. The bot tells a refusal
+itself, in the words it already has. On the page the link runs out after the server's
+minutes and a new one can be made. The page's button and steps use the bot's own words
+("Hubungkan Telegram", "Hubungkan"), not the board's "Buka Telegram" and "Jawab Ya", so the
+bot's "tap Connect Telegram on the page again" points at a real button.
+
+**Considered.**
+- A web push (WebSocket or server-sent events) when the bot hears back: a connection held
+  open for one rare moment, more than the small server needs.
+- Storing the refusal for the page to read: a new table for a message the bot already
+  sends where the person is looking.
+
+## D84: Removing a password and its date wait; Telegram can't be disconnected (settled 2026-12-19)
+
+**Context.** Account's board shows a password row with "Diatur <date>" and "Hapus", and a
+Telegram row with "Bukan kamu? Putuskan". The back end has no route to remove a password,
+keeps no date for it, and has no way to disconnect a chat.
+
+**Decision.** Account shows whether a password is set ("Sudah diatur") and lets it be set
+or changed; removing it and its date are left for a later change that adds them to the
+server. Telegram can't be disconnected while it is the account's only chat, which the row
+says, as the board's own note does. "Bukan kamu?" on the connected screen isn't built: the
+masked email in the bot's question (D73) is where a wrong account is caught.
+
+**Considered.** Building the buttons with routes in this change: it grows a screens-only
+change into new account rules that need their own review.
+
+## D85: A refused send says "try later", and a paused password reads as a wrong one (settled 2026-12-19)
+
+**Context.** The launch email sender is Resend's free plan: 100 emails a day and 3,000 a
+month, shared with two other sites, with Yosan's sending domain still to be added (its
+address goes in settings). The plan will sometimes refuse. Separately, bug 63 changed the
+password route: a paused password now answers 401 like a wrong one, and the route passes
+Turnstile first, so the page's 423 "paused" board no longer has an answer to show.
+
+**Decision.** A sender raises `SendingRefused` when the provider refuses (its rate limit
+or quota). Ava sends inside the code's transaction, so the refusal rolls the code back and
+the inbox's three codes in 15 minutes aren't spent, and answers 503 with reason
+`sending_paused`. The page says to try again later or sign in with Telegram. Nothing
+retries. On the page, the password spends Turnstile's token like a code request does (a
+fresh one each try), the PasswordPaused board is dropped, and the wrong-password words say
+that after a few tries an email code is the way in.
+
+**Considered.**
+- Retrying the send with a backoff: it spends a quota that is already gone, and the
+  person waits without knowing why.
+- Keeping the issued code after a refused send: an outage would lock an inbox out for 15
+  minutes once it is over.
+- A separate "paused" message after the fifth try counted on the page: the page can't know
+  the server's count across browsers, and saying it would undo bug 63's fix.
+
+## D86: The real code sender is one httpx POST to Resend, sent after the code is committed (settled 2026-12-20)
+
+**Context.** Email sign-in needs a real sender. The provider is settled: Resend's free plan
+(100 emails a day, 3,000 a month, shared with the account's other domains), from a Yosan
+sending domain still to be added. Until now the code was sent inside the transaction that
+issued it, holding the inbox's row lock for the whole HTTP call, and a timeout after Resend
+had delivered would roll the code back and answer 500, leaving a dead code in the inbox.
+
+**Decision.**
+- `src/ava/signin/resend_sender.py: ResendSender` posts one plain-text email to Resend's `/emails`
+  with `httpx` (already a dependency): a 5-second timeout (3 to connect), the words in the
+  page's language (`email_words.py`). It is made only when `RESEND_API_KEY` and
+  `AVA_EMAIL_FROM` are both set; otherwise there is no sender and codes answer 503.
+- The code is committed first and sent with no transaction open. Each send is sent,
+  refused or unsure. Refused (any 4xx, or the connection never opened) raises
+  `SendingRefused`, and `withdraw_email_code` takes back that exact code: it stops working,
+  the code it replaced works again (bug 67: that earlier email may still arrive), but a
+  newer code is left alone. The inbox's window counts one fewer whether or not the code
+  was still current (bug 69), since a refused email used none of its codes. Accepted: two
+  refused sends that overlap can bring back a code nobody received instead of the one in
+  the inbox; the person asks again, and preventing it would hold a lock across the send. The inbox's row is
+  created empty before it is locked, so requests arriving together for a new inbox still
+  get only three codes (bug 68). Unsure (a
+  timeout after the request went, a 5xx) returns like sent: the code is kept, the page
+  goes on, and the person can ask again after the code page's wait.
+- Nothing retries. A bad key or from-address (401, 403) is logged as an error naming the
+  settings to check; other refusals log Resend's error name only, never the address or
+  the code.
+
+**Considered.**
+- Resend's Python SDK: synchronous (`requests`), with no timeout setting of its own, so
+  every send would block a worker thread; one POST with the client the repo already has
+  is shorter than wrapping it.
+- Retrying with tenacity and an idempotency key: safe against double delivery, but it
+  spends a small shared quota and keeps the person waiting; asking again is one tap.
+- Treating a timeout as a refusal: simpler, but an email that did arrive would carry a
+  code that no longer works, the failure this change exists to remove.
+- Keeping the send inside the transaction: the row lock would wait on Resend, and a
+  second request for the same inbox would queue behind it.
+
+## D89: WhatsApp signs people up in the chat, like Telegram (settled 2026-12-20)
+
+Web sign-up and sign-in stay off until further notice. WhatsApp works like the Telegram bot
+instead: a stranger who messages Yosan's number accepts the agreement in the chat, and their
+personal account opens at once (D78's open sign-up). (D87, WhatsApp as a web sign-up's first
+chat, is parked with web sign-up; D88 is sign-in's paused email notices.)
+
+- **Signing up.** A chat no account owns is shown the agreement's summary, in one message,
+  with two choices: "setuju" (or "ya") opens the account, or "HUBUNGKAN <code>" connects
+  one the person already has. Nothing is kept before "setuju". One transaction makes the
+  person, their WhatsApp and their acceptance, with the channel "whatsapp" (migration 0050,
+  `src/ava/whatsapp/signup.py`). A phone already on an account is sent to connect it
+  instead. A connect code Ava still holds wins over signing up.
+- **No name.** WhatsApp's profile name isn't read. The admin's notice in Telegram, with
+  Block (`src/whatsapp/admin_notice.py`), names the Yosan id alone, never the phone.
+- **The same gates.** The strangers' share (3 replies per chat per 10 minutes, all
+  strangers half of 20 a minute) holds the summary. Questions, entries and the budget are
+  Ava's limits, so they hold as on Telegram.
+- **Blocked means hears nothing** (decided 2026-12-20, after bug 71). A blocked person
+  gets no reply on WhatsApp at all, "hapus data", "ya" and "urungkan" included, as on
+  Telegram. No reply uses the number's pace, and no deletion clears the way to sign up
+  again. A blocked person who wants their data gone asks the operator, who deletes it.
+  Once the purge has deleted them, D91's blocked list keeps their WhatsApp id and phone
+  as fingerprints. A chat matching either is answered as declined (silence), and Ava
+  refuses its sign-up, claim and connect "ya" (`api_whatsapp.py: _is_blocked_chat`).
+- **What the web and Telegram do, in the chat.** A WhatsApp-only person can reach neither,
+  so the chat shows a newer agreement to accept. "hapus data" then "ya" deletes everything
+  after 3 days, and "urungkan" undoes it, as /delete and /undo. "ringkasan mati" and
+  "ringkasan nyala" switch the daily summary. Help says the web needs Telegram:
+  `has_web_link` stays Telegram's.
+- **Notices without writing first.** Of the bot's pushes, only the admin's entry fixes can
+  reach a WhatsApp-only person. The others follow something done on the web or Telegram (a
+  sheet, a holdings deletion, a business, a web sign-in), and the daily summary already
+  comes with the first message (W6). A fix is marked `entry_fixes.whatsapp_due` and handed
+  over with the next reply (`src/ava/whatsapp/notices.py`). Its details stay in
+  `entry_fixes` under row security, and Ava's login may update only that flag. A send that
+  then fails loses the notice, as for the summary.
+- **The clean-ups** look for a Telegram id or an email (bug 66's rule), so they never
+  delete a chat sign-up; a test runs every purge a month on.
+
+The summary's wording (`src/whatsapp/sign_up_lines.py`) and agreement v7, which names
+WhatsApp and the phone it keeps, were approved as written on 2026-12-20 and published
+(`src/ava/agreement/texts/v7.*.md`, D90). The `whatsapp` profile stays off until a branch
+with v7 and log rotation is deployed and Yosan's number is linked.
+
+**Considered:**
+
+- Connecting only, as before: a person without Telegram couldn't use Yosan.
+- Reading WhatsApp's profile name for the admin, as Telegram's: more than the admin needs to
+  Block, and one more thing kept.
+- A queue table for every notice: only entry fixes can reach these people today, and a flag
+  on the fix keeps its details where row security already holds them.
+- Summary and choices as two messages: the strangers' share counts replies, so strangers
+  could use the whole pace that keeps the number from a ban.
+
+## D90: WhatsApp's clauses are an opt-in notice, accepted when someone starts on WhatsApp (settled 2026-12-20)
+
+Using WhatsApp brings a new kind of data (the WhatsApp id and the phone number) and a new
+carrier (Meta, through an unofficial gateway). D49 says that needs acceptance. But nobody on
+Telegram or the web gives either, so asking them all to accept again would be the kind of
+re-acceptance D49 keeps rare.
+
+- **v7 asks nobody again.** v7 is in `VERSIONS` with `needs_acceptance=False`: announced
+  to everyone (the web's What's new), accepted by nobody for it alone. Its
+  WhatsApp clauses bind only someone who uses WhatsApp, and they accept them separately.
+- **The clauses as a notice.** Like a feature's notice (D51), each acceptance is a
+  `feature_choices` row: feature "whatsapp", the notice version, channel "whatsapp", the
+  time (`src/ava/whatsapp/terms.py`, migration 0051).
+- **When.** A stranger accepts them with the agreement in the same summary ("setuju", D89).
+  Someone connecting an account accepts them with "ya": the connect question now shows them.
+  Someone connected whose clauses are older than the newest (everyone connected before
+  D90) is shown the clauses alone, under their own heading, not told the agreement changed
+  (bug 73). Someone who owes both is shown the agreement's summary, which includes them.
+- **Nothing before it.** A claim no longer keeps the phone (`claimed_phone` is gone). It
+  keeps which version of the clauses the question showed. "ya" writes the phone in the
+  transaction that records the acceptance, and checks again that the phone is on no other
+  account (bug 59b), since the claim kept it nowhere. Clauses changed between the question
+  and "ya" connect nothing: the person sends the code again.
+- **Published 2026-12-20.** The clauses' text and the chat's summary were approved as
+  written, with no lawyer step, and v7 is the current version
+  (`src/ava/agreement/texts/v7.*.md`). v7 also carries the email clause, accepted the same
+  way when someone adds an email (D75, updated). The `whatsapp` profile stays off until a branch with
+  v7 and log rotation is deployed and Yosan's number is linked.
+
+**Considered:**
+
+- Raising v7 with `needs_acceptance=True`: every Telegram and web user would accept terms
+  about an app they don't use.
+- Keeping the phone at the claim and deleting it if "ya" never comes: the phone would be
+  kept, if briefly, before anything was accepted.
+- A table of its own for the acceptance: `feature_choices` already records an opt-in with
+  its notice version, channel and time, under row security.
+
+## D91: Block deletes the account a week later unless the admin unblocks it (settled 2026-12-20)
+
+Yosan will open to the public, so the admin needs safety tools on the dashboard, not only
+Telegram's Block button: Block, Unblock while the data still exists, and Delete data for
+someone who asks. `pending_deletions` gains who asked (migration 0053, after bug 74).
+
+- **Block** (dashboard, Telegram's button, `ava people block`) does what it did (declined,
+  web sessions ended, name forgotten, join requests gone) and schedules the deletion
+  `BLOCK_GRACE` (7 days) later through `request_deletion`. A deadline already pending that
+  is earlier is kept. Telegram's answer and the dashboard row say when the data goes.
+- **Unblock** sets the person back to approved and cancels the deletion, only while they
+  still exist; after the purge it answers 404. The name comes back the next time they
+  write. The web sessions the Block ended stay ended. A blocked web sign-up that never
+  connected a chat comes back approved, not pending: rare, and the admin chose to let them in.
+- **Who asked** (`requested_by`: person, admin or block; bug 74, found by the bug hunter).
+  Unblock used to cancel any pending deletion, and the admin's Undo too, including one the
+  person had asked for themselves, which withdraws their consent (D35). Now Unblock cancels
+  only the Block's, the admin's Undo only the admin's (a person's own answers 409 and the
+  dashboard offers no Undo there), and the person's /undo any of their own. A Block or the
+  admin asking after the person keeps the row the person's, with the earlier deadline;
+  "delete sooner" on a Block makes it the admin's, so Unblock leaves it to the admin's Undo.
+- **The cap takes people's own requests first** (N8, the 14-day promise). Within two a
+  day, the purge deletes what people asked for, then the admin's deletions, then Blocks',
+  each oldest deadline first. Otherwise a wave of Blocks (20 on one day) would hold a
+  person's own request back for days; now it goes by its deadline plus at most a day.
+- **The purge re-checks each deletion** (bug 75). It reads who is due, then deletes each in
+  its own transaction, which now first locks the pending row if it's still due and skips
+  the owner otherwise. An Unblock or an /undo landing in between used to be ignored, and an
+  unblocked person was then deleted off the blocked list. Unblock locks the same row before
+  the person, the purge's order, so the two wait for each other instead of deadlocking.
+- **Delete data** is for someone who asked the admin (a blocked person on WhatsApp, for
+  instance). It is `request_deletion` with the usual 3-day grace, and Undo during it. For a
+  blocked person the dashboard offers "delete sooner" instead: the same request, where the
+  earlier deadline wins, so 3 days replace what's left of 7. A blocked person's deletion
+  has no Undo (409). Unblock is their way back, so the two can't contradict each other.
+- **`request_deletion` keeps the earlier deadline** (`least()` on conflict) rather than
+  ignoring a second request. Asking twice still keeps the first, and a shorter grace
+  brings a later one forward.
+- **A blocked person can't cancel their deletion.** /undo is open to anyone (D35), on
+  Telegram and WhatsApp, so `cancel_deletion` refuses while the person is declined.
+  Unblock lifts the block first, then cancels.
+- **Safety.** Ava doesn't know who the admin is; the web and the bot do. So they send
+  `actor_user_id`, and Ava refuses all three tools on that account with 409. The admin's
+  own row offers none. Each tool asks first on the page, and the two that delete want the
+  person's tag typed. Each is logged with the Yosan id only. The purge's two-a-day cap
+  applies to blocked deletions as to any other (a test holds it).
+- **What the person hears: nothing.** The bot already ignores a declined person, and no
+  chat is told of a Block. An admin deletion of someone not blocked pushes nothing either:
+  they asked for it. When they write during the grace, the bot is silent today, as for
+  anyone who sent /delete. A line on their next message ("Yosan stopped using your data;
+  it's deleted after {day}; send /undo to keep it", `deletion_pending`) would be kinder.
+  It's a follow-up for every deletion, not only the admin's.
+
+- **The blocked list** (added the same day, migration 0052). Once the purge deletes a
+  blocked person, nothing would remember them, so the same Telegram account or WhatsApp
+  number could sign up again at once and Block would last only 7 days. So the purge, in
+  the transaction that deletes a blocked person, first keeps an HMAC of each chat
+  identifier they had (Telegram user id, WhatsApp id, phone) in `blocked_fingerprints`,
+  keyed from the master key as the email codes are (`src/ava/deletion/blocked_list.py`). Only the
+  fingerprint, its kind and the day are kept: no name, no Yosan id. Only blocked people
+  are listed, never someone who deleted themselves or asked the admin. A purge without the
+  key keeps a blocked person rather than delete them unlisted, still deletes the others,
+  and alerts the admin to add the key (bug 76: it used to stop the whole run there, every
+  day). Re-applying deletions after a restore lists them again, and without the key it
+  stops instead, since someone runs it by hand.
+  - **Sign-up refuses a match.** Telegram's registration answers "declined" and registers
+    nobody, so the bot stays silent, as to anyone blocked: /start, an old Accept button and
+    an invite link alike. WhatsApp calls `is_blocked_whatsapp` before "setuju" and connect
+    (their files, `src/ava/whatsapp/signup.py` and `connect.py`).
+  - **The admin** sees a count on the dashboard and removes an entry by typing the Telegram
+    id, the phone with its country code, or the WhatsApp id. One typed number is tried as
+    each. What was typed is never logged. Ava's login may only read the table and delete
+    from it; the owner's login (the purge) adds to it.
+  - Not covered: Telegram connecting to a web account (`chat_connect`), while web sign-up
+    is off. It needs the same check before web sign-up opens.
+
+The v6 agreement says data is kept "until you delete it or your access is removed", which a
+Block that deletes after 7 days fits. It doesn't say that access can be removed for abuse,
+or that a blocked person's /undo won't work, though it promises 3 days to change your mind.
+Nor does it mention the fingerprint the blocked list keeps after the deletion. v7 says all
+three, for everyone ("How long, and how to delete it"), approved as written on 2026-12-20
+and published with WhatsApp's clauses (`src/ava/agreement/texts/v7.*.md`). Being in v7,
+which needs no re-accepting, it binds people as they next use Yosan under it.
+
+**Considered:**
+
+- Blocking without deleting, as before: a blocked account's data would stay forever.
+- Deleting at once on Block: no way back from a mistaken tap, and the admin asked for one.
+- A plain Undo for a blocked person's deletion: it would leave a blocked account that is
+  never deleted, so Unblock stays the one way back.
+- The admin's identity in Ava's own settings: one more setting to keep in step, while the
+  web and the bot already check the admin's Telegram id.
+- For the blocked list, keeping the blocked account itself instead of deleting it: it keeps
+  every entry and the name's absence aside, far more than a fingerprint. Plain hashes
+  without a key: a Telegram id or phone is short enough to guess back by trying them all.
+
+## D92: Email is for existing accounts only, added on Account with its clause (settled 2026-12-20)
+
+Web sign-up stays off (D89), but email is still useful: someone who already has an account,
+from Telegram or WhatsApp, can add an email on Account and from then on sign in to the web
+with an email code or a password. Email never opens an account.
+
+- **Adding** (signed in): Account's email row shows the email clause, a short summary with a
+  link to the terms, before the code is sent. Sending the code accepts it: both requests
+  carry the version shown (`email_terms.py: NOTICE_VERSION`, 1), and an older one is
+  refused (409) so the page shows the new text. The code saves the address and records the
+  clause as an opt-in (`feature_choices`, feature `email`, channel web: migration 0054), in
+  one transaction, the way WhatsApp's clauses are recorded (D49, D90). Its full text is in
+  agreement v7 (D75, updated), so nobody accepts v7 again for it.
+- **Signing in:** a code is mailed only to an inbox already on an account. Every address
+  still gets a code row, so the 3-in-15-minutes limit reads the same, and the same answer;
+  the email goes after the answer (FastAPI's background task), so the time doesn't tell
+  either. A refused send stays counted, with only the log saying so: giving it back let a
+  known inbox ask more often than an unknown one while the sender refused (bug 80, found
+  by the bug hunter). Account's add-email still takes a refused code back. An unknown inbox
+  costs no email and none of Resend's quota. A right code for one (only a guess could be)
+  reads like a used code (410) and nobody is created. A password for an unknown address
+  gets the same 401 as a wrong one (bug 63).
+- **Forgot password:** "Forgot password?" on the sign-in page sends the same sign-in code
+  (same sender, limits and answer for everyone), and the code page then asks for a new
+  password (`POST /v1/password-resets`). It sets the password, ends every web session as
+  "sign out everywhere" does, lifts a password pause and signs this browser in. An inbox on no
+  account reads like a used code and nothing is created; the password is hashed first for
+  every address, so the time is the same too.
+- **Password notices:** a reset, or a password set or changed on Account, is told with
+  "Not me". Telegram people get the bot's sign-in-style notice at once. Someone whose only
+  chat is WhatsApp hears with their next reply, since Yosan never writes first there: the
+  notice waits as `users.password_notice_due_at` (migration 0055), like the admin's fixes,
+  and WhatsApp reads "bukan saya". No email is sent, since v7 keeps the email for sign-in
+  codes only. **"Not me"** ends every web session and removes the password, so whoever
+  changed it is out and can't use it; the email stays, so the real owner signs in with a
+  code and sets a new one. The log names the Yosan id only (`ava/signin/password_notices.py`).
+- **A password needs an email,** so it can always be reset: the password lives on the email's
+  row, so setting one without a verified email answers 409 on the server, whatever the page
+  shows.
+- **Removing:** the address and its password go, and every other browser is signed out, as
+  after a password change. It is refused (409) while the email is the account's only way
+  in, which only an email account from before D92 can be.
+- **The switch:** `EMAIL_SIGNIN_ON` now means "existing accounts may add and use email".
+  Off, every email route still answers 404 and the page shows no email form or email row.
+- The pending, Connect Telegram and 7-day clean-up code for email sign-ups stays, for any
+  account opened that way before, but nothing new reaches it. D87 and D88 stay parked.
+
+**Considered:**
+
+- Keeping email sign-up behind its own switch: two switches to keep in step, and a path
+  nobody may use until open sign-up is decided again.
+- Answering 404 for an unknown inbox's code: quicker, but it says which emails have an
+  account, which the never-reveal rule forbids.
+- Sending the sign-in code before answering, as before: a send takes about a second, so an
+  unknown address would answer faster and give itself away.
+- Recording the clause when the code is sent: an address never verified would leave an
+  opt-in behind. It is recorded with the verified address instead.
+- Removing the email and keeping the password: a password with no email can't be used, and
+  would come back to life if an email were added again.
+- A separate reset code and email: a sign-in code already signs the person in, and a
+  signed-in person can change the password, so a second kind of code would add a sender
+  path and limits without adding safety.
+- "Not me" on a password notice only ending sessions, as on a sign-in notice: whoever
+  changed the password could sign in again with it. Removing it costs the real owner one
+  email code.
+- An email notice: the clause says the email is used only for sign-in codes.

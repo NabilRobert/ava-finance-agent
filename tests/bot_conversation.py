@@ -8,16 +8,16 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 import httpx
 from aiogram import Bot
-from sqlalchemy import func, select
+from pydantic_ai.messages import ToolReturnPart
+from sqlalchemy import Table, func, select
 
-from ava.api import create_app
+from ava.api.app import create_app
 from ava.content.tables import users
+from ava.people.setup import SetupChoices, finish_setup
 from ava.settings import AvaSettings
-from ava.setup import SetupChoices, finish_setup
 from ava_client import AvaClient
 from bot import replies
 from bot.app import build_dispatcher
@@ -31,7 +31,7 @@ from tests.ava_client import (
 )
 from tests.conftest import Databases
 from tests.fake_telegram import FAKE_TOKEN, FakeSession, Person, last_buttons, texts_to
-from tests.scripted_model import scripted_model, services_with
+from tests.scripted_model import found_entries, scripted_model, services_with
 from tests.sheet_api_client import services_like
 from tests.sheet_fakes import FakeSheets
 
@@ -39,8 +39,8 @@ ADMIN_ID = 9000
 PERSON_ID = 4242
 
 
-def _answer_from_entries(results: list[Any]) -> str:
-    entries = [entry for result in results for entry in result.content["entries"]]
+def _answer_from_entries(results: list[ToolReturnPart]) -> str:
+    entries = found_entries(results)
     cited = " ".join(f"[entry:{entry['entry_id']}]" for entry in entries)
     return f"You have {len(entries)} entries. {cited}"
 
@@ -99,7 +99,7 @@ class Conversation:
         await self.person.tap(last_buttons(self.session)[0])
         await self.set_up()
 
-    async def count(self, table: Any) -> int:
+    async def count(self, table: Table) -> int:
         async with self.databases.owner.connect() as connection:
             return await connection.scalar(select(func.count()).select_from(table)) or 0
 

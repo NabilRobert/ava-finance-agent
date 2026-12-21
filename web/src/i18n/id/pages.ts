@@ -216,7 +216,6 @@ export default {
     approve: 'Setujui',
     decline: 'Tolak',
     approveAll: 'Setujui semua ({n})',
-    approved: 'Sudah disetujui ({n})',
     noneApproved: 'Belum ada yang disetujui.',
     you: 'Anda',
     agreed: 'Menyetujui v{version}',

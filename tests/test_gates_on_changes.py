@@ -3,7 +3,6 @@ making an invite link, are refused like a new draft is; and a declined newcomer 
 name in a business's waiting list either (D36)."""
 
 import uuid
-from typing import Any
 
 import httpx
 from sqlalchemy import select, update
@@ -33,7 +32,7 @@ async def _invite(
 
 
 async def _draft(client: httpx.AsyncClient, user_id: uuid.UUID) -> str:
-    body: dict[str, Any] = {"user_id": str(user_id), "text": "gula 20rb"}
+    body: dict[str, object] = {"user_id": str(user_id), "text": "gula 20rb"}
     drafted = await client.post("/v1/entries/drafts", json=body, headers=headers())
     return str(drafted.json()["draft_id"])
 

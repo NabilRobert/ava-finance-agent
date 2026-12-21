@@ -3,14 +3,14 @@ and records a search_help step with the embedding it cost."""
 
 import json
 from collections.abc import AsyncIterator
-from typing import Any
 
-from pydantic_ai.messages import ModelMessage
+from pydantic import TypeAdapter
+from pydantic_ai.messages import ModelMessage, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 from sqlalchemy import select
 
+from ava.ask.help_index import rebuild_help_index
 from ava.content.tables import help_chunks
-from ava.help_index import rebuild_help_index
 from ava.metadata.tables import steps
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
@@ -19,7 +19,11 @@ from tests.scripted_model import FakeEmbedder, services_with, tool_results
 EMBEDDING_MODEL = "text-embedding-3-small"  # what services_with sets
 
 
-def _searches_help_then_answers(seen: list[Any]) -> FunctionModel:
+# search_my_help returns a list of help texts; pydantic-ai types a result as any JSON value.
+_HELP_FOUND = TypeAdapter(list[str])
+
+
+def _searches_help_then_answers(seen: list[ToolReturnPart]) -> FunctionModel:
     async def stream(
         messages: list[ModelMessage], _info: AgentInfo
     ) -> AsyncIterator[str | DeltaToolCalls]:
@@ -34,7 +38,7 @@ def _searches_help_then_answers(seen: list[Any]) -> FunctionModel:
     return FunctionModel(stream_function=stream)
 
 
-async def _ask_personal(databases: Databases, seen: list[Any]) -> None:
+async def _ask_personal(databases: Databases, seen: list[ToolReturnPart]) -> None:
     await rebuild_help_index(databases.app, FakeEmbedder(), EMBEDDING_MODEL, cap_usd=3)
     user_id = await add_person(databases.app)
     services = services_with(_searches_help_then_answers(seen))
@@ -47,11 +51,12 @@ async def _ask_personal(databases: Databases, seen: list[Any]) -> None:
 async def test_the_help_tool_returns_the_personal_help_to_a_personal_question(
     databases: Databases,
 ) -> None:
-    seen: list[Any] = []
+    seen: list[ToolReturnPart] = []
     await _ask_personal(databases, seen)
     [result] = seen
     assert result.tool_name == "search_my_help"
-    assert result.content  # some help came back
+    found = _HELP_FOUND.validate_python(result.content)
+    assert found  # some help came back
     async with databases.owner.connect() as connection:
         personal = set(
             (
@@ -60,7 +65,7 @@ async def test_the_help_tool_returns_the_personal_help_to_a_personal_question(
                 )
             ).scalars()
         )
-    assert set(result.content) <= personal
+    assert set(found) <= personal
 
 
 async def test_the_help_tool_records_its_step_and_the_embedding_it_cost(

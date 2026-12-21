@@ -5,11 +5,12 @@ the other lands in between."""
 
 import asyncio
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
-from typing import Any
 
 import pytest
 from sqlalchemy import update
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 import ava.sheet.retry as retry_module
 from ava.agreement import CURRENT_VERSION
@@ -17,9 +18,12 @@ from ava.agreement.acceptance import record_acceptance
 from ava.content.sheet_tables import SheetLanguage, sheet_connections
 from ava.content.tables import users
 from ava.metadata.vocabulary import AgreementChannel
+from ava.sheet.changed_tabs import Render
+from ava.sheet.google_json import Request
 from ava.sheet.render import render_parts
 from ava.sheet.render.entry_words import ENTRY_WORDS
 from ava.sheet.render.words import WORDS
+from ava.sheet.services import SheetServices
 from ava.sheet.update import Outcome, update_sheet
 from tests.conftest import Databases
 from tests.sheet_api_client import (
@@ -33,6 +37,7 @@ from tests.sheet_api_client import (
     sheet_path,
 )
 from tests.sheet_fakes import FakeSheets
+from tests.sheet_json import int_at
 
 TELEGRAM_ID = 424242
 ENTRIES_ON = {"is_on": True, "notice_version": 1, "channel": "web"}
@@ -47,7 +52,7 @@ class GatedSheets(FakeSheets):
         self.gate: asyncio.Event | None = None
         self.entered = asyncio.Event()
 
-    async def batch_update(self, sheet_id: str, requests: list[dict[str, Any]]) -> None:
+    async def batch_update(self, sheet_id: str, requests: Sequence[Request]) -> None:
         if self.gate is not None:
             gate, self.gate = self.gate, None
             self.entered.set()
@@ -121,7 +126,7 @@ async def test_a_write_landing_after_catatan_off_leaves_its_stopped_line_last(
     last = sheets.sheets[SHEET_ID].batches[-1]
     catatan = {tab.tab_id for tab in sheets.sheets[SHEET_ID].tabs[2:]}
     assert stopped in str(last)
-    assert {request["updateCells"]["start"]["sheetId"] for request in last} == catatan
+    assert {int_at(request, "updateCells", "start", "sheetId") for request in last} == catatan
 
 
 async def _reachable_on_telegram(databases: Databases, user_id: uuid.UUID) -> None:
@@ -156,8 +161,14 @@ async def test_a_retry_that_fails_again_is_never_listed_for_a_telegram_message(
             )
         real_update = retry_module.update_sheet
 
-        async def update_then_the_bots_minute(*args: Any) -> Outcome:
-            outcome = await real_update(*args)
+        async def update_then_the_bots_minute(
+            engine: AsyncEngine,
+            services: SheetServices,
+            user_id: uuid.UUID,
+            now: datetime,
+            render: Render,
+        ) -> Outcome:
+            outcome = await real_update(engine, services, user_id, now, render)
             listed = (await client.get("/v1/sheet/lost", headers=CALLER)).json()["sheets"]
             listed_meanwhile.extend(loss for loss in listed if loss["user_id"] == str(user_id))
             return outcome

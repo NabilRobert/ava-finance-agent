@@ -19,8 +19,8 @@ from sqlalchemy import func, select
 
 from ava.agreement import CURRENT_VERSION
 from ava.content.tables import attachments, entry_drafts, ledger_entries, owner_keys, users
-from ava.deletion import GRACE_PERIOD, purge_due_deletions
-from ava.file_store import FileStore
+from ava.deletion.owners import GRACE_PERIOD, purge_due_deletions
+from ava.entries.file_store import FileStore
 from ava.metadata.tables import requests
 from pipeline.ingest.audit import count_leftovers
 from pipeline.ingest.compaction import rewrite_lake

@@ -7,14 +7,14 @@ gets two DuckDB queries standing in for the two warehouses.
 import random
 import uuid
 from pathlib import Path
-from typing import Any, cast
+from typing import cast
 
 import duckdb
 import pyarrow.parquet as pq
 import pytest
 from google.cloud import bigquery
 
-from pipeline.bigquery.compare import FINGERPRINTS, Measure, compare_warehouses
+from pipeline.bigquery.compare import FINGERPRINTS, Measure, Query, compare_warehouses
 from pipeline.bigquery.load import export_raw_tables, load_raw_tables
 from pipeline.bigquery.settings import BigQuerySettings
 from pipeline.ingest.run import IngestTarget, ingest
@@ -171,10 +171,15 @@ class FakeClient:
     project = "sandbox-project"
 
     def __init__(self) -> None:
-        self.loads: list[tuple[str, object]] = []
+        self.loads: list[tuple[str, str]] = []
 
-    def load_table_from_file(self, _file: Any, table_id: str, job_config: Any) -> FakeJob:
-        self.loads.append((table_id, job_config.write_disposition))
+    def load_table_from_file(
+        self, _file: object, table_id: str, job_config: bigquery.LoadJobConfig
+    ) -> FakeJob:
+        # google-cloud-bigquery leaves this property without a return type; it holds a
+        # WriteDisposition, which is a str.
+        disposition = str(job_config.write_disposition)  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+        self.loads.append((table_id, disposition))
         return FakeJob()
 
 
@@ -197,7 +202,7 @@ def _measures(rows: int, total: object) -> dict[str, Measure]:
     return {table: (rows, total) for table in FINGERPRINTS}
 
 
-def _query_from(measures: dict[str, Measure]) -> Any:
+def _query_from(measures: dict[str, Measure]) -> Query:
     def run(sql: str) -> Measure:
         table = sql.rsplit(" ", 1)[-1].strip("`").rsplit(".", 1)[-1]
         return measures[table]

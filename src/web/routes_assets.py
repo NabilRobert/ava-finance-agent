@@ -26,15 +26,15 @@ A browser may send its own Idempotency-Key when adding, so a double click saves 
 """
 
 import uuid
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from ava.agreement import Language
-from ava.api_shared import IdempotencyHeader
-from ava.holding_fields import (
+from ava.api.shared import IdempotencyHeader
+from ava.holdings.fields import (
     MAX_MOVE_TO_CHARS,
     AmountFixFields,
     AssetsChoiceFields,
@@ -60,7 +60,7 @@ def _holding_path(person: SignedIn, holding_id: uuid.UUID, rest: str = "") -> st
     return _people_path(person, f"/holdings/{holding_id}{rest}")
 
 
-def _sent(body: BaseModel) -> dict[str, Any]:
+def _sent(body: BaseModel) -> dict[str, object]:
     """Only the fields the browser sent: a null clears an optional one, a missing one stays."""
     return body.model_dump(mode="json", exclude_unset=True)
 
@@ -73,7 +73,7 @@ async def _passed(
     request: Request,
     method: str,
     path: str,
-    body: dict[str, Any] | None = None,
+    body: dict[str, object] | None = None,
     headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     ava = web_state(request).ava

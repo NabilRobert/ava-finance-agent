@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from ava.content.whatsapp_tables import whatsapp_connect_codes
 from ava.metadata.vocabulary import ApprovalStatus
-from ava.whatsapp_connect import (
+from ava.whatsapp.connect import (
     CONNECT_CODE_LIFETIME,
     WhatsAppChat,
     claim_connect_code,
@@ -265,14 +265,20 @@ async def test_ya_after_the_five_minutes_connects_nothing(databases: Databases) 
         await claim_connect_code(connection, code, WhatsAppChat(LID, None), now)
     late = now + CONNECT_CODE_LIFETIME + timedelta(seconds=1)
     async with databases.app.begin() as connection:
-        assert await confirm_connect(connection, LID, late) is None
+        assert await confirm_connect(connection, WhatsAppChat(LID, None), late) is None
 
 
 @pytest.mark.parametrize(
-    ("display_name", "username", "masked"),
-    [("Rina", "rina", "@r***a"), ("Rina", None, "R***a"), ("A", None, "A***"), (None, None, "***")],
+    ("display_name", "username", "email", "masked"),
+    [
+        ("Rina", "rina", "rina@gmail.com", "@r***a"),
+        ("Rina", None, "rina@gmail.com", "r***@gmail.com"),
+        ("Rina", None, None, "R***a"),
+        ("A", None, None, "A***"),
+        (None, None, None, "***"),
+    ],
 )
-def test_the_account_is_masked_to_its_ends(
-    display_name: str | None, username: str | None, masked: str
+def test_the_account_is_masked_username_first_then_email_then_name(
+    display_name: str | None, username: str | None, email: str | None, masked: str
 ) -> None:
-    assert masked_account(display_name, username) == masked
+    assert masked_account(display_name, username, email) == masked

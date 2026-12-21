@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from ava.ask_router import FIXED_ROUTES, Route, Routed, route_question
+from ava.ask.router import FIXED_ROUTES, Route, Routed, route_question
 
 EVAL_SETS = Path(__file__).parents[1] / "evals" / "ask_router"
 SET_NAMES = ("dev", "heldout", "hunt")

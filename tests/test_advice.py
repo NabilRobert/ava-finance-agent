@@ -3,7 +3,7 @@ person's own holdings, help tips and the fixed line itself are not."""
 
 import pytest
 
-from ava.advice import NO_ADVICE_LINES, gives_no_advice
+from ava.ask.advice import NO_ADVICE_LINES, gives_no_advice
 
 ADVICE = [
     "You should buy more gold now.",

@@ -9,7 +9,7 @@ Reads data/benchmark/ava.json (bench_ava.py) and data/benchmark/pipeline.json
 import json
 import statistics
 from pathlib import Path
-from typing import Any
+from typing import Literal, TypedDict
 
 AVA_OUTCOMES = Path("data/benchmark/ava.json")
 PIPELINE_RUNS = Path("data/benchmark/pipeline.json")
@@ -17,11 +17,48 @@ SUMMARY = Path("docs/benchmark.md")
 PERCENTILE_CUTS = 100
 SPEED_BAR_SECONDS = 15.0  # N7
 FIRST_WORDS_BAR_SECONDS = 3.0  # phase 3
-PASSES = {
+type PassName = Literal["speed", "repeat", "burst"]
+PASSES: dict[PassName, str] = {
     "speed": "60 questions, one at a time",
     "repeat": "the same 60 again (the cache answers)",
     "burst": "the 10x hour's arrival rate, one model slot",
 }
+
+
+class OutcomeJson(TypedDict):
+    """One question's outcome as real_runs.py writes it (its Outcome, through asdict)."""
+
+    kind: str
+    http_status: int
+    final_event: str  # "done", "error", "refused" or "client_error"
+    reason: str | None  # a refusal's reason; None for any other ending
+    is_grounded: bool | None  # None when there was no answer to grade
+    seconds_to_first_text: float | None  # None when no text came
+    seconds_total: float
+    request_id: str | None  # None when Ava gave none (a client error)
+
+
+class AvaReport(TypedDict):
+    """data/benchmark/ava.json, as bench_ava.py writes it."""
+
+    burst_minutes: float
+    cache_hits: dict[PassName, int]
+    failed_runs_saved: int
+    spent_usd: float
+    speed: list[OutcomeJson]
+    repeat: list[OutcomeJson]
+    burst: list[OutcomeJson]
+
+
+class PipelineRun(TypedDict):
+    """One hourly run in data/benchmark/pipeline.json (bench_pipeline.py: HourlyRun)."""
+
+    hour: str
+    requests_read: int
+    steps_read: int
+    ingest_seconds: float
+    dbt_seconds: float
+    worst_lag_minutes: float
 
 
 def percentile(values: list[float], percent: int) -> float | None:
@@ -34,12 +71,14 @@ def _seconds(value: float | None) -> str:
     return "n/a" if value is None else f"{value:.1f} s"
 
 
-def _pass_row(name: str, outcomes: list[dict[str, Any]], hits: int) -> str:
-    answered = [o for o in outcomes if o["final_event"] == "done"]
-    whole = [o["seconds_total"] for o in answered]
-    first = [o["seconds_to_first_text"] for o in answered if o["seconds_to_first_text"]]
-    shed = sum(o["reason"] == "overloaded" for o in outcomes)
-    grounded = sum(bool(o["is_grounded"]) for o in answered)
+def _pass_row(name: PassName, outcomes: list[OutcomeJson], hits: int) -> str:
+    answered = [outcome for outcome in outcomes if outcome["final_event"] == "done"]
+    whole = [outcome["seconds_total"] for outcome in answered]
+    first = [
+        outcome["seconds_to_first_text"] for outcome in answered if outcome["seconds_to_first_text"]
+    ]
+    shed = sum(outcome["reason"] == "overloaded" for outcome in outcomes)
+    grounded = sum(bool(outcome["is_grounded"]) for outcome in answered)
     failed = len(outcomes) - len(answered) - shed
     cells = [
         PASSES[name],
@@ -57,7 +96,7 @@ def _pass_row(name: str, outcomes: list[dict[str, Any]], hits: int) -> str:
     return "| " + " | ".join(cells) + " |"
 
 
-def ava_table(report: dict[str, Any]) -> list[str]:
+def ava_table(report: AvaReport) -> list[str]:
     header = (
         "| Pass | Asked | Answered | Grounded | Shed | Failed | Cache hits | Whole p50 | "
         "Whole p95 | First words p50 | First words p95 |"
@@ -68,7 +107,7 @@ def ava_table(report: dict[str, Any]) -> list[str]:
     return lines
 
 
-def pipeline_table(runs: list[dict[str, Any]]) -> list[str]:
+def pipeline_table(runs: list[PipelineRun]) -> list[str]:
     lines = [
         "| Hour | Requests | Steps | Ingest | dbt build | Worst lag |",
         "|---|---|---|---|---|---|",
@@ -82,8 +121,8 @@ def pipeline_table(runs: list[dict[str, Any]]) -> list[str]:
 
 
 def main() -> None:
-    report = json.loads(AVA_OUTCOMES.read_text())
-    runs = json.loads(PIPELINE_RUNS.read_text())
+    report: AvaReport = json.loads(AVA_OUTCOMES.read_text())
+    runs: list[PipelineRun] = json.loads(PIPELINE_RUNS.read_text())
     intro = SUMMARY.read_text().split("<!-- results -->")[0]
     results = [
         "<!-- results -->",

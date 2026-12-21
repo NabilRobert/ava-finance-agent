@@ -9,7 +9,8 @@ whatever the language.
 
 import re
 import uuid
-from typing import Any
+from collections.abc import Mapping
+from datetime import datetime
 
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import (
@@ -20,6 +21,8 @@ from aiogram.types import (
     User,
 )
 
+from ava.deletion.owners import BLOCK_GRACE
+from ava.parsing.amount import Currency
 from ava_client.signin import SigninLink
 from bot.button_data import (
     DeleteAnswer,
@@ -30,6 +33,7 @@ from bot.button_data import (
     SaveDraft,
     ShowCategories,
 )
+from bot.card_entry import card_entry_of
 from bot.language import Language, language_of
 from bot.lines import Lines
 from bot.lines_en import EN
@@ -88,7 +92,8 @@ def newcomer_notice(
         f"Username: {handle}\n"
         f"Telegram id: {telegram_user_id}\n"
         f"Yosan user id: {user_id}\n"
-        "Block them below only for abuse: the account shuts and its web sessions end."
+        "Block them below only for abuse: the account shuts, its web sessions end, and its data "
+        f"is deleted {BLOCK_GRACE.days} days later unless you unblock it."
     )
 
 
@@ -106,7 +111,17 @@ BLOCK_BUTTON = "🚫 Block"
 APPROVE_BUTTON = "✅ Approve"
 DECLINE_BUTTON = "❌ Decline"
 ADMIN_ONLY = "Only the admin can do that (and the bot needs AVA_ADMIN_KEY)."
-BLOCKED = "Blocked: the account is shut and its web sessions ended."
+OWN_ACCOUNT = "That's your own account: Block doesn't work on it."
+
+
+def blocked(delete_after: datetime) -> str:
+    """The Block's answer, with when the data goes unless the admin unblocks it (D91)."""
+    return (
+        "Blocked: the account is shut and its web sessions ended. Its data is deleted after "
+        f"{delete_after:%Y-%m-%d %H:%M} UTC unless you unblock it on the admin page."
+    )
+
+
 ALREADY_BLOCKED = "Already blocked, or no such person."
 ALREADY_DECIDED = "That was already decided."
 BUSINESS_APPROVED = "Business approved."
@@ -133,21 +148,22 @@ def _button(text: str, data: CallbackData) -> InlineKeyboardButton:
     return InlineKeyboardButton(text=text, callback_data=data.pack())
 
 
-def draft_buttons(draft: dict[str, Any], lines: Lines) -> InlineKeyboardMarkup:
+def draft_buttons(draft: Mapping[str, object], lines: Lines) -> InlineKeyboardMarkup:
     draft_id = uuid.UUID(str(draft["draft_id"]))
+    entry = card_entry_of(draft)
     discard = _discard_button(draft_id, lines)
-    if draft["amount_minor"] is None:
+    if entry.amount_minor is None:
         choices = [
-            _button(money(choice, draft["currency"]), PickAmount(draft_id=draft_id, amount=choice))
-            for choice in draft["amount_choices"]
+            _button(money(choice, entry.currency), PickAmount(draft_id=draft_id, amount=choice))
+            for choice in entry.amount_choices
         ]
         return InlineKeyboardMarkup(inline_keyboard=[choices, [discard]])
+    currency = Currency(entry.currency)
+    direction = str(draft["direction"])  # a shown draft always has one; it picks the categories
     row = [
         _button(lines.save_button, SaveDraft(draft_id=draft_id)),
-        _button(lines.amount_button, EditAmount(draft_id=draft_id, currency=draft["currency"])),
-        _button(
-            lines.category_button, ShowCategories(draft_id=draft_id, direction=draft["direction"])
-        ),
+        _button(lines.amount_button, EditAmount(draft_id=draft_id, currency=currency)),
+        _button(lines.category_button, ShowCategories(draft_id=draft_id, direction=direction)),
     ]
     rename = _button(lines.name_button, RenameDraft(draft_id=draft_id))
     return InlineKeyboardMarkup(inline_keyboard=[row, [rename, discard]])

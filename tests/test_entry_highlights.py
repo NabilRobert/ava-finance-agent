@@ -1,10 +1,11 @@
 """Wawasan's highlights for a range: counts and entries with no category, the biggest
-entries, and money per weekday (src/ava/entry_highlights.py, GET /v1/entries/highlights)."""
+entries, and money per weekday (src/ava/entries/highlights.py, GET /v1/entries/highlights)."""
 
 import uuid
 from dataclasses import dataclass
 from datetime import date
-from typing import Any
+
+import httpx
 
 from ava.content.tables import ledger_entries
 from tests.ava_client import CALLER_KEY, add_person, ava_client
@@ -39,7 +40,7 @@ async def _add(databases: Databases, user_id: uuid.UUID, made: Made) -> None:
         )
 
 
-async def _highlights(databases: Databases, user_id: uuid.UUID, **params: str) -> Any:
+async def _highlights(databases: Databases, user_id: uuid.UUID, **params: str) -> httpx.Response:
     async with ava_client(databases.app) as client:
         response = await client.get(
             "/v1/entries/highlights", params={"user_id": str(user_id), **params}, headers=CALLER

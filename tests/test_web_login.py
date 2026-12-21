@@ -89,7 +89,12 @@ async def test_a_newcomer_is_let_in_and_only_the_admin_is_told_once(
 async def test_signed_out_requests_are_refused(web: Web) -> None:
     me = (await web.browser.get("/api/me")).json()
     entries = await web.browser.get("/api/entries")
-    bot = {"bot_username": "ava_test_bot", "bot_id": "42", "turnstile_site_key": None}
+    bot = {
+        "bot_username": "ava_test_bot",
+        "bot_id": "42",
+        "turnstile_site_key": None,
+        "email_signin": False,
+    }
     assert me == {"signed_in": False, **bot}
     assert entries.status_code == 401
 

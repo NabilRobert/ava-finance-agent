@@ -5,13 +5,12 @@ import os
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
 
 import pytest
-from sqlalchemy import delete, func, select
+from sqlalchemy import Table, delete, func, select
 from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava import deletion
 from ava.content.tables import (
     entry_drafts,
     idempotency_keys,
@@ -20,13 +19,14 @@ from ava.content.tables import (
     web_signin_tokens,
 )
 from ava.crypto import owner_data_key
-from ava.deletion import GRACE_PERIOD, purge_due_deletions, request_deletion
-from ava.file_store import FileStore
+from ava.deletion import owners as deletion
+from ava.deletion.owner_jobs import deletion_alert, run_deletions
+from ava.deletion.owners import GRACE_PERIOD, purge_due_deletions, request_deletion
+from ava.deletion.retention import DRAFT_RETENTION, IDEMPOTENCY_RETENTION, purge_expired
+from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, OwnerKind
-from ava.owner_jobs import deletion_alert, run_deletions
 from ava.owner_scope import scope_to
-from ava.retention import DRAFT_RETENTION, IDEMPOTENCY_RETENTION, purge_expired
 from ava.settings import AvaSettings
 from tests.ava_client import add_person
 from tests.conftest import Databases
@@ -88,16 +88,22 @@ async def test_a_run_that_fails_midway_still_lists_and_alerts_what_it_deleted(
     databases: Databases, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     await _people_asking_to_leave(databases, 2, datetime.now(UTC) - GRACE_PERIOD * 2)
-    real_delete = deletion.delete_owner_now
+    real_delete = deletion.delete_owner_if_due
     calls: list[Owner] = []
 
-    async def fails_on_the_second(engine: Any, owner: Owner, *rest: Any) -> None:
+    async def fails_on_the_second(
+        owner_engine: AsyncEngine,
+        owner: Owner,
+        now: datetime,
+        files: FileStore,
+        blocked_key: bytes | None = None,
+    ) -> bool:
         calls.append(owner)
         if len(calls) == 2:
             raise ConnectionError("the database went away")
-        await real_delete(engine, owner, *rest)
+        return await real_delete(owner_engine, owner, now, files, blocked_key)
 
-    monkeypatch.setattr(deletion, "delete_owner_now", fails_on_the_second)
+    monkeypatch.setattr(deletion, "delete_owner_if_due", fails_on_the_second)
     settings, alerts = _settings(databases, tmp_path), CollectedAlerts()
     with pytest.raises(ConnectionError):
         await run_deletions(settings, alerts)
@@ -144,7 +150,7 @@ async def _draft_made(databases: Databases, user_id: uuid.UUID, made: datetime) 
         )
 
 
-async def _count(databases: Databases, table: object) -> int:
+async def _count(databases: Databases, table: Table) -> int:
     async with databases.owner.connect() as connection:
         return await connection.scalar(select(func.count()).select_from(table)) or 0  # type: ignore[arg-type]
 

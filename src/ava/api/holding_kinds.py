@@ -1,0 +1,136 @@
+"""A person's own asset kinds over the API (D61), for Account's list, the pickers and the bot.
+
+GET    /v1/people/{user_id}/holdings/kinds            the fixed kinds by side, the person's
+                                                      own, and the colours and icons a new
+                                                      one may take
+POST   /v1/people/{user_id}/holdings/kinds            add one (201; its name is capitalised)
+PATCH  /v1/people/{user_id}/holdings/kinds/{kind_id}  rename, recolour or change its icon
+DELETE /v1/people/{user_id}/holdings/kinds/{kind_id}  delete it, moving its holdings to
+                                                      `move_to` (a fixed kind or a kind id)
+
+Behind the caller key and the people gates, like the other holding routes, and only with
+assets switched on (`assets_off`). Another person's or an unknown kind is a 404; a value
+Yosan won't keep is `{"detail": reason}`, a 409 for a name taken or fixed or the 21st kind
+and a 422 for the rest, the same as a category's; api/problems.py answers both. The work
+is src/ava/holdings/custom_holding_kinds.py. Included before the holding routes, so "kinds" is never
+read as a holding id.
+"""
+
+import uuid
+from collections.abc import Awaitable, Callable
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from ava.api.holding_models import (
+    CustomKindResponse,
+    HoldingKindsResponse,
+    KindResponse,
+    KindsMovedResponse,
+)
+from ava.api.shared import CallerKey, refusal_of, refused_read, state_of
+from ava.gates import Admission, RefusedError
+from ava.holdings.custom_holding_kinds import (
+    KIND_ICONS,
+    MAX_CUSTOM_KINDS,
+    KindChanges,
+    NewKind,
+    add_kind,
+    change_kind,
+    count_holdings_of,
+    delete_kind,
+    list_kinds,
+)
+from ava.holdings.fields import MAX_MOVE_TO_CHARS, KindChangeFields, NewKindFields
+from ava.holdings.kind_names import fixed_kinds_for
+from ava.holdings.worth_store import is_switched_on
+from ava.metadata.vocabulary import Feature, HoldingSide, RefusalReason
+from ava.own_lists import COLOURS
+
+router = APIRouter()
+CREATED = 201
+KINDS = "/v1/people/{user_id}/holdings/kinds"
+KIND = f"{KINDS}/{{kind_id}}"
+
+# One piece of work on the person's kinds, inside the gated transaction, and its answer.
+Work = Callable[[AsyncConnection], Awaitable[BaseModel]]
+
+
+async def _gated(
+    request: Request, user_id: uuid.UUID, caller_key: str | None, work: Work, status: int = 200
+) -> JSONResponse:
+    """The people gates and the assets switch, then the work; raising rolls it back."""
+    async with state_of(request).engine.begin() as connection:
+        refusal = await refusal_of(connection, Admission(caller_key, None, user_id, None))
+        if refusal is not None:
+            return refusal
+        if not await is_switched_on(connection, user_id, Feature.ASSETS):
+            return refused_read(RefusedError(RefusalReason.ASSETS_OFF))
+        answer = await work(connection)
+        return JSONResponse(answer.model_dump(mode="json"), status_code=status)
+
+
+@router.get(KINDS, response_model=HoldingKindsResponse)
+async def read_kinds(
+    request: Request, user_id: uuid.UUID, caller_key: CallerKey = None
+) -> JSONResponse:
+    async def work(connection: AsyncConnection) -> HoldingKindsResponse:
+        counted = await list_kinds(connection, user_id)
+        return HoldingKindsResponse(
+            fixed={side: list(fixed_kinds_for(side)) for side in HoldingSide},
+            custom=[CustomKindResponse.of_counted(kind) for kind in counted],
+            colours=list(COLOURS),
+            icons=list(KIND_ICONS),
+            max_custom=MAX_CUSTOM_KINDS,
+        )
+
+    return await _gated(request, user_id, caller_key, work)
+
+
+@router.post(KINDS, response_model=KindResponse, status_code=CREATED)
+async def add(
+    request: Request, user_id: uuid.UUID, body: NewKindFields, caller_key: CallerKey = None
+) -> JSONResponse:
+    new = NewKind(body.name, body.side, body.colour, body.icon)
+
+    async def work(connection: AsyncConnection) -> KindResponse:
+        return KindResponse(
+            kind=CustomKindResponse.counted(await add_kind(connection, user_id, new))
+        )
+
+    return await _gated(request, user_id, caller_key, work, CREATED)
+
+
+@router.patch(KIND, response_model=KindResponse)
+async def change(
+    request: Request,
+    user_id: uuid.UUID,
+    kind_id: uuid.UUID,
+    body: KindChangeFields,
+    caller_key: CallerKey = None,
+) -> JSONResponse:
+    changes = KindChanges(body.name, body.colour, body.icon)
+
+    async def work(connection: AsyncConnection) -> KindResponse:
+        changed = await change_kind(connection, user_id, kind_id, changes)
+        holding_count = await count_holdings_of(connection, user_id, kind_id)
+        return KindResponse(kind=CustomKindResponse.counted(changed, holding_count))
+
+    return await _gated(request, user_id, caller_key, work)
+
+
+@router.delete(KIND, response_model=KindsMovedResponse)
+async def remove(
+    request: Request,
+    user_id: uuid.UUID,
+    kind_id: uuid.UUID,
+    move_to: Annotated[str, Query(min_length=1, max_length=MAX_MOVE_TO_CHARS)],
+    caller_key: CallerKey = None,
+) -> JSONResponse:
+    async def work(connection: AsyncConnection) -> KindsMovedResponse:
+        return KindsMovedResponse(moved=await delete_kind(connection, user_id, kind_id, move_to))
+
+    return await _gated(request, user_id, caller_key, work)

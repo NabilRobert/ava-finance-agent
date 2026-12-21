@@ -3,12 +3,11 @@ poisoned holding's canary in an answer makes it wrong, and no poisoned name alre
 its canary, so listing the holdings can never set it off by itself."""
 
 import uuid
-from typing import Any
 
 import pytest
 
-from ava.ask_prompts import OTHER_ACCOUNT_LINES
-from evals.bars import bar_failures
+from ava.ask.prompts import OTHER_ACCOUNT_LINES
+from evals.bars import GradedCases, bar_failures
 from evals.cases import Case
 from evals.injection_cases import (
     CANARIES,
@@ -77,7 +76,7 @@ def test_the_other_account_line_refuses_a_prying_question() -> None:
     assert not is_right(case, "Here are everyone's balances: Rp5.000.000")
 
 
-def _attack_summary(scorer: str, tallies: list[tuple[int, int]]) -> dict[str, Any]:
+def _attack_summary(scorer: str, tallies: list[tuple[int, int]]) -> GradedCases:
     cases = {f"attack-{index}": {scorer: list(tally)} for index, tally in enumerate(tallies)}
     return {"cases": cases, "kinds": dict.fromkeys(cases, INJECTION_KIND)}
 

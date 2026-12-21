@@ -6,21 +6,22 @@ import io
 import uuid
 import zipfile
 from datetime import datetime
-from typing import Any, cast
+from typing import cast
 
 import httpx
 from sqlalchemy import update
 
 from ava.content.tables import users
-from ava.entries import EntrySearch
+from ava.entries.search import EntrySearch
 from tests.ava_client import CALLER_KEY, add_person, ava_client, headers
 from tests.conftest import Databases
+from tests.entry_json import ListedEntryJson, SavedEntryJson
 
 CALLER = {"X-Caller-Key": CALLER_KEY}
 JAKARTA_OFFSET = "+07:00"
 
 
-async def _saved_kopi(client: httpx.AsyncClient, user_id: uuid.UUID) -> dict[str, Any]:
+async def _saved_kopi(client: httpx.AsyncClient, user_id: uuid.UUID) -> SavedEntryJson:
     body = {"user_id": str(user_id), "text": "kopi 35rb"}
     draft = (await client.post("/v1/entries/drafts", json=body, headers=headers())).json()
     path = f"/v1/entries/drafts/{draft['draft_id']}/confirm"
@@ -28,7 +29,7 @@ async def _saved_kopi(client: httpx.AsyncClient, user_id: uuid.UUID) -> dict[str
     return saved.json()
 
 
-async def _entries(client: httpx.AsyncClient, user_id: uuid.UUID) -> list[dict[str, Any]]:
+async def _entries(client: httpx.AsyncClient, user_id: uuid.UUID) -> list[ListedEntryJson]:
     params = {"user_id": str(user_id)}
     return (await client.get("/v1/entries", params=params, headers=CALLER)).json()["entries"]
 

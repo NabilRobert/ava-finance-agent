@@ -7,15 +7,13 @@ Saving a draft that came with a photo attaches the photo to the new entry:
 the bot fetches it from Telegram only then, and Ava encrypts and stores it.
 """
 
-from typing import Any
-
 import httpx
 from aiogram import Bot, F, Router
 from aiogram.filters import StateFilter
 from aiogram.types import CallbackQuery, Message
 from aiogram.utils.formatting import Text
 
-from ava_client import Accepting, Upload
+from ava_client import Accepting, JsonObject, Upload
 from bot import agreement, answers, layout, own_categories, replies, setup
 from bot.approval import Tapped, approved_router
 from bot.button_data import (
@@ -49,14 +47,14 @@ from bot.draft_edits import (
     on_rename,
     saving_of,
 )
-from bot.people import BotContext, known_user
+from bot.people import DECLINED, BotContext, known_user
 from bot.whatsapp_connect import ConnectWhatsApp, on_connect_whatsapp
 
 
 async def _save(bot: Bot, context: BotContext, saving: Saving) -> Text:
     """Confirms the draft and attaches its waiting photo; returns what to tell the person."""
     user_id, draft_id = saving.user_id, saving.draft_id
-    entry: dict[str, Any] = await context.client.confirm(user_id, draft_id)
+    entry = await context.client.confirm(user_id, draft_id)
     if entry.get("status") != "saved":
         return layout.gone_card(entry, saving.lines)
     file_id = context.photos.pop(draft_id, None)
@@ -69,7 +67,7 @@ async def _save(bot: Bot, context: BotContext, saving: Saving) -> Text:
 
 
 async def _attach_photo(
-    bot: Bot, context: BotContext, user_id: str, entry: dict[str, Any], file_id: str
+    bot: Bot, context: BotContext, user_id: str, entry: JsonObject, file_id: str
 ) -> bool:
     """True once Yosan kept the photo."""
     downloaded = await bot.download(file_id)
@@ -151,6 +149,12 @@ async def on_accept(
         await message.edit_reply_markup(reply_markup=None)
         prompt = agreement.AgreementPrompt(invite_token or None)
         await agreement.show_agreement(message, who, context.client, context.web_url, prompt)
+        await callback.answer()
+        return
+    if person.status == DECLINED:
+        # On the blocked list (D91): nothing was registered and nothing is said; an old
+        # agreement message's buttons just go.
+        await message.edit_reply_markup(reply_markup=None)
         await callback.answer()
         return
     language = agreement.language_of(who)

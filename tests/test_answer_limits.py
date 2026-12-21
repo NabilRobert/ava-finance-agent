@@ -4,13 +4,13 @@ calling and paying until the 30 s deadline."""
 
 import json
 from collections.abc import AsyncIterator
-from typing import Any
 
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 from sqlalchemy import func, select
 
-from ava.ask_agent import MAX_MODEL_REQUESTS, MAX_TOOL_CALLS
+from ava.ask.agent import MAX_MODEL_REQUESTS, MAX_TOOL_CALLS
+from ava.ask.answer import AskServices
 from ava.metadata.tables import requests, steps
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
@@ -29,7 +29,7 @@ def _calls_a_tool_forever(model_calls: list[int]) -> FunctionModel:
     return FunctionModel(stream_function=stream)
 
 
-async def _ask(databases: Databases, services: Any) -> list[dict[str, Any]]:
+async def _ask(databases: Databases, services: AskServices) -> list[dict[str, object]]:
     user_id = await add_person(databases.app)
     async with ava_client(databases.app, services) as client:
         question = {"user_id": str(user_id), "question": "What did I pay in March?"}

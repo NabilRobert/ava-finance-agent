@@ -211,7 +211,6 @@ const pages: typeof pagesId = {
     approve: '承認',
     decline: '承認しない',
     approveAll: 'すべて承認（{n}）',
-    approved: '承認済み（{n}）',
     noneApproved: '承認した人はまだいません。',
     you: 'あなた',
     agreed: 'v{version} に同意',

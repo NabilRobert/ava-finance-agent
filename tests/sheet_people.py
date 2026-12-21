@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ava.content.asset_tables import holding_amounts, holdings
 from ava.content.sheet_tables import SheetLanguage, SheetStatus, SheetTheme, sheet_connections
 from ava.content.tables import users
+from ava.sheet.google_json import Request
 from ava.sheet.render import SheetParts
 from ava.sheet.render.view import SheetView
 from ava.sheet.sealing import seal_sheet_id
@@ -64,7 +65,7 @@ def note_render(view: SheetView) -> SheetParts:
     names = [holding.name for holding in view.holdings]
     tabs = [view.summary_tab_id, view.holdings_tab_id]
     updated = view.updated_at.isoformat()
-    holdings_part = [{"note": [view.worth.net, names, tabs, updated]}]
+    holdings_part: list[Request] = [{"note": [view.worth.net, names, tabs, updated]}]
     entries = view.entries
     if entries is None:
         return SheetParts({"locale": "note"}, holdings_part, [])

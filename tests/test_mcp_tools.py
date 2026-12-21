@@ -10,25 +10,30 @@ from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import UTC, date, datetime
-from typing import Any
 
 import httpx
 import pytest
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from pydantic_ai.messages import ModelMessage
+from pydantic_ai.messages import ModelMessage, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 from sqlalchemy import select
 
-from ava.ask import AskServices
+from ava.ask.answer import AskServices
+from ava.ask.mcp_server import build_mcp_server
+from ava.ask.mcp_tools import GATEWAY_INJECTION_NOTICE, gateway_toolset
 from ava.content.tables import attachments, ledger_entries
-from ava.mcp_server import build_mcp_server
-from ava.mcp_tools import GATEWAY_INJECTION_NOTICE, gateway_toolset
 from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import OwnerKind
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.scripted_model import FakeEmbedder, scripted_model, services_with, tool_results
+from tests.scripted_model import (
+    FakeEmbedder,
+    found_entries,
+    scripted_model,
+    services_with,
+    tool_results,
+)
 
 SERVER_SECRET = b"s" * 32
 # The MCP server refuses other hosts (DNS-rebinding protection), so the test uses loopback.
@@ -71,12 +76,14 @@ async def _add_entry(
     return entry_id
 
 
-def _cite_everything(results: list[Any]) -> str:
-    entry_ids = [entry["entry_id"] for result in results for entry in result.content["entries"]]
+def _cite_everything(results: list[ToolReturnPart]) -> str:
+    entry_ids = [entry["entry_id"] for entry in found_entries(results)]
     return "You paid 350,000 IDR " + " ".join(f"[entry:{entry_id}]" for entry_id in entry_ids)
 
 
-async def _ask(databases: Databases, user_id: uuid.UUID, services: AskServices) -> dict[str, Any]:
+async def _ask(
+    databases: Databases, user_id: uuid.UUID, services: AskServices
+) -> dict[str, object]:
     async with ava_client(databases.app, services) as client:
         question = {"user_id": str(user_id), "question": "What did I pay for internet in March?"}
         response = await client.post("/v1/questions", json=question, headers=headers())

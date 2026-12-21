@@ -9,17 +9,16 @@ from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 import httpx
 from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava.api import create_app
-from ava.ask import AskServices
+from ava.api.app import create_app
+from ava.ask.answer import AskServices
 from ava.content.tables import businesses, memberships, users
-from ava.email_sender import EmailSender
 from ava.settings import AvaSettings
+from ava.signin.email_sender import EmailSender
 
 CALLER_KEY = "test-caller-key"
 ADMIN_KEY = "test-admin-key"
@@ -87,7 +86,7 @@ def jpeg(width: int = 3000, height: int = 2000) -> bytes:
     return output.getvalue()
 
 
-def attach_form(user_id: uuid.UUID, **changes: Any) -> dict[str, str]:
+def attach_form(user_id: uuid.UUID, **changes: object) -> dict[str, str]:
     form = {
         "user_id": str(user_id),
         "document_type": "receipt",

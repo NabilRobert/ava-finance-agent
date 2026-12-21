@@ -51,9 +51,9 @@ export async function replaceReceipt(entry: Entry, old: Receipt, file: File, bus
   await deleteReceipt(old, businessId)
 }
 
-export const MAX_RECEIPTS = 5 // per entry (src/ava/files.py: MAX_FILES_PER_ENTRY)
-export const MAX_RECEIPT_BYTES = 10 * 1024 * 1024 // a photo (src/ava/files.py: MAX_FILE_BYTES)
-export const MAX_RECEIPT_PDF_BYTES = 2 * 1024 * 1024 // a PDF, kept as sent (src/ava/files.py: MAX_PDF_BYTES, D68)
+export const MAX_RECEIPTS = 5 // per entry (src/ava/entries/files.py: MAX_FILES_PER_ENTRY)
+export const MAX_RECEIPT_BYTES = 10 * 1024 * 1024 // a photo (src/ava/entries/files.py: MAX_FILE_BYTES)
+export const MAX_RECEIPT_PDF_BYTES = 2 * 1024 * 1024 // a PDF, kept as sent (src/ava/entries/files.py: MAX_PDF_BYTES, D68)
 const PDF_TYPE = 'application/pdf'
 
 // The most a picked file may weigh: a PDF less than a photo, which Ava shrinks.

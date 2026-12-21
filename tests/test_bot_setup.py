@@ -3,11 +3,10 @@ the answers kept, "Later" keeping what was answered, and a chosen language then 
 
 from collections.abc import AsyncGenerator
 from pathlib import Path
-from typing import Any
 
 import pytest
 from aiogram.types import InlineKeyboardMarkup
-from sqlalchemy import select
+from sqlalchemy import Row, select
 
 from ava.content.tables import users
 from bot import language
@@ -41,7 +40,8 @@ def _buttons_under(talk: Conversation, text: str) -> list[str]:
     return []
 
 
-async def _settings(talk: Conversation) -> Any:
+async def _settings(talk: Conversation) -> Row[*tuple[object, ...]]:
+    """Their setup columns, read by name."""
     async with talk.databases.owner.connect() as connection:
         return (
             await connection.execute(

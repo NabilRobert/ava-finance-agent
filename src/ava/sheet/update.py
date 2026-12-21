@@ -21,6 +21,7 @@ from ava.content.sheet_tables import (
     sheet_updates,
 )
 from ava.gates import is_pending_deletion
+from ava.holdings.worth_store import is_switched_on
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import Feature, OwnerKind
 from ava.owner_scope import scope_to
@@ -34,7 +35,6 @@ from ava.sheet.sealing import open_sheet_id
 from ava.sheet.services import SheetServices
 from ava.sheet.stopped import LateStop, late_stopped_sheet, write_stopped_line
 from ava.telemetry import tracer
-from ava.worth_store import is_switched_on
 
 LOST_KINDS = frozenset({SheetsErrorKind.NOT_FOUND, SheetsErrorKind.FORBIDDEN})
 # The queue row's version: Postgres gives every new version of a row a new xmin, so a row the

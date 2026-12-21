@@ -10,12 +10,11 @@ The token is 32 characters, so the button's data ("connect:<token>:1") stays wel
 Telegram's 64 bytes.
 """
 
-from typing import Any
-
 from aiogram import Bot, Router
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, User
 
+from ava_client.email import ChatClaimResponse, ChatConfirmResponse
 from bot import replies
 from bot.connect_lines import ConnectLines, connect_lines_for
 from bot.decisions import block_button
@@ -54,7 +53,8 @@ async def ask_to_connect(message: Message, context: BotContext, token: str) -> N
     if answer.status_code != OK:
         await message.answer(_refusal(answer.status_code, lines))
         return
-    question = lines.question.format(email=answer.json()["masked_email"])
+    claimed: ChatClaimResponse = answer.json()
+    question = lines.question.format(email=claimed["masked_email"])
     await message.answer(question, parse_mode=None, reply_markup=_buttons(token, lines))
 
 
@@ -80,9 +80,9 @@ async def on_connect(
         "username": who.username,
     }
     answer = await context.client.call("POST", "/v1/chat-connect/confirm", body=body)
-    result: dict[str, Any] = answer.json() if answer.status_code == OK else {}
-    is_connected = result.get("status") == "connected"
-    text = lines.connected if is_connected else lines.declined
+    confirmed: ChatConfirmResponse | None = answer.json() if answer.status_code == OK else None
+    connected = confirmed if confirmed is not None and confirmed["status"] == "connected" else None
+    text = lines.connected if connected is not None else lines.declined
     if answer.status_code != OK:
         text = _refusal(answer.status_code, lines)
     await callback.answer()
@@ -90,8 +90,8 @@ async def on_connect(
         return
     await callback.message.edit_reply_markup(reply_markup=None)  # one answer per question
     await callback.message.answer(text)
-    if is_connected:
-        await _tell_admin(bot, context, who, str(result["user_id"]))
+    if connected is not None:
+        await _tell_admin(bot, context, who, connected["user_id"])
         await offer_setup(callback.message, replies.lines_for(who))
 
 

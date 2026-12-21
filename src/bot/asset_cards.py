@@ -5,14 +5,14 @@ worked out from Yosan (the worth function, D54); nothing here adds anything up.
 
 import uuid
 from decimal import Decimal
-from typing import Any
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram.utils.formatting import Bold, Italic, Pre, Text
 
-from ava.asset_units import CURRENCY_DIGITS, METALS, MILLIGRAMS_PER_GRAM
-from ava.holding_kind_names import fixed_kinds_for
+from ava.holdings.asset_units import CURRENCY_DIGITS, METALS, MILLIGRAMS_PER_GRAM
+from ava.holdings.kind_names import fixed_kinds_for
 from ava.metadata.vocabulary import HoldingSide
+from ava_client.holding_types import HoldingDraftResponse, WorthLineResponse, WorthResponse
 from bot.asset_button_data import (
     DescribeHolding,
     DropHolding,
@@ -45,7 +45,7 @@ def own_amount(amount_minor: int, unit: str) -> str:
     return f"{unit} {Decimal(amount_minor).scaleb(-CURRENCY_DIGITS[unit]):,.2f}"
 
 
-def _line_marks(line: dict[str, Any], lines: AssetLines) -> str:
+def _line_marks(line: WorthLineResponse, lines: AssetLines) -> str:
     marks: list[str] = []
     if line["value"] is None:
         marks.append(lines.no_price)
@@ -57,10 +57,10 @@ def _line_marks(line: dict[str, Any], lines: AssetLines) -> str:
     return f" ({'; '.join(marks)})" if marks else ""
 
 
-def worth_message(worth: dict[str, Any], lines: AssetLines) -> Text:
+def worth_message(worth: WorthResponse, lines: AssetLines) -> Text:
     """The totals and a line per holding. With more holdings than one message takes, the
     last ones are left out and counted, and the web shows them all."""
-    holding_lines: list[dict[str, Any]] = worth["lines"]
+    holding_lines = worth["lines"]
     if not holding_lines:
         return Text(lines.nothing_yet)
 
@@ -71,7 +71,7 @@ def worth_message(worth: dict[str, Any], lines: AssetLines) -> Text:
 
 
 def _worth_text(
-    worth: dict[str, Any], shown: list[dict[str, Any]], left_out: int, lines: AssetLines
+    worth: WorthResponse, shown: list[WorthLineResponse], left_out: int, lines: AssetLines
 ) -> Text:
     home = str(worth["home_currency"])
     totals = [
@@ -119,13 +119,14 @@ def switch_buttons(notice_version: int, lines: AssetLines) -> InlineKeyboardMark
     )  # fmt: skip
 
 
-def holding_card(draft: dict[str, Any], lines: AssetLines) -> Text:
+def holding_card(draft: HoldingDraftResponse, lines: AssetLines) -> Text:
     """The draft as it would be saved: an update shows old → new, and a description (A6)
     sits under the box, as it can be long."""
-    if "amount_minor" in draft["needs"]:
+    amount_minor = draft["amount_minor"]
+    if "amount_minor" in draft["needs"] or amount_minor is None:  # Yosan lists a missing one
         return Text(lines.needs_amount)
     unit = str(draft["unit"])
-    amount = own_amount(int(draft["amount_minor"]), unit)
+    amount = own_amount(int(amount_minor), unit)
     previous = draft.get("previous_amount_minor")
     if previous is not None:
         amount = f"{own_amount(int(previous), unit)} → {amount}"
@@ -140,7 +141,7 @@ def holding_card(draft: dict[str, Any], lines: AssetLines) -> Text:
     return Text(card, "\n", Italic(description)) if description else card
 
 
-def card_buttons(draft: dict[str, Any], lines: AssetLines) -> InlineKeyboardMarkup:
+def card_buttons(draft: HoldingDraftResponse, lines: AssetLines) -> InlineKeyboardMarkup:
     draft_id = uuid.UUID(str(draft["draft_id"]))
     row = [
         InlineKeyboardButton(

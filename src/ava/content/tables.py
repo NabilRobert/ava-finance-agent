@@ -144,6 +144,9 @@ users = Table(
     Column("language_chosen", Boolean, nullable=False, server_default=false()),
     # "Sign out everywhere": a web session that signed in before this moment no longer works.
     Column("sessions_valid_after", DateTime(timezone=True), nullable=True),
+    # When a password reset or change is owed to a WhatsApp-only person, who hears it with
+    # their next reply since Yosan never writes first there (D92). None when nothing is owed.
+    Column("password_notice_due_at", DateTime(timezone=True), nullable=True),
 )
 
 businesses = Table(
@@ -211,7 +214,7 @@ category_words = Table(
 )
 
 # Words 3 or more different people filed under the same built-in spending category
-# (D81): no owner, rebuilt daily from category_words by src/ava/shared_words.py.
+# (D81): no owner, rebuilt daily from category_words by src/ava/entries/shared_words.py.
 shared_category_words = Table(
     "shared_category_words",
     metadata,
@@ -264,7 +267,8 @@ ledger_entries = Table(
     Column("user_id", Uuid, nullable=True),
     Column("business_id", Uuid, nullable=True),
     Column("transaction_name", String(200), nullable=False),
-    Column("amount_minor", BigInteger, nullable=False),  # whole minor units, never a float
+    # Whole rupiah or yen; cents only for currencies that have them (D39): Rp25.000 is 25000.
+    Column("amount_minor", BigInteger, nullable=False),
     Column("currency", String(3), nullable=False),
     Column("occurred_on", Date, nullable=False),
     # The time of day, in the person's own time (migration 0028); empty on older entries.
@@ -296,7 +300,8 @@ entry_drafts = Table(
         nullable=True,
     ),
     Column("transaction_name", String(200), nullable=False),
-    # None while the amount is ambiguous: the person picks one of `amount_choices`.
+    # Whole rupiah or yen; cents only for currencies that have them (D39). None while the
+    # amount is ambiguous: the person picks one of `amount_choices`.
     Column("amount_minor", BigInteger, nullable=True),
     Column("amount_choices", JSONB, nullable=True),
     Column("currency", String(3), nullable=False),
@@ -368,7 +373,10 @@ pending_deletions = Table(
     Column("owner_id", Uuid, nullable=False),
     Column("requested_at", DateTime(timezone=True), nullable=False),
     Column("delete_after", DateTime(timezone=True), nullable=False),
+    # Who asked (D91): Unblock and the admin's Undo cancel only what they made.
+    Column("requested_by", String(16), nullable=False, server_default="person"),
     PrimaryKeyConstraint("owner_kind", "owner_id"),
+    CheckConstraint("requested_by IN ('person', 'admin', 'block')", name="requested_by"),
 )
 
 help_chunks = Table(

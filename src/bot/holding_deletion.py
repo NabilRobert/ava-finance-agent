@@ -10,13 +10,12 @@ at once. Deleting goes through the five steps, each with "Keep my holdings" to s
 5. a reminder the day before, with Undo, sent by `run_holding_reminders` beside polling.
 
 Yosan keeps the deadline and deletes nothing itself: the owner job does, after the grace
-(src/ava/holding_deletion.py).
+(src/ava/holdings/deletion.py).
 """
 
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
-from typing import Any
 
 from aiogram import Bot, F, Router
 from aiogram.filters import StateFilter
@@ -31,6 +30,7 @@ from aiogram.types import (
 )
 
 from ava_client import AvaClient
+from ava_client.holding_types import HoldingDeletionResponse
 from ava_client.holdings import Holdings
 from bot import replies
 from bot.approval import Tapped, approved_router
@@ -68,7 +68,7 @@ def undo_buttons(lines: DeletionLines) -> InlineKeyboardMarkup:
     return _buttons((lines.undo_button, OffStep.UNDO))
 
 
-def explanation(deletion: dict[str, Any], lines: DeletionLines, day_lines: Lines) -> str:
+def explanation(deletion: HoldingDeletionResponse, lines: DeletionLines, day_lines: Lines) -> str:
     """Step 1, with the person's own numbers."""
     return lines.explanation.format(
         count=deletion["count"],
@@ -146,7 +146,7 @@ async def send_due_reminders(bot: Bot, client: AvaClient) -> int:
     delivered = 0
     for reminder in await holdings.due_reminders():
         lines = deletion_lines_in(reminder["language"])
-        day_lines = replies.LINES.get(reminder["language"] or "en", replies.LINES["en"])
+        day_lines = replies.lines_in(reminder["language"])
         text = lines.reminder.format(date=day_label(str(reminder["delete_on"]), day_lines))
         sending = bot.send_message(
             reminder["telegram_user_id"], text, reply_markup=undo_buttons(lines)

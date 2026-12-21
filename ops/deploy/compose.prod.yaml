@@ -18,6 +18,14 @@
 # network. Memory caps keep the shared server safe.
 name: ava
 
+# Every container's log is capped: Docker's default json-file driver never rotates, and this
+# server has no daemon.json (found at the 16db113 deploy). 3 files of 10 MB each per service.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 # One image for every app service, `jobs` included. Compose otherwise builds an image per
 # service, and `up --build` skips `jobs` (its profile isn't started), so the backup scripts'
 # `run jobs` kept the code of whenever its image was first built: old code against a newer
@@ -25,6 +33,7 @@ name: ava
 # a pull (or `up -d --build`) refreshes what `jobs` runs, and the scripts refuse to run
 # without it. ops/backup/settings.sh names the same image.
 x-app: &app
+  logging: *logging
   image: ghcr.io/nabilrobert/ava-app:main
   build:
     context: ../..
@@ -40,6 +49,7 @@ x-app: &app
 # in DAGSTER_HOME, which Dagster reads its settings from, so the file is copied in on start
 # as `make dagster` does on a laptop.
 x-pipeline: &pipeline
+  logging: *logging
   image: ghcr.io/nabilrobert/ava-pipeline:main
   build:
     context: ../..
@@ -60,6 +70,7 @@ x-pipeline: &pipeline
 
 services:
   db:
+    logging: *logging
     image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
     restart: unless-stopped
     env_file: owner.env  # POSTGRES_PASSWORD and the three logins' passwords
@@ -77,6 +88,7 @@ services:
     mem_limit: 256m
 
   migrate:
+    logging: *logging
     image: ghcr.io/nabilrobert/ava-app:main
     build:
       context: ../..
@@ -98,8 +110,10 @@ services:
     volumes:
       # Sealed attachment files (D18): backed up with the database (ops/backup/).
       - ava-files:/app/data/files
-    # The language check (D41) adds up to 39 MB once all its models have loaded.
-    mem_limit: 384m
+    # The language check (D41) adds up to 39 MB once all its models have loaded. Measured on
+    # the server at the 16db113 deploy: 325 MB two minutes after start (85% of the old
+    # 384 MB), before any open sign-up traffic; the host had 3.9 GB available.
+    mem_limit: 512m
     # Ready once it answers GET /health, which checks its database. The bot and the web
     # wait for it: they used to start first and fail their first calls on every restart.
     # The image has Python but no curl. No start_interval: it needs Docker Engine 25.
@@ -163,6 +177,7 @@ services:
   # with COMPOSE_PROFILES=whatsapp in .env (docs/deploy.md, WhatsApp). WAHA connects out to
   # WhatsApp only; its port is on loopback, for linking over an SSH tunnel.
   waha:
+    logging: *logging
     profiles: [whatsapp]
     image: devlikeapro/waha:gows-2026.10.1@sha256:1f7faeb0227ad5edb5711f7058bfce807ea65e5f92234af0778e4db140f6eb46
     restart: unless-stopped

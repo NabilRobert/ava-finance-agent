@@ -8,7 +8,7 @@ a `topic` marker that starts Ava's memory afresh.
 
 The text lives only in `sealed_body`, sealed with the person's own data key (D18), so
 deleting them makes every copy unreadable, backups included. Rows go with the person or
-the business (the foreign keys cascade) and after 90 days (src/ava/chat.py). Content
+the business (the foreign keys cascade) and after 90 days (src/ava/ask/chat.py). Content
 only: nothing here reaches the metadata or the pipeline.
 
 Kept apart from tables.py so the conversation can change without touching the others.

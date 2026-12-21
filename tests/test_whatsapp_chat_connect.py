@@ -5,14 +5,16 @@ from bot import replies
 from tests.conftest import Databases
 from tests.whatsapp_fixtures import new_lid
 from tests.whatsapp_people import (
+    add_email,
     connect_directly,
     connected_person,
     ready_person,
     whatsapp_id_of,
 )
-from tests.whatsapp_talk import talk
+from tests.whatsapp_talk import is_agreement, talk
 from whatsapp.limits import REPLIES_PER_MINUTE
 from whatsapp.lines import EN, ID, JA
+from whatsapp.sign_up_lines import ID as SIGN_UP_ID
 
 STRANGER_REPLIES = 3  # the bot's newcomer limit: 3 replies per 10 minutes
 
@@ -29,6 +31,25 @@ async def test_a_code_then_ya_connects_the_chat_after_showing_the_masked_account
     assert "@r***a" in question
     assert connected == ID.connected
     assert await whatsapp_id_of(databases.app, user_id) == lid
+
+
+async def test_an_account_without_a_telegram_username_is_asked_about_by_its_email(
+    databases: Databases,
+) -> None:
+    user_id = await ready_person(databases.app, telegram_user_id=None, username=None)
+    await add_email(databases.app, user_id, "rina.putri@gmail.com")
+    async with talk(databases.app) as chat:
+        [question] = await chat.say(new_lid(), f"HUBUNGKAN {await chat.new_code(user_id)}")
+    assert "r***@gmail.com" in question
+    assert "Rina" not in question
+
+
+async def test_a_telegram_username_is_still_shown_before_an_email(databases: Databases) -> None:
+    user_id = await ready_person(databases.app)
+    await add_email(databases.app, user_id, "rina.putri@gmail.com")
+    async with talk(databases.app) as chat:
+        [question] = await chat.say(new_lid(), f"HUBUNGKAN {await chat.new_code(user_id)}")
+    assert "@r***a" in question
 
 
 async def test_the_question_is_asked_in_the_language_the_connect_word_was_typed_in(
@@ -105,13 +126,14 @@ async def test_a_chat_connected_to_one_account_cannot_be_claimed_by_another(
     assert await whatsapp_id_of(databases.app, second) is None
 
 
-async def test_an_unconnected_chat_hears_how_to_connect_three_times_then_nothing(
+async def test_an_unconnected_chat_is_shown_the_agreement_three_times_then_nothing(
     databases: Databases,
 ) -> None:
     lid = new_lid()
     async with talk(databases.app) as chat:
         heard = [await chat.say(lid, "halo") for _ in range(STRANGER_REPLIES + 1)]
-    assert heard == [[ID.stranger]] * STRANGER_REPLIES + [[]]
+    assert all(is_agreement(each) for each in heard[:STRANGER_REPLIES])
+    assert heard[STRANGER_REPLIES] == []
 
 
 async def test_wrong_codes_share_the_strangers_half_of_the_replies(databases: Databases) -> None:
@@ -119,7 +141,7 @@ async def test_wrong_codes_share_the_strangers_half_of_the_replies(databases: Da
     crowd of numbers sending made-up codes can't crowd out connected people."""
     async with talk(databases.app) as chat:
         for _ in range(REPLIES_PER_MINUTE // 2):
-            assert await chat.say(new_lid(), "halo") == [ID.stranger]
+            assert is_agreement(await chat.say(new_lid(), "halo"))
         heard = await chat.say(new_lid(), "HUBUNGKAN 000000")
     assert heard == []
 
@@ -128,7 +150,7 @@ async def test_an_unconnected_chat_is_told_in_the_language_of_a_word_it_typed(
     databases: Databases,
 ) -> None:
     async with talk(databases.app) as chat:
-        assert await chat.say(new_lid(), "help") == [EN.stranger]
+        assert is_agreement(await chat.say(new_lid(), "help"), "en")
 
 
 async def test_the_reply_goes_back_to_the_chat_that_wrote(databases: Databases) -> None:
@@ -147,3 +169,12 @@ async def test_a_draft_written_after_the_connect_question_is_saved_by_ya(
         await chat.say(lid, "kopi 35rb")
         [saved] = await chat.say(lid, "ya")
     assert replies.LINES["id"].saved_heading in saved
+
+
+async def test_the_connect_question_carries_whatsapps_clauses(databases: Databases) -> None:
+    """ "ya" accepts WhatsApp's clauses too, so the question shows them (D90)."""
+    user_id, lid = await ready_person(databases.app), new_lid()
+    async with talk(databases.app) as chat:
+        [question] = await chat.say(lid, f"HUBUNGKAN {await chat.new_code(user_id)}")
+    assert SIGN_UP_ID.whatsapp_terms in question
+    assert question.startswith(ID.connect_ask.split("{")[0])

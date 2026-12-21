@@ -114,7 +114,7 @@ async def _made_or_existing(
     """(name to file under, what to say), or the reason it can't be done."""
     answer = await Categories(context.client).add(user_id, name, direction)
     if "category" in answer:
-        return str(answer["category"]["name"]), "made"
+        return answer["category"]["name"], "made"
     reason = str(answer.get("detail"))
     if reason not in FILED_THERE:
         return reason

@@ -1,4 +1,4 @@
-"""The Catatan tabs' routes (src/ava/api_sheet_entries.py; sheet 2.1, D49): on only for a
+"""The Catatan tabs' routes (src/ava/api/sheet_entries.py; sheet 2.1, D49): on only for a
 connected sheet under the current notice, off with a stopped line on those two tabs only,
 read back on the sheet's own GET, and ended with the sheet itself."""
 
@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy import select
 
-from ava.api_sheet_entries import SWITCHES_PER_HOUR
+from ava.api.sheet_entries import SWITCHES_PER_HOUR
 from ava.content.asset_tables import feature_choices
 from ava.content.sheet_tables import sheet_connections, sheet_updates
 from ava.metadata.vocabulary import Feature
@@ -27,6 +27,7 @@ from tests.sheet_api_client import (
     sheet_path,
 )
 from tests.sheet_fakes import FakeSheets
+from tests.sheet_json import int_at
 
 ENTRIES_ON = {"is_on": True, "notice_version": NOTICE_VERSION, "channel": "web"}
 ENTRIES_OFF = {**ENTRIES_ON, "is_on": False}
@@ -97,7 +98,7 @@ async def test_switching_off_stops_only_the_catatan_tabs(databases: Databases) -
         entries_tabs = {tab.tab_id for tab in sheets.sheets[SHEET_ID].tabs[2:]}
         await client.post(sheet_path(user_id, "/entries"), json=ENTRIES_OFF, headers=CALLER)
     last = sheets.sheets[SHEET_ID].batches[-1]
-    written_tabs = {request["updateCells"]["start"]["sheetId"] for request in last}
+    written_tabs = {int_at(request, "updateCells", "start", "sheetId") for request in last}
     async with databases.owner.connect() as connection:
         row = (await connection.execute(select(sheet_connections))).mappings().one()
     assert STOPPED_ENTRIES in str(last)

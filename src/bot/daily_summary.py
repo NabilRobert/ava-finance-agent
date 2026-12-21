@@ -19,7 +19,6 @@ leaves that summary for the next minute without holding up the rest. `/summary o
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
-from typing import Any
 
 from aiogram import Bot
 from aiogram.filters import CommandObject
@@ -27,6 +26,7 @@ from aiogram.types import Message
 from aiogram.utils.formatting import Bold, Pre, Text
 
 from ava_client import AvaClient
+from ava_client.people import DaySummaryJson
 from bot import replies
 from bot.cell import box, sendable
 from bot.delivery import Delivery, deliver
@@ -39,7 +39,7 @@ CHECK_EVERY_SECONDS = 60
 log = logging.getLogger(__name__)
 
 
-def summary_message(summary: dict[str, Any], lines: Lines) -> Text:
+def summary_message(summary: DaySummaryJson, lines: Lines) -> Text:
     heading = lines.summary_today if summary["is_today"] else lines.summary_yesterday
     title = Bold(heading + CARD_SEPARATOR + day_label(summary["day"], lines))
     if not summary["entry_count"]:
@@ -47,7 +47,7 @@ def summary_message(summary: dict[str, Any], lines: Lines) -> Text:
     return Text(title, "\n", Pre(box(_blocks(summary, lines))), "\n", lines.summary_footer)
 
 
-def _blocks(summary: dict[str, Any], lines: Lines) -> list[list[str]]:
+def _blocks(summary: DaySummaryJson, lines: Lines) -> list[list[str]]:
     """The totals, one line per direction and currency (never mixed, D39), then the top
     spending categories under their own heading."""
     totals: list[list[str]] = []
@@ -70,7 +70,7 @@ def _blocks(summary: dict[str, Any], lines: Lines) -> list[list[str]]:
 async def send_due_summaries(bot: Bot, client: AvaClient) -> int:
     """Sends every due summary; how many reached Telegram.
 
-    Ava hands them over a page at a time (ava/daily_summary.py: DUE_PER_REQUEST), so this
+    Ava hands them over a page at a time (ava/entries/daily_summary.py: DUE_PER_REQUEST), so this
     asks again until a page brings nothing it hasn't already tried this round. A summary
     Telegram put off (LATER) comes back first on the next page; remembering what was tried
     stops the round there instead of sending it twice or asking for ever."""
@@ -84,15 +84,18 @@ async def send_due_summaries(bot: Bot, client: AvaClient) -> int:
             delivered += await _send_one(bot, client, summary)
 
 
-def _key(summary: dict[str, Any]) -> tuple[str, str]:
+def _key(summary: DaySummaryJson) -> tuple[str, str]:
     return summary["user_id"], summary["day"]
 
 
-async def _send_one(bot: Bot, client: AvaClient, summary: dict[str, Any]) -> int:
+async def _send_one(bot: Bot, client: AvaClient, summary: DaySummaryJson) -> int:
     """1 when it reached Telegram. Marked sent unless Telegram said to try later."""
-    lines = replies.LINES.get(summary["language"] or "en", replies.LINES["en"])
+    lines = replies.lines_in(summary["language"])
     content = sendable(summary_message(summary, lines))
-    sending = bot.send_message(summary["telegram_user_id"], **content)
+    chat_id = summary["telegram_user_id"]
+    # Ava lists only people with Telegram as due (ava/entries/daily_summary.py: due_summaries).
+    assert chat_id is not None
+    sending = bot.send_message(chat_id, **content)
     outcome = await deliver(sending, "a daily summary")
     if outcome == Delivery.LATER:
         return 0

@@ -4,26 +4,24 @@ import json
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, date, datetime
-from typing import Any
 
 import httpx
 from pydantic_ai.messages import (
     ModelMessage,
     ModelResponse,
     TextPart,
-    ToolReturnPart,
     UserPromptPart,
 )
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 from sqlalchemy import func, select
 
-from ava.chat_memory import MEMORY_TOKEN_BUDGET, RememberedTurn, for_the_judge, within_budget
+from ava.ask.chat_memory import MEMORY_TOKEN_BUDGET, RememberedTurn, for_the_judge, within_budget
 from ava.content.cache_tables import answer_cache
 from ava.content.tables import ledger_entries
 from ava.metadata.tables import requests
 from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.scripted_model import services_with, tool_results
+from tests.scripted_model import found_entries, services_with, tool_results
 
 MARCH = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 Seen = list[list[ModelMessage]]
@@ -40,15 +38,10 @@ def citing_model(seen: Seen) -> FunctionModel:
             yield {0: DeltaToolCall(name="find_my_entries", json_args=json.dumps(MARCH))}
             return
         seen.append(list(messages))
-        entry_ids = [entry["entry_id"] for result in results for entry in _entries(result)]
+        entry_ids = [entry["entry_id"] for entry in found_entries(results)]
         yield "Rp350.000 " + " ".join(f"[entry:{entry_id}]" for entry_id in entry_ids)
 
     return FunctionModel(stream_function=stream)
-
-
-def _entries(result: ToolReturnPart) -> list[dict[str, Any]]:
-    content: Any = result.content  # the tool's result, as Ava's tool returned it
-    return content["entries"]
 
 
 def plain_model(seen: Seen) -> FunctionModel:

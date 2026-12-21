@@ -2,7 +2,7 @@
 case, never a fixed kind's in any language; at most 20; a look from the web's set; only with
 assets on; and one person's never reach another."""
 
-from ava.custom_holding_kinds import MAX_CUSTOM_KINDS
+from ava.holdings.custom_holding_kinds import MAX_CUSTOM_KINDS
 from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
 from tests.holding_api import add_kind, kinds_path, person_with_assets

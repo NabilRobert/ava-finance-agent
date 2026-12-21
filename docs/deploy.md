@@ -220,6 +220,42 @@ server uses its own service account, not the one on a laptop.
 updating; nothing is deleted. **Rotating the key:** a new key through step 1, step 4, then
 disable the old key in the console, wait a day and delete it.
 
+## Turning on email sign-in
+
+Email sign-in (D74) is off: with `EMAIL_SIGNIN_ON=false` the page shows only Telegram and
+the /web link, and the email routes answer 404 (D82). Five settings in `.env`, all under
+"Email sign-in" in `env.example`, turn it on, in this order. v7 covers email (D75
+updated): the address is accepted as its own clause when someone adds one.
+
+1. **Verify the sending domain in Resend:** add Yosan's sending domain (the account's last
+   free domain slot) and the DNS records Resend lists, and wait until Resend says
+   verified. The free plan sends 100 emails a day and 3,000 a month, shared with the
+   account's other domains.
+2. **Make the Turnstile widget** in Cloudflare's dashboard for the web's own hostname,
+   and copy its site key and secret. Never the test pair from the laptop's `.env`
+   (`1x0000…AA`): with `WEB_COOKIE_SECURE=true` the web refuses to start with it and says
+   so in `logs web`.
+3. **`.env`:** uncomment and fill `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`,
+   `RESEND_API_KEY` and `AVA_EMAIL_FROM` (`Yosan <masuk@<the verified domain>>`). Leave
+   `EMAIL_SIGNIN_ON=false`. Then `docker compose -f compose.prod.yaml up -d ava web`.
+4. **Check a real inbox.** The web's routes are still off, so ask Yosan's API directly for
+   the code that adds an email to your own account (looked up by your Telegram id). The
+   sign-in code can't prove it: it answers "sent" for every address, and sends only to an
+   email already on an account (D92). Nothing is saved until a code is typed back:
+   ```bash
+   docker compose -f compose.prod.yaml exec ava python -c 'import os, httpx; h={"X-Caller-Key": os.environ["AVA_CALLER_KEY"]}; a="http://127.0.0.1:8000"; me=httpx.get(a+"/v1/people/telegram/<your Telegram id>", headers=h).json()["user_id"]; print(httpx.post(a+f"/v1/people/{me}/email-code", json={"email": "<your address>", "accepted_notice_version": 1}, headers=h).text)'
+   ```
+   `"status":"sent"` and the email in the inbox (check spam) mean it works.
+   `sending_paused` or a 503 means Resend refused or isn't set: `logs ava` names the
+   reason, never the address. Fix it before going on.
+5. **Switch it on:** `EMAIL_SIGNIN_ON=true`, then `up -d web`. Add your email on Account
+   (the email row, its clause, then the code), sign out, and sign in with an email code
+   once to see the whole path.
+
+**Turning it off:** `EMAIL_SIGNIN_ON=false` and `up -d web`. The email routes answer 404
+again; emails already added stay, and work again once it is back on. **Rotating the Resend key:** make a new one, put it in
+`.env`, `up -d ava`, then revoke the old one in Resend.
+
 ## WhatsApp
 
 WhatsApp (D69-D72) is off until Yosan's number is linked: the `waha` and `whatsapp`
@@ -252,9 +288,11 @@ number, and keep a second one ready (the ban plan, below).
    (Linked devices), then delete the copied file. The session's status turns WORKING.
 5. **Check it with a second phone** (each of these needs the linked number; none ran
    before it was linked):
-   - "halo" from an unconnected phone gets the how-to-connect reply; `logs whatsapp` shows
+   - "halo" from an unconnected phone gets the agreement's summary; `logs whatsapp` shows
      no `whatsapp_webhook_malformed` (the event shapes in `tests/whatsapp_fixtures.py` come
      from WAHA's docs, not a live session);
+   - "setuju" opens an account (D89), and the admin's Telegram gets the newcomer notice
+     with Block; then "hapus data", "ya" and "urungkan" delete and undo;
    - a code from the web's Account page, sent with the wa.me link, then "ya", connects; the
      row turns to Connected by itself;
    - `kopi 35rb`, then `ya`, saves; a captioned receipt photo, then `ya`, saves with the
@@ -266,12 +304,18 @@ number, and keep a second one ready (the ban plan, below).
    alerts like Yosan's and the bot's.
 
 **The ban plan.** WhatsApp can disable the number at any time. A FAILED, STOPPED or
-SCAN_QR_CODE session alerts the admin (linking in step 4 sends one such alert, expected) on Telegram (once per status every 4 hours), and the heartbeat stops.
-Telegram and the web keep working. Then: check the phone; if the number is banned, link the
+SCAN_QR_CODE session alerts the admin (linking in step 4 sends one such alert, expected) on
+Telegram (once per status every 4 hours), and the heartbeat stops. Telegram and the web keep
+working, but people who signed up in the WhatsApp chat (D89) have no other way in, and Yosan
+can't tell them a new number: it never writes first, and they gave no email. Their accounts
+stay. Put the spare number wherever people found Yosan's. Then: check the phone; if the number is banned, link the
 spare SIM through step 4, change `AVA_WHATSAPP_NUMBER`, and run step 3. Connections are
 keyed on each person's LID, which doesn't depend on Yosan's number, so they should carry
-over: check with one person, who connects again with a new code if not. **The drill**, once
-before people use it: log Yosan's phone out of Linked devices and check the alert arrives.
+over: check with one person, who connects again with a new code if not. A chat sign-up has
+no code to make, so check that one is recognised on the spare number too. **The drill**,
+once before people use it: log Yosan's phone out of Linked devices and check the alert
+arrives. More strangers mean more replies, but they share half of WhatsApp's 20 a minute
+(D70), so the pace the drill assumes doesn't change.
 
 **Turning it off:** comment out `COMPOSE_PROFILES` and `AVA_WHATSAPP_NUMBER`, then
 `docker compose -f compose.prod.yaml up -d --remove-orphans`. Connections stay in the

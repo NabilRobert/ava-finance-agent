@@ -4,28 +4,46 @@ process away and starts a fresh one every minute (Dagster's RELOAD_WORKSPACE_INT
 which kept a CPU busy and two ~400 MB processes alive at once on the server."""
 
 from pathlib import Path
-from typing import Any
+from typing import TypedDict
 
 import yaml
+
+from tests.compose_yaml import ComposeFile, ComposeService, compose_file
 
 DEPLOY = Path(__file__).resolve().parents[1] / "ops"
 DEFINITIONS_MODULE = "pipeline.orchestration.definitions"
 
 
-def _compose() -> dict[str, Any]:
-    return yaml.safe_load((DEPLOY / "deploy" / "compose.prod.yaml").read_text())
+class GrpcServer(TypedDict):
+    """Where the daemon finds the code server (ops/dagster/workspace.yaml)."""
+
+    host: str
+    port: int
+    location_name: str
 
 
-def _compose_services() -> dict[str, Any]:
+class WorkspaceEntry(TypedDict):
+    grpc_server: GrpcServer
+
+
+class Workspace(TypedDict):
+    load_from: list[WorkspaceEntry]
+
+
+def _compose() -> ComposeFile:
+    return compose_file(DEPLOY / "deploy" / "compose.prod.yaml")
+
+
+def _compose_services() -> dict[str, ComposeService]:
     return _compose()["services"]
 
 
-def _command(service: dict[str, Any]) -> str:
+def _command(service: ComposeService) -> str:
     return " ".join(service["command"])
 
 
-def _workspace_server() -> dict[str, Any]:
-    workspace: dict[str, Any] = yaml.safe_load((DEPLOY / "dagster" / "workspace.yaml").read_text())
+def _workspace_server() -> GrpcServer:
+    workspace: Workspace = yaml.safe_load((DEPLOY / "dagster" / "workspace.yaml").read_text())
     return workspace["load_from"][0]["grpc_server"]
 
 
@@ -76,3 +94,12 @@ def test_the_server_starts_without_a_google_sheets_key() -> None:
     stays off until GOOGLE_SHEETS_KEY_FILE is set."""
     key = _compose()["secrets"]["google-sheets-key"]
     assert key["file"] == "${GOOGLE_SHEETS_KEY_HOST_FILE:-/dev/null}"
+
+
+def test_every_service_caps_its_log_files() -> None:
+    """The server has no daemon.json, so Docker's json-file logs would grow until the disk
+    fills (found at the 16db113 deploy); each service rotates its own instead."""
+    for name, service in _compose_services().items():
+        logging = service.get("logging", {})
+        assert logging.get("driver") == "json-file", name
+        assert logging["options"]["max-size"] and logging["options"]["max-file"], name

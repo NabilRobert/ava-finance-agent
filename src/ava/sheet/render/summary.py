@@ -5,11 +5,10 @@ The two blocks are in summary_blocks.py. Indikator gives figures only, with no l
 thresholds, since those would be advice (D56).
 """
 
-from typing import Any
-
-from ava.asset_units import CURRENCY_SYMBOLS
-from ava.holding_kind_names import FIXED_KIND_NAMES
+from ava.holdings.asset_units import CURRENCY_SYMBOLS
+from ava.holdings.kind_names import FIXED_KIND_NAMES
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
+from ava.sheet.google_json import SheetsJson
 from ava.sheet.render.cells import (
     Cell,
     Formula,
@@ -86,7 +85,7 @@ def _blocks(view: SheetView, words: SheetWords, palette: Palette) -> tuple[Block
     )
 
 
-def _cell(sheet: Sheet, row: int, column: int, look: dict[str, Any]) -> Request:
+def _cell(sheet: Sheet, row: int, column: int, look: SheetsJson) -> Request:
     return repeat(area(sheet.tab_id, (row, row + 1), (column, column + 1)), look | placed())
 
 
@@ -127,13 +126,13 @@ def _indicators(
     sheet: Sheet, owned: PlacedBlock, owed: PlacedBlock, words: SheetWords, language: str
 ) -> list[Request]:
     """Debt to assets, and the LIKUID rows' sum over TOTAL ASET: no kind name is typed."""
-    row, palette, s = owned.total_row + GAP_ROWS, sheet.palette, sheet.separator
+    row, palette, separator = owned.total_row + GAP_ROWS, sheet.palette, sheet.separator
     owned_total, owed_total = a1(OWNED_LEFT + 1, owned.total_row), a1(OWED_LEFT + 1, owed.total_row)
     liquid_first, liquid_last = owned.spans[0]
     liquid = f"SUM({a1(OWNED_LEFT + 1, liquid_first)}:{a1(OWNED_LEFT + 1, liquid_last)})"
     lines = (
-        (words.debt_ratio, f"=IFERROR({owed_total}/{owned_total}{s}0)"),
-        (words.liquid_share, f"=IFERROR({liquid}/{owned_total}{s}0)"),
+        (words.debt_ratio, f"=IFERROR({owed_total}/{owned_total}{separator}0)"),
+        (words.liquid_share, f"=IFERROR({liquid}/{owned_total}{separator}0)"),
     )
     heading = text_look(palette.link, points=INDICATOR_HEADING_POINTS, bold=True)
     figure = (
@@ -164,8 +163,7 @@ def _indicators(
 def _footer(sheet: Sheet, row: int, words: SheetWords, excluded: int) -> list[Request]:
     """What's left out for want of a price, then the price sources, goldprice.dev linked (D53)."""
     muted = text_look(sheet.palette.muted, points=SMALL_POINTS)
-    credit = text_look(sheet.palette.brand, points=SMALL_POINTS)
-    credit["textFormat"]["link"] = {"uri": METALS_SOURCE_URL}
+    credit = text_look(sheet.palette.brand, points=SMALL_POINTS, link=METALS_SOURCE_URL)
     lines = [(words.excluded.format(count=excluded), muted)] if excluded else []
     lines += [(words.metals_credit, credit), (words.rates_credit, muted)]
     requests: list[Request] = []

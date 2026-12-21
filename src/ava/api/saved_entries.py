@@ -1,0 +1,82 @@
+"""Ava's routes for an entry already saved (D32): changing it and deleting it.
+
+PATCH  /v1/entries/{entry_id}  change a saved entry
+DELETE /v1/entries/{entry_id}  delete it and its receipts
+"""
+
+import asyncio
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Request
+from fastapi.responses import JSONResponse
+
+from ava.api.ledger_models import DeletedResponse, EntryChangedResponse
+from ava.api.shared import CallerKey, refusal_of, state_of
+from ava.entries.changes import EntryChanges, EntryProblemError, change_entry, delete_entry
+from ava.gates import Admission
+from ava.owners import owner_of
+from ava.request_fields import EntryChangeFields
+
+ENTRY_PROBLEM_STATUS = {"entry_not_found": 404, "unknown_category": 422, "amount_out_of_range": 422}
+
+router = APIRouter()
+
+
+class EntryChangeBody(EntryChangeFields):
+    user_id: uuid.UUID
+
+
+def _entry_problem(problem: EntryProblemError) -> JSONResponse:
+    status = ENTRY_PROBLEM_STATUS[problem.status]
+    return JSONResponse({"status": problem.status}, status_code=status)
+
+
+@router.patch("/v1/entries/{entry_id}", response_model=EntryChangedResponse)
+async def change_saved(
+    request: Request, entry_id: uuid.UUID, body: EntryChangeBody, caller_key: CallerKey = None
+) -> EntryChangedResponse | JSONResponse:
+    state = state_of(request)
+    admission = Admission(caller_key, None, body.user_id, body.business_id)
+    changes = EntryChanges(
+        body.transaction_name,
+        body.amount_minor,
+        body.occurred_on,
+        body.direction,
+        body.category,
+        body.remember_category,
+        body.occurred_time,
+    )
+    async with state.engine.begin() as connection:
+        refusal = await refusal_of(connection, admission)
+        if refusal is not None:
+            return refusal
+        try:
+            changed = await change_entry(connection, owner_of(admission), entry_id, changes)
+        except EntryProblemError as problem:
+            return _entry_problem(problem)
+    return EntryChangedResponse(entry=changed)
+
+
+@router.delete("/v1/entries/{entry_id}", response_model=DeletedResponse)
+async def delete_saved(
+    request: Request,
+    entry_id: uuid.UUID,
+    user_id: Annotated[uuid.UUID, Query()],
+    business_id: Annotated[uuid.UUID | None, Query()] = None,
+    caller_key: CallerKey = None,
+) -> DeletedResponse | JSONResponse:
+    state = state_of(request)
+    admission = Admission(caller_key, None, user_id, business_id)
+    async with state.engine.begin() as connection:
+        refusal = await refusal_of(connection, admission)
+        if refusal is not None:
+            return refusal
+        try:
+            removed_files = await delete_entry(connection, owner_of(admission), entry_id)
+        except EntryProblemError as problem:
+            return _entry_problem(problem)
+    # Only after the commit: a rolled-back delete must still find its files.
+    for attachment_id in removed_files:
+        await asyncio.to_thread(state.files.delete_after_commit, attachment_id)
+    return DeletedResponse()

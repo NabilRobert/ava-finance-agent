@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 
 from ava.agreement import CURRENT_VERSION
-from ava.approvals import TelegramPerson, register_telegram_user
 from ava.content.tables import users
+from ava.people.approvals import TelegramPerson, register_telegram_user
 from bot import agreement
 from bot.layout import welcome
 from bot.lines_en import EN
@@ -77,7 +77,7 @@ async def test_accepting_lets_the_newcomer_in_and_tells_the_admin_once(
 
 async def test_accepting_an_agreement_that_changed_shows_the_new_one(talk: Conversation) -> None:
     await talk.person.say("/start")
-    await talk.person.tap("terms:yes:7")  # a version this Ava never showed
+    await talk.person.tap(f"terms:yes:{CURRENT_VERSION + 1}")  # one this Ava never showed
     assert talk.seen()[-1] == SUMMARY_EN
     assert await talk.count(users) == 0
 

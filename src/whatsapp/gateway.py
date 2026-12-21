@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-from typing import Any, Protocol
+from typing import Protocol
 
 
 class SignatureCheck(StrEnum):
@@ -65,8 +65,9 @@ class MediaUnavailableError(Exception):
 class Gateway(Protocol):
     def check_signature(self, body: bytes, headers: Mapping[str, str]) -> SignatureCheck: ...
 
-    def read_event(self, event: Any) -> IncomingMessage | ChannelStopped | None:
-        """What an event means, or None for one the chat ignores."""
+    def read_event(self, event: object) -> IncomingMessage | ChannelStopped | None:
+        """What an event (the webhook's parsed JSON, unchecked) means, or None for one the
+        chat ignores."""
         ...
 
     async def identify(self, chat_id: str) -> Sender: ...

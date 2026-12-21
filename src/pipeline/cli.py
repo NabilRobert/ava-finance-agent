@@ -112,6 +112,13 @@ def export_dashboard_command() -> None:
     typer.echo(f"copied {copied} marts to {settings.dashboard_path}")
 
 
+NO_LABELS = (
+    "label the failed runs in Label Studio and export them as JSON to this path "
+    "(docs/labelling.md, steps 2 to 7)"
+)
+NO_RUNS = "run the benchmark first; it saves the failed runs (docs/labelling.md)"
+
+
 @app.command(name="classify-eval")
 def classify_eval(
     labels: Annotated[Path, typer.Option(help="Label Studio's JSON export of Arthur's labels")],
@@ -119,6 +126,8 @@ def classify_eval(
     report_path: Annotated[Path, typer.Option("--report")] = Path("docs/classifier-eval.md"),
 ) -> None:
     """Score the classifier and the rule baseline on Arthur's labels (P8); writes the report."""
+    _exit_if_missing(labels, NO_LABELS)
+    _exit_if_missing(runs, NO_RUNS)
     settings = ClassifierSettings()
     spend = Spend(cap_microusd=int(settings.cap_usd * 1_000_000))
     agent = build_agent(openai_model(settings))
@@ -146,6 +155,13 @@ def _build(warehouse_path: Path) -> bool:
         succeeded = build_marts(warehouse_path)
         span.set_attribute("ava_pipeline.succeeded", succeeded)
     return succeeded
+
+
+def _exit_if_missing(path: Path, what_to_do: str) -> None:
+    """A missing input says what to do, not a stack trace."""
+    if not path.exists():
+        typer.echo(f"{path} doesn't exist: {what_to_do}", err=True)
+        raise typer.Exit(code=1)
 
 
 def _exit_unless(succeeded: bool) -> None:

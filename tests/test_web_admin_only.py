@@ -51,8 +51,23 @@ async def test_a_signed_in_person_gets_403_on_every_admin_route(web: Web, admin:
         (await web.browser.get("/api/admin/approvals")).status_code,
         (await web.browser.get("/api/admin/activity")).status_code,
         (await web.browser.get("/api/admin/people")).status_code,
+        (await web.browser.get("/api/admin/blocked-list")).status_code,
+        (
+            await web.browser.post(
+                "/api/admin/blocked-list/removals",
+                json={"identifier": "123"},
+                headers=web.change_headers(),
+            )
+        ).status_code,
         await _post_as(web, f"/api/admin/approvals/businesses/{business_id}", approve),
         await _post_as(web, f"/api/admin/people/{user_id}/block"),
+        await _post_as(web, f"/api/admin/people/{user_id}/unblock"),
+        await _post_as(web, f"/api/admin/people/{user_id}/deletion"),
+        (
+            await web.browser.delete(
+                f"/api/admin/people/{user_id}/deletion", headers=web.change_headers()
+            )
+        ).status_code,
     ]
     assert is_admin is False
     assert statuses == [FORBIDDEN] * len(statuses)
@@ -65,3 +80,32 @@ async def test_the_admin_blocks_someone_and_their_session_ends(web: Web, admin: 
     blocked = await _post_as(admin, f"/api/admin/people/{user_id}/block")
     after = await web.browser.get("/api/entries")
     assert (blocked, after.status_code) == (200, 401)
+
+
+async def test_the_admin_unblocks_someone_from_the_console(web: Web, admin: Web) -> None:
+    user_id = await _signed_in(web)
+    await _post_as(admin, f"/api/admin/people/{user_id}/block")
+    unblocked = await _post_as(admin, f"/api/admin/people/{user_id}/unblock")
+    listed = (await admin.browser.get("/api/admin/people")).json()["people"]
+    [shown] = [person for person in listed if person["user_id"] == user_id]
+    assert (unblocked, shown["status"], shown["delete_after"]) == (200, "approved", None)
+
+
+async def test_the_console_refuses_the_admins_own_account(admin: Web) -> None:
+    found = await admin.ava.get(f"/v1/people/telegram/{ADMIN_TELEGRAM_ID}", headers=headers())
+    own_id = found.json()["user_id"]
+    statuses = [
+        await _post_as(admin, f"/api/admin/people/{own_id}/{action}")
+        for action in ("block", "unblock", "deletion")
+    ]
+    assert statuses == [409, 409, 409]
+
+
+async def test_the_console_counts_the_blocked_list_and_removes_by_id(admin: Web) -> None:
+    counted = await admin.browser.get("/api/admin/blocked-list")
+    removed = await admin.browser.post(
+        "/api/admin/blocked-list/removals",
+        json={"identifier": "+62 812 0000 0000"},
+        headers=admin.change_headers(),
+    )
+    assert (counted.json(), removed.json()) == ({"count": 0}, {"removed": 0})

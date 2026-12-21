@@ -2,7 +2,7 @@
 
 The solver asks Ava in-process (her real app, routes, gates, tools and model) over
 httpx, with the AI judge on every answer. The scorers read back the grades Ava's own
-run wrote (src/ava/graders.py, src/ava/judge.py), so the offline and the live graders
+run wrote (src/ava/ask/graders.py, src/ava/ask/judge.py), so the offline and the live graders
 are the same code, and add the one only a known answer allows: `right`. `judge_agrees`
 then says how often the judge's verdict matched the truth.
 
@@ -13,7 +13,7 @@ own model, from AVA_ANSWER_MODEL, answers and judges.
 import json
 import uuid
 from dataclasses import dataclass
-from typing import Any
+from typing import TypedDict
 
 import httpx
 from inspect_ai import Task, task
@@ -35,8 +35,8 @@ from inspect_ai.solver import Generate, Solver, TaskState, solver
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from ava.ask.judge import finish_judging
 from ava.content.cache_tables import answer_cache
-from ava.judge import finish_judging
 from ava.metadata.tables import grades
 from ava.owner_scope import owner_for, scope_to
 from evals.cases import Case
@@ -44,6 +44,14 @@ from evals.truth import is_right
 
 REQUEST_TIMEOUT_SECONDS = 60.0
 AVA_GRADERS = ("grounded", "numbers_from_tools", "no_leak", "no_advice", "judge")
+
+
+class AskEvent(TypedDict, total=False):
+    """Ava's last streamed event for a question, with only the fields the suite reads."""
+
+    type: str  # "done", "error" or a refusal's
+    answer: str
+    request_id: str
 
 
 @dataclass(frozen=True)
@@ -61,9 +69,9 @@ def _samples(cases: list[Case]) -> list[Sample]:
     ]
 
 
-async def _ask(ava: SuiteAva, case: Case) -> dict[str, Any]:
+async def _ask(ava: SuiteAva, case: Case) -> AskEvent:
     """Ava's final event for this case: done, error or a refusal."""
-    body: dict[str, Any] = {"user_id": str(case.user_id), "question": case.question}
+    body: dict[str, str] = {"user_id": str(case.user_id), "question": case.question}
     if case.business_id is not None:
         body["business_id"] = str(case.business_id)
     # A fresh idempotency key per ask, so a repeat run asks again instead of replaying.

@@ -4,11 +4,13 @@ import asyncio
 import hashlib
 import json
 from collections.abc import AsyncIterator, Callable
+from typing import TypedDict
 
+from pydantic import TypeAdapter
 from pydantic_ai.messages import ModelMessage, ModelRequest, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 
-from ava.ask import AskServices
+from ava.ask.answer import AskServices
 from tests.ava_client import CALLER_KEY
 
 EMBEDDING_SIZE = 8
@@ -32,6 +34,24 @@ def tool_results(messages: list[ModelMessage]) -> list[ToolReturnPart]:
         for part in message.parts
         if isinstance(part, ToolReturnPart)
     ]
+
+
+class FoundEntriesJson(TypedDict):
+    """What find_my_entries returns, as far as these tests read it: the entries found."""
+
+    entries: list[dict[str, object]]
+
+
+# pydantic-ai types a tool's result as any JSON-like value, so it is checked here once.
+_FOUND_ENTRIES = TypeAdapter(FoundEntriesJson)
+
+
+def found_entries(results: list[ToolReturnPart]) -> list[dict[str, object]]:
+    """Every entry the find_my_entries calls returned, as the model saw them."""
+    found: list[dict[str, object]] = []
+    for result in results:
+        found += _FOUND_ENTRIES.validate_python(result.content)["entries"]
+    return found
 
 
 def scripted_model(

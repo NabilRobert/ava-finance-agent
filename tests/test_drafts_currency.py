@@ -1,18 +1,18 @@
 """Drafts in the owner's home currency (D39): rupiah or yen, kept apart, business ledgers rupiah."""
 
 import uuid
-from typing import Any
 
 import httpx
 from sqlalchemy import update
 
 from ava.content.tables import users
-from ava.entries import EntryQuery, find_entries
+from ava.entries.search import EntryQuery, find_entries
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.parsing.amount import MAX_ENTRY_YEN, Currency
 from tests.ava_client import add_person, attach_form, ava_client, headers, jpeg
 from tests.conftest import Databases
+from tests.entry_json import EntryDraftJson
 
 
 async def _draft(
@@ -20,7 +20,7 @@ async def _draft(
     user_id: uuid.UUID,
     text: str,
     business_id: uuid.UUID | None = None,
-) -> dict[str, Any]:
+) -> EntryDraftJson:
     body = {"user_id": str(user_id), "text": text}
     if business_id is not None:
         body["business_id"] = str(business_id)
@@ -30,7 +30,7 @@ async def _draft(
 
 async def _confirm(
     client: httpx.AsyncClient, user_id: uuid.UUID, draft_id: str, **corrections: object
-) -> dict[str, Any]:
+) -> dict[str, object]:
     body = {"user_id": str(user_id), **corrections}
     response = await client.post(
         f"/v1/entries/drafts/{draft_id}/confirm", json=body, headers=headers()
@@ -51,7 +51,7 @@ async def _person_at_home_in(databases: Databases, home: Currency) -> uuid.UUID:
     return user_id
 
 
-async def _drafted(databases: Databases, home: Currency, text: str) -> dict[str, Any]:
+async def _drafted(databases: Databases, home: Currency, text: str) -> EntryDraftJson:
     user_id = await _person_at_home_in(databases, home)
     async with ava_client(databases.app) as client:
         return await _draft(client, user_id, text)
@@ -78,7 +78,7 @@ async def test_implied_rupiah_is_drafted_as_rupiah_to_confirm_for_a_yen_home(
     databases: Databases,
 ) -> None:
     draft = await _drafted(databases, Currency.JPY, "makan 25rb")
-    assert (draft["amount_minor"], draft["currency"], draft["confirm_currency"]) == (
+    assert (draft["amount_minor"], draft["currency"], draft.get("confirm_currency")) == (
         25_000,
         "IDR",
         True,
@@ -87,12 +87,12 @@ async def test_implied_rupiah_is_drafted_as_rupiah_to_confirm_for_a_yen_home(
 
 async def test_implied_rupiah_needs_no_confirming_for_a_rupiah_home(databases: Databases) -> None:
     draft = await _drafted(databases, Currency.IDR, "makan 25rb")
-    assert draft["confirm_currency"] is False
+    assert draft.get("confirm_currency") is False
 
 
 async def test_a_marked_amount_needs_no_confirming(databases: Databases) -> None:
     draft = await _drafted(databases, Currency.JPY, "makan Rp25.000")
-    assert draft["confirm_currency"] is False
+    assert draft.get("confirm_currency") is False
 
 
 async def test_a_small_bare_number_is_a_yen_draft_to_confirm_for_a_yen_home(
@@ -106,7 +106,7 @@ async def test_plain_digits_over_the_yen_limit_are_refused_for_a_yen_home(
     databases: Databases,
 ) -> None:
     draft = await _drafted(databases, Currency.JPY, f"bayar {MAX_ENTRY_YEN + 1}")
-    assert (draft["status"], draft["why"]) == ("unreadable", "over_limit")
+    assert (draft["status"], draft.get("why")) == ("unreadable", "over_limit")
 
 
 async def test_yen_and_rupiah_entries_are_totalled_apart(databases: Databases) -> None:
@@ -135,7 +135,7 @@ async def test_a_business_ledger_refuses_yen_as_a_foreign_currency(databases: Da
     user_id = await add_person(databases.app, business_id=business_id)
     async with ava_client(databases.app) as client:
         draft = await _draft(client, user_id, "ramen ¥1200", business_id=business_id)
-    assert (draft["status"], draft["why"]) == ("unreadable", "foreign_currency")
+    assert (draft["status"], draft.get("why")) == ("unreadable", "foreign_currency")
 
 
 async def test_a_business_ledger_reads_plain_digits_as_rupiah_whatever_the_home(
@@ -149,7 +149,7 @@ async def test_a_business_ledger_reads_plain_digits_as_rupiah_whatever_the_home(
     assert (draft["amount_minor"], draft["currency"]) == (25_000, "IDR")
 
 
-async def _attach(databases: Databases, form: dict[str, str]) -> dict[str, Any]:
+async def _attach(databases: Databases, form: dict[str, str]) -> dict[str, object]:
     async with ava_client(databases.app) as client:
         response = await client.post(
             "/v1/attachments",
@@ -176,8 +176,8 @@ async def test_g2_refuses_a_yen_entry_in_a_business_ledger(databases: Databases)
 
 async def _form_draft(
     databases: Databases, user_id: uuid.UUID, business_id: uuid.UUID | None = None
-) -> dict[str, Any]:
-    form: dict[str, Any] = {
+) -> dict[str, object]:
+    form: dict[str, object] = {
         "user_id": str(user_id),
         "transaction_name": "Sewa",
         "amount_minor": 50_000,
@@ -209,7 +209,7 @@ async def _form_in(
     databases: Databases, currency: str, amount: int, business_id: uuid.UUID | None = None
 ) -> httpx.Response:
     user_id = await add_person(databases.app, business_id=business_id)
-    form: dict[str, Any] = {
+    form: dict[str, object] = {
         "user_id": str(user_id),
         "transaction_name": "Ramen",
         "amount_minor": amount,

@@ -1,0 +1,41 @@
+// 日本語、管理画面の利用者一覧と安全のための操作（D91; AdminPage.vue、ApprovedPeople.vue、
+// PersonActions.vue）。{days} と {blockDays} は Ava の猶予期間から。
+export default {
+  adminPeople: {
+    heading: '利用者（{n}）',
+    filter: '表示',
+    filters: { all: 'すべて', active: '利用中', blocked: 'ブロック中', deleting: '削除予定' },
+    noneShown: '該当する人はいません。',
+    blocked: 'ブロック中',
+    deletedAfter: '{when} 以降にデータを削除',
+    theyAsked: '本人が依頼した削除です。取り消せるのは本人だけです。',
+    actionsFor: '{who} への操作',
+    actions: {
+      block: 'ブロック',
+      unblock: 'ブロック解除',
+      delete: 'データを削除',
+      sooner: '早めに削除',
+      undo: '削除を取り消す',
+    },
+    confirm: {
+      block:
+        '{who} をブロックしますか？アカウントはすぐに閉じられ、ブロックを解除しない限り {blockDays} 日後にデータが削除されます。本人には知らされません。',
+      unblock: '{who} のブロックを解除しますか？アカウントが再び使えるようになり、削除は取り消されます。',
+      delete:
+        '{who} のデータを削除しますか？Yosan はすぐに使用をやめ、{days} 日後に削除します。それまでは取り消せます。',
+      sooner: '{who} のデータを早めに削除しますか？{days} 日後に削除されます。それまではブロック解除で残せます。',
+      undo: '{who} のデータを残しますか？削除は取り消されます。',
+    },
+    typeToConfirm: '確認のため {word} と入力してください',
+  },
+  blockedList: {
+    title: 'ブロックリスト',
+    loading: '数えています…',
+    count: '削除済みのブロックしたアカウント {n} 件は再登録できません。',
+    label: 'Telegram ID、電話番号（62… から）または WhatsApp ID',
+    remove: 'リストから外す',
+    note: '中身は指紋（ハッシュ）なので一覧にはできません。ID を入力すると、そのアカウントは再登録できるようになります。',
+    removed: '外しました。そのアカウントは再登録できます。',
+    noMatch: 'その ID に当たるものはありません。',
+  },
+}

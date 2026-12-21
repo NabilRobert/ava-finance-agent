@@ -2,21 +2,30 @@
 // Sign in with Telegram (D21): Telegram's own script opens its login popup and hands
 // back data it signed; the server checks that signature and its age. A link from the
 // bot's /web (D77) opens LinkSignIn, where the code from the chat signs in.
+// With email sign-in on (D82, `emailSiteKey` set), the email form leads (D74) and Telegram
+// follows as the quiet way; until then the page shows only Telegram and the /web link.
 import { Send } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { login } from '@/lib/api'
+import type { CodeSent } from '@/lib/emailSignin'
 import { signinTokenFrom } from '@/lib/signin'
 import type { TelegramLoginUser } from '@/lib/telegram'
 import StepList from './StepList.vue'
+import EmailCode from './signin/EmailCode.vue'
+import EmailStart from './signin/EmailStart.vue'
 import GateNote from './signin/GateNote.vue'
 import LinkSignIn from './signin/LinkSignIn.vue'
 import WelcomeLayout from './signin/WelcomeLayout.vue'
 
 const TELEGRAM_SCRIPT = 'https://telegram.org/js/telegram-widget.js?22'
 
-const props = defineProps<{ botId: string | null; botUsername: string | null }>()
+const props = defineProps<{
+  botId: string | null
+  botUsername: string | null
+  emailSiteKey?: string | null // Turnstile's key, only while email sign-in is on (D82)
+}>()
 const emit = defineEmits<{ 'signed-in': [] }>()
 const { t } = useI18n()
 const problem = ref('')
@@ -24,6 +33,9 @@ const isReady = ref(Boolean(window.Telegram))
 const route = useRoute()
 const router = useRouter()
 const linkToken = ref<string | null>(null) // from the bot's /web link, until signed in or left
+// An emailed code's page; `isReset` when it was asked for by "Forgot password?" (D92).
+const codeFor = ref<{ email: string; sent: CodeSent; isReset: boolean } | null>(null)
+const lastEmail = ref('') // back from the code page, the form keeps the address
 const bot = computed(() => (props.botUsername ? `@${props.botUsername}` : 'bot Yosan'))
 const botSteps = computed(() => [
   { title: t('signin.steps.open', { bot: bot.value }) },
@@ -72,6 +84,11 @@ async function signedBy(user: TelegramLoginUser | false): Promise<void> {
   }
 }
 
+function backToEmail(): void {
+  lastEmail.value = codeFor.value?.email ?? ''
+  codeFor.value = null
+}
+
 function signIn(): void {
   if (!props.botId || !window.Telegram) return
   window.Telegram.Login.auth({ bot_id: props.botId, request_access: 'write' }, signedBy)
@@ -87,13 +104,40 @@ function signIn(): void {
     @signed-in="emit('signed-in')"
     @leave="linkToken = null"
   />
+  <EmailCode
+    v-else-if="codeFor && emailSiteKey"
+    :email="codeFor.email"
+    :sent="codeFor.sent"
+    :is-reset="codeFor.isReset"
+    :site-key="emailSiteKey"
+    @signed-in="emit('signed-in')"
+    @change-email="backToEmail"
+  />
   <WelcomeLayout v-else :kicker="$t('signin.kicker')" :head="$t('signin.head')">
     <div class="flex flex-col gap-[22px]">
-      <button class="btn btn-primary" :disabled="!isReady || !botId" @click="signIn">
-        <Send class="size-5" aria-hidden="true" />{{ $t('signin.telegram') }}
+      <template v-if="emailSiteKey">
+        <EmailStart
+          :site-key="emailSiteKey"
+          :start-email="lastEmail"
+          @code-sent="(email, sent, isReset) => (codeFor = { email, sent, isReset })"
+          @signed-in="emit('signed-in')"
+        />
+        <div class="flex items-center gap-3 text-sm text-muted">
+          <span class="h-px flex-1 bg-line" />{{ $t('email.start.or') }}<span class="h-px flex-1 bg-line" />
+        </div>
+      </template>
+      <button
+        class="btn"
+        :class="emailSiteKey ? 'btn-quiet' : 'btn-primary'"
+        :disabled="!isReady || !botId"
+        data-test="telegram-sign-in"
+        @click="signIn"
+      >
+        <Send class="size-5" aria-hidden="true" />{{ $t(emailSiteKey ? 'email.start.telegram' : 'signin.telegram') }}
       </button>
       <p v-if="!botId" class="m-0 text-sm text-muted">{{ $t('signin.notSetUp') }}</p>
-      <div class="flex items-center gap-3 text-sm text-muted">
+      <span v-if="emailSiteKey" class="text-[15px] font-bold">{{ $t('email.start.alreadyBot') }}</span>
+      <div v-else class="flex items-center gap-3 text-sm text-muted">
         <span class="h-px flex-1 bg-line" />{{ $t('signin.orBot') }}<span class="h-px flex-1 bg-line" />
       </div>
       <StepList :steps="botSteps" quiet />

@@ -1,19 +1,22 @@
 """People for the WhatsApp tests: approved, the agreement accepted, with or without Telegram."""
 
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.agreement import CURRENT_VERSION
 from ava.agreement.acceptance import record_acceptance
+from ava.content.account_tables import account_emails
 from ava.content.tables import ledger_entries, users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
+from ava.whatsapp.terms import NOTICE_VERSION, accept_whatsapp_terms
 from tests.whatsapp_fixtures import new_lid
 
 TELEGRAM_ID = 4242
+JOINED_DAYS_AGO = 7  # before yesterday, so yesterday's summary is theirs to get
 
 
 async def ready_person(
@@ -23,13 +26,14 @@ async def ready_person(
     language: str | None = "id",
     has_accepted: bool = True,
 ) -> uuid.UUID:
-    """Someone let in: approved and, unless told otherwise, the newest agreement accepted."""
+    """Someone let in a week ago: approved and, unless told otherwise, the newest agreement
+    accepted."""
     user_id, now = uuid.uuid4(), datetime.now(UTC)
     async with engine.begin() as connection:
         await connection.execute(
             users.insert().values(
                 user_id=user_id,
-                created_at=now,
+                created_at=now - timedelta(days=JOINED_DAYS_AGO),
                 telegram_user_id=telegram_user_id,
                 display_name="Rina",
                 username=username,
@@ -42,6 +46,16 @@ async def ready_person(
     return user_id
 
 
+async def add_email(engine: AsyncEngine, user_id: uuid.UUID, email: str) -> None:
+    """A verified sign-in email, as sign-in's email screens keep it (D74)."""
+    async with engine.begin() as connection:
+        await connection.execute(
+            account_emails.insert().values(
+                user_id=user_id, email=email, email_key=email.lower(), verified_at=datetime.now(UTC)
+            )
+        )
+
+
 async def set_status(engine: AsyncEngine, user_id: uuid.UUID, status: ApprovalStatus) -> None:
     async with engine.begin() as connection:
         await connection.execute(
@@ -52,16 +66,16 @@ async def set_status(engine: AsyncEngine, user_id: uuid.UUID, status: ApprovalSt
 async def connect_directly(
     engine: AsyncEngine, user_id: uuid.UUID, whatsapp_id: str, phone: str | None = None
 ) -> None:
-    """A WhatsApp already connected, without the code's round trip."""
+    """A WhatsApp already connected, without the code's round trip: WhatsApp's clauses
+    accepted, as "ya" accepts them (D90)."""
+    now = datetime.now(UTC)
     async with engine.begin() as connection:
         await connection.execute(
             whatsapp_accounts.insert().values(
-                user_id=user_id,
-                whatsapp_id=whatsapp_id,
-                phone=phone,
-                connected_at=datetime.now(UTC),
+                user_id=user_id, whatsapp_id=whatsapp_id, phone=phone, connected_at=now
             )
         )
+        await accept_whatsapp_terms(connection, user_id, NOTICE_VERSION, now)
 
 
 async def connected_person(

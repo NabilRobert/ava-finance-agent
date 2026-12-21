@@ -9,7 +9,7 @@ sorts. Each amount is in its own currency (D39), so a row's number pattern is it
 
 from decimal import Decimal
 
-from ava.asset_units import CURRENCY_DIGITS
+from ava.holdings.asset_units import CURRENCY_DIGITS
 from ava.metadata.vocabulary import EntryDirection
 from ava.sheet.render.cells import (
     Cell,

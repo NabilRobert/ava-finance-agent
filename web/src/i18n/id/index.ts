@@ -1,10 +1,12 @@
-// Indonesian, the first language: every message, from its fifteen files.
+// Indonesian, the first language: every message, from its seventeen files.
 import activity from './activity'
+import adminPeople from './adminPeople'
 import agreement from './agreement'
 import app from './app'
 import assetKinds from './assetKinds'
 import assets from './assets'
 import categories from './categories'
+import email from './email'
 import highlights from './highlights'
 import home from './home'
 import pages from './pages'
@@ -27,8 +29,10 @@ export default {
   ...range,
   ...highlights,
   ...categories,
+  ...email,
   ...assets,
   ...assetKinds,
   ...sheet,
   ...whatsapp,
+  ...adminPeople,
 }

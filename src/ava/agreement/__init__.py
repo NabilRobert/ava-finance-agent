@@ -50,6 +50,11 @@ VERSIONS = (
     # A correction (D49): SumoPod stopped offering gpt-5-mini, so the text names "a GPT model
     # from OpenAI" instead. Same recipient, same data: announced, not accepted again.
     AgreementVersion(6, needs_acceptance=False),
+    # WhatsApp joins (D89, D90): its id and phone, and Meta carrying messages. Only people who
+    # use WhatsApp give that data, and they accept WhatsApp's clauses when they start there,
+    # so nobody on Telegram or the web is asked again. Also the blocked list's fingerprints,
+    # and no /undo for a blocked person (D91). Text approved 2026-12-20.
+    AgreementVersion(7, needs_acceptance=False),
 )
 CURRENT_VERSION = VERSIONS[-1].number
 REQUIRED_VERSION = required_version(VERSIONS)

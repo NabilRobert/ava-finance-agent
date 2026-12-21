@@ -3,11 +3,12 @@ one chat and 25 a second in total; edits don't count; Telegram's 429 is waited o
 
 import asyncio
 import time
-from typing import Any
 
 import pytest
+from aiogram import Bot
 from aiogram.exceptions import TelegramRetryAfter
-from aiogram.methods import EditMessageText, SendMessage
+from aiogram.methods import EditMessageText, SendMessage, TelegramMethod
+from aiogram.types import Message
 
 from bot.reply_limit import ReplyLimit
 
@@ -27,8 +28,8 @@ class FakeClock:
         self.now += seconds
 
 
-async def _send(limit: ReplyLimit, method: Any) -> None:
-    async def make_request(_bot: Any, _method: Any) -> None:
+async def _send(limit: ReplyLimit, method: SendMessage | EditMessageText) -> None:
+    async def make_request(_bot: Bot, _method: TelegramMethod[Message | bool]) -> None:
         return None
 
     await limit(make_request, None, method)  # type: ignore[arg-type]
@@ -93,7 +94,7 @@ async def test_telegram_s_slow_down_is_waited_out_and_sent_once_more() -> None:
     limit = ReplyLimit(clock=clock, sleep=clock.sleep)
     attempts: list[float] = []
 
-    async def make_request(_bot: Any, method: Any) -> None:
+    async def make_request(_bot: Bot, method: TelegramMethod[Message]) -> None:
         attempts.append(clock.now)
         if len(attempts) == 1:
             raise TelegramRetryAfter(method, "Too Many Requests", retry_after=3)
@@ -106,7 +107,7 @@ async def test_a_second_slow_down_is_raised_rather_than_looped() -> None:
     clock = FakeClock()
     limit = ReplyLimit(clock=clock, sleep=clock.sleep)
 
-    async def make_request(_bot: Any, method: Any) -> None:
+    async def make_request(_bot: Bot, method: TelegramMethod[Message]) -> None:
         raise TelegramRetryAfter(method, "Too Many Requests", retry_after=1)
 
     with pytest.raises(TelegramRetryAfter):

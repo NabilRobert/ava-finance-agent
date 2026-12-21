@@ -6,10 +6,15 @@ POST /api/businesses/{id}/invites                     an invite link to share
 GET  /api/businesses/{id}/join-requests               who waits to join (the owner)
 POST /api/businesses/{id}/members/{member_id}         let one in, or not (the owner)
 GET  /api/admin/activity                              what Ava did (admin only, D33)
-GET  /api/admin/people                                everyone let in (admin only)
+GET  /api/admin/people                                everyone let in or blocked (admin only)
 GET  /api/admin/approvals                             new businesses waiting (admin only)
 POST /api/admin/approvals/businesses/{business_id}    decide a business (admin only)
-POST /api/admin/people/{user_id}/block                Block someone for abuse (admin only)
+POST /api/admin/people/{user_id}/block                Block: deleted 7 days later (admin, D91)
+POST /api/admin/people/{user_id}/unblock              Unblock while the data exists (admin)
+POST /api/admin/people/{user_id}/deletion             Delete data someone asked for (admin)
+DELETE /api/admin/people/{user_id}/deletion           Undo that (admin; not for the blocked)
+GET  /api/admin/blocked-list                          how many the blocked list holds (admin)
+POST /api/admin/blocked-list/removals                 remove the entry a typed id matches
 
 The admin is the one Telegram id in the server's settings; the admin key
 goes to Ava only on their requests. An owner's decisions need no admin key:
@@ -17,6 +22,7 @@ Ava checks that the person deciding owns that approved business.
 """
 
 import uuid
+from enum import StrEnum
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
@@ -38,6 +44,14 @@ class NewBusiness(BaseModel):
 
 class Decision(BaseModel):
     approve: bool
+
+
+class SafetyAction(StrEnum):
+    """The admin's tools on one person (D91); each names Ava's route."""
+
+    BLOCK = "block"
+    UNBLOCK = "unblock"
+    DELETION = "deletion"
 
 
 @router.get("/api/businesses")
@@ -120,7 +134,8 @@ async def activity(
 
 @router.get("/api/admin/people")
 async def approved(request: Request, person: Person) -> JSONResponse:
-    """Everyone the admin approved; only the admin's own name shows (src/ava/people_list.py)."""
+    """Everyone the admin approved; only the admin's own name shows
+    (src/ava/people/people_list.py)."""
     admin_only(person)
     state = web_state(request)
     params = {"viewer_user_id": person.user_id}
@@ -152,10 +167,50 @@ async def decide_business(
     )
 
 
-@router.post("/api/admin/people/{user_id}/block")
-async def block(request: Request, person: Change, user_id: uuid.UUID) -> JSONResponse:
-    """Shuts the account and ends its web sessions; for abuse only (D78)."""
+@router.post("/api/admin/people/{user_id}/{action}")
+async def act_on_person(
+    request: Request, person: Change, user_id: uuid.UUID, action: SafetyAction
+) -> JSONResponse:
+    """Block (for abuse, D78), Unblock, or Delete data (D91). The admin's own user id goes
+    along, so Ava refuses any of them aimed at the admin's own account."""
     admin_only(person)
     state = web_state(request)
-    path = f"/v1/admin/people/{user_id}/block"
-    return forwarded(await state.ava.call("POST", path, extra_headers=admin_headers(state)))
+    path = f"/v1/admin/people/{user_id}/{action.value}"
+    body = {"actor_user_id": person.user_id}
+    return forwarded(
+        await state.ava.call("POST", path, body=body, extra_headers=admin_headers(state))
+    )
+
+
+@router.delete("/api/admin/people/{user_id}/deletion")
+async def undo_deletion(request: Request, person: Change, user_id: uuid.UUID) -> JSONResponse:
+    admin_only(person)
+    state = web_state(request)
+    path = f"/v1/admin/people/{user_id}/deletion"
+    return forwarded(await state.ava.call("DELETE", path, extra_headers=admin_headers(state)))
+
+
+class BlockedListRemoval(BaseModel):
+    identifier: str = Field(min_length=1, max_length=80)  # Ava checks it again
+
+
+@router.get("/api/admin/blocked-list")
+async def blocked_list(request: Request, person: Person) -> JSONResponse:
+    """A count only: the entries are fingerprints that name nobody (D91)."""
+    admin_only(person)
+    state = web_state(request)
+    path = "/v1/admin/blocked-list"
+    return forwarded(await state.ava.call("GET", path, extra_headers=admin_headers(state)))
+
+
+@router.post("/api/admin/blocked-list/removals")
+async def remove_from_blocked_list(
+    request: Request, person: Change, removal: BlockedListRemoval
+) -> JSONResponse:
+    admin_only(person)
+    state = web_state(request)
+    path = "/v1/admin/blocked-list/removals"
+    body = removal.model_dump()
+    return forwarded(
+        await state.ava.call("POST", path, body=body, extra_headers=admin_headers(state))
+    )

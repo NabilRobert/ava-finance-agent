@@ -4,19 +4,21 @@ import asyncio
 import base64
 import contextlib
 import dataclasses
+import gc
 import uuid
 from collections.abc import AsyncGenerator
-from typing import Any
 
+import pytest
 from pydantic_ai.exceptions import ModelAPIError
 from pydantic_ai.models.openai import OpenAIChatModel
 from sqlalchemy import select
 
-from ava.ask import Question, answer_stream, prepare
+from ava.ask.answer import Question, answer_stream, prepare
+from ava.ask.load_shedding import LoadShedder
+from ava.ask.models import MODEL_CLIENT_RETRIES, build_ask_services
+from ava.ask.record import AnswerEvent
 from ava.gates import Admission
-from ava.load_shedding import LoadShedder
 from ava.metadata.tables import requests, steps
-from ava.models import MODEL_CLIENT_RETRIES, build_ask_services
 from ava.settings import AvaSettings
 from tests.ava_client import CALLER_KEY, add_person
 from tests.conftest import Databases
@@ -54,7 +56,7 @@ async def test_a_wrapped_model_timeout_is_recorded_as_a_timeout(databases: Datab
     assert await generate_outcome(databases) == ("failed", "timeout")
 
 
-async def _prepared_slow_answer(databases: Databases) -> AsyncGenerator[dict[str, Any]]:
+async def _prepared_slow_answer(databases: Databases) -> AsyncGenerator[AnswerEvent]:
     user_id = await add_person(databases.app)
     services = services_with(slow_model(pause_seconds=30))
     admission = Admission(CALLER_KEY, str(uuid.uuid4()), user_id, None)
@@ -84,14 +86,41 @@ async def test_a_caller_leaving_while_the_model_works_closes_the_request_as_canc
 async def test_a_stream_closed_between_words_is_not_left_running(databases: Databases) -> None:
     stream = await _prepared_slow_answer(databases)
     await anext(stream)
-    # Let what the first word started settle before closing: closing at once could land
-    # while the inner answer generator was still running, which a busy machine made flaky
-    # (aclose(): asynchronous generator is already running). A real disconnect is a
-    # cancellation instead, covered by the test above.
-    await asyncio.sleep(0.05)
     await stream.aclose()
     async with databases.owner.connect() as connection:
         assert await connection.scalar(select(requests.c.status)) == "failed"
+
+
+async def test_closing_between_words_ends_the_model_run_in_the_callers_task(
+    databases: Databases, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Bug 82: the run is stopped in the caller's task, so asyncio has no generator left to
+    close in a task of its own, and the caller isn't cancelled by PydanticAI's scope."""
+    stream = await _prepared_slow_answer(databases)
+    await anext(stream)
+    await stream.aclose()
+    # Anything the close left suspended is collected now, and asyncio's clean-up gets a
+    # turn: before the fix, that cancelled this task through PydanticAI's cancel scope.
+    gc.collect()
+    await asyncio.sleep(0.05)
+    caller = asyncio.current_task()
+    assert caller is not None and caller.cancelling() == 0
+    assert "error occurred during closing of asynchronous generator" not in caplog.text
+    assert await generate_outcome(databases) == ("failed", "cancelled")
+
+
+async def test_a_stream_dropped_without_a_close_leaves_its_caller_running(
+    databases: Databases,
+) -> None:
+    """Bug 83: a stream nobody closes is closed by asyncio's clean-up in a task of its own;
+    stopping the run from there must not cancel the task that opened it."""
+    stream = await _prepared_slow_answer(databases)
+    await anext(stream)
+    del stream
+    gc.collect()
+    await asyncio.sleep(0.3)
+    caller = asyncio.current_task()
+    assert caller is not None and caller.cancelling() == 0
 
 
 def test_the_model_client_never_retries_on_its_own() -> None:

@@ -8,7 +8,6 @@ registers these handlers on its router.
 
 import uuid
 from dataclasses import dataclass
-from typing import Any
 
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
@@ -28,7 +27,7 @@ from bot.button_data import (
     PickCategory,
     RenameDraft,
 )
-from bot.cell import sendable
+from bot.cell import SendArguments, sendable
 from bot.lines import Lines
 from bot.people import BotContext, approved_user
 
@@ -51,6 +50,12 @@ def saving_of(callback: CallbackQuery, tapped: Tapped, draft_id: uuid.UUID) -> S
     return Saving(tapped.user_id, str(draft_id), replies.lines_for(callback.from_user))
 
 
+class ShownArguments(SendArguments):
+    """A message's send arguments with its buttons, or None to take them away."""
+
+    reply_markup: InlineKeyboardMarkup | None
+
+
 @dataclass(frozen=True)
 class Shown:
     """A message's text and buttons: a draft with its ✅ again, or why it's gone (no buttons)."""
@@ -58,8 +63,14 @@ class Shown:
     text: Text
     buttons: InlineKeyboardMarkup | None = None
 
-    def sendable(self) -> dict[str, Any]:
-        return {**sendable(self.text), "reply_markup": self.buttons}
+    def sendable(self) -> ShownArguments:
+        sent = sendable(self.text)
+        return {
+            "text": sent["text"],
+            "entities": sent["entities"],
+            "parse_mode": sent["parse_mode"],
+            "reply_markup": self.buttons,
+        }
 
 
 async def changed_draft(context: BotContext, saving: Saving, changes: DraftChanges) -> Shown:

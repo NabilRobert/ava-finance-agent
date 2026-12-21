@@ -2,10 +2,11 @@
 
 Identity tables, outside row-level security like `users`: Yosan reads them before it knows
 whose request it is. Both go with the person (ON DELETE CASCADE). The phone number is kept
-only when WhatsApp gives it, and no route shows it to the admin.
+only when WhatsApp gives it, only once WhatsApp's clauses are accepted (D90), and no route
+shows it to the admin.
 """
 
-from sqlalchemy import Column, DateTime, ForeignKey, String, Table, Uuid
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Table, Uuid
 
 from ava.schema import metadata
 
@@ -38,5 +39,6 @@ whatsapp_connect_codes = Table(
     Column("expires_at", DateTime(timezone=True), nullable=False),
     # The WhatsApp that sent "HUBUNGKAN <code>" and still has to answer "YA".
     Column("claimed_by", String(WHATSAPP_ID_CHARS), nullable=True),
-    Column("claimed_phone", String(PHONE_CHARS), nullable=True),
+    # The WhatsApp clauses' version the connect question carried (D90): "ya" accepts it.
+    Column("claimed_notice_version", Integer, nullable=True),
 )
