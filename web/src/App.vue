@@ -98,7 +98,6 @@ watch(
   <SetupScreen v-else-if="viewer.isApproved && session.me.needs_setup" @done="refresh" />
   <ConnectTelegram
     v-else-if="!hasPages && session.me.status === 'pending' && session.me.has_telegram === false"
-    :is-whats-app-offered="session.me.web_signup === true"
     @connected="refresh"
   />
   <WelcomeLayout v-else-if="!hasPages && session.me.status === 'pending'" data-test="waiting">
