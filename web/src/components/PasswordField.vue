@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // A password box (sign-in boards: PasswordField) with an eye that shows what was typed
 // (aria-pressed says which way it is). `isNew` tells password managers to offer a fresh
-// password rather than fill the saved one. The page gives the hint and any refusal.
+// password rather than fill the saved one. The page gives the hint and any refusal. Its cap is
+// the server's (lib/signinSchemas.ts), so a paste is never cut shorter than the server takes.
 import { Eye, EyeOff } from 'lucide-vue-next'
 import { ref, useId } from 'vue'
+import { MAX_PASSWORD_LENGTH } from '@/lib/signinSchemas'
 import FieldProblem from './FieldProblem.vue'
-
-const MAX_PASSWORD_CHARS = 200 // the server's own ceiling, so a paste can't be cut silently
 
 const password = defineModel<string>({ required: true })
 defineProps<{ label: string; isNew?: boolean; hint?: string; error?: string; disabled?: boolean }>()
@@ -23,7 +23,7 @@ const isShown = ref(false)
         v-model="password"
         :type="isShown ? 'text' : 'password'"
         :autocomplete="isNew ? 'new-password' : 'current-password'"
-        :maxlength="MAX_PASSWORD_CHARS"
+        :maxlength="MAX_PASSWORD_LENGTH"
         :disabled="disabled"
         :aria-invalid="error ? true : undefined"
         :aria-describedby="error ? `${id}-problem` : hint ? `${id}-hint` : undefined"
