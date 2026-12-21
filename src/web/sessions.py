@@ -3,7 +3,8 @@
 The session lives in a signed, HTTP-only cookie (Starlette's SessionMiddleware):
 Ava's user id, the Telegram id, and a CSRF token. A newcomer who hasn't accepted
 the agreement yet (D35) has no user id: the cookie holds their verified Telegram
-id and name instead, and only the agreement's routes and signing out accept it.
+id and name instead, or, for a newcomer by email (D94), the address their code proved,
+and only the agreement's routes and signing out accept it.
 A session lasts a week from signing in, however often it's used (D22): Starlette re-signs
 the cookie on every answer, so its own max_age counts from the last visit, and a copied
 cookie would never end. `signed_in_at` is the moment of signing in, and every check of the
@@ -30,6 +31,11 @@ from web.state import web_state
 
 CSRF_TOKEN_BYTES = 32
 SESSION_WEEK_SECONDS = 7 * 24 * 60 * 60  # then sign in with Telegram again (D22)
+# A newcomer by email has this long to accept the agreement, then the code is asked again:
+# long enough to read it, short enough that a forgotten tab can't open an account later.
+SIGNUP_WINDOW_SECONDS = 30 * 60
+SIGNUP_EMAIL = "signup_email"  # the session key holding a newcomer's proven address
+SIGNUP_LANGUAGE = "signup_language"  # and the language their page was in
 AVA_HEADER_VALUE = "ava"
 
 
@@ -73,6 +79,35 @@ def start_newcomer_session(request: Request, login: TelegramLogin) -> str:
         signed_in_at=int(time.time()),
     )
     return csrf_token
+
+
+def start_email_newcomer_session(request: Request, email: str, language: str) -> str:
+    """A session for a newcomer by email whose code proved an inbox on no account (D94);
+    returns its CSRF token. Like a Telegram newcomer's, the cookie is all there is until they
+    accept: Ava keeps nothing of theirs yet."""
+    request.session.clear()
+    csrf_token = secrets.token_urlsafe(CSRF_TOKEN_BYTES)
+    request.session.update(
+        {SIGNUP_EMAIL: email, SIGNUP_LANGUAGE: language},
+        csrf_token=csrf_token,
+        signed_in_at=int(time.time()),
+    )
+    return csrf_token
+
+
+def proven_email(request: Request) -> str | None:
+    """The address a newcomer by email proved; None for any other session. One older than
+    `SIGNUP_WINDOW_SECONDS`, or held while WEB_SIGNUP_ON is off, is cleared and gives None,
+    so the page shows sign-in again."""
+    email = request.session.get(SIGNUP_EMAIL)
+    if not isinstance(email, str):
+        return None
+    signed_in_at = request.session.get("signed_in_at")
+    is_fresh = isinstance(signed_in_at, int) and time.time() - signed_in_at < SIGNUP_WINDOW_SECONDS
+    if not (is_fresh and web_state(request).settings.web_signup_on):
+        request.session.clear()
+        return None
+    return email
 
 
 def drop_expired_session(request: Request) -> None:
@@ -136,7 +171,8 @@ async def checked_login(
     """A change from any signed-in session: a Telegram login Ava doesn't keep yet (D35),
     or a person Ava keeps, Telegram or email (D73).
 
-    Returns the Telegram id, None for an email sign-up without one. For accepting the
+    Returns the Telegram id, None for an email sign-up without one, or for a newcomer by
+    email (D94), whose session holds only the address their code proved. For accepting the
     agreement and signing out, which a newcomer who hasn't accepted must be able to do.
     Async for the same reason as `signed_in`: the session it names for Ava (bug 60, so a
     session signed out everywhere can't accept the agreement) must reach the route.
@@ -144,7 +180,8 @@ async def checked_login(
     drop_expired_session(request)
     carry_session(request)
     telegram_user_id = telegram_id_of(request)
-    if telegram_user_id is None and not isinstance(request.session.get("user_id"), str):
+    has_user_id = isinstance(request.session.get("user_id"), str)
+    if telegram_user_id is None and not has_user_id and proven_email(request) is None:
         raise HTTPException(status_code=401, detail="sign in first")
     _check_csrf(request, csrf_token)
     return telegram_user_id

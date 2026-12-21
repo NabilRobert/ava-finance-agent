@@ -29,7 +29,13 @@ import WelcomeLayout from './WelcomeLayout.vue'
 const RESEND_WAIT_SECONDS = 60
 const SECONDS_PER_MINUTE = 60
 
-const props = defineProps<{ email: string; sent: CodeSent; siteKey: string; isReset?: boolean }>()
+const props = defineProps<{
+  email: string
+  sent: CodeSent
+  siteKey: string
+  isReset?: boolean
+  isSignUpOn?: boolean // every address was sent a code, so the page can say so (D94)
+}>()
 const emit = defineEmits<{ 'signed-in': []; 'change-email': [] }>()
 const { locale, t } = useI18n()
 const current = ref<CodeSent>(props.sent) // a new code may come with new numbers
@@ -130,7 +136,7 @@ async function sendAgain(): Promise<void> {
       </template>
       <form v-else class="flex flex-col gap-3.5" data-test="code-form" @submit.prevent="signIn">
         <i18n-t
-          keypath="email.code.sentIfKnown"
+          :keypath="isSignUpOn && !isReset ? 'email.code.sent' : 'email.code.sentIfKnown'"
           tag="p"
           class="m-0 text-[15px] leading-normal text-pretty"
           scope="global"

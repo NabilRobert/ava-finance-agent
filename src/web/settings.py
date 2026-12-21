@@ -62,6 +62,10 @@ class WebSettings(BaseSettings):
     # Whether the page offers email sign-in (D82): off until a sending domain exists, so the
     # page shows only Telegram and the /web link. It also needs the Turnstile site key.
     email_signin_on: bool = Field(default=False, validation_alias="EMAIL_SIGNIN_ON")
+    # Whether an email on no account may open one here (D94). Off by default and absent from
+    # the server's files until WhatsApp is live and the sign-up was tested by hand. It needs
+    # EMAIL_SIGNIN_ON too, and Ava reads the same WEB_SIGNUP_ON and refuses on its own.
+    web_signup_on: bool = Field(default=False, validation_alias="WEB_SIGNUP_ON")
 
     @model_validator(mode="after")
     def refuse_test_turnstile_on_server(self) -> Self:

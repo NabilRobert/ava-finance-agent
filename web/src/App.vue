@@ -87,6 +87,7 @@ watch(
     :bot-id="session.me.bot_id"
     :bot-username="session.me.bot_username"
     :email-site-key="emailSiteKeyOf(session.me)"
+    :is-sign-up-on="session.me.web_signup === true"
     @signed-in="refresh"
   />
   <AgreementScreen

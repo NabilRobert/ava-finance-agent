@@ -4,6 +4,7 @@
 // bot's /web (D77) opens LinkSignIn, where the code from the chat signs in.
 // With email sign-in on (D82, `emailSiteKey` set), the email form leads (D74) and Telegram
 // follows as the quiet way; until then the page shows only Telegram and the /web link.
+// With web sign-up on too (D94), an address on no account is sent a code like any other.
 import { Send } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -25,6 +26,7 @@ const props = defineProps<{
   botId: string | null
   botUsername: string | null
   emailSiteKey?: string | null // Turnstile's key, only while email sign-in is on (D82)
+  isSignUpOn?: boolean // an email on no account may open one (D94)
 }>()
 const emit = defineEmits<{ 'signed-in': [] }>()
 const { t } = useI18n()
@@ -110,6 +112,7 @@ function signIn(): void {
     :sent="codeFor.sent"
     :is-reset="codeFor.isReset"
     :site-key="emailSiteKey"
+    :is-sign-up-on="isSignUpOn"
     @signed-in="emit('signed-in')"
     @change-email="backToEmail"
   />

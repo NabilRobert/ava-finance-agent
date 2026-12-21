@@ -5,9 +5,11 @@ POST /api/agreement               accept that version
 
 A Telegram newcomer accepts with the verified login their cookie holds: Ava registers
 them and records the acceptance together, and only then is the admin told (D23). Someone
-already in Ava (an older version, from before the agreement, or an email sign-up, whose
-code opened the account) accepts by user id, so their name and status stay as they are.
-An email sign-up's admin notice waits until they connect Telegram (D73).
+already in Ava (an older version, or from before the agreement) accepts by user id, so
+their name and status stay as they are. A newcomer by email (D94) accepts with the address
+their code proved: Ava opens their pending account then, with the acceptance and the
+email clause together, and this browser gets a real session. Their admin notice waits
+until they connect Telegram (D73), which lets them in.
 """
 
 from typing import Annotated, Final, Literal, TypedDict
@@ -18,14 +20,16 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from ava_client import Accepting
+from ava_client.email import SignedInResponse
 from bot.decisions import block_button
 from bot.replies import newcomer_notice
-from web.sessions import LoginChange
+from web.sessions import SIGNUP_LANGUAGE, LoginChange, proven_email, start_session
 from web.signin_notice import send_signin_notice
 from web.state import forwarded, web_state
 
 router = APIRouter()
 UNREGISTERED: Final = "unregistered"  # Ava's status for a newcomer who hasn't accepted
+OK = 200
 
 
 class AcceptanceBody(BaseModel):
@@ -70,7 +74,10 @@ async def accept(
         path = f"/v1/people/{user_id}/agreement"
         acceptance = {"version": body.version, "channel": "web"}
         return forwarded(await state.ava.call("POST", path, body=acceptance))
-    assert telegram_user_id is not None  # checked_login: no user id means a Telegram login
+    email = proven_email(request)
+    if email is not None:
+        return await _sign_up_by_email(request, email, body.version)
+    assert telegram_user_id is not None  # checked_login: else it's a Telegram login
     try:
         person = await state.ava.person(
             telegram_user_id,
@@ -90,3 +97,20 @@ async def accept(
     request.session["user_id"] = person.user_id
     await send_signin_notice(request, person.user_id)  # the session is a real one from now
     return {"status": person.status}
+
+
+async def _sign_up_by_email(
+    request: Request, email: str, version: int
+) -> dict[str, str] | JSONResponse:
+    """Ava opens the newcomer's pending account (or signs in the one their inbox is on by
+    now), and this browser's session becomes a real one. No sign-in notice: there is no
+    chat to send it to until Connect Telegram."""
+    language = str(request.session.get(SIGNUP_LANGUAGE, "id"))
+    sign_up = {"email": email, "agreement_version": version, "language": language}
+    answer = await web_state(request).ava.call("POST", "/v1/email-signups", body=sign_up)
+    if answer.status_code != OK:
+        return forwarded(answer)  # 409: the agreement changed; the page shows it again
+    person: SignedInResponse = answer.json()
+    user_id = person["user_id"]
+    start_session(request, user_id, person["telegram_user_id"], person["session_from"])
+    return {"status": person["status"]}
