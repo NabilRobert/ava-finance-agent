@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 
 JoinedBy = Literal["whatsapp_chat", "web_sign_up"]
 """Where the newcomer started: "setuju" in the chat (D89), or the web then "YA" (D87)."""
-JOINED = {
+JOINED: dict[JoinedBy, str] = {
     "whatsapp_chat": "Someone new joined Yosan through WhatsApp.",
     "web_sign_up": "Someone new joined Yosan on the web, with WhatsApp as their first chat.",
 }
