@@ -5,12 +5,16 @@
 // password each spend its token. Five wrong passwords pause the password, but the server
 // answers that like any wrong one (bug 63, D85), so the words always point to a code.
 // The code page comes next (`code-sent`); a password signs in straight away. "Forgot
-// password?" sends the same code and opens the code page in its reset way (D92).
+// password?" sends the same code and opens the code page in its reset way (D92). Both ways
+// check the form here first (lib/signinSchemas.ts, D93): a refused field says why and nothing
+// is sent, not even Cloudflare's token. `novalidate` keeps the browser's own email check, in
+// its own language, from showing before ours.
 import { ArrowRight, KeyRound } from 'lucide-vue-next'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useBusyAction } from '@/lib/busyAction'
 import { emailFailureMessage, loginWithPassword, type CodeSent } from '@/lib/emailSignin'
+import { checkForm, codeRequestForm, passwordSignInForm, problemWords, type CheckProblem } from '@/lib/signinSchemas'
 import { useCodeRequest } from '@/lib/useCodeRequest'
 import BusyLabel from '../BusyLabel.vue'
 import EmailField from '../EmailField.vue'
@@ -24,19 +28,29 @@ const { t } = useI18n()
 const email = ref(props.startEmail ?? '')
 const password = ref('')
 const isPasswordWay = ref(false)
+const emailCheck = ref<CheckProblem>() // undefined while the address passes its check
+const passwordCheck = ref<CheckProblem>() // undefined while the password passes its check
+const emailWords = computed(() => problemWords(t, emailCheck.value))
 const { isSending, problem: codeProblem, canSend, onToken, send, token, resetCheck } = useCodeRequest()
 const { isBusy: isSigningIn, problem: passwordProblem, run } = useBusyAction(emailFailureMessage)
 
 async function sendCode(isReset = false): Promise<void> {
-  if (!email.value) return
-  const sent = await send(email.value)
-  if (sent) emit('code-sent', email.value, sent, isReset)
+  const checked = checkForm(codeRequestForm, { email: email.value })
+  emailCheck.value = checked.isValid ? undefined : checked.problems.email
+  if (!checked.isValid) return
+  const sent = await send(checked.values.email)
+  if (sent) emit('code-sent', checked.values.email, sent, isReset)
 }
 
 async function signInWithPassword(): Promise<void> {
   const checkToken = token.value
-  if (!email.value || !password.value || isSigningIn.value || checkToken === null) return
-  const isSignedIn = await run(() => loginWithPassword(email.value, password.value, checkToken))
+  if (isSigningIn.value || checkToken === null) return
+  const checked = checkForm(passwordSignInForm, { email: email.value, password: password.value })
+  emailCheck.value = checked.isValid ? undefined : checked.problems.email
+  passwordCheck.value = checked.isValid ? undefined : checked.problems.password
+  if (!checked.isValid) return
+  const { email: address, password: typed } = checked.values
+  const isSignedIn = await run(() => loginWithPassword(address, typed, checkToken))
   resetCheck() // a token is good for one try
   if (isSignedIn) emit('signed-in')
 }
@@ -51,6 +65,7 @@ function useCodeWay(): void {
   isPasswordWay.value = false
   password.value = ''
   passwordProblem.value = ''
+  passwordCheck.value = undefined
 }
 
 function onSubmit(): void {
@@ -59,10 +74,14 @@ function onSubmit(): void {
 </script>
 
 <template>
-  <form class="flex flex-col gap-3.5" data-test="email-start" @submit.prevent="onSubmit">
-    <EmailField v-model="email" :label="$t('email.field.label')" />
+  <form class="flex flex-col gap-3.5" data-test="email-start" novalidate @submit.prevent="onSubmit">
+    <EmailField v-model="email" :label="$t('email.field.label')" :error="emailWords || undefined" />
     <template v-if="isPasswordWay">
-      <PasswordField v-model="password" :label="$t('email.password.label')" :error="passwordProblem || undefined" />
+      <PasswordField
+        v-model="password"
+        :label="$t('email.password.label')"
+        :error="problemWords($t, passwordCheck) || passwordProblem || undefined"
+      />
       <button
         type="submit"
         class="btn btn-primary"

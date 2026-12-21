@@ -106,7 +106,10 @@ flowchart TD
    (`email.code.sentIfKnown`), takes the code, says
    the tries a wrong one leaves, offers a new code when one is gone (410, or no tries
    left) and lets one be sent again after `RESEND_WAIT_SECONDS`. Every refusal's words
-   come from `emailSignin.ts: emailFailureMessage`, by status.
+   come from `emailSignin.ts: emailFailureMessage`, by status. Before anything is sent,
+   each email form checks its input in the browser (`web/src/lib/signinSchemas.ts:
+   checkForm`, D93): a refused field says why under its box (`problemWords`) and the
+   request isn't made. The server checks everything again; the browser is never stricter.
    **Connect Telegram (D73):** an email account opened before D92 stays pending until it
    has a chat; nothing new reaches this.
    `POST /api/account/telegram` gets a 5-minute token (`src/ava/signin/chat_connect.py`) and
