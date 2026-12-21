@@ -22,6 +22,8 @@ class WhatsAppLines:
     write_again: str  # after {edit}
     connect_ask: str  # {account} {yes}
     connect_unknown: str
+    # Under connect_unknown while web sign-up is on (D87): a web sign-up's code ran out.
+    connect_unknown_web_sign_up: str
     connect_taken: str
     too_many_codes: str
     connected: str
@@ -52,6 +54,7 @@ ID: Final = WhatsAppLines(
         "Kode itu salah atau sudah kedaluwarsa. Buat yang baru di web Yosan "
         "(Akun → Hubungkan WhatsApp) atau lewat /web di bot Telegram."
     ),
+    connect_unknown_web_sign_up="Mendaftar di situs web? Ambil kode baru di halaman Hubungkan.",
     connect_taken="WhatsApp ini sudah terhubung ke akun Yosan lain.",
     too_many_codes="Terlalu banyak kode yang salah. Coba lagi dalam satu jam.",
     connected="Terhubung ✅ Catat dari sini, misalnya kopi 35rb.",
@@ -86,6 +89,7 @@ EN: Final = WhatsAppLines(
         "That code is wrong or expired. Make a new one on Yosan's web app "
         "(Account → Connect WhatsApp) or under /web in the Telegram bot."
     ),
+    connect_unknown_web_sign_up="Signing up on the website? Get a new code on the Connect page.",
     connect_taken="This WhatsApp is already connected to another Yosan account.",
     too_many_codes="Too many wrong codes. Try again in an hour.",
     connected="Connected ✅ Record from here, for example kopi 35rb.",
@@ -120,6 +124,7 @@ JA: Final = WhatsAppLines(
         "そのコードは違うか、期限切れです。YosanのWeb（アカウント → WhatsAppをつなぐ）か、"
         "Telegramのボットの /web で新しいコードを作ってください。"
     ),
+    connect_unknown_web_sign_up="ウェブサイトで登録中ですか？「つなぐ」ページで新しいコードを取得してください。",
     connect_taken="このWhatsAppは、すでに別のYosanアカウントにつながっています。",
     too_many_codes="間違ったコードが多すぎます。1時間後にもう一度どうぞ。",
     connected="つながりました ✅ ここから記録できます。例：kopi 35rb",

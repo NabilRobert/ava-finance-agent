@@ -2656,6 +2656,12 @@ sign-up branch, behind the same switch as the sign-up itself (D94):
 - **The "web" word and help** point someone with a sign-in email and no Telegram to the
   web's email sign-in, not "the web needs Telegram" (`src/whatsapp/conversation.py:
   _signin_link`, `WhatsAppPerson.has_email`).
+- **A code that failed** (wrong, or run out before "ya") gets, with the switch on, one more
+  line: "Signing up on the website? Get a new code on the Connect page." Without it, a web
+  sign-up whose code ran out could type "ya" into D89's chat sign-up and open a second,
+  chat-only account (the bug hunter's note; Arthur chose the wording over changing D89's
+  flow, 2026-12-21). The WhatsApp service reads the same `WEB_SIGNUP_ON` from the shared
+  `.env` (`src/whatsapp/connecting.py: _code_failed`).
 - **On the web** the option sits under Connect Telegram
   (`web/src/components/signin/ConnectWhatsAppOption.vue`), with the code card Account uses
   (`web/src/components/WhatsAppCodeCard.vue`). The page's wait on `/api/me` ends for either

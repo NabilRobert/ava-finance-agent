@@ -12,7 +12,7 @@ import tempfile
 import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Final
 
@@ -124,7 +124,7 @@ async def talk(
         ava_transport = httpx.ASGITransport(app=ava_app)
         waha, alerts, newcomers = FakeWaha(), RecordedAlerts(), RecordedNewcomers()
         service_app = create_whatsapp_app(
-            checked_settings(CALLER_KEY),
+            replace(checked_settings(CALLER_KEY), is_web_signup_on=is_web_signup_on),
             waha_transport=waha.transport(),
             ava_transport=ava_transport,
             alerts=alerts,

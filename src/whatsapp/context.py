@@ -28,6 +28,7 @@ class ChatContext:
     state: ChatState = field(default_factory=ChatState)
     limits: ChatLimits = field(default_factory=ChatLimits)
     newcomers: NewcomerNotice = field(default_factory=LoggedNewcomerNotice)  # D89
+    is_web_signup_on: bool = False  # WEB_SIGNUP_ON (D94): web sign-ups may be connecting
 
     @property
     def whatsapp(self) -> WhatsApp:

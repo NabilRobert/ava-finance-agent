@@ -61,7 +61,8 @@ flowchart LR
    aren't let in yet (`src/ava/whatsapp/first_chat.py: is_waiting_for_first_chat`). Their
    "ya" connects the chat and approves the account (`src/ava/whatsapp/confirm.py:
    confirm_connect`, `is_newcomer` in the answer), and the admin hears of them with Block.
-   Their "web" and help point to the web's email sign-in instead.
+   Their "web" and help point to the web's email sign-in instead. While the switch is on, a
+   wrong or run-out code's reply also points to the Connect page for a new code.
 5. **Yesterday's summary** (W6). A WhatsApp-only person's first message of the day brings
    yesterday's summary (`GET /v1/people/{id}/whatsapp/summary`, `first_message_summary`),
    marked sent as it's handed over. Someone with Telegram keeps Telegram's timed summary,

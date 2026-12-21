@@ -5,9 +5,10 @@ reachable."""
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from ava.content.tables import users
+from ava.content.whatsapp_tables import whatsapp_connect_codes
 from ava.deletion.retention import purge_expired
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.whatsapp.confirm import confirm_connect
@@ -39,6 +40,16 @@ async def _status(databases: Databases, user_id: uuid.UUID) -> str | None:
     async with databases.app.connect() as connection:
         return await connection.scalar(
             select(users.c.approval_status).where(users.c.user_id == user_id)
+        )
+
+
+async def _expire_codes(databases: Databases) -> None:
+    """Every connect code runs out, as five minutes passing would do."""
+    async with databases.app.begin() as connection:
+        await connection.execute(
+            update(whatsapp_connect_codes).values(
+                expires_at=datetime.now(UTC) - timedelta(seconds=1)
+            )
         )
 
 
@@ -131,3 +142,31 @@ async def test_web_points_a_whatsapp_first_person_to_email_sign_in(databases: Da
     assert web == [ID.web_by_email.format(url=WEB_URL)]
     assert ID.help_web_email.format(web="web") in helped[0]
     assert SIGN_UP_ID.help_no_web not in helped[0]
+
+
+async def test_with_the_switch_on_a_wrong_code_points_to_the_connect_page(
+    databases: Databases,
+) -> None:
+    """A web sign-up whose code ran out isn't left to sign up again in the chat (D87)."""
+    async with talk(databases.app, is_web_signup_on=True) as chat:
+        answer = await chat.say(new_lid(), "HUBUNGKAN 000000")
+    assert answer == [f"{ID.connect_unknown}\n\n{ID.connect_unknown_web_sign_up}"]
+
+
+async def test_with_the_switch_off_a_wrong_code_says_only_that(databases: Databases) -> None:
+    """No web sign-up to point to while the switch is off."""
+    async with talk(databases.app) as chat:
+        answer = await chat.say(new_lid(), "HUBUNGKAN 000000")
+    assert answer == [ID.connect_unknown]
+
+
+async def test_with_the_switch_on_ya_to_an_expired_code_points_to_the_connect_page(
+    databases: Databases,
+) -> None:
+    user_id, lid = await _waiting_web_sign_up(databases), new_lid()
+    async with talk(databases.app, is_web_signup_on=True) as chat:
+        await chat.say(lid, f"HUBUNGKAN {await chat.new_code(user_id)}")
+        await _expire_codes(databases)
+        answer = await chat.say(lid, "ya")
+    assert answer == [f"{ID.connect_unknown}\n\n{ID.connect_unknown_web_sign_up}"]
+    assert await _status(databases, user_id) == ApprovalStatus.PENDING
