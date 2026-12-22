@@ -9,7 +9,7 @@ import CategoryTable from '@/components/insights/CategoryTable.vue'
 import SpanChart from '@/components/insights/SpanChart.vue'
 import SpanSummary from '@/components/insights/SpanSummary.vue'
 import SpanWeekdays from '@/components/insights/SpanWeekdays.vue'
-import MonthCard from '@/components/MonthCard.vue'
+import MonthCard from '@/components/insights/MonthCard.vue'
 import InsightsPage from '@/pages/InsightsPage.vue'
 
 vi.mock('@/lib/entries', async (original) => ({

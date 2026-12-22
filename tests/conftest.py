@@ -27,7 +27,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from pipeline.ingest.run import IngestTarget
 from pipeline.ingest.warehouse import open_warehouse
-from tests.spans import EXPORTER
+
+from .support.spans import EXPORTER
 
 # The marts' pseudonym key has no default (transform/macros/owner_key.sql); the tests set
 # one for their synthetic data, unless the run already has its own.

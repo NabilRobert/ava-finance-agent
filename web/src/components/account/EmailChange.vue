@@ -13,12 +13,12 @@ import { askAddEmailCode, emailFailureMessage, numberIn, saveEmail, WRONG, type 
 import { checkForm, codeForm, codeRequestForm, problemWords, type CheckProblem } from '@/lib/signinSchemas'
 import type { Lang } from '@/lib/preferences'
 import { useCodeRequest } from '@/lib/useCodeRequest'
-import BusyLabel from '../BusyLabel.vue'
-import CodeInput from '../CodeInput.vue'
-import EmailField from '../EmailField.vue'
-import FieldProblem from '../FieldProblem.vue'
-import NoteBox from '../NoteBox.vue'
-import TurnstileBox from '../TurnstileBox.vue'
+import BusyLabel from '../ui/BusyLabel.vue'
+import CodeInput from '../ui/CodeInput.vue'
+import EmailField from '../ui/EmailField.vue'
+import FieldProblem from '../ui/FieldProblem.vue'
+import NoteBox from '../ui/NoteBox.vue'
+import TurnstileBox from '../ui/TurnstileBox.vue'
 
 const props = defineProps<{ siteKey: string; noticeVersion: number }>()
 const emit = defineEmits<{ saved: [email: string]; cancel: [] }>()

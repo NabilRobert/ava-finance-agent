@@ -5,7 +5,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { moneyText } from '@/lib/money'
-import OdometerAmount from '@/components/OdometerAmount.vue'
+import OdometerAmount from '@/components/ui/OdometerAmount.vue'
 
 // change: spending so far against last month's same days, in percent; null with nothing to compare.
 const props = defineProps<{

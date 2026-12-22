@@ -35,6 +35,7 @@ from ava.content.tables import (
     pending_deletions,
     users,
 )
+from ava.database.owner_scope import scope_to
 from ava.deletion.blocked_list import MissingBlockedKeyError, list_or_refuse
 from ava.deletion.rows import delete_owner_rows, rows_of
 from ava.entries.file_store import FileStore
@@ -42,7 +43,6 @@ from ava.metadata.records import Owner
 from ava.metadata.tables import deletions
 from ava.metadata.vocabulary import ApprovalStatus, DeletionRequester, OwnerKind
 from ava.metadata.writer import delete_owner_metadata
-from ava.owner_scope import scope_to
 
 logger = logging.getLogger(__name__)
 MAX_DELETIONS_PER_DAY = 2  # the tracker's cap (D38, rule 8): a runaway job can't empty Ava

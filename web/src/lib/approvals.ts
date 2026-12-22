@@ -4,7 +4,7 @@
 // an approved person is remembered (newId) so they drop into the approved list, and each
 // approval bumps celebrateKey for the count's burst.
 import { computed, ref, type Ref } from 'vue'
-import type { FailedDecision, Waiting } from '@/components/ApprovalList.vue'
+import type { FailedDecision, Waiting } from '@/components/admin/ApprovalList.vue'
 import { getJson, postJson } from './api'
 import { timeAgo } from './dates'
 import { failureMessage } from './failure'

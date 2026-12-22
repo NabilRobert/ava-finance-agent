@@ -5,7 +5,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
-import SignIn from '@/components/SignIn.vue'
+import SignIn from '@/components/signin/SignIn.vue'
 import WelcomeFooter from '@/components/signin/WelcomeFooter.vue'
 import { MAKER } from '@/lib/maker'
 import { createAvaRouter } from '@/router'

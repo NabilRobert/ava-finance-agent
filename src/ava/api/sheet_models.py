@@ -1,7 +1,7 @@
 """What the Google Sheet routes answer (A6a, D62; the Catatan switch, sheet 2.1): one Pydantic
 model per answer, for api/sheet.py, api/sheet_entries.py and api/sheet_manage.py. The bot
 reads them through ava_client/sheet.py, which mirrors each model as a TypedDict of the same
-name; the web passes them on to the browser as they are (web/routes_sheet.py).
+name; the web passes them on to the browser as they are (web/routes/sheet.py).
 
 Times are ISO text in UTC, built by the routes as they always were, so Pydantic never
 reformats them. A refusal isn't one of these: the routes return it as a JSONResponse.

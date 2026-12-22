@@ -130,12 +130,12 @@ with dlt peaks about 60 MB above today's; a rebuild from empty, about 115 MB abo
 - The Dagster assets and `ava-pipeline run` still call the hand-built ingest.
 - **The ingest's traces:** today each table and page is a span (`fetch_page`,
   `load_page`, P9); dlt emits no OpenTelemetry. A switch would wrap each pipeline run
-  in our own span, with per-table counts from dlt's load info. `tests/test_tracing.py`
+  in our own span, with per-table counts from dlt's load info. `tests/pipeline/test_tracing.py`
   would change with it.
 - **`ingest_runs`:** dlt's own `_dlt_loads` table and load info would replace it in the
   CLI's printout and the Dagster metadata. `inserted` and `updated` merge into one
   "rows loaded" count.
-- The 15 tests in `tests/test_ingest.py` would move to the dlt version; most map one to
+- The 15 tests in `tests/pipeline/test_ingest.py` would move to the dlt version; most map one to
   one onto the tests above.
 
 ## If it goes ahead (D45)

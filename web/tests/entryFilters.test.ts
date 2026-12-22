@@ -4,7 +4,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import EntryFilters from '@/components/entries/EntryFilters.vue'
-import PickerMenu from '@/components/PickerMenu.vue'
+import PickerMenu from '@/components/ui/PickerMenu.vue'
 import { shortMonthYear } from '@/lib/dates'
 import { currentMonth } from '@/lib/month'
 

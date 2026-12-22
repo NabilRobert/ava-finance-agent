@@ -22,7 +22,7 @@ from sqlalchemy import (
     Uuid,
 )
 
-from ava.schema import metadata, stored_values
+from ava.database.schema import metadata, stored_values
 
 
 class SheetTheme(StrEnum):

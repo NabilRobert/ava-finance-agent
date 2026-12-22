@@ -9,7 +9,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useBusyAction } from '@/lib/busyAction'
 import { categoryList, refusalWords, type OwnFields, type OwnItem, type OwnListAdapter } from '@/lib/ownLists'
-import CategoryIcon from '@/components/CategoryIcon.vue'
+import CategoryIcon from '@/components/categories/CategoryIcon.vue'
 import CategoryEditor from './CategoryEditor.vue'
 
 const props = withDefaults(defineProps<{ businessId?: string | null; adapter?: OwnListAdapter }>(), {

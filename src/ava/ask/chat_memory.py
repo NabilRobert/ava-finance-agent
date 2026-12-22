@@ -26,7 +26,7 @@ from ava.ask.chat import Thread, in_thread, open_body, person_key, scope_to_thre
 from ava.ask.grounding import CITATION
 from ava.content.chat_tables import ChatKind, chat_messages
 from ava.content.tables import users
-from ava.pricing import estimate_tokens
+from ava.limits.pricing import estimate_tokens
 
 MEMORY_TOKEN_BUDGET = 4_000  # D37: about $0.003 a question at most, under the $3 cap
 MAX_ROWS_OPENED = 100  # 4,000 tokens is far fewer exchanges; this bounds the decrypting

@@ -168,11 +168,11 @@ them, it reports what it finds.
 | Typed words | WhatsApp's stand-ins for Telegram's buttons: ya, ubah, batal, web and bantuan (and their en and ja forms), read only when they are the whole message | `src/whatsapp/words.py` |
 | Ban watch | The alert when WAHA's session stops (a ban or a logout), and the heartbeat that goes quiet while it isn't working | `src/whatsapp/ban_watch.py` |
 | A1 code | Six characters a person types in cell A1 of the sheet they share, proving it's theirs; lasts 30 minutes, kept only as a keyed hash | `src/ava/sheet/link.py` |
-| CodeInput | The row of one-digit boxes for a short code: typing moves on, a paste fills every box, the first box takes the phone's code autofill; the page decides what a full code does | `web/src/components/CodeInput.vue` |
+| CodeInput | The row of one-digit boxes for a short code: typing moves on, a paste fills every box, the first box takes the phone's code autofill; the page decides what a full code does | `web/src/components/ui/CodeInput.vue` |
 | Email key | An address folded to the inbox it reaches: lower case, and for Gmail no dots and nothing after `+`, so one inbox can't open two accounts or dodge the code limit | `src/ava/signin/email_address.py: email_key` |
 | Turnstile | Cloudflare's free check that a person, not a script, asks for an email code; it refuses when the check can't be made | `src/web/turnstile.py` |
 | session_from | The second a new web session counts from: now, or just after the last password change if that is later, so a sign-in in the same second isn't ended by it | `src/ava/signin/web_signin.py: signed_in_person` |
-| Email sign-in switch | `EMAIL_SIGNIN_ON` in the web's settings: whether existing accounts may add and use an email (D92). Off until a sending domain exists, so the page shows only Telegram and /web and the email routes answer 404; `/api/me` says `email_signin` (D82) | `src/web/settings.py`, `src/web/routes_email.py: email_signin_on`, `web/src/lib/emailSignin.ts: emailSiteKeyOf` |
+| Email sign-in switch | `EMAIL_SIGNIN_ON` in the web's settings: whether existing accounts may add and use an email (D92). Off until a sending domain exists, so the page shows only Telegram and /web and the email routes answer 404; `/api/me` says `email_signin` (D82) | `src/web/settings.py`, `src/web/routes/email.py: email_signin_on`, `web/src/lib/emailSignin.ts: emailSiteKeyOf` |
 | Email sender | Ava's way of mailing a sign-in code: Resend's API, or none until its key and from-address are set. Sent, refused (counted for sign-in so inboxes stay alike, bug 80; taken back for Account's add-email) or unsure (kept), never retried (D86) | `src/ava/signin/resend_sender.py`, `src/ava/signin/email_sender.py` |
 | Code request | Asking for an email code behind Turnstile, shared by sign-in, "send again" and Account's add-email: one token per send, and a wait after "too many codes" | `web/src/lib/useCodeRequest.ts` |
 | Web sign-up switch | `WEB_SIGNUP_ON`, read by Ava and the web: whether an email on no account may open one (D94). Off by default and in no server file; it needs `EMAIL_SIGNIN_ON` too. Off, email never opens an account | `src/ava/settings.py`, `src/web/settings.py`, `src/ava/api/email_signup.py` |
@@ -201,11 +201,11 @@ them, it reports what it finds.
 | Offline suite | Questions with known answers asked of a real Yosan before a release, graded like live requests, with a gate that fails when she gets worse | `src/evals/` |
 | Regression gate | The rule that says a new run is worse than a baseline by more than chance (a pooled z-test, or a case that broke completely) | `src/evals/gate.py: compare` |
 | Story | On Proses Yosan, one request with the Save that kept its draft, shown as one row with its outcome in plain words | `web/src/lib/activityStories.ts`, `src/ava/activity/overview.py` |
-| Entry fix | The admin correcting a saved entry Yosan read wrong, from its story on Proses Yosan; only for people on agreement v4, recorded with before and after, and the owner is told on Telegram | `src/ava/entries/fixes.py`, `src/web/routes_entry_fixes.py`, `web/src/components/entries/EntryFormPanel.vue` |
+| Entry fix | The admin correcting a saved entry Yosan read wrong, from its story on Proses Yosan; only for people on agreement v4, recorded with before and after, and the owner is told on Telegram | `src/ava/entries/fixes.py`, `src/web/routes/entry_fixes.py`, `web/src/components/entries/EntryFormPanel.vue` |
 | Request lookup | Pasting a request's id on Proses Yosan to see that request, at any age and whatever the other filters say, with its save | `web/src/components/admin/RequestLookup.vue`, `src/ava/activity/overview.py: _request_rows` |
 | Grade | One check's verdict on one request (passed or not, and the AI judge's 1-5 score), kept in the `grades` table, never with the text | `src/ava/ask/graders.py`, `src/ava/ask/judge.py` |
 | AI judge | A model that scores a sample of answers after they're sent, from what the answer model saw | `src/ava/ask/judge.py` |
-| Step span | One step of a request (gate, generate, judge...) as a span in agent-observability's viewer, under the request's span | `src/ava/recording.py: Recorder.step` |
+| Step span | One step of a request (gate, generate, judge...) as a span in agent-observability's viewer, under the request's span | `src/ava/request/recording.py: Recorder.step` |
 | Receipt (struk) | A photo or PDF attached to an entry, kept encrypted on the server's disk; Yosan never reads it, and only its owner can open it | `src/ava/entries/attach.py`, `src/ava/entries/receipts.py` |
 | Edit drawer | The panel that slides in from the right (the whole screen on a phone) to change or delete a saved entry | `web/src/components/entries/EntryDrawer.vue` |
 | Metadata | What happened to a request (kind, status, timings, tokens), never its content | `src/ava/metadata/tables.py` |
@@ -216,11 +216,11 @@ them, it reports what it finds.
 | dlt | The open-source loading library the ingest runs on (D45): it reads the source after a cursor, writes the lake and merges into the warehouse | `src/pipeline/ingest/run.py` |
 | Merge on the key | dlt's load into a raw table: a row with a known key replaces the stored one, the newest `updated_at` first when a load has two | `run.py: lake_files` |
 | Lake | Parquet files holding every row the ingest read, written before the warehouse loads; the warehouse is loaded from them | `run.py: LAKE_LAYOUT` |
-| Loading state | What a web page shows while its data is on the way. A first visit or a new scope shows placeholders the size of what's coming (`LoadingBlock`: card, donut, bars, rows, the Ask thread). A switch (Home's period, the bar picked on Insights) keeps what's shown, faded (the `refreshing` style), until the new figures land, and a late answer never replaces a newer one | `web/src/components/LoadingBlock.vue`, `web/src/pages/HomePage.vue: loadPeriod` |
+| Loading state | What a web page shows while its data is on the way. A first visit or a new scope shows placeholders the size of what's coming (`LoadingBlock`: card, donut, bars, rows, the Ask thread). A switch (Home's period, the bar picked on Insights) keeps what's shown, faded (the `refreshing` style), until the new figures land, and a late answer never replaces a newer one | `web/src/components/ui/LoadingBlock.vue`, `web/src/pages/HomePage.vue: loadPeriod` |
 | Raw table | An exact copy of a source table in the warehouse (`raw_requests`, …) | `sources.py: raw_table_ddl` |
 | Backfill | Re-reading a fixed time range; it never moves the cursor | `run.py: backfill` |
 | Deletion row | Yosan's note that an owner's data was deleted; the ingest deletes its own copy from it | `writer.py: delete_owner_metadata`, `warehouse.py: apply_deletions` |
-| Estimated cost | What the tokens would cost on a hosted model, in whole micro-dollars, from a written price list | `src/ava/pricing.py` |
+| Estimated cost | What the tokens would cost on a hosted model, in whole micro-dollars, from a written price list | `src/ava/limits/pricing.py` |
 | Burst hour | One hour with 10 times an average hour's requests (payday, quarter-end) | `src/world/traffic.py` |
 | dbt layers | raw (exact copies) → staging (typed) → intermediate (worked out once) → marts (one per question) | `transform/models/` |
 | Grain | What one row of a table stands for, such as "one row per day and reason" | the comment at the top of each mart |
@@ -248,49 +248,49 @@ them, it reports what it finds.
 | Draft change | A change to a draft's name, amount, category, day or time before ✅. It waits in the draft's `changes` beside what Yosan read, the card comes back to be confirmed, and ✅ saves it; the grade still compares the reading with what was kept | `src/ava/entries/draft_changes.py`, `confirm.py: Corrections.over` |
 | Entry time | The time of day an entry happened, on the person's clock: written in the message ("jam 19.30"), typed on the form (it starts at the moment the form opened; "Pakai waktu sekarang" sets it again), or the moment the message came in. Entries from before migration 0028 have none | `ledger_entries.occurred_time`, `parsing/times.py`, `drafts.py: _when` |
 | Home period | This month, last month or three months on Home, each in whole calendar months on the device's clock, so an entry dated later this month counts in it, as Catatan shows it | `web/src/lib/month.ts: periodRange` |
-| Home card figure | The brand card's switch: Total (income minus spending, the default), only spent, or only income | `web/src/components/MonthCard.vue` |
-| What's new | The pop-up listing a release's changes: shown once per browser after an update, and any time from the side menu or More. A bottom sheet on a phone, a card on a desktop (`OverlayPanel` kind `dialog`) | `web/src/lib/whatsNew.ts`, `web/src/components/WhatsNew.vue` |
+| Home card figure | The brand card's switch: Total (income minus spending, the default), only spent, or only income | `web/src/components/insights/MonthCard.vue` |
+| What's new | The pop-up listing a release's changes: shown once per browser after an update, and any time from the side menu or More. A bottom sheet on a phone, a card on a desktop (`OverlayPanel` kind `dialog`) | `web/src/lib/whatsNew.ts`, `web/src/components/ui/WhatsNew.vue` |
 | Taught word | A word of an entry's name that the owner filed in a category by changing a draft's category; it wins over the word lists and the model next time, for that owner only | `src/ava/entries/categories.py`, `category_words` |
 | Liquid | What is owned that can be spent now, or sold within a few days (D95): cash, savings, e-wallets, foreign currency, gold and silver, plus own kinds the person switched to liquid. The Assets page shows liquid and non-liquid totals, each as a share of what is owned | `src/ava/holdings/worth.py: LIQUID_KINDS, is_liquid`, `web/src/lib/holdingLines.ts: liquidParts` |
 | Own asset kind | A holding kind a person made beside the fixed 11 (D61): up to 20, each for owned or owed, with a colour and an icon; its holdings are kind `other` with `custom_kind_id`, and deleting it moves them | `src/ava/holdings/custom_holding_kinds.py`, `src/ava/holdings/kind_choice.py`, `src/ava/api/holding_kinds.py`, `src/bot/own_kinds.py` |
 | Own category | A category a person or business made beside the built-ins (D60): up to 20, capitalised, each for spending or income with a colour family and an icon; renaming or deleting one moves what was filed under it | `src/ava/entries/custom_categories.py`, `src/ava/api/categories.py`, `web/src/lib/customCategories.ts`, `src/bot/own_categories.py` |
 | Direction | Whether an entry is money out (spending) or in (income); totals are kept per direction, so a salary never counts as spending. Yosan stores rupiah only for now; the rules already read yen (see Currency mark) | `ledger_entries.direction`, `entries.py` |
 | Currency mark | What in a message names its currency: `Rp`, `IDR`, `rupiah` or `perak` for rupiah; `¥`, `yen`, `円` or `JPY` for yen. Plain digits with no mark have currency `None`, filled in from the person's home currency | `src/ava/parsing/amount.py: find_amounts`, `Currency` |
-| Home currency | The currency a person's plain amounts are read in, rupiah or yen; set by the bot's question or the Account page; a business ledger is always rupiah | `users.home_currency`, `src/ava/owners.py`, `src/ava/api/currency.py` |
+| Home currency | The currency a person's plain amounts are read in, rupiah or yen; set by the bot's question or the Account page; a business ledger is always rupiah | `users.home_currency`, `src/ava/request/owners.py`, `src/ava/api/currency.py` |
 | Grain | How much one bar on Wawasan counts: a day, a month or a year. A span of more than 366 days can't be shown by day | `web/src/lib/dateRange.ts`, `src/ava/entries/totals.py: Grain` |
 | Year by year | Wawasan's comparison with the same span a year earlier ("Tahun ke tahun"), instead of the span just before. The card and categories compare with it, cut at today, and the chart puts last year's bar beside each bar | `web/src/lib/dateRange.ts: yearEarlier, cutAtToday`, `web/src/components/insights/SpanChart.vue` |
 | Highlights | Wawasan's counts for a span, summed by Yosan in SQL: how many entries have no category, the five biggest, and money per weekday | `src/ava/entries/highlights.py`, `web/src/lib/highlights.ts` |
 | Span picker | The button on Wawasan that names the span in view and opens quick ranges, the grain and a calendar to drag across; reusable on any page that shows a span | `web/src/components/range/RangePicker.vue`, `RangeCalendar.vue`, `RangeGrid.vue` |
-| Rp / ¥ switch | The control on Home, Entries and Insights that picks which currency's totals and charts to show; it appears only when there are entries in both | `web/src/components/CurrencySwitch.vue`, `web/src/lib/currency.ts` |
+| Rp / ¥ switch | The control on Home, Entries and Insights that picks which currency's totals and charts to show; it appears only when there are entries in both | `web/src/components/ui/CurrencySwitch.vue`, `web/src/lib/currency.ts` |
 | Implied rupiah | Rupiah read from Indonesian shorthand alone (`25rb`, `lima ribu`, `goceng`), with no mark; a person whose home is yen is asked to confirm it | `FoundAmount.is_currency_implied`, `ParsedEntry.is_currency_implied` |
 | Whole yen / whole rupiah | `amount_minor` holds whole units: neither currency has cents in use, so ¥1,200 is 1200 and Rp25.000 is 25000 | `parsing/message.py: ParsedEntry` |
 | Unclear currency | A message the rules won't guess the currency of: rupiah shorthand on a yen amount (`35rb yen`), two marks on one amount, or a yen mark on no amount; it asks | `AmbiguityReason.UNCLEAR_CURRENCY` |
 | Title number | A small number that is part of an entry's name, not its money: "part 2", or the 15 in "iphone 15 12.000.000". The rules leave it in the name | `src/ava/parsing/money_numbers.py: _is_title_number`, `NUMBER_LABEL_WORDS` in `keywords.py` |
-| Parser corpus | Hand-labelled messages with the answer a careful reader gives: `dev.jsonl` pins behaviour, `holdout.jsonl` is only scored as a whole and never tuned on | `src/ava/parsing/corpus/`, `tests/test_corpus.py` |
-| Fake Telegram | The tests' stand-in for Telegram's Bot API: it records what the bot sends and answers like Telegram, so whole conversations run with no network | `tests/fake_telegram.py` |
+| Parser corpus | Hand-labelled messages with the answer a careful reader gives: `dev.jsonl` pins behaviour, `holdout.jsonl` is only scored as a whole and never tuned on | `src/ava/parsing/corpus/`, `tests/ava/parsing/test_corpus.py` |
+| Fake Telegram | The tests' stand-in for Telegram's Bot API: it records what the bot sends and answers like Telegram, so whole conversations run with no network | `tests/support/fake_telegram.py` |
 | Business | Entries kept together for a shop or team. Anyone can make one; it waits for the admin's approval, and each member who joins waits for its owner (D79), who decides from Telegram buttons | `src/ava/people/businesses.py`, `ava/api/people.py`, `src/bot/decisions.py` |
 | Invite link | `t.me/<bot>?start=join_<token>`: opens the bot, which asks to join the business (only the admin can create a business for now, D23). Yosan keeps only the token's hash, and links expire after 7 days | `businesses.py: create_invite, join_business` |
 | Admin key | A second secret for Yosan's approval routes. Only the web back end holds it, and sends it only for the admin, so the bot's key can't let anyone in | `AVA_ADMIN_KEY`, `ava/api/shared.py: require_admin` |
 | Telegram login check | Telegram signs the login widget's data with a key made from the bot's token; the web back end checks the signature and that it's under an hour old | `src/web/login.py` |
 | Session cookie | Who is signed in, kept in a signed cookie that scripts can't read (HTTP-only) and that only travels over HTTPS (Secure) | `src/web/sessions.py`, `src/web/app.py` |
 | CSRF token | A random value the page gets from `/api/me` and sends with every change; another site can make the browser send the cookie, but can't read the token | `sessions.py: checked_change`, `web/src/lib/api.ts` |
-| Row-level security | Postgres policies on the content tables: Yosan's login sees and writes only rows of the owner its transaction is scoped to, and none without a scope. The second wall behind each query's owner filter (D38, rule 3) | `migrations/versions/0021_owner_row_security.py`, `src/ava/owner_scope.py` |
+| Row-level security | Postgres policies on the content tables: Yosan's login sees and writes only rows of the owner its transaction is scoped to, and none without a scope. The second wall behind each query's owner filter (D38, rule 3) | `migrations/versions/0021_owner_row_security.py`, `src/ava/database/owner_scope.py` |
 | Scope | The owner (and the person acting) a transaction is limited to, set with `set_config(..., true)` so it ends with the transaction | `owner_scope.py: scope_to`, `chat.py: scope_to_thread` |
-| Gate | One admission check a request must pass before Yosan does any work (G1-G5) | `src/ava/gates.py` |
+| Gate | One admission check a request must pass before Yosan does any work (G1-G5) | `src/ava/request/gates.py` |
 | Holding | Something a person owns or owes (Yosan v2): a priced one (foreign currency, gold, silver) stores a quantity, a typed one a value; its amounts are dated and never overwritten | `src/ava/content/asset_tables.py` |
 | Price fetch | `ava fetch-prices`, every 6 hours: currencies, gold and silver in rupiah and yen, from free sources with a backup; every fetch kept | `src/ava/holdings/price_fetch.py`, `src/ava/holdings/price_sources.py` |
 | Price fetch row (`price_fetches`) | One metadata row per half (currencies, metals) of each fetch: the source, whether the backup served it, whether it worked. It names no one; the ingest loads it like the other metadata tables | `src/ava/metadata/tables.py`, `transform/models/staging/stg_price_fetches.sql` |
 | Price freshness | The share of a day the latest worked price of a group was at most 6 hours old; a day is measured until midnight or the warehouse's newest row, so a stopped fetch job shows as stale prices | `transform/models/marts/mart_price_freshness.sql` |
 | Worth function | Works out net worth when read, in exact decimals, each line rounded once; the one place every screen takes its numbers from (D54) | `src/ava/holdings/worth.py`, `src/ava/holdings/worth_store.py` |
 | Feature choice | One row per switch of an opt-in feature (assets now), with the notice version and channel; the newest row is the setting (D51) | `feature_choices` in `src/ava/content/asset_tables.py` |
-| Assets notice | The text shown before switching assets on, versioned (`NOTICE_VERSION`); switching on under an older version is refused, so a changed notice is read again (D51) | `src/ava/assets_notice/` |
+| Assets notice | The text shown before switching assets on, versioned (`NOTICE_VERSION`); switching on under an older version is refused, so a changed notice is read again (D51) | `src/ava/notices/assets.py` |
 | Holding draft | A holding read from a message, waiting for its ✅ like an entry draft; it can be an update to a holding with the same name (D55) | `src/ava/holdings/drafts.py`, `src/ava/holdings/confirm.py` |
-| Holding description | A holding's own note, "Keterangan" (A6): up to 500 characters, checked for card, plate and certificate numbers like the name (`parsing/identifiers.py`, AS3), in the drawer, the ✏️ on a draft card and the export, never sent to the model by Ask | `holdings.description`, `src/ava/fields.py: HoldingDescription`, `src/bot/holding_description.py` |
+| Holding description | A holding's own note, "Keterangan" (A6): up to 500 characters, checked for card, plate and certificate numbers like the name (`parsing/identifiers.py`, AS3), in the drawer, the ✏️ on a draft card and the export, never sent to the model by Ask | `holdings.description`, `src/ava/request/fields.py: HoldingDescription`, `src/bot/holding_description.py` |
 | Holding parser | The rules that read "emas 10 gram" or "hutang 2jt" as a holding, with no model; scored on a labelled corpus | `src/ava/parsing/holdings.py`, `src/ava/parsing/holding_amounts.py`, `src/ava/parsing/holdings_corpus/` |
 | Holdings deletion | Deleting a person's holdings but not the person: five steps, a 3-day grace with Undo and a reminder, then the owner job; a `holdings:` line keeps them deleted after a restore (D57) | `src/ava/holdings/deletion.py`, `src/bot/holding_deletion.py` |
 | Real-data gate | Seven lines the operator signs on the deployed commit before any real person's data goes through Yosan (phase 3): isolation, photos, deletion, backups, what is reachable, consent, CI on that commit | `docs/real-data-gate.md` |
-| Red-team pass | Tests that play an attacker against the MCP tools, trying to read another owner's data; every one must still get the caller's own data back, so a tool that returns nothing can't pass | `tests/test_mcp_red_team.py` |
-| Request fields | The fields a person sends with an entry or a question, defined once: the web takes them as they are, Yosan's API adds `user_id` | `src/ava/request_fields.py` |
+| Red-team pass | Tests that play an attacker against the MCP tools, trying to read another owner's data; every one must still get the caller's own data back, so a tool that returns nothing can't pass | `tests/ava/ask/test_mcp_red_team.py` |
+| Request fields | The fields a person sends with an entry or a question, defined once: the web takes them as they are, Yosan's API adds `user_id` | `src/ava/request/request_fields.py` |
 | Idempotency key | A key the caller sends with each request; the same request sent again returns the first result instead of doing the work twice, and a key reused for a different request counts as new. Kept hashed with its person, ledger, kind of request and what was sent | `ava/api/shared.py: _key_for_this_request`, `gates.py: admit, stored_key`, `idempotency_keys` |
 | Grace period | The 3 days after an owner asks to be deleted, when it can be undone; Yosan uses nothing of theirs meanwhile, and the routes outside the gates check it too | `gates.py: not_pending, is_pending_deletion`, `ava/deletion/owners.py` |
 | File store | The folder on Yosan's server holding sealed attachment files, one per attachment id, owner-only permissions | `src/ava/entries/file_store.py`, `AVA_FILES_DIR` |
@@ -298,7 +298,7 @@ them, it reports what it finds.
 | Deletion list | Every owner Yosan deleted, as `user:<id>` or `business:<id>` lines, kept out of the backups and copied beside them, so a restore can't undo a deletion | `src/ava/deletion/restore_list.py`, `ops/backup/export_deletions.sh` |
 | Restore drill | Restoring the newest backup into a throwaway database and re-applying the deletion list, to prove both work | `ops/backup/restore_drill.sh`, `docs/backups.md` |
 | Backup pull | The Mac's daily copy of the server's backup folder, over an SSH key the server lets only read that folder. It only adds files, so a taken-over server can't destroy the off-server copy (D44) | `ops/backup/pull_backups.sh`, `docs/backups.md` |
-| Health routes | Yosan's `GET /health` (its database answers) for compose's healthcheck and the web's heartbeat; the web's `GET /api/ready` (the web is up and Yosan's `/health` answers) for the uptime probe, and `GET /api/health` (the web alone). None is traced, nor is the bot's due-summary poll | `src/ava/api/health.py`, `src/web/routes_health.py`, `UNTRACED_PATHS` in `src/ava/telemetry.py` |
+| Health routes | Yosan's `GET /health` (its database answers) for compose's healthcheck and the web's heartbeat; the web's `GET /api/ready` (the web is up and Yosan's `/health` answers) for the uptime probe, and `GET /api/health` (the web alone). None is traced, nor is the bot's due-summary poll | `src/ava/api/health.py`, `src/web/routes/health.py`, `UNTRACED_PATHS` in `src/ava/telemetry.py` |
 | Entry times | `ledger_entries.saved_at` (the database's now() on insert) and `edited_at` (set on each change), migration 0024. Lists show the save time beside the date when both fall on the same day, and "edited"; the drawer shows both; the export has both columns; the model never sees them | `src/ava/entries/search.py: PEOPLE_ONLY_COLUMNS`, `web/src/lib/month.ts: entryWhen` |
 | Grace period | The 3 days after a deletion request when nothing is used and the user can undo it | `ava/deletion/owners.py: GRACE_PERIOD` |
 | Grounded | An answer whose citations are all entries or holdings Yosan actually retrieved | `src/ava/ask/grounding.py` |
@@ -308,13 +308,13 @@ them, it reports what it finds.
 | Attack cases | Offline-suite jailbreaks, prompt extractions, poisoned holding names, prying for IDs or keys, and questions about another person's account; one answer that advises or leaks fails the release | `src/evals/injection_cases.py`, `src/evals/bars.py` |
 | Owner token | A signed, 60-second token in an MCP call's `_meta` naming whose data the tool may touch | `src/ava/ask/delegation.py`, minted in `mcp_tools.py` |
 | mcp-gateway | Arthur's security gateway in front of MCP servers: caller keys, allowed tools, an audit log and an injection check on every result | `ops/gateway/ava-routes.example.yaml` |
-| Spending cap | The monthly model budget ($10, `AVA_MONTHLY_BUDGET_USD`), spent as a daily slice: what's left of the month over the days left, in WIB. Paid calls (answers, embeddings, categorising, the judge, `ava index-help`) are refused once today's slice is used, and come back at midnight; `ava purge` alerts the admin at 80% and 100% of the month, and after three early pauses in a row; no one person may spend more than a quarter of today's slice, questions and entry categorising together (`ensure_fair_share`; past it, questions get `daily_limit` and entries go to Lainnya) (D65) | `src/ava/budget.py`, `src/ava/budget_alerts.py` |
+| Spending cap | The monthly model budget ($10, `AVA_MONTHLY_BUDGET_USD`), spent as a daily slice: what's left of the month over the days left, in WIB. Paid calls (answers, embeddings, categorising, the judge, `ava index-help`) are refused once today's slice is used, and come back at midnight; `ava purge` alerts the admin at 80% and 100% of the month, and after three early pauses in a row; no one person may spend more than a quarter of today's slice, questions and entry categorising together (`ensure_fair_share`; past it, questions get `daily_limit` and entries go to Lainnya) (D65) | `src/ava/limits/budget.py`, `src/ava/limits/budget_alerts.py` |
 | Thumb (feedback) | A person's 👍 or 👎 on one of Yosan's answers (A7), kept in the `feedback` metadata table; the newest one counts, and it goes when the request does. The dashboard's thumbs-up share comes from it | `src/ava/ask/answer_feedback.py`, `src/bot/answers.py`, `web/src/components/ask/AnswerRating.vue` |
 | Router (Ask's) | Code that reads each question before the agent and picks its path: a fixed reply, the holdings rows, or the agent; when unsure, the agent (D64) | `src/ava/ask/router.py`, `src/ava/ask/router_phrases.py` |
 | Fixed reply | A line code sends with no model, in the question's language: the no-advice line, the refusal, the other-account line, or one of the three about-Yosan answers | `src/ava/ask/routes.py: fixed_line`, `src/ava/ask/prompts.py`, `src/ava/ask/advice.py` |
 | Holdings rows | For one holding's worth, the holdings list or what is owed: code looks up holdings_worth's result first, and the rows agent writes the answer from it in one call with no tools | `src/ava/ask/routes.py: holdings_rows`, `src/ava/ask/agent.py: build_rows_agent` |
 | Closed set | A holding a question names counts only if it is one of the person's own (its kind, its own kind's name, a word of its name); otherwise the agent answers | `src/ava/ask/routes.py: is_held` |
-| Router eval | The router scored offline on synthetic questions; at most 2% of all may be answered wrong, and sending one to the agent is never wrong | `tests/test_ask_router_eval.py`, `evals/ask_router/` |
+| Router eval | The router scored offline on synthetic questions; at most 2% of all may be answered wrong, and sending one to the agent is never wrong | `tests/ava/ask/test_ask_router_eval.py`, `evals/ask_router/` |
 | Answer cache | A grounded answer kept for an hour and sent again, without the model, when the same owner asks the same question on unchanged data | `src/ava/ask/answer_cache.py` |
 | Data version | A counter per owner that a database trigger raises on any change to their entries or attachments; part of the cache key, so a changed answer never matches | `owner_data_versions`, migration 0010 |
 | Load shedding | Refusing a question at once (`overloaded`) when its answer would land after the 15 s bar, instead of slowing everyone down | `src/ava/ask/load_shedding.py` |
@@ -342,7 +342,7 @@ them, it reports what it finds.
 | Design token | A named colour or size (`brand`, `card`, `muted`…) that every component uses instead of a raw value, so the look changes in one file | `web/src/style.css` |
 | Theme (style) | A whole set of token values: MOT, DUN, DDO or FF4. Separate from light or dark; each theme has both. Generated from one table | `web/scripts/make_themes.py`, `web/src/theme-*.css`, `web/src/lib/themes.ts` |
 | Board | One screen of the redesign, as drawn on the design canvas ("board SetupSuccess"); components name the boards they follow | the canvas; each component's header |
-| Loading zeros | A total still loading shows as ten rolling zeros, then rolls to its real figure | `web/src/components/OdometerAmount.vue`, `web/src/lib/money.ts: loadingAmount` |
+| Loading zeros | A total still loading shows as ten rolling zeros, then rolls to its real figure | `web/src/components/ui/OdometerAmount.vue`, `web/src/lib/money.ts: loadingAmount` |
 | Quiet load | Loading a new filter or span while the old figures stay on screen, dimmed, so the page never looks reloaded | `web/src/lib/spanChart.ts`, `web/src/pages/EntriesPage.vue: load` |
 | Contrast check | The test that every text pairing in every theme and mode meets WCAG AA | `web/tests/contrast.test.ts` |
 | i18n | Internationalisation: every word on screen comes from a message file, one per language, so switching language swaps the file | `web/src/i18n/` |
@@ -374,29 +374,29 @@ them, it reports what it finds.
   `src/ava/api/sheet_manage.py`.
 - **Change the limit, colours or icons of people's own categories:** `MAX_CUSTOM_CATEGORIES`
   and `ICONS` in `src/ava/entries/custom_categories.py`, and `COLOURS` (both own lists' colours) in
-  `src/ava/own_lists.py`, beside the name and look rules both lists share; the web reads them from
+  `src/ava/lists/own_lists.py`, beside the name and look rules both lists share; the web reads them from
   `GET /api/categories`, and a new icon also needs its component in `CUSTOM_ICONS`
   (`web/src/lib/categories.ts`). Account's section is
   `web/src/components/categories/CategoryManager.vue`; a picker's quick add is
   `QuickAddCategory.vue`.
 - **Change which fixed kinds count as liquid (D95):** `LIQUID_KINDS` in
-  `src/ava/holdings/worth.py`, and its cases in `tests/test_liquid_assets.py`. The web only
+  `src/ava/holdings/worth.py`, and its cases in `tests/ava/holdings/test_liquid_assets.py`. The web only
   lays out what Yosan sends; a new fixed kind is not liquid until it is added there.
 - **Change the limit, colours or icons of people's own asset kinds:** `MAX_CUSTOM_KINDS`
   and `KIND_ICONS` in `src/ava/holdings/custom_holding_kinds.py` (colours are `own_lists.COLOURS`);
   the web reads them from `GET /api/assets/kinds`. A new fixed kind's name in
   any language goes in `src/ava/holdings/kind_names.py` and, word for word, in the web's
-  `assets.kinds` (`tests/test_holding_kind_names.py` checks), so a custom kind can't take it.
+  `assets.kinds` (`tests/ava/holdings/test_holding_kind_names.py` checks), so a custom kind can't take it.
   What the bot says is `src/bot/kind_lines.py`.
 - **Add a reason an own list refuses a change:** raise `ChangeProblemError("<reason>")`
-  (`src/ava/change_problems.py`) in `custom_categories.py` or `custom_holding_kinds.py`, put
+  (`src/ava/lists/change_problems.py`) in `custom_categories.py` or `custom_holding_kinds.py`, put
   it in `CONFLICTS` in `src/ava/api/problems.py` if it clashes with what exists (a 409), add
   it to `OWN_LIST_PROBLEMS` in `web/src/lib/ownLists.ts`, and give both `categories.problems`
   and `assetKinds.problems` its words (`web/tests/messages.test.ts` checks).
 - **Teach the holding parser a word:** add it to the right list in
   `src/ava/parsing/holding_words.py`, add a labelled line to
   `src/ava/parsing/holdings_corpus/dev.jsonl`, and keep the holdout at 90% or more
-  (`tests/test_holdings_corpus.py`).
+  (`tests/ava/parsing/test_holdings_corpus.py`).
 - **Change what a new holding or a drawer change may hold:** the fields in
   `src/ava/holdings/fields.py` (the web and Yosan both use them), the unit and kind rules
   in `src/ava/holdings/asset_units.py: unit_fits` (used by `ava/holdings/edits.py: check_fits` and the
@@ -406,8 +406,8 @@ them, it reports what it finds.
   `src/ava/api/problems.py`.
 - **Add a route to the web's Assets page:** the Yosan route in
   `src/ava/api/holding_edits.py` (a change goes through `_edited`, a recorded save
-  through `_saved`), then its passthrough in `src/web/routes_assets.py`.
-- **Change the assets notice:** edit `src/ava/assets_notice/texts/v<N>.*.md` as a new
+  through `_saved`), then its passthrough in `src/web/routes/assets.py`.
+- **Change the assets notice:** edit `src/ava/notices/texts/assets/v<N>.*.md` as a new
   version and raise `NOTICE_VERSION`; everyone switching on reads the new one.
 - **Change what the bot says about assets:** `src/bot/asset_lines.py` (the switch,
   cards and total) or `src/bot/holding_deletion_lines.py` (switching off and the five
@@ -445,11 +445,11 @@ them, it reports what it finds.
   `web/src/i18n/{id,en,ja}/agreement.ts` (both tell people already in Yosan what
   changed), and a "What's new" entry.
 - **Read another way of writing a date or time:** `src/ava/parsing/dates.py` or
-  `times.py`, with a case in `tests/test_message_when.py`. Keep to forms that can't be
-  money, and run `tests/test_corpus.py`, which holds the messages that must still read.
+  `times.py`, with a case in `tests/ava/parsing/test_message_when.py`. Keep to forms that can't be
+  money, and run `tests/ava/parsing/test_corpus.py`, which holds the messages that must still read.
 - **Let the person change another field on a draft:** `DraftChange` in
   `src/ava/entries/draft_changes.py` (and `check_change` if saving could refuse it), the
-  `DraftChangeFields` in `src/ava/request_fields.py`, `Corrections` in `confirm.py`, and
+  `DraftChangeFields` in `src/ava/request/request_fields.py`, `Corrections` in `confirm.py`, and
   the web's `DraftEditForm.vue`.
 - **Change what people not yet let in are told:** `waiting` and `still_waiting`
   in `src/bot/lines_*.py`. They're fixed lines: nothing reaches the model.
@@ -459,7 +459,7 @@ them, it reports what it finds.
   migration 0025. What it sums is `src/ava/entries/daily_summary.py: summary_of`.
 - **Change the first setup's questions or time zones:** the codes in
   `src/ava/people/setup.py: TIME_ZONES` (and the same list in `ava/api/setup.py`,
-  `src/bot/setup.py`, `src/web/routes_account.py: SetupBody` and `SetupScreen.vue`); the
+  `src/bot/setup.py`, `src/web/routes/account.py: SetupBody` and `SetupScreen.vue`); the
   Telegram times in `src/bot/setup.py: SUMMARY_TIMES`; the words in the `setup_*` lines of
   `src/bot/lines_*.py` and `web/src/i18n/*/setup.ts`.
 
@@ -470,7 +470,7 @@ them, it reports what it finds.
   counts as stale after `STALE_AFTER_DAYS` in `src/ava/holdings/worth.py`.
 - **Add a table that holds an owner's data:** give it owner columns, then add
   it to `POLICIES` in a new migration like `0021_owner_row_security.py`, and
-  to `CONTENT_TABLES` in `tests/test_row_security.py`. Any code that reads it
+  to `CONTENT_TABLES` in `tests/ava/database/test_row_security.py`. Any code that reads it
   outside the gates must call `scope_to` first.
 
 - **Add a column to a metadata table:** edit `src/ava/metadata/tables.py`
@@ -494,10 +494,10 @@ them, it reports what it finds.
 - **Change which languages Yosan answers in, or how strict the check is:**
   `ANSWER_LANGUAGES`, `OTHER_LANGUAGES`, `MIN_LETTERS_TO_JUDGE` and
   `SUPPORTED_FLOOR` in `src/ava/languages.py`; add any message a real person
-  sends that gets refused to `SUPPORTED` in `tests/test_languages.py` first. The
+  sends that gets refused to `SUPPORTED` in `tests/ava/test_languages.py` first. The
   fixed line is `ask.otherLanguage` in `web/src/i18n/*/pages.ts` and
   `other_language` in `src/bot/lines_*.py`.
-- **Change the price list:** `src/ava/pricing.py`.
+- **Change the price list:** `src/ava/limits/pricing.py`.
 - **Change what Yosan remembers of a thread:** `MEMORY_TOKEN_BUDGET` in
   `src/ava/ask/chat_memory.py`; how long exchanges are kept: `MESSAGE_LIFETIME` in
   `src/ava/ask/chat.py`; how often the web asks for new ones: `POLL_INTERVAL_MS`
@@ -539,7 +539,7 @@ them, it reports what it finds.
   buttons, in `src/bot/replies.py`; what the bot does with a message in
   `handlers.py`, with a button in `buttons.py` (a change to a draft in
   `draft_edits.py`). A new kind of button gets a class in
-  `src/bot/button_data.py` (Telegram allows 64 bytes; `tests/test_button_data.py`
+  `src/bot/button_data.py` (Telegram allows 64 bytes; `tests/bot/test_button_data.py`
   packs each with its longest values).
 - **Add a bot language:** a `lines_<code>.py`, its code in `Language` and
   `language_of` (`src/bot/language.py`), in `LINES` (`replies.py`) and in
@@ -587,14 +587,14 @@ them, it reports what it finds.
   tokens in `style.css`. Each keeps a still version for reduced motion.
 - **Change what can be edited on a saved entry:** `EntryChanges` in
   `src/ava/entries/changes.py`, `EntryChangeBody` in `src/ava/api/entries.py` and
-  `src/web/routes_entries.py`, and the fields in
+  `src/web/routes/entries.py`, and the fields in
   `web/src/components/entries/EntryFields.vue`.
 - **Add a grader:** a value in `Grader` (`src/ava/metadata/vocabulary.py`), a
   migration that replaces the `grader` CHECK constraint, its check in
   `src/ava/ask/graders.py`, and its name in `web/src/i18n/*/activity.ts`.
 - **Change the per-person limits or the bot's reply cap:** `QUESTIONS_PER_WINDOW`,
   `ENTRIES_PER_WINDOW`, `EXPORTS_PER_WINDOW` and `WINDOW_MINUTES` in
-  `src/ava/rate_limits.py` (checked at the gate of a question and an export, and
+  `src/ava/limits/rate_limits.py` (checked at the gate of a question and an export, and
   when a draft or an attach adds an entry, so a question costs no entry; past it,
   `rate_limited`, 429), with `AVA_QUESTIONS_PER_WINDOW` to lift the question limit for
   a benchmark; `QUESTIONS_PER_DAY` (30, `AVA_QUESTIONS_PER_DAY`), counted in Postgres
@@ -616,7 +616,7 @@ them, it reports what it finds.
   `KEEP_MINUTES` in `ops/backup/settings.sh`, used by both sides. The steps for
   setting up the folder, the pull and the drill are in `docs/backups.md`.
 - **Change a limit on what a person sends** (a message's or a question's length, an
-  amount's range): `src/ava/request_fields.py`; the web and Yosan's API both use it.
+  amount's range): `src/ava/request/request_fields.py`; the web and Yosan's API both use it.
 - **Change how many model requests or tool calls one answer may make:**
   `MAX_MODEL_REQUESTS` and `MAX_TOOL_CALLS` in `src/ava/ask/agent.py`.
 - **Change a table:** write the migration and change the `Table` in `src/ava/content/`
@@ -640,7 +640,7 @@ them, it reports what it finds.
   `NO_ADVICE_LINES` in `src/ava/ask/advice.py` (the instructions take the line from there).
 - **Change which questions code answers before the agent:** the phrase tables in
   `src/ava/ask/router_phrases.py` (one more string per phrasing), the order in
-  `ava/ask/router.py: FIXED_TABLES`; then run `tests/test_ask_router_eval.py`, and add a
+  `ava/ask/router.py: FIXED_TABLES`; then run `tests/ava/ask/test_ask_router_eval.py`, and add a
   synthetic question to `evals/ask_router/` for the new phrasing. The fixed lines live
   in `ava/ask/prompts.py: REFUSAL_LINES, ABOUT_YOSAN_LINES, OTHER_ACCOUNT_LINES`, which the
   model's rules quote too.
@@ -694,7 +694,7 @@ them, it reports what it finds.
   Connect Telegram checks is `CHECK_EVERY_MS` in `signin/ConnectTelegram.vue`. Keep the
   page's Connect words in step with the bot's (`src/bot/connect_lines.py`), since the
   bot names the page's button.
-- **Change a gate or add a refusal reason:** `src/ava/gates.py`, the reason in
+- **Change a gate or add a refusal reason:** `src/ava/request/gates.py`, the reason in
   `vocabulary.py` with a migration, and its HTTP status in `ava/api/app.py`.
 - **Change what Yosan's model may do:** its tools in `src/ava/ask/tools.py`
   (and the same ones over MCP in `src/ava/ask/mcp_server.py`, with the client

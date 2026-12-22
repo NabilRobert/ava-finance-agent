@@ -4,7 +4,7 @@
 // it. The text stays as typed; lib/holdingUnits.ts reads it into minor units on saving.
 import { computed } from 'vue'
 import { unitOf } from '@/lib/holdingUnits'
-import FieldProblem from '@/components/FieldProblem.vue'
+import FieldProblem from '@/components/ui/FieldProblem.vue'
 
 const props = defineProps<{
   label: string

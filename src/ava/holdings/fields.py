@@ -1,6 +1,6 @@
 """The fields the web sends to add or change a holding (slice A3), defined once.
 
-The web back end takes these from the browser as they are (`src/web/routes_assets.py`) and
+The web back end takes these from the browser as they are (`src/web/routes/assets.py`) and
 Yosan's API takes the same ones (`src/ava/api/holding_edits.py`), so a limit changes in one
 place and the web refuses a bad value as Yosan would. The person comes from the path, never
 from the body. Units, purchase currencies and the kind a unit fits are checked by Yosan
@@ -15,7 +15,8 @@ from typing import Annotated
 from pydantic import BaseModel, Field
 
 from ava.content.asset_tables import MAX_YEARLY_RATE_BPS
-from ava.fields import (
+from ava.metadata.vocabulary import HoldingKind, HoldingSide
+from ava.request.fields import (
     BIGINT_MAX,
     BoundedDay,
     CategoryName,
@@ -23,7 +24,6 @@ from ava.fields import (
     HoldingName,
     NoticeVersion,
 )
-from ava.metadata.vocabulary import HoldingKind, HoldingSide
 
 # Minor units of the holding's unit (src/ava/holdings/asset_units.py); past bigint Postgres
 # refuses it.

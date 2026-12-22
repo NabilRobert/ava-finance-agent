@@ -1,0 +1,211 @@
+"""The admission gates every request passes, in order, before Ava does any work (G1-G5).
+
+A failed gate raises RefusedError with its reason code; the caller records
+the refusal as metadata. The idempotency key is looked up last (G5), so a
+refused request never uses up a key.
+"""
+
+import hashlib
+import hmac
+import uuid
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from sqlalchemy import ColumnElement, exists, select
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
+
+from ava.agreement.acceptance import accepted_required_version
+from ava.content.tables import (
+    businesses,
+    idempotency_keys,
+    memberships,
+    pending_deletions,
+    users,
+)
+from ava.database.owner_scope import owner_for, scope_to
+from ava.metadata.vocabulary import ApprovalStatus, OwnerKind, RefusalReason, RequestKind
+from ava.parsing.amount import Currency
+from ava.request.json_types import JsonObject
+
+
+class RefusedError(Exception):
+    def __init__(self, reason: RefusalReason) -> None:
+        super().__init__(reason.value)
+        self.reason = reason
+
+
+@dataclass(frozen=True)
+class Transaction:
+    """The entry a request records (G2). Each field is None when the request left it out,
+    which G2 refuses."""
+
+    entry_id: uuid.UUID | None
+    transaction_name: str | None
+    # Whole rupiah or yen; cents only for currencies that have them (D39). Never a float.
+    amount_minor: int | None
+    currency: str | None
+
+
+@dataclass(frozen=True)
+class Admission:
+    caller_key: str | None
+    idempotency_key: str | None
+    user_id: uuid.UUID
+    business_id: uuid.UUID | None
+    transaction: Transaction | None = None  # set only for requests that record one
+
+
+def _check_keys(admission: Admission, expected_caller_key: str) -> None:
+    """G1: the caller's secret, compared in constant time, and an idempotency key."""
+    caller_key = (admission.caller_key or "").encode()
+    if (
+        not hmac.compare_digest(caller_key, expected_caller_key.encode())
+        or not admission.idempotency_key
+    ):
+        raise RefusedError(RefusalReason.MISSING_KEY)
+
+
+def _accepts_currency(currency: str | None, business_id: uuid.UUID | None) -> bool:
+    """Rupiah in any ledger; yen only in a person's own, since business ledgers wait (D39)."""
+    if currency == Currency.IDR:
+        return True
+    return currency == Currency.JPY and business_id is None
+
+
+def _check_transaction(admission: Admission) -> None:
+    """G2: a request that records a transaction names it and gives an amount in a currency
+    its ledger keeps."""
+    transaction = admission.transaction
+    if transaction is None:
+        return
+    has_name = bool(transaction.transaction_name and transaction.transaction_name.strip())
+    if (
+        transaction.entry_id is None
+        or not has_name
+        or transaction.amount_minor is None
+        or not _accepts_currency(transaction.currency, admission.business_id)
+    ):
+        raise RefusedError(RefusalReason.MISSING_TRANSACTION_FIELDS)
+
+
+def not_pending(kind: OwnerKind, owner_id: object) -> ColumnElement[bool]:
+    """During the deletion grace period Ava uses nothing of the owner's (phase 4, 7): a
+    condition to add to any query that reads or changes what an owner has."""
+    return ~exists().where(
+        pending_deletions.c.owner_kind == kind, pending_deletions.c.owner_id == owner_id
+    )
+
+
+async def check_people(connection: AsyncConnection, admission: Admission) -> None:
+    """G3: the user exists, Arthur approved them, and they accepted the agreement (D35).
+
+    G4: a business request comes from a member.
+
+    Reads (listing entries) run only these two gates: they record nothing, so they
+    need no idempotency key.
+    """
+    person = (
+        await connection.execute(
+            select(
+                users.c.approval_status,
+                users.c.telegram_user_id,
+                accepted_required_version(users.c.user_id).label("has_accepted"),
+            ).where(
+                users.c.user_id == admission.user_id,
+                not_pending(OwnerKind.USER, admission.user_id),
+            )
+        )
+    ).first()
+    status = None if person is None else person.approval_status
+    if status == ApprovalStatus.PENDING:
+        raise RefusedError(RefusalReason.AWAITING_APPROVAL)  # D23: nothing until Arthur says yes
+    if person is None or status != ApprovalStatus.APPROVED:
+        raise RefusedError(RefusalReason.UNKNOWN_USER)
+    # D35: a Telegram person must have accepted the newest agreement that needs it.
+    if person.telegram_user_id is not None and not person.has_accepted:
+        raise RefusedError(RefusalReason.AGREEMENT_NEEDED)
+    if admission.business_id is not None:
+        await _check_membership(connection, admission.user_id, admission.business_id)
+    # Past G3 and G4 the owner is known: row-level security shows only their rows (D38).
+    owner = owner_for(admission.user_id, admission.business_id)
+    await scope_to(connection, owner, admission.user_id)
+
+
+async def is_pending_deletion(connection: AsyncConnection, user_id: uuid.UUID) -> bool:
+    """For the routes outside the gates that change a person's settings or links."""
+    return not await connection.scalar(select(not_pending(OwnerKind.USER, user_id)))
+
+
+async def _check_membership(
+    connection: AsyncConnection, user_id: uuid.UUID, business_id: uuid.UUID
+) -> None:
+    """G4. D23: both the business and this person's membership must be approved by Arthur."""
+    is_member = await connection.scalar(
+        select(
+            exists().where(
+                memberships.c.user_id == user_id,
+                memberships.c.business_id == business_id,
+                memberships.c.approval_status == ApprovalStatus.APPROVED,
+                businesses.c.business_id == memberships.c.business_id,
+                businesses.c.approval_status == ApprovalStatus.APPROVED,
+            )
+        ).where(not_pending(OwnerKind.BUSINESS, business_id))
+    )
+    if not is_member:
+        raise RefusedError(RefusalReason.NOT_A_MEMBER)
+
+
+def stored_key(admission: Admission, kind: RequestKind) -> str:
+    """The idempotency key as kept: the caller's key scoped to its person, ledger and kind of
+    request, hashed. Two people (or a draft and a question) sending the same key never get
+    each other's result, and any key fits the column."""
+    assert admission.idempotency_key is not None  # checked by G1
+    scope = f"{kind}\n{admission.user_id}\n{admission.business_id}\n{admission.idempotency_key}"
+    return hashlib.sha256(scope.encode()).hexdigest()
+
+
+async def admit(
+    connection: AsyncConnection, admission: Admission, caller_key: str, kind: RequestKind
+) -> JsonObject | None:
+    """Runs G1-G5. Returns the first result if this idempotency key was seen before (I5);
+    None for a new key, so the request goes ahead."""
+    _check_keys(admission, caller_key)
+    _check_transaction(admission)
+    await check_people(connection, admission)
+    return await _stored_response(connection, stored_key(admission, kind))
+
+
+async def _stored_response(connection: AsyncConnection, key: str) -> JsonObject | None:
+    """The result kept under the key; None when no request has used it yet."""
+    stored = await connection.scalar(
+        select(idempotency_keys.c.response).where(idempotency_keys.c.idempotency_key == key)
+    )
+    return dict(stored) if stored is not None else None
+
+
+async def first_result(
+    engine: AsyncEngine, admission: Admission, kind: RequestKind
+) -> JsonObject | None:
+    """After a unique-key clash: the result of the copy of this request that got there first.
+    None when nothing is kept under the key, so the clash was over something else."""
+    async with engine.connect() as connection:
+        return await _stored_response(connection, stored_key(admission, kind))
+
+
+async def remember_result(
+    connection: AsyncConnection,
+    admission: Admission,
+    kind: RequestKind,
+    request_id: uuid.UUID,
+    response: Mapping[str, object],
+) -> None:
+    """Keeps a request's first result under its idempotency key, for G5 to return on a repeat."""
+    await connection.execute(
+        idempotency_keys.insert().values(
+            idempotency_key=stored_key(admission, kind),
+            request_id=request_id,
+            response=response,
+            created_at=datetime.now(UTC),
+        )
+    )

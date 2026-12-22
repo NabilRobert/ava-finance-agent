@@ -1,6 +1,6 @@
 // The Catatan tabs' switch on the sheet card (sheet 2.1, section 2, D49): on only under its
 // own notice, off without one, and shown only while a sheet is connected and reachable.
-// What Yosan does with each choice is tested against Yosan itself (tests/test_sheet_entries*.py).
+// What Yosan does with each choice is tested against Yosan itself (tests/ava/sheet/test_sheet_entries*.py).
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'

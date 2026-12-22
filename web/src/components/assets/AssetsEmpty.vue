@@ -4,7 +4,7 @@
 import { Lock, Plus } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import StepList from '@/components/StepList.vue'
+import StepList from '@/components/ui/StepList.vue'
 
 const emit = defineEmits<{ add: [] }>()
 const { t } = useI18n()

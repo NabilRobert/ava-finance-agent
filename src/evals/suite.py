@@ -37,8 +37,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.ask.judge import finish_judging
 from ava.content.cache_tables import answer_cache
+from ava.database.owner_scope import owner_for, scope_to
 from ava.metadata.tables import grades
-from ava.owner_scope import owner_for, scope_to
 from evals.cases import Case
 from evals.truth import is_right
 

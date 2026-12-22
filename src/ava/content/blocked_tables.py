@@ -5,7 +5,7 @@ login writes it; Ava's login only reads it and deletes what the admin removes.""
 
 from sqlalchemy import CheckConstraint, Column, Date, String, Table
 
-from ava.schema import metadata
+from ava.database.schema import metadata
 
 blocked_fingerprints = Table(
     "blocked_fingerprints",

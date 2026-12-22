@@ -20,8 +20,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.agreement.acceptance import accepted_required_version
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
-from ava.gates import not_pending
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
+from ava.request.gates import not_pending
 
 
 async def is_waiting_for_first_chat(connection: AsyncConnection, user_id: uuid.UUID) -> bool:

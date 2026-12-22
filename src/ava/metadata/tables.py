@@ -28,6 +28,7 @@ from sqlalchemy import (
     Uuid,
 )
 
+from ava.database.schema import metadata, stored_values
 from ava.metadata.vocabulary import (
     DocumentType,
     ErrorType,
@@ -43,7 +44,6 @@ from ava.metadata.vocabulary import (
     StepKind,
     StepStatus,
 )
-from ava.schema import metadata, stored_values
 
 SCHEMA_VERSION = 1
 

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import * as api from '@/lib/api'
 import { ApiError } from '@/lib/api'
-import SignIn from '@/components/SignIn.vue'
+import SignIn from '@/components/signin/SignIn.vue'
 import { createAvaRouter } from '@/router'
 
 vi.mock('@/lib/api', async (original) => ({

@@ -84,7 +84,7 @@ for it. A question Yosan won't answer because of its language gets
    keeps the same box under a new heading, "✅ Saved · 14:32" or "Not saved"
    (`layout.py: saved_card`, `not_saved_card`). On the web the category is a picker on
    the draft, and ✏️ Change opens its name, amount, date and time
-   (`web/src/components/DraftEditForm.vue`); each change comes back the same way. A
+   (`web/src/components/add/DraftEditForm.vue`); each change comes back the same way. A
    photo sent with a
    caption is fetched from Telegram only now and attached to the new entry.
 4. **A question** (anything that isn't an entry) is asked through
@@ -125,7 +125,7 @@ for it. A question Yosan won't answer because of its language gets
    that isn't exactly `BLOCK_WIDTH` wide or whose Japanese isn't padded to
    threes; a message with a problem has its box laid out again (wrapped and
    padded, each line under its own indent) before it goes, and a warning is
-   logged. `tests/test_message_shape.py` runs every kind of message, in all
+   logged. `tests/bot/test_message_shape.py` runs every kind of message, in all
    three languages, through the same check.
 6. **Delete** (`/delete`, then a button) asks Yosan to delete the person, which
    stops everything at once; `/undo` keeps their data during the 3 days.
@@ -137,7 +137,7 @@ for it. A question Yosan won't answer because of its language gets
    newcomer accepts the agreement first; the token rides along in the Accept
    button's data, so accepting still joins.
 8. **The admin's notice** (`src/bot/decisions.py: tell_admin_of_newcomer`, and
-   `src/web/routes_agreement.py: accept` on the web) is sent once, when a newcomer
+   `src/web/routes/agreement.py: accept` on the web) is sent once, when a newcomer
    accepts the agreement and so first exists in Yosan, built by `src/bot/replies.py: newcomer_notice`: their name,
    @username, Telegram id and Yosan user id (D23 addendum). Never an IP or device.
 
@@ -200,7 +200,7 @@ flowchart TD
    a business ledger uses: it refuses anything about yen as a foreign currency.
 8. **The home currency** (`parsing/home_currency.py: apply_home_currency`, called
    from `src/ava/entries/drafts.py: _read_for_owner`, D39): plain digits take the person's
-   home currency (`users.home_currency`, read by `src/ava/owners.py:
+   home currency (`users.home_currency`, read by `src/ava/request/owners.py:
    owner_home_currency`). For a person whose home is yen, `kopi 500` becomes a
    ¥500 draft to confirm, a plain number over ¥10,000,000 is refused, and
    `makan 25rb` stays rupiah with `confirm_currency` on the draft, so the bot and
@@ -215,7 +215,7 @@ flowchart TD
 - **Showing it:** the bot writes `¥1,200` beside `Rp35.000` (`src/bot/replies.py:
   money`), and so does the web (`web/src/lib/money.ts`). Home, Entries and
   Insights show one currency's totals at a time, picked on the Rp / ¥ switch
-  (`web/src/components/CurrencySwitch.vue`, `web/src/lib/currency.ts`); the two
+  (`web/src/components/ui/CurrencySwitch.vue`, `web/src/lib/currency.ts`); the two
   are never added together or converted.
 - **Answering about it:** the answer model is told to keep rupiah and yen apart
   and write yen as `¥1,200` (`src/ava/ask/prompts.py`), and `graders.py:

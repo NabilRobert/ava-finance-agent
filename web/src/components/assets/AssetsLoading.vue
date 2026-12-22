@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The Assets page while it loads (board AsetLoading): the brand card breathing, then the
 // lists sketched, and "Memuat…" for screen readers.
-import LoadingBlock from '@/components/LoadingBlock.vue'
+import LoadingBlock from '@/components/ui/LoadingBlock.vue'
 
 const LIST_ROWS = 4
 </script>

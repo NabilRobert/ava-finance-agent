@@ -6,7 +6,7 @@
 import { ChevronRight, FileText, Trash2 } from 'lucide-vue-next'
 import { defineAsyncComponent, ref } from 'vue'
 import { useDeletion } from '@/lib/deletion'
-import StatusToast from '@/components/StatusToast.vue'
+import StatusToast from '@/components/ui/StatusToast.vue'
 import DeletionPending from './DeletionPending.vue'
 
 // Loaded when first shown (opened on demand), so the page itself loads less.

@@ -17,7 +17,7 @@ from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from ava.pricing import estimate_cost_microusd
+from ava.limits.pricing import estimate_cost_microusd
 from pipeline.classifier.labels import all_labels
 from pipeline.classifier.runs import FailedRun, describe
 

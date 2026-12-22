@@ -9,7 +9,7 @@ told to try later or use Telegram. When it can't tell, it returns as if sent. No
 retries.
 
 The fake is never chosen by a setting, so no production file can turn it on: tests hand it
-to the app themselves (`tests/ava_client.py`). It only remembers what it was asked to send.
+to the app themselves (`tests/support/ava_client.py`). It only remembers what it was asked to send.
 """
 
 from dataclasses import dataclass, field

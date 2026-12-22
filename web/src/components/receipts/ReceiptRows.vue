@@ -18,7 +18,7 @@ import {
 } from '@/lib/receipts'
 import type { Entry, Receipt } from '@/lib/types'
 import FilePick from './FilePick.vue'
-import ProblemNote from '@/components/ProblemNote.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
 
 const props = defineProps<{ entry: Entry; businessId: string | null }>()
 const emit = defineEmits<{ view: [index: number]; changed: [] }>()

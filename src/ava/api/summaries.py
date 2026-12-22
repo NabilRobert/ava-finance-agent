@@ -32,7 +32,7 @@ from ava.entries.daily_summary import (
     preview_summary,
     summary_settings,
 )
-from ava.gates import Admission, is_pending_deletion
+from ava.request.gates import Admission, is_pending_deletion
 
 router = APIRouter()
 NOT_FOUND = 404

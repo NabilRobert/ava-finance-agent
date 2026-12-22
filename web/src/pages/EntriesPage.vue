@@ -22,12 +22,12 @@ import { useToday } from '@/lib/today'
 import type { Lang } from '@/lib/preferences'
 import { session } from '@/lib/session'
 import type { Entry, EntryList } from '@/lib/types'
-import EmptyState from '@/components/EmptyState.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import EntryCards from '@/components/entries/EntryCards.vue'
 import EntryFilters, { type Direction, type EntryCounts } from '@/components/entries/EntryFilters.vue'
 import EntryTable from '@/components/entries/EntryTable.vue'
-import ErrorState from '@/components/ErrorState.vue'
-import SearchingBadge from '@/components/SearchingBadge.vue'
+import ErrorState from '@/components/ui/ErrorState.vue'
+import SearchingBadge from '@/components/ui/SearchingBadge.vue'
 
 // Loaded when first shown (opened on demand), so the page itself loads less.
 const EntryDrawer = defineAsyncComponent(() => import('@/components/entries/EntryDrawer.vue'))

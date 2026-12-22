@@ -28,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from ava.api.app import create_app
 from ava.ask.answer import AskServices
 from ava.ask.models import build_ask_services
-from ava.rate_limits import PersonLimits
+from ava.limits.rate_limits import PersonLimits
 from ava.settings import AvaSettings
 from evals.asset_cases import asset_cases, bait_cases
 from evals.bars import Tally

@@ -10,8 +10,8 @@ import { useI18n } from 'vue-i18n'
 import { categoriesFor } from '@/lib/categories'
 import type { EditedEntry } from '@/lib/entryForm'
 import { currencySymbol } from '@/lib/money'
-import CategoryIcon from '@/components/CategoryIcon.vue'
-import SegmentedControl from '@/components/SegmentedControl.vue'
+import CategoryIcon from '@/components/categories/CategoryIcon.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 
 // Loaded when first shown (opened on demand), so the page itself loads less.
 const CategoryPickerSheet = defineAsyncComponent(() => import('./CategoryPickerSheet.vue'))

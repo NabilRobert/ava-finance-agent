@@ -8,7 +8,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DATE_ORDERS, type RowOrder } from '@/lib/columnFilters'
 import type { DayRange } from '@/lib/dateRange'
-import HeaderPopover from '@/components/HeaderPopover.vue'
+import HeaderPopover from '@/components/ui/HeaderPopover.vue'
 
 type Bound = keyof DayRange
 

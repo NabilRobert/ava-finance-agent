@@ -24,8 +24,8 @@ from ava.api.account_models import (
 )
 from ava.api.shared import state_of
 from ava.deletion.blocked_list import is_blocked_telegram
-from ava.fields import BIGINT_MAX, PersonName, Username
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.request.fields import BIGINT_MAX, PersonName, Username
 from ava.signin.chat_connect import (
     CONNECT_LIFETIME,
     Claim,

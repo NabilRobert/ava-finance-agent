@@ -5,10 +5,10 @@
 // kind, the category and the problems switch as chips, wrapping rather than scrolling so
 // their menus stay whole; the lookup shows when the header's search opens it.
 import { RefreshCw } from 'lucide-vue-next'
-import type { PickerOption } from '@/components/PickerMenu.vue'
-import PickerMenu from '@/components/PickerMenu.vue'
-import SegmentedControl from '@/components/SegmentedControl.vue'
-import ToggleSwitch from '@/components/ToggleSwitch.vue'
+import type { PickerOption } from '@/components/ui/PickerMenu.vue'
+import PickerMenu from '@/components/ui/PickerMenu.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
+import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 import RequestLookup from './RequestLookup.vue'
 
 defineProps<{

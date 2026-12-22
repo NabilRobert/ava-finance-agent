@@ -10,7 +10,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { failureMessage } from '@/lib/failure'
 import { isPhoneScreen } from '@/lib/screen'
 import { newConnectCode, readWhatsApp, type ConnectCode } from '@/lib/whatsapp'
-import WhatsAppCodeCard from '../WhatsAppCodeCard.vue'
+import WhatsAppCodeCard from './WhatsAppCodeCard.vue'
 
 const MS_PER_MINUTE = 60_000
 

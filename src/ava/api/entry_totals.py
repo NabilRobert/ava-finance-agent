@@ -26,8 +26,8 @@ from ava.api.ledger_models import (
 from ava.api.shared import CallerKey, refusal_of, state_of
 from ava.entries.highlights import biggest_entries, entry_counts, weekday_totals
 from ava.entries.totals import DayRange, Grain, category_totals, first_entry_day, period_totals
-from ava.gates import Admission
-from ava.owners import owner_of
+from ava.request.gates import Admission
+from ava.request.owners import owner_of
 
 # One bar per day stops at a year: more would be thinner than a pixel on a phone.
 MAX_DAYS_BY_DAY = 366

@@ -10,9 +10,9 @@ import { busiestDay, shareOf, WEEKDAYS, weekdaySeries } from '@/lib/highlights'
 import { BUSINESS_SERIES, useHiddenKeys, type LegendItem } from '@/lib/legend'
 import type { Lang } from '@/lib/preferences'
 import type { Entry, WeekdayTotal } from '@/lib/types'
-import PeriodBars, { type BarSeries } from '@/components/PeriodBars.vue'
+import PeriodBars, { type BarSeries } from '@/components/charts/PeriodBars.vue'
 import ChartLegend from '@/components/charts/ChartLegend.vue'
-import SectionHead from '@/components/SectionHead.vue'
+import SectionHead from '@/components/ui/SectionHead.vue'
 
 const BAR_KEYS = Array.from({ length: WEEKDAYS }, (_, index) => String(index + 1)) // ISO weekdays
 

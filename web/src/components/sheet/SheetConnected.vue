@@ -11,11 +11,11 @@ import { useI18n } from 'vue-i18n'
 import { useBusyAction } from '@/lib/busyAction'
 import { LANG_NAMES, LANGS, type Lang } from '@/lib/preferences'
 import { changeSheet, isGoogleDown, refreshSheet, retrySheet, type SheetConnection } from '@/lib/sheet'
-import BusyLabel from '@/components/BusyLabel.vue'
-import NoteBox from '@/components/NoteBox.vue'
-import ProblemNote from '@/components/ProblemNote.vue'
-import SegmentedControl from '@/components/SegmentedControl.vue'
-import StatusToast from '@/components/StatusToast.vue'
+import BusyLabel from '@/components/ui/BusyLabel.vue'
+import NoteBox from '@/components/ui/NoteBox.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
+import StatusToast from '@/components/ui/StatusToast.vue'
 
 const props = defineProps<{ connection: SheetConnection }>()
 defineEmits<{ replace: []; disconnect: [] }>()

@@ -14,7 +14,7 @@ from typing import Annotated
 
 import typer
 
-from ava.engines import make_engine
+from ava.database.engines import make_engine
 from pipeline.alerts import TelegramAlerts, alerts_from
 from pipeline.bigquery.cli import bigquery_app
 from pipeline.classifier.labels import read_label_studio_export

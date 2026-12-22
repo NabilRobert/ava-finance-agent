@@ -4,7 +4,7 @@
 // slots; the switch sits beside the heading. No average line: people found it no help.
 import { ref } from 'vue'
 import type { Grain } from '@/lib/dateRange'
-import PeriodBars, { type BarSeries } from '@/components/PeriodBars.vue'
+import PeriodBars, { type BarSeries } from '@/components/charts/PeriodBars.vue'
 import ChartShapeSwitch, { type ChartShape } from './ChartShapeSwitch.vue'
 
 defineProps<{

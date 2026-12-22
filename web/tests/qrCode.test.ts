@@ -3,7 +3,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import QRCode from 'qrcode'
 import { describe, expect, it } from 'vitest'
-import QrCode from '@/components/QrCode.vue'
+import QrCode from '@/components/ui/QrCode.vue'
 
 const LINK = 'https://wa.me/628000000001?text=HUBUNGKAN%20482913'
 

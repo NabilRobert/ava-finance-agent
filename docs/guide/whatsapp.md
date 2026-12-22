@@ -24,7 +24,7 @@ flowchart LR
    create_connect_code`): 6 digits, 5 minutes, one use, kept as a SHA-256 hash. The answer
    carries a wa.me link that opens Yosan's chat with "HUBUNGKAN 482913" typed in; on a
    computer the row also draws it as a QR code for the phone to scan
-   (`web/src/components/QrCode.vue`, the `qrcode` library, loaded only then).
+   (`web/src/components/ui/QrCode.vue`, the `qrcode` library, loaded only then).
 2. **The code arrives.** WAHA posts the message. `webhook.py: receive` refuses anything over
    256 KB (413), unsigned (401) or wrongly signed (403) before reading it, drops events older
    than a day, and answers a redelivered message id once (`ChatState.is_seen`).
@@ -83,7 +83,7 @@ flowchart LR
 9. **Replies.** `handle` returns texts; only `webhook.py: _reply_to` sends them, each after
    room under WhatsApp's own pace, 20 a minute for everyone together
    (`src/whatsapp/limits.py: ReplyPace`; Telegram's faster limits, D67, don't apply). A test
-   (`tests/test_whatsapp_text.py`) checks no other file calls `send_text`.
+   (`tests/whatsapp/test_whatsapp_text.py`) checks no other file calls `send_text`.
 10. **The ban watch** (W2). A `session.status` event of FAILED, STOPPED or SCAN_QR_CODE alerts the admin
     through `src/pipeline/alerts.py`, once per status every 4 hours. The service's heartbeat
     checks WAHA's session is WORKING, so a WAHA that dies without a word goes quiet and the

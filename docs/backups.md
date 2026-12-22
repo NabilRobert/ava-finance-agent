@@ -142,7 +142,7 @@ into the files archive, hence `require_app_image`. Earlier that day the drill ra
 folder mode as written above, on a real `age` backup of the local database and files
 with two dated list copies, and passed; with the files half removed, it stopped and
 said so. The scripts' folder mode and the pull are tested in
-`tests/test_backup_folder.py` and `tests/test_backup_pull.py`; the SSH leg runs for the
+`tests/ops/test_backup_folder.py` and `tests/ops/test_backup_pull.py`; the SSH leg runs for the
 first time in the first pull.
 
 ## Restoring for real

@@ -37,11 +37,11 @@ from ava.entries.custom_categories import (
     delete_category,
     list_custom,
 )
-from ava.gates import Admission
+from ava.lists.own_lists import COLOURS
 from ava.metadata.vocabulary import EntryDirection
-from ava.own_lists import COLOURS
-from ava.owners import owner_of
-from ava.request_fields import CategoryChangeFields, NewCategoryFields
+from ava.request.gates import Admission
+from ava.request.owners import owner_of
+from ava.request.request_fields import CategoryChangeFields, NewCategoryFields
 
 router = APIRouter()
 

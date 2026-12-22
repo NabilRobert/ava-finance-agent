@@ -8,7 +8,7 @@ like the entry it belongs to: row-level security keeps it in its owner's scope
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Index, Table, Uuid, false
 from sqlalchemy.dialects.postgresql import JSONB
 
-from ava.schema import metadata
+from ava.database.schema import metadata
 
 entry_fixes = Table(
     "entry_fixes",

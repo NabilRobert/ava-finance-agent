@@ -9,9 +9,9 @@ import { setCsrfToken } from '@/lib/api'
 import { useBusyAction } from '@/lib/busyAction'
 import { emailFailureMessage, savePassword } from '@/lib/emailSignin'
 import { checkForm, newPasswordForm, problemWords, type CheckProblem } from '@/lib/signinSchemas'
-import BusyLabel from '../BusyLabel.vue'
-import NoteBox from '../NoteBox.vue'
-import PasswordField from '../PasswordField.vue'
+import BusyLabel from '../ui/BusyLabel.vue'
+import NoteBox from '../ui/NoteBox.vue'
+import PasswordField from '../ui/PasswordField.vue'
 
 const props = defineProps<{ minLength: number }>()
 const emit = defineEmits<{ saved: []; cancel: [] }>()

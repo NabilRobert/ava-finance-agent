@@ -2,7 +2,7 @@
 title: Cost
 ---
 
-Estimated from tokens and a written price list (`src/ava/pricing.py`); the
+Estimated from tokens and a written price list (`src/ava/limits/pricing.py`); the
 real spend is capped at $3 in Ava's code.
 
 ```sql by_step

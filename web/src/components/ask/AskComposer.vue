@@ -7,7 +7,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { fileSize, maxBytesFor, MAX_RECEIPTS, receiptLimits } from '@/lib/receipts'
 import { isPhoneScreen } from '@/lib/screen'
-import ProblemNote from '@/components/ProblemNote.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
 
 defineProps<{ busy: boolean }>()
 const emit = defineEmits<{ send: [text: string, files: File[]] }>()

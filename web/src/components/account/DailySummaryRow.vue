@@ -6,7 +6,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getJson, postJson } from '@/lib/api'
 import { failureMessage } from '@/lib/failure'
-import ToggleSwitch from '@/components/ToggleSwitch.vue'
+import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 import SettingRow from './SettingRow.vue'
 
 interface SummarySettings {

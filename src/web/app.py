@@ -22,6 +22,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from starlette.types import Scope
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
+from ava.limits.upload_limit import refuse_oversized_uploads
 from ava.telemetry import (
     FASTAPI_OWN_TELEMETRY_OFF,
     Check,
@@ -30,24 +31,7 @@ from ava.telemetry import (
     inject_trace_context,
     instrument_app,
 )
-from ava.upload_limit import refuse_oversized_uploads
 from ava_client import AvaClient
-from web import (
-    routes_account,
-    routes_agreement,
-    routes_assets,
-    routes_business,
-    routes_categories,
-    routes_chat,
-    routes_email,
-    routes_entries,
-    routes_entry_fixes,
-    routes_health,
-    routes_receipts,
-    routes_sheet,
-    routes_signin,
-    routes_whatsapp,
-)
 from web.messengers import (
     NO_MESSENGERS,
     Messengers,
@@ -56,7 +40,23 @@ from web.messengers import (
     telegram_setup_starter,
     telegram_teller,
 )
-from web.routes_health import AVA_HEALTH_PATH
+from web.routes import (
+    account,
+    agreement,
+    assets,
+    business,
+    categories,
+    chat,
+    email,
+    entries,
+    entry_fixes,
+    health,
+    receipts,
+    sheet,
+    signin,
+    whatsapp,
+)
+from web.routes.health import AVA_HEALTH_PATH
 from web.sessions import SESSION_WEEK_SECONDS
 from web.settings import WebSettings
 from web.state import (
@@ -103,20 +103,20 @@ log = logging.getLogger(__name__)
 
 
 ROUTE_MODULES = (
-    routes_account,
-    routes_signin,
-    routes_email,
-    routes_agreement,
-    routes_entries,
-    routes_categories,
-    routes_receipts,
-    routes_business,
-    routes_entry_fixes,
-    routes_chat,
-    routes_health,
-    routes_assets,
-    routes_sheet,
-    routes_whatsapp,
+    account,
+    signin,
+    email,
+    agreement,
+    entries,
+    categories,
+    receipts,
+    business,
+    entry_fixes,
+    chat,
+    health,
+    assets,
+    sheet,
+    whatsapp,
 )
 
 

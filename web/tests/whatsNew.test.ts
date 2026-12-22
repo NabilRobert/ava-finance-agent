@@ -4,7 +4,7 @@ import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Sparkles } from 'lucide-vue-next'
 import { LATEST, closeWhatsNew, openWhatsNew, showIfNew, whatsNew } from '@/lib/whatsNew'
-import WhatsNew from '@/components/WhatsNew.vue'
+import WhatsNew from '@/components/ui/WhatsNew.vue'
 
 beforeEach(() => {
   window.localStorage.clear()

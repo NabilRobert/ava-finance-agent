@@ -16,11 +16,11 @@ import { useBusyAction } from '@/lib/busyAction'
 import { emailFailureMessage, loginWithPassword, type CodeSent } from '@/lib/emailSignin'
 import { checkForm, codeRequestForm, passwordSignInForm, problemWords, type CheckProblem } from '@/lib/signinSchemas'
 import { useCodeRequest } from '@/lib/useCodeRequest'
-import BusyLabel from '../BusyLabel.vue'
-import EmailField from '../EmailField.vue'
-import FieldProblem from '../FieldProblem.vue'
-import PasswordField from '../PasswordField.vue'
-import TurnstileBox from '../TurnstileBox.vue'
+import BusyLabel from '../ui/BusyLabel.vue'
+import EmailField from '../ui/EmailField.vue'
+import FieldProblem from '../ui/FieldProblem.vue'
+import PasswordField from '../ui/PasswordField.vue'
+import TurnstileBox from '../ui/TurnstileBox.vue'
 
 const props = defineProps<{ siteKey: string; startEmail?: string }>() // the last address, to fix a typo
 const emit = defineEmits<{ 'code-sent': [email: string, sent: CodeSent, isReset: boolean]; 'signed-in': [] }>()

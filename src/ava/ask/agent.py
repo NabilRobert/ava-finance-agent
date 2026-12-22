@@ -4,7 +4,7 @@ PydanticAI's agents are made once: the model and the tools are fixed for a run o
 What changes per question, personal or business, the person's today and the question's
 language, comes in AskDeps
 and is read by the instructions function, so the model is sent exactly the text it was
-sent when an Agent was built per question (tests/test_model_prompts.py pins it).
+sent when an Agent was built per question (tests/ava/ask/test_model_prompts.py pins it).
 
 ANSWER_LIMITS caps one answer's model requests and tool calls, so a model that keeps
 calling tools is stopped within a few calls, not by the 30 s deadline after many paid

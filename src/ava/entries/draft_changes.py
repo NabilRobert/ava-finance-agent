@@ -19,16 +19,16 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.chat_tables import ChatChannel
 from ava.content.tables import entry_drafts
+from ava.database.owner_scope import scope_to
 from ava.entries.categories import remembered_category, words_of
 from ava.entries.custom_categories import choices_for
-from ava.gates import Admission
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection
-from ava.owner_scope import scope_to
-from ava.owners import owner_of
 from ava.parsing.amount import Currency
 from ava.parsing.home_currency import MAX_ENTRY_BY_CURRENCY
 from ava.parsing.message import Direction, read_category
+from ava.request.gates import Admission
+from ava.request.owners import owner_of
 
 
 class StoredChanges(TypedDict, total=False):

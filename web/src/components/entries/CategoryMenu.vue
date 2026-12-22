@@ -10,8 +10,8 @@ import { onMounted, ref } from 'vue'
 import { categoriesFor, lookOf } from '@/lib/categories'
 import { useCategoryMove } from '@/lib/categoryMove'
 import type { Entry } from '@/lib/types'
-import ProblemNote from '@/components/ProblemNote.vue'
-import ToggleSwitch from '@/components/ToggleSwitch.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
+import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 
 const props = defineProps<{ entry: Entry; businessId: string | null }>()
 const emit = defineEmits<{ changed: [entry: Entry]; close: [] }>()

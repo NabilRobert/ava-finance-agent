@@ -24,7 +24,7 @@ from ava.crypto import Sealed, owner_data_key, seal
 from ava.entries.file_store import FileStore
 from ava.entries.files import MAX_FILES_PER_ENTRY, WEBP, FileRefusedError, check_file, shrink_image
 from ava.entries.receipt_room import check_disk, check_quota
-from ava.gates import Admission, RefusedError, admit, first_result, remember_result
+from ava.limits.rate_limits import PersonLimits
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import (
     DocumentType,
@@ -34,10 +34,10 @@ from ava.metadata.vocabulary import (
     RequestStatus,
     StepKind,
 )
-from ava.owners import owner_of
-from ava.rate_limits import PersonLimits
-from ava.recorded import failed, refused
-from ava.recording import Recorder, StepFailedError
+from ava.request.gates import Admission, RefusedError, admit, first_result, remember_result
+from ava.request.owners import owner_of
+from ava.request.recorded import failed, refused
+from ava.request.recording import Recorder, StepFailedError
 
 STORE_FAILED = "the file couldn't be saved on the server: try again in a while"
 

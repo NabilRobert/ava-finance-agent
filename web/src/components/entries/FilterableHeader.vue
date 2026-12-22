@@ -7,7 +7,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ColumnFilters, ColumnOptions } from '@/lib/columnFilters'
 import type { DayRange } from '@/lib/dateRange'
-import ColumnFilter from '@/components/ColumnFilter.vue'
+import ColumnFilter from '@/components/ui/ColumnFilter.vue'
 import AmountFilter from './AmountFilter.vue'
 import DateFilter from './DateFilter.vue'
 

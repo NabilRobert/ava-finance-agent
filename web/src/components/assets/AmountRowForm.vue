@@ -4,7 +4,7 @@
 // and Simpan or Batal. The day keeps between the holding's first day and today, as Yosan
 // asks (minDay, maxDay). The parent reads and sends it.
 import AmountField from './AmountField.vue'
-import FieldProblem from '@/components/FieldProblem.vue'
+import FieldProblem from '@/components/ui/FieldProblem.vue'
 
 export interface AmountDraft {
   day: string

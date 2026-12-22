@@ -22,8 +22,8 @@ from contextlib import asynccontextmanager
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from ava.gates import RefusedError
 from ava.metadata.vocabulary import RefusalReason
+from ava.request.gates import RefusedError
 
 SPEED_BAR_SECONDS = 15.0  # N7: p95 time until the whole answer is shown
 # Until enough answers are measured: gpt-5-mini's p50 whole answer at minimal effort (D15),

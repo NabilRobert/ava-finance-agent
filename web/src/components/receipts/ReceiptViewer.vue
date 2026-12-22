@@ -22,13 +22,13 @@ import {
   withinLimits,
 } from '@/lib/receipts'
 import type { Entry, Receipt } from '@/lib/types'
-import CategoryIcon from '@/components/CategoryIcon.vue'
-import ConfirmBox from '@/components/ConfirmBox.vue'
-import OverlayPanel from '@/components/OverlayPanel.vue'
+import CategoryIcon from '@/components/categories/CategoryIcon.vue'
+import ConfirmBox from '@/components/ui/ConfirmBox.vue'
+import OverlayPanel from '@/components/ui/OverlayPanel.vue'
 import FilePick from './FilePick.vue'
 import ReceiptPreview from './ReceiptPreview.vue'
 import ReceiptSave from './ReceiptSave.vue'
-import ProblemNote from '@/components/ProblemNote.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
 
 const SWIPE_PIXELS = 40
 

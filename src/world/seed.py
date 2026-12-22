@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.content.tables import businesses, ledger_entries, memberships, users
-from ava.owner_scope import owner_for, scope_to
+from ava.database.owner_scope import owner_for, scope_to
 from world.ledgers import Ledger
 
 TIME_ZONE = "Asia/Jakarta"

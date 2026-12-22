@@ -3,7 +3,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
-import SearchingBadge from '@/components/SearchingBadge.vue'
+import SearchingBadge from '@/components/ui/SearchingBadge.vue'
 
 async function resultsAt(top: number, bottom: number) {
   const Results = defineComponent(() => () => h('div', [h(SearchingBadge, { state: 'searching' })]))

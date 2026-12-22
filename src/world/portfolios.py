@@ -9,8 +9,8 @@ October" and today's differ.
 No price is written here: `prices` is shared, real data with listed sources only. Gold and
 dollars are valued with whatever prices the database holds, so the suite works its expected
 answers out with Yosan's own worth function after seeding (src/evals/asset_cases.py). The
-worth function itself is checked to the rupiah by tests/test_worth_portfolios.py; this set
-checks that Ask quotes it.
+worth function itself is checked to the rupiah by
+tests/ava/holdings/test_worth_portfolios.py; this set checks that Ask quotes it.
 """
 
 import random
@@ -21,15 +21,15 @@ from datetime import UTC, date, datetime
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from ava.assets_notice import NOTICE_VERSION
 from ava.content.asset_tables import (
     custom_holding_kinds,
     feature_choices,
     holding_amounts,
     holdings,
 )
+from ava.database.owner_scope import owner_for, scope_to
 from ava.metadata.vocabulary import AgreementChannel, Feature, HoldingKind, HoldingSide
-from ava.owner_scope import owner_for, scope_to
+from ava.notices.assets import NOTICE_VERSION
 from world.population import seeded_uuid
 
 SEED = 54  # its own stream, apart from the ledgers' (D54 is the worth decision)

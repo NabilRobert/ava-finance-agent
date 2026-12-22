@@ -7,11 +7,11 @@ import { defineAsyncComponent, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useBusyAction } from '@/lib/busyAction'
 import { chooseEntries, fetchEntriesNotice } from '@/lib/sheet'
-import ProblemNote from '@/components/ProblemNote.vue'
-import StatusToast from '@/components/StatusToast.vue'
-import ToggleSwitch from '@/components/ToggleSwitch.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
+import StatusToast from '@/components/ui/StatusToast.vue'
+import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 
-const NoticeOptIn = defineAsyncComponent(() => import('@/components/NoticeOptIn.vue'))
+const NoticeOptIn = defineAsyncComponent(() => import('@/components/ui/NoticeOptIn.vue'))
 
 const props = defineProps<{ isOn: boolean; noticeVersion: number }>()
 const { t } = useI18n()

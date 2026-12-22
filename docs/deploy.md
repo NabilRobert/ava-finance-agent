@@ -289,7 +289,7 @@ number, and keep a second one ready (the ban plan, below).
 5. **Check it with a second phone** (each of these needs the linked number; none ran
    before it was linked):
    - "halo" from an unconnected phone gets the agreement's summary; `logs whatsapp` shows
-     no `whatsapp_webhook_malformed` (the event shapes in `tests/whatsapp_fixtures.py` come
+     no `whatsapp_webhook_malformed` (the event shapes in `tests/support/whatsapp_fixtures.py` come
      from WAHA's docs, not a live session);
    - "setuju" opens an account (D89), and the admin's Telegram gets the newcomer notice
      with Block; then "hapus data", "ya" and "urungkan" delete and undo;

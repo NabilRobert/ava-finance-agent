@@ -15,8 +15,8 @@
 // desktop, and tighter spacing; a `mid` screen (under 960px) gets a shorter demo or hero,
 // and a compact step (agreement, code, Connect) none on a desktop: its card names the step. Content that still can't fit lets the page scroll as before.
 import { Lock, Ticket } from 'lucide-vue-next'
-import AvaKite from '@/components/AvaKite.vue'
-import AvaWordmark from '@/components/AvaWordmark.vue'
+import AvaKite from '@/components/brand/AvaKite.vue'
+import AvaWordmark from '@/components/brand/AvaWordmark.vue'
 import LangSwitch from '@/layout/LangSwitch.vue'
 import { handle } from '@/lib/person'
 import { session } from '@/lib/session'

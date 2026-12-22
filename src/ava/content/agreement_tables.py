@@ -16,8 +16,8 @@ from sqlalchemy import (
     Uuid,
 )
 
+from ava.database.schema import metadata, stored_values
 from ava.metadata.vocabulary import AgreementChannel
-from ava.schema import metadata, stored_values
 
 agreement_acceptances = Table(
     "agreement_acceptances",

@@ -17,8 +17,8 @@ from pydantic import BaseModel
 from ava.api.question_models import FeedbackResponse
 from ava.api.shared import CallerKey, refusal_of, state_of
 from ava.ask.answer_feedback import Thumb, rate_answer
-from ava.gates import Admission
 from ava.metadata.vocabulary import Rating
+from ava.request.gates import Admission
 
 NOT_FOUND = 404
 

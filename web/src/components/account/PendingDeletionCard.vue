@@ -5,8 +5,8 @@
 // gives the words and does the undo. `inset` is the desktop's version inside the privacy
 // card; `wideUndo` stretches the button across a phone's card.
 import { Trash2, Undo2 } from 'lucide-vue-next'
-import BusyLabel from '@/components/BusyLabel.vue'
-import ProblemNote from '@/components/ProblemNote.vue'
+import BusyLabel from '@/components/ui/BusyLabel.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
 
 defineProps<{
   kicker?: string // hidden when inset

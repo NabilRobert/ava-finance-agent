@@ -14,14 +14,14 @@ import { useI18n } from 'vue-i18n'
 import { useBusyAction } from '@/lib/busyAction'
 import { dayAndTime } from '@/lib/month'
 import { chooseSheet, fetchSheetNotice, loadSheet, sheetState } from '@/lib/sheet'
-import ErrorState from '@/components/ErrorState.vue'
-import StatusToast from '@/components/StatusToast.vue'
+import ErrorState from '@/components/ui/ErrorState.vue'
+import StatusToast from '@/components/ui/StatusToast.vue'
 import SheetConnected from './SheetConnected.vue'
 import SheetEntriesSwitch from './SheetEntriesSwitch.vue'
 import SheetWalkthrough from './SheetWalkthrough.vue'
 
 // Loaded when first opened, so the page itself loads less.
-const NoticeOptIn = defineAsyncComponent(() => import('@/components/NoticeOptIn.vue'))
+const NoticeOptIn = defineAsyncComponent(() => import('@/components/ui/NoticeOptIn.vue'))
 const SheetConfirm = defineAsyncComponent(() => import('./SheetConfirm.vue'))
 
 type Dialog = 'notice' | 'replace' | 'disconnect' | null

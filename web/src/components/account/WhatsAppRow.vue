@@ -16,8 +16,8 @@ import {
   type ConnectCode,
   type WhatsAppState,
 } from '@/lib/whatsapp'
-import ConfirmBox from '@/components/ConfirmBox.vue'
-import WhatsAppCodeCard from '@/components/WhatsAppCodeCard.vue'
+import ConfirmBox from '@/components/ui/ConfirmBox.vue'
+import WhatsAppCodeCard from '@/components/signin/WhatsAppCodeCard.vue'
 import SettingRow from './SettingRow.vue'
 
 const state = ref<WhatsAppState | null>(null)

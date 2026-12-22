@@ -46,9 +46,9 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 
 from ava.content.chat_tables import ChatChannel
+from ava.database.schema import metadata, stored_values
 from ava.metadata.vocabulary import ApprovalStatus, DocumentType, EntryDirection, OwnerKind
 from ava.parsing.amount import Currency
-from ava.schema import metadata, stored_values
 
 MEMBER_ROLES = ("owner", "member")
 

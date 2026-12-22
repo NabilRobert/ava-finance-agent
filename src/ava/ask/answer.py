@@ -44,15 +44,15 @@ from ava.ask.record import AnswerEvent, conclude, finish_request, send_cached
 from ava.ask.router import TO_AGENT, Routed, route_question
 from ava.ask.routes import fixed_line, holdings_rows, rows_prompt
 from ava.ask.tools import AskDeps, ask_toolset
-from ava.budget import ensure_budget, ensure_fair_share
 from ava.entries.categoriser import Categoriser
-from ava.gates import Admission, RefusedError, admit, stored_key
 from ava.languages import is_answer_language
+from ava.limits.budget import ensure_budget, ensure_fair_share
+from ava.limits.rate_limits import PersonLimits
 from ava.metadata.vocabulary import RefusalReason, RequestKind, RequestStatus, StepKind
-from ava.owners import owner_of, owner_today, question_language
-from ava.rate_limits import PersonLimits
-from ava.recorded import refused
-from ava.recording import ModelUsage, Recorder, StepFailedError, model_error_type
+from ava.request.gates import Admission, RefusedError, admit, stored_key
+from ava.request.owners import owner_of, owner_today, question_language
+from ava.request.recorded import refused
+from ava.request.recording import ModelUsage, Recorder, StepFailedError, model_error_type
 
 GENERATE_TIMEOUT_SECONDS = 12.0  # silence from the model; the speed bar is 15 s (N7)
 # The whole answer, tool calls included: twice the bar, past which it has failed anyway.

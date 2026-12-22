@@ -4,7 +4,7 @@ The page gets a token from Turnstile's widget; the web back end asks Cloudflare 
 is good before asking Ava for a code. It fails closed: with no secret key, or when
 Cloudflare doesn't say yes, no code is sent. The secret lives in the server's .env
 (`TURNSTILE_SECRET_KEY`); local runs use Cloudflare's published test keys, never a real one.
-Tests hand the app their own check (`tests/web_harness.py`).
+Tests hand the app their own check (`tests/support/web_harness.py`).
 """
 
 from collections.abc import Awaitable, Callable

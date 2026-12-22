@@ -3,7 +3,7 @@ each is for, shared by Yosan and the bot.
 
 The bot's 🏷️ buttons and card read `FIXED_KIND_NAMES` (src/bot/asset_lines.py). They are
 the web's labels word for word (web/src/i18n/*/assets.ts, `assets.kinds`;
-tests/test_holding_kind_names.py holds them together). A person's own kind (D61) can't
+tests/ava/holdings/test_holding_kind_names.py holds them together). A person's own kind (D61) can't
 take a fixed kind's name in any language (`TAKEN_KIND_NAMES`), so a custom "Emas" never
 sits beside the real gold.
 """

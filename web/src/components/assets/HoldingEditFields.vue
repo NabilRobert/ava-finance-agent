@@ -11,8 +11,8 @@ import type { HoldingSide } from '@/lib/holdingKinds'
 import type { OwnListAdapter } from '@/lib/ownLists'
 import HoldingExtras from './HoldingExtras.vue'
 import QuickAddCategory from '@/components/categories/QuickAddCategory.vue'
-import FieldProblem from '@/components/FieldProblem.vue'
-import PickerMenu from '@/components/PickerMenu.vue'
+import FieldProblem from '@/components/ui/FieldProblem.vue'
+import PickerMenu from '@/components/ui/PickerMenu.vue'
 
 const props = defineProps<{
   unit: string

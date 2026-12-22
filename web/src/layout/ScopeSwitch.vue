@@ -10,11 +10,11 @@ import { useRouter } from 'vue-router'
 import { BriefcaseBusiness, ChevronDown } from 'lucide-vue-next'
 import { isPhoneScreen } from '@/lib/screen'
 import { session, usableBusinesses } from '@/lib/session'
-import SheetHead from '@/components/SheetHead.vue'
+import SheetHead from '@/components/ui/SheetHead.vue'
 import ScopeChoices from './ScopeChoices.vue'
 
 // Loaded when first opened as a sheet, so the page itself loads less.
-const OverlayPanel = defineAsyncComponent(() => import('@/components/OverlayPanel.vue'))
+const OverlayPanel = defineAsyncComponent(() => import('@/components/ui/OverlayPanel.vue'))
 
 // onBrandTitle: a business's name as the title of Home's phone header (board BusinessHome).
 type Look = 'sidebar' | 'header' | 'onBrand' | 'onBrandTitle'

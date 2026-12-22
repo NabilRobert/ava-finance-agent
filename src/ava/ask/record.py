@@ -15,12 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from ava.ask.answer_cache import CachedAnswer, keep_answer
 from ava.ask.graders import Grade, Pulled, grade_answer
 from ava.ask.grounding import check_grounding, ungrounded_warning
-from ava.budget import add_spend
 from ava.content.tables import idempotency_keys
+from ava.database.owner_scope import scope_to
+from ava.limits.budget import add_spend
 from ava.metadata.vocabulary import ErrorType, RequestStatus, StepKind
 from ava.metadata.writer import record_grades
-from ava.owner_scope import scope_to
-from ava.recording import StepFailedError
+from ava.request.recording import StepFailedError
 
 if TYPE_CHECKING:
     from ava.ask.answer import PreparedAsk

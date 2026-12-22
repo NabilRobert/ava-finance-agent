@@ -9,10 +9,10 @@ import { changesFrom, editedFrom, type EditableEntry, type EditedEntry } from '@
 import { failureMessage } from '@/lib/failure'
 import { amountFromInput } from '@/lib/money'
 import type { EntryChanges } from '@/lib/types'
-import BusyLabel from '@/components/BusyLabel.vue'
-import OverlayPanel from '@/components/OverlayPanel.vue'
+import BusyLabel from '@/components/ui/BusyLabel.vue'
+import OverlayPanel from '@/components/ui/OverlayPanel.vue'
 import EntryFields from './EntryFields.vue'
-import ProblemNote from '@/components/ProblemNote.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
 
 const props = withDefaults(
   defineProps<{

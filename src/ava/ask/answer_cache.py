@@ -31,8 +31,8 @@ from ava.content.asset_tables import prices
 from ava.content.cache_tables import answer_cache, owner_data_versions
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owners import home_currency_of
 from ava.parsing.amount import Currency
+from ava.request.owners import home_currency_of
 
 CACHE_LIFETIME = timedelta(hours=1)
 NEVER_CHANGED = 0  # an owner with no version row has never had an entry or attachment

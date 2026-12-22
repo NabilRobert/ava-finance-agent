@@ -21,10 +21,10 @@ from ava.api.ledger_models import EntryFixedResponse, EntryResponse, FieldChange
 from ava.content.fix_tables import entry_fixes
 from ava.content.tables import users
 from ava.entries.changes import EntryChanges, EntryProblemError, change_entry, saved_entry
-from ava.gates import Admission, check_people
 from ava.ids import uuid7
 from ava.metadata.tables import requests
-from ava.owners import owner_of
+from ava.request.gates import Admission, check_people
+from ava.request.owners import owner_of
 from ava.whatsapp.notices import is_whatsapp_only
 
 # A fixable field's value as the entry holds it: a name, an amount, a category, a day or a

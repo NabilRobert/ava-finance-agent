@@ -4,7 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
 import type { Draft } from '@/lib/types'
-import DraftCard from '@/components/DraftCard.vue'
+import DraftCard from '@/components/add/DraftCard.vue'
 
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),

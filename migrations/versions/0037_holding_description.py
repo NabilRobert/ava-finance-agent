@@ -19,7 +19,7 @@ down_revision: str | None = "0036"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-MAX_DESCRIPTION_CHARS = 500  # as ava.fields.MAX_HOLDING_DESCRIPTION_CHARS when written
+MAX_DESCRIPTION_CHARS = 500  # as ava.request.fields.MAX_HOLDING_DESCRIPTION_CHARS when written
 
 
 def upgrade() -> None:

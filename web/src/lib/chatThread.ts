@@ -1,7 +1,7 @@
 // The Ask thread as the page shows it (D37). Ava keeps one thread per person and scope,
 // shared with Telegram; this turns its exchanges into the page's turns, groups them by day
 // for Riwayat, and tells which kept exchange a turn sent from this tab became.
-import type { NoteKind } from '@/components/NoteBox.vue'
+import type { NoteKind } from '@/components/ui/NoteBox.vue'
 import { i18n } from '@/i18n'
 import { LOCALES } from './preferences'
 import type { Draft, Receipt } from './types'

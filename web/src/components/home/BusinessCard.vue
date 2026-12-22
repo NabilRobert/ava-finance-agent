@@ -7,7 +7,7 @@
 import { computed } from 'vue'
 import { percentChange } from '@/lib/highlights'
 import { moneyText } from '@/lib/money'
-import OdometerAmount from '@/components/OdometerAmount.vue'
+import OdometerAmount from '@/components/ui/OdometerAmount.vue'
 
 const props = defineProps<{
   label: string

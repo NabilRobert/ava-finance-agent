@@ -16,10 +16,10 @@ from typing import Final, TypedDict
 
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.change_problems import ChangeProblemError
 from ava.holdings.asset_units import CURRENCY_DIGITS
 from ava.holdings.custom_holding_kinds import CustomKind, NoSuchKindError, owned_kind
 from ava.holdings.kind_names import fixed_kinds_for
+from ava.lists.change_problems import ChangeProblemError
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 
 CUSTOM_KIND: Final = "custom_kind_id"

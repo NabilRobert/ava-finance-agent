@@ -12,9 +12,9 @@ import { shortDate } from '@/lib/month'
 import { attachReceipts } from '@/lib/receipts'
 import { session } from '@/lib/session'
 import type { Draft, Entry, EntryList, SavedEntry } from '@/lib/types'
-import AddEntry from '@/components/AddEntry.vue'
-import DraftCard from '@/components/DraftCard.vue'
-import ProblemNote from '@/components/ProblemNote.vue'
+import AddEntry from '@/components/add/AddEntry.vue'
+import DraftCard from '@/components/add/DraftCard.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
 
 const RECENT_SHOWN = 5 // the design's "Baru dicatat" list
 

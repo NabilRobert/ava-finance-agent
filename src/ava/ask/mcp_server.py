@@ -14,10 +14,10 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from ava.ask.delegation import LANGUAGE_META_KEY, META_KEY, TokenError, verify
 from ava.ask.help_index import Embedder, search_help
 from ava.ask.holdings import holdings_for_model
+from ava.database.owner_scope import scope_to
 from ava.entries.search import EntryQuery, entry_ids_from, find_entries, photos_for
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
 
 
 def _owner(ctx: Context, secret: bytes) -> Owner:

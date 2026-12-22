@@ -8,7 +8,7 @@ import { computed, reactive, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AMOUNT_ORDERS, hasRange, type AmountRange, type RowOrder } from '@/lib/columnFilters'
 import { amountForInput, amountFromInput, currencySymbol } from '@/lib/money'
-import HeaderPopover from '@/components/HeaderPopover.vue'
+import HeaderPopover from '@/components/ui/HeaderPopover.vue'
 
 type Bound = keyof AmountRange
 

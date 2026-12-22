@@ -43,10 +43,12 @@ from ava.content.sheet_tables import (
 )
 from ava.content.tables import users
 from ava.feature_choice import Choice, save_choice
-from ava.fields import NoticeVersion
-from ava.gates import Admission, RefusedError
 from ava.holdings.worth_store import is_switched_on
 from ava.metadata.vocabulary import AgreementChannel, Feature, RefusalReason
+from ava.notices.sheet import NOTICE_VERSION, notice_text
+from ava.notices.sheet_entries import NOTICE_VERSION as ENTRIES_NOTICE_VERSION
+from ava.request.fields import NoticeVersion
+from ava.request.gates import Admission, RefusedError
 from ava.sheet.connect import CheckLimit, MissingTemplateError, SheetCheck, check_sheet
 from ava.sheet.due import make_due
 from ava.sheet.link import new_code, sheet_link
@@ -54,8 +56,6 @@ from ava.sheet.sealing import open_sheet_id
 from ava.sheet.services import KEY_FILE_MISSING, SheetServices
 from ava.sheet.stopped import StoppedSheet, stopped_sheet, write_stopped_line
 from ava.sheet.switch_off import disconnect
-from ava.sheet_entries_notice import NOTICE_VERSION as ENTRIES_NOTICE_VERSION
-from ava.sheet_notice import NOTICE_VERSION, notice_text
 
 router = APIRouter()
 STALE_NOTICE = 409

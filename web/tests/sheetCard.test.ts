@@ -1,7 +1,7 @@
 // The Google Sheet card on the Account page (A6a, D62; boards SheetOff, SheetConnected,
 // SheetLost, SheetPaused, SheetError and the two confirms): what each state shows, what each
 // button sends to Yosan, and that the theme picked on Account follows to a connected sheet.
-// What Yosan does with each call is tested against Yosan itself (tests/test_sheet_*.py).
+// What Yosan does with each call is tested against Yosan itself (tests/ava/sheet/test_sheet_*.py).
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'

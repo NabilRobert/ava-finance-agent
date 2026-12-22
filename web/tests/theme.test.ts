@@ -2,7 +2,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import AvaKite from '@/components/AvaKite.vue'
+import AvaKite from '@/components/brand/AvaKite.vue'
 import StyleRow from '@/components/account/StyleRow.vue'
 import { savedStyle, showStyle } from '@/lib/preferences'
 

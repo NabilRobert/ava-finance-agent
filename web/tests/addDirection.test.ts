@@ -3,7 +3,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'
-import AddEntry from '@/components/AddEntry.vue'
+import AddEntry from '@/components/add/AddEntry.vue'
 
 afterEach(() => vi.restoreAllMocks())
 

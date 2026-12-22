@@ -6,7 +6,7 @@ buttons already in people's chats keep working. Two old shapes have their own cl
 ✏️ button from before yen (no currency) and the agreement without an invite. Draft ids
 are packed as 32 hex digits now; a button sent with the dashed form still parses.
 
-Telegram allows 64 bytes of data per button; tests/test_button_data.py packs each kind
+Telegram allows 64 bytes of data per button; tests/bot/test_button_data.py packs each kind
 with its longest real values.
 """
 

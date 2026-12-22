@@ -18,8 +18,8 @@ from ava.agreement.acceptance import has_accepted
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.entries.daily_summary import DaySummary, summary_of
-from ava.gates import is_pending_deletion
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.request.gates import is_pending_deletion
 from ava.whatsapp.terms import has_current_terms
 
 

@@ -1,0 +1,57 @@
+"""Yen through the web back end (D39): the home currency on /api/me, changing it, the form."""
+
+from collections.abc import AsyncGenerator
+from pathlib import Path
+
+import pytest
+
+from ..conftest import Databases
+from ..support.web_harness import Web, ava_http, web_for
+
+PERSON_ID = 4242
+
+
+@pytest.fixture
+async def web(databases: Databases, tmp_path: Path) -> AsyncGenerator[Web]:
+    async with ava_http(databases, tmp_path) as ava, web_for(ava) as harness:
+        yield harness
+
+
+async def _approved(web: Web) -> None:
+    """Signs the person in; they are let in at once (D78)."""
+    await web.sign_in(PERSON_ID)
+
+
+async def _choose(web: Web, currency: str) -> dict[str, object]:
+    response = await web.browser.post(
+        "/api/home-currency", json={"home_currency": currency}, headers=web.change_headers()
+    )
+    return response.json()
+
+
+async def test_me_says_rupiah_until_the_person_picks_yen(web: Web) -> None:
+    await _approved(web)
+    before = (await web.browser.get("/api/me")).json()["home_currency"]
+    await _choose(web, "JPY")
+    after = (await web.browser.get("/api/me")).json()["home_currency"]
+    assert (before, after) == ("IDR", "JPY")
+
+
+async def test_changing_the_home_currency_needs_the_csrf_token(web: Web) -> None:
+    await _approved(web)
+    response = await web.browser.post("/api/home-currency", json={"home_currency": "JPY"})
+    assert response.is_client_error
+
+
+async def test_a_form_entry_in_yen_is_drafted_in_yen(web: Web) -> None:
+    await _approved(web)
+    form = {
+        "transaction_name": "Ramen",
+        "amount_minor": 1200,
+        "occurred_on": "2026-11-20",
+        "currency": "JPY",
+    }
+    draft = await web.browser.post(
+        "/api/entries/drafts/form", json=form, headers=web.change_headers()
+    )
+    assert (draft.json()["amount_minor"], draft.json()["currency"]) == (1200, "JPY")

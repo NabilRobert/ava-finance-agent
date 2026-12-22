@@ -22,10 +22,10 @@ import ActivityPhoneHeader from '@/components/admin/ActivityPhoneHeader.vue'
 import PeopleSummary from '@/components/admin/PeopleSummary.vue'
 import RequestPanel from '@/components/admin/RequestPanel.vue'
 import RequestRow from '@/components/admin/RequestRow.vue'
-import EmptyState from '@/components/EmptyState.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import EntryFormPanel from '@/components/entries/EntryFormPanel.vue'
-import ErrorState from '@/components/ErrorState.vue'
-import LoadingBlock from '@/components/LoadingBlock.vue'
+import ErrorState from '@/components/ui/ErrorState.vue'
+import LoadingBlock from '@/components/ui/LoadingBlock.vue'
 
 const DAY = DAY_HOURS
 const WEEK = WEEK_HOURS

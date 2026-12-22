@@ -11,14 +11,14 @@ from collections.abc import Mapping
 
 from pydantic import BaseModel
 
-from ava.change_problems import ChangeProblemError
-from ava.fields import BoundedDay, HoldingDescription, HoldingName
 from ava.holdings.asset_units import CURRENCY_DIGITS, METAL_OF_KIND, UNITS, is_priced, unit_fits
 from ava.holdings.draft_types import HoldingDraft, HoldingDraftChanges
 from ava.holdings.fields import AmountMinor, YearlyRate
 from ava.holdings.kind_choice import check_kind_side
+from ava.lists.change_problems import ChangeProblemError
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.parsing.identifiers import holding_text_is_sensitive
+from ava.request.fields import BoundedDay, HoldingDescription, HoldingName
 
 
 class HoldingDraftChange(BaseModel):

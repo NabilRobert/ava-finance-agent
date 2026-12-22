@@ -42,7 +42,7 @@ OTHER_LANGUAGES = (
 # short are close to noise ("hi" comes out Vietnamese).
 MIN_LETTERS_TO_JUDGE = 10
 # The three languages' summed confidence below which a question is refused. On the test set
-# in tests/test_languages.py, supported questions of 10+ letters scored at least 0.38 and
+# in tests/ava/test_languages.py, supported questions of 10+ letters scored at least 0.38 and
 # foreign ones at most 0.03; 0.1 sits between them, nearer the foreign side.
 SUPPORTED_FLOOR = 0.1
 

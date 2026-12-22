@@ -14,8 +14,8 @@ import AskComposer from '@/components/ask/AskComposer.vue'
 import AskEmpty from '@/components/ask/AskEmpty.vue'
 import AvaMark from '@/components/ask/AvaMark.vue'
 import ChatTurn from '@/components/ask/ChatTurn.vue'
-import LoadingBlock from '@/components/LoadingBlock.vue'
-import ProblemNote from '@/components/ProblemNote.vue'
+import LoadingBlock from '@/components/ui/LoadingBlock.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
 
 const { t } = useI18n()
 const { turns, isBusy, isLoading, problem, load, send, retry, saved, discarded, rate, startTopic, follow } = useChat(

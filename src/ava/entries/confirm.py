@@ -17,19 +17,19 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.ask.graders import Grade, grade_draft
 from ava.content.tables import entry_drafts, ledger_entries
+from ava.database.owner_scope import scope_to
 from ava.entries.categories import remember_category
 from ava.entries.custom_categories import choices_for
 from ava.entries.draft_changes import DraftChange, DraftProblem, DraftRow, owns_draft
-from ava.gates import Admission
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import EntryDirection, Grader, RequestKind, StepKind
 from ava.metadata.writer import record_grades
-from ava.owner_scope import scope_to
-from ava.owners import owner_of, person_zone
 from ava.parsing.amount import Currency
 from ava.parsing.home_currency import MAX_ENTRY_BY_CURRENCY
-from ava.recorded import Gate, recorded_request
-from ava.recording import Recorder
+from ava.request.gates import Admission
+from ava.request.owners import owner_of, person_zone
+from ava.request.recorded import Gate, recorded_request
+from ava.request.recording import Recorder
 
 
 @dataclass(frozen=True)

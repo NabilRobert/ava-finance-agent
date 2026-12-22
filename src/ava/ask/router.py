@@ -11,7 +11,7 @@ Read before the agent, in code and for free. A question gets one of three paths:
 A wrong fixed reply or holdings answer is a wrong answer; the agent never is. So every
 rule leans to the agent: a follow-up always goes there, a holdings question naming two
 holdings goes there, and the phrase tables (ask/router_phrases.py) leave doubtful words
-out. The bar, scored offline on synthetic questions (tests/test_ask_router_eval.py): at
+out. The bar, scored offline on synthetic questions (tests/ava/ask/test_ask_router_eval.py): at
 most 2% of all questions answered wrong.
 
 Phrases are matched on NFKC text: Latin ones as whole words, Japanese ones anywhere.

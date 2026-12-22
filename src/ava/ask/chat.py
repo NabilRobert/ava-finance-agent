@@ -24,9 +24,9 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.chat_tables import ChatChannel, ChatKind, DraftOutcome, chat_messages
 from ava.content.tables import ledger_entries
 from ava.crypto import NONCE_BYTES, Sealed, open_sealed, owner_data_key, seal
+from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
 
 MESSAGE_LIFETIME = timedelta(days=90)  # D37: long enough for Riwayat and memory
 SEAL_CONTEXT_PREFIX = b"ava chat message "

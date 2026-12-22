@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from ava.ids import uuid7
+from ava.limits.pricing import ANSWER_MODEL, EMBEDDING_MODEL, estimate_cost_microusd
 from ava.metadata.records import FeedbackRecord, RequestRecord, StepRecord
 from ava.metadata.vocabulary import (
     DocumentType,
@@ -23,7 +24,6 @@ from ava.metadata.vocabulary import (
     StepKind,
     StepStatus,
 )
-from ava.pricing import ANSWER_MODEL, EMBEDDING_MODEL, estimate_cost_microusd
 
 ASK_SHARE = 0.7
 REFUSAL_RATE = 0.03

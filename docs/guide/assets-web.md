@@ -4,11 +4,11 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
 
 The web's Assets page reads the same worth as `/aset`, and adds and fixes holdings
 without a message to read. Each `/api/assets/...` route is a passthrough
-(`src/web/routes_assets.py`) to the Yosan route for the signed-in person.
+(`src/web/routes/assets.py`) to the Yosan route for the signed-in person.
 
 ```mermaid
 flowchart LR
-    page["/api/assets/...<br/>web/routes_assets.py"] --> add["POST /v1/people/{id}/holdings<br/>ava/holdings/saves.py: add_holding"]
+    page["/api/assets/...<br/>web/routes/assets.py"] --> add["POST /v1/people/{id}/holdings<br/>ava/holdings/saves.py: add_holding"]
     page --> drawer["PATCH, amounts, close<br/>ava/api/holding_edits.py: _edited"]
     page --> history["GET /v1/people/{id}/worth/history<br/>worth_store.py: history_for"]
     add --> tables[(holdings + holding_amounts)]
@@ -47,7 +47,7 @@ flowchart LR
 4. **The history line.** `GET /v1/people/{id}/worth/history` gives the totals at each
    month end since the first holding was added, plus today, without the lines
    (`src/ava/api/holdings.py: read_history`). With 100 holdings and 24 rows each it
-   answers in well under 2 s (`tests/test_worth_history_api.py`).
+   answers in well under 2 s (`tests/ava/holdings/test_worth_history_api.py`).
 5. **Deleting from the web.** `POST /api/assets/deletion` asks with `channel: "web"`,
    so the switch-off row says where it was asked (`ava/api/holding_deletion.py`).
 6. **Liquid and non-liquid (D95).** The worth also splits what is owned into liquid

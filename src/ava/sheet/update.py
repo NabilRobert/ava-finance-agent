@@ -20,11 +20,11 @@ from ava.content.sheet_tables import (
     sheet_connections,
     sheet_updates,
 )
-from ava.gates import is_pending_deletion
+from ava.database.owner_scope import scope_to
 from ava.holdings.worth_store import is_switched_on
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import Feature, OwnerKind
-from ava.owner_scope import scope_to
+from ava.request.gates import is_pending_deletion
 from ava.sheet.changed_tabs import Drawn, Render, requests_to_send
 from ava.sheet.drawing import SheetSetup, read_view
 from ava.sheet.due import postpone

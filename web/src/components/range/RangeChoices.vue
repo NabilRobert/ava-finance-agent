@@ -6,7 +6,7 @@
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { fittingGrain, GRAINS, isTooFine, presets, sameRange, type DayRange, type Grain } from '@/lib/dateRange'
-import SegmentedControl from '@/components/SegmentedControl.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import RangeCalendar from './RangeCalendar.vue'
 
 const props = defineProps<{ today: string; firstDay: string | null; grainless?: boolean; stacked?: boolean }>()

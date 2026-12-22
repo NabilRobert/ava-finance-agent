@@ -30,12 +30,12 @@ import AmountHistory from './AmountHistory.vue'
 import CloseHoldingPanel from './CloseHoldingPanel.vue'
 import HoldingEditFields from './HoldingEditFields.vue'
 import HoldingValue from './HoldingValue.vue'
-import BusyLabel from '@/components/BusyLabel.vue'
-import DrawerHead from '@/components/DrawerHead.vue'
-import ErrorState from '@/components/ErrorState.vue'
-import LoadingBlock from '@/components/LoadingBlock.vue'
-import OverlayPanel from '@/components/OverlayPanel.vue'
-import ProblemNote from '@/components/ProblemNote.vue'
+import BusyLabel from '@/components/ui/BusyLabel.vue'
+import DrawerHead from '@/components/ui/DrawerHead.vue'
+import ErrorState from '@/components/ui/ErrorState.vue'
+import LoadingBlock from '@/components/ui/LoadingBlock.vue'
+import OverlayPanel from '@/components/ui/OverlayPanel.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
 
 const LOADING_ROWS = 3
 

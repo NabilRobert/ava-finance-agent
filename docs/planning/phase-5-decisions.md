@@ -339,7 +339,7 @@ into DuckDB.
 OpenAI-compatible API, as Ava's answer model, replacing the local model.
 
 - **Cap:** $3 for the project until Jan 10, enforced in Ava's code (N1).
-  The price list (`src/ava/pricing.py`) holds SumoPod's rates; until Arthur
+  The price list (`src/ava/limits/pricing.py`) holds SumoPod's rates; until Arthur
   adds them it uses OpenAI's list price ($0.25 in, $2.00 out per million
   tokens).
 - **Privacy:** questions and the entries retrieved for them go to SumoPod;
@@ -406,7 +406,7 @@ lets it use Ava's MCP tools, streams the answer, and returns token counts.
 
 **Addendum (2026-12-07):** each Agent is built once and reused (`src/ava/ask/agent.py`, and
 one per `ModelCategoriser`), as PydanticAI intends; what changes per call comes in its
-deps, and the text sent is pinned byte for byte (`tests/test_model_prompts.py`). An answer
+deps, and the text sent is pinned byte for byte (`tests/ava/ask/test_model_prompts.py`). An answer
 is capped at 6 model requests and 6 tool calls (`ANSWER_LIMITS`): good answers on the real
 model called 0 to 2 tools in the 50 saved benchmark runs, at most 3 in the synthetic week.
 Before, only the 30 s deadline stopped a model calling tools in a loop, after many paid
@@ -646,7 +646,7 @@ Telegram to check the console.
   plain text, since the name is whatever the newcomer typed.
 - **Addendum (2026-12-08): only the admin creates businesses, for now.** Others can't
   make one yet: the web hides the form and the "Create a business" button from them,
-  and the web back end refuses them (403, `routes_business.py: new_business`). They can
+  and the web back end refuses them (403, `routes/business.py: new_business`). They can
   still join a business through its owner's invite link. To open it up again, remove
   that check and the two `is_admin` conditions in the web app.
 
@@ -1367,7 +1367,7 @@ question in any other language should cost nothing.
   (words with digits don't count) always passes, so "kopi 35rb" and "berapa?" do.
   Malay counts as Indonesian, because the detector reads much everyday Indonesian as
   Malay. A longer question is refused only when the three languages' summed confidence
-  is under 0.1. On the test set in `tests/test_languages.py` (slang, abbreviations,
+  is under 0.1. On the test set in `tests/ava/test_languages.py` (slang, abbreviations,
   Javanese words, English and Japanese mixed in), supported questions scored at least
   0.38 and foreign ones at most 0.03.
 - **The detector:** lingua (`lingua-language-detector`, Apache-2.0, maintained), built
@@ -1491,7 +1491,7 @@ every pass bar before the switch.
   tables' DDL and column types.
 - **The warehouse reads only dlt's files** (named after their numeric load id). The
   compaction's rewritten files hold older copies of rows, and reading one back would
-  replace a newer row; `tests/test_ingest.py` pins it.
+  replace a newer row; `tests/pipeline/test_ingest.py` pins it.
 - **Dagster** keeps its own multi-asset with the `ava/raw_*` keys dbt depends on.
   dagster-dlt gives the same keys (the spike), but would split the two pipelines and the
   deletions into separate assets for no gain.
@@ -2081,7 +2081,7 @@ in code before the agent (`src/ava/ask/router.py`, phrases in `router_phrases.py
 **The bar, set before building:** on the stage-1 kinds, at most 2% of all questions
 answered wrong, overall and in each language. Wrong is a fixed reply or the holdings rows
 for a question that shouldn't get them, the wrong line, or the wrong holding; sending a
-question to the agent is never wrong. `tests/test_ask_router_eval.py` scores it offline
+question to the agent is never wrong. `tests/ava/ask/test_ask_router_eval.py` scores it offline
 on the study's synthetic sets in `evals/ask_router/` (191 dev, 277 held-out): 0 wrong on
 both. The phrases were written after reading both sets, so the held-out set is no longer
 unseen: re-run it on each change, and add fresh questions when a phrase is added.
@@ -2289,7 +2289,7 @@ SIM with no spare (down until a new number is set up).
 "Connect WhatsApp" on the web's Account page, or under Telegram's `/web`, makes a code:
 6 digits, 5 minutes, one use, kept as a SHA-256 hash (W3). It comes with a wa.me link that
 opens Yosan's chat with "HUBUNGKAN 482913" typed in. On a computer the web also shows that link as a QR code
-for the phone to scan (`web/src/components/QrCode.vue`, the `qrcode` library, MIT, loaded only
+for the phone to scan (`web/src/components/ui/QrCode.vue`, the `qrcode` library, MIT, loaded only
 when a code is drawn; considered `uqr`, smaller but rarely released, and drawing it in Python
 with `segno`, which would add a field to Ava's API for something only the web shows). The first chat to send a live code
 holds it, and Yosan asks back with the account masked: the Telegram username first
@@ -2518,7 +2518,7 @@ then the sign-in page shows only Telegram and the bot's /web link, and Account s
 email or password rows; Home's add-email card stays away and fetches nothing. When it is
 on, the email form leads the sign-in page and Telegram follows as the quiet way.
 
-While it is off, the email routes themselves answer 404 (`routes_email.py:
+While it is off, the email routes themselves answer 404 (`routes/email.py:
 email_signin_on`): asking for a code, both email sign-ins (code and password), adding an
 email and setting a password. The check runs before the page check, the session, Turnstile
 and any call to Ava, so "off" holds for a direct call, not only on the page (added
@@ -2664,7 +2664,7 @@ sign-up branch, behind the same switch as the sign-up itself (D94):
   `.env` (`src/whatsapp/connecting.py: _code_failed`).
 - **On the web** the option sits under Connect Telegram
   (`web/src/components/signin/ConnectWhatsAppOption.vue`), with the code card Account uses
-  (`web/src/components/WhatsAppCodeCard.vue`). The page's wait on `/api/me` ends for either
+  (`web/src/components/signin/WhatsAppCodeCard.vue`). The page's wait on `/api/me` ends for either
   chat.
 
 **Considered:**

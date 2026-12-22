@@ -15,8 +15,8 @@ from typing import Annotated
 
 import typer
 
-from ava.budget import MICROUSD_PER_USD, spent_microusd
-from ava.engines import make_engine
+from ava.database.engines import make_engine
+from ava.limits.budget import MICROUSD_PER_USD, spent_microusd
 from ava.settings import AvaSettings
 from evals.bars import bar_failures
 from evals.gate import EXIT_OK, EXIT_REGRESSION, Counts, compare

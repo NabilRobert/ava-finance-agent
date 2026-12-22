@@ -23,8 +23,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.sheet_tables import sheet_updates
-from ava.gates import not_pending
 from ava.metadata.vocabulary import OwnerKind
+from ava.request.gates import not_pending
 from ava.sheet.changed_tabs import Render
 from ava.sheet.due import make_due, postpone
 from ava.sheet.google import SheetsClient, SheetsError, SheetsErrorKind, Spreadsheet, Tab

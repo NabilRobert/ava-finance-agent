@@ -5,7 +5,7 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
 A person's holdings, kept current in a sheet in their own Google Drive. Yosan never makes
 the sheet: the person shares an empty one with Yosan's service account, and a queue keeps
 it up to date. Part 2 is the engine and its API; part 3 adds `/sheet` on Telegram, the
-web's pass-through (`src/web/routes_sheet.py`), the buttons on a connected sheet and the
+web's pass-through (`src/web/routes/sheet.py`), the buttons on a connected sheet and the
 message when one is lost. The web card itself comes next. The design is
 `docs/planning/assets-google-sheet-design.md`.
 
@@ -55,7 +55,7 @@ flowchart LR
    Google refuses a whole batch for a missing tab, a title two tabs share, or a write past
    a tab's last row, so each write sets every tab's grid size, and a name one of the
    person's own tabs has becomes "… (Yosan)" (`render/view.py: SheetView.tab_title`);
-   `tests/sheet_fakes.py` refuses the same. Not found or read-only marks the sheet `lost`;
+   `tests/support/sheet_fakes.py` refuses the same. Not found or read-only marks the sheet `lost`;
    Yosan's own mistake (400) pauses it; Google being busy or down retries it, and so does
    Google refusing Yosan's own key or token (`google.py: _credentials_refused` logs it),
    so the sheets carry on once the key or the clock is fixed.

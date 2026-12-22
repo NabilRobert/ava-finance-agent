@@ -4,7 +4,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
-import SignIn from '@/components/SignIn.vue'
+import SignIn from '@/components/signin/SignIn.vue'
 import * as email from '@/lib/emailSignin'
 import { createAvaRouter } from '@/router'
 

@@ -41,7 +41,7 @@ from ava.ask.chat_memory import remembered_turns
 from ava.ask.chat_read import read_thread
 from ava.ask.record import AnswerEvent
 from ava.content.chat_tables import ChatChannel, ChatKind, DraftOutcome
-from ava.gates import Admission
+from ava.request.gates import Admission
 
 # The draft route's answers that are entries, kept in the thread: a draft, or the note
 # saying why there is none. "not_an_entry" goes on to be asked as a question instead.

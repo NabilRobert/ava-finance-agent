@@ -5,8 +5,8 @@
 import { setCsrfToken } from '@/lib/api'
 import { useBusyAction } from '@/lib/busyAction'
 import { removeEmail } from '@/lib/emailSignin'
-import ConfirmBox from '../ConfirmBox.vue'
-import ProblemNote from '../ProblemNote.vue'
+import ConfirmBox from '../ui/ConfirmBox.vue'
+import ProblemNote from '../ui/ProblemNote.vue'
 
 const emit = defineEmits<{ removed: []; cancel: [] }>()
 const { isBusy, problem, run } = useBusyAction()

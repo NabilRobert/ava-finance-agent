@@ -4,7 +4,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
-import SignIn from '@/components/SignIn.vue'
+import SignIn from '@/components/signin/SignIn.vue'
 import { ApiError } from '@/lib/api'
 import * as email from '@/lib/emailSignin'
 import type { TurnstileOptions } from '@/lib/turnstile'

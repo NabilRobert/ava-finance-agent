@@ -12,7 +12,7 @@ from collections.abc import Callable
 
 from aiogram.utils.formatting import Pre, Text
 
-from ava.request_fields import MAX_MESSAGE_CHARS
+from ava.request.request_fields import MAX_MESSAGE_CHARS
 from bot.cell import UNIT_BYTES, UTF16, hanging
 
 

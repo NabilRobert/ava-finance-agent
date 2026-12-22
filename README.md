@@ -14,18 +14,20 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 
 | Path | What it holds |
 |---|---|
-| `src/ava/` | Yosan: the `ava` command, settings, gates, request recording, owners and row-level security, encryption and the model budget, plus the feature packages below |
+| `src/ava/` | Yosan: the `ava` command, settings, telemetry, encryption, ids and languages at the top, plus the packages below |
+| `src/ava/request/`, `limits/`, `lists/`, `database/` | What every request goes through (fields, owners, gates, recording); the spending cap, prices and rate limits; the rules a person's own lists share; the table base, engines and owner scope (row-level security) |
 | `src/ava/api/` | Yosan's HTTP API: `app.py` builds it, and each other module is one area's routes |
 | `src/ava/ask/` | Ask: PydanticAI with owner-locked tools, the router, the answer cache, grading, the Ask thread shared by the bot and the web, and its MCP server |
 | `src/ava/entries/` | Entries: drafts, saving and changing them, categories, totals, the daily summary and receipts (attach) |
 | `src/ava/holdings/` | Assets: holdings, prices and net worth (D51–D61) |
 | `src/ava/signin/`, `src/ava/whatsapp/` | Sign-in (web links, email codes, passwords, web sessions, Connect Telegram); Yosan's side of WhatsApp |
 | `src/ava/people/`, `src/ava/activity/`, `src/ava/deletion/` | Approvals, businesses and first setup; the admin's activity dashboard; deletion, the purge and the deletion list |
-| `src/ava/agreement/`, `content/`, `metadata/`, `parsing/` | The user agreement; the content and metadata tables; reading money out of a message |
+| `src/ava/agreement/`, `notices/`, `content/`, `metadata/`, `parsing/` | The user agreement; the notices shown before a feature is switched on; the content and metadata tables; reading money out of a message |
 | `src/ava/sheet/` | The Google Sheet (D62): connecting a shared sheet, drawing its tabs, and the paced queue that keeps it current; off unless a Google key is set |
+| `web/src/components/` | The Vue components: `ui/` holds the shared building blocks (fields, panels, states, switches), `brand/` the logo and mascot, and every other folder one feature's pieces |
 | `src/bot/` | Yosan's Telegram bot (aiogram): a client of Yosan's API, with the agreement, drafts, holdings (`/aset`), questions, photos, invite links and deletion |
 | `src/whatsapp/` | Yosan on WhatsApp behind WAHA: a signed webhook, typed words for the bot's buttons, the bot's own lines and cards, replies only, and the ban watch ([flow](docs/guide.md#the-flow-on-whatsapp-from-hubungkan-482913-to-a-saved-entry-d69-d72)) |
-| `src/web/` | The web back end (FastAPI): Telegram login, the agreement, the session cookie, CSRF, and Yosan's API behind it |
+| `src/web/` | The web back end (FastAPI): Telegram login, the agreement, the session cookie, CSRF, and Yosan's API behind it; its routes are in `routes/`, one module per area |
 | `src/ava_client/` | The one client the front ends (bot, web, WhatsApp) use to call Yosan's API |
 | `web/` | The web app (Vue 3, TypeScript, Tailwind, Vite, Vitest, vue-router, vue-i18n): one page each for Home, Entries, Add, Ask, Insights, Assets, Sheet, Businesses, Activity, Admin, Account, More, About and Terms, in Indonesian, English or Japanese; a sidebar on desktop and a bottom bar on phones |
 | `src/world/` | The seeded synthetic world: metadata as Yosan would record it, and people with entries for Yosan's real runs |
@@ -41,7 +43,7 @@ tour of the code is in [docs/guide.md](docs/guide.md).
 | `ops/backup/` | Encrypted nightly backups on the server, the Mac's daily pull of them and the deletion list, and the restore drill ([how](docs/backups.md)) |
 | `ops/terraform/` | BigQuery's two datasets, for the sandbox (ADR-001) |
 | `compose.yaml`, `Dockerfile` | The whole pipeline on a laptop |
-| `tests/` | One file per part; each test name says the behaviour it pins |
+| `tests/` | One file per part; each test name says the behaviour it pins. The helpers they share (clients, fakes, factories) are in `tests/support/` |
 | `docs/` | The guide, the plan, the real runs, the benchmark and the labelling how-to |
 | `scripts/`, `.githooks/`, `.github/` | Commit checks, the pull request link helper, the real runs, the benchmark (`bench_*.py`), the Label Studio tasks, CI |
 

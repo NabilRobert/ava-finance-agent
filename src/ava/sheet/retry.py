@@ -22,9 +22,9 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.sheet_tables import SheetStatus, sheet_connections
+from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
 from ava.sheet.changed_tabs import Render
 from ava.sheet.connect import ConnectProblem
 from ava.sheet.google import SheetsErrorKind

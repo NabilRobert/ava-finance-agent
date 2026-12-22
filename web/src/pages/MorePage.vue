@@ -17,9 +17,9 @@ import { session, signOut } from '@/lib/session'
 import { openWhatsNew } from '@/lib/whatsNew'
 import type { Approvals } from '@/lib/types'
 import LangSwitch from '@/layout/LangSwitch.vue'
-import PersonAvatar from '@/components/PersonAvatar.vue'
+import PersonAvatar from '@/components/ui/PersonAvatar.vue'
 import AssetsOffer from '@/components/assets/AssetsOffer.vue'
-import StatusToast from '@/components/StatusToast.vue'
+import StatusToast from '@/components/ui/StatusToast.vue'
 
 // Loaded when first opened, so the page itself loads less.
 const AssetsOptIn = defineAsyncComponent(() => import('@/components/assets/AssetsOptIn.vue'))

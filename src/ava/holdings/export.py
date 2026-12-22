@@ -22,8 +22,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.holdings.asset_units import whole_units
 from ava.holdings.worth import Holding, Line, PriceBook, worth_on
 from ava.holdings.worth_store import load_holdings, load_price_book
-from ava.owners import home_currency_of
 from ava.parsing.amount import Currency
+from ava.request.owners import home_currency_of
 from ava.spreadsheet_text import safe_for_spreadsheets
 
 HOLDINGS_FILE: Final = "aset.csv"

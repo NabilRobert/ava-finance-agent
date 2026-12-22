@@ -26,11 +26,11 @@ from pydantic_ai.settings import ModelSettings
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.ask.graders import Grade
-from ava.budget import add_spend, ensure_budget
-from ava.gates import RefusedError
+from ava.limits.budget import add_spend, ensure_budget
 from ava.metadata.vocabulary import GradedBy, Grader, StepKind
 from ava.metadata.writer import record_grades, record_steps
-from ava.recording import ModelUsage, Recorder, StepFailedError, model_error_type
+from ava.request.gates import RefusedError
+from ava.request.recording import ModelUsage, Recorder, StepFailedError, model_error_type
 from ava.telemetry import MODEL_SPANS_WITHOUT_CONTENT
 
 JUDGE_TIMEOUT_SECONDS = 20.0  # nobody waits for it; this only stops a hung call
