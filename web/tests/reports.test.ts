@@ -109,6 +109,13 @@ describe('a report in the inbox', () => {
     expect(card.emitted('reply')).toEqual([['fixed']])
   })
 
+  it('names the page it came from as the navigation does', () => {
+    const card = mount(ReportCard, { props: { report: REPORT, isBusy: false } })
+    expect(card.text()).toContain('on Insights')
+    const unknown = mount(ReportCard, { props: { report: { ...REPORT, page: '/old' }, isBusy: false } })
+    expect(unknown.text()).toContain('on /old')
+  })
+
   it('shows the reply once answered, with no picker', () => {
     const answered = { ...REPORT, reply: 'fixed' as const, replied_at: '2026-12-22T10:00:00Z', status: 'done' as const }
     const card = mount(ReportCard, { props: { report: answered, isBusy: false } })

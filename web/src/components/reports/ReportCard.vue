@@ -7,6 +7,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { when } from '@/lib/approvals'
 import type { Option } from '@/lib/options'
+import { PAGES } from '@/lib/pages'
 import {
   MAX_NOTE_CHARS,
   REPORT_STATUSES,
@@ -36,10 +37,16 @@ const status = computed<ReportStatus>({
   get: () => props.report.status,
   set: (value) => emit('change', { status: value }),
 })
+// The page it was sent from, by its name in the navigation ("on Home"); a path no page has
+// (an old address) shows as it is.
+const pageName = computed(() => {
+  const sentFrom = PAGES.find((candidate) => candidate.path === props.report.page)
+  return sentFrom ? t(sentFrom.label) : props.report.page
+})
 const facts = computed(() =>
   [
     t(`reports.channels.${props.report.channel}`),
-    props.report.page ? t('reports.onPage', { page: props.report.page }) : '',
+    pageName.value ? t('reports.onPage', { page: pageName.value }) : '',
     when(props.report.sent_at),
     t('reports.version', { version: props.report.app_version }),
   ]
