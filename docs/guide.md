@@ -172,7 +172,7 @@ them, it reports what it finds.
 | Email key | An address folded to the inbox it reaches: lower case, and for Gmail no dots and nothing after `+`, so one inbox can't open two accounts or dodge the code limit | `src/ava/signin/email_address.py: email_key` |
 | Turnstile | Cloudflare's free check that a person, not a script, asks for an email code; it refuses when the check can't be made | `src/web/turnstile.py` |
 | session_from | The second a new web session counts from: now, or just after the last password change if that is later, so a sign-in in the same second isn't ended by it | `src/ava/signin/web_signin.py: signed_in_person` |
-| Email sign-in switch | `EMAIL_SIGNIN_ON` in the web's settings: whether existing accounts may add and use an email (D92). Off until a sending domain exists, so the page shows only Telegram and /web and the email routes answer 404; `/api/me` says `email_signin` (D82) | `src/web/settings.py`, `src/web/routes_email.py: email_signin_on`, `web/src/lib/emailSignin.ts: emailSiteKeyOf` |
+| Email sign-in switch | `EMAIL_SIGNIN_ON` in the web's settings: whether existing accounts may add and use an email (D92). Off until a sending domain exists, so the page shows only Telegram and /web and the email routes answer 404; `/api/me` says `email_signin` (D82) | `src/web/settings.py`, `src/web/routes/email.py: email_signin_on`, `web/src/lib/emailSignin.ts: emailSiteKeyOf` |
 | Email sender | Ava's way of mailing a sign-in code: Resend's API, or none until its key and from-address are set. Sent, refused (counted for sign-in so inboxes stay alike, bug 80; taken back for Account's add-email) or unsure (kept), never retried (D86) | `src/ava/signin/resend_sender.py`, `src/ava/signin/email_sender.py` |
 | Code request | Asking for an email code behind Turnstile, shared by sign-in, "send again" and Account's add-email: one token per send, and a wait after "too many codes" | `web/src/lib/useCodeRequest.ts` |
 | Web sign-up switch | `WEB_SIGNUP_ON`, read by Ava and the web: whether an email on no account may open one (D94). Off by default and in no server file; it needs `EMAIL_SIGNIN_ON` too. Off, email never opens an account | `src/ava/settings.py`, `src/web/settings.py`, `src/ava/api/email_signup.py` |
@@ -201,7 +201,7 @@ them, it reports what it finds.
 | Offline suite | Questions with known answers asked of a real Yosan before a release, graded like live requests, with a gate that fails when she gets worse | `src/evals/` |
 | Regression gate | The rule that says a new run is worse than a baseline by more than chance (a pooled z-test, or a case that broke completely) | `src/evals/gate.py: compare` |
 | Story | On Proses Yosan, one request with the Save that kept its draft, shown as one row with its outcome in plain words | `web/src/lib/activityStories.ts`, `src/ava/activity/overview.py` |
-| Entry fix | The admin correcting a saved entry Yosan read wrong, from its story on Proses Yosan; only for people on agreement v4, recorded with before and after, and the owner is told on Telegram | `src/ava/entries/fixes.py`, `src/web/routes_entry_fixes.py`, `web/src/components/entries/EntryFormPanel.vue` |
+| Entry fix | The admin correcting a saved entry Yosan read wrong, from its story on Proses Yosan; only for people on agreement v4, recorded with before and after, and the owner is told on Telegram | `src/ava/entries/fixes.py`, `src/web/routes/entry_fixes.py`, `web/src/components/entries/EntryFormPanel.vue` |
 | Request lookup | Pasting a request's id on Proses Yosan to see that request, at any age and whatever the other filters say, with its save | `web/src/components/admin/RequestLookup.vue`, `src/ava/activity/overview.py: _request_rows` |
 | Grade | One check's verdict on one request (passed or not, and the AI judge's 1-5 score), kept in the `grades` table, never with the text | `src/ava/ask/graders.py`, `src/ava/ask/judge.py` |
 | AI judge | A model that scores a sample of answers after they're sent, from what the answer model saw | `src/ava/ask/judge.py` |
@@ -298,7 +298,7 @@ them, it reports what it finds.
 | Deletion list | Every owner Yosan deleted, as `user:<id>` or `business:<id>` lines, kept out of the backups and copied beside them, so a restore can't undo a deletion | `src/ava/deletion/restore_list.py`, `ops/backup/export_deletions.sh` |
 | Restore drill | Restoring the newest backup into a throwaway database and re-applying the deletion list, to prove both work | `ops/backup/restore_drill.sh`, `docs/backups.md` |
 | Backup pull | The Mac's daily copy of the server's backup folder, over an SSH key the server lets only read that folder. It only adds files, so a taken-over server can't destroy the off-server copy (D44) | `ops/backup/pull_backups.sh`, `docs/backups.md` |
-| Health routes | Yosan's `GET /health` (its database answers) for compose's healthcheck and the web's heartbeat; the web's `GET /api/ready` (the web is up and Yosan's `/health` answers) for the uptime probe, and `GET /api/health` (the web alone). None is traced, nor is the bot's due-summary poll | `src/ava/api/health.py`, `src/web/routes_health.py`, `UNTRACED_PATHS` in `src/ava/telemetry.py` |
+| Health routes | Yosan's `GET /health` (its database answers) for compose's healthcheck and the web's heartbeat; the web's `GET /api/ready` (the web is up and Yosan's `/health` answers) for the uptime probe, and `GET /api/health` (the web alone). None is traced, nor is the bot's due-summary poll | `src/ava/api/health.py`, `src/web/routes/health.py`, `UNTRACED_PATHS` in `src/ava/telemetry.py` |
 | Entry times | `ledger_entries.saved_at` (the database's now() on insert) and `edited_at` (set on each change), migration 0024. Lists show the save time beside the date when both fall on the same day, and "edited"; the drawer shows both; the export has both columns; the model never sees them | `src/ava/entries/search.py: PEOPLE_ONLY_COLUMNS`, `web/src/lib/month.ts: entryWhen` |
 | Grace period | The 3 days after a deletion request when nothing is used and the user can undo it | `ava/deletion/owners.py: GRACE_PERIOD` |
 | Grounded | An answer whose citations are all entries or holdings Yosan actually retrieved | `src/ava/ask/grounding.py` |
@@ -406,7 +406,7 @@ them, it reports what it finds.
   `src/ava/api/problems.py`.
 - **Add a route to the web's Assets page:** the Yosan route in
   `src/ava/api/holding_edits.py` (a change goes through `_edited`, a recorded save
-  through `_saved`), then its passthrough in `src/web/routes_assets.py`.
+  through `_saved`), then its passthrough in `src/web/routes/assets.py`.
 - **Change the assets notice:** edit `src/ava/assets_notice/texts/v<N>.*.md` as a new
   version and raise `NOTICE_VERSION`; everyone switching on reads the new one.
 - **Change what the bot says about assets:** `src/bot/asset_lines.py` (the switch,
@@ -459,7 +459,7 @@ them, it reports what it finds.
   migration 0025. What it sums is `src/ava/entries/daily_summary.py: summary_of`.
 - **Change the first setup's questions or time zones:** the codes in
   `src/ava/people/setup.py: TIME_ZONES` (and the same list in `ava/api/setup.py`,
-  `src/bot/setup.py`, `src/web/routes_account.py: SetupBody` and `SetupScreen.vue`); the
+  `src/bot/setup.py`, `src/web/routes/account.py: SetupBody` and `SetupScreen.vue`); the
   Telegram times in `src/bot/setup.py: SUMMARY_TIMES`; the words in the `setup_*` lines of
   `src/bot/lines_*.py` and `web/src/i18n/*/setup.ts`.
 
@@ -587,7 +587,7 @@ them, it reports what it finds.
   tokens in `style.css`. Each keeps a still version for reduced motion.
 - **Change what can be edited on a saved entry:** `EntryChanges` in
   `src/ava/entries/changes.py`, `EntryChangeBody` in `src/ava/api/entries.py` and
-  `src/web/routes_entries.py`, and the fields in
+  `src/web/routes/entries.py`, and the fields in
   `web/src/components/entries/EntryFields.vue`.
 - **Add a grader:** a value in `Grader` (`src/ava/metadata/vocabulary.py`), a
   migration that replaces the `grader` CHECK constraint, its check in

@@ -18,8 +18,8 @@ DELETE /api/entries/{id}                  delete it and its receipts
 POST   /api/questions                     ask; the answer streams as JSON lines
 POST   /api/questions/{id}/feedback       a thumbs up or down on an answer (A7)
 
-Receipts (attaching, opening, deleting) are in routes_receipts.py, and the Ask thread in
-routes_chat.py. A message and a question sent from Ask join that thread: they reach Ava
+Receipts (attaching, opening, deleting) are in routes/receipts.py, and the Ask thread in
+routes/chat.py. A message and a question sent from Ask join that thread: they reach Ava
 with `channel` set to "web" (D37).
 """
 

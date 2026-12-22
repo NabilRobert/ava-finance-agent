@@ -4,11 +4,11 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
 
 The web's Assets page reads the same worth as `/aset`, and adds and fixes holdings
 without a message to read. Each `/api/assets/...` route is a passthrough
-(`src/web/routes_assets.py`) to the Yosan route for the signed-in person.
+(`src/web/routes/assets.py`) to the Yosan route for the signed-in person.
 
 ```mermaid
 flowchart LR
-    page["/api/assets/...<br/>web/routes_assets.py"] --> add["POST /v1/people/{id}/holdings<br/>ava/holdings/saves.py: add_holding"]
+    page["/api/assets/...<br/>web/routes/assets.py"] --> add["POST /v1/people/{id}/holdings<br/>ava/holdings/saves.py: add_holding"]
     page --> drawer["PATCH, amounts, close<br/>ava/api/holding_edits.py: _edited"]
     page --> history["GET /v1/people/{id}/worth/history<br/>worth_store.py: history_for"]
     add --> tables[(holdings + holding_amounts)]

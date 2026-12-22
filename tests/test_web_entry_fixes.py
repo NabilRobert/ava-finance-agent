@@ -1,5 +1,5 @@
 """The web's admin fixes someone's entry and the owner is told on Telegram, in one line
-saying what changed (src/web/routes_entry_fixes.py, agreement v4)."""
+saying what changed (src/web/routes/entry_fixes.py, agreement v4)."""
 
 from collections.abc import AsyncGenerator
 from pathlib import Path

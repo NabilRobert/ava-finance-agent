@@ -1,5 +1,5 @@
 // Connecting WhatsApp from the web (D71, W3): what Account's WhatsApp row reads and sends,
-// through the web back end (src/web/routes_whatsapp.py). Yosan makes the code and the wa.me
+// through the web back end (src/web/routes/whatsapp.py). Yosan makes the code and the wa.me
 // link; the row only shows them and asks again until the chat's "YA" has connected it.
 import { deleteJson, getJson, postJson } from '@/lib/api'
 

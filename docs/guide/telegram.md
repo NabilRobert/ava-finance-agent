@@ -137,7 +137,7 @@ for it. A question Yosan won't answer because of its language gets
    newcomer accepts the agreement first; the token rides along in the Accept
    button's data, so accepting still joins.
 8. **The admin's notice** (`src/bot/decisions.py: tell_admin_of_newcomer`, and
-   `src/web/routes_agreement.py: accept` on the web) is sent once, when a newcomer
+   `src/web/routes/agreement.py: accept` on the web) is sent once, when a newcomer
    accepts the agreement and so first exists in Yosan, built by `src/bot/replies.py: newcomer_notice`: their name,
    @username, Telegram id and Yosan user id (D23 addendum). Never an IP or device.
 

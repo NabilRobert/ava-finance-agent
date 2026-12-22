@@ -1,6 +1,6 @@
 """The fields the web sends to add or change a holding (slice A3), defined once.
 
-The web back end takes these from the browser as they are (`src/web/routes_assets.py`) and
+The web back end takes these from the browser as they are (`src/web/routes/assets.py`) and
 Yosan's API takes the same ones (`src/ava/api/holding_edits.py`), so a limit changes in one
 place and the web refuses a bad value as Yosan would. The person comes from the path, never
 from the body. Units, purchase currencies and the kind a unit fits are checked by Yosan

@@ -1,6 +1,6 @@
 """The fields a person sends with an entry or a question, defined once.
 
-The web back end takes these from the browser as they are (`src/web/routes_entries.py`),
+The web back end takes these from the browser as they are (`src/web/routes/entries.py`),
 then adds the signed-in person's id from the session. Yosan's API takes the same fields
 plus `user_id` (and, for a message or a question, the channel), by subclassing them in
 its route modules. So a limit or a type changes in one place, and the web refuses a bad

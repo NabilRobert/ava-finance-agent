@@ -9,7 +9,7 @@ property and nothing in `worth.py` changes.
 
 ```mermaid
 flowchart LR
-    web["/api/assets/kinds<br/>web/routes_assets.py"] --> routes["/v1/people/{id}/holdings/kinds<br/>ava/api/holding_kinds.py"]
+    web["/api/assets/kinds<br/>web/routes/assets.py"] --> routes["/v1/people/{id}/holdings/kinds<br/>ava/api/holding_kinds.py"]
     bot["➕ Jenis baru<br/>bot/own_kinds.py: on_kind_name"] --> routes
     routes --> kinds["custom_holding_kinds.py<br/>add, change, delete_kind"]
     kinds --> table[(custom_holding_kinds)]

@@ -646,7 +646,7 @@ Telegram to check the console.
   plain text, since the name is whatever the newcomer typed.
 - **Addendum (2026-12-08): only the admin creates businesses, for now.** Others can't
   make one yet: the web hides the form and the "Create a business" button from them,
-  and the web back end refuses them (403, `routes_business.py: new_business`). They can
+  and the web back end refuses them (403, `routes/business.py: new_business`). They can
   still join a business through its owner's invite link. To open it up again, remove
   that check and the two `is_admin` conditions in the web app.
 
@@ -2518,7 +2518,7 @@ then the sign-in page shows only Telegram and the bot's /web link, and Account s
 email or password rows; Home's add-email card stays away and fetches nothing. When it is
 on, the email form leads the sign-in page and Telegram follows as the quiet way.
 
-While it is off, the email routes themselves answer 404 (`routes_email.py:
+While it is off, the email routes themselves answer 404 (`routes/email.py:
 email_signin_on`): asking for a code, both email sign-ins (code and password), adding an
 email and setting a password. The check runs before the page check, the session, Turnstile
 and any call to Ava, so "off" holds for a direct call, not only on the page (added

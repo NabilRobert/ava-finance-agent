@@ -7,7 +7,7 @@ them, unless the admin unblocks them first.
 
 ```mermaid
 flowchart LR
-    page["Admin page: row menu, confirm<br/>ApprovedPeople.vue, PersonActions.vue"] --> web["POST /api/admin/people/{id}/block<br/>src/web/routes_business.py: act_on_person"]
+    page["Admin page: row menu, confirm<br/>ApprovedPeople.vue, PersonActions.vue"] --> web["POST /api/admin/people/{id}/block<br/>src/web/routes/business.py: act_on_person"]
     tg["Telegram Block button<br/>src/bot/decisions.py: on_block"] --> ava
     web --> ava["POST /v1/admin/people/{id}/block<br/>src/ava/api/people_list.py: block"]
     ava --> block["block_person: declined, sessions ended,<br/>name gone, deletion due in 7 days"]
@@ -22,7 +22,7 @@ flowchart LR
    blocked, and nothing on the admin's own row. Each asks first (`ConfirmBox`); the two that
    delete want the person's tag typed.
 2. **The web back end** forwards it with the admin key and the admin's own user id as
-   `actor_user_id` (`src/web/routes_business.py: act_on_person`). Telegram's Block button
+   `actor_user_id` (`src/web/routes/business.py: act_on_person`). Telegram's Block button
    does the same from the bot (`src/bot/decisions.py: on_block`).
 3. **Ava** refuses any tool aimed at `actor_user_id` (409). Block runs
    `src/ava/people/approvals.py: block_person`: the account is declined, its web sessions end, its

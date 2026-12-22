@@ -23,7 +23,7 @@ from ava_client.email import PersonStatus
 from bot.daily_summary import summary_message
 from bot.replies import LINES
 from web.login import LoginRefusedError, verify_login
-from web.routes_agreement import NewcomerJson, unaccepted_newcomer
+from web.routes.agreement import NewcomerJson, unaccepted_newcomer
 from web.sessions import (
     Change,
     LoginChange,

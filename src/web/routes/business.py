@@ -31,7 +31,7 @@ from pydantic import BaseModel, Field
 
 from bot.decisions import business_buttons
 from bot.replies import business_notice
-from web.routes_email import MAX_EMAIL_TYPED
+from web.routes.email import MAX_EMAIL_TYPED
 from web.sessions import Change, Person, admin_only
 from web.state import WebState, forwarded, web_state
 

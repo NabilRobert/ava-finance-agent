@@ -11,7 +11,7 @@ own key:
 - the entry as it is now, once saved.
 A request outside the thread (the web form, a receipt) has only its draft while it waits.
 The admin's user id comes from the web back end, which lets only the admin open the page
-and holds both server keys (src/web/routes_business.py: activity). The metadata tables
+and holds both server keys (src/web/routes/business.py: activity). The metadata tables
 still hold no content: this reads the content tables, request by request.
 
 `RequestRow` is a listed request's metadata, which activity/overview.py lists and this

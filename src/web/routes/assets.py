@@ -45,7 +45,7 @@ from ava.holdings.fields import (
     NewHoldingFields,
     NewKindFields,
 )
-from web.routes_entries import WEB_CHANNEL
+from web.routes.entries import WEB_CHANNEL
 from web.sessions import Change, Person, SignedIn
 from web.state import forwarded, web_state
 

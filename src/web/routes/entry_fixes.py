@@ -18,7 +18,7 @@ from pydantic import BaseModel
 from ava.fields import BoundedDay
 from bot.fix_notice import fix_notice
 from bot.replies import lines_in
-from web.routes_business import admin_headers
+from web.routes.business import admin_headers
 from web.sessions import Change, Person, admin_only
 from web.state import WebState, forwarded, web_state
 

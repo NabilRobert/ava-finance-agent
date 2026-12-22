@@ -9,17 +9,17 @@ key and the admin key never leave the server.
 
 ```mermaid
 flowchart TD
-    button["web/src/components/SignIn.vue<br/>Telegram.Login.auth popup"] --> login["POST /api/login<br/>src/web/routes_account.py: login"]
+    button["web/src/components/SignIn.vue<br/>Telegram.Login.auth popup"] --> login["POST /api/login<br/>src/web/routes/account.py: login"]
     login --> check["src/web/login.py: verify_login<br/>signature (aiogram) + age"]
     check --> person["POST /v1/people/telegram<br/>known? (nothing stored for a newcomer)"]
-    person -- newcomer --> agree["src/web/routes_agreement.py: accept<br/>registered + accepted, admin told"]
+    person -- newcomer --> agree["src/web/routes/agreement.py: accept<br/>registered + accepted, admin told"]
     person -- known --> cookie["src/web/sessions.py: start_session<br/>signed HTTP-only cookie + CSRF token"]
     agree --> cookie
-    email["web/src/components/signin/EmailStart.vue<br/>email + TurnstileBox (once switched on, D82)"] --> code["POST /api/login/email/code<br/>src/web/routes_email.py"]
+    email["web/src/components/signin/EmailStart.vue<br/>email + TurnstileBox (once switched on, D82)"] --> code["POST /api/login/email/code<br/>src/web/routes/email.py"]
     code --> codepage["web/src/components/signin/EmailCode.vue<br/>CodeInput"]
     codepage --> emaillogin["POST /api/login/email<br/>src/ava/signin/email_accounts.py: sign_in_by_email"]
     emaillogin --> cookie
-    cookie --> list["GET /api/entries<br/>src/web/routes_entries.py"]
+    cookie --> list["GET /api/entries<br/>src/web/routes/entries.py"]
     list --> ava["GET /v1/entries<br/>src/ava/api/entries.py: list_entries"]
     ava --> gates["src/ava/gates.py: check_people (G3, G4)"] --> rows[("ledger_entries")]
 ```
@@ -53,7 +53,7 @@ flowchart TD
    fifth, a used link or an expired one shows LinkGone (410) with the way to a new
    link. It works on localhost, where Telegram's button doesn't.
    **Or an email, for an account that already has one (D74, D92):** the routes are in
-   `src/web/routes_email.py`. Email never opens an account. Asking
+   `src/web/routes/email.py`. Email never opens an account. Asking
    for a code (`POST /api/login/email/code`) first passes Cloudflare Turnstile
    (`src/web/turnstile.py`, which refuses when its check can't be made), then Yosan
    (`src/ava/api/email.py`) checks the address (`email_address.py: checked_email`),
@@ -96,10 +96,10 @@ flowchart TD
    (`queue_password_notice`, read with `take_password_notice`).
    **The email screens (D82):** the page shows them only when `/api/me` says
    `email_signin`, which is true once `EMAIL_SIGNIN_ON` is set and a Turnstile site key
-   exists (`src/web/routes_account.py: me`; the page reads it with
+   exists (`src/web/routes/account.py: me`; the page reads it with
    `web/src/lib/emailSignin.ts: emailSiteKeyOf`). Until then the page shows only
    Telegram and the /web link, and the email routes answer 404 before anything else
-   runs (`src/web/routes_email.py: email_signin_on`). When on, `SignIn.vue` puts
+   runs (`src/web/routes/email.py: email_signin_on`). When on, `SignIn.vue` puts
    `signin/EmailStart.vue` first: `EmailField.vue`, then "Lanjut dengan email", which
    asks for a code through `web/src/lib/useCodeRequest.ts` (it holds Turnstile's token,
    resets the widget after each send, and holds the button for the minutes a 429
@@ -126,7 +126,7 @@ flowchart TD
    (`src/web/sessions.py: start_email_newcomer_session`, read by `proven_email`, which
    drops it after `SIGNUP_WINDOW_SECONDS` or once the switch is off), and `/api/me`
    answers like a Telegram newcomer's, so `App.vue` shows the agreement. Accepting
-   (`src/web/routes_agreement.py: _sign_up_by_email`) calls `POST /v1/email-signups`
+   (`src/web/routes/agreement.py: _sign_up_by_email`) calls `POST /v1/email-signups`
    (`src/ava/api/email_signup.py: sign_up`), which opens the pending account with the
    email, the acceptance and the email clause in one transaction
    (`src/ava/signin/email_signup.py: sign_up_by_email`), and the browser gets a real
@@ -171,7 +171,7 @@ flowchart TD
    still counts as after it (`web_signin.py: signed_in_person`).
    `GET /api/me` tells the page who is signed in and hands it the token;
    every change sends it back in `X-CSRF-Token`.
-4. **A request** (`src/web/routes_entries.py`): each route is Yosan's route
+4. **A request** (`src/web/routes/entries.py`): each route is Yosan's route
    for the signed-in person. The user id comes from the cookie, never from
    the browser; a business id may come from the browser, and Yosan's gates
    check the person is an approved member (G4).
@@ -182,9 +182,9 @@ flowchart TD
    _ava_unreachable`), and when it answers a call the route expected to succeed
    with an error, a 502 (`_ava_failed`), each with a sentence to show. A question's
    stream that breaks once it has begun ends with an `error` line instead
-   (`routes_entries.py: ask`).
+   (`routes/entries.py: ask`).
 6. **The admin console** (`web/src/pages/AdminPage.vue`,
-   `src/web/routes_business.py`) opens only for the admin's Telegram id,
+   `src/web/routes/business.py`) opens only for the admin's Telegram id,
    and only those requests carry the admin key to Yosan's approval routes
    (`src/ava/api/people.py`).
 7. **The pages** (`web/src/lib/pages.ts`): one list of every page, its
@@ -350,8 +350,8 @@ flowchart TD
     on a phone, its sheet (`CategoryCell.vue`), and the receipt column the
     viewer (`components/receipts/ReceiptViewer.vue`); Ask's sources open
     the viewer too. They call `PATCH`/`DELETE /api/entries/{id}`
-    (`src/web/routes_entries.py`) and `GET`/`DELETE /api/attachments/{id}`
-    (`src/web/routes_receipts.py`), which forward to Yosan's
+    (`src/web/routes/entries.py`) and `GET`/`DELETE /api/attachments/{id}`
+    (`src/web/routes/receipts.py`), which forward to Yosan's
     `src/ava/api/saved_entries.py` and `ava/api/receipts.py`. The work is in
     `src/ava/entries/changes.py: change_entry, delete_entry` and
     `src/ava/entries/receipts.py: open_receipt, delete_receipt`. Drawers and sheets
@@ -365,7 +365,7 @@ flowchart TD
     (`src/ava/recording.py: Recorder.step`), so agent-observability shows each
     request step by step. The admin's "Proses Yosan" page
     (`web/src/pages/ActivityPage.vue`) reads `/api/admin/activity`
-    (`src/web/routes_business.py`), which forwards to
+    (`src/web/routes/business.py`), which forwards to
     `src/ava/api/activity.py` and `src/ava/activity/overview.py`. For the admin's own requests
     and those of people who accepted agreement v3, a request also comes in full: its
     message, what Yosan read or answered, and the draft or entry it became
@@ -387,7 +387,7 @@ flowchart TD
     A story that ended in a saved entry of someone on agreement v4 has a "Fix entry"
     button: `components/entries/EntryFormPanel.vue` (reusable: the caller gives the
     entry, the words and what saving does) calls `PATCH /api/admin/entries/{id}`
-    (`src/web/routes_entry_fixes.py`), which forwards to
+    (`src/web/routes/entry_fixes.py`), which forwards to
     `src/ava/api/entry_fixes.py` and `src/ava/entries/fixes.py: fix_entry`. The fix is
     recorded in `entry_fixes` (migration 0030), and the owner gets one Telegram line
     (`src/bot/fix_notice.py`, sent through `WebState.tell_person`).
@@ -405,7 +405,7 @@ flowchart TD
     --kind advice_bait` asks just those.
 15. **Names** (D36): `src/ava/people/approvals.py: register_telegram_user` stores and
     refreshes `users.display_name` and `username` on every bot message and web
-    sign-in; `/api/me` returns them (`src/web/routes_account.py: me`), and
+    sign-in; `/api/me` returns them (`src/web/routes/account.py: me`), and
     `web/src/lib/person.ts` gives the first name and initials. The bot-link
     screen reads whose link it is first (`POST /api/login/link/preview`, Yosan's
     `src/ava/signin/web_signin.py: preview_signin_token`).
@@ -419,7 +419,7 @@ flowchart TD
     `src/ava/api/agreement.py`). After sign-in, `App.vue` shows
     `components/agreement/AgreementScreen.vue` while `/api/me` says
     `needs_agreement`. Accepting posts `POST /api/agreement`
-    (`src/web/routes_agreement.py: accept`): a newcomer is registered and their
+    (`src/web/routes/agreement.py: accept`): a newcomer is registered and their
     acceptance recorded in one transaction
     (`src/ava/agreement/registration.py: person_with_agreement`); someone
     already in Yosan accepts by user id (`POST /v1/people/{id}/agreement`). The
@@ -437,7 +437,7 @@ flowchart TD
     `components/range/RangePicker.vue`: quick ranges (`presets`), the grain, and
     `RangeCalendar.vue`, which hands days, months or years to `RangeGrid.vue` to drag
     across (or tap the start, then the end). The page asks
-    `GET /api/entries/totals` (`src/web/routes_entries.py`) → Yosan's
+    `GET /api/entries/totals` (`src/web/routes/entries.py`) → Yosan's
     `src/ava/api/entry_totals.py`, which sums in SQL (`src/ava/entries/totals.py`):
     per period for the bars (`components/PeriodBars.vue`, every period of the span, empty
     ones too), and per category for the span or the bar picked. The page opens on the

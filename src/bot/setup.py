@@ -6,7 +6,7 @@ so far ride in the buttons' data ("setup:ja|JPY|2100", button_data.SetupStep), s
 kept in the bot between taps; the last tap sends them all to Ava at once. "Later" on any
 step keeps what was answered so far and the defaults for the rest. The web asks the same
 once if the setup is still open, and an approval on the web sends this first step at once
-(web/routes_business.py).
+(web/routes/business.py).
 """
 
 from typing import TYPE_CHECKING

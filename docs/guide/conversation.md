@@ -9,7 +9,7 @@ the web; the bot asks in personal scope only). Yosan keeps it; the web reads it.
 ```mermaid
 flowchart TD
     tg["src/bot/handlers.py: on_text<br/>channel telegram"] --> draft
-    web["web/src/lib/chat.ts: send<br/>src/web/routes_entries.py, channel web"] --> draft
+    web["web/src/lib/chat.ts: send<br/>src/web/routes/entries.py, channel web"] --> draft
     draft["POST /v1/entries/drafts<br/>src/ava/api/entries.py"] -- entry --> keepE["src/ava/api/chat.py: keep_draft_exchange"]
     draft -- not an entry --> ask["POST /v1/questions<br/>src/ava/api/app.py: ask_question"]
     ask --> recall["src/ava/ask/chat_memory.py: remembered_turns<br/>since the last topic, ~4,000 tokens"]
@@ -23,7 +23,7 @@ flowchart TD
 
 1. **A message names its channel.** The bot sends every message to Yosan with
    `channel` `telegram` (`src/bot/answers.py: CHANNEL`); the web back end adds
-   `web` to Ask's messages (`src/web/routes_entries.py: WEB_CHANNEL`). Without a
+   `web` to Ask's messages (`src/web/routes/entries.py: WEB_CHANNEL`). Without a
    channel (the entry form, the offline suite) a request stays one-shot and
    leaves nothing in the thread.
 2. **An entry is kept with its draft** (`src/ava/api/chat.py:

@@ -5,7 +5,7 @@ GET  /api/chat           the person's thread in this scope (the newest exchanges
 POST /api/chat/topics    "Topik baru": Ava's memory of the thread starts afresh
 
 Questions and messages typed in Ask join the thread through /api/questions and
-/api/entries/drafts (routes_entries.py), which tell Ava they came from the web.
+/api/entries/drafts (routes/entries.py), which tell Ava they came from the web.
 """
 
 import uuid
@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from ava_client import owned_body
-from web.routes_entries import BusinessId, business_text
+from web.routes.entries import BusinessId, business_text
 from web.sessions import Change, Person
 from web.state import forwarded, web_state
 

@@ -1,5 +1,5 @@
 """The web's Proses Yosan passes the signed-in admin's id on, so the admin's own requests
-show in full there (src/web/routes_business.py: activity, D33 2026-12-08)."""
+show in full there (src/web/routes/business.py: activity, D33 2026-12-08)."""
 
 from collections.abc import AsyncGenerator
 from pathlib import Path

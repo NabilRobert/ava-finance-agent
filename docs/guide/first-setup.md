@@ -4,14 +4,14 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
 
 ```mermaid
 flowchart LR
-    approve["web: newcomer accepts<br/>routes_agreement.py: accept"] --> start["src/web/messengers.py: telegram_setup_starter<br/>first question on Telegram"]
+    approve["web: newcomer accepts<br/>routes/agreement.py: accept"] --> start["src/web/messengers.py: telegram_setup_starter<br/>first question on Telegram"]
     start --> steps["src/bot/setup.py: on_setup<br/>language → currency → time → zone"]
     steps --> save["PUT /v1/people/{id}/setup<br/>src/ava/people/setup.py: finish_setup"]
     visit["web: next visit<br/>App.vue → SetupScreen.vue"] --> save
 ```
 
 1. **Accepting starts it.** Sign-up is open (D78), so a newcomer is let in the moment
-   they accept. On the web (`src/web/routes_agreement.py: accept`) the first question
+   they accept. On the web (`src/web/routes/agreement.py: accept`) the first question
    goes to Telegram at once (`src/web/messengers.py: telegram_setup_starter`); on
    Telegram the welcome comes first and the setup is offered beside the next reply.
 2. **Four steps, all buttons** (`src/bot/setup.py`): the language, the currency spent
