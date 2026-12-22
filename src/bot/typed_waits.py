@@ -1,7 +1,7 @@
 """Ends the bot's wait for a typed answer when the person taps any button first, or sends
 a photo with a caption, a new entry (bot/handlers.py: on_photo). The waits: a holding's ✏️
 Keterangan and ➕ Jenis baru, a spending's ✏️ amount, new name and ➕ category, and the
-typed word that deletes holdings.
+typed word that deletes holdings, and a report's text (D98).
 
 A tap or a new entry means they moved on. Without this, a wait outlived its draft: the
 next everyday message ("kopi 35rb") became the description, amount or name of a draft
@@ -23,6 +23,7 @@ from bot.holding_deletion import Deleting
 from bot.holding_description import DescribingHolding
 from bot.own_categories import NamingCategory
 from bot.own_kinds import NamingKind
+from bot.reports import Reporting
 
 TYPED_WAITS: Final = frozenset(
     {
@@ -32,6 +33,7 @@ TYPED_WAITS: Final = frozenset(
         Editing.name.state,
         NamingCategory.name.state,
         Deleting.word.state,
+        Reporting.text.state,
     }
 )
 

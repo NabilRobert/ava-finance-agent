@@ -217,6 +217,7 @@ def test_the_bot_holds_no_model_or_database_keys() -> None:
         "admin_key",  # only for the admin's own taps: Block, a new business (D78, D79)
         "web_url",  # an address for /web's link, not a secret
         "assets_open",  # the release switch for /aset (BOT_ASSETS_OPEN), not a secret
+        "reports_on",  # the switch for /lapor (REPORTS_ON, D98), not a secret
         "replies_per_second",  # the reply cap's numbers (D67), not secrets
         "replies_per_chat_second",
     }

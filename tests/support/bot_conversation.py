@@ -32,6 +32,7 @@ from .ava_client import (
     OPERATOR_NAME,
 )
 from .fake_telegram import FAKE_TOKEN, FakeSession, Person, last_buttons, texts_to
+from .report_fakes import reports_on
 from .scripted_model import found_entries, scripted_model, services_with
 from .sheet_api_client import services_like
 from .sheet_fakes import FakeSheets
@@ -112,8 +113,10 @@ async def talk_to_bot(
     operator: tuple[str | None, str | None] = (OPERATOR_NAME, OPERATOR_CONTACT),
     assets_open: bool = False,
     sheets: FakeSheets | None = None,
+    is_reports_on: bool = False,
 ) -> AsyncGenerator[Conversation]:
-    """With `sheets`, Yosan has a Google key and FakeSheets is its Google (A6a)."""
+    """With `sheets`, Yosan has a Google key and FakeSheets is its Google (A6a). With
+    `is_reports_on`, /lapor works and Ava keeps reports (D98)."""
     settings = AvaSettings(
         caller_key=CALLER_KEY,
         admin_key=ADMIN_KEY,
@@ -127,6 +130,7 @@ async def talk_to_bot(
     if sheets is not None:
         sheets.add_template()
         ava.state.ava = replace(ava.state.ava, sheet=services_like(sheets))
+    ava.state.ava = replace(ava.state.ava, reports=reports_on() if is_reports_on else None)
     transport = httpx.ASGITransport(app=ava)
     async with httpx.AsyncClient(transport=transport, base_url="http://ava") as http:
         context = BotContext(
@@ -137,7 +141,7 @@ async def talk_to_bot(
         )
         session = FakeSession()
         bot = Bot(FAKE_TOKEN, session=session)
-        dispatcher = build_dispatcher(context)
+        dispatcher = build_dispatcher(context, is_reports_on)
         person = Person(dispatcher, bot, PERSON_ID, "Tester")
         admin = Person(dispatcher, bot, ADMIN_ID, "Admin")
         yield Conversation(person, session, databases, context.client, admin)

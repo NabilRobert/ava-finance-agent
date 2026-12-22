@@ -13,21 +13,12 @@ from ava.reports.vocabulary import REPORTS_PER_DAY
 
 from ...conftest import Databases
 from ...support.ava_client import admin_headers, ava_client, headers
+from ...support.report_fakes import TEST_VERSION, RecordedAlerts
 from ...support.whatsapp_people import ready_person, set_status
 
-VERSION = "139d43a"
+VERSION = TEST_VERSION
 CARD_NUMBER = "4111 1111 1111 1111"
 BUG = {"kind": "bug", "text": "The chart is empty", "channel": "web", "page": "/insights"}
-
-
-class RecordedAlerts:
-    """Alerts kept in a list instead of sent."""
-
-    def __init__(self) -> None:
-        self.sent: list[str] = []
-
-    def send(self, text: str) -> None:
-        self.sent.append(text)
 
 
 @asynccontextmanager
