@@ -15,6 +15,8 @@ to the app themselves (`tests/support/ava_client.py`). It only remembers what it
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from ava.content.sheet_tables import SheetTheme
+
 
 @dataclass(frozen=True)
 class CodeEmail:
@@ -22,6 +24,7 @@ class CodeEmail:
     code: str
     minutes: int  # how long the code works, said in the email
     language: str  # "id", "en" or "ja", the page's language when the code was asked for
+    theme: SheetTheme  # the web theme ("style") the page showed then: the email's look (D96)
 
 
 class SendingRefused(Exception):

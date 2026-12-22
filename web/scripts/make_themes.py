@@ -651,3 +651,36 @@ sheet_colours = {
 }
 SHEET_COLOURS.write_text(json.dumps(sheet_colours, indent=2) + "\n")
 print("wrote", SHEET_COLOURS.name)
+
+# The sign-in code email's look per theme (D96), light mode only: the email's colours, the
+# logo's three colours, and the fonts by family name (an email can't load the web's fonts,
+# so it names them first and falls back). src/ava/signin/email_html.py reads this file,
+# and scripts/render_email_logo.py draws each theme's logo from it.
+EMAIL_THEMES = Path(__file__).resolve().parents[2] / "src/ava/signin/email_themes.json"
+
+
+def family(stack):
+    """The first family of a CSS font stack: 'Bangers' from "'Bangers', var(--font-sans)"."""
+    return stack.split(",")[0].strip().strip("'")
+
+
+email_themes = {
+    t: dict(
+        page=THEMES[t]["sunk"][0],
+        card=THEMES[t]["card"][0],
+        line=THEMES[t]["line"][0],
+        ink=THEMES[t]["ink"][0],
+        muted=THEMES[t]["muted"][0],
+        highlight=CATS[t]["tint"][0]["gold"],
+        logo=dict(zip(("sun", "stripe", "inner"), THEMES[t]["logo"], strict=True)),
+        display_font=family(FONTS[t]["display"]),
+        mark_font=family(FONTS[t]["mark"]),
+        mark_style=FONTS[t]["mark_style"],
+        mark_size=FONTS[t]["mark_size"],
+        mark_tracking=FONTS[t]["mark_tracking"],
+        mark_case=FONTS[t]["mark_case"],
+    )
+    for t in THEMES
+}
+EMAIL_THEMES.write_text(json.dumps(email_themes, indent=2) + "\n")
+print("wrote", EMAIL_THEMES.name)

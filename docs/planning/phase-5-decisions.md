@@ -3104,12 +3104,28 @@ email that looks like Yosan, and where the code is easy to copy on a phone.
 - **Copyable code.** The code is one text node in its own cell, large and monospace on a
   soft highlight, spaced with CSS `letter-spacing`. A long-press or double-click copies
   exactly the digits; a span per digit or real spaces would not. It stays in the subject.
-- **The logo.** The kite and "Yosan" wordmark in the default (MOT) theme, as a PNG
-  (`src/ava/signin/email_logo.png`, 3x for phones). Gmail shows neither SVG nor `data:`
-  images, so the PNG travels inside the email as an inline attachment (Resend's
+- **The logo.** The kite and "Yosan" wordmark, as a PNG per theme
+  (`src/ava/signin/email_logo_<theme>.png`, 3x for phones). Gmail shows neither SVG nor
+  `data:` images, so the PNG travels inside the email as an inline attachment (Resend's
   `content_id`; the HTML says `cid:yosan-logo`). The email then needs nothing from our
   server and isn't held back by image blocking. `scripts/render_email_logo.py` makes the
-  PNG from `AvaKite.vue`'s own path and the wordmark font, so the two can't drift apart.
+  PNGs from `AvaKite.vue`'s own path and each theme's wordmark font, so they can't drift
+  apart.
+- **The page's theme** (added 2026-12-22). The page sends `style`, the theme it shows
+  (`preferences.ts: savedStyle`), with both code requests, as it sends its language. Ava
+  checks it against `SheetTheme`, the one list it keeps of the web's themes, and uses
+  FF4, the web's default, for a missing or unknown name, so a newer page never stops a
+  code (`email_themes.py: theme_named`). The theme sets the logo and the colours: the
+  card, line, ink and muted text, the gold tint behind the code, and the sunk colour
+  around the card. These come from `src/ava/signin/email_themes.json`, which
+  `web/scripts/make_themes.py` writes from the themes' table, as it writes the sheet's
+  colours. One template serves all four themes.
+- **Fonts.** No email client in common use loads the web's fonts: Gmail strips
+  `@font-face`, and the others only show a face that's installed on the device. So the
+  headline names the theme's display face first and falls back to the system sans, which
+  is what nearly everyone sees, and the theme's own lettering is carried by the logo
+  image. The backgrounds' patterns are left out: Gmail drops CSS background images in
+  many of its apps, so a pattern would show for some people and not others.
 - **No button.** D74 and D86 left the button out because a code email with a sign-in
   button looks like phishing, and the code is typed on the page that asked for it. The
   code box takes the button's place.
@@ -3137,8 +3153,10 @@ email that looks like Yosan, and where the code is easy to copy on a phone.
   24 hours. Only the inbox's owner has the email, so only they can pause their own
   address. Until then the line says to ignore the email.
 - **Email-safe HTML.** A table layout, inline styles, at most 600 px wide, no web fonts.
-  Gmail's dark mode recolours the card and text itself; the logo PNG keeps its cream
-  background, so it reads as a badge there.
+  Every theme uses its light palette and says `color-scheme: light`. Gmail's dark mode
+  recolours the card and text itself, keeping light text on a dark card, so the code
+  stays readable; the logo PNG keeps its cream background, so it reads as a badge there.
+  The real test email is where this gets checked on a phone.
 
 **Considered.**
 - Jinja2: installed already (Dagster needs it), but adding it as Ava's dependency for one
@@ -3152,3 +3170,9 @@ email that looks like Yosan, and where the code is easy to copy on a phone.
   or images are blocked, and it tells our server when each email is opened.
 - A "Sign in" button with a one-time link: one tap instead of typing, but it trains people
   to click links in code emails, and the code is already on its page.
+- A template per theme: free to differ, but four copies of one layout to keep in step.
+  The themes differ only in colours and logo, which are data.
+- The theme from the account instead of the page: an email to an inbox on no account (web
+  sign-up) has no account to read it from, and the page always knows what it shows.
+- Web fonts by `@font-face` from our server: Apple Mail would show them, Gmail wouldn't,
+  and the email would again depend on our server.

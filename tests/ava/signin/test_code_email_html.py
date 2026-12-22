@@ -1,26 +1,31 @@
-"""The sign-in code email's HTML part (D96): in each language, the code as one copyable
-string, the logo carried inside the email, and no link to click. Nothing is sent."""
+"""The sign-in code email's HTML part (D96): in each language and theme, the code as one
+copyable string, the theme's logo carried inside the email, and one link, to the page about
+Yosan. Nothing is sent."""
 
 import base64
 import html
+import itertools
 import re
 
 import pytest
 
-from ava.signin.email_html import LOGO_CONTENT_ID, code_email_html, logo_png
+from ava.content.sheet_tables import SheetTheme
+from ava.signin.email_html import LOGO_CONTENT_ID, code_email_html
 from ava.signin.email_sender import CodeEmail
+from ava.signin.email_themes import THEMES, logo_png
 from ava.signin.email_words import CODE_EMAILS, code_email_parts
 from ava.signin.resend_sender import resend_email
 
 CODE = "482913"
 LANGUAGES = sorted(CODE_EMAILS)
+EVERY_LOOK = list(itertools.product(LANGUAGES, SheetTheme))  # each language in each theme
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 WEB_URL = "https://yosan.example.com/"  # a trailing slash, as a setting may have
 ABOUT_PAGE = "https://yosan.example.com/about"
 
 
-def _email(language: str) -> CodeEmail:
-    return CodeEmail("rina@example.com", CODE, 10, language)
+def _email(language: str, theme: SheetTheme = SheetTheme.FF4) -> CodeEmail:
+    return CodeEmail("rina@example.com", CODE, 10, language, theme)
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
@@ -34,17 +39,19 @@ def test_each_language_sends_an_html_part_beside_the_plain_text(language: str) -
     assert "**" not in sent["text"]
 
 
-@pytest.mark.parametrize("language", LANGUAGES)
-def test_the_code_appears_once_as_one_unbroken_string(language: str) -> None:
-    page = code_email_html(code_email_parts(_email(language), WEB_URL))
+@pytest.mark.parametrize(("language", "theme"), EVERY_LOOK)
+def test_the_code_appears_once_as_one_unbroken_string(language: str, theme: SheetTheme) -> None:
+    page = code_email_html(code_email_parts(_email(language, theme), WEB_URL))
     assert page.count(CODE) == 1
     # Alone between its tags: no span per digit and no spaces, which would break copying.
     assert re.search(rf">{CODE}</td>", page)
 
 
-@pytest.mark.parametrize("language", LANGUAGES)
-def test_the_only_link_is_what_is_yosan_and_there_is_no_button(language: str) -> None:
-    parts = code_email_parts(_email(language), WEB_URL)
+@pytest.mark.parametrize(("language", "theme"), EVERY_LOOK)
+def test_the_only_link_is_what_is_yosan_and_there_is_no_button(
+    language: str, theme: SheetTheme
+) -> None:
+    parts = code_email_parts(_email(language, theme), WEB_URL)
     page = code_email_html(parts)
     assert re.findall(r'href="([^"]*)"', page) == [ABOUT_PAGE]
     assert f">{html.escape(parts.about_link)}</a>" in page
@@ -52,17 +59,32 @@ def test_the_only_link_is_what_is_yosan_and_there_is_no_button(language: str) ->
     assert f"{parts.about_link} {ABOUT_PAGE}" in parts.text
 
 
-def test_the_logo_is_attached_inline_and_shown_by_its_content_id() -> None:
-    sent = resend_email(_email("en"), WEB_URL)
+@pytest.mark.parametrize("theme", SheetTheme)
+def test_the_themes_logo_is_attached_inline_and_shown_by_its_content_id(
+    theme: SheetTheme,
+) -> None:
+    sent = resend_email(_email("en", theme), WEB_URL)
     [attachment] = sent["attachments"]
     assert attachment["content_id"] == LOGO_CONTENT_ID
     assert attachment["content_type"] == "image/png"
-    assert base64.b64decode(attachment["content"]).startswith(PNG_SIGNATURE)
+    assert base64.b64decode(attachment["content"]) == logo_png(theme)
     assert f'src="cid:{LOGO_CONTENT_ID}"' in sent["html"]
 
 
-def test_the_logo_ships_with_the_package() -> None:
-    assert logo_png().startswith(PNG_SIGNATURE)
+@pytest.mark.parametrize("theme", SheetTheme)
+def test_each_theme_ships_its_own_logo(theme: SheetTheme) -> None:
+    assert logo_png(theme).startswith(PNG_SIGNATURE)
+    others = [logo_png(other) for other in SheetTheme if other != theme]
+    assert logo_png(theme) not in others
+
+
+@pytest.mark.parametrize("theme", SheetTheme)
+def test_each_theme_paints_the_email_in_its_own_colours(theme: SheetTheme) -> None:
+    page = code_email_html(code_email_parts(_email("id", theme), WEB_URL))
+    colours = THEMES[theme]
+    for colour in (colours.page, colours.card, colours.ink, colours.highlight):
+        assert f"background:{colour};" in page or f"color:{colour};" in page
+    assert html.escape(f"'{colours.display_font}'") in page
 
 
 def test_the_headline_phrase_sits_on_the_highlight_and_stays_whole() -> None:

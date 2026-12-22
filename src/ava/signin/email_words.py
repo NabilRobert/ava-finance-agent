@@ -15,6 +15,7 @@ someone. That link is the email's only one: plain small print, not a sign-in but
 import re
 from dataclasses import dataclass
 
+from ava.content.sheet_tables import SheetTheme
 from ava.signin.email_sender import CodeEmail
 
 DEFAULT_LANGUAGE = "id"  # Yosan's first language, if a code is ever asked for in another
@@ -38,6 +39,7 @@ class CodeEmailWords:
 @dataclass(frozen=True)
 class CodeEmailParts:
     language: str
+    theme: SheetTheme
     subject: str
     headline: str
     highlight: str
@@ -118,6 +120,7 @@ def code_email_parts(email: CodeEmail, web_url: str) -> CodeEmailParts:
     )
     return CodeEmailParts(
         language=language,
+        theme=email.theme,
         subject=words.subject.format(code=email.code),
         headline=words.headline,
         highlight=words.highlight,
