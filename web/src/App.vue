@@ -30,6 +30,7 @@ const loadFailed = ref(false)
 const viewer = computed<Viewer>(() => ({
   isApproved: session.me?.status === 'approved',
   isAdmin: Boolean(session.me?.is_admin),
+  hasReports: session.me?.reports === true,
 }))
 const hasPages = computed(() => viewer.value.isApproved || viewer.value.isAdmin)
 

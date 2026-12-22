@@ -12,6 +12,7 @@ import {
   Ellipsis,
   Gem,
   House,
+  Inbox,
   List,
   MessageSquare,
   Plus,
@@ -46,6 +47,7 @@ export const PAGES: Page[] = [
   page('businesses', '/businesses', BriefcaseBusiness, () => import('@/pages/BusinessesPage.vue')),
   page('admin', '/admin', ShieldCheck, () => import('@/pages/AdminPage.vue'), 'admin'),
   page('activity', '/admin/activity', Activity, () => import('@/pages/ActivityPage.vue'), 'admin'),
+  page('reports', '/admin/reports', Inbox, () => import('@/pages/ReportsPage.vue'), 'admin'),
   page('account', '/account', UserRound, () => import('@/pages/AccountPage.vue')),
   page('about', '/about', BookOpen, () => import('@/pages/AboutPage.vue')),
   page('more', '/more', Ellipsis, () => import('@/pages/MorePage.vue')),
@@ -63,6 +65,7 @@ export const SIDEBAR = [
   'businesses',
   'admin',
   'activity',
+  'reports',
   'account',
 ]
 // The phone's bottom bar. Ask is the big round button in the middle (BOTTOM_BAR_RAISED);
@@ -74,12 +77,13 @@ export const PAGE_ACTIONS = 'page-actions'
 // What More lists on a phone: adding first, as the bottom bar's middle button is Ask now.
 // The Google Sheet has its own item (a decision of 2026-12-17), listed even while assets are
 // off: its page then says assets come first.
-export const MORE = ['add', 'assets', 'sheet', 'businesses', 'admin', 'activity', 'account', 'about']
+export const MORE = ['add', 'assets', 'sheet', 'businesses', 'admin', 'activity', 'reports', 'account', 'about']
 
 export interface Viewer {
   isApproved: boolean
   isAdmin: boolean
   hasAssets?: boolean // switched on (D51): the Assets item shows in the navigation
+  hasReports?: boolean // REPORTS_ON (D98): the admin's Reports item shows
 }
 
 export function mayOpen(target: Page, viewer: Viewer): boolean {
@@ -92,12 +96,16 @@ export function pagesFor(viewer: Viewer, names: string[]): Page[] {
     .filter((found): found is Page => found !== undefined && mayOpen(found, viewer))
 }
 
-// Pages the navigation lists only once their opt-in feature is on (D58). Their address still
-// opens before that, and offers to switch the feature on.
-const OPT_IN_PAGES = ['assets']
+// Pages the navigation lists only once their feature is on: assets, which a person opts into
+// (D58; the address still opens before that, and offers to switch them on), and reports,
+// which wait for REPORTS_ON (D98).
+const SWITCHED_PAGES: Partial<Record<string, keyof Viewer>> = { assets: 'hasAssets', reports: 'hasReports' }
 
 export function listedFor(viewer: Viewer, names: string[]): Page[] {
-  return pagesFor(viewer, names).filter((found) => viewer.hasAssets || !OPT_IN_PAGES.includes(found.name))
+  return pagesFor(viewer, names).filter((found) => {
+    const switchName = SWITCHED_PAGES[found.name]
+    return switchName === undefined || viewer[switchName] === true
+  })
 }
 
 // Where someone lands who opened a page they can't: Home, or Admin for a waiting admin.
