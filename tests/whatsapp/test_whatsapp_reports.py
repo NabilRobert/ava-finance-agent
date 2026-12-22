@@ -114,7 +114,17 @@ async def test_without_reports_on_lapor_is_an_ordinary_message(databases: Databa
     _, lid = await connected_person(databases.app, telegram_user_id=None)
     async with talk(databases.app) as chat:
         answered = await chat.say(lid, "lapor")
+        helped = await chat.say(lid, "bantuan")
     assert not any(text.startswith(REPORT_ID.ask_kind) for text in answered)
+    assert helped[-1] not in answered  # not taken for an unknown word, which gets help
+
+
+async def test_a_full_width_number_picks_the_kind(databases: Databases) -> None:
+    _, lid = await connected_person(databases.app, telegram_user_id=None)
+    async with talk(databases.app, is_reports_on=True) as chat:
+        await chat.say(lid, "lapor")
+        asked = await chat.say(lid, "\uff12")  # a full-width 2, as Japanese keyboards send
+    assert asked[-1] == REPORT_ID.ask_idea.format(limit=MAX_REPORT_CHARS)
 
 
 async def test_help_names_lapor_while_reports_are_on(databases: Databases) -> None:

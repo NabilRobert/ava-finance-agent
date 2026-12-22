@@ -173,6 +173,8 @@ async def _due_notices(context: ChatContext, user_id: str, voice: Voice) -> list
 async def _answer(
     context: ChatContext, user_id: str, message: IncomingMessage, typed: Typed | None, voice: Voice
 ) -> list[str]:
+    if typed is not None and typed.word is Word.REPORT and not context.is_reports_on:
+        typed = None  # reports off (D98): "lapor" is read as any message, not as help
     if typed is not None:
         return await _word(context, user_id, typed.word, voice)
     if message.has_media:

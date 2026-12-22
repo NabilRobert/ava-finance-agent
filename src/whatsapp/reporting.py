@@ -11,6 +11,7 @@ since reports take no screenshots. Only an approved person reaches this (convers
 answers the others first), and only while REPORTS_ON is on.
 """
 
+import unicodedata
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
 from typing import Final
@@ -101,7 +102,8 @@ def _ask_kind(context: ChatContext, user_id: str, voice: Voice) -> str:
 
 async def _pick_kind(turn: ReportTurn) -> list[str] | None:
     """1 or 2: the next message is the text."""
-    kind = KIND_BY_NUMBER.get(turn.written_text() or "")
+    # Folded (NFKC), as typed words are: a Japanese keyboard sends full-width digits.
+    kind = KIND_BY_NUMBER.get(unicodedata.normalize("NFKC", turn.written_text() or ""))
     if kind is None:
         return None
     turn.ask_next(replace(turn.question, step="text", kind=kind))
