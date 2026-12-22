@@ -15,8 +15,9 @@ from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import SCHEMA_VERSION, requests
 from ava.metadata.vocabulary import OwnerKind
-from tests.conftest import Databases
-from tests.support.ava_client import add_person
+
+from ...conftest import Databases
+from ...support.ava_client import add_person
 
 
 async def _member_with_a_fixed_business_entry(databases: Databases) -> uuid.UUID:

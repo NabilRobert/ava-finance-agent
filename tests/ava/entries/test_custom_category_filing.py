@@ -15,9 +15,10 @@ from ava.deletion.owners import delete_owner_now
 from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from tests.conftest import Databases
-from tests.support.ava_client import add_person, ava_client, headers
-from tests.support.category_client import FakeCategoriser, confirm_draft, draft_entry, services_for
+
+from ...conftest import Databases
+from ...support.ava_client import add_person, ava_client, headers
+from ...support.category_client import FakeCategoriser, confirm_draft, draft_entry, services_for
 
 
 async def _add(

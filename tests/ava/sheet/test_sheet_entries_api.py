@@ -14,8 +14,9 @@ from ava.metadata.vocabulary import Feature
 from ava.notices.sheet_entries import NOTICE_VERSION, notice_text
 from ava.sheet.render import render_parts
 from ava.sheet.update import update_sheet
-from tests.conftest import Databases
-from tests.support.sheet_api_client import (
+
+from ...conftest import Databases
+from ...support.sheet_api_client import (
     CALLER,
     SHEET_ID,
     SHEET_OFF,
@@ -26,8 +27,8 @@ from tests.support.sheet_api_client import (
     sheet_client,
     sheet_path,
 )
-from tests.support.sheet_fakes import FakeSheets
-from tests.support.sheet_json import int_at
+from ...support.sheet_fakes import FakeSheets
+from ...support.sheet_json import int_at
 
 ENTRIES_ON = {"is_on": True, "notice_version": NOTICE_VERSION, "channel": "web"}
 ENTRIES_OFF = {**ENTRIES_ON, "is_on": False}

@@ -8,9 +8,10 @@ import httpx
 from ava.api.entries import first_of_month_back
 from ava.content.tables import ledger_entries
 from ava.metadata.vocabulary import EntryDirection
-from tests.conftest import Databases
-from tests.support.ava_client import CALLER_KEY, add_person, ava_client, headers
-from tests.support.entry_json import EntriesJson
+
+from ...conftest import Databases
+from ...support.ava_client import CALLER_KEY, add_person, ava_client, headers
+from ...support.entry_json import EntriesJson
 
 CALLER = {"X-Caller-Key": CALLER_KEY}
 

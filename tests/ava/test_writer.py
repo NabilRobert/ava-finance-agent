@@ -12,8 +12,9 @@ from ava.metadata.records import Owner
 from ava.metadata.tables import deletions, requests, steps
 from ava.metadata.vocabulary import OwnerKind, RefusalReason, RequestKind, RequestStatus
 from ava.metadata.writer import delete_owner_metadata, record_requests, record_steps
-from tests.conftest import Databases
-from tests.support.factories import T0, request, step
+
+from ..conftest import Databases
+from ..support.factories import T0, request, step
 
 
 def test_a_refused_request_without_a_reason_is_rejected() -> None:

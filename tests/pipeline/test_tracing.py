@@ -8,9 +8,10 @@ from opentelemetry.sdk.trace import ReadableSpan
 from ava.metadata.writer import record_requests
 from pipeline.ingest import run as ingest_run
 from pipeline.ingest.run import IngestTarget, ingest
-from tests.conftest import Databases
-from tests.support.factories import request
-from tests.support.spans import EXPORTER, named
+
+from ..conftest import Databases
+from ..support.factories import request
+from ..support.spans import EXPORTER, named
 
 pytestmark = pytest.mark.usefixtures("spans")
 

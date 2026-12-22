@@ -20,9 +20,10 @@ from ava.settings import MissingSecretError
 from ava.sheet.google import GoogleSheets, SheetsError, SheetsErrorKind, error_for
 from ava.sheet.services import SheetServices
 from ava.sheet.update import Outcome, update_sheet
-from tests.conftest import Databases
-from tests.support.sheet_fakes import FakeSheets
-from tests.support.sheet_people import MASTER_KEY, connect_person, note_render
+
+from ...conftest import Databases
+from ...support.sheet_fakes import FakeSheets
+from ...support.sheet_people import MASTER_KEY, connect_person, note_render
 
 type Answer = Callable[[httpx.Request], httpx.Response]
 

@@ -5,8 +5,9 @@ import uuid
 import httpx
 
 from ava.agreement import CURRENT_VERSION
-from tests.conftest import Databases
-from tests.support.ava_client import CALLER_KEY, add_person, admin_headers, ava_client
+
+from ...conftest import Databases
+from ...support.ava_client import CALLER_KEY, add_person, admin_headers, ava_client
 
 PERSON = {
     "telegram_user_id": 515151,

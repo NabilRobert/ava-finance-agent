@@ -12,8 +12,9 @@ from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
 from ava.owners import question_language
-from tests.conftest import Databases
-from tests.support.ava_client import add_person
+
+from ...conftest import Databases
+from ...support.ava_client import add_person
 
 
 async def _language_for(databases: Databases, saved: str | None, question: str) -> str:

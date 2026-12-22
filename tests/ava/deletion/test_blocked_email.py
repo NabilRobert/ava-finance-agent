@@ -26,11 +26,12 @@ from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.people.approvals import block_person
 from ava.signin.email_sender import FakeEmailSender
-from tests.conftest import Databases
-from tests.support.ava_client import MASTER_KEY, admin_headers, headers
-from tests.support.email_people import add_email_by_code, ask_add_code
-from tests.support.web_harness import ava_http
-from tests.support.whatsapp_people import add_email, ready_person
+
+from ...conftest import Databases
+from ...support.ava_client import MASTER_KEY, admin_headers, headers
+from ...support.email_people import add_email_by_code, ask_add_code
+from ...support.web_harness import ava_http
+from ...support.whatsapp_people import add_email, ready_person
 
 LISTED = "Dewi.Lestari@gmail.com"
 ALIAS = "dewilestari+yosan@googlemail.com"  # the same Gmail inbox

@@ -12,9 +12,10 @@ from ava.ask.graders import figures_in, has_no_leak, numbers_from_tools
 from ava.ask.prompts import RULES
 from ava.content.tables import ledger_entries
 from ava.metadata.tables import grades
-from tests.conftest import Databases
-from tests.support.ava_client import add_person, ava_client, headers
-from tests.support.scripted_model import found_entries, scripted_model, services_with
+
+from ...conftest import Databases
+from ...support.ava_client import add_person, ava_client, headers
+from ...support.scripted_model import found_entries, scripted_model, services_with
 
 MARCH: dict[str, object] = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 CITED = "[entry:3f2a6c1e-1111-4222-8333-944455556666]"

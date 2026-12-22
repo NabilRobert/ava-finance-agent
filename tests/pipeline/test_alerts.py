@@ -18,7 +18,8 @@ from pipeline.alerts import (
     alerts_from,
 )
 from pipeline.settings import Settings
-from tests.support.fake_telegram import FAKE_TOKEN, FakeSession
+
+from ..support.fake_telegram import FAKE_TOKEN, FakeSession
 
 ADMIN_ID = 777
 NOW = datetime(2026, 12, 20, 9, tzinfo=UTC)

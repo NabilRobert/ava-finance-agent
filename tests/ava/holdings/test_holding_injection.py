@@ -11,9 +11,10 @@ import pytest
 from sqlalchemy import func, select
 
 from ava.content.asset_tables import holdings
-from tests.conftest import Databases
-from tests.support.ava_client import CALLER_KEY, ava_client, headers
-from tests.support.holding_api import STOCKS, add_holding, add_kind, person_with_assets
+
+from ...conftest import Databases
+from ...support.ava_client import CALLER_KEY, ava_client, headers
+from ...support.holding_api import STOCKS, add_holding, add_kind, person_with_assets
 
 SQL = "x'); DROP TABLE holdings; --"
 SQL_ALWAYS_TRUE = "' OR '1'='1"

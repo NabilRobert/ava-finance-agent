@@ -3,9 +3,10 @@ case, never a fixed kind's in any language; at most 20; a look from the web's se
 assets on; and one person's never reach another."""
 
 from ava.holdings.custom_holding_kinds import MAX_CUSTOM_KINDS
-from tests.conftest import Databases
-from tests.support.ava_client import ava_client, headers
-from tests.support.holding_api import add_kind, kinds_path, person_with_assets
+
+from ...conftest import Databases
+from ...support.ava_client import ava_client, headers
+from ...support.holding_api import add_kind, kinds_path, person_with_assets
 
 
 async def test_a_new_kind_is_capitalised_and_listed_with_the_fixed_kinds_and_the_choices(

@@ -12,9 +12,10 @@ from ava.people.approvals import TelegramPerson, register_telegram_user
 from bot import agreement
 from bot.layout import welcome
 from bot.lines_en import EN
-from tests.conftest import Databases
-from tests.support.bot_conversation import PERSON_ID, Conversation, talk_to_bot
-from tests.support.fake_telegram import last_buttons
+
+from ..conftest import Databases
+from ..support.bot_conversation import PERSON_ID, Conversation, talk_to_bot
+from ..support.fake_telegram import last_buttons
 
 SUMMARY_EN = agreement.SUMMARY["en"].format(
     version=CURRENT_VERSION, url="http://127.0.0.1:8080/terms"

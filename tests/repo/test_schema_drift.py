@@ -6,7 +6,7 @@ alone."""
 from alembic import command
 from alembic.config import Config
 
-from tests.conftest import REPO_ROOT, database_url
+from ..conftest import REPO_ROOT, database_url
 
 
 def test_the_table_definitions_match_the_migrations(template_database: str) -> None:

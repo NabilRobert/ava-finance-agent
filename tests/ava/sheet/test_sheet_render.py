@@ -15,14 +15,8 @@ from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.sheet.google_json import JsonValue, Request
 from ava.sheet.render import TEMPLATE_ROWS, render_update
 from ava.sheet.render.holding_rows import FIRST_ROW
-from tests.ava.sheet.test_sheet_render_grid import (
-    HOLDINGS_TAB,
-    SUMMARY_TAB,
-    apply,
-    holding,
-    view_of,
-)
-from tests.support.sheet_json import (
+
+from ...support.sheet_json import (
     CellValue,
     cell_value_of,
     int_at,
@@ -33,6 +27,13 @@ from tests.support.sheet_json import (
     object_or_empty,
     text_at,
     value_at,
+)
+from .test_sheet_render_grid import (
+    HOLDINGS_TAB,
+    SUMMARY_TAB,
+    apply,
+    holding,
+    view_of,
 )
 
 # Two thirds of the 300,000 characters a per-cell write passed in the API test (design,

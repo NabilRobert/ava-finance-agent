@@ -14,9 +14,10 @@ from ava.content.asset_tables import custom_holding_kinds, holdings
 from bot.asset_lines import EN as ASSETS_EN
 from bot.kind_lines import EN
 from bot.replies import lines_for
-from tests.conftest import Databases
-from tests.support.bot_conversation import Conversation, talk_to_bot
-from tests.support.fake_telegram import last_buttons
+
+from ..conftest import Databases
+from ..support.bot_conversation import Conversation, talk_to_bot
+from ..support.fake_telegram import last_buttons
 
 TELEGRAM_BUTTON_BYTES = 64
 

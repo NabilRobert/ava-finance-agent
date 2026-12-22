@@ -7,8 +7,9 @@ f9482b5), for Yosan's setting names.
 
 import pytest
 
-from tests.support.whatsapp_fixtures import API_KEY, WEBHOOK_KEY, settings_environment
 from whatsapp.settings import CheckedSettings, SettingsError, WhatsAppSettings
+
+from ..support.whatsapp_fixtures import API_KEY, WEBHOOK_KEY, settings_environment
 
 GOOD_ENVIRONMENT = settings_environment()
 REQUIRED_NAMES = ["WAHA_URL", "WAHA_API_KEY", "WAHA_WEBHOOK_HMAC_KEY", "AVA_CALLER_KEY"]

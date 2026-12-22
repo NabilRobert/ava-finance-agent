@@ -12,10 +12,11 @@ from ava.content.whatsapp_tables import whatsapp_connect_codes
 from ava_client.whatsapp import WhatsApp
 from bot.lines_en import EN
 from bot.whatsapp_connect import ConnectWhatsApp
-from tests.conftest import Databases
-from tests.support.bot_conversation import Conversation, talk_to_bot
-from tests.support.fake_telegram import last_buttons
-from tests.support.whatsapp_people import connect_directly
+
+from ..conftest import Databases
+from ..support.bot_conversation import Conversation, talk_to_bot
+from ..support.fake_telegram import last_buttons
+from ..support.whatsapp_people import connect_directly
 
 NUMBER = "628000000001"
 BUTTON = ConnectWhatsApp().pack()

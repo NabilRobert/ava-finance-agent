@@ -5,9 +5,9 @@ import uuid
 
 import httpx
 
-from tests.conftest import Databases
-from tests.support.ava_client import add_person, ava_client, headers
-from tests.support.entry_json import EntryDraftJson
+from ...conftest import Databases
+from ...support.ava_client import add_person, ava_client, headers
+from ...support.entry_json import EntryDraftJson
 
 
 async def _draft(

@@ -7,9 +7,10 @@ from dataclasses import replace
 import pytest
 
 from pipeline.ingest.run import IngestTarget, OldLakeError, ingest
-from tests.conftest import Databases
-from tests.support.worlds import small_world
 from world.generate import generate_world
+
+from ..conftest import Databases
+from ..support.worlds import small_world
 
 
 async def test_an_empty_lake_folder_is_handed_to_dlt(

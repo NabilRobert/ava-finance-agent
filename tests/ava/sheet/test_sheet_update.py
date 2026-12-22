@@ -23,9 +23,10 @@ from ava.sheet.link import new_code
 from ava.sheet.render import SheetParts
 from ava.sheet.render.view import SheetView
 from ava.sheet.update import Outcome, update_sheet
-from tests.conftest import Databases
-from tests.support.sheet_fakes import VIEWER, FakeSheets
-from tests.support.sheet_people import (
+
+from ...conftest import Databases
+from ...support.sheet_fakes import VIEWER, FakeSheets
+from ...support.sheet_people import (
     MASTER_KEY,
     Person,
     add_savings,

@@ -15,10 +15,11 @@ from ava.content.asset_tables import feature_choices
 from ava.metadata.vocabulary import Feature
 from ava.signin.email_sender import FakeEmailSender
 from ava.signin.email_terms import NOTICE_VERSION
-from tests.conftest import Databases
-from tests.support.ava_client import ava_client, headers
-from tests.support.email_people import add_email_by_code, ask_add_code
-from tests.support.whatsapp_people import add_email, ready_person
+
+from ...conftest import Databases
+from ...support.ava_client import ava_client, headers
+from ...support.email_people import add_email_by_code, ask_add_code
+from ...support.whatsapp_people import add_email, ready_person
 
 RINA = "Rina.Wulandari@example.com"
 PASSWORD = "a long enough password"  # noqa: S105

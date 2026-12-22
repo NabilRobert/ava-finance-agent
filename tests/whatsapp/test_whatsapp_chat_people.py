@@ -11,13 +11,14 @@ from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus
 from bot import replies
 from bot.agreement import RENEWED
-from tests.conftest import Databases
-from tests.support.scripted_model import scripted_model
-from tests.support.whatsapp_fixtures import WEB_URL
-from tests.support.whatsapp_people import connected_person, set_status, spent_on
-from tests.support.whatsapp_talk import talk
 from whatsapp.lines import ID
 from whatsapp.sign_up_lines import ID as SIGN_UP_ID
+
+from ..conftest import Databases
+from ..support.scripted_model import scripted_model
+from ..support.whatsapp_fixtures import WEB_URL
+from ..support.whatsapp_people import connected_person, set_status, spent_on
+from ..support.whatsapp_talk import talk
 
 ANSWER = "Bulan ini kopimu Rp 70.000."
 QUESTION = "berapa pengeluaran kopi bulan ini?"

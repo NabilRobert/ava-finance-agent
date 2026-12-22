@@ -19,9 +19,10 @@ from ava.whatsapp.connect import (
     create_connect_code,
     masked_account,
 )
-from tests.conftest import Databases
-from tests.support.ava_client import ava_client, headers
-from tests.support.whatsapp_people import connect_directly, ready_person, set_status, whatsapp_id_of
+
+from ..conftest import Databases
+from ..support.ava_client import ava_client, headers
+from ..support.whatsapp_people import connect_directly, ready_person, set_status, whatsapp_id_of
 
 NUMBER = "628000000001"
 LID = "111222333@lid"

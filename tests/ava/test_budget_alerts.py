@@ -7,7 +7,8 @@ from datetime import UTC, date, datetime, timedelta
 from ava.budget_alerts import budget_alerts, month_alert
 from ava.content.tables import model_spend
 from ava.metadata.tables import requests
-from tests.conftest import Databases
+
+from ..conftest import Databases
 
 BUDGET_USD = 10.0
 DOLLAR = 1_000_000

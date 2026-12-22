@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from tests.conftest import Databases
-from tests.support.holding_api import GOLD
-from tests.support.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, sign_in_approved, web_for
+from ..conftest import Databases
+from ..support.holding_api import GOLD
+from ..support.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, sign_in_approved, web_for
 
 PERSON_ID = 4343
 

@@ -12,9 +12,10 @@ from ava.ask.judge import Judged, Judging, ModelJudge, finish_judging
 from ava.content.tables import ledger_entries
 from ava.metadata.tables import grades, steps
 from ava.recording import ModelUsage
-from tests.conftest import Databases
-from tests.support.ava_client import add_person, ava_client, headers
-from tests.support.scripted_model import scripted_model, services_with
+
+from ...conftest import Databases
+from ...support.ava_client import add_person, ava_client, headers
+from ...support.scripted_model import scripted_model, services_with
 
 MARCH: dict[str, object] = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 

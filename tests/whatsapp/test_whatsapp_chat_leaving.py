@@ -9,12 +9,13 @@ from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import pending_deletions
 from ava.metadata.vocabulary import ApprovalStatus
 from bot import replies
-from tests.conftest import Databases
-from tests.support.whatsapp_fixtures import new_lid
-from tests.support.whatsapp_people import connected_person, set_status
-from tests.support.whatsapp_talk import is_agreement, talk
 from whatsapp.limits import REPLIES_PER_MINUTE
 from whatsapp.sign_up_lines import ID
+
+from ..conftest import Databases
+from ..support.whatsapp_fixtures import new_lid
+from ..support.whatsapp_people import connected_person, set_status
+from ..support.whatsapp_talk import is_agreement, talk
 
 BOT_ID = replies.LINES["id"]
 

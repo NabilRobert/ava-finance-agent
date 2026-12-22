@@ -12,9 +12,10 @@ from sqlalchemy import select
 
 from ava.content.tables import entry_drafts
 from ava.people.approvals import block_person
-from tests.conftest import Databases
-from tests.support.bot_conversation import Conversation, talk_to_bot
-from tests.support.fake_telegram import last_buttons
+
+from ..conftest import Databases
+from ..support.bot_conversation import Conversation, talk_to_bot
+from ..support.fake_telegram import last_buttons
 
 APPROVED_ONLY = ["/help", "/web", "/new", "/summary on", "kopi 35rb", "berapa bulan ini?"]
 

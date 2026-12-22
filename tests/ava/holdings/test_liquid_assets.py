@@ -7,9 +7,10 @@ from datetime import date
 
 from ava.holdings.worth import Holding, worth_on
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
-from tests.conftest import Databases
-from tests.support.ava_client import ava_client, headers
-from tests.support.holding_api import (
+
+from ...conftest import Databases
+from ...support.ava_client import ava_client, headers
+from ...support.holding_api import (
     LAND,
     SAHAM,
     STOCKS,

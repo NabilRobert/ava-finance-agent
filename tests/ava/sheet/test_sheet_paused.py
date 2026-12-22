@@ -12,8 +12,9 @@ from ava.content.sheet_tables import sheet_connections
 from ava.sheet.google import SheetsErrorKind
 from ava.sheet.render import render_parts
 from ava.sheet.update import Outcome, update_sheet
-from tests.conftest import Databases
-from tests.support.sheet_api_client import (
+
+from ...conftest import Databases
+from ...support.sheet_api_client import (
     CALLER,
     agreed_person,
     connect,
@@ -21,7 +22,7 @@ from tests.support.sheet_api_client import (
     sheet_client,
     sheet_path,
 )
-from tests.support.sheet_fakes import FakeSheets
+from ...support.sheet_fakes import FakeSheets
 
 
 async def test_refresh_on_a_paused_sheet_says_its_paused(databases: Databases) -> None:

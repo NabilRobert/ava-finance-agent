@@ -17,7 +17,17 @@ from ava.sheet.render import render_update
 from ava.sheet.render.holding_rows import FIRST_ROW
 from ava.sheet.render.palette import colour, palette_for
 from ava.sheet.render.words import WORDS
-from tests.ava.sheet.test_sheet_render_grid import (
+
+from ...support.sheet_json import (
+    CellValue,
+    items_at,
+    items_or_empty,
+    object_at,
+    object_of,
+    object_or_empty,
+    value_at,
+)
+from .test_sheet_render_grid import (
     HOLDINGS_TAB,
     SUMMARY_TAB,
     TODAY,
@@ -29,15 +39,6 @@ from tests.ava.sheet.test_sheet_render_grid import (
     holding,
     text_in,
     view_of,
-)
-from tests.support.sheet_json import (
-    CellValue,
-    items_at,
-    items_or_empty,
-    object_at,
-    object_of,
-    object_or_empty,
-    value_at,
 )
 
 NAME, VALUE, PRICE, PRICE_DAY, ADDED, NOTE = 1, 6, 7, 8, 12, 14

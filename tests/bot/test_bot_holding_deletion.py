@@ -16,10 +16,11 @@ from bot.asset_button_data import OffStep, SwitchOff
 from bot.asset_lines import ID as ASSETS_ID
 from bot.holding_deletion import send_due_reminders
 from bot.holding_deletion_lines import EN
-from tests.conftest import Databases
-from tests.support.bot_conversation import Conversation, talk_to_bot
-from tests.support.fake_telegram import last_buttons
-from tests.support.holding_fixtures import add_price, deletion_due_in, owner_settings
+
+from ..conftest import Databases
+from ..support.bot_conversation import Conversation, talk_to_bot
+from ..support.fake_telegram import last_buttons
+from ..support.holding_fixtures import add_price, deletion_due_in, owner_settings
 
 
 class NoAlerts:

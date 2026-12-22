@@ -7,8 +7,9 @@ from ava.ask.delegation import META_KEY, TokenError, mint, verify
 from ava.content.tables import ledger_entries
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from tests.conftest import Databases
-from tests.support.mcp_session import mcp_session
+
+from ...conftest import Databases
+from ...support.mcp_session import mcp_session
 
 SECRET = b"s" * 32
 

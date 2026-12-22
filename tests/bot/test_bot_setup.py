@@ -12,9 +12,10 @@ from ava.content.tables import users
 from bot import language
 from bot.lines_en import EN
 from bot.lines_ja import JA
-from tests.conftest import Databases
-from tests.support.bot_conversation import Conversation, talk_to_bot
-from tests.support.fake_telegram import last_buttons
+
+from ..conftest import Databases
+from ..support.bot_conversation import Conversation, talk_to_bot
+from ..support.fake_telegram import last_buttons
 
 LATER = "setup:later"
 

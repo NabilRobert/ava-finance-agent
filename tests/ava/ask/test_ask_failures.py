@@ -20,10 +20,11 @@ from ava.ask.record import AnswerEvent
 from ava.gates import Admission
 from ava.metadata.tables import requests, steps
 from ava.settings import AvaSettings
-from tests.conftest import Databases
-from tests.support.ava_client import CALLER_KEY, add_person
-from tests.support.scripted_model import failing_model, services_with, slow_model
-from tests.support.waiting import wait_until
+
+from ...conftest import Databases
+from ...support.ava_client import CALLER_KEY, add_person
+from ...support.scripted_model import failing_model, services_with, slow_model
+from ...support.waiting import wait_until
 
 QUESTION = "What did I pay for internet in March?"
 

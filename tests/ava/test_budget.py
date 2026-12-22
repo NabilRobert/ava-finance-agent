@@ -18,8 +18,9 @@ from ava.content.tables import model_spend
 from ava.gates import RefusedError
 from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import RefusalReason
-from tests.conftest import Databases
-from tests.support.ava_client import add_person
+
+from ..conftest import Databases
+from ..support.ava_client import add_person
 
 BUDGET_USD = 10.0
 DOLLAR = 1_000_000  # micro-dollars

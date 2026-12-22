@@ -16,9 +16,10 @@ from ava.ask.mcp_server import build_mcp_server
 from ava.ask.mcp_tools import gateway_toolset
 from ava.ask.record import DoneEvent
 from ava.content.tables import ledger_entries
-from tests.conftest import Databases
-from tests.support.ava_client import add_person, ava_client, headers
-from tests.support.scripted_model import FakeEmbedder, scripted_model, services_with
+
+from ...conftest import Databases
+from ...support.ava_client import add_person, ava_client, headers
+from ...support.scripted_model import FakeEmbedder, scripted_model, services_with
 
 SERVER_SECRET = b"s" * 32
 SERVER_URL = "http://127.0.0.1:8001/mcp"

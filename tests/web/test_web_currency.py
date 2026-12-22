@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from tests.conftest import Databases
-from tests.support.web_harness import Web, ava_http, web_for
+from ..conftest import Databases
+from ..support.web_harness import Web, ava_http, web_for
 
 PERSON_ID = 4242
 

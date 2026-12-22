@@ -7,9 +7,10 @@ from decimal import Decimal
 from sqlalchemy import select
 
 from ava.metadata.tables import grades
-from tests.conftest import Databases
-from tests.support.ava_client import add_person
-from tests.support.holding_fixtures import add_gold, add_price, switch_assets
+
+from ..conftest import Databases
+from .ava_client import add_person
+from .holding_fixtures import add_gold, add_price, switch_assets
 
 GOLD_MILLIGRAMS = 10_000  # 10 grams
 GOLD_PER_GRAM = Decimal("1500000.4")  # 10 g is Rp15.000.004

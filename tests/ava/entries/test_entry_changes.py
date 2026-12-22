@@ -8,9 +8,10 @@ from sqlalchemy import func, select
 
 from ava.content.tables import attachments, category_words
 from ava.entries.file_store import FileStore
-from tests.conftest import Databases
-from tests.support.ava_client import CALLER_KEY, add_person, attach_form, ava_client, headers, jpeg
-from tests.support.entry_json import ListedEntryJson
+
+from ...conftest import Databases
+from ...support.ava_client import CALLER_KEY, add_person, attach_form, ava_client, headers, jpeg
+from ...support.entry_json import ListedEntryJson
 
 CALLER = {"X-Caller-Key": CALLER_KEY}
 PDF_BYTES = b"%PDF-1.4 a receipt"

@@ -19,9 +19,10 @@ from ava.metadata.records import Owner
 from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
-from tests.conftest import Databases
-from tests.support.ava_client import add_person, attach_form, ava_client, headers, jpeg
-from tests.support.scripted_model import found_entries, scripted_model, services_with
+
+from ...conftest import Databases
+from ...support.ava_client import add_person, attach_form, ava_client, headers, jpeg
+from ...support.scripted_model import found_entries, scripted_model, services_with
 
 MARCH: dict[str, object] = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 QUESTION = "What did I pay in March?"

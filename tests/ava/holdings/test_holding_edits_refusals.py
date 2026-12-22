@@ -13,10 +13,11 @@ from ava.holdings.drafts import MAX_HOLDINGS
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
-from tests.conftest import Databases
-from tests.support.ava_client import ava_client, headers
-from tests.support.holding_api import GOLD, LAND, add_holding, holding_path, person_with_assets
-from tests.support.holding_fixtures import add_gold, switch_assets
+
+from ...conftest import Databases
+from ...support.ava_client import ava_client, headers
+from ...support.holding_api import GOLD, LAND, add_holding, holding_path, person_with_assets
+from ...support.holding_fixtures import add_gold, switch_assets
 
 ROW = "/amounts/{amount_id}"
 # Each route of a holding: method, the path after the holding, and a body.

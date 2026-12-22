@@ -14,9 +14,10 @@ from ava.request_fields import MAX_MESSAGE_CHARS
 from bot.cell import sendable
 from bot.formatting import answer_text
 from bot.lines_en import EN
-from tests.conftest import Databases
-from tests.support.bot_conversation import Conversation, talk_to_bot
-from tests.support.fake_telegram import last_buttons
+
+from ..conftest import Databases
+from ..support.bot_conversation import Conversation, talk_to_bot
+from ..support.fake_telegram import last_buttons
 
 
 @pytest.fixture

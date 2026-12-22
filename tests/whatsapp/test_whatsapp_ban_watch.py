@@ -4,10 +4,11 @@ heartbeat stops while the session isn't working."""
 import pytest
 
 from pipeline.alerts import REPEAT_INTERVAL
-from tests.conftest import Databases
-from tests.support.whatsapp_fixtures import FakeWaha, gateway_for, status_event
-from tests.support.whatsapp_talk import RecordedAlerts, talk
 from whatsapp.ban_watch import BanWatch, SessionNotWorkingError, alert_text, session_check
+
+from ..conftest import Databases
+from ..support.whatsapp_fixtures import FakeWaha, gateway_for, status_event
+from ..support.whatsapp_talk import RecordedAlerts, talk
 
 
 async def test_a_failed_session_alerts_the_admin_once(databases: Databases) -> None:

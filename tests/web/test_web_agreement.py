@@ -12,9 +12,10 @@ from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import users
 from ava.people.approvals import TelegramPerson, register_telegram_user
 from ava_client import Accepting, AvaClient
-from tests.conftest import Databases
-from tests.support.ava_client import CALLER_KEY
-from tests.support.web_harness import Web, ava_http, web_for
+
+from ..conftest import Databases
+from ..support.ava_client import CALLER_KEY
+from ..support.web_harness import Web, ava_http, web_for
 
 PERSON_ID = 888
 

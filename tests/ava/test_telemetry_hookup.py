@@ -24,13 +24,14 @@ from bot.people import BotContext
 from bot.telemetry import SERVICE_NAME as BOT_SERVICE
 from bot.telemetry import UpdateTracing
 from pipeline.settings import Settings
-from tests.conftest import Databases
-from tests.support.ava_client import CALLER_KEY, MASTER_KEY
-from tests.support.scripted_model import failing_model, services_with
-from tests.support.spans import named
-from tests.support.web_harness import web_settings
 from web.app import AVA_HEALTH_PATH, create_web_app
 from web.app import SERVICE_NAME as WEB_SERVICE
+
+from ..conftest import Databases
+from ..support.ava_client import CALLER_KEY, MASTER_KEY
+from ..support.scripted_model import failing_model, services_with
+from ..support.spans import named
+from ..support.web_harness import web_settings
 
 FIRST_BEAT_WAIT_SECONDS = 5.0
 POLL_SECONDS = 0.02

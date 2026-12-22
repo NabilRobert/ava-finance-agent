@@ -13,10 +13,11 @@ from sqlalchemy import select
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from bot.connect_lines import EN
-from tests.conftest import Databases
-from tests.support.blocked_people import list_telegram_as_blocked
-from tests.support.bot_conversation import PERSON_ID, Conversation, talk_to_bot
-from tests.support.fake_telegram import last_buttons
+
+from ..conftest import Databases
+from ..support.blocked_people import list_telegram_as_blocked
+from ..support.bot_conversation import PERSON_ID, Conversation, talk_to_bot
+from ..support.fake_telegram import last_buttons
 
 EMAIL = "tester@example.com"
 

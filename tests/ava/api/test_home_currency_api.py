@@ -6,8 +6,9 @@ import httpx
 
 from ava.agreement import CURRENT_VERSION
 from ava.people.approvals import TelegramPerson
-from tests.conftest import Databases
-from tests.support.ava_client import add_person, ava_client, headers
+
+from ...conftest import Databases
+from ...support.ava_client import add_person, ava_client, headers
 
 
 def _path(user_id: uuid.UUID) -> str:

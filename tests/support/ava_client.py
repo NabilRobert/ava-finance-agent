@@ -61,7 +61,7 @@ def _offline_services() -> AskServices:
     Without them create_app builds the real ones, and a draft with an unknown word
     would ask a paid model for its category (D31).
     """
-    from tests.support.scripted_model import failing_model, services_with  # it imports this module
+    from .scripted_model import failing_model, services_with  # it imports this module
 
     return services_with(failing_model())
 

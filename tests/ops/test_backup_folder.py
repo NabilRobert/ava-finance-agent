@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.support.backup_harness import ENCRYPTED_PREFIX, Harness, backup_names
+from ..support.backup_harness import ENCRYPTED_PREFIX, Harness, backup_names
 
 
 @pytest.fixture

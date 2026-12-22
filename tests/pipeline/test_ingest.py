@@ -17,10 +17,11 @@ from pipeline.ingest import run as ingest_run
 from pipeline.ingest.compaction import rewrite_lake
 from pipeline.ingest.run import IngestTarget, backfill, ingest
 from pipeline.ingest.sources import INGEST_ORDER, raw_table_name
-from tests.conftest import Databases
-from tests.support.factories import T0, request
-from tests.support.worlds import small_world
 from world.generate import generate_world
+
+from ..conftest import Databases
+from ..support.factories import T0, request
+from ..support.worlds import small_world
 
 
 def _raw_rows(warehouse: duckdb.DuckDBPyConnection, table: Table) -> list[tuple[object, ...]]:

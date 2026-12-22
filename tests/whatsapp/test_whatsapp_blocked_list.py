@@ -15,11 +15,12 @@ from ava.deletion.owners import purge_due_deletions
 from ava.entries.file_store import FileStore
 from ava.people.approvals import block_person
 from ava.whatsapp.terms import NOTICE_VERSION
-from tests.conftest import Databases
-from tests.support.ava_client import MASTER_KEY, headers
-from tests.support.whatsapp_fixtures import new_lid
-from tests.support.whatsapp_people import ready_person
-from tests.support.whatsapp_talk import Talk, talk
+
+from ..conftest import Databases
+from ..support.ava_client import MASTER_KEY, headers
+from ..support.whatsapp_fixtures import new_lid
+from ..support.whatsapp_people import ready_person
+from ..support.whatsapp_talk import Talk, talk
 
 PHONE = "628123450000"
 AFTER_THE_BLOCK = timedelta(days=8)  # Block deletes a week later (D91)

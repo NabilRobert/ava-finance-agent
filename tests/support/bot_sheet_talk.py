@@ -10,11 +10,12 @@ from pathlib import Path
 from aiogram.types import InlineKeyboardMarkup
 
 from bot.sheet_lines import EN
-from tests.conftest import Databases
-from tests.support.bot_conversation import Conversation, talk_to_bot
-from tests.support.fake_telegram import last_buttons
-from tests.support.sheet_api_client import SHEET_ID, link_to
-from tests.support.sheet_fakes import FakeSheets
+
+from ..conftest import Databases
+from .bot_conversation import Conversation, talk_to_bot
+from .fake_telegram import last_buttons
+from .sheet_api_client import SHEET_ID, link_to
+from .sheet_fakes import FakeSheets
 
 CODE_LINE = re.compile(r"\n([2-9A-Z]{6})\n")
 NEW_SHEET_ID = "1ANewEmptySheet_abcdefghijklmnopqrstuvwxyz0"

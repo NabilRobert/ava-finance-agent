@@ -17,10 +17,11 @@ from ava.fields import MAX_HOLDING_DESCRIPTION_CHARS
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
-from tests.conftest import Databases
-from tests.support.ava_client import add_person, ava_client, headers
-from tests.support.holding_api import LAND, add_holding, holding_path, person_with_assets
-from tests.support.holding_fixtures import add_gold, add_price, switch_assets
+
+from ...conftest import Databases
+from ...support.ava_client import add_person, ava_client, headers
+from ...support.holding_api import LAND, add_holding, holding_path, person_with_assets
+from ...support.holding_fixtures import add_gold, add_price, switch_assets
 
 HOUSE = "rumah di Bandung, dibeli dengan KPR"
 CARD_NUMBER = "kartu 4111 1111 1111 1111"

@@ -13,11 +13,12 @@ from ava.metadata.writer import delete_owner_metadata, record_requests, record_s
 from pipeline.ingest.audit import count_leftovers
 from pipeline.ingest.compaction import rewrite_lake
 from pipeline.ingest.run import IngestTarget, ingest
-from tests.conftest import Databases
-from tests.support.factories import T0, request, step
-from tests.support.worlds import small_world
 from world.generate import generate_world
 from world.prices import FETCHES_PER_DAY
+
+from ..conftest import Databases
+from ..support.factories import T0, request, step
+from ..support.worlds import small_world
 
 # Lake folders are named by the day the ingest ran; the tests' ingests all run today.
 TOMORROW = datetime.now(UTC).date() + timedelta(days=1)

@@ -9,10 +9,11 @@ from aiogram import Bot
 from aiogram.methods import SendMessage
 
 from bot.lines_ja import JA
-from tests.conftest import Databases
-from tests.support.fake_telegram import FAKE_TOKEN, FakeSession, last_buttons
-from tests.support.web_harness import Web, ava_http, web_for
 from web.messengers import telegram_setup_starter
+
+from ..conftest import Databases
+from ..support.fake_telegram import FAKE_TOKEN, FakeSession, last_buttons
+from ..support.web_harness import Web, ava_http, web_for
 
 PERSON_ID = 4242
 

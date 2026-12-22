@@ -15,8 +15,9 @@ import pytest
 from fastapi import Request
 
 import web.sessions as sessions
-from tests.conftest import Databases
-from tests.support.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, web_for
+
+from ..conftest import Databases
+from ..support.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, web_for
 
 DAY_SECONDS = 24 * 60 * 60
 

@@ -10,12 +10,13 @@ from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus
 from bot.signin_lines import signin_lines_in
-from tests.conftest import Databases
-from tests.support.whatsapp_people import connected_person, set_status
-from tests.support.whatsapp_talk import talk
 from whatsapp.chat_state import NOT_ME_QUESTION_SECONDS, ChatState
 from whatsapp.lines import ID
 from whatsapp.words import Word, shown
+
+from ..conftest import Databases
+from ..support.whatsapp_people import connected_person, set_status
+from ..support.whatsapp_talk import talk
 
 TOLD = ID.sign_in_changed.format(not_me=shown(Word.NOT_ME, "id"))
 # Stands in for a stored hash: only whether it's still there is checked.

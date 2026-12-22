@@ -10,8 +10,9 @@ from ava.content.tables import attachments, ledger_entries, owner_keys, users
 from ava.deletion.owners import GRACE_PERIOD, purge_due_deletions
 from ava.entries.file_store import FileStore
 from ava.metadata.tables import deletions, requests
-from tests.conftest import Databases
-from tests.support.ava_client import CALLER_KEY, add_person, attach_form, ava_client, headers, jpeg
+
+from ...conftest import Databases
+from ...support.ava_client import CALLER_KEY, add_person, attach_form, ava_client, headers, jpeg
 
 
 async def _attach(databases: Databases, user_id: uuid.UUID, files_dir: Path | None = None) -> int:

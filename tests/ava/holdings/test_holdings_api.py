@@ -12,10 +12,11 @@ from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
 from ava_client.holding_types import HoldingDraftReadResponse
-from tests.conftest import Databases
-from tests.support.ava_client import add_person, ava_client, headers
-from tests.support.holding_api import LAND, add_holding
-from tests.support.holding_fixtures import add_gold, add_price
+
+from ...conftest import Databases
+from ...support.ava_client import add_person, ava_client, headers
+from ...support.holding_api import LAND, add_holding
+from ...support.holding_fixtures import add_gold, add_price
 
 ON = {"is_on": True, "notice_version": 1, "channel": "bot"}
 

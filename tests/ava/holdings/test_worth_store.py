@@ -9,9 +9,10 @@ from ava.holdings.worth_store import history_for, worth_for
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
-from tests.conftest import Databases
-from tests.support.ava_client import add_person
-from tests.support.holding_fixtures import NOW, add_gold, add_price, switch_assets
+
+from ...conftest import Databases
+from ...support.ava_client import add_person
+from ...support.holding_fixtures import NOW, add_gold, add_price, switch_assets
 
 DAY = date(2026, 12, 13)
 

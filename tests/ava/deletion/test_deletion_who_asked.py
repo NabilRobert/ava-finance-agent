@@ -27,8 +27,9 @@ from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
 from ava.people.approvals import block_person, unblock_person
-from tests.conftest import Databases
-from tests.support.ava_client import CALLER_KEY, MASTER_KEY, add_person, admin_headers, ava_client
+
+from ...conftest import Databases
+from ...support.ava_client import CALLER_KEY, MASTER_KEY, add_person, admin_headers, ava_client
 
 KEY = blocked_list_key(base64.b64decode(MASTER_KEY))
 AFTER_THE_BLOCK = timedelta(days=8)

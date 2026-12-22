@@ -4,7 +4,8 @@ restart does: the next query gets a fresh connection instead of failing."""
 from sqlalchemy import text
 
 from ava.engines import make_engine
-from tests.conftest import Databases, run_as_admin
+
+from ..conftest import Databases, run_as_admin
 
 
 async def test_a_query_after_the_pooled_connection_is_killed_still_succeeds(

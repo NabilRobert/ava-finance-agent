@@ -20,13 +20,14 @@ from ava.metadata.vocabulary import AgreementChannel
 from ava.whatsapp import signup as whatsapp_signup
 from bot import replies
 from bot.fix_notice import fix_notice
-from tests.conftest import Databases
-from tests.support.ava_client import admin_headers, headers
-from tests.support.whatsapp_fixtures import new_lid
-from tests.support.whatsapp_people import connect_directly, ready_person
-from tests.support.whatsapp_talk import Talk, is_agreement, talk
 from whatsapp.lines import ID as OWN_ID
 from whatsapp.sign_up_lines import EN, ID
+
+from ..conftest import Databases
+from ..support.ava_client import admin_headers, headers
+from ..support.whatsapp_fixtures import new_lid
+from ..support.whatsapp_people import connect_directly, ready_person
+from ..support.whatsapp_talk import Talk, is_agreement, talk
 
 BOT_ID = replies.LINES["id"]
 PHONE = "628123456789"

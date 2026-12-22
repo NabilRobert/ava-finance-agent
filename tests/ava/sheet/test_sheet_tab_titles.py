@@ -14,11 +14,12 @@ from ava.sheet.google_json import JsonValue
 from ava.sheet.render import render_parts
 from ava.sheet.render.view import SheetView
 from ava.sheet.update import Outcome, update_sheet
-from tests.ava.sheet.test_sheet_entries import add_entry, switch_entries
-from tests.ava.sheet.test_sheet_render_grid import view_of
-from tests.conftest import Databases
-from tests.support.sheet_fakes import FakeSheets
-from tests.support.sheet_people import Person, connect_person, services_for
+
+from ...conftest import Databases
+from ...support.sheet_fakes import FakeSheets
+from ...support.sheet_people import Person, connect_person, services_for
+from .test_sheet_entries import add_entry, switch_entries
+from .test_sheet_render_grid import view_of
 
 NOW = datetime(2026, 12, 14, 3, 0, tzinfo=UTC)
 

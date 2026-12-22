@@ -28,8 +28,9 @@ from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, OwnerKind
 from ava.owner_scope import scope_to
 from ava.settings import AvaSettings
-from tests.conftest import Databases
-from tests.support.ava_client import add_person
+
+from ...conftest import Databases
+from ...support.ava_client import add_person
 
 
 class CollectedAlerts:

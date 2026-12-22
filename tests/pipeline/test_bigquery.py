@@ -25,10 +25,11 @@ from pipeline.synthetic_owners import (
     record_owner_ids,
     require_only_synthetic,
 )
-from tests.conftest import Databases
-from tests.support.worlds import small_world
 from world.generate import generate_world
 from world.population import build_population
+
+from ..conftest import Databases
+from ..support.worlds import small_world
 
 USER = str(uuid.uuid4())
 BUSINESS = str(uuid.uuid4())

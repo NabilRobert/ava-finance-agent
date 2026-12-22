@@ -17,8 +17,9 @@ from ava.content.tables import users
 from ava.entries.daily_summary import DaySummaryJson
 from ava.whatsapp.connect import WhatsAppChat, find_chat_owner
 from ava.whatsapp.people import first_message_summary
-from tests.conftest import Databases
-from tests.support.whatsapp_people import connect_directly, ready_person, spent_on, whatsapp_id_of
+
+from ..conftest import Databases
+from ..support.whatsapp_people import connect_directly, ready_person, spent_on, whatsapp_id_of
 
 PHONE = "628990000001"
 NUMBER_ID = f"{PHONE}@c.us"

@@ -19,10 +19,11 @@ from pipeline.ingest.run import IngestTarget, ingest
 from pipeline.ingest.sources import INGEST_ORDER
 from pipeline.ingest.warehouse import WAREHOUSE_CONFIG
 from pipeline.transform import build_marts
-from tests.conftest import Databases
-from tests.support.factories import T0, request
-from tests.support.worlds import small_world
 from world.generate import generate_world
+
+from ..conftest import Databases
+from ..support.factories import T0, request
+from ..support.worlds import small_world
 
 # Columns only the holdings tables have: a person's holding names, kinds, notes, days and
 # amounts. None may appear anywhere in the warehouse (phase 4, section 6). Record times

@@ -18,9 +18,10 @@ from ava.ask.answer import AskServices
 from ava.content.cache_tables import answer_cache
 from ava.languages import is_answer_language, letters_in
 from ava.metadata.tables import requests
-from tests.conftest import Databases
-from tests.support.ava_client import add_person, ava_client, headers
-from tests.support.scripted_model import scripted_model, services_with
+
+from ..conftest import Databases
+from ..support.ava_client import add_person, ava_client, headers
+from ..support.scripted_model import scripted_model, services_with
 
 SUPPORTED = (
     # Short, numeric or mixed: too little to judge, so always let in.

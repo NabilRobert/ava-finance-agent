@@ -31,9 +31,10 @@ from ava.metadata.vocabulary import OwnerKind
 from ava.people.approvals import block_person
 from ava.settings import AvaSettings
 from bot.button_data import AcceptTerms
-from tests.conftest import Databases
-from tests.support.ava_client import MASTER_KEY, add_person, admin_headers, ava_client
-from tests.support.bot_conversation import PERSON_ID, Conversation, talk_to_bot
+
+from ...conftest import Databases
+from ...support.ava_client import MASTER_KEY, add_person, admin_headers, ava_client
+from ...support.bot_conversation import PERSON_ID, Conversation, talk_to_bot
 
 KEY = blocked_list_key(base64.b64decode(MASTER_KEY))
 LID = "123456789012345@lid"

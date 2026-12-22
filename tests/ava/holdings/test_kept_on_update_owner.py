@@ -3,9 +3,10 @@ holding (src/ava/holdings/drafts.py: kept_on_update). Row-level security keeps o
 today; the query names the person too, as every other holding query does."""
 
 from ava.holdings.drafts import kept_on_update
-from tests.conftest import Databases
-from tests.support.ava_client import add_person
-from tests.support.holding_fixtures import add_gold
+
+from ...conftest import Databases
+from ...support.ava_client import add_person
+from ...support.holding_fixtures import add_gold
 
 TEN_GRAMS = 10_000  # milligrams
 

@@ -15,9 +15,10 @@ from ava.metadata.vocabulary import OwnerKind
 from ava.sheet.due import make_due
 from ava.sheet.queue import queue_refresh
 from ava.sheet.update import Outcome, update_sheet
-from tests.conftest import Databases
-from tests.support.sheet_fakes import FakeSheets
-from tests.support.sheet_people import (
+
+from ...conftest import Databases
+from ...support.sheet_fakes import FakeSheets
+from ...support.sheet_people import (
     Person,
     add_savings,
     connect_person,

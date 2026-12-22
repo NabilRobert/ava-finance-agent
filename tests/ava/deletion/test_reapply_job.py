@@ -16,8 +16,9 @@ from ava.metadata.records import Owner
 from ava.metadata.tables import deletions
 from ava.metadata.vocabulary import OwnerKind
 from ava.settings import AvaSettings
-from tests.conftest import Databases
-from tests.support.ava_client import CALLER_KEY, MASTER_KEY, add_person
+
+from ...conftest import Databases
+from ...support.ava_client import CALLER_KEY, MASTER_KEY, add_person
 
 
 async def _restored_after_leaving(

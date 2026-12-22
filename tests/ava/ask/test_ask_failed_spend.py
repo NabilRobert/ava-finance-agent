@@ -11,9 +11,10 @@ from sqlalchemy import func, select
 
 from ava.content.tables import model_spend
 from ava.metadata.tables import steps
-from tests.conftest import Databases
-from tests.support.ava_client import add_person, ava_client, headers
-from tests.support.scripted_model import services_with
+
+from ...conftest import Databases
+from ...support.ava_client import add_person, ava_client, headers
+from ...support.scripted_model import services_with
 
 MARCH = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 

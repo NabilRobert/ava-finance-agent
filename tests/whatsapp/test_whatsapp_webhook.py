@@ -7,8 +7,12 @@ import time
 
 import pytest
 
-from tests.conftest import Databases
-from tests.support.whatsapp_fixtures import (
+from whatsapp import conversation
+from whatsapp.app import WahaUnlockedError, require_locked_waha
+from whatsapp.webhook import MAX_BODY_BYTES, MAX_EVENT_AGE
+
+from ..conftest import Databases
+from ..support.whatsapp_fixtures import (
     FakeWaha,
     gateway_for,
     new_lid,
@@ -16,10 +20,7 @@ from tests.support.whatsapp_fixtures import (
     signature_for,
     text_event,
 )
-from tests.support.whatsapp_talk import is_agreement, talk
-from whatsapp import conversation
-from whatsapp.app import WahaUnlockedError, require_locked_waha
-from whatsapp.webhook import MAX_BODY_BYTES, MAX_EVENT_AGE
+from ..support.whatsapp_talk import is_agreement, talk
 
 GROUP = "120363000000000000@g.us"
 

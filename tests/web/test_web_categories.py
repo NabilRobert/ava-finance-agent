@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from tests.conftest import Databases
-from tests.support.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, sign_in_approved, web_for
+from ..conftest import Databases
+from ..support.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, sign_in_approved, web_for
 
 PERSON_ID = 4242
 KOPI = {"name": "kopi susu", "direction": "spending", "colour": "gold", "icon": "coffee"}

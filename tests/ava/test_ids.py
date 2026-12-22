@@ -1,7 +1,8 @@
 from datetime import timedelta
 
 from ava.ids import uuid7
-from tests.support.factories import T0
+
+from ..support.factories import T0
 
 
 def test_uuid7_has_version_7_and_the_rfc_variant() -> None:

@@ -12,9 +12,10 @@ from ava.ask.answer_cache import AskedIn, CacheKey, cache_key
 from ava.content.asset_tables import custom_holding_kinds
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from tests.conftest import Databases
-from tests.support.ava_client import add_person
-from tests.support.holding_fixtures import NOW, add_gold, add_price, add_stocks, switch_assets
+
+from ...conftest import Databases
+from ...support.ava_client import add_person
+from ...support.holding_fixtures import NOW, add_gold, add_price, add_stocks, switch_assets
 
 TODAY = date(2026, 12, 14)
 QUESTION = "What is my net worth?"

@@ -23,21 +23,22 @@ from ava.agreement import CURRENT_VERSION
 from ava.api.app import create_app
 from ava.settings import AvaSettings
 from ava.signin.email_sender import EmailSender
-from tests.conftest import Databases
-from tests.support.ava_client import (
+from web.app import create_web_app
+from web.messengers import Messengers
+from web.settings import WebSettings
+from web.turnstile import TurnstileCheck
+
+from ..conftest import Databases
+from .ava_client import (
     ADMIN_KEY,
     CALLER_KEY,
     MASTER_KEY,
     OPERATOR_CONTACT,
     OPERATOR_NAME,
 )
-from tests.support.scripted_model import found_entries, scripted_model, services_with
-from tests.support.sheet_api_client import services_like
-from tests.support.sheet_fakes import FakeSheets
-from web.app import create_web_app
-from web.messengers import Messengers
-from web.settings import WebSettings
-from web.turnstile import TurnstileCheck
+from .scripted_model import found_entries, scripted_model, services_with
+from .sheet_api_client import services_like
+from .sheet_fakes import FakeSheets
 
 BOT_TOKEN = "42:TEST-WEB-TOKEN"
 SESSION_SECRET = "test-session-secret-at-least-32-bytes-long"

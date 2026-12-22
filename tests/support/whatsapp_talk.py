@@ -24,7 +24,11 @@ from ava.agreement import CURRENT_VERSION
 from ava.api.app import create_app
 from ava.settings import AvaSettings
 from bot.language import Language
-from tests.support.ava_client import (
+from whatsapp.admin_notice import JoinedBy
+from whatsapp.app import create_whatsapp_app
+from whatsapp.sign_up_lines import SIGN_UP_LINES
+
+from .ava_client import (
     ADMIN_KEY,
     CALLER_KEY,
     MASTER_KEY,
@@ -32,17 +36,14 @@ from tests.support.ava_client import (
     OPERATOR_NAME,
     headers,
 )
-from tests.support.scripted_model import failing_model, services_with
-from tests.support.whatsapp_fixtures import (
+from .scripted_model import failing_model, services_with
+from .whatsapp_fixtures import (
     FakeWaha,
     WahaEvent,
     checked_settings,
     signed_headers,
     text_event,
 )
-from whatsapp.admin_notice import JoinedBy
-from whatsapp.app import create_whatsapp_app
-from whatsapp.sign_up_lines import SIGN_UP_LINES
 
 NUMBER: Final = "628000000001"  # Yosan's number, invented
 

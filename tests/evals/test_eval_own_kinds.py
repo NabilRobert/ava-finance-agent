@@ -10,8 +10,6 @@ from sqlalchemy import func, select
 from ava.content.asset_tables import holdings
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from evals.asset_cases import asset_cases
-from tests.conftest import Databases
-from tests.support.ava_client import add_person
 from world.portfolios import (
     STOCKS_KIND,
     Portfolio,
@@ -19,6 +17,9 @@ from world.portfolios import (
     build_portfolios,
     seed_portfolios,
 )
+
+from ..conftest import Databases
+from ..support.ava_client import add_person
 
 
 async def test_the_suite_asks_each_persons_own_kind_in_three_languages(

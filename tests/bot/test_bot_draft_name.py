@@ -11,9 +11,10 @@ from sqlalchemy import select
 from ava.content.tables import ledger_entries
 from ava.fields import MAX_ENTRY_NAME_CHARS
 from bot.lines_en import EN
-from tests.conftest import Databases
-from tests.support.bot_conversation import Conversation, is_saved_card, talk_to_bot
-from tests.support.fake_telegram import last_buttons
+
+from ..conftest import Databases
+from ..support.bot_conversation import Conversation, is_saved_card, talk_to_bot
+from ..support.fake_telegram import last_buttons
 
 
 @pytest.fixture

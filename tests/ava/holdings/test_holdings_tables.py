@@ -14,9 +14,10 @@ from ava.content.tables import users
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
-from tests.conftest import Databases
-from tests.support.ava_client import add_person
-from tests.support.holding_fixtures import add_gold, add_price, switch_assets
+
+from ...conftest import Databases
+from ...support.ava_client import add_person
+from ...support.holding_fixtures import add_gold, add_price, switch_assets
 
 
 def _person(user_id: uuid.UUID) -> Owner:

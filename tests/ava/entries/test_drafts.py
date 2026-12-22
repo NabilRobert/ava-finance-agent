@@ -11,9 +11,10 @@ from ava.entries.search import EntryQuery, find_entries
 from ava.metadata.records import Owner
 from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import OwnerKind
-from tests.conftest import Databases
-from tests.support.ava_client import add_person, ava_client, headers
-from tests.support.entry_json import EntryDraftJson
+
+from ...conftest import Databases
+from ...support.ava_client import add_person, ava_client, headers
+from ...support.entry_json import EntryDraftJson
 
 
 async def _draft(client: httpx.AsyncClient, user_id: uuid.UUID, text: str) -> EntryDraftJson:

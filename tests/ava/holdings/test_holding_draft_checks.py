@@ -9,9 +9,10 @@ from sqlalchemy import select, update
 
 from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
 from ava_client.holding_types import HoldingDraftReadResponse
-from tests.conftest import Databases
-from tests.support.ava_client import ava_client, headers
-from tests.support.holding_api import (
+
+from ...conftest import Databases
+from ...support.ava_client import ava_client, headers
+from ...support.holding_api import (
     GOLD,
     LAND,
     SWITCH_ON,

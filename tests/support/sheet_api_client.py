@@ -23,11 +23,12 @@ from ava.content.sheet_tables import SheetTheme
 from ava.notices.sheet import NOTICE_VERSION
 from ava.settings import AvaSettings
 from ava.sheet.services import SheetServices
-from tests.conftest import Databases
-from tests.support.ava_client import CALLER_KEY, MASTER_KEY, add_person
-from tests.support.holding_api import SWITCH_ON
-from tests.support.scripted_model import failing_model, services_with
-from tests.support.sheet_fakes import TEMPLATE_ID, FakeSheets
+
+from ..conftest import Databases
+from .ava_client import CALLER_KEY, MASTER_KEY, add_person
+from .holding_api import SWITCH_ON
+from .scripted_model import failing_model, services_with
+from .sheet_fakes import TEMPLATE_ID, FakeSheets
 
 CALLER = {"X-Caller-Key": CALLER_KEY}
 SHEET_ID = "1PersonsOwnSheet_abcdefghijklmnopqrstuvwxyz"

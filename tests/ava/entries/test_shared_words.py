@@ -10,9 +10,10 @@ from sqlalchemy import delete, select
 from ava.content.tables import category_words, shared_category_words, users
 from ava.entries.shared_words import rebuild_shared_words
 from ava.people.businesses import create_business
-from tests.conftest import Databases
-from tests.support.ava_client import add_person, ava_client
-from tests.support.category_client import FakeCategoriser, draft_entry, services_for
+
+from ...conftest import Databases
+from ...support.ava_client import add_person, ava_client
+from ...support.category_client import FakeCategoriser, draft_entry, services_for
 
 NOW = datetime(2027, 1, 10, 3, tzinfo=UTC)
 

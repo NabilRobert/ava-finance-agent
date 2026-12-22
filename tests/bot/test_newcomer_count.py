@@ -5,9 +5,10 @@ from pathlib import Path
 
 from bot.newcomer_count import seconds_until_next_count, send_newcomer_count
 from bot.replies import newcomers_today
-from tests.conftest import Databases
-from tests.support.ava_client import ADMIN_KEY
-from tests.support.bot_conversation import ADMIN_ID, talk_to_bot
+
+from ..conftest import Databases
+from ..support.ava_client import ADMIN_KEY
+from ..support.bot_conversation import ADMIN_ID, talk_to_bot
 
 HOUR = 3600
 

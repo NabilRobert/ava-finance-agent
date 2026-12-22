@@ -14,9 +14,10 @@ from ava.content.chat_tables import ChatChannel, ChatKind
 from ava.metadata.tables import feedback
 from ava.metadata.vocabulary import RequestStatus
 from ava.metadata.writer import record_requests
-from tests.conftest import Databases
-from tests.support.ava_client import add_person, ava_client, headers
-from tests.support.factories import request
+
+from ...conftest import Databases
+from ...support.ava_client import add_person, ava_client, headers
+from ...support.factories import request
 
 MASTER_KEY = b"k" * 32
 

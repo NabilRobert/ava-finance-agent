@@ -11,13 +11,14 @@ from aiogram.methods.base import TelegramType
 
 from bot.decisions import block_button
 from pipeline.settings import Settings
-from tests.support.fake_telegram import FAKE_TOKEN, FakeSession
 from whatsapp.admin_notice import (
     JOINED,
     LoggedNewcomerNotice,
     TelegramNewcomerNotice,
     newcomer_notice_from,
 )
+
+from ..support.fake_telegram import FAKE_TOKEN, FakeSession
 
 ADMIN_ID = 777
 USER_ID = "8b1d6a52-0000-4000-8000-000000000001"

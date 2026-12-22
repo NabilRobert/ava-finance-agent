@@ -17,18 +17,19 @@ from ava.sheet.update import Outcome, update_sheet
 from bot.people import BotContext
 from bot.sheet_lines import EN
 from bot.sheet_notices import send_lost_notices
-from tests.conftest import Databases
-from tests.support.bot_conversation import Conversation
-from tests.support.bot_sheet_talk import (
+
+from ..conftest import Databases
+from ..support.bot_conversation import Conversation
+from ..support.bot_sheet_talk import (
     NEW_SHEET_ID,
     button,
     connected,
     sheet_talk,
     walk_to_link,
 )
-from tests.support.fake_telegram import last_buttons
-from tests.support.sheet_api_client import SHEET_ID, link_to, services_like
-from tests.support.sheet_fakes import EDITOR, FakeSheets
+from ..support.fake_telegram import last_buttons
+from ..support.sheet_api_client import SHEET_ID, link_to, services_like
+from ..support.sheet_fakes import EDITOR, FakeSheets
 
 
 @pytest.fixture

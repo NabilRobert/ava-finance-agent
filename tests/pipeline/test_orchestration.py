@@ -20,11 +20,12 @@ from pipeline.orchestration import assets
 from pipeline.orchestration.definitions import alert_on_failed_run, build_definitions, resources_for
 from pipeline.orchestration.resources import PipelineResource
 from pipeline.settings import Settings
-from tests.conftest import Databases
-from tests.support.factories import request
-from tests.support.fake_telegram import FAKE_TOKEN, FakeSession
-from tests.support.worlds import small_world
 from world.generate import generate_world
+
+from ..conftest import Databases
+from ..support.factories import request
+from ..support.fake_telegram import FAKE_TOKEN, FakeSession
+from ..support.worlds import small_world
 
 ADMIN_ID = 777
 NO_WAIT = dg.RetryPolicy(max_retries=3, delay=0)

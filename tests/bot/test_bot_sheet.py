@@ -15,9 +15,10 @@ from ava.content.sheet_tables import sheet_connections, sheet_link_codes
 from bot.sheet_cards import is_google_down
 from bot.sheet_lines import EN
 from bot.sheet_walk_lines import EN as WALK
-from tests.conftest import Databases
-from tests.support.bot_conversation import Conversation, talk_to_bot
-from tests.support.bot_sheet_talk import (
+
+from ..conftest import Databases
+from ..support.bot_conversation import Conversation, talk_to_bot
+from ..support.bot_sheet_talk import (
     agree,
     button,
     code_in,
@@ -25,9 +26,9 @@ from tests.support.bot_sheet_talk import (
     sheet_talk,
     walk_to_link,
 )
-from tests.support.fake_telegram import last_buttons
-from tests.support.sheet_api_client import SHEET_ID, link_to
-from tests.support.sheet_fakes import EDITOR, SERVICE_ACCOUNT, VIEWER, FakeSheets
+from ..support.fake_telegram import last_buttons
+from ..support.sheet_api_client import SHEET_ID, link_to
+from ..support.sheet_fakes import EDITOR, SERVICE_ACCOUNT, VIEWER, FakeSheets
 
 
 @pytest.fixture

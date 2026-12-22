@@ -12,10 +12,11 @@ from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.signin.email_address import checked_email, email_key, masked_email
 from ava.signin.email_sender import FakeEmailSender
-from tests.conftest import Databases
-from tests.support.ava_client import ava_client, headers
-from tests.support.email_people import add_email_by_code
-from tests.support.whatsapp_people import ready_person
+
+from ...conftest import Databases
+from ...support.ava_client import ava_client, headers
+from ...support.email_people import add_email_by_code
+from ...support.whatsapp_people import ready_person
 
 RINA = "rina@example.com"
 PASSWORD = "kopi susu tiap pagi"  # noqa: S105 (a test password)

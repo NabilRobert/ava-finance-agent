@@ -10,12 +10,13 @@ import pytest
 from ava.signin.email_sender import FakeEmailSender
 from ava.signin.email_terms import NOTICE_VERSION as EMAIL_NOTICE_VERSION
 from ava.signin.passwords import MIN_PASSWORD_LENGTH
-from tests.conftest import Databases
-from tests.support.web_harness import ava_http, web_for, web_settings
-from tests.support.whatsapp_people import add_email, ready_person
-from tests.web.test_web_email import PASSWORD, RINA, EmailWeb
 from web.app import create_web_app
 from web.messengers import Messengers
+
+from ..conftest import Databases
+from ..support.web_harness import ava_http, web_for, web_settings
+from ..support.whatsapp_people import add_email, ready_person
+from .test_web_email import PASSWORD, RINA, EmailWeb
 
 TURNSTILE = "https://challenges.cloudflare.com"
 

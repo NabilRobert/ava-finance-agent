@@ -7,9 +7,10 @@ from datetime import date, timedelta
 from ava.entries.search import MAX_ENTRY_ROWS, EntryQuery, find_entries
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from tests.conftest import Databases
 from world.ledgers import Entry, Ledger
 from world.seed import seed
+
+from ...conftest import Databases
 
 MONTH_START = date(2026, 9, 1)
 BIGGEST_AMOUNT = 9_000_000

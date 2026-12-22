@@ -19,7 +19,8 @@ from ava.holdings.price_sources import SourceError, frankfurter_rates, goldprice
 from ava.metadata.tables import price_fetches
 from ava.metadata.vocabulary import PriceGroup
 from ava.settings import AvaSettings
-from tests.conftest import Databases
+
+from ...conftest import Databases
 
 NOW = datetime(2026, 12, 13, 6, tzinfo=UTC)
 # Frankfurter serves the ECB's list: no riyal. Rates are per US dollar, as JSON numbers.

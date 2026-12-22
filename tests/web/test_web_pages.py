@@ -6,8 +6,9 @@ from pathlib import Path
 import httpx
 from aiogram.types import InlineKeyboardMarkup
 
-from tests.support.web_harness import web_settings
 from web.app import create_web_app
+
+from ..support.web_harness import web_settings
 
 INDEX = "<!doctype html><title>Ava</title>"
 

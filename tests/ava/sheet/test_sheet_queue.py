@@ -33,9 +33,10 @@ from ava.sheet.queue import (
 )
 from ava.sheet.render import SheetParts
 from ava.sheet.render.view import SheetView
-from tests.conftest import Databases
-from tests.support.sheet_fakes import FakeSheets
-from tests.support.sheet_people import (
+
+from ...conftest import Databases
+from ...support.sheet_fakes import FakeSheets
+from ...support.sheet_people import (
     FakeClock,
     Person,
     add_savings,

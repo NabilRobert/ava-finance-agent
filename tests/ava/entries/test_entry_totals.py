@@ -7,8 +7,9 @@ from datetime import date
 import httpx
 
 from ava.content.tables import ledger_entries
-from tests.conftest import Databases
-from tests.support.ava_client import CALLER_KEY, add_person, ava_client
+
+from ...conftest import Databases
+from ...support.ava_client import CALLER_KEY, add_person, ava_client
 
 CALLER = {"X-Caller-Key": CALLER_KEY}
 

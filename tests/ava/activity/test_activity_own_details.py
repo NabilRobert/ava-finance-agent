@@ -10,11 +10,12 @@ import httpx
 
 from ava.agreement.acceptance import record_acceptance
 from ava.metadata.vocabulary import AgreementChannel
-from tests.conftest import Databases
-from tests.support.activity_json import RequestActivityJson
-from tests.support.ava_client import add_person, admin_headers, ava_client, headers
-from tests.support.entry_json import EntryDraftJson
-from tests.support.scripted_model import scripted_model, services_with
+
+from ...conftest import Databases
+from ...support.activity_json import RequestActivityJson
+from ...support.ava_client import add_person, admin_headers, ava_client, headers
+from ...support.entry_json import EntryDraftJson
+from ...support.scripted_model import scripted_model, services_with
 
 MESSAGE = "nonton doomsday 90rb tgl 16 dec jam 19.30"
 MARCH: dict[str, object] = {"date_from": "2026-03-01", "date_to": "2026-03-31"}

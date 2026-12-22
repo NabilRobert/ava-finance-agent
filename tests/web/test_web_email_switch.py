@@ -5,9 +5,10 @@ offers web sign-up only with WEB_SIGNUP_ON as well (D94)."""
 import httpx
 import pytest
 
-from tests.support.web_harness import passing_turnstile, web_settings
 from web.app import create_web_app
 from web.messengers import Messengers
+
+from ..support.web_harness import passing_turnstile, web_settings
 
 FROM_AVA = {"X-Requested-With": "ava"}  # the page's own header, so only the switch refuses
 

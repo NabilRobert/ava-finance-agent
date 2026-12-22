@@ -2,8 +2,9 @@
 
 from datetime import datetime
 
-from tests.support.factories import T0
 from world.generate import WorldPlan
+
+from .factories import T0
 
 
 def small_world(seed: int = 3, days: int = 1, burst_hour: datetime | None = None) -> WorldPlan:

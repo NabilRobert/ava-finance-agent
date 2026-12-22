@@ -11,12 +11,13 @@ from ava.agreement.acceptance import record_acceptance
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.asset_tables import feature_choices
 from ava.metadata.vocabulary import AgreementChannel
-from tests.conftest import Databases
-from tests.support.ava_client import ava_client, headers
-from tests.support.whatsapp_fixtures import new_lid
-from tests.support.whatsapp_people import TELEGRAM_ID, ready_person
-from tests.support.whatsapp_talk import talk
 from whatsapp.sign_up_lines import ID
+
+from ...conftest import Databases
+from ...support.ava_client import ava_client, headers
+from ...support.whatsapp_fixtures import new_lid
+from ...support.whatsapp_people import TELEGRAM_ID, ready_person
+from ...support.whatsapp_talk import talk
 
 PUBLISHED = 7
 LAST_ACCEPTED_BEFORE = 6

@@ -11,9 +11,10 @@ import pytest
 from ava.agreement import CURRENT_VERSION
 from ava.people.approvals import block_person
 from ava_client import Accepting, AvaClient
-from tests.conftest import Databases
-from tests.support.ava_client import CALLER_KEY
-from tests.support.web_harness import Web, ava_http, web_for
+
+from ...conftest import Databases
+from ...support.ava_client import CALLER_KEY
+from ...support.web_harness import Web, ava_http, web_for
 
 TELEGRAM_ID = 777001
 FROM_AVA = {"X-Requested-With": "ava"}

@@ -22,10 +22,11 @@ from ava.metadata.vocabulary import AgreementChannel, Feature
 from ava.sheet.render import SheetParts, render_parts
 from ava.sheet.render.view import SheetView
 from ava.sheet.update import update_sheet
-from tests.ava.sheet.test_sheet_entries import add_entry
-from tests.conftest import Databases
-from tests.support.sheet_fakes import FakeSheets
-from tests.support.sheet_people import connect_person, services_for
+
+from ...conftest import Databases
+from ...support.sheet_fakes import FakeSheets
+from ...support.sheet_people import connect_person, services_for
+from .test_sheet_entries import add_entry
 
 SHEET_FEATURES = (Feature.GOOGLE_SHEET, Feature.GOOGLE_SHEET_ENTRIES)
 LIST_FILE = "deleted-owners.txt"

@@ -12,9 +12,10 @@ from ava.ask.answer import AskServices
 from ava.entries.categoriser import Guess
 from ava.metadata.vocabulary import ErrorType
 from ava.recording import ModelUsage, StepFailedError
-from tests.support.ava_client import headers
-from tests.support.entry_json import EntryDraftJson, SavedEntryJson
-from tests.support.scripted_model import failing_model, services_with
+
+from .ava_client import headers
+from .entry_json import EntryDraftJson, SavedEntryJson
+from .scripted_model import failing_model, services_with
 
 USAGE = ModelUsage("gpt-5.4-mini", 120, 3)
 

@@ -15,10 +15,11 @@ from ava.api.email import code_sent
 from ava.content.tables import users
 from ava.signin import email_codes
 from ava.signin.email_sender import FakeEmailSender
-from tests.conftest import Databases
-from tests.support.ava_client import ava_client, headers
-from tests.support.email_people import add_email_by_code
-from tests.support.whatsapp_people import add_email, ready_person
+
+from ...conftest import Databases
+from ...support.ava_client import ava_client, headers
+from ...support.email_people import add_email_by_code
+from ...support.whatsapp_people import add_email, ready_person
 
 RINA = "Rina.Wulandari@example.com"  # as typed; a domain is lower-cased anyway
 STRANGER = "nobody@example.com"

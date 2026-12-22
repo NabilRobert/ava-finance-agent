@@ -29,9 +29,10 @@ from ava.holdings.custom_holding_kinds import (
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, HoldingSide, OwnerKind
 from ava.owner_scope import scope_to
-from tests.conftest import Databases
-from tests.support.ava_client import add_person
-from tests.support.waiting import wait_until_blocked
+
+from ..conftest import Databases
+from ..support.ava_client import add_person
+from ..support.waiting import wait_until_blocked
 
 Change = Callable[[AsyncConnection], Awaitable[object]]
 

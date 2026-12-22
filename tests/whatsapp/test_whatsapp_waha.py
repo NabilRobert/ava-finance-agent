@@ -11,7 +11,16 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 
-from tests.support.whatsapp_fixtures import (
+from whatsapp.gateway import (
+    ChannelStopped,
+    IncomingMessage,
+    MalformedEventError,
+    MediaUnavailableError,
+    Sender,
+)
+from whatsapp.waha import WahaGateway
+
+from ..support.whatsapp_fixtures import (
     API_KEY,
     MAX_MEDIA_BYTES,
     PHOTO_BYTES,
@@ -25,14 +34,6 @@ from tests.support.whatsapp_fixtures import (
     status_event,
     text_event,
 )
-from whatsapp.gateway import (
-    ChannelStopped,
-    IncomingMessage,
-    MalformedEventError,
-    MediaUnavailableError,
-    Sender,
-)
-from whatsapp.waha import WahaGateway
 
 LID = "12345@lid"
 PHONE = "628120000021"

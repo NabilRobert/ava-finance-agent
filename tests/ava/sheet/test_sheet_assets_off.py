@@ -16,8 +16,9 @@ from ava.content.asset_tables import feature_choices
 from ava.content.sheet_tables import sheet_connections
 from ava.metadata.vocabulary import Feature
 from ava.sheet.export import SHEET_FILE
-from tests.conftest import Databases
-from tests.support.sheet_api_client import (
+
+from ...conftest import Databases
+from ...support.sheet_api_client import (
     CALLER,
     SHEET_ID,
     agreed_person,
@@ -25,7 +26,7 @@ from tests.support.sheet_api_client import (
     count_rows,
     sheet_client,
 )
-from tests.support.sheet_fakes import FakeSheets
+from ...support.sheet_fakes import FakeSheets
 
 ASSETS_OFF = {"is_on": False, "notice_version": 1, "channel": "web"}
 STOPPED = "berhenti memperbarui"

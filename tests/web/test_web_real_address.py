@@ -11,9 +11,10 @@ from contextlib import asynccontextmanager
 
 import httpx
 
-from tests.support.web_harness import web_settings
 from web.app import create_web_app
 from web.messengers import Messengers
+
+from ..support.web_harness import web_settings
 
 BRIDGE = ("172.18.0.1", 41000)  # Docker's gateway, as the container sees Caddy
 VISITOR = "203.0.113.7"

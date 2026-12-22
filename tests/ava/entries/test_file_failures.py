@@ -11,8 +11,9 @@ import httpx
 from sqlalchemy import select
 
 from ava.metadata.tables import requests, steps
-from tests.conftest import Databases
-from tests.support.ava_client import CALLER_KEY, add_person, attach_form, ava_client, headers, jpeg
+
+from ...conftest import Databases
+from ...support.ava_client import CALLER_KEY, add_person, attach_form, ava_client, headers, jpeg
 
 CALLER = {"X-Caller-Key": CALLER_KEY}
 
