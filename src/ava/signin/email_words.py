@@ -61,7 +61,7 @@ CODE_EMAILS = {
         note="Kode ini berlaku **{minutes} menit** dan hanya bisa dipakai **sekali**. "
         "Ketik di halaman yang memintanya.",
         ignore="Tidak merasa meminta kode? Abaikan saja email ini.",
-        about="Yosan adalah pembantu catatan keuangan Anda, di Telegram, WhatsApp, dan web.",
+        about="Yosan adalah pembantu catatan keuangan Anda, di Telegram dan web.",
         about_link="Apa itu Yosan?",
         never_asks="Yosan tidak pernah meminta kode ini lewat chat, telepon, atau email. "
         "Jangan berikan kepada siapa pun.",
@@ -72,7 +72,7 @@ CODE_EMAILS = {
         highlight="sign-in code",
         note="It works for **{minutes} minutes**, **once**. Type it on the page that asked for it.",
         ignore="Didn't ask for a code? You can ignore this email.",
-        about="Yosan is a helper for your money records, on Telegram, WhatsApp and the web.",
+        about="Yosan is a helper for your money records, on Telegram and the web.",
         about_link="What is Yosan?",
         never_asks="Yosan never asks for this code in a chat, a call or an email. "
         "Don't share it with anyone.",
@@ -83,7 +83,7 @@ CODE_EMAILS = {
         highlight="サインインコード",
         note="**{minutes} 分間**、**1 回だけ**使えます。コードを求めたページに入力してください。",
         ignore="心当たりがない場合は、このメールは無視してください。",
-        about="Yosan は、Telegram、WhatsApp、ウェブで使える、お金の記録のためのアシスタントです。",
+        about="Yosan は、Telegram とウェブで使える、お金の記録のためのアシスタントです。",
         about_link="Yosan とは？",
         never_asks="Yosan がチャット・電話・メールでこのコードを尋ねることはありません。"
         "誰にも教えないでください。",
