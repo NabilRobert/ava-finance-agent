@@ -85,13 +85,20 @@ class PersonLimits:
             raise RefusedError(RefusalReason.RATE_LIMITED)
 
 
+async def local_midnight(
+    connection: AsyncConnection, user_id: uuid.UUID, now: datetime
+) -> datetime:
+    """The start of the person's own day (D43), where a daily count begins."""
+    zone_name = await connection.scalar(select(users.c.time_zone).where(users.c.user_id == user_id))
+    zone = ZoneInfo(zone_name or DEFAULT_TIME_ZONE)
+    return datetime.combine(now.astimezone(zone).date(), time(0), zone)
+
+
 async def questions_asked_today(
     connection: AsyncConnection, user_id: uuid.UUID, now: datetime
 ) -> int:
     """Questions the person asked since their own local midnight (D43), refusals left out."""
-    zone_name = await connection.scalar(select(users.c.time_zone).where(users.c.user_id == user_id))
-    zone = ZoneInfo(zone_name or DEFAULT_TIME_ZONE)
-    midnight = datetime.combine(now.astimezone(zone).date(), time(0), zone)
+    midnight = await local_midnight(connection, user_id, now)
     asked = await connection.scalar(
         select(func.count()).where(
             requests.c.user_id == user_id,
