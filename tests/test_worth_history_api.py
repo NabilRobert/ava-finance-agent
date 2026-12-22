@@ -19,6 +19,7 @@ from tests.holding_fixtures import add_gold, add_price
 HISTORY_BUDGET_SECONDS = 2.0  # the slice's bar: p95 under 2 s with 100 holdings (A3)
 TIMED_RUNS = 5
 MONTHS_OF_AMOUNTS = 24  # two years of a new amount each month, on every holding
+MID_MONTH = 15  # starting mid-month keeps month-ends away from the first day
 
 
 def _month_end(day: date) -> date:
@@ -96,10 +97,18 @@ async def _fill(owner: AsyncEngine, user_id: uuid.UUID, first: date) -> None:
             await add_price(connection, "XAU", "IDR", Decimal("1500000") + month, at)
 
 
+def _mid_month_back(months: int) -> date:
+    """The 15th, `months` whole months ago. Counting back in days made the number of
+    month-ends since then depend on today's date, so the test failed on some days."""
+    today = datetime.now(UTC).date()
+    year, month_index = divmod(today.year * 12 + today.month - 1 - months, 12)
+    return date(year, month_index + 1, MID_MONTH)
+
+
 async def test_the_history_of_100_holdings_answers_within_two_seconds(
     databases: Databases,
 ) -> None:
-    first = datetime.now(UTC).date() - timedelta(days=30 * MONTHS_OF_AMOUNTS)
+    first = _mid_month_back(MONTHS_OF_AMOUNTS)
     async with ava_client(databases.app) as client:
         user_id = await person_with_assets(databases, client)
         await _fill(databases.owner, user_id, first)
@@ -112,6 +121,7 @@ async def test_the_history_of_100_holdings_answers_within_two_seconds(
             timings.append(time.perf_counter() - started)
     print(f"history of 100 holdings: slowest of {TIMED_RUNS} runs {max(timings):.3f} s")
     today = answered.json()["points"][-1]
-    assert len(answered.json()["points"]) > MONTHS_OF_AMOUNTS
+    # One point per month-end since `first`, plus today's.
+    assert len(answered.json()["points"]) == MONTHS_OF_AMOUNTS + 1
     assert (today["excluded"], today["net"] > 0) == (0, True)  # every holding was valued
     assert max(timings) < HISTORY_BUDGET_SECONDS
