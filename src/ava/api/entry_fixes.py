@@ -19,9 +19,9 @@ from ava.api.saved_entries import ENTRY_PROBLEM_STATUS
 from ava.api.shared import refused_read, state_of
 from ava.entries.changes import EntryChanges, EntryProblemError
 from ava.entries.fixes import EntryFix, fix_entry
-from ava.fields import BoundedDay
-from ava.gates import RefusedError
-from ava.request_fields import MAX_ENTRY_RUPIAH, CategoryName, EntryName
+from ava.request.fields import BoundedDay
+from ava.request.gates import RefusedError
+from ava.request.request_fields import MAX_ENTRY_RUPIAH, CategoryName, EntryName
 
 router = APIRouter(prefix="/v1/admin/entries", dependencies=[Depends(admin_only)])
 

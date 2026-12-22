@@ -13,7 +13,7 @@ import asyncio
 from collections.abc import AsyncGenerator, AsyncIterator, Awaitable
 
 from ava.metadata.vocabulary import ErrorType
-from ava.recording import StepFailedError
+from ava.request.recording import StepFailedError
 
 
 class Deadline:

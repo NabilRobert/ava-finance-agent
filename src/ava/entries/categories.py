@@ -19,12 +19,11 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.budget import add_spend, ensure_budget, ensure_fair_share
 from ava.content.tables import category_words
 from ava.entries.categoriser import Categoriser
 from ava.entries.custom_categories import choices_for
 from ava.entries.shared_words import shared_category
-from ava.gates import RefusedError
+from ava.limits.budget import add_spend, ensure_budget, ensure_fair_share
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, StepKind
 from ava.parsing.keywords import (
@@ -33,10 +32,11 @@ from ava.parsing.keywords import (
     NUMBER_WORDS,
 )
 from ava.parsing.message import Direction, read_category
-from ava.recording import Recorder, StepFailedError
+from ava.request.gates import RefusedError
+from ava.request.recording import Recorder, StepFailedError
 
 if TYPE_CHECKING:
-    from ava.rate_limits import PersonLimits
+    from ava.limits.rate_limits import PersonLimits
 
 MIN_WORD_LENGTH = 3  # "di", "ke" and the like say nothing about a category
 MAX_WORDS = 5  # an entry's name is short; a long one is remembered by its first words

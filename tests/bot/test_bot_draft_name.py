@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import select
 
 from ava.content.tables import ledger_entries
-from ava.fields import MAX_ENTRY_NAME_CHARS
+from ava.request.fields import MAX_ENTRY_NAME_CHARS
 from bot.lines_en import EN
 
 from ..conftest import Databases

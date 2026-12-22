@@ -22,7 +22,7 @@ from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import steps
 from ava.metadata.vocabulary import ErrorType, OwnerKind, StepKind
-from ava.recording import StepFailedError
+from ava.request.recording import StepFailedError
 
 from ...conftest import Databases
 from ...support.ava_client import add_person, ava_client, headers

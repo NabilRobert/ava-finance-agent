@@ -13,9 +13,9 @@ from typing import Self
 
 from pydantic import BaseModel, Field, model_validator
 
-from ava.fields import BoundedDay, CategoryName, EntryName, FreeText
 from ava.metadata.vocabulary import EntryDirection
 from ava.parsing.amount import MAX_ENTRY_RUPIAH, MAX_ENTRY_YEN, Currency
+from ava.request.fields import BoundedDay, CategoryName, EntryName, FreeText
 
 MAX_MESSAGE_CHARS = 4096  # Telegram's limit on one text message
 MAX_QUESTION_CHARS = 2000

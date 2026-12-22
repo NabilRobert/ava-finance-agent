@@ -3,7 +3,7 @@ saved, a draft picking it, or another deletion moving holdings into it. Each end
 the two had run one after the other: no deadlock, and no draft left naming a deleted kind.
 
 Each test holds one transaction open at the step that matters, as the overlapping tests in
-tests/ava/test_own_lists_races.py do, until the other is waiting on its lock in Postgres
+tests/ava/lists/test_own_lists_races.py do, until the other is waiting on its lock in Postgres
 (tests/support/waiting.py: wait_until_blocked), so the timing is the same on every run.
 """
 
@@ -15,14 +15,14 @@ import httpx
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.change_problems import ChangeProblemError
 from ava.content.asset_tables import custom_holding_kinds, holding_drafts, holdings
+from ava.database.owner_scope import scope_to
 from ava.holdings.confirm import insert_holding
 from ava.holdings.custom_holding_kinds import delete_kind
 from ava.holdings.draft_types import HoldingDraft, HoldingDraftChanges
+from ava.lists.change_problems import ChangeProblemError
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
 
 from ...conftest import Databases
 from ...support.ava_client import ava_client, headers

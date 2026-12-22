@@ -10,9 +10,9 @@ from sqlalchemy import RowMapping, select, update
 
 from ava.content.sheet_tables import sheet_updates
 from ava.content.tables import users
+from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
 
 from ...conftest import Databases
 from ...support.sheet_fakes import FakeSheets

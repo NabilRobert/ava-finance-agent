@@ -13,9 +13,9 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from ava.api.shared import state_of
-from ava.gates import is_pending_deletion
-from ava.owners import home_currency_of, set_home_currency
 from ava.parsing.amount import Currency
+from ava.request.gates import is_pending_deletion
+from ava.request.owners import home_currency_of, set_home_currency
 
 router = APIRouter()
 NOT_FOUND = 404

@@ -1,4 +1,4 @@
-"""The monthly model budget, spent as a daily slice (src/ava/budget.py, D65): each day may
+"""The monthly model budget, spent as a daily slice (src/ava/limits/budget.py, D65): each day may
 spend what's left of the month over the days left, today included, in WIB."""
 
 import uuid
@@ -6,7 +6,8 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
-from ava.budget import (
+from ava.content.tables import model_spend
+from ava.limits.budget import (
     add_spend,
     budget_today,
     ensure_budget,
@@ -14,13 +15,12 @@ from ava.budget import (
     spend_day,
     spent_this_month,
 )
-from ava.content.tables import model_spend
-from ava.gates import RefusedError
 from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import RefusalReason
+from ava.request.gates import RefusedError
 
-from ..conftest import Databases
-from ..support.ava_client import add_person
+from ...conftest import Databases
+from ...support.ava_client import add_person
 
 BUDGET_USD = 10.0
 DOLLAR = 1_000_000  # micro-dollars

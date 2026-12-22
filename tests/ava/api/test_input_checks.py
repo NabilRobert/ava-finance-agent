@@ -1,4 +1,4 @@
-"""Bad input is a clear 422 before it reaches Postgres (src/ava/fields.py): a NUL character,
+"""Bad input is a clear 422 before it reaches Postgres (src/ava/request/fields.py): a NUL character,
 a name of only spaces, an id past bigint, an idempotency key longer than its column."""
 
 import uuid

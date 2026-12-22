@@ -17,8 +17,8 @@ from ava.ask.answer import Question, answer_stream, prepare
 from ava.ask.load_shedding import LoadShedder
 from ava.ask.models import MODEL_CLIENT_RETRIES, build_ask_services
 from ava.ask.record import AnswerEvent
-from ava.gates import Admission
 from ava.metadata.tables import requests, steps
+from ava.request.gates import Admission
 from ava.settings import AvaSettings
 
 from ...conftest import Databases

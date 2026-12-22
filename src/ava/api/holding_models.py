@@ -21,10 +21,10 @@ from pydantic import BaseModel
 
 from ava.holdings.custom_holding_kinds import CountedKind, CustomKind
 from ava.holdings.worth import Line, Worth, is_liquid
-from ava.json_types import JsonObject
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
+from ava.request.json_types import JsonObject
 
-# A recorded request's answer (src/ava/recorded.py), as the routes pass it on: the work's
+# A recorded request's answer (src/ava/request/recorded.py), as the routes pass it on: the work's
 # answer dumped as JSON with its request_id, a refusal, or a repeat's first answer.
 type RecordedAnswer = JsonObject
 

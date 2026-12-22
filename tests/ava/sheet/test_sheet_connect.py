@@ -9,9 +9,9 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 
 from ava.content.sheet_tables import SheetLanguage, SheetTheme, sheet_connections, sheet_updates
+from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
 from ava.sheet.connect import CheckLimit, CheckResult, ConnectProblem, SheetCheck, check_sheet
 from ava.sheet.google import SheetsErrorKind
 from ava.sheet.link import new_code, stored_code

@@ -12,11 +12,11 @@ from sqlalchemy import delete, func, select
 from ava.ask.holdings import holdings_for_model
 from ava.content.asset_tables import custom_holding_kinds, holdings
 from ava.content.tables import users
+from ava.database.owner_scope import scope_to
 from ava.deletion.owner_jobs import run_deletions
 from ava.holdings.export import HOLDINGS_FILE, holdings_files
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
 
 from ...conftest import Databases
 from ...support.ava_client import add_person, ava_client, headers

@@ -21,10 +21,10 @@ from ava.ask.holdings import (
     words_for,
 )
 from ava.ask.record import DoneEvent
+from ava.database.owner_scope import scope_to
 from ava.holdings.worth import Holding, Line, Price
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import HoldingKind, HoldingSide, OwnerKind
-from ava.owner_scope import scope_to
 
 from ...conftest import Databases
 from ...support.ava_client import add_person, ava_client, headers

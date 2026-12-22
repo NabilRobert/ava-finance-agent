@@ -35,12 +35,12 @@ from ava.api.sheet import STALE_NOTICE, admission_for, not_ready, sheet_services
 from ava.api.sheet_models import SheetNoticeResponse, SheetSwitchResponse
 from ava.content.sheet_tables import sheet_connections
 from ava.feature_choice import Choice, save_choice
-from ava.fields import NoticeVersion
-from ava.gates import RefusedError
 from ava.holdings.worth_store import is_switched_on
+from ava.limits.rate_limits import HourlyLimit
 from ava.metadata.vocabulary import AgreementChannel, Feature, RefusalReason
 from ava.notices.sheet_entries import NOTICE_VERSION, notice_text
-from ava.rate_limits import HourlyLimit
+from ava.request.fields import NoticeVersion
+from ava.request.gates import RefusedError
 from ava.sheet.due import make_due
 from ava.sheet.stopped import StoppedSheet, stopped_sheet, write_stopped_line
 from ava.sheet.templates import ENTRIES_INDEX

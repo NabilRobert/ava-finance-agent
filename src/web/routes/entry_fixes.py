@@ -15,7 +15,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from ava.fields import BoundedDay
+from ava.request.fields import BoundedDay
 from bot.fix_notice import fix_notice
 from bot.replies import lines_in
 from web.routes.business import admin_headers

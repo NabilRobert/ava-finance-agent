@@ -17,7 +17,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
-from ava.category_names import tidy_name
+from ava.lists.category_names import tidy_name
 from ava.parsing.keywords import INCOME_CATEGORIES, SPENDING_CATEGORIES
 from ava_client.categories import Categories
 from bot import replies

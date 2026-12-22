@@ -11,9 +11,9 @@ from decimal import Decimal
 from sqlalchemy import update
 
 from ava.content.asset_tables import holdings
+from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
 
 from ...conftest import Databases
 from ...support.ava_client import CALLER_KEY, add_person, ava_client

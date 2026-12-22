@@ -38,8 +38,8 @@ from real_runs import BUSINESSES, INJECTED_OWNERS, PEOPLE, SEED, Outcome, ask, s
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from ava.budget import MICROUSD_PER_USD, spent_microusd
 from ava.content.cache_tables import answer_cache
+from ava.limits.budget import MICROUSD_PER_USD, spent_microusd
 from ava.metadata.tables import requests
 from world.ledgers import build_ledgers
 from world.questions import Question, build_questions

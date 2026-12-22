@@ -10,10 +10,10 @@ import pytest
 
 from ava.content.asset_tables import holding_amounts, holdings
 from ava.content.tables import ledger_entries
+from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
-from ava.request_fields import MAX_MESSAGE_CHARS
+from ava.request.request_fields import MAX_MESSAGE_CHARS
 from bot.asset_lines import EN as ASSETS_EN
 from bot.lines_id import ID
 

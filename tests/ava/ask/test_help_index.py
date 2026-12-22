@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from ava.ask.help_index import HELP_DIR, chunk_by_heading, rebuild_help_index, search_help
 from ava.content.tables import model_spend
-from ava.gates import RefusedError
+from ava.request.gates import RefusedError
 
 from ...conftest import Databases
 from ...support.scripted_model import FakeEmbedder

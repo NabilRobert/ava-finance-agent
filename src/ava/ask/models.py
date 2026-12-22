@@ -16,8 +16,8 @@ from ava.ask.load_shedding import LoadSettings, LoadShedder
 from ava.ask.mcp_tools import gateway_toolset
 from ava.ask.tools import ask_toolset
 from ava.entries.categoriser import ModelCategoriser
-from ava.pricing import MICROUSD_PER_INPUT_TOKEN
-from ava.rate_limits import LimitSettings, PersonLimits
+from ava.limits.pricing import MICROUSD_PER_INPUT_TOKEN
+from ava.limits.rate_limits import LimitSettings, PersonLimits
 from ava.settings import AvaSettings
 
 NO_KEY = "not-needed"  # Ollama ignores the key; the client still wants one
@@ -35,7 +35,9 @@ def _model_settings(settings: AvaSettings) -> OpenAIChatModelSettings:
 def build_ask_services(settings: AvaSettings, caller_key: str) -> AskServices:
     for model in (settings.answer_model, settings.embedding_model):
         if model not in MICROUSD_PER_INPUT_TOKEN:
-            raise ValueError(f"{model} has no price in src/ava/pricing.py: add it before using it")
+            raise ValueError(
+                f"{model} has no price in src/ava/limits/pricing.py: add it before using it"
+            )
     api_key = settings.model_api_key or NO_KEY
     client = AsyncOpenAI(
         base_url=settings.model_base_url, api_key=api_key, max_retries=MODEL_CLIENT_RETRIES

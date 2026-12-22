@@ -23,8 +23,8 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import business_invites, businesses, join_requests, memberships, users
-from ava.gates import not_pending
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
+from ava.request.gates import not_pending
 
 INVITE_LIFETIME = timedelta(days=7)
 # 24 random bytes are 32 URL-safe characters: unguessable, and with "join_" in front

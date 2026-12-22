@@ -15,7 +15,7 @@ from pydantic_ai import Agent, ModelRetry, RunContext
 from pydantic_ai.models import Model
 
 from ava.metadata.vocabulary import ErrorType
-from ava.recording import ModelUsage, StepFailedError
+from ava.request.recording import ModelUsage, StepFailedError
 from ava.telemetry import MODEL_SPANS_WITHOUT_CONTENT
 
 CATEGORISE_TIMEOUT_SECONDS = 6.0  # a draft should feel instant; past this, Lainnya

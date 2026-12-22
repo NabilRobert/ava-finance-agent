@@ -12,9 +12,9 @@ from ava.content.asset_tables import feature_choices
 from ava.content.chat_tables import ChatChannel
 from ava.content.sheet_tables import sheet_connections, sheet_updates
 from ava.content.tables import attachments, ledger_entries
+from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import Feature, OwnerKind
-from ava.owner_scope import scope_to
 from ava.sheet.render import SheetParts, render_parts
 from ava.sheet.render.holding_rows import FIRST_ROW
 from ava.sheet.render.view import SheetView

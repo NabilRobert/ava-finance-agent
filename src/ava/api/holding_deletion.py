@@ -24,7 +24,6 @@ from ava.api.holding_models import StatusResponse
 from ava.api.shared import CallerKey, refusal_of, state_of
 from ava.content.asset_tables import feature_choices
 from ava.deletion.owners import GRACE_PERIOD
-from ava.gates import Admission
 from ava.holdings.deletion import (
     DueReminder,
     cancel_deletion,
@@ -36,7 +35,8 @@ from ava.holdings.deletion import (
 )
 from ava.metadata.vocabulary import AgreementChannel, Feature
 from ava.notices.assets import NOTICE_VERSION
-from ava.owners import person_zone
+from ava.request.gates import Admission
+from ava.request.owners import person_zone
 from ava.sheet.stopped import write_stopped_line
 from ava.sheet.switch_off import switch_sheet_off_with_assets
 

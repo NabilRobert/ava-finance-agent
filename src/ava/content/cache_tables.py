@@ -14,7 +14,7 @@ from sqlalchemy import BigInteger, Column, DateTime, Enum, PrimaryKeyConstraint,
 from sqlalchemy.dialects.postgresql import JSONB
 
 from ava.content.tables import owner_keys
-from ava.schema import metadata
+from ava.database.schema import metadata
 
 CACHE_KEY_LENGTH = 64  # a SHA-256 hex digest
 

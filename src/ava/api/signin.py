@@ -18,9 +18,9 @@ from sqlalchemy import exists, select
 from ava.api.email import SignedInResponse, signed_in_response
 from ava.api.shared import state_of
 from ava.content.tables import users
-from ava.gates import not_pending
 from ava.metadata.vocabulary import OwnerKind
 from ava.people.setup import reach_of
+from ava.request.gates import not_pending
 from ava.signin.web_sessions import end_sessions
 from ava.signin.web_signin import (
     SIGNIN_CODE_DIGITS,

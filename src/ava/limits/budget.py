@@ -30,9 +30,9 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import model_spend
-from ava.gates import RefusedError
 from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import RefusalReason
+from ava.request.gates import RefusedError
 
 MICROUSD_PER_USD: Final = 1_000_000
 BUDGET_ZONE: Final = ZoneInfo("Asia/Jakarta")  # the operator's days (WIB)

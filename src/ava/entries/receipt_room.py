@@ -16,9 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import attachments
 from ava.entries.file_store import FileStore
-from ava.gates import RefusedError
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import RefusalReason
+from ava.request.gates import RefusedError
 
 log = logging.getLogger(__name__)
 

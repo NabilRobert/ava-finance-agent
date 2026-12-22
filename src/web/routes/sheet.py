@@ -26,7 +26,7 @@ from pydantic import BaseModel, Field
 
 from ava.agreement import Language
 from ava.content.sheet_tables import SheetLanguage, SheetTheme
-from ava.fields import NoticeVersion
+from ava.request.fields import NoticeVersion
 from web.routes.entries import WEB_CHANNEL
 from web.sessions import Change, Person, SignedIn
 from web.state import forwarded, web_state

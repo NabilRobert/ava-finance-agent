@@ -27,13 +27,11 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.chat_tables import ChatChannel
 from ava.content.tables import entry_drafts
+from ava.database.owner_scope import owner_for
 from ava.entries.categories import Categorising, choose_category
 from ava.entries.categories import Entry as CategoryEntry
 from ava.entries.draft_changes import DraftRow, ShownDraft, draft_as_shown
-from ava.gates import Admission
 from ava.metadata.vocabulary import EntryDirection, RequestKind, StepKind
-from ava.owner_scope import owner_for
-from ava.owners import owner_home_currency, owner_now, owner_of
 from ava.parsing.amount import AmbiguityReason, Currency
 from ava.parsing.home_currency import apply_home_currency
 from ava.parsing.message import (
@@ -45,8 +43,10 @@ from ava.parsing.message import (
     read_message,
 )
 from ava.parsing.sensitive import looks_sensitive
-from ava.recorded import Gate, recorded_request
-from ava.recording import Recorder
+from ava.request.gates import Admission
+from ava.request.owners import owner_home_currency, owner_now, owner_of
+from ava.request.recorded import Gate, recorded_request
+from ava.request.recording import Recorder
 
 
 @dataclass(frozen=True)

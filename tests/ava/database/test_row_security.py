@@ -15,12 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from ava.content.tables import ledger_entries, owner_keys
 from ava.crypto import owner_data_key
+from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
 
-from ..conftest import Databases
-from ..support.ava_client import add_person
+from ...conftest import Databases
+from ...support.ava_client import add_person
 
 MASTER_KEY = os.urandom(32)
 CONTENT_TABLES = (

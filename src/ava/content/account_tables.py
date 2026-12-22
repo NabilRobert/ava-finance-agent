@@ -25,7 +25,7 @@ from sqlalchemy import (
     text,
 )
 
-from ava.schema import metadata
+from ava.database.schema import metadata
 
 EMAIL_LENGTH = 254  # the longest address SMTP carries (RFC 5321)
 KEYED_HASH_LENGTH = 64  # hex of an HMAC-SHA-256

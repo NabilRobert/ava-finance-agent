@@ -1,7 +1,7 @@
 """The guide's code references still point at code that exists (code rule 23).
 
 The guide (docs/guide.md and docs/guide/*.md) names code as `path: name`, such as
-`src/ava/gates.py: admit` or `lib/money.ts: loadingAmount`, sometimes with several names
+`src/ava/request/gates.py: admit` or `lib/money.ts: loadingAmount`, sometimes with several names
 (`gates.py: admit, stored_key`) or a member (`recording.py: Recorder.step`). The path may
 be cut short to its last parts; it must end the path of at least one file in the repo, and
 each name must be defined in one of those files. A rename or a move that leaves the guide

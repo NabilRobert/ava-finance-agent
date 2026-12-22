@@ -8,7 +8,7 @@ built-in list (D31), which never changes.
   longer exists. Deleting asks where they go; the caller passes it.
 - Colours and icons come from the sets the web draws with (`own_lists.COLOURS`, `ICONS`);
   the web reads them from GET /v1/categories, so the two can't drift. The name and look
-  rules are the asset kinds' too (src/ava/own_lists.py).
+  rules are the asset kinds' too (src/ava/lists/own_lists.py).
 
 The caller scopes the connection to the owner (row-level security); every query also
 filters by the owner.
@@ -23,13 +23,13 @@ from sqlalchemy import ColumnElement, Row, Table, delete, func, literal, select,
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.api.ledger_models import CustomCategoryResponse
-from ava.category_names import tidy_name
-from ava.change_problems import ChangeProblemError
 from ava.content.category_tables import MAX_CATEGORY_NAME_CHARS, custom_categories
 from ava.content.tables import category_words, entry_drafts, ledger_entries
+from ava.lists.category_names import tidy_name
+from ava.lists.change_problems import ChangeProblemError
+from ava.lists.own_lists import COLOURS, check_look, check_name, take_turn
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, OwnerKind
-from ava.own_lists import COLOURS, check_look, check_name, take_turn
 from ava.parsing.keywords import INCOME_CATEGORIES, SPENDING_CATEGORIES
 
 MAX_CUSTOM_CATEGORIES: Final = 20  # per owner (D60)

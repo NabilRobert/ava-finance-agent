@@ -13,10 +13,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.entries.files import FileRefusedError
-from ava.gates import Admission, RefusedError, admit, first_result, remember_result
-from ava.json_types import JsonBody, JsonObject, json_fields
 from ava.metadata.vocabulary import RequestStatus, StepKind
-from ava.recording import Recorder
+from ava.request.gates import Admission, RefusedError, admit, first_result, remember_result
+from ava.request.json_types import JsonBody, JsonObject, json_fields
+from ava.request.recording import Recorder
 
 # The part that differs between requests: it gets the open transaction and the recorder,
 # and returns the result's own fields (a dict, a TypedDict or a response model).

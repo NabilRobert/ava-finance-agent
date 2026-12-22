@@ -14,9 +14,9 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 from aiogram.utils.formatting import Text
 
-from ava.fields import MAX_ENTRY_NAME_CHARS
 from ava.parsing.amount import Currency
 from ava.parsing.home_currency import parse_amount_in
+from ava.request.fields import MAX_ENTRY_NAME_CHARS
 from ava_client import DraftChanges
 from bot import layout, replies
 from bot.approval import Tapped

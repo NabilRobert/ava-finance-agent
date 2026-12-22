@@ -1,6 +1,6 @@
 """The 100-open-holdings cap (AS26) under two adds at once, as from a ✅ on Telegram and the
 web's Add form together. The first add's transaction stays open until the second waits, as in
-tests/ava/test_own_lists_races.py: without taking turns both count 99 and both insert."""
+tests/ava/lists/test_own_lists_races.py: without taking turns both count 99 and both insert."""
 
 import asyncio
 import uuid
@@ -10,13 +10,13 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.content.asset_tables import holdings
-from ava.gates import RefusedError
+from ava.database.owner_scope import scope_to
 from ava.holdings.confirm import insert_holding
 from ava.holdings.draft_types import HoldingDraft
 from ava.holdings.drafts import MAX_HOLDINGS
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
+from ava.request.gates import RefusedError
 
 from ...conftest import Databases
 from ...support.ava_client import add_person

@@ -23,8 +23,8 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message, User
 
-from ava.category_names import tidy_name
 from ava.content.asset_tables import MAX_KIND_NAME_CHARS
+from ava.lists.category_names import tidy_name
 from ava.metadata.vocabulary import HoldingSide
 from ava.parsing.holdings import OwnKinds
 from ava_client.holding_types import CustomKindResponse, HoldingDraftResponse

@@ -29,7 +29,7 @@ import typer
 from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
-from ava.budget import MICROUSD_PER_USD, spent_microusd
+from ava.limits.budget import MICROUSD_PER_USD, spent_microusd
 from ava.settings import AvaSettings
 from world.ledgers import Ledger, build_ledgers
 from world.questions import Question, build_questions

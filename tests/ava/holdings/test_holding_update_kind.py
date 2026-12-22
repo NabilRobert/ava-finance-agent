@@ -7,9 +7,9 @@ import httpx
 from sqlalchemy import select
 
 from ava.content.asset_tables import custom_holding_kinds, holdings
+from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
 from ava_client.holding_types import HoldingDraftResponse, HoldingSavedResponse
 
 from ...conftest import Databases

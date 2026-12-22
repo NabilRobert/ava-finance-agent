@@ -22,6 +22,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from starlette.types import Scope
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
+from ava.limits.upload_limit import refuse_oversized_uploads
 from ava.telemetry import (
     FASTAPI_OWN_TELEMETRY_OFF,
     Check,
@@ -30,7 +31,6 @@ from ava.telemetry import (
     inject_trace_context,
     instrument_app,
 )
-from ava.upload_limit import refuse_oversized_uploads
 from ava_client import AvaClient
 from web.messengers import (
     NO_MESSENGERS,

@@ -27,9 +27,9 @@ from ava.content.asset_tables import (
     holding_amounts,
     holdings,
 )
+from ava.database.owner_scope import owner_for, scope_to
 from ava.metadata.vocabulary import AgreementChannel, Feature, HoldingKind, HoldingSide
 from ava.notices.assets import NOTICE_VERSION
-from ava.owner_scope import owner_for, scope_to
 from world.population import seeded_uuid
 
 SEED = 54  # its own stream, apart from the ledgers' (D54 is the worth decision)

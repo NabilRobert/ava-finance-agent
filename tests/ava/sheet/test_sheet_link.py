@@ -8,9 +8,9 @@ import pytest
 from sqlalchemy import select
 
 from ava.content.sheet_tables import sheet_link_codes
+from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
 from ava.sheet.link import (
     CODE_ALPHABET,
     code_key,

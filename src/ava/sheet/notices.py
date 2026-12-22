@@ -20,10 +20,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.sheet_tables import SheetStatus, sheet_connections
 from ava.content.tables import users
-from ava.gates import not_pending
+from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind
-from ava.owner_scope import scope_to
+from ava.request.gates import not_pending
 
 
 @dataclass(frozen=True)

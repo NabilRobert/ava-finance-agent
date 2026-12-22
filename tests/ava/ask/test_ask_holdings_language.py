@@ -11,9 +11,9 @@ from mcp.types import RequestParamsMeta
 
 from ava.ask.delegation import LANGUAGE_META_KEY, META_KEY, mint
 from ava.ask.holdings import HoldingLine, holdings_for_model
+from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
 
 from ...conftest import Databases
 from ...support.ava_client import add_person

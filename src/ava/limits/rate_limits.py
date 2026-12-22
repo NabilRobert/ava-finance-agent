@@ -26,10 +26,10 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import users
-from ava.gates import RefusedError
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import RefusalReason, RequestKind, RequestStatus
 from ava.people.approvals import DEFAULT_TIME_ZONE
+from ava.request.gates import RefusedError
 
 WINDOW_MINUTES: Final = 10
 QUESTIONS_PER_WINDOW: Final = 10

@@ -19,7 +19,7 @@ from pydantic import BaseModel, ValidationError
 from starlette.background import BackgroundTask
 
 from ava.entries.files import MAX_FILE_BYTES
-from ava.fields import BoundedDay
+from ava.request.fields import BoundedDay
 from ava_client import Upload, owned_body
 from web.routes.entries import BusinessId, business_text
 from web.sessions import Change, Person

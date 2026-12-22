@@ -13,12 +13,12 @@ from ava.ask.answer_cache import clean_question, data_version
 from ava.ask.record import DoneEvent
 from ava.content.cache_tables import answer_cache
 from ava.content.tables import attachments, ledger_entries, memberships, users
+from ava.database.owner_scope import scope_to
 from ava.deletion.owners import purge_due_deletions, request_deletion
 from ava.entries.file_store import FileStore
 from ava.metadata.records import Owner
 from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
 
 from ...conftest import Databases
 from ...support.ava_client import add_person, attach_form, ava_client, headers, jpeg

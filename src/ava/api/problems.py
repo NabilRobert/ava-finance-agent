@@ -15,10 +15,10 @@ Raised inside a route's transaction, the error rolls the transaction back on its
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from ava.change_problems import ChangeProblemError
 from ava.entries.custom_categories import NoSuchCategoryError
 from ava.holdings.custom_holding_kinds import NoSuchKindError
 from ava.holdings.edits import NoSuchHoldingError
+from ava.lists.change_problems import ChangeProblemError
 
 NOT_FOUND = 404
 CONFLICT = 409

@@ -8,8 +8,8 @@ from pydantic_ai.messages import ToolReturnPart
 from sqlalchemy import select
 
 from ava.ask.answer import AskServices
-from ava.budget import spend_day
 from ava.content.tables import ledger_entries, model_spend
+from ava.limits.budget import spend_day
 from ava.metadata.tables import requests, steps
 
 from ...conftest import Databases

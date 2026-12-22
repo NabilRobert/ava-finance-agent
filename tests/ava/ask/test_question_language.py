@@ -8,10 +8,10 @@ import pytest
 from sqlalchemy import update
 
 from ava.content.tables import users
+from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
-from ava.owners import question_language
+from ava.request.owners import question_language
 
 from ...conftest import Databases
 from ...support.ava_client import add_person

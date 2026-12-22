@@ -4,7 +4,7 @@ and Japanese, written without spaces, still gives the card a name without the am
 
 import pytest
 
-from ava.category_names import tidy_name
+from ava.lists.category_names import tidy_name
 from ava.metadata.vocabulary import HoldingSide
 from ava.parsing.holdings import HoldingRead, read_holding
 

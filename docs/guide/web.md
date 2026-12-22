@@ -21,7 +21,7 @@ flowchart TD
     emaillogin --> cookie
     cookie --> list["GET /api/entries<br/>src/web/routes/entries.py"]
     list --> ava["GET /v1/entries<br/>src/ava/api/entries.py: list_entries"]
-    ava --> gates["src/ava/gates.py: check_people (G3, G4)"] --> rows[("ledger_entries")]
+    ava --> gates["src/ava/request/gates.py: check_people (G3, G4)"] --> rows[("ledger_entries")]
 ```
 
 1. **Sign in** (`web/src/components/signin/SignIn.vue`): Telegram's own script opens
@@ -362,7 +362,7 @@ flowchart TD
     the request. `src/ava/ask/judge.py: maybe_judge` then lets a model score a
     sample in the background. Saving or dropping a draft grades the draft's own
     request (`src/ava/entries/confirm.py`). Every step is a span
-    (`src/ava/recording.py: Recorder.step`), so agent-observability shows each
+    (`src/ava/request/recording.py: Recorder.step`), so agent-observability shows each
     request step by step. The admin's "Proses Yosan" page
     (`web/src/pages/ActivityPage.vue`) reads `/api/admin/activity`
     (`src/web/routes/business.py`), which forwards to
@@ -424,7 +424,7 @@ flowchart TD
     (`src/ava/agreement/registration.py: person_with_agreement`); someone
     already in Yosan accepts by user id (`POST /v1/people/{id}/agreement`). The
     record is `agreement_acceptances` (migration 0018), and the gate is G3
-    (`src/ava/gates.py: check_people`, refusal `agreement_needed`). Declining
+    (`src/ava/request/gates.py: check_people`, refusal `agreement_needed`). Declining
     as a newcomer signs out; anyone else keeps their data and may delete it.
     `/terms` (`web/src/pages/TermsPage.vue`) shows the text to anyone; the
     Markdown is read into blocks by `web/src/lib/agreement.ts`, never set as HTML.

@@ -13,8 +13,8 @@ from ava.ask.answer import AskServices, PreparedAsk, Question, answer_stream, pr
 from ava.ask.load_shedding import LoadShedder
 from ava.ask.models import build_ask_services
 from ava.ask.record import AnswerEvent
-from ava.gates import Admission, RefusedError
 from ava.metadata.tables import requests
+from ava.request.gates import Admission, RefusedError
 from ava.settings import AvaSettings
 
 from ...conftest import Databases

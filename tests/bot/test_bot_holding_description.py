@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from ava.content.asset_tables import holdings
 from ava.content.tables import ledger_entries
-from ava.fields import MAX_HOLDING_DESCRIPTION_CHARS
+from ava.request.fields import MAX_HOLDING_DESCRIPTION_CHARS
 from bot.asset_lines import EN
 from bot.lines_en import EN as LINES_EN
 

@@ -8,7 +8,7 @@ shows it to the admin.
 
 from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Table, Uuid
 
-from ava.schema import metadata
+from ava.database.schema import metadata
 
 WHATSAPP_ID_CHARS = 64  # a LID or `<number>@c.us` is far shorter
 PHONE_CHARS = 20  # E.164 allows 15 digits

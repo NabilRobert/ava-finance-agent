@@ -9,11 +9,11 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.tables import users
-from ava.gates import Admission
+from ava.database.owner_scope import owner_for
 from ava.languages import DEFAULT_MESSAGE_LANGUAGE, MESSAGE_LANGUAGE_CODES, detected_language
 from ava.metadata.records import Owner
-from ava.owner_scope import owner_for
 from ava.parsing.amount import Currency
+from ava.request.gates import Admission
 
 
 def owner_of(admission: Admission) -> Owner:

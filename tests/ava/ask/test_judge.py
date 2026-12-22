@@ -11,7 +11,7 @@ from sqlalchemy import select
 from ava.ask.judge import Judged, Judging, ModelJudge, finish_judging
 from ava.content.tables import ledger_entries
 from ava.metadata.tables import grades, steps
-from ava.recording import ModelUsage
+from ava.request.recording import ModelUsage
 
 from ...conftest import Databases
 from ...support.ava_client import add_person, ava_client, headers

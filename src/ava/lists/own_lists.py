@@ -17,7 +17,7 @@ from typing import Final
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.change_problems import ChangeProblemError
+from ava.lists.change_problems import ChangeProblemError
 from ava.parsing.sensitive import looks_sensitive
 
 # The colour families the web builds an own item's look from (web/src/lib/categories.ts).

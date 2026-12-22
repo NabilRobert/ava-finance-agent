@@ -200,7 +200,7 @@ flowchart TD
    a business ledger uses: it refuses anything about yen as a foreign currency.
 8. **The home currency** (`parsing/home_currency.py: apply_home_currency`, called
    from `src/ava/entries/drafts.py: _read_for_owner`, D39): plain digits take the person's
-   home currency (`users.home_currency`, read by `src/ava/owners.py:
+   home currency (`users.home_currency`, read by `src/ava/request/owners.py:
    owner_home_currency`). For a person whose home is yen, `kopi 500` becomes a
    ¥500 draft to confirm, a plain number over ¥10,000,000 is refused, and
    `makan 25rb` stays rupiah with `confirm_currency` on the draft, so the bot and

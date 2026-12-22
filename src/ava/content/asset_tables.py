@@ -31,9 +31,9 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
-from ava.fields import MAX_HOLDING_DESCRIPTION_CHARS
+from ava.database.schema import metadata, stored_values
 from ava.metadata.vocabulary import AgreementChannel, Feature, HoldingKind, HoldingSide, PriceSource
-from ava.schema import metadata, stored_values
+from ava.request.fields import MAX_HOLDING_DESCRIPTION_CHARS
 
 MAX_KIND_NAME_CHARS = 40  # as a custom category's (D60)
 MAX_YEARLY_RATE_BPS = 5000  # the person's own rate: -50% to +50% a year (AS21, AS26)
@@ -95,7 +95,7 @@ holdings = Table(
 Index("holdings_owner", holdings.c.user_id)
 Index("holdings_by_custom_kind", holdings.c.custom_kind_id)
 
-# A person's own asset kinds (D61): a tidied name (src/ava/category_names.py), its side,
+# A person's own asset kinds (D61): a tidied name (src/ava/lists/category_names.py), its side,
 # and a colour and icon from the set the web draws with. One name per person whatever its
 # case, so "saham" can't sit beside "Saham".
 custom_holding_kinds = Table(

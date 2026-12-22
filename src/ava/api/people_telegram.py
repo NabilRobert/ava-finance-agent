@@ -18,10 +18,10 @@ from ava.agreement.registration import Acceptance, StaleAgreementError, person_w
 from ava.api.agreement import stale_agreement
 from ava.api.people_models import FoundPersonResponse, TelegramPersonResponse
 from ava.api.shared import state_of
-from ava.fields import BIGINT_MAX, PersonName, TelegramUserId, Username
 from ava.metadata.vocabulary import AgreementChannel
 from ava.people.approvals import TelegramPerson, find_telegram_user
 from ava.people.setup import setup_state
+from ava.request.fields import BIGINT_MAX, PersonName, TelegramUserId, Username
 
 router = APIRouter()
 

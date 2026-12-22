@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Final
 
-from ava.fields import FIRST_DAY, LAST_DAY
+from ava.request.fields import FIRST_DAY, LAST_DAY
 
 MONTHS: Final = {
     **dict.fromkeys(("jan", "januari", "january"), 1),

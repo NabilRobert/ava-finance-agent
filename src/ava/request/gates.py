@@ -23,10 +23,10 @@ from ava.content.tables import (
     pending_deletions,
     users,
 )
-from ava.json_types import JsonObject
+from ava.database.owner_scope import owner_for, scope_to
 from ava.metadata.vocabulary import ApprovalStatus, OwnerKind, RefusalReason, RequestKind
-from ava.owner_scope import owner_for, scope_to
 from ava.parsing.amount import Currency
+from ava.request.json_types import JsonObject
 
 
 class RefusedError(Exception):

@@ -13,10 +13,10 @@ from sqlalchemy import update
 
 from ava.ask.holdings import holdings_for_model
 from ava.content.asset_tables import holdings
-from ava.fields import MAX_HOLDING_DESCRIPTION_CHARS
+from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
+from ava.request.fields import MAX_HOLDING_DESCRIPTION_CHARS
 
 from ...conftest import Databases
 from ...support.ava_client import add_person, ava_client, headers

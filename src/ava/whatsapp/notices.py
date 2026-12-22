@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from ava.content.fix_tables import entry_fixes
 from ava.content.tables import ledger_entries, users
 from ava.content.whatsapp_tables import whatsapp_accounts
-from ava.owner_scope import owner_for, scope_to
+from ava.database.owner_scope import owner_for, scope_to
 
 # A reply carries at most this many; the rest come with the message after.
 MAX_FIXES_PER_REPLY = 5

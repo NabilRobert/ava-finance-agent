@@ -15,9 +15,9 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.content.sheet_tables import sheet_updates
 from ava.content.tables import users
+from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
 from ava.sheet import queue
 from ava.sheet.due import make_due
 from ava.sheet.google import SheetsErrorKind

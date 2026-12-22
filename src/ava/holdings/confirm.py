@@ -28,9 +28,8 @@ from ava.api.holding_models import (
     HoldingSavedResponse,
     RecordedAnswer,
 )
-from ava.change_problems import ChangeProblemError
 from ava.content.asset_tables import holding_amounts, holding_drafts, holdings
-from ava.gates import Admission, RefusedError
+from ava.database.owner_scope import scope_to
 from ava.holdings.changes import HoldingDraftChange, check_change, refit_unit
 from ava.holdings.draft_types import HoldingDraft, HoldingDraftChanges
 from ava.holdings.drafts import (
@@ -41,6 +40,8 @@ from ava.holdings.drafts import (
     shown_holding_draft,
 )
 from ava.holdings.kind_choice import CUSTOM_KIND, check_custom_kind, check_kind_side, kind_in_step
+from ava.lists.change_problems import ChangeProblemError
+from ava.lists.own_lists import take_turn
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import (
     HoldingKind,
@@ -50,11 +51,10 @@ from ava.metadata.vocabulary import (
     RequestKind,
     StepKind,
 )
-from ava.own_lists import take_turn
-from ava.owner_scope import scope_to
-from ava.owners import owner_home_currency, owner_now
-from ava.recorded import Gate, recorded_request
-from ava.recording import Recorder
+from ava.request.gates import Admission, RefusedError
+from ava.request.owners import owner_home_currency, owner_now
+from ava.request.recorded import Gate, recorded_request
+from ava.request.recording import Recorder
 
 HOLDINGS_TURN = "holdings"  # the take_turn key for adding a person's holdings (AS26)
 

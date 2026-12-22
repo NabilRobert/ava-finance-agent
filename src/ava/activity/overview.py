@@ -35,7 +35,7 @@ from ava.api.activity_models import (
     StepResponse,
     ThreadDetailsResponse,
 )
-from ava.budget import spent_this_month
+from ava.limits.budget import spent_this_month
 from ava.metadata.tables import feedback, grades, requests, steps
 
 TAG_LENGTH = 6  # "3f2a6c": tells requests apart without naming anyone

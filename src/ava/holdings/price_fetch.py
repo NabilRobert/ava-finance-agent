@@ -23,7 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.content.asset_tables import PRICE_DIGITS, prices
-from ava.engines import make_engine
+from ava.database.engines import make_engine
 from ava.holdings.asset_units import CURRENCY_DIGITS, GRAMS_PER_TROY_OUNCE, HOME_CURRENCIES, METALS
 from ava.holdings.price_sources import (
     SourceError,

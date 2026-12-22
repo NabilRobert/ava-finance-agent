@@ -3,7 +3,7 @@
 Ava already filters every query by the owner from the request; these policies are the
 second wall, so a query that forgets its filter returns nothing instead of someone
 else's rows. Ava's login (`ava_app`) sees a row only when it belongs to the owner the
-transaction is scoped to (`src/ava/owner_scope.py: scope_to`, which sets three
+transaction is scoped to (`src/ava/database/owner_scope.py: scope_to`, which sets three
 transaction-local settings). With no scope, it sees none of these rows.
 
 The owner's login owns the tables, so it isn't subject to the policies: the migrations

@@ -15,7 +15,8 @@ from typing import Annotated
 from pydantic import BaseModel, Field
 
 from ava.content.asset_tables import MAX_YEARLY_RATE_BPS
-from ava.fields import (
+from ava.metadata.vocabulary import HoldingKind, HoldingSide
+from ava.request.fields import (
     BIGINT_MAX,
     BoundedDay,
     CategoryName,
@@ -23,7 +24,6 @@ from ava.fields import (
     HoldingName,
     NoticeVersion,
 )
-from ava.metadata.vocabulary import HoldingKind, HoldingSide
 
 # Minor units of the holding's unit (src/ava/holdings/asset_units.py); past bigint Postgres
 # refuses it.

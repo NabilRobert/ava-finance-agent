@@ -19,7 +19,6 @@ from functools import partial
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from ava.api.holding_models import HoldingAddedResponse, RecordedAnswer
-from ava.gates import Admission
 from ava.holdings.changes import HoldingDraftChange, check_change
 from ava.holdings.confirm import (
     ChangeProblemError,
@@ -40,8 +39,9 @@ from ava.holdings.edits import (
 from ava.holdings.fields import NewAmountFields, NewHoldingFields
 from ava.holdings.kind_choice import check_custom_kind
 from ava.metadata.vocabulary import HoldingKind, RequestKind, StepKind
-from ava.recorded import Gate, recorded_request
-from ava.recording import Recorder
+from ava.request.gates import Admission
+from ava.request.recorded import Gate, recorded_request
+from ava.request.recording import Recorder
 
 
 @dataclass(frozen=True)

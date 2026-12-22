@@ -18,7 +18,7 @@ from enum import StrEnum
 
 from sqlalchemy import Column, DateTime, Enum, ForeignKey, Index, LargeBinary, Table, Uuid
 
-from ava.schema import metadata, stored_values
+from ava.database.schema import metadata, stored_values
 
 
 class ChatKind(StrEnum):

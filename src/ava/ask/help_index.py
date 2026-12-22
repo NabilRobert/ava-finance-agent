@@ -17,9 +17,9 @@ from openai import AsyncOpenAI
 from sqlalchemy import delete, insert, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from ava.budget import add_spend, ensure_budget
 from ava.content.tables import help_chunks
-from ava.pricing import estimate_cost_microusd, estimate_tokens
+from ava.limits.budget import add_spend, ensure_budget
+from ava.limits.pricing import estimate_cost_microusd, estimate_tokens
 
 HELP_DIR = Path(__file__).parent / "help"
 CONTEXTS = ("personal", "business")

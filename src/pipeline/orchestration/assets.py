@@ -27,7 +27,7 @@ import dagster as dg
 from dagster_dbt import DbtCliResource, DbtProject, dbt_assets
 from pydantic import BaseModel
 
-from ava.engines import make_engine
+from ava.database.engines import make_engine
 from pipeline.alerts import AlertLog
 from pipeline.ingest.audit import count_leftovers
 from pipeline.ingest.compaction import rewrite_lake

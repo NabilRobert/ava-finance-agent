@@ -10,7 +10,7 @@ from aiogram.methods import AnswerCallbackQuery, EditMessageReplyMarkup
 from sqlalchemy import select
 
 from ava.metadata.tables import feedback
-from ava.request_fields import MAX_MESSAGE_CHARS
+from ava.request.request_fields import MAX_MESSAGE_CHARS
 from bot.cell import sendable
 from bot.formatting import answer_text
 from bot.lines_en import EN

@@ -12,11 +12,11 @@ from sqlalchemy import select
 import ava.ask.answer
 from ava.deletion.retention import STALE_REQUEST_AGE, purge_expired
 from ava.entries.files import MAX_FILE_BYTES
+from ava.limits.rate_limits import PersonLimits
 from ava.metadata.records import RequestRecord
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import RequestKind, RequestStatus
 from ava.metadata.writer import record_requests
-from ava.rate_limits import PersonLimits
 
 from ...conftest import Databases
 from ...support.ava_client import add_person, ava_client, headers

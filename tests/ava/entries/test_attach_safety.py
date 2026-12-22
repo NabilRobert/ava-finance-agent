@@ -8,7 +8,7 @@ from datetime import date
 import httpx
 
 from ava.content.tables import ledger_entries
-from ava.rate_limits import PersonLimits
+from ava.limits.rate_limits import PersonLimits
 
 from ...conftest import Databases
 from ...support.ava_client import CALLER_KEY, add_person, attach_form, ava_client, headers, jpeg

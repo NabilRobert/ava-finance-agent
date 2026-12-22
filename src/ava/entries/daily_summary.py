@@ -23,9 +23,9 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.agreement.acceptance import has_accepted
 from ava.content.tables import ledger_entries, users
-from ava.gates import not_pending
+from ava.database.owner_scope import owner_for, scope_to
 from ava.metadata.vocabulary import ApprovalStatus, EntryDirection, OwnerKind
-from ava.owner_scope import owner_for, scope_to
+from ava.request.gates import not_pending
 
 NOON = time(12)
 TOP_CATEGORIES = 3

@@ -22,6 +22,7 @@ from opentelemetry.trace import Span, Status, StatusCode
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from ava.ids import uuid7
+from ava.limits.pricing import estimate_cost_microusd
 from ava.metadata.records import RequestRecord, StepRecord
 from ava.metadata.vocabulary import (
     DocumentType,
@@ -33,7 +34,6 @@ from ava.metadata.vocabulary import (
     StepStatus,
 )
 from ava.metadata.writer import record_requests, record_steps
-from ava.pricing import estimate_cost_microusd
 
 tracer = trace.get_tracer("ava")
 

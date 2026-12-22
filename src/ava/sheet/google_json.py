@@ -15,7 +15,8 @@ from typing import NotRequired, TypedDict
 type JsonValue = str | int | float | bool | Sequence[JsonValue] | Mapping[str, JsonValue] | None
 
 # A JSON object Yosan builds for Google and may still add keys to (a look, a request). Not
-# ava.json_types.JsonObject: its values are JSON all the way down, since Google's messages nest.
+# ava.request.json_types.JsonObject: its values are JSON all the way down, since Google's
+# messages nest.
 type SheetsJson = dict[str, JsonValue]
 
 # One request of a spreadsheets.batchUpdate call, such as {"repeatCell": {...}}.

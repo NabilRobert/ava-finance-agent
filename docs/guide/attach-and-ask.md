@@ -5,7 +5,7 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
 ```mermaid
 flowchart TD
     p9["the bot, the web back end"] -- "X-Caller-Key, Idempotency-Key" --> api["src/ava/api/app.py"]
-    api --> gates["src/ava/gates.py: admit (G1-G5)"]
+    api --> gates["src/ava/request/gates.py: admit (G1-G5)"]
     gates -- attach --> attach["src/ava/entries/attach.py: check, shrink, encrypt, store"]
     gates -- ask --> lang["src/ava/languages.py: is_answer_language"]
     lang -- "en, id or ja" --> router["src/ava/ask/router.py: route_question (D64)"]
@@ -17,7 +17,7 @@ flowchart TD
     loop -- "holdings route" --> rows["src/ava/ask/routes.py: holdings_rows, then one call, no tools"]
     loop -- "agent" --> tools["src/ava/ask/tools.py: entries, holdings, help, photo ids"]
     loop --> ground["src/ava/ask/grounding.py: check_grounding"]
-    attach --> rec["src/ava/recording.py: Recorder -> metadata writer"]
+    attach --> rec["src/ava/request/recording.py: Recorder -> metadata writer"]
     ground --> rec
 ```
 
@@ -26,7 +26,7 @@ flowchart TD
    `/health` answers 401 without `X-Caller-Key`, before any work and without
    recording anything; a route added later is covered without a line of its own
    (`tests/ava/api/test_caller_key.py` walks them all).
-2. **Every request passes the gates** in `src/ava/gates.py: admit`: the
+2. **Every request passes the gates** in `src/ava/request/gates.py: admit`: the
    caller's key again and an idempotency key (G1), the transaction's fields for an
    attach, in rupiah only (G2), a known user who isn't being deleted (G3), membership of the
    business (G4), and last the idempotency lookup (G5). The key is kept hashed
@@ -36,12 +36,12 @@ flowchart TD
    only the same request sent again gets the first result. A refusal is recorded
    with its reason and returned with a matching HTTP status
    (`src/ava/api/shared.py: REFUSAL_STATUS`). Before the gates, the request's
-   body is checked (`src/ava/fields.py`): a NUL character in a name, a name of only
+   body is checked (`src/ava/request/fields.py`): a NUL character in a name, a name of only
    spaces, an id past Postgres's bigint, an idempotency key over 200 characters, or
    an entry's day outside 1900 to 2100 (`BoundedDay`; a message's "1/1/0001" means
    today instead) is a 422, never a database error. Once G3 and G4 pass, `check_people`
    scopes the transaction to the request's owner
-   (`src/ava/owner_scope.py: scope_to`): from then on Postgres shows Yosan only
+   (`src/ava/database/owner_scope.py: scope_to`): from then on Postgres shows Yosan only
    that owner's rows (row-level security, migration 0021).
 3. **Attach** (`src/ava/api/receipts.py: attach_file` → `src/ava/entries/attach.py: attach`)
    keeps the entry the file belongs to (`_keep_entry`): a new one counts against
@@ -61,7 +61,7 @@ flowchart TD
    row doesn't commit, the file is removed again; if the disk refuses the file,
    the request is recorded as failed and the caller gets a 503. Each app refuses
    an upload whose `Content-Length` is already past the limit before reading it
-   (`src/ava/upload_limit.py`).
+   (`src/ava/limits/upload_limit.py`).
 4. **Ask** (`src/ava/ask/answer.py`): `prepare` runs the gates and the person's
    question limit, then checks the question's language
    (`src/ava/languages.py: is_answer_language`, D41). Yosan answers in English,
@@ -70,7 +70,7 @@ flowchart TD
    so it costs nothing. Short messages always pass. The question's language is
    named in the model's instructions, so a jailbreak can't switch it. A question
    too short to tell ("aset saya?") takes the person's own language
-   (`src/ava/owners.py: question_language`), and English only when none is saved. Kana marks
+   (`src/ava/request/owners.py: question_language`), and English only when none is saved. Kana marks
    a short question as Japanese; kanji alone doesn't, since Chinese uses the same characters.
    Then the router reads the question in code (`src/ava/ask/router.py:
    route_question`, D64), with phrase tables in three languages
@@ -85,7 +85,7 @@ flowchart TD
    answer cache (`src/ava/ask/answer_cache.py: cache_key, find_answer`). The answer's language
    is part of the key, so changing languages never brings back an answer in the old one. A hit needs
    no model: `answer_stream` sends the kept answer at once and records a cache
-   hit. On a miss, `prepare` checks the spending cap (`src/ava/budget.py`) and
+   hit. On a miss, `prepare` checks the spending cap (`src/ava/limits/budget.py`) and
    asks the load shedder for a place in line (`src/ava/ask/load_shedding.py:
    LoadShedder.admit`); a question whose answer would land after the 15 s bar is
    refused as `overloaded`. It then writes the request as running. `answer_stream`
@@ -126,9 +126,9 @@ flowchart TD
    the newest price fetch all change the cache key. Yosan never advises
    (`src/ava/ask/advice.py`, D56): the instructions carry a fixed line in three
    languages, and the `no_advice` grader checks every answer.
-5. **Every step is recorded** by `src/ava/recording.py: Recorder` into the
+5. **Every step is recorded** by `src/ava/request/recording.py: Recorder` into the
    metadata tables, which is what the pipeline ingests. Drafting and confirming
-   share `src/ava/recorded.py: recorded_request` (gates, work and record in one
+   share `src/ava/request/recorded.py: recorded_request` (gates, work and record in one
    transaction); a refusal is recorded by `recorded.py: refused`, a failure on
    Yosan's side by `recorded.py: failed`. Recorded are the four kinds of request
    Yosan measures: drafts, confirms, questions and attaches. Reads, and the

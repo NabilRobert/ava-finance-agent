@@ -1,14 +1,14 @@
-"""The admin's budget alerts (src/ava/budget_alerts.py, D65): at 80% and 100% of the
+"""The admin's budget alerts (src/ava/limits/budget_alerts.py, D65): at 80% and 100% of the
 month, and when the daily slice ran out before 18:00 WIB on each of the last three days."""
 
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
-from ava.budget_alerts import budget_alerts, month_alert
 from ava.content.tables import model_spend
+from ava.limits.budget_alerts import budget_alerts, month_alert
 from ava.metadata.tables import requests
 
-from ..conftest import Databases
+from ...conftest import Databases
 
 BUDGET_USD = 10.0
 DOLLAR = 1_000_000

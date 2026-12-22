@@ -17,7 +17,7 @@ from pydantic_ai import CancellationToken, RunCancelled
 from pydantic_ai.usage import RunUsage
 
 from ava.ask.deadline import Deadline
-from ava.recording import StepFailedError
+from ava.request.recording import StepFailedError
 
 
 @dataclass(frozen=True)

@@ -1,7 +1,7 @@
 """The JSON types for the plumbing every request shares, which carries results without
 knowing their fields.
 
-The gates, the recorded transaction (`ava.recorded`) and `api.shared.result_response` pass
+The gates, the recorded transaction (`ava.request.recorded`) and `api.shared.result_response` pass
 each route's result on: they store it under its idempotency key, add its `request_id` or
 pick its HTTP status. A route's own result type (a TypedDict or a Pydantic response model)
 fits `JsonBody`. A TypedDict is accepted as a `Mapping[str, object]`, never as a

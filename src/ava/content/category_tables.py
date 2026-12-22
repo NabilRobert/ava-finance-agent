@@ -10,8 +10,8 @@ keeps a person's or business's rows to them, and deleting the owner deletes them
 from sqlalchemy import Column, DateTime, Enum, Index, String, Table, Uuid, func
 
 from ava.content.tables import owner_kind_column
+from ava.database.schema import metadata, stored_values
 from ava.metadata.vocabulary import EntryDirection
-from ava.schema import metadata, stored_values
 
 MAX_CATEGORY_NAME_CHARS = 40  # the entries' category column's size
 

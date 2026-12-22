@@ -9,8 +9,8 @@ from sqlalchemy import select, update
 
 from ava.content.tables import join_requests, users
 
-from ..conftest import Databases
-from ..support.ava_client import add_person, admin_headers, ava_client, headers
+from ...conftest import Databases
+from ...support.ava_client import add_person, admin_headers, ava_client, headers
 
 CALLER = {"X-Caller-Key": headers()["X-Caller-Key"]}
 UNREGISTERED_TELEGRAM_ID = 777001  # a Telegram id on someone who hasn't accepted v-current

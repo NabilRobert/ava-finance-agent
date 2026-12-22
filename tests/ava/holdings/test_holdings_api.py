@@ -6,11 +6,11 @@ from decimal import Decimal
 
 import httpx
 
-from ava.fields import BIGINT_MAX
+from ava.database.owner_scope import scope_to
 from ava.holdings.drafts import MAX_HOLDINGS
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
+from ava.request.fields import BIGINT_MAX
 from ava_client.holding_types import HoldingDraftReadResponse
 
 from ...conftest import Databases

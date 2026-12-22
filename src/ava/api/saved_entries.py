@@ -14,9 +14,9 @@ from fastapi.responses import JSONResponse
 from ava.api.ledger_models import DeletedResponse, EntryChangedResponse
 from ava.api.shared import CallerKey, refusal_of, state_of
 from ava.entries.changes import EntryChanges, EntryProblemError, change_entry, delete_entry
-from ava.gates import Admission
-from ava.owners import owner_of
-from ava.request_fields import EntryChangeFields
+from ava.request.gates import Admission
+from ava.request.owners import owner_of
+from ava.request.request_fields import EntryChangeFields
 
 ENTRY_PROBLEM_STATUS = {"entry_not_found": 404, "unknown_category": 422, "amount_out_of_range": 422}
 

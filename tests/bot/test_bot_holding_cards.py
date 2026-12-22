@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
+from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
 from bot.asset_lines import EN
 
 from ..conftest import Databases

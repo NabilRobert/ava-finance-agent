@@ -1,4 +1,4 @@
-"""The daily question limit (D66, src/ava/rate_limits.py): counted in Postgres from the
+"""The daily question limit (D66, src/ava/limits/rate_limits.py): counted in Postgres from the
 person's own local midnight, so a restart can't reset it; refused questions don't count."""
 
 import uuid
@@ -10,8 +10,8 @@ from sqlalchemy import update
 
 from ava.ask.answer import AskServices
 from ava.content.tables import users
+from ava.limits.rate_limits import PersonLimits, questions_asked_today
 from ava.metadata.tables import requests
-from ava.rate_limits import PersonLimits, questions_asked_today
 from bot.answers import _final_text, _Streamed  # pyright: ignore[reportPrivateUsage]
 from bot.lines_en import EN
 

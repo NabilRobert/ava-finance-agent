@@ -10,6 +10,7 @@ from sqlalchemy import Table, func, insert, select, update
 
 from ava.content.asset_tables import feature_choices, holding_amounts, holding_deletions, holdings
 from ava.content.tables import ledger_entries, users
+from ava.database.owner_scope import scope_to
 from ava.deletion.owner_jobs import run_deletions
 from ava.deletion.owners import delete_owner_now
 from ava.deletion.restore_list import export_deleted, plan_reapply, reapply_deleted
@@ -18,7 +19,6 @@ from ava.holdings.deletion import delete_holdings_now
 from ava.metadata.records import Owner
 from ava.metadata.tables import deletions
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
 
 from ...conftest import Databases
 from ...support.ava_client import add_person, ava_client, headers

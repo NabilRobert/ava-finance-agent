@@ -36,7 +36,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from ava.metadata.vocabulary import Rating
-from ava.request_fields import (
+from ava.request.request_fields import (
     ConfirmFields,
     DraftChangeFields,
     EntryChangeFields,

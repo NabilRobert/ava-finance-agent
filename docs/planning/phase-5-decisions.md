@@ -339,7 +339,7 @@ into DuckDB.
 OpenAI-compatible API, as Ava's answer model, replacing the local model.
 
 - **Cap:** $3 for the project until Jan 10, enforced in Ava's code (N1).
-  The price list (`src/ava/pricing.py`) holds SumoPod's rates; until Arthur
+  The price list (`src/ava/limits/pricing.py`) holds SumoPod's rates; until Arthur
   adds them it uses OpenAI's list price ($0.25 in, $2.00 out per million
   tokens).
 - **Privacy:** questions and the entries retrieved for them go to SumoPod;

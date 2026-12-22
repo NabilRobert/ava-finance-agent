@@ -12,7 +12,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 
-from ava.request_fields import CategoryChangeFields, NewCategoryFields
+from ava.request.request_fields import CategoryChangeFields, NewCategoryFields
 from ava_client import owned_body
 from web.sessions import Change, Person
 from web.state import forwarded, web_state

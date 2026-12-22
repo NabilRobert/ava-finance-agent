@@ -12,9 +12,9 @@ from sqlalchemy import RowMapping, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.content.sheet_tables import sheet_connections, sheet_updates
+from ava.database.owner_scope import scope_to
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
-from ava.owner_scope import scope_to
 from ava.sheet.connect import CheckLimit, SheetCheck, check_sheet
 from ava.sheet.due import make_due
 from ava.sheet.google import SheetsError, SheetsErrorKind

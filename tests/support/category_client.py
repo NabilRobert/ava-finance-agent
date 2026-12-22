@@ -11,7 +11,7 @@ import httpx
 from ava.ask.answer import AskServices
 from ava.entries.categoriser import Guess
 from ava.metadata.vocabulary import ErrorType
-from ava.recording import ModelUsage, StepFailedError
+from ava.request.recording import ModelUsage, StepFailedError
 
 from .ava_client import headers
 from .entry_json import EntryDraftJson, SavedEntryJson

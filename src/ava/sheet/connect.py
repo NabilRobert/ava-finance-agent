@@ -44,7 +44,7 @@ from ava.content.sheet_tables import (
     sheet_updates,
 )
 from ava.content.tables import users
-from ava.own_lists import take_turn
+from ava.lists.own_lists import take_turn
 from ava.sheet.drawing import SheetSetup, read_view
 from ava.sheet.due import make_due
 from ava.sheet.google import SheetsError, SheetsErrorKind, Tab
@@ -103,7 +103,7 @@ class MissingTemplateError(RuntimeError):
 
 class CheckLimit:
     """At most 10 checks an hour per person, web and bot together. Counts live in memory, as
-    src/ava/rate_limits.py's do, so a restart resets them."""
+    src/ava/limits/rate_limits.py's do, so a restart resets them."""
 
     def __init__(self, per_hour: int = CHECKS_PER_HOUR) -> None:
         self._limit = RateLimitItemPerHour(per_hour)

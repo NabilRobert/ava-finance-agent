@@ -12,7 +12,7 @@ from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls
 from ava.ask import answer as ask
 from ava.ask.answer import Question, answer_stream, prepare
 from ava.ask.record import AnswerEvent
-from ava.gates import Admission
+from ava.request.gates import Admission
 
 from ...conftest import Databases
 from ...support.ava_client import CALLER_KEY, add_person

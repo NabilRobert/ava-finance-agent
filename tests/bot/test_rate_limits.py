@@ -7,8 +7,8 @@ import httpx
 from sqlalchemy import select
 
 from ava.ask.answer import AskServices
+from ava.limits.rate_limits import PersonLimits
 from ava.metadata.tables import requests
-from ava.rate_limits import PersonLimits
 from bot.answers import _final_text, _Streamed  # pyright: ignore[reportPrivateUsage]
 from bot.lines_en import EN
 from bot.newcomer_limit import NewcomerLimit

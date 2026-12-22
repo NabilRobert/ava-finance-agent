@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select
 
-from ava.budget import budget_today, ensure_budget, ensure_fair_share
+from ava.limits.budget import budget_today, ensure_budget, ensure_fair_share
 from ava.metadata.tables import steps
 from ava.metadata.vocabulary import StepKind
 

@@ -15,7 +15,7 @@ from typing import Final
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from ava.budget import BUDGET_ZONE, MICROUSD_PER_USD, spend_day, spent_this_month
+from ava.limits.budget import BUDGET_ZONE, MICROUSD_PER_USD, spend_day, spent_this_month
 from ava.metadata.tables import requests
 from ava.metadata.vocabulary import RefusalReason
 

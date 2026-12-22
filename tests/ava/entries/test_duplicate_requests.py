@@ -11,9 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 import ava.entries.drafts
 from ava.ask.answer import Question, answer_stream, prepare
 from ava.content.tables import model_spend
-from ava.gates import Admission
 from ava.metadata.tables import requests
 from ava.parsing.amount import Currency
+from ava.request.gates import Admission
 
 from ...conftest import Databases
 from ...support.ava_client import CALLER_KEY, add_person, ava_client, headers
