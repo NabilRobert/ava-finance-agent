@@ -12,8 +12,9 @@ POST   /v1/whatsapp/people                   the person behind a chat (moving it
 POST   /v1/whatsapp/sign-ups                 "setuju": a stranger's account opens, or a
                                              connected person's newer agreement is accepted (D89)
 GET    /v1/people/{user_id}/whatsapp/summary yesterday's summary for a WhatsApp-only person (W6)
-POST   /v1/people/{user_id}/whatsapp/notices the admin's fixes and a password change owed to
-                                          them, now told (D89, D92)
+POST   /v1/people/{user_id}/whatsapp/notices the admin's fixes, report replies and a
+                                          password change owed to them, now told
+                                          (D89, D98, D92)
 
 No route returns the phone number: the admin never sees it, and the person needn't.
 """
@@ -39,6 +40,7 @@ from ava.api.whatsapp_models import (
     ConnectCodeResponse,
     DisconnectedResponse,
     DueFixResponse,
+    DueReplyResponse,
     SignUpResponse,
     UnconnectedChatResponse,
     WhatsAppConnectionResponse,
@@ -48,6 +50,7 @@ from ava.api.whatsapp_models import (
 )
 from ava.deletion.blocked_list import is_blocked_whatsapp
 from ava.metadata.vocabulary import ApprovalStatus
+from ava.reports.notices import take_due_replies
 from ava.request.gates import Admission
 from ava.signin.password_notices import take_password_notice
 from ava.whatsapp.confirm import confirm_connect, connected_at, disconnect
@@ -234,5 +237,9 @@ async def notices(request: Request, user_id: uuid.UUID) -> WhatsAppNoticesRespon
     async with state_of(request).engine.begin() as connection:
         fixes = await take_due_fixes(connection, user_id)
         password_changed_at = await take_password_notice(connection, user_id)
+        replies = await take_due_replies(connection, user_id)
     due_fixes = [DueFixResponse.model_validate(fix) for fix in fixes]
-    return WhatsAppNoticesResponse(fixes=due_fixes, password_changed_at=password_changed_at)
+    due_replies = [DueReplyResponse(kind=each.kind, reply=each.reply) for each in replies]
+    return WhatsAppNoticesResponse(
+        fixes=due_fixes, password_changed_at=password_changed_at, report_replies=due_replies
+    )

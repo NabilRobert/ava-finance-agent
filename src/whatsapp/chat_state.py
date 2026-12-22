@@ -7,17 +7,19 @@ one "ya" points to; the person writes the entry again.
 
 Also kept: the chats just asked "Reply YA" to connect, so their "ya" connects rather than
 saves; the chats just shown the agreement, with its version and language, so their "setuju"
-or "ya" accepts what they saw (D89); the people just asked whether to delete everything; and
-the message ids already answered, so WAHA sending a message twice gets one reply.
+or "ya" accepts what they saw (D89); the people just asked whether to delete everything; a
+report being written, step by step (D98); and the message ids already answered, so WAHA
+sending a message twice gets one reply.
 Every dict is bounded (`keep_newest`), so a flood can't grow memory.
 """
 
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Final
+from typing import Final, Literal
 
 from ava.whatsapp.connect import CONNECT_CODE_LIFETIME
+from ava_client.reports import ReportKindName
 from bot.language import Language
 from bot.people import keep_newest
 
@@ -27,6 +29,8 @@ DELETE_QUESTION_SECONDS: Final = 5 * 60  # as long as a connect code lives
 # A password notice's "bukan saya" stays open a day: long enough to read the notice and
 # answer, short enough that a stray "bukan saya" weeks later signs nobody out.
 NOT_ME_QUESTION_SECONDS: Final = 24 * 60 * 60
+# A report's questions (D98) stay open 10 minutes: time to type a few sentences.
+REPORT_QUESTION_SECONDS: Final = 10 * 60
 
 
 @dataclass(frozen=True)
@@ -57,6 +61,20 @@ class AgreementShown:
     is_terms_only: bool = False  # only WhatsApp's clauses were shown: the agreement was in hand
 
 
+ReportStep = Literal["kind", "text", "confirm"]
+"""What a report question waits for: 1 or 2, the text, or "ya" to send."""
+
+
+@dataclass(frozen=True)
+class ReportQuestion:
+    """A report being written in the chat (D98), and when its question was asked."""
+
+    step: ReportStep
+    asked_at: float
+    kind: ReportKindName | None = None  # None until 1 or 2 is picked
+    text: str | None = None  # None until the text is written
+
+
 @dataclass
 class ChatState:
     clock: Callable[[], float] = time.monotonic
@@ -67,6 +85,7 @@ class ChatState:
     seen: dict[str, None] = field(default_factory=dict[str, None])
     # People told their password changed (D92), whose "Not me" is still open.
     owed_not_me: dict[str, float] = field(default_factory=dict[str, float])
+    reporting: dict[str, ReportQuestion] = field(default_factory=dict[str, ReportQuestion])
 
     def keep_draft(self, user_id: str, draft: OpenDraft) -> None:
         keep_newest(self.drafts, user_id, draft, MAX_PEOPLE)
@@ -107,6 +126,17 @@ class ChatState:
         closes either way. A restart forgets it, and they are told there's nothing to answer."""
         asked_at = self.owed_not_me.pop(user_id, None)
         return asked_at is not None and self.clock() - asked_at < NOT_ME_QUESTION_SECONDS
+
+    def ask_report(self, user_id: str, question: ReportQuestion) -> None:
+        keep_newest(self.reporting, user_id, question, MAX_PEOPLE)
+
+    def take_report_question(self, user_id: str) -> ReportQuestion | None:
+        """The report question this person was asked in the last 10 minutes; it closes
+        either way, and the step that answers it asks the next one."""
+        question = self.reporting.pop(user_id, None)
+        if question is None or self.clock() - question.asked_at >= REPORT_QUESTION_SECONDS:
+            return None
+        return question
 
     def is_seen(self, message_id: str) -> bool:
         return message_id in self.seen
