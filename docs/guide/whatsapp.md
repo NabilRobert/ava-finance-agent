@@ -83,7 +83,7 @@ flowchart LR
 9. **Replies.** `handle` returns texts; only `webhook.py: _reply_to` sends them, each after
    room under WhatsApp's own pace, 20 a minute for everyone together
    (`src/whatsapp/limits.py: ReplyPace`; Telegram's faster limits, D67, don't apply). A test
-   (`tests/test_whatsapp_text.py`) checks no other file calls `send_text`.
+   (`tests/whatsapp/test_whatsapp_text.py`) checks no other file calls `send_text`.
 10. **The ban watch** (W2). A `session.status` event of FAILED, STOPPED or SCAN_QR_CODE alerts the admin
     through `src/pipeline/alerts.py`, once per status every 4 hours. The service's heartbeat
     checks WAHA's session is WORKING, so a WAHA that dies without a word goes quiet and the

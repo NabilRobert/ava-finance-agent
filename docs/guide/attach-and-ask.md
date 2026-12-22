@@ -25,7 +25,7 @@ flowchart TD
    (`src/ava/api/shared.py`) on every router it includes, so every route but
    `/health` answers 401 without `X-Caller-Key`, before any work and without
    recording anything; a route added later is covered without a line of its own
-   (`tests/test_caller_key.py` walks them all).
+   (`tests/ava/api/test_caller_key.py` walks them all).
 2. **Every request passes the gates** in `src/ava/gates.py: admit`: the
    caller's key again and an idempotency key (G1), the transaction's fields for an
    attach, in rupiah only (G2), a known user who isn't being deleted (G3), membership of the

@@ -2,7 +2,7 @@
 // SheetWalkChecking, SheetWalkRefused): one step at a time from the intro, the code made when
 // step 3 shows, the link checked with the browser's theme, and a refusal taking the person
 // back to the step that fixes it. What Yosan checks is tested against Yosan
-// (tests/test_sheet_api.py).
+// (tests/ava/sheet/test_sheet_api.py).
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api'

@@ -47,7 +47,7 @@ flowchart LR
 4. **The history line.** `GET /v1/people/{id}/worth/history` gives the totals at each
    month end since the first holding was added, plus today, without the lines
    (`src/ava/api/holdings.py: read_history`). With 100 holdings and 24 rows each it
-   answers in well under 2 s (`tests/test_worth_history_api.py`).
+   answers in well under 2 s (`tests/ava/holdings/test_worth_history_api.py`).
 5. **Deleting from the web.** `POST /api/assets/deletion` asks with `channel: "web"`,
    so the switch-off row says where it was asked (`ava/api/holding_deletion.py`).
 6. **Liquid and non-liquid (D95).** The worth also splits what is owned into liquid

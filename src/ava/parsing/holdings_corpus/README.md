@@ -6,7 +6,7 @@ reader would give. None comes from a real person.
 - `dev.jsonl`: the rules in `src/ava/parsing/holdings.py` are written against this set,
   and every message in it must read as labelled.
 - `holdout.jsonl`: never tuned on; it only scores the rules
-  (`tests/test_holdings_corpus.py`, bar: 90%).
+  (`tests/ava/parsing/test_holdings_corpus.py`, bar: 90%).
 
 Both sets were written by the same author as the rules, before the rules existed. So the
 holdout isn't unseen in the strict sense, and its score runs high. A fair measure needs

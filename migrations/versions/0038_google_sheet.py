@@ -9,7 +9,7 @@ write queue, plus the trigger that makes a sheet due when something it shows cha
 - `sheet_updates`: the queue, one row per person whose sheet is due. It holds no content,
   only times and an error kind, so it is the one person's table without row-level
   security: the loop in Yosan's API reads every due row before scoping to each person
-  (tests/test_row_security.py lists it as left out on purpose).
+  (tests/ava/test_row_security.py lists it as left out on purpose).
 
 `mark_sheet_due` debounces: each change makes the sheet due 30 seconds later, but never
 more than 2 minutes after the first change still waiting, and a row waiting out a retry

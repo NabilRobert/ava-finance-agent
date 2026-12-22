@@ -406,7 +406,7 @@ lets it use Ava's MCP tools, streams the answer, and returns token counts.
 
 **Addendum (2026-12-07):** each Agent is built once and reused (`src/ava/ask/agent.py`, and
 one per `ModelCategoriser`), as PydanticAI intends; what changes per call comes in its
-deps, and the text sent is pinned byte for byte (`tests/test_model_prompts.py`). An answer
+deps, and the text sent is pinned byte for byte (`tests/ava/ask/test_model_prompts.py`). An answer
 is capped at 6 model requests and 6 tool calls (`ANSWER_LIMITS`): good answers on the real
 model called 0 to 2 tools in the 50 saved benchmark runs, at most 3 in the synthetic week.
 Before, only the 30 s deadline stopped a model calling tools in a loop, after many paid
@@ -1367,7 +1367,7 @@ question in any other language should cost nothing.
   (words with digits don't count) always passes, so "kopi 35rb" and "berapa?" do.
   Malay counts as Indonesian, because the detector reads much everyday Indonesian as
   Malay. A longer question is refused only when the three languages' summed confidence
-  is under 0.1. On the test set in `tests/test_languages.py` (slang, abbreviations,
+  is under 0.1. On the test set in `tests/ava/test_languages.py` (slang, abbreviations,
   Javanese words, English and Japanese mixed in), supported questions scored at least
   0.38 and foreign ones at most 0.03.
 - **The detector:** lingua (`lingua-language-detector`, Apache-2.0, maintained), built
@@ -1491,7 +1491,7 @@ every pass bar before the switch.
   tables' DDL and column types.
 - **The warehouse reads only dlt's files** (named after their numeric load id). The
   compaction's rewritten files hold older copies of rows, and reading one back would
-  replace a newer row; `tests/test_ingest.py` pins it.
+  replace a newer row; `tests/pipeline/test_ingest.py` pins it.
 - **Dagster** keeps its own multi-asset with the `ava/raw_*` keys dbt depends on.
   dagster-dlt gives the same keys (the spike), but would split the two pipelines and the
   deletions into separate assets for no gain.
@@ -2081,7 +2081,7 @@ in code before the agent (`src/ava/ask/router.py`, phrases in `router_phrases.py
 **The bar, set before building:** on the stage-1 kinds, at most 2% of all questions
 answered wrong, overall and in each language. Wrong is a fixed reply or the holdings rows
 for a question that shouldn't get them, the wrong line, or the wrong holding; sending a
-question to the agent is never wrong. `tests/test_ask_router_eval.py` scores it offline
+question to the agent is never wrong. `tests/ava/ask/test_ask_router_eval.py` scores it offline
 on the study's synthetic sets in `evals/ask_router/` (191 dev, 277 held-out): 0 wrong on
 both. The phrases were written after reading both sets, so the held-out set is no longer
 unseen: re-run it on each change, and add fresh questions when a phrase is added.

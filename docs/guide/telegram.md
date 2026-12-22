@@ -125,7 +125,7 @@ for it. A question Yosan won't answer because of its language gets
    that isn't exactly `BLOCK_WIDTH` wide or whose Japanese isn't padded to
    threes; a message with a problem has its box laid out again (wrapped and
    padded, each line under its own indent) before it goes, and a warning is
-   logged. `tests/test_message_shape.py` runs every kind of message, in all
+   logged. `tests/bot/test_message_shape.py` runs every kind of message, in all
    three languages, through the same check.
 6. **Delete** (`/delete`, then a button) asks Yosan to delete the person, which
    stops everything at once; `/undo` keeps their data during the 3 days.

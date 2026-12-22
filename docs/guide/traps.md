@@ -65,7 +65,7 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
   its own, which exits that scope there and cancels the caller. So each generator closes
   the one inside it (`contextlib.aclosing`), and `src/ava/ask/model_run.py: stop_run`
   cancels the run with PydanticAI's `CancellationToken` before leaving its context.
-  `tests/test_ask_failures.py` forces a garbage collection after the close to catch it.
+  `tests/ava/ask/test_ask_failures.py` forces a garbage collection after the close to catch it.
   A stream dropped without any close is closed by asyncio's clean-up in its own task, so
   `stop_run` only cancels and leaves the run in the task that opened it (bug 83), and the
   API's loops (`ava/api/app.py: json_lines`, `ava/api/chat.py: kept_answer`) always close
@@ -147,7 +147,7 @@ Part of the [guide](../guide.md); its [glossary](../guide.md#glossary) explains 
   sets `default_status` to running (`test_every_schedule_and_sensor_runs_on_a_fresh_deploy`).
 - **A daemon that loads the code itself restarts it every minute.** `dagster-daemon run
   -m ...` throws its ~400 MB code process away every 60 s and starts another; the server
-  points the daemon at a long-lived code server instead (`tests/test_deploy_layout.py`).
+  points the daemon at a long-lived code server instead (`tests/ops/test_deploy_layout.py`).
 - **Dagster's steps start their own event loops** (`asyncio.run`), so the tests
   run a job in a thread (`asyncio.to_thread`), outside pytest's loop.
 - **dagster-dbt reads dbt's manifest.** `assets.py` runs `dbt parse` once if

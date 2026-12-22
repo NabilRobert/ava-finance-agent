@@ -55,7 +55,7 @@ class ModelCategoriser:
     """Raises StepFailedError when the model is slow, fails, or never names a category.
 
     One Agent, built here and reused; each guess's choices come in its deps, read by the
-    instructions and the validator (tests/test_model_prompts.py pins the text sent)."""
+    instructions and the validator (tests/ava/ask/test_model_prompts.py pins the text sent)."""
 
     def __init__(self, model: Model | str, model_name: str) -> None:
         self._model_name = model_name

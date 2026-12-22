@@ -28,7 +28,7 @@ tests:
 # The Table definitions against the database the migrations build (alembic check). Part of
 # `tests` too; this runs it alone, for a quick look after writing a migration.
 schema-check:
-	uv run --frozen pytest tests/test_schema_drift.py
+	uv run --frozen pytest tests/repo/test_schema_drift.py
 
 # The Vue app's checks, as CI's web job runs them (needs Node 24).
 web:

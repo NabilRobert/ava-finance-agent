@@ -6,7 +6,7 @@ pairing meets WCAG AA. Run: python3 web/scripts/make_themes.py web/src, then npx
 
 It also writes the Google Sheet's colours (A6, design section 2) to
 src/ava/sheet/render/sheet_colours.json, so the sheet reads this same table and never a copy;
-tests/test_sheet_render_colours.py checks the sheet's own pairings."""
+tests/ava/sheet/test_sheet_render_colours.py checks the sheet's own pairings."""
 
 import json
 import random

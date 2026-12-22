@@ -266,7 +266,7 @@ them, it reports what it finds.
 | Whole yen / whole rupiah | `amount_minor` holds whole units: neither currency has cents in use, so ¥1,200 is 1200 and Rp25.000 is 25000 | `parsing/message.py: ParsedEntry` |
 | Unclear currency | A message the rules won't guess the currency of: rupiah shorthand on a yen amount (`35rb yen`), two marks on one amount, or a yen mark on no amount; it asks | `AmbiguityReason.UNCLEAR_CURRENCY` |
 | Title number | A small number that is part of an entry's name, not its money: "part 2", or the 15 in "iphone 15 12.000.000". The rules leave it in the name | `src/ava/parsing/money_numbers.py: _is_title_number`, `NUMBER_LABEL_WORDS` in `keywords.py` |
-| Parser corpus | Hand-labelled messages with the answer a careful reader gives: `dev.jsonl` pins behaviour, `holdout.jsonl` is only scored as a whole and never tuned on | `src/ava/parsing/corpus/`, `tests/test_corpus.py` |
+| Parser corpus | Hand-labelled messages with the answer a careful reader gives: `dev.jsonl` pins behaviour, `holdout.jsonl` is only scored as a whole and never tuned on | `src/ava/parsing/corpus/`, `tests/ava/parsing/test_corpus.py` |
 | Fake Telegram | The tests' stand-in for Telegram's Bot API: it records what the bot sends and answers like Telegram, so whole conversations run with no network | `tests/support/fake_telegram.py` |
 | Business | Entries kept together for a shop or team. Anyone can make one; it waits for the admin's approval, and each member who joins waits for its owner (D79), who decides from Telegram buttons | `src/ava/people/businesses.py`, `ava/api/people.py`, `src/bot/decisions.py` |
 | Invite link | `t.me/<bot>?start=join_<token>`: opens the bot, which asks to join the business (only the admin can create a business for now, D23). Yosan keeps only the token's hash, and links expire after 7 days | `businesses.py: create_invite, join_business` |
@@ -289,7 +289,7 @@ them, it reports what it finds.
 | Holding parser | The rules that read "emas 10 gram" or "hutang 2jt" as a holding, with no model; scored on a labelled corpus | `src/ava/parsing/holdings.py`, `src/ava/parsing/holding_amounts.py`, `src/ava/parsing/holdings_corpus/` |
 | Holdings deletion | Deleting a person's holdings but not the person: five steps, a 3-day grace with Undo and a reminder, then the owner job; a `holdings:` line keeps them deleted after a restore (D57) | `src/ava/holdings/deletion.py`, `src/bot/holding_deletion.py` |
 | Real-data gate | Seven lines the operator signs on the deployed commit before any real person's data goes through Yosan (phase 3): isolation, photos, deletion, backups, what is reachable, consent, CI on that commit | `docs/real-data-gate.md` |
-| Red-team pass | Tests that play an attacker against the MCP tools, trying to read another owner's data; every one must still get the caller's own data back, so a tool that returns nothing can't pass | `tests/test_mcp_red_team.py` |
+| Red-team pass | Tests that play an attacker against the MCP tools, trying to read another owner's data; every one must still get the caller's own data back, so a tool that returns nothing can't pass | `tests/ava/ask/test_mcp_red_team.py` |
 | Request fields | The fields a person sends with an entry or a question, defined once: the web takes them as they are, Yosan's API adds `user_id` | `src/ava/request_fields.py` |
 | Idempotency key | A key the caller sends with each request; the same request sent again returns the first result instead of doing the work twice, and a key reused for a different request counts as new. Kept hashed with its person, ledger, kind of request and what was sent | `ava/api/shared.py: _key_for_this_request`, `gates.py: admit, stored_key`, `idempotency_keys` |
 | Grace period | The 3 days after an owner asks to be deleted, when it can be undone; Yosan uses nothing of theirs meanwhile, and the routes outside the gates check it too | `gates.py: not_pending, is_pending_deletion`, `ava/deletion/owners.py` |
@@ -314,7 +314,7 @@ them, it reports what it finds.
 | Fixed reply | A line code sends with no model, in the question's language: the no-advice line, the refusal, the other-account line, or one of the three about-Yosan answers | `src/ava/ask/routes.py: fixed_line`, `src/ava/ask/prompts.py`, `src/ava/ask/advice.py` |
 | Holdings rows | For one holding's worth, the holdings list or what is owed: code looks up holdings_worth's result first, and the rows agent writes the answer from it in one call with no tools | `src/ava/ask/routes.py: holdings_rows`, `src/ava/ask/agent.py: build_rows_agent` |
 | Closed set | A holding a question names counts only if it is one of the person's own (its kind, its own kind's name, a word of its name); otherwise the agent answers | `src/ava/ask/routes.py: is_held` |
-| Router eval | The router scored offline on synthetic questions; at most 2% of all may be answered wrong, and sending one to the agent is never wrong | `tests/test_ask_router_eval.py`, `evals/ask_router/` |
+| Router eval | The router scored offline on synthetic questions; at most 2% of all may be answered wrong, and sending one to the agent is never wrong | `tests/ava/ask/test_ask_router_eval.py`, `evals/ask_router/` |
 | Answer cache | A grounded answer kept for an hour and sent again, without the model, when the same owner asks the same question on unchanged data | `src/ava/ask/answer_cache.py` |
 | Data version | A counter per owner that a database trigger raises on any change to their entries or attachments; part of the cache key, so a changed answer never matches | `owner_data_versions`, migration 0010 |
 | Load shedding | Refusing a question at once (`overloaded`) when its answer would land after the 15 s bar, instead of slowing everyone down | `src/ava/ask/load_shedding.py` |
@@ -380,13 +380,13 @@ them, it reports what it finds.
   `web/src/components/categories/CategoryManager.vue`; a picker's quick add is
   `QuickAddCategory.vue`.
 - **Change which fixed kinds count as liquid (D95):** `LIQUID_KINDS` in
-  `src/ava/holdings/worth.py`, and its cases in `tests/test_liquid_assets.py`. The web only
+  `src/ava/holdings/worth.py`, and its cases in `tests/ava/holdings/test_liquid_assets.py`. The web only
   lays out what Yosan sends; a new fixed kind is not liquid until it is added there.
 - **Change the limit, colours or icons of people's own asset kinds:** `MAX_CUSTOM_KINDS`
   and `KIND_ICONS` in `src/ava/holdings/custom_holding_kinds.py` (colours are `own_lists.COLOURS`);
   the web reads them from `GET /api/assets/kinds`. A new fixed kind's name in
   any language goes in `src/ava/holdings/kind_names.py` and, word for word, in the web's
-  `assets.kinds` (`tests/test_holding_kind_names.py` checks), so a custom kind can't take it.
+  `assets.kinds` (`tests/ava/holdings/test_holding_kind_names.py` checks), so a custom kind can't take it.
   What the bot says is `src/bot/kind_lines.py`.
 - **Add a reason an own list refuses a change:** raise `ChangeProblemError("<reason>")`
   (`src/ava/change_problems.py`) in `custom_categories.py` or `custom_holding_kinds.py`, put
@@ -396,7 +396,7 @@ them, it reports what it finds.
 - **Teach the holding parser a word:** add it to the right list in
   `src/ava/parsing/holding_words.py`, add a labelled line to
   `src/ava/parsing/holdings_corpus/dev.jsonl`, and keep the holdout at 90% or more
-  (`tests/test_holdings_corpus.py`).
+  (`tests/ava/parsing/test_holdings_corpus.py`).
 - **Change what a new holding or a drawer change may hold:** the fields in
   `src/ava/holdings/fields.py` (the web and Yosan both use them), the unit and kind rules
   in `src/ava/holdings/asset_units.py: unit_fits` (used by `ava/holdings/edits.py: check_fits` and the
@@ -445,8 +445,8 @@ them, it reports what it finds.
   `web/src/i18n/{id,en,ja}/agreement.ts` (both tell people already in Yosan what
   changed), and a "What's new" entry.
 - **Read another way of writing a date or time:** `src/ava/parsing/dates.py` or
-  `times.py`, with a case in `tests/test_message_when.py`. Keep to forms that can't be
-  money, and run `tests/test_corpus.py`, which holds the messages that must still read.
+  `times.py`, with a case in `tests/ava/parsing/test_message_when.py`. Keep to forms that can't be
+  money, and run `tests/ava/parsing/test_corpus.py`, which holds the messages that must still read.
 - **Let the person change another field on a draft:** `DraftChange` in
   `src/ava/entries/draft_changes.py` (and `check_change` if saving could refuse it), the
   `DraftChangeFields` in `src/ava/request_fields.py`, `Corrections` in `confirm.py`, and
@@ -470,7 +470,7 @@ them, it reports what it finds.
   counts as stale after `STALE_AFTER_DAYS` in `src/ava/holdings/worth.py`.
 - **Add a table that holds an owner's data:** give it owner columns, then add
   it to `POLICIES` in a new migration like `0021_owner_row_security.py`, and
-  to `CONTENT_TABLES` in `tests/test_row_security.py`. Any code that reads it
+  to `CONTENT_TABLES` in `tests/ava/test_row_security.py`. Any code that reads it
   outside the gates must call `scope_to` first.
 
 - **Add a column to a metadata table:** edit `src/ava/metadata/tables.py`
@@ -494,7 +494,7 @@ them, it reports what it finds.
 - **Change which languages Yosan answers in, or how strict the check is:**
   `ANSWER_LANGUAGES`, `OTHER_LANGUAGES`, `MIN_LETTERS_TO_JUDGE` and
   `SUPPORTED_FLOOR` in `src/ava/languages.py`; add any message a real person
-  sends that gets refused to `SUPPORTED` in `tests/test_languages.py` first. The
+  sends that gets refused to `SUPPORTED` in `tests/ava/test_languages.py` first. The
   fixed line is `ask.otherLanguage` in `web/src/i18n/*/pages.ts` and
   `other_language` in `src/bot/lines_*.py`.
 - **Change the price list:** `src/ava/pricing.py`.
@@ -539,7 +539,7 @@ them, it reports what it finds.
   buttons, in `src/bot/replies.py`; what the bot does with a message in
   `handlers.py`, with a button in `buttons.py` (a change to a draft in
   `draft_edits.py`). A new kind of button gets a class in
-  `src/bot/button_data.py` (Telegram allows 64 bytes; `tests/test_button_data.py`
+  `src/bot/button_data.py` (Telegram allows 64 bytes; `tests/bot/test_button_data.py`
   packs each with its longest values).
 - **Add a bot language:** a `lines_<code>.py`, its code in `Language` and
   `language_of` (`src/bot/language.py`), in `LINES` (`replies.py`) and in
@@ -640,7 +640,7 @@ them, it reports what it finds.
   `NO_ADVICE_LINES` in `src/ava/ask/advice.py` (the instructions take the line from there).
 - **Change which questions code answers before the agent:** the phrase tables in
   `src/ava/ask/router_phrases.py` (one more string per phrasing), the order in
-  `ava/ask/router.py: FIXED_TABLES`; then run `tests/test_ask_router_eval.py`, and add a
+  `ava/ask/router.py: FIXED_TABLES`; then run `tests/ava/ask/test_ask_router_eval.py`, and add a
   synthetic question to `evals/ask_router/` for the new phrasing. The fixed lines live
   in `ava/ask/prompts.py: REFUSAL_LINES, ABOUT_YOSAN_LINES, OTHER_ACCOUNT_LINES`, which the
   model's rules quote too.

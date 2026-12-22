@@ -9,8 +9,8 @@ October" and today's differ.
 No price is written here: `prices` is shared, real data with listed sources only. Gold and
 dollars are valued with whatever prices the database holds, so the suite works its expected
 answers out with Yosan's own worth function after seeding (src/evals/asset_cases.py). The
-worth function itself is checked to the rupiah by tests/test_worth_portfolios.py; this set
-checks that Ask quotes it.
+worth function itself is checked to the rupiah by
+tests/ava/holdings/test_worth_portfolios.py; this set checks that Ask quotes it.
 """
 
 import random

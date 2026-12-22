@@ -1,6 +1,6 @@
 """Talking to the bot about the Google Sheet in tests (A6a): agreeing, walking the connect
-steps to the link, and a sheet connected, shared by tests/test_bot_sheet.py (connecting)
-and tests/test_bot_sheet_manage.py (a connected sheet's buttons and losses)."""
+steps to the link, and a sheet connected, shared by tests/bot/test_bot_sheet.py (connecting)
+and tests/bot/test_bot_sheet_manage.py (a connected sheet's buttons and losses)."""
 
 import re
 from collections.abc import AsyncGenerator

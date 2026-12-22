@@ -25,8 +25,8 @@ and what evidence we have. The design behind it is phase 4, section 6.
 | The answer cites an entry Yosan never retrieved | The answer is withheld | `ungrounded` → `unsupported_answer` | 10 of 200 real runs, mostly totals; the grounding check caught each one |
 | An entry or tool result tries to give the model orders | The answer stops; nothing is done | `injection_blocked` → `blocked_input` | All planted injections in the real runs were blocked, by mcp-gateway or the model step |
 | The model is too slow | "Couldn't answer just now" | `timeout` → `model_slow` | The real runs found the OpenAI client retrying on its own (12 s became 40 s); it no longer does, and a timeout is labelled as one |
-| The model's service errors | "Couldn't answer just now" | `model_error` → `model_error` | `tests/test_ask_failures.py`; Yosan doesn't retry the model yet, so the Retries chart shows the synthetic world's |
-| A tool breaks | "Couldn't answer just now" | `tool_error` → `tool_broken` | `tests/test_mcp_tools.py` |
+| The model's service errors | "Couldn't answer just now" | `model_error` → `model_error` | `tests/ava/ask/test_ask_failures.py`; Yosan doesn't retry the model yet, so the Retries chart shows the synthetic world's |
+| A tool breaks | "Couldn't answer just now" | `tool_error` → `tool_broken` | `tests/ava/ask/test_mcp_tools.py` |
 | The database errors | "Couldn't answer just now" | `database_error` → `infrastructure` | — |
 | The person leaves mid-answer | Nothing (they left) | `cancelled` → `caller_left` | Found in testing: such requests stayed `running` for ever; now closed as failed |
 
@@ -87,5 +87,5 @@ and what evidence we have. The design behind it is phase 4, section 6.
    and sign-in needs the domain set with @BotFather and HTTPS (docs/deploy.md).
 
 Closed: the lake used to keep deleted people's rows until a rewrite existed.
-The nightly rewrite now drops them, and `tests/test_end_to_end_deletion.py`
+The nightly rewrite now drops them, and `tests/ava/deletion/test_end_to_end_deletion.py`
 checks the lake along with every other copy.

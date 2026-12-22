@@ -115,7 +115,7 @@ on 2026-12-06.
 |---|---|---|---|
 | 1 | Money as integers, never floats | `ledger_entries.amount_minor` is whole rupiah (BigInteger); costs are whole micro-dollars; a test fails on any float in the parser | Met |
 | 2 | Ambiguous input gets a question, never a guess | An unclear amount becomes a `choose_amount` draft that asks which one (D20) | Met |
-| 3 | Per-person row-level security | Ava filters every query by the owner from the request (gates G3 and G4), and Postgres row-level security is the second wall: Ava's login sees and writes only the owner its transaction is scoped to, none without a scope (migration 0021, `src/ava/owner_scope.py`, `tests/test_row_security.py`) | Met |
+| 3 | Per-person row-level security | Ava filters every query by the owner from the request (gates G3 and G4), and Postgres row-level security is the second wall: Ava's login sees and writes only the owner its transaction is scoped to, none without a scope (migration 0021, `src/ava/owner_scope.py`, `tests/ava/test_row_security.py`) | Met |
 | 4 | Least-privilege database logins | `ava_owner` migrates, `ava_app` runs Ava, `ava_pipeline` reads metadata only (`ops/db/roles.sql`, the migrations' grants); no login bypasses RLS | Met |
 | 5 | Card, account and ID numbers in text are refused (T13) | `src/ava/parsing/sensitive.py`, from the tracker's `main`: card lengths, Luhn, grouped and worded forms, NIK, KTP and account words. Receipt photos, which carry such numbers, are kept as sent, sealed and never read (D10, gate line 6) | Met for text; changed for photos (D10) |
 | 6 | Consent is recorded with the notice's version | Each acceptance is a row in `agreement_acceptances` with its version, channel and time, made with the registration in one transaction; the gates refuse anyone without one for the newest version that needs it (D35) | Met |
@@ -129,7 +129,7 @@ on 2026-12-06.
 | 14 | Media is downloaded only on request | The bot downloads a photo only when an approved person taps ✅ on its draft (`src/bot/buttons.py`); the web uploads only what the person picks | Met |
 | 15 | Nothing is public, and images are pinned by digest | Nothing public: only Caddy faces the internet; Ava and the web listen on loopback (`ops/deploy/compose.prod.yaml`). Every base image is pinned by digest in the Dockerfiles, both compose files and CI; the guide says how to refresh a pin | Met |
 | 16 | A real-data gate, plus an independent review | Ava's own gate (phase 3, seven lines), signed by Arthur on the deployed commit. An independent security review of the tracker rules slice was held on 2026-12-06 by a reviewer that saw only the code: no cross-owner read or write; nine findings (backups uploading a failed dump, the drill failing under row-level security, a tampered deletion list, strangers stalling the bot, the owner's login in the shared `.env`, a deletion left off the list after a failure, export memory, the 14-day cap, one unpinned image), all fixed with tests before merging (D38) | Review: met. Gate: phase 3, at deploy |
-| 17 | A held-out parser corpus | The tracker's `dev.jsonl` and `holdout.jsonl` are in `src/ava/parsing/corpus/`, scored by `tests/test_corpus.py` on every run, with the tracker's thresholds | Met |
+| 17 | A held-out parser corpus | The tracker's `dev.jsonl` and `holdout.jsonl` are in `src/ava/parsing/corpus/`, scored by `tests/ava/parsing/test_corpus.py` on every run, with the tracker's thresholds | Met |
 
 ## Where the data comes from
 
