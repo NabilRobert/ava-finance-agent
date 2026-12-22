@@ -13,12 +13,13 @@ const agreement: typeof agreementId = {
       v4: "New in version 4: if Yosan read an entry wrong, the operator may fix it (never delete it), and you'll be told on Telegram.",
     },
     version: 'Version {version}',
-    // A short reading of the agreement (board Agreement), written for its version 5 (true of 6): the full
-    // text stays one tap away and is what's agreed to. Update both together.
+    // A short reading of the agreement (board Agreement), written for its version 7 (approved
+    // 2026-12-22): a display aid, not the agreement. The full text stays one tap away and is what's
+    // agreed to. Update both together, with SUMMARY_VERSION in AgreementScreen.vue.
     summary: {
       about: {
         title: 'What Yosan is',
-        note: 'It records the transactions you send and answers questions about them. The answers are written by an AI model. A free, invite-only trial.',
+        note: 'It records the transactions you send on Telegram, WhatsApp or the web, and answers questions about them. The answers are written by an AI model. A free, invite-only trial.',
       },
       notAdvice: {
         title: 'What Yosan is not',
@@ -30,15 +31,15 @@ const agreement: typeof agreementId = {
       },
       kept: {
         title: 'What Yosan keeps',
-        note: 'Your Telegram ID and name, time zone, transactions, and encrypted receipt photos. The operator sees your Telegram name. Your data is never sold or used for ads.',
+        note: 'Your Telegram ID and name, or your WhatsApp ID and phone (the operator never sees the number); your time zone, transactions and encrypted receipt photos. An email only if you add one, used only for sign-in codes; a password only as a hash. Never sold or used for ads.',
       },
       others: {
         title: 'Who else handles it',
-        note: 'Your questions, and the names of transactions whose category isn’t known yet, go to the AI model provider. Photos and files aren’t sent unless you turn on receipt reading.',
+        note: 'Your questions, and the names of transactions whose category isn’t known yet, go to the AI model provider. Telegram and WhatsApp (run by Meta, reached through an unofficial gateway that WhatsApp may stop) carry your messages. Resend sends your email codes. Photos and files aren’t sent unless you turn on receipt reading.',
       },
       howLong: {
         title: 'How long, and how to delete it',
-        note: 'Until you delete it. Send /delete to the bot or choose "Delete my data"; you have 3 days to undo with /undo.',
+        note: 'Until you delete it: /delete, "Delete my data", or HAPUS DATA on WhatsApp, with 3 days to /undo. A blocked account is deleted after 7 days; a fingerprint of its Telegram, WhatsApp, phone and email stays so it can’t sign up again.',
       },
     },
     readFull: 'Read the full text',

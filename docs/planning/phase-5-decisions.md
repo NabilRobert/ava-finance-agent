@@ -3025,6 +3025,13 @@ never opens an account.
   a blocked person back with a new chat can't add the listed email, and the right code
   answers like a used one. The admin's remove box takes an email too. v7's blocked-list clause
   names the email address; v7 isn't published yet, so the version stays.
+- **A v7 summary on the agreement screen** (wording approved 2026-12-22). The six short
+  parts on the card were written for v6, so v7 showed only its full text. They now read v7:
+  WhatsApp as a way in (its id and phone, through Meta and an unofficial gateway), an email
+  kept only if added and used only for sign-in codes (through Resend), a password only as a
+  hash, and a blocked account deleted after 7 days with its fingerprints kept. The summary
+  is a display aid that summarises v7; it isn't the agreement. The full text stays one tap
+  away and is what's accepted, and it is unchanged (`AgreementScreen.vue: SUMMARY_VERSION`).
 - **D88 is closed, not built.** Email notices aren't needed: v7 says the email is used only
   for sign-in codes, and a web sign-up always has a chat within 7 days, or no account. So
   notices go to the chat: the bot on Telegram, or WhatsApp's next-reply queue.
