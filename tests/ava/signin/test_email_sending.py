@@ -75,7 +75,10 @@ async def test_a_timeout_after_delivery_answers_sent_and_the_code_works(
     await _rina_has_an_account(databases)
     delivered: list[str] = []
     sender = ResendSender(
-        "re_test", "Yosan <masuk@example.com>", _delivered_then_timed_out(delivered)
+        "re_test",
+        "Yosan <masuk@example.com>",
+        "https://yosan.example.com",
+        transport=_delivered_then_timed_out(delivered),
     )
     async with ava_client(databases.app, email_sender=sender) as client:
         asked = await client.post("/v1/email-codes", json={"email": RINA}, headers=headers())

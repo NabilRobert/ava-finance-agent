@@ -2598,7 +2598,8 @@ issued it, holding the inbox's row lock for the whole HTTP call, and a timeout a
 had delivered would roll the code back and answer 500, leaving a dead code in the inbox.
 
 **Decision.**
-- `src/ava/signin/resend_sender.py: ResendSender` posts one plain-text email to Resend's `/emails`
+- `src/ava/signin/resend_sender.py: ResendSender` posts one email to Resend's `/emails` (plain text
+  then; D96 adds an HTML part)
   with `httpx` (already a dependency): a 5-second timeout (3 to connect), the words in the
   page's language (`email_words.py`). It is made only when `RESEND_API_KEY` and
   `AVA_EMAIL_FROM` are both set; otherwise there is no sender and codes answer 503.
@@ -3087,3 +3088,67 @@ few days) and **non-liquid** (the rest).
 - Shares of net worth: they read against the big number, but go past 100% with debts.
 - A card of its own: the page already has the tiles and the breakdown to reuse.
 
+
+## D96: The code email gets an HTML part with the logo, still no button (proposed 2026-12-22)
+
+**Context.** D86 sends the sign-in code as plain text. A real test showed it bare: a
+grey block from Resend's test sender, with the code buried in a sentence. The goal is an
+email that looks like Yosan, and where the code is easy to copy on a phone.
+
+**Decision.** Updates D86; the sending, refusals and timeouts are unchanged.
+- **Two parts.** Resend gets `html` and `text` together. The plain text stays, for
+  clients that block HTML and for spam filters. Both are built from one set of words in
+  `src/ava/signin/email_words.py`, in id, en and ja, so they always say the same. The
+  layout is `src/ava/signin/email_code.html`, filled by `email_html.py: code_email_html`;
+  it holds no words of its own.
+- **Copyable code.** The code is one text node in its own cell, large and monospace on a
+  soft highlight, spaced with CSS `letter-spacing`. A long-press or double-click copies
+  exactly the digits; a span per digit or real spaces would not. It stays in the subject.
+- **The logo.** The kite and "Yosan" wordmark in the default (MOT) theme, as a PNG
+  (`src/ava/signin/email_logo.png`, 3x for phones). Gmail shows neither SVG nor `data:`
+  images, so the PNG travels inside the email as an inline attachment (Resend's
+  `content_id`; the HTML says `cid:yosan-logo`). The email then needs nothing from our
+  server and isn't held back by image blocking. `scripts/render_email_logo.py` makes the
+  PNG from `AvaKite.vue`'s own path and the wordmark font, so the two can't drift apart.
+- **No button.** D74 and D86 left the button out because a code email with a sign-in
+  button looks like phishing, and the code is typed on the page that asked for it. The
+  code box takes the button's place.
+- **A footer.** What Yosan is (v7's own words), and that Yosan never asks for the code in
+  a chat, a call or an email: the usual way a code is tricked out of someone. The
+  footer's "What is Yosan?" is the email's only link, to `AVA_WEB_URL` + `/about`
+  (`email_words.py: about_url`), a public page built separately (decided 2026-12-22, after
+  the no-button decision). A
+  plain link in the small print isn't the phishing risk a sign-in button is. Until that
+  page ships, the web app sends unknown paths to its front page, so the link still lands
+  on Yosan.
+- **Copying in one tap.** Email apps run no JavaScript, so a Copy button can't reach the
+  clipboard, and a link with the code in it would be a magic link (D86). Instead:
+  Gmail's own "Copy code" pill (Android and iOS apps, in the inbox list; not the web yet)
+  finds codes by unpublished heuristics, so the email gives it every usual sign: the code
+  in the subject, "code" right beside it in the plain text, and the code as one 6-digit
+  token in both parts. A double-click or long-press selects just the digits. On the page,
+  `CodeInput.vue`'s first box has `autocomplete="one-time-code"` and
+  `inputmode="numeric"`, so iOS offers the code from Mail above the keyboard, and a paste
+  fills every box (`web/tests/codeInput.test.ts`). The proposed `OTP-Token` header is
+  left out: an early draft no client reads yet.
+- **Reporting a code nobody asked for** (decided 2026-12-22, built next on its own
+  branch): "Report it" beside "Didn't ask for a code?", through a one-time report token
+  that is never the code, tells the admin on Telegram and pauses codes to that inbox for
+  24 hours. Only the inbox's owner has the email, so only they can pause their own
+  address. Until then the line says to ignore the email.
+- **Email-safe HTML.** A table layout, inline styles, at most 600 px wide, no web fonts.
+  Gmail's dark mode recolours the card and text itself; the logo PNG keeps its cream
+  background, so it reads as a badge there.
+
+**Considered.**
+- Jinja2: installed already (Dagster needs it), but adding it as Ava's dependency for one
+  fixed page is more than the page needs. The standard library's `string.Template`, with
+  every inserted word escaped by `html.escape`, does the job in a few lines.
+- MJML: the usual tool for responsive email, but it needs Node at runtime or a build step
+  for one small layout.
+- premailer: inlines a stylesheet into style attributes, but brings lxml and cssutils for
+  styles that are short enough to write inline.
+- The logo by URL from our server: smaller emails, but it breaks when the server is down
+  or images are blocked, and it tells our server when each email is opened.
+- A "Sign in" button with a one-time link: one tap instead of typing, but it trains people
+  to click links in code emails, and the code is already on its page.

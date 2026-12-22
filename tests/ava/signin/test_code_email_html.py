@@ -1,0 +1,92 @@
+"""The sign-in code email's HTML part (D96): in each language, the code as one copyable
+string, the logo carried inside the email, and no link to click. Nothing is sent."""
+
+import base64
+import html
+import re
+
+import pytest
+
+from ava.signin.email_html import LOGO_CONTENT_ID, code_email_html, logo_png
+from ava.signin.email_sender import CodeEmail
+from ava.signin.email_words import CODE_EMAILS, code_email_parts
+from ava.signin.resend_sender import resend_email
+
+CODE = "482913"
+LANGUAGES = sorted(CODE_EMAILS)
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+WEB_URL = "https://yosan.example.com/"  # a trailing slash, as a setting may have
+ABOUT_PAGE = "https://yosan.example.com/about"
+
+
+def _email(language: str) -> CodeEmail:
+    return CodeEmail("rina@example.com", CODE, 10, language)
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_each_language_sends_an_html_part_beside_the_plain_text(language: str) -> None:
+    sent = resend_email(_email(language), WEB_URL)
+    words = CODE_EMAILS[language]
+    assert sent["html"].startswith("<!DOCTYPE html>")
+    assert f'lang="{language}"' in sent["html"]
+    assert html.escape(words.ignore) in sent["html"]
+    assert words.ignore in sent["text"]
+    assert "**" not in sent["text"]
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_code_appears_once_as_one_unbroken_string(language: str) -> None:
+    page = code_email_html(code_email_parts(_email(language), WEB_URL))
+    assert page.count(CODE) == 1
+    # Alone between its tags: no span per digit and no spaces, which would break copying.
+    assert re.search(rf">{CODE}</td>", page)
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_only_link_is_what_is_yosan_and_there_is_no_button(language: str) -> None:
+    parts = code_email_parts(_email(language), WEB_URL)
+    page = code_email_html(parts)
+    assert re.findall(r'href="([^"]*)"', page) == [ABOUT_PAGE]
+    assert f">{html.escape(parts.about_link)}</a>" in page
+    assert "<button" not in page
+    assert f"{parts.about_link} {ABOUT_PAGE}" in parts.text
+
+
+def test_the_logo_is_attached_inline_and_shown_by_its_content_id() -> None:
+    sent = resend_email(_email("en"), WEB_URL)
+    [attachment] = sent["attachments"]
+    assert attachment["content_id"] == LOGO_CONTENT_ID
+    assert attachment["content_type"] == "image/png"
+    assert base64.b64decode(attachment["content"]).startswith(PNG_SIGNATURE)
+    assert f'src="cid:{LOGO_CONTENT_ID}"' in sent["html"]
+
+
+def test_the_logo_ships_with_the_package() -> None:
+    assert logo_png().startswith(PNG_SIGNATURE)
+
+
+def test_the_headline_phrase_sits_on_the_highlight_and_stays_whole() -> None:
+    page = code_email_html(code_email_parts(_email("id"), WEB_URL))
+    assert re.search(r'<span style="white-space:nowrap;background:[^"]+">Kode masuk</span>', page)
+    assert '<span style="white-space:nowrap;">Yosan-mu</span>' in page
+
+
+def test_the_bold_words_are_bold_in_html_and_plain_in_text() -> None:
+    parts = code_email_parts(_email("en"), WEB_URL)
+    assert "<strong" in code_email_html(parts) and ">10 minutes</strong>" in code_email_html(parts)
+    assert "It works for 10 minutes, once." in parts.text
+
+
+def test_another_language_gets_the_indonesian_email() -> None:
+    parts = code_email_parts(_email("fr"), WEB_URL)
+    assert parts.language == "id"
+    assert parts.subject == f"Kode masuk Yosan: {CODE}"
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_footer_says_what_yosan_is_and_never_to_share_the_code(language: str) -> None:
+    sent = resend_email(_email(language), WEB_URL)
+    words = CODE_EMAILS[language]
+    for line in (words.about, words.never_asks):
+        assert html.escape(line) in sent["html"]
+        assert line in sent["text"]

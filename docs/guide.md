@@ -687,7 +687,9 @@ them, it reports what it finds.
   `RESEND_API_KEY` and `AVA_EMAIL_FROM`, check a code reaches a real inbox, and only then
   set `EMAIL_SIGNIN_ON=true` (D82, D86). On the server the web refuses to start with
   Cloudflare's test Turnstile secret (`src/web/settings.py: CLOUDFLARE_TEST_SECRETS`).
-  The code email's words are in `src/ava/signin/email_words.py`; the send timeout is
+  The code email's words are in `src/ava/signin/email_words.py`, its layout in
+  `email_code.html` and its colours in `email_html.py: COLOURS`; the logo is
+  `email_logo.png`, remade by `scripts/render_email_logo.py`. The send timeout is
   `SEND_TIMEOUT` in `src/ava/signin/resend_sender.py`. The screens' words are in
   `web/src/i18n/<language>/email.ts`; the pause before "send again" is
   `RESEND_WAIT_SECONDS` in `web/src/components/signin/EmailCode.vue`, and how often
