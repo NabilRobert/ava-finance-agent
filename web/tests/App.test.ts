@@ -221,6 +221,7 @@ describe('the About page, /about', () => {
     expect(app.get('[data-test=about-way-in]').text()).toBe('Sign in')
     expect(app.get('[data-test=about-way-in]').attributes('href')).toBe('/')
     expect(app.find('a[href="/terms"]').exists()).toBe(true)
+    expect(app.find('[data-test=about-link]').exists()).toBe(false) // no link to the page it's on
   })
 
   it.each([

@@ -27,7 +27,7 @@ export default {
     maker: 'Fullstack AI Engineer', // a job title, the same in every language
     // The public About (PublicAboutPage), which the sign-in email links to.
     public: {
-      kicker: 'Apa itu Yosan?', // the sign-in email's link says the same words
+      question: 'Apa itu Yosan?', // the page's kicker and the sign-in footer's link; the sign-in email's link uses the same words
       head: 'Pembantu catatan keuanganmu',
       intro:
         'Yosan ada di Telegram, WhatsApp, dan web. Ceritakan pengeluaran atau pemasukanmu seperti cerita ke teman, atau kirim struk. Tanya kapan saja, Yosan menjawab dari catatanmu sendiri.',

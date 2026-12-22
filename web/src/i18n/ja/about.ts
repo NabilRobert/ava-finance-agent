@@ -29,7 +29,7 @@ const about: typeof aboutId = {
     maker: 'Fullstack AI Engineer', // a job title, the same in every language
     // The public About (PublicAboutPage), which the sign-in email links to.
     public: {
-      kicker: 'Yosan とは？', // the sign-in email's link says the same words
+      question: 'Yosan とは？', // the page's kicker and the sign-in footer's link; the sign-in email's link uses the same words
       head: 'お金の記録のためのアシスタント',
       intro:
         'Yosan は Telegram、WhatsApp、ウェブで使えます。使ったお金や入ったお金を、友だちに話すように書くか、レシートを送ってください。いつでも質問すれば、あなた自身の記録から答えます。',

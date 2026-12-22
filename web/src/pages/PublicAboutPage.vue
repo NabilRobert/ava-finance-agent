@@ -17,7 +17,13 @@ const steps = useAboutSteps()
 </script>
 
 <template>
-  <WelcomeLayout :kicker="$t('about.public.kicker')" :head="$t('about.public.head')" compact data-test="public-about">
+  <WelcomeLayout
+    :kicker="$t('about.public.question')"
+    :head="$t('about.public.head')"
+    compact
+    hides-about-link
+    data-test="public-about"
+  >
     <p class="m-0 text-base leading-normal text-pretty">{{ $t('about.public.intro') }}</p>
     <StepList :steps="steps" />
     <RouterLink to="/" class="btn btn-primary no-underline" data-test="about-way-in">
