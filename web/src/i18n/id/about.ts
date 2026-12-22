@@ -8,7 +8,7 @@ export default {
     how: 'Cara kerja',
     steps: {
       write: 'Tulis atau kirim struk',
-      writeNote: 'Di Telegram, WhatsApp, atau web, dengan kata-katamu sendiri.',
+      writeNote: 'Di Telegram atau web, dengan kata-katamu sendiri.',
       draft: 'Yosan menyiapkan draf',
       draftNote: 'Nama, jumlah, kategori dan tanggal, siap dicek.',
       save: 'Kamu yang menyimpan',
@@ -30,7 +30,7 @@ export default {
       question: 'Apa itu Yosan?', // the page's kicker and the sign-in footer's link; the sign-in email's link uses the same words
       head: 'Pembantu catatan keuanganmu',
       intro:
-        'Yosan ada di Telegram, WhatsApp, dan web. Ceritakan pengeluaran atau pemasukanmu seperti cerita ke teman, atau kirim struk. Tanya kapan saja, Yosan menjawab dari catatanmu sendiri.',
+        'Yosan ada di Telegram dan web. Ceritakan pengeluaran atau pemasukanmu seperti cerita ke teman, atau kirim struk. Tanya kapan saja, Yosan menjawab dari catatanmu sendiri.',
       signIn: 'Masuk',
     },
   },

@@ -10,7 +10,7 @@ const about: typeof aboutId = {
     how: 'How it works',
     steps: {
       write: 'Write it, or send a receipt',
-      writeNote: 'On Telegram, WhatsApp or the web, in your own words.',
+      writeNote: 'On Telegram or the web, in your own words.',
       draft: 'Yosan prepares a draft',
       draftNote: 'Name, amount, category and date, ready to check.',
       save: 'You save it',
@@ -32,7 +32,7 @@ const about: typeof aboutId = {
       question: 'What is Yosan?', // the page's kicker and the sign-in footer's link; the sign-in email's link uses the same words
       head: 'A helper for your money records',
       intro:
-        'Yosan is on Telegram, WhatsApp and the web. Tell it what you spent or earned, the way you’d tell a friend, or send a receipt. Ask any time, and Yosan answers from your own entries.',
+        'Yosan is on Telegram and the web. Tell it what you spent or earned, the way you’d tell a friend, or send a receipt. Ask any time, and Yosan answers from your own entries.',
       signIn: 'Sign in',
     },
   },
