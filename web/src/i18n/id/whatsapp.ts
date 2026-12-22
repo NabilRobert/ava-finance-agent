@@ -2,6 +2,14 @@
 // dan memutuskannya. Tombol /web di Telegram mengatakan hal yang sama di src/bot/lines_id.py.
 export default {
   whatsapp: {
+    // WhatsApp as a web sign-up's first chat, under Connect Telegram (D87)
+    firstChat: {
+      body: 'Lebih suka WhatsApp? Hubungkan itu saja. Yosan hanya membalas di sana, tidak pernah menulis duluan.',
+      connect: 'Hubungkan WhatsApp',
+      doneHead: 'WhatsApp terhubung',
+      doneBody:
+        'Yosan menjawab pesan WhatsApp-mu. Yosan tidak pernah menulis duluan di sana, jadi ringkasan harianmu datang bersama pesan pertamamu hari itu.',
+    },
     title: 'WhatsApp',
     note: 'Catat dan tanya lewat WhatsApp juga. Yosan hanya membalas di sana, tidak pernah mengirim duluan.',
     connectedNote: 'Yosan menjawab pesan WhatsApp-mu seperti di Telegram.',

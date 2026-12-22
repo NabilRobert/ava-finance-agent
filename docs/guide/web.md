@@ -27,6 +27,13 @@ flowchart TD
 1. **Sign in** (`web/src/components/SignIn.vue`): Telegram's own script opens
    its login popup and hands back the person's id, name and `auth_date`,
    signed with a key made from the bot's token.
+   Every screen before Yosan's pages (sign-in, the code, the agreement, Connect
+   Telegram) sits in `web/src/components/signin/WelcomeLayout.vue`, which is exactly
+   the screen's height (`100dvh`), so it fits with no page scroll on a phone or a
+   laptop. Short screens get a smaller hero and tighter spacing (the `mid` and `short`
+   variants in `web/src/style.css`), and the agreement's text scrolls inside its own
+   box so its buttons stay in view. Its foot (`WelcomeFooter.vue`) credits the maker;
+   **to change the name or the link,** edit `web/src/lib/maker.ts`.
 2. **Check it** (`src/web/login.py: verify_login`): aiogram's
    `check_signature` checks every field, and the data must be under an hour
    old. Then Yosan gives the user for that Telegram account. A newcomer isn't
@@ -103,24 +110,43 @@ flowchart TD
    the sender refuses Account's add-email code for now (Resend's daily quota, reason
    `sending_paused`), Ava takes the code back and the page says to try later (D85, D86).
    `signin/EmailCode.vue` says a code was sent "if this email is on a Yosan account"
-   (`email.code.sentIfKnown`), takes the code, says
+   (`email.code.sentIfKnown`; with web sign-up on, every address gets one, so it says
+   `email.code.sent`), takes the code, says
    the tries a wrong one leaves, offers a new code when one is gone (410, or no tries
    left) and lets one be sent again after `RESEND_WAIT_SECONDS`. Every refusal's words
    come from `emailSignin.ts: emailFailureMessage`, by status. Before anything is sent,
    each email form checks its input in the browser (`web/src/lib/signinSchemas.ts:
    checkForm`, D93): a refused field says why under its box (`problemWords`) and the
    request isn't made. The server checks everything again; the browser is never stricter.
-   **Connect Telegram (D73):** an email account opened before D92 stays pending until it
-   has a chat; nothing new reaches this.
+   **Web sign-up (D94), only with `WEB_SIGNUP_ON`:** off by default, read by Ava
+   (`src/ava/settings.py: AvaSettings`) and the web (`src/web/settings.py`), and both
+   must be on. Then `POST /v1/email-codes` mails every address its code, and a right code
+   for an inbox on no account answers `unregistered` (`src/ava/api/email.py:
+   redeem_email_code`) instead of 410. The web keeps that proven address in the session
+   (`src/web/sessions.py: start_email_newcomer_session`, read by `proven_email`, which
+   drops it after `SIGNUP_WINDOW_SECONDS` or once the switch is off), and `/api/me`
+   answers like a Telegram newcomer's, so `App.vue` shows the agreement. Accepting
+   (`src/web/routes_agreement.py: _sign_up_by_email`) calls `POST /v1/email-signups`
+   (`src/ava/api/email_signup.py: sign_up`), which opens the pending account with the
+   email, the acceptance and the email clause in one transaction
+   (`src/ava/signin/email_signup.py: sign_up_by_email`), and the browser gets a real
+   session. The account then connects a chat, below.
+   **Connect Telegram (D73):** an email account stays pending until it has a chat (a web
+   sign-up, or one opened before D92).
    `POST /api/account/telegram` gets a 5-minute token (`src/ava/signin/chat_connect.py`) and
    the page opens `t.me/<bot>?start=connect_<token>`. The bot
    (`src/bot/connect_chat.py`) asks "Connect this Telegram to r***@gmail.com?";
    Connect links the account, lets it in, tells the admin with Block, and starts
    the first setup. A Telegram that already has its own account is refused (no
-   merging in 2.2). One that never connects is deleted 7 days after it was opened or
+   merging in 2.2); one on the blocked list (D91) gets 403 at the claim and at the tap
+   (`src/ava/api/chat_connect.py`, `blocked_list.py: is_blocked_telegram`), and the bot
+   says nothing. One that never connects is deleted 7 days after it was opened or
    last accepted the agreement, by the daily purge (`src/ava/deletion/unconnected.py`).
    On the page (`App.vue`), a pending account with `has_telegram` false sees
-   `signin/ConnectTelegram.vue` instead of the waiting note. Once the link is opened it
+   `signin/ConnectTelegram.vue` instead of the waiting note. While web sign-up is on
+   (`/api/me` says `web_signup`, passed in as `isSignUpOn`), it also shows WhatsApp's
+   `signin/ConnectWhatsAppOption.vue` (D87); once its code is out, the page keeps asking
+   `/api/me` even after the Telegram link runs out, and done says WhatsApp is connected. Once the link is opened it
    asks `/api/me` every `CHECK_EVERY_MS` until the account is let in, then shows whose
    Telegram it is. Only the bot sees a refusal and says it there; on the page the link
    runs out and a new one can be made (D83).

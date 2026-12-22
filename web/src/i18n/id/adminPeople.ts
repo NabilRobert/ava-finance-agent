@@ -33,10 +33,10 @@ export default {
     title: 'Daftar blokir',
     loading: 'Menghitung…',
     count: '{n} akun terblokir yang sudah dihapus tidak bisa mendaftar lagi.',
-    label: 'ID Telegram, nomor (dengan 62…) atau ID WhatsApp',
+    label: 'ID Telegram, nomor (dengan 62…), ID WhatsApp atau email',
     remove: 'Hapus dari daftar',
-    note: 'Isinya sidik jari, jadi tidak bisa ditampilkan: ketik ID-nya agar akun itu bisa mendaftar lagi.',
+    note: 'Isinya sidik jari, jadi tidak bisa ditampilkan: ketik ID atau email-nya agar akun itu bisa mendaftar lagi.',
     removed: 'Dihapus: akun itu bisa mendaftar lagi.',
-    noMatch: 'Tidak ada yang cocok dengan ID itu.',
+    noMatch: 'Tidak ada yang cocok dengan ID atau email itu.',
   },
 }

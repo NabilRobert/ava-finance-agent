@@ -7,6 +7,8 @@ and recorded as a `feature_choices` row (feature "email", the notice version, ch
 "web", the time) in the transaction that saves the verified address. Its text is a section
 of agreement v7; the page shows its summary. A new version of the clause is a new number
 here, and the page asks for it again the next time someone adds or changes an email.
+A web sign-up (D94) accepts the whole of v7, clause included, so it is recorded with the
+account it opens (ava/signin/email_signup.py).
 """
 
 import uuid

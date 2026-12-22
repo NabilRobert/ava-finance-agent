@@ -1,4 +1,5 @@
-"""Telling the admin of a newcomer who signed up in the WhatsApp chat (D89, D23).
+"""Telling the admin of a newcomer who signed up in the WhatsApp chat (D89, D23), or on
+the web with WhatsApp as their first chat (D87).
 
 As for a Telegram newcomer: in the admin's Telegram, as information, with the bot's Block
 button (the bot answers the tap, whichever process sent the message). WhatsApp gives no
@@ -14,7 +15,7 @@ fails or is slow is logged and dropped: it never stops the person's sign-up.
 import asyncio
 import logging
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Literal, Protocol
 
 from aiogram import Bot
 from aiogram.client.session.base import BaseSession
@@ -29,11 +30,18 @@ NOTICE_TIMEOUT_SECONDS = 10  # the welcome waits for it, so a slow Telegram can'
 
 logger = logging.getLogger(__name__)
 
+JoinedBy = Literal["whatsapp_chat", "web_sign_up"]
+"""Where the newcomer started: "setuju" in the chat (D89), or the web then "YA" (D87)."""
+JOINED: dict[JoinedBy, str] = {
+    "whatsapp_chat": "Someone new joined Yosan through WhatsApp.",
+    "web_sign_up": "Someone new joined Yosan on the web, with WhatsApp as their first chat.",
+}
 
-def newcomer_text(user_id: str) -> str:
+
+def newcomer_text(user_id: str, joined_by: JoinedBy) -> str:
     """Plain text, as the bot's newcomer notice (bot/replies.py: newcomer_notice)."""
     return (
-        "Someone new joined Yosan through WhatsApp.\n"
+        f"{JOINED[joined_by]}\n"
         "Name: none (WhatsApp gives no name Yosan keeps)\n"
         f"Yosan user id: {user_id}\n"
         "Block them below only for abuse: the account shuts, and its data is deleted "
@@ -42,7 +50,7 @@ def newcomer_text(user_id: str) -> str:
 
 
 class NewcomerNotice(Protocol):
-    async def tell(self, user_id: str) -> None: ...
+    async def tell(self, user_id: str, joined_by: JoinedBy) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -53,11 +61,11 @@ class TelegramNewcomerNotice:
     admin_telegram_id: int
     session: BaseSession | None = None
 
-    async def tell(self, user_id: str) -> None:
+    async def tell(self, user_id: str, joined_by: JoinedBy) -> None:
         bot = Bot(self.token, session=self.session) if self.session else Bot(self.token)
         send = bot.send_message(
             self.admin_telegram_id,
-            newcomer_text(user_id),
+            newcomer_text(user_id, joined_by),
             parse_mode=None,
             reply_markup=block_button(user_id),
         )
@@ -72,11 +80,12 @@ class TelegramNewcomerNotice:
 class LoggedNewcomerNotice:
     """Where the notice goes while the token or the admin id is missing."""
 
-    async def tell(self, user_id: str) -> None:
+    async def tell(self, user_id: str, joined_by: JoinedBy) -> None:
         logger.info(
             "TELEGRAM_BOT_TOKEN or AVA_ADMIN_TELEGRAM_ID is not set, so this newcomer was only "
-            "logged: user_id=%s",
+            "logged: user_id=%s joined_by=%s",
             user_id,
+            joined_by,
         )
 
 

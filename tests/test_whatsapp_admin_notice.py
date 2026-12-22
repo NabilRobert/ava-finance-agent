@@ -1,4 +1,5 @@
-"""The admin hears of a newcomer who signed up in the WhatsApp chat, with Block (D89, D23)."""
+"""The admin hears of a newcomer who signed up in the WhatsApp chat (D89), or on the web
+with WhatsApp as the first chat (D87), with Block (D23)."""
 
 import logging
 
@@ -12,6 +13,7 @@ from bot.decisions import block_button
 from pipeline.settings import Settings
 from tests.fake_telegram import FAKE_TOKEN, FakeSession
 from whatsapp.admin_notice import (
+    JOINED,
     LoggedNewcomerNotice,
     TelegramNewcomerNotice,
     newcomer_notice_from,
@@ -35,11 +37,20 @@ class DownSession(FakeSession):
 
 async def test_the_notice_names_the_yosan_id_and_offers_block() -> None:
     session = FakeSession()
-    await TelegramNewcomerNotice(FAKE_TOKEN, ADMIN_ID, session).tell(USER_ID)
+    await TelegramNewcomerNotice(FAKE_TOKEN, ADMIN_ID, session).tell(USER_ID, "whatsapp_chat")
     [sent] = session.sent
     assert isinstance(sent, SendMessage)
     assert sent.chat_id == ADMIN_ID
     assert "WhatsApp" in sent.text and USER_ID in sent.text
+    assert sent.reply_markup == block_button(USER_ID)
+
+
+async def test_a_web_sign_up_s_notice_says_it_started_on_the_web() -> None:
+    session = FakeSession()
+    await TelegramNewcomerNotice(FAKE_TOKEN, ADMIN_ID, session).tell(USER_ID, "web_sign_up")
+    [sent] = session.sent
+    assert isinstance(sent, SendMessage)
+    assert sent.text.startswith(JOINED["web_sign_up"])
     assert sent.reply_markup == block_button(USER_ID)
 
 
@@ -48,7 +59,7 @@ async def test_a_telegram_that_fails_never_stops_the_sign_up(
 ) -> None:
     session = DownSession()
     with caplog.at_level(logging.WARNING):
-        await TelegramNewcomerNotice(FAKE_TOKEN, ADMIN_ID, session).tell(USER_ID)
+        await TelegramNewcomerNotice(FAKE_TOKEN, ADMIN_ID, session).tell(USER_ID, "whatsapp_chat")
     assert "whatsapp_newcomer_notice_failed" in caplog.text
 
 
@@ -56,7 +67,7 @@ async def test_without_a_token_the_newcomer_is_only_logged(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with caplog.at_level(logging.INFO):
-        await LoggedNewcomerNotice().tell(USER_ID)
+        await LoggedNewcomerNotice().tell(USER_ID, "whatsapp_chat")
     assert USER_ID in caplog.text
 
 

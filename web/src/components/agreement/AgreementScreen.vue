@@ -4,6 +4,8 @@
 // written for one version; another version shows only the full text. A newcomer's acceptance registers them; until then nothing is kept.
 // Declining as a newcomer signs out, so the cookie, all there was, goes too; someone
 // already in Ava keeps their data and can read the text again or delete it.
+// The text's box takes what height the screen has left and scrolls inside, so the two
+// buttons stay in view without a page scroll (WelcomeLayout).
 import { Check } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -18,7 +20,8 @@ import AgreementSummary from './AgreementSummary.vue'
 import AgreementText from './AgreementText.vue'
 
 const CHANGED = 409 // Yosan's answer when the agreement changed after it was shown
-const SUMMARY_VERSION = 6 // the version agreement.summary in the message files reads
+// The version agreement.summary in the message files reads: a display aid, not the agreement (D94).
+const SUMMARY_VERSION = 7
 
 const props = defineProps<{ isNewcomer: boolean }>()
 const emit = defineEmits<{ done: [] }>()
@@ -67,7 +70,7 @@ async function leave(): Promise<void> {
 </script>
 
 <template>
-  <WelcomeLayout :kicker="$t('agreement.kicker')" :head="$t('agreement.head')" compact>
+  <WelcomeLayout :kicker="$t('agreement.kicker')" :head="$t('agreement.head')" compact scrolls>
     <template v-if="hasDeclined">
       <GateNote kind="declined" :text="$t(isNewcomer ? 'agreement.declinedNewcomer' : 'agreement.declinedUser')" />
       <button v-if="isNewcomer" class="btn btn-primary w-fit" @click="emit('done')">
@@ -92,7 +95,7 @@ async function leave(): Promise<void> {
       </p>
       <p v-if="note" class="m-0 text-[15px] text-plum-ink" role="status">{{ note }}</p>
       <article
-        class="card max-h-[46dvh] overflow-y-auto rounded-[22px] px-[22px] py-[18px]"
+        class="card min-h-[120px] overflow-y-auto rounded-[22px] px-[22px] py-[18px] short:py-3.5"
         tabindex="0"
         :aria-label="$t('agreement.head')"
         data-test="agreement-text"

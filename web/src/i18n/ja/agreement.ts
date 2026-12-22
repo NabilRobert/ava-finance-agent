@@ -13,12 +13,13 @@ const agreement: typeof agreementId = {
       v4: 'バージョン4の新しい点：Yosan が記録を読み間違えたとき、運営者が修正することがあります（削除はしません）。修正は Telegram でお知らせします。',
     },
     version: 'バージョン{version}',
-    // A short reading of the agreement (board Agreement), written for its version 5 (true of 6): the full
-    // text stays one tap away and is what's agreed to. Update both together.
+    // A short reading of the agreement (board Agreement), written for its version 7 (approved
+    // 2026-12-22): a display aid, not the agreement. The full text stays one tap away and is what's
+    // agreed to. Update both together, with SUMMARY_VERSION in AgreementScreen.vue.
     summary: {
       about: {
         title: 'Yosanとは',
-        note: '送られた取引を記録し、それについての質問に答えます。回答はAIモデルが書きます。招待制の無料試用版です。',
+        note: 'Telegram、WhatsApp、ウェブで送られた取引を記録し、それについての質問に答えます。回答はAIモデルが書きます。招待制の無料試用版です。',
       },
       notAdvice: {
         title: 'Yosanでないもの',
@@ -30,15 +31,15 @@ const agreement: typeof agreementId = {
       },
       kept: {
         title: 'Yosanが保存するもの',
-        note: 'TelegramのIDと名前、タイムゾーン、取引、暗号化したレシート写真。運営者にはTelegramの名前が見えます。データを売ったり広告に使ったりはしません。',
+        note: 'TelegramのIDと名前、またはWhatsAppのIDと電話番号（運営者に番号は見えません）、タイムゾーン、取引、暗号化したレシート写真。メールは追加した場合だけ保存し、サインインコードにだけ使います。パスワードはハッシュだけを保存します。データを売ったり広告に使ったりはしません。',
       },
       others: {
         title: 'ほかに扱う人',
-        note: '質問と、カテゴリーがまだ分からない取引の名前は、AIモデルの提供者に送られます。写真やファイルは、レシート読み取りをオンにしない限り送られません。',
+        note: '質問と、カテゴリーがまだ分からない取引の名前は、AIモデルの提供者に送られます。メッセージはTelegramとWhatsApp（Meta運営。非公式の経路のため、WhatsAppが止めることがあります）が運びます。メールのコードはResendが送ります。写真やファイルは、レシート読み取りをオンにしない限り送られません。',
       },
       howLong: {
         title: '保存期間と削除の方法',
-        note: '削除するまで保存します。ボットに/deleteを送るか「データを削除」を選んでください。3日以内なら/undoで取り消せます。',
+        note: '削除するまで保存します。/delete、「データを削除」、またはWhatsAppでHAPUS DATA。3日以内なら/undoで取り消せます。ブロックされたアカウントは7日後に削除され、再登録を防ぐためTelegram・WhatsApp・電話番号・メールの指紋だけが残ります。',
       },
     },
     readFull: '全文を読む',

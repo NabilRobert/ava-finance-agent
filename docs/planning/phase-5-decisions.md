@@ -2629,6 +2629,53 @@ had delivered would roll the code back and answer 500, leaving a dead code in th
 - Keeping the send inside the transaction: the row lock would wait on Resend, and a
   second request for the same inbox would queue behind it.
 
+## D87: WhatsApp can be a web sign-up's first chat, behind WEB_SIGNUP_ON (settled 2026-12-21)
+
+D78 says a web sign-up connects a chat before its account opens, "Telegram, or WhatsApp
+once it ships". Parked on 2026-12-20 with web sign-up (D89), it is built now on the web
+sign-up branch, behind the same switch as the sign-up itself (D94):
+
+- **Who may connect.** With `WEB_SIGNUP_ON`, a waiting web sign-up may get a WhatsApp code
+  though the usual gate refuses pending people: pending, an email, no Telegram, the
+  agreement accepted, no deletion waiting (`src/ava/whatsapp/first_chat.py:
+  is_waiting_for_first_chat`). Its "YA" connects the chat, accepts WhatsApp's clauses (D90)
+  and lets the account in, in one transaction (`src/ava/whatsapp/confirm.py:
+  confirm_connect`), as Telegram's connect does. A declined (blocked) account is never
+  pending, so it never qualifies.
+- **With the switch off,** none of it is reachable: a pending person is refused a code, and
+  a "YA" answered after the switch went off lets nobody in. The web shows the option only
+  with the switch on.
+- **The admin hears of it** in Telegram with Block (`src/whatsapp/admin_notice.py`), told
+  the newcomer started on the web. As for a chat sign-up, the notice gives the Yosan id,
+  never the phone number.
+- **Notices** reach them with their next reply (D89's queue), since they have no Telegram:
+  the admin's fixes and password notices (D92). Not email: v7 says the email is for sign-in
+  codes only, so D88 (email notices) is closed.
+- **The 7-day clean-up** keeps any account with a WhatsApp chat (bug 66's fix,
+  `src/ava/deletion/unconnected.py`); once in, they are approved anyway.
+- **The "web" word and help** point someone with a sign-in email and no Telegram to the
+  web's email sign-in, not "the web needs Telegram" (`src/whatsapp/conversation.py:
+  _signin_link`, `WhatsAppPerson.has_email`).
+- **A code that failed** (wrong, or run out before "ya") gets, with the switch on, one more
+  line: "Signing up on the website? Get a new code on the Connect page." Without it, a web
+  sign-up whose code ran out could type "ya" into D89's chat sign-up and open a second,
+  chat-only account (the bug hunter's note; Arthur chose the wording over changing D89's
+  flow, 2026-12-21). The WhatsApp service reads the same `WEB_SIGNUP_ON` from the shared
+  `.env` (`src/whatsapp/connecting.py: _code_failed`).
+- **On the web** the option sits under Connect Telegram
+  (`web/src/components/signin/ConnectWhatsAppOption.vue`), with the code card Account uses
+  (`web/src/components/WhatsAppCodeCard.vue`). The page's wait on `/api/me` ends for either
+  chat.
+
+**Considered:**
+
+- Telegram only: a person without Telegram couldn't sign up on the web at all.
+- Letting the person in when the code is made, not on "YA": the chat would never have
+  proved it is theirs.
+- The web passing the switch to Ava per request: Ava would trust its caller for a gate it
+  can check itself; both read the one `WEB_SIGNUP_ON`.
+- Email notices (D88): v7 promises the email is used only for sign-in codes.
+
 ## D89: WhatsApp signs people up in the chat, like Telegram (settled 2026-12-20)
 
 Web sign-up and sign-in stay off until further notice. WhatsApp works like the Telegram bot
@@ -2923,6 +2970,85 @@ changing a password, and forgot password.
   forms, and no types from one source.
 - zod was chosen for the widest use, and for typed values from the same schema that
   checks them. Version 4.6.7, MIT, pinned exactly.
+
+## D94: Web sign-up is built behind its own switch, off until WhatsApp is live (settled 2026-12-21)
+
+D92 kept email for existing accounts. Web sign-up is now built, so someone with only an
+email can open an account on the web, but it stays off: `WEB_SIGNUP_ON` is false by
+default and in no server file. It is switched on only after WhatsApp is live and the
+sign-up has been tested by hand on localhost. With it off, nothing changes from D92: email
+never opens an account.
+
+- **Two switches, both needed.** `WEB_SIGNUP_ON` is read by Ava and by the web back end,
+  and it needs `EMAIL_SIGNIN_ON` too. Ava's sign-up route answers 404 while Ava's switch is
+  off, and the web refuses a newcomer by email while its own is off, so one side switched
+  on by mistake opens nothing. `/api/me` tells the page `web_signup` only when both of the
+  web's are on.
+- **The code.** With the switch on, every address is sent its code, so the answers stay
+  alike (the never-reveal rule): the same 202, the same limits (bug 80's counting holds),
+  and an email for each. The code page then says "We sent a code to …" rather than "If …
+  is on an account". A right code for an inbox on no account answers `unregistered` with
+  the checked address, and nobody is created: only the person holding that inbox learns
+  it has no account.
+- **Nothing is kept until they accept,** as for a Telegram newcomer (D35). The web keeps
+  the proven address in the signed session cookie for 30 minutes
+  (`web/sessions.py: SIGNUP_WINDOW_SECONDS`), then asks for a code again. Declining signs
+  out, and nothing was kept.
+- **Accepting opens the account** (`POST /v1/email-signups`, `ava/signin/email_signup.py`)
+  in one transaction: a pending person, the verified email, the acceptance of the version
+  shown (v7, channel web; an older one gets 409) and the email clause, which is part of v7
+  (`feature_choices`, as D92 records it). The browser then gets a real session. If the
+  inbox got an account meanwhile (another tab, or an account that added this email), that
+  account signs in instead: the insert is rolled back to a savepoint, since Ava's own login
+  can't delete a person (D38). Only an account opened since the code proved the inbox, and
+  not signed out everywhere since: the web sends the proof's time (`proven_at`, the
+  newcomer session's start), and anything else answers 410 like a used code, so a copied
+  newcomer cookie can't sign in again after "sign out everywhere" (bug 85, found by the bug
+  hunter).
+- **Then a chat.** The pending account sees Connect Telegram (D73). Connecting lets them
+  in (D78), and the admin gets the newcomer notice with Block then, not at sign-up: there
+  is no name to show before. An account that never connects a chat is deleted by the
+  daily purge after 7 days (`ava/deletion/unconnected.py`, unchanged; it skips anyone with
+  WhatsApp, bug 66). WhatsApp as the first chat is D87, which the WhatsApp session builds
+  on this branch.
+- **The blocked list on Connect Telegram.** A Telegram whose blocked owner was purged (D91)
+  can't come back through an email account: the claim and the Connect tap both check the
+  list (`blocked_list.py: is_blocked_telegram`) and answer 403, and the bot says nothing, as
+  to anyone blocked. The account stays pending and goes with the 7-day clean-up.
+- **The blocked list keeps the email too** (bug 86, found by the bug hunter; chosen
+  2026-12-21). Otherwise a purged blocked person's email could sign up again with a new
+  chat. The purge also fingerprints the email's key (`email_key`, so Gmail's aliases match),
+  migration 0058 lets `identifier_kind` be "email", and `/v1/email-signups` refuses a
+  listed email with the 410 of a used code (`is_blocked_email`). Asking for and typing a
+  code answer as for anyone, so they still reveal nothing; only the inbox's holder, at the
+  last step, learns it. Adding an email to an account checks it too (chosen the same day):
+  a blocked person back with a new chat can't add the listed email, and the right code
+  answers like a used one. The admin's remove box takes an email too. v7's blocked-list clause
+  names the email address; v7 isn't published yet, so the version stays.
+- **A v7 summary on the agreement screen** (wording approved 2026-12-22). The six short
+  parts on the card were written for v6, so v7 showed only its full text. They now read v7:
+  WhatsApp as a way in (its id and phone, through Meta and an unofficial gateway), an email
+  kept only if added and used only for sign-in codes (through Resend), a password only as a
+  hash, and a blocked account deleted after 7 days with its fingerprints kept. The summary
+  is a display aid that summarises v7; it isn't the agreement. The full text stays one tap
+  away and is what's accepted, and it is unchanged (`AgreementScreen.vue: SUMMARY_VERSION`).
+- **D88 is closed, not built.** Email notices aren't needed: v7 says the email is used only
+  for sign-in codes, and a web sign-up always has a chat within 7 days, or no account. So
+  notices go to the chat: the bot on Telegram, or WhatsApp's next-reply queue.
+- No migration: the tables D73 and D92 made already hold all of it.
+
+**Considered:**
+
+- Opening the account when the code is right, before the agreement (as before D92): it
+  would keep an address the person never agreed to give.
+- Keeping the proven address on Ava's side until acceptance: a new table, a row to clean
+  up, and still a cookie to tie it to this browser. The signed cookie alone is enough for
+  30 minutes.
+- One switch, read by the web only: Ava would open accounts for any caller that asked, so a
+  bug or a stray call could open them with sign-up meant to be off.
+- Telling the admin at sign-up: there's only an email to show, and most of what the admin
+  decides on (a chat to reach, a name) arrives with Connect.
+- Email notices (D88): the clause promises the email is for codes only.
 
 ## D95: The Assets page splits what is owned into liquid and non-liquid (settled 2026-12-21)
 

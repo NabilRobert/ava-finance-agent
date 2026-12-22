@@ -29,6 +29,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from ava.api.email import MAX_EMAIL_TYPED
 from ava.api.people_models import (
     BusinessesResponse,
     CountResponse,
@@ -235,8 +236,9 @@ async def decide_new_business(
 
 
 class BlockedListRemoval(BaseModel):
-    # A Telegram id, a phone with its country code, or a WhatsApp id (D91).
-    identifier: str = Field(min_length=1, max_length=80)
+    # A Telegram id, a phone with its country code, a WhatsApp id (D91) or an email (bug 86),
+    # so up to an email's cap.
+    identifier: str = Field(min_length=1, max_length=MAX_EMAIL_TYPED)
 
 
 @admin_router.get("/blocked-list")

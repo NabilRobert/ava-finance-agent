@@ -13,6 +13,7 @@ from sqlalchemy import select
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from bot.connect_lines import EN
+from tests.blocked_people import list_telegram_as_blocked
 from tests.bot_conversation import PERSON_ID, Conversation, talk_to_bot
 from tests.conftest import Databases
 from tests.fake_telegram import last_buttons
@@ -99,3 +100,16 @@ async def test_a_used_link_is_gone(talk: Conversation) -> None:
     await talk.person.tap(last_buttons(talk.session)[1])  # Not me: the token is spent
     await talk.person.say(f"/start connect_{token}")
     assert talk.seen()[-1] == EN.gone
+
+
+async def test_a_telegram_listed_before_the_tap_is_refused_in_silence(talk: Conversation) -> None:
+    """Blocked between opening the link and tapping Connect (D94): nothing is said, as to
+    anyone blocked, and nothing is linked."""
+    user_id = await _email_account(talk)
+    await talk.person.say(f"/start connect_{await _connect_link(talk, user_id)}")
+    await list_telegram_as_blocked(talk.databases, PERSON_ID)
+    before = len(talk.seen())
+    await talk.person.tap(last_buttons(talk.session)[0])
+    assert talk.seen()[before:] == []
+    assert await _account(talk, user_id) == (None, "pending")
+    assert talk.admin_saw() == []

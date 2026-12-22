@@ -22,6 +22,8 @@ class WhatsAppLines:
     write_again: str  # after {edit}
     connect_ask: str  # {account} {yes}
     connect_unknown: str
+    # Under connect_unknown while web sign-up is on (D87): a web sign-up's code ran out.
+    connect_unknown_web_sign_up: str
     connect_taken: str
     too_many_codes: str
     connected: str
@@ -31,6 +33,9 @@ class WhatsAppLines:
     summary_footer: str  # replaces the bot's, which names /summary
     help: str  # {yes} {edit} {cancel}
     help_web: str  # {web}; added below help only for someone "web" can give a link to
+    # For someone with no Telegram but a sign-in email (D87, D92): the web's email sign-in.
+    help_web_email: str  # {web}
+    web_by_email: str  # {url}
     # {not_me}: a WhatsApp-only person's password was changed on the web (D92). Not named
     # password_*, which the secrets lint reads as a hard-coded password.
     sign_in_changed: str
@@ -49,6 +54,7 @@ ID: Final = WhatsAppLines(
         "Kode itu salah atau sudah kedaluwarsa. Buat yang baru di web Yosan "
         "(Akun → Hubungkan WhatsApp) atau lewat /web di bot Telegram."
     ),
+    connect_unknown_web_sign_up="Mendaftar di situs web? Ambil kode baru di halaman Hubungkan.",
     connect_taken="WhatsApp ini sudah terhubung ke akun Yosan lain.",
     too_many_codes="Terlalu banyak kode yang salah. Coba lagi dalam satu jam.",
     connected="Terhubung ✅ Catat dari sini, misalnya kopi 35rb.",
@@ -67,6 +73,8 @@ ID: Final = WhatsAppLines(
         "Di bawah draf: *{yes}* simpan, *{edit}* tulis ulang, *{cancel}* batal."
     ),
     help_web="*{web}*: tautan masuk ke aplikasi web.",
+    help_web_email="*{web}*: cara masuk ke aplikasi web dengan email Anda.",
+    web_by_email="Buka {url} dan masuk dengan email Anda: Yosan mengirim kodenya ke email itu.",
     sign_in_changed="Kata sandi Yosan Anda diganti di web. Bukan Anda? Balas *{not_me}*.",
     not_me_unasked="Tidak ada perubahan kata sandi yang perlu dijawab.",
 )
@@ -81,6 +89,7 @@ EN: Final = WhatsAppLines(
         "That code is wrong or expired. Make a new one on Yosan's web app "
         "(Account → Connect WhatsApp) or under /web in the Telegram bot."
     ),
+    connect_unknown_web_sign_up="Signing up on the website? Get a new code on the Connect page.",
     connect_taken="This WhatsApp is already connected to another Yosan account.",
     too_many_codes="Too many wrong codes. Try again in an hour.",
     connected="Connected ✅ Record from here, for example kopi 35rb.",
@@ -97,6 +106,8 @@ EN: Final = WhatsAppLines(
         "Under a draft: *{yes}* saves, *{edit}* writes it again, *{cancel}* drops it."
     ),
     help_web="*{web}*: a sign-in link for the web app.",
+    help_web_email="*{web}*: how to sign in to the web app with your email.",
+    web_by_email="Open {url} and sign in with your email: Yosan sends the code there.",
     sign_in_changed="Your Yosan password was changed on the web. Not you? Reply *{not_me}*.",
     not_me_unasked="There's no password change to answer.",
 )
@@ -113,6 +124,7 @@ JA: Final = WhatsAppLines(
         "そのコードは違うか、期限切れです。YosanのWeb（アカウント → WhatsAppをつなぐ）か、"
         "Telegramのボットの /web で新しいコードを作ってください。"
     ),
+    connect_unknown_web_sign_up="ウェブサイトで登録中ですか？「つなぐ」ページで新しいコードを取得してください。",
     connect_taken="このWhatsAppは、すでに別のYosanアカウントにつながっています。",
     too_many_codes="間違ったコードが多すぎます。1時間後にもう一度どうぞ。",
     connected="つながりました ✅ ここから記録できます。例：kopi 35rb",
@@ -131,6 +143,10 @@ JA: Final = WhatsAppLines(
         "下書きには *{yes}* で保存、*{edit}* で書き直し、*{cancel}* で取り消し。"
     ),
     help_web="*{web}*：Webアプリのサインインリンク。",
+    help_web_email="*{web}*：メールでWebアプリにサインインする方法。",
+    web_by_email=(
+        "{url} を開いて、メールアドレスでサインインしてください。コードはそのメールに届きます。"
+    ),
     sign_in_changed=(
         "Yosan のパスワードがウェブで変更されました。心当たりがなければ *{not_me}* と"
         "返信してください。"

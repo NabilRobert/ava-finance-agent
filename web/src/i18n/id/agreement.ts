@@ -12,12 +12,13 @@ export default {
       v4: 'Baru di versi 4: jika Yosan salah membaca transaksi, pengelola boleh memperbaikinya (tidak pernah menghapusnya), dan Anda diberi tahu di Telegram.',
     },
     version: 'Versi {version}',
-    // A short reading of the agreement (board Agreement), written for its version 5 (true of 6): the full
-    // text stays one tap away and is what's agreed to. Update both together.
+    // A short reading of the agreement (board Agreement), written for its version 7 (approved
+    // 2026-12-22): a display aid, not the agreement. The full text stays one tap away and is what's
+    // agreed to. Update both together, with SUMMARY_VERSION in AgreementScreen.vue.
     summary: {
       about: {
         title: 'Apa itu Yosan',
-        note: 'Mencatat transaksi yang Anda kirim dan menjawab pertanyaan tentangnya. Jawabannya ditulis oleh model AI. Uji coba gratis, khusus undangan.',
+        note: 'Mencatat transaksi yang Anda kirim lewat Telegram, WhatsApp, atau web, dan menjawab pertanyaan tentangnya. Jawabannya ditulis oleh model AI. Uji coba gratis, khusus undangan.',
       },
       notAdvice: {
         title: 'Apa yang bukan Yosan',
@@ -29,15 +30,15 @@ export default {
       },
       kept: {
         title: 'Apa yang disimpan Yosan',
-        note: 'ID dan nama Telegram, zona waktu, transaksi, dan foto struk yang dienkripsi. Pengelola melihat nama Telegram Anda. Data Anda tidak dijual dan tidak dipakai untuk iklan.',
+        note: 'ID dan nama Telegram, atau ID WhatsApp dan nomor telepon (pengelola tidak pernah melihat nomornya); zona waktu, transaksi, dan foto struk yang dienkripsi. Email hanya jika Anda menambahkannya, dipakai hanya untuk kode masuk; kata sandi hanya sebagai hash. Tidak dijual dan tidak dipakai untuk iklan.',
       },
       others: {
         title: 'Siapa lagi yang menanganinya',
-        note: 'Pertanyaan Anda, dan nama transaksi yang kategorinya belum diketahui, dikirim ke penyedia model AI. Foto dan berkas tidak dikirim, kecuali Anda menyalakan pembacaan struk.',
+        note: 'Pertanyaan Anda, dan nama transaksi yang kategorinya belum diketahui, dikirim ke penyedia model AI. Telegram dan WhatsApp (milik Meta, lewat jalur tidak resmi yang bisa dihentikan WhatsApp) membawa pesan Anda. Resend mengirim kode email. Foto dan berkas tidak dikirim, kecuali Anda menyalakan pembacaan struk.',
       },
       howLong: {
         title: 'Berapa lama, dan cara menghapusnya',
-        note: 'Sampai Anda menghapusnya. Kirim /delete ke bot atau pilih "Hapus dataku"; ada 3 hari untuk membatalkan dengan /undo.',
+        note: 'Sampai Anda menghapusnya: /delete, "Hapus dataku", atau HAPUS DATA di WhatsApp; ada 3 hari untuk /undo. Akun yang diblokir dihapus setelah 7 hari; sidik jari Telegram, WhatsApp, nomor telepon, dan email-nya tetap disimpan agar tidak bisa mendaftar lagi.',
       },
     },
     readFull: 'Baca teks lengkap',

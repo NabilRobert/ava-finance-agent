@@ -129,6 +129,7 @@ const app: typeof appId = {
       savedBill: '電気代 · ¥6,800',
     },
     onlyYouLong: '記録を読めるのはあなただけ',
+    madeBy: '制作：{name}', // {name} links to the maker's site (lib/maker.ts)
     notYou: '別のアカウントでサインインする',
     onlyYou: '読めるのはあなただけ',
     freeTest: 'テスト期間中は無料',

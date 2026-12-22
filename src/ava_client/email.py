@@ -16,6 +16,13 @@ class CodeSentResponse(TypedDict):
     code_digits: int
 
 
+class NewcomerByEmailResponse(TypedDict):
+    """A right code for an inbox on no account, while web sign-up is on (D94)."""
+
+    status: Literal["unregistered"]
+    email: str  # the address as Ava checked it
+
+
 class SignedInResponse(TypedDict):
     """The person a code or a password signed in, for the web to start their session."""
 

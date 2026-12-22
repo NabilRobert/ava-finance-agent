@@ -6,7 +6,14 @@
 // sits on the pattern: the headline, three chips and the step on a card on the left, the bot
 // chatting in a brand panel on the right. The `steps` slot holds Setup's step indicator;
 // `head-after` sits at the end of a compact title (SetupSuccess's burst).
-// Both feet link to the agreement (D35), which anyone may read before signing in.
+// The foot (WelcomeFooter) links to the agreement (D35), which anyone may read before signing in.
+//
+// The page is exactly the screen's height (100dvh, which phones get right, unlike vh), so
+// it fits with no page scroll: the card can shrink, and a long part inside it (the
+// agreement's text) scrolls in its own box while the buttons stay in view. A short screen
+// (the `short` variant in style.css) gets a smaller hero, no demo on a phone, no chips on a
+// desktop, and tighter spacing; a `mid` screen (under 960px) gets a shorter demo or hero,
+// and a compact step (agreement, code, Connect) none on a desktop: its card names the step. Content that still can't fit lets the page scroll as before.
 import { Lock, Ticket } from 'lucide-vue-next'
 import AvaKite from '@/components/AvaKite.vue'
 import AvaWordmark from '@/components/AvaWordmark.vue'
@@ -14,48 +21,61 @@ import LangSwitch from '@/layout/LangSwitch.vue'
 import { handle } from '@/lib/person'
 import { session } from '@/lib/session'
 import DemoChat from './DemoChat.vue'
+import WelcomeFooter from './WelcomeFooter.vue'
 
-defineProps<{ kicker?: string; head?: string; compact?: boolean }>()
+// `scrolls`: the card may shrink to the screen, as a box inside it scrolls (the agreement).
+// Otherwise a card that can't fit pushes the page down rather than spill over the foot.
+defineProps<{ kicker?: string; head?: string; compact?: boolean; scrolls?: boolean }>()
 </script>
 
 <template>
-  <div class="min-h-dvh md:px-12 md:py-10">
+  <div class="flex h-dvh flex-col overflow-x-clip md:px-12 md:py-10 mid:md:py-6 short:md:py-4">
     <div
-      class="mx-auto grid max-w-[1320px] md:grid-cols-[repeat(auto-fit,minmax(460px,1fr))] md:items-stretch md:gap-12"
+      class="mx-auto flex min-h-0 w-full max-w-[1320px] flex-1 flex-col md:grid md:grid-cols-[repeat(auto-fit,minmax(460px,1fr))] md:grid-rows-[minmax(0,1fr)] md:gap-12"
     >
       <header
-        class="flex flex-col gap-3.5 rounded-b-[32px] bg-pattern-brand px-5 pt-[18px] pb-5 text-on-brand md:hidden"
+        class="flex shrink-0 flex-col gap-3.5 rounded-b-[32px] bg-pattern-brand px-5 pt-[18px] pb-5 text-on-brand short:gap-2 short:pt-3 short:pb-4 md:hidden"
       >
         <div class="flex items-center justify-between gap-2"><AvaWordmark size="lg" /><LangSwitch on-brand /></div>
         <slot name="steps" />
         <div v-if="compact" class="flex flex-col gap-1">
           <span class="kicker text-gold!">{{ kicker }}</span>
-          <h1 class="relative m-0 w-fit text-[28px] leading-[1.15]">{{ head }}<slot name="head-after" /></h1>
+          <h1 class="relative m-0 w-fit text-[28px] leading-[1.15] short:text-[24px]">
+            {{ head }}<slot name="head-after" />
+          </h1>
         </div>
         <template v-else>
-          <i18n-t keypath="signin.headline" tag="h1" class="m-0 text-[27px] leading-[1.14]" scope="global">
+          <i18n-t
+            keypath="signin.headline"
+            tag="h1"
+            class="m-0 text-[27px] leading-[1.14] short:text-[22px]"
+            scope="global"
+          >
             <template #chat
               ><span class="text-gold">{{ $t('signin.headlineChat') }}</span></template
             >
           </i18n-t>
-          <div class="h-[150px]"><DemoChat /></div>
+          <div class="h-[150px] mid:h-[96px] short:hidden"><DemoChat /></div>
         </template>
       </header>
-      <section class="flex min-w-0 flex-col gap-7 px-6 pt-5 pb-5 md:px-0 md:pt-0">
+      <section
+        class="flex min-h-0 min-w-0 flex-1 flex-col gap-7 px-6 pt-5 pb-3 short:gap-4 short:pt-4 md:px-0 md:pt-0 md:pb-0"
+      >
         <div class="flex items-center justify-between gap-2 max-md:hidden">
           <AvaWordmark size="lg" class="text-brand-ink" /><LangSwitch roomy />
         </div>
         <i18n-t
           keypath="signin.headline"
           tag="h1"
-          class="m-0 mt-2 text-[58px] leading-[1.06] max-md:hidden"
+          class="m-0 mt-2 text-[58px] leading-[1.06] mid:text-[46px] short:mt-0 short:text-[36px] max-md:hidden"
+          :class="{ 'mid:hidden': compact }"
           scope="global"
         >
           <template #chat
             ><span class="text-plum">{{ $t('signin.headlineChat') }}</span></template
           >
         </i18n-t>
-        <div class="flex flex-wrap gap-2.5 text-sm font-semibold max-md:hidden">
+        <div class="flex flex-wrap gap-2.5 text-sm font-semibold short:hidden max-md:hidden">
           <span class="flex items-center gap-2 rounded-[14px] bg-sunk px-3.5 py-2"
             ><Lock class="size-4" aria-hidden="true" />{{ $t('signin.onlyYou') }}</span
           >
@@ -67,25 +87,30 @@ defineProps<{ kicker?: string; head?: string; compact?: boolean }>()
           }}</RouterLink>
         </div>
         <div class="max-md:hidden"><slot name="steps" /></div>
-        <div class="flex max-w-[560px] flex-col gap-3.5 md:card md:gap-5 md:p-8">
+        <div
+          class="flex max-w-[560px] flex-col gap-3.5 md:card md:gap-5 md:p-8 mid:md:p-7 short:md:gap-3.5 short:md:p-6"
+          :class="{ 'min-h-0': scrolls }"
+        >
           <div v-if="(kicker || head) && !compact" class="flex flex-col gap-0.5 md:gap-1">
             <span v-if="kicker" class="kicker">{{ kicker }}</span>
-            <h2 class="m-0 text-[26px] leading-[1.15] md:text-[34px] md:leading-[1.1]">{{ head }}</h2>
+            <h2
+              class="m-0 text-[26px] leading-[1.15] short:text-[22px] md:text-[34px] md:leading-[1.1] short:md:text-[28px]"
+            >
+              {{ head }}
+            </h2>
           </div>
           <div v-if="compact" class="flex flex-col gap-1 max-md:hidden">
             <span class="kicker">{{ kicker }}</span>
-            <h2 class="relative m-0 w-fit text-[34px] leading-[1.1]">{{ head }}<slot name="head-after" /></h2>
+            <h2 class="relative m-0 w-fit text-[34px] leading-[1.1] short:text-[28px]">
+              {{ head }}<slot name="head-after" />
+            </h2>
           </div>
           <slot />
         </div>
-        <span class="mt-auto flex flex-wrap items-center gap-1.5 pt-4 text-[13px] text-muted md:hidden">
-          <Lock class="size-3.5" aria-hidden="true" />{{ $t('signin.onlyYouLong') }}
-          <span aria-hidden="true">·</span>
-          <RouterLink to="/terms" class="font-semibold">{{ $t('agreement.termsLink') }}</RouterLink>
-        </span>
+        <WelcomeFooter />
       </section>
       <section
-        class="flex min-h-[780px] min-w-0 flex-col gap-6 rounded-[32px] bg-pattern-brand px-10 py-9 text-on-brand shadow-[inset_-16px_0_0_rgb(0_0_0/0.12)] max-md:hidden"
+        class="flex min-w-0 flex-col gap-6 rounded-[32px] bg-pattern-brand px-10 py-9 short:py-6 text-on-brand shadow-[inset_-16px_0_0_rgb(0_0_0/0.12)] max-md:hidden"
         aria-hidden="true"
       >
         <div class="flex items-center gap-3 border-b border-on-brand/16 pb-5">

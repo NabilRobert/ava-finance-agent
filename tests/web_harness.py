@@ -109,9 +109,11 @@ async def ava_http(
     files_dir: Path,
     sheets: FakeSheets | None = None,
     email_sender: EmailSender | None = None,
+    is_web_signup_on: bool = False,
 ) -> AsyncGenerator[httpx.AsyncClient]:
     """With `sheets`, Yosan has a Google key and FakeSheets is its Google (A6a). With
-    `email_sender` (a FakeEmailSender), email codes go there (D74)."""
+    `email_sender` (a FakeEmailSender), email codes go there (D74). Web sign-up (D94) is
+    set here either way, so a developer's .env can't switch it on in a test."""
     settings = AvaSettings(
         caller_key=CALLER_KEY,
         admin_key=ADMIN_KEY,
@@ -124,13 +126,17 @@ async def ava_http(
     if sheets is not None:
         sheets.add_template()
         ava.state.ava = replace(ava.state.ava, sheet=services_like(sheets))
-    ava.state.ava = replace(ava.state.ava, email_sender=email_sender)
+    ava.state.ava = replace(
+        ava.state.ava, email_sender=email_sender, is_web_signup_on=is_web_signup_on
+    )
     transport = httpx.ASGITransport(app=ava)
     async with httpx.AsyncClient(transport=transport, base_url="http://ava") as http:
         yield http
 
 
-def web_settings(*, is_email_signin_on: bool = False) -> WebSettings:
+def web_settings(
+    *, is_email_signin_on: bool = False, is_web_signup_on: bool = False
+) -> WebSettings:
     return WebSettings.model_validate(
         {
             "TELEGRAM_BOT_TOKEN": BOT_TOKEN,
@@ -143,6 +149,7 @@ def web_settings(*, is_email_signin_on: bool = False) -> WebSettings:
             # Set here, or a developer's .env (false for local http) would leak into tests.
             "WEB_COOKIE_SECURE": True,
             "EMAIL_SIGNIN_ON": is_email_signin_on,
+            "WEB_SIGNUP_ON": is_web_signup_on,
         }
     )
 
@@ -157,10 +164,14 @@ async def web_for(
     check_turnstile: TurnstileCheck = passing_turnstile,
     *,
     is_email_signin_on: bool = False,
+    is_web_signup_on: bool = False,
 ) -> AsyncGenerator[Web]:
     """Turnstile passes unless the test hands in its own check; the email routes answer
-    only with `is_email_signin_on`, as on a server with EMAIL_SIGNIN_ON set."""
-    settings = web_settings(is_email_signin_on=is_email_signin_on)
+    only with `is_email_signin_on`, as on a server with EMAIL_SIGNIN_ON set, and an email
+    on no account opens one only with `is_web_signup_on` too (WEB_SIGNUP_ON, D94)."""
+    settings = web_settings(
+        is_email_signin_on=is_email_signin_on, is_web_signup_on=is_web_signup_on
+    )
     notices: list[str] = []
     setups_sent: list[tuple[int, str | None]] = []
 

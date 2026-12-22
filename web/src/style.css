@@ -6,6 +6,12 @@
 @import './pattern.css';
 @import './theme-mot.css'; /* the others load when picked: lib/themes.ts */
 
+/* Screen heights the sign-in screens tighten for, so they fit with no page scroll. `mid`:
+   under 960px, as a 1440x900 desktop or a 390x844 phone. `short`: under 760px, as a 667px
+   phone or a 720px laptop. `short` comes second so it wins where both apply. */
+@custom-variant mid (@media (max-height: 960px));
+@custom-variant short (@media (max-height: 760px));
+
 /*
   Yosan's look: four themes (MOT, DUN, DDO, FF4), each with light and dark, set by one switch.
   The Account page sets data-style on <html> (MOT when there is none) and data-theme for light

@@ -24,6 +24,7 @@ export interface Me {
   bot_id: string | null
   turnstile_site_key?: string | null // public: Cloudflare's widget key (D74)
   email_signin?: boolean // the page offers email only once a sending domain exists (D82)
+  web_signup?: boolean // and an email on no account may open one (D94)
 }
 
 // Someone on the admin's list (GET /api/admin/people), approved or blocked (D91): only the

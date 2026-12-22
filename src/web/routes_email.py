@@ -3,7 +3,8 @@ own email and password. Email never opens an account; accounts start on Telegram
 
 POST   /api/login/email/code     Turnstile, then Ava mails a code if the inbox is on an
                                  account; every address gets the same answer (never-reveal)
-POST   /api/login/email          the code signs into the account its inbox is on
+POST   /api/login/email          the code signs into the account its inbox is on; with
+                                 WEB_SIGNUP_ON, an inbox on none starts a newcomer (D94)
 POST   /api/login/password       email and password, for people who set one
 POST   /api/login/password-reset forgot password: the emailed code sets a new password and
                                  signs in; other browsers sign out, the bot says so
@@ -32,6 +33,7 @@ from ava_client.email import (
     CodeSentResponse,
     ConnectTokenResponse,
     EmailVerifiedResponse,
+    NewcomerByEmailResponse,
     PersonStatus,
     SessionsEndedResponse,
     SignedInResponse,
@@ -42,6 +44,7 @@ from web.sessions import (
     SignedIn,
     carry_session,
     from_ava_page,
+    start_email_newcomer_session,
     start_session,
 )
 from web.signin_notice import send_password_changed_notice, send_signin_notice
@@ -49,6 +52,7 @@ from web.state import forwarded, web_state
 
 router = APIRouter()
 OK = 200
+GONE = 410  # as Ava answers a code for an inbox on no account while sign-up is off
 MAX_EMAIL_TYPED = 320
 MAX_PASSWORD_LENGTH = 200
 MAX_TURNSTILE_TOKEN = 2048  # Cloudflare's tokens are about 1 KB
@@ -88,9 +92,10 @@ class AddEmailBody(CodeAnswer):
 
 
 class SessionStartedResponse(BaseModel):
-    """A new session for the person a code, a password or a reset signed in."""
+    """A new session for the person a code, a password or a reset signed in, or for a
+    newcomer by email (unregistered, D94), who accepts the agreement next."""
 
-    status: PersonStatus
+    status: PersonStatus | Literal["unregistered"]
     csrf_token: str
 
 
@@ -177,8 +182,13 @@ async def sign_in_with_code(
     )
     if answer.status_code != OK:
         return forwarded(answer)
-    person: SignedInResponse = answer.json()
-    return await _signed_in(request, person)
+    signed_in: SignedInResponse | NewcomerByEmailResponse = answer.json()
+    if signed_in["status"] == "unregistered":
+        if not web_state(request).settings.web_signup_on:  # Ava's switch on, this one off
+            return JSONResponse({"detail": "that code is used or expired"}, status_code=GONE)
+        csrf_token = start_email_newcomer_session(request, signed_in["email"], body.language)
+        return SessionStartedResponse(status="unregistered", csrf_token=csrf_token)
+    return await _signed_in(request, signed_in)
 
 
 @router.post(

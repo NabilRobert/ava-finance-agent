@@ -38,6 +38,9 @@ class WhatsAppSettings(BaseSettings):
     caller_key: str | None = Field(default=None, validation_alias="AVA_CALLER_KEY", repr=False)
     # The web app's address, for the "web" word's sign-in link (D30), as the bot has it.
     web_url: str = Field(default="http://127.0.0.1:8080", validation_alias="AVA_WEB_URL")
+    # Web sign-up's switch (D94), the same line Yosan's API and the web read: while it is
+    # on, a failed code's reply also points a web sign-up to the Connect page (D87).
+    web_signup_on: bool = Field(default=False, validation_alias="WEB_SIGNUP_ON")
 
     def checked(self) -> "CheckedSettings":
         """The settings once every one is present and safe; raises SettingsError otherwise."""
@@ -54,6 +57,7 @@ class WhatsAppSettings(BaseSettings):
             ava_url=self.ava_url,
             caller_key=_required(self.caller_key, "AVA_CALLER_KEY"),
             web_url=self.web_url,
+            is_web_signup_on=self.web_signup_on,
         )
 
 
@@ -68,6 +72,7 @@ class CheckedSettings:
     ava_url: str
     caller_key: str = field(repr=False)
     web_url: str
+    is_web_signup_on: bool = False  # WEB_SIGNUP_ON (D94)
 
 
 def _required(value: str | None, name: str) -> str:

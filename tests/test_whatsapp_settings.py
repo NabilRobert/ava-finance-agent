@@ -73,3 +73,10 @@ def test_printing_the_settings_shows_no_secret() -> None:
     printed = repr(checked(GOOD_ENVIRONMENT))
     assert WEBHOOK_KEY not in printed
     assert API_KEY not in printed
+
+
+def test_web_sign_up_is_off_unless_the_same_switch_says_on() -> None:
+    """WEB_SIGNUP_ON, the line Yosan's API and the web read too (D94)."""
+    assert WhatsAppSettings.model_validate(GOOD_ENVIRONMENT).checked().is_web_signup_on is False
+    switched_on = {**GOOD_ENVIRONMENT, "WEB_SIGNUP_ON": "true"}
+    assert WhatsAppSettings.model_validate(switched_on).checked().is_web_signup_on is True

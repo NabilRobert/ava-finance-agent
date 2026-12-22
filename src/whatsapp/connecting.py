@@ -9,6 +9,7 @@ A chat no account has connected is shown the agreement instead, to sign up in th
 (signing_up.py, D89); connecting is for an account the person already has.
 """
 
+from ava_client.whatsapp import ConfirmationJson
 from bot.agreement import terms_url
 from whatsapp.context import ChatContext, Voice, voice_for
 from whatsapp.gateway import Sender
@@ -33,7 +34,7 @@ async def claim(context: ChatContext, typed: Typed, sender: Sender) -> list[str]
         return [voice.own.connect_taken]
     if claimed.get("status") != "ask":
         limits.count_wrong_code(sender.whatsapp_id)
-        return [voice.own.connect_unknown] if limits.may_answer_a_wrong_code() else []
+        return [_code_failed(context, voice)] if limits.may_answer_a_wrong_code() else []
     context.state.ask_to_connect(sender.whatsapp_id)
     yes = voice.word(Word.YES)
     question = voice.own.connect_ask.format(account=claimed["account"], yes=yes)
@@ -52,9 +53,16 @@ async def confirm(context: ChatContext, sender: Sender, typed_in: Voice) -> list
     context.state.forget_connect(sender.whatsapp_id)
     confirmed = await context.whatsapp.confirm(sender.whatsapp_id, sender.phone)
     if confirmed["http_status"] == GONE:
-        return [typed_in.own.connect_unknown]
-    person = await context.whatsapp.person(sender.whatsapp_id, sender.phone)
-    return [voice_for(person.get("language")).own.connected]
+        return [_code_failed(context, typed_in)]
+    return await _connected(context, sender, confirmed)
+
+
+def _code_failed(context: ChatContext, voice: Voice) -> str:
+    """A wrong or used-up code. With web sign-up on, someone signing up on the web is
+    pointed back to the Connect page, so they don't sign up a second time in the chat."""
+    if not context.is_web_signup_on:
+        return voice.own.connect_unknown
+    return f"{voice.own.connect_unknown}\n\n{voice.own.connect_unknown_web_sign_up}"
 
 
 async def confirm_held_claim(context: ChatContext, sender: Sender) -> list[str] | None:
@@ -65,5 +73,15 @@ async def confirm_held_claim(context: ChatContext, sender: Sender) -> list[str] 
     if confirmed["http_status"] == GONE:
         return None
     context.state.take_agreement(sender.whatsapp_id)
+    return await _connected(context, sender, confirmed)
+
+
+async def _connected(
+    context: ChatContext, sender: Sender, confirmed: ConfirmationJson
+) -> list[str]:
+    """Connected, in the account's language; a web sign-up let in by this "YA" is a
+    newcomer, so the admin hears of it, with Block (D87)."""
+    if confirmed["is_newcomer"]:
+        await context.newcomers.tell(confirmed["user_id"], "web_sign_up")
     person = await context.whatsapp.person(sender.whatsapp_id, sender.phone)
     return [voice_for(person.get("language")).own.connected]

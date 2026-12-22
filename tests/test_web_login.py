@@ -94,6 +94,7 @@ async def test_signed_out_requests_are_refused(web: Web) -> None:
         "bot_id": "42",
         "turnstile_site_key": None,
         "email_signin": False,
+        "web_signup": False,
     }
     assert me == {"signed_in": False, **bot}
     assert entries.status_code == 401

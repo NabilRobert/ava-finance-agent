@@ -31,6 +31,7 @@ from web.sessions import (
     carry_session,
     drop_expired_session,
     from_ava_page,
+    proven_email,
     start_newcomer_session,
     start_session,
     telegram_id_of,
@@ -70,6 +71,7 @@ class BotSettingsResponse(BaseModel):
     bot_id: str | None  # the token's public half; None while TELEGRAM_BOT_TOKEN is unset
     turnstile_site_key: str | None  # public, for the page's widget; None while unset
     email_signin: bool  # EMAIL_SIGNIN_ON and a Turnstile key: the page offers email
+    web_signup: bool  # and WEB_SIGNUP_ON: an email on no account may open one (D94)
 
 
 class SignedOutResponse(BotSettingsResponse):
@@ -135,6 +137,8 @@ async def _signed_in_person(request: Request) -> SignedInPerson | None:
         path = f"/v1/people/telegram/{telegram_user_id}"
     elif isinstance(user_id, str):
         path = f"/v1/people/{user_id}/account"
+    elif proven_email(request) is not None:
+        return unaccepted_newcomer(request)  # by email (D94): no name until a chat connects
     else:
         return None
     try:
@@ -169,11 +173,13 @@ def _bot_id(bot_token: str | None) -> str | None:
 @router.get("/api/me", response_model=MeResponse | SignedOutResponse)
 async def me(request: Request) -> MeResponse | SignedOutResponse:
     settings = web_state(request).settings
+    email_signin = settings.email_signin_on and settings.turnstile_site_key is not None
     bot = BotSettingsResponse(
         bot_username=settings.telegram_bot_username,
         bot_id=_bot_id(settings.telegram_bot_token),
         turnstile_site_key=settings.turnstile_site_key,
-        email_signin=settings.email_signin_on and settings.turnstile_site_key is not None,
+        email_signin=email_signin,
+        web_signup=email_signin and settings.web_signup_on,
     )
     person = await _signed_in_person(request)
     if person is None:
