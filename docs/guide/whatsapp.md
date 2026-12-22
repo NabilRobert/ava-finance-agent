@@ -24,7 +24,7 @@ flowchart LR
    create_connect_code`): 6 digits, 5 minutes, one use, kept as a SHA-256 hash. The answer
    carries a wa.me link that opens Yosan's chat with "HUBUNGKAN 482913" typed in; on a
    computer the row also draws it as a QR code for the phone to scan
-   (`web/src/components/QrCode.vue`, the `qrcode` library, loaded only then).
+   (`web/src/components/ui/QrCode.vue`, the `qrcode` library, loaded only then).
 2. **The code arrives.** WAHA posts the message. `webhook.py: receive` refuses anything over
    256 KB (413), unsigned (401) or wrongly signed (403) before reading it, drops events older
    than a day, and answers a redelivered message id once (`ChatState.is_seen`).

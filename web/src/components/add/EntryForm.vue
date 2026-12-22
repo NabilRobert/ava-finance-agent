@@ -21,8 +21,8 @@ import {
 import { localClock, localIsoDate } from '@/lib/month'
 import { session } from '@/lib/session'
 import type { Draft, Entry } from '@/lib/types'
-import CategoryIcon from '@/components/CategoryIcon.vue'
-import SegmentedControl from '@/components/SegmentedControl.vue'
+import CategoryIcon from '@/components/categories/CategoryIcon.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import ReceiptDrop from './ReceiptDrop.vue'
 
 const props = defineProps<{ businessId: string | null }>()

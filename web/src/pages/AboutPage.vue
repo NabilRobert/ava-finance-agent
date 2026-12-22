@@ -5,8 +5,8 @@
 import { FileText, Lock, Trash2 } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AvaWordmark from '@/components/AvaWordmark.vue'
-import StepList from '@/components/StepList.vue'
+import AvaWordmark from '@/components/brand/AvaWordmark.vue'
+import StepList from '@/components/ui/StepList.vue'
 
 const MAKER = 'Nabil Robert'
 

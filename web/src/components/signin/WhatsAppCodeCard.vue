@@ -5,7 +5,7 @@
 // the message and number are there for typing by hand. The QR sits beside the words, not
 // above them, so the sign-up step still fits a laptop screen with no scroll.
 import type { ConnectCode } from '@/lib/whatsapp'
-import QrCode from './QrCode.vue'
+import QrCode from '../ui/QrCode.vue'
 
 defineProps<{ code: ConnectCode; isPhone: boolean }>()
 </script>

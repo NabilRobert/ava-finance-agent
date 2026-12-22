@@ -12,12 +12,12 @@ import { useI18n } from 'vue-i18n'
 import { loadLanguage } from '@/i18n'
 import { LANGS, type Lang } from '@/lib/preferences'
 import AgreementText from '@/components/agreement/AgreementText.vue'
-import BusyLabel from '@/components/BusyLabel.vue'
-import ErrorState from '@/components/ErrorState.vue'
-import LoadingBlock from '@/components/LoadingBlock.vue'
-import OverlayPanel from '@/components/OverlayPanel.vue'
-import SegmentedControl from '@/components/SegmentedControl.vue'
-import SheetHead from '@/components/SheetHead.vue'
+import BusyLabel from '@/components/ui/BusyLabel.vue'
+import ErrorState from '@/components/ui/ErrorState.vue'
+import LoadingBlock from '@/components/ui/LoadingBlock.vue'
+import OverlayPanel from '@/components/ui/OverlayPanel.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
+import SheetHead from '@/components/ui/SheetHead.vue'
 
 export interface Notice {
   version: number

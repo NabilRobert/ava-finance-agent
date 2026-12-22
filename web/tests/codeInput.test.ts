@@ -3,7 +3,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { nextTick, ref } from 'vue'
-import CodeInput from '@/components/CodeInput.vue'
+import CodeInput from '@/components/ui/CodeInput.vue'
 
 function mountInput(start = ''): { input: ReturnType<typeof mount>; code: ReturnType<typeof ref<string>> } {
   const code = ref(start)

@@ -3,7 +3,7 @@
 // AsetOptInError): the assets notice (D51) in the shared notice dialog, switching assets on
 // under the version shown.
 import { chooseAssets, fetchNotice } from '@/lib/assets'
-import NoticeOptIn from '@/components/NoticeOptIn.vue'
+import NoticeOptIn from '@/components/ui/NoticeOptIn.vue'
 
 defineEmits<{ close: []; switched: [] }>()
 

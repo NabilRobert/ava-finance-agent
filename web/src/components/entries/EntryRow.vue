@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { formatMoney } from '@/lib/money'
 import { entryTime, entryWhen } from '@/lib/month'
 import type { Entry } from '@/lib/types'
-import CategoryIcon from './CategoryIcon.vue'
+import CategoryIcon from '../categories/CategoryIcon.vue'
 
 // timeOnly: in a list grouped by day, the day is in the heading, so the row shows the time.
 const props = defineProps<{ entry: Entry; timeOnly?: boolean }>()

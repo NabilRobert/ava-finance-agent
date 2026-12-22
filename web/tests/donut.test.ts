@@ -2,7 +2,7 @@
 // any length, so on a phone a long amount never runs over the ring.
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import CategoryDonut from '@/components/CategoryDonut.vue'
+import CategoryDonut from '@/components/categories/CategoryDonut.vue'
 
 function amountFontPx(total: number, currency: string, compact: boolean): number {
   const donut = mount(CategoryDonut, {

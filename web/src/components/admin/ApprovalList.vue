@@ -6,9 +6,9 @@
 // a red edge and why, and Setujui turns into a breathing "Coba lagi". Nothing waiting shows
 // Yosan's badge with the empty line.
 import { Check, RotateCw } from 'lucide-vue-next'
-import BusyLabel from './BusyLabel.vue'
-import ProblemNote from './ProblemNote.vue'
-import YosanMascot from './YosanMascot.vue'
+import BusyLabel from '../ui/BusyLabel.vue'
+import ProblemNote from '../ui/ProblemNote.vue'
+import YosanMascot from '../brand/YosanMascot.vue'
 
 export interface Waiting {
   key: string

@@ -3,7 +3,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ChartShapeSwitch from '@/components/charts/ChartShapeSwitch.vue'
-import CategoryDonut from '@/components/CategoryDonut.vue'
+import CategoryDonut from '@/components/categories/CategoryDonut.vue'
 import CategoryTable from '@/components/insights/CategoryTable.vue'
 import SpanCategories from '@/components/insights/SpanCategories.vue'
 import { slicesOf } from '@/lib/categories'

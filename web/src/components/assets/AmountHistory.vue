@@ -13,7 +13,7 @@ import { monthName } from '@/lib/dates'
 import { formatOwnAmount, inputFromMinor, minorFromInput } from '@/lib/holdingUnits'
 import { dayWithYear, localIsoDate } from '@/lib/month'
 import AmountRowForm, { type AmountDraft } from './AmountRowForm.vue'
-import ConfirmBox from '@/components/ConfirmBox.vue'
+import ConfirmBox from '@/components/ui/ConfirmBox.vue'
 
 const NEW_ROW = 'new'
 

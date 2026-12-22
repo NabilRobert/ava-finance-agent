@@ -16,11 +16,11 @@ import { lookOf } from '@/lib/categories'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
 import type { Draft, DraftChanges, Entry, SavedEntry } from '@/lib/types'
-import BusyLabel from './BusyLabel.vue'
-import CategoryIcon from './CategoryIcon.vue'
-import OdometerAmount from './OdometerAmount.vue'
+import BusyLabel from '../ui/BusyLabel.vue'
+import CategoryIcon from '../categories/CategoryIcon.vue'
+import OdometerAmount from '../ui/OdometerAmount.vue'
 import DraftEditForm from './DraftEditForm.vue'
-import ProblemNote from '@/components/ProblemNote.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
 
 const STAMP_MS = 260 // long enough to see the check drawn before the row moves on
 // Strike (340ms) then lift-off (360ms); a background tab pauses animations, so the card

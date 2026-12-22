@@ -8,7 +8,7 @@
 // each row's menu asks for a confirm here before `act` goes to the page.
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ConfirmBox from '@/components/ConfirmBox.vue'
+import ConfirmBox from '@/components/ui/ConfirmBox.vue'
 import PersonActions from '@/components/admin/PersonActions.vue'
 import { TYPED_ACTIONS, actionsFor, isTheirOwnDeletion, type SafetyAction } from '@/lib/adminPeople'
 import { dayWithYear } from '@/lib/month'

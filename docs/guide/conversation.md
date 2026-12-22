@@ -33,7 +33,7 @@ flowchart TD
    that was already saved or turned down, perhaps on the other channel, gets
    `draft_not_found` with that outcome (`src/ava/api/chat.py: gone_draft`), and the
    bot (`src/bot/layout.py: gone_card`) and the web's draft card
-   (`web/src/lib/goneDraft.ts`, `components/DraftCard.vue`) say so instead of
+   (`web/src/lib/goneDraft.ts`, `components/add/DraftCard.vue`) say so instead of
    "that draft is gone".
 3. **A question brings the thread's memory** (`src/ava/ask/chat_memory.py:
    remembered_turns`), loaded after the gates let the person in: the questions

@@ -7,7 +7,7 @@ import ChartLegend from '@/components/charts/ChartLegend.vue'
 import PaceChart from '@/components/charts/PaceChart.vue'
 import SpanChart from '@/components/insights/SpanChart.vue'
 import SpanWeekdays from '@/components/insights/SpanWeekdays.vue'
-import PeriodBars, { type BarSeries } from '@/components/PeriodBars.vue'
+import PeriodBars, { type BarSeries } from '@/components/charts/PeriodBars.vue'
 
 function total(period: string, direction: string, amount: number): PeriodTotal {
   return { period, direction, currency: 'IDR', total_minor: amount }

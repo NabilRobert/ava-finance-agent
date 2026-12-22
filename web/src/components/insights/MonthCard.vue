@@ -10,7 +10,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { keptShare, percentChange } from '@/lib/highlights'
 import { formatCompact, moneyText } from '@/lib/money'
-import OdometerAmount from '@/components/OdometerAmount.vue'
+import OdometerAmount from '@/components/ui/OdometerAmount.vue'
 
 export type CardFigure = 'net' | 'spending' | 'income'
 export interface ComparedSpan {

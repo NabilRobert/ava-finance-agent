@@ -24,9 +24,9 @@ import { useBusyAction } from '@/lib/busyAction'
 import { savedStyle } from '@/lib/preferences'
 import { SHEETS_NEW, checkLink, ensureCode, minutesLeft, sheetState, type SheetProblem } from '@/lib/sheet'
 import { REFUSAL_STEP, WALK_PAGES, WALK_STEPS, boldParts, canRecheck, type WalkStep } from '@/lib/sheetWalk'
-import BusyLabel from '@/components/BusyLabel.vue'
-import ProblemNote from '@/components/ProblemNote.vue'
-import StepList from '@/components/StepList.vue'
+import BusyLabel from '@/components/ui/BusyLabel.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
+import StepList from '@/components/ui/StepList.vue'
 import SheetWalkPicture from './SheetWalkPicture.vue'
 
 const TICK_MS = 30 * 1000 // the minutes left are shown whole, so twice a minute is enough

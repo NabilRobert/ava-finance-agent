@@ -12,7 +12,7 @@ import { useRouter } from 'vue-router'
 import { businessLook } from '@/lib/businessLook'
 import { session } from '@/lib/session'
 import type { Business } from '@/lib/types'
-import ConfettiBurst from '@/components/ConfettiBurst.vue'
+import ConfettiBurst from '@/components/brand/ConfettiBurst.vue'
 import InviteLink from './InviteLink.vue'
 
 const props = defineProps<{ business: Business; isNew?: boolean }>()

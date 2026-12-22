@@ -10,10 +10,10 @@ import { loadBusinesses, session } from '@/lib/session'
 import type { Business } from '@/lib/types'
 import BusinessCreate from '@/components/businesses/BusinessCreate.vue'
 import BusinessRow from '@/components/businesses/BusinessRow.vue'
-import EmptyState from '@/components/EmptyState.vue'
-import NoteBox from '@/components/NoteBox.vue'
-import ProblemNote from '@/components/ProblemNote.vue'
-import StepList from '@/components/StepList.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import NoteBox from '@/components/ui/NoteBox.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
+import StepList from '@/components/ui/StepList.vue'
 
 const { t } = useI18n()
 // Making a business is the admin's alone for now; the server refuses anyone else too.

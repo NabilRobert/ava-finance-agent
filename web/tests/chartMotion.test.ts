@@ -5,9 +5,9 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ChartShapeSwitch from '@/components/charts/ChartShapeSwitch.vue'
-import CategoryDonut from '@/components/CategoryDonut.vue'
-import MonthCard from '@/components/MonthCard.vue'
-import OdometerAmount from '@/components/OdometerAmount.vue'
+import CategoryDonut from '@/components/categories/CategoryDonut.vue'
+import MonthCard from '@/components/insights/MonthCard.vue'
+import OdometerAmount from '@/components/ui/OdometerAmount.vue'
 import { loadingAmount } from '@/lib/money'
 
 const TOTALS = new Map([

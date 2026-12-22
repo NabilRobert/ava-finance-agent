@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { applyStyle, savedStyle, STYLES, type Style } from '@/lib/preferences'
 import { followStyle } from '@/lib/sheet'
 import { loadStyle } from '@/lib/themes'
-import SegmentedControl from '@/components/SegmentedControl.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import SettingRow from './SettingRow.vue'
 
 const { t } = useI18n()

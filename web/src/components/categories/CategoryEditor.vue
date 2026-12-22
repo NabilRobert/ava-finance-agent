@@ -9,8 +9,8 @@ import { Check } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { familyLook } from '@/lib/categories'
 import type { OwnFields, OwnItem, OwnListAdapter } from '@/lib/ownLists'
-import SegmentedControl from '@/components/SegmentedControl.vue'
-import ToggleSwitch from '@/components/ToggleSwitch.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
+import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 
 const FIRST_COLOUR = 'gold' // until the list arrives; Yosan's first family
 const FIRST_ICON = 'tag'

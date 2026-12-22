@@ -8,8 +8,8 @@ import { LIMITS, type ExtrasForm, type FieldErrors } from '@/lib/holdingForm'
 import { isPricedKind } from '@/lib/holdingKinds'
 import { CURRENCY_UNITS } from '@/lib/holdingUnits'
 import AmountField from './AmountField.vue'
-import FieldProblem from '@/components/FieldProblem.vue'
-import PickerMenu from '@/components/PickerMenu.vue'
+import FieldProblem from '@/components/ui/FieldProblem.vue'
+import PickerMenu from '@/components/ui/PickerMenu.vue'
 
 // errors: each field's message, already in words.
 const props = defineProps<{ kind: string; errors: FieldErrors }>()

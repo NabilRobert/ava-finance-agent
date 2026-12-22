@@ -3,7 +3,7 @@
 // ActivityEmpty, BusinessesEmpty): Yosan's badge, a heading in the display face, a note, and
 // an action in the `action` slot (a breathing button: the `dc-breathe` class). On a desktop
 // the card is one row: a larger badge beside the words.
-import YosanMascot from './YosanMascot.vue'
+import YosanMascot from '../brand/YosanMascot.vue'
 
 defineProps<{ title: string }>()
 </script>

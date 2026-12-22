@@ -20,8 +20,8 @@ import { dayWithYear, localIsoDate } from '@/lib/month'
 import { session } from '@/lib/session'
 import PendingDeletionCard from '@/components/account/PendingDeletionCard.vue'
 import CategoryManager from '@/components/categories/CategoryManager.vue'
-import ErrorState from '@/components/ErrorState.vue'
-import StatusToast from '@/components/StatusToast.vue'
+import ErrorState from '@/components/ui/ErrorState.vue'
+import StatusToast from '@/components/ui/StatusToast.vue'
 
 // Loaded when first opened, so the page itself loads less.
 const AssetsOptIn = defineAsyncComponent(() => import('./AssetsOptIn.vue'))

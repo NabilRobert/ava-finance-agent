@@ -7,7 +7,7 @@
 import { computed } from 'vue'
 import { slicesOf, toggled } from '@/lib/categories'
 import { formatCompact, formatMoney } from '@/lib/money'
-import OdometerAmount from './OdometerAmount.vue'
+import OdometerAmount from '../ui/OdometerAmount.vue'
 
 const RADIUS = 15.915 // a circumference of 100, so a share is its dash length
 const RING_WIDTH = 6.5

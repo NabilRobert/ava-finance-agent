@@ -4,7 +4,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import CategoryGrid from '@/components/entries/CategoryGrid.vue'
-import OverlayPanel from '@/components/OverlayPanel.vue'
+import OverlayPanel from '@/components/ui/OverlayPanel.vue'
 
 const CATEGORIES = ['Makan', 'Transport', 'Belanja']
 

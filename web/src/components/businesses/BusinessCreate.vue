@@ -8,7 +8,7 @@ import { ref } from 'vue'
 import { postJson } from '@/lib/api'
 import { failureMessage } from '@/lib/failure'
 import { isPhoneScreen } from '@/lib/screen'
-import ProblemNote from '@/components/ProblemNote.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
 
 const emit = defineEmits<{ created: [businessId: string] }>()
 const name = ref('')

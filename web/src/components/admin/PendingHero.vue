@@ -5,8 +5,8 @@
 // kicker. The count rolls when it changes and a decision bursts off it (celebrateKey); while
 // loading it shows as rolling zeros and the breakdown breathes.
 import { ShieldCheck } from 'lucide-vue-next'
-import ConfettiBurst from '@/components/ConfettiBurst.vue'
-import OdometerAmount from '@/components/OdometerAmount.vue'
+import ConfettiBurst from '@/components/brand/ConfettiBurst.vue'
+import OdometerAmount from '@/components/ui/OdometerAmount.vue'
 
 const LOADING_COUNT = '00' // the count's shape while loading
 

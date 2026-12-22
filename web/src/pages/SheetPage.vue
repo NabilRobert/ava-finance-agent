@@ -7,7 +7,7 @@
 // Google key, where it says the sheet isn't available yet.
 import { computed } from 'vue'
 import { sheetState } from '@/lib/sheet'
-import EmptyState from '@/components/EmptyState.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import SheetCard from '@/components/sheet/SheetCard.vue'
 
 const isAssetsOff = computed(() => sheetState.state?.assets_on === false)

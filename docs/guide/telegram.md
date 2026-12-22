@@ -84,7 +84,7 @@ for it. A question Yosan won't answer because of its language gets
    keeps the same box under a new heading, "✅ Saved · 14:32" or "Not saved"
    (`layout.py: saved_card`, `not_saved_card`). On the web the category is a picker on
    the draft, and ✏️ Change opens its name, amount, date and time
-   (`web/src/components/DraftEditForm.vue`); each change comes back the same way. A
+   (`web/src/components/add/DraftEditForm.vue`); each change comes back the same way. A
    photo sent with a
    caption is fetched from Telegram only now and attached to the new entry.
 4. **A question** (anything that isn't an entry) is asked through
@@ -215,7 +215,7 @@ flowchart TD
 - **Showing it:** the bot writes `¥1,200` beside `Rp35.000` (`src/bot/replies.py:
   money`), and so does the web (`web/src/lib/money.ts`). Home, Entries and
   Insights show one currency's totals at a time, picked on the Rp / ¥ switch
-  (`web/src/components/CurrencySwitch.vue`, `web/src/lib/currency.ts`); the two
+  (`web/src/components/ui/CurrencySwitch.vue`, `web/src/lib/currency.ts`); the two
   are never added together or converted.
 - **Answering about it:** the answer model is told to keep rupiah and yen apart
   and write yen as `¥1,200` (`src/ava/ask/prompts.py`), and `graders.py:

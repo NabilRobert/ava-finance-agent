@@ -6,7 +6,7 @@
 // what the card shows of it.
 import { reactive } from 'vue'
 import { ApiError, getJson, patchJson, postJson } from './api'
-import type { Notice } from '@/components/NoticeOptIn.vue'
+import type { Notice } from '@/components/ui/NoticeOptIn.vue'
 import type { Lang, Style } from './preferences'
 import { forgetOnSignOut } from './session'
 

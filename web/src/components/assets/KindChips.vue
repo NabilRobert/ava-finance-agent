@@ -8,7 +8,7 @@ import type { KindOption } from '@/lib/customKinds'
 import type { OwnListAdapter } from '@/lib/ownLists'
 import { stepChoice } from '@/lib/radioGroup'
 import QuickAddCategory from '@/components/categories/QuickAddCategory.vue'
-import FieldProblem from '@/components/FieldProblem.vue'
+import FieldProblem from '@/components/ui/FieldProblem.vue'
 
 const props = defineProps<{
   label: string

@@ -8,7 +8,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatMoney, type Currency } from '@/lib/money'
 import { dayWithYear } from '@/lib/month'
-import OdometerAmount from '@/components/OdometerAmount.vue'
+import OdometerAmount from '@/components/ui/OdometerAmount.vue'
 
 const props = defineProps<{
   day: string

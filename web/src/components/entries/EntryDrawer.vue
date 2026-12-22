@@ -12,13 +12,13 @@ import { failureMessage } from '@/lib/failure'
 import { changesFrom, editedFrom, type EditedEntry } from '@/lib/entryForm'
 import { amountFromInput } from '@/lib/money'
 import type { Entry } from '@/lib/types'
-import BusyLabel from '@/components/BusyLabel.vue'
-import ConfirmBox from '@/components/ConfirmBox.vue'
-import DrawerHead from '@/components/DrawerHead.vue'
-import OverlayPanel from '@/components/OverlayPanel.vue'
+import BusyLabel from '@/components/ui/BusyLabel.vue'
+import ConfirmBox from '@/components/ui/ConfirmBox.vue'
+import DrawerHead from '@/components/ui/DrawerHead.vue'
+import OverlayPanel from '@/components/ui/OverlayPanel.vue'
 import ReceiptRows from '@/components/receipts/ReceiptRows.vue'
 import EntryFields from './EntryFields.vue'
-import ProblemNote from '@/components/ProblemNote.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
 
 const props = defineProps<{ entry: Entry; businessId: string | null }>()
 const emit = defineEmits<{ close: []; changed: [entry?: Entry]; deleted: []; view: [index: number] }>()

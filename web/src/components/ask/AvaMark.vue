@@ -2,7 +2,7 @@
 // Ava's round avatar beside its answers: the kite in white on the brand colour, with the
 // design's double ring. Sizes from the design: 30px in a phone chat, 40px in a desktop
 // chat, 44px in the phone header, 64px on the empty page.
-import AvaKite from '@/components/AvaKite.vue'
+import AvaKite from '@/components/brand/AvaKite.vue'
 
 type Size = 'chat' | 'header' | 'large'
 const SIZES: Record<Size, { ring: string; kite: string }> = {

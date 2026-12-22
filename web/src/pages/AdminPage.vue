@@ -27,11 +27,11 @@ import ApprovedPeople from '@/components/admin/ApprovedPeople.vue'
 import BlockedList from '@/components/admin/BlockedList.vue'
 import GraderRates from '@/components/admin/GraderRates.vue'
 import PendingHero from '@/components/admin/PendingHero.vue'
-import ApprovalList from '@/components/ApprovalList.vue'
-import BusyLabel from '@/components/BusyLabel.vue'
-import ErrorState from '@/components/ErrorState.vue'
-import LoadingBlock from '@/components/LoadingBlock.vue'
-import SegmentedControl from '@/components/SegmentedControl.vue'
+import ApprovalList from '@/components/admin/ApprovalList.vue'
+import BusyLabel from '@/components/ui/BusyLabel.vue'
+import ErrorState from '@/components/ui/ErrorState.vue'
+import LoadingBlock from '@/components/ui/LoadingBlock.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 
 const EMPTY_KEYS: Record<ApprovalKind, string> = {
   people: 'admin.emptyPeople',

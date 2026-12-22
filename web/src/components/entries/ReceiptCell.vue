@@ -4,7 +4,7 @@
 // 36px squares with a 12px radius; the labels name the entry.
 import { Image } from 'lucide-vue-next'
 import type { Entry } from '@/lib/types'
-import AttachButton from '@/components/AttachButton.vue'
+import AttachButton from '@/components/add/AttachButton.vue'
 
 defineProps<{ entry: Entry; businessId: string | null }>()
 const emit = defineEmits<{ view: []; attached: [] }>()

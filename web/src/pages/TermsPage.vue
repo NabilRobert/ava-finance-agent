@@ -6,7 +6,7 @@
 import { ArrowLeft } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { outlineOf, useAgreement } from '@/lib/agreement'
-import AvaWordmark from '@/components/AvaWordmark.vue'
+import AvaWordmark from '@/components/brand/AvaWordmark.vue'
 import GateNote from '@/components/signin/GateNote.vue'
 import AgreementText from '@/components/agreement/AgreementText.vue'
 import LangSwitch from '@/layout/LangSwitch.vue'

@@ -16,10 +16,10 @@ import { percentChange } from '@/lib/highlights'
 import { legendMark, useHiddenKeys, type LegendItem } from '@/lib/legend'
 import { formatCompact } from '@/lib/money'
 import type { PeriodTotal } from '@/lib/types'
-import PeriodBars, { type BarSeries } from '@/components/PeriodBars.vue'
+import PeriodBars, { type BarSeries } from '@/components/charts/PeriodBars.vue'
 import ChartLegend from '@/components/charts/ChartLegend.vue'
 import ChartShapeSwitch, { type ChartShape } from '@/components/charts/ChartShapeSwitch.vue'
-import SegmentedControl from '@/components/SegmentedControl.vue'
+import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 
 export type Kind = 'spending' | 'income' | 'both'
 

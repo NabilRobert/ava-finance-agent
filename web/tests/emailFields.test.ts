@@ -2,9 +2,9 @@
 // the right keyboard and autofill, the eye that shows a password, and a token for one send.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import EmailField from '@/components/EmailField.vue'
-import PasswordField from '@/components/PasswordField.vue'
-import TurnstileBox from '@/components/TurnstileBox.vue'
+import EmailField from '@/components/ui/EmailField.vue'
+import PasswordField from '@/components/ui/PasswordField.vue'
+import TurnstileBox from '@/components/ui/TurnstileBox.vue'
 import type { TurnstileApi, TurnstileOptions } from '@/lib/turnstile'
 
 describe('an email field', () => {

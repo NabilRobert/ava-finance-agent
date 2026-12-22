@@ -2,7 +2,7 @@
 // the card's own switch.
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import MonthCard from '@/components/MonthCard.vue'
+import MonthCard from '@/components/insights/MonthCard.vue'
 
 const PROPS = { month: 'December' }
 

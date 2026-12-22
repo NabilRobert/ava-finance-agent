@@ -6,7 +6,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { WorthHistory } from '@/lib/assets'
 import { historyChart, historyLabel, historySummary } from '@/lib/worthHistory'
-import PeriodBars from '@/components/PeriodBars.vue'
+import PeriodBars from '@/components/charts/PeriodBars.vue'
 
 const props = defineProps<{ history: WorthHistory }>()
 const { t, locale } = useI18n()

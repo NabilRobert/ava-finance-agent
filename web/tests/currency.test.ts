@@ -9,8 +9,8 @@ import { amountFromInput, formatCompact, formatMoney, yenFromInput } from '@/lib
 import { localIsoDate } from '@/lib/month'
 import { session } from '@/lib/session'
 import type { Draft, Entry, MonthTotal } from '@/lib/types'
-import CurrencySwitch from '@/components/CurrencySwitch.vue'
-import DraftCard from '@/components/DraftCard.vue'
+import CurrencySwitch from '@/components/ui/CurrencySwitch.vue'
+import DraftCard from '@/components/add/DraftCard.vue'
 import EntryForm from '@/components/add/EntryForm.vue'
 import AccountPage from '@/pages/AccountPage.vue'
 

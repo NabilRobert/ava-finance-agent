@@ -5,7 +5,7 @@
 import { Archive } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { localIsoDate } from '@/lib/month'
-import BusyLabel from '@/components/BusyLabel.vue'
+import BusyLabel from '@/components/ui/BusyLabel.vue'
 
 defineProps<{ name: string; addedOn: string; busy: boolean }>()
 const emit = defineEmits<{ confirm: [closedOn: string]; cancel: [] }>()

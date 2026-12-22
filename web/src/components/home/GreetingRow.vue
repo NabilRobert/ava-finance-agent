@@ -4,7 +4,7 @@
 // the brand header; a business's name then stands as the title, in place of the person's.
 // The slot ends the row (the bell).
 import ScopeSwitch from '@/layout/ScopeSwitch.vue'
-import PersonAvatar from '@/components/PersonAvatar.vue'
+import PersonAvatar from '@/components/ui/PersonAvatar.vue'
 
 defineProps<{ name: string | null; greeting: string; onBrand?: boolean; isBusiness?: boolean }>()
 </script>

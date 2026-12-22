@@ -4,10 +4,10 @@
 // Batal. Ganti only opens the steps, so only Putuskan is ever busy.
 import { Repeat2, Unlink } from 'lucide-vue-next'
 import { computed } from 'vue'
-import BusyLabel from '@/components/BusyLabel.vue'
-import OverlayPanel from '@/components/OverlayPanel.vue'
-import ProblemNote from '@/components/ProblemNote.vue'
-import SheetHead from '@/components/SheetHead.vue'
+import BusyLabel from '@/components/ui/BusyLabel.vue'
+import OverlayPanel from '@/components/ui/OverlayPanel.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
+import SheetHead from '@/components/ui/SheetHead.vue'
 
 const props = defineProps<{ kind: 'replace' | 'disconnect'; busy?: boolean; problem?: string }>()
 defineEmits<{ close: []; confirm: [] }>()

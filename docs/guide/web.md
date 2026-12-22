@@ -9,7 +9,7 @@ key and the admin key never leave the server.
 
 ```mermaid
 flowchart TD
-    button["web/src/components/SignIn.vue<br/>Telegram.Login.auth popup"] --> login["POST /api/login<br/>src/web/routes/account.py: login"]
+    button["web/src/components/signin/SignIn.vue<br/>Telegram.Login.auth popup"] --> login["POST /api/login<br/>src/web/routes/account.py: login"]
     login --> check["src/web/login.py: verify_login<br/>signature (aiogram) + age"]
     check --> person["POST /v1/people/telegram<br/>known? (nothing stored for a newcomer)"]
     person -- newcomer --> agree["src/web/routes/agreement.py: accept<br/>registered + accepted, admin told"]
@@ -24,7 +24,7 @@ flowchart TD
     ava --> gates["src/ava/gates.py: check_people (G3, G4)"] --> rows[("ledger_entries")]
 ```
 
-1. **Sign in** (`web/src/components/SignIn.vue`): Telegram's own script opens
+1. **Sign in** (`web/src/components/signin/SignIn.vue`): Telegram's own script opens
    its login popup and hands back the person's id, name and `auth_date`,
    signed with a key made from the bot's token.
    Every screen before Yosan's pages (sign-in, the code, the agreement, Connect
@@ -245,22 +245,22 @@ flowchart TD
    (`range/RangePicker.vue`, no bar choice) and a phone a month button, and the
    page reads `GET /api/entries` for that span (`lib/entries.ts: loadRange`).
    "Every month" starts at the oldest entry's day. The search box
-   (`components/SearchBox.vue`) narrows the rows loaded to those whose name or
+   (`components/ui/SearchBox.vue`) narrows the rows loaded to those whose name or
    category holds every typed word (`lib/entrySearch.ts: matchesSearch`),
    once typing pauses for a second (`SEARCH_PAUSE_MS`; Enter searches at once).
    While it waits, the rows blur and a magnifier circles over them; once it
    has run, a check shows when entries matched or an X when none did, for a
-   moment, before the rows come back sharp (`components/SearchingBadge.vue`,
+   moment, before the rows come back sharp (`components/ui/SearchingBadge.vue`,
    `lib/searchBadge.ts`; `.search-orbit` and `.searching` in
    `web/src/motion.css`, still with reduced motion).
    The column headers narrow and order the rows loaded, through
    `entries/FilterableHeader.vue` in both tables: Date opens the order (newest
    or oldest first) and the span itself (`entries/DateFilter.vue`; the same
    span as the range button, so it reloads), Category and Receipt a checklist
-   (`components/ColumnFilter.vue`; several can be ticked), and Amount a range
+   (`components/ui/ColumnFilter.vue`; several can be ticked), and Amount a range
    and an order (`entries/AmountFilter.vue`; the range is in the currency on
    the Rp / ¥ switch). Each opens its panel through
-   `components/HeaderPopover.vue`. Which rows pass and in what order is
+   `components/ui/HeaderPopover.vue`. Which rows pass and in what order is
    `lib/columnFilters.ts: passes, inOrder`. The headers' choices reach the
    rows half a second after the last change (`lib/settled.ts`), so quick
    ticks land as one: three dots pulse while they rest, then the check or
@@ -298,7 +298,7 @@ flowchart TD
    card on a phone and in a panel beside the list on a desktop
    (`RequestPanel.vue`); what a story says about itself is
    `lib/requestFacts.ts`. Anything Yosan couldn't do is said on the boards'
-   alert note (`components/ProblemNote.vue`).
+   alert note (`components/ui/ProblemNote.vue`).
 9. **The words** (`web/src/i18n/`): Indonesian first, then English and
    Japanese as the switch (vue-i18n, D41). Each language has three files: `id/app.ts` (navigation, the
    frame, buttons, drafts, sign-in), `id/pages.ts` (each page's words) and
@@ -355,7 +355,7 @@ flowchart TD
     `src/ava/api/saved_entries.py` and `ava/api/receipts.py`. The work is in
     `src/ava/entries/changes.py: change_entry, delete_entry` and
     `src/ava/entries/receipts.py: open_receipt, delete_receipt`. Drawers and sheets
-    share `components/OverlayPanel.vue`; their motion is `web/src/drawer.css`.
+    share `components/ui/OverlayPanel.vue`; their motion is `web/src/drawer.css`.
 13. **Grades, traces and the admin's dashboard** (D33): when an answer ends,
     `src/ava/ask/record.py: conclude` grades it (`src/ava/ask/graders.py: grade_answer`)
     and `finish_request` writes the grades (`metadata/writer.py: record_grades`) beside
@@ -439,7 +439,7 @@ flowchart TD
     across (or tap the start, then the end). The page asks
     `GET /api/entries/totals` (`src/web/routes/entries.py`) → Yosan's
     `src/ava/api/entry_totals.py`, which sums in SQL (`src/ava/entries/totals.py`):
-    per period for the bars (`components/PeriodBars.vue`, every period of the span, empty
+    per period for the bars (`components/charts/PeriodBars.vue`, every period of the span, empty
     ones too), and per category for the span or the bar picked. The page opens on the
     whole span; tapping a bar focuses it. The chart's Hari/Bulan/Tahun switch moves the
     span to suit the grain (`dateRange.ts: rangeForGrain`): Bulan shows at least a year.

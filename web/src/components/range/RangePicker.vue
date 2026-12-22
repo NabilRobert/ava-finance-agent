@@ -11,7 +11,7 @@ import { useI18n } from 'vue-i18n'
 import { rangeLabel } from '@/lib/dates'
 import type { DayRange, Grain } from '@/lib/dateRange'
 import type { Lang } from '@/lib/preferences'
-import OverlayPanel from '@/components/OverlayPanel.vue'
+import OverlayPanel from '@/components/ui/OverlayPanel.vue'
 import RangeChoices from './RangeChoices.vue'
 import { isPhoneScreen } from '@/lib/screen'
 

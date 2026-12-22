@@ -22,7 +22,7 @@ import ScopeSwitch from './ScopeSwitch.vue'
 import SideNav from './SideNav.vue'
 
 // Loaded when first shown (shown only after an update or when asked for), so the page itself loads less.
-const WhatsNew = defineAsyncComponent(() => import('@/components/WhatsNew.vue'))
+const WhatsNew = defineAsyncComponent(() => import('@/components/ui/WhatsNew.vue'))
 
 const TITLE_KEYS: Record<string, string> = { admin: 'admin.title' }
 // The line over a desktop title: the date, or what the page belongs to ("ADMIN").

@@ -15,7 +15,7 @@ import { formatMoney } from '@/lib/money'
 import { addMonths, currentMonth } from '@/lib/month'
 import type { Lang } from '@/lib/preferences'
 import { session } from '@/lib/session'
-import AvaKite from '@/components/AvaKite.vue'
+import AvaKite from '@/components/brand/AvaKite.vue'
 import GreetingRow from './GreetingRow.vue'
 import HomeShortcuts from './HomeShortcuts.vue'
 

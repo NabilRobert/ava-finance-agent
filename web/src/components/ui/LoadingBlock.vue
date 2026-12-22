@@ -3,7 +3,7 @@
 // them: the month card and chart bars breathe; the donut is its own ring, at the real
 // donut's size, with a turning arc; list rows and the Ask thread are sketched in pencil
 // scribbles. Hidden from screen readers, which hear the page's own "loading" text instead.
-import ScribbleLines from './ScribbleLines.vue'
+import ScribbleLines from '../brand/ScribbleLines.vue'
 
 const BAR_HEIGHTS = ['40%', '65%', '50%', '80%', '55%', '70%', '45%', '60%', '75%', '50%', '65%', '85%']
 const STAGGER_S = 0.1

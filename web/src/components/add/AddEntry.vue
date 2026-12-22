@@ -14,11 +14,11 @@ import { postJson } from '@/lib/api'
 import { failureMessage } from '@/lib/failure'
 import { receiptLimits, withinLimits } from '@/lib/receipts'
 import type { Draft, Entry } from '@/lib/types'
-import BusyLabel from './BusyLabel.vue'
-import NoteBox, { type NoteKind } from './NoteBox.vue'
-import SegmentedControl from './SegmentedControl.vue'
-import EntryForm from './add/EntryForm.vue'
-import ProblemNote from '@/components/ProblemNote.vue'
+import BusyLabel from '../ui/BusyLabel.vue'
+import NoteBox, { type NoteKind } from '../ui/NoteBox.vue'
+import SegmentedControl from '../ui/SegmentedControl.vue'
+import EntryForm from './EntryForm.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
 
 const WHY_NOT_A_DRAFT: Record<string, { kind: NoteKind; key: string }> = {
   not_an_entry: { kind: 'question', key: 'add.notEntry' },

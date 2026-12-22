@@ -6,9 +6,9 @@ import { Trash2 } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDeletion } from '@/lib/deletion'
-import BusyLabel from '@/components/BusyLabel.vue'
-import OverlayPanel from '@/components/OverlayPanel.vue'
-import ProblemNote from '@/components/ProblemNote.vue'
+import BusyLabel from '@/components/ui/BusyLabel.vue'
+import OverlayPanel from '@/components/ui/OverlayPanel.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
 
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()

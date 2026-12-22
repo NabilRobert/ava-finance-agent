@@ -7,7 +7,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { countWhere, dollars, duration, type Activity } from '@/lib/activity'
-import OdometerAmount from '@/components/OdometerAmount.vue'
+import OdometerAmount from '@/components/ui/OdometerAmount.vue'
 
 const MICROUSD_PER_USD = 1_000_000
 const NEAR_THE_CAP = 0.8 // today's spend turns plum past 80% of the cap

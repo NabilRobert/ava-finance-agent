@@ -10,11 +10,11 @@ import { useCategoryMove } from '@/lib/categoryMove'
 import { formatMoney } from '@/lib/money'
 import { shortDate } from '@/lib/month'
 import type { Entry } from '@/lib/types'
-import BusyLabel from '@/components/BusyLabel.vue'
-import OverlayPanel from '@/components/OverlayPanel.vue'
-import ToggleSwitch from '@/components/ToggleSwitch.vue'
+import BusyLabel from '@/components/ui/BusyLabel.vue'
+import OverlayPanel from '@/components/ui/OverlayPanel.vue'
+import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 import CategoryGrid from './CategoryGrid.vue'
-import ProblemNote from '@/components/ProblemNote.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
 
 const props = defineProps<{ entry: Entry; businessId: string | null }>()
 const emit = defineEmits<{ changed: [entry: Entry]; close: [] }>()

@@ -22,8 +22,8 @@ import AssetsLoading from '@/components/assets/AssetsLoading.vue'
 import AssetsOffer from '@/components/assets/AssetsOffer.vue'
 import AssetsOverview from '@/components/assets/AssetsOverview.vue'
 import NetWorthCard from '@/components/assets/NetWorthCard.vue'
-import ErrorState from '@/components/ErrorState.vue'
-import StatusToast from '@/components/StatusToast.vue'
+import ErrorState from '@/components/ui/ErrorState.vue'
+import StatusToast from '@/components/ui/StatusToast.vue'
 import SheetLink from '@/components/sheet/SheetLink.vue'
 
 // Loaded when first opened, so the page itself loads less.

@@ -12,9 +12,9 @@ import { DELETE_STEPS, isDeleteWord, monthsOfHistory } from '@/lib/holdingDeleti
 import { formatMoney, type Currency } from '@/lib/money'
 import { dayWithYear, localIsoDate } from '@/lib/month'
 import DeleteStepExplain from './DeleteStepExplain.vue'
-import BusyLabel from '@/components/BusyLabel.vue'
-import OverlayPanel from '@/components/OverlayPanel.vue'
-import ProblemNote from '@/components/ProblemNote.vue'
+import BusyLabel from '@/components/ui/BusyLabel.vue'
+import OverlayPanel from '@/components/ui/OverlayPanel.vue'
+import ProblemNote from '@/components/ui/ProblemNote.vue'
 
 const props = defineProps<{
   facts: DeletionFacts

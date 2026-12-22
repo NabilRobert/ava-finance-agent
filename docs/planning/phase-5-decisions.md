@@ -2289,7 +2289,7 @@ SIM with no spare (down until a new number is set up).
 "Connect WhatsApp" on the web's Account page, or under Telegram's `/web`, makes a code:
 6 digits, 5 minutes, one use, kept as a SHA-256 hash (W3). It comes with a wa.me link that
 opens Yosan's chat with "HUBUNGKAN 482913" typed in. On a computer the web also shows that link as a QR code
-for the phone to scan (`web/src/components/QrCode.vue`, the `qrcode` library, MIT, loaded only
+for the phone to scan (`web/src/components/ui/QrCode.vue`, the `qrcode` library, MIT, loaded only
 when a code is drawn; considered `uqr`, smaller but rarely released, and drawing it in Python
 with `segno`, which would add a field to Ava's API for something only the web shows). The first chat to send a live code
 holds it, and Yosan asks back with the account masked: the Telegram username first
@@ -2664,7 +2664,7 @@ sign-up branch, behind the same switch as the sign-up itself (D94):
   `.env` (`src/whatsapp/connecting.py: _code_failed`).
 - **On the web** the option sits under Connect Telegram
   (`web/src/components/signin/ConnectWhatsAppOption.vue`), with the code card Account uses
-  (`web/src/components/WhatsAppCodeCard.vue`). The page's wait on `/api/me` ends for either
+  (`web/src/components/signin/WhatsAppCodeCard.vue`). The page's wait on `/api/me` ends for either
   chat.
 
 **Considered:**

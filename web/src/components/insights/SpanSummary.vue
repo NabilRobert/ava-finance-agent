@@ -10,8 +10,8 @@ import { biggestOf, directionTotal, topCategory } from '@/lib/highlights'
 import { formatMoney } from '@/lib/money'
 import type { CategoryTotal, Entry, RangeHighlights } from '@/lib/types'
 import BusinessCard from '@/components/home/BusinessCard.vue'
-import MonthCard, { type CardFigure } from '@/components/MonthCard.vue'
-import StatTiles, { type StatTile } from '@/components/StatTiles.vue'
+import MonthCard, { type CardFigure } from '@/components/insights/MonthCard.vue'
+import StatTiles, { type StatTile } from '@/components/ui/StatTiles.vue'
 
 const props = defineProps<{
   focusName: string // the span or bar in focus: "Desember 2026", "1 Okt – 8 Des"
