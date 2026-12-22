@@ -1,4 +1,5 @@
-// English: every message, from its seventeen files.
+// English: every message, from its eighteen files.
+import about from './about'
 import activity from './activity'
 import adminPeople from './adminPeople'
 import agreement from './agreement'
@@ -21,6 +22,7 @@ export default {
   ...app,
   ...home,
   ...pages,
+  ...about,
   ...records,
   ...activity,
   ...agreement,

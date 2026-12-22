@@ -268,31 +268,6 @@ const pages: typeof pagesId = {
       afterNote: 'Your data is deleted.',
     },
   },
-  about: {
-    lead: 'Yosan is a money notebook you fill in by chat. Write it the way you’d tell a friend, {example}, and Yosan notes it. Ask any time, and Yosan answers from your own entries.',
-    leadShort: 'A money notebook you fill in by chat. Write {example}, and Yosan notes it.',
-    versionShort: 'Version 1.0 · December 2026',
-    how: 'How it works',
-    steps: {
-      write: 'Write it, or send a receipt',
-      writeNote: 'On the web or Telegram, in your own words.',
-      draft: 'Yosan prepares a draft',
-      draftNote: 'Name, amount, category and date, ready to check.',
-      save: 'You save it',
-      saveNote: 'Nothing is noted until you press Save.',
-    },
-    promises: 'Yosan’s promises',
-    promise: {
-      photos: 'Photos never go to an AI',
-      photosNote: 'Receipts and PDFs are kept as attachments. No model reads them.',
-      sources: 'Answers from your entries, with sources',
-      sourcesNote: 'Every answer shows the entries it used.',
-      yours: 'Your data, in your hands',
-      yoursNote: 'Delete any time: it stops being used at once and is gone within 3 days.',
-    },
-    madeBy: 'Made by',
-    maker: 'Fullstack AI Engineer', // a job title, the same in every language
-  },
 }
 
 export default pages
