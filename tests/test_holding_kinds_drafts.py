@@ -7,9 +7,9 @@ import uuid
 import httpx
 
 from ava_client.holding_types import HoldingDraftReadResponse, HoldingSavedResponse
-from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
-from tests.holding_api import add_kind, holding_path, kinds_path, person_with_assets
+from tests.support.ava_client import ava_client, headers
+from tests.support.holding_api import add_kind, holding_path, kinds_path, person_with_assets
 
 
 async def _draft(

@@ -23,9 +23,9 @@ from ava.metadata.records import Owner
 from ava.metadata.tables import steps
 from ava.metadata.vocabulary import ErrorType, OwnerKind, StepKind
 from ava.recording import StepFailedError
-from tests.ava_client import add_person, ava_client, headers
-from tests.category_client import FakeCategoriser, confirm_draft, draft_entry, services_for
 from tests.conftest import Databases
+from tests.support.ava_client import add_person, ava_client, headers
+from tests.support.category_client import FakeCategoriser, confirm_draft, draft_entry, services_for
 
 
 async def _count(databases: Databases, table: Table) -> int:

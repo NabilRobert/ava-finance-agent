@@ -26,7 +26,7 @@ from ava.sheet.google_json import Request
 from ava.sheet.render import SheetView, render_update
 from ava.sheet.render.holding_rows import kind_label
 from ava.sheet.render.words import WORDS
-from tests.sheet_json import (
+from tests.support.sheet_json import (
     CellValue,
     cell_value_of,
     int_at,

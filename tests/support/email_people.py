@@ -7,7 +7,7 @@ import httpx
 
 from ava.signin.email_sender import FakeEmailSender
 from ava.signin.email_terms import NOTICE_VERSION
-from tests.ava_client import headers
+from tests.support.ava_client import headers
 
 
 async def ask_add_code(

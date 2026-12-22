@@ -11,9 +11,9 @@ from ava.ask.answer import AskServices
 from ava.budget import spend_day
 from ava.content.tables import ledger_entries, model_spend
 from ava.metadata.tables import requests, steps
-from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.scripted_model import failing_model, found_entries, scripted_model, services_with
+from tests.support.ava_client import add_person, ava_client, headers
+from tests.support.scripted_model import failing_model, found_entries, scripted_model, services_with
 
 MARCH: dict[str, object] = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 

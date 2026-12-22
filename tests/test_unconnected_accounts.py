@@ -13,8 +13,8 @@ from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.deletion.retention import purge_expired
 from ava.deletion.unconnected import UNCONNECTED_LIFETIME
 from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
-from tests.ava_client import add_person
 from tests.conftest import Databases
+from tests.support.ava_client import add_person
 
 NOW = datetime(2026, 12, 19, 9, tzinfo=UTC)
 LONG_AGO = NOW - UNCONNECTED_LIFETIME - timedelta(hours=1)

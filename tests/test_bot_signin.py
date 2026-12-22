@@ -10,9 +10,9 @@ from sqlalchemy import select
 from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from bot.signin_lines import EN
-from tests.bot_conversation import Conversation, talk_to_bot
 from tests.conftest import Databases
-from tests.whatsapp_people import add_email
+from tests.support.bot_conversation import Conversation, talk_to_bot
+from tests.support.whatsapp_people import add_email
 
 
 @pytest.fixture

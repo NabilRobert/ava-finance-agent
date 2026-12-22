@@ -14,7 +14,7 @@ from ava.sheet.render import render_parts
 from ava.sheet.stopped import StoppedSheet, stopped_requests
 from ava.sheet.update import update_sheet
 from tests.conftest import Databases
-from tests.sheet_api_client import (
+from tests.support.sheet_api_client import (
     CALLER,
     SHEET_ID,
     SHEET_OFF,
@@ -24,8 +24,8 @@ from tests.sheet_api_client import (
     sheet_client,
     sheet_path,
 )
-from tests.sheet_fakes import FakeSheets
-from tests.sheet_json import int_at
+from tests.support.sheet_fakes import FakeSheets
+from tests.support.sheet_json import int_at
 
 NEW_SHEET_ID = "1ANewEmptySheet_abcdefghijklmnopqrstuvwxyz0"
 ENTRIES_ON = {"is_on": True, "notice_version": 1, "channel": "web"}

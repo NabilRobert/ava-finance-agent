@@ -14,9 +14,9 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from ava.ask.other_accounts import names_another_account
 from ava.ask.prompts import OTHER_ACCOUNT_LINES
 from ava.ask.router import Route, route_question
-from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.scripted_model import services_with
+from tests.support.ava_client import add_person, ava_client, headers
+from tests.support.scripted_model import services_with
 
 MISLABELLED = "- what they own: Rp800.550.269"
 

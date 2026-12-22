@@ -26,7 +26,7 @@ from ava.sheet.render.words import WORDS
 from ava.sheet.services import SheetServices
 from ava.sheet.update import Outcome, update_sheet
 from tests.conftest import Databases
-from tests.sheet_api_client import (
+from tests.support.sheet_api_client import (
     CALLER,
     SHEET_ID,
     SHEET_OFF,
@@ -36,8 +36,8 @@ from tests.sheet_api_client import (
     sheet_client,
     sheet_path,
 )
-from tests.sheet_fakes import FakeSheets
-from tests.sheet_json import int_at
+from tests.support.sheet_fakes import FakeSheets
+from tests.support.sheet_json import int_at
 
 TELEGRAM_ID = 424242
 ENTRIES_ON = {"is_on": True, "notice_version": 1, "channel": "web"}

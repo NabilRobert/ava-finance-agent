@@ -21,8 +21,8 @@ from ava.sheet.render import SheetParts
 from ava.sheet.render.view import SheetView
 from ava.sheet.sealing import seal_sheet_id
 from ava.sheet.services import SheetServices
-from tests.holding_fixtures import switch_assets
-from tests.sheet_fakes import CONNECTED_TABS, TEMPLATE_ID, FakeSheets
+from tests.support.holding_fixtures import switch_assets
+from tests.support.sheet_fakes import CONNECTED_TABS, TEMPLATE_ID, FakeSheets
 
 MASTER_KEY = b"q" * 32
 ADDED_ON = date(2026, 12, 1)

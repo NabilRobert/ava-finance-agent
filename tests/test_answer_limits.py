@@ -12,9 +12,9 @@ from sqlalchemy import func, select
 from ava.ask.agent import MAX_MODEL_REQUESTS, MAX_TOOL_CALLS
 from ava.ask.answer import AskServices
 from ava.metadata.tables import requests, steps
-from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.scripted_model import services_with
+from tests.support.ava_client import add_person, ava_client, headers
+from tests.support.scripted_model import services_with
 
 MARCH = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 

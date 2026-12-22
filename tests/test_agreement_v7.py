@@ -11,11 +11,11 @@ from ava.agreement.acceptance import record_acceptance
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.asset_tables import feature_choices
 from ava.metadata.vocabulary import AgreementChannel
-from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
-from tests.whatsapp_fixtures import new_lid
-from tests.whatsapp_people import TELEGRAM_ID, ready_person
-from tests.whatsapp_talk import talk
+from tests.support.ava_client import ava_client, headers
+from tests.support.whatsapp_fixtures import new_lid
+from tests.support.whatsapp_people import TELEGRAM_ID, ready_person
+from tests.support.whatsapp_talk import talk
 from whatsapp.sign_up_lines import ID
 
 PUBLISHED = 7

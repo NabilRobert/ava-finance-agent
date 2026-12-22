@@ -3,9 +3,9 @@
 from datetime import date
 
 from ava.ask.answer_tables import MAX_TABLE_ROWS, TableFiller
-from tests.ava_client import add_person
 from tests.conftest import Databases
-from tests.scripted_model import scripted_model, services_with
+from tests.support.ava_client import add_person
+from tests.support.scripted_model import scripted_model, services_with
 from tests.test_ask import MARCH, _add_entry, _ask  # pyright: ignore[reportPrivateUsage]
 
 FORE = "11111111-1111-4111-8111-111111111111"

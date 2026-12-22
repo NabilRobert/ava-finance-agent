@@ -14,9 +14,9 @@ from ava.content.asset_tables import holdings
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
-from tests.ava_client import CALLER_KEY, add_person, ava_client
 from tests.conftest import Databases
-from tests.holding_fixtures import add_gold, add_price, switch_assets
+from tests.support.ava_client import CALLER_KEY, add_person, ava_client
+from tests.support.holding_fixtures import add_gold, add_price, switch_assets
 
 BEFORE_THE_AMOUNT = datetime(2026, 11, 30, tzinfo=UTC)  # the gold's amount is dated 1 Dec
 

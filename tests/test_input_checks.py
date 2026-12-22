@@ -6,8 +6,8 @@ from datetime import date
 
 from ava.agreement import CURRENT_VERSION
 from ava.content.tables import ledger_entries
-from tests.ava_client import CALLER_KEY, add_person, ava_client, headers
 from tests.conftest import Databases
+from tests.support.ava_client import CALLER_KEY, add_person, ava_client, headers
 
 CALLER = {"X-Caller-Key": CALLER_KEY}
 UNPROCESSABLE = 422

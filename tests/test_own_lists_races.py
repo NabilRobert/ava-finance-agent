@@ -3,7 +3,7 @@ one-name rule hold when two changes overlap, as they do from two open tabs, or t
 the web together.
 
 Each test leaves the first change's transaction open until the second waits on its turn
-(tests/waiting.py: wait_until_blocked), then commits the first. Without taking turns, the
+(tests/support/waiting.py: wait_until_blocked), then commits the first. Without taking turns, the
 second counts and checks names before the first has committed: both pass at 19, and the
 same name reaches the unique index (an error, a 500).
 """
@@ -29,9 +29,9 @@ from ava.holdings.custom_holding_kinds import (
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import EntryDirection, HoldingSide, OwnerKind
 from ava.owner_scope import scope_to
-from tests.ava_client import add_person
 from tests.conftest import Databases
-from tests.waiting import wait_until_blocked
+from tests.support.ava_client import add_person
+from tests.support.waiting import wait_until_blocked
 
 Change = Callable[[AsyncConnection], Awaitable[object]]
 

@@ -108,9 +108,9 @@ max-complexity = 10
 # S608: tests and the warehouse build SQL from fixed table names, never from input.
 "tests/**" = ["S311", "S608", "PLR0913"]
 # It overrides aiogram's session interface, so it takes arguments it ignores; its token is a dummy.
-"tests/fake_telegram.py" = ["ARG002", "S105"]
+"tests/support/fake_telegram.py" = ["ARG002", "S105"]
 # Made-up token and session secret for the in-process web; never real values.
-"tests/web_harness.py" = ["S105"]
+"tests/support/web_harness.py" = ["S105"]
 "src/world/**" = ["S311"]
 # The theme generator: a table of colours and SVG tiles, clearer one role per line than wrapped,
 # and the FF4 stars' seeded, repeatable randomness.

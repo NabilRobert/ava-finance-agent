@@ -3,15 +3,15 @@
 
 from bot import replies
 from tests.conftest import Databases
-from tests.whatsapp_fixtures import new_lid
-from tests.whatsapp_people import (
+from tests.support.whatsapp_fixtures import new_lid
+from tests.support.whatsapp_people import (
     add_email,
     connect_directly,
     connected_person,
     ready_person,
     whatsapp_id_of,
 )
-from tests.whatsapp_talk import is_agreement, talk
+from tests.support.whatsapp_talk import is_agreement, talk
 from whatsapp.limits import REPLIES_PER_MINUTE
 from whatsapp.lines import EN, ID, JA
 from whatsapp.sign_up_lines import ID as SIGN_UP_ID

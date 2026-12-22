@@ -13,8 +13,8 @@ from ava.agreement.acceptance import record_acceptance
 from ava.content.fix_tables import entry_fixes
 from ava.content.tables import ledger_entries, users
 from ava.metadata.vocabulary import AgreementChannel
-from tests.ava_client import add_person, admin_headers, ava_client, headers
 from tests.conftest import Databases
+from tests.support.ava_client import add_person, admin_headers, ava_client, headers
 
 TELEGRAM_ID = 777000111
 

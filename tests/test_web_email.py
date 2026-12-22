@@ -11,10 +11,10 @@ import pytest
 
 from ava.metadata.vocabulary import ApprovalStatus
 from ava.signin.email_sender import FakeEmailSender
-from tests.ava_client import headers
 from tests.conftest import Databases
-from tests.web_harness import Web, ava_http, web_for
-from tests.whatsapp_people import add_email, ready_person, set_status
+from tests.support.ava_client import headers
+from tests.support.web_harness import Web, ava_http, web_for
+from tests.support.whatsapp_people import add_email, ready_person, set_status
 
 RINA = "rina@example.com"
 STRANGER = "nobody@example.com"

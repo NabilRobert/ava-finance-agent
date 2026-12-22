@@ -20,8 +20,8 @@ from ava.sheet.render.holding_rows import FIRST_ROW
 from ava.sheet.render.view import SheetView
 from ava.sheet.update import Outcome, update_sheet
 from tests.conftest import Databases
-from tests.sheet_fakes import FakeSheets
-from tests.sheet_people import Person, connect_person, services_for
+from tests.support.sheet_fakes import FakeSheets
+from tests.support.sheet_people import Person, connect_person, services_for
 
 NOW = datetime(2026, 12, 14, 3, 0, tzinfo=UTC)
 

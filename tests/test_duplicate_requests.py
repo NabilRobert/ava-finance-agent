@@ -14,9 +14,9 @@ from ava.content.tables import model_spend
 from ava.gates import Admission
 from ava.metadata.tables import requests
 from ava.parsing.amount import Currency
-from tests.ava_client import CALLER_KEY, add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.scripted_model import scripted_model, services_with
+from tests.support.ava_client import CALLER_KEY, add_person, ava_client, headers
+from tests.support.scripted_model import scripted_model, services_with
 
 QUESTION = "What did I spend on coffee this week?"
 

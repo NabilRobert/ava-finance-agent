@@ -15,10 +15,10 @@ from ava.ask.record import DoneEvent
 from ava.ask.router import HoldingWord
 from ava.ask.routes import is_held
 from ava.metadata.vocabulary import HoldingKind
-from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
-from tests.gold_person import GOLD_VALUE, grades_of, person_with_gold
-from tests.scripted_model import services_with
+from tests.support.ava_client import ava_client, headers
+from tests.support.gold_person import GOLD_VALUE, grades_of, person_with_gold
+from tests.support.scripted_model import services_with
 
 ToolsOffered = list[list[str]]  # the tools offered on each model call, call by call
 Answer = Callable[[list[ModelMessage]], str]

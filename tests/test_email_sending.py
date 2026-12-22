@@ -22,10 +22,10 @@ from ava.signin.email_codes import (
 from ava.signin.email_sender import CodeEmail, FakeEmailSender
 from ava.signin.email_terms import NOTICE_VERSION
 from ava.signin.resend_sender import ResendSender
-from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
-from tests.email_people import ask_add_code
-from tests.whatsapp_people import add_email, ready_person
+from tests.support.ava_client import ava_client, headers
+from tests.support.email_people import ask_add_code
+from tests.support.whatsapp_people import add_email, ready_person
 
 RINA = "rina@example.com"
 MASTER_KEY = bytes(32)

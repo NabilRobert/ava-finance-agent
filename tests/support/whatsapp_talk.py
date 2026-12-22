@@ -24,7 +24,7 @@ from ava.agreement import CURRENT_VERSION
 from ava.api.app import create_app
 from ava.settings import AvaSettings
 from bot.language import Language
-from tests.ava_client import (
+from tests.support.ava_client import (
     ADMIN_KEY,
     CALLER_KEY,
     MASTER_KEY,
@@ -32,8 +32,8 @@ from tests.ava_client import (
     OPERATOR_NAME,
     headers,
 )
-from tests.scripted_model import failing_model, services_with
-from tests.whatsapp_fixtures import (
+from tests.support.scripted_model import failing_model, services_with
+from tests.support.whatsapp_fixtures import (
     FakeWaha,
     WahaEvent,
     checked_settings,

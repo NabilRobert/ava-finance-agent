@@ -19,9 +19,9 @@ from ava.ask.chat_memory import MEMORY_TOKEN_BUDGET, RememberedTurn, for_the_jud
 from ava.content.cache_tables import answer_cache
 from ava.content.tables import ledger_entries
 from ava.metadata.tables import requests
-from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.scripted_model import found_entries, services_with, tool_results
+from tests.support.ava_client import add_person, ava_client, headers
+from tests.support.scripted_model import found_entries, services_with, tool_results
 
 MARCH = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 Seen = list[list[ModelMessage]]

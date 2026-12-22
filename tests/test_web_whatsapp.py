@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from tests.ava_client import headers
 from tests.conftest import Databases
-from tests.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, sign_in_approved, web_for
+from tests.support.ava_client import headers
+from tests.support.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, sign_in_approved, web_for
 
 PERSON_ID = 4646
 NUMBER = "628000000001"

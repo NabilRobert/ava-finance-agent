@@ -14,7 +14,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-OPS_BACKUP = Path(__file__).resolve().parent.parent / "ops" / "backup"
+OPS_BACKUP = Path(__file__).resolve().parents[2] / "ops" / "backup"
 ENCRYPTED_PREFIX = "encrypted:"
 PLAIN_DUMP = "plain database dump"
 MINUTES_PER_DAY = 24 * 60

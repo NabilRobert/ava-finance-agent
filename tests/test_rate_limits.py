@@ -13,9 +13,9 @@ from bot.answers import _final_text, _Streamed  # pyright: ignore[reportPrivateU
 from bot.lines_en import EN
 from bot.newcomer_limit import NewcomerLimit
 from bot.reply_limit import REPLIES_PER_SECOND
-from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.scripted_model import scripted_model, services_with
+from tests.support.ava_client import add_person, ava_client, headers
+from tests.support.scripted_model import scripted_model, services_with
 
 
 def _strict(questions: int = 1, entries: int = 1) -> AskServices:

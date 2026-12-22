@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.compose_yaml import ComposeService, compose_file
+from tests.support.compose_yaml import ComposeService, compose_file
 
 REPO = Path(__file__).resolve().parents[1]
 DIGEST = re.compile(r"@sha256:[0-9a-f]{64}$")

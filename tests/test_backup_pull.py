@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.backup_harness import Harness, backup_names, set_age
+from tests.support.backup_harness import Harness, backup_names, set_age
 
 TONIGHT = "20261207T021500Z"
 

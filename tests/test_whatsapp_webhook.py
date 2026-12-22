@@ -8,7 +8,7 @@ import time
 import pytest
 
 from tests.conftest import Databases
-from tests.whatsapp_fixtures import (
+from tests.support.whatsapp_fixtures import (
     FakeWaha,
     gateway_for,
     new_lid,
@@ -16,7 +16,7 @@ from tests.whatsapp_fixtures import (
     signature_for,
     text_event,
 )
-from tests.whatsapp_talk import is_agreement, talk
+from tests.support.whatsapp_talk import is_agreement, talk
 from whatsapp import conversation
 from whatsapp.app import WahaUnlockedError, require_locked_waha
 from whatsapp.webhook import MAX_BODY_BYTES, MAX_EVENT_AGE

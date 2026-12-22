@@ -21,8 +21,8 @@ from ava.sheet.google import GoogleSheets, SheetsError, SheetsErrorKind, error_f
 from ava.sheet.services import SheetServices
 from ava.sheet.update import Outcome, update_sheet
 from tests.conftest import Databases
-from tests.sheet_fakes import FakeSheets
-from tests.sheet_people import MASTER_KEY, connect_person, note_render
+from tests.support.sheet_fakes import FakeSheets
+from tests.support.sheet_people import MASTER_KEY, connect_person, note_render
 
 type Answer = Callable[[httpx.Request], httpx.Response]
 

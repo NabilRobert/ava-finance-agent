@@ -13,9 +13,9 @@ import httpx
 from sqlalchemy import func, select, update
 
 from ava.content.tables import ledger_entries, users
-from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.entry_json import EntryDraftJson
+from tests.support.ava_client import add_person, ava_client, headers
+from tests.support.entry_json import EntryDraftJson
 
 JAKARTA = ZoneInfo("Asia/Jakarta")
 MINUTES_OF_SLACK = 2  # the draft is made a moment after the test reads the clock

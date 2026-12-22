@@ -15,9 +15,9 @@ from sqlalchemy import func, select
 from ava.agreement import CURRENT_VERSION
 from ava.content.tables import users
 from ava.signin.email_sender import FakeEmailSender
-from tests.ava_client import headers
 from tests.conftest import Databases
-from tests.web_harness import Web, ava_http, web_for
+from tests.support.ava_client import headers
+from tests.support.web_harness import Web, ava_http, web_for
 from web import sessions
 
 NEWCOMER = "dewi@example.com"

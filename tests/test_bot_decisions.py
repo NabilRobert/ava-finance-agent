@@ -16,9 +16,9 @@ from ava.people.businesses import create_business, create_invite
 from bot import replies
 from bot.decision_lines import EN
 from bot.decisions import full_id, short_id
-from tests.bot_conversation import PERSON_ID, Conversation, talk_to_bot
 from tests.conftest import Databases
-from tests.fake_telegram import Person, last_buttons, texts_to
+from tests.support.bot_conversation import PERSON_ID, Conversation, talk_to_bot
+from tests.support.fake_telegram import Person, last_buttons, texts_to
 
 JOINER_ID = 5151
 TELEGRAM_BUTTON_DATA_LIMIT = 64  # bytes, Telegram's cap on a button's callback data

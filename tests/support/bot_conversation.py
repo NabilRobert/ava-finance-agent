@@ -22,18 +22,18 @@ from ava_client import AvaClient
 from bot import replies
 from bot.app import build_dispatcher
 from bot.people import BotContext
-from tests.ava_client import (
+from tests.conftest import Databases
+from tests.support.ava_client import (
     ADMIN_KEY,
     CALLER_KEY,
     MASTER_KEY,
     OPERATOR_CONTACT,
     OPERATOR_NAME,
 )
-from tests.conftest import Databases
-from tests.fake_telegram import FAKE_TOKEN, FakeSession, Person, last_buttons, texts_to
-from tests.scripted_model import found_entries, scripted_model, services_with
-from tests.sheet_api_client import services_like
-from tests.sheet_fakes import FakeSheets
+from tests.support.fake_telegram import FAKE_TOKEN, FakeSession, Person, last_buttons, texts_to
+from tests.support.scripted_model import found_entries, scripted_model, services_with
+from tests.support.sheet_api_client import services_like
+from tests.support.sheet_fakes import FakeSheets
 
 ADMIN_ID = 9000
 PERSON_ID = 4242

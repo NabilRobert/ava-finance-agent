@@ -17,10 +17,10 @@ from ava.sheet.google import SheetsErrorKind
 from ava.sheet.link import new_code, stored_code
 from ava.sheet.sealing import open_sheet_id
 from ava.sheet.services import SheetServices
-from tests.ava_client import add_person
 from tests.conftest import Databases
-from tests.sheet_fakes import TEMPLATE_ID, VIEWER, FakeSheets
-from tests.sheet_json import int_at, object_or_empty, text_at
+from tests.support.ava_client import add_person
+from tests.support.sheet_fakes import TEMPLATE_ID, VIEWER, FakeSheets
+from tests.support.sheet_json import int_at, object_or_empty, text_at
 
 MASTER_KEY = b"k" * 32
 NOW = datetime(2026, 12, 15, 10, 0, tzinfo=UTC)

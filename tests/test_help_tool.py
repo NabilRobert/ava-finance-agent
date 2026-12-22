@@ -12,9 +12,9 @@ from sqlalchemy import select
 from ava.ask.help_index import rebuild_help_index
 from ava.content.tables import help_chunks
 from ava.metadata.tables import steps
-from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.scripted_model import FakeEmbedder, services_with, tool_results
+from tests.support.ava_client import add_person, ava_client, headers
+from tests.support.scripted_model import FakeEmbedder, services_with, tool_results
 
 EMBEDDING_MODEL = "text-embedding-3-small"  # what services_with sets
 

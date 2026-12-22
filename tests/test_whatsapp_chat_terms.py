@@ -11,9 +11,9 @@ from ava.content.asset_tables import feature_choices
 from ava.content.whatsapp_tables import whatsapp_accounts
 from bot.agreement import RENEWED
 from tests.conftest import Databases
-from tests.whatsapp_fixtures import new_lid
-from tests.whatsapp_people import ready_person
-from tests.whatsapp_talk import talk
+from tests.support.whatsapp_fixtures import new_lid
+from tests.support.whatsapp_people import ready_person
+from tests.support.whatsapp_talk import talk
 from whatsapp.sign_up_lines import ID
 
 

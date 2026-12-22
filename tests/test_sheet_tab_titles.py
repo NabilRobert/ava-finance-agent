@@ -15,8 +15,8 @@ from ava.sheet.render import render_parts
 from ava.sheet.render.view import SheetView
 from ava.sheet.update import Outcome, update_sheet
 from tests.conftest import Databases
-from tests.sheet_fakes import FakeSheets
-from tests.sheet_people import Person, connect_person, services_for
+from tests.support.sheet_fakes import FakeSheets
+from tests.support.sheet_people import Person, connect_person, services_for
 from tests.test_sheet_entries import add_entry, switch_entries
 from tests.test_sheet_render_grid import view_of
 

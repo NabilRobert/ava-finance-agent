@@ -12,10 +12,10 @@ from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
 from bot.asset_lines import EN
-from tests.bot_conversation import Conversation, talk_to_bot
 from tests.conftest import Databases
-from tests.fake_telegram import last_buttons
-from tests.holding_fixtures import add_gold
+from tests.support.bot_conversation import Conversation, talk_to_bot
+from tests.support.fake_telegram import last_buttons
+from tests.support.holding_fixtures import add_gold
 
 
 @pytest.fixture

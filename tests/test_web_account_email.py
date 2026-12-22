@@ -13,8 +13,8 @@ from ava.signin.email_sender import FakeEmailSender
 from ava.signin.email_terms import NOTICE_VERSION
 from bot.signin import NotMePassword
 from tests.conftest import Databases
-from tests.web_harness import Web, ava_http, web_for
-from tests.whatsapp_people import TELEGRAM_ID, ready_person
+from tests.support.web_harness import Web, ava_http, web_for
+from tests.support.whatsapp_people import TELEGRAM_ID, ready_person
 
 RINA = "rina@example.com"
 NEW_PASSWORD = "teh manis tiap sore"  # noqa: S105 (a test password)

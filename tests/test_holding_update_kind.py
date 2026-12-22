@@ -11,9 +11,9 @@ from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
 from ava_client.holding_types import HoldingDraftResponse, HoldingSavedResponse
-from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.holding_fixtures import NOW, add_stocks
+from tests.support.ava_client import add_person, ava_client, headers
+from tests.support.holding_fixtures import NOW, add_stocks
 
 ASSETS_ON = {"is_on": True, "notice_version": 1, "channel": "bot"}
 

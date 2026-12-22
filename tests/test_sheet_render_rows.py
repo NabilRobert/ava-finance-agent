@@ -17,7 +17,7 @@ from ava.sheet.render import render_update
 from ava.sheet.render.holding_rows import FIRST_ROW
 from ava.sheet.render.palette import colour, palette_for
 from ava.sheet.render.words import WORDS
-from tests.sheet_json import (
+from tests.support.sheet_json import (
     CellValue,
     items_at,
     items_or_empty,

@@ -20,9 +20,9 @@ from bot.daily_summary import run_daily_summaries, send_due_summaries, summary_m
 from bot.language import Language
 from bot.lines_en import EN
 from bot.replies import LINES
-from tests.bot_conversation import Conversation, talk_to_bot
 from tests.conftest import Databases
-from tests.fake_telegram import last_buttons
+from tests.support.bot_conversation import Conversation, talk_to_bot
+from tests.support.fake_telegram import last_buttons
 
 BLOCKED_CHAT = 13
 

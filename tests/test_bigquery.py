@@ -26,7 +26,7 @@ from pipeline.synthetic_owners import (
     require_only_synthetic,
 )
 from tests.conftest import Databases
-from tests.worlds import small_world
+from tests.support.worlds import small_world
 from world.generate import generate_world
 from world.population import build_population
 

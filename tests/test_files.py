@@ -14,7 +14,7 @@ from ava.entries.files import (
     shrink_image,
 )
 from ava.metadata.vocabulary import RefusalReason
-from tests.ava_client import jpeg
+from tests.support.ava_client import jpeg
 
 
 def test_a_pdf_is_kept_as_sent() -> None:

@@ -11,7 +11,7 @@ from aiogram.methods.base import TelegramType
 
 from bot.decisions import block_button
 from pipeline.settings import Settings
-from tests.fake_telegram import FAKE_TOKEN, FakeSession
+from tests.support.fake_telegram import FAKE_TOKEN, FakeSession
 from whatsapp.admin_notice import (
     JOINED,
     LoggedNewcomerNotice,

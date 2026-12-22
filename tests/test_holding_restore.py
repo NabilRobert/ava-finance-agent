@@ -17,9 +17,9 @@ from ava.content.asset_tables import (
 from ava.deletion.restore_list import export_deleted, plan_reapply, reapply_deleted
 from ava.entries.file_store import FileStore
 from ava.holdings.deletion import delete_holdings_now, request_deletion
-from tests.ava_client import add_person
 from tests.conftest import Databases
-from tests.holding_fixtures import deletion_due_in
+from tests.support.ava_client import add_person
+from tests.support.holding_fixtures import deletion_due_in
 
 BEFORE_THE_DELETION = timedelta(days=5)
 AFTER_THE_DELETION = timedelta(minutes=1)

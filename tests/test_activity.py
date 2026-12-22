@@ -7,10 +7,10 @@ from datetime import date
 import httpx
 
 from ava.content.tables import ledger_entries
-from tests.activity_json import ActivityJson
-from tests.ava_client import add_person, admin_headers, ava_client, headers
 from tests.conftest import Databases
-from tests.scripted_model import scripted_model, services_with
+from tests.support.activity_json import ActivityJson
+from tests.support.ava_client import add_person, admin_headers, ava_client, headers
+from tests.support.scripted_model import scripted_model, services_with
 
 MARCH: dict[str, object] = {"date_from": "2026-03-01", "date_to": "2026-03-31"}
 QUESTION = "Berapa aku bayar ke Toko Kenanga bulan Maret?"

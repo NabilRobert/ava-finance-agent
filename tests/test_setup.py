@@ -9,8 +9,8 @@ from sqlalchemy import select
 
 from ava.agreement import CURRENT_VERSION
 from ava.content.tables import users
-from tests.ava_client import CALLER_KEY, ava_client
 from tests.conftest import Databases
+from tests.support.ava_client import CALLER_KEY, ava_client
 
 CALLER = {"X-Caller-Key": CALLER_KEY}
 

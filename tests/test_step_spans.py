@@ -9,9 +9,9 @@ from sqlalchemy import select
 
 from ava.content.tables import ledger_entries
 from ava.metadata.tables import requests
-from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.scripted_model import scripted_model, services_with
+from tests.support.ava_client import add_person, ava_client, headers
+from tests.support.scripted_model import scripted_model, services_with
 
 PRIVATE_NAME = "Toko Rahasia Kenanga"
 QUESTION = "Berapa aku belanja di Toko Rahasia Kenanga bulan Maret?"

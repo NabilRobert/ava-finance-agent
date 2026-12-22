@@ -13,9 +13,9 @@ from ava.ask import answer as ask
 from ava.ask.answer import Question, answer_stream, prepare
 from ava.ask.record import AnswerEvent
 from ava.gates import Admission
-from tests.ava_client import CALLER_KEY, add_person
 from tests.conftest import Databases
-from tests.scripted_model import services_with
+from tests.support.ava_client import CALLER_KEY, add_person
+from tests.support.scripted_model import services_with
 from tests.test_ask_failures import QUESTION, generate_outcome
 
 SHORT_DEADLINE_SECONDS = 0.3

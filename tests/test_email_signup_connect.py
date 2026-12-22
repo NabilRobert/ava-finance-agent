@@ -17,10 +17,10 @@ from ava.content.tables import users
 from ava.deletion.retention import purge_expired
 from ava.deletion.unconnected import UNCONNECTED_LIFETIME
 from ava.signin.email_sender import FakeEmailSender
-from tests.ava_client import headers
-from tests.blocked_people import list_telegram_as_blocked
 from tests.conftest import Databases
-from tests.web_harness import ava_http
+from tests.support.ava_client import headers
+from tests.support.blocked_people import list_telegram_as_blocked
+from tests.support.web_harness import ava_http
 
 EMAIL = "dewi@example.com"
 TELEGRAM_ID = 5151

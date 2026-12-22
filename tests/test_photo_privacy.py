@@ -14,10 +14,10 @@ import pytest
 from pydantic_ai.messages import ModelMessage, ModelMessagesTypeAdapter
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 
-from tests.ava_client import add_person, attach_form, ava_client, headers, jpeg
 from tests.conftest import Databases
-from tests.scripted_model import services_with, tool_results
-from tests.web_harness import (
+from tests.support.ava_client import add_person, attach_form, ava_client, headers, jpeg
+from tests.support.scripted_model import services_with, tool_results
+from tests.support.web_harness import (
     ADMIN_TELEGRAM_ID,
     Web,
     ava_http,

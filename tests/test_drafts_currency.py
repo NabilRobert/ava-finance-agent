@@ -10,9 +10,9 @@ from ava.entries.search import EntryQuery, find_entries
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.parsing.amount import MAX_ENTRY_YEN, Currency
-from tests.ava_client import add_person, attach_form, ava_client, headers, jpeg
 from tests.conftest import Databases
-from tests.entry_json import EntryDraftJson
+from tests.support.ava_client import add_person, attach_form, ava_client, headers, jpeg
+from tests.support.entry_json import EntryDraftJson
 
 
 async def _draft(

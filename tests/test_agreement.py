@@ -17,15 +17,15 @@ from ava.agreement import CURRENT_VERSION, TEXTS_DIR, AgreementVersion, required
 from ava.content.agreement_tables import agreement_acceptances
 from ava.content.tables import users
 from ava.people.approvals import TelegramPerson, register_telegram_user
-from tests.ava_client import (
+from tests.conftest import Databases
+from tests.support.ava_client import (
     OPERATOR_CONTACT,
     OPERATOR_NAME,
     add_person,
     ava_client,
     headers,
 )
-from tests.conftest import Databases
-from tests.scripted_model import scripted_model, services_with
+from tests.support.scripted_model import scripted_model, services_with
 
 TELEGRAM_ID = 515151
 PERSON = {"telegram_user_id": TELEGRAM_ID, "display_name": "Test Person", "username": "test_person"}

@@ -8,7 +8,7 @@ import pytest
 
 from pipeline.ingest.run import IngestTarget, OldLakeError, ingest
 from tests.conftest import Databases
-from tests.worlds import small_world
+from tests.support.worlds import small_world
 from world.generate import generate_world
 
 

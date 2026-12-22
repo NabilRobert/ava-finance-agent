@@ -15,10 +15,10 @@ from ava.content.account_tables import account_emails
 from ava.content.tables import users
 from ava.signin.email_sender import FakeEmailSender
 from ava.signin.password_notices import take_password_notice
-from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
-from tests.email_people import add_email_by_code
-from tests.whatsapp_people import connected_person, ready_person
+from tests.support.ava_client import ava_client, headers
+from tests.support.email_people import add_email_by_code
+from tests.support.whatsapp_people import connected_person, ready_person
 
 RINA = "rina@example.com"
 PASSWORD = "kopi susu tiap pagi"  # noqa: S105 (test passwords)

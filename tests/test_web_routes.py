@@ -12,10 +12,10 @@ from ava_client import AvaClient
 from bot.app import build_dispatcher
 from bot.people import BotContext
 from bot.replies import business_notice
-from tests.ava_client import CALLER_KEY, jpeg
 from tests.conftest import Databases
-from tests.fake_telegram import FAKE_TOKEN, FakeSession, Person, last_buttons
-from tests.web_harness import (
+from tests.support.ava_client import CALLER_KEY, jpeg
+from tests.support.fake_telegram import FAKE_TOKEN, FakeSession, Person, last_buttons
+from tests.support.web_harness import (
     ADMIN_TELEGRAM_ID,
     Web,
     approve_everyone,

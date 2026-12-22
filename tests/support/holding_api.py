@@ -7,8 +7,8 @@ from collections.abc import Mapping
 
 import httpx
 
-from tests.ava_client import add_person, headers
 from tests.conftest import Databases
+from tests.support.ava_client import add_person, headers
 
 SWITCH_ON = {"is_on": True, "notice_version": 1, "channel": "web"}
 GOLD = {"side": "owned", "kind": "gold", "name": "emas", "unit": "XAU", "amount_minor": 10_000}

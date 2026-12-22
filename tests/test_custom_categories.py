@@ -8,8 +8,8 @@ import httpx
 
 from ava.entries.custom_categories import MAX_CUSTOM_CATEGORIES
 from ava_client.categories import CategoriesResponse
-from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
+from tests.support.ava_client import add_person, ava_client, headers
 
 KOPI = {"name": "kopi  SUSU", "direction": "spending", "colour": "gold", "icon": "coffee"}
 

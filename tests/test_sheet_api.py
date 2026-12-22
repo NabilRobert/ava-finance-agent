@@ -8,10 +8,10 @@ import pytest
 from ava.content.asset_tables import feature_choices
 from ava.content.sheet_tables import sheet_connections, sheet_link_codes, sheet_updates
 from ava.notices.sheet import NOTICE_VERSION, notice_text
-from tests.ava_client import add_person
 from tests.conftest import Databases
-from tests.holding_api import SWITCH_ON
-from tests.sheet_api_client import (
+from tests.support.ava_client import add_person
+from tests.support.holding_api import SWITCH_ON
+from tests.support.sheet_api_client import (
     CALLER,
     SHEET_ID,
     SHEET_OFF,
@@ -23,7 +23,7 @@ from tests.sheet_api_client import (
     sheet_client,
     sheet_path,
 )
-from tests.sheet_fakes import SERVICE_ACCOUNT, FakeSheets
+from tests.support.sheet_fakes import SERVICE_ACCOUNT, FakeSheets
 
 NEW_SHEET_ID = "1ANewEmptySheet_abcdefghijklmnopqrstuvwxyz0"
 

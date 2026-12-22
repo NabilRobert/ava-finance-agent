@@ -8,7 +8,7 @@ from typing import TypedDict
 
 import yaml
 
-from tests.compose_yaml import ComposeFile, ComposeService, compose_file
+from tests.support.compose_yaml import ComposeFile, ComposeService, compose_file
 
 DEPLOY = Path(__file__).resolve().parents[1] / "ops"
 DEFINITIONS_MODULE = "pipeline.orchestration.definitions"

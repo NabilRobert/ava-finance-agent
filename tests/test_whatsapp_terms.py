@@ -16,10 +16,10 @@ from ava.whatsapp import confirm as whatsapp_confirm
 from ava.whatsapp import signup as whatsapp_signup
 from ava.whatsapp import terms as whatsapp_terms
 from ava.whatsapp.terms import NOTICE_VERSION
-from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
-from tests.whatsapp_fixtures import new_lid
-from tests.whatsapp_people import connect_directly, ready_person
+from tests.support.ava_client import ava_client, headers
+from tests.support.whatsapp_fixtures import new_lid
+from tests.support.whatsapp_people import connect_directly, ready_person
 
 PHONE = "628111222333"
 OTHER_PHONE = "628444555666"

@@ -10,7 +10,7 @@ from ava.sheet.google_json import Request
 from ava.sheet.render import render_parts
 from ava.sheet.render.view import SheetView
 from ava.sheet.restored_tabs import RestoredTabs
-from tests.sheet_json import value_at
+from tests.support.sheet_json import value_at
 from tests.test_sheet_render_entries import ENTRIES_TAB, entries_view, entry_row
 
 NONE_COPIED = {"holdings_copied": False, "entries_copied": False}

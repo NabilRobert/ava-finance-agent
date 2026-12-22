@@ -12,8 +12,8 @@ from sqlalchemy import func, select, update
 
 from ava.content.tables import business_invites, join_requests, users
 from ava.metadata.vocabulary import ApprovalStatus
-from tests.ava_client import add_person, admin_headers, ava_client, headers
 from tests.conftest import Databases
+from tests.support.ava_client import add_person, admin_headers, ava_client, headers
 
 CALLER = {"X-Caller-Key": headers()["X-Caller-Key"]}
 

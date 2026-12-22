@@ -21,9 +21,9 @@ from pipeline.orchestration.definitions import alert_on_failed_run, build_defini
 from pipeline.orchestration.resources import PipelineResource
 from pipeline.settings import Settings
 from tests.conftest import Databases
-from tests.factories import request
-from tests.fake_telegram import FAKE_TOKEN, FakeSession
-from tests.worlds import small_world
+from tests.support.factories import request
+from tests.support.fake_telegram import FAKE_TOKEN, FakeSession
+from tests.support.worlds import small_world
 from world.generate import generate_world
 
 ADMIN_ID = 777

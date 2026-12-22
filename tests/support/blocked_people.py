@@ -8,8 +8,8 @@ from sqlalchemy import insert
 
 from ava.content.blocked_tables import blocked_fingerprints
 from ava.deletion.blocked_list import Identifier, IdentifierKind, blocked_list_key, fingerprint
-from tests.ava_client import MASTER_KEY
 from tests.conftest import Databases
+from tests.support.ava_client import MASTER_KEY
 
 
 async def list_telegram_as_blocked(databases: Databases, telegram_user_id: int) -> None:

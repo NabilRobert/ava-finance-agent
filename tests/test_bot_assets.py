@@ -16,10 +16,10 @@ from ava.owner_scope import scope_to
 from ava.request_fields import MAX_MESSAGE_CHARS
 from bot.asset_lines import EN as ASSETS_EN
 from bot.lines_id import ID
-from tests.bot_conversation import Conversation, talk_to_bot
 from tests.conftest import Databases
-from tests.fake_telegram import last_buttons
-from tests.holding_fixtures import add_gold, add_price
+from tests.support.bot_conversation import Conversation, talk_to_bot
+from tests.support.fake_telegram import last_buttons
+from tests.support.holding_fixtures import add_gold, add_price
 
 
 @pytest.fixture

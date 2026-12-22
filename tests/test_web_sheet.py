@@ -12,9 +12,9 @@ from sqlalchemy import select
 
 from ava.content.sheet_tables import sheet_connections
 from tests.conftest import Databases
-from tests.sheet_api_client import SHEET_ID, link_to
-from tests.sheet_fakes import FakeSheets
-from tests.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, sign_in_approved, web_for
+from tests.support.sheet_api_client import SHEET_ID, link_to
+from tests.support.sheet_fakes import FakeSheets
+from tests.support.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, sign_in_approved, web_for
 
 PERSON_ID = 4545
 

@@ -17,10 +17,10 @@ from ava.holdings.drafts import MAX_HOLDINGS
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
-from tests.ava_client import add_person
 from tests.conftest import Databases
-from tests.holding_fixtures import add_gold
-from tests.waiting import wait_until_blocked
+from tests.support.ava_client import add_person
+from tests.support.holding_fixtures import add_gold
+from tests.support.waiting import wait_until_blocked
 
 
 async def _scoped(connection: AsyncConnection, user_id: uuid.UUID) -> None:

@@ -21,9 +21,9 @@ from ava.signin.web_signin import (
 )
 from ava_client import Accepting, AvaClient
 from ava_client.signin import SigninLink
-from tests.ava_client import CALLER_KEY
 from tests.conftest import Databases
-from tests.web_harness import Web, ava_http, web_for
+from tests.support.ava_client import CALLER_KEY
+from tests.support.web_harness import Web, ava_http, web_for
 
 PERSON_ID = 4242
 FROM_AVA = {"X-Requested-With": "ava"}

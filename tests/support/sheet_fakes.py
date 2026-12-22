@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 from ava.sheet.google import SheetsError, SheetsErrorKind, Spreadsheet, Tab
 from ava.sheet.google_json import JsonValue, Request
-from tests.sheet_json import int_at, items_or_empty, object_at, object_or_empty, text_at
+from tests.support.sheet_json import int_at, items_or_empty, object_at, object_or_empty, text_at
 
 SERVICE_ACCOUNT = "yosan-sheets-dev@yosan-sheets.iam.gserviceaccount.com"
 EDITOR = "editor"

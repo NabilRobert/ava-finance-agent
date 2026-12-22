@@ -14,10 +14,10 @@ from ava.ask.holdings import HoldingLine, holdings_for_model
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
-from tests.ava_client import add_person
 from tests.conftest import Databases
-from tests.holding_fixtures import add_gold, switch_assets
-from tests.mcp_session import mcp_session
+from tests.support.ava_client import add_person
+from tests.support.holding_fixtures import add_gold, switch_assets
+from tests.support.mcp_session import mcp_session
 from tests.test_mcp_server import SECRET
 
 TWO_GRAMS = 2000  # milligrams; gold has no price in the test database, so no value

@@ -9,7 +9,7 @@ import pytest
 
 from ava.parsing.corpus import DEV_CORPUS, HOLDOUT_CORPUS, CorpusMessage, Outcome, load_corpus
 from ava.parsing.message import ParsedEntry, read_message
-from tests.corpus_scoring import (
+from tests.support.corpus_scoring import (
     CorpusScore,
     labelled_amount,
     rules_outcome,

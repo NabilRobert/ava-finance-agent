@@ -10,7 +10,7 @@ from sqlalchemy import select
 from ava.content.tables import users
 from bot.replies import newcomer_notice
 from tests.conftest import Databases
-from tests.web_harness import SECRETS, Web, ava_http, signed_login, web_for
+from tests.support.web_harness import SECRETS, Web, ava_http, signed_login, web_for
 
 PERSON_ID = 777
 FROM_AVA = {"X-Requested-With": "ava"}

@@ -15,7 +15,7 @@ from ava.sheet.render import render_parts, render_update
 from ava.sheet.render.holding_rows import FIRST_ROW
 from ava.sheet.render.palette import colour, palette_for
 from ava.sheet.render.view import EntriesView, EntryRow, SheetView
-from tests.sheet_json import CellValue, int_at, items_at, object_or_empty, text_at, value_at
+from tests.support.sheet_json import CellValue, int_at, items_at, object_or_empty, text_at, value_at
 from tests.test_sheet_render_grid import apply, text_in, view_of
 
 ENTRIES_TAB, MONTHLY_TAB = 301, 302

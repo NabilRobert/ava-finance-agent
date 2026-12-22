@@ -10,8 +10,8 @@ from sqlalchemy import func, select
 from ava.content.asset_tables import holdings
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from evals.asset_cases import asset_cases
-from tests.ava_client import add_person
 from tests.conftest import Databases
+from tests.support.ava_client import add_person
 from world.portfolios import (
     STOCKS_KIND,
     Portfolio,

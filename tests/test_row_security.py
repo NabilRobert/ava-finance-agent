@@ -18,8 +18,8 @@ from ava.crypto import owner_data_key
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
-from tests.ava_client import add_person
 from tests.conftest import Databases
+from tests.support.ava_client import add_person
 
 MASTER_KEY = os.urandom(32)
 CONTENT_TABLES = (

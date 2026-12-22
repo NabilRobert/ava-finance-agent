@@ -16,8 +16,14 @@ from ava.sheet.due import make_due
 from ava.sheet.queue import queue_refresh
 from ava.sheet.update import Outcome, update_sheet
 from tests.conftest import Databases
-from tests.sheet_fakes import FakeSheets
-from tests.sheet_people import Person, add_savings, connect_person, note_render, services_for
+from tests.support.sheet_fakes import FakeSheets
+from tests.support.sheet_people import (
+    Person,
+    add_savings,
+    connect_person,
+    note_render,
+    services_for,
+)
 
 NOW = datetime(2026, 12, 15, 3, tzinfo=UTC)
 

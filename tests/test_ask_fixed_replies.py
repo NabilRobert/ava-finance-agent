@@ -15,9 +15,9 @@ from ava.ask.advice import NO_ADVICE_LINES
 from ava.ask.answer import AskServices
 from ava.ask.load_shedding import LoadShedder
 from ava.ask.prompts import ABOUT_YOSAN_LINES, OTHER_ACCOUNT_LINES, REFUSAL_LINES
-from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.scripted_model import services_with
+from tests.support.ava_client import add_person, ava_client, headers
+from tests.support.scripted_model import services_with
 
 QUESTIONS = (
     # (question, language, the lines it is answered from)

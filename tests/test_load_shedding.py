@@ -16,9 +16,9 @@ from ava.ask.record import AnswerEvent
 from ava.gates import Admission, RefusedError
 from ava.metadata.tables import requests
 from ava.settings import AvaSettings
-from tests.ava_client import CALLER_KEY, add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.scripted_model import failing_model, scripted_model, services_with
+from tests.support.ava_client import CALLER_KEY, add_person, ava_client, headers
+from tests.support.scripted_model import failing_model, scripted_model, services_with
 
 QUESTION = "What did I pay in March?"
 

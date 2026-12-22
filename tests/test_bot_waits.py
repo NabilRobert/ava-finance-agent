@@ -12,9 +12,9 @@ from sqlalchemy import select
 from ava.content.asset_tables import custom_holding_kinds
 from ava.content.category_tables import custom_categories
 from ava.content.tables import entry_drafts
-from tests.bot_conversation import Conversation, talk_to_bot
 from tests.conftest import Databases
-from tests.fake_telegram import last_buttons
+from tests.support.bot_conversation import Conversation, talk_to_bot
+from tests.support.fake_telegram import last_buttons
 
 SPENDING = "kopi 35rb"
 

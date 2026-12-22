@@ -27,9 +27,9 @@ from pipeline.ingest.compaction import rewrite_lake
 from pipeline.ingest.run import IngestTarget, ingest
 from pipeline.ingest.warehouse import WAREHOUSE_CONFIG, open_warehouse
 from pipeline.transform import build_marts
-from tests.ava_client import CALLER_KEY, headers, jpeg
 from tests.conftest import Databases
-from tests.web_harness import ava_http
+from tests.support.ava_client import CALLER_KEY, headers, jpeg
+from tests.support.web_harness import ava_http
 
 LEAVING, STAYING = 6001, 6002  # Telegram ids
 CALLER = {"X-Caller-Key": CALLER_KEY}

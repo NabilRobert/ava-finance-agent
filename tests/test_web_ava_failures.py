@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 import httpx
 from aiogram.types import InlineKeyboardMarkup
 
-from tests.web_harness import signed_login, web_settings
+from tests.support.web_harness import signed_login, web_settings
 from web.app import create_web_app
 
 PERSON_ID = 4242

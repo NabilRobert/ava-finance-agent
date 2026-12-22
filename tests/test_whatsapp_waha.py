@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 
-from tests.whatsapp_fixtures import (
+from tests.support.whatsapp_fixtures import (
     API_KEY,
     MAX_MEDIA_BYTES,
     PHOTO_BYTES,

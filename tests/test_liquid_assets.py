@@ -7,9 +7,16 @@ from datetime import date
 
 from ava.holdings.worth import Holding, worth_on
 from ava.metadata.vocabulary import HoldingKind, HoldingSide
-from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
-from tests.holding_api import LAND, SAHAM, STOCKS, add_holding, kinds_path, person_with_assets
+from tests.support.ava_client import ava_client, headers
+from tests.support.holding_api import (
+    LAND,
+    SAHAM,
+    STOCKS,
+    add_holding,
+    kinds_path,
+    person_with_assets,
+)
 
 DAY = date(2026, 12, 21)
 

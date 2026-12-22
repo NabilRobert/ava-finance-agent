@@ -19,11 +19,11 @@ from ava.notices.sheet_entries import NOTICE_VERSION
 from ava.rate_limits import HourlyLimit
 from bot.replies import lines_for
 from bot.sheet_lines import EN
-from tests.bot_conversation import Conversation
-from tests.bot_sheet_talk import button, connected, sheet_talk
 from tests.conftest import Databases
-from tests.fake_telegram import last_buttons
-from tests.sheet_fakes import FakeSheets
+from tests.support.bot_conversation import Conversation
+from tests.support.bot_sheet_talk import button, connected, sheet_talk
+from tests.support.fake_telegram import last_buttons
+from tests.support.sheet_fakes import FakeSheets
 
 
 @pytest.fixture

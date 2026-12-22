@@ -23,11 +23,17 @@ from ava.agreement import CURRENT_VERSION
 from ava.api.app import create_app
 from ava.settings import AvaSettings
 from ava.signin.email_sender import EmailSender
-from tests.ava_client import ADMIN_KEY, CALLER_KEY, MASTER_KEY, OPERATOR_CONTACT, OPERATOR_NAME
 from tests.conftest import Databases
-from tests.scripted_model import found_entries, scripted_model, services_with
-from tests.sheet_api_client import services_like
-from tests.sheet_fakes import FakeSheets
+from tests.support.ava_client import (
+    ADMIN_KEY,
+    CALLER_KEY,
+    MASTER_KEY,
+    OPERATOR_CONTACT,
+    OPERATOR_NAME,
+)
+from tests.support.scripted_model import found_entries, scripted_model, services_with
+from tests.support.sheet_api_client import services_like
+from tests.support.sheet_fakes import FakeSheets
 from web.app import create_web_app
 from web.messengers import Messengers
 from web.settings import WebSettings

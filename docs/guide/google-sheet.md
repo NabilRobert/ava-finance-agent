@@ -55,7 +55,7 @@ flowchart LR
    Google refuses a whole batch for a missing tab, a title two tabs share, or a write past
    a tab's last row, so each write sets every tab's grid size, and a name one of the
    person's own tabs has becomes "… (Yosan)" (`render/view.py: SheetView.tab_title`);
-   `tests/sheet_fakes.py` refuses the same. Not found or read-only marks the sheet `lost`;
+   `tests/support/sheet_fakes.py` refuses the same. Not found or read-only marks the sheet `lost`;
    Yosan's own mistake (400) pauses it; Google being busy or down retries it, and so does
    Google refusing Yosan's own key or token (`google.py: _credentials_refused` logs it),
    so the sheets carry on once the key or the clock is fixed.

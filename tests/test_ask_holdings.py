@@ -25,12 +25,12 @@ from ava.holdings.worth import Holding, Line, Price
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import HoldingKind, HoldingSide, OwnerKind
 from ava.owner_scope import scope_to
-from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.gold_person import GOLD_MILLIGRAMS, GOLD_VALUE, grades_of, person_with_gold
-from tests.holding_api import LAND, add_holding, person_with_assets
-from tests.holding_fixtures import add_gold, switch_assets
-from tests.scripted_model import scripted_model, services_with
+from tests.support.ava_client import add_person, ava_client, headers
+from tests.support.gold_person import GOLD_MILLIGRAMS, GOLD_VALUE, grades_of, person_with_gold
+from tests.support.holding_api import LAND, add_holding, person_with_assets
+from tests.support.holding_fixtures import add_gold, switch_assets
+from tests.support.scripted_model import scripted_model, services_with
 
 
 async def _ask(

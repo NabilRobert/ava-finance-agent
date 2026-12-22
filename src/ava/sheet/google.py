@@ -103,7 +103,7 @@ class Spreadsheet:
 
 
 class SheetsClient(Protocol):
-    """What Yosan needs from Google. Tests use tests/sheet_fakes.py's FakeSheets."""
+    """What Yosan needs from Google. Tests use tests/support/sheet_fakes.py's FakeSheets."""
 
     @property
     def address(self) -> str:

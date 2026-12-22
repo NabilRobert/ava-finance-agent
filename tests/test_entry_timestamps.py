@@ -13,9 +13,9 @@ from sqlalchemy import update
 
 from ava.content.tables import users
 from ava.entries.search import EntrySearch
-from tests.ava_client import CALLER_KEY, add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.entry_json import ListedEntryJson, SavedEntryJson
+from tests.support.ava_client import CALLER_KEY, add_person, ava_client, headers
+from tests.support.entry_json import ListedEntryJson, SavedEntryJson
 
 CALLER = {"X-Caller-Key": CALLER_KEY}
 JAKARTA_OFFSET = "+07:00"

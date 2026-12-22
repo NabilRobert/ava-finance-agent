@@ -14,11 +14,11 @@ from ava.metadata.vocabulary import ApprovalStatus
 from ava.whatsapp.confirm import confirm_connect
 from ava.whatsapp.connect import WhatsAppChat, claim_connect_code, create_connect_code
 from ava.whatsapp.notices import is_whatsapp_only
-from tests.ava_client import headers
 from tests.conftest import Databases
-from tests.whatsapp_fixtures import WEB_URL, new_lid
-from tests.whatsapp_people import add_email, ready_person, set_status
-from tests.whatsapp_talk import talk
+from tests.support.ava_client import headers
+from tests.support.whatsapp_fixtures import WEB_URL, new_lid
+from tests.support.whatsapp_people import add_email, ready_person, set_status
+from tests.support.whatsapp_talk import talk
 from whatsapp.lines import ID
 from whatsapp.sign_up_lines import ID as SIGN_UP_ID
 

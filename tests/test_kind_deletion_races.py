@@ -4,7 +4,7 @@ the two had run one after the other: no deadlock, and no draft left naming a del
 
 Each test holds one transaction open at the step that matters, as the overlapping tests in
 tests/test_own_lists_races.py do, until the other is waiting on its lock in Postgres
-(tests/waiting.py: wait_until_blocked), so the timing is the same on every run.
+(tests/support/waiting.py: wait_until_blocked), so the timing is the same on every run.
 """
 
 import asyncio
@@ -23,10 +23,10 @@ from ava.holdings.draft_types import HoldingDraft, HoldingDraftChanges
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
-from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
-from tests.holding_api import STOCKS, add_holding, add_kind, person_with_assets
-from tests.waiting import wait_until_blocked
+from tests.support.ava_client import ava_client, headers
+from tests.support.holding_api import STOCKS, add_holding, add_kind, person_with_assets
+from tests.support.waiting import wait_until_blocked
 
 
 async def _scoped(connection: AsyncConnection, user_id: uuid.UUID) -> None:

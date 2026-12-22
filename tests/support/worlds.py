@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from tests.factories import T0
+from tests.support.factories import T0
 from world.generate import WorldPlan
 
 

@@ -11,8 +11,8 @@ from ava.agreement import CURRENT_VERSION, NAMES_SHOWN_FROM_VERSION
 from ava.agreement.acceptance import record_acceptance
 from ava.content.tables import users
 from ava.metadata.vocabulary import AgreementChannel
-from tests.ava_client import add_person, admin_headers, ava_client
 from tests.conftest import Databases
+from tests.support.ava_client import add_person, admin_headers, ava_client
 
 
 async def _named(databases: Databases, name: str, version: int | None) -> uuid.UUID:

@@ -10,9 +10,9 @@ from sqlalchemy import select
 from ava.budget import budget_today, ensure_budget, ensure_fair_share
 from ava.metadata.tables import steps
 from ava.metadata.vocabulary import StepKind
-from tests.ava_client import add_person, ava_client
-from tests.category_client import FakeCategoriser, draft_entry, services_for
 from tests.conftest import Databases
+from tests.support.ava_client import add_person, ava_client
+from tests.support.category_client import FakeCategoriser, draft_entry, services_for
 
 SLICE_IN_CALLS = 4  # today's slice is worth this many categorising calls
 MICROUSD_PER_USD = 1_000_000

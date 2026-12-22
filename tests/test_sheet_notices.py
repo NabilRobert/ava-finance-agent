@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 import pytest
 
 import bot.sheet_notices as sheet_notices
-from tests.telegram_errors import chat_not_found, too_many_requests
+from tests.support.telegram_errors import chat_not_found, too_many_requests
 
 FIRST_CHAT, SECOND_CHAT = 1, 2
 

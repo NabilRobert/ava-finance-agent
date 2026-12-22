@@ -5,8 +5,8 @@ import pytest
 
 from pipeline.alerts import REPEAT_INTERVAL
 from tests.conftest import Databases
-from tests.whatsapp_fixtures import FakeWaha, gateway_for, status_event
-from tests.whatsapp_talk import RecordedAlerts, talk
+from tests.support.whatsapp_fixtures import FakeWaha, gateway_for, status_event
+from tests.support.whatsapp_talk import RecordedAlerts, talk
 from whatsapp.ban_watch import BanWatch, SessionNotWorkingError, alert_text, session_check
 
 

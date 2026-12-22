@@ -12,10 +12,10 @@ from sqlalchemy import func, select
 from ava.content.asset_tables import holding_amounts, holdings
 from ava.holdings.confirm import ChangeProblemError
 from ava.holdings.edits import HoldingRef, delete_amount
-from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
-from tests.holding_api import GOLD, LAND, add_holding, holding_path, person_with_assets
-from tests.holding_fixtures import add_gold, add_price
+from tests.support.ava_client import ava_client, headers
+from tests.support.holding_api import GOLD, LAND, add_holding, holding_path, person_with_assets
+from tests.support.holding_fixtures import add_gold, add_price
 
 LOCK_WAIT_SECONDS = 0.3  # long enough for the second delete to reach the holding's lock
 

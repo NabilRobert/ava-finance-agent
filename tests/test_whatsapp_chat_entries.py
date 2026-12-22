@@ -6,8 +6,8 @@ from sqlalchemy import Row, func, select
 from ava.content.tables import entry_drafts, ledger_entries
 from bot import replies
 from tests.conftest import Databases
-from tests.whatsapp_people import connected_person
-from tests.whatsapp_talk import talk
+from tests.support.whatsapp_people import connected_person
+from tests.support.whatsapp_talk import talk
 from whatsapp.lines import ID
 from whatsapp.sign_up_lines import ID as SIGN_UP_ID
 

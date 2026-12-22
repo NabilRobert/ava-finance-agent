@@ -16,9 +16,9 @@ from evals.cases import REFUSAL, build_cases, suite_ledgers
 from evals.gate import EXIT_OK, EXIT_REGRESSION, EXIT_UNDECIDED, compare
 from evals.run import SuiteRun, run_suite, shares_of
 from evals.truth import is_right
-from tests.ava_client import CALLER_KEY, MASTER_KEY
 from tests.conftest import Databases
-from tests.scripted_model import scripted_model, services_with
+from tests.support.ava_client import CALLER_KEY, MASTER_KEY
+from tests.support.scripted_model import scripted_model, services_with
 from tests.test_judge import FakeJudge
 
 

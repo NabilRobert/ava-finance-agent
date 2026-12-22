@@ -14,7 +14,8 @@ from ava.content.tables import attachments, owner_keys
 from ava.crypto import open_sealed, unwrap_data_key
 from ava.entries.file_store import FileStore
 from ava.metadata.tables import requests, steps
-from tests.ava_client import (
+from tests.conftest import Databases
+from tests.support.ava_client import (
     CALLER_KEY,
     MASTER_KEY,
     add_person,
@@ -23,7 +24,6 @@ from tests.ava_client import (
     headers,
     jpeg,
 )
-from tests.conftest import Databases
 from tests.test_files import cut_off_jpeg
 
 

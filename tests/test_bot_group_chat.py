@@ -7,9 +7,9 @@ from pathlib import Path
 import pytest
 from aiogram.types import Chat
 
-from tests.bot_conversation import Conversation, talk_to_bot
 from tests.conftest import Databases
-from tests.fake_telegram import last_buttons, texts_to
+from tests.support.bot_conversation import Conversation, talk_to_bot
+from tests.support.fake_telegram import last_buttons, texts_to
 
 GROUP = Chat(id=-1001234, type="supergroup", title="Family")
 

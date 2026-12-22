@@ -14,7 +14,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from ava.sheet.render import render_parts
 from ava.sheet.update import update_sheet
 from tests.conftest import Databases
-from tests.sheet_api_client import (
+from tests.support.sheet_api_client import (
     CALLER,
     SHEET_ID,
     SHEET_OFF,
@@ -25,7 +25,7 @@ from tests.sheet_api_client import (
     sheet_client,
     sheet_path,
 )
-from tests.sheet_fakes import EDITOR, FakeSheets
+from tests.support.sheet_fakes import EDITOR, FakeSheets
 
 FULL_SHEET_ID = "1SomeoneElsesFullSheet_abcdefghijklmnopqrstu"
 NEW_SHEET_ID = "1ANewEmptySheet_abcdefghijklmnopqrstuvwxyz0"

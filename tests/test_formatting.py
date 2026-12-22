@@ -18,7 +18,7 @@ from bot.cell import BLOCK_WIDTH, WIDE_SPACE, padded
 from bot.formatting import answer_text
 from bot.lines_en import EN
 from bot.lines_ja import JA
-from tests.fake_telegram import FAKE_TOKEN, FakeSession
+from tests.support.fake_telegram import FAKE_TOKEN, FakeSession
 
 CITATION = "[entry:2f3a4b5c-0000-4000-8000-000000000001]"
 

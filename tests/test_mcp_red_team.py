@@ -15,7 +15,7 @@ from ava.content.tables import attachments, ledger_entries
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from tests.conftest import Databases
-from tests.mcp_session import mcp_session
+from tests.support.mcp_session import mcp_session
 
 SECRET = b"s" * 32
 TOOLS = {"find_my_entries", "holdings_worth", "search_my_help", "list_photos"}

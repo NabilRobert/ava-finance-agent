@@ -14,8 +14,8 @@ from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
 from tests.conftest import Databases
-from tests.sheet_fakes import FakeSheets
-from tests.sheet_people import add_savings, connect_person
+from tests.support.sheet_fakes import FakeSheets
+from tests.support.sheet_people import add_savings, connect_person
 
 DEBOUNCE = timedelta(seconds=30)
 LONGEST_WAIT = timedelta(minutes=2)

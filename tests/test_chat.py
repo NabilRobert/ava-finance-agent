@@ -21,10 +21,10 @@ from ava.content.tables import memberships
 from ava.deletion.owners import GRACE_PERIOD, purge_due_deletions
 from ava.entries.file_store import FileStore
 from ava.metadata.vocabulary import OwnerKind
-from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.entry_json import EntryDraftJson
-from tests.scripted_model import scripted_model, services_with
+from tests.support.ava_client import add_person, ava_client, headers
+from tests.support.entry_json import EntryDraftJson
+from tests.support.scripted_model import scripted_model, services_with
 
 QUESTION = "berapa pengeluaran kopi bulan ini?"
 ANSWER = "Belum ada catatan kopi bulan ini."

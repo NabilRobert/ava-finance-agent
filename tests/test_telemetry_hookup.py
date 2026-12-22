@@ -24,11 +24,11 @@ from bot.people import BotContext
 from bot.telemetry import SERVICE_NAME as BOT_SERVICE
 from bot.telemetry import UpdateTracing
 from pipeline.settings import Settings
-from tests.ava_client import CALLER_KEY, MASTER_KEY
 from tests.conftest import Databases
-from tests.scripted_model import failing_model, services_with
-from tests.spans import named
-from tests.web_harness import web_settings
+from tests.support.ava_client import CALLER_KEY, MASTER_KEY
+from tests.support.scripted_model import failing_model, services_with
+from tests.support.spans import named
+from tests.support.web_harness import web_settings
 from web.app import AVA_HEALTH_PATH, create_web_app
 from web.app import SERVICE_NAME as WEB_SERVICE
 

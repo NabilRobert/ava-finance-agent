@@ -14,9 +14,9 @@ from ava.content.tables import ledger_entries
 from ava.fields import MAX_HOLDING_DESCRIPTION_CHARS
 from bot.asset_lines import EN
 from bot.lines_en import EN as LINES_EN
-from tests.bot_conversation import Conversation, talk_to_bot
 from tests.conftest import Databases
-from tests.fake_telegram import last_buttons
+from tests.support.bot_conversation import Conversation, talk_to_bot
+from tests.support.fake_telegram import last_buttons
 
 TELEGRAM_BUTTON_BYTES = 64
 SAVINGS = "tabungan di BCA, untuk dana darurat"

@@ -23,8 +23,8 @@ from ava.sheet.render import SheetParts, render_parts
 from ava.sheet.render.view import SheetView
 from ava.sheet.update import update_sheet
 from tests.conftest import Databases
-from tests.sheet_fakes import FakeSheets
-from tests.sheet_people import connect_person, services_for
+from tests.support.sheet_fakes import FakeSheets
+from tests.support.sheet_people import connect_person, services_for
 from tests.test_sheet_entries import add_entry
 
 SHEET_FEATURES = (Feature.GOOGLE_SHEET, Feature.GOOGLE_SHEET_ENTRIES)

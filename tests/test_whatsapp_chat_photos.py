@@ -5,11 +5,11 @@ from sqlalchemy import Table, func, select
 
 from ava.content.tables import attachments, ledger_entries
 from bot import replies
-from tests.ava_client import jpeg
 from tests.conftest import Databases
-from tests.whatsapp_fixtures import photo_event
-from tests.whatsapp_people import connected_person
-from tests.whatsapp_talk import Talk, talk
+from tests.support.ava_client import jpeg
+from tests.support.whatsapp_fixtures import photo_event
+from tests.support.whatsapp_people import connected_person
+from tests.support.whatsapp_talk import Talk, talk
 from whatsapp.lines import ID
 
 RECEIPT = jpeg(400, 300)

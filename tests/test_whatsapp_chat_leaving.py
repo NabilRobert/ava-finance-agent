@@ -10,9 +10,9 @@ from ava.content.tables import pending_deletions
 from ava.metadata.vocabulary import ApprovalStatus
 from bot import replies
 from tests.conftest import Databases
-from tests.whatsapp_fixtures import new_lid
-from tests.whatsapp_people import connected_person, set_status
-from tests.whatsapp_talk import is_agreement, talk
+from tests.support.whatsapp_fixtures import new_lid
+from tests.support.whatsapp_people import connected_person, set_status
+from tests.support.whatsapp_talk import is_agreement, talk
 from whatsapp.limits import REPLIES_PER_MINUTE
 from whatsapp.sign_up_lines import ID
 

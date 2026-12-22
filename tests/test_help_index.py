@@ -7,7 +7,7 @@ from ava.ask.help_index import HELP_DIR, chunk_by_heading, rebuild_help_index, s
 from ava.content.tables import model_spend
 from ava.gates import RefusedError
 from tests.conftest import Databases
-from tests.scripted_model import FakeEmbedder
+from tests.support.scripted_model import FakeEmbedder
 
 
 def test_each_section_becomes_one_chunk_with_its_heading_path() -> None:

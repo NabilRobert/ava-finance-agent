@@ -18,8 +18,8 @@ from pipeline.ingest.compaction import rewrite_lake
 from pipeline.ingest.run import IngestTarget, backfill, ingest
 from pipeline.ingest.sources import INGEST_ORDER, raw_table_name
 from tests.conftest import Databases
-from tests.factories import T0, request
-from tests.worlds import small_world
+from tests.support.factories import T0, request
+from tests.support.worlds import small_world
 from world.generate import generate_world
 
 

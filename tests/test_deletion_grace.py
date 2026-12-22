@@ -13,8 +13,8 @@ from ava.agreement.acceptance import record_acceptance
 from ava.content.tables import users
 from ava.entries.daily_summary import due_summaries
 from ava.metadata.vocabulary import AgreementChannel
-from tests.ava_client import CALLER_KEY, add_person, ava_client
 from tests.conftest import Databases
+from tests.support.ava_client import CALLER_KEY, add_person, ava_client
 
 CALLER = {"X-Caller-Key": CALLER_KEY}
 NOT_FOUND = 404

@@ -22,11 +22,11 @@ from ava.content.tables import users
 from ava.metadata.vocabulary import Feature
 from ava.signin.email_sender import FakeEmailSender
 from ava.signin.email_terms import NOTICE_VERSION
-from tests.ava_client import headers
 from tests.conftest import Databases
-from tests.email_people import add_email_by_code
-from tests.web_harness import ava_http
-from tests.whatsapp_people import ready_person
+from tests.support.ava_client import headers
+from tests.support.email_people import add_email_by_code
+from tests.support.web_harness import ava_http
+from tests.support.whatsapp_people import ready_person
 
 NEWCOMER = "Dewi.Lestari@Example.com"  # as typed; the domain is lower-cased
 CHECKED = "Dewi.Lestari@example.com"  # as Ava keeps it

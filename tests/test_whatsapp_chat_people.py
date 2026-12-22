@@ -12,10 +12,10 @@ from ava.metadata.vocabulary import ApprovalStatus
 from bot import replies
 from bot.agreement import RENEWED
 from tests.conftest import Databases
-from tests.scripted_model import scripted_model
-from tests.whatsapp_fixtures import WEB_URL
-from tests.whatsapp_people import connected_person, set_status, spent_on
-from tests.whatsapp_talk import talk
+from tests.support.scripted_model import scripted_model
+from tests.support.whatsapp_fixtures import WEB_URL
+from tests.support.whatsapp_people import connected_person, set_status, spent_on
+from tests.support.whatsapp_talk import talk
 from whatsapp.lines import ID
 from whatsapp.sign_up_lines import ID as SIGN_UP_ID
 

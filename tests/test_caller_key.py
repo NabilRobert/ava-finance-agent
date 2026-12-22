@@ -11,8 +11,8 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from ava.api.app import create_app
 from ava.settings import AvaSettings
-from tests.ava_client import CALLER_KEY, MASTER_KEY
-from tests.scripted_model import failing_model, services_with
+from tests.support.ava_client import CALLER_KEY, MASTER_KEY
+from tests.support.scripted_model import failing_model, services_with
 
 # The key is refused before anything touches the database, so none is needed.
 UNREACHABLE_DATABASE = "postgresql+asyncpg://nobody@127.0.0.1:1/none"

@@ -13,7 +13,7 @@ from aiogram import Bot
 import bot.holding_deletion as holding_deletion
 from ava_client import AvaClient
 from bot.daily_summary import send_due_summaries
-from tests.telegram_errors import chat_not_found, too_many_requests
+from tests.support.telegram_errors import chat_not_found, too_many_requests
 
 FAILING_CHAT, OTHER_CHATS = 13, (42, 43)
 ROUNDS = 3  # three minutes of the loop

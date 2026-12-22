@@ -18,8 +18,8 @@ from ava.entries.daily_summary import (
     preview_summary,
 )
 from ava.metadata.vocabulary import AgreementChannel
-from tests.ava_client import CALLER_KEY, add_person, ava_client
 from tests.conftest import Databases
+from tests.support.ava_client import CALLER_KEY, add_person, ava_client
 
 CALLER = {"X-Caller-Key": CALLER_KEY}
 JAKARTA_SECOND_MINUTE = datetime(2026, 12, 7, 17, 2, tzinfo=UTC)  # 00:02 on the 8th in Jakarta

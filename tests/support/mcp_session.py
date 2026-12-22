@@ -10,7 +10,7 @@ from mcp.shared.memory import create_client_server_memory_streams
 
 from ava.ask.mcp_server import build_mcp_server
 from tests.conftest import Databases
-from tests.scripted_model import FakeEmbedder
+from tests.support.scripted_model import FakeEmbedder
 
 
 @asynccontextmanager

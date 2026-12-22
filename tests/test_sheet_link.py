@@ -20,8 +20,8 @@ from ava.sheet.link import (
     sheet_id_from,
     stored_code,
 )
-from tests.ava_client import add_person
 from tests.conftest import Databases
+from tests.support.ava_client import add_person
 
 SHEET_ID = "1AbCdEfGhIjKlMnOpQrStUvWxYz_0123456789-abc"
 KEY = code_key(b"k" * 32)

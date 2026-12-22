@@ -14,8 +14,8 @@ from pipeline.ingest.audit import count_leftovers
 from pipeline.ingest.compaction import rewrite_lake
 from pipeline.ingest.run import IngestTarget, ingest
 from tests.conftest import Databases
-from tests.factories import T0, request, step
-from tests.worlds import small_world
+from tests.support.factories import T0, request, step
+from tests.support.worlds import small_world
 from world.generate import generate_world
 from world.prices import FETCHES_PER_DAY
 

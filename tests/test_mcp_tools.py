@@ -25,9 +25,9 @@ from ava.ask.mcp_tools import GATEWAY_INJECTION_NOTICE, gateway_toolset
 from ava.content.tables import attachments, ledger_entries
 from ava.metadata.tables import requests, steps
 from ava.metadata.vocabulary import OwnerKind
-from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.scripted_model import (
+from tests.support.ava_client import add_person, ava_client, headers
+from tests.support.scripted_model import (
     FakeEmbedder,
     found_entries,
     scripted_model,

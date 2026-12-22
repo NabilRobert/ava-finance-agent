@@ -19,9 +19,9 @@ from ava.metadata.records import Owner
 from ava.metadata.tables import deletions
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
-from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.holding_fixtures import add_gold, deletion_due_in, owner_settings
+from tests.support.ava_client import add_person, ava_client, headers
+from tests.support.holding_fixtures import add_gold, deletion_due_in, owner_settings
 
 ON = {"is_on": True, "notice_version": 1, "channel": "bot"}
 

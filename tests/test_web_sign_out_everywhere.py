@@ -18,7 +18,7 @@ import web.sessions as sessions
 from ava.agreement import CURRENT_VERSION
 from ava.content.agreement_tables import agreement_acceptances
 from tests.conftest import Databases
-from tests.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, web_for
+from tests.support.web_harness import ADMIN_TELEGRAM_ID, Web, ava_http, web_for
 
 CHROME_ON_MAC = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "

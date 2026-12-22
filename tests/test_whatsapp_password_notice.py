@@ -11,8 +11,8 @@ from ava.content.tables import users
 from ava.metadata.vocabulary import ApprovalStatus
 from bot.signin_lines import signin_lines_in
 from tests.conftest import Databases
-from tests.whatsapp_people import connected_person, set_status
-from tests.whatsapp_talk import talk
+from tests.support.whatsapp_people import connected_person, set_status
+from tests.support.whatsapp_talk import talk
 from whatsapp.chat_state import NOT_ME_QUESTION_SECONDS, ChatState
 from whatsapp.lines import ID
 from whatsapp.words import Word, shown

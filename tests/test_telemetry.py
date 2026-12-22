@@ -29,12 +29,12 @@ from ava.telemetry import (
     instrument_app,
 )
 from bot.telemetry import UPDATE_SPAN, TelegramHeartbeat, UpdateTracing
-from tests.ava_client import CALLER_KEY, MASTER_KEY
 from tests.conftest import Databases
-from tests.fake_telegram import FAKE_TOKEN, FakeSession
-from tests.scripted_model import failing_model, services_with
-from tests.spans import named as named_by_anyone
-from tests.waiting import wait_until
+from tests.support.ava_client import CALLER_KEY, MASTER_KEY
+from tests.support.fake_telegram import FAKE_TOKEN, FakeSession
+from tests.support.scripted_model import failing_model, services_with
+from tests.support.spans import named as named_by_anyone
+from tests.support.waiting import wait_until
 
 SECRET_TEXT = "gaji 5jt dari kantor"  # noqa: S105 -- a message no span may carry
 

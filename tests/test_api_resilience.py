@@ -17,9 +17,9 @@ from ava.metadata.tables import requests
 from ava.metadata.vocabulary import RequestKind, RequestStatus
 from ava.metadata.writer import record_requests
 from ava.rate_limits import PersonLimits
-from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.scripted_model import scripted_model, services_with
+from tests.support.ava_client import add_person, ava_client, headers
+from tests.support.scripted_model import scripted_model, services_with
 
 
 async def test_an_upload_that_says_it_is_too_big_is_refused_before_it_is_read(

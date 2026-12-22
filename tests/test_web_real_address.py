@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 
 import httpx
 
-from tests.web_harness import web_settings
+from tests.support.web_harness import web_settings
 from web.app import create_web_app
 from web.messengers import Messengers
 

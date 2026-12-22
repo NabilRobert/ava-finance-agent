@@ -16,8 +16,8 @@ from ava.deletion.blocked_list import blocked_list_key
 from ava.deletion.owners import BLOCK_GRACE, GRACE_PERIOD, purge_due_deletions
 from ava.entries.file_store import FileStore
 from ava.metadata.vocabulary import ApprovalStatus
-from tests.ava_client import CALLER_KEY, MASTER_KEY, add_person, admin_headers, ava_client
 from tests.conftest import Databases
+from tests.support.ava_client import CALLER_KEY, MASTER_KEY, add_person, admin_headers, ava_client
 
 DAY = timedelta(days=1)
 KEY = blocked_list_key(base64.b64decode(MASTER_KEY))

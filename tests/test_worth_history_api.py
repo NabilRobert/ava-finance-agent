@@ -11,10 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from ava.content.asset_tables import holding_amounts, holdings
 from ava.holdings.drafts import MAX_HOLDINGS
-from tests.ava_client import ava_client, headers
 from tests.conftest import Databases
-from tests.holding_api import person_with_assets
-from tests.holding_fixtures import add_gold, add_price
+from tests.support.ava_client import ava_client, headers
+from tests.support.holding_api import person_with_assets
+from tests.support.holding_fixtures import add_gold, add_price
 
 HISTORY_BUDGET_SECONDS = 2.0  # the slice's bar: p95 under 2 s with 100 holdings (A3)
 TIMED_RUNS = 5

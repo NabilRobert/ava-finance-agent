@@ -9,9 +9,9 @@ import httpx
 
 from ava.content.tables import ledger_entries
 from ava.rate_limits import PersonLimits
-from tests.ava_client import CALLER_KEY, add_person, attach_form, ava_client, headers, jpeg
 from tests.conftest import Databases
-from tests.scripted_model import scripted_model, services_with
+from tests.support.ava_client import CALLER_KEY, add_person, attach_form, ava_client, headers, jpeg
+from tests.support.scripted_model import scripted_model, services_with
 
 CALLER = {"X-Caller-Key": CALLER_KEY}
 UNPROCESSABLE = 422

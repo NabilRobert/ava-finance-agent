@@ -12,9 +12,9 @@ from ava.activity.category import everyone_shown
 from ava.agreement.acceptance import record_acceptance
 from ava.content.tables import users
 from ava.metadata.vocabulary import AgreementChannel
-from tests.activity_json import ActivityJson
-from tests.ava_client import add_person, admin_headers, ava_client, headers
 from tests.conftest import Databases
+from tests.support.activity_json import ActivityJson
+from tests.support.ava_client import add_person, admin_headers, ava_client, headers
 
 
 async def _named(databases: Databases, name: str, username: str) -> uuid.UUID:

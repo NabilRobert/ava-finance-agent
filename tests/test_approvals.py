@@ -9,9 +9,9 @@ from sqlalchemy import select
 from ava.agreement import CURRENT_VERSION
 from ava.content.tables import users
 from ava.people.approvals import block_person
-from tests.ava_client import CALLER_KEY, ava_client, headers
 from tests.conftest import Databases
-from tests.scripted_model import scripted_model, services_with
+from tests.support.ava_client import CALLER_KEY, ava_client, headers
+from tests.support.scripted_model import scripted_model, services_with
 
 # Each newcomer here has accepted the agreement (D35); test_agreement.py covers those who haven't.
 PERSON = {

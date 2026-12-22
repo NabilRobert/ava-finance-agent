@@ -13,7 +13,7 @@ from ava.content.tables import ledger_entries, users
 from ava.content.whatsapp_tables import whatsapp_accounts
 from ava.metadata.vocabulary import AgreementChannel, ApprovalStatus
 from ava.whatsapp.terms import NOTICE_VERSION, accept_whatsapp_terms
-from tests.whatsapp_fixtures import new_lid
+from tests.support.whatsapp_fixtures import new_lid
 
 TELEGRAM_ID = 4242
 JOINED_DAYS_AGO = 7  # before yesterday, so yesterday's summary is theirs to get

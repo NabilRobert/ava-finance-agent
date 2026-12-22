@@ -15,7 +15,7 @@ from ava.metadata.vocabulary import HoldingKind, HoldingSide
 from ava.sheet.google_json import JsonValue, Request
 from ava.sheet.render import TEMPLATE_ROWS, render_update
 from ava.sheet.render.holding_rows import FIRST_ROW
-from tests.sheet_json import (
+from tests.support.sheet_json import (
     CellValue,
     cell_value_of,
     int_at,

@@ -17,9 +17,14 @@ from ava.holdings.export import HOLDINGS_FILE, holdings_files
 from ava.metadata.records import Owner
 from ava.metadata.vocabulary import OwnerKind
 from ava.owner_scope import scope_to
-from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.holding_fixtures import add_stocks, deletion_due_in, owner_settings, switch_assets
+from tests.support.ava_client import add_person, ava_client, headers
+from tests.support.holding_fixtures import (
+    add_stocks,
+    deletion_due_in,
+    owner_settings,
+    switch_assets,
+)
 from tests.test_holding_deletion import CollectedAlerts
 
 STOCKS_RUPIAH = 25_000_000

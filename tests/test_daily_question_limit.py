@@ -14,9 +14,9 @@ from ava.metadata.tables import requests
 from ava.rate_limits import PersonLimits, questions_asked_today
 from bot.answers import _final_text, _Streamed  # pyright: ignore[reportPrivateUsage]
 from bot.lines_en import EN
-from tests.ava_client import add_person, ava_client, headers
 from tests.conftest import Databases
-from tests.scripted_model import scripted_model, services_with
+from tests.support.ava_client import add_person, ava_client, headers
+from tests.support.scripted_model import scripted_model, services_with
 
 ROOMY_WINDOW = 100  # the 10-minute burst guard out of the way
 
